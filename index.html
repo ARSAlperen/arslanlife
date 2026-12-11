@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ArslanLife" />
@@ -33,6 +36,7 @@
       padding-top: var(--safe-top);
       padding-bottom: calc(var(--safe-bottom) + 24px);
       overscroll-behavior-x: none;
+      overscroll-behavior-y: contain;
     }
     .app-shell { max-width: 480px; margin: 0 auto; padding: 14px 16px; }
     .topbar {
@@ -212,6 +216,7 @@
       padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
     }
     .home-task-row:last-child { border-bottom: none; padding-bottom: 0; }
+
     /* iOS Edge-Swipe Back Indicator */
     #swipeBackIndicator {
       position: fixed; left: 0; top: 50%; z-index: 100;
@@ -229,9 +234,31 @@
       background: var(--accent);
       border-color: #93c5fd;
     }
+
+    /* Pull-to-Refresh Indicator */
+    #pullRefreshIndicator {
+      position: fixed; left: 50%; top: 0; z-index: 110;
+      transform: translate(-50%, -64px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none; opacity: 0;
+      white-space: nowrap;
+    }
+    #pullRefreshIndicator.ready {
+      background: var(--green);
+      border-color: #6ee7b7;
+      color: #fff;
+    }
   </style>
 </head>
 <body>
+  <div id="pullRefreshIndicator">↓ Güncellemek için çek</div>
   <div id="swipeBackIndicator">‹</div>
 
   <div class="app-shell">
@@ -411,7 +438,10 @@
   <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettings()">
     <div class="modal">
       <div class="row" style="margin-bottom:14px;">
-        <div style="font-size:18px;font-weight:700;">Ayarlar & Bağlantılar</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;font-weight:700;">Ayarlar & Bağlantılar</span>
+          <span class="badge">v2.2</span>
+        </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
 
@@ -429,7 +459,9 @@
 
       <button class="btn btn-green" style="margin-bottom:10px;" onclick="saveSettings()">Kaydet & Bağlan</button>
 
-      <div class="row" style="margin-top:8px;">
+      <button class="btn" style="margin-bottom:10px;" onclick="forceAppUpdate()">🔄 Uygulamayı Güncelle (Önbelleği Yenile)</button>
+
+      <div class="row" style="margin-top:4px;">
         <button class="btn btn-sm btn-ghost" onclick="exportBackup()">Yedek İndir (JSON)</button>
         <label class="btn btn-sm btn-ghost" style="text-align:center;cursor:pointer;">
           Yedek Yükle
@@ -591,6 +623,112 @@
       localStorage.setItem("arslanlife_state", JSON.stringify(state));
     }
 
+    // ================= UYGULAMA GUNCELLEME (CACHE-BUSTING) =================
+    async function forceAppUpdate() {
+      saveLocal();
+      const ind = document.getElementById("pullRefreshIndicator");
+      if (ind) {
+        ind.textContent = "↻ Güncelleniyor...";
+        ind.classList.add("ready");
+        ind.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+        ind.style.transform = "translate(-50%, calc(var(--safe-top) + 14px))";
+        ind.style.opacity = "1";
+      }
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      const cleanUrl = window.location.origin + window.location.pathname + "?v=" + Date.now();
+      window.location.replace(cleanUrl);
+    }
+
+    // Yukarıdan Aşağıya Çekerek Güncelleme (Pull-to-Refresh)
+    (function initPullToRefresh() {
+      const indicator = document.getElementById("pullRefreshIndicator");
+      let pulling = false;
+      let startY = 0;
+      let startX = 0;
+      let pullDist = 0;
+
+      function isModalOpen() {
+        return !document.getElementById("settingsModal").classList.contains("hidden") ||
+               !document.getElementById("altModal").classList.contains("hidden");
+      }
+
+      function resetPull() {
+        indicator.style.transition = "transform 0.22s ease, opacity 0.22s ease";
+        indicator.style.transform = "translate(-50%, -64px)";
+        indicator.style.opacity = "0";
+        indicator.classList.remove("ready");
+        indicator.textContent = "↓ Güncellemek için çek";
+      }
+
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || isModalOpen()) return;
+        const t = e.touches[0];
+        if (window.scrollY <= 0 && t.clientX > 36) {
+          pulling = true;
+          startY = t.clientY;
+          startX = t.clientX;
+          pullDist = 0;
+          indicator.style.transition = "none";
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (e) => {
+        if (!pulling || e.touches.length !== 1) return;
+        if (window.scrollY > 0) {
+          pulling = false;
+          resetPull();
+          return;
+        }
+        const t = e.touches[0];
+        const dy = t.clientY - startY;
+        const dx = Math.abs(t.clientX - startX);
+        if (dy <= 0 || dx > dy * 0.8) {
+          if (dy <= 0) {
+            pullDist = 0;
+            resetPull();
+          }
+          return;
+        }
+        pullDist = dy;
+        const clamped = Math.min(dy, 130);
+        const yPos = -64 + clamped * 0.85;
+        const opacity = Math.min(1, clamped / 65);
+        indicator.style.transform = `translate(-50%, ${yPos}px)`;
+        indicator.style.opacity = String(opacity);
+        if (dy >= 85) {
+          indicator.classList.add("ready");
+          indicator.textContent = "↻ Bırakınca güncellenecek";
+        } else {
+          indicator.classList.remove("ready");
+          indicator.textContent = "↓ Güncellemek için çek";
+        }
+      }, { passive: true });
+
+      function endPull() {
+        if (!pulling) return;
+        const shouldRefresh = pullDist >= 85;
+        pulling = false;
+        pullDist = 0;
+        if (shouldRefresh) {
+          forceAppUpdate();
+        } else {
+          resetPull();
+        }
+      }
+
+      document.addEventListener("touchend", endPull, { passive: true });
+      document.addEventListener("touchcancel", () => {
+        pulling = false;
+        pullDist = 0;
+        resetPull();
+      }, { passive: true });
+    })();
+
     function todayISO() {
       const d = new Date();
       const off = d.getTimezoneOffset();
@@ -733,7 +871,6 @@
           }
         });
       });
-      // Önce bugün ve gecikenler, sonra yaklaşanlar
       pending.sort((a, b) => a.date.localeCompare(b.date));
       return pending;
     }
