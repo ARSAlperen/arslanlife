@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ArslanLife" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>ArslanLife</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #8b5cf6;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, #0b0f19 45%, #070a12 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 20px);
+    }
+    .app-shell { max-width: 480px; margin: 0 auto; padding: 14px 16px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 0 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+    .status-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--amber);
+      display: inline-block; box-shadow: 0 0 8px var(--amber);
+    }
+    .status-dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--card-border); color: var(--text);
+      border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 16px; margin-bottom: 14px;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hub-tile {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 22px; padding: 18px 16px; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 132px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-tile:active { transform: scale(0.97); }
+    .tile-icon {
+      width: 44px; height: 44px; border-radius: 14px; display: flex;
+      align-items: center; justify-content: center; font-size: 22px; margin-bottom: 12px;
+    }
+    .tile-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .tile-sub { font-size: 12px; color: var(--muted); }
+    .tabs {
+      display: flex; gap: 6px; background: rgba(255,255,255,0.04);
+      padding: 4px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .tab-btn {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      padding: 9px 6px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    input, select, textarea {
+      width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--card-border);
+      color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+      font-family: inherit; outline: none; margin-bottom: 8px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 11px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: #fff; background: var(--accent);
+    }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+    .btn-green { background: var(--green); }
+    .btn-rose { background: var(--rose); }
+    .btn-purple { background: var(--purple); }
+    .btn-ghost { background: var(--card); border: 1px solid var(--card-border); color: var(--text); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: rgba(59,130,246,0.2); color: #93c5fd;
+    }
+    .badge.superset { background: rgba(139,92,246,0.25); color: #c4b5fd; }
+    .badge.green { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .superset-box {
+      border-left: 3px solid var(--purple); padding-left: 12px; margin-bottom: 14px;
+    }
+    .set-row {
+      display: grid; grid-template-columns: 36px 1fr 1fr 38px; gap: 6px;
+      align-items: center; margin-top: 6px;
+    }
+    .set-row input { margin-bottom: 0; padding: 7px 8px; text-align: center; }
+    .check-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.05); color: var(--muted); cursor: pointer; font-size: 15px;
+    }
+    .check-btn.done { background: var(--green); border-color: var(--green); color: #fff; }
+    .timer-bar {
+      position: sticky; bottom: 10px; z-index: 20;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid var(--accent);
+      border-radius: 16px; padding: 10px 14px; display: flex;
+      align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .movie-card { display: flex; gap: 12px; align-items: flex-start; }
+    .poster {
+      width: 64px; height: 96px; border-radius: 10px; object-fit: cover;
+      background: rgba(255,255,255,0.08); flex-shrink: 0;
+    }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .strike { text-decoration: line-through; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+      background: #111827; border-top-left-radius: 24px; border-top-right-radius: 24px;
+      border-top: 1px solid var(--card-border); padding: 20px 18px 30px;
+    }
+    .hidden { display: none !important; }
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip {
+      white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      background: var(--card); border: 1px solid var(--card-border); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <button id="backBtn" class="icon-btn hidden" onclick="goHome()">← Ana Ekran</button>
+        <div id="brandHeader">
+          <div class="brand-title">ArslanLife</div>
+          <div class="muted" style="display:flex;align-items:center;gap:6px;">
+            <span id="syncDot" class="status-dot"></span>
+            <span id="syncLabel">Yerel Mod</span>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="openSettings()">⚙️ Ayarlar</button>
+    </div>
+
+    <!-- HOME HUB -->
+    <div id="view-home">
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <span class="badge" id="todayDateBadge">Bugün</span>
+          <span class="muted" id="roomBadge">Oda: ARSLAN</span>
+        </div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:4px;" id="todayPlanTitle">Bugünün Programı</div>
+        <div class="muted" id="todayPlanDesc"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="hub-tile" onclick="openApp('spor')">
+          <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
+          <div>
+            <div class="tile-title">Spor</div>
+            <div class="tile-sub">Pilates, Voleybol, Üst Vücut & Kilo</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('film')">
+          <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
+          <div>
+            <div class="tile-title">Film & Dizi</div>
+            <div class="tile-sub">TMDB Katalog & AI Öneri</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('mekan')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🍽️</div>
+          <div>
+            <div class="tile-title">Mekanlar</div>
+            <div class="tile-sub">Yurt Dışı & Favori Rehber</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('liste')">
+          <div class="tile-icon" style="background:rgba(16,185,129,0.2);">🛒</div>
+          <div>
+            <div class="tile-title">Ortak Liste</div>
+            <div class="tile-sub">Alışveriş & Günlük Görevler</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPOR APP -->
+    <div id="view-spor" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setSporTab('hafta', this)">Haftalık</button>
+        <button class="tab-btn" onclick="setSporTab('A', this)">Üst A</button>
+        <button class="tab-btn" onclick="setSporTab('B', this)">Üst B</button>
+        <button class="tab-btn" onclick="setSporTab('kilo', this)">Kilo</button>
+      </div>
+      <div id="spor-content"></div>
+      <div id="timerBar" class="timer-bar hidden">
+        <div>
+          <div class="muted">Dinlenme Sayacı</div>
+          <div id="timerDisplay" style="font-size:20px;font-weight:700;">01:30</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-ghost" onclick="startTimer(60)">60s</button>
+          <button class="btn btn-sm btn-ghost" onclick="startTimer(90)">90s</button>
+          <button class="btn btn-sm btn-rose" onclick="stopTimer()">Dur</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILM & DIZI APP -->
+    <div id="view-film" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setFilmTab('ara', this)">Ara & Ekle</button>
+        <button class="tab-btn" onclick="setFilmTab('listem', this)">Listem</button>
+        <button class="tab-btn" onclick="setFilmTab('oner', this)">Bana Öner</button>
+      </div>
+      <div id="film-content"></div>
+    </div>
+
+    <!-- MEKANLAR APP -->
+    <div id="view-mekan" class="hidden">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px;">Yeni Mekan Ekle</div>
+        <input id="mName" placeholder="Mekan Adı (örn. Figlmüller)" />
+        <div class="grid-2" style="gap:8px;">
+          <input id="mCountry" placeholder="Ülke (örn. Avusturya)" />
+          <input id="mCity" placeholder="Şehir (örn. Viyana)" />
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <select id="mCat">
+            <option value="Restoran">Restoran</option>
+            <option value="Kafe / Tatlı">Kafe / Tatlı</option>
+            <option value="Bar / Pub">Bar / Pub</option>
+            <option value="Sokak Lezzeti">Sokak Lezzeti</option>
+          </select>
+          <select id="mRate">
+            <option value="5">★★★★★ (5/5)</option>
+            <option value="4">★★★★☆ (4/5)</option>
+            <option value="3">★★★☆☆ (3/5)</option>
+          </select>
+        </div>
+        <input id="mNote" placeholder="Mutlaka dene / Not (örn. Schnitzel & patates salatası)" />
+        <input id="mMap" placeholder="Google Maps linki (opsiyonel)" />
+        <button class="btn btn-green" onclick="addPlace()">Mekanı Kaydet</button>
+      </div>
+      <div id="mekan-filters" class="chip-row"></div>
+      <div id="mekan-list"></div>
+    </div>
+
+    <!-- ORTAK LISTE APP -->
+    <div id="view-liste" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;">Tarih Seç</div>
+          <input type="date" id="listDate" style="width:auto;margin:0;" onchange="renderSharedList()" />
+        </div>
+        <div class="tabs" style="margin-bottom:10px;">
+          <button class="tab-btn active" id="tabAlisveris" onclick="setListMode('alisveris')">🛒 Alışveriş</button>
+          <button class="tab-btn" id="tabGorev" onclick="setListMode('gorev')">✅ Günlük Görev</button>
+        </div>
+        <div class="row">
+          <input id="sharedItemInput" placeholder="Ürün veya görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
+        </div>
+      </div>
+      <div class="card" id="shared-list-container"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettings()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:14px;">
+        <div style="font-size:18px;font-weight:700;">Ayarlar & Bağlantılar</div>
+        <button class="icon-btn" onclick="closeSettings()">Kapat</button>
+      </div>
+
+      <div class="muted" style="margin-bottom:4px;">Ortak Oda Kodu (Eşinle aynı kodu gir)</div>
+      <input id="cfgRoom" placeholder="Örn: ARSLAN" />
+
+      <div class="muted" style="margin-bottom:4px;">Firebase Config (console.firebase.google.com'dan kopyaladığın blok)</div>
+      <textarea id="cfgFirebase" rows="5" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'></textarea>
+
+      <div class="muted" style="margin-bottom:4px;">TMDB API Key (v3 auth)</div>
+      <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
+
+      <div class="muted" style="margin-bottom:4px;">Gemini API Key (AI Film Önerisi için)</div>
+      <input id="cfgGemini" placeholder="AIza..." />
+
+      <button class="btn btn-green" style="margin-bottom:10px;" onclick="saveSettings()">Kaydet & Bağlan</button>
+
+      <div class="row" style="margin-top:8px;">
+        <button class="btn btn-sm btn-ghost" onclick="exportBackup()">Yedek İndir (JSON)</button>
+        <label class="btn btn-sm btn-ghost" style="text-align:center;cursor:pointer;">
+          Yedek Yükle
+          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    window._fb = { initializeApp, getFirestore, doc, setDoc, onSnapshot, db: null, unsub: null };
+    window.initFirebaseIfReady && window.initFirebaseIfReady();
+  </script>
+
+  <script>
+    const WEEKLY_PLAN = [
+      { day: 1, name: "Pazartesi", title: "Üst Vücut A (İtiş + Süperset)", desc: "Incline Press, Cable Row/Bench, Lat Pulldown/Shoulder Press, Lateral/Triceps" },
+      { day: 2, name: "Salı", title: "Reformer Pilates (1 Saat)", desc: "Core, bacak dayanıklılığı ve mobilite" },
+      { day: 3, name: "Çarşamba", title: "Voleybol (2 Saat)", desc: "Yüksek tempolu maç, sıçrama ve omuz hızı" },
+      { day: 4, name: "Perşembe", title: "Reformer Pilates (1 Saat)", desc: "Core, bacak ve denge" },
+      { day: 5, name: "Cuma", title: "Dinlenme", desc: "Hafta içi yorgunluğunu atma günü" },
+      { day: 6, name: "Cumartesi", title: "Üst Vücut B (Çekiş + Süperset)", desc: "Chest-Supported Row, Incline/Cable Row, Curl/Triceps Ext, Lateral/Face Pull" },
+      { day: 0, name: "Pazar", title: "Dinlenme / Aktif Toparlanma", desc: "Hafif yürüyüş ve esneme" }
+    ];
+
+    const WORKOUTS = {
+      A: [
+        { id: "a_main", type: "single", name: "Incline Barbell / Dumbbell Press", sets: 3, reps: "6-8", rest: 120 },
+        { id: "a_ss1", type: "superset", label: "Süperset 1 (60-90 sn dinlenme)", items: [
+          { id: "a1", code: "A1", name: "Seated Cable Row (V-Bar)", sets: 3, reps: "8-10" },
+          { id: "a2", code: "A2", name: "Flat Dumbbell Bench Press", sets: 3, reps: "8-12" }
+        ], rest: 90 },
+        { id: "a_ss2", type: "superset", label: "Süperset 2 (60-90 sn dinlenme)", items: [
+          { id: "b1", code: "B1", name: "Lat Pulldown", sets: 3, reps: "10-12" },
+          { id: "b2", code: "B2", name: "Seated Dumbbell Shoulder Press", sets: 3, reps: "8-10" }
+        ], rest: 90 },
+        { id: "a_ss3", type: "superset", label: "Süperset 3 (60 sn dinlenme)", items: [
+          { id: "c1", code: "C1", name: "Cable Lateral Raise", sets: 3, reps: "12-15" },
+          { id: "c2", code: "C2", name: "Triceps Rope Pushdown", sets: 3, reps: "10-15" }
+        ], rest: 60 }
+      ],
+      B: [
+        { id: "b_main", type: "single", name: "Chest-Supported / Single-Arm Row", sets: 3, reps: "6-10", rest: 120 },
+        { id: "b_ss1", type: "superset", label: "Süperset 1 (60-90 sn dinlenme)", items: [
+          { id: "ba1", code: "A1", name: "Incline DB Press / Pec Deck", sets: 3, reps: "10-12" },
+          { id: "ba2", code: "A2", name: "Seated Cable Row / Straight-Arm", sets: 3, reps: "10-12" }
+        ], rest: 90 },
+        { id: "b_ss2", type: "superset", label: "Süperset 2 (60-90 sn dinlenme)", items: [
+          { id: "bb1", code: "B1", name: "Incline Dumbbell Curl", sets: 3, reps: "10-12" },
+          { id: "bb2", code: "B2", name: "Overhead Cable Triceps Ext.", sets: 3, reps: "10-12" }
+        ], rest: 90 },
+        { id: "b_ss3", type: "superset", label: "Süperset 3 (60 sn dinlenme)", items: [
+          { id: "bc1", code: "C1", name: "Dumbbell Lateral Raise", sets: 3, reps: "12-15" },
+          { id: "bc2", code: "C2", name: "Face Pull / Reverse Pec Deck", sets: 3, reps: "12-15" }
+        ], rest: 60 }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("arslanlife_state") || "null") || {
+      config: { room: "ARSLAN", firebaseRaw: "", tmdbKey: "", geminiKey: "" },
+      spor: { completedDays: {}, logs: {}, weights: [] },
+      films: [],
+      places: [],
+      shared: { alisveris: {}, gorev: {} }
+    };
+
+    let currentSporTab = "hafta";
+    let currentFilmTab = "ara";
+    let currentPlaceFilter = "Tümü";
+    let currentListMode = "alisveris";
+    let timerInterval = null;
+    let timerSeconds = 0;
+
+    function saveLocal() {
+      localStorage.setItem("arslanlife_state", JSON.stringify(state));
+    }
+
+    function parseFirebaseConfig(raw) {
+      if (!raw || !raw.trim()) return null;
+      try {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const jsonLike = match[0]
+          .replace(/(\w+)\s*:/g, '"$1":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        return JSON.parse(jsonLike);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function pushSharedToCloud() {
+      if (!window._fb || !window._fb.db) return;
+      const room = (state.config.room || "ARSLAN").trim().toUpperCase();
+      try {
+        await window._fb.setDoc(window._fb.doc(window._fb.db, "rooms", room), {
+          places: state.places,
+          shared: state.shared,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) { console.error("Firebase yazma hatası:", e); }
+    }
+
+    window.initFirebaseIfReady = function() {
+      if (!window._fb) return;
+      const cfg = parseFirebaseConfig(state.config.firebaseRaw);
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        dot.classList.remove("online");
+        label.textContent = "Yerel Mod";
+        return;
+      }
+      try {
+        const app = window._fb.initializeApp(cfg);
+        window._fb.db = window._fb.getFirestore(app);
+        const room = (state.config.room || "ARSLAN").trim().toUpperCase();
+        if (window._fb.unsub) window._fb.unsub();
+        window._fb.unsub = window._fb.onSnapshot(window._fb.doc(window._fb.db, "rooms", room), (snap) => {
+          dot.classList.add("online");
+          label.textContent = "Canlı Senkron (" + room + ")";
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.places) state.places = data.places;
+            if (data.shared) state.shared = data.shared;
+            saveLocal();
+            renderPlaces();
+            renderSharedList();
+          }
+        }, () => {
+          dot.classList.remove("online");
+          label.textContent = "Bağlantı Hatası";
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function updateHome() {
+      const now = new Date();
+      const plan = WEEKLY_PLAN.find(p => p.day === now.getDay()) || WEEKLY_PLAN[0];
+      document.getElementById("todayDateBadge").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+      document.getElementById("roomBadge").textContent = "Oda: " + (state.config.room || "ARSLAN");
+      document.getElementById("todayPlanTitle").textContent = plan.title;
+      document.getElementById("todayPlanDesc").textContent = plan.desc;
+    }
+
+    function goHome() {
+      ["home","spor","film","mekan","liste"].forEach(v => document.getElementById("view-" + v).classList.add("hidden"));
+      document.getElementById("view-home").classList.remove("hidden");
+      document.getElementById("backBtn").classList.add("hidden");
+      document.getElementById("brandHeader").classList.remove("hidden");
+      updateHome();
+    }
+
+    function openApp(name) {
+      ["home","spor","film","mekan","liste"].forEach(v => document.getElementById("view-" + v).classList.add("hidden"));
+      document.getElementById("view-" + name).classList.remove("hidden");
+      document.getElementById("backBtn").classList.remove("hidden");
+      document.getElementById("brandHeader").classList.add("hidden");
+      if (name === "spor") renderSpor();
+      if (name === "film") renderFilm();
+      if (name === "mekan") renderPlaces();
+      if (name === "liste") {
+        if (!document.getElementById("listDate").value) document.getElementById("listDate").value = todayISO();
+        renderSharedList();
+      }
+    }
+
+    // SPOR
+    function setSporTab(tab, el) {
+      currentSporTab = tab;
+      document.querySelectorAll("#view-spor .tab-btn").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      renderSpor();
+    }
+
+    function toggleDayDone(dayNum) {
+      const key = todayISO().slice(0, 7) + "_d" + dayNum;
+      state.spor.completedDays[key] = !state.spor.completedDays[key];
+      saveLocal();
+      renderSpor();
+    }
+
+    function updateSetLog(exId, setIdx, field, val) {
+      if (!state.spor.logs[exId]) state.spor.logs[exId] = [{},{},{}];
+      if (!state.spor.logs[exId][setIdx]) state.spor.logs[exId][setIdx] = {};
+      state.spor.logs[exId][setIdx][field] = val;
+      saveLocal();
+    }
+
+    function toggleSetDone(exId, setIdx, restSec) {
+      if (!state.spor.logs[exId]) state.spor.logs[exId] = [{},{},{}];
+      if (!state.spor.logs[exId][setIdx]) state.spor.logs[exId][setIdx] = {};
+      const next = !state.spor.logs[exId][setIdx].done;
+      state.spor.logs[exId][setIdx].done = next;
+      saveLocal();
+      renderSpor();
+      if (next && restSec) startTimer(restSec);
+    }
+
+    function startTimer(sec) {
+      clearInterval(timerInterval);
+      timerSeconds = sec;
+      document.getElementById("timerBar").classList.remove("hidden");
+      updateTimerText();
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        updateTimerText();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById("timerDisplay").textContent = "Süre Doldu!";
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      document.getElementById("timerBar").classList.add("hidden");
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+    }
+
+    function addWeight() {
+      const val = parseFloat(document.getElementById("weightInput").value);
+      if (!val) return;
+      state.spor.weights.push({ date: todayISO(), kg: val });
+      saveLocal();
+      renderSpor();
+    }
+
+    function renderExerciseCard(ex, restSec) {
+      const logs = state.spor.logs[ex.id] || [{},{},{}];
+      let rows = "";
+      for (let i = 0; i < ex.sets; i++) {
+        const l = logs[i] || {};
+        rows += `
+          <div class="set-row">
+            <span class="muted">Set ${i+1}</span>
+            <input type="number" step="0.5" placeholder="kg" value="${l.kg || ''}" onchange="updateSetLog('${ex.id}',${i},'kg',this.value)" />
+            <input type="number" placeholder="${ex.reps}" value="${l.reps || ''}" onchange="updateSetLog('${ex.id}',${i},'reps',this.value)" />
+            <button class="check-btn ${l.done ? 'done' : ''}" onclick="toggleSetDone('${ex.id}',${i},${restSec})">✓</button>
+          </div>`;
+      }
+      return `
+        <div style="margin-bottom:10px;">
+          <div class="row">
+            <div style="font-weight:600;font-size:14px;">${ex.code ? `<span class="badge superset">${ex.code}</span> ` : ""}${ex.name}</div>
+            <span class="muted">${ex.sets}×${ex.reps}</span>
+          </div>
+          ${rows}
+        </div>`;
+    }
+
+    function renderSpor() {
+      const box = document.getElementById("spor-content");
+      if (currentSporTab === "hafta") {
+        box.innerHTML = WEEKLY_PLAN.map(p => {
+          const key = todayISO().slice(0, 7) + "_d" + p.day;
+          const done = !!state.spor.completedDays[key];
+          return `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <div class="muted">${p.name}</div>
+                  <div style="font-weight:700;margin:2px 0;">${p.title}</div>
+                  <div class="muted">${p.desc}</div>
+                </div>
+                <button class="check-btn ${done ? 'done' : ''}" onclick="toggleDayDone(${p.day})">✓</button>
+              </div>
+            </div>`;
+        }).join("");
+      } else if (currentSporTab === "A" || currentSporTab === "B") {
+        const list = WORKOUTS[currentSporTab];
+        box.innerHTML = list.map(block => {
+          if (block.type === "single") {
+            return `<div class="card"><span class="badge" style="margin-bottom:8px;">Ana Hareket • 90-120 sn dinlenme</span>${renderExerciseCard(block, block.rest)}</div>`;
+          }
+          return `
+            <div class="card">
+              <div class="badge superset" style="margin-bottom:10px;">⚡ ${block.label}</div>
+              <div class="superset-box">
+                ${block.items.map((it, idx) => renderExerciseCard(it, idx === 1 ? block.rest : 0)).join("")}
+              </div>
+            </div>`;
+        }).join("");
+      } else {
+        const weights = state.spor.weights || [];
+        let chart = `<div class="muted">Grafik için en az 2 kilo kaydı ekle.</div>`;
+        if (weights.length >= 2) {
+          const vals = weights.map(w => w.kg);
+          const min = Math.min(...vals) - 1, max = Math.max(...vals) + 1;
+          const pts = weights.map((w, i) => {
+            const x = (i / (weights.length - 1)) * 280 + 10;
+            const y = 90 - ((w.kg - min) / (max - min || 1)) * 75;
+            return `${x},${y}`;
+          }).join(" ");
+          chart = `<svg viewBox="0 0 300 100" style="width:100%;height:110px;"><polyline fill="none" stroke="#3b82f6" stroke-width="3" points="${pts}" /></svg>`;
+        }
+        box.innerHTML = `
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">Kilo Kaydı Ekle</div>
+            <div class="row">
+              <input id="weightInput" type="number" step="0.1" placeholder="Örn: 78.5" style="margin:0;" />
+              <button class="btn btn-sm btn-green" onclick="addWeight()">Kaydet</button>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">Trend</div>
+            ${chart}
+          </div>
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:6px;">Geçmiş</div>
+            ${weights.slice().reverse().map(w => `<div class="list-item"><span>${w.date}</span><b>${w.kg} kg</b></div>`).join("") || '<div class="muted">Henüz kayıt yok.</div>'}
+          </div>`;
+      }
+    }
+
+    // FILM & DIZI
+    function setFilmTab(tab, el) {
+      currentFilmTab = tab;
+      document.querySelectorAll("#view-film .tab-btn").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      renderFilm();
+    }
+
+    async function searchTMDB() {
+      const q = document.getElementById("filmQuery").value.trim();
+      if (!q) return;
+      const resBox = document.getElementById("filmResults");
+      if (!state.config.tmdbKey) {
+        resBox.innerHTML = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya aşağıdan manuel kaydet.<br><br><button class="btn btn-sm" onclick="addFilmManual('${q.replace(/'/g,"")}')">"${q}" Başlığını Manuel Ekle</button></div>`;
+        return;
+      }
+      resBox.innerHTML = `<div class="card muted">TMDB'de aranıyor...</div>`;
+      try {
+        const r = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}`);
+        const data = await r.json();
+        const items = (data.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 8);
+        if (!items.length) { resBox.innerHTML = `<div class="card muted">Sonuç bulunamadı.</div>`; return; }
+        resBox.innerHTML = items.map(it => {
+          const title = it.title || it.name;
+          const year = (it.release_date || it.first_air_date || "").slice(0, 4);
+          const poster = it.poster_path ? `https://image.tmdb.org/t/p/w200${it.poster_path}` : "";
+          const payload = encodeURIComponent(JSON.stringify({ id: it.id, media_type: it.media_type, title, year, poster, vote: it.vote_average ? it.vote_average.toFixed(1) : "-" }));
+          return `
+            <div class="card movie-card">
+              ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster"></div>`}
+              <div style="flex:1;">
+                <div style="font-weight:700;">${title} <span class="muted">(${year})</span></div>
+                <div class="muted" style="margin:4px 0;">⭐ ${it.vote_average ? it.vote_average.toFixed(1) : "-"} • ${it.media_type === "tv" ? "Dizi" : "Film"}</div>
+                <div style="display:flex;gap:6px;margin-top:8px;">
+                  <button class="btn btn-sm btn-green" onclick="saveFilm('${payload}','izledim')">İzledim</button>
+                  <button class="btn btn-sm btn-ghost" onclick="saveFilm('${payload}','izleyecegim')">Listeme Al</button>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+      } catch (e) {
+        resBox.innerHTML = `<div class="card muted">TMDB bağlantı hatası. Anahtarını kontrol et.</div>`;
+      }
+    }
+
+    function addFilmManual(title) {
+      state.films.unshift({ id: Date.now(), media_type: "movie", title, year: "", poster: "", vote: "-", status: "izledim", myRate: 8 });
+      saveLocal();
+      alert("Listene eklendi!");
+    }
+
+    function saveFilm(encoded, status) {
+      const obj = JSON.parse(decodeURIComponent(encoded));
+      if (!state.films.some(f => f.id === obj.id)) {
+        state.films.unshift({ ...obj, status, myRate: status === "izledim" ? 8 : 0 });
+        saveLocal();
+      }
+      alert(`"${obj.title}" kaydedildi!`);
+    }
+
+    function updateFilmRate(idx, rate) {
+      state.films[idx].myRate = Number(rate);
+      saveLocal();
+    }
+
+    function toggleFilmStatus(idx) {
+      state.films[idx].status = state.films[idx].status === "izledim" ? "izleyecegim" : "izledim";
+      saveLocal();
+      renderFilm();
+    }
+
+    function removeFilm(idx) {
+      state.films.splice(idx, 1);
+      saveLocal();
+      renderFilm();
+    }
+
+    async function getRecommendations() {
+      const box = document.getElementById("recBox");
+      const watched = state.films.filter(f => f.status === "izledim");
+      if (!watched.length) {
+        box.innerHTML = `<div class="muted">Öneri alabilmek için önce izlediğin birkaç film veya dizi ekle.</div>`;
+        return;
+      }
+      if (state.config.geminiKey) {
+        box.innerHTML = `<div class="muted">Gemini izleme zevkini analiz ediyor...</div>`;
+        try {
+          const summary = watched.map(f => `${f.title} (${f.myRate}/10)`).join(", ");
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.config.geminiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Şu izlediğim film/dizilere ve puanlarıma göre bana 5 tane yeni film veya dizi öner (Türkçe, kısa ve net gerekçelerle madde madde yaz): ${summary}` }] }]
+            })
+          });
+          const data = await r.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "Öneri üretilemedi.";
+          box.innerHTML = `<div style="white-space:pre-wrap;line-height:1.5;font-size:14px;">${text}</div>`;
+          return;
+        } catch (e) {
+          box.innerHTML = `<div class="muted">Gemini hatası, TMDB önerilerine geçiliyor...</div>`;
+        }
+      }
+      if (state.config.tmdbKey) {
+        const top = watched.sort((a,b) => (b.myRate||0) - (a.myRate||0))[0];
+        const r = await fetch(`https://api.themoviedb.org/3/${top.media_type || 'movie'}/${top.id}/recommendations?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
+        const data = await r.json();
+        const recs = (data.results || []).slice(0, 5);
+        box.innerHTML = `<div class="muted" style="margin-bottom:8px;">"${top.title}" baz alınarak TMDB önerileri:</div>` +
+          recs.map(x => `<div class="list-item"><span><b>${x.title || x.name}</b></span><span class="badge">⭐ ${(x.vote_average||0).toFixed(1)}</span></div>`).join("");
+      } else {
+        box.innerHTML = `<div class="muted">Öneri için Ayarlar'dan Gemini veya TMDB API anahtarını ekle.</div>`;
+      }
+    }
+
+    function renderFilm() {
+      const box = document.getElementById("film-content");
+      if (currentFilmTab === "ara") {
+        box.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <input id="filmQuery" placeholder="Film veya dizi ara (örn. Dune, Dark)..." style="margin:0;" onkeydown="if(event.key==='Enter')searchTMDB()" />
+              <button class="btn btn-sm" onclick="searchTMDB()">Ara</button>
+            </div>
+          </div>
+          <div id="filmResults"></div>`;
+      } else if (currentFilmTab === "listem") {
+        if (!state.films.length) {
+          box.innerHTML = `<div class="card muted">Henüz film veya dizi eklemedin.</div>`;
+          return;
+        }
+        box.innerHTML = state.films.map((f, i) => `
+          <div class="card movie-card">
+            ${f.poster ? `<img class="poster" src="${f.poster}" />` : `<div class="poster"></div>`}
+            <div style="flex:1;">
+              <div class="row">
+                <div style="font-weight:700;">${f.title}</div>
+                <button class="btn btn-sm btn-ghost" onclick="removeFilm(${i})">✕</button>
+              </div>
+              <div class="muted" style="margin:4px 0;">${f.year} • TMDB ⭐ ${f.vote}</div>
+              <div class="row" style="margin-top:8px;">
+                <button class="btn btn-sm ${f.status==='izledim'?'btn-green':'btn-ghost'}" onclick="toggleFilmStatus(${i})">${f.status==='izledim'?'✓ İzledim':'İzleyeceğim'}</button>
+                <select style="width:auto;margin:0;padding:6px;" onchange="updateFilmRate(${i},this.value)">
+                  ${[10,9,8,7,6,5,4,3,2,1].map(n => `<option value="${n}" ${f.myRate==n?'selected':''}>Puanım: ${n}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>`).join("");
+      } else {
+        box.innerHTML = `
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:6px;">Kişiselleştirilmiş Öneri</div>
+            <div class="muted" style="margin-bottom:10px;">İzleyip puanladığın içeriklere göre sana özel 5 öneri hazırlar.</div>
+            <button class="btn btn-purple" onclick="getRecommendations()">✨ Bana 5 Öneri Getir</button>
+          </div>
+          <div class="card" id="recBox"><div class="muted">Öneri almak için yukarıdaki butona bas.</div></div>`;
+      }
+    }
+
+    // MEKANLAR
+    function addPlace() {
+      const name = document.getElementById("mName").value.trim();
+      if (!name) return;
+      const country = document.getElementById("mCountry").value.trim() || "Diğer";
+      const city = document.getElementById("mCity").value.trim();
+      const cat = document.getElementById("mCat").value;
+      const rate = document.getElementById("mRate").value;
+      const note = document.getElementById("mNote").value.trim();
+      const map = document.getElementById("mMap").value.trim() || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + city + " " + country)}`;
+      state.places.unshift({ id: Date.now(), name, country, city, cat, rate, note, map });
+      ["mName","mCountry","mCity","mNote","mMap"].forEach(id => document.getElementById(id).value = "");
+      saveLocal();
+      pushSharedToCloud();
+      renderPlaces();
+    }
+
+    function removePlace(id) {
+      state.places = state.places.filter(p => p.id !== id);
+      saveLocal();
+      pushSharedToCloud();
+      renderPlaces();
+    }
+
+    function renderPlaces() {
+      const countries = ["Tümü", ...new Set(state.places.map(p => p.country))];
+      document.getElementById("mekan-filters").innerHTML = countries.map(c =>
+        `<div class="chip ${currentPlaceFilter===c?'active':''}" onclick="currentPlaceFilter='${c}';renderPlaces()">${c}</div>`
+      ).join("");
+      const filtered = currentPlaceFilter === "Tümü" ? state.places : state.places.filter(p => p.country === currentPlaceFilter);
+      document.getElementById("mekan-list").innerHTML = filtered.map(p => `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div style="font-weight:700;font-size:15px;">${p.name}</div>
+              <div class="muted">${p.city ? p.city + ", " : ""}${p.country} • ${p.cat} • ${"★".repeat(p.rate)}</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="removePlace(${p.id})">✕</button>
+          </div>
+          ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${p.note}</div>` : ""}
+          <div style="margin-top:10px;">
+            <a href="${p.map}" target="_blank" class="btn btn-sm" style="text-decoration:none;display:inline-block;">📍 Google Maps'te Aç</a>
+          </div>
+        </div>`).join("") || `<div class="card muted">Henüz mekan eklenmedi.</div>`;
+    }
+
+    // ORTAK LISTE
+    function setListMode(mode) {
+      currentListMode = mode;
+      document.getElementById("tabAlisveris").classList.toggle("active", mode === "alisveris");
+      document.getElementById("tabGorev").classList.toggle("active", mode === "gorev");
+      renderSharedList();
+    }
+
+    function addSharedItem() {
+      const input = document.getElementById("sharedItemInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const date = document.getElementById("listDate").value || todayISO();
+      if (!state.shared[currentListMode][date]) state.shared[currentListMode][date] = [];
+      state.shared[currentListMode][date].push({ id: Date.now(), text, done: false });
+      input.value = "";
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+    }
+
+    function toggleSharedItem(id) {
+      const date = document.getElementById("listDate").value || todayISO();
+      const arr = state.shared[currentListMode][date] || [];
+      const item = arr.find(x => x.id === id);
+      if (item) item.done = !item.done;
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+    }
+
+    function deleteSharedItem(id) {
+      const date = document.getElementById("listDate").value || todayISO();
+      state.shared[currentListMode][date] = (state.shared[currentListMode][date] || []).filter(x => x.id !== id);
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+    }
+
+    function renderSharedList() {
+      const date = document.getElementById("listDate").value || todayISO();
+      const arr = (state.shared[currentListMode] && state.shared[currentListMode][date]) || [];
+      const box = document.getElementById("shared-list-container");
+      if (!arr.length) {
+        box.innerHTML = `<div class="muted">${date} tarihi için henüz kayıt yok.</div>`;
+        return;
+      }
+      box.innerHTML = arr.map(it => `
+        <div class="list-item">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;" onclick="toggleSharedItem(${it.id})">
+            <button class="check-btn ${it.done?'done':''}">✓</button>
+            <span class="${it.done?'strike':''}">${it.text}</span>
+          </div>
+          <button class="btn btn-sm btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
+        </div>`).join("");
+    }
+
+    // SETTINGS & BACKUP
+    function openSettings() {
+      document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
+      document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
+      document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
+      document.getElementById("cfgGemini").value = state.config.geminiKey || "";
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function saveSettings() {
+      state.config.room = document.getElementById("cfgRoom").value.trim() || "ARSLAN";
+      state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
+      state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
+      state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
+      saveLocal();
+      closeSettings();
+      updateHome();
+      window.initFirebaseIfReady && window.initFirebaseIfReady();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `arslanlife-yedek-${todayISO()}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = JSON.parse(reader.result);
+          saveLocal();
+          alert("Yedek yüklendi!");
+          location.reload();
+        } catch { alert("Geçersiz yedek dosyası."); }
+      };
+      reader.readAsText(file);
+    }
+
+    updateHome();
+  </script>
+</body>
+</html>
