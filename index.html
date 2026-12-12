@@ -11,12 +11,323 @@
   <meta name="apple-mobile-web-app-title" content="ArslanLife" />
   <meta name="theme-color" content="#0b0f19" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/style.css?v=3.0" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
   <title>ArslanLife</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, #0b0f19 45%, #070a12 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 28px);
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: contain;
+    }
+    .app-shell { max-width: 480px; margin: 0 auto; padding: 14px 16px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 0 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+    .status-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--amber);
+      display: inline-block; box-shadow: 0 0 8px var(--amber);
+    }
+    .status-dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--card-border); color: var(--text);
+      border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 16px; margin-bottom: 14px;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .hub-tile {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 22px; padding: 18px 16px; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 132px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-tile:active { transform: scale(0.97); }
+    .tile-icon {
+      width: 44px; height: 44px; border-radius: 14px; display: flex;
+      align-items: center; justify-content: center; font-size: 22px; margin-bottom: 12px;
+    }
+    .tile-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .tile-sub { font-size: 12px; color: var(--muted); }
+    .tabs {
+      display: flex; gap: 4px; background: rgba(255,255,255,0.04);
+      padding: 4px; border-radius: 14px; margin-bottom: 14px; overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      padding: 9px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    input, select, textarea {
+      width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--card-border);
+      color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+      font-family: inherit; outline: none; margin-bottom: 8px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 11px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: #fff; background: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .btn-xs { width: auto; padding: 4px 8px; font-size: 11px; border-radius: 8px; }
+    .btn-green { background: var(--green); }
+    .btn-amber { background: var(--amber); color: #111827; }
+    .btn-rose { background: var(--rose); }
+    .btn-purple { background: var(--purple); }
+    .btn-cyan { background: var(--cyan); color: #0b0f19; }
+    .btn-music { background: linear-gradient(135deg, #fa243c, #fb5c74); color: #fff; }
+    .btn-ghost { background: var(--card); border: 1px solid var(--card-border); color: var(--text); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: rgba(59,130,246,0.2); color: #93c5fd;
+    }
+    .badge.superset { background: rgba(139,92,246,0.25); color: #c4b5fd; }
+    .badge.green { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .badge.amber { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge.rose { background: rgba(244,63,94,0.22); color: #fda4af; }
+    .badge.cyan { background: rgba(6,182,212,0.2); color: #67e8f9; }
+    .assignee-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      cursor: pointer; border: none; flex-shrink: 0;
+    }
+    .assignee-alperen { background: rgba(59,130,246,0.22); color: #93c5fd; }
+    .assignee-zeynep { background: rgba(244,63,94,0.22); color: #fda4af; }
+    .assignee-ikimiz { background: rgba(139,92,246,0.25); color: #c4b5fd; }
+    .assignee-picker { display: flex; gap: 6px; margin-bottom: 10px; }
+    .pick-btn {
+      flex: 1; padding: 8px 6px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--card-border); background: rgba(255,255,255,0.04);
+      color: var(--muted); cursor: pointer;
+    }
+    .pick-btn.active-alperen { background: rgba(59,130,246,0.28); border-color: #3b82f6; color: #dbeafe; }
+    .pick-btn.active-zeynep { background: rgba(244,63,94,0.28); border-color: #f43f5e; color: #ffe4e6; }
+    .pick-btn.active-ikimiz { background: rgba(139,92,246,0.3); border-color: #8b5cf6; color: #ede9fe; }
+    .superset-box { border-left: 3px solid var(--purple); padding-left: 12px; margin-bottom: 6px; }
+    .set-row {
+      display: grid; grid-template-columns: 36px 1fr 1fr 36px; gap: 6px;
+      align-items: center; margin-top: 6px;
+    }
+    .set-row input { margin-bottom: 0; padding: 7px 8px; text-align: center; }
+    .check-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.05); color: var(--muted); cursor: pointer; font-size: 15px;
+      flex-shrink: 0;
+    }
+    .check-btn.done { background: var(--green); border-color: var(--green); color: #fff; }
+    .check-btn-sm { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; }
+    .timer-bar {
+      position: sticky; bottom: 10px; z-index: 20;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--accent);
+      border-radius: 16px; padding: 10px 14px; display: flex;
+      align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .movie-card { display: flex; gap: 12px; align-items: flex-start; }
+    .poster {
+      width: 64px; height: 96px; border-radius: 10px; object-fit: cover;
+      background: rgba(255,255,255,0.08); flex-shrink: 0;
+    }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .strike { text-decoration: line-through; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      background: #111827; border-top-left-radius: 24px; border-top-right-radius: 24px;
+      border-top: 1px solid var(--card-border); padding: 20px 18px 34px;
+    }
+    .hidden { display: none !important; }
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip {
+      white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      background: var(--card); border: 1px solid var(--card-border); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .quota-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .quota-pill {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 10px 12px;
+    }
+    .quota-pill.done {
+      background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45);
+    }
+    .progress-track {
+      height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08);
+      overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 999px; transition: width 0.25s ease;
+    }
+    .macro-box {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 10px 8px; text-align: center;
+    }
+    .macro-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .macro-lbl { font-size: 11px; color: var(--muted); }
+    .mini-bar {
+      height: 4px; border-radius: 999px; background: rgba(255,255,255,0.1);
+      overflow: hidden; margin-top: 6px;
+    }
+    .mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 10px;
+    }
+    .hm-cell {
+      aspect-ratio: 1; border-radius: 4px; background: rgba(255,255,255,0.06);
+      position: relative;
+    }
+    .hm-cell.hm-gym { background: #3b82f6; }
+    .hm-cell.hm-pilates { background: #8b5cf6; }
+    .hm-cell.hm-volley { background: #f59e0b; }
+    .hm-cell.hm-multi { background: #10b981; }
+    .hm-cell.hm-today { outline: 1.5px solid #fff; outline-offset: 1px; }
+    .last-perf {
+      font-size: 11px; color: #93c5fd; background: rgba(59,130,246,0.12);
+      display: inline-block; padding: 2px 8px; border-radius: 6px; margin: 4px 0 4px;
+    }
+    .pr-tag {
+      font-size: 11px; color: #fcd34d; background: rgba(245,158,11,0.18);
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-weight: 700;
+      margin-left: 4px;
+    }
+    .ex-block {
+      padding-bottom: 10px; margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .ex-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .home-tasks-card {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.09), rgba(255, 255, 255, 0.05));
+    }
+    .home-task-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .home-task-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .section-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 12px; margin-bottom: 12px;
+    }
+    .rec-card {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 12px; margin-bottom: 10px;
+    }
+    .rec-why {
+      font-size: 12px; line-height: 1.45; margin-top: 6px; padding: 7px 10px;
+      border-radius: 10px; background: rgba(0,0,0,0.25);
+    }
+    #swipeBackIndicator {
+      position: fixed; left: 0; top: 50%; z-index: 100;
+      transform: translate(-56px, -50%);
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      color: #fff; font-size: 20px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: none; opacity: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    #swipeBackIndicator.ready { background: var(--accent); border-color: #93c5fd; }
+    #pullRefreshIndicator {
+      position: fixed; left: 50%; top: 0; z-index: 110;
+      transform: translate(-50%, -64px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text); border-radius: 999px;
+      padding: 8px 16px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none; opacity: 0; white-space: nowrap;
+    }
+    #pullRefreshIndicator.ready { background: var(--green); border-color: #6ee7b7; color: #fff; }
+    #lockScreen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at top, #172554 0%, #0b0f19 55%, #05070d 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+    }
+    .lock-card {
+      width: 100%; max-width: 340px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 26px; padding: 28px 22px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    .lock-icon {
+      width: 68px; height: 68px; border-radius: 20px; margin: 0 auto 14px;
+      background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(96, 165, 250, 0.4);
+      display: flex; align-items: center; justify-content: center; font-size: 32px;
+    }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 16px 0 18px; }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35); background: transparent;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+    .pin-dot.error { background: var(--rose); border-color: var(--rose); }
+    .keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      max-width: 240px; margin: 0 auto;
+    }
+    .key-btn {
+      height: 54px; border-radius: 16px; border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      font-size: 20px; font-weight: 600; cursor: pointer;
+    }
+    .key-btn:active { background: rgba(59, 130, 246, 0.35); transform: scale(0.95); }
+  </style>
 </head>
 <body>
+  <!-- FACE ID & PIN LOCK SCREEN -->
   <div id="lockScreen" class="hidden">
     <div class="lock-card">
       <div class="lock-icon">🔒</div>
@@ -73,6 +384,12 @@
           <button class="btn btn-sm btn-green" onclick="openApp('spor')">Spora Git →</button>
         </div>
         <div class="progress-track"><div id="homeProgressBar" class="progress-fill" style="width:0%"></div></div>
+        <div id="homeNutritionStrip" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openNutritionFromHome()">
+          <div class="row">
+            <span class="muted" id="homeMacroText">🥗 Bugün: 0 kcal • 0g protein • 0 ml su</span>
+            <span class="badge green" style="font-size:10px;">+ Öğün</span>
+          </div>
+        </div>
       </div>
 
       <div id="homePendingTasksCard" class="card home-tasks-card hidden">
@@ -90,15 +407,15 @@
         <div class="hub-tile" onclick="openApp('spor')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
           <div>
-            <div class="tile-title">Spor</div>
-            <div class="tile-sub">Esnek Kota, A/B Döngü & Geçmiş</div>
+            <div class="tile-title">Spor & Beslenme</div>
+            <div class="tile-sub">AI Kalori, 1RM, PR & Apple Music</div>
           </div>
         </div>
         <div class="hub-tile" onclick="openApp('film')">
           <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
           <div>
             <div class="tile-title">Film & Dizi</div>
-            <div class="tile-sub">TMDB Katalog & AI Öneri</div>
+            <div class="tile-sub">Kişisel & İkimiz İçin AI Öneri</div>
           </div>
         </div>
         <div class="hub-tile" onclick="openApp('mekan')">
@@ -123,8 +440,9 @@
       <div class="tabs">
         <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
         <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
+        <button class="tab-btn" id="sporTab-beslenme" onclick="setSporTab('beslenme')">Beslenme</button>
+        <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">Analitik</button>
         <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
-        <button class="tab-btn" id="sporTab-kilo" onclick="setSporTab('kilo')">Kilo</button>
       </div>
       <div id="spor-content"></div>
       <div id="timerBar" class="timer-bar hidden">
@@ -132,11 +450,12 @@
           <div class="muted">Dinlenme Sayacı</div>
           <div id="timerDisplay" style="font-size:20px;font-weight:700;">01:30</div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm btn-ghost" onclick="startTimer(60)">60s</button>
-          <button class="btn btn-sm btn-ghost" onclick="startTimer(90)">90s</button>
-          <button class="btn btn-sm btn-ghost" onclick="startTimer(120)">120s</button>
-          <button class="btn btn-sm btn-rose" onclick="stopTimer()">Dur</button>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <button id="timerMuteBtn" class="btn btn-xs btn-ghost" onclick="toggleTimerMute()" title="Ses Aç/Kapat">🔊</button>
+          <button class="btn btn-xs btn-ghost" onclick="startTimer(60)">60s</button>
+          <button class="btn btn-xs btn-ghost" onclick="startTimer(90)">90s</button>
+          <button class="btn btn-xs btn-ghost" onclick="startTimer(120)">120s</button>
+          <button class="btn btn-xs btn-rose" onclick="stopTimer()">Dur</button>
         </div>
       </div>
     </div>
@@ -144,9 +463,9 @@
     <!-- FILM & DIZI APP -->
     <div id="view-film" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" onclick="setFilmTab('ara', this)">Ara & Ekle</button>
-        <button class="tab-btn" onclick="setFilmTab('listem', this)">Listem</button>
-        <button class="tab-btn" onclick="setFilmTab('oner', this)">Bana Öner</button>
+        <button class="tab-btn active" id="filmTab-ara" onclick="setFilmTab('ara')">Ara & Ekle</button>
+        <button class="tab-btn" id="filmTab-listem" onclick="setFilmTab('listem')">Listem</button>
+        <button class="tab-btn" id="filmTab-oner" onclick="setFilmTab('oner')">✨ AI Öneri</button>
       </div>
       <div id="film-content"></div>
     </div>
@@ -219,18 +538,26 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v3.0</span>
+          <span id="appVersionBadge" class="badge">v3.2 • Faz 2</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
 
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">👤 Aktif Profil (Kişisel Bulut Yedekleme)</div>
-        <div class="muted" style="margin-bottom:8px;">Spor ve Film/Dizi verilerin seçili profile özel olarak bulutta saklanır.</div>
+        <div class="muted" style="margin-bottom:8px;">Spor, Beslenme ve Film/Dizi verilerin seçili profile özel olarak saklanır. Ortak film önerisi her iki profili birlikte okur.</div>
         <div class="assignee-picker" style="margin-bottom:0;">
           <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="selectProfile('alperen')">👨 Alperen</button>
           <button type="button" class="pick-btn" id="prof-zeynep" onclick="selectProfile('zeynep')">👩 Zeynep</button>
         </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎵 Apple Music Çalma Listeleri</div>
+        <div class="muted" style="margin-bottom:4px;">Spor Salonu Listesi Linki (Apple Music'ten Paylaş → Bağlantıyı Kopyala)</div>
+        <input id="cfgMusicGym" placeholder="https://music.apple.com/..." />
+        <div class="muted" style="margin-bottom:4px;">Voleybol Listesi Linki</div>
+        <input id="cfgMusicVolley" placeholder="https://music.apple.com/..." />
       </div>
 
       <div class="section-box">
@@ -267,7 +594,7 @@
         <div class="muted" style="margin-bottom:4px;">TMDB API Key (v3 auth)</div>
         <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
 
-        <div class="muted" style="margin-bottom:4px;">Gemini API Key</div>
+        <div class="muted" style="margin-bottom:4px;">Gemini API Key (AI Beslenme & Film Önerisi)</div>
         <input id="cfgGemini" placeholder="AIza..." />
 
         <button class="btn btn-green" onclick="saveSettings()">Kaydet & Bağlan</button>
@@ -305,6 +632,2766 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=3.0"></script>
+  <!-- QUOTA / NUTRITION TARGETS MODAL -->
+  <div id="targetsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeTargetsModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:14px;">
+        <div style="font-size:17px;font-weight:700;">⚙️ Hedefleri Düzenle</div>
+        <button class="icon-btn" onclick="closeTargetsModal()">Kapat</button>
+      </div>
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Haftalık Spor Kotası</div>
+        <div class="grid-2" style="gap:8px;">
+          <div><div class="muted">Üst Vücut A</div><input id="tQuotaA" type="number" min="0" max="5" /></div>
+          <div><div class="muted">Üst Vücut B</div><input id="tQuotaB" type="number" min="0" max="5" /></div>
+          <div><div class="muted">Pilates</div><input id="tQuotaPilates" type="number" min="0" max="7" /></div>
+          <div><div class="muted">Voleybol</div><input id="tQuotaVolley" type="number" min="0" max="7" /></div>
+        </div>
+      </div>
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Günlük Beslenme & Su Hedefleri</div>
+        <div class="grid-2" style="gap:8px;">
+          <div><div class="muted">Kalori (kcal)</div><input id="tNutKcal" type="number" step="50" /></div>
+          <div><div class="muted">Protein (g)</div><input id="tNutProt" type="number" step="5" /></div>
+          <div><div class="muted">Karbonhidrat (g)</div><input id="tNutCarb" type="number" step="5" /></div>
+          <div><div class="muted">Yağ (g)</div><input id="tNutFat" type="number" step="5" /></div>
+        </div>
+        <div class="muted">Su Hedefi (ml)</div>
+        <input id="tNutWater" type="number" step="250" />
+      </div>
+      <button class="btn btn-green" onclick="saveTargetsModal()">Hedefleri Kaydet</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const APP_VERSION = "v3.2 • Faz 2";
+
+    const WORKOUT_TEMPLATES = {
+      A: [
+        {
+          id: "a_main", type: "single", rest: 120,
+          items: [{
+            id: "incline_press", name: "Incline Barbell / Dumbbell Press", reps: "6-8", sets: 3,
+            alts: ["Incline Barbell / Dumbbell Press", "Incline Machine Chest Press", "Smith Machine Incline Press"]
+          }]
+        },
+        {
+          id: "a_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
+          items: [
+            { id: "cable_row", code: "A1", name: "Seated Cable Row (V-Bar)", reps: "8-10", sets: 3,
+              alts: ["Seated Cable Row (V-Bar)", "Machine Chest-Supported Row", "T-Bar Row"] },
+            { id: "flat_press", code: "A2", name: "Flat Dumbbell Bench Press", reps: "8-12", sets: 3,
+              alts: ["Flat Dumbbell Bench Press", "Machine Chest Press", "Flat Barbell Bench Press"] }
+          ]
+        },
+        {
+          id: "a_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
+          items: [
+            { id: "lat_pulldown", code: "B1", name: "Lat Pulldown", reps: "10-12", sets: 3,
+              alts: ["Lat Pulldown", "Close-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"] },
+            { id: "shoulder_press", code: "B2", name: "Seated Dumbbell Shoulder Press", reps: "8-10", sets: 3,
+              alts: ["Seated Dumbbell Shoulder Press", "Machine Shoulder Press", "Arnold Press"] }
+          ]
+        },
+        {
+          id: "a_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
+          items: [
+            { id: "cable_lat_raise", code: "C1", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
+              alts: ["Cable Lateral Raise", "Dumbbell Lateral Raise", "Machine Lateral Raise"] },
+            { id: "triceps_pushdown", code: "C2", name: "Triceps Rope Pushdown", reps: "10-15", sets: 3,
+              alts: ["Triceps Rope Pushdown", "Straight-Bar Pushdown", "Machine Dips"] }
+          ]
+        }
+      ],
+      B: [
+        {
+          id: "b_main", type: "single", rest: 120,
+          items: [{
+            id: "heavy_row", name: "Chest-Supported / Single-Arm Row", reps: "6-10", sets: 3,
+            alts: ["Chest-Supported / Single-Arm Row", "Barbell Row", "Seated Cable Row (Geniş)"]
+          }]
+        },
+        {
+          id: "b_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
+          items: [
+            { id: "pec_deck", code: "A1", name: "Incline DB Press / Pec Deck", reps: "10-12", sets: 3,
+              alts: ["Incline DB Press / Pec Deck", "Cable Crossover / Fly", "Machine Chest Fly"] },
+            { id: "straight_arm", code: "A2", name: "Seated Cable Row / Straight-Arm", reps: "10-12", sets: 3,
+              alts: ["Seated Cable Row / Straight-Arm", "Lat Pulldown (Geniş)", "Pullover Machine"] }
+          ]
+        },
+        {
+          id: "b_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
+          items: [
+            { id: "incline_curl", code: "B1", name: "Incline Dumbbell Curl", reps: "10-12", sets: 3,
+              alts: ["Incline Dumbbell Curl", "EZ-Bar / Barbell Curl", "Cable Biceps Curl", "Hammer Curl"] },
+            { id: "oh_triceps", code: "B2", name: "Overhead Cable Triceps Ext.", reps: "10-12", sets: 3,
+              alts: ["Overhead Cable Triceps Ext.", "Dumbbell Skullcrusher", "Triceps Rope Pushdown"] }
+          ]
+        },
+        {
+          id: "b_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
+          items: [
+            { id: "db_lat_raise", code: "C1", name: "Dumbbell Lateral Raise", reps: "12-15", sets: 3,
+              alts: ["Dumbbell Lateral Raise", "Cable Lateral Raise", "Machine Lateral Raise"] },
+            { id: "face_pull", code: "C2", name: "Face Pull / Reverse Pec Deck", reps: "12-15", sets: 3,
+              alts: ["Face Pull / Reverse Pec Deck", "Bent-Over Rear Delt Fly", "Cable Rear Delt Fly"] }
+          ]
+        }
+      ]
+    };
+
+    const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
+
+    const DEFAULT_STATE = {
+      config: {
+        profile: "alperen",
+        room: "ARSLAN",
+        firebaseRaw: "",
+        tmdbKey: "",
+        geminiKey: "",
+        appleMusicGym: "",
+        appleMusicVolleyball: ""
+      },
+      security: {
+        lockEnabled: false,
+        faceIdEnabled: false,
+        credentialId: "",
+        pinHash: "",
+        lockOnHide: true
+      },
+      spor: {
+        targets: { A: 1, B: 1, Pilates: 2, Voleybol: 1 },
+        history: [],
+        activeSession: null,
+        weights: [],
+        measurements: [],
+        timerMuted: false,
+        nutrition: {
+          targets: { kcal: 2300, protein: 160, carbs: 230, fat: 70, waterMl: 3000 },
+          days: {},
+          favorites: []
+        }
+      },
+      films: [],
+      partnerFilms: [],
+      places: [],
+      shared: { alisveris: {}, gorev: {} },
+      meta: { personalUpdatedAt: 0, sharedUpdatedAt: 0 }
+    };
+
+    function normalizeState(saved) {
+      const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      if (!saved || typeof saved !== "object") return base;
+      const savedSpor = saved.spor || {};
+      const savedNut = savedSpor.nutrition || {};
+      const merged = {
+        ...base,
+        ...saved,
+        config: { ...base.config, ...(saved.config || {}) },
+        security: { ...base.security, ...(saved.security || {}) },
+        spor: {
+          ...base.spor,
+          ...savedSpor,
+          targets: { ...base.spor.targets, ...(savedSpor.targets || {}) },
+          history: Array.isArray(savedSpor.history) ? savedSpor.history : [],
+          weights: Array.isArray(savedSpor.weights) ? savedSpor.weights : [],
+          measurements: Array.isArray(savedSpor.measurements) ? savedSpor.measurements : [],
+          nutrition: {
+            targets: { ...base.spor.nutrition.targets, ...(savedNut.targets || {}) },
+            days: savedNut.days && typeof savedNut.days === "object" ? savedNut.days : {},
+            favorites: Array.isArray(savedNut.favorites) ? savedNut.favorites : []
+          }
+        },
+        shared: {
+          alisveris: (saved.shared && saved.shared.alisveris) || {},
+          gorev: (saved.shared && saved.shared.gorev) || {}
+        },
+        meta: { ...base.meta, ...(saved.meta || {}) }
+      };
+      if (!Array.isArray(merged.films)) merged.films = [];
+      if (!Array.isArray(merged.partnerFilms)) merged.partnerFilms = [];
+      if (!Array.isArray(merged.places)) merged.places = [];
+      if (merged.config.profile !== "alperen" && merged.config.profile !== "zeynep") {
+        merged.config.profile = "alperen";
+      }
+      return merged;
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem("arslanlife_state");
+        return normalizeState(raw ? JSON.parse(raw) : null);
+      } catch {
+        return normalizeState(null);
+      }
+    })();
+
+    function saveLocal() {
+      localStorage.setItem("arslanlife_state", JSON.stringify(state));
+    }
+
+    function profileDisplayName(p = state.config.profile) {
+      return p === "zeynep" ? "Zeynep" : "Alperen";
+    }
+
+    function partnerProfileId(p = state.config.profile) {
+      return p === "zeynep" ? "alperen" : "zeynep";
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+    }
+
+    function getStartOfWeekISO() {
+      const d = new Date();
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      const months = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+      return `${Number(d)} ${months[Number(m) - 1] || ""}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ================= GEMINI HELPER (MULTI-MODEL FALLBACK) =================
+    async function callGemini(parts, expectJson = false) {
+      const key = (state.config.geminiKey || "").trim();
+      if (!key) throw new Error("NO_KEY");
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+      let lastErr = null;
+      for (const model of models) {
+        try {
+          const body = { contents: [{ parts }] };
+          if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+          if (!r.ok) {
+            lastErr = new Error(`HTTP ${r.status}`);
+            continue;
+          }
+          const data = await r.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error("Gemini yanıt vermedi");
+    }
+
+    function extractJsonObject(text) {
+      try { return JSON.parse(text); } catch {}
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      const arrM = text.match(/\[[\s\S]*\]/);
+      if (arrM) return JSON.parse(arrM[0]);
+      throw new Error("JSON çözümlenemedi");
+    }
+
+    // ================= FIREBASE (SHARED + OWN PROFILE + PARTNER FILMS) =================
+    let db = null;
+    let unsubRoom = null;
+    let unsubProfile = null;
+    let unsubPartner = null;
+    let profileSyncReady = false;
+
+    function parseFirebaseConfig(raw) {
+      if (!raw || !raw.trim()) return null;
+      try {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const jsonLike = match[0]
+          .replace(/(\w+)\s*:/g, '"$1":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        return JSON.parse(jsonLike);
+      } catch {
+        return null;
+      }
+    }
+
+    function updateSyncBadge(online, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      if (!dot || !label) return;
+      dot.classList.toggle("online", !!online);
+      label.textContent = text;
+    }
+
+    async function initFirebase() {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubProfile) { unsubProfile(); unsubProfile = null; }
+      if (unsubPartner) { unsubPartner(); unsubPartner = null; }
+      db = null;
+      profileSyncReady = false;
+
+      const cfg = parseFirebaseConfig(state.config.firebaseRaw);
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        updateSyncBadge(false, `Yerel Mod • ${profileDisplayName()}`);
+        return;
+      }
+
+      try {
+        const existing = getApps();
+        for (const app of existing) await deleteApp(app);
+        const app = initializeApp(cfg);
+        db = getFirestore(app);
+
+        const room = (state.config.room || "ARSLAN").trim().toUpperCase();
+        const profileId = state.config.profile || "alperen";
+        const partnerId = partnerProfileId(profileId);
+
+        unsubRoom = onSnapshot(doc(db, "rooms", room), (snap) => {
+          updateSyncBadge(true, `Bulut Aktif (${profileDisplayName()} • ${room})`);
+          if (snap.exists()) {
+            const data = snap.data();
+            if (Array.isArray(data.places)) state.places = data.places;
+            if (data.shared) state.shared = data.shared;
+            if (data.updatedAt) state.meta.sharedUpdatedAt = data.updatedAt;
+            saveLocal();
+            renderPlaces();
+            renderSharedList();
+            renderHomePendingTasks();
+          }
+        }, (err) => {
+          console.error("Room snapshot error:", err);
+          updateSyncBadge(false, "Bulut İzin / Bağlantı Hatası");
+        });
+
+        unsubProfile = onSnapshot(doc(db, "rooms", room, "profiles", profileId), (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            const cloudTs = data.updatedAt || 0;
+            const localTs = state.meta.personalUpdatedAt || 0;
+            if (cloudTs >= localTs || !profileSyncReady) {
+              if (data.spor) {
+                const cloudNut = data.spor.nutrition || {};
+                state.spor = {
+                  targets: { ...DEFAULT_STATE.spor.targets, ...(data.spor.targets || {}) },
+                  history: Array.isArray(data.spor.history) ? data.spor.history : [],
+                  activeSession: data.spor.activeSession || null,
+                  weights: Array.isArray(data.spor.weights) ? data.spor.weights : [],
+                  measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
+                  timerMuted: !!data.spor.timerMuted,
+                  nutrition: {
+                    targets: { ...DEFAULT_STATE.spor.nutrition.targets, ...(cloudNut.targets || {}) },
+                    days: cloudNut.days && typeof cloudNut.days === "object" ? cloudNut.days : {},
+                    favorites: Array.isArray(cloudNut.favorites) ? cloudNut.favorites : []
+                  }
+                };
+              }
+              if (Array.isArray(data.films)) state.films = data.films;
+              state.meta.personalUpdatedAt = cloudTs;
+              saveLocal();
+              updateHome();
+              if (currentView === "spor") renderSpor();
+              if (currentView === "film") renderFilm();
+            }
+          } else {
+            const hasLocalData = (state.spor.history && state.spor.history.length > 0) ||
+                                 (state.spor.weights && state.spor.weights.length > 0) ||
+                                 (state.films && state.films.length > 0);
+            if (hasLocalData) pushPersonalToCloud();
+          }
+          profileSyncReady = true;
+        }, (err) => {
+          console.warn("Profile subcollection error:", err);
+        });
+
+        // Read-only partner film profile for Joint Couple Recommendations!
+        unsubPartner = onSnapshot(doc(db, "rooms", room, "profiles", partnerId), (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            state.partnerFilms = Array.isArray(data.films) ? data.films : [];
+          } else {
+            state.partnerFilms = [];
+          }
+          saveLocal();
+          if (currentView === "film" && currentFilmTab === "oner") renderFilm();
+        }, (err) => {
+          console.warn("Partner profile read warning:", err);
+        });
+      } catch (e) {
+        console.error("Firebase init error:", e);
+        updateSyncBadge(false, "Firebase Ayar Hatası");
+      }
+    }
+
+    async function pushSharedToCloud() {
+      if (!db) return;
+      const room = (state.config.room || "ARSLAN").trim().toUpperCase();
+      const now = Date.now();
+      state.meta.sharedUpdatedAt = now;
+      saveLocal();
+      try {
+        await setDoc(doc(db, "rooms", room), {
+          places: state.places,
+          shared: state.shared,
+          updatedAt: now
+        }, { merge: true });
+      } catch (e) { console.error("Shared push error:", e); }
+    }
+
+    async function pushPersonalToCloud() {
+      if (!db) return;
+      const room = (state.config.room || "ARSLAN").trim().toUpperCase();
+      const profileId = state.config.profile || "alperen";
+      const now = Date.now();
+      state.meta.personalUpdatedAt = now;
+      saveLocal();
+      try {
+        await setDoc(doc(db, "rooms", room, "profiles", profileId), {
+          spor: state.spor,
+          films: state.films,
+          updatedAt: now
+        }, { merge: true });
+      } catch (e) { console.error("Personal push error:", e); }
+    }
+
+    // ================= FACE ID & PIN SECURITY =================
+    let pinBuffer = "";
+    let isUnlocked = false;
+    let hiddenAt = 0;
+
+    function bufToBase64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let str = "";
+      bytes.forEach(b => str += String.fromCharCode(b));
+      return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function base64UrlToBuf(str) {
+      const pad = "=".repeat((4 - (str.length % 4)) % 4);
+      const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function hashPin(pin) {
+      const data = new TextEncoder().encode("arslanlife_pin_v3:" + pin);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return bufToBase64Url(digest);
+    }
+
+    function isWebAuthnSupported() {
+      return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+    }
+
+    async function registerFaceId() {
+      if (!isWebAuthnSupported()) {
+        throw new Error("Bu tarayıcı/bağlantı Face ID (WebAuthn) desteklemiyor. HTTPS üzerinde iPhone Safari kullanın.");
+      }
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = crypto.getRandomValues(new Uint8Array(16));
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "ArslanLife", id: window.location.hostname },
+          user: {
+            id: userId,
+            name: state.config.profile || "alperen",
+            displayName: state.config.profile === "zeynep" ? "Zeynep" : "Alperen"
+          },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required",
+            residentKey: "preferred"
+          },
+          timeout: 60000
+        }
+      });
+      if (!cred || !cred.rawId) throw new Error("Face ID kaydı tamamlanamadı.");
+      state.security.credentialId = bufToBase64Url(cred.rawId);
+      state.security.faceIdEnabled = true;
+      state.security.lockEnabled = true;
+      saveLocal();
+      return true;
+    }
+
+    async function verifyFaceId() {
+      if (!state.security.faceIdEnabled || !state.security.credentialId || !isWebAuthnSupported()) return false;
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: window.location.hostname,
+          allowCredentials: [{ type: "public-key", id: base64UrlToBuf(state.security.credentialId) }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      return !!(assertion && assertion.rawId);
+    }
+
+    async function setupSecurityLock(pin, enableFaceId) {
+      if (!/^\d{4}$/.test(pin)) { alert("Lütfen yedek şifre olarak 4 rakamlı bir PIN girin."); return false; }
+      state.security.pinHash = await hashPin(pin);
+      state.security.lockEnabled = true;
+      if (enableFaceId) {
+        try { await registerFaceId(); }
+        catch (e) {
+          state.security.faceIdEnabled = false;
+          saveLocal();
+          alert("Face ID kurulamadı (" + (e.message || "iptal edildi") + "). Sadece 4 haneli PIN kilidi aktif edildi.");
+          return true;
+        }
+      } else {
+        state.security.faceIdEnabled = false;
+      }
+      saveLocal();
+      isUnlocked = true;
+      return true;
+    }
+
+    function disableSecurityLock() {
+      state.security.lockEnabled = false;
+      state.security.faceIdEnabled = false;
+      state.security.credentialId = "";
+      state.security.pinHash = "";
+      saveLocal();
+      hideLockScreen();
+    }
+
+    function renderPinDots(isError = false) {
+      const wrap = document.getElementById("lockPinDots");
+      if (!wrap) return;
+      wrap.innerHTML = [0, 1, 2, 3].map(i => {
+        const cls = isError ? "pin-dot error" : (i < pinBuffer.length ? "pin-dot filled" : "pin-dot");
+        return `<span class="${cls}"></span>`;
+      }).join("");
+    }
+
+    function setLockStatus(msg, isErr = false) {
+      const el = document.getElementById("lockStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isErr ? "#fda4af" : "#9ca3af";
+    }
+
+    function showLockScreen(autoFaceId = true) {
+      if (!state.security.lockEnabled || !state.security.pinHash) return;
+      isUnlocked = false;
+      pinBuffer = "";
+      const screen = document.getElementById("lockScreen");
+      const faceBtn = document.getElementById("lockFaceIdBtn");
+      if (!screen) return;
+      screen.classList.remove("hidden");
+      const canFace = state.security.faceIdEnabled && state.security.credentialId && isWebAuthnSupported();
+      if (faceBtn) faceBtn.classList.toggle("hidden", !canFace);
+      renderPinDots();
+      setLockStatus(canFace ? "Face ID ile doğrulayın veya PIN girin" : "4 haneli PIN kodunuzu girin");
+      if (autoFaceId && canFace) setTimeout(() => { triggerFaceIdUnlock(); }, 250);
+    }
+
+    function hideLockScreen() {
+      isUnlocked = true;
+      pinBuffer = "";
+      const screen = document.getElementById("lockScreen");
+      if (screen) screen.classList.add("hidden");
+    }
+
+    async function triggerFaceIdUnlock() {
+      try {
+        setLockStatus("Face ID doğrulanıyor...");
+        const ok = await verifyFaceId();
+        if (ok) hideLockScreen();
+        else setLockStatus("Doğrulanamadı. PIN ile açabilirsiniz.", true);
+      } catch {
+        setLockStatus("Face ID iptal edildi. PIN girebilirsiniz.");
+      }
+    }
+
+    async function lockKeyPress(digit) {
+      if (digit === "del") { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); return; }
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += String(digit);
+      renderPinDots();
+      if (pinBuffer.length === 4) {
+        const h = await hashPin(pinBuffer);
+        if (h === state.security.pinHash) hideLockScreen();
+        else {
+          renderPinDots(true);
+          setLockStatus("Hatalı PIN, tekrar deneyin.", true);
+          setTimeout(() => { pinBuffer = ""; renderPinDots(false); }, 450);
+        }
+      }
+    }
+
+    function initSecurityListeners() {
+      if (state.security.lockEnabled && state.security.pinHash) showLockScreen(true);
+      else isUnlocked = true;
+      document.addEventListener("visibilitychange", () => {
+        if (!state.security.lockEnabled || !state.security.lockOnHide) return;
+        if (document.hidden) hiddenAt = Date.now();
+        else if (isUnlocked && hiddenAt && (Date.now() - hiddenAt > 15000)) showLockScreen(true);
+      });
+    }
+
+    // ================= WEB AUDIO TIMER SOUND =================
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        if (!audioCtx) audioCtx = new AudioCtor();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch {}
+    }
+
+    function playTimerChime() {
+      if (state.spor.timerMuted) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const notes = [880, 1108.73, 1318.51]; // A5 - C#6 - E6 pleasant chord
+        const now = audioCtx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.38);
+        });
+        if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+      } catch {}
+    }
+
+    function toggleTimerMute() {
+      state.spor.timerMuted = !state.spor.timerMuted;
+      saveLocal();
+      const btn = document.getElementById("timerMuteBtn");
+      if (btn) btn.textContent = state.spor.timerMuted ? "🔇" : "🔊";
+    }
+
+    // ================= APPLE MUSIC HELPER =================
+    function openAppleMusic(kind) {
+      const url = kind === "volley"
+        ? (state.config.appleMusicVolleyball || "").trim()
+        : (state.config.appleMusicGym || "").trim();
+      if (!url) {
+        if (confirm("Apple Music çalma listesi linki henüz eklenmemiş. Ayarlar'dan eklemek ister misin?")) {
+          openSettings();
+        }
+        return;
+      }
+      window.open(url, "_blank");
+    }
+
+    // ================= SPOR, ANALITIK & AI BESLENME =================
+    let currentSporTab = "ozet";
+    let timerInterval = null;
+    let timerSeconds = 0;
+    let altTarget = null;
+    let nutritionDate = todayISO();
+    let selectedAnalyticsEx = "";
+    let pendingMealImageBase64 = null;
+    let pendingMealImageMime = "image/jpeg";
+
+    function calcEpley1RM(kg, reps) {
+      const w = parseFloat(kg) || 0;
+      const r = parseFloat(reps) || 0;
+      if (w <= 0 || r <= 0) return 0;
+      if (r === 1) return w;
+      return Math.round(w * (1 + r / 30) * 10) / 10;
+    }
+
+    function calcSessionVolume(blocks) {
+      let vol = 0;
+      (blocks || []).forEach(b => (b.items || []).forEach(it => {
+        (it.sets || []).forEach(s => {
+          const w = parseFloat(s.kg) || 0;
+          const r = parseFloat(s.reps) || 0;
+          if (w > 0 && r > 0) vol += w * r;
+        });
+      }));
+      return Math.round(vol);
+    }
+
+    function getAllExerciseRecords(excludeSessionId = null) {
+      const records = {}; // key: name -> { best1RM, bestKg, history: [{date, est1RM, kg, reps}] }
+      const hist = state.spor.history.slice().reverse(); // oldest first
+      hist.forEach(h => {
+        if (excludeSessionId && h.id === excludeSessionId) return;
+        if (!h.blocks) return;
+        h.blocks.forEach(b => b.items.forEach(it => {
+          let max1RM = 0, maxKg = 0, bestReps = 0;
+          (it.sets || []).forEach(s => {
+            const w = parseFloat(s.kg) || 0;
+            const r = parseFloat(s.reps) || 0;
+            const e1 = calcEpley1RM(w, r);
+            if (e1 > max1RM) { max1RM = e1; maxKg = w; bestReps = r; }
+          });
+          if (max1RM > 0) {
+            if (!records[it.name]) records[it.name] = { best1RM: 0, bestKg: 0, history: [] };
+            if (max1RM > records[it.name].best1RM) records[it.name].best1RM = max1RM;
+            if (maxKg > records[it.name].bestKg) records[it.name].bestKg = maxKg;
+            records[it.name].history.push({ date: h.date, est1RM: max1RM, kg: maxKg, reps: bestReps });
+          }
+        }));
+      });
+      return records;
+    }
+
+    function getWeeklyStats() {
+      const start = getStartOfWeekISO();
+      const thisWeek = state.spor.history.filter(h => h.date >= start);
+      const counts = { A: 0, B: 0, Pilates: 0, Voleybol: 0, Serbest: 0 };
+      thisWeek.forEach(h => { if (counts[h.type] !== undefined) counts[h.type]++; });
+      const t = state.spor.targets;
+      const doneTotal = Math.min(counts.A, t.A) + Math.min(counts.B, t.B) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
+      const goalTotal = t.A + t.B + t.Pilates + t.Voleybol;
+      return { counts, targets: t, doneTotal, goalTotal, start };
+    }
+
+    function getNextRecommendedStrength() {
+      const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B");
+      if (!lastStrength) return "A";
+      return lastStrength.type === "A" ? "B" : "A";
+    }
+
+    function getLastPerformance(exId, exName) {
+      for (const h of state.spor.history) {
+        if (!h.blocks) continue;
+        for (const b of h.blocks) {
+          for (const it of b.items) {
+            if (it.id === exId || it.name === exName) {
+              const validSets = (it.sets || []).filter(s => s.kg || s.reps);
+              if (validSets.length) {
+                const best = validSets.reduce((a, b) => (parseFloat(b.kg || 0) >= parseFloat(a.kg || 0) ? b : a), validSets[0]);
+                return {
+                  date: h.date, kg: best.kg || "", reps: best.reps || "",
+                  text: `Son: ${best.kg ? best.kg + " kg" : "-"} × ${best.reps || "-"} (${formatShortDate(h.date)})`
+                };
+              }
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    // ---- BESLENME (NUTRITION) ----
+    function getDayNutrition(date = todayISO()) {
+      if (!state.spor.nutrition.days[date]) {
+        state.spor.nutrition.days[date] = { waterMl: 0, meals: [] };
+      }
+      const d = state.spor.nutrition.days[date];
+      const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0, waterMl: d.waterMl || 0 };
+      (d.meals || []).forEach(m => {
+        totals.kcal += Number(m.kcal) || 0;
+        totals.protein += Number(m.protein) || 0;
+        totals.carbs += Number(m.carbs) || 0;
+        totals.fat += Number(m.fat) || 0;
+      });
+      return { day: d, totals };
+    }
+
+    function addWater(ml) {
+      const { day } = getDayNutrition(nutritionDate);
+      day.waterMl = Math.max(0, (day.waterMl || 0) + ml);
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function quickAddProteinShake() {
+      const { day } = getDayNutrition(nutritionDate);
+      day.meals.unshift({
+        id: Date.now(),
+        name: "Hızlı Protein (+25g)",
+        kcal: 120, protein: 25, carbs: 3, fat: 1,
+        time: new Date().toTimeString().slice(0, 5),
+        source: "quick"
+      });
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function estimateMealLocally(text) {
+      const lower = text.toLowerCase();
+      const dict = [
+        { k: ["tavuk göğ", "tavuk gog", "tavuk"], unit: 150, kcal: 245, p: 46, c: 0, f: 5 },
+        { k: ["köfte", "kofte", "dana", "biftek", "kıyma", "kiyma", "et "], unit: 150, kcal: 330, p: 36, c: 4, f: 18 },
+        { k: ["somon", "balık", "balik", "levrek", "çupra"], unit: 150, kcal: 290, p: 32, c: 0, f: 17 },
+        { k: ["ton bal"], unit: 100, kcal: 130, p: 26, c: 0, f: 2 },
+        { k: ["yumurta"], unit: 1, perCount: true, kcal: 78, p: 6.5, c: 0.6, f: 5.5 },
+        { k: ["pilav", "pirinç", "pirinc"], unit: 150, kcal: 220, p: 4, c: 44, f: 3 },
+        { k: ["bulgur"], unit: 150, kcal: 190, p: 6, c: 36, f: 2 },
+        { k: ["makarna"], unit: 150, kcal: 240, p: 8, c: 46, f: 2 },
+        { k: ["yulaf"], unit: 50, kcal: 190, p: 7, c: 33, f: 3.5 },
+        { k: ["ekmek", "tost", "ekşi maya", "eksi maya"], unit: 1, perCount: true, kcal: 85, p: 3, c: 16, f: 1 },
+        { k: ["protein toz", "whey", "ölçek", "olcek"], unit: 1, perCount: true, kcal: 120, p: 24, c: 3, f: 1.5 },
+        { k: ["muz"], unit: 1, perCount: true, kcal: 105, p: 1.3, c: 27, f: 0.4 },
+        { k: ["yoğurt", "yogurt", "cacık", "cacik", "ayran"], unit: 150, kcal: 100, p: 6, c: 8, f: 4.5 },
+        { k: ["süt", "sut"], unit: 200, kcal: 120, p: 6.5, c: 10, f: 6 },
+        { k: ["peynir", "lor", "kaşar", "kasar"], unit: 50, kcal: 130, p: 11, c: 1, f: 9 },
+        { k: ["fıstık ez", "fistik ez", "badem", "ceviz"], unit: 25, kcal: 155, p: 6, c: 5, f: 13 },
+        { k: ["salata", "sebze"], unit: 150, kcal: 65, p: 2, c: 8, f: 3 },
+        { k: ["çorba", "corba", "mercimek"], unit: 200, kcal: 140, p: 7, c: 20, f: 3.5 }
+      ];
+      let kcal = 0, p = 0, c = 0, f = 0, hits = 0;
+      dict.forEach(item => {
+        if (item.k.some(kw => lower.includes(kw))) {
+          let mult = 1;
+          // check if grams or count mentioned right before keyword
+          for (const kw of item.k) {
+            const gMatch = lower.match(new RegExp(`(\\d+)\\s*(?:g|gr|gram|ml)\\s*(?:\\w+\\s*){0,2}${kw}`));
+            const nMatch = lower.match(new RegExp(`(\\d+)\\s*(?:adet|tane|dilim|ölçek|olcek|kase)?\\s*${kw}`));
+            if (gMatch && !item.perCount) { mult = parseFloat(gMatch[1]) / item.unit; break; }
+            else if (nMatch && item.perCount) { mult = Math.min(10, parseFloat(nMatch[1])); break; }
+          }
+          kcal += item.kcal * mult;
+          p += item.p * mult;
+          c += item.c * mult;
+          f += item.f * mult;
+          hits++;
+        }
+      });
+      if (!hits) return { name: text, kcal: 350, protein: 20, carbs: 35, fat: 12, note: "Genel tahmin (Gemini anahtarı ekleyerek tam analiz alabilirsin)" };
+      return {
+        name: text,
+        kcal: Math.round(kcal),
+        protein: Math.round(p),
+        carbs: Math.round(c),
+        fat: Math.round(f),
+        note: "Yerel sözlük tahmini"
+      };
+    }
+
+    function handleMealPhotoSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 800;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          pendingMealImageBase64 = dataUrl.split(",")[1];
+          pendingMealImageMime = "image/jpeg";
+          const prev = document.getElementById("mealPhotoPreview");
+          if (prev) {
+            prev.innerHTML = `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;">
+              <span style="font-size:12px;">📸 Fotoğraf hazır (AI analizine eklenecek)</span>
+              <button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button>
+            </div>`;
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearMealPhoto() {
+      pendingMealImageBase64 = null;
+      const prev = document.getElementById("mealPhotoPreview");
+      if (prev) prev.innerHTML = "";
+      const inp = document.getElementById("mealPhotoInput");
+      if (inp) inp.value = "";
+    }
+
+    async function analyzeAndAddMeal() {
+      const input = document.getElementById("mealTextInput");
+      const text = (input ? input.value : "").trim();
+      const statusEl = document.getElementById("mealAiStatus");
+      if (!text && !pendingMealImageBase64) {
+        alert("Ne yediğini yaz veya tabağının fotoğrafını ekle.");
+        return;
+      }
+
+      if (statusEl) statusEl.innerHTML = `<div class="muted" style="margin-top:6px;">🤖 Makrolar hesaplanıyor...</div>`;
+
+      let result = null;
+      if (state.config.geminiKey) {
+        try {
+          const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) toplam kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi tahmin et. SADECE şu JSON formatında yanıt ver:
+{"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"note":"Kısa porsiyon notu"}
+Öğün açıklaması: ${text || "Fotoğraftaki öğünü analiz et."}`;
+          const parts = [{ text: prompt }];
+          if (pendingMealImageBase64) {
+            parts.push({ inlineData: { mimeType: pendingMealImageMime, data: pendingMealImageBase64 } });
+          }
+          const raw = await callGemini(parts, true);
+          const parsed = extractJsonObject(raw);
+          result = {
+            name: parsed.name || text || "Fotoğraflı Öğün",
+            kcal: Math.round(Number(parsed.kcal) || 0),
+            protein: Math.round(Number(parsed.protein) || 0),
+            carbs: Math.round(Number(parsed.carbs) || 0),
+            fat: Math.round(Number(parsed.fat) || 0),
+            note: parsed.note || "Gemini AI analizi",
+            source: "ai"
+          };
+        } catch (e) {
+          console.warn("AI nutrition fallback:", e);
+        }
+      }
+
+      if (!result) {
+        if (text) {
+          result = { ...estimateMealLocally(text), source: "local" };
+        } else {
+          if (statusEl) statusEl.innerHTML = `<div class="muted" style="color:#fda4af;margin-top:6px;">Fotoğraf analizi için geçerli bir Gemini API anahtarı gerekli.</div>`;
+          return;
+        }
+      }
+
+      const { day } = getDayNutrition(nutritionDate);
+      day.meals.unshift({
+        id: Date.now(),
+        ...result,
+        time: new Date().toTimeString().slice(0, 5)
+      });
+      if (input) input.value = "";
+      clearMealPhoto();
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function addManualMeal() {
+      const name = document.getElementById("manMealName").value.trim();
+      const kcal = Math.round(Number(document.getElementById("manMealKcal").value) || 0);
+      const protein = Math.round(Number(document.getElementById("manMealProt").value) || 0);
+      const carbs = Math.round(Number(document.getElementById("manMealCarb").value) || 0);
+      const fat = Math.round(Number(document.getElementById("manMealFat").value) || 0);
+      if (!name || (!kcal && !protein)) return;
+      const { day } = getDayNutrition(nutritionDate);
+      day.meals.unshift({
+        id: Date.now(), name, kcal, protein, carbs, fat,
+        time: new Date().toTimeString().slice(0, 5), source: "manual"
+      });
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function deleteMeal(id) {
+      const { day } = getDayNutrition(nutritionDate);
+      day.meals = (day.meals || []).filter(m => m.id !== id);
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function saveMealAsFavorite(id) {
+      const { day } = getDayNutrition(nutritionDate);
+      const meal = (day.meals || []).find(m => m.id === id);
+      if (!meal) return;
+      const favs = state.spor.nutrition.favorites;
+      if (!favs.some(f => f.name.toLowerCase() === meal.name.toLowerCase())) {
+        favs.unshift({
+          id: Date.now(), name: meal.name, kcal: meal.kcal,
+          protein: meal.protein, carbs: meal.carbs, fat: meal.fat
+        });
+        saveLocal();
+        pushPersonalToCloud();
+        renderSpor();
+      } else {
+        alert("Bu öğün zaten favorilerinde kayıtlı.");
+      }
+    }
+
+    function addFavoriteMeal(favId) {
+      const fav = state.spor.nutrition.favorites.find(f => f.id === favId);
+      if (!fav) return;
+      const { day } = getDayNutrition(nutritionDate);
+      day.meals.unshift({
+        id: Date.now(), name: fav.name, kcal: fav.kcal,
+        protein: fav.protein, carbs: fav.carbs, fat: fav.fat,
+        time: new Date().toTimeString().slice(0, 5), source: "fav"
+      });
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function removeFavoriteMeal(favId) {
+      state.spor.nutrition.favorites = state.spor.nutrition.favorites.filter(f => f.id !== favId);
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function changeNutritionDate(val) {
+      nutritionDate = val || todayISO();
+      renderSpor();
+    }
+
+    function toggleManualMealBox() {
+      const el = document.getElementById("manualMealBox");
+      if (el) el.classList.toggle("hidden");
+    }
+
+    // ---- TARGETS MODAL ----
+    function openTargetsModal() {
+      const q = state.spor.targets;
+      const n = state.spor.nutrition.targets;
+      document.getElementById("tQuotaA").value = q.A;
+      document.getElementById("tQuotaB").value = q.B;
+      document.getElementById("tQuotaPilates").value = q.Pilates;
+      document.getElementById("tQuotaVolley").value = q.Voleybol;
+      document.getElementById("tNutKcal").value = n.kcal;
+      document.getElementById("tNutProt").value = n.protein;
+      document.getElementById("tNutCarb").value = n.carbs;
+      document.getElementById("tNutFat").value = n.fat;
+      document.getElementById("tNutWater").value = n.waterMl;
+      document.getElementById("targetsModal").classList.remove("hidden");
+    }
+
+    function closeTargetsModal() {
+      document.getElementById("targetsModal").classList.add("hidden");
+    }
+
+    function saveTargetsModal() {
+      state.spor.targets = {
+        A: Math.max(0, Number(document.getElementById("tQuotaA").value) || 0),
+        B: Math.max(0, Number(document.getElementById("tQuotaB").value) || 0),
+        Pilates: Math.max(0, Number(document.getElementById("tQuotaPilates").value) || 0),
+        Voleybol: Math.max(0, Number(document.getElementById("tQuotaVolley").value) || 0)
+      };
+      state.spor.nutrition.targets = {
+        kcal: Math.max(800, Number(document.getElementById("tNutKcal").value) || 2300),
+        protein: Math.max(40, Number(document.getElementById("tNutProt").value) || 160),
+        carbs: Math.max(20, Number(document.getElementById("tNutCarb").value) || 230),
+        fat: Math.max(20, Number(document.getElementById("tNutFat").value) || 70),
+        waterMl: Math.max(1000, Number(document.getElementById("tNutWater").value) || 3000)
+      };
+      saveLocal();
+      pushPersonalToCloud();
+      closeTargetsModal();
+      updateHome();
+      renderSpor();
+    }
+
+    // ---- MEASUREMENTS & ANALYTICS ----
+    function addMeasurement() {
+      const shoulder = parseFloat(document.getElementById("measShoulder").value) || 0;
+      const chest = parseFloat(document.getElementById("measChest").value) || 0;
+      const arm = parseFloat(document.getElementById("measArm").value) || 0;
+      const waist = parseFloat(document.getElementById("measWaist").value) || 0;
+      if (!shoulder && !chest && !arm && !waist) return;
+      state.spor.measurements.unshift({ id: Date.now(), date: todayISO(), shoulder, chest, arm, waist });
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function deleteMeasurement(id) {
+      state.spor.measurements = state.spor.measurements.filter(m => m.id !== id);
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function selectAnalyticsExercise(name) {
+      selectedAnalyticsEx = name;
+      renderSpor();
+    }
+
+    function setSporTab(tab) {
+      currentSporTab = tab;
+      ["ozet","aktif","beslenme","analitik","gecmis"].forEach(t => {
+        const el = document.getElementById("sporTab-" + t);
+        if (el) el.classList.toggle("active", t === tab);
+      });
+      renderSpor();
+    }
+
+    function startWorkoutSession(type) {
+      if (state.spor.activeSession) {
+        if (!confirm("Devam eden bir antrenman var. Onu iptal edip yenisini başlatmak istiyor musun?")) return;
+      }
+      let blocks = [];
+      let title = "Serbest Antrenman";
+      if (type === "A" || type === "B") {
+        title = type === "A" ? "Üst Vücut A (İtiş + Süperset)" : "Üst Vücut B (Çekiş + Süperset)";
+        blocks = WORKOUT_TEMPLATES[type].map(b => ({
+          id: b.id, type: b.type, label: b.label || "", rest: b.rest,
+          items: b.items.map(it => ({
+            id: it.id, code: it.code || "", name: it.name, repsTarget: it.reps,
+            alts: [...(it.alts || [it.name])],
+            sets: Array.from({ length: it.sets }, () => ({ kg: "", reps: "", done: false }))
+          }))
+        }));
+      }
+      state.spor.activeSession = { id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title, blocks };
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      setSporTab("aktif");
+    }
+
+    function quickLogActivity(type) {
+      const label = type === "Pilates" ? "Reformer Pilates (1 Saat)" : "Voleybol (2 Saat)";
+      state.spor.history.unshift({ id: Date.now(), date: todayISO(), type, title: label, blocks: [] });
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      sess.blocks[bIdx].items[iIdx].sets[sIdx][field] = val;
+      saveLocal();
+      pushPersonalToCloud();
+    }
+
+    function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec) {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
+      setObj.done = !setObj.done;
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+      if (setObj.done && restSec) startTimer(restSec);
+    }
+
+    function addSetToExercise(bIdx, iIdx) {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      const sets = sess.blocks[bIdx].items[iIdx].sets;
+      const last = sets[sets.length - 1] || { kg: "", reps: "" };
+      sets.push({ kg: last.kg, reps: last.reps, done: false });
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function removeSetFromExercise(bIdx, iIdx) {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      const sets = sess.blocks[bIdx].items[iIdx].sets;
+      if (sets.length <= 1) return;
+      sets.pop();
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function openAltModal(bIdx, iIdx) {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      altTarget = { bIdx, iIdx };
+      const ex = sess.blocks[bIdx].items[iIdx];
+      const alts = ex.alts && ex.alts.length ? ex.alts : [ex.name];
+      document.getElementById("altList").innerHTML = alts.map(name => `
+        <button class="btn ${name === ex.name ? 'btn-green' : 'btn-ghost'}" style="margin-bottom:8px;justify-content:flex-start;" onclick="selectAltEncoded('${encodeURIComponent(name)}')">
+          ${name === ex.name ? '✓ ' : ''}${escapeHtml(name)}
+        </button>`).join("");
+      document.getElementById("customAltInput").value = "";
+      document.getElementById("altModal").classList.remove("hidden");
+    }
+
+    function closeAltModal() {
+      document.getElementById("altModal").classList.add("hidden");
+      altTarget = null;
+    }
+
+    function selectAltEncoded(encodedName) { selectAlt(decodeURIComponent(encodedName)); }
+
+    function selectAlt(newName) {
+      if (!altTarget || !state.spor.activeSession) return;
+      const ex = state.spor.activeSession.blocks[altTarget.bIdx].items[altTarget.iIdx];
+      ex.name = newName;
+      if (!ex.alts.includes(newName)) ex.alts.push(newName);
+      saveLocal();
+      pushPersonalToCloud();
+      closeAltModal();
+      renderSpor();
+    }
+
+    function applyCustomAlt() {
+      const val = document.getElementById("customAltInput").value.trim();
+      if (!val) return;
+      selectAlt(val);
+    }
+
+    function addExtraExercise() {
+      const input = document.getElementById("extraExName");
+      const name = input.value.trim();
+      if (!name || !state.spor.activeSession) return;
+      state.spor.activeSession.blocks.push({
+        id: "extra_" + Date.now(), type: "single", label: "Ekstra Hareket", rest: 90,
+        items: [{
+          id: "ex_" + name.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+          code: "+", name, repsTarget: "8-12", alts: [name],
+          sets: [{ kg: "", reps: "", done: false }, { kg: "", reps: "", done: false }, { kg: "", reps: "", done: false }]
+        }]
+      });
+      input.value = "";
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function finishWorkoutSession() {
+      const sess = state.spor.activeSession;
+      if (!sess) return;
+      const prevRecords = getAllExerciseRecords();
+      const prs = [];
+      (sess.blocks || []).forEach(b => b.items.forEach(it => {
+        let sessMax1RM = 0;
+        (it.sets || []).forEach(s => {
+          const e1 = calcEpley1RM(s.kg, s.reps);
+          if (e1 > sessMax1RM) sessMax1RM = e1;
+        });
+        const oldBest = prevRecords[it.name]?.best1RM || 0;
+        if (sessMax1RM > 0 && oldBest > 0 && sessMax1RM > oldBest) {
+          prs.push(`${it.name} (1RM: ${sessMax1RM} kg)`);
+        }
+      }));
+
+      const mins = Math.max(1, Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000));
+      const volumeKg = calcSessionVolume(sess.blocks);
+      state.spor.history.unshift({
+        id: sess.id, date: sess.date || todayISO(), type: sess.type,
+        title: sess.title, durationMin: mins, volumeKg, prs, blocks: sess.blocks
+      });
+      state.spor.activeSession = null;
+      stopTimer();
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      if (prs.length) {
+        alert(`🎉 Tebrikler! Yeni Kişisel Rekorlar (PR):\n• ${prs.join("\n• ")}\nToplam Hacim: ${volumeKg.toLocaleString("tr-TR")} kg`);
+      }
+      setSporTab("ozet");
+    }
+
+    function cancelWorkoutSession() {
+      if (!confirm("Bu antrenmanı kaydetmeden iptal etmek istiyor musun?")) return;
+      state.spor.activeSession = null;
+      stopTimer();
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      setSporTab("ozet");
+    }
+
+    function deleteHistoryItem(id) {
+      if (!confirm("Bu kaydı geçmişten silmek istiyor musun?")) return;
+      state.spor.history = state.spor.history.filter(h => h.id !== id);
+      saveLocal();
+      pushPersonalToCloud();
+      updateHome();
+      renderSpor();
+    }
+
+    function startTimer(sec) {
+      unlockAudio();
+      clearInterval(timerInterval);
+      timerSeconds = sec;
+      const bar = document.getElementById("timerBar");
+      const muteBtn = document.getElementById("timerMuteBtn");
+      if (bar) bar.classList.remove("hidden");
+      if (muteBtn) muteBtn.textContent = state.spor.timerMuted ? "🔇" : "🔊";
+      updateTimerText();
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        updateTimerText();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById("timerDisplay").textContent = "Süre Doldu!";
+          playTimerChime();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      const bar = document.getElementById("timerBar");
+      if (bar) bar.classList.add("hidden");
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(Math.max(0, timerSeconds) / 60)).padStart(2, "0");
+      const s = String(Math.max(0, timerSeconds) % 60).padStart(2, "0");
+      const disp = document.getElementById("timerDisplay");
+      if (disp) disp.textContent = `${m}:${s}`;
+    }
+
+    function addWeight() {
+      const val = parseFloat(document.getElementById("weightInput").value);
+      if (!val) return;
+      state.spor.weights.push({ date: todayISO(), kg: val });
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+
+    function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
+      const last = getLastPerformance(ex.id, ex.name);
+      const oldBest = prevRecords[ex.name]?.best1RM || 0;
+      let currentBest1RM = 0;
+      ex.sets.forEach(s => { const e1 = calcEpley1RM(s.kg, s.reps); if (e1 > currentBest1RM) currentBest1RM = e1; });
+      const isPR = currentBest1RM > 0 && oldBest > 0 && currentBest1RM > oldBest;
+
+      const rows = ex.sets.map((s, sIdx) => `
+        <div class="set-row">
+          <span class="muted">Set ${sIdx + 1}</span>
+          <input type="number" step="0.5" placeholder="${last && last.kg ? last.kg + ' kg' : 'kg'}" value="${s.kg || ''}" onchange="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
+          <input type="number" placeholder="${last && last.reps ? last.reps : ex.repsTarget}" value="${s.reps || ''}" onchange="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
+          <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleActiveSetDone(${bIdx},${iIdx},${sIdx},${restSec})">✓</button>
+        </div>`).join("");
+
+      return `
+        <div class="ex-block">
+          <div class="row" style="align-items:flex-start;">
+            <div style="flex:1;">
+              <div style="font-weight:600;font-size:14px;">
+                ${ex.code ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}
+                ${isPR ? `<span class="pr-tag">🏆 YENİ PR!</span>` : ""}
+              </div>
+              ${last ? `<div class="last-perf">📈 ${escapeHtml(last.text)}${oldBest ? ` • 1RM: ${oldBest} kg` : ""}</div>` : `<div class="muted" style="margin-top:2px;">Hedef: ${escapeHtml(ex.repsTarget)} tekrar</div>`}
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="openAltModal(${bIdx},${iIdx})">🔄 Değiştir</button>
+          </div>
+          ${rows}
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},${iIdx})">+ Set Ekle</button>
+            ${ex.sets.length > 1 ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},${iIdx})">- Set Sil</button>` : ""}
+          </div>
+        </div>`;
+    }
+
+    function renderHeatmap84() {
+      const map = {};
+      state.spor.history.forEach(h => {
+        if (!map[h.date]) map[h.date] = new Set();
+        map[h.date].add(h.type);
+      });
+      const today = new Date();
+      const cells = [];
+      let activeDays = 0;
+      for (let i = 83; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const off = d.getTimezoneOffset();
+        const iso = new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+        const types = map[iso];
+        let cls = "hm-cell";
+        let title = formatShortDate(iso);
+        if (types && types.size) {
+          activeDays++;
+          if (types.size > 1) cls += " hm-multi";
+          else if (types.has("Pilates")) cls += " hm-pilates";
+          else if (types.has("Voleybol")) cls += " hm-volley";
+          else cls += " hm-gym";
+          title += ": " + [...types].join(", ");
+        }
+        if (i === 0) cls += " hm-today";
+        cells.push(`<div class="${cls}" title="${escapeHtml(title)}"></div>`);
+      }
+      return { html: `<div class="heatmap-grid">${cells.join("")}</div>`, activeDays };
+    }
+
+    function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
+      if (points.length < 2) return `<div class="muted">Grafik için en az 2 kayıt gerekli.</div>`;
+      const vals = points.map(p => p.val);
+      const min = Math.min(...vals) * 0.96;
+      const max = Math.max(...vals) * 1.04 || 1;
+      const coords = points.map((p, i) => {
+        const x = (i / (points.length - 1)) * 270 + 15;
+        const y = 85 - ((p.val - min) / (max - min || 1)) * 70;
+        return { x, y, ...p };
+      });
+      const poly = coords.map(c => `${c.x},${c.y}`).join(" ");
+      const dots = coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="${strokeColor}" />`).join("");
+      const first = points[0], last = points[points.length - 1];
+      return `
+        <svg viewBox="0 0 300 100" style="width:100%;height:110px;">
+          <polyline fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+          ${dots}
+        </svg>
+        <div class="row muted" style="margin-top:4px;">
+          <span>İlk: ${first.val} ${unit} (${formatShortDate(first.date)})</span>
+          <span>Son: <b style="color:#f3f4f6;">${last.val} ${unit}</b> (${formatShortDate(last.date)})</span>
+        </div>`;
+    }
+
+    function renderSpor() {
+      const box = document.getElementById("spor-content");
+      if (!box) return;
+
+      if (currentSporTab === "ozet") {
+        const ws = getWeeklyStats();
+        const next = getNextRecommendedStrength();
+        const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
+        const activeBanner = state.spor.activeSession ? `
+          <div class="card" style="border-color:var(--green);background:rgba(16,185,129,0.1);">
+            <div class="row">
+              <div>
+                <div class="badge green">Devam Eden Antrenman</div>
+                <div style="font-weight:700;margin-top:4px;">${escapeHtml(state.spor.activeSession.title)}</div>
+              </div>
+              <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
+            </div>
+          </div>` : "";
+
+        box.innerHTML = `
+          ${activeBanner}
+          <div class="card">
+            <div class="row">
+              <div style="font-weight:700;font-size:15px;">Bu Haftanın Esnek Kotası</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge ${ws.doneTotal >= ws.goalTotal ? 'green' : ''}">${ws.doneTotal} / ${ws.goalTotal}</span>
+                <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedef</button>
+              </div>
+            </div>
+            <div class="muted" style="margin-top:2px;">Hangi gün gittiğin önemli değil — yaptıkça halkalar dolar.</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="quota-grid">
+              <div class="quota-pill ${ws.counts.A >= ws.targets.A ? 'done' : ''}">
+                <div class="row"><span style="font-weight:700;">🏋️ Üst A</span><span>${ws.counts.A}/${ws.targets.A}</span></div>
+                <div class="muted">İtiş + Süperset</div>
+              </div>
+              <div class="quota-pill ${ws.counts.B >= ws.targets.B ? 'done' : ''}">
+                <div class="row"><span style="font-weight:700;">🏋️ Üst B</span><span>${ws.counts.B}/${ws.targets.B}</span></div>
+                <div class="muted">Çekiş + Omuz</div>
+              </div>
+              <div class="quota-pill ${ws.counts.Pilates >= ws.targets.Pilates ? 'done' : ''}">
+                <div class="row"><span style="font-weight:700;">🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates}</span></div>
+                <div class="muted">Reformer (Esnek)</div>
+              </div>
+              <div class="quota-pill ${ws.counts.Voleybol >= ws.targets.Voleybol ? 'done' : ''}">
+                <div class="row"><span style="font-weight:700;">🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol}</span></div>
+                <div class="muted">2 Saat (Esnek)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+              <div>
+                <span class="badge amber">Sıradaki Öneri</span>
+                <div style="font-weight:700;font-size:16px;margin-top:4px;">Üst Vücut ${next}</div>
+              </div>
+              <button class="btn btn-sm btn-green" onclick="startWorkoutSession('${next}')">▶ Başlat</button>
+            </div>
+            <div class="muted" style="margin-bottom:10px;">İstersen diğerini veya serbest antrenmanı seçebilirsin:</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('A')">Üst A</button>
+              <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('B')">Üst B</button>
+              <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('Serbest')">Serbest</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">Hızlı Aktivite İşle (Esnek Gün)</div>
+            <div class="grid-2" style="gap:8px;">
+              <button class="btn btn-purple" onclick="quickLogActivity('Pilates')">🧘 Pilates Yaptım</button>
+              <button class="btn btn-amber" onclick="quickLogActivity('Voleybol')">🏐 Voleybol Oynadım</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+              <div style="font-weight:700;">🎵 Apple Music Kısayolları</div>
+              <button class="btn btn-xs btn-ghost" onclick="openSettings()">Link Ayarla</button>
+            </div>
+            <div class="grid-2" style="gap:8px;">
+              <button class="btn btn-music" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
+              <button class="btn btn-music" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
+            </div>
+          </div>`;
+      } else if (currentSporTab === "aktif") {
+        const sess = state.spor.activeSession;
+        if (!sess) {
+          const next = getNextRecommendedStrength();
+          box.innerHTML = `
+            <div class="card" style="text-align:center;padding:24px 16px;">
+              <div style="font-size:32px;margin-bottom:8px;">🏋️‍♂️</div>
+              <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Aktif antrenman yok</div>
+              <div class="muted" style="margin-bottom:14px;">Sıradaki önerilen program: <b>Üst Vücut ${next}</b></div>
+              <button class="btn btn-green" style="margin-bottom:8px;" onclick="startWorkoutSession('${next}')">▶ Üst Vücut ${next} Başlat</button>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('${next === 'A' ? 'B' : 'A'}')">Üst ${next === 'A' ? 'B' : 'A'} Başlat</button>
+                <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('Serbest')">Serbest Başlat</button>
+              </div>
+            </div>`;
+          return;
+        }
+        const prevRecords = getAllExerciseRecords();
+        const liveVol = calcSessionVolume(sess.blocks);
+        const blocksHtml = sess.blocks.map((block, bIdx) => {
+          if (block.type === "single") {
+            return `
+              <div class="card">
+                <span class="badge" style="margin-bottom:8px;">${escapeHtml(block.label || "Ana Hareket • 90-120 sn dinlenme")}</span>
+                ${renderActiveExercise(block.items[0], bIdx, 0, block.rest, prevRecords)}
+              </div>`;
+          }
+          return `
+            <div class="card">
+              <div class="badge superset" style="margin-bottom:10px;">⚡ ${escapeHtml(block.label)}</div>
+              <div class="superset-box">
+                ${block.items.map((it, iIdx) => renderActiveExercise(it, bIdx, iIdx, iIdx === block.items.length - 1 ? block.rest : 0, prevRecords)).join("")}
+              </div>
+            </div>`;
+        }).join("");
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div>
+                <span class="badge green">Aktif • ${formatShortDate(sess.date)}</span>
+                ${liveVol > 0 ? `<span class="badge" style="margin-left:4px;">${liveVol.toLocaleString("tr-TR")} kg hacim</span>` : ""}
+                <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(sess.title)}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs btn-music" onclick="openAppleMusic('gym')" title="Apple Music">🎵</button>
+                <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
+              </div>
+            </div>
+          </div>
+          ${blocksHtml}
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">➕ Ekstra Hareket Ekle</div>
+            <div class="row">
+              <input id="extraExName" placeholder="Örn: Hammer Curl, Barfiks..." style="margin:0;" onkeydown="if(event.key==='Enter')addExtraExercise()" />
+              <button class="btn btn-sm" onclick="addExtraExercise()">Ekle</button>
+            </div>
+          </div>
+          <button class="btn btn-green" style="padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishWorkoutSession()">✅ Antrenmanı Bitir & Geçmişe Kaydet</button>`;
+      } else if (currentSporTab === "beslenme") {
+        const { day, totals } = getDayNutrition(nutritionDate);
+        const t = state.spor.nutrition.targets;
+        const pct = (v, g) => Math.min(100, Math.round((v / (g || 1)) * 100));
+        const favs = state.spor.nutrition.favorites || [];
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="row" style="margin-bottom:10px;">
+              <div style="font-weight:700;">🥗 Günlük Özet</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="date" value="${nutritionDate}" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="changeNutritionDate(this.value)" />
+                <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️</button>
+              </div>
+            </div>
+            <div class="grid-4">
+              <div class="macro-box">
+                <div class="macro-lbl">Kalori</div>
+                <div class="macro-val">${totals.kcal}</div>
+                <div class="muted" style="font-size:10px;">/ ${t.kcal}</div>
+                <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:#3b82f6;"></div></div>
+              </div>
+              <div class="macro-box">
+                <div class="macro-lbl">Protein</div>
+                <div class="macro-val" style="color:#6ee7b7;">${totals.protein}g</div>
+                <div class="muted" style="font-size:10px;">/ ${t.protein}g</div>
+                <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.protein, t.protein)}%;background:#10b981;"></div></div>
+              </div>
+              <div class="macro-box">
+                <div class="macro-lbl">Karb</div>
+                <div class="macro-val" style="color:#fcd34d;">${totals.carbs}g</div>
+                <div class="muted" style="font-size:10px;">/ ${t.carbs}g</div>
+                <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.carbs, t.carbs)}%;background:#f59e0b;"></div></div>
+              </div>
+              <div class="macro-box">
+                <div class="macro-lbl">Yağ</div>
+                <div class="macro-val" style="color:#fda4af;">${totals.fat}g</div>
+                <div class="muted" style="font-size:10px;">/ ${t.fat}g</div>
+                <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.fat, t.fat)}%;background:#f43f5e;"></div></div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
+              <div class="row" style="margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:600;">💧 Su: ${(totals.waterMl / 1000).toFixed(2)} L <span class="muted">/ ${(t.waterMl / 1000).toFixed(1)} L</span></span>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-xs btn-ghost" onclick="addWater(-250)">-250</button>
+                  <button class="btn btn-xs btn-cyan" onclick="addWater(250)">+250 ml</button>
+                  <button class="btn btn-xs btn-cyan" onclick="addWater(500)">+500 ml</button>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct(totals.waterMl, t.waterMl)}%;background:linear-gradient(90deg,#06b6d4,#3b82f6);"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+              <div style="font-weight:700;">✨ AI Kalori & Makro Hesapla</div>
+              <button class="btn btn-xs btn-ghost" onclick="quickAddProteinShake()">+25g Shake</button>
+            </div>
+            <textarea id="mealTextInput" rows="2" placeholder="Ne yediğini yaz veya dikte et (örn. 150g ızgara tavuk, 1 kase pilav, cacık)..."></textarea>
+            <div id="mealPhotoPreview"></div>
+            <div class="row">
+              <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
+                📸 Tabak Fotoğrafı
+                <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" />
+              </label>
+              <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()">✨ Hesapla & Ekle</button>
+            </div>
+            <div id="mealAiStatus"></div>
+            <div style="margin-top:10px;text-align:right;">
+              <button class="btn btn-xs btn-ghost" onclick="toggleManualMealBox()">+ Manuel Makro Gir</button>
+            </div>
+            <div id="manualMealBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+              <input id="manMealName" placeholder="Öğün adı" />
+              <div class="grid-4">
+                <input id="manMealKcal" type="number" placeholder="kcal" />
+                <input id="manMealProt" type="number" placeholder="P (g)" />
+                <input id="manMealCarb" type="number" placeholder="K (g)" />
+                <input id="manMealFat" type="number" placeholder="Y (g)" />
+              </div>
+              <button class="btn btn-sm btn-green" style="width:100%;" onclick="addManualMeal()">Manuel Kaydet</button>
+            </div>
+          </div>
+
+          ${favs.length ? `
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">⭐ Favori Öğünler (Tek Dokunuş)</div>
+            <div class="chip-row" style="margin-bottom:0;">
+              ${favs.map(f => `
+                <div class="chip" style="display:inline-flex;align-items:center;gap:6px;" onclick="addFavoriteMeal(${f.id})">
+                  <span>+ ${escapeHtml(f.name)} (${f.kcal} kcal, ${f.protein}g P)</span>
+                  <span style="color:#fda4af;font-weight:700;padding-left:4px;" onclick="event.stopPropagation();removeFavoriteMeal(${f.id})">×</span>
+                </div>`).join("")}
+            </div>
+          </div>` : ""}
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:6px;">Bugünün Öğünleri (${(day.meals || []).length})</div>
+            ${(day.meals || []).length ? day.meals.map(m => `
+              <div class="list-item">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:600;font-size:14px;">${escapeHtml(m.name)} <span class="muted">${m.time || ""}</span></div>
+                  <div class="muted" style="margin-top:2px;">
+                    <b>${m.kcal} kcal</b> • P: ${m.protein}g • K: ${m.carbs}g • Y: ${m.fat}g
+                  </div>
+                  ${m.note ? `<div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(m.note)}</div>` : ""}
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-xs btn-ghost" title="Favorilere Ekle" onclick="saveMealAsFavorite(${m.id})">⭐</button>
+                  <button class="btn btn-xs btn-ghost" onclick="deleteMeal(${m.id})">✕</button>
+                </div>
+              </div>`).join("") : `<div class="muted">Bu tarih için henüz öğün eklenmedi.</div>`}
+          </div>`;
+      } else if (currentSporTab === "analitik") {
+        const records = getAllExerciseRecords();
+        const exNames = Object.keys(records);
+        if (!selectedAnalyticsEx || !records[selectedAnalyticsEx]) selectedAnalyticsEx = exNames[0] || "";
+        const hm = renderHeatmap84();
+
+        // Workout volume history
+        const volPoints = state.spor.history
+          .filter(h => (h.type === "A" || h.type === "B" || h.type === "Serbest") && (h.volumeKg || calcSessionVolume(h.blocks)) > 0)
+          .slice().reverse()
+          .map(h => ({ date: h.date, val: h.volumeKg || calcSessionVolume(h.blocks) }));
+
+        // 1RM chart for selected exercise
+        const exPoints = selectedAnalyticsEx && records[selectedAnalyticsEx]
+          ? records[selectedAnalyticsEx].history.map(x => ({ date: x.date, val: x.est1RM }))
+          : [];
+
+        // Top PR badges
+        const prList = exNames.slice(0, 8).map(n => `
+          <div class="list-item">
+            <span style="font-size:13px;">${escapeHtml(n)}</span>
+            <span class="badge amber">🏆 1RM: ${records[n].best1RM} kg</span>
+          </div>`).join("");
+
+        // Weight points
+        const weights = state.spor.weights || [];
+        const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
+        const meas = state.spor.measurements || [];
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div style="font-weight:700;">🔥 12 Haftalık Aktivite Isı Haritası</div>
+              <span class="badge green">${hm.activeDays} aktif gün</span>
+            </div>
+            ${hm.html}
+            <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+              <span><b style="color:#3b82f6;">■</b> Ağırlık</span>
+              <span><b style="color:#8b5cf6;">■</b> Pilates</span>
+              <span><b style="color:#f59e0b;">■</b> Voleybol</span>
+              <span><b style="color:#10b981;">■</b> Çift Antrenman</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">📈 Hareket Bazlı 1RM Gelişimi</div>
+            ${exNames.length ? `
+              <select onchange="selectAnalyticsExercise(this.value)">
+                ${exNames.map(n => `<option value="${escapeHtml(n)}" ${n === selectedAnalyticsEx ? 'selected' : ''}>${escapeHtml(n)} (PR: ${records[n].best1RM} kg)</option>`).join("")}
+              </select>
+              ${renderSvgLineChart(exPoints, "#8b5cf6", "kg")}
+            ` : `<div class="muted">1RM grafiği için ağırlık antrenmanı tamamlayıp geçmişe kaydet.</div>`}
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">🏋️‍♂️ Toplam Antrenman Hacmi (Tonaj)</div>
+            ${renderSvgLineChart(volPoints, "#10b981", "kg")}
+          </div>
+
+          ${exNames.length ? `
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:6px;">🏆 Kişisel Rekorlar (Tahmini 1RM)</div>
+            ${prList}
+          </div>` : ""}
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">⚖️ Kilo Takibi</div>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="weightInput" type="number" step="0.1" placeholder="Örn: 78.5" style="margin:0;" />
+              <button class="btn btn-sm btn-green" onclick="addWeight()">Kaydet</button>
+            </div>
+            ${renderSvgLineChart(weightPts, "#3b82f6", "kg")}
+            ${weights.length ? `<div style="margin-top:8px;">${weights.slice().reverse().slice(0, 5).map(w => `<div class="list-item"><span>${escapeHtml(w.date)}</span><b>${w.kg} kg</b></div>`).join("")}</div>` : ""}
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700;margin-bottom:8px;">📏 Vücut Ölçüleri (cm)</div>
+            <div class="grid-4">
+              <input id="measShoulder" type="number" step="0.5" placeholder="Omuz" />
+              <input id="measChest" type="number" step="0.5" placeholder="Göğüs" />
+              <input id="measArm" type="number" step="0.5" placeholder="Kol" />
+              <input id="measWaist" type="number" step="0.5" placeholder="Bel" />
+            </div>
+            <button class="btn btn-sm btn-green" style="width:100%;margin-bottom:8px;" onclick="addMeasurement()">Ölçü Kaydet</button>
+            ${meas.length ? meas.slice(0, 5).map(m => `
+              <div class="list-item">
+                <div class="muted">
+                  <b>${formatShortDate(m.date)}:</b>
+                  ${m.shoulder ? ` Omuz ${m.shoulder}` : ""}${m.chest ? ` • Göğüs ${m.chest}` : ""}${m.arm ? ` • Kol ${m.arm}` : ""}${m.waist ? ` • Bel ${m.waist}` : ""}
+                </div>
+                <button class="btn btn-xs btn-ghost" onclick="deleteMeasurement(${m.id})">✕</button>
+              </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
+          </div>`;
+      } else {
+        if (!state.spor.history.length) {
+          box.innerHTML = `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
+          return;
+        }
+        box.innerHTML = state.spor.history.map(h => {
+          let details = "";
+          if (h.blocks && h.blocks.length) {
+            const lines = [];
+            h.blocks.forEach(b => b.items.forEach(it => {
+              const setsTxt = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}×${s.reps || 0}`).join(", ");
+              if (setsTxt) lines.push(`<div class="muted" style="margin-top:3px;">• <b>${escapeHtml(it.name)}:</b> ${escapeHtml(setsTxt)}</div>`);
+            }));
+            details = lines.join("");
+          }
+          const vol = h.volumeKg || calcSessionVolume(h.blocks);
+          const icon = h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
+          return `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <span class="badge">${formatShortDate(h.date)}</span>
+                  ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
+                  ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
+                  ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
+                  <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
+                </div>
+                <button class="btn btn-xs btn-ghost" onclick="deleteHistoryItem(${h.id})">✕</button>
+              </div>
+              ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
+            </div>`;
+        }).join("");
+      }
+    }
+
+    // ================= FILM & DIZI (KISISEL + ORTAK IKIMIZ AI ONERI) =================
+    let currentFilmTab = "ara";
+    let filmRecMode = "joint"; // "solo" | "joint"
+    let filmRecMood = "Tümü";
+    let lastRecHtml = "";
+
+    function setFilmTab(tab) {
+      currentFilmTab = tab;
+      ["ara","listem","oner"].forEach(t => {
+        const el = document.getElementById("filmTab-" + t);
+        if (el) el.classList.toggle("active", t === tab);
+      });
+      renderFilm();
+    }
+
+    function setFilmRecMode(mode) {
+      filmRecMode = mode;
+      lastRecHtml = "";
+      renderFilm();
+    }
+
+    function setFilmRecMood(mood) {
+      filmRecMood = mood;
+      renderFilm();
+    }
+
+    async function searchTMDB() {
+      const q = document.getElementById("filmQuery").value.trim();
+      if (!q) return;
+      const resBox = document.getElementById("filmResults");
+      if (!state.config.tmdbKey) {
+        resBox.innerHTML = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya aşağıdan manuel kaydet.<br><br><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">"${escapeHtml(q)}" Başlığını Manuel Ekle</button></div>`;
+        return;
+      }
+      resBox.innerHTML = `<div class="card muted">TMDB'de aranıyor...</div>`;
+      try {
+        const r = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}`);
+        const data = await r.json();
+        const items = (data.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 8);
+        if (!items.length) { resBox.innerHTML = `<div class="card muted">Sonuç bulunamadı.</div>`; return; }
+        resBox.innerHTML = items.map(it => {
+          const title = it.title || it.name;
+          const year = (it.release_date || it.first_air_date || "").slice(0, 4);
+          const poster = it.poster_path ? `https://image.tmdb.org/t/p/w200${it.poster_path}` : "";
+          const payload = encodeURIComponent(JSON.stringify({ id: it.id, media_type: it.media_type, title, year, poster, vote: it.vote_average ? it.vote_average.toFixed(1) : "-" }));
+          return `
+            <div class="card movie-card">
+              ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster"></div>`}
+              <div style="flex:1;">
+                <div style="font-weight:700;">${escapeHtml(title)} <span class="muted">(${escapeHtml(year)})</span></div>
+                <div class="muted" style="margin:4px 0;">⭐ ${it.vote_average ? it.vote_average.toFixed(1) : "-"} • ${it.media_type === "tv" ? "Dizi" : "Film"}</div>
+                <div style="display:flex;gap:6px;margin-top:8px;">
+                  <button class="btn btn-sm btn-green" onclick="saveFilm('${payload}','izledim')">İzledim</button>
+                  <button class="btn btn-sm btn-ghost" onclick="saveFilm('${payload}','izleyecegim')">Listeme Al</button>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+      } catch {
+        resBox.innerHTML = `<div class="card muted">TMDB bağlantı hatası. Anahtarını kontrol et.</div>`;
+      }
+    }
+
+    function addFilmManualEncoded(encodedTitle) {
+      const title = decodeURIComponent(encodedTitle);
+      state.films.unshift({ id: Date.now(), media_type: "movie", title, year: "", poster: "", vote: "-", status: "izledim", myRate: 8 });
+      saveLocal();
+      pushPersonalToCloud();
+      alert("Listene eklendi!");
+    }
+
+    function saveFilm(encoded, status) {
+      const obj = JSON.parse(decodeURIComponent(encoded));
+      if (!state.films.some(f => f.id === obj.id || f.title.toLowerCase() === obj.title.toLowerCase())) {
+        state.films.unshift({ ...obj, status, myRate: status === "izledim" ? 8 : 0 });
+        saveLocal();
+        pushPersonalToCloud();
+        alert(`"${obj.title}" listene kaydedildi!`);
+      } else {
+        alert(`"${obj.title}" zaten listende var.`);
+      }
+    }
+
+    function updateFilmRate(idx, rate) {
+      state.films[idx].myRate = Number(rate);
+      saveLocal();
+      pushPersonalToCloud();
+    }
+
+    function toggleFilmStatus(idx) {
+      state.films[idx].status = state.films[idx].status === "izledim" ? "izleyecegim" : "izledim";
+      saveLocal();
+      pushPersonalToCloud();
+      renderFilm();
+    }
+
+    function removeFilm(idx) {
+      state.films.splice(idx, 1);
+      saveLocal();
+      pushPersonalToCloud();
+      renderFilm();
+    }
+
+    async function enrichRecWithTMDB(title) {
+      if (!state.config.tmdbKey) return null;
+      try {
+        const r = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(title)}`);
+        const data = await r.json();
+        const hit = (data.results || []).find(x => x.media_type === "movie" || x.media_type === "tv");
+        if (!hit) return null;
+        return {
+          id: hit.id,
+          media_type: hit.media_type,
+          title: hit.title || hit.name,
+          year: (hit.release_date || hit.first_air_date || "").slice(0, 4),
+          poster: hit.poster_path ? `https://image.tmdb.org/t/p/w200${hit.poster_path}` : "",
+          vote: hit.vote_average ? hit.vote_average.toFixed(1) : "-"
+        };
+      } catch { return null; }
+    }
+
+    function getMutualWatchlistOverlap() {
+      const myWatch = state.films.filter(f => f.status === "izleyecegim");
+      const partnerWatch = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
+      return myWatch.filter(mf => partnerWatch.some(pf =>
+        (mf.id && pf.id && mf.id === pf.id) || mf.title.toLowerCase() === pf.title.toLowerCase()
+      ));
+    }
+
+    async function getRecommendations() {
+      const box = document.getElementById("recBox");
+      if (!box) return;
+      const myName = profileDisplayName(state.config.profile);
+      const partnerName = profileDisplayName(partnerProfileId(state.config.profile));
+      const myWatched = state.films.filter(f => f.status === "izledim");
+      const myWant = state.films.filter(f => f.status === "izleyecegim");
+      const partnerWatched = (state.partnerFilms || []).filter(f => f.status === "izledim");
+      const partnerWant = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
+
+      const isJoint = filmRecMode === "joint";
+      if (!isJoint && !myWatched.length && !myWant.length) {
+        box.innerHTML = `<div class="muted">Öneri alabilmek için önce kendi listene birkaç film veya dizi ekle.</div>`;
+        return;
+      }
+      if (isJoint && !myWatched.length && !partnerWatched.length && !myWant.length && !partnerWant.length) {
+        box.innerHTML = `<div class="muted">Ortak öneri için en az birinizin listesinde film/dizi olmalı.</div>`;
+        return;
+      }
+
+      const moodNote = filmRecMood !== "Tümü" ? `Tercih edilen mod/filtre: ${filmRecMood}.` : "";
+      const excludeTitles = [...new Set([
+        ...myWatched.map(f => f.title),
+        ...(isJoint ? partnerWatched.map(f => f.title) : [])
+      ])];
+
+      if (state.config.geminiKey) {
+        box.innerHTML = `<div class="muted">🤖 Gemini ${isJoint ? `${myName} ve ${partnerName} profillerini harmanlıyor` : "izleme zevkini analiz ediyor"}...</div>`;
+        try {
+          let prompt = "";
+          if (isJoint) {
+            const p1Str = myWatched.map(f => `${f.title} (${f.myRate}/10)`).join(", ") || "Henüz izlenen yok";
+            const p1WantStr = myWant.map(f => f.title).join(", ") || "-";
+            const p2Str = partnerWatched.map(f => `${f.title} (${f.myRate}/10)`).join(", ") || "Henüz izlenen yok";
+            const p2WantStr = partnerWant.map(f => f.title).join(", ") || "-";
+
+            prompt = `İki eş birlikte film veya dizi izlemek istiyor. İkisinin de zevklerinin kesişiminde, ikisinin de keyif alacağı 5 adet yapım öner.
+${myName}'in izledikleri ve puanları: ${p1Str}
+${myName}'in izlemek istedikleri: ${p1WantStr}
+${partnerName}'in izledikleri ve puanları: ${p2Str}
+${partnerName}'in izlemek istedikleri: ${p2WantStr}
+ASLA önerilmemesi gerekenler (en az biri zaten izledi): ${excludeTitles.join(", ") || "Yok"}
+${moodNote}
+SADECE şu JSON formatında yanıt ver:
+{"recs":[{"title":"Orijinal veya yaygın adı","type":"Film veya Dizi","year":"2023","matchPct":94,"whyMe":"${myName} neden sever (1 kısa cümle)","whyPartner":"${partnerName} neden sever (1 kısa cümle)","summary":"Ortak çekicilik (1 kısa cümle)"}]}`;
+          } else {
+            const p1Str = myWatched.map(f => `${f.title} (${f.myRate}/10)`).join(", ");
+            prompt = `Aşağıdaki izleme geçmişime ve puanlarıma göre bana 5 yeni film veya dizi öner.
+İzlediklerim: ${p1Str}
+ASLA önerme: ${excludeTitles.join(", ")}
+${moodNote}
+SADECE şu JSON formatında yanıt ver:
+{"recs":[{"title":"Orijinal veya yaygın adı","type":"Film veya Dizi","year":"2023","matchPct":95,"summary":"Neden bana uygun (1-2 net cümle)"}]}`;
+          }
+
+          const raw = await callGemini([{ text: prompt }], true);
+          const parsed = extractJsonObject(raw);
+          const recs = Array.isArray(parsed) ? parsed : (parsed.recs || []);
+          if (!recs.length) throw new Error("Boş öneri");
+
+          // Enrich posters via TMDB in parallel
+          const enriched = await Promise.all(recs.slice(0, 5).map(async (r) => {
+            const tmdb = await enrichRecWithTMDB(r.title);
+            return { ...r, tmdb };
+          }));
+
+          const html = enriched.map(r => {
+            const tmdb = r.tmdb;
+            const poster = tmdb?.poster || "";
+            const displayTitle = tmdb?.title || r.title;
+            const displayYear = tmdb?.year || r.year || "";
+            const payload = encodeURIComponent(JSON.stringify(tmdb || {
+              id: Date.now() + Math.floor(Math.random() * 1000),
+              media_type: (r.type || "").toLowerCase().includes("dizi") ? "tv" : "movie",
+              title: displayTitle, year: displayYear, poster: "", vote: "-"
+            }));
+            return `
+              <div class="rec-card">
+                <div class="movie-card">
+                  ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;font-size:22px;">🎬</div>`}
+                  <div style="flex:1;min-width:0;">
+                    <div class="row" style="align-items:flex-start;">
+                      <div style="font-weight:700;font-size:15px;">${escapeHtml(displayTitle)} <span class="muted">(${escapeHtml(displayYear)})</span></div>
+                      ${r.matchPct ? `<span class="badge green">%${r.matchPct}</span>` : ""}
+                    </div>
+                    <div class="muted" style="margin-top:3px;">${escapeHtml(r.type || (tmdb?.media_type === "tv" ? "Dizi" : "Film"))}${tmdb?.vote ? ` • TMDB ⭐ ${tmdb.vote}` : ""}</div>
+                    ${r.summary ? `<div style="font-size:12px;color:#e5e7eb;margin-top:6px;line-height:1.4;">${escapeHtml(r.summary)}</div>` : ""}
+                    <div style="display:flex;gap:6px;margin-top:8px;">
+                      <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izleyecegim')">+ Listeme Al</button>
+                      <button class="btn btn-xs btn-ghost" onclick="saveFilm('${payload}','izledim')">İzledim</button>
+                    </div>
+                  </div>
+                </div>
+                ${isJoint && (r.whyMe || r.whyPartner) ? `
+                  <div class="rec-why">
+                    ${r.whyMe ? `<div><b style="color:#93c5fd;">${escapeHtml(myName)}:</b> ${escapeHtml(r.whyMe)}</div>` : ""}
+                    ${r.whyPartner ? `<div style="margin-top:4px;"><b style="color:#fda4af;">${escapeHtml(partnerName)}:</b> ${escapeHtml(r.whyPartner)}</div>` : ""}
+                  </div>` : ""}
+              </div>`;
+          }).join("");
+
+          lastRecHtml = html;
+          box.innerHTML = html;
+          return;
+        } catch (e) {
+          console.warn("Gemini film rec error:", e);
+          box.innerHTML = `<div class="muted">Gemini bağlantısında sorun oldu, TMDB önerilerine geçiliyor...</div>`;
+        }
+      }
+
+      // Fallback: TMDB recommendations blending both profiles if joint
+      if (state.config.tmdbKey) {
+        try {
+          const seeds = [];
+          if (myWatched.length) seeds.push(myWatched.slice().sort((a, b) => (b.myRate || 0) - (a.myRate || 0))[0]);
+          if (isJoint && partnerWatched.length) seeds.push(partnerWatched.slice().sort((a, b) => (b.myRate || 0) - (a.myRate || 0))[0]);
+          if (!seeds.length) {
+            box.innerHTML = `<div class="muted">TMDB önerisi için en az 1 izlenen içerik gerekli.</div>`;
+            return;
+          }
+          const excludeSet = new Set(excludeTitles.map(x => x.toLowerCase()));
+          const pool = [];
+          for (const seed of seeds) {
+            const r = await fetch(`https://api.themoviedb.org/3/${seed.media_type || 'movie'}/${seed.id}/recommendations?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
+            const data = await r.json();
+            (data.results || []).forEach(x => {
+              const t = (x.title || x.name || "").toLowerCase();
+              if (t && !excludeSet.has(t)) pool.push(x);
+            });
+          }
+          const uniq = [];
+          const seen = new Set();
+          pool.forEach(x => { if (!seen.has(x.id)) { seen.add(x.id); uniq.push(x); } });
+          const html = uniq.slice(0, 6).map(x => {
+            const title = x.title || x.name;
+            const year = (x.release_date || x.first_air_date || "").slice(0, 4);
+            const poster = x.poster_path ? `https://image.tmdb.org/t/p/w200${x.poster_path}` : "";
+            const payload = encodeURIComponent(JSON.stringify({ id: x.id, media_type: x.media_type || "movie", title, year, poster, vote: (x.vote_average || 0).toFixed(1) }));
+            return `
+              <div class="rec-card movie-card">
+                ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster"></div>`}
+                <div style="flex:1;">
+                  <div style="font-weight:700;">${escapeHtml(title)} <span class="muted">(${year})</span></div>
+                  <div class="muted" style="margin:4px 0;">TMDB ⭐ ${(x.vote_average || 0).toFixed(1)}</div>
+                  <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izleyecegim')">+ Listeme Al</button>
+                </div>
+              </div>`;
+          }).join("") || `<div class="muted">Uygun öneri bulunamadı.</div>`;
+          lastRecHtml = html;
+          box.innerHTML = html;
+        } catch {
+          box.innerHTML = `<div class="muted">TMDB önerisi alınamadı.</div>`;
+        }
+      } else {
+        box.innerHTML = `<div class="muted">Öneri için Ayarlar'dan Gemini veya TMDB API anahtarını ekle.</div>`;
+      }
+    }
+
+    function renderFilm() {
+      const box = document.getElementById("film-content");
+      if (!box) return;
+      if (currentFilmTab === "ara") {
+        box.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <input id="filmQuery" placeholder="Film veya dizi ara (örn. Dune, Dark)..." style="margin:0;" onkeydown="if(event.key==='Enter')searchTMDB()" />
+              <button class="btn btn-sm" onclick="searchTMDB()">Ara</button>
+            </div>
+          </div>
+          <div id="filmResults"></div>`;
+      } else if (currentFilmTab === "listem") {
+        if (!state.films.length) {
+          box.innerHTML = `<div class="card muted">Henüz film veya dizi eklemedin.</div>`;
+          return;
+        }
+        box.innerHTML = state.films.map((f, i) => `
+          <div class="card movie-card">
+            ${f.poster ? `<img class="poster" src="${f.poster}" />` : `<div class="poster"></div>`}
+            <div style="flex:1;">
+              <div class="row">
+                <div style="font-weight:700;">${escapeHtml(f.title)}</div>
+                <button class="btn btn-sm btn-ghost" onclick="removeFilm(${i})">✕</button>
+              </div>
+              <div class="muted" style="margin:4px 0;">${escapeHtml(f.year)} • TMDB ⭐ ${escapeHtml(f.vote)}</div>
+              <div class="row" style="margin-top:8px;">
+                <button class="btn btn-sm ${f.status === 'izledim' ? 'btn-green' : 'btn-ghost'}" onclick="toggleFilmStatus(${i})">${f.status === 'izledim' ? '✓ İzledim' : 'İzleyeceğim'}</button>
+                <select style="width:auto;margin:0;padding:6px;" onchange="updateFilmRate(${i},this.value)">
+                  ${[10,9,8,7,6,5,4,3,2,1].map(n => `<option value="${n}" ${f.myRate == n ? 'selected' : ''}>Puanım: ${n}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>`).join("");
+      } else {
+        const myName = profileDisplayName(state.config.profile);
+        const partnerName = profileDisplayName(partnerProfileId(state.config.profile));
+        const myCnt = state.films.length;
+        const partnerCnt = (state.partnerFilms || []).length;
+        const mutual = getMutualWatchlistOverlap();
+        const moods = ["Tümü", "Bilim Kurgu / Fantastik", "Gerilim / Gizem", "Komedi / Hafif", "Dram / Ödüllü", "90 Dk Altı", "Sadece Film", "Sadece Dizi"];
+
+        box.innerHTML = `
+          <div class="card">
+            <div class="assignee-picker" style="margin-bottom:10px;">
+              <button class="pick-btn ${filmRecMode === 'joint' ? 'active-ikimiz' : ''}" onclick="setFilmRecMode('joint')">👫 İkimiz İçin (Ortak)</button>
+              <button class="pick-btn ${filmRecMode === 'solo' ? 'active-alperen' : ''}" onclick="setFilmRecMode('solo')">👤 Sadece ${escapeHtml(myName)}</button>
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <span class="badge">${escapeHtml(myName)}: ${myCnt} yapım</span>
+              <span class="badge rose">${escapeHtml(partnerName)}: ${partnerCnt} yapım</span>
+            </div>
+            ${filmRecMode === "joint" && partnerCnt === 0 ? `<div class="muted" style="margin-bottom:8px;color:#fcd34d;">💡 ${escapeHtml(partnerName)} profilinden henüz buluta kayıtlı film gelmedi. Eşin kendi telefonunda profilini ${escapeHtml(partnerName)} seçip film eklediğinde ikinizin zevki otomatik harmanlanır.</div>` : ""}
+            <div class="muted" style="margin-bottom:6px;">Mod / Tür Filtresi</div>
+            <div class="chip-row">
+              ${moods.map(m => `<div class="chip ${filmRecMood === m ? 'active' : ''}" onclick="setFilmRecMood('${m}')">${m}</div>`).join("")}
+            </div>
+            <button class="btn btn-purple" onclick="getRecommendations()">✨ ${filmRecMode === "joint" ? "İkimiz İçin 5 Ortak Öneri Getir" : "Bana 5 Özel Öneri Getir"}</button>
+          </div>
+
+          ${filmRecMode === "joint" && mutual.length ? `
+          <div class="card" style="border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.08);">
+            <div style="font-weight:700;font-size:14px;margin-bottom:8px;">🎯 İkinizin de İzlemek İstediği Ortak Yapımlar (${mutual.length})</div>
+            ${mutual.map(f => `
+              <div class="list-item">
+                <span><b>${escapeHtml(f.title)}</b> <span class="muted">(${escapeHtml(f.year)})</span></span>
+                <span class="badge green">⭐ ${escapeHtml(f.vote)}</span>
+              </div>`).join("")}
+          </div>` : ""}
+
+          <div class="card" id="recBox">
+            ${lastRecHtml || `<div class="muted">${filmRecMode === "joint" ? "Her iki profilin izlediği ve puanladığı yapımlara bakarak ikinizin de seveceği, daha önce izlemediğiniz 5 öneri hazırlar." : "İzleyip puanladığın içeriklere göre sana özel 5 öneri hazırlar."}</div>`}
+          </div>`;
+      }
+    }
+
+    // ================= MEKANLAR =================
+    let currentPlaceFilter = "Tümü";
+
+    function setPlaceFilterEncoded(encodedCountry) {
+      currentPlaceFilter = decodeURIComponent(encodedCountry);
+      renderPlaces();
+    }
+
+    function addPlace() {
+      const name = document.getElementById("mName").value.trim();
+      if (!name) return;
+      const country = document.getElementById("mCountry").value.trim() || "Diğer";
+      const city = document.getElementById("mCity").value.trim();
+      const cat = document.getElementById("mCat").value;
+      const rate = Number(document.getElementById("mRate").value) || 5;
+      const note = document.getElementById("mNote").value.trim();
+      const map = document.getElementById("mMap").value.trim() ||
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + city + " " + country)}`;
+      state.places.unshift({ id: Date.now(), name, country, city, cat, rate, note, map });
+      ["mName","mCountry","mCity","mNote","mMap"].forEach(id => document.getElementById(id).value = "");
+      saveLocal();
+      pushSharedToCloud();
+      renderPlaces();
+    }
+
+    function removePlace(id) {
+      state.places = state.places.filter(p => p.id !== id);
+      saveLocal();
+      pushSharedToCloud();
+      renderPlaces();
+    }
+
+    function renderPlaces() {
+      const filtersEl = document.getElementById("mekan-filters");
+      const listEl = document.getElementById("mekan-list");
+      if (!filtersEl || !listEl) return;
+      const countries = ["Tümü", ...new Set(state.places.map(p => p.country))];
+      filtersEl.innerHTML = countries.map(c =>
+        `<div class="chip ${currentPlaceFilter === c ? 'active' : ''}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${escapeHtml(c)}</div>`
+      ).join("");
+      const filtered = currentPlaceFilter === "Tümü" ? state.places : state.places.filter(p => p.country === currentPlaceFilter);
+      listEl.innerHTML = filtered.map(p => `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div style="font-weight:700;font-size:15px;">${escapeHtml(p.name)}</div>
+              <div class="muted">${p.city ? escapeHtml(p.city) + ", " : ""}${escapeHtml(p.country)} • ${escapeHtml(p.cat)} • ${"★".repeat(Number(p.rate) || 5)}</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="removePlace(${p.id})">✕</button>
+          </div>
+          ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${escapeHtml(p.note)}</div>` : ""}
+          <div style="margin-top:10px;">
+            <a href="${escapeHtml(p.map)}" target="_blank" class="btn btn-sm" style="display:inline-flex;">📍 Google Maps'te Aç</a>
+          </div>
+        </div>`).join("") || `<div class="card muted">Henüz mekan eklenmedi.</div>`;
+    }
+
+    // ================= ORTAK LISTE & GOREVLER =================
+    let currentListMode = "alisveris";
+    let selectedTaskAssignee = "İkimiz";
+    let currentTaskFilter = "Tümü";
+
+    function assigneeClass(who) {
+      if (who === "Alperen") return "assignee-alperen";
+      if (who === "Zeynep") return "assignee-zeynep";
+      return "assignee-ikimiz";
+    }
+
+    function assigneeIcon(who) {
+      if (who === "Alperen") return "👨";
+      if (who === "Zeynep") return "👩";
+      return "👫";
+    }
+
+    function getPendingTasks() {
+      const gorevMap = (state.shared && state.shared.gorev) || {};
+      const today = todayISO();
+      const pending = [];
+      Object.keys(gorevMap).sort().forEach(date => {
+        (gorevMap[date] || []).forEach(it => {
+          if (!it.done) pending.push({ ...it, date, isToday: date === today, isOverdue: date < today });
+        });
+      });
+      pending.sort((a, b) => a.date.localeCompare(b.date));
+      return pending;
+    }
+
+    function renderHomePendingTasks() {
+      const card = document.getElementById("homePendingTasksCard");
+      const listEl = document.getElementById("homePendingList");
+      const countEl = document.getElementById("homePendingCount");
+      if (!card || !listEl || !countEl) return;
+      const pending = getPendingTasks();
+      if (!pending.length) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      countEl.textContent = pending.length;
+      const shown = pending.slice(0, 5);
+      listEl.innerHTML = shown.map(t => {
+        const who = t.assignee || "İkimiz";
+        const dateTag = t.isToday
+          ? `<span class="muted" style="color:#6ee7b7;">Bugün</span>`
+          : t.isOverdue
+            ? `<span class="muted" style="color:#fda4af;">${formatShortDate(t.date)} (Gecikti)</span>`
+            : `<span class="muted">${formatShortDate(t.date)}</span>`;
+        return `
+          <div class="home-task-row">
+            <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;" onclick="completeTaskFromHome('${t.date}', ${t.id})">
+              <button class="check-btn check-btn-sm">✓</button>
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.text)}</div>
+                <div>${dateTag}</div>
+              </div>
+            </div>
+            <span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>
+          </div>`;
+      }).join("") + (pending.length > 5 ? `<div class="muted" style="text-align:center;margin-top:8px;">+${pending.length - 5} bekleyen görev daha</div>` : "");
+    }
+
+    function completeTaskFromHome(date, id) {
+      const arr = (state.shared.gorev && state.shared.gorev[date]) || [];
+      const item = arr.find(x => x.id === id);
+      if (item) {
+        item.done = true;
+        saveLocal();
+        pushSharedToCloud();
+        renderHomePendingTasks();
+      }
+    }
+
+    function setListMode(mode) {
+      currentListMode = mode;
+      document.getElementById("tabAlisveris").classList.toggle("active", mode === "alisveris");
+      document.getElementById("tabGorev").classList.toggle("active", mode === "gorev");
+      document.getElementById("assigneePickerWrap").classList.toggle("hidden", mode !== "gorev");
+      document.getElementById("taskFilterRow").classList.toggle("hidden", mode !== "gorev");
+      document.getElementById("sharedItemInput").placeholder = mode === "gorev" ? "Görev yaz..." : "Alınacak ürün yaz...";
+      renderSharedList();
+    }
+
+    function setTaskFilter(f) { currentTaskFilter = f; renderSharedList(); }
+
+    function selectTaskAssignee(who) {
+      selectedTaskAssignee = who;
+      ASSIGNEES.forEach(a => {
+        const btn = document.getElementById("pick-" + a);
+        if (!btn) return;
+        btn.className = "pick-btn";
+        if (a === who) {
+          if (a === "Alperen") btn.classList.add("active-alperen");
+          else if (a === "Zeynep") btn.classList.add("active-zeynep");
+          else btn.classList.add("active-ikimiz");
+        }
+      });
+    }
+
+    function addSharedItem() {
+      const input = document.getElementById("sharedItemInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const date = document.getElementById("listDate").value || todayISO();
+      if (!state.shared[currentListMode][date]) state.shared[currentListMode][date] = [];
+      const item = { id: Date.now(), text, done: false };
+      if (currentListMode === "gorev") item.assignee = selectedTaskAssignee;
+      state.shared[currentListMode][date].push(item);
+      input.value = "";
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+      renderHomePendingTasks();
+    }
+
+    function cycleTaskAssignee(id) {
+      const date = document.getElementById("listDate").value || todayISO();
+      const arr = state.shared.gorev[date] || [];
+      const item = arr.find(x => x.id === id);
+      if (!item) return;
+      const cur = item.assignee || "İkimiz";
+      item.assignee = ASSIGNEES[(ASSIGNEES.indexOf(cur) + 1) % ASSIGNEES.length];
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+      renderHomePendingTasks();
+    }
+
+    function toggleSharedItem(id) {
+      const date = document.getElementById("listDate").value || todayISO();
+      const arr = state.shared[currentListMode][date] || [];
+      const item = arr.find(x => x.id === id);
+      if (item) item.done = !item.done;
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+      renderHomePendingTasks();
+    }
+
+    function deleteSharedItem(id) {
+      const date = document.getElementById("listDate").value || todayISO();
+      state.shared[currentListMode][date] = (state.shared[currentListMode][date] || []).filter(x => x.id !== id);
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+      renderHomePendingTasks();
+    }
+
+    function renderSharedList() {
+      const dateEl = document.getElementById("listDate");
+      const box = document.getElementById("shared-list-container");
+      if (!dateEl || !box) return;
+      const date = dateEl.value || todayISO();
+      const arr = (state.shared[currentListMode] && state.shared[currentListMode][date]) || [];
+      if (currentListMode === "gorev") {
+        const filters = ["Tümü", "Alperen", "Zeynep", "İkimiz"];
+        document.getElementById("taskFilterRow").innerHTML = filters.map(f => {
+          const cnt = f === "Tümü" ? arr.length : arr.filter(x => (x.assignee || "İkimiz") === f).length;
+          return `<div class="chip ${currentTaskFilter === f ? 'active' : ''}" onclick="setTaskFilter('${f}')">${f} (${cnt})</div>`;
+        }).join("");
+      }
+      const visible = currentListMode === "gorev" && currentTaskFilter !== "Tümü"
+        ? arr.filter(x => (x.assignee || "İkimiz") === currentTaskFilter)
+        : arr;
+      if (!visible.length) {
+        box.innerHTML = `<div class="muted">${date} tarihi için ${currentListMode === "gorev" && currentTaskFilter !== "Tümü" ? currentTaskFilter + " adına " : ""}henüz kayıt yok.</div>`;
+        return;
+      }
+      box.innerHTML = visible.map(it => {
+        const who = it.assignee || "İkimiz";
+        const badgeHtml = currentListMode === "gorev"
+          ? `<button class="assignee-badge ${assigneeClass(who)}" title="Değiştirmek için dokun" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>`
+          : "";
+        return `
+          <div class="list-item">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
+              <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
+              <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
+            </div>
+            ${badgeHtml}
+            <button class="btn btn-sm btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
+          </div>`;
+      }).join("");
+    }
+
+    // ================= NAVIGATION, SETTINGS & GESTURES =================
+    let currentView = "home";
+    let navHistory = [];
+
+    function updateHome() {
+      const now = new Date();
+      const ws = getWeeklyStats();
+      const next = getNextRecommendedStrength();
+      document.getElementById("todayDateBadge").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+      document.getElementById("roomBadge").textContent = `${profileDisplayName()} • Oda: ${state.config.room || "ARSLAN"}`;
+      document.getElementById("homeNextTitle").textContent = state.spor.activeSession
+        ? `Devam Eden: ${state.spor.activeSession.title}`
+        : `Sıradaki Ağırlık: Üst Vücut ${next}`;
+      document.getElementById("homeQuotaSummary").textContent = `Bu hafta: ${ws.doneTotal}/${ws.goalTotal} hedef tamamlandı`;
+      const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
+      document.getElementById("homeProgressBar").style.width = pct + "%";
+
+      const { totals } = getDayNutrition(todayISO());
+      const nt = state.spor.nutrition.targets;
+      const macroEl = document.getElementById("homeMacroText");
+      if (macroEl) {
+        macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl/1000).toFixed(1)}L su`;
+      }
+      renderHomePendingTasks();
+    }
+
+    function showView(name) {
+      currentView = name;
+      ["home","spor","film","mekan","liste"].forEach(v => document.getElementById("view-" + v).classList.add("hidden"));
+      document.getElementById("view-" + name).classList.remove("hidden");
+      const isHome = name === "home";
+      document.getElementById("backBtn").classList.toggle("hidden", isHome);
+      document.getElementById("brandHeader").classList.toggle("hidden", !isHome);
+      if (isHome) updateHome();
+    }
+
+    function goHome() { navHistory = []; showView("home"); }
+
+    function openApp(name) {
+      if (currentView !== name) navHistory.push(currentView);
+      showView(name);
+      if (name === "spor") setSporTab(state.spor.activeSession ? "aktif" : "ozet");
+      if (name === "film") renderFilm();
+      if (name === "mekan") renderPlaces();
+      if (name === "liste") {
+        if (!document.getElementById("listDate").value) document.getElementById("listDate").value = todayISO();
+        renderSharedList();
+      }
+    }
+
+    function openNutritionFromHome() {
+      nutritionDate = todayISO();
+      if (currentView !== "spor") navHistory.push(currentView);
+      showView("spor");
+      setSporTab("beslenme");
+    }
+
+    function openTasksFromHome() {
+      const pending = getPendingTasks();
+      const targetDate = pending.length ? pending[0].date : todayISO();
+      openApp("liste");
+      document.getElementById("listDate").value = targetDate;
+      setListMode("gorev");
+    }
+
+    function goBack() {
+      const targetsM = document.getElementById("targetsModal");
+      if (targetsM && !targetsM.classList.contains("hidden")) { closeTargetsModal(); return; }
+      const altM = document.getElementById("altModal");
+      if (altM && !altM.classList.contains("hidden")) { closeAltModal(); return; }
+      const setM = document.getElementById("settingsModal");
+      if (setM && !setM.classList.contains("hidden")) { closeSettings(); return; }
+      if (currentView === "home") return;
+      const prev = navHistory.pop() || "home";
+      showView(prev);
+      if (prev === "spor") renderSpor();
+      if (prev === "film") renderFilm();
+      if (prev === "mekan") renderPlaces();
+      if (prev === "liste") renderSharedList();
+    }
+
+    function renderSecurityStatusInSettings() {
+      const badge = document.getElementById("secStatusBadge");
+      const setupBox = document.getElementById("secSetupBox");
+      const activeBox = document.getElementById("secActiveBox");
+      const faceCheck = document.getElementById("cfgFaceIdCheck");
+      const faceNote = document.getElementById("faceIdSupportNote");
+      if (!badge) return;
+      if (state.security.lockEnabled && state.security.pinHash) {
+        badge.textContent = state.security.faceIdEnabled ? "Face ID + PIN Aktif" : "PIN Kilidi Aktif";
+        badge.className = "badge green";
+        setupBox.classList.add("hidden");
+        activeBox.classList.remove("hidden");
+      } else {
+        badge.textContent = "Kilit Kapalı";
+        badge.className = "badge";
+        setupBox.classList.remove("hidden");
+        activeBox.classList.add("hidden");
+      }
+      const supported = isWebAuthnSupported();
+      if (faceCheck) { faceCheck.disabled = !supported; faceCheck.checked = supported; }
+      if (faceNote) {
+        faceNote.textContent = supported
+          ? "iPhone'da gerçek Face ID penceresini açar. PIN yedek kilit olarak kullanılır."
+          : "Bu cihazda/tarayıcıda Face ID algılanmadı; sadece 4 haneli PIN kullanılabilir.";
+      }
+    }
+
+    function selectProfile(p) {
+      state.config.profile = p;
+      document.getElementById("prof-alperen").className = "pick-btn" + (p === "alperen" ? " active-alperen" : "");
+      document.getElementById("prof-zeynep").className = "pick-btn" + (p === "zeynep" ? " active-zeynep" : "");
+    }
+
+    function openSettings() {
+      document.getElementById("appVersionBadge").textContent = APP_VERSION;
+      selectProfile(state.config.profile || "alperen");
+      document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
+      document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
+      document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
+      document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
+      document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
+      document.getElementById("cfgGemini").value = state.config.geminiKey || "";
+      document.getElementById("cfgPinInput").value = "";
+      renderSecurityStatusInSettings();
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettings() { document.getElementById("settingsModal").classList.add("hidden"); }
+
+    async function saveSettings() {
+      const prevProfile = state.config.profile;
+      state.config.appleMusicGym = document.getElementById("cfgMusicGym").value.trim();
+      state.config.appleMusicVolleyball = document.getElementById("cfgMusicVolley").value.trim();
+      state.config.room = document.getElementById("cfgRoom").value.trim() || "ARSLAN";
+      state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
+      state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
+      state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
+      saveLocal();
+      closeSettings();
+      updateHome();
+      await initFirebase();
+      if (prevProfile !== state.config.profile) { renderSpor(); renderFilm(); }
+    }
+
+    async function activateLockFromSettings() {
+      const pin = document.getElementById("cfgPinInput").value.trim();
+      const wantFace = document.getElementById("cfgFaceIdCheck").checked;
+      const ok = await setupSecurityLock(pin, wantFace);
+      if (ok) { document.getElementById("cfgPinInput").value = ""; renderSecurityStatusInSettings(); }
+    }
+
+    function deactivateLockFromSettings() {
+      if (!confirm("Face ID / PIN kilidini kaldırmak istiyor musun?")) return;
+      disableSecurityLock();
+      renderSecurityStatusInSettings();
+    }
+
+    function testLockNow() { closeSettings(); showLockScreen(true); }
+
+    async function syncAllNow() {
+      await pushSharedToCloud();
+      await pushPersonalToCloud();
+      alert("Kişisel (Spor, Beslenme, Film) ve Ortak veriler Firebase bulutuna yedeklendi!");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `arslanlife-yedek-${todayISO()}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = normalizeState(JSON.parse(reader.result));
+          saveLocal();
+          alert("Yedek yüklendi!");
+          location.reload();
+        } catch { alert("Geçersiz yedek dosyası."); }
+      };
+      reader.readAsText(file);
+    }
+
+    async function forceAppUpdate() {
+      saveLocal();
+      const ind = document.getElementById("pullRefreshIndicator");
+      if (ind) {
+        ind.textContent = "↻ Güncelleniyor...";
+        ind.classList.add("ready");
+        ind.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+        ind.style.transform = "translate(-50%, calc(var(--safe-top) + 14px))";
+        ind.style.opacity = "1";
+      }
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch {}
+      const cleanUrl = window.location.origin + window.location.pathname + "?v=" + Date.now();
+      window.location.replace(cleanUrl);
+    }
+
+    function initGestures() {
+      const pullInd = document.getElementById("pullRefreshIndicator");
+      let pulling = false, pStartY = 0, pStartX = 0, pullDist = 0;
+
+      function isOverlayOpen() {
+        return !document.getElementById("settingsModal").classList.contains("hidden") ||
+               !document.getElementById("altModal").classList.contains("hidden") ||
+               !document.getElementById("targetsModal").classList.contains("hidden") ||
+               !document.getElementById("lockScreen").classList.contains("hidden");
+      }
+      function resetPull() {
+        pullInd.style.transition = "transform 0.22s ease, opacity 0.22s ease";
+        pullInd.style.transform = "translate(-50%, -64px)";
+        pullInd.style.opacity = "0";
+        pullInd.classList.remove("ready");
+        pullInd.textContent = "↓ Güncellemek için çek";
+      }
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || isOverlayOpen()) return;
+        const t = e.touches[0];
+        if (window.scrollY <= 0 && t.clientX > 36) {
+          pulling = true; pStartY = t.clientY; pStartX = t.clientX; pullDist = 0;
+          pullInd.style.transition = "none";
+        }
+      }, { passive: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!pulling || e.touches.length !== 1) return;
+        if (window.scrollY > 0) { pulling = false; resetPull(); return; }
+        const t = e.touches[0];
+        const dy = t.clientY - pStartY;
+        const dx = Math.abs(t.clientX - pStartX);
+        if (dy <= 0 || dx > dy * 0.8) { if (dy <= 0) { pullDist = 0; resetPull(); } return; }
+        pullDist = dy;
+        const clamped = Math.min(dy, 130);
+        pullInd.style.transform = `translate(-50%, ${-64 + clamped * 0.85}px)`;
+        pullInd.style.opacity = String(Math.min(1, clamped / 65));
+        if (dy >= 85) { pullInd.classList.add("ready"); pullInd.textContent = "↻ Bırakınca güncellenecek"; }
+        else { pullInd.classList.remove("ready"); pullInd.textContent = "↓ Güncellemek için çek"; }
+      }, { passive: true });
+      document.addEventListener("touchend", () => {
+        if (!pulling) return;
+        const go = pullDist >= 85;
+        pulling = false; pullDist = 0;
+        if (go) forceAppUpdate(); else resetPull();
+      }, { passive: true });
+      document.addEventListener("touchcancel", () => { pulling = false; pullDist = 0; resetPull(); }, { passive: true });
+
+      const swipeInd = document.getElementById("swipeBackIndicator");
+      let tracking = false, horiz = false, sX = 0, sY = 0, lX = 0, sTime = 0;
+      function canGoBack() {
+        if (!document.getElementById("lockScreen").classList.contains("hidden")) return false;
+        const altOpen = !document.getElementById("altModal").classList.contains("hidden");
+        const setOpen = !document.getElementById("settingsModal").classList.contains("hidden");
+        const tarOpen = !document.getElementById("targetsModal").classList.contains("hidden");
+        return altOpen || setOpen || tarOpen || currentView !== "home";
+      }
+      function resetSwipe() {
+        swipeInd.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+        swipeInd.style.transform = "translate(-56px, -50%)";
+        swipeInd.style.opacity = "0";
+        swipeInd.classList.remove("ready");
+      }
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || !canGoBack()) return;
+        const t = e.touches[0];
+        if (t.clientX <= 36) {
+          tracking = true; horiz = false;
+          sX = t.clientX; sY = t.clientY; lX = t.clientX; sTime = Date.now();
+          swipeInd.style.transition = "none";
+        }
+      }, { passive: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!tracking || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - sX;
+        const dy = Math.abs(t.clientY - sY);
+        lX = t.clientX;
+        if (!horiz) {
+          if (dy > 18 && dy > dx) { tracking = false; resetSwipe(); return; }
+          if (dx > 12 && dx > dy * 1.3) horiz = true;
+        }
+        if (horiz && dx > 0) {
+          const clamped = Math.min(dx, 130);
+          swipeInd.style.transform = `translate(${-56 + clamped * 0.62}px, -50%)`;
+          swipeInd.style.opacity = String(Math.min(1, clamped / 70));
+          swipeInd.classList.toggle("ready", dx >= 75);
+        }
+      }, { passive: true });
+      document.addEventListener("touchend", () => {
+        if (!tracking) return;
+        const dx = lX - sX;
+        const vel = dx / Math.max(1, Date.now() - sTime);
+        const ok = horiz && (dx >= 75 || (dx >= 45 && vel > 0.35));
+        tracking = false; horiz = false;
+        resetSwipe();
+        if (ok) goBack();
+      }, { passive: true });
+      document.addEventListener("touchcancel", () => { tracking = false; horiz = false; resetSwipe(); }, { passive: true });
+    }
+
+    Object.assign(window, {
+      goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome,
+      openSettings, closeSettings, saveSettings, selectProfile,
+      activateLockFromSettings, deactivateLockFromSettings, testLockNow,
+      syncAllNow, exportBackup, importBackup, forceAppUpdate,
+      triggerFaceIdUnlock, lockKeyPress,
+      // Spor, Beslenme, Analitik, Apple Music
+      setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet,
+      toggleActiveSetDone, addSetToExercise, removeSetFromExercise,
+      openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
+      addExtraExercise, finishWorkoutSession, cancelWorkoutSession,
+      deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight,
+      openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal,
+      addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
+      analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite,
+      addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
+      addMeasurement, deleteMeasurement, selectAnalyticsExercise,
+      // Film (Kişisel + Ortak)
+      setFilmTab, setFilmRecMode, setFilmRecMood, searchTMDB,
+      addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus,
+      removeFilm, getRecommendations,
+      // Mekan
+      setPlaceFilterEncoded, addPlace, removePlace,
+      // Liste
+      completeTaskFromHome, setListMode, setTaskFilter, selectTaskAssignee,
+      addSharedItem, cycleTaskAssignee, toggleSharedItem, deleteSharedItem, renderSharedList
+    });
+
+    initGestures();
+    initSecurityListeners();
+    updateHome();
+    initFirebase();
+  </script>
 </body>
 </html>
