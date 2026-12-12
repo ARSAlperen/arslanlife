@@ -1,0 +1,37 @@
+name: PS5 TR Fiyat Güncelle
+
+on:
+  schedule:
+    # Günde 2 kez: Türkiye saati 10:00 (07:00 UTC) ve 20:00 (17:00 UTC)
+    - cron: "0 7,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-ps5-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: PlayStation Store TR fırsatlarını çek
+        run: python3 scripts/fetch_ps5_prices.py
+
+      - name: Değişiklik varsa kaydet
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/ps5-prices.json
+          if git diff --staged --quiet; then
+            echo "Fiyatlarda değişiklik yok."
+          else
+            git commit -m "chore: PS5 TR fiyatları güncellendi"
+            git push
+          fi
