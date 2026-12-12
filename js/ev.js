@@ -1,8 +1,8 @@
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.5.3";
-import { pushSharedToCloud } from "./firebase.js?v=3.5.3";
-import { showToast } from "./ui.js?v=3.5.3";
+} from "./state.js?v=3.7";
+import { pushSharedToCloud } from "./firebase.js?v=3.7";
+import { showToast } from "./ui.js?v=3.7";
 
 let currentEvTab = "fatura"; // "fatura" | "arac"
 

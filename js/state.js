@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.5.3 • Stabilizasyon";
+export const APP_VERSION = "v3.7 • Zevk Profili";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -10,7 +10,8 @@ export const NAV_MODULES = [
   { id: "muzik", icon: "🎵", label: "Müzik" },
   { id: "seyahat", icon: "✈️", label: "Seyahat" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
-  { id: "etkinlik", icon: "🎟️", label: "Etkinlik" }
+  { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
+  { id: "hava", icon: "⛅", label: "Hava" }
 ];
 
 export const DEFAULT_FREQUENT_ITEMS = [
@@ -60,9 +61,15 @@ export const DEFAULT_STATE = {
   },
   films: [],
   partnerFilms: [],
+  filmSkipped: [],
   music: {
     favorites: [],
     lastRecs: []
+  },
+  weather: {
+    locations: [],
+    selectedId: "gps",
+    lastGps: null
   },
   places: [],
   shared: {
@@ -92,6 +99,7 @@ export function normalizeState(saved) {
   const savedNut = savedSpor.nutrition || {};
   const savedShared = saved.shared || {};
   const savedMusic = saved.music || {};
+  const savedWeather = saved.weather || {};
 
   const merged = {
     ...base,
@@ -114,6 +122,11 @@ export function normalizeState(saved) {
     music: {
       favorites: Array.isArray(savedMusic.favorites) ? savedMusic.favorites : [],
       lastRecs: Array.isArray(savedMusic.lastRecs) ? savedMusic.lastRecs : []
+    },
+    weather: {
+      locations: Array.isArray(savedWeather.locations) ? savedWeather.locations : [],
+      selectedId: savedWeather.selectedId || "gps",
+      lastGps: savedWeather.lastGps || null
     },
     shared: {
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},

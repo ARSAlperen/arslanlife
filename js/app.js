@@ -1,15 +1,15 @@
 import {
   APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=3.5.3";
-import { showToast, triggerToastUndo } from "./ui.js?v=3.5.3";
-import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.5.3";
+} from "./state.js?v=3.7";
+import { showToast, triggerToastUndo } from "./ui.js?v=3.7";
+import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.7";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.5.3";
+} from "./firebase.js?v=3.7";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
   showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.5.3";
+} from "./security.js?v=3.7";
 import {
   registerSporHooks, getWeeklyStats, getNextRecommendedStrength,
   renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
@@ -18,25 +18,26 @@ import {
   finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer,
   toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal,
   saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.5.3";
+} from "./spor.js?v=3.7";
 import {
   registerBeslenmeHook, getDayNutrition, setNutritionDateToday,
   addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox
-} from "./beslenme.js?v=3.5.3";
+} from "./beslenme.js?v=3.7";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
   setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
-  toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress
-} from "./film.js?v=3.5.3";
+  toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
+  setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped
+} from "./film.js?v=3.7";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
   fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace,
   locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
   setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
   runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.5.3";
+} from "./mekan.js?v=3.7";
 import {
   getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
   renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
@@ -44,30 +45,36 @@ import {
   cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
   clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.5.3";
+} from "./liste.js?v=3.7";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.5.3";
+} from "./muzik.js?v=3.7";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies
-} from "./seyahat.js?v=3.5.3";
+} from "./seyahat.js?v=3.7";
 import {
   renderEv, setEvTab, addBill, toggleBillPaid, editBill, deleteBill,
   addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
-} from "./ev.js?v=3.5.3";
+} from "./ev.js?v=3.7";
 import {
   renderEtkinlik, setEventFilter, addEvent, editEvent, deleteEvent,
   exportEventToICS, getUpcomingEventAlerts
-} from "./etkinlik.js?v=3.5.3";
+} from "./etkinlik.js?v=3.7";
+import {
+  registerHavaHook, renderHava, refreshWeather, useMyLocationWeather,
+  searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation,
+  removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent,
+  renderHomeWeatherStrip
+} from "./hava.js?v=3.7";
 import {
   registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
   confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
   closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=3.5.3";
+} from "./komuta.js?v=3.7";
 
 let currentView = "home";
 let navHistory = [];
@@ -188,6 +195,7 @@ function updateHome() {
   if (macroEl) {
     macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl / 1000).toFixed(1)}L su`;
   }
+  renderHomeWeatherStrip();
   renderHomePendingTasks();
   renderHomeAlerts();
   checkSundaySummaryBanner();
@@ -196,7 +204,7 @@ function updateHome() {
 
 function showView(name) {
   currentView = name;
-  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik"].forEach(v => {
+  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik", "hava"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -234,6 +242,7 @@ function openApp(name) {
   if (name === "seyahat") renderSeyahat();
   if (name === "ev") renderEv();
   if (name === "etkinlik") renderEtkinlik();
+  if (name === "hava") refreshWeather(false);
 }
 
 function openNutritionFromHome() {
@@ -271,6 +280,7 @@ function goBack() {
   if (prev === "seyahat") renderSeyahat();
   if (prev === "ev") renderEv();
   if (prev === "etkinlik") renderEtkinlik();
+  if (prev === "hava") renderHava();
 }
 
 // ================= DEVICE PAIRING (1-CODE SYNC) =================
@@ -337,6 +347,7 @@ async function pastePairingCode() {
     document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
     const res = await initFirebase();
     verifyApiKeys();
+initHomeWeatherSilent();
     updateHome();
     if (res.ok) {
       showToast("Cihaz eşleştirildi ve buluta bağlandı!", { type: "success", duration: 3600 });
@@ -357,18 +368,15 @@ function renderApiStatusIndicators() {
   const aiDot = document.getElementById("aiDot");
   const aiLabel = document.getElementById("aiLabel");
   if (aiDot && aiLabel) {
+    aiLabel.textContent = "AI";
     if (lastGeminiStatus.state === "online") {
       aiDot.className = "status-dot online";
-      aiLabel.textContent = "AI Aktif";
     } else if (lastGeminiStatus.state === "checking") {
       aiDot.className = "status-dot";
-      aiLabel.textContent = "AI...";
     } else if (lastGeminiStatus.state === "error") {
       aiDot.className = "status-dot error";
-      aiLabel.textContent = "AI Hata";
     } else {
       aiDot.className = "status-dot idle";
-      aiLabel.textContent = "AI Yok";
     }
   }
 
@@ -704,6 +712,7 @@ registerBeslenmeHook(() => {
   if (currentView === "spor") renderSpor();
 });
 registerKomutaHook(updateHome);
+registerHavaHook(renderHomeWeatherStrip);
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
     if (currentView === "mekan") renderPlaces();
@@ -721,6 +730,7 @@ registerFirebaseCallbacks({
     if (currentView === "spor") renderSpor();
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
+    if (currentView === "hava") renderHava();
   },
   onPartnerUpdate: () => {
     if (currentView === "film" && getCurrentFilmTab() === "oner") renderFilm();
@@ -749,6 +759,7 @@ Object.assign(window, {
   setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB,
   addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus,
   removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
+  setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped,
   // Mekan
   setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS,
   addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap,
@@ -772,6 +783,10 @@ Object.assign(window, {
   setEvTab, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
   // Etkinlik
   setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
+  // Hava Durumu
+  refreshWeather, useMyLocationWeather, searchWeatherCity,
+  addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation,
+  toggleWeatherModelCompare,
   // AI Komuta & Haftalık Özet
   runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands,
   openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary

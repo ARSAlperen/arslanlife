@@ -1,35 +1,109 @@
-import { state } from "./state.js?v=3.5.3";
-import { fetchWithTimeout } from "./ui.js?v=3.5.3";
+import { state } from "./state.js?v=3.7";
+import { fetchWithTimeout } from "./ui.js?v=3.7";
+
+let cachedKey = "";
+let discoveredModels = [];
+
+function rankGeminiModel(name) {
+  const n = name.toLowerCase();
+  // Exclude non-text/specialized models (embedding, image-gen, tts, audio, robotics, computer-use)
+  if (/(embedding|imagen|veo|tts|audio|live|aqa|bisection|learnlm|robotics|computer-use|image-generation)/i.test(n)) {
+    return -1;
+  }
+  let score = 100;
+  if (n.includes("flash")) score += 50;
+  if (n.includes("lite")) score -= 5;
+  if (n.includes("pro")) score += 20;
+  // Prefer higher version numbers (e.g. 3.x > 2.5 > 2.0 > 1.5)
+  const vm = n.match(/gemini-(\d+(?:\.\d+)?)/);
+  if (vm) score += parseFloat(vm[1]) * 15;
+  // Slightly prefer stable aliases over preview/exp if same major version
+  if (/(preview|exp|experimental)/.test(n)) score -= 3;
+  return score;
+}
+
+async function discoverAvailableModels(key, force = false) {
+  if (!force && cachedKey === key && discoveredModels.length) {
+    return discoveredModels;
+  }
+  try {
+    const r = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`,
+      {},
+      10000
+    );
+    if (!r.ok) return [];
+    const data = await r.json();
+    const list = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map(m => String(m.name || "").replace(/^models\//, ""))
+      .map(name => ({ name, score: rankGeminiModel(name) }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(x => x.name);
+
+    if (list.length) {
+      cachedKey = key;
+      discoveredModels = list;
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
 
 export async function callGemini(parts, expectJson = false) {
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"];
-  let lastErr = null;
-  for (const model of models) {
-    try {
-      const body = { contents: [{ parts }] };
-      if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
-      const r = await fetchWithTimeout(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        },
-        22000
-      );
-      if (!r.ok) {
-        lastErr = new Error(`HTTP ${r.status}`);
-        continue;
-      }
-      const data = await r.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return text;
-    } catch (e) {
-      lastErr = e;
-    }
+
+  // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
+  let models = await discoverAvailableModels(key, false);
+  if (!models.length) {
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"];
   }
+
+  let lastErr = null;
+  let saw404 = false;
+
+  const tryModels = async (modelList) => {
+    for (const model of modelList.slice(0, 6)) {
+      try {
+        const body = { contents: [{ parts }] };
+        if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
+        const r = await fetchWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          },
+          22000
+        );
+        if (!r.ok) {
+          if (r.status === 404) saw404 = true;
+          const errJson = await r.json().catch(() => ({}));
+          const detail = errJson?.error?.message ? ` - ${errJson.error.message.slice(0, 80)}` : "";
+          lastErr = new Error(`HTTP ${r.status}${detail}`);
+          // Stop early on invalid key (400/403 with API key error)
+          if (r.status === 403) break;
+          continue;
+        }
+        const data = await r.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    return null;
+  };
+
+  let out = await tryModels(models);
+  if (!out && saw404) {
+    const fresh = await discoverAvailableModels(key, true);
+    if (fresh.length) out = await tryModels(fresh);
+  }
+  if (out) return out;
   throw lastErr || new Error("Gemini yanıt vermedi");
 }
 
@@ -47,14 +121,25 @@ export async function testGeminiKey(keyOverride = null) {
   if (!key) return { ok: false, state: "missing", message: "Anahtar girilmedi" };
   try {
     const r = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=5`,
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`,
       {},
       8000
     );
     if (r.ok) {
       const data = await r.json().catch(() => ({}));
-      const count = Array.isArray(data.models) ? data.models.length : 0;
-      return { ok: true, state: "online", message: `Aktif${count ? "" : " (bağlı)"}` };
+      const valid = (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+        .map(m => String(m.name || "").replace(/^models\//, ""))
+        .map(name => ({ name, score: rankGeminiModel(name) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map(x => x.name);
+      if (valid.length) {
+        cachedKey = key;
+        discoveredModels = valid;
+        return { ok: true, state: "online", message: `Aktif (${valid[0]})` };
+      }
+      return { ok: false, state: "error", message: "Uygun generateContent modeli bulunamadı" };
     }
     const errData = await r.json().catch(() => ({}));
     const detail = errData?.error?.message || `HTTP ${r.status}`;

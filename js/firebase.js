@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.5.3";
+} from "./state.js?v=3.7";
 
 let db = null;
 let unsubRoom = null;
@@ -126,7 +126,7 @@ async function flushSharedNow() {
     }, { merge: true });
     state.meta.dirtyShared = false;
     saveLocal();
-    updateSyncBadge("online", `Bulut Aktif (${profileDisplayName()} • ${room})`);
+    updateSyncBadge("online", "Bulut");
     return { ok: true };
   } catch (e) {
     console.error("Shared push error:", e);
@@ -153,7 +153,9 @@ async function flushPersonalNow() {
     await setDoc(doc(db, "rooms", room, "profiles", profileId), {
       spor: state.spor,
       films: state.films,
+          filmSkipped: state.filmSkipped || [],
       music: state.music,
+          weather: state.weather,
       bottomTabs: state.config.bottomTabs,
           appIcon: state.config.appIcon || "japonya",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
@@ -234,10 +236,10 @@ export async function initFirebase() {
     const profileId = state.config.profile || "alperen";
     const partnerId = partnerProfileId(profileId);
 
-    updateSyncBadge("offline", `Bağlanıyor (${room})...`);
+    updateSyncBadge("offline", "Bulut");
 
     unsubRoom = onSnapshot(doc(db, "rooms", room), (snap) => {
-      updateSyncBadge("online", `Bulut Aktif (${profileDisplayName()} • ${room})`);
+      updateSyncBadge("online", "Bulut");
       if (snap.exists()) {
         mergeSharedPayload(snap.data());
         saveLocal();
@@ -282,7 +284,8 @@ export async function initFirebase() {
               }
             };
           }
-          if (Array.isArray(data.films)) state.films = data.films;
+          if (Array.isArray(data.films)) state.films = data.films.map(f => ({ ...f, myRate: Number(f.myRate) > 5 ? Math.max(1, Math.min(5, Math.round(Number(f.myRate) / 2))) : (Number(f.myRate) || 0) }));
+      if (Array.isArray(data.filmSkipped)) state.filmSkipped = data.filmSkipped;
           if (data.music) {
             state.music = {
               favorites: Array.isArray(data.music.favorites) ? data.music.favorites : [],

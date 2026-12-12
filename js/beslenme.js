@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.5.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.5.3";
-import { pushPersonalToCloud } from "./firebase.js?v=3.5.3";
-import { showToast } from "./ui.js?v=3.5.3";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.7";
+import { pushPersonalToCloud } from "./firebase.js?v=3.7";
+import { showToast } from "./ui.js?v=3.7";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
@@ -103,6 +103,10 @@ function estimateMealLocally(text) {
     { k: ["elma", "portakal", "armut", "mandalina"], unit: 1, perCount: true, kcal: 80, p: 0.5, c: 21, f: 0.2 },
     { k: ["avokado"], unit: 1, perCount: true, kcal: 240, p: 3, c: 12, f: 22 },
     { k: ["yoğurt", "yogurt", "cacık", "cacik", "ayran"], unit: 150, kcal: 100, p: 6, c: 8, f: 4.5 },
+    { k: ["americano", "filtre kahve", "espresso", "türk kahve", "turk kahve"], unit: 1, perCount: true, kcal: 15, p: 0.5, c: 2, f: 0 },
+    { k: ["cappuccino", "flat white", "cortado"], unit: 1, perCount: true, kcal: 110, p: 6, c: 9, f: 5.5 },
+    { k: ["mocha", "frappuccino", "white mocha"], unit: 1, perCount: true, kcal: 320, p: 9, c: 46, f: 11 },
+    { k: ["çay", "cay", "bitki çayı", "yeşil çay"], unit: 1, perCount: true, kcal: 2, p: 0, c: 0.5, f: 0 },
     { k: ["süt", "sut", "latte"], unit: 200, kcal: 120, p: 6.5, c: 10, f: 6 },
     { k: ["peynir", "lor", "kaşar", "kasar"], unit: 50, kcal: 130, p: 11, c: 1, f: 9 },
     { k: ["zeytin"], unit: 1, perCount: true, kcal: 7, p: 0.1, c: 0.3, f: 0.7 },
