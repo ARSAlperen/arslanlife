@@ -1,4 +1,4 @@
-import { state, saveLocal } from "./state.js?v=3.3";
+import { state, saveLocal } from "./state.js?v=3.4";
 
 let pinBuffer = "";
 let isUnlocked = false;

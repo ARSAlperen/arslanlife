@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=3.3";
+import { state } from "./state.js?v=3.4";
 
 export async function callGemini(parts, expectJson = false) {
   const key = (state.config.geminiKey || "").trim();

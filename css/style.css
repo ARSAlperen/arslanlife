@@ -395,3 +395,45 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   font-size: 20px; font-weight: 600; cursor: pointer;
 }
 .key-btn:active { background: rgba(59, 130, 246, 0.35); transform: scale(0.95); }
+
+/* ===== FAZ 4: AI KOMUTA, SEYAHAT, EV/ARAC & ETKINLIKLER ===== */
+.command-card {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(59, 130, 246, 0.08));
+}
+.sunday-banner {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(244, 63, 94, 0.08));
+}
+.home-alerts-card {
+  border-color: rgba(6, 182, 212, 0.35);
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(255, 255, 255, 0.04));
+}
+.cmd-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 10px; background: rgba(0,0,0,0.28);
+  margin-top: 6px; font-size: 12px;
+}
+.countdown-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04);
+  border: 1px solid var(--card-border); margin-bottom: 8px;
+}
+.countdown-card.urgent {
+  border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.1);
+}
+.countdown-card.soon {
+  border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.09);
+}
+.countdown-days {
+  font-size: 18px; font-weight: 800; text-align: center; min-width: 58px;
+  padding: 6px 8px; border-radius: 12px; background: rgba(0,0,0,0.25);
+}
+.currency-result {
+  font-size: 24px; font-weight: 800; color: #6ee7b7; text-align: center;
+  padding: 12px; border-radius: 14px; background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.3); margin: 10px 0;
+}
+.summary-prose {
+  font-size: 13px; line-height: 1.55; color: #e5e7eb; white-space: pre-wrap;
+}

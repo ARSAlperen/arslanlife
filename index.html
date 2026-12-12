@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=3.3" />
+  <link rel="stylesheet" href="css/style.css?v=3.4" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -62,6 +62,33 @@
 
     <!-- HOME HUB -->
     <div id="view-home">
+      <!-- AI KOMUTA MERKEZİ -->
+      <div class="card command-card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-weight:700;font-size:14px;">✨ AI Komuta Merkezi</span>
+            <span class="badge superset" style="font-size:10px;">Dikte / Yaz</span>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="openWeeklySummaryModal()">📊 Haftalık Özet</button>
+        </div>
+        <div class="row" style="gap:6px;">
+          <input id="aiCommandInput" placeholder="Örn: Marketten süt al, yarın çiçekleri sula, 150g tavuk yedim..." style="margin:0;font-size:13px;" onkeydown="if(event.key==='Enter')runAiCommand()" />
+          <button id="aiCommandBtn" class="btn btn-sm btn-purple" onclick="runAiCommand()">Dağıt</button>
+        </div>
+        <div id="aiCommandPreview"></div>
+      </div>
+
+      <!-- PAZAR AKŞAMI HAFTALIK AI ÖZET BANNER -->
+      <div id="sundaySummaryBanner" class="card sunday-banner hidden">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;font-size:14px;">🌅 Pazar Akşamı Haftalık Özet Hazır</div>
+            <div class="muted">Spor, beslenme, görevler ve yaklaşan ödemelerin haftalık AI analizi.</div>
+          </div>
+          <button class="btn btn-sm btn-amber" onclick="openWeeklySummaryModal(true)">Oluştur</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="row" style="margin-bottom:6px;">
           <span class="badge" id="todayDateBadge">Bugün</span>
@@ -94,6 +121,13 @@
         <div id="homePendingList"></div>
       </div>
 
+      <div id="homeAlertsCard" class="card home-alerts-card hidden">
+        <div class="row" style="margin-bottom:6px;">
+          <span style="font-weight:700;font-size:14px;">🔔 Yaklaşan Ödeme, Araç & Etkinlik</span>
+        </div>
+        <div id="homeAlertsList"></div>
+      </div>
+
       <div class="grid-2">
         <div class="hub-tile" onclick="openApp('spor')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
@@ -123,18 +157,33 @@
             <div class="tile-sub">Reyon, Rutinler & Backlog</div>
           </div>
         </div>
-      </div>
-
-      <div class="hub-tile hub-tile-wide" style="margin-top:12px;" onclick="openApp('muzik')">
-        <div class="row">
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div class="tile-icon" style="background:linear-gradient(135deg,rgba(250,36,60,0.28),rgba(139,92,246,0.25));margin-bottom:0;">🎵</div>
-            <div>
-              <div class="tile-title">AI Müzik & Apple Music</div>
-              <div class="tile-sub">Moduna göre AI şarkı/albüm keşfi & tek tıkla aç</div>
-            </div>
+        <div class="hub-tile" onclick="openApp('muzik')">
+          <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🎵</div>
+          <div>
+            <div class="tile-title">AI Müzik</div>
+            <div class="tile-sub">Mod Keşfi & Apple Music</div>
           </div>
-          <span class="badge rose">Yeni</span>
+        </div>
+        <div class="hub-tile" onclick="openApp('seyahat')">
+          <div class="tile-icon" style="background:rgba(6,182,212,0.2);">✈️</div>
+          <div>
+            <div class="tile-title">Seyahat</div>
+            <div class="tile-sub">Rota, Valiz & Canlı Döviz</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('ev')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.18);">🏠</div>
+          <div>
+            <div class="tile-title">Ev & Araç</div>
+            <div class="tile-sub">Fatura, Abonelik & Muayene</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('etkinlik')">
+          <div class="tile-icon" style="background:rgba(139,92,246,0.22);">🎟️</div>
+          <div>
+            <div class="tile-title">Etkinlikler</div>
+            <div class="tile-sub">Bilet & Apple Takvim (.ics)</div>
+          </div>
         </div>
       </div>
     </div>
@@ -202,6 +251,41 @@
       </div>
       <div id="muzik-content"></div>
     </div>
+
+    <!-- SEYAHAT PLANLAYICI APP -->
+    <div id="view-seyahat" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Plan & Rota</button>
+        <button class="tab-btn" id="seyahatTab-valiz" onclick="setSeyahatTab('valiz')">🧳 Ortak Valiz</button>
+        <button class="tab-btn" id="seyahatTab-doviz" onclick="setSeyahatTab('doviz')">💱 Döviz</button>
+      </div>
+      <div id="seyahat-content"></div>
+    </div>
+
+    <!-- EV, FATURA & ARAC APP -->
+    <div id="view-ev" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Fatura & Abonelik</button>
+        <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç & Geri Sayım</button>
+      </div>
+      <div id="ev-content"></div>
+    </div>
+
+    <!-- ETKINLIK & REZERVASYON APP -->
+    <div id="view-etkinlik" class="hidden">
+      <div id="etkinlik-content"></div>
+    </div>
+  </div>
+
+  <!-- WEEKLY SUMMARY MODAL -->
+  <div id="weeklySummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWeeklySummaryModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <div style="font-size:17px;font-weight:700;">📊 Haftalık AI Özet</div>
+        <button class="icon-btn" onclick="closeWeeklySummaryModal()">Kapat</button>
+      </div>
+      <div id="weeklySummaryBody"></div>
+    </div>
   </div>
 
   <!-- SETTINGS MODAL -->
@@ -210,14 +294,14 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v3.3 • Faz 3</span>
+          <span id="appVersionBadge" class="badge">v3.4 • Faz 4</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
 
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">👤 Aktif Profil (Kişisel Bulut Yedekleme)</div>
-        <div class="muted" style="margin-bottom:8px;">Spor, Beslenme, Film ve Müzik verilerin seçili profile özel olarak saklanır. Ortak Liste ve Mekanlar iki telefon arasında anlık eşleşir.</div>
+        <div class="muted" style="margin-bottom:8px;">Spor, Beslenme, Film ve Müzik verilerin seçili profile özel olarak saklanır. Ortak Liste, Mekanlar, Seyahat, Ev/Araç ve Etkinlikler iki telefon arasında anlık eşleşir.</div>
         <div class="assignee-picker" style="margin-bottom:0;">
           <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="selectProfile('alperen')">👨 Alperen</button>
           <button type="button" class="pick-btn" id="prof-zeynep" onclick="selectProfile('zeynep')">👩 Zeynep</button>
@@ -226,7 +310,7 @@
 
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎵 Apple Music Çalma Listeleri</div>
-        <div class="muted" style="margin-bottom:4px;">Spor Salonu Listesi Linki (Apple Music'ten Paylaş → Bağlantıyı Kopyala)</div>
+        <div class="muted" style="margin-bottom:4px;">Spor Salonu Listesi Linki</div>
         <input id="cfgMusicGym" placeholder="https://music.apple.com/..." />
         <div class="muted" style="margin-bottom:4px;">Voleybol Listesi Linki</div>
         <input id="cfgMusicVolley" placeholder="https://music.apple.com/..." />
@@ -266,7 +350,7 @@
         <div class="muted" style="margin-bottom:4px;">TMDB API Key (v3 auth)</div>
         <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
 
-        <div class="muted" style="margin-bottom:4px;">Gemini API Key (AI Beslenme, Film, Müzik & Mekan Keşfi)</div>
+        <div class="muted" style="margin-bottom:4px;">Gemini API Key (AI Komuta, Beslenme, Film, Müzik & Keşif)</div>
         <input id="cfgGemini" placeholder="AIza..." />
 
         <div class="row" style="margin-top:4px;">
@@ -340,6 +424,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=3.3"></script>
+  <script type="module" src="js/app.js?v=3.4"></script>
 </body>
 </html>

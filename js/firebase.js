@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.3";
+} from "./state.js?v=3.4";
 
 let db = null;
 let unsubRoom = null;
@@ -24,7 +24,6 @@ export function getRoomCode() {
   return (state.config.room || "ARSLAN").trim().replace(/\s+/g, "").toUpperCase();
 }
 
-// Safe Firebase Config parser: handles JSON, JS object literal, single quotes, comments & https:// URLs!
 export function parseFirebaseConfig(raw) {
   if (!raw || !raw.trim()) return { config: null, error: "Firebase Config alanı boş." };
   const cleaned = raw
@@ -36,20 +35,15 @@ export function parseFirebaseConfig(raw) {
   if (!match) return { config: null, error: "Süslü parantez { ... } bloğu bulunamadı." };
   let block = match[0];
 
-  // Try strict JSON first
   try {
     const parsed = JSON.parse(block);
     if (parsed && parsed.apiKey && parsed.projectId) return { config: parsed, error: null };
   } catch {}
 
-  // Convert JS object literal safely without touching URLs like https://...
   try {
     const normalized = block
-      // Replace single-quoted string values with double-quoted strings
       .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, s) => `"${s.replace(/"/g, '\\"')}"`)
-      // Quote unquoted object keys ONLY after { or , (never inside string values like https://)
       .replace(/([{,]\s*)([a-zA-Z_$][\w$]*)(\s*:)/g, '$1"$2"$3')
-      // Remove trailing commas
       .replace(/,\s*([}\]])/g, "$1");
 
     const parsed = JSON.parse(normalized);
@@ -85,6 +79,11 @@ function mergeSharedPayload(cloudData) {
   state.shared.gorev = mergeDateMap(state.shared.gorev, cs.gorev || {});
   state.shared.backlog = mergeById(state.shared.backlog, cs.backlog || []);
   state.shared.routines = mergeById(state.shared.routines, cs.routines || []);
+  state.shared.trips = mergeById(state.shared.trips, cs.trips || []);
+  state.shared.bills = mergeById(state.shared.bills, cs.bills || []);
+  state.shared.vehicle = mergeById(state.shared.vehicle, cs.vehicle || []);
+  state.shared.events = mergeById(state.shared.events, cs.events || []);
+
   if (Array.isArray(cs.frequent)) {
     const freqMap = new Map();
     [...(state.shared.frequent || []), ...cs.frequent].forEach(f => {
@@ -109,7 +108,6 @@ export async function initFirebase() {
   if (!cfg) {
     updateSyncBadge("offline", `Yerel Mod • ${profileDisplayName()}`);
     if (state.config.firebaseRaw && state.config.firebaseRaw.trim()) {
-      console.warn("Firebase config parse error:", error);
       updateSyncBadge("error", `Config Hatası • ${profileDisplayName()}`);
     }
     return { ok: false, error };
@@ -134,12 +132,15 @@ export async function initFirebase() {
         saveLocal();
         uiCallbacks.onSharedUpdate();
       } else {
-        // First time creating the room document if local has shared data
         const hasShared = state.places.length ||
           Object.keys(state.shared.alisveris).length ||
           Object.keys(state.shared.gorev).length ||
           state.shared.backlog.length ||
-          state.shared.routines.length;
+          state.shared.routines.length ||
+          state.shared.trips.length ||
+          state.shared.bills.length ||
+          state.shared.vehicle.length ||
+          state.shared.events.length;
         if (hasShared) pushSharedToCloud();
       }
     }, (err) => {
@@ -176,6 +177,7 @@ export async function initFirebase() {
               lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : []
             };
           }
+          if (data.lastWeeklySummary) state.meta.lastWeeklySummary = data.lastWeeklySummary;
           state.meta.personalUpdatedAt = cloudTs;
           saveLocal();
           uiCallbacks.onPersonalUpdate();
@@ -221,7 +223,6 @@ export async function pushSharedToCloud() {
   state.meta.sharedUpdatedAt = now;
   saveLocal();
   try {
-    // Pull latest first if possible to avoid overwriting partner's recent edits
     const roomRef = doc(db, "rooms", room);
     try {
       const snap = await getDoc(roomRef);
@@ -255,6 +256,7 @@ export async function pushPersonalToCloud() {
       spor: state.spor,
       films: state.films,
       music: state.music,
+      lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     }, { merge: true });
     return { ok: true };
@@ -283,7 +285,7 @@ export async function diagnoseCloudConnection() {
     await setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     return {
       ok: true,
-      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"}. Eşinizin telefonunda da aynı Config ve Oda Kodu (${room}) girildiğinde anlık eşleşir.`
+      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"}.`
     };
   } catch (e) {
     const hint = (e.code === "permission-denied")

@@ -1,0 +1,466 @@
+import {
+  state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
+} from "./state.js?v=3.4";
+import { pushSharedToCloud } from "./firebase.js?v=3.4";
+
+let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
+let selectedTripId = null;
+let showNewTripForm = false;
+let packingOwner = "İkimiz";
+
+// Live currency state
+const FALLBACK_RATES_FROM_TRY = { TRY: 1, EUR: 0.026, USD: 0.028, GBP: 0.022, JPY: 4.3, CHF: 0.025 };
+let fxRates = null; // base: TRY
+let fxUpdatedAt = "";
+let fxAmount = 100;
+let fxFrom = "EUR";
+let fxTo = "TRY";
+
+const PACKING_TEMPLATES = [
+  { text: "Pasaport & Kimlik", who: "İkimiz", cat: "Belgeler" },
+  { text: "Uçuş & Otel Çıktısı / PDF", who: "İkimiz", cat: "Belgeler" },
+  { text: "Telefon Şarjı & Powerbank", who: "İkimiz", cat: "Elektronik" },
+  { text: "Priz Dönüştürücü", who: "İkimiz", cat: "Elektronik" },
+  { text: "Rahat Yürüyüş Ayakkabısı", who: "İkimiz", cat: "Kıyafet" },
+  { text: "Günlük Kıyafet & İç Çamaşırı", who: "Alperen", cat: "Kıyafet" },
+  { text: "Günlük Kıyafet & İç Çamaşırı", who: "Zeynep", cat: "Kıyafet" },
+  { text: "Diş Fırçası, Güneş Kremi & İlaçlar", who: "İkimiz", cat: "Bakım" }
+];
+
+function activeTrips() {
+  return (state.shared.trips || []).filter(t => !t.deleted);
+}
+
+function getSelectedTrip() {
+  const list = activeTrips();
+  if (!list.length) { selectedTripId = null; return null; }
+  const found = list.find(t => t.id === selectedTripId);
+  if (found) return found;
+  selectedTripId = list[0].id;
+  return list[0];
+}
+
+export function setSeyahatTab(tab) {
+  currentSeyahatTab = tab;
+  ["plan", "valiz", "doviz"].forEach(t => {
+    document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === tab);
+  });
+  renderSeyahat();
+  if (tab === "doviz" && !fxRates) fetchLiveRates();
+}
+
+export function selectTrip(id) {
+  selectedTripId = Number(id);
+  renderSeyahat();
+}
+
+export function toggleNewTripForm() {
+  showNewTripForm = !showNewTripForm;
+  renderSeyahat();
+}
+
+export function createTrip() {
+  const title = (document.getElementById("tripTitleInput")?.value || "").trim();
+  const startDate = document.getElementById("tripStartInput")?.value || todayISO();
+  const endDate = document.getElementById("tripEndInput")?.value || startDate;
+  const currency = document.getElementById("tripCurrSelect")?.value || "EUR";
+  if (!title) return;
+  const now = Date.now();
+  const trip = {
+    id: now, updatedAt: now, title, startDate, endDate, currency,
+    bookings: [], // flights & hotels
+    itinerary: [], // { id, day, time, text, done }
+    packing: [] // { id, text, who, cat, done }
+  };
+  state.shared.trips.unshift(trip);
+  selectedTripId = trip.id;
+  showNewTripForm = false;
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function deleteTrip(id) {
+  if (!confirm("Bu seyahati silmek istiyor musun?")) return;
+  const t = state.shared.trips.find(x => x.id === id);
+  if (t) { t.deleted = true; t.updatedAt = Date.now(); }
+  selectedTripId = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function addTripBooking() {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const kind = document.getElementById("bkKind")?.value || "Uçuş";
+  const title = (document.getElementById("bkTitle")?.value || "").trim();
+  const code = (document.getElementById("bkCode")?.value || "").trim();
+  const dateInfo = (document.getElementById("bkDate")?.value || "").trim();
+  const note = (document.getElementById("bkNote")?.value || "").trim();
+  if (!title) return;
+  if (!Array.isArray(trip.bookings)) trip.bookings = [];
+  trip.bookings.push({ id: Date.now(), kind, title, code, dateInfo, note });
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function deleteTripBooking(bkId) {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  trip.bookings = (trip.bookings || []).filter(b => b.id !== bkId);
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function addItineraryItem() {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const day = Number(document.getElementById("itDayInput")?.value) || 1;
+  const time = (document.getElementById("itTimeInput")?.value || "").trim();
+  const text = (document.getElementById("itTextInput")?.value || "").trim();
+  if (!text) return;
+  if (!Array.isArray(trip.itinerary)) trip.itinerary = [];
+  trip.itinerary.push({ id: Date.now(), day, time, text, done: false });
+  trip.itinerary.sort((a, b) => (a.day - b.day) || (a.time || "").localeCompare(b.time || ""));
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function toggleItineraryItem(itemId) {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const it = (trip.itinerary || []).find(x => x.id === itemId);
+  if (it) it.done = !it.done;
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function deleteItineraryItem(itemId) {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  trip.itinerary = (trip.itinerary || []).filter(x => x.id !== itemId);
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function setPackingOwner(who) {
+  packingOwner = who;
+  renderSeyahat();
+}
+
+export function addPackingItem() {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const text = (document.getElementById("packTextInput")?.value || "").trim();
+  const cat = document.getElementById("packCatSelect")?.value || "Kıyafet";
+  if (!text) return;
+  if (!Array.isArray(trip.packing)) trip.packing = [];
+  trip.packing.unshift({ id: Date.now(), text, who: packingOwner, cat, done: false });
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function applyPackingTemplate() {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  if (!Array.isArray(trip.packing)) trip.packing = [];
+  const base = Date.now();
+  PACKING_TEMPLATES.forEach((tpl, i) => {
+    if (!trip.packing.some(p => p.text.toLowerCase() === tpl.text.toLowerCase() && p.who === tpl.who)) {
+      trip.packing.push({ id: base + i, ...tpl, done: false });
+    }
+  });
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function togglePackingItem(itemId) {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const it = (trip.packing || []).find(x => x.id === itemId);
+  if (it) it.done = !it.done;
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function deletePackingItem(itemId) {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  trip.packing = (trip.packing || []).filter(x => x.id !== itemId);
+  trip.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+}
+
+// ===== CANLI DÖVİZ ÇEVİRİCİ =====
+export async function fetchLiveRates(force = false) {
+  try {
+    const cachedRaw = localStorage.getItem("arslanlife_fx_cache");
+    if (!force && cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (Date.now() - cached.ts < 6 * 3600 * 1000 && cached.rates) {
+        fxRates = cached.rates;
+        fxUpdatedAt = cached.updatedAt || "Önbellek";
+        renderSeyahat();
+        return;
+      }
+    }
+    const r = await fetch("https://open.er-api.com/v6/latest/TRY");
+    const data = await r.json();
+    if (data && data.result === "success" && data.rates) {
+      fxRates = data.rates;
+      fxUpdatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      localStorage.setItem("arslanlife_fx_cache", JSON.stringify({ ts: Date.now(), rates: fxRates, updatedAt: fxUpdatedAt }));
+    } else {
+      fxRates = FALLBACK_RATES_FROM_TRY;
+      fxUpdatedAt = "Çevrimdışı yedek";
+    }
+  } catch {
+    fxRates = FALLBACK_RATES_FROM_TRY;
+    fxUpdatedAt = "Çevrimdışı yedek";
+  }
+  renderSeyahat();
+}
+
+export function updateFxCalc() {
+  fxAmount = parseFloat(document.getElementById("fxAmountInput")?.value) || 0;
+  fxFrom = document.getElementById("fxFromSelect")?.value || "EUR";
+  fxTo = document.getElementById("fxToSelect")?.value || "TRY";
+  renderSeyahat();
+}
+
+export function swapFxCurrencies() {
+  const tmp = fxFrom;
+  fxFrom = fxTo;
+  fxTo = tmp;
+  renderSeyahat();
+}
+
+function convertCurrency(amount, from, to) {
+  const rates = fxRates || FALLBACK_RATES_FROM_TRY;
+  const rFrom = rates[from] || 1;
+  const rTo = rates[to] || 1;
+  // base is TRY: 1 TRY = rFrom FROM -> amount FROM = amount / rFrom TRY -> * rTo TO
+  return (amount / rFrom) * rTo;
+}
+
+function renderTripSelectorHtml(trips, current) {
+  return `
+    <div class="card">
+      <div class="row" style="margin-bottom:${trips.length || showNewTripForm ? '8px' : '0'};">
+        <div style="font-weight:700;">✈️ Seyahatlerim (${trips.length})</div>
+        <button class="btn btn-xs btn-green" onclick="toggleNewTripForm()">${showNewTripForm ? "Kapat" : "+ Yeni Seyahat"}</button>
+      </div>
+      ${showNewTripForm ? `
+        <div class="section-box" style="margin-bottom:8px;">
+          <input id="tripTitleInput" placeholder="Seyahat adı (örn. Viyana & Prag)" />
+          <div class="grid-2" style="gap:8px;">
+            <div><div class="muted">Başlangıç</div><input id="tripStartInput" type="date" value="${todayISO()}" /></div>
+            <div><div class="muted">Bitiş</div><input id="tripEndInput" type="date" value="${todayISO()}" /></div>
+          </div>
+          <select id="tripCurrSelect">
+            <option value="EUR">Para Birimi: EUR (€)</option>
+            <option value="USD">Para Birimi: USD ($)</option>
+            <option value="GBP">Para Birimi: GBP (£)</option>
+            <option value="TRY">Para Birimi: TRY (₺)</option>
+            <option value="CHF">Para Birimi: CHF</option>
+            <option value="JPY">Para Birimi: JPY (¥)</option>
+          </select>
+          <button class="btn btn-sm btn-green" style="width:100%;" onclick="createTrip()">Seyahati Oluştur</button>
+        </div>` : ""}
+      ${trips.length ? `
+        <div class="chip-row" style="margin-bottom:0;">
+          ${trips.map(t => {
+            const d = daysUntil(t.startDate);
+            const tag = d != null && d >= 0 ? ` (${d}g)` : "";
+            return `<div class="chip ${current && current.id === t.id ? 'active' : ''}" onclick="selectTrip(${t.id})">${escapeHtml(t.title)}${tag}</div>`;
+          }).join("")}
+        </div>` : `<div class="muted">Henüz seyahat planı eklenmedi. "+ Yeni Seyahat" ile başlayabilirsin.</div>`}
+    </div>`;
+}
+
+export function renderSeyahat() {
+  const box = document.getElementById("seyahat-content");
+  if (!box) return;
+  const trips = activeTrips();
+  const trip = getSelectedTrip();
+
+  if (currentSeyahatTab === "doviz") {
+    const currs = ["TRY", "EUR", "USD", "GBP", "CHF", "JPY"];
+    const result = convertCurrency(fxAmount, fxFrom, fxTo);
+    const eurTry = convertCurrency(1, "EUR", "TRY");
+    const usdTry = convertCurrency(1, "USD", "TRY");
+    const gbpTry = convertCurrency(1, "GBP", "TRY");
+
+    box.innerHTML = `
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <div style="font-weight:700;">💱 Canlı Döviz Çevirici</div>
+          <button class="btn btn-xs btn-ghost" onclick="fetchLiveRates(true)">↻ Yenile (${escapeHtml(fxUpdatedAt || "...")})</button>
+        </div>
+        <input id="fxAmountInput" type="number" step="any" value="${fxAmount}" onchange="updateFxCalc()" oninput="updateFxCalc()" />
+        <div class="row" style="margin-bottom:8px;">
+          <select id="fxFromSelect" style="margin:0;flex:1;" onchange="updateFxCalc()">
+            ${currs.map(c => `<option value="${c}" ${fxFrom === c ? 'selected' : ''}>${c}</option>`).join("")}
+          </select>
+          <button class="btn btn-sm btn-ghost" onclick="swapFxCurrencies()">⇄</button>
+          <select id="fxToSelect" style="margin:0;flex:1;" onchange="updateFxCalc()">
+            ${currs.map(c => `<option value="${c}" ${fxTo === c ? 'selected' : ''}>${c}</option>`).join("")}
+          </select>
+        </div>
+        <div class="currency-result">${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}</div>
+        <div class="grid-3">
+          <div class="macro-box"><div class="macro-lbl">1 EUR</div><div class="macro-val">${eurTry.toFixed(2)} ₺</div></div>
+          <div class="macro-box"><div class="macro-lbl">1 USD</div><div class="macro-val">${usdTry.toFixed(2)} ₺</div></div>
+          <div class="macro-box"><div class="macro-lbl">1 GBP</div><div class="macro-val">${gbpTry.toFixed(2)} ₺</div></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  let html = renderTripSelectorHtml(trips, trip);
+  if (!trip) { box.innerHTML = html; return; }
+
+  const dLeft = daysUntil(trip.startDate);
+  const tripHeader = `
+    <div class="card" style="border-color:rgba(6,182,212,0.4);">
+      <div class="row">
+        <div>
+          <span class="badge cyan">${formatShortDate(trip.startDate)} – ${formatShortDate(trip.endDate)}</span>
+          ${dLeft != null && dLeft >= 0 ? `<span class="badge amber" style="margin-left:4px;">${dLeft === 0 ? "Bugün!" : dLeft + " gün kaldı"}</span>` : ""}
+          <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(trip.title)}</div>
+        </div>
+        <button class="btn btn-xs btn-ghost" onclick="deleteTrip(${trip.id})">✕</button>
+      </div>
+    </div>`;
+
+  if (currentSeyahatTab === "plan") {
+    const bookings = trip.bookings || [];
+    const itin = trip.itinerary || [];
+    const daysMap = {};
+    itin.forEach(it => {
+      const k = it.day || 1;
+      if (!daysMap[k]) daysMap[k] = [];
+      daysMap[k].push(it);
+    });
+    const dayKeys = Object.keys(daysMap).map(Number).sort((a, b) => a - b);
+
+    html += tripHeader + `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">🛫 Uçuş & Otel Kartları (${bookings.length})</div>
+        <div class="grid-2" style="gap:8px;">
+          <select id="bkKind">
+            <option value="Uçuş">✈️ Uçuş</option>
+            <option value="Otel">🏨 Otel</option>
+            <option value="Transfer / Tren">🚆 Transfer / Tren</option>
+          </select>
+          <input id="bkCode" placeholder="PNR / Rezervasyon No" />
+        </div>
+        <input id="bkTitle" placeholder="Başlık (örn. TK1885 IST→VIE veya Hotel Sacher)" />
+        <div class="grid-2" style="gap:8px;">
+          <input id="bkDate" placeholder="Tarih / Saat (örn. 14 Nis 08:30)" />
+          <input id="bkNote" placeholder="Kapı / Adres / Not" />
+        </div>
+        <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">Kart Ekle</button>
+        ${bookings.map(b => `
+          <div class="section-box" style="margin-bottom:8px;">
+            <div class="row">
+              <div>
+                <span class="badge">${escapeHtml(b.kind)}</span>
+                ${b.code ? `<span class="badge amber" style="margin-left:4px;">${escapeHtml(b.code)}</span>` : ""}
+                <div style="font-weight:700;margin-top:4px;">${escapeHtml(b.title)}</div>
+                <div class="muted">${[b.dateInfo, b.note].filter(Boolean).map(escapeHtml).join(" • ")}</div>
+              </div>
+              <button class="btn btn-xs btn-ghost" onclick="deleteTripBooking(${b.id})">✕</button>
+            </div>
+          </div>`).join("") || `<div class="muted">Henüz uçuş veya otel kartı eklenmedi.</div>`}
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">🗺️ Gün Gün Gezi Rotası</div>
+        <div class="grid-3" style="gap:6px;">
+          <input id="itDayInput" type="number" min="1" max="30" value="1" placeholder="Gün" />
+          <input id="itTimeInput" type="time" value="10:00" />
+          <button class="btn btn-sm btn-green" style="height:40px;" onclick="addItineraryItem()">Ekle</button>
+        </div>
+        <input id="itTextInput" placeholder="Aktivite / Mekan (örn. Schönbrunn Sarayı, Figlmüller öğle yemeği)" onkeydown="if(event.key==='Enter')addItineraryItem()" />
+        ${dayKeys.map(dayNum => `
+          <div class="aisle-header"><span>📅 ${dayNum}. Gün</span><span class="muted">${daysMap[dayNum].length} plan</span></div>
+          ${daysMap[dayNum].map(it => `
+            <div class="list-item">
+              <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;" onclick="toggleItineraryItem(${it.id})">
+                <button class="check-btn check-btn-sm ${it.done ? 'done' : ''}">✓</button>
+                <div style="min-width:0;">
+                  <span class="${it.done ? 'strike' : ''}" style="font-size:13px;">${it.time ? `<b>${escapeHtml(it.time)}</b> ` : ""}${escapeHtml(it.text)}</span>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-ghost" onclick="deleteItineraryItem(${it.id})">✕</button>
+            </div>`).join("")}
+        `).join("") || `<div class="muted">Henüz rota maddesi eklenmedi.</div>`}
+      </div>`;
+  } else {
+    // ORTAK VALİZ LİSTESİ
+    const pack = trip.packing || [];
+    const doneCnt = pack.filter(p => p.done).length;
+    const pct = pack.length ? Math.round((doneCnt / pack.length) * 100) : 0;
+
+    html += tripHeader + `
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:700;">🧳 Ortak Valiz Listesi (${doneCnt}/${pack.length})</div>
+          <button class="btn btn-xs btn-purple" onclick="applyPackingTemplate()">⚡ Temel Şablon Ekle</button>
+        </div>
+        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="assignee-picker">
+          ${ASSIGNEES.map(a => {
+            const cls = packingOwner === a ? (a === "Alperen" ? "active-alperen" : a === "Zeynep" ? "active-zeynep" : "active-ikimiz") : "";
+            return `<button class="pick-btn ${cls}" onclick="setPackingOwner('${a}')">${a}</button>`;
+          }).join("")}
+        </div>
+        <div class="row" style="gap:6px;">
+          <select id="packCatSelect" style="width:115px;margin:0;">
+            <option value="Kıyafet">Kıyafet</option>
+            <option value="Belgeler">Belgeler</option>
+            <option value="Elektronik">Elektronik</option>
+            <option value="Bakım">Bakım</option>
+          </select>
+          <input id="packTextInput" placeholder="Valize eklenecek..." style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')addPackingItem()" />
+          <button class="btn btn-sm btn-green" onclick="addPackingItem()">Ekle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        ${pack.length ? pack.map(p => `
+          <div class="list-item">
+            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;" onclick="togglePackingItem(${p.id})">
+              <button class="check-btn check-btn-sm ${p.done ? 'done' : ''}">✓</button>
+              <div style="min-width:0;">
+                <div class="${p.done ? 'strike' : ''}" style="font-size:13px;">${escapeHtml(p.text)}</div>
+                <div class="muted" style="font-size:10px;">${escapeHtml(p.cat)} • ${escapeHtml(p.who)}</div>
+              </div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="deletePackingItem(${p.id})">✕</button>
+          </div>`).join("") : `<div class="muted">Valiz listesi boş. Yukarıdan tek tıkla "Temel Şablon Ekle" diyebilirsin.</div>`}
+      </div>`;
+  }
+
+  box.innerHTML = html;
+}

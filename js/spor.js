@@ -1,8 +1,8 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.3";
-import { pushPersonalToCloud } from "./firebase.js?v=3.3";
+} from "./state.js?v=3.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.4";
+import { pushPersonalToCloud } from "./firebase.js?v=3.4";
 
 const WORKOUT_TEMPLATES = {
   A: [

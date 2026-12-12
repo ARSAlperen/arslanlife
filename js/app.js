@@ -1,13 +1,13 @@
 import {
-  APP_VERSION, state, replaceState, saveLocal, profileDisplayName, todayISO
-} from "./state.js?v=3.3";
+  APP_VERSION, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
+} from "./state.js?v=3.4";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.3";
+} from "./firebase.js?v=3.4";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
   showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.3";
+} from "./security.js?v=3.4";
 import {
   registerSporHooks, getWeeklyStats, getNextRecommendedStrength, getDayNutrition,
   setNutritionDateToday, renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
@@ -19,33 +19,67 @@ import {
   analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal,
   removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, addMeasurement,
   deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.3";
+} from "./spor.js?v=3.4";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
   setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
   toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress
-} from "./film.js?v=3.3";
+} from "./film.js?v=3.4";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
   fillPlaceFormWithGPS, addPlace, togglePlaceStatus, removePlace,
   locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
   setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
   runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.3";
+} from "./mekan.js?v=3.4";
 import {
   getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
   renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
   toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
   cycleTaskAssignee, toggleSharedItem, deleteSharedItem, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.3";
+} from "./liste.js?v=3.4";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.3";
+} from "./muzik.js?v=3.4";
+import {
+  renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
+  addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
+  setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
+  fetchLiveRates, updateFxCalc, swapFxCurrencies
+} from "./seyahat.js?v=3.4";
+import {
+  renderEv, setEvTab, addBill, toggleBillPaid, deleteBill,
+  addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
+} from "./ev.js?v=3.4";
+import {
+  renderEtkinlik, setEventFilter, addEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts
+} from "./etkinlik.js?v=3.4";
+import {
+  registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
+  confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
+  closeWeeklySummaryModal, generateWeeklySummary
+} from "./komuta.js?v=3.4";
 
 let currentView = "home";
 let navHistory = [];
+
+function renderHomeAlerts() {
+  const card = document.getElementById("homeAlertsCard");
+  const list = document.getElementById("homeAlertsList");
+  if (!card || !list) return;
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()];
+  if (!alerts.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  list.innerHTML = alerts.slice(0, 4).map(a => `
+    <div class="home-task-row" style="cursor:pointer;" onclick="openApp('${a.kind}')">
+      <div style="font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        ${a.icon} ${escapeHtml(a.title)}
+      </div>
+      <span class="badge ${a.urgent ? 'rose' : 'cyan'}">${escapeHtml(a.badge)}</span>
+    </div>`).join("");
+}
 
 function updateHome() {
   const now = new Date();
@@ -67,11 +101,13 @@ function updateHome() {
     macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl / 1000).toFixed(1)}L su`;
   }
   renderHomePendingTasks();
+  renderHomeAlerts();
+  checkSundaySummaryBanner();
 }
 
 function showView(name) {
   currentView = name;
-  ["home", "spor", "film", "mekan", "liste", "muzik"].forEach(v => {
+  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -91,6 +127,9 @@ function openApp(name) {
   if (name === "mekan") renderPlaces();
   if (name === "liste") renderSharedList();
   if (name === "muzik") renderMuzik();
+  if (name === "seyahat") renderSeyahat();
+  if (name === "ev") renderEv();
+  if (name === "etkinlik") renderEtkinlik();
 }
 
 function openNutritionFromHome() {
@@ -109,6 +148,8 @@ function openTasksFromHome() {
 }
 
 function goBack() {
+  const weeklyM = document.getElementById("weeklySummaryModal");
+  if (weeklyM && !weeklyM.classList.contains("hidden")) { closeWeeklySummaryModal(); return; }
   const targetsM = document.getElementById("targetsModal");
   if (targetsM && !targetsM.classList.contains("hidden")) { closeTargetsModal(); return; }
   const altM = document.getElementById("altModal");
@@ -123,6 +164,9 @@ function goBack() {
   if (prev === "mekan") renderPlaces();
   if (prev === "liste") renderSharedList();
   if (prev === "muzik") renderMuzik();
+  if (prev === "seyahat") renderSeyahat();
+  if (prev === "ev") renderEv();
+  if (prev === "etkinlik") renderEtkinlik();
 }
 
 // ================= SETTINGS =================
@@ -198,7 +242,6 @@ async function saveSettings() {
 }
 
 async function runCloudDiagnostics() {
-  // First read current input values so user can test before closing
   state.config.room = (document.getElementById("cfgRoom").value.trim() || "ARSLAN").replace(/\s+/g, "").toUpperCase();
   state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
   saveLocal();
@@ -230,9 +273,9 @@ async function syncAllNow() {
   const r1 = await pushSharedToCloud();
   const r2 = await pushPersonalToCloud();
   if (r1.ok && r2.ok) {
-    alert("Kişisel (Spor, Beslenme, Film, Müzik) ve Ortak veriler Firebase bulutuyla eşitlendi!");
+    alert("Kişisel ve Ortak tüm veriler Firebase bulutuyla eşitlendi!");
   } else {
-    alert("Bulut eşitleme tamamlanamadı: " + (r1.error || r2.error || "Yerel Moddasın. Ayarlar'dan 🔍 Test Et butonuna bas."));
+    alert("Bulut eşitleme tamamlanamadı: " + (r1.error || r2.error || "Ayarlar'dan 🔍 Test Et butonuna bas."));
   }
 }
 
@@ -287,6 +330,7 @@ function initGestures() {
     return !document.getElementById("settingsModal").classList.contains("hidden") ||
       !document.getElementById("altModal").classList.contains("hidden") ||
       !document.getElementById("targetsModal").classList.contains("hidden") ||
+      !document.getElementById("weeklySummaryModal").classList.contains("hidden") ||
       !document.getElementById("lockScreen").classList.contains("hidden");
   }
   function resetPull() {
@@ -330,10 +374,7 @@ function initGestures() {
   let tracking = false, horiz = false, sX = 0, sY = 0, lX = 0, sTime = 0;
   function canGoBack() {
     if (!document.getElementById("lockScreen").classList.contains("hidden")) return false;
-    const altOpen = !document.getElementById("altModal").classList.contains("hidden");
-    const setOpen = !document.getElementById("settingsModal").classList.contains("hidden");
-    const tarOpen = !document.getElementById("targetsModal").classList.contains("hidden");
-    return altOpen || setOpen || tarOpen || currentView !== "home";
+    return isOverlayOpen() || currentView !== "home";
   }
   function resetSwipe() {
     swipeInd.style.transition = "transform 0.2s ease, opacity 0.2s ease";
@@ -381,11 +422,16 @@ function initGestures() {
 
 // Wire callbacks
 registerSporHooks({ updateHome, openSettings });
+registerKomutaHook(updateHome);
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
     if (currentView === "mekan") renderPlaces();
     if (currentView === "liste") renderSharedList();
+    if (currentView === "seyahat") renderSeyahat();
+    if (currentView === "ev") renderEv();
+    if (currentView === "etkinlik") renderEtkinlik();
     renderHomePendingTasks();
+    renderHomeAlerts();
   },
   onPersonalUpdate: () => {
     updateHome();
@@ -398,7 +444,6 @@ registerFirebaseCallbacks({
   }
 });
 
-// Expose inline onclick handlers on window
 Object.assign(window, {
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
@@ -432,7 +477,19 @@ Object.assign(window, {
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange,
   // Müzik
   setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
-  generateMusicRecommendations, toggleFavoriteTrack
+  generateMusicRecommendations, toggleFavoriteTrack,
+  // Seyahat
+  setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
+  addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
+  setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
+  fetchLiveRates, updateFxCalc, swapFxCurrencies,
+  // Ev & Araç
+  setEvTab, addBill, toggleBillPaid, deleteBill, addVehicleItem, deleteVehicleItem,
+  // Etkinlik
+  setEventFilter, addEvent, deleteEvent, exportEventToICS,
+  // AI Komuta & Haftalık Özet
+  runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands,
+  openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
 });
 
 initGestures();

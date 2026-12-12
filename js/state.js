@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.3 • Faz 3";
+export const APP_VERSION = "v3.4 • Faz 4";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -57,9 +57,17 @@ export const DEFAULT_STATE = {
     gorev: {},
     backlog: [],
     routines: [],
-    frequent: []
+    frequent: [],
+    trips: [],
+    bills: [],
+    vehicle: [],
+    events: []
   },
-  meta: { personalUpdatedAt: 0, sharedUpdatedAt: 0 }
+  meta: {
+    personalUpdatedAt: 0,
+    sharedUpdatedAt: 0,
+    lastWeeklySummary: null
+  }
 };
 
 export function normalizeState(saved) {
@@ -97,7 +105,11 @@ export function normalizeState(saved) {
       gorev: savedShared.gorev && typeof savedShared.gorev === "object" ? savedShared.gorev : {},
       backlog: Array.isArray(savedShared.backlog) ? savedShared.backlog : [],
       routines: Array.isArray(savedShared.routines) ? savedShared.routines : [],
-      frequent: Array.isArray(savedShared.frequent) ? savedShared.frequent : []
+      frequent: Array.isArray(savedShared.frequent) ? savedShared.frequent : [],
+      trips: Array.isArray(savedShared.trips) ? savedShared.trips : [],
+      bills: Array.isArray(savedShared.bills) ? savedShared.bills : [],
+      vehicle: Array.isArray(savedShared.vehicle) ? savedShared.vehicle : [],
+      events: Array.isArray(savedShared.events) ? savedShared.events : []
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };
@@ -149,6 +161,18 @@ export function todayISO() {
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
 }
 
+export function currentMonthKey() {
+  return todayISO().slice(0, 7);
+}
+
+export function daysUntil(isoDate) {
+  if (!isoDate) return null;
+  const now = new Date(todayISO() + "T00:00:00");
+  const target = new Date(isoDate + "T00:00:00");
+  if (Number.isNaN(target.getTime())) return null;
+  return Math.round((target - now) / 86400000);
+}
+
 export function getStartOfWeekISO() {
   const d = new Date();
   const day = d.getDay();
@@ -191,7 +215,6 @@ export function formatDistance(km) {
   return `${Math.round(km)} km`;
 }
 
-// ID-based conflict-free merge (keeps both devices' additions & respects tombstones)
 export function mergeById(localArr = [], cloudArr = []) {
   const map = new Map();
   const put = (item) => {
