@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=3.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
-import { pushPersonalToCloud } from "./firebase.js?v=3.5";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
+} from "./state.js?v=3.5.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5.3";
+import { pushPersonalToCloud } from "./firebase.js?v=3.5.3";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5.3";
 
 let currentFilmTab = "ara";
 let filmRecMode = "joint";

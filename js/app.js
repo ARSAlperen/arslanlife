@@ -1,14 +1,15 @@
 import {
   APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=3.5";
-import { showToast, triggerToastUndo } from "./ui.js?v=3.5";
+} from "./state.js?v=3.5.3";
+import { showToast, triggerToastUndo } from "./ui.js?v=3.5.3";
+import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.5.3";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.5";
+} from "./firebase.js?v=3.5.3";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
   showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.5";
+} from "./security.js?v=3.5.3";
 import {
   registerSporHooks, getWeeklyStats, getNextRecommendedStrength,
   renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
@@ -17,25 +18,25 @@ import {
   finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer,
   toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal,
   saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.5";
+} from "./spor.js?v=3.5.3";
 import {
   registerBeslenmeHook, getDayNutrition, setNutritionDateToday,
   addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
-  analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite,
+  analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox
-} from "./beslenme.js?v=3.5";
+} from "./beslenme.js?v=3.5.3";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
   setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
   toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress
-} from "./film.js?v=3.5";
+} from "./film.js?v=3.5.3";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
   fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace,
   locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
   setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
   runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.5";
+} from "./mekan.js?v=3.5.3";
 import {
   getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
   renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
@@ -43,33 +44,64 @@ import {
   cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
   clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.5";
+} from "./liste.js?v=3.5.3";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.5";
+} from "./muzik.js?v=3.5.3";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies
-} from "./seyahat.js?v=3.5";
+} from "./seyahat.js?v=3.5.3";
 import {
   renderEv, setEvTab, addBill, toggleBillPaid, editBill, deleteBill,
   addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
-} from "./ev.js?v=3.5";
+} from "./ev.js?v=3.5.3";
 import {
   renderEtkinlik, setEventFilter, addEvent, editEvent, deleteEvent,
   exportEventToICS, getUpcomingEventAlerts
-} from "./etkinlik.js?v=3.5";
+} from "./etkinlik.js?v=3.5.3";
 import {
   registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
   confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
   closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=3.5";
+} from "./komuta.js?v=3.5.3";
 
 let currentView = "home";
 let navHistory = [];
+
+
+// ================= APP ICON & AVATAR SWITCHER =================
+const APP_ICONS = {
+  japonya: "icon-japonya.png",
+  retro: "icon-retro.png"
+};
+
+function applyAppIcon() {
+  const key = state.config.appIcon === "retro" ? "retro" : "japonya";
+  const src = APP_ICONS[key];
+  const brandImg = document.getElementById("brandAvatarImg");
+  if (brandImg) brandImg.src = src;
+  const lockImg = document.getElementById("lockAvatarImg");
+  if (lockImg) lockImg.src = src;
+  const fav = document.getElementById("faviconLink");
+  if (fav) fav.href = src;
+  const apple = document.getElementById("appleTouchIconLink");
+  if (apple) apple.href = src;
+  ["japonya", "retro"].forEach(k => {
+    document.getElementById("iconOpt-" + k)?.classList.toggle("active", k === key);
+  });
+}
+
+function selectAppIcon(key) {
+  state.config.appIcon = key === "retro" ? "retro" : "japonya";
+  saveLocal();
+  applyAppIcon();
+  pushPersonalToCloud();
+  showToast(key === "retro" ? "🏰 90'lar Şato ikonu seçildi!" : "🇯🇵 Japonya Köprüsü ikonu seçildi!", { type: "success" });
+}
 
 // ================= CUSTOMIZABLE BOTTOM NAV =================
 function getNormalizedBottomTabs() {
@@ -171,6 +203,7 @@ function showView(name) {
   const isHome = name === "home";
   document.getElementById("backBtn").classList.toggle("hidden", isHome);
   document.getElementById("brandHeader").classList.toggle("hidden", !isHome);
+  document.getElementById("brandAvatarImg")?.classList.toggle("hidden", !isHome);
   if (isHome) updateHome();
   else renderBottomNav();
 }
@@ -303,6 +336,7 @@ async function pastePairingCode() {
     document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
     document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
     const res = await initFirebase();
+    verifyApiKeys();
     updateHome();
     if (res.ok) {
       showToast("Cihaz eşleştirildi ve buluta bağlandı!", { type: "success", duration: 3600 });
@@ -312,6 +346,82 @@ async function pastePairingCode() {
   } catch {
     showToast("Geçersiz eşleştirme kodu.", { type: "error" });
   }
+}
+
+
+// ================= API KEY LIVE STATUS (TOPBAR & SETTINGS) =================
+let lastGeminiStatus = { state: "missing", message: "Girilmedi" };
+let lastTmdbStatus = { state: "missing", message: "Girilmedi" };
+
+function renderApiStatusIndicators() {
+  const aiDot = document.getElementById("aiDot");
+  const aiLabel = document.getElementById("aiLabel");
+  if (aiDot && aiLabel) {
+    if (lastGeminiStatus.state === "online") {
+      aiDot.className = "status-dot online";
+      aiLabel.textContent = "AI Aktif";
+    } else if (lastGeminiStatus.state === "checking") {
+      aiDot.className = "status-dot";
+      aiLabel.textContent = "AI...";
+    } else if (lastGeminiStatus.state === "error") {
+      aiDot.className = "status-dot error";
+      aiLabel.textContent = "AI Hata";
+    } else {
+      aiDot.className = "status-dot idle";
+      aiLabel.textContent = "AI Yok";
+    }
+  }
+
+  const gemBadge = document.getElementById("geminiStatusBadge");
+  if (gemBadge) {
+    if (lastGeminiStatus.state === "online") {
+      gemBadge.className = "badge green";
+      gemBadge.textContent = "● Aktif";
+    } else if (lastGeminiStatus.state === "checking") {
+      gemBadge.className = "badge amber";
+      gemBadge.textContent = "Test ediliyor...";
+    } else if (lastGeminiStatus.state === "error") {
+      gemBadge.className = "badge rose";
+      gemBadge.textContent = "● Hatalı";
+    } else {
+      gemBadge.className = "badge";
+      gemBadge.textContent = "Girilmedi";
+    }
+  }
+
+  const tmdbBadge = document.getElementById("tmdbStatusBadge");
+  if (tmdbBadge) {
+    if (lastTmdbStatus.state === "online") {
+      tmdbBadge.className = "badge green";
+      tmdbBadge.textContent = "● Aktif";
+    } else if (lastTmdbStatus.state === "checking") {
+      tmdbBadge.className = "badge amber";
+      tmdbBadge.textContent = "Test ediliyor...";
+    } else if (lastTmdbStatus.state === "error") {
+      tmdbBadge.className = "badge rose";
+      tmdbBadge.textContent = "● Hatalı";
+    } else {
+      tmdbBadge.className = "badge";
+      tmdbBadge.textContent = "Girilmedi";
+    }
+  }
+}
+
+async function verifyApiKeys() {
+  const hasGem = !!(state.config.geminiKey || "").trim();
+  const hasTmdb = !!(state.config.tmdbKey || "").trim();
+  lastGeminiStatus = hasGem ? { state: "checking", message: "Test ediliyor..." } : { state: "missing", message: "Girilmedi" };
+  lastTmdbStatus = hasTmdb ? { state: "checking", message: "Test ediliyor..." } : { state: "missing", message: "Girilmedi" };
+  renderApiStatusIndicators();
+
+  const [gRes, tRes] = await Promise.all([
+    hasGem ? testGeminiKey() : Promise.resolve({ ok: false, state: "missing", message: "Girilmedi" }),
+    hasTmdb ? testTmdbKey() : Promise.resolve({ ok: false, state: "missing", message: "Girilmedi" })
+  ]);
+  lastGeminiStatus = gRes;
+  lastTmdbStatus = tRes;
+  renderApiStatusIndicators();
+  return { gRes, tRes };
 }
 
 // ================= SETTINGS =================
@@ -352,6 +462,7 @@ function openSettings() {
   document.getElementById("appVersionBadge").textContent = APP_VERSION;
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
+  applyAppIcon();
   document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
   document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
   document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
@@ -362,6 +473,7 @@ function openSettings() {
   const diag = document.getElementById("cloudDiagBox");
   if (diag) diag.textContent = "";
   renderSecurityStatusInSettings();
+  renderApiStatusIndicators();
   document.getElementById("settingsModal").classList.remove("hidden");
 }
 
@@ -388,19 +500,28 @@ async function saveSettings() {
   closeSettings();
   updateHome();
   if (prevProfile !== state.config.profile) { renderSpor(); renderFilm(); renderMuzik(); }
+  verifyApiKeys();
   showToast("Ayarlar kaydedildi!", { type: "success" });
 }
 
 async function runCloudDiagnostics() {
   state.config.room = (document.getElementById("cfgRoom").value.trim() || "ARSLAN").replace(/\s+/g, "").toUpperCase();
   state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
+  state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
+  state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
   saveLocal();
   const diag = document.getElementById("cloudDiagBox");
-  if (diag) { diag.style.color = "#93c5fd"; diag.textContent = "🔍 Bulut bağlantısı test ediliyor..."; }
-  const res = await diagnoseCloudConnection();
+  if (diag) { diag.style.color = "#93c5fd"; diag.textContent = "🔍 Bulut, Gemini AI ve TMDB test ediliyor..."; }
+  const [cloudRes, apiRes] = await Promise.all([diagnoseCloudConnection(), verifyApiKeys()]);
+  const gIcon = apiRes.gRes.ok ? "🟢" : apiRes.gRes.state === "missing" ? "⚪" : "🔴";
+  const tIcon = apiRes.tRes.ok ? "🟢" : apiRes.tRes.state === "missing" ? "⚪" : "🔴";
   if (diag) {
-    diag.style.color = res.ok ? "#6ee7b7" : "#fda4af";
-    diag.textContent = res.message;
+    diag.style.color = cloudRes.ok && (apiRes.gRes.ok || apiRes.gRes.state === "missing") ? "#6ee7b7" : "#fcd34d";
+    diag.innerHTML = [
+      `☁️ <b>Bulut:</b> ${escapeHtml(cloudRes.message)}`,
+      `${gIcon} <b>Gemini AI:</b> ${escapeHtml(apiRes.gRes.message)}`,
+      `${tIcon} <b>TMDB:</b> ${escapeHtml(apiRes.tRes.message)}`
+    ].join("<br/>");
   }
 }
 
@@ -596,6 +717,7 @@ registerFirebaseCallbacks({
   onPersonalUpdate: () => {
     updateHome();
     renderBottomNav();
+    applyAppIcon();
     if (currentView === "spor") renderSpor();
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
@@ -608,7 +730,7 @@ registerFirebaseCallbacks({
 Object.assign(window, {
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
-  saveBottomTabsFromSettings, copyPairingCode, pastePairingCode,
+  saveBottomTabsFromSettings, selectAppIcon, copyPairingCode, pastePairingCode,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,
   syncAllNow, exportBackup, importBackup, forceAppUpdate,
   triggerFaceIdUnlock, lockKeyPress, triggerToastUndo,
@@ -620,7 +742,7 @@ Object.assign(window, {
   deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight,
   openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal,
   addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
-  analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite,
+  analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise,
   // Film
@@ -657,5 +779,7 @@ Object.assign(window, {
 
 initGestures();
 initSecurityListeners();
+applyAppIcon();
 updateHome();
 initFirebase();
+verifyApiKeys();

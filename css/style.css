@@ -44,6 +44,7 @@ body {
 }
 .status-dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .status-dot.error { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+.status-dot.idle { background: #6b7280; box-shadow: none; }
 
 .icon-btn {
   background: var(--card); border: 1px solid var(--card-border); color: var(--text);
@@ -530,3 +531,42 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   flex-shrink: 0;
 }
 .toast-undo-btn:active { transform: scale(0.95); }
+
+/* ===== v3.5.3: APP ICON & AVATAR PICKER ===== */
+.brand-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--card-border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.icon-choice-card:active { transform: scale(0.97); }
+.icon-choice-card.active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.18);
+}
+.icon-choice-card img {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}

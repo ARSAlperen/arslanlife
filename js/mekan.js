@@ -1,9 +1,9 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=3.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
-import { pushSharedToCloud } from "./firebase.js?v=3.5";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
+} from "./state.js?v=3.5.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5.3";
+import { pushSharedToCloud } from "./firebase.js?v=3.5.3";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5.3";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -111,8 +111,19 @@ function getBrowserLocation() {
     }
     navigator.geolocation.getCurrentPosition(
       pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      err => reject(new Error(err.code === 1 ? "Konum izni reddedildi. Safari ayarlarından izin verin." : "Konum alınamadı.")),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      err => {
+        if (err.code === 1) {
+          reject(new Error("Konum izni reddedildi. iPhone Ayarlar > Gizlilik > Konum Servisleri'nden Safari'ye izin verin."));
+          return;
+        }
+        // Indoor/weak GPS fallback with lower accuracy requirement
+        navigator.geolocation.getCurrentPosition(
+          pos2 => resolve({ lat: pos2.coords.latitude, lng: pos2.coords.longitude }),
+          () => reject(new Error("GPS konumu zaman aşımına uğradı. Yukarıdaki kutuya ilçe/şehir yazarak da arayabilirsin.")),
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 }
     );
   });
 }
@@ -350,26 +361,78 @@ export async function setDiscoverCenterManual() {
   }
 }
 
+const OVERPASS_MIRRORS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+];
+
 function buildOverpassQuery(lat, lng, radiusM, cat) {
-  // For large radii (>10km), prioritize notable places with wikipedia/wikidata or major tourism/natural tags
-  const isWide = radiusM > 10000;
+  // Keep queries fast (node-only, 10s server timeout) to avoid Overpass timeouts on mobile
+  const r = Math.min(radiusM, cat === "Yemek" || cat === "Kafe" || cat === "Gece" ? 25000 : 100000);
   let filters = "";
   if (cat === "Yemek") {
-    filters = isWide
-      ? `node["amenity"="restaurant"]["name"]["cuisine"](around:${radiusM},${lat},${lng});`
-      : `node["amenity"~"restaurant|fast_food"]["name"](around:${radiusM},${lat},${lng});way["amenity"="restaurant"]["name"](around:${radiusM},${lat},${lng});`;
+    filters = `node["amenity"="restaurant"]["name"](around:${r},${lat},${lng});`;
   } else if (cat === "Kafe") {
-    filters = `node["amenity"~"cafe|ice_cream"]["name"](around:${radiusM},${lat},${lng});node["shop"~"bakery|pastry|confectionery"]["name"](around:${radiusM},${lat},${lng});`;
+    filters = `node["amenity"="cafe"]["name"](around:${r},${lat},${lng});node["shop"="bakery"]["name"](around:${r},${lat},${lng});`;
   } else if (cat === "Turistik") {
-    filters = isWide
-      ? `node["tourism"~"attraction|museum|viewpoint"]["name"]["wikidata"](around:${radiusM},${lat},${lng});node["historic"]["name"]["wikidata"](around:${radiusM},${lat},${lng});way["tourism"~"attraction|museum"]["name"](around:${radiusM},${lat},${lng});`
-      : `node["tourism"~"attraction|museum|viewpoint|gallery"]["name"](around:${radiusM},${lat},${lng});node["historic"]["name"](around:${radiusM},${lat},${lng});`;
+    filters = `node["tourism"~"attraction|museum|viewpoint"]["name"](around:${r},${lat},${lng});node["historic"]["name"](around:${r},${lat},${lng});`;
   } else if (cat === "Doga") {
-    filters = `node["natural"~"peak|waterfall|beach|spring"]["name"](around:${radiusM},${lat},${lng});way["leisure"~"park|nature_reserve"]["name"](around:${radiusM},${lat},${lng});node["tourism"="viewpoint"]["name"](around:${radiusM},${lat},${lng});`;
+    filters = `node["natural"~"peak|waterfall|beach|spring"]["name"](around:${r},${lat},${lng});node["tourism"="viewpoint"]["name"](around:${r},${lat},${lng});`;
   } else {
-    filters = `node["amenity"~"bar|pub|nightclub"]["name"](around:${radiusM},${lat},${lng});`;
+    filters = `node["amenity"~"bar|pub"]["name"](around:${r},${lat},${lng});`;
   }
-  return `[out:json][timeout:18];(${filters});out center 25;`;
+  return `[out:json][timeout:10];(${filters});out 25;`;
+}
+
+async function queryOverpassWithFailover(query) {
+  let lastErr = null;
+  for (const url of OVERPASS_MIRRORS) {
+    try {
+      const r = await fetchWithTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        body: "data=" + encodeURIComponent(query)
+      }, 11000);
+      if (!r.ok) { lastErr = new Error("HTTP " + r.status); continue; }
+      const data = await r.json();
+      if (data && Array.isArray(data.elements)) return data.elements;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("Overpass sunucuları yanıt vermedi");
+}
+
+async function fallbackNominatimNearby(lat, lng, radiusKm, cat) {
+  const kwMap = {
+    Yemek: "restoran",
+    Kafe: "kafe",
+    Turistik: "müze",
+    Doga: "park",
+    Gece: "bar"
+  };
+  const dLat = Math.max(0.02, radiusKm / 111);
+  const dLng = Math.max(0.02, radiusKm / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180))));
+  const viewbox = `${(lng - dLng).toFixed(4)},${(lat + dLat).toFixed(4)},${(lng + dLng).toFixed(4)},${(lat - dLat).toFixed(4)}`;
+  const q = kwMap[cat] || "restoran";
+  const r = await fetchWithTimeout(
+    `https://nominatim.openstreetmap.org/search?format=json&accept-language=tr&bounded=1&limit=15&viewbox=${viewbox}&q=${encodeURIComponent(q)}`,
+    {},
+    10000
+  );
+  if (!r.ok) return [];
+  const list = await r.json();
+  if (!Array.isArray(list)) return [];
+  return list.map(x => ({
+    lat: parseFloat(x.lat),
+    lon: parseFloat(x.lon),
+    tags: {
+      name: (x.display_name || "").split(",")[0].trim(),
+      "addr:district": (x.display_name || "").split(",")[1]?.trim() || "",
+      amenity: x.type || cat
+    }
+  }));
 }
 
 export async function runDiscoverSearch() {
@@ -418,17 +481,15 @@ SADECE şu JSON formatında yanıt ver:
       });
       discoverResults.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
     } else {
-      // OpenStreetMap Overpass API
+      // OpenStreetMap Overpass API with multi-mirror failover + Nominatim fallback
       const radiusM = Math.min(discoverRadiusKm, 100) * 1000;
       const query = buildOverpassQuery(discoverCenter.lat, discoverCenter.lng, radiusM, discoverCategory);
-      const r = await fetchWithTimeout("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-        body: "data=" + encodeURIComponent(query)
-      });
-      if (!r.ok) throw new Error("Harita sunucusu yoğun (HTTP " + r.status + "). Tekrar dene veya AI Kürasyon modunu kullan.");
-      const data = await r.json();
-      const elems = data.elements || [];
+      let elems = [];
+      try {
+        elems = await queryOverpassWithFailover(query);
+      } catch {
+        elems = await fallbackNominatimNearby(discoverCenter.lat, discoverCenter.lng, discoverRadiusKm, discoverCategory);
+      }
       const seen = new Set();
       const mapped = [];
       elems.forEach(el => {

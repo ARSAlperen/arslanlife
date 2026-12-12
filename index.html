@@ -11,17 +11,17 @@
   <meta name="apple-mobile-web-app-title" content="ArslanLife" />
   <meta name="theme-color" content="#0b0f19" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="icon" type="image/png" href="icon-512.png" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
+  <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=3.5" />
+  <link rel="stylesheet" href="css/style.css?v=3.5.3" />
   <title>ArslanLife</title>
 </head>
 <body>
   <!-- FACE ID & PIN LOCK SCREEN -->
   <div id="lockScreen" class="hidden">
     <div class="lock-card">
-      <div class="lock-icon">🔒</div>
+      <div class="lock-icon"><img id="lockAvatarImg" src="icon-japonya.png" alt="ArslanLife" style="width:100%;height:100%;object-fit:cover;border-radius:18px;" /></div>
       <div style="font-size:20px;font-weight:700;margin-bottom:4px;">ArslanLife Kilitli</div>
       <div id="lockStatus" class="muted">Doğrulama bekleniyor...</div>
       <div id="lockPinDots" class="pin-dots"></div>
@@ -49,11 +49,15 @@
     <div class="topbar">
       <div class="brand">
         <button id="backBtn" class="icon-btn hidden" onclick="goBack()">← Geri</button>
+        <img id="brandAvatarImg" class="brand-avatar" src="icon-japonya.png" alt="ArslanLife" onclick="openSettings()" />
         <div id="brandHeader">
           <div class="brand-title">ArslanLife</div>
-          <div class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;" onclick="openSettings()">
+          <div class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;flex-wrap:wrap;" onclick="openSettings()">
             <span id="syncDot" class="status-dot"></span>
             <span id="syncLabel">Yerel Mod</span>
+            <span style="opacity:0.35;">•</span>
+            <span id="aiDot" class="status-dot idle"></span>
+            <span id="aiLabel">AI Yok</span>
           </div>
         </div>
       </div>
@@ -298,7 +302,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v3.5 • Stabilizasyon</span>
+          <span id="appVersionBadge" class="badge">v3.5.3 • Stabilizasyon</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -309,6 +313,21 @@
         <div class="assignee-picker" style="margin-bottom:0;">
           <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="selectProfile('alperen')">👨 Alperen</button>
           <button type="button" class="pick-btn" id="prof-zeynep" onclick="selectProfile('zeynep')">👩 Zeynep</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🎨 Uygulama İkonu & Avatar</div>
+        <div class="muted" style="margin-bottom:8px;">Üst bar, kilit ekranı ve sekme ikonu anında değişir. iPhone ana ekran ikonunu değiştirmek için seçtikten sonra Safari'den yeniden "Ana Ekrana Ekle" yapabilirsin.</div>
+        <div class="grid-2" style="gap:8px;">
+          <button type="button" id="iconOpt-japonya" class="icon-choice-card active" onclick="selectAppIcon('japonya')">
+            <img src="icon-japonya.png" alt="Japonya Köprüsü" />
+            <span>🇯🇵 Japonya Köprüsü</span>
+          </button>
+          <button type="button" id="iconOpt-retro" class="icon-choice-card" onclick="selectAppIcon('retro')">
+            <img src="icon-retro.png" alt="90'lar Şato" />
+            <span>🏰 90'lar Şato</span>
+          </button>
         </div>
       </div>
 
@@ -370,10 +389,16 @@
         <div class="muted" style="margin-bottom:4px;">Firebase Config (JS veya JSON bloğu)</div>
         <textarea id="cfgFirebase" rows="4" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'></textarea>
 
-        <div class="muted" style="margin-bottom:4px;">TMDB API Key (v3 auth)</div>
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">TMDB API Key (v3 auth)</span>
+          <span id="tmdbStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+        </div>
         <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
 
-        <div class="muted" style="margin-bottom:4px;">Gemini API Key (AI Komuta, Beslenme, Film, Müzik & Keşif)</div>
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">Gemini API Key (AI Özellikler)</span>
+          <span id="geminiStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+        </div>
         <input id="cfgGemini" placeholder="AIza..." />
 
         <div class="row" style="margin-top:4px;">
@@ -456,6 +481,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=3.5"></script>
+  <script type="module" src="js/app.js?v=3.5.3"></script>
 </body>
 </html>

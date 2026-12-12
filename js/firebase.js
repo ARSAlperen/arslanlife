@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.5";
+} from "./state.js?v=3.5.3";
 
 let db = null;
 let unsubRoom = null;
@@ -155,6 +155,7 @@ async function flushPersonalNow() {
       films: state.films,
       music: state.music,
       bottomTabs: state.config.bottomTabs,
+          appIcon: state.config.appIcon || "japonya",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     }, { merge: true });

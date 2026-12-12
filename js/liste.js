@@ -1,8 +1,8 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.5";
-import { pushSharedToCloud } from "./firebase.js?v=3.5";
-import { showToast } from "./ui.js?v=3.5";
+} from "./state.js?v=3.5.3";
+import { pushSharedToCloud } from "./firebase.js?v=3.5.3";
+import { showToast } from "./ui.js?v=3.5.3";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog"
 let selectedDate = todayISO();

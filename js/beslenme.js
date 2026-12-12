@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
-import { pushPersonalToCloud } from "./firebase.js?v=3.5";
-import { showToast } from "./ui.js?v=3.5";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.5.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5.3";
+import { pushPersonalToCloud } from "./firebase.js?v=3.5.3";
+import { showToast } from "./ui.js?v=3.5.3";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
@@ -52,47 +52,95 @@ export function quickAddProteinShake() {
   onAfterNutritionChange();
 }
 
+function normalizeTurkishNumbers(text) {
+  const words = {
+    "yarım": "0.5", "yarim": "0.5", "bir": "1", "iki": "2", "üç": "3", "uc": "3",
+    "dört": "4", "dort": "4", "beş": "5", "bes": "5", "altı": "6", "alti": "6",
+    "yedi": "7", "sekiz": "8", "dokuz": "9", "on": "10"
+  };
+  return (" " + text.toLowerCase() + " ")
+    .replace(/(^|[\s,.;:])(yarım|yarim|bir|iki|üç|uc|dört|dort|beş|bes|altı|alti|yedi|sekiz|dokuz|on)(?=[\s,.;:]|$)/g, (_, pre, w) => pre + (words[w] || w))
+    .trim();
+}
+
 function estimateMealLocally(text) {
-  const lower = text.toLowerCase();
+  const lower = normalizeTurkishNumbers(text);
   const dict = [
+    { k: ["paçanga böre", "pacanga bore", "paçanga", "pacanga"], unit: 1, perCount: true, kcal: 240, p: 9, c: 22, f: 13 },
+    { k: ["sigara böre", "sigara bore"], unit: 1, perCount: true, kcal: 95, p: 3.5, c: 9, f: 5 },
+    { k: ["su böre", "su bore", "kol böre", "kol bore", "tepsi böre", "börek", "borek"], unit: 1, perCount: true, kcal: 280, p: 9, c: 30, f: 14 },
+    { k: ["poğaça", "pogaca"], unit: 1, perCount: true, kcal: 245, p: 6, c: 28, f: 12 },
+    { k: ["açma", "acma"], unit: 1, perCount: true, kcal: 310, p: 7, c: 38, f: 14 },
+    { k: ["simit"], unit: 1, perCount: true, kcal: 275, p: 9, c: 52, f: 3.5 },
+    { k: ["gözleme", "gozleme"], unit: 1, perCount: true, kcal: 360, p: 13, c: 44, f: 14 },
+    { k: ["lahmacun"], unit: 1, perCount: true, kcal: 260, p: 12, c: 34, f: 8 },
+    { k: ["pide"], unit: 1, perCount: true, kcal: 560, p: 24, c: 64, f: 22 },
+    { k: ["pizza"], unit: 1, perCount: true, kcal: 285, p: 12, c: 34, f: 11 },
+    { k: ["hamburger", "burger"], unit: 1, perCount: true, kcal: 520, p: 26, c: 44, f: 26 },
+    { k: ["iskender"], unit: 1, perCount: true, kcal: 780, p: 42, c: 55, f: 42 },
+    { k: ["döner", "doner", "dürüm", "durum"], unit: 1, perCount: true, kcal: 480, p: 28, c: 46, f: 19 },
+    { k: ["kebap", "adana", "urfa"], unit: 1, perCount: true, kcal: 540, p: 34, c: 28, f: 32 },
+    { k: ["mantı", "manti"], unit: 1, perCount: true, kcal: 440, p: 18, c: 56, f: 15 },
+    { k: ["menemen"], unit: 1, perCount: true, kcal: 260, p: 13, c: 12, f: 18 },
+    { k: ["omlet"], unit: 1, perCount: true, kcal: 240, p: 16, c: 3, f: 18 },
+    { k: ["patates kızart", "patates kizart", "cips"], unit: 150, kcal: 420, p: 5, c: 52, f: 21 },
+    { k: ["patates"], unit: 150, kcal: 130, p: 3, c: 30, f: 0.2 },
     { k: ["tavuk göğ", "tavuk gog", "tavuk"], unit: 150, kcal: 245, p: 46, c: 0, f: 5 },
-    { k: ["köfte", "kofte", "dana", "biftek", "kıyma", "kiyma", "et "], unit: 150, kcal: 330, p: 36, c: 4, f: 18 },
+    { k: ["köfte", "kofte", "dana", "biftek", "bonfile", "antrikot", "kuşbaşı", "kusbasi", "kıyma", "kiyma", "kırmızı et", "kirmizi et"], unit: 150, kcal: 330, p: 36, c: 4, f: 18 },
+    { k: ["sucuk", "pastırma", "pastirma", "sosis"], unit: 50, kcal: 180, p: 11, c: 1, f: 15 },
     { k: ["somon", "balık", "balik", "levrek", "çupra"], unit: 150, kcal: 290, p: 32, c: 0, f: 17 },
     { k: ["ton bal"], unit: 100, kcal: 130, p: 26, c: 0, f: 2 },
     { k: ["yumurta"], unit: 1, perCount: true, kcal: 78, p: 6.5, c: 0.6, f: 5.5 },
     { k: ["pilav", "pirinç", "pirinc"], unit: 150, kcal: 220, p: 4, c: 44, f: 3 },
     { k: ["bulgur"], unit: 150, kcal: 190, p: 6, c: 36, f: 2 },
     { k: ["makarna"], unit: 150, kcal: 240, p: 8, c: 46, f: 2 },
+    { k: ["kuru fasulye", "nohut", "mercimek yeme"], unit: 200, kcal: 240, p: 13, c: 36, f: 5 },
     { k: ["yulaf"], unit: 50, kcal: 190, p: 7, c: 33, f: 3.5 },
-    { k: ["ekmek", "tost", "ekşi maya", "eksi maya"], unit: 1, perCount: true, kcal: 85, p: 3, c: 16, f: 1 },
+    { k: ["tost"], unit: 1, perCount: true, kcal: 310, p: 14, c: 34, f: 13 },
+    { k: ["ekmek", "ekşi maya", "eksi maya"], unit: 1, perCount: true, kcal: 85, p: 3, c: 16, f: 1 },
     { k: ["protein toz", "whey", "ölçek", "olcek"], unit: 1, perCount: true, kcal: 120, p: 24, c: 3, f: 1.5 },
     { k: ["muz"], unit: 1, perCount: true, kcal: 105, p: 1.3, c: 27, f: 0.4 },
+    { k: ["elma", "portakal", "armut", "mandalina"], unit: 1, perCount: true, kcal: 80, p: 0.5, c: 21, f: 0.2 },
+    { k: ["avokado"], unit: 1, perCount: true, kcal: 240, p: 3, c: 12, f: 22 },
     { k: ["yoğurt", "yogurt", "cacık", "cacik", "ayran"], unit: 150, kcal: 100, p: 6, c: 8, f: 4.5 },
-    { k: ["süt", "sut"], unit: 200, kcal: 120, p: 6.5, c: 10, f: 6 },
+    { k: ["süt", "sut", "latte"], unit: 200, kcal: 120, p: 6.5, c: 10, f: 6 },
     { k: ["peynir", "lor", "kaşar", "kasar"], unit: 50, kcal: 130, p: 11, c: 1, f: 9 },
-    { k: ["fıstık ez", "fistik ez", "badem", "ceviz"], unit: 25, kcal: 155, p: 6, c: 5, f: 13 },
+    { k: ["zeytin"], unit: 1, perCount: true, kcal: 7, p: 0.1, c: 0.3, f: 0.7 },
+    { k: ["bal", "reçel", "recel", "pekmez", "nutella"], unit: 20, kcal: 70, p: 0.2, c: 16, f: 0.5 },
+    { k: ["tereyağ", "tereyag"], unit: 15, kcal: 108, p: 0.1, c: 0, f: 12 },
+    { k: ["fıstık ez", "fistik ez", "badem", "ceviz", "fındık", "findik"], unit: 25, kcal: 155, p: 6, c: 5, f: 13 },
+    { k: ["baklava"], unit: 1, perCount: true, kcal: 165, p: 2.5, c: 20, f: 8.5 },
+    { k: ["sütlaç", "sutlac", "kazandibi", "profiterol", "kek", "pasta"], unit: 1, perCount: true, kcal: 310, p: 6, c: 48, f: 10 },
+    { k: ["çikolata", "cikolata"], unit: 30, kcal: 165, p: 2, c: 17, f: 10 },
     { k: ["salata", "sebze"], unit: 150, kcal: 65, p: 2, c: 8, f: 3 },
     { k: ["çorba", "corba", "mercimek"], unit: 200, kcal: 140, p: 7, c: 20, f: 3.5 }
   ];
+
+  let remaining = lower;
   let kcal = 0, p = 0, c = 0, f = 0, hits = 0;
   dict.forEach(item => {
-    if (item.k.some(kw => lower.includes(kw))) {
+    const matchedKw = item.k.find(kw => remaining.includes(kw));
+    if (matchedKw) {
       let mult = 1;
       for (const kw of item.k) {
-        const gMatch = lower.match(new RegExp(`(\\d+)\\s*(?:g|gr|gram|ml)\\s*(?:\\w+\\s*){0,2}${kw}`));
-        const nMatch = lower.match(new RegExp(`(\\d+)\\s*(?:adet|tane|dilim|ölçek|olcek|kase)?\\s*${kw}`));
-        if (gMatch && !item.perCount) { mult = parseFloat(gMatch[1]) / item.unit; break; }
-        else if (nMatch && item.perCount) { mult = Math.min(10, parseFloat(nMatch[1])); break; }
+        const gMatch = remaining.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:g|gr|gram|ml)\\s*(?:\\S+\\s*){0,2}${kw}`));
+        const nMatch = remaining.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:adet|tane|dilim|porsiyon|ölçek|olcek|kase|bardak|kaşık|kasik|tabak)?\\s*(?:\\S+\\s*){0,1}${kw}`));
+        if (gMatch && !item.perCount) { mult = parseFloat(gMatch[1].replace(",", ".")) / item.unit; break; }
+        else if (nMatch) {
+          const val = parseFloat(nMatch[1].replace(",", "."));
+          if (item.perCount || val <= 20) { mult = Math.min(25, val); break; }
+        }
       }
       kcal += item.kcal * mult;
       p += item.p * mult;
       c += item.c * mult;
       f += item.f * mult;
       hits++;
+      remaining = remaining.replace(matchedKw, " ");
     }
   });
-  if (!hits) return { name: text, kcal: 350, protein: 20, carbs: 35, fat: 12, note: "Genel tahmin (Gemini anahtarıyla tam analiz)" };
-  return { name: text, kcal: Math.round(kcal), protein: Math.round(p), carbs: Math.round(c), fat: Math.round(f), note: "Yerel sözlük tahmini" };
+  if (!hits) return null;
+  return { name: text, kcal: Math.round(kcal), protein: Math.round(p), carbs: Math.round(c), fat: Math.round(f), note: "Yerel sözlük tahmini (✏️ ile düzenleyebilirsin)" };
 }
 
 export function handleMealPhotoSelect(e) {
@@ -147,10 +195,13 @@ export async function analyzeAndAddMeal() {
   if (statusEl) statusEl.innerHTML = `<div class="muted" style="margin-top:6px;">🤖 Makrolar hesaplanıyor...</div>`;
 
   let result = null;
+  let aiError = "";
   if (state.config.geminiKey) {
     try {
-      const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) toplam kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi tahmin et. SADECE şu JSON formatında yanıt ver:
-{"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"note":"Kısa porsiyon notu"}
+      const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) TOPLAM kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi hesapla.
+ÖNEMLİ: Adet, dilim, gram veya porsiyon sayısını MUTLAKA çarp (örneğin "5 tane paçanga böreği" tek adet değil, 5 adedin toplam kalorisi ~1100-1300 kcal olmalıdır).
+SADECE şu JSON formatında yanıt ver:
+{"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"note":"Kısa porsiyon hesabı (örn. 5 adet × ~240 kcal)"}
 Öğün açıklaması: ${text || "Fotoğraftaki öğünü analiz et."}`;
       const parts = [{ text: prompt }];
       if (pendingMealImageBase64) {
@@ -168,13 +219,32 @@ export async function analyzeAndAddMeal() {
         source: "ai"
       };
     } catch (e) {
+      aiError = e.message || "Bağlantı hatası";
       console.warn("AI nutrition fallback:", e);
     }
   }
 
   if (!result) {
-    if (text) result = { ...estimateMealLocally(text), source: "local" };
-    else {
+    if (text) {
+      const localEst = estimateMealLocally(text);
+      if (localEst) {
+        result = {
+          ...localEst,
+          note: aiError ? `Yerel tahmin (Gemini: ${aiError})` : localEst.note,
+          source: "local"
+        };
+      } else {
+        if (statusEl) {
+          statusEl.innerHTML = `<div class="muted" style="color:#fcd34d;margin-top:6px;">⚠️ "${escapeHtml(text)}" yerel sözlükte bulunamadı${aiError ? ` (Gemini hatası: ${escapeHtml(aiError)})` : " (Gemini anahtarı girilmemiş)"}. Aşağıdaki Manuel Makro kutusundan değerleri girebilirsin.</div>`;
+        }
+        const manBox = document.getElementById("manualMealBox");
+        if (manBox) manBox.classList.remove("hidden");
+        const manName = document.getElementById("manMealName");
+        if (manName) manName.value = text;
+        showToast("Yemek tanınamadı, manuel giriş açıldı.", { type: "error", duration: 3500 });
+        return;
+      }
+    } else {
       if (statusEl) statusEl.innerHTML = `<div class="muted" style="color:#fda4af;margin-top:6px;">Fotoğraf analizi için geçerli bir Gemini API anahtarı gerekli.</div>`;
       return;
     }
@@ -202,6 +272,31 @@ export function addManualMeal() {
   saveLocal();
   pushPersonalToCloud();
   showToast("Manuel öğün kaydedildi", { type: "success" });
+  onAfterNutritionChange();
+}
+
+export function editMeal(id) {
+  const { day } = getDayNutrition(nutritionDate);
+  const m = (day.meals || []).find(x => x.id === id);
+  if (!m) return;
+  const newName = prompt("Öğün adı:", m.name || "");
+  if (newName === null) return;
+  const newKcal = prompt("Kalori (kcal):", String(m.kcal || 0));
+  if (newKcal === null) return;
+  const newP = prompt("Protein (g):", String(m.protein || 0));
+  if (newP === null) return;
+  const newC = prompt("Karbonhidrat (g):", String(m.carbs || 0));
+  if (newC === null) return;
+  const newF = prompt("Yağ (g):", String(m.fat || 0));
+  if (newF === null) return;
+  m.name = newName.trim() || m.name;
+  m.kcal = Math.max(0, Math.round(Number(newKcal) || 0));
+  m.protein = Math.max(0, Math.round(Number(newP) || 0));
+  m.carbs = Math.max(0, Math.round(Number(newC) || 0));
+  m.fat = Math.max(0, Math.round(Number(newF) || 0));
+  saveLocal();
+  pushPersonalToCloud();
+  showToast("Öğün güncellendi.", { type: "success" });
   onAfterNutritionChange();
 }
 
@@ -381,6 +476,7 @@ export function renderBeslenmeHtml() {
             ${m.note ? `<div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(m.note)}</div>` : ""}
           </div>
           <div style="display:flex;gap:5px;">
+            <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editMeal(${m.id})">✏️</button>
             <button class="btn btn-xs btn-ghost" title="Favorilere Ekle" onclick="saveMealAsFavorite(${m.id})">⭐</button>
             <button class="btn btn-xs btn-ghost" onclick="deleteMeal(${m.id})">✕</button>
           </div>

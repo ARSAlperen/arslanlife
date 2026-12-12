@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.5 • Stabilizasyon";
+export const APP_VERSION = "v3.5.3 • Stabilizasyon";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -35,7 +35,8 @@ export const DEFAULT_STATE = {
     geminiKey: "",
     appleMusicGym: "",
     appleMusicVolleyball: "",
-    bottomTabs: ["spor", "liste", "mekan"]
+    bottomTabs: ["spor", "liste", "mekan"],
+    appIcon: "japonya"
   },
   security: {
     lockEnabled: false,

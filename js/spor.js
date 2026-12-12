@@ -1,11 +1,11 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.5";
-import { pushPersonalToCloud } from "./firebase.js?v=3.5";
-import { showToast } from "./ui.js?v=3.5";
+} from "./state.js?v=3.5.3";
+import { pushPersonalToCloud } from "./firebase.js?v=3.5.3";
+import { showToast } from "./ui.js?v=3.5.3";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
-} from "./beslenme.js?v=3.5";
+} from "./beslenme.js?v=3.5.3";
 
 export { getDayNutrition, setNutritionDateToday };
 
