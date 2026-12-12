@@ -1,8 +1,8 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.8";
-import { pushSharedToCloud } from "./firebase.js?v=3.8";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.8";
+} from "./state.js?v=4.2";
+import { pushSharedToCloud } from "./firebase.js?v=4.2";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.2";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
@@ -318,6 +318,16 @@ function renderTripSelectorHtml(trips, current) {
           }).join("")}
         </div>` : `<div class="muted">Henüz seyahat planı eklenmedi. "+ Yeni Seyahat" ile başlayabilirsin.</div>`}
     </div>`;
+}
+
+
+export function sharePackingWhatsApp() {
+  const trip = getSelectedTrip();
+  if (!trip) return;
+  const rem = (trip.packing || []).filter(p => !p.done);
+  if (!rem.length) { showToast("Valizde kalan eşya yok!"); return; }
+  const lines = rem.map(p => `• ${p.text}${p.owner ? ` (${p.owner})` : ""}`);
+  shareViaWhatsApp(`🧳 ${trip.title} — Kalan Valiz Listesi\n\n${lines.join("\n")}`);
 }
 
 export function renderSeyahat() {

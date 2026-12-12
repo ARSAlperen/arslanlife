@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.8";
+} from "./state.js?v=4.2";
 
 let db = null;
 let unsubRoom = null;
@@ -84,6 +84,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.routines = mergeById(state.shared.routines, cs.routines || []);
   state.shared.trips = mergeById(state.shared.trips, cs.trips || []);
   state.shared.bills = mergeById(state.shared.bills, cs.bills || []);
+  state.shared.expenses = mergeById(state.shared.expenses || [], cs.expenses || []);
   state.shared.vehicle = mergeById(state.shared.vehicle, cs.vehicle || []);
   state.shared.events = mergeById(state.shared.events, cs.events || []);
 
@@ -157,8 +158,11 @@ async function flushPersonalNow() {
       music: state.music,
       weather: state.weather,
       ps5: state.ps5,
+      personalNotes: state.personalNotes || [],
+      personalTasks: state.personalTasks || [],
       bottomTabs: state.config.bottomTabs,
-          appIcon: state.config.appIcon || "japonya",
+      hiddenModules: state.config.hiddenModules || [],
+      appIcon: state.config.appIcon || "japonya",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     }, { merge: true });
@@ -241,6 +245,7 @@ export async function initFirebase() {
 
     unsubRoom = onSnapshot(doc(db, "rooms", room), (snap) => {
       updateSyncBadge("online", "Bulut");
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
         mergeSharedPayload(snap.data());
         saveLocal();
@@ -254,6 +259,7 @@ export async function initFirebase() {
           state.shared.routines.length ||
           state.shared.trips.length ||
           state.shared.bills.length ||
+          (state.shared.expenses && state.shared.expenses.length) ||
           state.shared.vehicle.length ||
           state.shared.events.length;
         if (hasShared) flushSharedNow();
@@ -264,11 +270,12 @@ export async function initFirebase() {
     });
 
     unsubProfile = onSnapshot(doc(db, "rooms", room, "profiles", profileId), (snap) => {
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
         const data = snap.data();
         const cloudTs = data.updatedAt || 0;
         const localTs = state.meta.personalUpdatedAt || 0;
-        if (cloudTs >= localTs || !profileSyncReady) {
+        if (cloudTs > localTs || !profileSyncReady) {
           if (data.spor) {
             const cloudNut = data.spor.nutrition || {};
             state.spor = {
@@ -305,11 +312,16 @@ export async function initFirebase() {
               games: Array.isArray(data.ps5.games) ? data.ps5.games : []
             };
           }
+          if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;
+          if (Array.isArray(data.personalTasks)) state.personalTasks = data.personalTasks;
           if (data.appIcon === "japonya" || data.appIcon === "retro") {
             state.config.appIcon = data.appIcon;
           }
           if (Array.isArray(data.bottomTabs) && data.bottomTabs.length === 3) {
             state.config.bottomTabs = data.bottomTabs;
+          }
+          if (Array.isArray(data.hiddenModules)) {
+            state.config.hiddenModules = data.hiddenModules;
           }
           if (data.lastWeeklySummary) state.meta.lastWeeklySummary = data.lastWeeklySummary;
           state.meta.personalUpdatedAt = cloudTs;
@@ -321,7 +333,9 @@ export async function initFirebase() {
           (state.spor.weights && state.spor.weights.length > 0) ||
           (state.films && state.films.length > 0) ||
           (state.music.favorites && state.music.favorites.length > 0) ||
-          (state.ps5 && Array.isArray(state.ps5.games) && state.ps5.games.length > 0);
+          (state.ps5 && Array.isArray(state.ps5.games) && state.ps5.games.length > 0) ||
+          (state.personalNotes && state.personalNotes.length > 0) ||
+          (state.personalTasks && state.personalTasks.length > 0);
         if (hasLocalData) flushPersonalNow();
       }
       profileSyncReady = true;

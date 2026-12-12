@@ -1,86 +1,54 @@
 import {
   APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=3.8";
-import { showToast, triggerToastUndo } from "./ui.js?v=3.8";
-import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.8";
+} from "./state.js?v=4.2";
+import {
+  showToast, triggerToastUndo
+} from "./ui.js?v=4.2";
+import {
+  testGeminiKey, testTmdbKey
+} from "./gemini.js?v=4.2";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.8";
+} from "./firebase.js?v=4.2";
 import {
-  isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
-  showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.8";
+  isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
+} from "./security.js?v=4.2";
 import {
-  registerSporHooks, getWeeklyStats, getNextRecommendedStrength,
-  renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
-  updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise,
-  openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise,
-  finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer,
-  toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal,
-  saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.8";
+  registerSporHooks, getWeeklyStats, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight
+} from "./spor.js?v=4.2";
 import {
-  registerBeslenmeHook, getDayNutrition, setNutritionDateToday,
-  addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
-  analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
-  addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox
-} from "./beslenme.js?v=3.8";
+  registerBeslenmeHook, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto
+} from "./beslenme.js?v=4.2";
 import {
-  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
-  setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
-  toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
-  setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped
-} from "./film.js?v=3.8";
+  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress, setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
+} from "./film.js?v=4.2";
 import {
-  renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
-  fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace,
-  locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
-  setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
-  runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.8";
+  renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
+} from "./mekan.js?v=4.2";
 import {
-  getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
-  renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
-  toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
-  cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
-  clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
-  addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.8";
+  detectAisle, getPendingTasks, renderHomePendingTasks, completeTaskFromHome, renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks
+} from "./liste.js?v=4.2";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
-  generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.8";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, generateMusicRecommendations, toggleFavoriteTrack
+} from "./muzik.js?v=4.2";
 import {
-  renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
-  addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
-  setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
-  fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies
-} from "./seyahat.js?v=3.8";
+  renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp
+} from "./seyahat.js?v=4.2";
 import {
-  renderEv, setEvTab, addBill, toggleBillPaid, editBill, deleteBill,
-  addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
-} from "./ev.js?v=3.8";
+  renderEv, setEvTab, setExpenseMonth, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
+} from "./ev.js?v=4.2";
 import {
-  renderEtkinlik, setEventFilter, addEvent, editEvent, deleteEvent,
-  exportEventToICS, getUpcomingEventAlerts
-} from "./etkinlik.js?v=3.8";
+  renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp
+} from "./etkinlik.js?v=4.2";
 import {
-  registerHavaHook, renderHava, refreshWeather, useMyLocationWeather,
-  searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation,
-  removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent,
-  renderHomeWeatherStrip
-} from "./hava.js?v=3.8";
+  registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
+} from "./hava.js?v=4.2";
 import {
-  registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
-  confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
-  closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=3.8";
+  registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
+} from "./komuta.js?v=4.2";
 import {
-  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab,
-  setPs5DealFilter, setPs5DealSearch, setPs5RecGenre, addPs5Game,
-  addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game,
-  getPs5DealAlerts, generatePs5Recommendations, renderPs5
-} from "./ps5.js?v=3.8";
+  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, setPs5RecGenre, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, getPs5DealAlerts, generatePs5Recommendations, renderPs5
+} from "./ps5.js?v=4.2";
 
 let currentView = "home";
 let navHistory = [];
@@ -169,6 +137,171 @@ function saveBottomTabsFromSettings() {
   }
 }
 
+
+// ================= GLOBAL SPOTLIGHT SEARCH =================
+function openGlobalSearch() {
+  const m = document.getElementById("searchModal");
+  if (!m) return;
+  m.classList.remove("hidden");
+  const inp = document.getElementById("globalSearchInput");
+  if (inp) {
+    inp.value = "";
+    runGlobalSearch("");
+    setTimeout(() => inp.focus(), 40);
+  }
+}
+
+function closeGlobalSearch() {
+  document.getElementById("searchModal")?.classList.add("hidden");
+}
+
+function jumpFromSearch(mod, sub) {
+  closeGlobalSearch();
+  openApp(mod);
+  if (mod === "liste" && sub === "kisisel") setListMode("kisisel");
+}
+
+function runGlobalSearch(rawQuery) {
+  const box = document.getElementById("globalSearchResults");
+  if (!box) return;
+  const q = String(rawQuery || "").trim().toLowerCase();
+  if (q.length < 2) {
+    box.innerHTML = `<div class="muted">En az 2 harf yaz (örn. elektrik, dune, süt, ankara)...</div>`;
+    return;
+  }
+  const hits = [];
+  (state.films || []).forEach(f => {
+    if ((f.title || "").toLowerCase().includes(q)) {
+      hits.push({ mod: "film", icon: "🎬", title: f.title, sub: f.status === "izledim" ? `İzlendi (${f.myRate || "-"}⭐)` : "İzlenecek" });
+    }
+  });
+  (state.places || []).filter(p => !p.deleted).forEach(p => {
+    if ((p.name || "").toLowerCase().includes(q) || (p.note || "").toLowerCase().includes(q) || (p.city || "").toLowerCase().includes(q)) {
+      hits.push({ mod: "mekan", icon: "🍽️", title: p.name, sub: `${p.status === "wishlist" ? "Gidilecek" : "Gidildi"}${p.city ? " • " + p.city : ""}` });
+    }
+  });
+  Object.entries(state.shared.alisveris || {}).forEach(([d, arr]) => {
+    (arr || []).filter(x => !x.deleted && (x.text || "").toLowerCase().includes(q)).forEach(x => {
+      hits.push({ mod: "liste", icon: "🛒", title: x.text, sub: `Alışveriş • ${d}` });
+    });
+  });
+  Object.entries(state.shared.gorev || {}).forEach(([d, arr]) => {
+    (arr || []).filter(x => !x.deleted && (x.text || "").toLowerCase().includes(q)).forEach(x => {
+      hits.push({ mod: "liste", icon: "✅", title: x.text, sub: `Görev • ${d}` });
+    });
+  });
+  (state.personalNotes || []).filter(n => (n.text || "").toLowerCase().includes(q) || (n.tag || "").toLowerCase().includes(q)).forEach(n => {
+    hits.push({ mod: "liste", subTab: "kisisel", icon: "📝", title: n.text, sub: `Bana Özel Not • ${n.tag || "Kişisel"}` });
+  });
+  (state.personalTasks || []).filter(t => (t.text || "").toLowerCase().includes(q)).forEach(t => {
+    hits.push({ mod: "liste", subTab: "kisisel", icon: "🔒", title: t.text, sub: `Kişisel Görev • ${t.tag || "İş"}` });
+  });
+  (state.shared.bills || []).filter(b => !b.deleted && (b.name || "").toLowerCase().includes(q)).forEach(b => {
+    hits.push({ mod: "ev", icon: "💡", title: b.name, sub: `${b.amount || 0} ₺ • Ayın ${b.dueDay}. günü` });
+  });
+  (state.shared.expenses || []).filter(e => !e.deleted && ((e.merchant || "").toLowerCase().includes(q) || (e.category || "").toLowerCase().includes(q))).slice(0, 10).forEach(e => {
+    hits.push({ mod: "ev", icon: "💳", title: e.merchant, sub: `${e.amount} ₺ • ${e.date} • ${e.category}` });
+  });
+  (state.shared.events || []).filter(ev => !ev.deleted && ((ev.title || "").toLowerCase().includes(q) || (ev.venue || "").toLowerCase().includes(q))).forEach(ev => {
+    hits.push({ mod: "etkinlik", icon: "🎟️", title: ev.title, sub: `${ev.date}${ev.venue ? " • " + ev.venue : ""}` });
+  });
+  (state.shared.trips || []).filter(t => !t.deleted && (t.title || "").toLowerCase().includes(q)).forEach(t => {
+    hits.push({ mod: "seyahat", icon: "✈️", title: t.title, sub: `${t.startDate || ""} – ${t.endDate || ""}` });
+  });
+  if (isPs5EnabledForProfile()) {
+    (state.ps5?.games || []).filter(g => (g.name || "").toLowerCase().includes(q)).forEach(g => {
+      hits.push({ mod: "ps5", icon: "🎮", title: g.name, sub: g.owned ? "Kütüphanede" : (g.targetPrice ? `Hedef ${g.targetPrice} ₺` : "PS5 Takipte") });
+    });
+  }
+
+  if (!hits.length) {
+    box.innerHTML = `<div class="muted">"${escapeHtml(rawQuery)}" için sonuç bulunamadı.</div>`;
+    return;
+  }
+  box.innerHTML = hits.slice(0, 20).map(h => `
+    <div class="list-item" style="cursor:pointer;" onclick="jumpFromSearch('${h.mod}','${h.subTab || ""}')">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:600;font-size:14px;">${h.icon} ${escapeHtml(h.title)}</div>
+        <div class="muted" style="font-size:11px;">${escapeHtml(h.sub)}</div>
+      </div>
+      <span class="muted">→</span>
+    </div>`).join("");
+}
+
+// ================= COUPLE MATCH (ORTAK FILM & MEKAN) =================
+function renderHomeMatchStrip() {
+  const strip = document.getElementById("homeMatchStrip");
+  const txt = document.getElementById("homeMatchText");
+  if (!strip || !txt) return;
+  const films = getCoupleFilmMatches();
+  const places = (state.places || []).filter(p => !p.deleted && p.status === "wishlist");
+  if (!films.length && !places.length) {
+    strip.classList.add("hidden");
+    return;
+  }
+  const parts = [];
+  if (films.length) parts.push(`${films.length} Ortak Film`);
+  if (places.length) parts.push(`${places.length} Gidilecek Mekan`);
+  txt.textContent = `💑 ${parts.join(" • ")}`;
+  strip.classList.remove("hidden");
+}
+
+function openMatchModal() {
+  const m = document.getElementById("matchModal");
+  const body = document.getElementById("matchModalBody");
+  if (!m || !body) return;
+  const films = getCoupleFilmMatches();
+  const places = (state.places || []).filter(p => !p.deleted && p.status === "wishlist");
+  body.innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div class="row" style="margin-bottom:6px;">
+        <span style="font-weight:700;font-size:14px;">🎬 İkinizin de İzlemek İstediği (${films.length})</span>
+        <button class="btn btn-xs btn-ghost" onclick="closeMatchModal();openApp('film');">Filme Git →</button>
+      </div>
+      ${films.length ? films.slice(0, 8).map(f => `
+        <div class="list-item"><span style="font-size:13px;font-weight:600;">🎬 ${escapeHtml(f.title)}</span><span class="badge">${escapeHtml(f.year || "")}</span></div>`).join("")
+        : `<div class="muted">İkinizin ortak "İzleyeceğim" filmi henüz yok.</div>`}
+    </div>
+    <div>
+      <div class="row" style="margin-bottom:6px;">
+        <span style="font-weight:700;font-size:14px;">🍽️ Ortak Gidilecek Mekanlar (${places.length})</span>
+        <button class="btn btn-xs btn-ghost" onclick="closeMatchModal();openApp('mekan');">Mekana Git →</button>
+      </div>
+      ${places.length ? places.slice(0, 8).map(p => `
+        <div class="list-item"><span style="font-size:13px;font-weight:600;">📍 ${escapeHtml(p.name)}</span><span class="muted">${escapeHtml(p.category || "")}</span></div>`).join("")
+        : `<div class="muted">Henüz gidilecek mekan eklenmemiş.</div>`}
+    </div>`;
+  m.classList.remove("hidden");
+}
+
+function closeMatchModal() {
+  document.getElementById("matchModal")?.classList.add("hidden");
+}
+
+// ================= HOME MODULE VISIBILITY (HIDE/SHOW) =================
+function renderHiddenModuleToggles() {
+  const box = document.getElementById("cfgHomeModuleToggles");
+  if (!box) return;
+  const hidden = new Set(state.config.hiddenModules || []);
+  box.innerHTML = getAvailableNavModules().map(m => {
+    const isVisible = !hidden.has(m.id);
+    return `<div class="chip ${isVisible ? "active" : ""}" onclick="toggleHiddenModule('${m.id}')">${m.icon} ${escapeHtml(m.label)} ${isVisible ? "✓" : ""}</div>`;
+  }).join("");
+}
+
+function toggleHiddenModule(modId) {
+  if (!Array.isArray(state.config.hiddenModules)) state.config.hiddenModules = [];
+  if (state.config.hiddenModules.includes(modId)) {
+    state.config.hiddenModules = state.config.hiddenModules.filter(id => id !== modId);
+  } else {
+    state.config.hiddenModules.push(modId);
+  }
+  saveLocal();
+  renderHiddenModuleToggles();
+  updateHome();
+  pushPersonalToCloud();
+}
+
 // ================= HOME & NAVIGATION =================
 function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
@@ -205,22 +338,150 @@ function updateHome() {
   if (macroEl) {
     macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl / 1000).toFixed(1)}L su`;
   }
-  const ps5Ok = isPs5EnabledForProfile();
+  const hiddenSet = new Set(state.config.hiddenModules || []);
+  const ps5Ok = isPs5EnabledForProfile() && !hiddenSet.has("ps5");
+  ["spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik"].forEach(id => {
+    document.getElementById("hubTile-" + id)?.classList.toggle("hidden", hiddenSet.has(id));
+  });
   const ps5Tile = document.getElementById("hubTilePs5");
   const havaTile = document.getElementById("hubTileHava");
+  const havaOk = !hiddenSet.has("hava");
   if (ps5Tile) ps5Tile.classList.toggle("hidden", !ps5Ok);
   if (havaTile) {
-    havaTile.style.gridColumn = ps5Ok ? "" : "span 2";
-    havaTile.style.flexDirection = ps5Ok ? "" : "row";
-    havaTile.style.alignItems = ps5Ok ? "" : "center";
-    havaTile.style.justifyContent = ps5Ok ? "" : "flex-start";
-    havaTile.style.gap = ps5Ok ? "" : "12px";
+    havaTile.classList.toggle("hidden", !havaOk);
+    const spanFull = havaOk && !ps5Ok;
+    havaTile.style.gridColumn = spanFull ? "span 2" : "";
+    havaTile.style.flexDirection = spanFull ? "row" : "";
+    havaTile.style.alignItems = spanFull ? "center" : "";
+    havaTile.style.justifyContent = spanFull ? "flex-start" : "";
+    havaTile.style.gap = spanFull ? "12px" : "";
   }
+  renderHomeBriefing(ws, next, totals);
   renderHomeWeatherStrip();
+  renderHomeMatchStrip();
   renderHomePendingTasks();
   renderHomeAlerts();
   checkSundaySummaryBanner();
   renderBottomNav();
+}
+
+function renderHomeBriefing(ws, next, totals) {
+  const titleEl = document.getElementById("homeBriefingTitle");
+  const lineEl = document.getElementById("homeBriefingLine");
+  if (!titleEl || !lineEl) return;
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Günaydın" : (hr < 18 ? "İyi günler" : "İyi akşamlar");
+  const icon = hr < 12 ? "☀️" : (hr < 18 ? "🌤️" : "🌙");
+  titleEl.textContent = `${greet} ${profileDisplayName()} ${icon}`;
+
+  const parts = [];
+  parts.push(state.spor.activeSession ? `🏋️ Aktif antrenman var` : `🏋️ Sıradaki: Üst ${next}`);
+  const pendingShared = getPendingTasks().length;
+  const pendingPersonal = (state.personalTasks || []).filter(t => !t.done).length;
+  if (pendingShared || pendingPersonal) {
+    const tParts = [];
+    if (pendingShared) tParts.push(`${pendingShared} ortak`);
+    if (pendingPersonal) tParts.push(`${pendingPersonal} kişisel`);
+    parts.push(`✅ ${tParts.join(" + ")} görev`);
+  }
+  const urgentAlerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()].filter(a => a.urgent);
+  if (urgentAlerts.length) {
+    parts.push(`🔔 ${urgentAlerts[0].title} (${urgentAlerts[0].badge})`);
+  }
+  if ((totals?.waterMl || 0) > 0) {
+    parts.push(`💧 ${(totals.waterMl / 1000).toFixed(1)}L su`);
+  }
+  lineEl.textContent = parts.join(" • ");
+}
+
+// ================= SIRI & IPHONE SHORTCUTS DEEP-LINK BRIDGE =================
+function copyShortcutUrl(kind) {
+  const base = window.location.origin + window.location.pathname;
+  const templates = {
+    note: `${base}?add=note&tag=App%20Fikri&text=`,
+    market: `${base}?add=market&text=`,
+    water: `${base}?add=water&ml=500`,
+    harcama: `${base}?add=harcama&merchant=Market&amount=`
+  };
+  const url = templates[kind] || base;
+  const msgMap = {
+    note: "💡 Fikir Kestirme URL'si kopyalandı! Kestirmeler'de sonuna 'Dikte Edilen Metin' ekle.",
+    market: "🛒 Market Kestirme URL'si kopyalandı! Sonuna ürün adını bağla.",
+    water: "💧 +500ml Su Kestirme URL'si kopyalandı! Tek tıkla çalışır.",
+    harcama: "💳 Harcama Kestirme URL'si kopyalandı! Sonuna tutar bağla."
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(msgMap[kind] || "Link kopyalandı!", { type: "success", duration: 4200 });
+    }).catch(() => prompt("Kestirme URL'sini kopyala:", url));
+  } else {
+    prompt("Kestirme URL'sini kopyala:", url);
+  }
+}
+
+function handleShortcutDeepLink() {
+  const params = new URLSearchParams(window.location.search);
+  const action = (params.get("add") || "").trim().toLowerCase();
+  if (!action) return;
+  const text = (params.get("text") || "").trim();
+  const tag = (params.get("tag") || "").trim();
+  const now = Date.now();
+  const today = todayISO();
+
+  if (action === "note" && text) {
+    if (!Array.isArray(state.personalNotes)) state.personalNotes = [];
+    const validTag = ["App Fikri", "İş", "Kişisel"].includes(tag) ? tag : "App Fikri";
+    state.personalNotes.unshift({ id: now, text, tag: validTag, date: today, updatedAt: now });
+    saveLocal();
+    pushPersonalToCloud(true);
+    openApp("liste");
+    setListMode("kisisel");
+    showToast(`⚡ Kestirme notu eklendi (${validTag})`, { type: "success", duration: 3800 });
+  } else if (action === "task" && text) {
+    if (!Array.isArray(state.personalTasks)) state.personalTasks = [];
+    const validTag = tag === "Kişisel" ? "Kişisel" : "İş";
+    state.personalTasks.unshift({ id: now, text, tag: validTag, done: false, date: today, updatedAt: now });
+    saveLocal();
+    pushPersonalToCloud(true);
+    openApp("liste");
+    setListMode("kisisel");
+    setKisiselSubTab("gorevler");
+    showToast("⚡ Kişisel görev eklendi!", { type: "success", duration: 3800 });
+  } else if (action === "market" && text) {
+    if (!state.shared.alisveris[today]) state.shared.alisveris[today] = [];
+    state.shared.alisveris[today].push({ id: now, updatedAt: now, text, aisle: detectAisle(text), done: false });
+    saveLocal();
+    pushSharedToCloud(true);
+    openApp("liste");
+    setListMode("alisveris");
+    showToast(`🛒 "${text}" alışveriş listesine eklendi!`, { type: "success", duration: 3800 });
+  } else if (action === "water") {
+    const ml = Math.max(50, Math.min(2000, parseInt(params.get("ml") || "500", 10) || 500));
+    addWater(ml);
+    showToast(`💧 +${ml} ml su eklendi!`, { type: "success", duration: 3500 });
+  } else if (action === "harcama") {
+    const amt = parseFloat(String(params.get("amount") || "").replace(",", "."));
+    const merchant = (params.get("merchant") || text || "Hızlı Harcama").trim();
+    if (amt > 0) {
+      if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
+      state.shared.expenses.unshift({
+        id: now, updatedAt: now, date: today,
+        merchant: merchant.slice(0, 80),
+        amount: Math.round(amt * 100) / 100,
+        category: params.get("cat") || "Market",
+        owner: profileDisplayName(),
+        source: "Kestirme"
+      });
+      saveLocal();
+      pushSharedToCloud(true);
+      openApp("ev");
+      setEvTab("harcama");
+      showToast(`💳 ${merchant} (${amt} ₺) harcamaya eklendi!`, { type: "success", duration: 3800 });
+    }
+  }
+  try {
+    window.history.replaceState({}, "", window.location.pathname);
+  } catch {}
 }
 
 function showView(name) {
@@ -287,6 +548,10 @@ function openTasksFromHome() {
 }
 
 function goBack() {
+  const searchM = document.getElementById("searchModal");
+  if (searchM && !searchM.classList.contains("hidden")) { closeGlobalSearch(); return; }
+  const matchM = document.getElementById("matchModal");
+  if (matchM && !matchM.classList.contains("hidden")) { closeMatchModal(); return; }
   const weeklyM = document.getElementById("weeklySummaryModal");
   if (weeklyM && !weeklyM.classList.contains("hidden")) { closeWeeklySummaryModal(); return; }
   const targetsM = document.getElementById("targetsModal");
@@ -495,12 +760,14 @@ function selectProfile(p) {
   document.getElementById("prof-alperen").className = "pick-btn" + (p === "alperen" ? " active-alperen" : "");
   document.getElementById("prof-zeynep").className = "pick-btn" + (p === "zeynep" ? " active-zeynep" : "");
   populateBottomTabSelectors();
+  renderHiddenModuleToggles();
 }
 
 function openSettings() {
   document.getElementById("appVersionBadge").textContent = APP_VERSION;
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
+  renderHiddenModuleToggles();
   applyAppIcon();
   document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
   document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
@@ -650,6 +917,8 @@ function initGestures() {
     return !document.getElementById("settingsModal").classList.contains("hidden") ||
       !document.getElementById("altModal").classList.contains("hidden") ||
       !document.getElementById("targetsModal").classList.contains("hidden") ||
+      !document.getElementById("searchModal")?.classList.contains("hidden") ||
+      !document.getElementById("matchModal")?.classList.contains("hidden") ||
       !document.getElementById("weeklySummaryModal").classList.contains("hidden") ||
       !document.getElementById("lockScreen").classList.contains("hidden");
   }
@@ -740,6 +1009,62 @@ function initGestures() {
   document.addEventListener("touchcancel", () => { tracking = false; horiz = false; resetSwipe(); }, { passive: true });
 }
 
+
+// ================= iOS KEYBOARD & TYPING GUARD =================
+let deferredPersonalSync = false;
+let deferredSharedSync = false;
+
+function isUserTyping() {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = (el.tagName || "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+function initKeyboardGuard() {
+  document.addEventListener("focusin", (e) => {
+    const tag = (e.target?.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA") {
+      document.body.classList.add("kb-open");
+    }
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!isUserTyping()) {
+        document.body.classList.remove("kb-open");
+        // Nudge iOS Safari fixed-layer compositor back to true bottom
+        window.scrollTo(window.scrollX, window.scrollY);
+        if (deferredPersonalSync) {
+          deferredPersonalSync = false;
+          updateHome();
+          if (currentView === "spor") renderSpor();
+          if (currentView === "liste") renderSharedList();
+          if (currentView === "film") renderFilm();
+          if (currentView === "muzik") renderMuzik();
+          if (currentView === "hava") renderHava();
+        }
+        if (deferredSharedSync) {
+          deferredSharedSync = false;
+          if (currentView === "mekan") renderPlaces();
+          if (currentView === "liste") renderSharedList();
+          if (currentView === "seyahat") renderSeyahat();
+          if (currentView === "ev") renderEv();
+          if (currentView === "etkinlik") renderEtkinlik();
+          renderHomePendingTasks();
+          renderHomeAlerts();
+        }
+      }
+    }, 120);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      const kbLikelyOpen = window.visualViewport.height < window.innerHeight - 130;
+      if (kbLikelyOpen && isUserTyping()) document.body.classList.add("kb-open");
+      else if (!kbLikelyOpen) document.body.classList.remove("kb-open");
+    });
+  }
+}
+
 // Wire callbacks
 registerSporHooks({ updateHome, openSettings });
 registerBeslenmeHook(() => {
@@ -749,8 +1074,10 @@ registerBeslenmeHook(() => {
 registerKomutaHook(updateHome);
 registerHavaHook(renderHomeWeatherStrip);
 registerPs5Hook(renderHomeAlerts);
+registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); } });
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
+    if (isUserTyping()) { deferredSharedSync = true; return; }
     if (currentView === "mekan") renderPlaces();
     if (currentView === "liste") renderSharedList();
     if (currentView === "seyahat") renderSeyahat();
@@ -760,10 +1087,12 @@ registerFirebaseCallbacks({
     renderHomeAlerts();
   },
   onPersonalUpdate: () => {
+    if (isUserTyping()) { deferredPersonalSync = true; return; }
     updateHome();
     renderBottomNav();
     applyAppIcon();
     if (currentView === "spor") renderSpor();
+    if (currentView === "liste") renderSharedList();
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
     if (currentView === "hava") renderHava();
@@ -773,14 +1102,15 @@ registerFirebaseCallbacks({
     }
   },
   onPartnerUpdate: () => {
-    if (currentView === "film" && getCurrentFilmTab() === "oner") renderFilm();
+    renderHomeMatchStrip();
+    if (currentView === "film") renderFilm();
   }
 });
 
 Object.assign(window, {
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
-  saveBottomTabsFromSettings, selectAppIcon, copyPairingCode, pastePairingCode,
+  saveBottomTabsFromSettings, toggleHiddenModule, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, openMatchModal, closeMatchModal, selectAppIcon, copyPairingCode, pastePairingCode, copyShortcutUrl,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,
   syncAllNow, exportBackup, importBackup, forceAppUpdate,
   triggerFaceIdUnlock, lockKeyPress, triggerToastUndo,
@@ -794,7 +1124,9 @@ Object.assign(window, {
   addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
-  addMeasurement, deleteMeasurement, selectAnalyticsExercise,
+  openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
+  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto,
+  addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
   // Film
   setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB,
   addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus,
@@ -810,7 +1142,10 @@ Object.assign(window, {
   toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
   cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
   clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
-  addRoutineTask, deleteRoutineTask, onRoutineFreqChange,
+  addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp,
+  setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag,
+  addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes,
+  addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
   // Müzik
   setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack,
@@ -818,11 +1153,12 @@ Object.assign(window, {
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
-  fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies,
+  fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp,
   // Ev & Araç
-  setEvTab, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
-  // Etkinlik
-  setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
+  setEvTab, setExpenseMonth, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
+  // Etkinlik & Vizyon
+  setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
+  loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp,
   // Hava Durumu
   refreshWeather, useMyLocationWeather, searchWeatherCity,
   addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation,
@@ -837,9 +1173,16 @@ Object.assign(window, {
 });
 
 initGestures();
+initKeyboardGuard();
 initSecurityListeners();
 applyAppIcon();
 updateHome();
 initFirebase();
 verifyApiKeys();
 loadPs5Deals(false);
+handleShortcutDeepLink();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}

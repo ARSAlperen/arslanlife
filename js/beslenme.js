@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.8";
-import { pushPersonalToCloud } from "./firebase.js?v=3.8";
-import { showToast } from "./ui.js?v=3.8";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=4.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
+import { pushPersonalToCloud } from "./firebase.js?v=4.2";
+import { showToast } from "./ui.js?v=4.2";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
@@ -433,9 +433,10 @@ export function renderBeslenmeHtml() {
       </div>
       <textarea id="mealTextInput" rows="2" placeholder="Ne yediğini yaz veya dikte et (örn. 150g ızgara tavuk, 1 kase pilav, cacık)..."></textarea>
       <div id="mealPhotoPreview"></div>
-      <div class="row">
+      <div class="row" style="gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()">📷 Barkod Tara</button>
         <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
-          📸 Tabak Fotoğrafı
+          📸 Tabak
           <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" />
         </label>
         <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()">✨ Hesapla & Ekle</button>
@@ -486,4 +487,316 @@ export function renderBeslenmeHtml() {
           </div>
         </div>`).join("") : `<div class="muted">Bu tarih için henüz öğün eklenmedi.</div>`}
     </div>`;
+}
+
+
+// ================= CAMERA BARCODE SCANNER (OPEN FOOD FACTS + AI LABEL FALLBACK) =================
+let barcodeScannerInstance = null;
+let barcodeLibPromise = null;
+let currentBarcodeProduct = null;
+
+function loadHtml5QrcodeLib() {
+  if (window.Html5Qrcode) return Promise.resolve();
+  if (barcodeLibPromise) return barcodeLibPromise;
+  barcodeLibPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { barcodeLibPromise = null; reject(new Error("Barkod kütüphanesi yüklenemedi.")); };
+    document.head.appendChild(s);
+  });
+  return barcodeLibPromise;
+}
+
+async function stopBarcodeCamera() {
+  if (!barcodeScannerInstance) return;
+  try {
+    if (barcodeScannerInstance.isScanning) await barcodeScannerInstance.stop();
+  } catch {}
+  try { barcodeScannerInstance.clear(); } catch {}
+  barcodeScannerInstance = null;
+}
+
+export async function openBarcodeScanner() {
+  currentBarcodeProduct = null;
+  const modal = document.getElementById("barcodeModal");
+  const statusEl = document.getElementById("barcodeStatus");
+  const resultEl = document.getElementById("barcodeResultBox");
+  const manualInp = document.getElementById("barcodeManualInput");
+  if (!modal) return;
+  if (manualInp) manualInp.value = "";
+  if (resultEl) resultEl.innerHTML = "";
+  if (statusEl) statusEl.textContent = "📷 Kamera hazırlanıyor...";
+  modal.classList.remove("hidden");
+  await startBarcodeCamera();
+}
+
+export async function startBarcodeCamera() {
+  const statusEl = document.getElementById("barcodeStatus");
+  const readerEl = document.getElementById("barcodeReader");
+  if (!readerEl) return;
+  await stopBarcodeCamera();
+  try {
+    await loadHtml5QrcodeLib();
+    const formats = window.Html5QrcodeSupportedFormats ? [
+      window.Html5QrcodeSupportedFormats.EAN_13,
+      window.Html5QrcodeSupportedFormats.EAN_8,
+      window.Html5QrcodeSupportedFormats.UPC_A,
+      window.Html5QrcodeSupportedFormats.UPC_E,
+      window.Html5QrcodeSupportedFormats.CODE_128
+    ] : undefined;
+    barcodeScannerInstance = new window.Html5Qrcode("barcodeReader", formats ? { formatsToSupport: formats, verbose: false } : false);
+    await barcodeScannerInstance.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 120 }, aspectRatio: 1.5 },
+      async (decodedText) => {
+        const clean = String(decodedText || "").replace(/\D/g, "");
+        if (!clean) return;
+        if (navigator.vibrate) navigator.vibrate(80);
+        await stopBarcodeCamera();
+        const manualInp = document.getElementById("barcodeManualInput");
+        if (manualInp) manualInp.value = clean;
+        lookupBarcode(clean);
+      },
+      () => {}
+    );
+    if (statusEl) statusEl.textContent = "Barkodu çerçevenin içine tut — otomatik okunur.";
+  } catch (e) {
+    if (statusEl) {
+      statusEl.innerHTML = `Kamera açılamadı (${escapeHtml(e.message || "izin gerekli")}). Barkod numarasını aşağıya yazabilir veya etiket fotoğrafı çekebilirsin.`;
+    }
+  }
+}
+
+export async function closeBarcodeScanner() {
+  await stopBarcodeCamera();
+  document.getElementById("barcodeModal")?.classList.add("hidden");
+}
+
+function parseServingGrams(servingStr) {
+  if (!servingStr) return 100;
+  const m = String(servingStr).match(/(\d+(?:[.,]\d+)?)\s*(g|gr|ml)/i);
+  if (!m) return 100;
+  const v = parseFloat(m[1].replace(",", "."));
+  return (v > 0 && v <= 2000) ? Math.round(v) : 100;
+}
+
+export async function lookupBarcode(codeArg) {
+  const manualInp = document.getElementById("barcodeManualInput");
+  const code = String(codeArg || (manualInp ? manualInp.value : "") || "").replace(/\D/g, "");
+  const statusEl = document.getElementById("barcodeStatus");
+  const resultEl = document.getElementById("barcodeResultBox");
+  if (code.length < 6) {
+    showToast("Geçerli bir barkod numarası girin (en az 6 hane).", { type: "error" });
+    return;
+  }
+  await stopBarcodeCamera();
+  if (statusEl) statusEl.textContent = `🔍 ${code} aranıyor (Open Food Facts)...`;
+  if (resultEl) resultEl.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">Ürün besin değerleri getiriliyor...</div>`;
+
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,brands,serving_size,image_small_url,nutriments`);
+    const data = await res.json();
+    const p = data && data.status === 1 ? data.product : null;
+    const nutr = p && p.nutriments ? p.nutriments : null;
+    const kcal100 = nutr ? (Number(nutr["energy-kcal_100g"]) || (Number(nutr["energy-kj_100g"]) ? Math.round(Number(nutr["energy-kj_100g"]) / 4.184) : 0)) : 0;
+    const prot100 = nutr ? (Number(nutr.proteins_100g) || 0) : 0;
+    const carb100 = nutr ? (Number(nutr.carbohydrates_100g) || 0) : 0;
+    const fat100 = nutr ? (Number(nutr.fat_100g) || 0) : 0;
+
+    if (!p || (!kcal100 && !prot100 && !carb100 && !fat100)) {
+      currentBarcodeProduct = null;
+      if (statusEl) statusEl.textContent = `Barkod (${code}) veritabanında bulunamadı.`;
+      if (resultEl) {
+        resultEl.innerHTML = `
+          <div class="section-box" style="margin-top:8px;border-color:rgba(245,158,11,0.45);">
+            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">🤔 Ürün Open Food Facts'te yok</div>
+            <div class="muted" style="margin-bottom:10px;">Paketin arkasındaki Besin Değerleri tablosunun fotoğrafını çek, Gemini AI anında okusun!</div>
+            <label class="btn btn-sm btn-purple" style="width:100%;cursor:pointer;margin-bottom:6px;">
+              📸 Besin Değerleri Tablosunu Çek (AI)
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
+            </label>
+            <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
+          </div>`;
+      }
+      return;
+    }
+
+    const name = (p.product_name_tr || p.product_name || "Barkodlu Ürün").trim();
+    const brand = (p.brands || "").split(",")[0].trim();
+    const displayName = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name;
+    const defaultGrams = parseServingGrams(p.serving_size);
+
+    currentBarcodeProduct = {
+      code,
+      name: displayName,
+      img: p.image_small_url || "",
+      servingSize: p.serving_size || "",
+      per100: {
+        kcal: Math.round(kcal100),
+        protein: Math.round(prot100 * 10) / 10,
+        carbs: Math.round(carb100 * 10) / 10,
+        fat: Math.round(fat100 * 10) / 10
+      },
+      grams: defaultGrams
+    };
+    if (statusEl) statusEl.textContent = "✅ Ürün bulundu! Gramajı ayarlayıp ekleyebilirsin.";
+    renderBarcodeProductCard();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "Bağlantı hatası: " + (e.message || "kontrol edin");
+    if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+  }
+}
+
+function renderBarcodeProductCard() {
+  const resultEl = document.getElementById("barcodeResultBox");
+  if (!resultEl || !currentBarcodeProduct) return;
+  const p = currentBarcodeProduct;
+  const g = p.grams || 100;
+  const mult = g / 100;
+  const kcal = Math.round(p.per100.kcal * mult);
+  const prot = Math.round(p.per100.protein * mult * 10) / 10;
+  const carb = Math.round(p.per100.carbs * mult * 10) / 10;
+  const fat = Math.round(p.per100.fat * mult * 10) / 10;
+
+  resultEl.innerHTML = `
+    <div class="section-box" style="margin-top:8px;border-color:rgba(16,185,129,0.45);">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+        ${p.img ? `<img src="${escapeHtml(p.img)}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;background:#fff;" />` : `<div style="width:48px;height:48px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:22px;">📦</div>`}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;word-break:break-word;">${escapeHtml(p.name)}</div>
+          <div class="muted" style="font-size:11px;">100g: ${p.per100.kcal} kcal • P:${p.per100.protein}g • K:${p.per100.carbs}g • Y:${p.per100.fat}g</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:600;">Miktar (g / ml):</span>
+        <input id="barcodeGramsInput" type="number" inputmode="decimal" value="${g}" style="width:96px;margin:0;text-align:center;font-weight:700;" oninput="updateBarcodeGrams(this.value)" />
+      </div>
+      <div class="chip-row" style="margin-bottom:10px;">
+        ${[30, 50, 100, 150, 200].map(v => `<div class="chip ${g === v ? 'active' : ''}" onclick="setBarcodeGramsPreset(${v})">${v}g</div>`).join("")}
+      </div>
+
+      <div id="barcodeLiveMacros" class="grid-4" style="margin-bottom:10px;">
+        <div class="macro-box"><div class="macro-lbl">Kalori</div><div class="macro-val">${kcal}</div></div>
+        <div class="macro-box"><div class="macro-lbl">Protein</div><div class="macro-val" style="color:#6ee7b7;">${prot}g</div></div>
+        <div class="macro-box"><div class="macro-lbl">Karb</div><div class="macro-val" style="color:#fcd34d;">${carb}g</div></div>
+        <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="macro-val" style="color:#fda4af;">${fat}g</div></div>
+      </div>
+
+      <div class="row" style="gap:6px;">
+        <button class="btn btn-sm btn-green" style="flex:1;" onclick="confirmBarcodeMeal(false)">✅ Öğüne Ekle</button>
+        <button class="btn btn-sm btn-ghost" title="Öğüne ekle ve favoriye kaydet" onclick="confirmBarcodeMeal(true)">⭐ + Favori</button>
+      </div>
+      <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:6px;" onclick="startBarcodeCamera()">📷 Başka Barkod Tara</button>
+    </div>`;
+}
+
+export function setBarcodeGramsPreset(val) {
+  if (!currentBarcodeProduct) return;
+  currentBarcodeProduct.grams = Math.max(1, Number(val) || 100);
+  renderBarcodeProductCard();
+}
+
+export function updateBarcodeGrams(val) {
+  if (!currentBarcodeProduct) return;
+  const g = Math.max(0, parseFloat(val) || 0);
+  currentBarcodeProduct.grams = g;
+  const mult = g / 100;
+  const p = currentBarcodeProduct.per100;
+  const box = document.getElementById("barcodeLiveMacros");
+  if (box) {
+    box.innerHTML = `
+      <div class="macro-box"><div class="macro-lbl">Kalori</div><div class="macro-val">${Math.round(p.kcal * mult)}</div></div>
+      <div class="macro-box"><div class="macro-lbl">Protein</div><div class="macro-val" style="color:#6ee7b7;">${Math.round(p.protein * mult * 10) / 10}g</div></div>
+      <div class="macro-box"><div class="macro-lbl">Karb</div><div class="macro-val" style="color:#fcd34d;">${Math.round(p.carbs * mult * 10) / 10}g</div></div>
+      <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="macro-val" style="color:#fda4af;">${Math.round(p.fat * mult * 10) / 10}g</div></div>`;
+  }
+}
+
+export function confirmBarcodeMeal(alsoFav = false) {
+  if (!currentBarcodeProduct) return;
+  const g = Math.max(1, Number(currentBarcodeProduct.grams) || 100);
+  const mult = g / 100;
+  const p = currentBarcodeProduct.per100;
+  const kcal = Math.round(p.kcal * mult);
+  const protein = Math.round(p.protein * mult);
+  const carbs = Math.round(p.carbs * mult);
+  const fat = Math.round(p.fat * mult);
+  const mealName = `${currentBarcodeProduct.name} (${g}g)`;
+
+  const { day } = getDayNutrition(nutritionDate);
+  day.meals.unshift({
+    id: Date.now(),
+    name: mealName,
+    kcal, protein, carbs, fat,
+    note: `Barkod: ${currentBarcodeProduct.code}`,
+    time: new Date().toTimeString().slice(0, 5),
+    source: "barcode"
+  });
+  if (alsoFav) {
+    const favs = state.spor.nutrition.favorites;
+    if (!favs.some(f => f.name.toLowerCase() === mealName.toLowerCase())) {
+      favs.unshift({ id: Date.now() + 1, name: mealName, kcal, protein, carbs, fat });
+    }
+  }
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(alsoFav ? `✅ "${mealName}" eklendi & favorilere kaydedildi!` : `✅ "${mealName}" eklendi!`, { type: "success" });
+  closeBarcodeScanner();
+  onAfterNutritionChange();
+}
+
+export function handleNutritionLabelPhoto(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const statusEl = document.getElementById("barcodeStatus");
+  const resultEl = document.getElementById("barcodeResultBox");
+  if (statusEl) statusEl.textContent = "✨ Besin değerleri tablosu Gemini AI ile okunuyor...";
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const maxDim = 1024;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      const b64 = c.toDataURL("image/jpeg", 0.82).split(",")[1];
+      try {
+        const prompt = `Bu fotoğraftaki ambalajın Besin Değerleri tablosunu (100g veya 100ml bazında) oku.
+SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
+{"name":"Ürün adı (bilinmiyorsa Paketli Ürün)","kcal100":250,"protein100":12,"carbs100":30,"fat100":8,"servingGrams":100}`;
+        const raw = await callGemini(prompt, { base64: b64, mimeType: "image/jpeg" });
+        const obj = extractJsonObject(raw);
+        if (!obj || typeof obj.kcal100 !== "number") throw new Error("Tablo okunamadı");
+        currentBarcodeProduct = {
+          code: "AI-Etiket",
+          name: String(obj.name || "Paketli Ürün").trim(),
+          img: "",
+          servingSize: `${obj.servingGrams || 100}g`,
+          per100: {
+            kcal: Math.round(Number(obj.kcal100) || 0),
+            protein: Math.round((Number(obj.protein100) || 0) * 10) / 10,
+            carbs: Math.round((Number(obj.carbs100) || 0) * 10) / 10,
+            fat: Math.round((Number(obj.fat100) || 0) * 10) / 10
+          },
+          grams: Math.max(1, Number(obj.servingGrams) || 100)
+        };
+        if (statusEl) statusEl.textContent = "✅ Etiket AI ile okundu! Gramajı kontrol edip ekle.";
+        renderBarcodeProductCard();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "❌ Etiket okunamadı: " + (err.message || "Gemini API anahtarını kontrol et.");
+        if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+      }
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
 }

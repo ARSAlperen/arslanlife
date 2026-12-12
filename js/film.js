@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=3.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.8";
-import { pushPersonalToCloud } from "./firebase.js?v=3.8";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.8";
+} from "./state.js?v=4.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
+import { pushPersonalToCloud } from "./firebase.js?v=4.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=4.2";
 
 let currentFilmTab = "ara";
 let filmRecMode = "joint";
@@ -774,6 +774,16 @@ function bindTasteCardSwipe() {
   }, { passive: true });
 }
 
+
+export function getCoupleFilmMatches() {
+  const mine = (state.films || []).filter(f => f.status === "izleyecegim");
+  const partner = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
+  if (!mine.length || !partner.length) return [];
+  const pIds = new Set(partner.map(f => f.id).filter(Boolean));
+  const pNames = new Set(partner.map(f => (f.title || "").trim().toLowerCase()).filter(Boolean));
+  return mine.filter(f => (f.id && pIds.has(f.id)) || pNames.has((f.title || "").trim().toLowerCase()));
+}
+
 export function renderFilm() {
   const box = document.getElementById("film-content");
   if (!box) return;
@@ -791,10 +801,13 @@ export function renderFilm() {
       box.innerHTML = `<div class="card muted">Henüz film veya dizi eklemedin.</div>`;
       return;
     }
-    const filters = ["Tümü", "İzleyeceğim", "İzledim", "Diziler"];
-    const filterHtml = `<div class="chip-row">${filters.map(fl =>
-      `<div class="chip ${filmListFilter === fl ? 'active' : ''}" onclick="setFilmListFilter('${fl}')">${fl}</div>`
-    ).join("")}</div>`;
+    const coupleMatches = getCoupleFilmMatches();
+    const coupleSet = new Set(coupleMatches.map(m => (m.title || "").trim().toLowerCase()));
+    const filters = ["Tümü", "İzleyeceğim", "İzledim", "Diziler", "Ortak"];
+    const filterHtml = `<div class="chip-row">${filters.map(fl => {
+      const lbl = fl === "Ortak" ? `💑 Ortak (${coupleMatches.length})` : fl;
+      return `<div class="chip ${filmListFilter === fl ? 'active' : ''}" onclick="setFilmListFilter('${fl}')">${lbl}</div>`;
+    }).join("")}</div>`;
 
     const list = state.films
       .map((f, idx) => ({ f, idx }))
@@ -802,6 +815,7 @@ export function renderFilm() {
         if (filmListFilter === "İzleyeceğim") return f.status === "izleyecegim";
         if (filmListFilter === "İzledim") return f.status === "izledim";
         if (filmListFilter === "Diziler") return f.media_type === "tv";
+        if (filmListFilter === "Ortak") return f.status === "izleyecegim" && coupleSet.has((f.title || "").trim().toLowerCase());
         return true;
       });
 

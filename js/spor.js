@@ -1,13 +1,19 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.8";
-import { pushPersonalToCloud } from "./firebase.js?v=3.8";
-import { showToast } from "./ui.js?v=3.8";
+} from "./state.js?v=4.2";
+import { pushPersonalToCloud } from "./firebase.js?v=4.2";
+import { showToast } from "./ui.js?v=4.2";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
-} from "./beslenme.js?v=3.8";
+} from "./beslenme.js?v=4.2";
 
 export { getDayNutrition, setNutritionDateToday };
+
+const WORKOUT_META = {
+  A: { short: "Üst A • İtiş", title: "Üst A • İtiş (Göğüs, Omuz & Triceps)", sub: "Göğüs, Ön Omuz & Triceps" },
+  B: { short: "Üst B • Çekiş", title: "Üst B • Çekiş (Sırt, Arka Omuz & Biceps)", sub: "Sırt, Arka Omuz & Biceps" },
+  C: { short: "Üst C • Kol/Omuz", title: "Üst C • Kol, Omuz & Üst Sırt (3. Gün)", sub: "İzolasyon, Denge & Pump" }
+};
 
 const WORKOUT_TEMPLATES = {
   A: [
@@ -19,29 +25,20 @@ const WORKOUT_TEMPLATES = {
       }]
     },
     {
-      id: "a_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
+      id: "a_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme", rest: 90,
       items: [
-        { id: "cable_row", code: "A1", name: "Seated Cable Row (V-Bar)", reps: "8-10", sets: 3,
-          alts: ["Seated Cable Row (V-Bar)", "Machine Chest-Supported Row", "T-Bar Row"] },
-        { id: "flat_press", code: "A2", name: "Flat Dumbbell Bench Press", reps: "8-12", sets: 3,
-          alts: ["Flat Dumbbell Bench Press", "Machine Chest Press", "Flat Barbell Bench Press"] }
-      ]
-    },
-    {
-      id: "a_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
-      items: [
-        { id: "lat_pulldown", code: "B1", name: "Lat Pulldown", reps: "10-12", sets: 3,
-          alts: ["Lat Pulldown", "Close-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"] },
-        { id: "shoulder_press", code: "B2", name: "Seated Dumbbell Shoulder Press", reps: "8-10", sets: 3,
+        { id: "flat_press", code: "A1", name: "Flat Dumbbell / Machine Chest Press", reps: "8-12", sets: 3,
+          alts: ["Flat Dumbbell / Machine Chest Press", "Flat Barbell Bench Press", "Chest Press Machine"] },
+        { id: "shoulder_press", code: "A2", name: "Seated Dumbbell Shoulder Press", reps: "8-10", sets: 3,
           alts: ["Seated Dumbbell Shoulder Press", "Machine Shoulder Press", "Arnold Press"] }
       ]
     },
     {
-      id: "a_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
+      id: "a_ss2", type: "superset", label: "Süperset 2 • 60 sn dinlenme", rest: 60,
       items: [
-        { id: "cable_lat_raise", code: "C1", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
+        { id: "cable_lat_raise", code: "B1", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
           alts: ["Cable Lateral Raise", "Dumbbell Lateral Raise", "Machine Lateral Raise"] },
-        { id: "triceps_pushdown", code: "C2", name: "Triceps Rope Pushdown", reps: "10-15", sets: 3,
+        { id: "triceps_pushdown", code: "B2", name: "Triceps Rope Pushdown", reps: "10-15", sets: 3,
           alts: ["Triceps Rope Pushdown", "Straight-Bar Pushdown", "Machine Dips"] }
       ]
     }
@@ -51,35 +48,53 @@ const WORKOUT_TEMPLATES = {
       id: "b_main", type: "single", rest: 120,
       items: [{
         id: "heavy_row", name: "Chest-Supported / Single-Arm Row", reps: "6-10", sets: 3,
-        alts: ["Chest-Supported / Single-Arm Row", "Barbell Row", "Seated Cable Row (Geniş)"]
+        alts: ["Chest-Supported / Single-Arm Row", "Barbell Row", "T-Bar Row"]
       }]
     },
     {
-      id: "b_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
+      id: "b_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme", rest: 90,
       items: [
-        { id: "pec_deck", code: "A1", name: "Incline DB Press / Pec Deck", reps: "10-12", sets: 3,
-          alts: ["Incline DB Press / Pec Deck", "Cable Crossover / Fly", "Machine Chest Fly"] },
-        { id: "straight_arm", code: "A2", name: "Seated Cable Row / Straight-Arm", reps: "10-12", sets: 3,
-          alts: ["Seated Cable Row / Straight-Arm", "Lat Pulldown (Geniş)", "Pullover Machine"] }
+        { id: "lat_pulldown", code: "A1", name: "Lat Pulldown (Geniş / Nötr)", reps: "8-12", sets: 3,
+          alts: ["Lat Pulldown (Geniş / Nötr)", "Close-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"] },
+        { id: "cable_row", code: "A2", name: "Seated Cable Row (V-Bar)", reps: "8-12", sets: 3,
+          alts: ["Seated Cable Row (V-Bar)", "Machine Row", "Wide-Grip Cable Row"] }
       ]
     },
     {
-      id: "b_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
+      id: "b_ss2", type: "superset", label: "Süperset 2 • 60 sn dinlenme", rest: 60,
       items: [
-        { id: "incline_curl", code: "B1", name: "Incline Dumbbell Curl", reps: "10-12", sets: 3,
-          alts: ["Incline Dumbbell Curl", "EZ-Bar / Barbell Curl", "Cable Biceps Curl", "Hammer Curl"] },
-        { id: "oh_triceps", code: "B2", name: "Overhead Cable Triceps Ext.", reps: "10-12", sets: 3,
-          alts: ["Overhead Cable Triceps Ext.", "Dumbbell Skullcrusher", "Triceps Rope Pushdown"] }
+        { id: "face_pull", code: "B1", name: "Face Pull / Reverse Pec Deck", reps: "12-15", sets: 3,
+          alts: ["Face Pull / Reverse Pec Deck", "Bent-Over Rear Delt Fly", "Cable Rear Delt Fly"] },
+        { id: "incline_curl", code: "B2", name: "Incline Dumbbell Curl", reps: "10-12", sets: 3,
+          alts: ["Incline Dumbbell Curl", "EZ-Bar Curl", "Cable Biceps Curl"] }
+      ]
+    }
+  ],
+  C: [
+    {
+      id: "c_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme (Kol)", rest: 90,
+      items: [
+        { id: "oh_triceps", code: "A1", name: "Overhead Cable / DB Triceps Ext.", reps: "10-12", sets: 3,
+          alts: ["Overhead Cable / DB Triceps Ext.", "Dumbbell Skullcrusher", "Triceps Rope Pushdown"] },
+        { id: "ez_curl", code: "A2", name: "EZ-Bar / Hammer Curl", reps: "10-12", sets: 3,
+          alts: ["EZ-Bar / Hammer Curl", "Preacher Curl", "Rope Hammer Curl"] }
       ]
     },
     {
-      id: "b_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
+      id: "c_ss2", type: "superset", label: "Süperset 2 • 75 sn dinlenme (Omuz & Üst Sırt)", rest: 75,
       items: [
-        { id: "db_lat_raise", code: "C1", name: "Dumbbell Lateral Raise", reps: "12-15", sets: 3,
-          alts: ["Dumbbell Lateral Raise", "Cable Lateral Raise", "Machine Lateral Raise"] },
-        { id: "face_pull", code: "C2", name: "Face Pull / Reverse Pec Deck", reps: "12-15", sets: 3,
-          alts: ["Face Pull / Reverse Pec Deck", "Bent-Over Rear Delt Fly", "Cable Rear Delt Fly"] }
+        { id: "db_lat_raise", code: "B1", name: "Dumbbell Lateral Raise", reps: "12-15", sets: 3,
+          alts: ["Dumbbell Lateral Raise", "Machine Lateral Raise", "Cable Lateral Raise"] },
+        { id: "straight_arm", code: "B2", name: "Straight-Arm Pulldown / Barfiks", reps: "10-12", sets: 3,
+          alts: ["Straight-Arm Pulldown / Barfiks", "Pullover Machine", "Assisted Pull-Up"] }
       ]
+    },
+    {
+      id: "c_fin", type: "single", rest: 60,
+      items: [{
+        id: "pec_deck", name: "Pec Deck / Cable Chest Fly", reps: "12-15", sets: 3,
+        alts: ["Pec Deck / Cable Chest Fly", "Low-to-High Cable Fly", "Machine Chest Fly"]
+      }]
     }
   ]
 };
@@ -202,18 +217,63 @@ function getAllExerciseRecords(excludeSessionId = null) {
 export function getWeeklyStats() {
   const start = getStartOfWeekISO();
   const thisWeek = state.spor.history.filter(h => h.date >= start);
-  const counts = { A: 0, B: 0, Pilates: 0, Voleybol: 0, Serbest: 0 };
+  const counts = { A: 0, B: 0, C: 0, Pilates: 0, Voleybol: 0, Serbest: 0 };
   thisWeek.forEach(h => { if (counts[h.type] !== undefined) counts[h.type]++; });
   const t = state.spor.targets;
-  const doneTotal = Math.min(counts.A, t.A) + Math.min(counts.B, t.B) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
-  const goalTotal = t.A + t.B + t.Pilates + t.Voleybol;
-  return { counts, targets: t, doneTotal, goalTotal, start };
+  const gymGoal = Number(t.Gym ?? ((Number(t.A) || 0) + (Number(t.B) || 0))) || 2;
+  const gymDone = counts.A + counts.B + counts.C;
+  const doneTotal = Math.min(gymDone, gymGoal) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
+  const goalTotal = gymGoal + t.Pilates + t.Voleybol;
+  return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, start };
 }
 
 export function getNextRecommendedStrength() {
-  const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B");
+  const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B" || h.type === "C");
   if (!lastStrength) return "A";
-  return lastStrength.type === "A" ? "B" : "A";
+  if (lastStrength.type === "A") return "B";
+  if (lastStrength.type === "B") {
+    const start = getStartOfWeekISO();
+    const thisWeek = state.spor.history.filter(h => h.date >= start);
+    const hasA = thisWeek.some(h => h.type === "A");
+    const hasB = thisWeek.some(h => h.type === "B");
+    return (hasA && hasB) ? "C" : "A";
+  }
+  return "A";
+}
+
+function getOverloadSuggestion(ex) {
+  const m = String(ex.repsTarget || "").match(/(\d+)\s*[-–]\s*(\d+)/);
+  const maxRep = m ? Number(m[2]) : (parseInt(ex.repsTarget, 10) || 10);
+  for (const h of state.spor.history) {
+    if (!h.blocks) continue;
+    for (const b of h.blocks) {
+      for (const it of b.items) {
+        if (it.id === ex.id || it.name === ex.name) {
+          const logged = (it.sets || []).filter(s => (parseFloat(s.kg) || 0) > 0 && (parseFloat(s.reps) || 0) > 0);
+          if (logged.length < 2) return null;
+          const allHitTop = logged.every(s => parseFloat(s.reps) >= maxRep);
+          if (!allHitTop) return null;
+          const topKg = Math.max(...logged.map(s => parseFloat(s.kg) || 0));
+          const inc = topKg >= 25 ? 2.5 : (topKg >= 10 ? 2 : 1);
+          const nextKg = Math.round((topKg + inc) * 10) / 10;
+          return { currentKg: topKg, nextKg, inc, maxRep };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+export function applyOverloadWeight(bIdx, iIdx, nextKg) {
+  const sess = state.spor.activeSession;
+  if (!sess) return;
+  const ex = sess.blocks[bIdx]?.items[iIdx];
+  if (!ex) return;
+  ex.sets.forEach(s => { if (!s.kg) s.kg = String(nextKg); });
+  saveLocal();
+  pushPersonalToCloud();
+  renderSpor();
+  showToast(`⬆️ ${ex.name}: ${nextKg} kg setlere dolduruldu!`, { type: "success" });
 }
 
 function getLastPerformance(exId, exName) {
@@ -240,8 +300,8 @@ function getLastPerformance(exId, exName) {
 export function openTargetsModal() {
   const q = state.spor.targets;
   const n = state.spor.nutrition.targets;
-  document.getElementById("tQuotaA").value = q.A;
-  document.getElementById("tQuotaB").value = q.B;
+  const gymGoal = Number(q.Gym ?? ((Number(q.A) || 0) + (Number(q.B) || 0))) || 2;
+  document.getElementById("tQuotaGym").value = gymGoal;
   document.getElementById("tQuotaPilates").value = q.Pilates;
   document.getElementById("tQuotaVolley").value = q.Voleybol;
   document.getElementById("tNutKcal").value = n.kcal;
@@ -257,9 +317,12 @@ export function closeTargetsModal() {
 }
 
 export function saveTargetsModal() {
+  const gymVal = Math.max(0, Number(document.getElementById("tQuotaGym").value) || 0);
   state.spor.targets = {
-    A: Math.max(0, Number(document.getElementById("tQuotaA").value) || 0),
-    B: Math.max(0, Number(document.getElementById("tQuotaB").value) || 0),
+    Gym: gymVal,
+    A: 1,
+    B: 1,
+    C: gymVal >= 3 ? 1 : 0,
     Pilates: Math.max(0, Number(document.getElementById("tQuotaPilates").value) || 0),
     Voleybol: Math.max(0, Number(document.getElementById("tQuotaVolley").value) || 0)
   };
@@ -316,8 +379,8 @@ export function startWorkoutSession(type) {
   }
   let blocks = [];
   let title = "Serbest Antrenman";
-  if (type === "A" || type === "B") {
-    title = type === "A" ? "Üst Vücut A (İtiş + Süperset)" : "Üst Vücut B (Çekiş + Süperset)";
+  if (WORKOUT_TEMPLATES[type]) {
+    title = WORKOUT_META[type]?.title || `Üst Vücut ${type}`;
     blocks = WORKOUT_TEMPLATES[type].map(b => ({
       id: b.id, type: b.type, label: b.label || "", rest: b.rest,
       items: b.items.map(it => ({
@@ -351,14 +414,18 @@ export function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
   pushPersonalToCloud();
 }
 
-export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec) {
+export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec, btnEl) {
   const sess = state.spor.activeSession;
   if (!sess) return;
   const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
   setObj.done = !setObj.done;
   saveLocal();
   pushPersonalToCloud();
-  renderSpor();
+  if (btnEl && btnEl.classList) {
+    btnEl.classList.toggle("done", setObj.done);
+  } else {
+    renderSpor();
+  }
   if (setObj.done && restSec) startTimer(restSec);
 }
 
@@ -565,6 +632,7 @@ export function addWeight() {
 
 function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const last = getLastPerformance(ex.id, ex.name);
+  const overload = getOverloadSuggestion(ex);
   const oldBest = prevRecords[ex.name]?.best1RM || 0;
   let currentBest1RM = 0;
   ex.sets.forEach(s => { const e1 = calcEpley1RM(s.kg, s.reps); if (e1 > currentBest1RM) currentBest1RM = e1; });
@@ -573,9 +641,9 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const rows = ex.sets.map((s, sIdx) => `
     <div class="set-row">
       <span class="muted">Set ${sIdx + 1}</span>
-      <input type="number" step="0.5" placeholder="${last && last.kg ? last.kg + ' kg' : 'kg'}" value="${s.kg || ''}" onchange="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
-      <input type="number" placeholder="${last && last.reps ? last.reps : ex.repsTarget}" value="${s.reps || ''}" onchange="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
-      <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleActiveSetDone(${bIdx},${iIdx},${sIdx},${restSec})">✓</button>
+      <input type="number" inputmode="decimal" step="0.5" placeholder="${last && last.kg ? last.kg + ' kg' : 'kg'}" value="${s.kg || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
+      <input type="number" inputmode="numeric" placeholder="${last && last.reps ? last.reps : ex.repsTarget}" value="${s.reps || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
+      <button type="button" class="check-btn ${s.done ? 'done' : ''}" onclick="toggleActiveSetDone(${bIdx},${iIdx},${sIdx},${restSec},this)">✓</button>
     </div>`).join("");
 
   return `
@@ -587,6 +655,7 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
             ${isPR ? `<span class="pr-tag">🏆 YENİ PR!</span>` : ""}
           </div>
           ${last ? `<div class="last-perf">📈 ${escapeHtml(last.text)}${oldBest ? ` • 1RM: ${oldBest} kg` : ""}</div>` : `<div class="muted" style="margin-top:2px;">Hedef: ${escapeHtml(ex.repsTarget)} tekrar</div>`}
+          ${overload ? `<button type="button" class="badge green" style="margin-top:5px;cursor:pointer;border:1px solid rgba(16,185,129,0.5);" onclick="applyOverloadWeight(${bIdx},${iIdx},${overload.nextKg})">⬆️ +${overload.inc} kg dene (${overload.nextKg} kg)</button>` : ""}
         </div>
         <button class="btn btn-xs btn-ghost" onclick="openAltModal(${bIdx},${iIdx})">🔄 Değiştir</button>
       </div>
@@ -685,17 +754,16 @@ export function renderSpor() {
         <div class="muted" style="margin-top:2px;">Hangi gün gittiğin önemli değil — yaptıkça halkalar dolar.</div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         <div class="quota-grid">
-          <div class="quota-pill ${ws.counts.A >= ws.targets.A ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🏋️ Üst A</span><span>${ws.counts.A}/${ws.targets.A}</span></div>
-            <div class="muted">İtiş + Süperset</div>
-          </div>
-          <div class="quota-pill ${ws.counts.B >= ws.targets.B ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🏋️ Üst B</span><span>${ws.counts.B}/${ws.targets.B}</span></div>
-            <div class="muted">Çekiş + Omuz</div>
+          <div class="quota-pill ${ws.gymDone >= ws.gymGoal ? 'done' : ''}" style="grid-column:1 / -1;">
+            <div class="row">
+              <span style="font-weight:700;">🏋️ Salon • Üst Vücut (Esnek A/B/C)</span>
+              <span>${ws.gymDone}/${ws.gymGoal}</span>
+            </div>
+            <div class="muted" style="margin-top:2px;">A (İtiş): ${ws.counts.A} • B (Çekiş): ${ws.counts.B} • C (Kol/Omuz): ${ws.counts.C}</div>
           </div>
           <div class="quota-pill ${ws.counts.Pilates >= ws.targets.Pilates ? 'done' : ''}">
             <div class="row"><span style="font-weight:700;">🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates}</span></div>
-            <div class="muted">Reformer (Esnek)</div>
+            <div class="muted">Karın & Bacak (Esnek)</div>
           </div>
           <div class="quota-pill ${ws.counts.Voleybol >= ws.targets.Voleybol ? 'done' : ''}">
             <div class="row"><span style="font-weight:700;">🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol}</span></div>
@@ -708,15 +776,16 @@ export function renderSpor() {
         <div class="row" style="margin-bottom:8px;">
           <div>
             <span class="badge amber">Sıradaki Öneri</span>
-            <div style="font-weight:700;font-size:16px;margin-top:4px;">Üst Vücut ${next}</div>
+            <div style="font-weight:700;font-size:15px;margin-top:4px;">${WORKOUT_META[next]?.title || ("Üst Vücut " + next)}</div>
+            <div class="muted" style="font-size:11px;">A ve B çakışmaz — art arda günler (Cmt+Paz) için uygundur.</div>
           </div>
           <button class="btn btn-sm btn-green" onclick="startWorkoutSession('${next}')">▶ Başlat</button>
         </div>
-        <div class="muted" style="margin-bottom:10px;">İstersen diğerini veya serbest antrenmanı seçebilirsin:</div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('A')">Üst A</button>
-          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('B')">Üst B</button>
-          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('Serbest')">Serbest</button>
+        <div class="grid-2" style="gap:6px;margin-top:8px;">
+          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
+          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
+          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
+          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
         </div>
       </div>
 
@@ -746,11 +815,13 @@ export function renderSpor() {
         <div class="card" style="text-align:center;padding:24px 16px;">
           <div style="font-size:32px;margin-bottom:8px;">🏋️‍♂️</div>
           <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Aktif antrenman yok</div>
-          <div class="muted" style="margin-bottom:14px;">Sıradaki önerilen program: <b>Üst Vücut ${next}</b></div>
-          <button class="btn btn-green" style="margin-bottom:8px;" onclick="startWorkoutSession('${next}')">▶ Üst Vücut ${next} Başlat</button>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('${next === 'A' ? 'B' : 'A'}')">Üst ${next === 'A' ? 'B' : 'A'} Başlat</button>
-            <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="startWorkoutSession('Serbest')">Serbest Başlat</button>
+          <div class="muted" style="margin-bottom:14px;">Sıradaki önerilen program: <b>${WORKOUT_META[next]?.short || ("Üst Vücut " + next)}</b></div>
+          <button class="btn btn-green" style="margin-bottom:8px;" onclick="startWorkoutSession('${next}')">▶ ${WORKOUT_META[next]?.short || ("Üst Vücut " + next)} Başlat</button>
+          <div class="grid-2" style="gap:6px;">
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
           </div>
         </div>`;
       return;

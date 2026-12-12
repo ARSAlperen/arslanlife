@@ -12,6 +12,7 @@ import urllib.parse
 from playwright.sync_api import sync_playwright
 
 OUTPUT_PATH = os.path.join("data", "ps5-prices.json")
+HISTORY_PATH = os.path.join("data", "ps5-history.json")
 WATCHLIST_PATH = os.path.join("data", "ps5-watchlist.json")
 
 USER_AGENT = (
@@ -74,6 +75,7 @@ def collect_products_from_obj(obj, found: dict):
             platforms = obj.get("platforms") or []
             plat_list = [str(p).upper() for p in platforms] if isinstance(platforms, list) else []
 
+            # Keep PS5 titles (or titles without explicit platform tag on deals grid)
             if not plat_list or "PS5" in plat_list:
                 base_txt = price.get("basePrice") or ""
                 disc_txt = price.get("discountedPrice") or base_txt
@@ -82,6 +84,7 @@ def collect_products_from_obj(obj, found: dict):
                 disc_val = parse_tl_price(disc_txt)
                 pct = parse_discount_pct(disc_badge, base_val, disc_val)
 
+                # Skip non-TL / invalid items when Sony returns empty price blocks
                 if disc_val is not None and pct > 0:
                     cover = ""
                     media = obj.get("media") or []
@@ -165,6 +168,7 @@ def extract_deals_from_dom(page, found: dict):
                 continue
             disc_val = min(parsed_prices)
             base_val = max(parsed_prices) if len(parsed_prices) > 1 else round(disc_val / (1 - pct / 100), 2)
+            # Pick first meaningful title line
             name = ""
             for ln in lines:
                 if re.search(r"(TL|₺|%|PS5|PS4|Paket|Sürüm|Edition|Ücretsiz)", ln, re.IGNORECASE) and len(ln) < 22:
@@ -232,6 +236,7 @@ def scrape_ps_store_tr() -> dict:
 
         page.on("response", handle_response)
 
+        # 1. Open PlayStation Store TR Deals landing page
         print("Opening PlayStation Store TR Deals...")
         try:
             page.goto("https://store.playstation.com/tr-tr/pages/deals", wait_until="domcontentloaded", timeout=45000)
@@ -244,6 +249,7 @@ def scrape_ps_store_tr() -> dict:
         except Exception as e:
             print(f"Deals landing error: {e}")
 
+        # 2. Dynamically discover active TR Deals category URLs from the landing page
         cat_bases = []
         try:
             links = page.eval_on_selector_all(
@@ -259,6 +265,7 @@ def scrape_ps_store_tr() -> dict:
         except Exception as e:
             print(f"Category discovery warning: {e}")
 
+        # Fallback known TR deals category UUID if none discovered
         if not cat_bases:
             cat_bases = ["https://store.playstation.com/tr-tr/category/3f772501-f6f8-49b7-abac-874a88ca4897"]
 
@@ -280,6 +287,7 @@ def scrape_ps_store_tr() -> dict:
             if len(found) >= 120:
                 break
 
+        # 3. Optional watchlist search queries
         if os.path.exists(WATCHLIST_PATH):
             try:
                 with open(WATCHLIST_PATH, "r", encoding="utf-8") as f:
@@ -312,6 +320,7 @@ def main():
     ]
     deals.sort(key=lambda x: (-x["discountPct"], x["discountedPrice"] or 999999))
 
+    # Do not wipe an existing populated file if a transient network glitch returned 0
     if not deals and os.path.exists(OUTPUT_PATH):
         try:
             with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
@@ -323,6 +332,37 @@ def main():
             pass
 
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    history = {}
+    if os.path.exists(HISTORY_PATH):
+        try:
+            with open(HISTORY_PATH, "r", encoding="utf-8") as f:
+                history = json.load(f) or {}
+        except Exception:
+            history = {}
+
+    for item in deals:
+        hk = item["name"].strip().lower()
+        cur_p = item.get("discountedPrice")
+        if cur_p is None:
+            continue
+        rec = history.get(hk)
+        if not rec or cur_p <= float(rec.get("lowestPrice", 999999)):
+            history[hk] = {
+                "lowestPrice": cur_p,
+                "lowestDate": today_str,
+                "seenCount": int((rec or {}).get("seenCount", 0)) + 1,
+            }
+            item["lowestPrice"] = cur_p
+            item["isAllTimeLow"] = True
+        else:
+            rec["seenCount"] = int(rec.get("seenCount", 0)) + 1
+            item["lowestPrice"] = rec["lowestPrice"]
+            item["isAllTimeLow"] = False
+
+    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(history, f, ensure_ascii=False, indent=2)
+
     payload = {
         "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "source": "PlayStation Store TR",

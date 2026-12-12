@@ -1,14 +1,33 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.8";
-import { pushSharedToCloud } from "./firebase.js?v=3.8";
-import { showToast } from "./ui.js?v=3.8";
+} from "./state.js?v=4.2";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.2";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.2";
 
-let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog"
+let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
+let kisiselSubTab = "notlar"; // "notlar" | "gorevler"
+let kisiselNoteTagFilter = "Tümü";
+let kisiselSelectedNoteTag = "App Fikri";
+let kisiselSelectedTaskTag = "İş";
+
+const PERSONAL_NOTE_TAGS = [
+  { id: "App Fikri", icon: "💡", label: "App Fikri" },
+  { id: "İş", icon: "💼", label: "İş" },
+  { id: "Kişisel", icon: "🧠", label: "Kişisel" }
+];
+const PERSONAL_TASK_TAGS = [
+  { id: "İş", icon: "💼", label: "İş" },
+  { id: "Kişisel", icon: "🧠", label: "Kişisel" }
+];
+function noteTagIcon(tag) {
+  return (PERSONAL_NOTE_TAGS.find(t => t.id === tag)?.icon) || "📝";
+}
 let selectedDate = todayISO();
 let selectedTaskAssignee = "İkimiz";
 let currentTaskFilter = "Tümü";
 let showRoutineForm = false;
+let supermarketMode = false;
+let wakeLockSentinel = null;
 
 const AISLES = [
   "Manav",
@@ -181,7 +200,199 @@ export function setListMode(mode) {
   document.getElementById("tabAlisveris")?.classList.toggle("active", mode === "alisveris");
   document.getElementById("tabGorev")?.classList.toggle("active", mode === "gorev");
   document.getElementById("tabBacklog")?.classList.toggle("active", mode === "backlog");
+  document.getElementById("tabKisisel")?.classList.toggle("active", mode === "kisisel");
   renderSharedList();
+}
+
+export function setKisiselSubTab(sub) {
+  kisiselSubTab = sub === "gorevler" ? "gorevler" : "notlar";
+  renderSharedList();
+}
+
+export function setKisiselNoteFilter(tag) {
+  kisiselNoteTagFilter = tag || "Tümü";
+  renderSharedList();
+}
+
+export function selectKisiselNoteTag(tag) {
+  kisiselSelectedNoteTag = tag || "App Fikri";
+  renderSharedList();
+}
+
+export function selectKisiselTaskTag(tag) {
+  kisiselSelectedTaskTag = tag || "İş";
+  renderSharedList();
+}
+
+export function addPersonalNote() {
+  const input = document.getElementById("personalNoteInput");
+  const text = (input ? input.value : "").trim();
+  if (!text) return;
+  if (!Array.isArray(state.personalNotes)) state.personalNotes = [];
+  const now = Date.now();
+  state.personalNotes.unshift({
+    id: now,
+    text,
+    tag: kisiselSelectedNoteTag || "App Fikri",
+    date: todayISO(),
+    updatedAt: now
+  });
+  if (input) input.value = "";
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function editPersonalNote(id) {
+  const item = (state.personalNotes || []).find(n => n.id === id);
+  if (!item) return;
+  const val = prompt("Notu düzenle:", item.text);
+  if (val === null || !val.trim()) return;
+  item.text = val.trim();
+  item.updatedAt = Date.now();
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function cyclePersonalNoteTag(id) {
+  const item = (state.personalNotes || []).find(n => n.id === id);
+  if (!item) return;
+  const ids = PERSONAL_NOTE_TAGS.map(t => t.id);
+  item.tag = ids[(ids.indexOf(item.tag) + 1) % ids.length];
+  item.updatedAt = Date.now();
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function deletePersonalNote(id) {
+  const arr = state.personalNotes || [];
+  const idx = arr.findIndex(n => n.id === id);
+  if (idx === -1) return;
+  const removed = arr[idx];
+  state.personalNotes.splice(idx, 1);
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+  showToast("Not silindi", {
+    undo: () => {
+      state.personalNotes.splice(idx, 0, removed);
+      saveLocal();
+      pushPersonalToCloud();
+      renderSharedList();
+    }
+  });
+}
+
+export async function copyPersonalNotes() {
+  const all = state.personalNotes || [];
+  const visible = kisiselNoteTagFilter === "Tümü" ? all : all.filter(n => n.tag === kisiselNoteTagFilter);
+  if (!visible.length) {
+    showToast("Kopyalanacak not yok.", { type: "error" });
+    return;
+  }
+  const header = kisiselNoteTagFilter === "Tümü"
+    ? `📝 Kişisel Notlarım (${visible.length}):`
+    : `${noteTagIcon(kisiselNoteTagFilter)} ${kisiselNoteTagFilter} Notlarım (${visible.length}):`;
+  const lines = visible.map((n, i) => {
+    const prefix = kisiselNoteTagFilter === "Tümü" ? `[${n.tag}] ` : "";
+    return `${i + 1}. ${prefix}${n.text}`;
+  });
+  const payload = `${header}\n${lines.join("\n")}`;
+  try {
+    await navigator.clipboard.writeText(payload);
+    showToast(`📋 ${visible.length} not panoya kopyalandı!`, { type: "success" });
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = payload;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast(`📋 ${visible.length} not panoya kopyalandı!`, { type: "success" }); }
+    catch { prompt("Notları kopyala:", payload); }
+    document.body.removeChild(ta);
+  }
+}
+
+export function addPersonalTask() {
+  const input = document.getElementById("personalTaskInput");
+  const text = (input ? input.value : "").trim();
+  if (!text) return;
+  if (!Array.isArray(state.personalTasks)) state.personalTasks = [];
+  const now = Date.now();
+  state.personalTasks.unshift({
+    id: now,
+    text,
+    tag: kisiselSelectedTaskTag || "İş",
+    done: false,
+    date: todayISO(),
+    updatedAt: now
+  });
+  if (input) input.value = "";
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function togglePersonalTask(id) {
+  const item = (state.personalTasks || []).find(t => t.id === id);
+  if (!item) return;
+  item.done = !item.done;
+  item.updatedAt = Date.now();
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function editPersonalTask(id) {
+  const item = (state.personalTasks || []).find(t => t.id === id);
+  if (!item) return;
+  const val = prompt("Kişisel görevi düzenle:", item.text);
+  if (val === null || !val.trim()) return;
+  item.text = val.trim();
+  item.updatedAt = Date.now();
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+}
+
+export function deletePersonalTask(id) {
+  const arr = state.personalTasks || [];
+  const idx = arr.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const removed = arr[idx];
+  state.personalTasks.splice(idx, 1);
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+  showToast("Görev silindi", {
+    undo: () => {
+      state.personalTasks.splice(idx, 0, removed);
+      saveLocal();
+      pushPersonalToCloud();
+      renderSharedList();
+    }
+  });
+}
+
+export function clearCompletedPersonalTasks() {
+  const doneCnt = (state.personalTasks || []).filter(t => t.done).length;
+  if (!doneCnt) return;
+  const backup = [...state.personalTasks];
+  state.personalTasks = state.personalTasks.filter(t => !t.done);
+  saveLocal();
+  pushPersonalToCloud();
+  renderSharedList();
+  showToast(`${doneCnt} tamamlanan görev temizlendi`, {
+    undo: () => {
+      state.personalTasks = backup;
+      saveLocal();
+      pushPersonalToCloud();
+      renderSharedList();
+    }
+  });
 }
 
 export function setTaskFilter(f) {
@@ -486,6 +697,30 @@ function renderAssigneePickerHtml() {
     </div>`;
 }
 
+
+export async function toggleSupermarketMode() {
+  supermarketMode = !supermarketMode;
+  if (supermarketMode) {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+      }
+    } catch {}
+    showToast("🛒 Süpermarket Modu açıldı (ekran açık kalacak).", { type: "success" });
+  } else {
+    try { if (wakeLockSentinel) { await wakeLockSentinel.release(); wakeLockSentinel = null; } } catch {}
+  }
+  renderSharedList();
+}
+
+export function shareShoppingWhatsApp() {
+  const date = selectedDate || todayISO();
+  const arr = ((state.shared.alisveris && state.shared.alisveris[date]) || []).filter(x => !x.deleted && !x.done);
+  if (!arr.length) { showToast("Paylaşılacak kalan ürün yok."); return; }
+  const lines = arr.map(x => `• ${x.text}`);
+  shareViaWhatsApp(`🛒 Alışveriş Listesi (${formatShortDate(date)})\n\n${lines.join("\n")}`);
+}
+
 export function renderSharedList() {
   const box = document.getElementById("liste-content");
   if (!box) return;
@@ -526,11 +761,74 @@ export function renderSharedList() {
         </div>`).join("")}
     `).join("");
 
+    if (supermarketMode) {
+      const doneCnt = arr.filter(x => x.done).length;
+      const pct = arr.length ? Math.round((doneCnt / arr.length) * 100) : 0;
+      const openItems = arr.filter(x => !x.done);
+      const doneItems = arr.filter(x => x.done);
+      const openGroups = {};
+      AISLES.forEach(a => { openGroups[a] = []; });
+      openItems.forEach(it => {
+        const a = it.aisle || detectAisle(it.text);
+        if (!openGroups[a]) openGroups[a] = [];
+        openGroups[a].push(it);
+      });
+      box.innerHTML = `
+        <div class="card" style="border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.08);">
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <div style="font-weight:800;font-size:16px;">🛒 Süpermarket Modu</div>
+              <div class="muted">${doneCnt}/${arr.length} sepette • Ekran açık kalır</div>
+            </div>
+            <button class="btn btn-xs btn-rose" onclick="toggleSupermarketMode()">✕ Çık</button>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="card">
+          ${AISLES.filter(a => openGroups[a].length > 0).map(a => `
+            <div class="aisle-header" style="font-size:13px;">
+              <span>${AISLE_ICONS[a] || "📦"} ${a}</span>
+              <span class="muted">${openGroups[a].length}</span>
+            </div>
+            ${openGroups[a].map(it => `
+              <div class="list-item" style="padding:14px 4px;cursor:pointer;" onclick="toggleSharedItem(${it.id})">
+                <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+                  <button class="check-btn" style="width:28px;height:28px;font-size:15px;">✓</button>
+                  <span style="font-size:16px;font-weight:600;word-break:break-word;">${escapeHtml(it.text)}</span>
+                </div>
+              </div>`).join("")}
+          `).join("") || `<div style="text-align:center;padding:18px 0;font-weight:700;color:#6ee7b7;">🎉 Tüm ürünler sepette!</div>`}
+        </div>
+        ${doneItems.length ? `
+        <div class="card" style="opacity:0.7;">
+          <div class="row" style="margin-bottom:6px;">
+            <span class="muted">Sepettekiler (${doneItems.length})</span>
+            <button class="btn btn-xs btn-ghost" onclick="clearCompletedShopping()">🧹 Temizle</button>
+          </div>
+          ${doneItems.map(it => `
+            <div class="list-item" style="padding:10px 4px;cursor:pointer;" onclick="toggleSharedItem(${it.id})">
+              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+                <button class="check-btn done">✓</button>
+                <span class="strike">${escapeHtml(it.text)}</span>
+              </div>
+            </div>`).join("")}
+        </div>` : ""}`;
+      return;
+    }
+
     box.innerHTML = `
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <div style="font-weight:700;">🛒 Alışveriş Listesi</div>
-          <input type="date" value="${date}" style="width:auto;margin:0;padding:6px 8px;" onchange="setListDate(this.value)" />
+        <div class="row" style="margin-bottom:10px;gap:6px;">
+          <div style="font-weight:700;">🛒 Alışveriş</div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button class="btn btn-xs btn-green" onclick="toggleSupermarketMode()">🛒 Market</button>
+            <label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;" title="Fiş Tara (Harcama + Liste Temizle)">
+              🧾 Fiş
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptPhotoImport(event)" />
+            </label>
+            <button class="btn btn-xs btn-ghost" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;border-color:rgba(37,211,102,0.4);background:rgba(37,211,102,0.14);" title="WhatsApp'ta Paylaş" onclick="shareShoppingWhatsApp()">${WA_ICON_SVG}</button>
+            <input type="date" value="${date}" style="width:auto;margin:0;padding:5px 6px;font-size:12px;" onchange="setListDate(this.value)" />
+          </div>
         </div>
         <div class="row">
           <input id="sharedItemInput" placeholder="Alınacak ürün yaz (reyon otomatik seçilir)..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
@@ -643,6 +941,100 @@ export function renderSharedList() {
             </div>`;
         }).join("") || (!showRoutineForm ? `<div class="muted">Henüz tekrarlayan rutin eklenmedi.</div>` : "")}
       </div>`;
+  } else if (currentListMode === "kisisel") {
+    const notes = state.personalNotes || [];
+    const tasks = state.personalTasks || [];
+    const openTasksCnt = tasks.filter(t => !t.done).length;
+    const subTabsHtml = `
+      <div class="card" style="padding:10px 12px;margin-bottom:10px;border-color:rgba(139,92,246,0.35);background:rgba(139,92,246,0.07);">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-size:12px;font-weight:700;color:#c4b5fd;">🔒 Sadece Bana Özel</span>
+          <span class="muted" style="font-size:11px;">Ortak listeye düşmez</span>
+        </div>
+        <div class="grid-2" style="gap:6px;">
+          <button class="btn btn-sm ${kisiselSubTab === "notlar" ? "btn-purple" : "btn-ghost"}" onclick="setKisiselSubTab('notlar')">🗒️ Notlar (${notes.length})</button>
+          <button class="btn btn-sm ${kisiselSubTab === "gorevler" ? "btn-green" : "btn-ghost"}" onclick="setKisiselSubTab('gorevler')">✅ Görevler (${openTasksCnt})</button>
+        </div>
+      </div>`;
+
+    if (kisiselSubTab === "notlar") {
+      const visibleNotes = kisiselNoteTagFilter === "Tümü" ? notes : notes.filter(n => n.tag === kisiselNoteTagFilter);
+      const filterChips = [{ id: "Tümü", icon: "📋", label: "Tümü" }, ...PERSONAL_NOTE_TAGS];
+      box.innerHTML = subTabsHtml + `
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <div style="font-weight:700;">🗒️ Hızlı Not & Fikir Ekle</div>
+            <button class="btn btn-xs btn-cyan" onclick="copyPersonalNotes()">📋 Kopyala (${visibleNotes.length})</button>
+          </div>
+          <div class="chip-row" style="margin-bottom:8px;">
+            ${PERSONAL_NOTE_TAGS.map(t => `
+              <div class="chip ${kisiselSelectedNoteTag === t.id ? "active" : ""}" onclick="selectKisiselNoteTag('${t.id}')">${t.icon} ${t.label}</div>
+            `).join("")}
+          </div>
+          <div class="row">
+            <input id="personalNoteInput" placeholder="İş notu, app fikri veya aklına gelen..." style="margin:0;" onkeydown="if(event.key==='Enter')addPersonalNote()" />
+            <button class="btn btn-sm btn-purple" onclick="addPersonalNote()">Ekle</button>
+          </div>
+        </div>
+
+        <div class="chip-row">
+          ${filterChips.map(f => {
+            const cnt = f.id === "Tümü" ? notes.length : notes.filter(n => n.tag === f.id).length;
+            return `<div class="chip ${kisiselNoteTagFilter === f.id ? "active" : ""}" onclick="setKisiselNoteFilter('${f.id}')">${f.icon} ${f.label} (${cnt})</div>`;
+          }).join("")}
+        </div>
+
+        <div class="card">
+          ${visibleNotes.length ? visibleNotes.map(n => `
+            <div class="list-item">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:14px;font-weight:500;word-break:break-word;">${escapeHtml(n.text)}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+                  <button class="badge" style="font-size:10px;padding:2px 7px;cursor:pointer;" title="Etiketi değiştir" onclick="cyclePersonalNoteTag(${n.id})">${noteTagIcon(n.tag)} ${escapeHtml(n.tag || "Kişisel")}</button>
+                  <span class="muted" style="font-size:11px;">${formatShortDate(n.date || todayISO())}</span>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPersonalNote(${n.id})">✏️</button>
+              <button class="btn btn-xs btn-ghost" onclick="deletePersonalNote(${n.id})">✕</button>
+            </div>`).join("") : `<div class="muted">Bu kategoride henüz not yok. Aklına gelen app fikirlerini buraya yazıp tek dokunuşla "📋 Kopyala" diyebilirsin.</div>`}
+        </div>`;
+    } else {
+      const doneCnt = tasks.filter(t => t.done).length;
+      const ordered = [...tasks.filter(t => !t.done), ...tasks.filter(t => t.done)];
+      box.innerHTML = subTabsHtml + `
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">✅ Kişisel Görev Ekle</div>
+          <div class="chip-row" style="margin-bottom:8px;">
+            ${PERSONAL_TASK_TAGS.map(t => `
+              <div class="chip ${kisiselSelectedTaskTag === t.id ? "active" : ""}" onclick="selectKisiselTaskTag('${t.id}')">${t.icon} ${t.label}</div>
+            `).join("")}
+          </div>
+          <div class="row">
+            <input id="personalTaskInput" placeholder="İş veya kişisel görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addPersonalTask()" />
+            <button class="btn btn-sm btn-green" onclick="addPersonalTask()">Ekle</button>
+          </div>
+        </div>
+
+        <div class="card">
+          ${doneCnt ? `
+            <div class="row" style="margin-bottom:8px;">
+              <span class="muted">${doneCnt}/${tasks.length} tamamlandı</span>
+              <button class="btn btn-xs btn-ghost" onclick="clearCompletedPersonalTasks()">🧹 Tamamlananları Temizle</button>
+            </div>` : ""}
+          ${ordered.length ? ordered.map(t => `
+            <div class="list-item">
+              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;" onclick="togglePersonalTask(${t.id})">
+                <button class="check-btn ${t.done ? "done" : ""}">✓</button>
+                <div style="min-width:0;">
+                  <div class="${t.done ? "strike" : ""}" style="word-break:break-word;">${escapeHtml(t.text)}</div>
+                  <div class="muted" style="font-size:10px;">${t.tag === "İş" ? "💼 İş" : "🧠 Kişisel"} • ${formatShortDate(t.date || todayISO())}</div>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPersonalTask(${t.id})">✏️</button>
+              <button class="btn btn-xs btn-ghost" onclick="deletePersonalTask(${t.id})">✕</button>
+            </div>`).join("") : `<div class="muted">Henüz kişisel görev eklenmedi.</div>`}
+        </div>`;
+    }
   } else {
     // BACKLOG (Tarihsiz)
     const items = (state.shared.backlog || []).filter(x => !x.deleted);

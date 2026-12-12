@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=3.8" />
+  <link rel="stylesheet" href="css/style.css?v=4.2" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -61,7 +61,10 @@
           </div>
         </div>
       </div>
-      <button class="icon-btn" onclick="openSettings()">⚙️ Ayarlar</button>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="icon-btn" title="Hızlı Ara" onclick="openGlobalSearch()">🔍</button>
+        <button class="icon-btn" onclick="openSettings()">⚙️</button>
+      </div>
     </div>
 
     <!-- HOME HUB -->
@@ -98,6 +101,10 @@
           <span class="badge" id="todayDateBadge">Bugün</span>
           <span class="muted" id="roomBadge">Alperen • Oda: ARSLAN</span>
         </div>
+        <div id="homeBriefingBox" style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.22);">
+          <div id="homeBriefingTitle" style="font-size:13px;font-weight:700;color:#e0f2fe;">Günaydın</div>
+          <div id="homeBriefingLine" class="muted" style="font-size:12px;margin-top:2px;line-height:1.4;">Günün özeti hazırlanıyor...</div>
+        </div>
         <div class="row" style="margin-top:4px;">
           <div>
             <div style="font-size:17px;font-weight:700;" id="homeNextTitle">Sıradaki: Üst Vücut A</div>
@@ -116,6 +123,12 @@
           <div class="row">
             <span class="muted" id="homeWeatherText">⛅ Hava Durumu: Konum seç veya GPS ile canlı gör</span>
             <span class="badge cyan" style="font-size:10px;">Hava →</span>
+          </div>
+        </div>
+        <div id="homeMatchStrip" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openMatchModal()">
+          <div class="row">
+            <span class="muted" id="homeMatchText">💑 Ortak Eşleşmeler</span>
+            <span class="badge superset" style="font-size:10px;">Gör →</span>
           </div>
         </div>
       </div>
@@ -139,60 +152,60 @@
       </div>
 
       <div class="grid-2">
-        <div class="hub-tile" onclick="openApp('spor')">
+        <div id="hubTile-spor" class="hub-tile" onclick="openApp('spor')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
           <div>
             <div class="tile-title">Spor & Beslenme</div>
             <div class="tile-sub">AI Kalori, 1RM, PR & Kota</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('film')">
+        <div id="hubTile-film" class="hub-tile" onclick="openApp('film')">
           <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
           <div>
             <div class="tile-title">Film & Dizi</div>
             <div class="tile-sub">TR Platform, Dizi Takip & AI</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('mekan')">
+        <div id="hubTile-mekan" class="hub-tile" onclick="openApp('mekan')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🍽️</div>
           <div>
             <div class="tile-title">Mekanlar</div>
             <div class="tile-sub">Harita, GPS & Yarıçap Keşif</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('liste')">
+        <div id="hubTile-liste" class="hub-tile" onclick="openApp('liste')">
           <div class="tile-icon" style="background:rgba(16,185,129,0.2);">🛒</div>
           <div>
             <div class="tile-title">Ortak Liste</div>
-            <div class="tile-sub">Reyon, Rutinler & Backlog</div>
+            <div class="tile-sub">Market, Görev & Bana Özel</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('muzik')">
+        <div id="hubTile-muzik" class="hub-tile" onclick="openApp('muzik')">
           <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🎵</div>
           <div>
             <div class="tile-title">AI Müzik</div>
             <div class="tile-sub">Mod Keşfi & Apple Music</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('seyahat')">
+        <div id="hubTile-seyahat" class="hub-tile" onclick="openApp('seyahat')">
           <div class="tile-icon" style="background:rgba(6,182,212,0.2);">✈️</div>
           <div>
             <div class="tile-title">Seyahat</div>
             <div class="tile-sub">Rota, Valiz & Canlı Döviz</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('ev')">
+        <div id="hubTile-ev" class="hub-tile" onclick="openApp('ev')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.18);">🏠</div>
           <div>
             <div class="tile-title">Ev & Araç</div>
             <div class="tile-sub">Fatura, Abonelik & Muayene</div>
           </div>
         </div>
-        <div class="hub-tile" onclick="openApp('etkinlik')">
+        <div id="hubTile-etkinlik" class="hub-tile" onclick="openApp('etkinlik')">
           <div class="tile-icon" style="background:rgba(139,92,246,0.22);">🎟️</div>
           <div>
             <div class="tile-title">Etkinlikler</div>
-            <div class="tile-sub">Bilet & Apple Takvim (.ics)</div>
+            <div class="tile-sub">Sinema, Vizyon & Takvim</div>
           </div>
         </div>
         <div id="hubTileHava" class="hub-tile" onclick="openApp('hava')">
@@ -261,9 +274,10 @@
     <!-- ORTAK LISTE APP -->
     <div id="view-liste" class="hidden">
       <div class="tabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" id="tabAlisveris" onclick="setListMode('alisveris')">🛒 Alışveriş</button>
-        <button class="tab-btn" id="tabGorev" onclick="setListMode('gorev')">✅ Günlük Görev</button>
+        <button class="tab-btn active" id="tabAlisveris" onclick="setListMode('alisveris')">🛒 Market</button>
+        <button class="tab-btn" id="tabGorev" onclick="setListMode('gorev')">✅ Görev</button>
         <button class="tab-btn" id="tabBacklog" onclick="setListMode('backlog')">📋 Backlog</button>
+        <button class="tab-btn" id="tabKisisel" onclick="setListMode('kisisel')">📝 Bana Özel</button>
       </div>
       <div id="liste-content"></div>
     </div>
@@ -290,14 +304,19 @@
     <!-- EV, FATURA & ARAC APP -->
     <div id="view-ev" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Fatura & Abonelik</button>
-        <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç & Geri Sayım</button>
+        <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit Gider</button>
+        <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcamalar</button>
+        <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
       </div>
       <div id="ev-content"></div>
     </div>
 
     <!-- ETKINLIK & REZERVASYON APP -->
     <div id="view-etkinlik" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
+        <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyondakiler (TR)</button>
+      </div>
       <div id="etkinlik-content"></div>
     </div>
 
@@ -321,6 +340,29 @@
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
 
+  <!-- GLOBAL SPOTLIGHT SEARCH MODAL -->
+  <div id="searchModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGlobalSearch()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">🔍 Hızlı Arama</div>
+        <button class="icon-btn" onclick="closeGlobalSearch()">Kapat</button>
+      </div>
+      <input id="globalSearchInput" placeholder="Film, mekan, görev, fatura, etkinlik, PS5 ara..." oninput="runGlobalSearch(this.value)" style="margin-bottom:10px;" />
+      <div id="globalSearchResults" class="muted" style="font-size:13px;">Aramak istediğin kelimeyi yaz...</div>
+    </div>
+  </div>
+
+  <!-- COUPLE MATCH MODAL -->
+  <div id="matchModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeMatchModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">💑 Ortak Eşleşmeleriniz</div>
+        <button class="icon-btn" onclick="closeMatchModal()">Kapat</button>
+      </div>
+      <div id="matchModalBody"></div>
+    </div>
+  </div>
+
   <!-- WEEKLY SUMMARY MODAL -->
   <div id="weeklySummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWeeklySummaryModal()">
     <div class="modal">
@@ -338,7 +380,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v3.8 • PS5 Radar</span>
+          <span id="appVersionBadge" class="badge">v4.0 • Akıllı Yaşam</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -384,6 +426,12 @@
             <select id="cfgBottomTab2" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
           </div>
         </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🏠 Ana Ekran Modülleri (Gizle / Göster)</div>
+        <div class="muted" style="margin-bottom:8px;">Az kullandığın kartları dokunarak ana ekrandan gizleyebilirsin (kişiye özel):</div>
+        <div id="cfgHomeModuleToggles" class="chip-row" style="margin-bottom:0;"></div>
       </div>
 
       <div class="section-box">
@@ -445,6 +493,17 @@
       </div>
 
       <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri & iPhone Kestirmeler (Shortcuts)</div>
+        <div class="muted" style="margin-bottom:8px;line-height:1.4;">iPhone Kestirmeler'de <b>"URL Aç"</b> aksiyonuna yapıştır; dikte veya Eylem Düğmesi ile 2 saniyede ekle.</div>
+        <div class="grid-2" style="gap:6px;">
+          <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('note')">📋 💡 Fikir Ekle</button>
+          <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('market')">📋 🛒 Markete Ekle</button>
+          <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('water')">📋 💧 +500ml Su</button>
+          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('harcama')">📋 💳 Harcama Ekle</button>
+        </div>
+      </div>
+
+      <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🔗 Tek Kodla Cihaz Eşleştirme</div>
         <div class="muted" style="margin-bottom:8px;">Firebase, TMDB, Gemini ve oda kodunu tek kopyalamayla ikinci telefona aktar.</div>
         <div class="row">
@@ -495,8 +554,7 @@
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Haftalık Spor Kotası</div>
         <div class="grid-2" style="gap:8px;">
-          <div><div class="muted">Üst Vücut A</div><input id="tQuotaA" type="number" min="0" max="5" /></div>
-          <div><div class="muted">Üst Vücut B</div><input id="tQuotaB" type="number" min="0" max="5" /></div>
+          <div style="grid-column:1 / -1;"><div class="muted">Salon • Üst Vücut (Esnek A/B/C Toplam)</div><input id="tQuotaGym" type="number" min="0" max="7" /></div>
           <div><div class="muted">Pilates</div><input id="tQuotaPilates" type="number" min="0" max="7" /></div>
           <div><div class="muted">Voleybol</div><input id="tQuotaVolley" type="number" min="0" max="7" /></div>
         </div>
@@ -516,7 +574,24 @@
     </div>
   </div>
 
+  <!-- BARCODE SCANNER MODAL -->
+  <div id="barcodeModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBarcodeScanner()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:17px;font-weight:700;">📷 Barkod & Makro Tarayıcı</div>
+        <button class="icon-btn" onclick="closeBarcodeScanner()">Kapat</button>
+      </div>
+      <div id="barcodeReader" style="width:100%;border-radius:12px;overflow:hidden;background:#000;min-height:140px;margin-bottom:8px;"></div>
+      <div id="barcodeStatus" class="muted" style="margin-bottom:10px;font-size:12px;"></div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="barcodeManualInput" type="text" inputmode="numeric" placeholder="Veya barkod numarasını yaz (örn. 8690...)" style="margin:0;" onkeydown="if(event.key==='Enter')lookupBarcode()" />
+        <button class="btn btn-sm btn-cyan" onclick="lookupBarcode()">Ara</button>
+      </div>
+      <div id="barcodeResultBox"></div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=3.8"></script>
+  <script type="module" src="js/app.js?v=4.2"></script>
 </body>
 </html>

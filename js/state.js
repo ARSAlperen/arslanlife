@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.8 • PS5 Radar";
+export const APP_VERSION = "v4.2 • Akıllı Otomasyon";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -38,7 +38,8 @@ export const DEFAULT_STATE = {
     appleMusicGym: "",
     appleMusicVolleyball: "",
     bottomTabs: ["spor", "liste", "mekan"],
-    appIcon: "japonya"
+    appIcon: "japonya",
+    hiddenModules: []
   },
   security: {
     lockEnabled: false,
@@ -48,7 +49,7 @@ export const DEFAULT_STATE = {
     lockOnHide: true
   },
   spor: {
-    targets: { A: 1, B: 1, Pilates: 2, Voleybol: 1 },
+    targets: { Gym: 2, A: 1, B: 1, C: 0, Pilates: 2, Voleybol: 1 },
     history: [],
     activeSession: null,
     weights: [],
@@ -75,6 +76,8 @@ export const DEFAULT_STATE = {
   ps5: {
     games: []
   },
+  personalNotes: [],
+  personalTasks: [],
   places: [],
   shared: {
     alisveris: {},
@@ -84,6 +87,7 @@ export const DEFAULT_STATE = {
     frequent: [],
     trips: [],
     bills: [],
+    expenses: [],
     vehicle: [],
     events: []
   },
@@ -144,6 +148,7 @@ export function normalizeState(saved) {
       frequent: Array.isArray(savedShared.frequent) ? savedShared.frequent : [],
       trips: Array.isArray(savedShared.trips) ? savedShared.trips : [],
       bills: Array.isArray(savedShared.bills) ? savedShared.bills : [],
+      expenses: Array.isArray(savedShared.expenses) ? savedShared.expenses : [],
       vehicle: Array.isArray(savedShared.vehicle) ? savedShared.vehicle : [],
       events: Array.isArray(savedShared.events) ? savedShared.events : []
     },
@@ -152,13 +157,20 @@ export function normalizeState(saved) {
 
   if (!Array.isArray(merged.films)) merged.films = [];
   if (!Array.isArray(merged.partnerFilms)) merged.partnerFilms = [];
+  if (!Array.isArray(merged.personalNotes)) merged.personalNotes = [];
+  if (!Array.isArray(merged.personalTasks)) merged.personalTasks = [];
   if (!Array.isArray(merged.places)) merged.places = [];
+  if (savedSpor.targets && savedSpor.targets.Gym === undefined) {
+    const legacyGym = (Number(savedSpor.targets.A) || 0) + (Number(savedSpor.targets.B) || 0);
+    merged.spor.targets.Gym = legacyGym > 0 ? legacyGym : 2;
+  }
   merged.places = merged.places.map(p => ({
     ...p,
     status: p.status === "wishlist" ? "wishlist" : "visited",
     updatedAt: p.updatedAt || p.id || 0
   }));
 
+  if (!Array.isArray(merged.config.hiddenModules)) merged.config.hiddenModules = [];
   if (merged.config.profile !== "alperen" && merged.config.profile !== "zeynep") {
     merged.config.profile = "alperen";
   }

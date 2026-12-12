@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=3.8";
-import { pushPersonalToCloud } from "./firebase.js?v=3.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.8";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.8";
+import { state, saveLocal, escapeHtml } from "./state.js?v=4.2";
+import { pushPersonalToCloud } from "./firebase.js?v=4.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=4.2";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -326,6 +326,7 @@ export function renderPs5() {
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center;">
                 ${deal ? `
                   <span class="badge ${hitTarget ? "green" : "amber"}">-%${deal.discountPct} • ${escapeHtml(deal.discountedPriceText || (deal.discountedPrice + " ₺"))}</span>
+                  ${deal.isAllTimeLow ? `<span class="badge green">🏆 Tarihi Dip</span>` : (deal.lowestPrice != null && deal.discountedPrice != null && deal.lowestPrice < deal.discountedPrice ? `<span class="muted">En düşük: ${Number(deal.lowestPrice).toLocaleString("tr-TR")} ₺</span>` : "")}
                   ${deal.basePriceText ? `<span class="muted" style="text-decoration:line-through;">${escapeHtml(deal.basePriceText)}</span>` : ""}
                 ` : `<span class="muted">Güncel indirim listesinde eşleşmedi</span>`}
                 ${g.targetPrice > 0 ? `<span class="badge">Hedef: ${g.targetPrice.toLocaleString("tr-TR")} ₺</span>` : ""}
