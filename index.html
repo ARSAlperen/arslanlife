@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ArslanLife" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css?v=3.0" />
+  <title>ArslanLife</title>
+</head>
+<body>
+  <div id="lockScreen" class="hidden">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:4px;">ArslanLife Kilitli</div>
+      <div id="lockStatus" class="muted">Doğrulama bekleniyor...</div>
+      <div id="lockPinDots" class="pin-dots"></div>
+      <div class="keypad">
+        <button class="key-btn" onclick="lockKeyPress(1)">1</button>
+        <button class="key-btn" onclick="lockKeyPress(2)">2</button>
+        <button class="key-btn" onclick="lockKeyPress(3)">3</button>
+        <button class="key-btn" onclick="lockKeyPress(4)">4</button>
+        <button class="key-btn" onclick="lockKeyPress(5)">5</button>
+        <button class="key-btn" onclick="lockKeyPress(6)">6</button>
+        <button class="key-btn" onclick="lockKeyPress(7)">7</button>
+        <button class="key-btn" onclick="lockKeyPress(8)">8</button>
+        <button class="key-btn" onclick="lockKeyPress(9)">9</button>
+        <button id="lockFaceIdBtn" class="key-btn" style="font-size:15px;color:#93c5fd;" onclick="triggerFaceIdUnlock()">Face ID</button>
+        <button class="key-btn" onclick="lockKeyPress(0)">0</button>
+        <button class="key-btn" style="font-size:16px;" onclick="lockKeyPress('del')">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pullRefreshIndicator">↓ Güncellemek için çek</div>
+  <div id="swipeBackIndicator">‹</div>
+
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="brand">
+        <button id="backBtn" class="icon-btn hidden" onclick="goBack()">← Geri</button>
+        <div id="brandHeader">
+          <div class="brand-title">ArslanLife</div>
+          <div class="muted" style="display:flex;align-items:center;gap:6px;">
+            <span id="syncDot" class="status-dot"></span>
+            <span id="syncLabel">Yerel Mod</span>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="openSettings()">⚙️ Ayarlar</button>
+    </div>
+
+    <!-- HOME HUB -->
+    <div id="view-home">
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <span class="badge" id="todayDateBadge">Bugün</span>
+          <span class="muted" id="roomBadge">Alperen • Oda: ARSLAN</span>
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <div>
+            <div style="font-size:17px;font-weight:700;" id="homeNextTitle">Sıradaki: Üst Vücut A</div>
+            <div class="muted" id="homeQuotaSummary">Bu hafta: 0/5 aktivite tamamlandı</div>
+          </div>
+          <button class="btn btn-sm btn-green" onclick="openApp('spor')">Spora Git →</button>
+        </div>
+        <div class="progress-track"><div id="homeProgressBar" class="progress-fill" style="width:0%"></div></div>
+      </div>
+
+      <div id="homePendingTasksCard" class="card home-tasks-card hidden">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-weight:700;font-size:14px;">📌 Bekleyen Görevler</span>
+            <span class="badge amber" id="homePendingCount">0</span>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="openTasksFromHome()">Tümünü Gör →</button>
+        </div>
+        <div id="homePendingList"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="hub-tile" onclick="openApp('spor')">
+          <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
+          <div>
+            <div class="tile-title">Spor</div>
+            <div class="tile-sub">Esnek Kota, A/B Döngü & Geçmiş</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('film')">
+          <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
+          <div>
+            <div class="tile-title">Film & Dizi</div>
+            <div class="tile-sub">TMDB Katalog & AI Öneri</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('mekan')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🍽️</div>
+          <div>
+            <div class="tile-title">Mekanlar</div>
+            <div class="tile-sub">Yurt Dışı & Favori Rehber</div>
+          </div>
+        </div>
+        <div class="hub-tile" onclick="openApp('liste')">
+          <div class="tile-icon" style="background:rgba(16,185,129,0.2);">🛒</div>
+          <div>
+            <div class="tile-title">Ortak Liste</div>
+            <div class="tile-sub">Alışveriş & Günlük Görevler</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPOR APP -->
+    <div id="view-spor" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
+        <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
+        <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
+        <button class="tab-btn" id="sporTab-kilo" onclick="setSporTab('kilo')">Kilo</button>
+      </div>
+      <div id="spor-content"></div>
+      <div id="timerBar" class="timer-bar hidden">
+        <div>
+          <div class="muted">Dinlenme Sayacı</div>
+          <div id="timerDisplay" style="font-size:20px;font-weight:700;">01:30</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-ghost" onclick="startTimer(60)">60s</button>
+          <button class="btn btn-sm btn-ghost" onclick="startTimer(90)">90s</button>
+          <button class="btn btn-sm btn-ghost" onclick="startTimer(120)">120s</button>
+          <button class="btn btn-sm btn-rose" onclick="stopTimer()">Dur</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILM & DIZI APP -->
+    <div id="view-film" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setFilmTab('ara', this)">Ara & Ekle</button>
+        <button class="tab-btn" onclick="setFilmTab('listem', this)">Listem</button>
+        <button class="tab-btn" onclick="setFilmTab('oner', this)">Bana Öner</button>
+      </div>
+      <div id="film-content"></div>
+    </div>
+
+    <!-- MEKANLAR APP -->
+    <div id="view-mekan" class="hidden">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px;">Yeni Mekan Ekle</div>
+        <input id="mName" placeholder="Mekan Adı (örn. Figlmüller)" />
+        <div class="grid-2" style="gap:8px;">
+          <input id="mCountry" placeholder="Ülke (örn. Avusturya)" />
+          <input id="mCity" placeholder="Şehir (örn. Viyana)" />
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <select id="mCat">
+            <option value="Restoran">Restoran</option>
+            <option value="Kafe / Tatlı">Kafe / Tatlı</option>
+            <option value="Bar / Pub">Bar / Pub</option>
+            <option value="Sokak Lezzeti">Sokak Lezzeti</option>
+          </select>
+          <select id="mRate">
+            <option value="5">★★★★★ (5/5)</option>
+            <option value="4">★★★★☆ (4/5)</option>
+            <option value="3">★★★☆☆ (3/5)</option>
+          </select>
+        </div>
+        <input id="mNote" placeholder="Mutlaka dene / Not (örn. Schnitzel & patates salatası)" />
+        <input id="mMap" placeholder="Google Maps linki (opsiyonel)" />
+        <button class="btn btn-green" onclick="addPlace()">Mekanı Kaydet</button>
+      </div>
+      <div id="mekan-filters" class="chip-row"></div>
+      <div id="mekan-list"></div>
+    </div>
+
+    <!-- ORTAK LISTE APP -->
+    <div id="view-liste" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;">Tarih Seç</div>
+          <input type="date" id="listDate" style="width:auto;margin:0;" onchange="renderSharedList()" />
+        </div>
+        <div class="tabs" style="margin-bottom:10px;">
+          <button class="tab-btn active" id="tabAlisveris" onclick="setListMode('alisveris')">🛒 Alışveriş</button>
+          <button class="tab-btn" id="tabGorev" onclick="setListMode('gorev')">✅ Günlük Görev</button>
+        </div>
+
+        <div id="assigneePickerWrap" class="hidden">
+          <div class="muted" style="margin-bottom:6px;">Görev kime ait?</div>
+          <div class="assignee-picker">
+            <button type="button" class="pick-btn" id="pick-Alperen" onclick="selectTaskAssignee('Alperen')">👨 Alperen</button>
+            <button type="button" class="pick-btn" id="pick-Zeynep" onclick="selectTaskAssignee('Zeynep')">👩 Zeynep</button>
+            <button type="button" class="pick-btn active-ikimiz" id="pick-İkimiz" onclick="selectTaskAssignee('İkimiz')">👫 İkimiz</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <input id="sharedItemInput" placeholder="Ürün veya görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
+        </div>
+      </div>
+
+      <div id="taskFilterRow" class="chip-row hidden"></div>
+      <div class="card" id="shared-list-container"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettings()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;font-weight:700;">Ayarlar</span>
+          <span id="appVersionBadge" class="badge">v3.0</span>
+        </div>
+        <button class="icon-btn" onclick="closeSettings()">Kapat</button>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">👤 Aktif Profil (Kişisel Bulut Yedekleme)</div>
+        <div class="muted" style="margin-bottom:8px;">Spor ve Film/Dizi verilerin seçili profile özel olarak bulutta saklanır.</div>
+        <div class="assignee-picker" style="margin-bottom:0;">
+          <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="selectProfile('alperen')">👨 Alperen</button>
+          <button type="button" class="pick-btn" id="prof-zeynep" onclick="selectProfile('zeynep')">👩 Zeynep</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700;font-size:13px;">🔐 Face ID & Kilit Güvenliği</span>
+          <span id="secStatusBadge" class="badge">Kilit Kapalı</span>
+        </div>
+        <div id="secSetupBox">
+          <input id="cfgPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Yedek 4 haneli PIN belirle (örn. 1234)" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px;cursor:pointer;">
+            <input id="cfgFaceIdCheck" type="checkbox" style="width:auto;margin:0;" checked />
+            <span>Face ID / Biyometrik kilit açmayı aktif et</span>
+          </label>
+          <div id="faceIdSupportNote" class="muted" style="margin-bottom:10px;"></div>
+          <button class="btn btn-sm btn-purple" style="width:100%;" onclick="activateLockFromSettings()">🔒 Kilidi Aktif Et</button>
+        </div>
+        <div id="secActiveBox" class="hidden">
+          <div class="muted" style="margin-bottom:8px;">Uygulama açılışında ve 15 sn arka planda kalınca kilitlenir.</div>
+          <div class="row">
+            <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="testLockNow()">Kilidi Test Et</button>
+            <button class="btn btn-sm btn-rose" style="flex:1;" onclick="deactivateLockFromSettings()">Kilidi Kaldır</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">☁️ Bağlantılar & API Anahtarları</div>
+        <div class="muted" style="margin-bottom:4px;">Ortak Oda Kodu</div>
+        <input id="cfgRoom" placeholder="Örn: ARSLAN" />
+
+        <div class="muted" style="margin-bottom:4px;">Firebase Config</div>
+        <textarea id="cfgFirebase" rows="4" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'></textarea>
+
+        <div class="muted" style="margin-bottom:4px;">TMDB API Key (v3 auth)</div>
+        <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
+
+        <div class="muted" style="margin-bottom:4px;">Gemini API Key</div>
+        <input id="cfgGemini" placeholder="AIza..." />
+
+        <button class="btn btn-green" onclick="saveSettings()">Kaydet & Bağlan</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-ghost" onclick="syncAllNow()">☁️ Tüm Verileri Şimdi Buluta Gönder</button>
+        <button class="btn" onclick="forceAppUpdate()">🔄 Uygulamayı Güncelle (Önbelleği Yenile)</button>
+        <div class="row">
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="exportBackup()">Yedek İndir (JSON)</button>
+          <label class="btn btn-sm btn-ghost" style="flex:1;text-align:center;cursor:pointer;">
+            Yedek Yükle
+            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALTERNATIVE EXERCISE MODAL -->
+  <div id="altModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeAltModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <div style="font-size:17px;font-weight:700;">Hareketi Değiştir</div>
+        <button class="icon-btn" onclick="closeAltModal()">Kapat</button>
+      </div>
+      <div id="altList"></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--card-border);">
+        <div class="muted" style="margin-bottom:6px;">Veya kendi alternatifini yaz:</div>
+        <div class="row">
+          <input id="customAltInput" placeholder="Örn: Machine Chest Press" style="margin:0;" />
+          <button class="btn btn-sm btn-green" onclick="applyCustomAlt()">Uygula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=3.0"></script>
+</body>
+</html>
