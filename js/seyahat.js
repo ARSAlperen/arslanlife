@@ -1,8 +1,8 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.7";
-import { pushSharedToCloud } from "./firebase.js?v=3.7";
-import { showToast, fetchWithTimeout } from "./ui.js?v=3.7";
+} from "./state.js?v=3.8";
+import { pushSharedToCloud } from "./firebase.js?v=3.8";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.8";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;

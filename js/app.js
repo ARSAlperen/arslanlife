@@ -1,15 +1,15 @@
 import {
   APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=3.7";
-import { showToast, triggerToastUndo } from "./ui.js?v=3.7";
-import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.7";
+} from "./state.js?v=3.8";
+import { showToast, triggerToastUndo } from "./ui.js?v=3.8";
+import { testGeminiKey, testTmdbKey } from "./gemini.js?v=3.8";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.7";
+} from "./firebase.js?v=3.8";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
   showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.7";
+} from "./security.js?v=3.8";
 import {
   registerSporHooks, getWeeklyStats, getNextRecommendedStrength,
   renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
@@ -18,26 +18,26 @@ import {
   finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer,
   toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal,
   saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.7";
+} from "./spor.js?v=3.8";
 import {
   registerBeslenmeHook, getDayNutrition, setNutritionDateToday,
   addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox
-} from "./beslenme.js?v=3.7";
+} from "./beslenme.js?v=3.8";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
   setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
   toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
   setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped
-} from "./film.js?v=3.7";
+} from "./film.js?v=3.8";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
   fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace,
   locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
   setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
   runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.7";
+} from "./mekan.js?v=3.8";
 import {
   getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
   renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
@@ -45,36 +45,42 @@ import {
   cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
   clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.7";
+} from "./liste.js?v=3.8";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.7";
+} from "./muzik.js?v=3.8";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies
-} from "./seyahat.js?v=3.7";
+} from "./seyahat.js?v=3.8";
 import {
   renderEv, setEvTab, addBill, toggleBillPaid, editBill, deleteBill,
   addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
-} from "./ev.js?v=3.7";
+} from "./ev.js?v=3.8";
 import {
   renderEtkinlik, setEventFilter, addEvent, editEvent, deleteEvent,
   exportEventToICS, getUpcomingEventAlerts
-} from "./etkinlik.js?v=3.7";
+} from "./etkinlik.js?v=3.8";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather,
   searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation,
   removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent,
   renderHomeWeatherStrip
-} from "./hava.js?v=3.7";
+} from "./hava.js?v=3.8";
 import {
   registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
   confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
   closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=3.7";
+} from "./komuta.js?v=3.8";
+import {
+  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab,
+  setPs5DealFilter, setPs5DealSearch, setPs5RecGenre, addPs5Game,
+  addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game,
+  getPs5DealAlerts, generatePs5Recommendations, renderPs5
+} from "./ps5.js?v=3.8";
 
 let currentView = "home";
 let navHistory = [];
@@ -111,8 +117,12 @@ function selectAppIcon(key) {
 }
 
 // ================= CUSTOMIZABLE BOTTOM NAV =================
+function getAvailableNavModules() {
+  return NAV_MODULES.filter(m => m.id !== "ps5" || isPs5EnabledForProfile());
+}
+
 function getNormalizedBottomTabs() {
-  const validIds = new Set(NAV_MODULES.map(m => m.id));
+  const validIds = new Set(getAvailableNavModules().map(m => m.id));
   const defaults = ["spor", "liste", "mekan"];
   const raw = Array.isArray(state.config.bottomTabs) ? state.config.bottomTabs : defaults;
   return [0, 1, 2].map(i => (validIds.has(raw[i]) ? raw[i] : defaults[i]));
@@ -122,7 +132,7 @@ function renderBottomNav() {
   const nav = document.getElementById("bottomNav");
   if (!nav) return;
   const tabs = getNormalizedBottomTabs();
-  const byId = Object.fromEntries(NAV_MODULES.map(m => [m.id, m]));
+  const byId = Object.fromEntries(getAvailableNavModules().map(m => [m.id, m]));
 
   const items = [
     { id: "home", icon: "🏠", label: "Ana Sayfa" },
@@ -142,7 +152,7 @@ function populateBottomTabSelectors() {
   [0, 1, 2].forEach(idx => {
     const sel = document.getElementById(`cfgBottomTab${idx}`);
     if (!sel) return;
-    sel.innerHTML = NAV_MODULES.map(m =>
+    sel.innerHTML = getAvailableNavModules().map(m =>
       `<option value="${m.id}" ${tabs[idx] === m.id ? "selected" : ""}>${m.icon} ${escapeHtml(m.label)}</option>`
     ).join("");
   });
@@ -164,7 +174,7 @@ function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
   if (!card || !list) return;
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()];
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts()];
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   list.innerHTML = alerts.slice(0, 4).map(a => `
@@ -195,6 +205,17 @@ function updateHome() {
   if (macroEl) {
     macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl / 1000).toFixed(1)}L su`;
   }
+  const ps5Ok = isPs5EnabledForProfile();
+  const ps5Tile = document.getElementById("hubTilePs5");
+  const havaTile = document.getElementById("hubTileHava");
+  if (ps5Tile) ps5Tile.classList.toggle("hidden", !ps5Ok);
+  if (havaTile) {
+    havaTile.style.gridColumn = ps5Ok ? "" : "span 2";
+    havaTile.style.flexDirection = ps5Ok ? "" : "row";
+    havaTile.style.alignItems = ps5Ok ? "" : "center";
+    havaTile.style.justifyContent = ps5Ok ? "" : "flex-start";
+    havaTile.style.gap = ps5Ok ? "" : "12px";
+  }
   renderHomeWeatherStrip();
   renderHomePendingTasks();
   renderHomeAlerts();
@@ -204,7 +225,7 @@ function updateHome() {
 
 function showView(name) {
   currentView = name;
-  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik", "hava"].forEach(v => {
+  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik", "hava", "ps5"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -227,6 +248,10 @@ function goHome() {
 }
 
 function openApp(name) {
+  if (name === "ps5" && !isPs5EnabledForProfile()) {
+    showToast("PS5 Radar sadece Alperen profilinde aktiftir.");
+    return;
+  }
   if (currentView === name) {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
@@ -243,6 +268,7 @@ function openApp(name) {
   if (name === "ev") renderEv();
   if (name === "etkinlik") renderEtkinlik();
   if (name === "hava") refreshWeather(false);
+  if (name === "ps5") { renderPs5(); loadPs5Deals(false); }
 }
 
 function openNutritionFromHome() {
@@ -281,6 +307,10 @@ function goBack() {
   if (prev === "ev") renderEv();
   if (prev === "etkinlik") renderEtkinlik();
   if (prev === "hava") renderHava();
+  if (prev === "ps5") {
+    if (isPs5EnabledForProfile()) renderPs5();
+    else showView("home");
+  }
 }
 
 // ================= DEVICE PAIRING (1-CODE SYNC) =================
@@ -464,6 +494,7 @@ function selectProfile(p) {
   state.config.profile = p;
   document.getElementById("prof-alperen").className = "pick-btn" + (p === "alperen" ? " active-alperen" : "");
   document.getElementById("prof-zeynep").className = "pick-btn" + (p === "zeynep" ? " active-zeynep" : "");
+  populateBottomTabSelectors();
 }
 
 function openSettings() {
@@ -507,7 +538,11 @@ async function saveSettings() {
   }
   closeSettings();
   updateHome();
-  if (prevProfile !== state.config.profile) { renderSpor(); renderFilm(); renderMuzik(); }
+  if (prevProfile !== state.config.profile) {
+    renderSpor(); renderFilm(); renderMuzik();
+    if (currentView === "ps5" && !isPs5EnabledForProfile()) showView("home");
+    else if (isPs5EnabledForProfile()) { loadPs5Deals(false); if (currentView === "ps5") renderPs5(); }
+  }
   verifyApiKeys();
   showToast("Ayarlar kaydedildi!", { type: "success" });
 }
@@ -713,6 +748,7 @@ registerBeslenmeHook(() => {
 });
 registerKomutaHook(updateHome);
 registerHavaHook(renderHomeWeatherStrip);
+registerPs5Hook(renderHomeAlerts);
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
     if (currentView === "mekan") renderPlaces();
@@ -731,6 +767,10 @@ registerFirebaseCallbacks({
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
     if (currentView === "hava") renderHava();
+    if (currentView === "ps5") {
+      if (isPs5EnabledForProfile()) renderPs5();
+      else showView("home");
+    }
   },
   onPartnerUpdate: () => {
     if (currentView === "film" && getCurrentFilmTab() === "oner") renderFilm();
@@ -787,6 +827,10 @@ Object.assign(window, {
   refreshWeather, useMyLocationWeather, searchWeatherCity,
   addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation,
   toggleWeatherModelCompare,
+  // PS5 Radar
+  loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, setPs5RecGenre,
+  addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game,
+  generatePs5Recommendations,
   // AI Komuta & Haftalık Özet
   runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands,
   openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
@@ -798,3 +842,4 @@ applyAppIcon();
 updateHome();
 initFirebase();
 verifyApiKeys();
+loadPs5Deals(false);

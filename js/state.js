@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.7 • Zevk Profili";
+export const APP_VERSION = "v3.8 • PS5 Radar";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -11,7 +11,8 @@ export const NAV_MODULES = [
   { id: "seyahat", icon: "✈️", label: "Seyahat" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
   { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
-  { id: "hava", icon: "⛅", label: "Hava" }
+  { id: "hava", icon: "⛅", label: "Hava" },
+  { id: "ps5", icon: "🎮", label: "PS5" }
 ];
 
 export const DEFAULT_FREQUENT_ITEMS = [
@@ -71,6 +72,9 @@ export const DEFAULT_STATE = {
     selectedId: "gps",
     lastGps: null
   },
+  ps5: {
+    games: []
+  },
   places: [],
   shared: {
     alisveris: {},
@@ -100,6 +104,7 @@ export function normalizeState(saved) {
   const savedShared = saved.shared || {};
   const savedMusic = saved.music || {};
   const savedWeather = saved.weather || {};
+  const savedPs5 = saved.ps5 || {};
 
   const merged = {
     ...base,
@@ -127,6 +132,9 @@ export function normalizeState(saved) {
       locations: Array.isArray(savedWeather.locations) ? savedWeather.locations : [],
       selectedId: savedWeather.selectedId || "gps",
       lastGps: savedWeather.lastGps || null
+    },
+    ps5: {
+      games: Array.isArray(savedPs5.games) ? savedPs5.games : []
     },
     shared: {
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},

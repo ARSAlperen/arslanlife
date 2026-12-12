@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=3.7" />
+  <link rel="stylesheet" href="css/style.css?v=3.8" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -195,11 +195,18 @@
             <div class="tile-sub">Bilet & Apple Takvim (.ics)</div>
           </div>
         </div>
-        <div class="hub-tile hub-tile-wide" style="grid-column:span 2;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;" onclick="openApp('hava')">
-          <div class="tile-icon" style="background:rgba(6,182,212,0.22);margin-bottom:0;">⛅</div>
+        <div id="hubTileHava" class="hub-tile" onclick="openApp('hava')">
+          <div class="tile-icon" style="background:rgba(6,182,212,0.22);">⛅</div>
           <div>
             <div class="tile-title">Hava Durumu</div>
-            <div class="tile-sub">ECMWF, GFS & ICON canlı konsensüs, rüzgar ve 7 günlük tahmin</div>
+            <div class="tile-sub">Canlı Konsensüs & Rüzgar</div>
+          </div>
+        </div>
+        <div id="hubTilePs5" class="hub-tile" onclick="openApp('ps5')">
+          <div class="tile-icon" style="background:rgba(59,130,246,0.24);">🎮</div>
+          <div>
+            <div class="tile-title">PS5 Radar</div>
+            <div class="tile-sub">TR İndirim, Takip & AI Öneri</div>
           </div>
         </div>
       </div>
@@ -298,6 +305,16 @@
     <div id="view-hava" class="hidden">
       <div id="hava-content"></div>
     </div>
+
+    <!-- PS5 RADAR APP (ALPEREN ONLY) -->
+    <div id="view-ps5" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="ps5Tab-takip" onclick="setPs5Tab('takip')">🎯 Takip</button>
+        <button class="tab-btn" id="ps5Tab-firsat" onclick="setPs5Tab('firsat')">🔥 TR Fırsatları</button>
+        <button class="tab-btn" id="ps5Tab-oner" onclick="setPs5Tab('oner')">✨ AI Öneri</button>
+      </div>
+      <div id="ps5-content"></div>
+    </div>
   </div>
 
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
@@ -321,7 +338,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v3.7 • Zevk Profili</span>
+          <span id="appVersionBadge" class="badge">v3.8 • PS5 Radar</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -500,6 +517,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=3.7"></script>
+  <script type="module" src="js/app.js?v=3.8"></script>
 </body>
 </html>

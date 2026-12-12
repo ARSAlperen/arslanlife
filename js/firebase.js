@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.7";
+} from "./state.js?v=3.8";
 
 let db = null;
 let unsubRoom = null;
@@ -155,7 +155,8 @@ async function flushPersonalNow() {
       films: state.films,
           filmSkipped: state.filmSkipped || [],
       music: state.music,
-          weather: state.weather,
+      weather: state.weather,
+      ps5: state.ps5,
       bottomTabs: state.config.bottomTabs,
           appIcon: state.config.appIcon || "japonya",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
@@ -292,6 +293,21 @@ export async function initFirebase() {
               lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : []
             };
           }
+          if (data.weather && typeof data.weather === "object") {
+            state.weather = {
+              locations: Array.isArray(data.weather.locations) ? data.weather.locations : [],
+              selectedId: data.weather.selectedId || "gps",
+              lastGps: data.weather.lastGps || null
+            };
+          }
+          if (data.ps5 && typeof data.ps5 === "object") {
+            state.ps5 = {
+              games: Array.isArray(data.ps5.games) ? data.ps5.games : []
+            };
+          }
+          if (data.appIcon === "japonya" || data.appIcon === "retro") {
+            state.config.appIcon = data.appIcon;
+          }
           if (Array.isArray(data.bottomTabs) && data.bottomTabs.length === 3) {
             state.config.bottomTabs = data.bottomTabs;
           }
@@ -304,7 +320,8 @@ export async function initFirebase() {
         const hasLocalData = (state.spor.history && state.spor.history.length > 0) ||
           (state.spor.weights && state.spor.weights.length > 0) ||
           (state.films && state.films.length > 0) ||
-          (state.music.favorites && state.music.favorites.length > 0);
+          (state.music.favorites && state.music.favorites.length > 0) ||
+          (state.ps5 && Array.isArray(state.ps5.games) && state.ps5.games.length > 0);
         if (hasLocalData) flushPersonalNow();
       }
       profileSyncReady = true;

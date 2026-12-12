@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.7";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.7";
-import { pushPersonalToCloud } from "./firebase.js?v=3.7";
-import { showToast } from "./ui.js?v=3.7";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=3.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.8";
+import { pushPersonalToCloud } from "./firebase.js?v=3.8";
+import { showToast } from "./ui.js?v=3.8";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
