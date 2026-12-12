@@ -1,4 +1,4 @@
-import { state, saveLocal } from "./state.js";
+import { state, saveLocal } from "./state.js?v=3.3";
 
 let pinBuffer = "";
 let isUnlocked = false;
@@ -30,7 +30,7 @@ export function isWebAuthnSupported() {
   return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
 }
 
-export async function registerFaceId() {
+async function registerFaceId() {
   if (!isWebAuthnSupported()) {
     throw new Error("Bu tarayıcı/bağlantı Face ID (WebAuthn) desteklemiyor. HTTPS üzerinde iPhone Safari kullanın.");
   }
@@ -45,10 +45,7 @@ export async function registerFaceId() {
         name: state.config.profile || "alperen",
         displayName: state.config.profile === "zeynep" ? "Zeynep" : "Alperen"
       },
-      pubKeyCredParams: [
-        { type: "public-key", alg: -7 },
-        { type: "public-key", alg: -257 }
-      ],
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
       authenticatorSelection: {
         authenticatorAttachment: "platform",
         userVerification: "required",
@@ -65,19 +62,14 @@ export async function registerFaceId() {
   return true;
 }
 
-export async function verifyFaceId() {
-  if (!state.security.faceIdEnabled || !state.security.credentialId || !isWebAuthnSupported()) {
-    return false;
-  }
+async function verifyFaceId() {
+  if (!state.security.faceIdEnabled || !state.security.credentialId || !isWebAuthnSupported()) return false;
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const assertion = await navigator.credentials.get({
     publicKey: {
       challenge,
       rpId: window.location.hostname,
-      allowCredentials: [{
-        type: "public-key",
-        id: base64UrlToBuf(state.security.credentialId)
-      }],
+      allowCredentials: [{ type: "public-key", id: base64UrlToBuf(state.security.credentialId) }],
       userVerification: "required",
       timeout: 60000
     }
@@ -93,9 +85,8 @@ export async function setupSecurityLock(pin, enableFaceId) {
   state.security.pinHash = await hashPin(pin);
   state.security.lockEnabled = true;
   if (enableFaceId) {
-    try {
-      await registerFaceId();
-    } catch (e) {
+    try { await registerFaceId(); }
+    catch (e) {
       state.security.faceIdEnabled = false;
       saveLocal();
       alert("Face ID kurulamadı (" + (e.message || "iptal edildi") + "). Sadece 4 haneli PIN kilidi aktif edildi.");
@@ -146,9 +137,7 @@ export function showLockScreen(autoFaceId = true) {
   if (faceBtn) faceBtn.classList.toggle("hidden", !canFace);
   renderPinDots();
   setLockStatus(canFace ? "Face ID ile doğrulayın veya PIN girin" : "4 haneli PIN kodunuzu girin");
-  if (autoFaceId && canFace) {
-    setTimeout(() => { triggerFaceIdUnlock(); }, 250);
-  }
+  if (autoFaceId && canFace) setTimeout(() => { triggerFaceIdUnlock(); }, 250);
 }
 
 export function hideLockScreen() {
@@ -162,54 +151,35 @@ export async function triggerFaceIdUnlock() {
   try {
     setLockStatus("Face ID doğrulanıyor...");
     const ok = await verifyFaceId();
-    if (ok) {
-      hideLockScreen();
-    } else {
-      setLockStatus("Doğrulanamadı. PIN ile açabilirsiniz.", true);
-    }
+    if (ok) hideLockScreen();
+    else setLockStatus("Doğrulanamadı. PIN ile açabilirsiniz.", true);
   } catch {
     setLockStatus("Face ID iptal edildi. PIN girebilirsiniz.");
   }
 }
 
 export async function lockKeyPress(digit) {
-  if (digit === "del") {
-    pinBuffer = pinBuffer.slice(0, -1);
-    renderPinDots();
-    return;
-  }
+  if (digit === "del") { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); return; }
   if (pinBuffer.length >= 4) return;
   pinBuffer += String(digit);
   renderPinDots();
-
   if (pinBuffer.length === 4) {
     const h = await hashPin(pinBuffer);
-    if (h === state.security.pinHash) {
-      hideLockScreen();
-    } else {
+    if (h === state.security.pinHash) hideLockScreen();
+    else {
       renderPinDots(true);
       setLockStatus("Hatalı PIN, tekrar deneyin.", true);
-      setTimeout(() => {
-        pinBuffer = "";
-        renderPinDots(false);
-      }, 450);
+      setTimeout(() => { pinBuffer = ""; renderPinDots(false); }, 450);
     }
   }
 }
 
 export function initSecurityListeners() {
-  if (state.security.lockEnabled && state.security.pinHash) {
-    showLockScreen(true);
-  } else {
-    isUnlocked = true;
-  }
-
+  if (state.security.lockEnabled && state.security.pinHash) showLockScreen(true);
+  else isUnlocked = true;
   document.addEventListener("visibilitychange", () => {
     if (!state.security.lockEnabled || !state.security.lockOnHide) return;
-    if (document.hidden) {
-      hiddenAt = Date.now();
-    } else if (isUnlocked && hiddenAt && (Date.now() - hiddenAt > 15000)) {
-      showLockScreen(true);
-    }
+    if (document.hidden) hiddenAt = Date.now();
+    else if (isUnlocked && hiddenAt && (Date.now() - hiddenAt > 15000)) showLockScreen(true);
   });
 }

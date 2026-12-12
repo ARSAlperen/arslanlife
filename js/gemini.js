@@ -1,0 +1,41 @@
+import { state } from "./state.js?v=3.3";
+
+export async function callGemini(parts, expectJson = false) {
+  const key = (state.config.geminiKey || "").trim();
+  if (!key) throw new Error("NO_KEY");
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  let lastErr = null;
+  for (const model of models) {
+    try {
+      const body = { contents: [{ parts }] };
+      if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        }
+      );
+      if (!r.ok) {
+        lastErr = new Error(`HTTP ${r.status}`);
+        continue;
+      }
+      const data = await r.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) return text;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("Gemini yanıt vermedi");
+}
+
+export function extractJsonObject(text) {
+  try { return JSON.parse(text); } catch {}
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) return JSON.parse(m[0]);
+  const arrM = text.match(/\[[\s\S]*\]/);
+  if (arrM) return JSON.parse(arrM[0]);
+  throw new Error("JSON çözümlenemedi");
+}

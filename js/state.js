@@ -1,81 +1,19 @@
-export const APP_VERSION = "v3.0 • Faz 1";
-
-export const WORKOUT_TEMPLATES = {
-  A: [
-    {
-      id: "a_main", type: "single", rest: 120,
-      items: [{
-        id: "incline_press", name: "Incline Barbell / Dumbbell Press", reps: "6-8", sets: 3,
-        alts: ["Incline Barbell / Dumbbell Press", "Incline Machine Chest Press", "Smith Machine Incline Press"]
-      }]
-    },
-    {
-      id: "a_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
-      items: [
-        { id: "cable_row", code: "A1", name: "Seated Cable Row (V-Bar)", reps: "8-10", sets: 3,
-          alts: ["Seated Cable Row (V-Bar)", "Machine Chest-Supported Row", "T-Bar Row"] },
-        { id: "flat_press", code: "A2", name: "Flat Dumbbell Bench Press", reps: "8-12", sets: 3,
-          alts: ["Flat Dumbbell Bench Press", "Machine Chest Press", "Flat Barbell Bench Press"] }
-      ]
-    },
-    {
-      id: "a_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
-      items: [
-        { id: "lat_pulldown", code: "B1", name: "Lat Pulldown", reps: "10-12", sets: 3,
-          alts: ["Lat Pulldown", "Close-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"] },
-        { id: "shoulder_press", code: "B2", name: "Seated Dumbbell Shoulder Press", reps: "8-10", sets: 3,
-          alts: ["Seated Dumbbell Shoulder Press", "Machine Shoulder Press", "Arnold Press"] }
-      ]
-    },
-    {
-      id: "a_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
-      items: [
-        { id: "cable_lat_raise", code: "C1", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
-          alts: ["Cable Lateral Raise", "Dumbbell Lateral Raise", "Machine Lateral Raise"] },
-        { id: "triceps_pushdown", code: "C2", name: "Triceps Rope Pushdown", reps: "10-15", sets: 3,
-          alts: ["Triceps Rope Pushdown", "Straight-Bar Pushdown", "Machine Dips"] }
-      ]
-    }
-  ],
-  B: [
-    {
-      id: "b_main", type: "single", rest: 120,
-      items: [{
-        id: "heavy_row", name: "Chest-Supported / Single-Arm Row", reps: "6-10", sets: 3,
-        alts: ["Chest-Supported / Single-Arm Row", "Barbell Row", "Seated Cable Row (Geniş)"]
-      }]
-    },
-    {
-      id: "b_ss1", type: "superset", label: "Süperset 1 • 60-90 sn dinlenme", rest: 90,
-      items: [
-        { id: "pec_deck", code: "A1", name: "Incline DB Press / Pec Deck", reps: "10-12", sets: 3,
-          alts: ["Incline DB Press / Pec Deck", "Cable Crossover / Fly", "Machine Chest Fly"] },
-        { id: "straight_arm", code: "A2", name: "Seated Cable Row / Straight-Arm", reps: "10-12", sets: 3,
-          alts: ["Seated Cable Row / Straight-Arm", "Lat Pulldown (Geniş)", "Pullover Machine"] }
-      ]
-    },
-    {
-      id: "b_ss2", type: "superset", label: "Süperset 2 • 60-90 sn dinlenme", rest: 90,
-      items: [
-        { id: "incline_curl", code: "B1", name: "Incline Dumbbell Curl", reps: "10-12", sets: 3,
-          alts: ["Incline Dumbbell Curl", "EZ-Bar / Barbell Curl", "Cable Biceps Curl", "Hammer Curl"] },
-        { id: "oh_triceps", code: "B2", name: "Overhead Cable Triceps Ext.", reps: "10-12", sets: 3,
-          alts: ["Overhead Cable Triceps Ext.", "Dumbbell Skullcrusher", "Triceps Rope Pushdown"] }
-      ]
-    },
-    {
-      id: "b_ss3", type: "superset", label: "Süperset 3 • 60 sn dinlenme", rest: 60,
-      items: [
-        { id: "db_lat_raise", code: "C1", name: "Dumbbell Lateral Raise", reps: "12-15", sets: 3,
-          alts: ["Dumbbell Lateral Raise", "Cable Lateral Raise", "Machine Lateral Raise"] },
-        { id: "face_pull", code: "C2", name: "Face Pull / Reverse Pec Deck", reps: "12-15", sets: 3,
-          alts: ["Face Pull / Reverse Pec Deck", "Bent-Over Rear Delt Fly", "Cable Rear Delt Fly"] }
-      ]
-    }
-  ]
-};
+export const APP_VERSION = "v3.3 • Faz 3";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
+
+export const DEFAULT_FREQUENT_ITEMS = [
+  { text: "Süt", aisle: "Süt & Kahvaltılık" },
+  { text: "Yumurta", aisle: "Süt & Kahvaltılık" },
+  { text: "Yoğurt", aisle: "Süt & Kahvaltılık" },
+  { text: "Ekmek", aisle: "Temel Gıda" },
+  { text: "Tavuk Göğsü", aisle: "Et & Şarküteri" },
+  { text: "Muz", aisle: "Manav" },
+  { text: "Domates", aisle: "Manav" },
+  { text: "Salatalık", aisle: "Manav" },
+  { text: "Su", aisle: "İçecek" },
+  { text: "Kahve", aisle: "İçecek" }
+];
 
 export const DEFAULT_STATE = {
   config: {
@@ -98,34 +36,81 @@ export const DEFAULT_STATE = {
     targets: { A: 1, B: 1, Pilates: 2, Voleybol: 1 },
     history: [],
     activeSession: null,
-    weights: []
+    weights: [],
+    measurements: [],
+    timerMuted: false,
+    nutrition: {
+      targets: { kcal: 2300, protein: 160, carbs: 230, fat: 70, waterMl: 3000 },
+      days: {},
+      favorites: []
+    }
   },
   films: [],
+  partnerFilms: [],
+  music: {
+    favorites: [],
+    lastRecs: []
+  },
   places: [],
-  shared: { alisveris: {}, gorev: {} },
+  shared: {
+    alisveris: {},
+    gorev: {},
+    backlog: [],
+    routines: [],
+    frequent: []
+  },
   meta: { personalUpdatedAt: 0, sharedUpdatedAt: 0 }
 };
 
-function normalizeState(saved) {
+export function normalizeState(saved) {
   const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
   if (!saved || typeof saved !== "object") return base;
+  const savedSpor = saved.spor || {};
+  const savedNut = savedSpor.nutrition || {};
+  const savedShared = saved.shared || {};
+  const savedMusic = saved.music || {};
+
   const merged = {
     ...base,
     ...saved,
     config: { ...base.config, ...(saved.config || {}) },
     security: { ...base.security, ...(saved.security || {}) },
-    spor: { ...base.spor, ...(saved.spor || {}) },
+    spor: {
+      ...base.spor,
+      ...savedSpor,
+      targets: { ...base.spor.targets, ...(savedSpor.targets || {}) },
+      history: Array.isArray(savedSpor.history) ? savedSpor.history : [],
+      weights: Array.isArray(savedSpor.weights) ? savedSpor.weights : [],
+      measurements: Array.isArray(savedSpor.measurements) ? savedSpor.measurements : [],
+      nutrition: {
+        targets: { ...base.spor.nutrition.targets, ...(savedNut.targets || {}) },
+        days: savedNut.days && typeof savedNut.days === "object" ? savedNut.days : {},
+        favorites: Array.isArray(savedNut.favorites) ? savedNut.favorites : []
+      }
+    },
+    music: {
+      favorites: Array.isArray(savedMusic.favorites) ? savedMusic.favorites : [],
+      lastRecs: Array.isArray(savedMusic.lastRecs) ? savedMusic.lastRecs : []
+    },
     shared: {
-      alisveris: (saved.shared && saved.shared.alisveris) || {},
-      gorev: (saved.shared && saved.shared.gorev) || {}
+      alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
+      gorev: savedShared.gorev && typeof savedShared.gorev === "object" ? savedShared.gorev : {},
+      backlog: Array.isArray(savedShared.backlog) ? savedShared.backlog : [],
+      routines: Array.isArray(savedShared.routines) ? savedShared.routines : [],
+      frequent: Array.isArray(savedShared.frequent) ? savedShared.frequent : []
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };
-  if (!merged.spor.targets) merged.spor.targets = { A: 1, B: 1, Pilates: 2, Voleybol: 1 };
-  if (!Array.isArray(merged.spor.history)) merged.spor.history = [];
-  if (!Array.isArray(merged.spor.weights)) merged.spor.weights = [];
+
   if (!Array.isArray(merged.films)) merged.films = [];
+  if (!Array.isArray(merged.partnerFilms)) merged.partnerFilms = [];
   if (!Array.isArray(merged.places)) merged.places = [];
+  merged.places = merged.places.map(p => ({
+    ...p,
+    status: p.status === "wishlist" ? "wishlist" : "visited",
+    updatedAt: p.updatedAt || p.id || 0
+  }));
+
   if (merged.config.profile !== "alperen" && merged.config.profile !== "zeynep") {
     merged.config.profile = "alperen";
   }
@@ -141,10 +126,8 @@ export let state = (() => {
   }
 })();
 
-export function replaceState(newStateObj) {
-  const normalized = normalizeState(newStateObj);
-  Object.keys(state).forEach(k => delete state[k]);
-  Object.assign(state, normalized);
+export function replaceState(newState) {
+  state = normalizeState(newState);
   saveLocal();
 }
 
@@ -154,6 +137,10 @@ export function saveLocal() {
 
 export function profileDisplayName(p = state.config.profile) {
   return p === "zeynep" ? "Zeynep" : "Alperen";
+}
+
+export function partnerProfileId(p = state.config.profile) {
+  return p === "zeynep" ? "alperen" : "zeynep";
 }
 
 export function todayISO() {
@@ -173,7 +160,7 @@ export function getStartOfWeekISO() {
 
 export function formatShortDate(iso) {
   if (!iso) return "";
-  const [y, m, d] = iso.split("-");
+  const [, m, d] = iso.split("-");
   const months = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
   return `${Number(d)} ${months[Number(m) - 1] || ""}`;
 }
@@ -185,4 +172,47 @@ export function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = x => (x * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function formatDistance(km) {
+  if (km == null || Number.isNaN(km)) return "";
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  if (km < 10) return `${km.toFixed(1)} km`;
+  return `${Math.round(km)} km`;
+}
+
+// ID-based conflict-free merge (keeps both devices' additions & respects tombstones)
+export function mergeById(localArr = [], cloudArr = []) {
+  const map = new Map();
+  const put = (item) => {
+    if (!item || item.id == null) return;
+    const key = String(item.id);
+    const prev = map.get(key);
+    const ts = Number(item.updatedAt || item.id || 0);
+    const prevTs = prev ? Number(prev.updatedAt || prev.id || 0) : -1;
+    if (!prev || ts >= prevTs) map.set(key, item);
+  };
+  (localArr || []).forEach(put);
+  (cloudArr || []).forEach(put);
+  return Array.from(map.values());
+}
+
+export function mergeDateMap(localMap = {}, cloudMap = {}) {
+  const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(cloudMap || {})]);
+  const out = {};
+  keys.forEach(date => {
+    const merged = mergeById(localMap?.[date] || [], cloudMap?.[date] || []);
+    if (merged.length) out[date] = merged;
+  });
+  return out;
 }

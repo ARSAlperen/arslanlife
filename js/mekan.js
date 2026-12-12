@@ -1,60 +1,636 @@
-import { state, saveLocal, escapeHtml } from "./state.js";
-import { pushSharedToCloud } from "./firebase.js";
+import {
+  state, saveLocal, escapeHtml, haversineKm, formatDistance
+} from "./state.js?v=3.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.3";
+import { pushSharedToCloud } from "./firebase.js?v=3.3";
 
-let currentPlaceFilter = "Tümü";
+let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
+let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
+let currentPlaceCountryFilter = "Tümü";
+let pendingCoords = null; // { lat, lng } for new place form
 
-export function setPlaceFilterEncoded(encodedCountry) {
-  currentPlaceFilter = decodeURIComponent(encodedCountry);
+// Map state
+let leafletMap = null;
+let userCoords = null;
+
+// Discover state
+let discoverCenter = null; // { lat, lng, label }
+let discoverRadiusKm = 5;
+let discoverCategory = "Yemek";
+let discoverMode = "ai"; // "ai" | "osm"
+let discoverResults = [];
+let discoverLoading = false;
+let discoverError = "";
+
+const DISCOVER_CATEGORIES = [
+  { id: "Yemek", icon: "🍽️", label: "Yemek & Restoran" },
+  { id: "Kafe", icon: "☕", label: "Kafe & Tatlı" },
+  { id: "Turistik", icon: "🏛️", label: "Turistik & Tarihi" },
+  { id: "Doga", icon: "🌲", label: "Doğa & Günübirlik" },
+  { id: "Bar", icon: "🍸", label: "Bar & Gece" }
+];
+
+const RADIUS_OPTIONS = [1, 5, 20, 100];
+
+export function setMekanTab(tab) {
+  currentMekanTab = tab;
+  ["rehber", "harita", "kesfet"].forEach(t => {
+    const el = document.getElementById("mekanTab-" + t);
+    if (el) el.classList.toggle("active", t === tab);
+  });
   renderPlaces();
 }
 
-export function addPlace() {
+export function setPlaceStatusFilter(status) {
+  currentPlaceStatusFilter = status;
+  renderPlaces();
+}
+
+export function setPlaceFilterEncoded(encodedCountry) {
+  currentPlaceCountryFilter = decodeURIComponent(encodedCountry);
+  renderPlaces();
+}
+
+function activePlaces() {
+  return (state.places || []).filter(p => !p.deleted);
+}
+
+// Parse lat,lng from Google Maps URLs
+function extractCoordsFromMapUrl(url) {
+  if (!url) return null;
+  const atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (atMatch) return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+  const qMatch = url.match(/[?&](?:q|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (qMatch) return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+  const bangMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (bangMatch) return { lat: parseFloat(bangMatch[1]), lng: parseFloat(bangMatch[2]) };
+  return null;
+}
+
+async function geocodeNominatim(query) {
+  if (!query || !query.trim()) return null;
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=tr&q=${encodeURIComponent(query)}`
+    );
+    const data = await r.json();
+    if (Array.isArray(data) && data.length) {
+      return {
+        lat: parseFloat(data[0].lat),
+        lng: parseFloat(data[0].lon),
+        displayName: data[0].display_name
+      };
+    }
+  } catch {}
+  return null;
+}
+
+async function reverseGeocodeNominatim(lat, lng) {
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=tr&lat=${lat}&lon=${lng}`
+    );
+    const data = await r.json();
+    const a = data.address || {};
+    const district = a.suburb || a.town || a.city_district || a.county || "";
+    const city = a.city || a.province || a.state || "";
+    const country = a.country || "";
+    const label = [district, city, country].filter(Boolean).slice(0, 2).join(", ") || `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+    return { label, district, city, country };
+  } catch {
+    return { label: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, district: "", city: "", country: "" };
+  }
+}
+
+function getBrowserLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Bu cihazda GPS/Konum desteği yok."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      err => reject(new Error(err.code === 1 ? "Konum izni reddedildi. Safari ayarlarından izin verin." : "Konum alınamadı.")),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  });
+}
+
+export async function fillPlaceFormWithGPS() {
+  const statusEl = document.getElementById("mCoordStatus");
+  if (statusEl) statusEl.textContent = "📡 Konum alınıyor...";
+  try {
+    const loc = await getBrowserLocation();
+    pendingCoords = loc;
+    userCoords = loc;
+    const rev = await reverseGeocodeNominatim(loc.lat, loc.lng);
+    const cEl = document.getElementById("mCountry");
+    const ciEl = document.getElementById("mCity");
+    if (cEl && !cEl.value.trim() && rev.country) cEl.value = rev.country;
+    if (ciEl && !ciEl.value.trim() && (rev.city || rev.district)) ciEl.value = rev.city || rev.district;
+    if (statusEl) statusEl.textContent = `✅ GPS alındı: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)} (${rev.label})`;
+  } catch (e) {
+    if (statusEl) statusEl.textContent = "❌ " + e.message;
+  }
+}
+
+export async function addPlace() {
   const name = document.getElementById("mName").value.trim();
   if (!name) return;
-  const country = document.getElementById("mCountry").value.trim() || "Diğer";
+  const country = document.getElementById("mCountry").value.trim() || "Türkiye";
   const city = document.getElementById("mCity").value.trim();
   const cat = document.getElementById("mCat").value;
+  const status = document.getElementById("mStatus").value || "visited";
   const rate = Number(document.getElementById("mRate").value) || 5;
   const note = document.getElementById("mNote").value.trim();
-  const map = document.getElementById("mMap").value.trim() ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + city + " " + country)}`;
-  state.places.unshift({ id: Date.now(), name, country, city, cat, rate, note, map });
-  ["mName","mCountry","mCity","mNote","mMap"].forEach(id => document.getElementById(id).value = "");
+  const rawMap = document.getElementById("mMap").value.trim();
+
+  let coords = pendingCoords || extractCoordsFromMapUrl(rawMap);
+  if (!coords) {
+    coords = await geocodeNominatim([name, city, country].filter(Boolean).join(", "));
+  }
+  const map = rawMap || (coords
+    ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + city + " " + country)}`);
+
+  const now = Date.now();
+  state.places.unshift({
+    id: now, updatedAt: now, name, country, city, cat, status, rate, note, map,
+    lat: coords ? coords.lat : null,
+    lng: coords ? coords.lng : null
+  });
+  pendingCoords = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderPlaces();
+}
+
+export function togglePlaceStatus(id) {
+  const p = state.places.find(x => x.id === id);
+  if (!p) return;
+  p.status = p.status === "wishlist" ? "visited" : "wishlist";
+  p.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderPlaces();
 }
 
 export function removePlace(id) {
-  state.places = state.places.filter(p => p.id !== id);
+  const p = state.places.find(x => x.id === id);
+  if (p) {
+    p.deleted = true;
+    p.updatedAt = Date.now();
+  }
   saveLocal();
   pushSharedToCloud();
   renderPlaces();
 }
 
+// ===== HARITA (LEAFLET + OSM) =====
+function mountLeafletMap(focusLat = null, focusLng = null) {
+  const el = document.getElementById("mekanMapCanvas");
+  if (!el || typeof window.L === "undefined") return;
+
+  if (leafletMap) {
+    leafletMap.remove();
+    leafletMap = null;
+  }
+
+  const list = activePlaces().filter(p => typeof p.lat === "number" && typeof p.lng === "number");
+  const defaultLat = focusLat ?? userCoords?.lat ?? list[0]?.lat ?? 39.9334;
+  const defaultLng = focusLng ?? userCoords?.lng ?? list[0]?.lng ?? 32.8597;
+  const zoom = focusLat ? 14 : (list.length || userCoords ? 11 : 6);
+
+  leafletMap = window.L.map(el, { zoomControl: true }).setView([defaultLat, defaultLng], zoom);
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap",
+    maxZoom: 19
+  }).addTo(leafletMap);
+
+  const bounds = [];
+
+  if (userCoords) {
+    window.L.circleMarker([userCoords.lat, userCoords.lng], {
+      radius: 8, color: "#fff", weight: 2, fillColor: "#3b82f6", fillOpacity: 1
+    }).addTo(leafletMap).bindPopup("<b>📍 Konumun</b>");
+    bounds.push([userCoords.lat, userCoords.lng]);
+  }
+
+  list.forEach(p => {
+    const color = p.status === "wishlist" ? "#f59e0b" : "#10b981";
+    const marker = window.L.circleMarker([p.lat, p.lng], {
+      radius: 9, color: "#0b0f19", weight: 2, fillColor: color, fillOpacity: 0.95
+    }).addTo(leafletMap);
+    marker.bindPopup(`
+      <div style="color:#111;min-width:150px;">
+        <b>${escapeHtml(p.name)}</b><br/>
+        <span style="font-size:11px;color:#555;">${p.status === "wishlist" ? "🧡 Gidilecek" : "✅ Gidildi"} • ${escapeHtml(p.cat)}</span>
+        ${p.note ? `<div style="font-size:11px;margin-top:4px;">${escapeHtml(p.note)}</div>` : ""}
+        <div style="margin-top:6px;"><a href="${escapeHtml(p.map)}" target="_blank" style="color:#2563eb;font-weight:600;">Google Maps →</a></div>
+      </div>`);
+    bounds.push([p.lat, p.lng]);
+  });
+
+  // Also show discovered places in purple if any
+  discoverResults.filter(r => r.lat && r.lng).forEach(r => {
+    window.L.circleMarker([r.lat, r.lng], {
+      radius: 7, color: "#fff", weight: 1.5, fillColor: "#8b5cf6", fillOpacity: 0.9
+    }).addTo(leafletMap).bindPopup(`
+      <div style="color:#111;min-width:150px;">
+        <b>✨ ${escapeHtml(r.name)}</b><br/>
+        <span style="font-size:11px;color:#555;">${escapeHtml(r.category || "")} ${r.distKm != null ? "• " + formatDistance(r.distKm) : ""}</span>
+        ${r.mustTry ? `<div style="font-size:11px;margin-top:4px;">${escapeHtml(r.mustTry)}</div>` : ""}
+      </div>`);
+  });
+
+  if (!focusLat && bounds.length > 1) {
+    leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
+  }
+  setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 180);
+}
+
+export async function locateNearMeOnMap() {
+  try {
+    userCoords = await getBrowserLocation();
+    renderPlaces();
+    setTimeout(() => mountLeafletMap(userCoords.lat, userCoords.lng), 60);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+export function showOnMap(lat, lng) {
+  setMekanTab("harita");
+  setTimeout(() => mountLeafletMap(lat, lng), 80);
+}
+
+// ===== FAZ 3: YARIÇAP BAZLI YAKIN ÇEVRE KEŞİF SİSTEMİ (1 / 5 / 20 / 100 km) =====
+export function setDiscoverRadius(km) {
+  discoverRadiusKm = km;
+  renderPlaces();
+}
+
+export function setDiscoverCategory(cat) {
+  discoverCategory = cat;
+  renderPlaces();
+}
+
+export function setDiscoverMode(mode) {
+  discoverMode = mode;
+  renderPlaces();
+}
+
+export async function setDiscoverCenterGPS() {
+  discoverError = "";
+  discoverLoading = true;
+  renderPlaces();
+  try {
+    const loc = await getBrowserLocation();
+    userCoords = loc;
+    const rev = await reverseGeocodeNominatim(loc.lat, loc.lng);
+    discoverCenter = { lat: loc.lat, lng: loc.lng, label: rev.label, city: rev.city || rev.district, country: rev.country };
+  } catch (e) {
+    discoverError = e.message;
+  } finally {
+    discoverLoading = false;
+    renderPlaces();
+  }
+}
+
+export async function setDiscoverCenterManual() {
+  const inp = document.getElementById("discoverCityInput");
+  const q = (inp ? inp.value : "").trim();
+  if (!q) return;
+  discoverError = "";
+  discoverLoading = true;
+  renderPlaces();
+  try {
+    const geo = await geocodeNominatim(q);
+    if (!geo) throw new Error(`"${q}" konumu bulunamadı.`);
+    const rev = await reverseGeocodeNominatim(geo.lat, geo.lng);
+    discoverCenter = { lat: geo.lat, lng: geo.lng, label: rev.label || q, city: rev.city || q, country: rev.country || "" };
+  } catch (e) {
+    discoverError = e.message;
+  } finally {
+    discoverLoading = false;
+    renderPlaces();
+  }
+}
+
+function buildOverpassQuery(lat, lng, radiusM, cat) {
+  // For large radii (>10km), prioritize notable places with wikipedia/wikidata or major tourism/natural tags
+  const isWide = radiusM > 10000;
+  let filters = "";
+  if (cat === "Yemek") {
+    filters = isWide
+      ? `node["amenity"="restaurant"]["name"]["cuisine"](around:${radiusM},${lat},${lng});`
+      : `node["amenity"~"restaurant|fast_food"]["name"](around:${radiusM},${lat},${lng});way["amenity"="restaurant"]["name"](around:${radiusM},${lat},${lng});`;
+  } else if (cat === "Kafe") {
+    filters = `node["amenity"~"cafe|ice_cream"]["name"](around:${radiusM},${lat},${lng});node["shop"~"bakery|pastry|confectionery"]["name"](around:${radiusM},${lat},${lng});`;
+  } else if (cat === "Turistik") {
+    filters = isWide
+      ? `node["tourism"~"attraction|museum|viewpoint"]["name"]["wikidata"](around:${radiusM},${lat},${lng});node["historic"]["name"]["wikidata"](around:${radiusM},${lat},${lng});way["tourism"~"attraction|museum"]["name"](around:${radiusM},${lat},${lng});`
+      : `node["tourism"~"attraction|museum|viewpoint|gallery"]["name"](around:${radiusM},${lat},${lng});node["historic"]["name"](around:${radiusM},${lat},${lng});`;
+  } else if (cat === "Doga") {
+    filters = `node["natural"~"peak|waterfall|beach|spring"]["name"](around:${radiusM},${lat},${lng});way["leisure"~"park|nature_reserve"]["name"](around:${radiusM},${lat},${lng});node["tourism"="viewpoint"]["name"](around:${radiusM},${lat},${lng});`;
+  } else {
+    filters = `node["amenity"~"bar|pub|nightclub"]["name"](around:${radiusM},${lat},${lng});`;
+  }
+  return `[out:json][timeout:18];(${filters});out center 25;`;
+}
+
+export async function runDiscoverSearch() {
+  if (!discoverCenter) {
+    await setDiscoverCenterGPS();
+    if (!discoverCenter) return;
+  }
+
+  discoverError = "";
+  discoverLoading = true;
+  discoverResults = [];
+  renderPlaces();
+
+  try {
+    if (discoverMode === "ai") {
+      if (!state.config.geminiKey) {
+        throw new Error("AI Kürasyon için Ayarlar'dan Gemini API anahtarını ekle veya 'Canlı Harita (OSM)' moduna geç.");
+      }
+      const catInfo = DISCOVER_CATEGORIES.find(c => c.id === discoverCategory);
+      const radiusNote = discoverRadiusKm <= 5
+        ? `yürüme veya kısa araç mesafesinde (en fazla ${discoverRadiusKm} km)`
+        : `${discoverRadiusKm} km yarıçap içinde (günübirlik/çevre dahil)`;
+
+      const prompt = `Kullanıcı şu anda "${discoverCenter.label}" (${discoverCenter.lat.toFixed(4)}, ${discoverCenter.lng.toFixed(4)}) konumunda.
+Seçtiği yarıçap: ${discoverRadiusKm} km (${radiusNote}).
+Seçtiği kategori: ${catInfo ? catInfo.label : discoverCategory}.
+Bu yarıçap içinde gerçekten var olan, popüler, yerel halkın veya gezginlerin sevdiği, gitmeye en çok değer 8 yer öner.
+SADECE şu JSON formatında yanıt ver:
+{"places":[{"name":"Gerçek mekan/yer adı","area":"İlçe / Semt / Şehir","category":"Alt tür (örn. Kebapçı, Müze, Milli Park)","why":"Neden gitmelisin? (1-2 net cümle)","mustTry":"Ne yenir / ne görülür? (imza lezzet veya öne çıkan nokta)","budget":"₺ / ₺₺ / ₺₺₺ veya Ücretsiz","bestTime":"İdeal zaman (örn. Sabah, Gün batımı, Akşam)","lat":39.93,"lng":32.85}]}`;
+
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = extractJsonObject(raw);
+      const list = Array.isArray(parsed) ? parsed : (parsed.places || []);
+      if (!list.length) throw new Error("Uygun öneri üretilemedi.");
+
+      discoverResults = list.slice(0, 8).map(item => {
+        const lat = typeof item.lat === "number" ? item.lat : null;
+        const lng = typeof item.lng === "number" ? item.lng : null;
+        const distKm = (lat && lng) ? haversineKm(discoverCenter.lat, discoverCenter.lng, lat, lng) : null;
+        return {
+          ...item,
+          lat, lng, distKm,
+          source: "ai",
+          mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name + " " + (item.area || discoverCenter.city || ""))}`
+        };
+      });
+      discoverResults.sort((a, b) => (a.distKm ?? 999) - (b.distKm ?? 999));
+    } else {
+      // OpenStreetMap Overpass API
+      const radiusM = Math.min(discoverRadiusKm, 100) * 1000;
+      const query = buildOverpassQuery(discoverCenter.lat, discoverCenter.lng, radiusM, discoverCategory);
+      const r = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        body: "data=" + encodeURIComponent(query)
+      });
+      if (!r.ok) throw new Error("Harita sunucusu yoğun (HTTP " + r.status + "). Tekrar dene veya AI Kürasyon modunu kullan.");
+      const data = await r.json();
+      const elems = data.elements || [];
+      const seen = new Set();
+      const mapped = [];
+      elems.forEach(el => {
+        const tags = el.tags || {};
+        const name = tags["name:tr"] || tags.name;
+        if (!name || seen.has(name.toLowerCase())) return;
+        seen.add(name.toLowerCase());
+        const lat = el.lat ?? el.center?.lat;
+        const lng = el.lon ?? el.center?.lon;
+        if (!lat || !lng) return;
+        const distKm = haversineKm(discoverCenter.lat, discoverCenter.lng, lat, lng);
+        const addr = [tags["addr:street"], tags["addr:suburb"] || tags["addr:district"] || tags["addr:city"]].filter(Boolean).join(", ");
+        mapped.push({
+          name,
+          area: addr || discoverCenter.label,
+          category: tags.cuisine || tags.tourism || tags.historic || tags.amenity || tags.natural || discoverCategory,
+          why: tags.description || (tags.opening_hours ? `Saatler: ${tags.opening_hours}` : "OpenStreetMap canlı harita kaydı"),
+          mustTry: tags.cuisine ? `Mutfak: ${tags.cuisine}` : (tags.website || tags.phone || ""),
+          budget: "",
+          bestTime: tags.opening_hours || "",
+          lat, lng, distKm,
+          source: "osm",
+          mapUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+        });
+      });
+      mapped.sort((a, b) => a.distKm - b.distKm);
+      discoverResults = mapped.slice(0, 15);
+      if (!discoverResults.length) {
+        discoverError = `${discoverRadiusKm} km içinde haritada kayıtlı mekan bulunamadı. Yarıçapı büyüt veya ✨ AI Kürasyon modunu dene.`;
+      }
+    }
+  } catch (e) {
+    discoverError = e.message || "Keşif araması başarısız oldu.";
+  } finally {
+    discoverLoading = false;
+    renderPlaces();
+  }
+}
+
+export function addDiscoveredToWishlist(idx) {
+  const item = discoverResults[idx];
+  if (!item) return;
+  if (activePlaces().some(p => p.name.toLowerCase() === item.name.toLowerCase())) {
+    alert(`"${item.name}" zaten rehberinde kayıtlı.`);
+    return;
+  }
+  const now = Date.now();
+  state.places.unshift({
+    id: now, updatedAt: now,
+    name: item.name,
+    country: discoverCenter?.country || "Türkiye",
+    city: item.area || discoverCenter?.city || "",
+    cat: discoverCategory === "Kafe" ? "Kafe / Tatlı" : discoverCategory === "Bar" ? "Bar / Pub" : discoverCategory === "Turistik" ? "Turistik / Tarihi" : discoverCategory === "Doga" ? "Doğa / Gezi" : "Restoran",
+    status: "wishlist",
+    rate: 5,
+    note: [item.mustTry, item.why].filter(Boolean).join(" • "),
+    map: item.mapUrl,
+    lat: item.lat || null,
+    lng: item.lng || null
+  });
+  saveLocal();
+  pushSharedToCloud();
+  alert(`"${item.name}" Gidilecekler listene eklendi!`);
+}
+
 export function renderPlaces() {
-  const filtersEl = document.getElementById("mekan-filters");
-  const listEl = document.getElementById("mekan-list");
-  if (!filtersEl || !listEl) return;
+  const box = document.getElementById("mekan-content");
+  if (!box) return;
 
-  const countries = ["Tümü", ...new Set(state.places.map(p => p.country))];
-  filtersEl.innerHTML = countries.map(c =>
-    `<div class="chip ${currentPlaceFilter === c ? 'active' : ''}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${escapeHtml(c)}</div>`
-  ).join("");
+  if (currentMekanTab === "rehber") {
+    const places = activePlaces();
+    const countries = ["Tümü", ...new Set(places.map(p => p.country).filter(Boolean))];
+    const filtered = places.filter(p => {
+      if (currentPlaceStatusFilter !== "Tümü" && p.status !== currentPlaceStatusFilter) return false;
+      if (currentPlaceCountryFilter !== "Tümü" && p.country !== currentPlaceCountryFilter) return false;
+      return true;
+    });
 
-  const filtered = currentPlaceFilter === "Tümü" ? state.places : state.places.filter(p => p.country === currentPlaceFilter);
-  listEl.innerHTML = filtered.map(p => `
-    <div class="card">
-      <div class="row">
-        <div>
-          <div style="font-weight:700;font-size:15px;">${escapeHtml(p.name)}</div>
-          <div class="muted">${p.city ? escapeHtml(p.city) + ", " : ""}${escapeHtml(p.country)} • ${escapeHtml(p.cat)} • ${"★".repeat(Number(p.rate) || 5)}</div>
+    box.innerHTML = `
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <div style="font-weight:700;">Yeni Mekan Ekle</div>
+          <button class="btn btn-xs btn-ghost" onclick="fillPlaceFormWithGPS()">📍 GPS Al</button>
         </div>
-        <button class="btn btn-sm btn-ghost" onclick="removePlace(${p.id})">✕</button>
+        <input id="mName" placeholder="Mekan Adı (örn. Figlmüller)" />
+        <div class="grid-2" style="gap:8px;">
+          <input id="mCountry" placeholder="Ülke (örn. Avusturya)" />
+          <input id="mCity" placeholder="Şehir (örn. Viyana)" />
+        </div>
+        <div class="grid-3" style="gap:8px;">
+          <select id="mCat">
+            <option value="Restoran">Restoran</option>
+            <option value="Kafe / Tatlı">Kafe / Tatlı</option>
+            <option value="Bar / Pub">Bar / Pub</option>
+            <option value="Sokak Lezzeti">Sokak Lezzeti</option>
+            <option value="Turistik / Tarihi">Turistik</option>
+            <option value="Doğa / Gezi">Doğa</option>
+          </select>
+          <select id="mStatus">
+            <option value="wishlist">🧡 Gidilecek</option>
+            <option value="visited">✅ Gidildi</option>
+          </select>
+          <select id="mRate">
+            <option value="5">★★★★★</option>
+            <option value="4">★★★★☆</option>
+            <option value="3">★★★☆☆</option>
+          </select>
+        </div>
+        <input id="mNote" placeholder="Mutlaka dene / Not (örn. Schnitzel & patates salatası)" />
+        <input id="mMap" placeholder="Google Maps linki (opsiyonel — koordinat otomatik alınır)" />
+        <div id="mCoordStatus" class="muted" style="margin-bottom:8px;"></div>
+        <button class="btn btn-green" onclick="addPlace()">Mekanı Kaydet</button>
       </div>
-      ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${escapeHtml(p.note)}</div>` : ""}
-      <div style="margin-top:10px;">
-        <a href="${escapeHtml(p.map)}" target="_blank" class="btn btn-sm" style="text-decoration:none;display:inline-block;">📍 Google Maps'te Aç</a>
+
+      <div class="chip-row">
+        <div class="chip ${currentPlaceStatusFilter === 'Tümü' ? 'active' : ''}" onclick="setPlaceStatusFilter('Tümü')">Tümü (${places.length})</div>
+        <div class="chip ${currentPlaceStatusFilter === 'wishlist' ? 'active-rose' : ''}" onclick="setPlaceStatusFilter('wishlist')">🧡 Gidilecekler (${places.filter(p => p.status === 'wishlist').length})</div>
+        <div class="chip ${currentPlaceStatusFilter === 'visited' ? 'active-green' : ''}" onclick="setPlaceStatusFilter('visited')">✅ Gittiklerimiz (${places.filter(p => p.status === 'visited').length})</div>
       </div>
-    </div>`).join("") || `<div class="card muted">Henüz mekan eklenmedi.</div>`;
+
+      <div class="chip-row">
+        ${countries.map(c => `<div class="chip ${currentPlaceCountryFilter === c ? 'active' : ''}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${escapeHtml(c)}</div>`).join("")}
+      </div>
+
+      ${filtered.map(p => {
+        const distTxt = (userCoords && p.lat && p.lng) ? ` • ${formatDistance(haversineKm(userCoords.lat, userCoords.lng, p.lat, p.lng))}` : "";
+        return `
+          <div class="card">
+            <div class="row" style="align-items:flex-start;">
+              <div style="flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-weight:700;font-size:15px;">${escapeHtml(p.name)}</span>
+                  <span class="badge ${p.status === 'wishlist' ? 'amber' : 'green'}" style="cursor:pointer;" onclick="togglePlaceStatus(${p.id})">
+                    ${p.status === 'wishlist' ? '🧡 Gidilecek' : '✅ Gidildi'}
+                  </span>
+                </div>
+                <div class="muted" style="margin-top:3px;">${p.city ? escapeHtml(p.city) + ", " : ""}${escapeHtml(p.country)} • ${escapeHtml(p.cat)} • ${"★".repeat(Number(p.rate) || 5)}${distTxt}</div>
+              </div>
+              <button class="btn btn-xs btn-ghost" onclick="removePlace(${p.id})">✕</button>
+            </div>
+            ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${escapeHtml(p.note)}</div>` : ""}
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+              <a href="${escapeHtml(p.map)}" target="_blank" class="btn btn-sm">📍 Google Maps</a>
+              ${p.lat && p.lng ? `<button class="btn btn-sm btn-ghost" onclick="showOnMap(${p.lat},${p.lng})">🗺️ Haritada Gör</button>` : ""}
+            </div>
+          </div>`;
+      }).join("") || `<div class="card muted">Henüz mekan eklenmedi. 🧭 Keşfet sekmesinden yakınındaki yerleri bulup tek tıkla ekleyebilirsin.</div>`}`;
+  } else if (currentMekanTab === "harita") {
+    const places = activePlaces();
+    const withCoords = places.filter(p => typeof p.lat === "number" && typeof p.lng === "number");
+    const nearby = userCoords
+      ? withCoords.map(p => ({ ...p, distKm: haversineKm(userCoords.lat, userCoords.lng, p.lat, p.lng) })).sort((a, b) => a.distKm - b.distKm)
+      : [];
+
+    box.innerHTML = `
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <div style="font-weight:700;">🗺️ İnteraktif Mekan Haritası</div>
+            <div class="muted">${withCoords.length} kayıtlı pin • Yeşil: Gidildi • Turuncu: Gidilecek • Mor: Keşif</div>
+          </div>
+          <button class="btn btn-sm btn-cyan" onclick="locateNearMeOnMap()">📍 Yakınımdakiler</button>
+        </div>
+        <div id="mekanMapCanvas" class="map-box"></div>
+      </div>
+
+      ${nearby.length ? `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">📍 Konumuna En Yakın Kayıtlı Mekanlar</div>
+        ${nearby.slice(0, 6).map(p => `
+          <div class="list-item">
+            <div style="flex:1;cursor:pointer;" onclick="showOnMap(${p.lat},${p.lng})">
+              <div style="font-weight:600;font-size:14px;">${escapeHtml(p.name)}</div>
+              <div class="muted">${escapeHtml(p.cat)} • ${p.status === 'wishlist' ? '🧡 Gidilecek' : '✅ Gidildi'}</div>
+            </div>
+            <span class="badge green">${formatDistance(p.distKm)}</span>
+          </div>`).join("")}
+      </div>` : ""}`;
+
+    setTimeout(() => mountLeafletMap(), 50);
+  } else {
+    // KEŞFET SEKMESİ (1 / 5 / 20 / 100 km)
+    box.innerHTML = `
+      <div class="card">
+        <div style="font-weight:700;font-size:15px;margin-bottom:8px;">🧭 Yakın Çevre & Bölge Keşfi</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="discoverCityInput" placeholder="Şehir / Semt yaz (örn. Kapadokya, Viyana)..." style="margin:0;" onkeydown="if(event.key==='Enter')setDiscoverCenterManual()" />
+          <button class="btn btn-sm btn-ghost" onclick="setDiscoverCenterManual()">Seç</button>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn btn-sm btn-cyan" onclick="setDiscoverCenterGPS()">📍 Şu Anki Konumum (GPS)</button>
+          <span class="muted" style="text-align:right;flex:1;">${discoverCenter ? `📌 ${escapeHtml(discoverCenter.label)}` : "Merkez seçilmedi"}</span>
+        </div>
+
+        <div class="muted" style="margin-bottom:6px;">Yarıçap Seçimi</div>
+        <div class="chip-wrap">
+          ${RADIUS_OPTIONS.map(km => `<div class="chip ${discoverRadiusKm === km ? 'active' : ''}" onclick="setDiscoverRadius(${km})">${km} km</div>`).join("")}
+        </div>
+
+        <div class="muted" style="margin-bottom:6px;">Ne Arıyorsun?</div>
+        <div class="chip-wrap">
+          ${DISCOVER_CATEGORIES.map(c => `<div class="chip ${discoverCategory === c.id ? 'active-purple' : ''}" onclick="setDiscoverCategory('${c.id}')">${c.icon} ${c.label}</div>`).join("")}
+        </div>
+
+        <div class="assignee-picker" style="margin-bottom:10px;">
+          <button class="pick-btn ${discoverMode === 'ai' ? 'active-ikimiz' : ''}" onclick="setDiscoverMode('ai')">✨ AI Kürasyon (Detaylı)</button>
+          <button class="pick-btn ${discoverMode === 'osm' ? 'active-alperen' : ''}" onclick="setDiscoverMode('osm')">📡 Canlı Harita (OSM)</button>
+        </div>
+
+        <button class="btn btn-purple" onclick="runDiscoverSearch()" ${discoverLoading ? "disabled" : ""}>
+          ${discoverLoading ? "⏳ Taranıyor..." : `🔍 ${discoverRadiusKm} km Çevrede Keşfet`}
+        </button>
+        ${discoverError ? `<div class="muted" style="color:#fda4af;margin-top:8px;">⚠️ ${escapeHtml(discoverError)}</div>` : ""}
+      </div>
+
+      ${discoverResults.map((r, idx) => `
+        <div class="card">
+          <div class="row" style="align-items:flex-start;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:15px;">${escapeHtml(r.name)}</div>
+              <div class="muted" style="margin-top:2px;">${escapeHtml(r.area || "")}${r.category ? ` • ${escapeHtml(r.category)}` : ""}</div>
+            </div>
+            ${r.distKm != null ? `<span class="badge cyan">${formatDistance(r.distKm)}</span>` : ""}
+          </div>
+          ${r.why ? `<div style="font-size:13px;color:#e5e7eb;margin-top:8px;line-height:1.45;">${escapeHtml(r.why)}</div>` : ""}
+          ${r.mustTry ? `<div class="rec-why" style="margin-top:6px;"><b style="color:#fcd34d;">✨ Ne Yenir / Görülür:</b> ${escapeHtml(r.mustTry)}</div>` : ""}
+          <div class="discover-meta">
+            ${r.budget ? `<span class="badge green">${escapeHtml(r.budget)}</span>` : ""}
+            ${r.bestTime ? `<span class="badge">${escapeHtml(r.bestTime)}</span>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-green" onclick="addDiscoveredToWishlist(${idx})">+ Gidileceklerime Ekle</button>
+            <a href="${escapeHtml(r.mapUrl)}" target="_blank" class="btn btn-xs btn-ghost">📍 Google Maps</a>
+            ${r.lat && r.lng ? `<button class="btn btn-xs btn-ghost" onclick="showOnMap(${r.lat},${r.lng})">🗺️ Harita</button>` : ""}
+          </div>
+        </div>`).join("")}`;
+  }
 }
