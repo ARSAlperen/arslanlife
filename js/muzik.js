@@ -1,6 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=3.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.4";
-import { pushPersonalToCloud } from "./firebase.js?v=3.4";
+import { state, saveLocal, escapeHtml } from "./state.js?v=3.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
+import { pushPersonalToCloud } from "./firebase.js?v=3.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori"
 let selectedMood = "Enerjik";
@@ -39,7 +40,7 @@ async function enrichTrackWithAppleMusic(title, artist) {
   const term = `${title} ${artist}`.trim();
   const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(term)}`;
   try {
-    const r = await fetch(
+    const r = await fetchWithTimeout(
       `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=tr&media=music&entity=song&limit=1`
     );
     const data = await r.json();

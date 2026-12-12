@@ -1,8 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=3.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.4";
-import { pushPersonalToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
+import { pushPersonalToCloud } from "./firebase.js?v=3.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
 
 let currentFilmTab = "ara";
 let filmRecMode = "joint";
@@ -41,7 +42,7 @@ export function setFilmListFilter(f) {
 async function fetchTRProviders(mediaType, tmdbId) {
   if (!state.config.tmdbKey || !tmdbId || tmdbId > 1e11) return [];
   try {
-    const r = await fetch(
+    const r = await fetchWithTimeout(
       `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${encodeURIComponent(state.config.tmdbKey)}`
     );
     const data = await r.json();
@@ -71,7 +72,7 @@ async function fetchTRProviders(mediaType, tmdbId) {
 async function fetchTVDetails(tmdbId) {
   if (!state.config.tmdbKey || !tmdbId || tmdbId > 1e11) return null;
   try {
-    const r = await fetch(
+    const r = await fetchWithTimeout(
       `https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`
     );
     const d = await r.json();
@@ -102,7 +103,7 @@ function renderProvidersHtml(providers) {
 export async function refreshFilmMeta(idx) {
   const f = state.films[idx];
   if (!f || !state.config.tmdbKey) {
-    alert("TR platform ve dizi bilgisi için Ayarlar'dan TMDB API anahtarını ekle.");
+    showToast("TR platform ve dizi bilgisi için Ayarlar'dan TMDB API anahtarını ekle.", { type: "error" });
     return;
   }
   const providers = await fetchTRProviders(f.media_type || "movie", f.id);
@@ -185,7 +186,7 @@ export async function searchTMDB() {
   }
   resBox.innerHTML = `<div class="card muted">TMDB'de aranıyor (TR yayın platformlarıyla)...</div>`;
   try {
-    const r = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}`);
+    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}`);
     const data = await r.json();
     const items = (data.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 8);
     if (!items.length) { resBox.innerHTML = `<div class="card muted">Sonuç bulunamadı.</div>`; return; }
@@ -227,13 +228,13 @@ export function addFilmManualEncoded(encodedTitle) {
   state.films.unshift({ id: Date.now(), media_type: "movie", title, year: "", poster: "", vote: "-", status: "izledim", myRate: 8 });
   saveLocal();
   pushPersonalToCloud();
-  alert("Listene eklendi!");
+  showToast("Listene eklendi!", { type: "success" });
 }
 
 export async function saveFilm(encoded, status) {
   const obj = JSON.parse(decodeURIComponent(encoded));
   if (state.films.some(f => f.id === obj.id || f.title.toLowerCase() === obj.title.toLowerCase())) {
-    alert(`"${obj.title}" zaten listende var.`);
+    showToast(`"${obj.title}" zaten listende var.`);
     return;
   }
   const entry = { ...obj, status, myRate: status === "izledim" ? 8 : 0 };
@@ -243,7 +244,7 @@ export async function saveFilm(encoded, status) {
   state.films.unshift(entry);
   saveLocal();
   pushPersonalToCloud();
-  alert(`"${obj.title}" listene kaydedildi!`);
+  showToast(`"${obj.title}" listene kaydedildi!`, { type: "success" });
 
   // Background enrich TR providers + TV seasons
   if (state.config.tmdbKey && entry.id < 1e11) {
@@ -275,16 +276,27 @@ export function toggleFilmStatus(idx) {
 }
 
 export function removeFilm(idx) {
-  state.films.splice(idx, 1);
+  const removed = state.films.splice(idx, 1)[0];
+  if (!removed) return;
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
+  showToast(`"${removed.title}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      state.films.splice(idx, 0, removed);
+      saveLocal();
+      pushPersonalToCloud();
+      renderFilm();
+    }
+  });
 }
 
 async function enrichRecWithTMDB(title) {
   if (!state.config.tmdbKey) return null;
   try {
-    const r = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(title)}`);
+    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(title)}`);
     const data = await r.json();
     const hit = (data.results || []).find(x => x.media_type === "movie" || x.media_type === "tv");
     if (!hit) return null;
@@ -432,7 +444,7 @@ SADECE şu JSON formatında yanıt ver:
       const excludeSet = new Set(excludeTitles.map(x => x.toLowerCase()));
       const pool = [];
       for (const seed of seeds) {
-        const r = await fetch(`https://api.themoviedb.org/3/${seed.media_type || 'movie'}/${seed.id}/recommendations?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
+        const r = await fetchWithTimeout(`https://api.themoviedb.org/3/${seed.media_type || 'movie'}/${seed.id}/recommendations?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
         const data = await r.json();
         (data.results || []).forEach(x => {
           const t = (x.title || x.name || "").toLowerCase();

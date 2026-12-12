@@ -1,7 +1,8 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, formatShortDate, escapeHtml
-} from "./state.js?v=3.4";
-import { pushSharedToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { pushSharedToCloud } from "./firebase.js?v=3.5";
+import { showToast } from "./ui.js?v=3.5";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog"
 let selectedDate = todayISO();
@@ -310,20 +311,117 @@ export function toggleSharedItem(id) {
   renderHomePendingTasks();
 }
 
-export function deleteSharedItem(id) {
+export function editSharedItem(id) {
   const now = Date.now();
+  let item = null;
   if (currentListMode === "backlog") {
-    const item = state.shared.backlog.find(x => x.id === id);
-    if (item) { item.deleted = true; item.updatedAt = now; }
+    item = (state.shared.backlog || []).find(x => x.id === id);
   } else {
     const date = selectedDate || todayISO();
-    const item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
-    if (item) { item.deleted = true; item.updatedAt = now; }
+    item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
   }
+  if (!item) return;
+  const updated = prompt("Düzenle:", item.text || "");
+  if (updated === null) return;
+  const trimmed = updated.trim();
+  if (!trimmed) return;
+  item.text = trimmed;
+  item.updatedAt = now;
   saveLocal();
   pushSharedToCloud();
   renderSharedList();
   renderHomePendingTasks();
+  showToast("Öğe güncellendi.", { type: "success" });
+}
+
+export function deleteSharedItem(id) {
+  const now = Date.now();
+  let item = null;
+  if (currentListMode === "backlog") {
+    item = (state.shared.backlog || []).find(x => x.id === id);
+  } else {
+    const date = selectedDate || todayISO();
+    item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
+  }
+  if (!item) return;
+  item.deleted = true;
+  item.updatedAt = now;
+  saveLocal();
+  pushSharedToCloud();
+  renderSharedList();
+  renderHomePendingTasks();
+  showToast(`"${item.text}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      item.deleted = false;
+      item.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+      renderHomePendingTasks();
+    }
+  });
+}
+
+export function clearCompletedShopping() {
+  const date = selectedDate || todayISO();
+  const arr = state.shared.alisveris[date] || [];
+  const completed = arr.filter(x => !x.deleted && x.done);
+  if (!completed.length) return;
+  const now = Date.now();
+  completed.forEach(x => { x.deleted = true; x.updatedAt = now; });
+  saveLocal();
+  pushSharedToCloud();
+  renderSharedList();
+  showToast(`${completed.length} alınan ürün temizlendi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      completed.forEach(x => { x.deleted = false; x.updatedAt = Date.now(); });
+      saveLocal();
+      pushSharedToCloud();
+      renderSharedList();
+    }
+  });
+}
+
+function getOverdueTasks() {
+  const today = todayISO();
+  const res = [];
+  Object.entries(state.shared.gorev || {}).forEach(([d, arr]) => {
+    if (d < today && Array.isArray(arr)) {
+      arr.forEach(it => {
+        if (!it.deleted && !it.done) res.push({ date: d, item: it });
+      });
+    }
+  });
+  return res;
+}
+
+export function moveOverdueTasksToToday() {
+  const overdue = getOverdueTasks();
+  if (!overdue.length) return;
+  const today = todayISO();
+  const now = Date.now();
+  if (!state.shared.gorev[today]) state.shared.gorev[today] = [];
+  overdue.forEach(({ item }, idx) => {
+    item.deleted = true;
+    item.updatedAt = now;
+    state.shared.gorev[today].push({
+      id: now + idx + 1,
+      text: item.text,
+      done: false,
+      assignee: item.assignee || "İkimiz",
+      updatedAt: now
+    });
+  });
+  selectedDate = today;
+  saveLocal();
+  pushSharedToCloud();
+  renderSharedList();
+  renderHomePendingTasks();
+  showToast(`${overdue.length} geciken görev bugüne taşındı!`, { type: "success" });
 }
 
 export function moveBacklogToToday(id) {
@@ -423,6 +521,7 @@ export function renderSharedList() {
             <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
           </div>
           <button class="aisle-tag" title="Reyonu değiştir" onclick="event.stopPropagation();cycleItemAisle(${it.id})">${AISLE_ICONS[a] || "📦"}</button>
+          <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button>
           <button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
         </div>`).join("")}
     `).join("");
@@ -446,6 +545,11 @@ export function renderSharedList() {
       </div>
 
       <div class="card">
+        ${arr.some(x => x.done) ? `
+          <div class="row" style="margin-bottom:8px;">
+            <span class="muted">${arr.filter(x => x.done).length}/${arr.length} alındı</span>
+            <button class="btn btn-xs btn-ghost" onclick="clearCompletedShopping()">🧹 Alınanları Temizle</button>
+          </div>` : ""}
         ${groupedHtml || `<div class="muted">${formatShortDate(date)} için alışveriş listesi boş.</div>`}
       </div>`;
   } else if (currentListMode === "gorev") {
@@ -453,8 +557,19 @@ export function renderSharedList() {
     const filters = ["Tümü", "Alperen", "Zeynep", "İkimiz"];
     const visible = currentTaskFilter === "Tümü" ? arr : arr.filter(x => (x.assignee || "İkimiz") === currentTaskFilter);
     const activeRoutines = (state.shared.routines || []).filter(r => !r.deleted);
+    const overdueList = getOverdueTasks();
 
     box.innerHTML = `
+      ${overdueList.length ? `
+      <div class="card" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;font-size:13px;">⏰ ${overdueList.length} geciken tamamlanmamış görev</div>
+            <div class="muted">Önceki günlerden kalan görevleri tek dokunuşla bugüne al.</div>
+          </div>
+          <button class="btn btn-xs btn-amber" onclick="moveOverdueTasksToToday()">📅 Bugüne Taşı</button>
+        </div>
+      </div>` : ""}
       <div class="card">
         <div class="row" style="margin-bottom:10px;">
           <div style="font-weight:700;">✅ Günlük Görevler</div>
@@ -488,7 +603,7 @@ export function renderSharedList() {
                 </div>
               </div>
               ${!it.isVirtualRoutine ? `<button class="assignee-badge ${assigneeClass(who)}" title="Değiştirmek için dokun" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>` : `<span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>`}
-              ${!it.isVirtualRoutine ? `<button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>` : ""}
+              ${!it.isVirtualRoutine ? `<button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button><button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>` : ""}
             </div>`;
         }).join("") : `<div class="muted">${formatShortDate(date)} için görev yok.</div>`}
       </div>
@@ -553,6 +668,7 @@ export function renderSharedList() {
               </div>
               <button class="assignee-badge ${assigneeClass(who)}" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>
               ${!it.done ? `<button class="btn btn-xs btn-ghost" title="Bugüne Taşı" onclick="moveBacklogToToday(${it.id})">📅</button>` : ""}
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
             </div>`;
         }).join("") : `<div class="muted">Backlog listesi boş.</div>`}

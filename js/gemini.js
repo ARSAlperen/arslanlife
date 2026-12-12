@@ -1,4 +1,5 @@
-import { state } from "./state.js?v=3.4";
+import { state } from "./state.js?v=3.5";
+import { fetchWithTimeout } from "./ui.js?v=3.5";
 
 export async function callGemini(parts, expectJson = false) {
   const key = (state.config.geminiKey || "").trim();
@@ -9,13 +10,14 @@ export async function callGemini(parts, expectJson = false) {
     try {
       const body = { contents: [{ parts }] };
       if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
-      const r = await fetch(
+      const r = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body)
-        }
+        },
+        22000
       );
       if (!r.ok) {
         lastErr = new Error(`HTTP ${r.status}`);

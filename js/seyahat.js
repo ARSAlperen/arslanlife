@@ -1,7 +1,8 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.4";
-import { pushSharedToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { pushSharedToCloud } from "./firebase.js?v=3.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
@@ -81,13 +82,26 @@ export function createTrip() {
 }
 
 export function deleteTrip(id) {
-  if (!confirm("Bu seyahati silmek istiyor musun?")) return;
   const t = state.shared.trips.find(x => x.id === id);
-  if (t) { t.deleted = true; t.updatedAt = Date.now(); }
+  if (!t) return;
+  t.deleted = true;
+  t.updatedAt = Date.now();
   selectedTripId = null;
   saveLocal();
   pushSharedToCloud();
   renderSeyahat();
+  showToast(`"${t.title}" seyahati silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      t.deleted = false;
+      t.updatedAt = Date.now();
+      selectedTripId = t.id;
+      saveLocal();
+      pushSharedToCloud();
+      renderSeyahat();
+    }
+  });
 }
 
 export function addTripBooking() {
@@ -223,7 +237,7 @@ export async function fetchLiveRates(force = false) {
         return;
       }
     }
-    const r = await fetch("https://open.er-api.com/v6/latest/TRY");
+    const r = await fetchWithTimeout("https://open.er-api.com/v6/latest/TRY", {}, 10000);
     const data = await r.json();
     if (data && data.result === "success" && data.rates) {
       fxRates = data.rates;
@@ -238,6 +252,15 @@ export async function fetchLiveRates(force = false) {
     fxUpdatedAt = "Çevrimdışı yedek";
   }
   renderSeyahat();
+}
+
+export function updateFxAmountLive(val) {
+  fxAmount = parseFloat(val) || 0;
+  const resEl = document.getElementById("fxResultBox");
+  if (resEl) {
+    const result = convertCurrency(fxAmount, fxFrom, fxTo);
+    resEl.textContent = `${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}`;
+  }
 }
 
 export function updateFxCalc() {
@@ -316,7 +339,7 @@ export function renderSeyahat() {
           <div style="font-weight:700;">💱 Canlı Döviz Çevirici</div>
           <button class="btn btn-xs btn-ghost" onclick="fetchLiveRates(true)">↻ Yenile (${escapeHtml(fxUpdatedAt || "...")})</button>
         </div>
-        <input id="fxAmountInput" type="number" step="any" value="${fxAmount}" onchange="updateFxCalc()" oninput="updateFxCalc()" />
+        <input id="fxAmountInput" type="number" step="any" inputmode="decimal" value="${fxAmount}" oninput="updateFxAmountLive(this.value)" />
         <div class="row" style="margin-bottom:8px;">
           <select id="fxFromSelect" style="margin:0;flex:1;" onchange="updateFxCalc()">
             ${currs.map(c => `<option value="${c}" ${fxFrom === c ? 'selected' : ''}>${c}</option>`).join("")}
@@ -326,7 +349,7 @@ export function renderSeyahat() {
             ${currs.map(c => `<option value="${c}" ${fxTo === c ? 'selected' : ''}>${c}</option>`).join("")}
           </select>
         </div>
-        <div class="currency-result">${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}</div>
+        <div id="fxResultBox" class="currency-result">${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}</div>
         <div class="grid-3">
           <div class="macro-box"><div class="macro-lbl">1 EUR</div><div class="macro-val">${eurTry.toFixed(2)} ₺</div></div>
           <div class="macro-box"><div class="macro-lbl">1 USD</div><div class="macro-val">${usdTry.toFixed(2)} ₺</div></div>

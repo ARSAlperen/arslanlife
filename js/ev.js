@@ -1,7 +1,8 @@
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.4";
-import { pushSharedToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { pushSharedToCloud } from "./firebase.js?v=3.5";
+import { showToast } from "./ui.js?v=3.5";
 
 let currentEvTab = "fatura"; // "fatura" | "arac"
 
@@ -49,19 +50,53 @@ export function toggleBillPaid(id) {
   renderEv();
 }
 
-export function deleteBill(id) {
+export function editBill(id) {
   const b = state.shared.bills.find(x => x.id === id);
-  if (b) { b.deleted = true; b.updatedAt = Date.now(); }
+  if (!b) return;
+  const newName = prompt("Fatura / Abonelik adı:", b.name || "");
+  if (newName === null) return;
+  const trimmed = newName.trim();
+  if (!trimmed) return;
+  const newAmt = prompt("Aylık tutar (₺):", String(b.amount || 0));
+  if (newAmt === null) return;
+  const newDay = prompt("Ödeme günü (1-31):", String(b.dueDay || 15));
+  if (newDay === null) return;
+  b.name = trimmed;
+  b.amount = parseFloat(newAmt) || 0;
+  b.dueDay = Math.max(1, Math.min(31, parseInt(newDay, 10) || b.dueDay || 15));
+  b.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderEv();
+  showToast("Fatura güncellendi.", { type: "success" });
+}
+
+export function deleteBill(id) {
+  const b = state.shared.bills.find(x => x.id === id);
+  if (!b) return;
+  b.deleted = true;
+  b.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast(`"${b.name}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      b.deleted = false;
+      b.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderEv();
+    }
+  });
 }
 
 export function addVehicleItem() {
   const type = document.getElementById("vehTypeSelect")?.value || "TÜVTÜRK Muayene";
   const dueDate = document.getElementById("vehDateInput")?.value || "";
   const note = (document.getElementById("vehNoteInput")?.value || "").trim();
-  if (!dueDate) { alert("Lütfen son geçerlilik / randevu tarihini seç."); return; }
+  if (!dueDate) { showToast("Lütfen son geçerlilik / randevu tarihini seç.", { type: "error" }); return; }
   const now = Date.now();
   state.shared.vehicle.unshift({
     id: now, updatedAt: now, type, dueDate, note
@@ -73,10 +108,23 @@ export function addVehicleItem() {
 
 export function deleteVehicleItem(id) {
   const v = state.shared.vehicle.find(x => x.id === id);
-  if (v) { v.deleted = true; v.updatedAt = Date.now(); }
+  if (!v) return;
+  v.deleted = true;
+  v.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderEv();
+  showToast(`"${v.type}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      v.deleted = false;
+      v.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderEv();
+    }
+  });
 }
 
 // Used by Home Alerts & Weekly AI Summary
@@ -172,6 +220,7 @@ export function renderEv() {
                 </div>
               </div>
               <span class="badge ${isPaid ? 'green' : 'amber'}">${b.amount ? b.amount.toLocaleString("tr-TR") + " ₺" : "-"}</span>
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editBill(${b.id})">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="deleteBill(${b.id})">✕</button>
             </div>`;
         }).join("") : `<div class="muted">Henüz fatura veya abonelik eklenmedi.</div>`}

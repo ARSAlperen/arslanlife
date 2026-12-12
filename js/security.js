@@ -1,4 +1,5 @@
-import { state, saveLocal } from "./state.js?v=3.4";
+import { state, saveLocal } from "./state.js?v=3.5";
+import { showToast } from "./ui.js?v=3.5";
 
 let pinBuffer = "";
 let isUnlocked = false;
@@ -79,7 +80,7 @@ async function verifyFaceId() {
 
 export async function setupSecurityLock(pin, enableFaceId) {
   if (!/^\d{4}$/.test(pin)) {
-    alert("Lütfen yedek şifre olarak 4 rakamlı bir PIN girin.");
+    showToast("Lütfen yedek şifre olarak 4 rakamlı bir PIN girin.", { type: "error" });
     return false;
   }
   state.security.pinHash = await hashPin(pin);
@@ -89,7 +90,7 @@ export async function setupSecurityLock(pin, enableFaceId) {
     catch (e) {
       state.security.faceIdEnabled = false;
       saveLocal();
-      alert("Face ID kurulamadı (" + (e.message || "iptal edildi") + "). Sadece 4 haneli PIN kilidi aktif edildi.");
+      showToast("Face ID kurulamadı; sadece 4 haneli PIN kilidi aktif edildi.", { duration: 4000 });
       return true;
     }
   } else {

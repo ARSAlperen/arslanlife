@@ -1,70 +1,126 @@
 import {
-  APP_VERSION, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=3.4";
+  APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
+} from "./state.js?v=3.5";
+import { showToast, triggerToastUndo } from "./ui.js?v=3.5";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=3.4";
+} from "./firebase.js?v=3.5";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock,
   showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=3.4";
+} from "./security.js?v=3.5";
 import {
-  registerSporHooks, getWeeklyStats, getNextRecommendedStrength, getDayNutrition,
-  setNutritionDateToday, renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
+  registerSporHooks, getWeeklyStats, getNextRecommendedStrength,
+  renderSpor, setSporTab, startWorkoutSession, quickLogActivity,
   updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise,
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise,
   finishWorkoutSession, cancelWorkoutSession, deleteHistoryItem, startTimer, stopTimer,
   toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal,
-  saveTargetsModal, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
-  analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal,
-  removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, addMeasurement,
-  deleteMeasurement, selectAnalyticsExercise
-} from "./spor.js?v=3.4";
+  saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise
+} from "./spor.js?v=3.5";
+import {
+  registerBeslenmeHook, getDayNutrition, setNutritionDateToday,
+  addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
+  analyzeAndAddMeal, addManualMeal, deleteMeal, saveMealAsFavorite,
+  addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox
+} from "./beslenme.js?v=3.5";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood,
   setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate,
   toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress
-} from "./film.js?v=3.4";
+} from "./film.js?v=3.5";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded,
-  fillPlaceFormWithGPS, addPlace, togglePlaceStatus, removePlace,
+  fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace,
   locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory,
   setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual,
   runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=3.4";
+} from "./mekan.js?v=3.5";
 import {
   getPendingTasks, renderHomePendingTasks, completeTaskFromHome,
   renderSharedList, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
   toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
-  cycleTaskAssignee, toggleSharedItem, deleteSharedItem, moveBacklogToToday,
+  cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
+  clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange
-} from "./liste.js?v=3.4";
+} from "./liste.js?v=3.5";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
   generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=3.4";
+} from "./muzik.js?v=3.5";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
-  fetchLiveRates, updateFxCalc, swapFxCurrencies
-} from "./seyahat.js?v=3.4";
+  fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies
+} from "./seyahat.js?v=3.5";
 import {
-  renderEv, setEvTab, addBill, toggleBillPaid, deleteBill,
+  renderEv, setEvTab, addBill, toggleBillPaid, editBill, deleteBill,
   addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts
-} from "./ev.js?v=3.4";
+} from "./ev.js?v=3.5";
 import {
-  renderEtkinlik, setEventFilter, addEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts
-} from "./etkinlik.js?v=3.4";
+  renderEtkinlik, setEventFilter, addEvent, editEvent, deleteEvent,
+  exportEventToICS, getUpcomingEventAlerts
+} from "./etkinlik.js?v=3.5";
 import {
   registerKomutaHook, runAiCommand, removePendingCommand, clearPendingCommands,
   confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal,
   closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=3.4";
+} from "./komuta.js?v=3.5";
 
 let currentView = "home";
 let navHistory = [];
 
+// ================= CUSTOMIZABLE BOTTOM NAV =================
+function getNormalizedBottomTabs() {
+  const validIds = new Set(NAV_MODULES.map(m => m.id));
+  const defaults = ["spor", "liste", "mekan"];
+  const raw = Array.isArray(state.config.bottomTabs) ? state.config.bottomTabs : defaults;
+  return [0, 1, 2].map(i => (validIds.has(raw[i]) ? raw[i] : defaults[i]));
+}
+
+function renderBottomNav() {
+  const nav = document.getElementById("bottomNav");
+  if (!nav) return;
+  const tabs = getNormalizedBottomTabs();
+  const byId = Object.fromEntries(NAV_MODULES.map(m => [m.id, m]));
+
+  const items = [
+    { id: "home", icon: "🏠", label: "Ana Sayfa" },
+    ...tabs.map(id => byId[id])
+  ];
+
+  nav.innerHTML = items.map(item => `
+    <button type="button" class="bnav-btn ${currentView === item.id ? "active" : ""}" onclick="${item.id === "home" ? "goHome()" : `openApp('${item.id}')`}">
+      <span class="bnav-icon">${item.icon}</span>
+      <span class="bnav-label">${escapeHtml(item.label)}</span>
+    </button>
+  `).join("");
+}
+
+function populateBottomTabSelectors() {
+  const tabs = getNormalizedBottomTabs();
+  [0, 1, 2].forEach(idx => {
+    const sel = document.getElementById(`cfgBottomTab${idx}`);
+    if (!sel) return;
+    sel.innerHTML = NAV_MODULES.map(m =>
+      `<option value="${m.id}" ${tabs[idx] === m.id ? "selected" : ""}>${m.icon} ${escapeHtml(m.label)}</option>`
+    ).join("");
+  });
+}
+
+function saveBottomTabsFromSettings() {
+  const picked = [0, 1, 2].map(i => document.getElementById(`cfgBottomTab${i}`)?.value).filter(Boolean);
+  if (picked.length === 3) {
+    state.config.bottomTabs = picked;
+    saveLocal();
+    renderBottomNav();
+    pushPersonalToCloud();
+    showToast("Alt çubuk kısayolları güncellendi!", { type: "success" });
+  }
+}
+
+// ================= HOME & NAVIGATION =================
 function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
@@ -77,7 +133,7 @@ function renderHomeAlerts() {
       <div style="font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
         ${a.icon} ${escapeHtml(a.title)}
       </div>
-      <span class="badge ${a.urgent ? 'rose' : 'cyan'}">${escapeHtml(a.badge)}</span>
+      <span class="badge ${a.urgent ? "rose" : "cyan"}">${escapeHtml(a.badge)}</span>
     </div>`).join("");
 }
 
@@ -103,6 +159,7 @@ function updateHome() {
   renderHomePendingTasks();
   renderHomeAlerts();
   checkSundaySummaryBanner();
+  renderBottomNav();
 }
 
 function showView(name) {
@@ -115,13 +172,27 @@ function showView(name) {
   document.getElementById("backBtn").classList.toggle("hidden", isHome);
   document.getElementById("brandHeader").classList.toggle("hidden", !isHome);
   if (isHome) updateHome();
+  else renderBottomNav();
 }
 
-function goHome() { navHistory = []; showView("home"); }
+function goHome() {
+  if (currentView === "home") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  navHistory = [];
+  showView("home");
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
 
 function openApp(name) {
-  if (currentView !== name) navHistory.push(currentView);
+  if (currentView === name) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  navHistory.push(currentView);
   showView(name);
+  window.scrollTo({ top: 0, behavior: "instant" });
   if (name === "spor") setSporTab(state.spor.activeSession ? "aktif" : "ozet");
   if (name === "film") renderFilm();
   if (name === "mekan") renderPlaces();
@@ -169,6 +240,80 @@ function goBack() {
   if (prev === "etkinlik") renderEtkinlik();
 }
 
+// ================= DEVICE PAIRING (1-CODE SYNC) =================
+function encodeUtf8Base64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+
+function decodeUtf8Base64(b64) {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function copyPairingCode() {
+  const payload = {
+    room: state.config.room || "ARSLAN",
+    firebaseRaw: state.config.firebaseRaw || "",
+    tmdbKey: state.config.tmdbKey || "",
+    geminiKey: state.config.geminiKey || "",
+    appleMusicGym: state.config.appleMusicGym || "",
+    appleMusicVolleyball: state.config.appleMusicVolleyball || ""
+  };
+  const code = "ARSLAN-PAIR:" + encodeUtf8Base64(JSON.stringify(payload));
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast("Eşleştirme kodu panoya kopyalandı! Diğer telefona yapıştırabilirsin.", { type: "success", duration: 3600 });
+  } catch {
+    prompt("Kodu manuel kopyala:", code);
+  }
+}
+
+async function pastePairingCode() {
+  let raw = "";
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      raw = (await navigator.clipboard.readText()) || "";
+    }
+  } catch {}
+  if (!raw || !raw.trim().startsWith("ARSLAN-PAIR:")) {
+    raw = prompt("Diğer telefondan aldığın ARSLAN-PAIR:... kodunu buraya yapıştır:") || "";
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return;
+  try {
+    const b64 = trimmed.startsWith("ARSLAN-PAIR:") ? trimmed.slice("ARSLAN-PAIR:".length) : trimmed;
+    const data = JSON.parse(decodeUtf8Base64(b64));
+    if (!data || typeof data !== "object") throw new Error("Geçersiz veri");
+    if (data.room) state.config.room = String(data.room).replace(/\s+/g, "").toUpperCase();
+    if (data.firebaseRaw !== undefined) state.config.firebaseRaw = String(data.firebaseRaw);
+    if (data.tmdbKey !== undefined) state.config.tmdbKey = String(data.tmdbKey);
+    if (data.geminiKey !== undefined) state.config.geminiKey = String(data.geminiKey);
+    if (data.appleMusicGym !== undefined) state.config.appleMusicGym = String(data.appleMusicGym);
+    if (data.appleMusicVolleyball !== undefined) state.config.appleMusicVolleyball = String(data.appleMusicVolleyball);
+    saveLocal();
+    // Reflect immediately in open Settings fields
+    document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
+    document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
+    document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
+    document.getElementById("cfgGemini").value = state.config.geminiKey || "";
+    document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
+    document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
+    const res = await initFirebase();
+    updateHome();
+    if (res.ok) {
+      showToast("Cihaz eşleştirildi ve buluta bağlandı!", { type: "success", duration: 3600 });
+    } else {
+      showToast("Ayarlar aktarıldı. Bağlantı için Kaydet'e bas.", { duration: 3600 });
+    }
+  } catch {
+    showToast("Geçersiz eşleştirme kodu.", { type: "error" });
+  }
+}
+
 // ================= SETTINGS =================
 function renderSecurityStatusInSettings() {
   const badge = document.getElementById("secStatusBadge");
@@ -206,6 +351,7 @@ function selectProfile(p) {
 function openSettings() {
   document.getElementById("appVersionBadge").textContent = APP_VERSION;
   selectProfile(state.config.profile || "alperen");
+  populateBottomTabSelectors();
   document.getElementById("cfgMusicGym").value = state.config.appleMusicGym || "";
   document.getElementById("cfgMusicVolley").value = state.config.appleMusicVolleyball || "";
   document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
@@ -223,6 +369,8 @@ function closeSettings() { document.getElementById("settingsModal").classList.ad
 
 async function saveSettings() {
   const prevProfile = state.config.profile;
+  const pickedTabs = [0, 1, 2].map(i => document.getElementById(`cfgBottomTab${i}`)?.value).filter(Boolean);
+  if (pickedTabs.length === 3) state.config.bottomTabs = pickedTabs;
   state.config.appleMusicGym = document.getElementById("cfgMusicGym").value.trim();
   state.config.appleMusicVolleyball = document.getElementById("cfgMusicVolley").value.trim();
   state.config.room = (document.getElementById("cfgRoom").value.trim() || "ARSLAN").replace(/\s+/g, "").toUpperCase();
@@ -230,6 +378,7 @@ async function saveSettings() {
   state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
   state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
   saveLocal();
+  renderBottomNav();
   const res = await initFirebase();
   const diag = document.getElementById("cloudDiagBox");
   if (!res.ok && state.config.firebaseRaw) {
@@ -239,6 +388,7 @@ async function saveSettings() {
   closeSettings();
   updateHome();
   if (prevProfile !== state.config.profile) { renderSpor(); renderFilm(); renderMuzik(); }
+  showToast("Ayarlar kaydedildi!", { type: "success" });
 }
 
 async function runCloudDiagnostics() {
@@ -258,24 +408,29 @@ async function activateLockFromSettings() {
   const pin = document.getElementById("cfgPinInput").value.trim();
   const wantFace = document.getElementById("cfgFaceIdCheck").checked;
   const ok = await setupSecurityLock(pin, wantFace);
-  if (ok) { document.getElementById("cfgPinInput").value = ""; renderSecurityStatusInSettings(); }
+  if (ok) {
+    document.getElementById("cfgPinInput").value = "";
+    renderSecurityStatusInSettings();
+    showToast("Kilit aktif edildi!", { type: "success" });
+  }
 }
 
 function deactivateLockFromSettings() {
   if (!confirm("Face ID / PIN kilidini kaldırmak istiyor musun?")) return;
   disableSecurityLock();
   renderSecurityStatusInSettings();
+  showToast("Kilit kaldırıldı.");
 }
 
 function testLockNow() { closeSettings(); showLockScreen(true); }
 
 async function syncAllNow() {
-  const r1 = await pushSharedToCloud();
-  const r2 = await pushPersonalToCloud();
+  const r1 = await pushSharedToCloud(true);
+  const r2 = await pushPersonalToCloud(true);
   if (r1.ok && r2.ok) {
-    alert("Kişisel ve Ortak tüm veriler Firebase bulutuyla eşitlendi!");
+    showToast("Kişisel ve ortak tüm veriler bulutla eşitlendi!", { type: "success" });
   } else {
-    alert("Bulut eşitleme tamamlanamadı: " + (r1.error || r2.error || "Ayarlar'dan 🔍 Test Et butonuna bas."));
+    showToast("Eşitleme başarısız: " + (r1.error || r2.error || "Test Et ile kontrol et."), { type: "error", duration: 4000 });
   }
 }
 
@@ -285,6 +440,7 @@ function exportBackup() {
   a.href = URL.createObjectURL(blob);
   a.download = `arslanlife-yedek-${todayISO()}.json`;
   a.click();
+  showToast("JSON yedeği indirildi.", { type: "success" });
 }
 
 function importBackup(e) {
@@ -294,9 +450,9 @@ function importBackup(e) {
   reader.onload = () => {
     try {
       replaceState(JSON.parse(reader.result));
-      alert("Yedek yüklendi!");
-      location.reload();
-    } catch { alert("Geçersiz yedek dosyası."); }
+      showToast("Yedek yüklendi, yenileniyor...", { type: "success" });
+      setTimeout(() => location.reload(), 600);
+    } catch { showToast("Geçersiz yedek dosyası.", { type: "error" }); }
   };
   reader.readAsText(file);
 }
@@ -422,6 +578,10 @@ function initGestures() {
 
 // Wire callbacks
 registerSporHooks({ updateHome, openSettings });
+registerBeslenmeHook(() => {
+  updateHome();
+  if (currentView === "spor") renderSpor();
+});
 registerKomutaHook(updateHome);
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
@@ -435,6 +595,7 @@ registerFirebaseCallbacks({
   },
   onPersonalUpdate: () => {
     updateHome();
+    renderBottomNav();
     if (currentView === "spor") renderSpor();
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
@@ -447,10 +608,11 @@ registerFirebaseCallbacks({
 Object.assign(window, {
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
+  saveBottomTabsFromSettings, copyPairingCode, pastePairingCode,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,
   syncAllNow, exportBackup, importBackup, forceAppUpdate,
-  triggerFaceIdUnlock, lockKeyPress,
-  // Spor
+  triggerFaceIdUnlock, lockKeyPress, triggerToastUndo,
+  // Spor & Beslenme
   setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet,
   toggleActiveSetDone, addSetToExercise, removeSetFromExercise,
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
@@ -467,13 +629,14 @@ Object.assign(window, {
   removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
   // Mekan
   setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS,
-  addPlace, togglePlaceStatus, removePlace, locateNearMeOnMap, showOnMap,
+  addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap,
   setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS,
   setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist,
   // Liste
   completeTaskFromHome, setListDate, setListMode, setTaskFilter, selectTaskAssignee,
   toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
-  cycleTaskAssignee, toggleSharedItem, deleteSharedItem, moveBacklogToToday,
+  cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
+  clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
   addRoutineTask, deleteRoutineTask, onRoutineFreqChange,
   // Müzik
   setMuzikTab, setMusicMood, setMusicStyle, setMusicLang,
@@ -482,11 +645,11 @@ Object.assign(window, {
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
   setPackingOwner, addPackingItem, applyPackingTemplate, togglePackingItem, deletePackingItem,
-  fetchLiveRates, updateFxCalc, swapFxCurrencies,
+  fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies,
   // Ev & Araç
-  setEvTab, addBill, toggleBillPaid, deleteBill, addVehicleItem, deleteVehicleItem,
+  setEvTab, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
   // Etkinlik
-  setEventFilter, addEvent, deleteEvent, exportEventToICS,
+  setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
   // AI Komuta & Haftalık Özet
   runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands,
   openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary

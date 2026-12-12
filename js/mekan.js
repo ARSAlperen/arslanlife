@@ -1,8 +1,9 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=3.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=3.4";
-import { pushSharedToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=3.5";
+import { pushSharedToCloud } from "./firebase.js?v=3.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=3.5";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -70,7 +71,7 @@ function extractCoordsFromMapUrl(url) {
 async function geocodeNominatim(query) {
   if (!query || !query.trim()) return null;
   try {
-    const r = await fetch(
+    const r = await fetchWithTimeout(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=tr&q=${encodeURIComponent(query)}`
     );
     const data = await r.json();
@@ -87,7 +88,7 @@ async function geocodeNominatim(query) {
 
 async function reverseGeocodeNominatim(lat, lng) {
   try {
-    const r = await fetch(
+    const r = await fetchWithTimeout(
       `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=tr&lat=${lat}&lon=${lng}`
     );
     const data = await r.json();
@@ -175,15 +176,47 @@ export function togglePlaceStatus(id) {
   renderPlaces();
 }
 
-export function removePlace(id) {
+export function editPlace(id) {
   const p = state.places.find(x => x.id === id);
-  if (p) {
-    p.deleted = true;
-    p.updatedAt = Date.now();
-  }
+  if (!p) return;
+  const newName = prompt("Mekan adı:", p.name || "");
+  if (newName === null) return;
+  const trimmedName = newName.trim();
+  if (!trimmedName) return;
+  const newNote = prompt("Not:", p.note || "");
+  if (newNote === null) return;
+  const newRateRaw = prompt("Puan (1-5):", String(p.rate || 5));
+  if (newRateRaw === null) return;
+  const parsedRate = Math.min(5, Math.max(1, parseInt(newRateRaw, 10) || Number(p.rate) || 5));
+  p.name = trimmedName;
+  p.note = newNote.trim();
+  p.rate = parsedRate;
+  p.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderPlaces();
+  showToast("Mekan güncellendi.", { type: "success" });
+}
+
+export function removePlace(id) {
+  const p = state.places.find(x => x.id === id);
+  if (!p) return;
+  p.deleted = true;
+  p.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderPlaces();
+  showToast(`"${p.name}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      p.deleted = false;
+      p.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderPlaces();
+    }
+  });
 }
 
 // ===== HARITA (LEAFLET + OSM) =====
@@ -255,7 +288,7 @@ export async function locateNearMeOnMap() {
     renderPlaces();
     setTimeout(() => mountLeafletMap(userCoords.lat, userCoords.lng), 60);
   } catch (e) {
-    alert(e.message);
+    showToast(e.message, { type: "error" });
   }
 }
 
@@ -388,7 +421,7 @@ SADECE şu JSON formatında yanıt ver:
       // OpenStreetMap Overpass API
       const radiusM = Math.min(discoverRadiusKm, 100) * 1000;
       const query = buildOverpassQuery(discoverCenter.lat, discoverCenter.lng, radiusM, discoverCategory);
-      const r = await fetch("https://overpass-api.de/api/interpreter", {
+      const r = await fetchWithTimeout("https://overpass-api.de/api/interpreter", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
         body: "data=" + encodeURIComponent(query)
@@ -439,7 +472,7 @@ export function addDiscoveredToWishlist(idx) {
   const item = discoverResults[idx];
   if (!item) return;
   if (activePlaces().some(p => p.name.toLowerCase() === item.name.toLowerCase())) {
-    alert(`"${item.name}" zaten rehberinde kayıtlı.`);
+    showToast(`"${item.name}" zaten rehberinde kayıtlı.`);
     return;
   }
   const now = Date.now();
@@ -458,7 +491,7 @@ export function addDiscoveredToWishlist(idx) {
   });
   saveLocal();
   pushSharedToCloud();
-  alert(`"${item.name}" Gidilecekler listene eklendi!`);
+  showToast(`"${item.name}" Gidilecekler listene eklendi!`, { type: "success" });
 }
 
 export function renderPlaces() {
@@ -534,7 +567,10 @@ export function renderPlaces() {
                 </div>
                 <div class="muted" style="margin-top:3px;">${p.city ? escapeHtml(p.city) + ", " : ""}${escapeHtml(p.country)} • ${escapeHtml(p.cat)} • ${"★".repeat(Number(p.rate) || 5)}${distTxt}</div>
               </div>
-              <button class="btn btn-xs btn-ghost" onclick="removePlace(${p.id})">✕</button>
+              <div style="display:flex;gap:4px;">
+                <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPlace(${p.id})">✏️</button>
+                <button class="btn btn-xs btn-ghost" onclick="removePlace(${p.id})">✕</button>
+              </div>
             </div>
             ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${escapeHtml(p.note)}</div>` : ""}
             <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">

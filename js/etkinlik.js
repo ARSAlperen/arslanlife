@@ -1,7 +1,8 @@
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=3.4";
-import { pushSharedToCloud } from "./firebase.js?v=3.4";
+} from "./state.js?v=3.5";
+import { pushSharedToCloud } from "./firebase.js?v=3.5";
+import { showToast } from "./ui.js?v=3.5";
 
 let eventFilter = "yaklasan"; // "yaklasan" | "gecmis"
 
@@ -31,12 +32,49 @@ export function addEvent() {
   renderEtkinlik();
 }
 
-export function deleteEvent(id) {
+export function editEvent(id) {
   const ev = state.shared.events.find(x => x.id === id);
-  if (ev) { ev.deleted = true; ev.updatedAt = Date.now(); }
+  if (!ev) return;
+  const newTitle = prompt("Etkinlik adı:", ev.title || "");
+  if (newTitle === null) return;
+  const trimmed = newTitle.trim();
+  if (!trimmed) return;
+  const newDate = prompt("Tarih (YYYY-AA-GG):", ev.date || todayISO());
+  if (newDate === null) return;
+  const newTime = prompt("Saat (SS:DD):", ev.time || "20:00");
+  if (newTime === null) return;
+  const newVenue = prompt("Mekan:", ev.venue || "");
+  if (newVenue === null) return;
+  ev.title = trimmed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) ev.date = newDate.trim();
+  if (newTime.trim()) ev.time = newTime.trim();
+  ev.venue = newVenue.trim();
+  ev.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderEtkinlik();
+  showToast("Etkinlik güncellendi.", { type: "success" });
+}
+
+export function deleteEvent(id) {
+  const ev = state.shared.events.find(x => x.id === id);
+  if (!ev) return;
+  ev.deleted = true;
+  ev.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast(`"${ev.title}" silindi.`, {
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      ev.deleted = false;
+      ev.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderEtkinlik();
+    }
+  });
 }
 
 // One-tap Apple Calendar (.ics) export (RFC 5545)
@@ -142,7 +180,10 @@ export function renderEtkinlik() {
               ${ev.venue ? `<div class="muted" style="margin-top:2px;">📍 ${escapeHtml(ev.venue)}</div>` : ""}
               ${ev.note ? `<div style="font-size:12px;color:#d1d5db;margin-top:6px;">📝 ${escapeHtml(ev.note)}</div>` : ""}
             </div>
-            <button class="btn btn-xs btn-ghost" onclick="deleteEvent(${ev.id})">✕</button>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editEvent(${ev.id})">✏️</button>
+              <button class="btn btn-xs btn-ghost" onclick="deleteEvent(${ev.id})">✕</button>
+            </div>
           </div>
           <div style="margin-top:10px;">
             <button class="btn btn-sm btn-ghost" onclick="exportEventToICS(${ev.id})">📅 Apple Takvim'e Ekle (.ics)</button>

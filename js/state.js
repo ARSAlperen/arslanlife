@@ -1,6 +1,17 @@
-export const APP_VERSION = "v3.4 • Faz 4";
+export const APP_VERSION = "v3.5 • Stabilizasyon";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
+
+export const NAV_MODULES = [
+  { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
+  { id: "liste", icon: "🛒", label: "Liste" },
+  { id: "mekan", icon: "🍽️", label: "Mekan" },
+  { id: "film", icon: "🎬", label: "Film" },
+  { id: "muzik", icon: "🎵", label: "Müzik" },
+  { id: "seyahat", icon: "✈️", label: "Seyahat" },
+  { id: "ev", icon: "🏠", label: "Ev & Araç" },
+  { id: "etkinlik", icon: "🎟️", label: "Etkinlik" }
+];
 
 export const DEFAULT_FREQUENT_ITEMS = [
   { text: "Süt", aisle: "Süt & Kahvaltılık" },
@@ -23,7 +34,8 @@ export const DEFAULT_STATE = {
     tmdbKey: "",
     geminiKey: "",
     appleMusicGym: "",
-    appleMusicVolleyball: ""
+    appleMusicVolleyball: "",
+    bottomTabs: ["spor", "liste", "mekan"]
   },
   security: {
     lockEnabled: false,
@@ -66,6 +78,8 @@ export const DEFAULT_STATE = {
   meta: {
     personalUpdatedAt: 0,
     sharedUpdatedAt: 0,
+    dirtyShared: false,
+    dirtyPersonal: false,
     lastWeeklySummary: null
   }
 };
@@ -125,6 +139,11 @@ export function normalizeState(saved) {
 
   if (merged.config.profile !== "alperen" && merged.config.profile !== "zeynep") {
     merged.config.profile = "alperen";
+  }
+  const validIds = new Set(NAV_MODULES.map(m => m.id));
+  if (!Array.isArray(merged.config.bottomTabs) || merged.config.bottomTabs.length !== 3 ||
+      merged.config.bottomTabs.some(id => !validIds.has(id))) {
+    merged.config.bottomTabs = ["spor", "liste", "mekan"];
   }
   return merged;
 }
@@ -215,6 +234,18 @@ export function formatDistance(km) {
   return `${Math.round(km)} km`;
 }
 
+const TOMBSTONE_TTL_MS = 30 * 24 * 3600 * 1000; // 30 days
+
+export function pruneTombstones(arr = []) {
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+  return (arr || []).filter(item => {
+    if (!item) return false;
+    if (!item.deleted) return true;
+    const ts = Number(item.updatedAt || item.id || 0);
+    return ts > cutoff;
+  });
+}
+
 export function mergeById(localArr = [], cloudArr = []) {
   const map = new Map();
   const put = (item) => {
@@ -227,7 +258,7 @@ export function mergeById(localArr = [], cloudArr = []) {
   };
   (localArr || []).forEach(put);
   (cloudArr || []).forEach(put);
-  return Array.from(map.values());
+  return pruneTombstones(Array.from(map.values()));
 }
 
 export function mergeDateMap(localMap = {}, cloudMap = {}) {

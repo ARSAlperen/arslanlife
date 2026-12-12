@@ -3,13 +3,16 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=3.4";
+} from "./state.js?v=3.5";
 
 let db = null;
 let unsubRoom = null;
 let unsubProfile = null;
 let unsubPartner = null;
 let profileSyncReady = false;
+let sharedPushTimer = null;
+let personalPushTimer = null;
+
 let uiCallbacks = {
   onSharedUpdate: () => {},
   onPersonalUpdate: () => {},
@@ -97,7 +100,114 @@ function mergeSharedPayload(cloudData) {
   if (cloudData.updatedAt) state.meta.sharedUpdatedAt = Math.max(state.meta.sharedUpdatedAt || 0, cloudData.updatedAt);
 }
 
+async function flushSharedNow() {
+  if (!db) return { ok: false, error: "Bulut bağlı değil (Yerel Mod)." };
+  if (navigator.onLine === false) {
+    state.meta.dirtyShared = true;
+    saveLocal();
+    updateSyncBadge("offline", `Çevrimdışı (Kuyrukta) • ${profileDisplayName()}`);
+    return { ok: false, error: "Çevrimdışı" };
+  }
+  const room = getRoomCode();
+  const now = Date.now();
+  state.meta.sharedUpdatedAt = now;
+  saveLocal();
+  try {
+    const roomRef = doc(db, "rooms", room);
+    try {
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) mergeSharedPayload(snap.data());
+    } catch {}
+
+    await setDoc(roomRef, {
+      places: state.places,
+      shared: state.shared,
+      updatedAt: now
+    }, { merge: true });
+    state.meta.dirtyShared = false;
+    saveLocal();
+    updateSyncBadge("online", `Bulut Aktif (${profileDisplayName()} • ${room})`);
+    return { ok: true };
+  } catch (e) {
+    console.error("Shared push error:", e);
+    state.meta.dirtyShared = true;
+    saveLocal();
+    updateSyncBadge("error", `Yazma Hatası (${e.code || "izin"})`);
+    return { ok: false, error: e.message || e.code };
+  }
+}
+
+async function flushPersonalNow() {
+  if (!db) return { ok: false, error: "Bulut bağlı değil." };
+  if (navigator.onLine === false) {
+    state.meta.dirtyPersonal = true;
+    saveLocal();
+    return { ok: false, error: "Çevrimdışı" };
+  }
+  const room = getRoomCode();
+  const profileId = state.config.profile || "alperen";
+  const now = Date.now();
+  state.meta.personalUpdatedAt = now;
+  saveLocal();
+  try {
+    await setDoc(doc(db, "rooms", room, "profiles", profileId), {
+      spor: state.spor,
+      films: state.films,
+      music: state.music,
+      bottomTabs: state.config.bottomTabs,
+      lastWeeklySummary: state.meta.lastWeeklySummary || null,
+      updatedAt: now
+    }, { merge: true });
+    state.meta.dirtyPersonal = false;
+    saveLocal();
+    return { ok: true };
+  } catch (e) {
+    console.error("Personal push error:", e);
+    state.meta.dirtyPersonal = true;
+    saveLocal();
+    return { ok: false, error: e.message || e.code };
+  }
+}
+
+// 500ms debounced by default to batch rapid clicks & save Firestore quota
+export function pushSharedToCloud(immediate = false) {
+  state.meta.dirtyShared = true;
+  saveLocal();
+  if (immediate) {
+    clearTimeout(sharedPushTimer);
+    return flushSharedNow();
+  }
+  clearTimeout(sharedPushTimer);
+  sharedPushTimer = setTimeout(() => { flushSharedNow(); }, 500);
+  return Promise.resolve({ ok: true, queued: true });
+}
+
+export function pushPersonalToCloud(immediate = false) {
+  state.meta.dirtyPersonal = true;
+  saveLocal();
+  if (immediate) {
+    clearTimeout(personalPushTimer);
+    return flushPersonalNow();
+  }
+  clearTimeout(personalPushTimer);
+  personalPushTimer = setTimeout(() => { flushPersonalNow(); }, 500);
+  return Promise.resolve({ ok: true, queued: true });
+}
+
+// Flush offline queue automatically when connectivity returns
+let onlineListenerBound = false;
+function bindOnlineListener() {
+  if (onlineListenerBound) return;
+  onlineListenerBound = true;
+  window.addEventListener("online", () => {
+    if (!db) return;
+    if (state.meta.dirtyShared) flushSharedNow();
+    if (state.meta.dirtyPersonal) flushPersonalNow();
+  });
+}
+
 export async function initFirebase() {
+  bindOnlineListener();
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
   if (unsubProfile) { unsubProfile(); unsubProfile = null; }
   if (unsubPartner) { unsubPartner(); unsubPartner = null; }
@@ -131,6 +241,7 @@ export async function initFirebase() {
         mergeSharedPayload(snap.data());
         saveLocal();
         uiCallbacks.onSharedUpdate();
+        if (state.meta.dirtyShared) flushSharedNow();
       } else {
         const hasShared = state.places.length ||
           Object.keys(state.shared.alisveris).length ||
@@ -141,7 +252,7 @@ export async function initFirebase() {
           state.shared.bills.length ||
           state.shared.vehicle.length ||
           state.shared.events.length;
-        if (hasShared) pushSharedToCloud();
+        if (hasShared) flushSharedNow();
       }
     }, (err) => {
       console.error("Room snapshot error:", err);
@@ -177,6 +288,9 @@ export async function initFirebase() {
               lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : []
             };
           }
+          if (Array.isArray(data.bottomTabs) && data.bottomTabs.length === 3) {
+            state.config.bottomTabs = data.bottomTabs;
+          }
           if (data.lastWeeklySummary) state.meta.lastWeeklySummary = data.lastWeeklySummary;
           state.meta.personalUpdatedAt = cloudTs;
           saveLocal();
@@ -187,9 +301,10 @@ export async function initFirebase() {
           (state.spor.weights && state.spor.weights.length > 0) ||
           (state.films && state.films.length > 0) ||
           (state.music.favorites && state.music.favorites.length > 0);
-        if (hasLocalData) pushPersonalToCloud();
+        if (hasLocalData) flushPersonalNow();
       }
       profileSyncReady = true;
+      if (state.meta.dirtyPersonal) flushPersonalNow();
     }, (err) => {
       console.warn("Profile subcollection error:", err);
     });
@@ -215,64 +330,13 @@ export async function initFirebase() {
   }
 }
 
-export async function pushSharedToCloud() {
-  saveLocal();
-  if (!db) return { ok: false, error: "Bulut bağlı değil (Yerel Mod)." };
-  const room = getRoomCode();
-  const now = Date.now();
-  state.meta.sharedUpdatedAt = now;
-  saveLocal();
-  try {
-    const roomRef = doc(db, "rooms", room);
-    try {
-      const snap = await getDoc(roomRef);
-      if (snap.exists()) mergeSharedPayload(snap.data());
-    } catch {}
-
-    await setDoc(roomRef, {
-      places: state.places,
-      shared: state.shared,
-      updatedAt: now
-    }, { merge: true });
-    updateSyncBadge("online", `Bulut Aktif (${profileDisplayName()} • ${room})`);
-    return { ok: true };
-  } catch (e) {
-    console.error("Shared push error:", e);
-    updateSyncBadge("error", `Yazma Hatası (${e.code || "izin"})`);
-    return { ok: false, error: e.message || e.code };
-  }
-}
-
-export async function pushPersonalToCloud() {
-  saveLocal();
-  if (!db) return { ok: false, error: "Bulut bağlı değil." };
-  const room = getRoomCode();
-  const profileId = state.config.profile || "alperen";
-  const now = Date.now();
-  state.meta.personalUpdatedAt = now;
-  saveLocal();
-  try {
-    await setDoc(doc(db, "rooms", room, "profiles", profileId), {
-      spor: state.spor,
-      films: state.films,
-      music: state.music,
-      lastWeeklySummary: state.meta.lastWeeklySummary || null,
-      updatedAt: now
-    }, { merge: true });
-    return { ok: true };
-  } catch (e) {
-    console.error("Personal push error:", e);
-    return { ok: false, error: e.message || e.code };
-  }
-}
-
 export async function diagnoseCloudConnection() {
   const room = getRoomCode();
   const { config: cfg, error } = parseFirebaseConfig(state.config.firebaseRaw);
   if (!cfg) {
     return {
       ok: false,
-      message: `❌ Config hatası: ${error} Firebase Console'daki firebaseConfig bloğunu eksiksiz yapıştırıp Kaydet & Bağlan'a basın.`
+      message: `❌ Config hatası: ${error}`
     };
   }
   if (!db) {
@@ -289,7 +353,7 @@ export async function diagnoseCloudConnection() {
     };
   } catch (e) {
     const hint = (e.code === "permission-denied")
-      ? `Firestore güvenlik kuralı "${room}" odasına izin vermiyor olabilir. Oda kodunun tam olarak ARSLAN olduğundan emin olun.`
+      ? `Firestore güvenlik kuralı "${room}" odasına izin vermiyor olabilir. Oda kodunun ARSLAN olduğundan emin olun.`
       : (e.message || e.code);
     return { ok: false, message: `❌ Bulut erişim hatası: ${hint}` };
   }
