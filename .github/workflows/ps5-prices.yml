@@ -21,6 +21,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Playwright ve Chromium kur
+        run: |
+          pip install --quiet playwright
+          playwright install chromium
+
       - name: PlayStation Store TR fırsatlarını çek
         run: python3 scripts/fetch_ps5_prices.py
 
