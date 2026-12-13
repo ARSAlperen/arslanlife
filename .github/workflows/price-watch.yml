@@ -1,0 +1,46 @@
+name: Ürün Fiyat Radarı Güncelle
+
+on:
+  schedule:
+    # Günde 2 kez: Türkiye saati 10:30 (07:30 UTC) ve 20:30 (17:30 UTC)
+    - cron: "30 7,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-price-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Playwright ve Chromium kur
+        run: |
+          pip install --quiet playwright
+          playwright install chromium
+
+      - name: Ürün fiyatlarını tara ve bildirim gönder
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+        run: python3 scripts/fetch_price_watch.py
+
+      - name: Değişiklik varsa kaydet
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/price-watch.json
+          if git diff --staged --quiet; then
+            echo "Fiyatlarda değişiklik yok."
+          else
+            git commit -m "chore: Ürün fiyat radarı güncellendi"
+            git push
+          fi
