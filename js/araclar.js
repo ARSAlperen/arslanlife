@@ -1,14 +1,14 @@
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=4.8";
-import { pushSharedToCloud } from "./firebase.js?v=4.8";
-import { callGemini } from "./gemini.js?v=4.8";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=4.8";
-import { getDayNutrition } from "./beslenme.js?v=4.8";
-import { getPendingTasks } from "./liste.js?v=4.8";
-import { getUpcomingEvAlerts } from "./ev.js?v=4.8";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=4.8";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=4.8";
+} from "./state.js?v=4.8.2";
+import { pushSharedToCloud } from "./firebase.js?v=4.8.2";
+import { callGemini } from "./gemini.js?v=4.8.2";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=4.8.2";
+import { getDayNutrition } from "./beslenme.js?v=4.8.2";
+import { getPendingTasks } from "./liste.js?v=4.8.2";
+import { getUpcomingEvAlerts } from "./ev.js?v=4.8.2";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=4.8.2";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=4.8.2";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {

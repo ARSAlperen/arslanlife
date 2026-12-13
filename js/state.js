@@ -1,4 +1,4 @@
-export const APP_VERSION = "v4.8 • ntfy Bildirim & Ürün Fiyat Radarı";
+export const APP_VERSION = "v4.8.2 • ntfy, Ürün Radarı & Hata Günlüğü";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -41,7 +41,8 @@ export const DEFAULT_STATE = {
     appIcon: "japonya",
     hiddenModules: [],
     ntfyTopic: "",
-    ntfyEnabled: true
+    ntfyEnabled: true,
+    ntfyErrors: true
   },
   security: {
     lockEnabled: false,
@@ -99,7 +100,8 @@ export const DEFAULT_STATE = {
     quickCards: [],
     parkingPin: null,
     customActivities: [],
-    priceWatch: []
+    priceWatch: [],
+    errorLogs: []
   },
   meta: {
     personalUpdatedAt: 0,
@@ -168,7 +170,8 @@ export function normalizeState(saved) {
       quickCards: Array.isArray(savedShared.quickCards) ? savedShared.quickCards : [],
       parkingPin: savedShared.parkingPin && typeof savedShared.parkingPin === "object" ? savedShared.parkingPin : null,
       customActivities: Array.isArray(savedShared.customActivities) ? savedShared.customActivities : [],
-      priceWatch: Array.isArray(savedShared.priceWatch) ? savedShared.priceWatch : []
+      priceWatch: Array.isArray(savedShared.priceWatch) ? savedShared.priceWatch : [],
+      errorLogs: Array.isArray(savedShared.errorLogs) ? savedShared.errorLogs : []
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };

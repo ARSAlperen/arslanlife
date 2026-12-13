@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=4.8";
+} from "./state.js?v=4.8.2";
 
 let db = null;
 let unsubRoom = null;
@@ -94,6 +94,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.timeCapsules = mergeById(state.shared.timeCapsules || [], cs.timeCapsules || []);
   state.shared.quickCards = mergeById(state.shared.quickCards || [], cs.quickCards || []);
   state.shared.priceWatch = mergeById(state.shared.priceWatch || [], cs.priceWatch || []);
+  state.shared.errorLogs = mergeById(state.shared.errorLogs || [], cs.errorLogs || []).sort((a, b) => (b.ts || b.id || 0) - (a.ts || a.id || 0)).slice(0, 40);
   if (Array.isArray(cs.customActivities) && cs.customActivities.length) {
     state.shared.customActivities = [...new Set([...(state.shared.customActivities || []), ...cs.customActivities])];
   }

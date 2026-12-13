@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.8" />
+  <link rel="stylesheet" href="css/style.css?v=4.8.2" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -519,6 +519,12 @@
           <button class="btn btn-sm btn-ghost" onclick="runCloudDiagnostics()">🔍 Test Et</button>
         </div>
         <div id="cloudDiagBox" class="muted" style="margin-top:8px;line-height:1.45;"></div>
+        <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+          <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:space-between;display:flex;align-items:center;" onclick="openErrorLogModal()">
+            <span>🐞 Ortak Hata Günlüğü (İkimiz)</span>
+            <span id="settingsErrCountBadge" class="badge green" style="font-size:10px;">Temiz</span>
+          </button>
+        </div>
       </div>
 
       <div class="section-box">
@@ -665,6 +671,104 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=4.8"></script>
+  <!-- ORTAK HATA GÜNLÜĞÜ MODAL (v4.8.2) -->
+  <div id="errorLogModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeErrorLogModal()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">🐞 Ortak Hata Günlüğü</div>
+        <button class="icon-btn" onclick="closeErrorLogModal()">Kapat</button>
+      </div>
+      <div id="errorLogModalBody"></div>
+    </div>
+  </div>
+
+  <!-- AÇILIŞ KORUMASI: app.js çökse bile hataları yakalayan bağımsız katman -->
+  <button id="bootErrPill" type="button" onclick="window.__openBootErrorOverlay()" style="display:none;position:fixed;right:12px;bottom:84px;z-index:99999;background:#e11d48;color:#fff;border:none;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(225,29,72,0.5);cursor:pointer;">⚠️ Hata</button>
+  <script>
+  (function(){
+    var KEY = "arslanlife_error_log";
+    function getProfile(){
+      try {
+        var s = JSON.parse(localStorage.getItem("arslanlife_state") || "{}");
+        return (s && s.config && s.config.profile === "zeynep") ? "Zeynep" : "Alperen";
+      } catch(e) { return "Alperen"; }
+    }
+    function getDevice(){
+      var ua = navigator.userAgent || "";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/iPad/i.test(ua)) return "iPad";
+      if (/Android/i.test(ua)) return "Android";
+      if (/Macintosh/i.test(ua)) return "Mac";
+      return "Tarayıcı";
+    }
+    function pushErr(source, message, location, stack){
+      try {
+        var msg = String(message || "Bilinmeyen hata").slice(0, 400);
+        if (!msg || /ResizeObserver loop/i.test(msg)) return;
+        var arr = [];
+        try { arr = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { arr = []; }
+        if (!Array.isArray(arr)) arr = [];
+        var now = Date.now();
+        if (arr[0] && arr[0].message === msg && (now - (arr[0].ts || 0)) < 60000) return;
+        var entry = {
+          id: now + Math.floor(Math.random() * 999),
+          ts: now,
+          profile: getProfile(),
+          version: "v4.8.2",
+          device: getDevice(),
+          source: source || "runtime",
+          location: String(location || "").slice(0, 140),
+          message: msg,
+          stack: String(stack || "").slice(0, 700)
+        };
+        arr.unshift(entry);
+        localStorage.setItem(KEY, JSON.stringify(arr.slice(0, 40)));
+        if (typeof window.__onArslanRuntimeError === "function") {
+          window.__onArslanRuntimeError(entry);
+        }
+        var pill = document.getElementById("bootErrPill");
+        if (pill && (!window.__arslanBootOk || source === "onerror" || source === "unhandledrejection")) {
+          pill.textContent = "⚠️ Hata (" + arr.length + ")";
+          pill.style.display = "block";
+        }
+      } catch(e) {}
+    }
+    window.__arslanLogError = pushErr;
+    window.__openBootErrorOverlay = function(){
+      if (typeof window.openErrorLogModal === "function") {
+        window.openErrorLogModal();
+        return;
+      }
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) {}
+      var txt = arr.slice(0, 10).map(function(x, i){
+        return (i+1) + ". [" + new Date(x.ts).toLocaleTimeString("tr-TR") + "] " + x.source + ": " + x.message + (x.location ? " (" + x.location + ")" : "");
+      }).join("\n\n") || "Hata kaydı yok.";
+      prompt("Açılış Hatası (Kopyalayıp paylaşabilirsin):", txt);
+    };
+    window.addEventListener("error", function(ev){
+      var loc = ev.filename ? (ev.filename.split("/").pop() + ":" + ev.lineno) : "";
+      pushErr("onerror", ev.message || (ev.error && ev.error.message) || "Script hatası", loc, ev.error && ev.error.stack);
+    });
+    window.addEventListener("unhandledrejection", function(ev){
+      var r = ev.reason;
+      var msg = (r && r.message) ? r.message : String(r || "Promise hatası");
+      pushErr("unhandledrejection", msg, "", r && r.stack);
+    });
+    var origErr = console.error;
+    console.error = function(){
+      try {
+        var msg = Array.prototype.slice.call(arguments).map(function(a){
+          if (a instanceof Error) return a.message;
+          if (typeof a === "object") { try { return JSON.stringify(a); } catch(e) { return String(a); } }
+          return String(a);
+        }).join(" ");
+        pushErr("console.error", msg, "", "");
+      } catch(e) {}
+      if (origErr) return origErr.apply(console, arguments);
+    };
+  })();
+  </script>
+  <script type="module" src="js/app.js?v=4.8.2"></script>
 </body>
 </html>

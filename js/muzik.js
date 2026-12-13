@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=4.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.8";
-import { pushPersonalToCloud } from "./firebase.js?v=4.8";
-import { showToast, fetchWithTimeout } from "./ui.js?v=4.8";
+import { state, saveLocal, escapeHtml } from "./state.js?v=4.8.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.8.2";
+import { pushPersonalToCloud } from "./firebase.js?v=4.8.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=4.8.2";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori"
 let selectedMood = "Enerjik";
