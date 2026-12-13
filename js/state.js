@@ -1,4 +1,4 @@
-export const APP_VERSION = "v4.8.2 • ntfy, Ürün Radarı & Hata Günlüğü";
+export const APP_VERSION = "v4.9 • 📚 Kitaplık, Raf AI & Hata Günlüğü";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -12,6 +12,7 @@ export const NAV_MODULES = [
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
   { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
   { id: "hava", icon: "⛅", label: "Hava" },
+  { id: "kitap", icon: "📚", label: "Kitaplık" },
   { id: "ps5", icon: "🎮", label: "PS5" }
 ];
 
@@ -101,7 +102,9 @@ export const DEFAULT_STATE = {
     parkingPin: null,
     customActivities: [],
     priceWatch: [],
-    errorLogs: []
+    errorLogs: [],
+    books: [],
+    bookGoals: { alperen: 12, zeynep: 24 }
   },
   meta: {
     personalUpdatedAt: 0,
@@ -171,7 +174,9 @@ export function normalizeState(saved) {
       parkingPin: savedShared.parkingPin && typeof savedShared.parkingPin === "object" ? savedShared.parkingPin : null,
       customActivities: Array.isArray(savedShared.customActivities) ? savedShared.customActivities : [],
       priceWatch: Array.isArray(savedShared.priceWatch) ? savedShared.priceWatch : [],
-      errorLogs: Array.isArray(savedShared.errorLogs) ? savedShared.errorLogs : []
+      errorLogs: Array.isArray(savedShared.errorLogs) ? savedShared.errorLogs : [],
+      books: Array.isArray(savedShared.books) ? savedShared.books : [],
+      bookGoals: savedShared.bookGoals && typeof savedShared.bookGoals === "object" ? { alperen: 12, zeynep: 24, ...savedShared.bookGoals } : { alperen: 12, zeynep: 24 }
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };

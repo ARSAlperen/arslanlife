@@ -1,10 +1,10 @@
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=4.8.2";
-import { pushSharedToCloud } from "./firebase.js?v=4.8.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.8.2";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.8.2";
-import { sendNtfy } from "./notify.js?v=4.8.2";
+} from "./state.js?v=4.9";
+import { pushSharedToCloud } from "./firebase.js?v=4.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.9";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.9";
+import { sendNtfy } from "./notify.js?v=4.9";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();

@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.8.2" />
+  <link rel="stylesheet" href="css/style.css?v=4.9" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -223,6 +223,13 @@
             <div class="tile-sub">Sinema, Vizyon & Takvim</div>
           </div>
         </div>
+        <div id="hubTile-kitap" class="hub-tile" onclick="openApp('kitap')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.22);">📚</div>
+          <div>
+            <div class="tile-title">Kitaplık</div>
+            <div class="tile-sub">Ev Rafı, AI Tarama & Öneri</div>
+          </div>
+        </div>
         <div id="hubTileHava" class="hub-tile" onclick="openApp('hava')">
           <div class="tile-icon" style="background:rgba(6,182,212,0.22);">⛅</div>
           <div>
@@ -342,6 +349,16 @@
     <!-- HAVA DURUMU APP -->
     <div id="view-hava" class="hidden">
       <div id="hava-content"></div>
+    </div>
+
+    <!-- KİTAPLIK APP (v4.9) -->
+    <div id="view-kitap" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="kitapTab-kutuphane" onclick="setKitapTab('kutuphane')">📚 Kütüphane</button>
+        <button class="tab-btn" id="kitapTab-ai" onclick="setKitapTab('ai')">✨ AI Danışman</button>
+        <button class="tab-btn" id="kitapTab-ozet" onclick="setKitapTab('ozet')">📊 Hedef & Özet</button>
+      </div>
+      <div id="kitap-content"></div>
     </div>
 
     <!-- PS5 RADAR APP (ALPEREN ONLY) -->
@@ -671,6 +688,17 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- KİTAP DETAY MODAL (v4.9) -->
+  <div id="bookDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBookDetail()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">📚 Kitap Detayı</div>
+        <button class="icon-btn" onclick="closeBookDetail()">Kapat</button>
+      </div>
+      <div id="bookDetailBody"></div>
+    </div>
+  </div>
+
   <!-- ORTAK HATA GÜNLÜĞÜ MODAL (v4.8.2) -->
   <div id="errorLogModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeErrorLogModal()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
@@ -714,7 +742,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v4.8.2",
+          version: "v4.9",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -769,6 +797,6 @@
     };
   })();
   </script>
-  <script type="module" src="js/app.js?v=4.8.2"></script>
+  <script type="module" src="js/app.js?v=4.9"></script>
 </body>
 </html>
