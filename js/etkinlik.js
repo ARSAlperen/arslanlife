@@ -1,13 +1,14 @@
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=4.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.2";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
+} from "./state.js?v=4.8";
+import { getForecastForDate } from "./hava.js?v=4.8";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.8";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
 
-let currentEtkinlikTab = "ajanda"; // "ajanda" | "vizyon"
+let currentEtkinlikTab = "ajanda"; // "ajanda" | "vizyon" | "ozel"
 let eventFilter = "yaklasan"; // "yaklasan" | "gecmis"
 let vizyonMovies = [];
 let vizyonUpdatedAt = 0;
@@ -32,14 +33,165 @@ function catIcon(cat) {
 }
 
 export function setEtkinlikTab(tab) {
-  currentEtkinlikTab = tab === "vizyon" ? "vizyon" : "ajanda";
-  ["ajanda", "vizyon"].forEach(t => {
+  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "kapsul"].includes(tab) ? tab : "ajanda";
+  ["ajanda", "vizyon", "ozel", "kapsul"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
   renderEtkinlik();
   if (currentEtkinlikTab === "vizyon" && !vizyonMovies.length && !vizyonLoading) {
     loadNowPlayingTR(false);
   }
+}
+
+function activeSpecialDays() {
+  return (state.shared.specialDays || []).filter(s => !s.deleted);
+}
+
+function daysUntilSpecialDay(monthDay) {
+  if (!monthDay || !/^\d{2}-\d{2}$/.test(monthDay)) return 999;
+  const [m, d] = monthDay.split("-").map(Number);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let target = new Date(today.getFullYear(), m - 1, d);
+  if (target < today) target = new Date(today.getFullYear() + 1, m - 1, d);
+  return Math.round((target - today) / 86400000);
+}
+
+function specialDayIcon(kind) {
+  if (kind === "Doğum Günü") return "🎂";
+  if (kind === "Yıldönümü") return "💍";
+  return "🎁";
+}
+
+export function addSpecialDay() {
+  const name = (document.getElementById("spNameInput")?.value || "").trim();
+  const kind = document.getElementById("spKindSelect")?.value || "Doğum Günü";
+  const dateVal = document.getElementById("spDateInput")?.value || "";
+  const giftIdea = (document.getElementById("spGiftInput")?.value || "").trim();
+  if (!name || !dateVal) {
+    showToast("İsim ve tarih gerekli.", { type: "error" });
+    return;
+  }
+  const parts = dateVal.split("-");
+  const year = parts[0] ? Number(parts[0]) : null;
+  const monthDay = parts.length >= 3 ? `${parts[1]}-${parts[2]}` : "";
+  if (!monthDay) return;
+  if (!Array.isArray(state.shared.specialDays)) state.shared.specialDays = [];
+  const now = Date.now();
+  state.shared.specialDays.unshift({
+    id: now, updatedAt: now, name, kind, monthDay,
+    year: year && year > 1900 && year <= new Date().getFullYear() ? year : null,
+    giftIdea, deleted: false
+  });
+  ["spNameInput", "spDateInput", "spGiftInput"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast(`${specialDayIcon(kind)} "${name}" özel günlere eklendi!`, { type: "success" });
+}
+
+export function editSpecialDayGift(id) {
+  const sp = activeSpecialDays().find(x => x.id === id);
+  if (!sp) return;
+  const val = prompt(`"${sp.name}" için hediye fikri / not:`, sp.giftIdea || "");
+  if (val === null) return;
+  sp.giftIdea = val.trim();
+  sp.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast("Hediye fikri güncellendi 🎁", { type: "success" });
+}
+
+function activeTimeCapsules() {
+  return (state.shared.timeCapsules || []).filter(c => !c.deleted);
+}
+
+export function addTimeCapsule() {
+  const title = (document.getElementById("tcTitleInput")?.value || "").trim();
+  const to = document.getElementById("tcToSelect")?.value || "İkimiz";
+  const unlockDate = document.getElementById("tcDateInput")?.value || "";
+  const message = (document.getElementById("tcMsgInput")?.value || "").trim();
+  if (!title || !unlockDate || !message) {
+    showToast("Başlık, açılış tarihi ve mesaj gerekli.", { type: "error" });
+    return;
+  }
+  if (!Array.isArray(state.shared.timeCapsules)) state.shared.timeCapsules = [];
+  const now = Date.now();
+  state.shared.timeCapsules.unshift({
+    id: now, updatedAt: now,
+    from: profileDisplayName(),
+    to, title, message, unlockDate,
+    createdDate: todayISO(),
+    openedAt: null,
+    deleted: false
+  });
+  ["tcTitleInput", "tcDateInput", "tcMsgInput"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast(`💌 "${title}" zaman kapsülü mühürlendi!`, { type: "success" });
+}
+
+export function openTimeCapsule(id) {
+  const cap = activeTimeCapsules().find(c => c.id === id);
+  if (!cap) return;
+  if ((cap.unlockDate || "") > todayISO()) {
+    showToast("🔒 Bu kapsülün açılış tarihi henüz gelmedi!", { type: "info" });
+    return;
+  }
+  cap.openedAt = Date.now();
+  cap.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast("💌 Zaman kapsülü açıldı!", { type: "success" });
+}
+
+export function deleteTimeCapsule(id) {
+  const cap = activeTimeCapsules().find(c => c.id === id);
+  if (!cap) return;
+  cap.deleted = true;
+  cap.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast(`"${cap.title}" kapsülü silindi`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      cap.deleted = false;
+      cap.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderEtkinlik();
+    }
+  });
+}
+
+export function deleteSpecialDay(id) {
+  const sp = activeSpecialDays().find(x => x.id === id);
+  if (!sp) return;
+  sp.deleted = true;
+  sp.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderEtkinlik();
+  showToast(`"${sp.name}" kaldırıldı`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      sp.deleted = false;
+      sp.updatedAt = Date.now();
+      saveLocal();
+      pushSharedToCloud();
+      renderEtkinlik();
+    }
+  });
 }
 
 export function setEventFilter(f) {
@@ -353,17 +505,44 @@ export function exportEventToICS(id) {
 }
 
 export function getUpcomingEventAlerts() {
-  return activeEvents()
+  const today = todayISO();
+  const evAlerts = activeEvents()
     .map(ev => ({ ev, d: daysUntil(ev.date) }))
     .filter(x => x.d != null && x.d >= 0 && x.d <= 14)
-    .sort((a, b) => a.d - b.d)
-    .map(({ ev, d }) => ({
+    .map(({ ev, d }) => {
+      const wx = d <= 7 ? getForecastForDate(ev.date) : null;
+      const wxWarn = wx && wx.rainy ? ` • ${wx.icon} %${wx.rainProb} yağış` : "";
+      return {
+        kind: "etkinlik",
+        icon: catIcon(ev.cat),
+        title: `${ev.title}${ev.venue ? ` • ${ev.venue}` : ""}${wxWarn}`,
+        badge: d === 0 ? `Bugün ${ev.time || ""}` : `${d} gün`,
+        urgent: d <= 2 || !!(wx && wx.rainy && d <= 4),
+        sortD: d
+      };
+    });
+  const spAlerts = activeSpecialDays()
+    .map(sp => ({ sp, d: daysUntilSpecialDay(sp.monthDay) }))
+    .filter(x => x.d >= 0 && x.d <= 7)
+    .map(({ sp, d }) => ({
       kind: "etkinlik",
-      icon: catIcon(ev.cat),
-      title: `${ev.title}${ev.venue ? ` • ${ev.venue}` : ""}`,
-      badge: d === 0 ? `Bugün ${ev.time || ""}` : `${d} gün`,
-      urgent: d <= 2
+      icon: specialDayIcon(sp.kind),
+      title: `${sp.name} (${sp.kind})${sp.giftIdea ? ` • 🎁 ${sp.giftIdea}` : ""}`,
+      badge: d === 0 ? "Bugün 🎉" : `${d} gün`,
+      urgent: d <= 2,
+      sortD: d
     }));
+  const capAlerts = activeTimeCapsules()
+    .filter(c => !c.openedAt && c.unlockDate && c.unlockDate <= today)
+    .map(c => ({
+      kind: "etkinlik",
+      icon: "💌",
+      title: `Zaman Kapsülü Açıldı: ${c.title} (${c.from} → ${c.to})`,
+      badge: "Açılmaya Hazır",
+      urgent: true,
+      sortD: -1
+    }));
+  return [...capAlerts, ...evAlerts, ...spAlerts].sort((a, b) => a.sortD - b.sortD);
 }
 
 function getPendingTransferEvents() {
@@ -435,6 +614,13 @@ function renderAjandaTab() {
     ${shown.map(ev => {
       const d = daysUntil(ev.date);
       const badgeTxt = d == null ? "" : d < 0 ? "Geçti" : d === 0 ? "Bugün!" : `${d} gün kaldı`;
+      const wx = (d != null && d >= 0 && d <= 7) ? getForecastForDate(ev.date) : null;
+      const wxBadge = wx
+        ? `<span class="badge ${wx.rainy ? 'amber' : 'cyan'}" style="font-size:10px;">${wx.icon} ${wx.max ?? "-"}°/${wx.min ?? "-"}°${wx.rainProb >= 30 ? ` • %${wx.rainProb}` : ""}</span>`
+        : "";
+      const wxWarning = wx && wx.rainy
+        ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11.5px;color:#fde68a;">🌦️ Bu gün için ${escapeHtml(wx.label.toLowerCase())} (%${wx.rainProb} yağış) bekleniyor — şemsiye veya kapalı alan planla.</div>`
+        : "";
       return `
         <div class="card">
           <div class="row" style="align-items:flex-start;">
@@ -442,11 +628,13 @@ function renderAjandaTab() {
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <span class="badge superset">${catIcon(ev.cat)} ${escapeHtml(ev.cat)}</span>
                 <span class="badge ${d === 0 ? 'green' : d > 0 && d <= 3 ? 'amber' : ''}">${formatShortDate(ev.date)} • ${escapeHtml(ev.time || "")}</span>
+                ${wxBadge}
                 ${badgeTxt ? `<span class="muted">${badgeTxt}</span>` : ""}
               </div>
               <div style="font-weight:700;font-size:15px;margin-top:6px;">${escapeHtml(ev.title)}</div>
               ${ev.venue ? `<div class="muted" style="margin-top:2px;">📍 ${escapeHtml(ev.venue)}</div>` : ""}
               ${ev.note ? `<div style="font-size:12px;color:#d1d5db;margin-top:6px;">📝 ${escapeHtml(ev.note)}</div>` : ""}
+              ${wxWarning}
             </div>
             <div style="display:flex;gap:4px;">
               <button class="btn btn-xs btn-ghost" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;border-color:rgba(37,211,102,0.4);background:rgba(37,211,102,0.14);" title="WhatsApp'ta Paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button>
@@ -529,11 +717,157 @@ function renderVizyonTab() {
         }).join("")}`;
 }
 
+function renderOzelGunlerTab() {
+  const list = activeSpecialDays()
+    .map(sp => ({ ...sp, daysLeft: daysUntilSpecialDay(sp.monthDay) }))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+  const nowYear = new Date().getFullYear();
+  const fmtMonthDay = (md) => {
+    if (!md || !md.includes("-")) return md || "";
+    const [m, d] = md.split("-").map(Number);
+    const months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    return `${d} ${months[(m - 1) % 12] || ""}`;
+  };
+
+  return `
+    <div class="card" style="border-color:rgba(244,114,182,0.35);background:linear-gradient(135deg,rgba(244,114,182,0.10),rgba(139,92,246,0.08));">
+      <div style="font-weight:700;margin-bottom:8px;">🎁 Yeni Özel Gün Ekle</div>
+      <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+        <input id="spNameInput" placeholder="İsim / Başlık (örn: Annem, Evlilik)" style="margin:0;font-size:13px;" />
+        <select id="spKindSelect" style="margin:0;font-size:13px;">
+          <option value="Doğum Günü">🎂 Doğum Günü</option>
+          <option value="Yıldönümü">💍 Yıldönümü</option>
+          <option value="Özel Gün">🎁 Özel Gün</option>
+        </select>
+      </div>
+      <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+        <input id="spDateInput" type="date" style="margin:0;font-size:13px;" title="Doğum yılı girersen yaş otomatik hesaplanır" />
+        <input id="spGiftInput" placeholder="Hediye fikri / not (opsiyonel)" style="margin:0;font-size:13px;" />
+      </div>
+      <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">+ Özel Gün Kaydet</button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-weight:700;">🎂 Yaklaşan Özel Günler (${list.length})</div>
+        <span class="muted" style="font-size:11px;">7 gün kala Ana Sayfa uyarısı</span>
+      </div>
+      ${list.map(sp => {
+        const icon = specialDayIcon(sp.kind);
+        const badgeCls = sp.daysLeft === 0 ? "rose" : (sp.daysLeft <= 7 ? "amber" : "cyan");
+        const badgeTxt = sp.daysLeft === 0 ? "BUGÜN! 🎉" : (sp.daysLeft === 1 ? "Yarın" : `${sp.daysLeft} gün`);
+        const nextYear = (() => {
+          if (!sp.monthDay) return nowYear;
+          const [m, d] = sp.monthDay.split("-").map(Number);
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const t = new Date(today.getFullYear(), m - 1, d);
+          return t < today ? today.getFullYear() + 1 : today.getFullYear();
+        })();
+        const ageTxt = sp.year ? (sp.kind === "Doğum Günü" ? ` • ${nextYear - sp.year}. yaş` : ` • ${nextYear - sp.year}. yıl`) : "";
+        return `
+          <div class="list-item" style="align-items:flex-start;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
+              <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
+              <div style="font-size:12px;margin-top:5px;color:${sp.giftIdea ? "#fbcfe8" : "var(--muted)"};">
+                ${sp.giftIdea ? `🎁 ${escapeHtml(sp.giftIdea)}` : "🎁 Henüz hediye fikri yok"}
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button class="btn btn-xs btn-ghost" onclick="editSpecialDayGift(${sp.id})" title="Hediye fikri düzenle">🎁</button>
+              <button class="btn btn-xs btn-danger" onclick="deleteSpecialDay(${sp.id})" title="Sil">✕</button>
+            </div>
+          </div>`;
+      }).join("") || `<div class="muted">Henüz özel gün eklenmedi. Doğum günleri ve yıldönümlerini ekleyince 7 gün kala ana sayfada hatırlatılır.</div>`}
+    </div>`;
+}
+
+function renderKapsulTab() {
+  const today = todayISO();
+  const list = activeTimeCapsules().sort((a, b) => (a.unlockDate || "").localeCompare(b.unlockDate || ""));
+  const ready = list.filter(c => (c.unlockDate || "") <= today && !c.openedAt);
+  const locked = list.filter(c => (c.unlockDate || "") > today);
+  const opened = list.filter(c => !!c.openedAt).sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+
+  const defaultDate = (() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 6);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  return `
+    <div class="card" style="border-color:rgba(168,85,247,0.4);background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(236,72,153,0.08));">
+      <div style="font-weight:700;margin-bottom:4px;">💌 Geleceğe Zaman Kapsülü Mühürle</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Açılış tarihi gelene kadar mesaj kilitli kalır; günü gelince Ana Sayfa'da sürpriz olarak belirir.</div>
+      <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+        <input id="tcTitleInput" placeholder="Başlık (örn: 2027 Yıldönümü)" style="margin:0;font-size:13px;" />
+        <select id="tcToSelect" style="margin:0;font-size:13px;">
+          <option value="İkimiz">💑 İkimiz</option>
+          <option value="Zeynep">💜 Zeynep'e</option>
+          <option value="Alperen">💙 Alperen'e</option>
+        </select>
+      </div>
+      <div class="row" style="gap:8px;margin-bottom:8px;">
+        <span class="muted" style="font-size:12px;white-space:nowrap;">Açılış Tarihi:</span>
+        <input id="tcDateInput" type="date" value="${defaultDate}" style="margin:0;font-size:13px;flex:1;" />
+      </div>
+      <textarea id="tcMsgInput" rows="3" placeholder="Gelecekteki kendinize veya birbirinize not bırakın..." style="width:100%;font-size:13px;margin-bottom:8px;"></textarea>
+      <button class="btn btn-purple" style="width:100%;" onclick="addTimeCapsule()">🔒 Kapsülü Mühürle</button>
+    </div>
+
+    ${ready.length ? `
+      <div class="card" style="border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.12);">
+        <div style="font-weight:700;color:#6ee7b7;margin-bottom:8px;">🎉 Açılmaya Hazır Kapsüller (${ready.length})</div>
+        ${ready.map(c => `
+          <div class="list-item">
+            <div style="flex:1;">
+              <div style="font-weight:700;font-size:14px;">💌 ${escapeHtml(c.title)}</div>
+              <div class="muted" style="font-size:11px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • ${formatShortDate(c.unlockDate)}</div>
+            </div>
+            <button class="btn btn-sm btn-green" onclick="openTimeCapsule(${c.id})">🔓 Aç</button>
+          </div>`).join("")}
+      </div>` : ""}
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;">🔒 Kilitli Kapsüller (${locked.length})</div>
+      ${locked.map(c => {
+        const d = daysUntil(c.unlockDate);
+        return `
+          <div class="list-item">
+            <div style="flex:1;">
+              <div style="font-weight:700;font-size:13.5px;">🔒 ${escapeHtml(c.title)} <span class="badge amber" style="font-size:10px;">${d} gün kaldı</span></div>
+              <div class="muted" style="font-size:11px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Açılış: ${formatShortDate(c.unlockDate)}</div>
+            </div>
+            <button class="btn btn-xs btn-danger" onclick="deleteTimeCapsule(${c.id})">✕</button>
+          </div>`;
+      }).join("") || `<div class="muted">Şu an kilitli kapsül yok.</div>`}
+    </div>
+
+    ${opened.length ? `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;">📖 Açılmış Anılar (${opened.length})</div>
+        ${opened.map(c => `
+          <div class="list-item" style="align-items:flex-start;">
+            <div style="flex:1;">
+              <div style="font-weight:700;font-size:13.5px;">💌 ${escapeHtml(c.title)}</div>
+              <div class="muted" style="font-size:11px;margin-bottom:6px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Yazıldı: ${formatShortDate(c.createdDate || c.unlockDate)} • Açıldı: ${formatShortDate(c.unlockDate)}</div>
+              <div style="font-size:13px;line-height:1.5;white-space:pre-wrap;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;">${escapeHtml(c.message)}</div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="deleteTimeCapsule(${c.id})">✕</button>
+          </div>`).join("")}
+      </div>` : ""}`;
+}
+
 export function renderEtkinlik() {
   const box = document.getElementById("etkinlik-content");
   if (!box) return;
-  ["ajanda", "vizyon"].forEach(t => {
+  ["ajanda", "vizyon", "ozel", "kapsul"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
-  box.innerHTML = currentEtkinlikTab === "vizyon" ? renderVizyonTab() : renderAjandaTab();
+  if (currentEtkinlikTab === "vizyon") box.innerHTML = renderVizyonTab();
+  else if (currentEtkinlikTab === "ozel") box.innerHTML = renderOzelGunlerTab();
+  else if (currentEtkinlikTab === "kapsul") box.innerHTML = renderKapsulTab();
+  else box.innerHTML = renderAjandaTab();
 }

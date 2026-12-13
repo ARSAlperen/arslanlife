@@ -1,6 +1,6 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=4.2";
-import { pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=4.2";
+import { state, saveLocal, escapeHtml } from "./state.js?v=4.8";
+import { pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { showToast, fetchWithTimeout } from "./ui.js?v=4.8";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -393,6 +393,29 @@ export async function initHomeWeatherSilent() {
     await fetchWeatherForCoords(loc.lat, loc.lng, loc.name, false);
   } catch {}
   renderHomeWeatherStrip();
+}
+
+export function getForecastForDate(isoDate) {
+  if (!isoDate) return null;
+  let daily = currentWeatherData?.main?.daily;
+  if (!daily) {
+    try {
+      const all = loadCache();
+      const loc = getActiveWeatherLocation();
+      const entry = loc ? all[loc.id] : Object.values(all)[0];
+      daily = entry?.data?.main?.daily || null;
+    } catch {}
+  }
+  if (!daily || !Array.isArray(daily.time)) return null;
+  const idx = daily.time.indexOf(isoDate);
+  if (idx < 0) return null;
+  const code = daily.weather_code?.[idx];
+  const info = wmoInfo(code);
+  const min = daily.temperature_2m_min?.[idx] != null ? Math.round(daily.temperature_2m_min[idx]) : null;
+  const max = daily.temperature_2m_max?.[idx] != null ? Math.round(daily.temperature_2m_max[idx]) : null;
+  const rainProb = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
+  const rainy = rainProb >= 50 || (code >= 51 && code <= 99);
+  return { date: isoDate, code, icon: info.icon, label: info.label, min, max, rainProb, rainy };
 }
 
 export function renderHomeWeatherStrip() {

@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.2" />
+  <link rel="stylesheet" href="css/style.css?v=4.8" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -79,10 +79,18 @@
           <button class="btn btn-xs btn-ghost" onclick="openWeeklySummaryModal()">📊 Haftalık Özet</button>
         </div>
         <div class="row" style="gap:6px;">
-          <input id="aiCommandInput" placeholder="Örn: Marketten süt al, yarın çiçekleri sula, 150g tavuk yedim..." style="margin:0;font-size:13px;" onkeydown="if(event.key==='Enter')runAiCommand()" />
+          <input id="aiCommandInput" placeholder="Konuş veya yaz: süt al, 250₺ kahve, annemin doğum günü..." style="margin:0;font-size:13px;" onkeydown="if(event.key==='Enter')runAiCommand()" />
+          <button id="aiVoiceBtn" class="btn btn-sm btn-cyan" title="Sesli Beyin Boşaltma" onclick="toggleVoiceCommand()">🎙️</button>
           <button id="aiCommandBtn" class="btn btn-sm btn-purple" onclick="runAiCommand()">Dağıt</button>
         </div>
         <div id="aiCommandPreview"></div>
+      </div>
+
+      <!-- TEK TIK HIZLI ARAÇLAR & KOÇ BARI (EKRANI YORMAZ, İHTİYAÇ ANINDA AÇILIR) -->
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(34,211,238,0.3);" onclick="openToolsModal('bilgi')">🧰 Araçlar & Bilgi</button>
+        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(168,85,247,0.35);" onclick="openCoachModal()">🤖 AI Koç</button>
+        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(16,185,129,0.3);" onclick="openMonthlyReportModal(0)">📈 Aylık Karne</button>
       </div>
 
       <!-- PAZAR AKŞAMI HAFTALIK AI ÖZET BANNER -->
@@ -149,6 +157,13 @@
           <span style="font-weight:700;font-size:14px;">🔔 Yaklaşan Ödeme, Araç & Etkinlik</span>
         </div>
         <div id="homeAlertsList"></div>
+      </div>
+
+      <div class="chip-row" style="margin-bottom:8px;">
+        <div id="focusChip-all" class="chip active" onclick="setHomeFocusMode('all')">🌟 Tümü</div>
+        <div id="focusChip-is" class="chip" onclick="setHomeFocusMode('is')">💼 İş</div>
+        <div id="focusChip-spor" class="chip" onclick="setHomeFocusMode('spor')">🏋️ Spor</div>
+        <div id="focusChip-haftasonu" class="chip" onclick="setHomeFocusMode('haftasonu')">🎉 Hafta Sonu</div>
       </div>
 
       <div class="grid-2">
@@ -267,6 +282,7 @@
         <button class="tab-btn active" id="mekanTab-rehber" onclick="setMekanTab('rehber')">📍 Rehberim</button>
         <button class="tab-btn" id="mekanTab-harita" onclick="setMekanTab('harita')">🗺️ Harita</button>
         <button class="tab-btn" id="mekanTab-kesfet" onclick="setMekanTab('kesfet')">🧭 Keşfet</button>
+        <button class="tab-btn" id="mekanTab-kesif" onclick="setMekanTab('kesif')">🏆 Keşif</button>
       </div>
       <div id="mekan-content"></div>
     </div>
@@ -307,6 +323,7 @@
         <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit Gider</button>
         <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcamalar</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
+        <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
       </div>
       <div id="ev-content"></div>
     </div>
@@ -315,7 +332,9 @@
     <div id="view-etkinlik" class="hidden">
       <div class="tabs">
         <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
-        <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyondakiler (TR)</button>
+        <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyon (TR)</button>
+        <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel Günler</button>
+        <button class="tab-btn" id="etkinlikTab-kapsul" onclick="setEtkinlikTab('kapsul')">💌 Kapsül</button>
       </div>
       <div id="etkinlik-content"></div>
     </div>
@@ -329,8 +348,9 @@
     <div id="view-ps5" class="hidden">
       <div class="tabs">
         <button class="tab-btn active" id="ps5Tab-takip" onclick="setPs5Tab('takip')">🎯 Takip</button>
-        <button class="tab-btn" id="ps5Tab-firsat" onclick="setPs5Tab('firsat')">🔥 TR Fırsatları</button>
-        <button class="tab-btn" id="ps5Tab-oner" onclick="setPs5Tab('oner')">✨ AI Öneri</button>
+        <button class="tab-btn" id="ps5Tab-firsat" onclick="setPs5Tab('firsat')">🔥 Fırsatlar</button>
+        <button class="tab-btn" id="ps5Tab-takvim" onclick="setPs5Tab('takvim')">📅 Çıkışlar</button>
+        <button class="tab-btn" id="ps5Tab-oner" onclick="setPs5Tab('oner')">✨ AI</button>
       </div>
       <div id="ps5-content"></div>
     </div>
@@ -485,6 +505,15 @@
         </div>
         <input id="cfgGemini" placeholder="AIza..." />
 
+        <div class="row" style="margin-top:8px;margin-bottom:4px;">
+          <span class="muted">📲 iPhone Bildirim Kanalı (ntfy.sh)</span>
+          <button class="btn btn-xs btn-cyan" type="button" onclick="testNtfyNotification()">🔔 Test Gönder</button>
+        </div>
+        <input id="cfgNtfyTopic" placeholder="Örn: arslanlife-7392 (ntfy uygulamasındaki kanal adın)" />
+        <div class="muted" style="font-size:11px;margin-top:3px;margin-bottom:6px;line-height:1.35;">
+          İpucu: ntfy kanalları isimle açıktır; gizlilik için sonuna 4 karakter ekle (örn. <b>arslanlife-7392</b>) ve iPhone ntfy'de aynı kanala abone ol.
+        </div>
+
         <div class="row" style="margin-top:4px;">
           <button class="btn btn-green" style="flex:1;" onclick="saveSettings()">Kaydet & Bağlan</button>
           <button class="btn btn-sm btn-ghost" onclick="runCloudDiagnostics()">🔍 Test Et</button>
@@ -500,7 +529,12 @@
           <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('market')">📋 🛒 Markete Ekle</button>
           <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('water')">📋 💧 +500ml Su</button>
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('harcama')">📋 💳 Harcama Ekle</button>
+          <button class="btn btn-xs btn-purple" style="grid-column:span 2;" onclick="copyShortcutUrl('sleep')">📋 😴 Uyku (Apple Sağlık Otomasyonu)</button>
         </div>
+        <div class="muted" style="font-size:11px;margin-top:6px;line-height:1.45;">
+          <b>😴 Apple Sağlık Uyku Kurulumu (1 dk):</b> Kestirmeler → Otomasyon → <i>"Uyandığında"</i> (veya Alarm durdurulduğunda) → <i>Sağlık Örneklerini Bul (Uyku, son 1 gün)</i> → <i>URL Aç</i> (kopyaladığın linkin sonuna süreyi bağla; saat, dk veya sn otomatik algılanır).
+        </div>
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleDynamicTheme()">🌅 Dinamik Saat Temasını Aç / Kapat</button>
       </div>
 
       <div class="section-box">
@@ -575,6 +609,45 @@
   </div>
 
   <!-- BARCODE SCANNER MODAL -->
+  <!-- HIZLI ARAÇLAR MODAL (BİLGİ KARTI / PARK PİNİ / 3'LÜ AI TARAYICI) -->
+  <div id="toolsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeToolsModal()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
+        <button class="icon-btn" onclick="closeToolsModal()">Kapat</button>
+      </div>
+      <div id="toolsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ARSLANLIFE AI KOÇ MODAL -->
+  <div id="coachModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeCoachModal()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">🤖 ArslanLife Kişisel Koç</div>
+        <button class="icon-btn" onclick="closeCoachModal()">Kapat</button>
+      </div>
+      <div id="coachModalBody"></div>
+    </div>
+  </div>
+
+  <!-- AYLIK ARSLANLIFE KARNESİ MODAL -->
+  <div id="monthlyReportModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeMonthlyReportModal()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:700;">📈 Aylık ArslanLife Karnesi</div>
+        <button class="icon-btn" onclick="closeMonthlyReportModal()">Kapat</button>
+      </div>
+      <div id="monthlyReportBody"></div>
+    </div>
+  </div>
+
+  <div id="workoutSummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWorkoutSummaryModal()">
+    <div class="modal-sheet">
+      <div id="workoutSummaryBody"></div>
+    </div>
+  </div>
+
   <div id="barcodeModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBarcodeScanner()">
     <div class="modal">
       <div class="row" style="margin-bottom:10px;">
@@ -592,6 +665,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="js/app.js?v=4.2"></script>
+  <script type="module" src="js/app.js?v=4.8"></script>
 </body>
 </html>

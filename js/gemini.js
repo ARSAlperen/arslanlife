@@ -1,5 +1,5 @@
-import { state } from "./state.js?v=4.2";
-import { fetchWithTimeout } from "./ui.js?v=4.2";
+import { state } from "./state.js?v=4.8";
+import { fetchWithTimeout } from "./ui.js?v=4.8";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -52,9 +52,44 @@ async function discoverAvailableModels(key, force = false) {
   }
 }
 
-export async function callGemini(parts, expectJson = false) {
+export async function callGemini(partsInput, expectJson = false) {
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
+
+  // Normalize flexible call signatures into Gemini REST parts[]
+  let parts = partsInput;
+  if (typeof partsInput === "string") {
+    parts = [{ text: partsInput }];
+    if (expectJson && typeof expectJson === "object" && expectJson.base64) {
+      parts.push({ inlineData: { mimeType: expectJson.mimeType || "image/jpeg", data: expectJson.base64 } });
+      expectJson = true;
+    }
+  } else if (partsInput && !Array.isArray(partsInput) && typeof partsInput === "object") {
+    parts = [];
+    if (partsInput.prompt) parts.push({ text: String(partsInput.prompt) });
+    if (partsInput.imageBase64) {
+      parts.push({ inlineData: { mimeType: partsInput.imageMime || "image/jpeg", data: partsInput.imageBase64 } });
+    }
+    expectJson = true;
+  }
+
+  // Sanitize & validate every part so malformed or empty inlineData never triggers HTTP 400
+  if (!Array.isArray(parts)) parts = [];
+  parts = parts.map(p => {
+    if (typeof p === "string") return { text: p };
+    if (p && typeof p === "object" && p.inlineData) {
+      let rawData = String(p.inlineData.data || "").trim();
+      if (rawData.startsWith("data:")) rawData = rawData.split(",")[1] || "";
+      rawData = rawData.replace(/\s+/g, "");
+      if (!rawData) return null;
+      return { inlineData: { mimeType: p.inlineData.mimeType || "image/jpeg", data: rawData } };
+    }
+    if (p && typeof p === "object" && typeof p.text === "string" && p.text.trim()) {
+      return { text: p.text };
+    }
+    return null;
+  }).filter(Boolean);
+  if (!parts.length) throw new Error("Görsel veya metin hazırlanamadı, tekrar dene.");
 
   // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
   let models = await discoverAvailableModels(key, false);

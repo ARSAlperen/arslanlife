@@ -1,12 +1,13 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=4.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
-import { pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=4.2";
+import { state, saveLocal, escapeHtml } from "./state.js?v=4.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.8";
+import { pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { showToast, fetchWithTimeout } from "./ui.js?v=4.8";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori"
 let selectedMood = "Enerjik";
 let selectedStyle = "Yeni Keşif";
 let selectedLang = "Karışık";
+let selectedCount = 12;
 let musicLoading = false;
 let musicError = "";
 
@@ -34,6 +35,15 @@ export function setMuzikTab(tab) {
 export function setMusicMood(m) { selectedMood = m; renderMuzik(); }
 export function setMusicStyle(s) { selectedStyle = s; renderMuzik(); }
 export function setMusicLang(l) { selectedLang = l; renderMuzik(); }
+export function setMusicCount(c) { selectedCount = Number(c) || 12; renderMuzik(); }
+export function copyMusicPlaylist() {
+  const recs = state.music.lastRecs || [];
+  if (!recs.length) return;
+  const txt = `🎵 ArslanLife Playlist (${selectedMood} • ${recs.length} şarkı):\n` + recs.map((t, i) => `${i + 1}. ${t.artist} - ${t.title}`).join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast("📋 Playlist metni kopyalandı!", { type: "success" })).catch(() => {});
+  }
+}
 
 // Free iTunes Search API -> real artwork + direct Apple Music URL (zero API key needed!)
 async function enrichTrackWithAppleMusic(title, artist) {
@@ -69,21 +79,22 @@ export async function generateMusicRecommendations() {
   renderMuzik();
 
   try {
-    const prompt = `Kullanıcının o anki ruh hali ve tercihine göre Apple Music'te dinleyebileceği 8 harika şarkı öner.
+    const targetCount = Math.min(15, Math.max(8, Number(selectedCount) || 12));
+    const prompt = `Kullanıcının o anki ruh hali, senaryosu ve talebine göre akıcı bir sıralamayla Apple Music'te dinleyebileceği tam ${targetCount} şarkılık özel bir playlist hazırla.
 Mod: ${selectedMood}
 Keşif stili: ${selectedStyle}
 Dil tercihi: ${selectedLang}
-${note ? `Ek istek / tür notu: ${note}` : ""}
-Gerçek, bilinen ve Apple Music'te bulunabilen şarkılar seç.
+${note ? `Senaryo / özel talep: ${note}` : ""}
+Gerçek, bilinen, tekrar etmeyen ve Apple Music'te bulunabilen şarkılar seç; playlist akışı (açılış, zirve, kapanış) uyumlu olsun.
 SADECE şu JSON formatında yanıt ver:
-{"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu moda neden uyar (1 kısa cümle)"}]}`;
+{"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
 
     const raw = await callGemini([{ text: prompt }], true);
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
     if (!list.length) throw new Error("Şarkı listesi oluşturulamadı.");
 
-    const enriched = await Promise.all(list.slice(0, 8).map(async t => {
+    const enriched = await Promise.all(list.slice(0, targetCount).map(async t => {
       const am = await enrichTrackWithAppleMusic(t.title, t.artist);
       return {
         id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
@@ -163,9 +174,14 @@ export function renderMuzik() {
           ${LANGS.map(l => `<div class="chip ${selectedLang === l ? 'active' : ''}" onclick="setMusicLang('${l}')">${l}</div>`).join("")}
         </div>
 
-        <input id="musicExtraNote" placeholder="İsteğe bağlı not (örn. 90'lar rock, akustik, yağmurlu akşam)..." />
+        <div class="muted" style="margin-bottom:6px;">Playlist Uzunluğu</div>
+        <div class="chip-wrap">
+          ${[8, 12, 15].map(c => `<div class="chip ${selectedCount === c ? 'active-purple' : ''}" onclick="setMusicCount(${c})">🎧 ${c} Şarkı</div>`).join("")}
+        </div>
+
+        <input id="musicExtraNote" placeholder="Senaryo / talep (örn. 2 saatlik gece sürüşü, Pazar kahvaltısı, 90'lar rock)..." />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
-          ${musicLoading ? "🤖 Liste hazırlanıyor..." : "✨ 8 Şarkı Öner & Apple Music'e Hazırla"}
+          ${musicLoading ? "🤖 Playlist hazırlanıyor..." : `✨ ${selectedCount} Şarkılık Playlist Hazırla`}
         </button>
         ${musicError ? `<div class="muted" style="color:#fda4af;margin-top:8px;">⚠️ ${escapeHtml(musicError)}</div>` : ""}
       </div>
@@ -181,7 +197,7 @@ export function renderMuzik() {
         </div>
       </div>
 
-      ${recs.length ? recs.map((t, i) => renderTrackCard(t, i, false)).join("") : `<div class="card muted">Modunu seçip butona dokunduğunda Gemini sana özel şarkılar seçer ve tek tıkla Apple Music'te açılmaya hazır hale getirir.</div>`}`;
+      ${recs.length ? `<div class="row" style="margin:6px 2px 8px;"><span class="muted" style="font-size:12px;">🎧 Son Playlist (${recs.length} şarkı)</span><button class="btn btn-xs btn-cyan" onclick="copyMusicPlaylist()">📋 Listeyi Kopyala</button></div>` + recs.map((t, i) => renderTrackCard(t, i, false)).join("") : `<div class="card muted">Modunu ve senaryonu yazıp butona dokunduğunda Gemini sana özel 12–15 şarkılık playlist hazırlar.</div>`}`;
   } else {
     const favs = state.music.favorites || [];
     box.innerHTML = favs.length

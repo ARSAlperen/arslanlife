@@ -66,3 +66,43 @@ export function shareViaWhatsApp(text) {
 }
 
 export const WA_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="display:block;"><path d="M12 2.2A9.75 9.75 0 0 0 3.53 16.8L2.2 21.8l5.14-1.31A9.78 9.78 0 1 0 12 2.2Z" fill="#25D366"/><path d="M16.65 14.37c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.93-1.19-.71-.63-1.2-1.42-1.34-1.66-.14-.24-.01-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2 0 1.18.86 2.32.98 2.48.12.16 1.7 2.59 4.11 3.63.57.25 1.02.4 1.37.51.58.18 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" fill="#ffffff"/></svg>`;
+
+
+// ================= UNIVERSAL DOM INPUT PRESERVER =================
+export function preserveInputsDuring(containerEl, renderFn) {
+  if (!containerEl) { renderFn(); return; }
+  const saved = [];
+  const activeId = document.activeElement && document.activeElement.id ? document.activeElement.id : null;
+  let selStart = null, selEnd = null;
+  try {
+    if (activeId && typeof document.activeElement.selectionStart === "number") {
+      selStart = document.activeElement.selectionStart;
+      selEnd = document.activeElement.selectionEnd;
+    }
+  } catch {}
+  containerEl.querySelectorAll("input[id], textarea[id]").forEach(el => {
+    const t = (el.type || "text").toLowerCase();
+    if (["file", "checkbox", "radio", "date", "month", "hidden", "button", "submit"].includes(t)) return;
+    if (el.value !== "") {
+      saved.push({ id: el.id, value: el.value });
+    }
+  });
+  renderFn();
+  saved.forEach(item => {
+    const nextEl = document.getElementById(item.id);
+    if (nextEl && containerEl.contains(nextEl) && nextEl.value === "") {
+      nextEl.value = item.value;
+    }
+  });
+  if (activeId) {
+    const focusEl = document.getElementById(activeId);
+    if (focusEl && containerEl.contains(focusEl)) {
+      try {
+        focusEl.focus({ preventScroll: true });
+        if (selStart !== null && typeof focusEl.setSelectionRange === "function") {
+          focusEl.setSelectionRange(selStart, selEnd ?? selStart);
+        }
+      } catch {}
+    }
+  }
+}

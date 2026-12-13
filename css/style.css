@@ -24,6 +24,7 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(circle at top right, #172554 0%, #0b0f19 45%, #070a12 100%);
+  transition: background 0.8s ease;
   color: var(--text);
   min-height: 100vh;
   padding-top: var(--safe-top);
@@ -756,3 +757,17 @@ body.kb-open .bottom-nav {
   line-height: 1;
 }
 .inline-star-btn.on { color: #fbbf24; }
+
+/* === Dinamik Günün Saatine Göre Renk Tonu (v4.7) === */
+body.theme-morning {
+  background: radial-gradient(circle at top right, #0e4a6b 0%, #0b1624 46%, #070d16 100%);
+}
+body.theme-day {
+  background: radial-gradient(circle at top right, #172554 0%, #0b0f19 45%, #070a12 100%);
+}
+body.theme-evening {
+  background: radial-gradient(circle at top right, #4a2342 0%, #16101f 48%, #090810 100%);
+}
+body.theme-night {
+  background: radial-gradient(circle at top right, #1a1324 0%, #08070d 48%, #040407 100%);
+}

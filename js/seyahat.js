@@ -1,13 +1,16 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=4.2";
-import { pushSharedToCloud } from "./firebase.js?v=4.2";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.2";
+} from "./state.js?v=4.8";
+import { pushSharedToCloud } from "./firebase.js?v=4.8";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.8";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
 let showNewTripForm = false;
 let packingOwner = "İkimiz";
+let smartPackBusy = false;
+let smartPackPreview = null; // { tripId, summary, items: [{text, who, cat}] }
 
 // Live currency state
 const FALLBACK_RATES_FROM_TRY = { TRY: 1, EUR: 0.026, USD: 0.028, GBP: 0.022, JPY: 4.3, CHF: 0.025 };
@@ -184,6 +187,118 @@ export function addPackingItem() {
   trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
+  renderSeyahat();
+}
+
+export function clearSmartPackingSuggestions() {
+  smartPackPreview = null;
+  renderSeyahat();
+}
+
+export function applySmartPackingSuggestions() {
+  const trip = getSelectedTrip();
+  if (!trip || !smartPackPreview || !Array.isArray(smartPackPreview.items)) return;
+  if (!Array.isArray(trip.packing)) trip.packing = [];
+  let added = 0;
+  const base = Date.now();
+  smartPackPreview.items.forEach((it, i) => {
+    const exists = trip.packing.some(p => p.text.toLowerCase() === it.text.toLowerCase() && p.who === it.who);
+    if (!exists) {
+      trip.packing.push({ id: base + i, text: it.text, who: it.who || "İkimiz", cat: it.cat || "Kıyafet", done: false });
+      added++;
+    }
+  });
+  smartPackPreview = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+  showToast(added ? `🧳 ${added} akıllı valiz maddesi eklendi!` : "Tüm önerilen maddeler zaten valizde.", { type: "success" });
+}
+
+export async function generateSmartPackingList() {
+  const trip = getSelectedTrip();
+  if (!trip || smartPackBusy) return;
+  const dest = (trip.destination || trip.title || "").trim();
+  if (!dest) {
+    showToast("Önce seyahate bir şehir/rota adı ekle.", { type: "error" });
+    return;
+  }
+  smartPackBusy = true;
+  renderSeyahat();
+
+  let dayCount = 4;
+  if (trip.startDate && trip.endDate) {
+    const d1 = new Date(trip.startDate + "T00:00:00");
+    const d2 = new Date(trip.endDate + "T00:00:00");
+    const diff = Math.round((d2 - d1) / 86400000) + 1;
+    if (diff >= 1 && diff <= 30) dayCount = diff;
+  }
+
+  let wxSummary = `${dest} • ${dayCount} gün`;
+  let minT = null, maxT = null, rainyDays = 0;
+  try {
+    const geoRes = await fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(dest)}&count=1&language=tr&format=json`, {}, 8000);
+    const geo = await geoRes.json();
+    const loc = geo?.results?.[0];
+    if (loc) {
+      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=auto`;
+      const wxRes = await fetchWithTimeout(wxUrl, {}, 8000);
+      const wx = await wxRes.json();
+      const times = wx?.daily?.time || [];
+      let indices = [];
+      if (trip.startDate && times.includes(trip.startDate)) {
+        const sIdx = times.indexOf(trip.startDate);
+        for (let k = 0; k < dayCount && sIdx + k < times.length; k++) indices.push(sIdx + k);
+      } else {
+        for (let k = 0; k < Math.min(dayCount, times.length); k++) indices.push(k);
+      }
+      if (indices.length) {
+        minT = Math.round(Math.min(...indices.map(i => wx.daily.temperature_2m_min[i])));
+        maxT = Math.round(Math.max(...indices.map(i => wx.daily.temperature_2m_max[i])));
+        rainyDays = indices.filter(i => (wx.daily.precipitation_probability_max[i] || 0) >= 40).length;
+        wxSummary = `📍 ${loc.name} • ${dayCount} gün • ${minT}°–${maxT}°C${rainyDays ? ` • 🌧️ ${rainyDays} gün yağış ihtimali` : " • ☀️ Yağışsız"}`;
+      }
+    }
+  } catch {}
+
+  const items = [
+    { text: `Tişört / Üst (${Math.min(dayCount + 1, 10)} adet)`, who: "Alperen", cat: "Kıyafet" },
+    { text: `Tişört / Bluz (${Math.min(dayCount + 1, 10)} adet)`, who: "Zeynep", cat: "Kıyafet" },
+    { text: `İç çamaşırı & çorap (${Math.min(dayCount + 2, 12)} adet)`, who: "Alperen", cat: "Kıyafet" },
+    { text: `İç çamaşırı & çorap (${Math.min(dayCount + 2, 12)} adet)`, who: "Zeynep", cat: "Kıyafet" },
+    { text: "Rahat yürüyüş ayakkabısı", who: "İkimiz", cat: "Kıyafet" },
+    { text: "Kimlik / Pasaport & Biletler", who: "İkimiz", cat: "Belgeler" },
+    { text: "Powerbank + iPhone şarj kablosu", who: "İkimiz", cat: "Elektronik" },
+    { text: "Diş fırçası, bakım çantası & temel ilaçlar", who: "İkimiz", cat: "Bakım" }
+  ];
+  if (rainyDays > 0) {
+    items.push({ text: "Katlanabilir şemsiye & yağmurluk", who: "İkimiz", cat: "Kıyafet" });
+    items.push({ text: "Su geçirmez ayakkabı", who: "İkimiz", cat: "Kıyafet" });
+  }
+  if (minT != null && minT <= 12) {
+    items.push({ text: "Kalın mont / katmanlı hırka", who: "Alperen", cat: "Kıyafet" });
+    items.push({ text: "Kalın mont / atkı-bere", who: "Zeynep", cat: "Kıyafet" });
+  }
+  if (maxT != null && maxT >= 24) {
+    items.push({ text: "Güneş kremi & güneş gözlüğü", who: "İkimiz", cat: "Bakım" });
+    items.push({ text: "Şort / ince kıyafet & mayo", who: "İkimiz", cat: "Kıyafet" });
+  }
+
+  // Optional Gemini enrichment for destination-specific extras
+  if (state.config?.geminiKey) {
+    try {
+      const prompt = `${wxSummary} seyahati için Alperen & Zeynep çiftine özel, standart kıyafetler dışında o şehre/hava durumuna özel 4 ekstra akıllı valiz maddesi öner (örn. priz dönüştürücü, müze kartı, termal içlik, termos vb.). SADECE JSON döndür: {"items":[{"text":"...","who":"İkimiz","cat":"Elektronik"}]}`;
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = extractJsonObject(raw);
+      const extras = Array.isArray(parsed?.items) ? parsed.items : [];
+      extras.slice(0, 5).forEach(ex => {
+        if (ex?.text) items.push({ text: String(ex.text), who: ex.who || "İkimiz", cat: ex.cat || "Belgeler" });
+      });
+    } catch {}
+  }
+
+  smartPackPreview = { tripId: trip.id, summary: wxSummary, items };
+  smartPackBusy = false;
   renderSeyahat();
 }
 
@@ -457,10 +572,24 @@ export function renderSeyahat() {
 
     html += tripHeader + `
       <div class="card">
-        <div class="row" style="margin-bottom:6px;">
+        <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
           <div style="font-weight:700;">🧳 Ortak Valiz Listesi (${doneCnt}/${pack.length})</div>
-          <button class="btn btn-xs btn-purple" onclick="applyPackingTemplate()">⚡ Temel Şablon Ekle</button>
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-xs btn-cyan" ${smartPackBusy ? "disabled" : ""} onclick="generateSmartPackingList()">${smartPackBusy ? "⏳ Hava bakılıyor..." : "🌦️ Akıllı Valiz Öner"}</button>
+            <button class="btn btn-xs btn-purple" onclick="applyPackingTemplate()">⚡ Şablon</button>
+          </div>
         </div>
+        ${smartPackPreview && smartPackPreview.tripId === trip.id ? `
+          <div style="margin-bottom:10px;padding:10px;border-radius:12px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.08);">
+            <div class="row" style="margin-bottom:6px;">
+              <div style="font-weight:700;font-size:12.5px;color:#67e8f9;">${escapeHtml(smartPackPreview.summary)}</div>
+              <button class="btn btn-xs btn-ghost" onclick="clearSmartPackingSuggestions()">✕</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
+              ${smartPackPreview.items.map(it => `<span class="badge" style="font-size:10.5px;">${escapeHtml(it.text)}</span>`).join("")}
+            </div>
+            <button class="btn btn-sm btn-green" style="width:100%;" onclick="applySmartPackingSuggestions()">+ Tümünü Valize Ekle (${smartPackPreview.items.length})</button>
+          </div>` : ""}
         <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%"></div></div>
         <div class="assignee-picker">
           ${ASSIGNEES.map(a => {

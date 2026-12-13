@@ -1,12 +1,111 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=4.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
-import { pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast } from "./ui.js?v=4.2";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=4.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.8";
+import { pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { showToast } from "./ui.js?v=4.8";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
 let pendingMealImageMime = "image/jpeg";
+let mealDraftText = "";
+let mealAiBusy = false;
+let mealAiStatusHtml = "";
+let diversityAiBusy = false;
+let diversityAiText = "";
+
+const FOOD_GROUPS = [
+  { id: "balik", icon: "🐟", label: "Balık & Deniz", kw: ["balik", "balık", "somon", "levrek", "cupra", "çupra", "hamsi", "ton", "karides", "uskumru", "palamut", "istavrit", "kalamar"] },
+  { id: "baklagil", icon: "🫘", label: "Baklagil", kw: ["mercimek", "nohut", "fasulye", "barbunya", "borulce", "börülce", "humus", "falafel", "bakla"] },
+  { id: "sebze", icon: "🥬", label: "Yeşil Sebze", kw: ["salata", "brokoli", "ispanak", "ıspanak", "kabak", "roka", "semizotu", "pirasa", "pırasa", "karnabahar", "enginar", "bamya", "sebze", "marul", "avokado"] },
+  { id: "kumes", icon: "🍗", label: "Kümes", kw: ["tavuk", "hindi", "gogus", "göğüs", "pilic", "piliç"] },
+  { id: "et", icon: "🥩", label: "Kırmızı Et", kw: ["kofte", "köfte", "bonfile", "biftek", "kiyma", "kıyma", "dana", "kuzu", "kavurma", "antrikot", "steak", "burger", "et "] },
+  { id: "yumurta", icon: "🥚", label: "Yumurta & Süt", kw: ["yumurta", "omlet", "menemen", "yogurt", "yoğurt", "kefir", "peynir", "lor", "sut", "süt"] },
+  { id: "tahil", icon: "🌾", label: "Tam Tahıl", kw: ["yulaf", "bulgur", "kinoa", "karabugday", "karabuğday", "tam bugday", "tam buğday", "cavdar", "çavdar"] }
+];
+
+function analyzeFoodDiversity14d() {
+  const daysObj = state.spor?.nutrition?.days || {};
+  const now = new Date();
+  const groupCounts = {};
+  FOOD_GROUPS.forEach(g => { groupCounts[g.id] = 0; });
+  const mealFreq7d = {};
+  let totalMeals = 0;
+
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const meals = daysObj[iso]?.meals || [];
+    meals.forEach(m => {
+      const name = String(m.name || "").trim();
+      if (!name) return;
+      totalMeals++;
+      const low = name.toLowerCase();
+      FOOD_GROUPS.forEach(g => {
+        if (g.kw.some(k => low.includes(k))) groupCounts[g.id]++;
+      });
+      if (i < 7) {
+        const key = low.replace(/\d+\s*(g|gr|ml|adet)/g, "").trim().slice(0, 28);
+        if (key.length >= 4) mealFreq7d[key] = (mealFreq7d[key] || 0) + 1;
+      }
+    });
+  }
+
+  const covered = FOOD_GROUPS.filter(g => groupCounts[g.id] > 0);
+  const missing = FOOD_GROUPS.filter(g => groupCounts[g.id] === 0);
+  const repeated = Object.entries(mealFreq7d).filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]);
+  const score = totalMeals ? Math.round((covered.length / FOOD_GROUPS.length) * 100) : 0;
+  return { totalMeals, groupCounts, covered, missing, repeated, score };
+}
+
+export async function suggestDiversityMeals() {
+  if (diversityAiBusy) return;
+  const stats = analyzeFoodDiversity14d();
+  const missingLabels = stats.missing.map(g => g.label);
+  const { totals } = getDayNutrition(todayISO());
+  const remKcal = Math.max(0, (state.spor?.nutrition?.targets?.kcal || 2200) - (totals?.kcal || 0));
+  const remProt = Math.max(0, (state.spor?.nutrition?.targets?.protein || 150) - (totals?.protein || 0));
+
+  diversityAiBusy = true;
+  diversityAiText = "⏳ Eksik besin gruplarına göre öneriler hazırlanıyor...";
+  onBeslenmeChanged();
+
+  const fallback = () => {
+    const picks = [];
+    if (stats.missing.some(g => g.id === "balik")) picks.push("🐟 Fırında Somon / Ton Balıklı Roka Salatası (~480 kcal, 38g P)");
+    if (stats.missing.some(g => g.id === "baklagil")) picks.push("🫘 Zeytinyağlı Nohut / Mercimek Köftesi + Yoğurt (~420 kcal, 22g P)");
+    if (stats.missing.some(g => g.id === "sebze")) picks.push("🥬 Fırın Brokoli & Kabak + Izgara Protein (~390 kcal, 35g P)");
+    if (!picks.length) picks.push("🥗 Çeşitliliğin harika! Kalan makrona göre yüksek proteinli bir akşam kasesi seçebilirsin.");
+    return picks.slice(0, 2).join("\n");
+  };
+
+  try {
+    if (!state.config?.geminiKey) {
+      diversityAiText = fallback();
+      return;
+    }
+    const prompt = `Türkçe, kısa ve iştah açıcı 2 akşam yemeği öner (en fazla 6 satır).
+Son 14 günde hiç yenmeyen/eksik besin grupları: ${missingLabels.join(", ") || "Hepsi dengeli"}.
+Son 7 günde çok tekrarlananlar (bunları önerme): ${stats.repeated.map(r => r[0]).join(", ") || "Yok"}.
+Bugün kalan tahmini makro bütçesi: ~${remKcal} kcal, ~${remProt}g protein.
+Her öneride yemek adı + tahmini kcal/protein + 1 cümle pratik ipucu ver.`;
+    const res = await callGemini([{ text: prompt }], false);
+    diversityAiText = (typeof res === "string" && res.trim()) ? res.trim() : fallback();
+  } catch {
+    diversityAiText = fallback();
+  } finally {
+    diversityAiBusy = false;
+    onBeslenmeChanged();
+  }
+}
 let onAfterNutritionChange = () => {};
+
+export function isBeslenmeAiBusy() {
+  return mealAiBusy;
+}
+
+export function setMealDraftText(val) {
+  mealDraftText = val || "";
+}
 
 export function registerBeslenmeHook(cb) {
   onAfterNutritionChange = cb;
@@ -166,13 +265,7 @@ export function handleMealPhotoSelect(e) {
       const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
       pendingMealImageBase64 = dataUrl.split(",")[1];
       pendingMealImageMime = "image/jpeg";
-      const prev = document.getElementById("mealPhotoPreview");
-      if (prev) {
-        prev.innerHTML = `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;">
-          <span style="font-size:12px;">📸 Fotoğraf hazır (AI analizine eklenecek)</span>
-          <button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button>
-        </div>`;
-      }
+      onAfterNutritionChange();
     };
     img.src = ev.target.result;
   };
@@ -181,87 +274,107 @@ export function handleMealPhotoSelect(e) {
 
 export function clearMealPhoto() {
   pendingMealImageBase64 = null;
-  const prev = document.getElementById("mealPhotoPreview");
-  if (prev) prev.innerHTML = "";
   const inp = document.getElementById("mealPhotoInput");
   if (inp) inp.value = "";
+  onAfterNutritionChange();
 }
 
 export async function analyzeAndAddMeal() {
+  if (mealAiBusy) {
+    showToast("⏳ AI zaten hesaplıyor, tamamlanınca otomatik eklenecek...");
+    return;
+  }
   const input = document.getElementById("mealTextInput");
-  const text = (input ? input.value : "").trim();
-  const statusEl = document.getElementById("mealAiStatus");
-  if (!text && !pendingMealImageBase64) {
+  const text = (input ? input.value : mealDraftText || "").trim();
+  const imgB64 = pendingMealImageBase64;
+  const imgMime = pendingMealImageMime;
+  const targetDate = nutritionDate;
+  if (!text && !imgB64) {
     showToast("Ne yediğini yaz veya fotoğraf ekle", { type: "error" });
     return;
   }
 
-  if (statusEl) statusEl.innerHTML = `<div class="muted" style="margin-top:6px;">🤖 Makrolar hesaplanıyor...</div>`;
+  mealDraftText = text;
+  mealAiBusy = true;
+  mealAiStatusHtml = `<div class="muted" style="margin-top:6px;color:#c4b5fd;">⏳ AI makroları hesaplıyor... (ekranda başka yere geçsen de arka planda eklenir)</div>`;
+  onAfterNutritionChange();
 
-  let result = null;
-  let aiError = "";
-  if (state.config.geminiKey) {
-    try {
-      const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) TOPLAM kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi hesapla.
+  try {
+    let result = null;
+    let aiError = "";
+    if (state.config.geminiKey) {
+      try {
+        const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) TOPLAM kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi hesapla.
 ÖNEMLİ: Adet, dilim, gram veya porsiyon sayısını MUTLAKA çarp (örneğin "5 tane paçanga böreği" tek adet değil, 5 adedin toplam kalorisi ~1100-1300 kcal olmalıdır).
 SADECE şu JSON formatında yanıt ver:
 {"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"note":"Kısa porsiyon hesabı (örn. 5 adet × ~240 kcal)"}
 Öğün açıklaması: ${text || "Fotoğraftaki öğünü analiz et."}`;
-      const parts = [{ text: prompt }];
-      if (pendingMealImageBase64) {
-        parts.push({ inlineData: { mimeType: pendingMealImageMime, data: pendingMealImageBase64 } });
-      }
-      const raw = await callGemini(parts, true);
-      const parsed = extractJsonObject(raw);
-      result = {
-        name: parsed.name || text || "Fotoğraflı Öğün",
-        kcal: Math.round(Number(parsed.kcal) || 0),
-        protein: Math.round(Number(parsed.protein) || 0),
-        carbs: Math.round(Number(parsed.carbs) || 0),
-        fat: Math.round(Number(parsed.fat) || 0),
-        note: parsed.note || "Gemini AI analizi",
-        source: "ai"
-      };
-    } catch (e) {
-      aiError = e.message || "Bağlantı hatası";
-      console.warn("AI nutrition fallback:", e);
-    }
-  }
-
-  if (!result) {
-    if (text) {
-      const localEst = estimateMealLocally(text);
-      if (localEst) {
-        result = {
-          ...localEst,
-          note: aiError ? `Yerel tahmin (Gemini: ${aiError})` : localEst.note,
-          source: "local"
-        };
-      } else {
-        if (statusEl) {
-          statusEl.innerHTML = `<div class="muted" style="color:#fcd34d;margin-top:6px;">⚠️ "${escapeHtml(text)}" yerel sözlükte bulunamadı${aiError ? ` (Gemini hatası: ${escapeHtml(aiError)})` : " (Gemini anahtarı girilmemiş)"}. Aşağıdaki Manuel Makro kutusundan değerleri girebilirsin.</div>`;
+        const parts = [{ text: prompt }];
+        if (imgB64) {
+          parts.push({ inlineData: { mimeType: imgMime, data: imgB64 } });
         }
-        const manBox = document.getElementById("manualMealBox");
-        if (manBox) manBox.classList.remove("hidden");
-        const manName = document.getElementById("manMealName");
-        if (manName) manName.value = text;
-        showToast("Yemek tanınamadı, manuel giriş açıldı.", { type: "error", duration: 3500 });
+        const raw = await callGemini(parts, true);
+        const parsed = extractJsonObject(raw);
+        result = {
+          name: parsed.name || text || "Fotoğraflı Öğün",
+          kcal: Math.round(Number(parsed.kcal) || 0),
+          protein: Math.round(Number(parsed.protein) || 0),
+          carbs: Math.round(Number(parsed.carbs) || 0),
+          fat: Math.round(Number(parsed.fat) || 0),
+          note: parsed.note || "Gemini AI analizi",
+          source: "ai"
+        };
+      } catch (e) {
+        aiError = e.message || "Bağlantı hatası";
+        console.warn("AI nutrition fallback:", e);
+      }
+    }
+
+    if (!result) {
+      if (text) {
+        const localEst = estimateMealLocally(text);
+        if (localEst) {
+          result = {
+            ...localEst,
+            note: aiError ? `Yerel tahmin (Gemini: ${aiError})` : localEst.note,
+            source: "local"
+          };
+        } else {
+          mealAiStatusHtml = `<div class="muted" style="color:#fcd34d;margin-top:6px;">⚠️ "${escapeHtml(text)}" tanınamadı${aiError ? ` (Gemini: ${escapeHtml(aiError)})` : " (Gemini anahtarı yok)"}. Manuel kutudan girebilirsin.</div>`;
+          mealAiBusy = false;
+          onAfterNutritionChange();
+          const manBox = document.getElementById("manualMealBox");
+          if (manBox) manBox.classList.remove("hidden");
+          const manName = document.getElementById("manMealName");
+          if (manName) manName.value = text;
+          showToast("Yemek tanınamadı, manuel giriş açıldı.", { type: "error", duration: 3500 });
+          return;
+        }
+      } else {
+        mealAiStatusHtml = `<div class="muted" style="color:#fda4af;margin-top:6px;">Fotoğraf analizi için geçerli bir Gemini API anahtarı gerekli.</div>`;
+        mealAiBusy = false;
+        onAfterNutritionChange();
+        showToast("Fotoğraf analizi için Gemini API anahtarı gerekli.", { type: "error" });
         return;
       }
-    } else {
-      if (statusEl) statusEl.innerHTML = `<div class="muted" style="color:#fda4af;margin-top:6px;">Fotoğraf analizi için geçerli bir Gemini API anahtarı gerekli.</div>`;
-      return;
+    }
+
+    const { day } = getDayNutrition(targetDate);
+    day.meals.unshift({ id: Date.now(), ...result, time: new Date().toTimeString().slice(0, 5) });
+    mealDraftText = "";
+    pendingMealImageBase64 = null;
+    mealAiStatusHtml = "";
+    mealAiBusy = false;
+    saveLocal();
+    pushPersonalToCloud();
+    showToast(`✅ ${result.name} eklendi (${result.kcal} kcal, ${result.protein}g P)`, { type: "success", duration: 3800 });
+    onAfterNutritionChange();
+  } finally {
+    if (mealAiBusy) {
+      mealAiBusy = false;
+      onAfterNutritionChange();
     }
   }
-
-  const { day } = getDayNutrition(nutritionDate);
-  day.meals.unshift({ id: Date.now(), ...result, time: new Date().toTimeString().slice(0, 5) });
-  if (input) input.value = "";
-  clearMealPhoto();
-  saveLocal();
-  pushPersonalToCloud();
-  showToast(`Öğün eklendi (${result.kcal} kcal)`, { type: "success" });
-  onAfterNutritionChange();
 }
 
 export function addManualMeal() {
@@ -271,6 +384,10 @@ export function addManualMeal() {
   const carbs = Math.round(Number(document.getElementById("manMealCarb").value) || 0);
   const fat = Math.round(Number(document.getElementById("manMealFat").value) || 0);
   if (!name || (!kcal && !protein)) return;
+  ["manMealName", "manMealKcal", "manMealProt", "manMealCarb", "manMealFat"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   const { day } = getDayNutrition(nutritionDate);
   day.meals.unshift({ id: Date.now(), name, kcal, protein, carbs, fat, time: new Date().toTimeString().slice(0, 5), source: "manual" });
   saveLocal();
@@ -431,17 +548,17 @@ export function renderBeslenmeHtml() {
         <div style="font-weight:700;">✨ AI Kalori & Makro Hesapla</div>
         <button class="btn btn-xs btn-ghost" onclick="quickAddProteinShake()">+25g Shake</button>
       </div>
-      <textarea id="mealTextInput" rows="2" placeholder="Ne yediğini yaz veya dikte et (örn. 150g ızgara tavuk, 1 kase pilav, cacık)..."></textarea>
-      <div id="mealPhotoPreview"></div>
+      <textarea id="mealTextInput" rows="2" placeholder="Ne yediğini yaz veya dikte et (örn. 150g ızgara tavuk, 1 kase pilav, cacık)..." oninput="setMealDraftText(this.value)">${escapeHtml(mealDraftText)}</textarea>
+      <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span style="font-size:12px;">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()">📷 Barkod Tara</button>
+        <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()" ${mealAiBusy ? "disabled" : ""}>📷 Barkod Tara</button>
         <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
           📸 Tabak
-          <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" />
+          <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
         </label>
-        <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()">✨ Hesapla & Ekle</button>
+        <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()" ${mealAiBusy ? "disabled" : ""}>${mealAiBusy ? "⏳ Hesaplanıyor..." : "✨ Hesapla & Ekle"}</button>
       </div>
-      <div id="mealAiStatus"></div>
+      <div id="mealAiStatus">${mealAiStatusHtml}</div>
       <div style="margin-top:10px;text-align:right;">
         <button class="btn btn-xs btn-ghost" onclick="toggleManualMealBox()">+ Manuel Makro Gir</button>
       </div>
@@ -486,7 +603,32 @@ export function renderBeslenmeHtml() {
             <button class="btn btn-xs btn-ghost" onclick="deleteMeal(${m.id})">✕</button>
           </div>
         </div>`).join("") : `<div class="muted">Bu tarih için henüz öğün eklenmedi.</div>`}
-    </div>`;
+    </div>
+
+    ${(() => {
+      const div = analyzeFoodDiversity14d();
+      if (div.totalMeals < 2) return "";
+      const scoreColor = div.score >= 70 ? "#6ee7b7" : (div.score >= 45 ? "#fcd34d" : "#fda4af");
+      return `
+        <div class="card" style="border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.06);">
+          <div class="row" style="margin-bottom:6px;">
+            <div style="font-weight:700;font-size:13.5px;">🍲 14 Günlük Yemek Çeşitliliği</div>
+            <span class="badge" style="color:${scoreColor};font-weight:800;">${div.score}/100</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+            ${FOOD_GROUPS.map(g => {
+              const cnt = div.groupCounts[g.id] || 0;
+              return `<span class="badge ${cnt > 0 ? "green" : ""}" style="font-size:10.5px;opacity:${cnt > 0 ? "1" : "0.48"};">${g.icon} ${g.label}${cnt > 0 ? ` (${cnt})` : " • 0"}</span>`;
+            }).join("")}
+          </div>
+          ${div.missing.length ? `<div style="font-size:12px;color:#fde68a;margin-bottom:6px;">⚠️ Son 14 gündür hiç yemediğin: <b>${div.missing.map(g => g.label).join(", ")}</b></div>` : `<div style="font-size:12px;color:#6ee7b7;margin-bottom:6px;">🎉 Tüm temel besin gruplarında harika denge!</div>`}
+          ${div.repeated.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">🔁 Sık tekrarlanan: ${div.repeated.slice(0, 2).map(([k, c]) => `${escapeHtml(k)} (${c}x)`).join(", ")}</div>` : ""}
+          <button class="btn btn-xs btn-cyan" style="width:100%;" ${diversityAiBusy ? "disabled" : ""} onclick="suggestDiversityMeals()">
+            ${diversityAiBusy ? "⏳ Öneriler hazırlanıyor..." : "✨ Eksikleri Tamamlayan 2 Yemek Öner"}
+          </button>
+          ${diversityAiText ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);font-size:12px;line-height:1.45;white-space:pre-wrap;">${escapeHtml(diversityAiText)}</div>` : ""}
+        </div>`;
+    })()}`;
 }
 
 
@@ -772,7 +914,10 @@ export function handleNutritionLabelPhoto(event) {
         const prompt = `Bu fotoğraftaki ambalajın Besin Değerleri tablosunu (100g veya 100ml bazında) oku.
 SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
 {"name":"Ürün adı (bilinmiyorsa Paketli Ürün)","kcal100":250,"protein100":12,"carbs100":30,"fat100":8,"servingGrams":100}`;
-        const raw = await callGemini(prompt, { base64: b64, mimeType: "image/jpeg" });
+        const raw = await callGemini([
+          { text: prompt },
+          { inlineData: { mimeType: "image/jpeg", data: b64 } }
+        ], true);
         const obj = extractJsonObject(raw);
         if (!obj || typeof obj.kcal100 !== "number") throw new Error("Tablo okunamadı");
         currentBarcodeProduct = {

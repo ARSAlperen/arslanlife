@@ -13,7 +13,9 @@ from playwright.sync_api import sync_playwright
 
 OUTPUT_PATH = os.path.join("data", "ps5-prices.json")
 HISTORY_PATH = os.path.join("data", "ps5-history.json")
+OWNED_PATH = os.path.join("data", "ps5-owned.json")
 WATCHLIST_PATH = os.path.join("data", "ps5-watchlist.json")
+PSN_PROFILES_USER = os.environ.get("PSN_PROFILES_USER", "AlperenARS")
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -108,7 +110,20 @@ def collect_products_from_obj(obj, found: dict):
                     else:
                         url = f"https://store.playstation.com/tr-tr/search/{urllib.parse.quote(name.strip())}"
 
-                    key = name.strip().lower()
+                    cls_label = str(obj.get("localizedStoreDisplayClassification") or obj.get("storeDisplayClassification") or "").lower()
+                    name_low = name.strip().lower()
+                    is_addon = bool(
+                        any(k in cls_label for k in ("add-on", "eklenti", "currency", "avatar", "theme", "soundtrack", "kostüm", "level", "character", "pack", "season pass"))
+                        or re.search(r"\b(dlc|add-on|season pass|expansion pass|soundtrack|artbook|art book|coin|points|credits|currency|vc|fifa points|fc points|cod points|upgrade pack|starter pack|costume|skin pack|outfit|weapon pack|eklenti|paket)\b", name_low)
+                    )
+                    end_time = price.get("endTime") or price.get("discountEndDate") or None
+                    if isinstance(end_time, (int, float)) and end_time > 1_000_000_000:
+                        ts = end_time / 1000.0 if end_time > 10_000_000_000 else end_time
+                        end_time = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).isoformat()
+                    elif end_time is not None:
+                        end_time = str(end_time)
+
+                    key = name_low
                     entry = {
                         "id": pid or np_title or key,
                         "name": name.strip(),
@@ -120,6 +135,8 @@ def collect_products_from_obj(obj, found: dict):
                         "platforms": plat_list or ["PS5"],
                         "cover": cover,
                         "url": url,
+                        "dealEndsAt": end_time,
+                        "isAddOn": is_addon,
                         "isPsPlus": bool(
                             price.get("isExclusive")
                             or price.get("upsellService") == "PS_PLUS"
@@ -306,9 +323,89 @@ def scrape_ps_store_tr() -> dict:
             except Exception as e:
                 print(f"Watchlist read warning: {e}")
 
+        # 4. Sync PSNProfiles owned games list (non-blocking)
+        if PSN_PROFILES_USER:
+            sync_psnprofiles_owned(page, PSN_PROFILES_USER)
+
         browser.close()
 
     return found
+
+
+def sync_psnprofiles_owned(page, username: str):
+    """Fetch public game titles from psnprofiles.com/<username> and merge into data/ps5-owned.json."""
+    existing = []
+    if os.path.exists(OWNED_PATH):
+        try:
+            with open(OWNED_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f) or {}
+                if isinstance(data.get("games"), list):
+                    existing = [str(g).strip() for g in data["games"] if str(g).strip()]
+        except Exception:
+            pass
+    try:
+        url = f"https://psnprofiles.com/{urllib.parse.quote(username)}"
+        print(f"Syncing PSNProfiles library: {url}")
+        page.goto(url, wait_until="domcontentloaded", timeout=35000)
+        page.wait_for_timeout(3500)
+        rows = page.evaluate(
+            """() => {
+              const out = [];
+              document.querySelectorAll('#gamesTable tr, table.zebra tr').forEach(tr => {
+                const a = tr.querySelector('a.title');
+                if (!a) return;
+                const title = (a.innerText || '').trim();
+                if (!title) return;
+                const pctEl = tr.querySelector('.progress-bar span, .progress-bar');
+                const pctMatch = (pctEl?.innerText || '').match(/(\\d+)%/);
+                const progressPct = pctMatch ? parseInt(pctMatch[1], 10) : null;
+                const platinum = !!tr.querySelector('.platinum.earned, img[src*="platinum"], .trophy-count .platinum');
+                const rankEl = tr.querySelector('.game-rank');
+                const rank = (rankEl?.innerText || '').trim() || null;
+                const trophyEl = tr.querySelector('.small-info');
+                const trophyText = (trophyEl?.innerText || '').replace(/\\s+/g, ' ').trim();
+                out.push({ title, progressPct, platinum, rank, trophyText });
+              });
+              return out;
+            }"""
+        )
+        titles = [r["title"] for r in rows if r.get("title")]
+        if titles:
+            seen_low = {g.lower() for g in existing}
+            added = 0
+            for t in titles:
+                if t.lower() not in seen_low:
+                    existing.insert(0, t)
+                    seen_low.add(t.lower())
+                    added += 1
+            prev_profile = {}
+            if os.path.exists(OWNED_PATH):
+                try:
+                    with open(OWNED_PATH, "r", encoding="utf-8") as f:
+                        old_d = json.load(f) or {}
+                        for pg in old_d.get("profileGames", []):
+                            if pg.get("title"):
+                                prev_profile[pg["title"].lower()] = pg
+                except Exception:
+                    pass
+            for r in rows:
+                prev_profile[r["title"].lower()] = r
+            profile_games = list(prev_profile.values())
+            os.makedirs(os.path.dirname(OWNED_PATH), exist_ok=True)
+            payload = {
+                "profile": username,
+                "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "count": len(existing),
+                "games": existing,
+                "profileGames": profile_games,
+            }
+            with open(OWNED_PATH, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+            print(f"PSNProfiles synced: {len(titles)} visible, +{added} new (total {len(existing)})")
+        else:
+            print("PSNProfiles returned 0 titles (Cloudflare/rate-limit); keeping existing ps5-owned.json.")
+    except Exception as e:
+        print(f"PSNProfiles sync warning: {e}")
 
 
 def main():
@@ -341,24 +438,48 @@ def main():
         except Exception:
             history = {}
 
+    prev_deal_keys = set()
+    if os.path.exists(OUTPUT_PATH):
+        try:
+            with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
+                prev_data = json.load(f) or {}
+                for pd in prev_data.get("deals") or []:
+                    if pd.get("name"):
+                        prev_deal_keys.add(pd["name"].strip().lower())
+        except Exception:
+            pass
+
     for item in deals:
         hk = item["name"].strip().lower()
         cur_p = item.get("discountedPrice")
         if cur_p is None:
             continue
-        rec = history.get(hk)
-        if not rec or cur_p <= float(rec.get("lowestPrice", 999999)):
-            history[hk] = {
-                "lowestPrice": cur_p,
-                "lowestDate": today_str,
-                "seenCount": int((rec or {}).get("seenCount", 0)) + 1,
-            }
-            item["lowestPrice"] = cur_p
-            item["isAllTimeLow"] = True
+        item["isNewDeal"] = bool(prev_deal_keys and hk not in prev_deal_keys)
+        rec = history.get(hk) or {}
+        pts = rec.get("points") if isinstance(rec.get("points"), list) else []
+        if pts and pts[-1].get("d") == today_str:
+            pts[-1]["p"] = cur_p
         else:
-            rec["seenCount"] = int(rec.get("seenCount", 0)) + 1
-            item["lowestPrice"] = rec["lowestPrice"]
-            item["isAllTimeLow"] = False
+            pts.append({"d": today_str, "p": cur_p})
+        pts = pts[-45:]
+        prev_low = float(rec.get("lowestPrice", 999999))
+        if cur_p <= prev_low:
+            new_low = cur_p
+            low_date = today_str
+            is_atl = True
+        else:
+            new_low = prev_low
+            low_date = rec.get("lowestDate", today_str)
+            is_atl = False
+        history[hk] = {
+            "lowestPrice": new_low,
+            "lowestDate": low_date,
+            "seenCount": int(rec.get("seenCount", 0)) + 1,
+            "points": pts,
+        }
+        item["lowestPrice"] = new_low
+        item["isAllTimeLow"] = is_atl
+        item["priceHistory"] = [p["p"] for p in pts[-14:]]
 
     with open(HISTORY_PATH, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)

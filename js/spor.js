@@ -1,11 +1,11 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=4.2";
-import { pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast } from "./ui.js?v=4.2";
+} from "./state.js?v=4.8";
+import { pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { showToast, preserveInputsDuring } from "./ui.js?v=4.8";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
-} from "./beslenme.js?v=4.2";
+} from "./beslenme.js?v=4.8";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -227,6 +227,213 @@ export function getWeeklyStats() {
   return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, start };
 }
 
+function ensureSleepState() {
+  if (!state.spor.sleep || typeof state.spor.sleep !== "object") {
+    state.spor.sleep = { targetHours: 7.5, lastActiveAt: null, logs: {} };
+  }
+  if (!state.spor.sleep.logs || typeof state.spor.sleep.logs !== "object") state.spor.sleep.logs = {};
+  if (!state.spor.sleep.targetHours) state.spor.sleep.targetHours = 7.5;
+  return state.spor.sleep;
+}
+
+let lastSleepTouchMs = 0;
+export function trackPassiveSleepActivity() {
+  const nowMs = Date.now();
+  if (nowMs - lastSleepTouchMs < 120000) return; // throttle 2 min
+  lastSleepTouchMs = nowMs;
+
+  const sl = ensureSleepState();
+  const prevMs = Number(sl.lastActiveAt || 0);
+  if (prevMs > 0 && nowMs > prevMs) {
+    const gapHrs = (nowMs - prevMs) / 3600000;
+    const prevD = new Date(prevMs);
+    const nowD = new Date(nowMs);
+    const prevHr = prevD.getHours();
+    const nowHr = nowD.getHours();
+    const crossedNight = (prevD.toDateString() !== nowD.toDateString()) || (prevHr < 5 && nowHr >= 5);
+    const plausibleBed = prevHr >= 20 || prevHr <= 4;
+    const plausibleWake = nowHr >= 5 && nowHr <= 14;
+
+    if (crossedNight && plausibleBed && plausibleWake && gapHrs >= 3.5 && gapHrs <= 13.5) {
+      const key = todayISO();
+      const existing = sl.logs[key];
+      const estHrs = Math.round(gapHrs * 10) / 10;
+      // Keep manual edits untouched; otherwise keep the longest overnight window for today
+      if (!existing || (existing.auto && estHrs > (existing.hours || 0))) {
+        const fmtHM = (dt) => `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+        sl.logs[key] = {
+          hours: estHrs,
+          bedTime: fmtHM(prevD),
+          wakeTime: fmtHM(nowD),
+          auto: true
+        };
+        pushPersonalToCloud();
+      }
+    }
+  }
+  sl.lastActiveAt = nowMs;
+  saveLocal();
+}
+
+export function getWeeklySleepStats() {
+  const sl = ensureSleepState();
+  const target = Number(sl.targetHours) || 7.5;
+  const now = new Date();
+  const days = [];
+  let sum = 0, count = 0, debt = 0;
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const entry = sl.logs[iso] || null;
+    const dayLbl = d.toLocaleDateString("tr-TR", { weekday: "short" }).slice(0, 2);
+    days.push({ iso, dayLbl, entry });
+    if (entry && typeof entry.hours === "number") {
+      sum += entry.hours;
+      count++;
+      debt += (target - entry.hours);
+    }
+  }
+  return {
+    target,
+    days,
+    count,
+    avgHours: count ? Math.round((sum / count) * 10) / 10 : null,
+    debtHours: count ? Math.round(debt * 10) / 10 : 0
+  };
+}
+
+export function recordSleepFromShortcut({ hoursRaw, minutesRaw, secondsRaw, mode } = {}) {
+  const sl = ensureSleepState();
+  const today = todayISO();
+  const now = Date.now();
+  const fmtHM = (dt) => `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+
+  if (mode === "bed") {
+    sl.bedMarkAt = now;
+    saveLocal();
+    pushPersonalToCloud();
+    return { ok: true, msg: `🌙 Yatış saati kaydedildi (${fmtHM(new Date(now))}). İyi geceler!` };
+  }
+  if (mode === "wake") {
+    const startMs = Number(sl.bedMarkAt || sl.lastActiveAt || 0);
+    if (!startMs || now <= startMs) {
+      return { ok: false, msg: "Önce gece yatış kaydı bulunamadı." };
+    }
+    const hrs = Math.round(((now - startMs) / 3600000) * 10) / 10;
+    if (hrs < 0.5 || hrs > 16) {
+      return { ok: false, msg: `Uyku süresi olağandışı (${hrs} sa) olduğu için kaydedilmedi.` };
+    }
+    sl.logs[today] = {
+      hours: hrs,
+      bedTime: fmtHM(new Date(startMs)),
+      wakeTime: fmtHM(new Date(now)),
+      auto: false,
+      source: "Kestirme"
+    };
+    sl.bedMarkAt = null;
+    sl.lastActiveAt = now;
+    saveLocal();
+    pushPersonalToCloud();
+    return { ok: true, msg: `☀️ Günaydın! ${hrs} saat uyku otomatik kaydedildi.` };
+  }
+
+  let hrs = null;
+  if (hoursRaw != null && String(hoursRaw).trim() !== "") {
+    const raw = String(hoursRaw).trim().replace(",", ".");
+    if (raw.includes(":")) {
+      const [h, m] = raw.split(":").map(Number);
+      if (!isNaN(h) && !isNaN(m)) hrs = h + (m / 60);
+    } else {
+      const n = parseFloat(raw);
+      if (!isNaN(n)) hrs = n > 24 ? (n > 1440 ? n / 3600 : n / 60) : n;
+    }
+  } else if (minutesRaw != null && String(minutesRaw).trim() !== "") {
+    const m = parseFloat(String(minutesRaw).replace(",", "."));
+    if (!isNaN(m)) hrs = m / 60;
+  } else if (secondsRaw != null && String(secondsRaw).trim() !== "") {
+    const s = parseFloat(String(secondsRaw).replace(",", "."));
+    if (!isNaN(s)) hrs = s / 3600;
+  }
+
+  if (hrs == null || hrs < 0.5 || hrs > 16) {
+    return { ok: false, msg: "Geçerli bir uyku süresi alınamadı." };
+  }
+  hrs = Math.round(hrs * 10) / 10;
+  sl.logs[today] = {
+    ...(sl.logs[today] || {}),
+    hours: hrs,
+    wakeTime: fmtHM(new Date(now)),
+    auto: false,
+    source: "Apple Sağlık"
+  };
+  sl.lastActiveAt = now;
+  saveLocal();
+  pushPersonalToCloud();
+  return { ok: true, msg: `😴 Apple Sağlık uykusu kaydedildi: ${hrs} saat!` };
+}
+
+export function adjustSleepForDate(iso) {
+  const sl = ensureSleepState();
+  const cur = sl.logs[iso]?.hours ?? 7.5;
+  const val = prompt(`${iso} tahmini uyku süresi (saat, örn: 7.5):`, String(cur));
+  if (val === null) return;
+  const num = parseFloat(val.replace(",", "."));
+  if (isNaN(num) || num <= 0 || num > 16) return;
+  sl.logs[iso] = {
+    ...(sl.logs[iso] || {}),
+    hours: Math.round(num * 10) / 10,
+    auto: false
+  };
+  saveLocal();
+  pushPersonalToCloud();
+  renderSpor();
+  showToast(`😴 ${iso} uykusu ${num.toFixed(1)} saat olarak güncellendi.`, { type: "success" });
+}
+
+export function getWeeklyStreak() {
+  const t = state.spor.targets || {};
+  const gymGoal = Number(t.Gym ?? ((Number(t.A) || 0) + (Number(t.B) || 0))) || 2;
+  const goalTotal = gymGoal + (Number(t.Pilates) || 0) + (Number(t.Voleybol) || 0);
+  if (goalTotal <= 0) return { streak: 0, thisWeekMet: false };
+
+  const curStartStr = getStartOfWeekISO();
+  const curStart = new Date(curStartStr + "T12:00:00");
+  const isoOf = (d) => {
+    const off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+  };
+  const weekMet = (startDt) => {
+    const sIso = isoOf(startDt);
+    const endDt = new Date(startDt);
+    endDt.setDate(startDt.getDate() + 6);
+    const eIso = isoOf(endDt);
+    const items = (state.spor.history || []).filter(h => h.date >= sIso && h.date <= eIso);
+    let gym = 0, pil = 0, vol = 0;
+    items.forEach(h => {
+      if (h.type === "A" || h.type === "B" || h.type === "C") gym++;
+      else if (h.type === "Pilates") pil++;
+      else if (h.type === "Voleybol") vol++;
+    });
+    const done = Math.min(gym, gymGoal) + Math.min(pil, Number(t.Pilates) || 0) + Math.min(vol, Number(t.Voleybol) || 0);
+    return done >= goalTotal;
+  };
+
+  const thisWeekMet = weekMet(curStart);
+  let streak = thisWeekMet ? 1 : 0;
+  for (let w = 1; w <= 52; w++) {
+    const prev = new Date(curStart);
+    prev.setDate(curStart.getDate() - w * 7);
+    if (weekMet(prev)) streak++;
+    else break;
+  }
+  return { streak, thisWeekMet };
+}
+
+export function closeWorkoutSummaryModal() {
+  document.getElementById("workoutSummaryModal")?.classList.add("hidden");
+}
+
 export function getNextRecommendedStrength() {
   const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B" || h.type === "C");
   if (!lastStrength) return "A";
@@ -346,6 +553,10 @@ export function addMeasurement() {
   const arm = parseFloat(document.getElementById("measArm").value) || 0;
   const waist = parseFloat(document.getElementById("measWaist").value) || 0;
   if (!shoulder && !chest && !arm && !waist) return;
+  ["measShoulder", "measChest", "measArm", "measWaist"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   state.spor.measurements.unshift({ id: Date.now(), date: todayISO(), shoulder, chest, arm, waist });
   saveLocal();
   pushPersonalToCloud();
@@ -535,12 +746,37 @@ export function finishWorkoutSession() {
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
-  if (prs.length) {
-    showToast(`🎉 Yeni PR: ${prs[0]} (+${volumeKg.toLocaleString("tr-TR")} kg hacim)`, { type: "success", duration: 4800 });
-  } else {
-    showToast(`✅ Antrenman kaydedildi (${mins} dk)`, { type: "success" });
-  }
   setSporTab("ozet");
+  const wsAfter = getWeeklyStats();
+  const stAfter = getWeeklyStreak();
+  let completedSets = 0;
+  (sess.blocks || []).forEach(b => (b.items || []).forEach(it => {
+    (it.sets || []).forEach(s => { if (s.done || (s.kg && s.reps)) completedSets++; });
+  }));
+  const bodyEl = document.getElementById("workoutSummaryBody");
+  const modalEl = document.getElementById("workoutSummaryModal");
+  if (bodyEl && modalEl) {
+    bodyEl.innerHTML = `
+      <div style="text-align:center;margin-bottom:14px;">
+        <div style="font-size:34px;margin-bottom:4px;">${prs.length ? "🏆" : "💪"}</div>
+        <div style="font-size:17px;font-weight:800;">${escapeHtml(sess.title)}</div>
+        <div class="muted" style="margin-top:2px;">Harika iş çıkardın! Antrenman kaydedildi.</div>
+      </div>
+      <div class="grid-2" style="gap:8px;margin-bottom:12px;">
+        <div class="macro-box"><div class="macro-lbl">Süre</div><div class="macro-val">${mins} dk</div></div>
+        <div class="macro-box"><div class="macro-lbl">Toplam Hacim</div><div class="macro-val" style="color:#6ee7b7;">${volumeKg.toLocaleString("tr-TR")} kg</div></div>
+        <div class="macro-box"><div class="macro-lbl">Tamamlanan Set</div><div class="macro-val">${completedSets}</div></div>
+        <div class="macro-box"><div class="macro-lbl">Haftalık Kota</div><div class="macro-val" style="color:#fcd34d;">${wsAfter.doneTotal}/${wsAfter.goalTotal}</div></div>
+      </div>
+      ${stAfter.streak > 0 ? `<div class="section-box" style="text-align:center;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.09);margin-bottom:10px;font-weight:700;color:#fcd34d;">🔥 ${stAfter.streak} Haftalık Seri Devam Ediyor!</div>` : ""}
+      ${prs.length ? `<div class="section-box" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.1);margin-bottom:10px;">
+        <div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">🏆 Yeni Rekorlar (PR):</div>
+        ${prs.map(p => `<div style="font-size:13px;">• ${escapeHtml(p)}</div>`).join("")}
+      </div>` : ""}`;
+    modalEl.classList.remove("hidden");
+  } else {
+    showToast(`✅ Antrenman kaydedildi (${mins} dk, ${volumeKg.toLocaleString("tr-TR")} kg)`, { type: "success" });
+  }
 }
 
 export function cancelWorkoutSession() {
@@ -622,8 +858,10 @@ function updateTimerText() {
 }
 
 export function addWeight() {
-  const val = parseFloat(document.getElementById("weightInput").value);
+  const inp = document.getElementById("weightInput");
+  const val = parseFloat(inp ? inp.value : "");
   if (!val) return;
+  if (inp) inp.value = "";
   state.spor.weights.push({ date: todayISO(), kg: val });
   saveLocal();
   pushPersonalToCloud();
@@ -725,6 +963,10 @@ function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
 export function renderSpor() {
   const box = document.getElementById("spor-content");
   if (!box) return;
+  preserveInputsDuring(box, () => renderSporInner(box));
+}
+
+function renderSporInner(box) {
 
   if (currentSporTab === "ozet") {
     const ws = getWeeklyStats();
@@ -747,6 +989,7 @@ export function renderSpor() {
         <div class="row">
           <div style="font-weight:700;font-size:15px;">Bu Haftanın Esnek Kotası</div>
           <div style="display:flex;gap:6px;align-items:center;">
+            ${(() => { const st = getWeeklyStreak(); return st.streak > 0 ? `<span class="badge amber">🔥 ${st.streak} Hf</span>` : ""; })()}
             <span class="badge ${ws.doneTotal >= ws.goalTotal ? 'green' : ''}">${ws.doneTotal} / ${ws.goalTotal}</span>
             <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedef</button>
           </div>
@@ -796,6 +1039,38 @@ export function renderSpor() {
           <button class="btn btn-amber" onclick="quickLogActivity('Voleybol')">🏐 Voleybol Oynadım</button>
         </div>
       </div>
+
+      ${(() => {
+        const sl = getWeeklySleepStats();
+        const debtColor = sl.debtHours >= 3 ? "#fda4af" : (sl.debtHours > 0.5 ? "#fcd34d" : "#6ee7b7");
+        const debtTxt = sl.count
+          ? (sl.debtHours > 0 ? `-${sl.debtHours} sa borç` : `+${Math.abs(sl.debtHours)} sa fazla`)
+          : "İlk gece bekleniyor";
+        return `
+          <div class="card" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
+            <div class="row" style="margin-bottom:6px;">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">😴 Otomatik Uyku & Borç Sayacı</div>
+                <div class="muted" style="font-size:11px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
+              </div>
+              <span class="badge" style="color:${debtColor};font-weight:700;">${debtTxt}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:56px;margin:8px 0 4px;">
+              ${sl.days.map(d => {
+                const h = d.entry?.hours || 0;
+                const pct = h ? Math.min(100, Math.round((h / 10) * 100)) : 8;
+                const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
+                return `
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')" title="${d.iso}: ${h ? `${h} sa (${d.entry.bedTime || ""}→${d.entry.wakeTime || ""})` : "Veri yok"} — dokunarak düzeltebilirsin">
+                    <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
+                    <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
+                    <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
+                  </div>`;
+              }).join("")}
+            </div>
+            ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
+          </div>`;
+      })()}
 
       <div class="card">
         <div class="row" style="margin-bottom:8px;">

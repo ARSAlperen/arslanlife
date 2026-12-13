@@ -1,14 +1,19 @@
 import {
-  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, formatShortDate, escapeHtml
-} from "./state.js?v=4.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.2";
+  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
+} from "./state.js?v=4.8";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { sendNtfy } from "./notify.js?v=4.8";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=4.8";
+import { callGemini } from "./gemini.js?v=4.8";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let kisiselSubTab = "notlar"; // "notlar" | "gorevler"
 let kisiselNoteTagFilter = "Tümü";
 let kisiselSelectedNoteTag = "App Fikri";
 let kisiselSelectedTaskTag = "İş";
+let kisiselAiBusy = false;
+let kisiselAiTitle = "";
+let kisiselAiText = "";
 
 const PERSONAL_NOTE_TAGS = [
   { id: "App Fikri", icon: "💡", label: "App Fikri" },
@@ -23,6 +28,7 @@ function noteTagIcon(tag) {
   return (PERSONAL_NOTE_TAGS.find(t => t.id === tag)?.icon) || "📝";
 }
 let selectedDate = todayISO();
+let taskRangeMode = "gun"; // "gun" | "hafta" | "ay"
 let selectedTaskAssignee = "İkimiz";
 let currentTaskFilter = "Tümü";
 let showRoutineForm = false;
@@ -141,31 +147,42 @@ export function renderHomePendingTasks() {
   const listEl = document.getElementById("homePendingList");
   const countEl = document.getElementById("homePendingCount");
   if (!card || !listEl || !countEl) return;
+  const today = todayISO();
   const pending = getPendingTasks();
-  if (!pending.length) { card.classList.add("hidden"); return; }
+  const todayDone = ((state.shared?.gorev && state.shared.gorev[today]) || [])
+    .filter(it => !it.deleted && it.done)
+    .map(it => ({ ...it, date: today, isToday: true, isOverdue: false }));
+
+  const combined = [...pending, ...todayDone];
+  if (!combined.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
-  countEl.textContent = pending.length;
-  const shown = pending.slice(0, 5);
+  countEl.textContent = todayDone.length
+    ? `${pending.length} açık • ${todayDone.length} ✓`
+    : String(pending.length);
+
+  const shown = combined.slice(0, 8);
   listEl.innerHTML = shown.map(t => {
     const who = t.assignee || "İkimiz";
-    const dateTag = t.isToday
-      ? `<span class="muted" style="color:#6ee7b7;">Bugün${t.routineId ? " • 🔁 Rutin" : ""}</span>`
-      : t.isOverdue
-        ? `<span class="muted" style="color:#fda4af;">${formatShortDate(t.date)} (Gecikti)</span>`
-        : `<span class="muted">${formatShortDate(t.date)}</span>`;
+    const dateTag = t.done
+      ? `<span class="muted" style="color:#6ee7b7;">✓ Bugün tamamlandı</span>`
+      : t.isToday
+        ? `<span class="muted" style="color:#6ee7b7;">Bugün${t.routineId ? " • 🔁 Rutin" : ""}</span>`
+        : t.isOverdue
+          ? `<span class="muted" style="color:#fda4af;">${formatShortDate(t.date)} (Gecikti)</span>`
+          : `<span class="muted">${formatShortDate(t.date)}</span>`;
     const idArg = typeof t.id === "string" ? `'${t.id}'` : t.id;
     return `
-      <div class="home-task-row">
-        <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;" onclick="completeTaskFromHome('${t.date}', ${idArg})">
-          <button class="check-btn check-btn-sm">✓</button>
+      <div class="home-task-row" style="${t.done ? "opacity:0.65;" : ""}">
+        <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
+          <button type="button" class="check-btn check-btn-sm ${t.done ? "done" : ""}" title="${t.done ? "Geri al" : "Tamamlandı işaretle"}" onclick="completeTaskFromHome('${t.date}', ${idArg})">✓</button>
           <div style="min-width:0;">
-            <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.text)}</div>
+            <div class="${t.done ? "strike" : ""}" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.text)}</div>
             <div>${dateTag}</div>
           </div>
         </div>
         <span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>
       </div>`;
-  }).join("") + (pending.length > 5 ? `<div class="muted" style="text-align:center;margin-top:8px;">+${pending.length - 5} bekleyen görev daha</div>` : "");
+  }).join("") + (combined.length > 8 ? `<div class="muted" style="text-align:center;margin-top:8px;">+${combined.length - 8} görev daha</div>` : "");
 }
 
 export function completeTaskFromHome(date, id) {
@@ -183,7 +200,7 @@ export function completeTaskFromHome(date, id) {
   } else {
     const arr = (state.shared.gorev && state.shared.gorev[date]) || [];
     const item = arr.find(x => x.id === id);
-    if (item) { item.done = true; item.updatedAt = Date.now(); }
+    if (item) { item.done = !item.done; item.updatedAt = Date.now(); }
   }
   saveLocal();
   pushSharedToCloud();
@@ -192,6 +209,29 @@ export function completeTaskFromHome(date, id) {
 
 export function setListDate(date) {
   selectedDate = date || todayISO();
+  renderSharedList();
+}
+
+export function setTaskRangeMode(mode) {
+  taskRangeMode = ["gun", "hafta", "ay"].includes(mode) ? mode : "gun";
+  renderSharedList();
+}
+
+export function shiftTaskPeriod(delta) {
+  const base = new Date((selectedDate || todayISO()) + "T12:00:00");
+  if (isNaN(base)) return;
+  if (taskRangeMode === "hafta") base.setDate(base.getDate() + (delta * 7));
+  else if (taskRangeMode === "ay") base.setMonth(base.getMonth() + delta);
+  else base.setDate(base.getDate() + delta);
+  selectedDate = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+  renderSharedList();
+}
+
+export function toggleTaskForDate(dateKey, id) {
+  const prev = selectedDate;
+  selectedDate = dateKey;
+  toggleSharedItem(id);
+  selectedDate = prev;
   renderSharedList();
 }
 
@@ -207,6 +247,77 @@ export function setListMode(mode) {
 export function setKisiselSubTab(sub) {
   kisiselSubTab = sub === "gorevler" ? "gorevler" : "notlar";
   renderSharedList();
+}
+
+export function clearPersonalAiBox() {
+  kisiselAiTitle = "";
+  kisiselAiText = "";
+  renderSharedList();
+}
+
+export function copyPersonalAiBox() {
+  if (!kisiselAiText) return;
+  const full = `${kisiselAiTitle}\n\n${kisiselAiText}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(full)
+      .then(() => showToast("AI çıktısı kopyalandı 📋", { type: "success" }))
+      .catch(() => showToast("Kopyalanamadı.", { type: "error" }));
+  }
+}
+
+export async function generatePersonalAiPlan(mode) {
+  if (kisiselAiBusy) return;
+  const notes = state.personalNotes || [];
+  const tasks = state.personalTasks || [];
+  const openTasks = tasks.filter(t => !t.done);
+  const doneTasks = tasks.filter(t => t.done);
+  if (!notes.length && !tasks.length) {
+    showToast("Önce birkaç kişisel not veya görev ekle.", { type: "info" });
+    return;
+  }
+
+  kisiselAiBusy = true;
+  kisiselAiTitle = mode === "weekly" ? "📊 Haftalık İş & Fikir Özeti" : "✨ Bugünün Odak Planı";
+  kisiselAiText = "⏳ Hazırlanıyor...";
+  renderSharedList();
+
+  const buildLocalFallback = () => {
+    if (mode === "weekly") {
+      const doneList = doneTasks.slice(0, 8).map(t => `• [${t.tag || "İş"}] ${t.text}`).join("\n");
+      const openList = openTasks.slice(0, 8).map(t => `• [${t.tag || "İş"}] ${t.text}`).join("\n");
+      const noteList = notes.slice(0, 6).map(n => `• [${n.tag || "Not"}] ${n.text}`).join("\n");
+      return `Tamamlananlar (${doneTasks.length}):\n${doneList || "• Henüz tamamlanan yok"}\n\nDevam Edenler (${openTasks.length}):\n${openList || "• Açık görev yok"}\n\nSon Notlar (${notes.length}):\n${noteList || "• Not yok"}`;
+    }
+    const top3 = openTasks.slice(0, 3).map((t, i) => `${i + 1}. [${t.tag || "İş"}] ${t.text}`).join("\n");
+    const ideas = notes.slice(0, 2).map(n => `• [${n.tag || "Not"}] ${n.text}`).join("\n");
+    return `🎯 Bugün İlk 3 Odak:\n${top3 || "• Açık kişisel görev yok — harikasın!"}\n\n💡 Aklında Olsun:\n${ideas || "• Yeni not ekleyebilirsin."}`;
+  };
+
+  try {
+    if (!state.config?.geminiKey) {
+      kisiselAiText = buildLocalFallback();
+      return;
+    }
+    const payload = {
+      today: todayISO(),
+      openTasks: openTasks.slice(0, 20).map(t => ({ tag: t.tag, text: t.text })),
+      doneTasks: doneTasks.slice(0, 20).map(t => ({ tag: t.tag, text: t.text })),
+      recentNotes: notes.slice(0, 20).map(n => ({ tag: n.tag, text: n.text }))
+    };
+    const promptText = mode === "weekly"
+      ? `Türkçe, net ve profesyonel bir haftalık özet yaz (en fazla 10 kısa madde). Kullanıcının kişisel iş/fikir notları ve görevleri: ${JSON.stringify(payload)}. Bölümler: 1) Tamamlananlar / İlerleme, 2) Önümüzdeki Odak, 3) Öne Çıkan Fikirler. Markdown tablosu kullanma, direkt düz metin ve madde işareti kullan.`
+      : `Türkçe, motive edici ve kısa bir günlük odak planı çıkar (en fazla 8 satır). Kullanıcının açık kişisel görevleri ve son notları: ${JSON.stringify(payload)}. Bugün en kritik 3 önceliği sırala (1-2-3) ve notlardan aksiyona dönebilecek 1 küçük öneri ekle. Düz metin kullan.`;
+
+    const res = await callGemini([{ text: promptText }], false);
+    const out = typeof res === "string" ? res.trim() : "";
+    kisiselAiText = out || buildLocalFallback();
+  } catch (e) {
+    kisiselAiText = buildLocalFallback();
+    showToast("AI yanıt veremedi, yerel özet hazırlandı.", { type: "info" });
+  } finally {
+    kisiselAiBusy = false;
+    renderSharedList();
+  }
 }
 
 export function setKisiselNoteFilter(tag) {
@@ -450,6 +561,13 @@ export function addSharedItem() {
       bumpFrequentItem(text, aisle);
     } else {
       state.shared.gorev[date].push({ id: now, updatedAt: now, text, assignee: selectedTaskAssignee, done: false });
+      sendNtfy({
+        title: "✅ Yeni Görev Eklendi",
+        message: `${text} (${selectedTaskAssignee} • ${profileDisplayName()} • ${date})`,
+        priority: 3,
+        tags: ["white_check_mark"],
+        click: window.location.origin + window.location.pathname
+      });
     }
   }
   if (input) input.value = "";
@@ -724,6 +842,10 @@ export function shareShoppingWhatsApp() {
 export function renderSharedList() {
   const box = document.getElementById("liste-content");
   if (!box) return;
+  preserveInputsDuring(box, () => renderSharedListInner(box));
+}
+
+function renderSharedListInner(box) {
   const date = selectedDate || todayISO();
 
   if (currentListMode === "alisveris") {
@@ -851,11 +973,84 @@ export function renderSharedList() {
         ${groupedHtml || `<div class="muted">${formatShortDate(date)} için alışveriş listesi boş.</div>`}
       </div>`;
   } else if (currentListMode === "gorev") {
-    const arr = getTasksForDateWithRoutines(date);
     const filters = ["Tümü", "Alperen", "Zeynep", "İkimiz"];
-    const visible = currentTaskFilter === "Tümü" ? arr : arr.filter(x => (x.assignee || "İkimiz") === currentTaskFilter);
     const activeRoutines = (state.shared.routines || []).filter(r => !r.deleted);
     const overdueList = getOverdueTasks();
+
+    // Build date range according to taskRangeMode ("gun" | "hafta" | "ay")
+    const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const baseD = new Date(date + "T12:00:00");
+    let rangeDates = [date];
+    let rangeTitle = formatShortDate(date);
+    if (taskRangeMode === "hafta") {
+      const dow = (baseD.getDay() + 6) % 7; // Monday = 0
+      const mon = new Date(baseD);
+      mon.setDate(baseD.getDate() - dow);
+      rangeDates = [];
+      for (let i = 0; i < 7; i++) {
+        const cur = new Date(mon);
+        cur.setDate(mon.getDate() + i);
+        rangeDates.push(fmtIso(cur));
+      }
+      rangeTitle = `${formatShortDate(rangeDates[0])} – ${formatShortDate(rangeDates[6])}`;
+    } else if (taskRangeMode === "ay") {
+      const ym = date.slice(0, 7);
+      const gorevKeys = Object.keys(state.shared.gorev || {}).filter(k => k.startsWith(ym)).sort();
+      if (!gorevKeys.includes(date)) gorevKeys.push(date);
+      rangeDates = [...new Set(gorevKeys)].sort().reverse();
+      rangeTitle = baseD.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+    }
+
+    const groupedByDate = rangeDates.map(dk => {
+      const items = taskRangeMode === "gun"
+        ? getTasksForDateWithRoutines(dk)
+        : ((state.shared.gorev && state.shared.gorev[dk]) || []).filter(x => !x.deleted);
+      return { dateKey: dk, items };
+    });
+    const allInRange = groupedByDate.flatMap(g => g.items);
+    const doneInRange = allInRange.filter(x => x.done).length;
+
+    const renderTaskRow = (it, dk) => {
+      const who = it.assignee || "İkimiz";
+      const idArg = typeof it.id === "string" ? `'${it.id}'` : it.id;
+      const toggleCall = dk === date ? `toggleSharedItem(${idArg})` : `toggleTaskForDate('${dk}', ${idArg})`;
+      return `
+        <div class="list-item">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+            <button type="button" class="check-btn ${it.done ? 'done' : ''}" onclick="${toggleCall}">✓</button>
+            <div style="min-width:0;">
+              <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</div>
+              ${it.routineId ? `<div class="muted" style="font-size:10px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
+            </div>
+          </div>
+          ${!it.isVirtualRoutine && dk === date ? `<button class="assignee-badge ${assigneeClass(who)}" title="Değiştirmek için dokun" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>` : `<span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>`}
+          ${!it.isVirtualRoutine && dk === date ? `<button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button><button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>` : ""}
+        </div>`;
+    };
+
+    const listBodyHtml = taskRangeMode === "gun"
+      ? (() => {
+          const arr = groupedByDate[0]?.items || [];
+          const visible = currentTaskFilter === "Tümü" ? arr : arr.filter(x => (x.assignee || "İkimiz") === currentTaskFilter);
+          return `<div class="card">${visible.length ? visible.map(it => renderTaskRow(it, date)).join("") : `<div class="muted">${formatShortDate(date)} için görev yok.</div>`}</div>`;
+        })()
+      : (() => {
+          const nonEmpty = groupedByDate
+            .map(g => ({
+              dateKey: g.dateKey,
+              items: currentTaskFilter === "Tümü" ? g.items : g.items.filter(x => (x.assignee || "İkimiz") === currentTaskFilter)
+            }))
+            .filter(g => g.items.length > 0);
+          if (!nonEmpty.length) return `<div class="card muted">${escapeHtml(rangeTitle)} aralığında kayıtlı görev yok.</div>`;
+          return nonEmpty.map(g => `
+            <div class="card">
+              <div class="row" style="margin-bottom:6px;">
+                <div style="font-weight:700;font-size:13px;">📅 ${formatShortDate(g.dateKey)} ${g.dateKey === todayISO() ? '<span class="badge green" style="font-size:10px;">Bugün</span>' : ""}</div>
+                <span class="muted" style="font-size:11px;">${g.items.filter(x => x.done).length}/${g.items.length} ✓</span>
+              </div>
+              ${g.items.map(it => renderTaskRow(it, g.dateKey)).join("")}
+            </div>`).join("");
+        })();
 
     box.innerHTML = `
       ${overdueList.length ? `
@@ -869,42 +1064,35 @@ export function renderSharedList() {
         </div>
       </div>` : ""}
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <div style="font-weight:700;">✅ Günlük Görevler</div>
-          <input type="date" value="${date}" style="width:auto;margin:0;padding:6px 8px;" onchange="setListDate(this.value)" />
+        <div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+          <div style="font-weight:700;">✅ Görevler ${allInRange.length ? `<span class="muted" style="font-weight:500;font-size:12px;">(${doneInRange}/${allInRange.length})</span>` : ""}</div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="btn btn-xs btn-ghost" onclick="shiftTaskPeriod(-1)" title="Önceki">◀</button>
+            <input type="date" value="${date}" style="width:auto;margin:0;padding:5px 7px;font-size:12px;" onchange="setListDate(this.value)" />
+            <button class="btn btn-xs btn-ghost" onclick="shiftTaskPeriod(1)" title="Sonraki">▶</button>
+          </div>
+        </div>
+        <div class="chip-row" style="margin-bottom:8px;">
+          <div class="chip ${taskRangeMode === 'gun' ? 'active' : ''}" onclick="setTaskRangeMode('gun')">📅 Gün</div>
+          <div class="chip ${taskRangeMode === 'hafta' ? 'active' : ''}" onclick="setTaskRangeMode('hafta')">📆 Hafta</div>
+          <div class="chip ${taskRangeMode === 'ay' ? 'active' : ''}" onclick="setTaskRangeMode('ay')">🗓️ Ay</div>
+          ${taskRangeMode !== 'gun' ? `<span class="muted" style="font-size:11.5px;align-self:center;margin-left:auto;text-transform:capitalize;">${escapeHtml(rangeTitle)}</span>` : ""}
         </div>
         ${renderAssigneePickerHtml()}
         <div class="row">
-          <input id="sharedItemInput" placeholder="Görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <input id="sharedItemInput" placeholder="${formatShortDate(date)} için görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
       </div>
 
       <div class="chip-row">
         ${filters.map(f => {
-          const cnt = f === "Tümü" ? arr.length : arr.filter(x => (x.assignee || "İkimiz") === f).length;
+          const cnt = f === "Tümü" ? allInRange.length : allInRange.filter(x => (x.assignee || "İkimiz") === f).length;
           return `<div class="chip ${currentTaskFilter === f ? 'active' : ''}" onclick="setTaskFilter('${f}')">${f} (${cnt})</div>`;
         }).join("")}
       </div>
 
-      <div class="card">
-        ${visible.length ? visible.map(it => {
-          const who = it.assignee || "İkimiz";
-          const idArg = typeof it.id === "string" ? `'${it.id}'` : it.id;
-          return `
-            <div class="list-item">
-              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${idArg})">
-                <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
-                <div style="min-width:0;">
-                  <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</div>
-                  ${it.routineId ? `<div class="muted" style="font-size:10px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
-                </div>
-              </div>
-              ${!it.isVirtualRoutine ? `<button class="assignee-badge ${assigneeClass(who)}" title="Değiştirmek için dokun" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>` : `<span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>`}
-              ${!it.isVirtualRoutine ? `<button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button><button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>` : ""}
-            </div>`;
-        }).join("") : `<div class="muted">${formatShortDate(date)} için görev yok.</div>`}
-      </div>
+      ${listBodyHtml}
 
       <div class="card">
         <div class="row" style="margin-bottom:${showRoutineForm || activeRoutines.length ? '10px' : '0'};">
@@ -951,11 +1139,26 @@ export function renderSharedList() {
           <span style="font-size:12px;font-weight:700;color:#c4b5fd;">🔒 Sadece Bana Özel</span>
           <span class="muted" style="font-size:11px;">Ortak listeye düşmez</span>
         </div>
-        <div class="grid-2" style="gap:6px;">
+        <div class="grid-2" style="gap:6px;margin-bottom:8px;">
           <button class="btn btn-sm ${kisiselSubTab === "notlar" ? "btn-purple" : "btn-ghost"}" onclick="setKisiselSubTab('notlar')">🗒️ Notlar (${notes.length})</button>
           <button class="btn btn-sm ${kisiselSubTab === "gorevler" ? "btn-green" : "btn-ghost"}" onclick="setKisiselSubTab('gorevler')">✅ Görevler (${openTasksCnt})</button>
         </div>
-      </div>`;
+        <div class="grid-2" style="gap:6px;">
+          <button class="btn btn-xs btn-cyan" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan('today')">✨ Günü Planla</button>
+          <button class="btn btn-xs btn-ghost" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan('weekly')">📊 Haftalık Özet</button>
+        </div>
+      </div>
+      ${kisiselAiText ? `
+        <div class="card" style="border-color:rgba(34,211,238,0.4);background:rgba(34,211,238,0.07);margin-bottom:10px;">
+          <div class="row" style="margin-bottom:6px;">
+            <div style="font-weight:700;font-size:13px;color:#67e8f9;">${escapeHtml(kisiselAiTitle || "AI Asistan")}</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-xs btn-cyan" onclick="copyPersonalAiBox()">📋 Kopyala</button>
+              <button class="btn btn-xs btn-ghost" onclick="clearPersonalAiBox()">✕</button>
+            </div>
+          </div>
+          <div style="font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:var(--text);">${escapeHtml(kisiselAiText)}</div>
+        </div>` : ""}`;
 
     if (kisiselSubTab === "notlar") {
       const visibleNotes = kisiselNoteTagFilter === "Tümü" ? notes : notes.filter(n => n.tag === kisiselNoteTagFilter);

@@ -1,14 +1,14 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=4.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.2";
-import { getWeeklyStats } from "./spor.js?v=4.2";
-import { getDayNutrition } from "./beslenme.js?v=4.2";
-import { showToast } from "./ui.js?v=4.2";
-import { detectAisle, getPendingTasks } from "./liste.js?v=4.2";
-import { getUpcomingEvAlerts } from "./ev.js?v=4.2";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=4.2";
+} from "./state.js?v=4.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=4.8";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.8";
+import { getWeeklyStats } from "./spor.js?v=4.8";
+import { getDayNutrition } from "./beslenme.js?v=4.8";
+import { showToast } from "./ui.js?v=4.8";
+import { detectAisle, getPendingTasks } from "./liste.js?v=4.8";
+import { getUpcomingEvAlerts } from "./ev.js?v=4.8";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=4.8";
 
 let pendingActions = [];
 let onRefreshAll = () => {};
@@ -48,6 +48,63 @@ function parseCommandLocally(text) {
   return actions;
 }
 
+let voiceRec = null;
+let voiceListening = false;
+
+export function toggleVoiceCommand() {
+  const inp = document.getElementById("aiCommandInput");
+  const micBtn = document.getElementById("aiVoiceBtn");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (voiceListening && voiceRec) {
+    try { voiceRec.stop(); } catch {}
+    voiceListening = false;
+    if (micBtn) { micBtn.textContent = "🎙️"; micBtn.classList.remove("btn-danger"); micBtn.classList.add("btn-cyan"); }
+    return;
+  }
+
+  if (!SR) {
+    if (inp) inp.focus();
+    showToast("Tarayıcı canlı mikrofon desteklemiyor — iPhone klavyesindeki 🎤 dikte tuşuna basıp konuşabilirsin!", { type: "info", duration: 4500 });
+    return;
+  }
+
+  try {
+    voiceRec = new SR();
+    voiceRec.lang = "tr-TR";
+    voiceRec.continuous = true;
+    voiceRec.interimResults = true;
+    const baseText = (inp?.value || "").trim();
+
+    voiceRec.onstart = () => {
+      voiceListening = true;
+      if (micBtn) { micBtn.textContent = "⏹️"; micBtn.classList.remove("btn-cyan"); micBtn.classList.add("btn-danger"); }
+      showToast("🎙️ Dinliyorum... Aklındakileri tek seferde söyle, bitince ⏹️'a bas.", { type: "info" });
+    };
+    voiceRec.onresult = (ev) => {
+      let transcript = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        transcript += ev.results[i][0].transcript;
+      }
+      if (inp) inp.value = (baseText ? baseText + " " : "") + transcript.trim();
+    };
+    voiceRec.onerror = () => {
+      voiceListening = false;
+      if (micBtn) { micBtn.textContent = "🎙️"; micBtn.classList.remove("btn-danger"); micBtn.classList.add("btn-cyan"); }
+      showToast("Mikrofon izni alınamadı — iPhone klavye diktesini kullanabilirsin.", { type: "info" });
+    };
+    voiceRec.onend = () => {
+      voiceListening = false;
+      if (micBtn) { micBtn.textContent = "🎙️"; micBtn.classList.remove("btn-danger"); micBtn.classList.add("btn-cyan"); }
+      if (inp && inp.value.trim()) runAiCommand();
+    };
+    voiceRec.start();
+  } catch {
+    if (inp) inp.focus();
+    showToast("Sesli giriş başlatılamadı; klavye diktesini kullanabilirsin.", { type: "info" });
+  }
+}
+
 export async function runAiCommand() {
   const inp = document.getElementById("aiCommandInput");
   const prevBox = document.getElementById("aiCommandPreview");
@@ -68,10 +125,15 @@ export async function runAiCommand() {
 Bugünün tarihi: ${today}. Kullanıcılar: Alperen, Zeynep, İkimiz.
 Bu cümledeki her bir isteği ilgili modüle ayır. Desteklenen türler:
 - "alisveris": Alınacak market ürünü (text, date YYYY-MM-DD)
-- "gorev": Günlük yapılacak görev (text, date YYYY-MM-DD, assignee: "Alperen"|"Zeynep"|"İkimiz")
-- "backlog": Tarihsiz görev/fikir (text, assignee)
+- "gorev": Ortak yapılacak görev (text, date YYYY-MM-DD, assignee: "Alperen"|"Zeynep"|"İkimiz")
+- "backlog": Ortak tarihsiz görev/fikir (text, assignee)
+- "kisisel_not": Bana özel not/fikir (text, tag: "App Fikri"|"İş"|"Kişisel")
+- "kisisel_gorev": Bana özel iş/kişisel görev (text, tag: "İş"|"Kişisel")
 - "yemek": Yenilen öğün (text, kcal, protein, carbs, fat — gerçekçi tahmin)
+- "su": İçilen su (text: "500 ml su", ml: 500)
+- "harcama": Yapılan harcama (text: yer/açıklama, amount: sayı TL, cat: "Market"|"Yemek"|"Ulaşım"|"Fatura"|"Eğlence"|"Diğer", date YYYY-MM-DD)
 - "etkinlik": Konser/rezervasyon/randevu (text, date YYYY-MM-DD, time HH:MM, venue)
+- "ozel_gun": Doğum günü/yıldönümü (text: isim, kind: "Doğum Günü"|"Yıldönümü"|"Özel Gün", date YYYY-MM-DD, giftIdea)
 SADECE şu JSON formatında yanıt ver:
 {"actions":[{"type":"alisveris","text":"Süt","date":"${today}"}]}`;
       const raw = await callGemini([{ text: prompt }], true);
@@ -93,10 +155,15 @@ SADECE şu JSON formatında yanıt ver:
 
 function typeLabel(t) {
   if (t === "alisveris") return "🛒 Alışveriş";
-  if (t === "gorev") return "✅ Görev";
+  if (t === "gorev") return "✅ Ortak Görev";
   if (t === "backlog") return "📋 Backlog";
+  if (t === "kisisel_not") return "📝 Bana Özel Not";
+  if (t === "kisisel_gorev") return "🔒 Kişisel Görev";
   if (t === "yemek") return "🥗 Beslenme";
+  if (t === "su") return "💧 Su";
+  if (t === "harcama") return "💳 Harcama";
   if (t === "etkinlik") return "🎟️ Etkinlik";
+  if (t === "ozel_gun") return "🎁 Özel Gün";
   return "📌 Kayıt";
 }
 
@@ -114,6 +181,9 @@ function renderCommandPreview() {
             <b>${escapeHtml(a.text)}</b>
             <span class="muted">
               ${a.type === "yemek" ? ` • ${a.kcal || 0} kcal, ${a.protein || 0}g P` : ""}
+              ${a.type === "harcama" ? ` • ${Number(a.amount || 0).toLocaleString("tr-TR")} ₺ (${escapeHtml(a.cat || "Diğer")})` : ""}
+              ${a.type === "su" ? ` • +${Number(a.ml || 250)} ml` : ""}
+              ${a.tag ? ` • ${escapeHtml(a.tag)}` : ""}
               ${a.assignee ? ` • ${escapeHtml(a.assignee)}` : ""}
               ${a.date ? ` • ${escapeHtml(a.date)}` : ""}
             </span>
@@ -169,6 +239,41 @@ export async function confirmAiCommands() {
         source: "ai-cmd"
       });
       touchedPersonal = true;
+    } else if (a.type === "kisisel_not") {
+      if (!Array.isArray(state.personalNotes)) state.personalNotes = [];
+      state.personalNotes.unshift({
+        id, updatedAt: id, text: a.text, tag: a.tag || "Kişisel", createdAt: todayISO()
+      });
+      touchedPersonal = true;
+    } else if (a.type === "kisisel_gorev") {
+      if (!Array.isArray(state.personalTasks)) state.personalTasks = [];
+      state.personalTasks.unshift({
+        id, updatedAt: id, text: a.text, tag: a.tag || "İş", done: false, createdAt: todayISO()
+      });
+      touchedPersonal = true;
+    } else if (a.type === "su") {
+      const { day } = getDayNutrition(todayISO());
+      day.waterMl = Math.max(0, (day.waterMl || 0) + (Math.round(Number(a.ml)) || 250));
+      touchedPersonal = true;
+    } else if (a.type === "harcama") {
+      if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
+      state.shared.expenses.unshift({
+        id, updatedAt: id, date, merchant: a.text,
+        amount: Math.max(0, Number(a.amount) || 0),
+        cat: a.cat || "Diğer", who: profileDisplayName(), source: "ai-cmd"
+      });
+      touchedShared = true;
+    } else if (a.type === "ozel_gun") {
+      if (!Array.isArray(state.shared.specialDays)) state.shared.specialDays = [];
+      const parts = String(date).split("-");
+      const monthDay = parts.length >= 3 ? `${parts[1]}-${parts[2]}` : "";
+      if (monthDay) {
+        state.shared.specialDays.unshift({
+          id, updatedAt: id, name: a.text, kind: a.kind || "Doğum Günü",
+          monthDay, year: null, giftIdea: a.giftIdea || "", deleted: false
+        });
+        touchedShared = true;
+      }
     } else if (a.type === "etkinlik") {
       state.shared.events.unshift({
         id, updatedAt: id, title: a.text, date, time: a.time || "20:00",

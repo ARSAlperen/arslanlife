@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=4.2";
+} from "./state.js?v=4.8";
 
 let db = null;
 let unsubRoom = null;
@@ -85,8 +85,23 @@ function mergeSharedPayload(cloudData) {
   state.shared.trips = mergeById(state.shared.trips, cs.trips || []);
   state.shared.bills = mergeById(state.shared.bills, cs.bills || []);
   state.shared.expenses = mergeById(state.shared.expenses || [], cs.expenses || []);
+  if (cs.budgets && typeof cs.budgets === "object") {
+    state.shared.budgets = { ...(state.shared.budgets || {}), ...cs.budgets };
+  }
   state.shared.vehicle = mergeById(state.shared.vehicle, cs.vehicle || []);
   state.shared.events = mergeById(state.shared.events, cs.events || []);
+  state.shared.specialDays = mergeById(state.shared.specialDays || [], cs.specialDays || []);
+  state.shared.timeCapsules = mergeById(state.shared.timeCapsules || [], cs.timeCapsules || []);
+  state.shared.quickCards = mergeById(state.shared.quickCards || [], cs.quickCards || []);
+  state.shared.priceWatch = mergeById(state.shared.priceWatch || [], cs.priceWatch || []);
+  if (Array.isArray(cs.customActivities) && cs.customActivities.length) {
+    state.shared.customActivities = [...new Set([...(state.shared.customActivities || []), ...cs.customActivities])];
+  }
+  if (cs.parkingPin !== undefined) {
+    const localTs = state.shared.parkingPin?.savedAt || 0;
+    const cloudTs = cs.parkingPin?.savedAt || 0;
+    if (cloudTs >= localTs) state.shared.parkingPin = cs.parkingPin;
+  }
 
   if (Array.isArray(cs.frequent)) {
     const freqMap = new Map();
@@ -309,7 +324,8 @@ export async function initFirebase() {
           }
           if (data.ps5 && typeof data.ps5 === "object") {
             state.ps5 = {
-              games: Array.isArray(data.ps5.games) ? data.ps5.games : []
+              games: Array.isArray(data.ps5.games) ? data.ps5.games : [],
+              ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : []
             };
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;

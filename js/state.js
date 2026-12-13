@@ -1,4 +1,4 @@
-export const APP_VERSION = "v4.2 • Akıllı Otomasyon";
+export const APP_VERSION = "v4.8 • ntfy Bildirim & Ürün Fiyat Radarı";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -39,7 +39,9 @@ export const DEFAULT_STATE = {
     appleMusicVolleyball: "",
     bottomTabs: ["spor", "liste", "mekan"],
     appIcon: "japonya",
-    hiddenModules: []
+    hiddenModules: [],
+    ntfyTopic: "",
+    ntfyEnabled: true
   },
   security: {
     lockEnabled: false,
@@ -74,7 +76,8 @@ export const DEFAULT_STATE = {
     lastGps: null
   },
   ps5: {
-    games: []
+    games: [],
+    ignored: []
   },
   personalNotes: [],
   personalTasks: [],
@@ -88,8 +91,15 @@ export const DEFAULT_STATE = {
     trips: [],
     bills: [],
     expenses: [],
+    budgets: {},
     vehicle: [],
-    events: []
+    events: [],
+    specialDays: [],
+    timeCapsules: [],
+    quickCards: [],
+    parkingPin: null,
+    customActivities: [],
+    priceWatch: []
   },
   meta: {
     personalUpdatedAt: 0,
@@ -138,7 +148,8 @@ export function normalizeState(saved) {
       lastGps: savedWeather.lastGps || null
     },
     ps5: {
-      games: Array.isArray(savedPs5.games) ? savedPs5.games : []
+      games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
+      ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : []
     },
     shared: {
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
@@ -149,8 +160,15 @@ export function normalizeState(saved) {
       trips: Array.isArray(savedShared.trips) ? savedShared.trips : [],
       bills: Array.isArray(savedShared.bills) ? savedShared.bills : [],
       expenses: Array.isArray(savedShared.expenses) ? savedShared.expenses : [],
+      budgets: savedShared.budgets && typeof savedShared.budgets === "object" ? savedShared.budgets : {},
       vehicle: Array.isArray(savedShared.vehicle) ? savedShared.vehicle : [],
-      events: Array.isArray(savedShared.events) ? savedShared.events : []
+      events: Array.isArray(savedShared.events) ? savedShared.events : [],
+      specialDays: Array.isArray(savedShared.specialDays) ? savedShared.specialDays : [],
+      timeCapsules: Array.isArray(savedShared.timeCapsules) ? savedShared.timeCapsules : [],
+      quickCards: Array.isArray(savedShared.quickCards) ? savedShared.quickCards : [],
+      parkingPin: savedShared.parkingPin && typeof savedShared.parkingPin === "object" ? savedShared.parkingPin : null,
+      customActivities: Array.isArray(savedShared.customActivities) ? savedShared.customActivities : [],
+      priceWatch: Array.isArray(savedShared.priceWatch) ? savedShared.priceWatch : []
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };
