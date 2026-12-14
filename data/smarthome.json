@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T18:50:38.838801+00:00",
+  "updatedAt": "2026-12-14T18:53:54.441524+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -8,8 +8,7 @@
       "metrics": [
         "Çöp: Normal",
         "Kum: %60",
-        "Durum: Beklemede",
-        "Bugün: 1 kez"
+        "Durum: Beklemede"
       ],
       "alertText": ""
     },
@@ -19,8 +18,10 @@
       "summary": "Su seviyesi ve filtre iyi",
       "metrics": [
         "Su: Normal",
-        "Filtre: %80 (-1g)",
-        "Mod: Aralıklı",
+        "🔋 Şarj: %32",
+        "Filtre: %80",
+        "Mod: Pil Modu",
+        "Bugün: 16 içim",
         "Durum: Açık"
       ],
       "alertText": ""
@@ -50,7 +51,7 @@
   "catHistory": [
     {
       "date": "2026-12-14",
-      "visits": 1.0,
+      "visits": null,
       "weightKg": null,
       "waterAlert": false,
       "foodAlert": false
