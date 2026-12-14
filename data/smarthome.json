@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T18:21:11.646607+00:00",
+  "updatedAt": "2026-12-14T18:36:43.041220+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -14,10 +14,14 @@
       "alertText": ""
     },
     "petkit": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Su seviyesi ve filtre iyi",
+      "metrics": [
+        "Su: Normal",
+        "Filtre: %80",
+        "Durum: Açık"
+      ],
       "alertText": ""
     },
     "roborock": {
