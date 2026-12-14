@@ -167,13 +167,32 @@ async def fetch_neakasa():
                     break
 
             records = []
-            for rname in ("list_records", "get_records", "get_clean_records", "list_clean_records"):
-                if hasattr(client, rname):
+            rec_candidates = [
+                m for m in dir(client)
+                if not m.startswith("_") and any(k in m.lower() for k in ("record", "toilet", "daily", "stat", "visit"))
+            ]
+            for rname in rec_candidates:
+                fn = getattr(client, rname, None)
+                if not callable(fn):
+                    continue
+                try:
+                    res_r = await _call_maybe(fn, dev_name)
+                    if res_r:
+                        records = res_r if isinstance(res_r, list) else [res_r]
+                        print(f"Neakasa {rname} count:", len(records))
+                        break
+                except TypeError:
                     try:
-                        records = await _call_maybe(getattr(client, rname), dev_name) or []
-                    except Exception as re_err:
-                        print(f"Neakasa records warning: {re_err}")
-                    break
+                        today_d = datetime.date.today()
+                        res_r = await _call_maybe(fn, dev_name, today_d)
+                        if res_r:
+                            records = res_r if isinstance(res_r, list) else [res_r]
+                            print(f"Neakasa {rname}(today) count:", len(records))
+                            break
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
 
             return d, status_obj, cats, records
 
@@ -207,35 +226,54 @@ async def fetch_neakasa():
                     return raw[k]
             return None
 
-        bin_val = _pick("bin_full", "is_bin_full", "bin_full_wait_reset", "binFull", "waste_full", "trash_full", "room_full")
+        bin_val = _pick("bucket_full", "bin_full", "is_bin_full", "bin_full_wait_reset", "binFull", "waste_full", "trash_full", "room_full")
         bin_full = bool(bin_val) if not isinstance(bin_val, str) else bin_val.lower() in ("true", "1", "full", "yes")
+        needs_cleaning = bool(_pick("needs_cleaning"))
+        cat_present = bool(_pick("cat_present"))
 
-        sand_pct = _pick("sand_level_percent", "sand_percent", "litter_level_percent", "litter_percent", "sand_level", "litter_level")
+        sand_pct = _pick("sand_percent", "sand_level_percent", "litter_level_percent", "litter_percent", "sand_level", "litter_level")
         sand_state = _pick("sand_level_state", "litter_level_state", "sand_state")
         visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
-        if visits is None and records:
+        rec_weight = None
+        if records:
+            rec_dicts = [_to_dict(r) for r in records]
             today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-            today_recs = [r for r in records if today_prefix in str(_to_dict(r))]
-            visits = len(today_recs) if today_recs else len(records)
+            today_recs = [rd for rd in rec_dicts if today_prefix in str(rd)]
+            if visits is None:
+                visits = len(today_recs) if today_recs else len(rec_dicts)
+            for rd in rec_dicts:
+                w_cand = rd.get("weight") or rd.get("cat_weight") or rd.get("weight_kg") or rd.get("weight_g")
+                if isinstance(w_cand, (int, float)) and w_cand > 0:
+                    rec_weight = round(w_cand / 1000.0, 2) if w_cand > 25 else round(float(w_cand), 2)
+                    break
 
-        # Cat weights from status or list_cats()
+        # Cat weights from list_cats(), records, or status
         cat_metrics = []
         for c in cat_dicts[:3]:
             cname = c.get("name") or c.get("cat_name") or "Kedi"
             cw = c.get("weight") or c.get("weight_kg") or c.get("latest_weight")
-            if isinstance(cw, (int, float)):
+            if isinstance(cw, (int, float)) and cw > 0:
                 if cw > 25:
                     cw = round(cw / 1000.0, 2)
                 cat_metrics.append(f"{cname}: {cw} kg")
         if not cat_metrics:
-            w = _pick("cat_weight", "last_weight", "weight_kg", "weight")
+            w = rec_weight or _pick("cat_weight", "last_weight", "weight_kg", "weight")
             if isinstance(w, (int, float)) and w > 0:
                 if w > 25:
                     w = round(w / 1000.0, 2)
                 cat_metrics.append(f"Kilo: {w} kg")
 
         dev_label = _pick("nick_name", "product_name", "device_name") or "Neakasa M1"
-        work_state = _pick("work_status", "work_state", "device_status", "state")
+        op_raw = str(_pick("operating_state", "work_status", "work_state", "device_status", "state") or "").upper()
+        op_tr = {
+            "IDLE": "Beklemede",
+            "CLEANING": "Temizliyor",
+            "LEVELING": "Düzleştiriyor",
+            "DUMPING": "Boşaltıyor",
+            "PAUSED": "Duraklatıldı",
+            "ERROR": "Hata",
+            "FAULT": "Arıza",
+        }.get(op_raw, op_raw.title() if op_raw and op_raw not in ("0", "NONE") else "")
 
         metrics = [f"Çöp: {'DOLU!' if bin_full else 'Normal'}"]
         if sand_pct is not None:
@@ -243,11 +281,15 @@ async def fetch_neakasa():
             metrics.append(f"Kum: {sand_lbl}")
         elif sand_state is not None:
             metrics.append(f"Kum: {sand_state}")
+        if op_tr:
+            metrics.append(f"Durum: {op_tr}")
+        if cat_present:
+            metrics.append("🐱 Kedi içeride")
+        if needs_cleaning:
+            metrics.append("🧹 Temizlik bekliyor")
         if visits is not None:
             metrics.append(f"Bugün: {visits} kez")
         metrics.extend(cat_metrics)
-        if work_state is not None and str(work_state).strip() and str(work_state).lower() not in ("0", "none"):
-            metrics.append(f"Durum: {work_state}")
 
         sand_low = (isinstance(sand_pct, (int, float)) and sand_pct <= 25) or (isinstance(sand_state, str) and "low" in sand_state.lower())
         status_code = "alert" if bin_full else ("warn" if sand_low else "ok")
