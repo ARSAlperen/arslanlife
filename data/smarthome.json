@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:17:02.638296+00:00",
+  "updatedAt": "2026-12-14T19:40:14.512229+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -28,14 +28,18 @@
     },
     "roborock": {
       "connected": true,
-      "status": "ok",
-      "summary": "Roborock S8 çevrimiçi ve hazır",
+      "status": "warn",
+      "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "Cihaz: Roborock S8",
         "🔋 Şarj: %100",
-        "Durum: 8"
+        "Durum: ⚡ Şarjda",
+        "🧹 Son: 19.8 m² (26 dk)",
+        "Filtre: %0",
+        "Ana Fırça: %0",
+        "Yan Fırça: %0",
+        "Sensör: %0"
       ],
-      "alertText": ""
+      "alertText": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
     },
     "xiaomi": {
       "connected": false,
@@ -62,5 +66,7 @@
     }
   ],
   "catAnomalies": [],
-  "lastAlerts": {}
+  "lastAlerts": {
+    "roborock": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
+  }
 }
