@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T18:15:09.808103+00:00",
+  "updatedAt": "2026-12-14T18:21:11.646607+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -7,7 +7,9 @@
       "summary": "Neakasa_M1 aktif ve normal",
       "metrics": [
         "Çöp: Normal",
-        "Kum: %60"
+        "Kum: %60",
+        "Durum: Beklemede",
+        "Bugün: 1 kez"
       ],
       "alertText": ""
     },
@@ -43,7 +45,7 @@
   "catHistory": [
     {
       "date": "2026-12-14",
-      "visits": null,
+      "visits": 1.0,
       "weightKg": null,
       "waterAlert": false,
       "foodAlert": false
