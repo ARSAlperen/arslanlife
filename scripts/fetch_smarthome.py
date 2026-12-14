@@ -452,17 +452,83 @@ async def fetch_roborock():
     if not email or (not user_data_raw and not password):
         return {"connected": False, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": ""}
     try:
+        import dataclasses
         from roborock.web_api import RoborockApiClient
-        from roborock.containers import UserData
+
+        UserData = None
+        for mod_name in ("roborock.data", "roborock.containers"):
+            try:
+                m = __import__(mod_name, fromlist=["UserData"])
+                UserData = getattr(m, "UserData", None)
+                if UserData is not None:
+                    break
+            except ImportError:
+                continue
 
         api = RoborockApiClient(username=email)
-        if user_data_raw:
+        if user_data_raw and UserData is not None:
             user_data = UserData.from_dict(json.loads(user_data_raw))
         else:
             user_data = await api.pass_login(password)
 
-        home_data = await api.get_home_data_v2(user_data)
-        devs = getattr(home_data, "devices", None) or []
+        # Try modern v3/v4 DeviceManager first for live battery & state
+        try:
+            from roborock.devices.device_manager import UserParams, create_device_manager
+            base_url = await api.base_url if hasattr(api, "base_url") else None
+            user_params = UserParams(username=email, user_data=user_data, base_url=base_url) if base_url else UserParams(username=email, user_data=user_data)
+            dm = await asyncio.wait_for(create_device_manager(user_params), timeout=20)
+            try:
+                devices = await dm.get_devices()
+                if devices:
+                    dev = devices[0]
+                    name = getattr(dev, "name", "Roborock")
+                    metrics = [f"Cihaz: {name}"]
+                    status_dict = {}
+                    if getattr(dev, "v1_properties", None) and getattr(dev.v1_properties, "status", None):
+                        try:
+                            st = dev.v1_properties.status
+                            await asyncio.wait_for(st.refresh(), timeout=12)
+                            status_dict = dataclasses.asdict(st) if dataclasses.is_dataclass(st) else getattr(st, "__dict__", {})
+                            print("Roborock status fields:", {k: v for k, v in status_dict.items() if v is not None and not isinstance(v, (dict, list))})
+                        except Exception as se:
+                            print(f"Roborock live status warning: {se}")
+
+                    bat = status_dict.get("battery")
+                    err_code = status_dict.get("error_code") or 0
+                    state_name = str(status_dict.get("state_name") or status_dict.get("state") or "").strip()
+                    if bat is not None:
+                        metrics.append(f"🔋 Şarj: %{bat}")
+                    if state_name:
+                        metrics.append(f"Durum: {state_name}")
+                    if err_code:
+                        metrics.append(f"⚠️ Hata: {err_code}")
+                    has_err = bool(err_code)
+                    return {
+                        "connected": True,
+                        "status": "alert" if has_err else "ok",
+                        "summary": f"{name}: Hata kodu {err_code}" if has_err else f"{name} çevrimiçi ve hazır",
+                        "metrics": metrics,
+                        "alertText": f"🤖 {name} hata verdi (kod {err_code})!" if has_err else "",
+                    }
+            finally:
+                try:
+                    await dm.close()
+                except Exception:
+                    pass
+        except Exception as dm_err:
+            print(f"Roborock DeviceManager fallback: {dm_err}")
+
+        # Fallback to cloud home_data (works even without MQTT)
+        home_data = None
+        for hfn in ("get_home_data_v3", "get_home_data_v2", "get_home_data"):
+            if hasattr(api, hfn):
+                try:
+                    home_data = await getattr(api, hfn)(user_data)
+                    if home_data:
+                        break
+                except Exception:
+                    continue
+        devs = (getattr(home_data, "devices", None) or []) + (getattr(home_data, "received_devices", None) or [])
         if not devs:
             return {"connected": True, "status": "ok", "summary": "Roborock cihazı bulunamadı", "metrics": [], "alertText": ""}
         d = devs[0]
@@ -474,7 +540,7 @@ async def fetch_roborock():
             "status": "ok" if online else "warn",
             "summary": f"{name} hazır" if online else f"{name} çevrimdışı görünüyor",
             "metrics": metrics,
-            "alertText": "" if online else f"🤖 {name} çevrimdışı",
+            "alertText": "" if online else f"🤖 {name} çevrimdışı!",
         }
     except Exception as e:
         print(f"Roborock error: {e}")
