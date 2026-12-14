@@ -235,16 +235,35 @@ async def fetch_neakasa():
         sand_state = _pick("sand_level_state", "litter_level_state", "sand_state")
         visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
         rec_weight = None
+        last_visit_str = ""
         if records:
             rec_dicts = [_to_dict(r) for r in records]
+            if rec_dicts:
+                print("Neakasa sample record:", {k: _clean_val(v) for k, v in rec_dicts[0].items() if not isinstance(v, (dict, list))})
             today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
             today_recs = [rd for rd in rec_dicts if today_prefix in str(rd)]
             if visits is None:
                 visits = len(today_recs) if today_recs else len(rec_dicts)
             for rd in rec_dicts:
-                w_cand = rd.get("weight") or rd.get("cat_weight") or rd.get("weight_kg") or rd.get("weight_g")
-                if isinstance(w_cand, (int, float)) and w_cand > 0:
-                    rec_weight = round(w_cand / 1000.0, 2) if w_cand > 25 else round(float(w_cand), 2)
+                for wk in ("weight", "cat_weight", "weight_kg", "weight_g", "cat_weight_g", "weight_grams", "pet_weight", "avg_weight", "catWeight"):
+                    w_cand = rd.get(wk)
+                    if isinstance(w_cand, (int, float)) and w_cand > 0:
+                        rec_weight = round(w_cand / 1000.0, 2) if w_cand > 25 else round(float(w_cand), 2)
+                        break
+                if rec_weight:
+                    break
+            # Extract last visit HH:MM if timestamp exists
+            r0 = rec_dicts[0]
+            for tk in ("start_time", "end_time", "timestamp", "created_at", "time", "record_time"):
+                tv = r0.get(tk)
+                if isinstance(tv, (int, float)) and tv > 1000000000:
+                    ts_sec = tv / 1000.0 if tv > 100000000000 else tv
+                    dt_tr = datetime.datetime.fromtimestamp(ts_sec, tz=datetime.timezone(datetime.timedelta(hours=3)))
+                    last_visit_str = dt_tr.strftime("%H:%M")
+                    break
+                elif isinstance(tv, datetime.datetime):
+                    dt_tr = tv.astimezone(datetime.timezone(datetime.timedelta(hours=3))) if tv.tzinfo else tv
+                    last_visit_str = dt_tr.strftime("%H:%M")
                     break
 
         # Cat weights from list_cats(), records, or status
@@ -288,7 +307,8 @@ async def fetch_neakasa():
         if needs_cleaning:
             metrics.append("🧹 Temizlik bekliyor")
         if visits is not None:
-            metrics.append(f"Bugün: {visits} kez")
+            vis_lbl = f"Bugün: {visits} kez" + (f" (son {last_visit_str})" if last_visit_str else "")
+            metrics.append(vis_lbl)
         metrics.extend(cat_metrics)
 
         sand_low = (isinstance(sand_pct, (int, float)) and sand_pct <= 25) or (isinstance(sand_state, str) and "low" in sand_state.lower())
@@ -338,17 +358,62 @@ async def fetch_petkit():
 
             # Prefer Water Fountain entity if multiple devices exist
             fountain = next((e for e in entities if "water" in type(e).__name__.lower() or "fountain" in type(e).__name__.lower()), entities[0])
-            lack_water = bool(getattr(fountain, "lack_warning", False) or getattr(fountain, "water_lack", False))
-            filter_pct = getattr(fountain, "filter_percent", None)
-            power = getattr(fountain, "power_status", 1)
+            f_raw = {}
+            if hasattr(fountain, "model_dump"):
+                f_raw = fountain.model_dump()
+            elif hasattr(fountain, "__dict__"):
+                f_raw = dict(fountain.__dict__)
+            # Flatten nested status/state dicts one level
+            flat = dict(f_raw)
+            for sub_k in ("status", "state", "device_nfo", "settings"):
+                sv = f_raw.get(sub_k)
+                if isinstance(sv, dict):
+                    for k2, v2 in sv.items():
+                        flat.setdefault(k2, v2)
+            print("Petkit fields:", {k: v for k, v in flat.items() if not isinstance(v, (dict, list)) and v is not None})
+
+            lack_water = bool(flat.get("lack_warning") or flat.get("water_lack") or flat.get("lack_warning_state"))
+            breakdown = bool(flat.get("breakdown_warning") or flat.get("error_code"))
+            filter_pct = flat.get("filter_percent")
+            filter_days = flat.get("filter_expected_days") or flat.get("filter_left_days")
+            power = flat.get("power_status", 1)
+            mode_val = flat.get("mode")
+            mode_tr = {1: "Normal", 2: "Akıllı", 3: "Aralıklı"}.get(mode_val, "")
+            drink_times = flat.get("today_drink_times") or flat.get("drink_times") or flat.get("today_use_times") or flat.get("drink_count")
+            battery = None
+            for bk in ("battery_percent", "electric", "battery", "battery_power", "power_percent"):
+                bv = flat.get(bk)
+                if isinstance(bv, (int, float)) and bv >= 0:
+                    battery = int(bv)
+                    break
+
             metrics = [f"Su: {'AZALDI!' if lack_water else 'Normal'}"]
+            if battery is not None:
+                metrics.append(f"🔋 Şarj: %{battery}")
             if filter_pct is not None:
-                metrics.append(f"Filtre: %{filter_pct}")
+                f_lbl = f"Filtre: %{filter_pct}" + (f" ({filter_days}g)" if filter_days is not None else "")
+                metrics.append(f_lbl)
+            if mode_tr:
+                metrics.append(f"Mod: {mode_tr}")
+            if drink_times is not None:
+                metrics.append(f"Bugün: {drink_times} içim")
             metrics.append(f"Durum: {'Açık' if power else 'Kapalı'}")
+            if breakdown:
+                metrics.append("⚠️ Pompa/Arıza")
 
             low_filter = filter_pct is not None and int(filter_pct) <= 15
-            status = "alert" if lack_water else ("warn" if low_filter else "ok")
-            alert_text = "💧 Petkit su pınarı suyu azaldı!" if lack_water else (f"💧 Petkit su filtresi %{filter_pct} kaldı" if low_filter else "")
+            low_battery = battery is not None and battery <= 20
+            status = "alert" if (lack_water or breakdown or (battery is not None and battery <= 10)) else ("warn" if (low_filter or low_battery) else "ok")
+            alert_parts = []
+            if lack_water:
+                alert_parts.append("💧 Petkit su pınarı suyu azaldı!")
+            if breakdown:
+                alert_parts.append("⚠️ Petkit pompa/arıza uyarısı!")
+            if low_battery:
+                alert_parts.append(f"🔋 Petkit şarjı %{battery} kaldı!")
+            if low_filter:
+                alert_parts.append(f"💧 Petkit su filtresi %{filter_pct} kaldı")
+            alert_text = " | ".join(alert_parts)
             return {
                 "connected": True,
                 "status": status,

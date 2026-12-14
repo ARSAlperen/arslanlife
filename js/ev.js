@@ -1477,21 +1477,21 @@ function renderCatUnifiedCard() {
         <button class="btn btn-xs btn-cyan" onclick="sendCatSummaryNtfy()">🔔 ntfy Gönder</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
-        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
-          <div style="font-size:16px;">🐱</div>
-          <div style="font-size:11px;font-weight:700;">Neakasa</div>
-          <span class="badge ${pillSt(nk)}" style="font-size:10px;margin-top:3px;">${nk.connected ? (nk.status === "ok" ? "Normal" : "Uyarı") : "Bekliyor"}</span>
-        </div>
-        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
-          <div style="font-size:16px;">💧</div>
-          <div style="font-size:11px;font-weight:700;">Petkit Su</div>
-          <span class="badge ${pillSt(pk)}" style="font-size:10px;margin-top:3px;">${pk.connected ? (pk.status === "ok" ? "Dolu" : "Kontrol") : "Bekliyor"}</span>
-        </div>
-        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
-          <div style="font-size:16px;">🍖</div>
-          <div style="font-size:11px;font-weight:700;">PetZero</div>
-          <span class="badge ${pillSt(pz)}" style="font-size:10px;margin-top:3px;">${pz.connected ? (pz.status === "ok" ? "Normal" : "Kontrol") : "Bekliyor"}</span>
-        </div>
+        ${[
+          { icon: "🐱", label: "Neakasa", d: nk, okTxt: "Normal" },
+          { icon: "💧", label: "Petkit Su", d: pk, okTxt: "İyi" },
+          { icon: "🍖", label: "PetZero", d: pz, okTxt: "Normal" }
+        ].map(t => {
+          const m = Array.isArray(t.d.metrics) ? t.d.metrics : [];
+          const mini = m.filter(x => !x.startsWith("Durum:")).slice(0, 2).map(x => x.replace("Bugün: ", "")).join(" • ");
+          return `
+            <div style="padding:7px 5px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
+              <div style="font-size:16px;">${t.icon}</div>
+              <div style="font-size:11px;font-weight:700;">${t.label}</div>
+              <span class="badge ${pillSt(t.d)}" style="font-size:10px;margin-top:3px;">${t.d.connected ? (t.d.status === "ok" ? t.okTxt : "Uyarı") : "Bekliyor"}</span>
+              ${mini ? `<div style="font-size:9.5px;color:#cbd5e1;margin-top:4px;line-height:1.25;">${escapeHtml(mini)}</div>` : ""}
+            </div>`;
+        }).join("")}
       </div>
       ${anoms.length ? `
         <div style="padding:8px 10px;border-radius:10px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.35);font-size:12px;color:#fecdd3;line-height:1.45;">
