@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:56:40.435156+00:00",
+  "updatedAt": "2026-12-14T20:28:43.538879+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -54,10 +54,12 @@
       "alertText": ""
     },
     "petzero": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Mama haznesi normal",
+      "metrics": [
+        "Mama: Normal"
+      ],
       "alertText": ""
     }
   },
