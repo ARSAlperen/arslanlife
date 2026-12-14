@@ -1,4 +1,3 @@
-import re
 #!/usr/bin/env python3
 """
 ArslanLife 🏡 Akıllı Ev Bulut Köprüsü (0 TL • GitHub Actions + ntfy)
@@ -16,6 +15,7 @@ eksik olanları sessizce "unconfigured" bırakır. Kritik durum değiştiğinde 
 import asyncio
 import datetime
 import json
+import re
 import os
 import urllib.request
 
@@ -54,7 +54,7 @@ def send_ntfy(title: str, message: str, priority: int = 4, tags=None):
 async def fetch_neakasa():
     email = os.environ.get("NEAKASA_EMAIL", "").strip()
     password = os.environ.get("NEAKASA_PASSWORD", "").strip()
-    region = os.environ.get("NEAKASA_REGION", "eu").strip() or "eu"
+    region_str = (os.environ.get("NEAKASA_REGION", "eu").strip() or "eu").upper()
     if not email or not password:
         return {"connected": False, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": ""}
     try:
@@ -69,33 +69,91 @@ async def fetch_neakasa():
         if not sdk:
             return {"connected": False, "status": "warn", "summary": "neakasa SDK kurulu değil", "metrics": [], "alertText": ""}
 
-        # Generic client call supporting neakasa-litterbox-sdk
         client_cls = getattr(sdk, "NeakasaClient", None) or getattr(sdk, "Client", None)
         if not client_cls:
             return {"connected": False, "status": "warn", "summary": "Neakasa istemci sınıfı bulunamadı", "metrics": [], "alertText": ""}
 
-        client = client_cls(email=email, password=password, region=region)
-        if hasattr(client, "login"):
-            res = client.login()
-            if asyncio.iscoroutine(res):
-                await res
-        devices = client.get_devices() if hasattr(client, "get_devices") else []
-        if asyncio.iscoroutine(devices):
-            devices = await devices
-        if not devices:
+        # Resolve Region enum if SDK provides Region (fixes 'str' object has no attribute 'login_url')
+        region_arg = region_str.lower()
+        region_cls = getattr(sdk, "Region", None)
+        if region_cls is not None:
+            resolved = getattr(region_cls, region_str, None)
+            if resolved is None:
+                alias_map = {"EU": ("EU", "EUROPE", "DE"), "US": ("US", "USA", "AMERICA"), "CN": ("CN", "CHINA")}
+                for cand in alias_map.get(region_str, (region_str,)):
+                    resolved = getattr(region_cls, cand, None)
+                    if resolved is not None:
+                        break
+            if resolved is None:
+                try:
+                    for item in list(region_cls):
+                        if region_str.lower() in str(getattr(item, "name", item)).lower():
+                            resolved = item
+                            break
+                    if resolved is None:
+                        resolved = list(region_cls)[0]
+                except Exception:
+                    pass
+            if resolved is not None:
+                region_arg = resolved
+
+        async def _query(client):
+            if hasattr(client, "login") and not getattr(client, "is_authenticated", False):
+                res = client.login()
+                if asyncio.iscoroutine(res):
+                    await res
+            devices = client.get_devices() if hasattr(client, "get_devices") else []
+            if asyncio.iscoroutine(devices):
+                devices = await devices
+            if not devices:
+                return None, None
+            d = devices[0] if isinstance(devices, list) else next(iter(devices.values()))
+            status_obj = None
+            if hasattr(client, "get_status"):
+                dev_id = d.get("id") or d.get("device_id") or d.get("iot_id") if isinstance(d, dict) else (getattr(d, "id", None) or getattr(d, "device_id", None) or getattr(d, "iot_id", None) or d)
+                try:
+                    st = client.get_status(dev_id)
+                    status_obj = await st if asyncio.iscoroutine(st) else st
+                except TypeError:
+                    st = client.get_status(d)
+                    status_obj = await st if asyncio.iscoroutine(st) else st
+                except Exception as se:
+                    print(f"Neakasa status warning: {se}")
+            return d, status_obj
+
+        client = client_cls(email=email, password=password, region=region_arg)
+        if hasattr(client, "__aenter__"):
+            async with client as c:
+                d, status_obj = await _query(c)
+        else:
+            d, status_obj = await _query(client)
+
+        if d is None:
             return {"connected": True, "status": "ok", "summary": "Cihaz listesi boş", "metrics": [], "alertText": ""}
 
-        d = devices[0] if isinstance(devices, list) else next(iter(devices.values()))
-        raw = d if isinstance(d, dict) else getattr(d, "__dict__", {})
-        bin_full = bool(raw.get("bin_full") or raw.get("binFull") or raw.get("waste_full"))
-        sand = raw.get("sand_level") or raw.get("sandLevel") or raw.get("litter_level")
-        visits = raw.get("visits_today") or raw.get("today_visits")
-        metrics = []
-        metrics.append(f"Çöp: {'DOLU!' if bin_full else 'Normal'}")
+        def _to_dict(obj):
+            if obj is None:
+                return {}
+            if isinstance(obj, dict):
+                return obj
+            if hasattr(obj, "model_dump"):
+                return obj.model_dump()
+            if hasattr(obj, "__dict__"):
+                return dict(obj.__dict__)
+            return {}
+
+        raw = {**_to_dict(d), **_to_dict(status_obj)}
+        bin_full = bool(raw.get("bin_full") or raw.get("binFull") or raw.get("waste_full") or raw.get("trash_full"))
+        sand = raw.get("sand_level") or raw.get("sandLevel") or raw.get("litter_level") or raw.get("sand_percent")
+        visits = raw.get("visits_today") or raw.get("today_visits") or raw.get("toilet_count")
+        weight = raw.get("cat_weight") or raw.get("last_weight") or raw.get("weight_kg")
+        metrics = [f"Çöp: {'DOLU!' if bin_full else 'Normal'}"]
         if sand is not None:
             metrics.append(f"Kum: {sand}")
         if visits is not None:
-            metrics.append(f"Bugün: {visits} ziyaret")
+            metrics.append(f"Bugün: {visits} kez")
+        if weight is not None:
+            metrics.append(f"Kilo: {weight} kg")
         return {
             "connected": True,
             "status": "alert" if bin_full else "ok",
@@ -294,7 +352,7 @@ async def main():
 
     # Build 14-day rolling catHistory (Neakasa visits/weight + Petkit water + PetZero food)
     cat_history = list(prev.get("catHistory") or [])
-    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")    
+    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     nk = devices.get("neakasa") or {}
     pk = devices.get("petkit") or {}
     pz = devices.get("petzero") or {}
