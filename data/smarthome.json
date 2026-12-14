@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T18:36:43.041220+00:00",
+  "updatedAt": "2026-12-14T18:50:38.838801+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -19,7 +19,8 @@
       "summary": "Su seviyesi ve filtre iyi",
       "metrics": [
         "Su: Normal",
-        "Filtre: %80",
+        "Filtre: %80 (-1g)",
+        "Mod: Aralıklı",
         "Durum: Açık"
       ],
       "alertText": ""
