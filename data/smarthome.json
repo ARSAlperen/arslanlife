@@ -1,12 +1,13 @@
 {
-  "updatedAt": "2026-12-14T17:59:00.882576+00:00",
+  "updatedAt": "2026-12-14T18:15:09.808103+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
       "status": "ok",
-      "summary": "Neakasa M1 aktif ve normal çalışıyor",
+      "summary": "Neakasa_M1 aktif ve normal",
       "metrics": [
-        "Çöp: Normal"
+        "Çöp: Normal",
+        "Kum: %60"
       ],
       "alertText": ""
     },
