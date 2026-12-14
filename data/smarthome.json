@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:03:42.007163+00:00",
+  "updatedAt": "2026-12-14T19:08:13.480090+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -27,10 +27,14 @@
       "alertText": ""
     },
     "roborock": {
-      "connected": false,
-      "status": "warn",
-      "summary": "Bağlantı hatası: need two-step validate - response code: 2031",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Roborock S8 çevrimiçi ve hazır",
+      "metrics": [
+        "Cihaz: Roborock S8",
+        "🔋 Şarj: %100",
+        "Durum: 8"
+      ],
       "alertText": ""
     },
     "xiaomi": {
