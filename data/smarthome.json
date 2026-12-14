@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:08:13.480090+00:00",
+  "updatedAt": "2026-12-14T19:17:02.638296+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -39,8 +39,8 @@
     },
     "xiaomi": {
       "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
+      "status": "warn",
+      "summary": "Bağlantı hatası: Access denied. Did you set the correct api key and/or username?",
       "metrics": [],
       "alertText": ""
     },
