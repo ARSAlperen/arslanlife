@@ -1,0 +1,36 @@
+name: Ankara Etkinlik & Bilet Radarı
+
+on:
+  schedule:
+    - cron: "30 6 * * *" # Her gün 09:30 TR
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-ankara-events:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Ankara event radar
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 scripts/fetch_ankara_events.py
+
+      - name: Commit updated Ankara events
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/ankara-events.json
+          git diff --staged --quiet || (git commit -m "chore: update Ankara event radar" && git push)

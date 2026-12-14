@@ -1,0 +1,60 @@
+name: Akıllı Ev Özeti Güncelle
+
+on:
+  schedule:
+    # 3 saatte bir kritik akıllı ev durumlarını kontrol et (hafif, tarayıcısız)
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-smarthome:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Hafif cihaz kütüphanelerini kur
+        run: |
+          pip install --quiet aiohttp pypetkitapi python-roborock micloud tinytuya || true
+          pip install --quiet neakasa-litterbox-sdk || true
+
+      - name: Akıllı ev durumlarını çek ve kritik uyarılarda ntfy gönder
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NEAKASA_EMAIL: ${{ secrets.NEAKASA_EMAIL }}
+          NEAKASA_PASSWORD: ${{ secrets.NEAKASA_PASSWORD }}
+          NEAKASA_REGION: ${{ secrets.NEAKASA_REGION }}
+          PETKIT_EMAIL: ${{ secrets.PETKIT_EMAIL }}
+          PETKIT_PASSWORD: ${{ secrets.PETKIT_PASSWORD }}
+          PETKIT_REGION: ${{ secrets.PETKIT_REGION }}
+          ROBOROCK_EMAIL: ${{ secrets.ROBOROCK_EMAIL }}
+          ROBOROCK_PASSWORD: ${{ secrets.ROBOROCK_PASSWORD }}
+          ROBOROCK_USER_DATA_JSON: ${{ secrets.ROBOROCK_USER_DATA_JSON }}
+          XIAOMI_EMAIL: ${{ secrets.XIAOMI_EMAIL }}
+          XIAOMI_PASSWORD: ${{ secrets.XIAOMI_PASSWORD }}
+          XIAOMI_COUNTRY: ${{ secrets.XIAOMI_COUNTRY }}
+          TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
+          TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
+          TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
+          TUYA_REGION: ${{ secrets.TUYA_REGION }}
+        run: python3 scripts/fetch_smarthome.py
+
+      - name: Değişiklik varsa kaydet
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/smarthome.json
+          if git diff --staged --quiet; then
+            echo "Akıllı ev verisinde değişiklik yok."
+          else
+            git commit -m "chore: Akıllı ev özeti güncellendi"
+            git push
+          fi
