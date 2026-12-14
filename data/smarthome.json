@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:54:41.058382+00:00",
+  "updatedAt": "2026-12-14T19:56:40.435156+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -46,7 +46,10 @@
       "status": "ok",
       "summary": "Xiaomi Smart Air Purifier 4 Compact normal çalışıyor",
       "metrics": [
-        "Durum: Çevrimiçi"
+        "Durum: Açık",
+        "Mod: Otomatik",
+        "PM2.5: 4 µg/m³",
+        "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
     },
