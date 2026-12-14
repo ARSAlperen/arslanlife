@@ -1,11 +1,43 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-14T17:50:16.551903+00:00",
   "devices": {
-    "neakasa": { "connected": false, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": "" },
-    "petkit": { "connected": false, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": "" },
-    "roborock": { "connected": false, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": "" },
-    "xiaomi": { "connected": false, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": "" },
-    "petzero": { "connected": false, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": "" }
+    "neakasa": {
+      "connected": false,
+      "status": "warn",
+      "summary": "Bağlantı hatası: 'str' object has no attribute 'login_url'",
+      "metrics": [],
+      "alertText": ""
+    },
+    "petkit": {
+      "connected": false,
+      "status": "unconfigured",
+      "summary": "Secret bekleniyor",
+      "metrics": [],
+      "alertText": ""
+    },
+    "roborock": {
+      "connected": false,
+      "status": "unconfigured",
+      "summary": "Secret bekleniyor",
+      "metrics": [],
+      "alertText": ""
+    },
+    "xiaomi": {
+      "connected": false,
+      "status": "unconfigured",
+      "summary": "Secret bekleniyor",
+      "metrics": [],
+      "alertText": ""
+    },
+    "petzero": {
+      "connected": false,
+      "status": "unconfigured",
+      "summary": "Secret bekleniyor",
+      "metrics": [],
+      "alertText": ""
+    }
   },
+  "catHistory": [],
+  "catAnomalies": [],
   "lastAlerts": {}
 }
