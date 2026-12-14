@@ -41,6 +41,7 @@ jobs:
           XIAOMI_EMAIL: ${{ secrets.XIAOMI_EMAIL }}
           XIAOMI_PASSWORD: ${{ secrets.XIAOMI_PASSWORD }}
           XIAOMI_COUNTRY: ${{ secrets.XIAOMI_COUNTRY }}
+          XIAOMI_SESSION_JSON: ${{ secrets.XIAOMI_SESSION_JSON }}
           TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
           TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
