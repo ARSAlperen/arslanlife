@@ -1,6 +1,2557 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-14T20:59:36.294477+00:00",
   "source": "PlayStation Store TR",
-  "count": 0,
-  "deals": []
+  "count": 109,
+  "deals": [
+    {
+      "id": "EP1018-PPSA01619_00-MK11ULTIMATEKOLL",
+      "name": "Mortal Kombat 11 Ultimate PS4 & PS5",
+      "basePrice": 399.01,
+      "discountedPrice": 39.9,
+      "basePriceText": "399,01 TL",
+      "discountedPriceText": "39,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202010/2021/HegzrjPhpJBKyqzuk6Hvk3hI.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-PPSA01619_00-MK11ULTIMATEKOLL",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 39.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        39.9
+      ]
+    },
+    {
+      "id": "EP2330-PPSA27623_00-ASTRONEER0000000",
+      "name": "ASTRONEER",
+      "basePrice": 1299.0,
+      "discountedPrice": 129.9,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "129,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202112/2003/dKnR2UKOsHU0HohTgWdpkOtU.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP2330-PPSA27623_00-ASTRONEER0000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 129.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        129.9
+      ]
+    },
+    {
+      "id": "EP1018-PPSA01603_00-HGLEGACYQUIDDELX",
+      "name": "Hogwarts Legacy + Harry Potter: Quidditch Champions Lüks Sürüm Paketleri",
+      "basePrice": 3499.0,
+      "discountedPrice": 349.9,
+      "basePriceText": "3.499,00 TL",
+      "discountedPriceText": "349,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202410/0221/64ee5bd86c8028d74a2773263fd3cfe27f002bdf120ec7cd.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-PPSA01603_00-HGLEGACYQUIDDELX",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 349.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        349.9
+      ]
+    },
+    {
+      "id": "EP1018-CUSA11379_00-MK11UEINJ2LE0000",
+      "name": "Mortal Kombat 11 Ultimate + Injustice 2 Leg. Edition Paketi",
+      "basePrice": 3499.0,
+      "discountedPrice": 349.9,
+      "basePriceText": "3.499,00 TL",
+      "discountedPriceText": "349,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202103/0221/gvvhIsrsnV5mismD9uzPknfW.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-CUSA11379_00-MK11UEINJ2LE0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 349.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        349.9
+      ]
+    },
+    {
+      "id": "EP1018-PPSA01603_00-HOGWARTSLGCYDELX",
+      "name": "Hogwarts Legacy: Dijital Lüks Sürüm",
+      "basePrice": 3899.0,
+      "discountedPrice": 389.9,
+      "basePriceText": "3.899,00 TL",
+      "discountedPriceText": "389,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202503/2716/4ddb6640a270d7a6e022a044102253fa9bbe48233e1ad577.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-PPSA01603_00-HOGWARTSLGCYDELX",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 389.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        389.9
+      ]
+    },
+    {
+      "id": "EP1001-PPSA36865_00-MAFIA3DEPS500000",
+      "name": "Mafia III: Definitive Edition PS5 için®",
+      "basePrice": 1159.0,
+      "discountedPrice": 231.8,
+      "basePriceText": "1.159,00 TL",
+      "discountedPriceText": "231,80 TL",
+      "discountPct": 80,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202609/1518/d4b9b2e7ca92026a59952cacaf8c3fd59909aa012a356f9d.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1001-PPSA36865_00-MAFIA3DEPS500000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 231.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        231.8
+      ]
+    },
+    {
+      "id": "EP1003-PPSA30933_00-PROJECTSYMES0000",
+      "name": "Fallout 76 PS4 & PS5",
+      "basePrice": 1199.0,
+      "discountedPrice": 239.8,
+      "basePriceText": "1.199,00 TL",
+      "discountedPriceText": "239,80 TL",
+      "discountPct": 80,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202611/1116/a5d271f46383d70c37c22bb03e0d9cc0cb6d2f3ba0851269.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1003-PPSA30933_00-PROJECTSYMES0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 239.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        239.8
+      ]
+    },
+    {
+      "id": "EP4064-CUSA44317_00-BLASPHEMOUS1AND2",
+      "name": "Blasphemous + Blasphemous 2 Bundle",
+      "basePrice": 1599.0,
+      "discountedPrice": 319.8,
+      "basePriceText": "1.599,00 TL",
+      "discountedPriceText": "319,80 TL",
+      "discountPct": 80,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202310/2314/af1e5c5587b8a968f03832088ab9ea5b9bb9fd664860e0c4.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-CUSA44317_00-BLASPHEMOUS1AND2",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 319.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        319.8
+      ]
+    },
+    {
+      "id": "EP1018-PPSA07571_00-MKONEKR000EXPANS",
+      "name": "Mortal Kombat™ 1: Khaos Reigns Genişlemesi",
+      "basePrice": 1749.0,
+      "discountedPrice": 349.8,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "349,80 TL",
+      "discountPct": 80,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202409/1920/282a21cac3df0d6c27130baa26fdf094a25463be6be8a51a.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-PPSA07571_00-MKONEKR000EXPANS",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 349.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        349.8
+      ]
+    },
+    {
+      "id": "EP2330-PPSA27623_00-ESSBDL0000000000",
+      "name": "Astroneer - GEREKLİLER PAKETİ",
+      "basePrice": 2149.0,
+      "discountedPrice": 429.8,
+      "basePriceText": "2.149,00 TL",
+      "discountedPriceText": "429,80 TL",
+      "discountPct": 80,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202404/1823/deec590c35dcaa2795b8102f8683dc3b3916cb338a58f84c.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP2330-PPSA27623_00-ESSBDL0000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 429.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        429.8
+      ]
+    },
+    {
+      "id": "EP4697-PPSA31080_00-0968286172929917",
+      "name": "We Were Here Too",
+      "basePrice": 429.0,
+      "discountedPrice": 107.25,
+      "basePriceText": "429,00 TL",
+      "discountedPriceText": "107,25 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202102/0415/6qTr5e4Nk1OBmlbZiAhDsbpq.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4697-PPSA31080_00-0968286172929917",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 107.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        107.25
+      ]
+    },
+    {
+      "id": "EP4064-PPSA15349_00-TREPANG200000000",
+      "name": "Trepang2",
+      "basePrice": 1199.0,
+      "discountedPrice": 299.75,
+      "basePriceText": "1.199,00 TL",
+      "discountedPriceText": "299,75 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202306/2113/8fee40858b32fd773a0e83a61ea5b7e3f0263d63312cd1bf.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-PPSA15349_00-TREPANG200000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 299.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        299.75
+      ]
+    },
+    {
+      "id": "EP2845-PPSA30659_00-TLDRKFULLGAMEPS5",
+      "name": "The Long Dark PS4 & PS5",
+      "basePrice": 1299.0,
+      "discountedPrice": 324.75,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "324,75 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202303/3019/cf1dcb7a60c7d9be021fc83ff5f393a25527e02a7aa6afb5.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP2845-PPSA30659_00-TLDRKFULLGAMEPS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 324.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        324.75
+      ]
+    },
+    {
+      "id": "UP4538-PPSA26338_00-0863060494618937",
+      "name": "Beyond Hanwell",
+      "basePrice": 1299.0,
+      "discountedPrice": 324.75,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "324,75 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202410/1211/2c048e86901a45d8e42e3971623fb9431e420d73d3f08862.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP4538-PPSA26338_00-0863060494618937",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 324.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        324.75
+      ]
+    },
+    {
+      "id": "EP1018-PPSA07571_00-MK1DEFINED000000",
+      "name": "Mortal Kombat™ 1: Son Sürüm",
+      "basePrice": 2499.0,
+      "discountedPrice": 624.75,
+      "basePriceText": "2.499,00 TL",
+      "discountedPriceText": "624,75 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202505/0121/43a2fce7da71191778b68954298a60a6bafd708e8d43d1f0.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1018-PPSA07571_00-MK1DEFINED000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 624.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        624.75
+      ]
+    },
+    {
+      "id": "UP3643-PPSA15319_00-PLUCKYSQUIREPS5A",
+      "name": "The Plucky Squire",
+      "basePrice": 1049.0,
+      "discountedPrice": 314.7,
+      "basePriceText": "1.049,00 TL",
+      "discountedPriceText": "314,70 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202305/2420/1175c5a67d28f3171067da5f33b5b01bd4655ac489240c9a.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP3643-PPSA15319_00-PLUCKYSQUIREPS5A",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 314.7,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        314.7
+      ]
+    },
+    {
+      "id": "EP4805-PPSA17815_00-0116471426676322",
+      "name": "As Dusk Falls PS4™ & PS5™",
+      "basePrice": 1049.0,
+      "discountedPrice": 314.7,
+      "basePriceText": "1.049,00 TL",
+      "discountedPriceText": "314,70 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202311/3019/1a880851f40569c0e5b3377d142eff7a230d6d2e5f1df3f5.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP4805-PPSA17815_00-0116471426676322",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 314.7,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        314.7
+      ]
+    },
+    {
+      "id": "EP3643-PPSA26283_00-0008911345432117",
+      "name": "The Talos Principle: Reawakened",
+      "basePrice": 1399.0,
+      "discountedPrice": 419.7,
+      "basePriceText": "1.399,00 TL",
+      "discountedPriceText": "419,70 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202412/0921/816526176a3088cebccf428de03fc324ea6a4a1d23c67171.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP3643-PPSA26283_00-0008911345432117",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 419.7,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        419.7
+      ]
+    },
+    {
+      "id": "EP0002-PPSA02050_00-CODCWTHEGAME0001",
+      "name": "Call of Duty®: Black Ops Cold War - PS4™ ve PS5® Cross-Gen Paketi",
+      "basePrice": 2519.99,
+      "discountedPrice": 755.99,
+      "basePriceText": "2.519,99 TL",
+      "discountedPriceText": "755,99 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202011/1200/QsgOeKSwiREmIfS63uLks5kT.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA02050_00-CODCWTHEGAME0001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 755.99,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        755.99
+      ]
+    },
+    {
+      "id": "EP0002-PPSA03912_00-DIABLOPRIMEEVIL0",
+      "name": "Diablo® Prime Evil Koleksiyonu",
+      "basePrice": 426.1,
+      "discountedPrice": 140.61,
+      "basePriceText": "426,10 TL",
+      "discountedPriceText": "140,61 TL",
+      "discountPct": 67,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202106/1602/JTWJdcUHFJv23DQYHJrw6OoT.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA03912_00-DIABLOPRIMEEVIL0",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 140.61,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        140.61
+      ]
+    },
+    {
+      "id": "EP0002-PPSA02433_00-CB4THEGAME000001",
+      "name": "Crash Bandicoot™ 4: It’s About Time",
+      "basePrice": 2299.0,
+      "discountedPrice": 758.67,
+      "basePriceText": "2.299,00 TL",
+      "discountedPriceText": "758,67 TL",
+      "discountPct": 67,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202102/2418/KCAVdtaQZGg2niu8lz5vmB1D.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA02433_00-CB4THEGAME000001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 758.67,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        758.67
+      ]
+    },
+    {
+      "id": "UP1001-PPSA01494_00-DELUXEEDITION000",
+      "name": "Borderlands 4 Deluxe Edition",
+      "basePrice": 3600.0,
+      "discountedPrice": 1188.0,
+      "basePriceText": "3.600,00 TL",
+      "discountedPriceText": "1.188,00 TL",
+      "discountPct": 67,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202506/0210/647c8dc92fbffbc992717935af4278ead9b614f09823a8f2.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP1001-PPSA01494_00-DELUXEEDITION000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1188.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1188.0
+      ]
+    },
+    {
+      "id": "EP4064-PPSA13579_00-BLASPHEMOUS20001",
+      "name": "Blasphemous 2 - Mea Culpa",
+      "basePrice": 499.0,
+      "discountedPrice": 169.66,
+      "basePriceText": "499,00 TL",
+      "discountedPriceText": "169,66 TL",
+      "discountPct": 66,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202409/1115/61aac9e2b6447749957f66433cf65bb1d963287d2d013fcd.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-PPSA13579_00-BLASPHEMOUS20001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 169.66,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        169.66
+      ]
+    },
+    {
+      "id": "EP2845-PPSA30659_00-0114794397386288",
+      "name": "The Long Dark: Tales from the Far Territory PS4 & PS5",
+      "basePrice": 849.0,
+      "discountedPrice": 288.66,
+      "basePriceText": "849,00 TL",
+      "discountedPriceText": "288,66 TL",
+      "discountPct": 66,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202302/1722/ffc7674c298df77fa459fc65583d9cfe8c49b8303d856bc1.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP2845-PPSA30659_00-0114794397386288",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 288.66,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        288.66
+      ]
+    },
+    {
+      "id": "EP8198-PPSA02575_00-6092745508330153",
+      "name": "Heavenly Bodies",
+      "basePrice": 902.0,
+      "discountedPrice": 306.68,
+      "basePriceText": "902,00 TL",
+      "discountedPriceText": "306,68 TL",
+      "discountPct": 66,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202111/0301/gt2BcNpSOgDQG1oPzvGNEETo.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP8198-PPSA02575_00-6092745508330153",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 306.68,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        306.68
+      ]
+    },
+    {
+      "id": "EP4040-PPSA14502_00-BROTHERSFORPS5EU",
+      "name": "Brothers: A Tale of Two Sons Remake",
+      "basePrice": 699.0,
+      "discountedPrice": 279.6,
+      "basePriceText": "699,00 TL",
+      "discountedPriceText": "279,60 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202402/2219/bb1245ce0aafaf269bc4a746606d2f213d008734a6bdfe71.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4040-PPSA14502_00-BROTHERSFORPS5EU",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 279.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        279.6
+      ]
+    },
+    {
+      "id": "EP0002-CUSA23470_00-CRASH2021BDL0001",
+      "name": "Crash Bandicoot™ - Quadrilogy Paketi",
+      "basePrice": 769.0,
+      "discountedPrice": 307.6,
+      "basePriceText": "769,00 TL",
+      "discountedPriceText": "307,60 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202107/0302/NpLJXfrwNeFBiqVjzpZhUJkR.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-CUSA23470_00-CRASH2021BDL0001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 307.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        307.6
+      ]
+    },
+    {
+      "id": "EP0002-CUSA23470_00-CRASH2021BDL0002",
+      "name": "Crash Bandicoot™ - Crashiversary Paketi",
+      "basePrice": 999.0,
+      "discountedPrice": 399.6,
+      "basePriceText": "999,00 TL",
+      "discountedPriceText": "399,60 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202107/0302/JpiI0iOT2Nkjs20JveL1mnLW.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-CUSA23470_00-CRASH2021BDL0002",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 399.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        399.6
+      ]
+    },
+    {
+      "id": "UP6312-PPSA22327_00-0547256477986893",
+      "name": "Forza Horizon 5 Deluxe Edition",
+      "basePrice": 2055.0,
+      "discountedPrice": 822.0,
+      "basePriceText": "2.055,00 TL",
+      "discountedPriceText": "822,00 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2717/0c5df2b67b23263d055f3b78aeb77a6ce4668bb078fced77.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP6312-PPSA22327_00-0547256477986893",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 822.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        822.0
+      ]
+    },
+    {
+      "id": "EP0002-PPSA07950_00-CODMW3CROSSGEN01",
+      "name": "Call of Duty®: Modern Warfare® III - Cross-Gen Paketi",
+      "basePrice": 2519.99,
+      "discountedPrice": 1007.99,
+      "basePriceText": "2.519,99 TL",
+      "discountedPriceText": "1.007,99 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202308/1415/8d9af953f938ba6cb9f9e73cd94424df2d33b0f313794739.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA07950_00-CODMW3CROSSGEN01",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1007.99,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1007.99
+      ]
+    },
+    {
+      "id": "EP0700-PPSA08083_00-DBZKTMASTEREDIT0",
+      "name": "DRAGON BALL Z : KAKAROT - MASTER EDITION",
+      "basePrice": 4299.0,
+      "discountedPrice": 1719.6,
+      "basePriceText": "4.299,00 TL",
+      "discountedPriceText": "1.719,60 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202507/0715/0fc92a90fab95c5cf702148e703fc85b1e7595dfc602dd1a.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0700-PPSA08083_00-DBZKTMASTEREDIT0",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1719.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1719.6
+      ]
+    },
+    {
+      "id": "EP5578-PPSA06097_00-3190285362362650",
+      "name": "GigaBash",
+      "basePrice": 1079.0,
+      "discountedPrice": 485.55,
+      "basePriceText": "1.079,00 TL",
+      "discountedPriceText": "485,55 TL",
+      "discountPct": 55,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202208/2103/Co8F5SntE32qmC5rTtDdXfjg.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5578-PPSA06097_00-3190285362362650",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 485.55,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        485.55
+      ]
+    },
+    {
+      "id": "EP5049-PPSA30552_00-0832128428447079",
+      "name": "A Game About Digging A Hole™",
+      "basePrice": 215.0,
+      "discountedPrice": 107.5,
+      "basePriceText": "215,00 TL",
+      "discountedPriceText": "107,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/1212/1cee510f7aaa8340138d7cbef1d61f682ce11dfb9c2d1c2d.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP5049-PPSA30552_00-0832128428447079",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 107.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        107.5
+      ]
+    },
+    {
+      "id": "EP8198-PPSA02575_00-0255445934367603",
+      "name": "Heavenly Bodies - Cleanup DLC",
+      "basePrice": 322.0,
+      "discountedPrice": 161.0,
+      "basePriceText": "322,00 TL",
+      "discountedPriceText": "161,00 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202307/1204/8059277abff420490ef69fb4a5ff9d3effdecdef05e53c46.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP8198-PPSA02575_00-0255445934367603",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 161.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        161.0
+      ]
+    },
+    {
+      "id": "EP4064-PPSA09076_00-DREDGEEXPBUNDLE0",
+      "name": "DREDGE: Expansion Bundle",
+      "basePrice": 499.0,
+      "discountedPrice": 249.5,
+      "basePriceText": "499,00 TL",
+      "discountedPriceText": "249,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202407/2510/0cd3e9f76ba08d0ab9166e9891b63a4e7a6954ab62615e97.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-PPSA09076_00-DREDGEEXPBUNDLE0",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 249.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        249.5
+      ]
+    },
+    {
+      "id": "UP6094-PPSA26767_00-0025577385811303",
+      "name": "Deadzone: Rogue - Mark II Paketi̇",
+      "basePrice": 537.0,
+      "discountedPrice": 268.5,
+      "basePriceText": "537,00 TL",
+      "discountedPriceText": "268,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/1519/d985aab33c4e75f0ff037f85a2d099f2d38afc57ec9c8922.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP6094-PPSA26767_00-0025577385811303",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 268.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        268.5
+      ]
+    },
+    {
+      "id": "UP6094-PPSA26767_00-0424130878948236",
+      "name": "Deadzone: Rogue - Elit Operatör Paketi",
+      "basePrice": 537.0,
+      "discountedPrice": 268.5,
+      "basePriceText": "537,00 TL",
+      "discountedPriceText": "268,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202508/2901/2572850fc0a18c4bb0deb22aa068f496d4094d95dd3f563b.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP6094-PPSA26767_00-0424130878948236",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 268.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        268.5
+      ]
+    },
+    {
+      "id": "EP9000-PPSA03208_00-GHOSTDIRECTORPS5",
+      "name": "Ghost of Tsushima YÖNETMENİN SÜRÜMÜ",
+      "basePrice": 699.0,
+      "discountedPrice": 349.5,
+      "basePriceText": "699,00 TL",
+      "discountedPriceText": "349,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202106/2322/FEhFbXbOMnlh1y8Mi9dPuJHQ.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA03208_00-GHOSTDIRECTORPS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 349.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        349.5
+      ]
+    },
+    {
+      "id": "EP0700-PPSA08083_00-DBZKSEASONPASS00",
+      "name": "DRAGON BALL Z: KAKAROT Season Pass",
+      "basePrice": 875.0,
+      "discountedPrice": 437.5,
+      "basePriceText": "875,00 TL",
+      "discountedPriceText": "437,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202212/1615/SxgRVisAlP3TX0LL5JlueQt1.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0700-PPSA08083_00-DBZKSEASONPASS00",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 437.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        437.5
+      ]
+    },
+    {
+      "id": "EP0006-CUSA05749_00-CELEUP0000000000",
+      "name": "STAR WARS™ Battlefront™ II: Celebration Edition Yükseltmesi",
+      "basePrice": 875.0,
+      "discountedPrice": 437.5,
+      "basePriceText": "875,00 TL",
+      "discountedPriceText": "437,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/cfn/113078cAK-W2J1RLcrdvbU6sbFWbE-sR8UZliXhU9wVhJcEEL6gFOSpkx-4YLc4_6PfasRseaLYznjID0CGePkFLBmMr1iZx.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0006-CUSA05749_00-CELEUP0000000000",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 437.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        437.5
+      ]
+    },
+    {
+      "id": "UP1003-PPSA26786_00-PREMIUMEDUPGRADE",
+      "name": "Indiana Jones and the Great Circle: Premium Yükseltmesi",
+      "basePrice": 1039.99,
+      "discountedPrice": 519.99,
+      "basePriceText": "1.039,99 TL",
+      "discountedPriceText": "519,99 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202502/0719/1078b0efb8e45fe1e28f0e18f9089560384c388e303100ed.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP1003-PPSA26786_00-PREMIUMEDUPGRADE",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 519.99,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        519.99
+      ]
+    },
+    {
+      "id": "EP3717-PPSA07485_00-PROJECTWINGMAN0E",
+      "name": "Project Wingman: Frontline 59",
+      "basePrice": 1049.0,
+      "discountedPrice": 524.5,
+      "basePriceText": "1.049,00 TL",
+      "discountedPriceText": "524,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202308/1515/e2db873bdc2547515a944a818e8ebe382f0d2f9f2ee16e61.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP3717-PPSA07485_00-PROJECTWINGMAN0E",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 524.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        524.5
+      ]
+    },
+    {
+      "id": "UP6094-PPSA26767_00-0001535859972007",
+      "name": "Deadzone: Rogue",
+      "basePrice": 1079.0,
+      "discountedPrice": 539.5,
+      "basePriceText": "1.079,00 TL",
+      "discountedPriceText": "539,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202507/1619/686106c97f4cdc1a797da1afbc97aa0d4e0f7d3bc5319364.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP6094-PPSA26767_00-0001535859972007",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 539.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        539.5
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y1CP",
+      "name": "Street Fighter™ 6 - 1. Yıl Karakter Bileti",
+      "basePrice": 1299.0,
+      "discountedPrice": 649.5,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "649,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202301/3008/1iIrgAXYimUtYh5Dd8cGZrY2.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y1CP",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 649.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        649.5
+      ]
+    },
+    {
+      "id": "EP1004-PPSA01721_00-GTAVCROSSGENBUND",
+      "name": "Grand Theft Auto V (PS4™ ve PS5™)",
+      "basePrice": 1399.0,
+      "discountedPrice": 699.5,
+      "basePriceText": "1.399,00 TL",
+      "discountedPriceText": "699,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202203/0302/bZ1JTRXzoyl3hkcsloKcCgdB.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1004-PPSA01721_00-GTAVCROSSGENBUND",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 699.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        699.5
+      ]
+    },
+    {
+      "id": "UP6094-PPSA26767_00-0969047378962572",
+      "name": "Deadzone: Rogue - Deluxe Sürüm",
+      "basePrice": 1499.0,
+      "discountedPrice": 749.5,
+      "basePriceText": "1.499,00 TL",
+      "discountedPriceText": "749,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202508/2900/052e544a3367997a7fa2beaf3cfe4b7c1db474a10599c0db.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP6094-PPSA26767_00-0969047378962572",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 749.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        749.5
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF600000STANDARD",
+      "name": "Street Fighter™ 6",
+      "basePrice": 1749.0,
+      "discountedPrice": 874.5,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "874,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/1304/d3fe13158b1b3a35537347c249dd91ce1658f4f916e13ebf.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF600000STANDARD",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 874.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        874.5
+      ]
+    },
+    {
+      "id": "EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
+      "name": "Grizzy and the Lemmings - Crazy Party",
+      "basePrice": 1749.0,
+      "discountedPrice": 874.5,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "874,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/0907/e7bdd7ac7790c0271caee890c43e2534879c926496fb6769.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 874.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        874.5
+      ]
+    },
+    {
+      "id": "EP9001-PPSA01316_00-GT7STD0000000PS5",
+      "name": "Gran Turismo™ 7",
+      "basePrice": 1999.0,
+      "discountedPrice": 999.5,
+      "basePriceText": "1.999,00 TL",
+      "discountedPriceText": "999,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/y7iyxoBE8VKotN89QCFhLgLM.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9001-PPSA01316_00-GT7STD0000000PS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 999.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        999.5
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y1UP",
+      "name": "Street Fighter™ 6 - 1. Yıl Nihai Bilet",
+      "basePrice": 2149.0,
+      "discountedPrice": 1074.5,
+      "basePriceText": "2.149,00 TL",
+      "discountedPriceText": "1.074,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/2905/c88e627dc4d50e2a8bd5b32fef7e3eb27c32f392bbd833bf.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y1UP",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1074.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1074.5
+      ]
+    },
+    {
+      "id": "UP1003-PPSA24884_00-PREMIUMBUNDLE000",
+      "name": "Starfield Premium Edition",
+      "basePrice": 2265.0,
+      "discountedPrice": 1132.5,
+      "basePriceText": "2.265,00 TL",
+      "discountedPriceText": "1.132,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/0401/79a18f39494627fd6bfc30841c8f0e5097d66453624893ee.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP1003-PPSA24884_00-PREMIUMBUNDLE000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1132.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1132.5
+      ]
+    },
+    {
+      "id": "UP1003-PPSA26786_00-PREMIUMEDITION00",
+      "name": "Indiana Jones and the Great Circle Premium Edition",
+      "basePrice": 3280.0,
+      "discountedPrice": 1640.0,
+      "basePriceText": "3.280,00 TL",
+      "discountedPriceText": "1.640,00 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202503/0406/47089dcec60687e7402503b77af4b463ff667bf1220289d1.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP1003-PPSA26786_00-PREMIUMEDITION00",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1640.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1640.0
+      ]
+    },
+    {
+      "id": "EP0102-PPSA31246_00-REREQUIEM0000000",
+      "name": "Resident Evil Requiem",
+      "basePrice": 3449.0,
+      "discountedPrice": 1724.5,
+      "basePriceText": "3.449,00 TL",
+      "discountedPriceText": "1.724,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1506/3878ff92261c1fda7ce03772ac149514ce6f6bf5c715e64b.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA31246_00-REREQUIEM0000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1724.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1724.5
+      ]
+    },
+    {
+      "id": "UP0006-PPSA34015_00-27ULTIMATEBUNDLE",
+      "name": "EA SPORTS FC™ 27 Ultimate Sürüm PS4 ve PS5",
+      "basePrice": 5499.0,
+      "discountedPrice": 2749.5,
+      "basePriceText": "5.499,00 TL",
+      "discountedPriceText": "2.749,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/2322/233d438e1438fee7ba78db7860a8cdf097bb666b15878f07.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0006-PPSA34015_00-27ULTIMATEBUNDLE",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2749.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2749.5
+      ]
+    },
+    {
+      "id": "EP0006-PPSA23566_00-ULTIMATEEDITION0",
+      "name": "UFC™ 6 Ultimate Edition",
+      "basePrice": 5499.0,
+      "discountedPrice": 2749.5,
+      "basePriceText": "5.499,00 TL",
+      "discountedPriceText": "2.749,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202611/2420/5954d3530c2bf07655460216469475f889e77f6f83fe0c8e.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0006-PPSA23566_00-ULTIMATEEDITION0",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2749.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2749.5
+      ]
+    },
+    {
+      "id": "EP5347-PPSA11333_00-HOUSEFLIPPER02EU",
+      "name": "House Flipper 2",
+      "basePrice": 1399.0,
+      "discountedPrice": 769.45,
+      "basePriceText": "1.399,00 TL",
+      "discountedPriceText": "769,45 TL",
+      "discountPct": 45,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/0410/bea516ec138602d31862e19cd1b5a7fc86425f4c5568847f.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5347-PPSA11333_00-HOUSEFLIPPER02EU",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 769.45,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        769.45
+      ]
+    },
+    {
+      "id": "EP9000-PPSA08338_00-MSM2DDE000000000",
+      "name": "Marvel’s Spider-Man 2 Dijital Deluxe Sürümü",
+      "basePrice": 3849.0,
+      "discountedPrice": 2116.95,
+      "basePriceText": "3.849,00 TL",
+      "discountedPriceText": "2.116,95 TL",
+      "discountPct": 45,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202306/1301/9ec43dd6aaa3289696699a70926c70e6d929ed3f8e3f3bd9.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA08338_00-MSM2DDE000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2116.95,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2116.95
+      ]
+    },
+    {
+      "id": "UP0006-PPSA19534_00-SANTIAGODELUXE00",
+      "name": "Battlefield™ 6 Game of the Year Edition",
+      "basePrice": 4000.0,
+      "discountedPrice": 2200.0,
+      "basePriceText": "4.000,00 TL",
+      "discountedPriceText": "2.200,00 TL",
+      "discountPct": 45,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/0821/819229e1ab79f07731d838e0a832c25e46bd3ca97adba9fb.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0006-PPSA19534_00-SANTIAGODELUXE00",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2200.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2200.0
+      ]
+    },
+    {
+      "id": "EP4064-PPSA15349_00-TREPANG2DLC00002",
+      "name": "Trepang2 - Survival Mode DLC",
+      "basePrice": 122.0,
+      "discountedPrice": 73.2,
+      "basePriceText": "122,00 TL",
+      "discountedPriceText": "73,20 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202310/2411/1922264d82a49930623920abf9b9956b280bb3bda3895ca6.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-PPSA15349_00-TREPANG2DLC00002",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 73.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        73.2
+      ]
+    },
+    {
+      "id": "EP4064-PPSA15349_00-TREPANG2DLC00003",
+      "name": "Trepang2 - Bladekisser DLC",
+      "basePrice": 179.0,
+      "discountedPrice": 107.4,
+      "basePriceText": "179,00 TL",
+      "discountedPriceText": "107,40 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202406/1910/efab66b4b5ad6ceb96a5a938867d07df1b4cb20ec50081f9.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4064-PPSA15349_00-TREPANG2DLC00003",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 107.4,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        107.4
+      ]
+    },
+    {
+      "id": "UP1003-PPSA24884_00-PREMIUMEDUPGRADE",
+      "name": "Starfield Premium Edition Upgrade",
+      "basePrice": 808.0,
+      "discountedPrice": 484.8,
+      "basePriceText": "808,00 TL",
+      "discountedPriceText": "484,80 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1015/eb8f8b84c30919d3440b1eaac585d8afcd7eeea1e16fedfe.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP1003-PPSA24884_00-PREMIUMEDUPGRADE",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 484.8,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        484.8
+      ]
+    },
+    {
+      "id": "EB0236-PPSA28336_00-0964970714908036",
+      "name": "S.T.A.L.K.E.R. 2: Heart of Chornobyl — Standard'dan Deluxe Yükseltmesi",
+      "basePrice": 1079.0,
+      "discountedPrice": 647.4,
+      "basePriceText": "1.079,00 TL",
+      "discountedPriceText": "647,40 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202511/0611/bfbbe1e1cebb09ca52c172e707fa3cd642a31b493f5c1444.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EB0236-PPSA28336_00-0964970714908036",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 647.4,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        647.4
+      ]
+    },
+    {
+      "id": "EB0236-PPSA28336_00-0690310410439955",
+      "name": "S.T.A.L.K.E.R. 2: Heart of Chornobyl — Standard'dan Ultimate Yükseltmesi",
+      "basePrice": 2349.0,
+      "discountedPrice": 1409.4,
+      "basePriceText": "2.349,00 TL",
+      "discountedPriceText": "1.409,40 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202511/0615/62d8147fe66aeec1fa4cdfbc65d3e615e9ae1acbaaae3eba.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EB0236-PPSA28336_00-0690310410439955",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1409.4,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1409.4
+      ]
+    },
+    {
+      "id": "EB0236-PPSA28336_00-STALKER2UA000000",
+      "name": "S.T.A.L.K.E.R. 2: Heart of Chornobyl",
+      "basePrice": 2579.0,
+      "discountedPrice": 1547.4,
+      "basePriceText": "2.579,00 TL",
+      "discountedPriceText": "1.547,40 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202608/0507/93c4f54159c8f0570d7c84cd038965c6dc19ce970f012810.png",
+      "url": "https://store.playstation.com/tr-tr/product/EB0236-PPSA28336_00-STALKER2UA000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1547.4,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1547.4
+      ]
+    },
+    {
+      "id": "EP9000-PPSA29488_00-0000000000000000",
+      "name": "The Last of Us™ Complete",
+      "basePrice": 4749.0,
+      "discountedPrice": 2991.87,
+      "basePriceText": "4.749,00 TL",
+      "discountedPriceText": "2.991,87 TL",
+      "discountPct": 37,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202504/0118/5e3fe44217c4ecb144f636b33debf58e0db223ff58ff0cbe.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA29488_00-0000000000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2991.87,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2991.87
+      ]
+    },
+    {
+      "id": "EP2330-PPSA27623_00-GLITCHWALKER0000",
+      "name": "ASTRONEER: Glitchwalkers",
+      "basePrice": 429.0,
+      "discountedPrice": 278.85,
+      "basePriceText": "429,00 TL",
+      "discountedPriceText": "278,85 TL",
+      "discountPct": 35,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202410/2922/163e5859d5fa6632d87505160d34aabbb8de4d421b4a8f7c.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP2330-PPSA27623_00-GLITCHWALKER0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 278.85,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        278.85
+      ]
+    },
+    {
+      "id": "UP7742-PPSA29413_00-0632159817352246",
+      "name": "Wobbly Life",
+      "basePrice": 1079.0,
+      "discountedPrice": 701.35,
+      "basePriceText": "1.079,00 TL",
+      "discountedPriceText": "701,35 TL",
+      "discountPct": 35,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202212/0810/l2VMZjLR9en9orx3nHGCaj8U.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP7742-PPSA29413_00-0632159817352246",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 701.35,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        701.35
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y2CP",
+      "name": "Street Fighter™ 6 - 2. Yıl Karakter Bileti",
+      "basePrice": 1299.0,
+      "discountedPrice": 844.35,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "844,35 TL",
+      "discountPct": 35,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202405/1502/11e448cb7a697a99c2d0d2b21a4457e6e82bbf777352baa5.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y2CP",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 844.35,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        844.35
+      ]
+    },
+    {
+      "id": "EP0002-PPSA03912_00-D2RBUNDLE0000000",
+      "name": "Diablo II: Resurrected - Infernal Edition",
+      "basePrice": 1599.0,
+      "discountedPrice": 1039.35,
+      "basePriceText": "1.599,00 TL",
+      "discountedPriceText": "1.039,35 TL",
+      "discountPct": 35,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202602/0317/c2434bfaa532f5af2604ad9881ed2093f923f05b9341dd37.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA03912_00-D2RBUNDLE0000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1039.35,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1039.35
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y2UP",
+      "name": "Street Fighter™ 6 - 2. Yıl Nihai Bilet",
+      "basePrice": 2149.0,
+      "discountedPrice": 1396.85,
+      "basePriceText": "2.149,00 TL",
+      "discountedPriceText": "1.396,85 TL",
+      "discountPct": 35,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202405/1504/97d96b4b948663906b258933327c9f3761b9a0a74e53ca5b.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y2UP",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1396.85,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1396.85
+      ]
+    },
+    {
+      "id": "UB0748-PPSA31261_00-0702561445631186",
+      "name": "Car for Sale Simulator 2023 - Super Sports DLC Pack",
+      "basePrice": 107.0,
+      "discountedPrice": 74.9,
+      "basePriceText": "107,00 TL",
+      "discountedPriceText": "74,90 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/0613/fe584c82148eee6550552b44e0af1150d8fa81c559e6c559.png",
+      "url": "https://store.playstation.com/tr-tr/product/UB0748-PPSA31261_00-0702561445631186",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 74.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        74.9
+      ]
+    },
+    {
+      "id": "UB0683-PPSA37152_00-0214922225959820",
+      "name": "Berry Bury Berry",
+      "basePrice": 429.0,
+      "discountedPrice": 300.3,
+      "basePriceText": "429,00 TL",
+      "discountedPriceText": "300,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202608/0419/e3da746ae6a08583d190190628670efd4db3a7425462751d.png",
+      "url": "https://store.playstation.com/tr-tr/product/UB0683-PPSA37152_00-0214922225959820",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 300.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        300.3
+      ]
+    },
+    {
+      "id": "EP5347-PPSA11333_00-0345211650463028",
+      "name": "House Flipper 2 - Scooby-Doo DLC",
+      "basePrice": 649.0,
+      "discountedPrice": 454.3,
+      "basePriceText": "649,00 TL",
+      "discountedPriceText": "454,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202510/1310/e8efa7f35a0ff872b3895fd5b93567961665bc58f2ff6d6f.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5347-PPSA11333_00-0345211650463028",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 454.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        454.3
+      ]
+    },
+    {
+      "id": "UB0748-PPSA31261_00-0459488087229937",
+      "name": "Car for Sale Simulator 2023",
+      "basePrice": 649.0,
+      "discountedPrice": 454.3,
+      "basePriceText": "649,00 TL",
+      "discountedPriceText": "454,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202411/1807/19c3b37ef98cf577faf2104fb69e063f4d1ae2d260757d9a.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UB0748-PPSA31261_00-0459488087229937",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 454.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        454.3
+      ]
+    },
+    {
+      "id": "EP0002-PPSA03912_00-DLC0000000000000",
+      "name": "Diablo II: Resurrected - Reign of the Warlock",
+      "basePrice": 999.0,
+      "discountedPrice": 699.3,
+      "basePriceText": "999,00 TL",
+      "discountedPriceText": "699,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202602/0223/1dd44a3745c27293827086dd5422a2a5d4a96be174f6d172.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA03912_00-DLC0000000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 699.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        699.3
+      ]
+    },
+    {
+      "id": "EP7730-PPSA19271_00-0751743688224396",
+      "name": "cyubeVR",
+      "basePrice": 1229.0,
+      "discountedPrice": 860.3,
+      "basePriceText": "1.229,00 TL",
+      "discountedPriceText": "860,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202412/2023/af5d174801cc27aac69e550b2e74b81ca9c4108059af3580.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP7730-PPSA19271_00-0751743688224396",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 860.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        860.3
+      ]
+    },
+    {
+      "id": "EP1481-PPSA32634_00-0092151181368739",
+      "name": "Clean Up Earth",
+      "basePrice": 1299.0,
+      "discountedPrice": 909.3,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "909,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1110/b7d11237db8b60665dd1e6573621ca64a7b8f0335042b04a.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1481-PPSA32634_00-0092151181368739",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 909.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        909.3
+      ]
+    },
+    {
+      "id": "EP0775-PPSA16262_00-0000000000000001",
+      "name": "V Rising",
+      "basePrice": 1399.0,
+      "discountedPrice": 979.3,
+      "basePriceText": "1.399,00 TL",
+      "discountedPriceText": "979,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202404/2914/c5866a7da9fe464c34a0b48936babaeef73f13a6ff393aa7.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0775-PPSA16262_00-0000000000000001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 979.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        979.3
+      ]
+    },
+    {
+      "id": "UP1001-PPSA01494_00-VAULTHUNTERPASS0",
+      "name": "Borderlands®4: Vault Hunter Paketi",
+      "basePrice": 2149.0,
+      "discountedPrice": 1504.3,
+      "basePriceText": "2.149,00 TL",
+      "discountedPriceText": "1.504,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202508/2921/c8fdbc9e05f2b1c54cd90e8aaef2c0abe98625108b347fbc.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP1001-PPSA01494_00-VAULTHUNTERPASS0",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1504.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1504.3
+      ]
+    },
+    {
+      "id": "EP6665-PPSA30839_00-MXGP200000000000",
+      "name": "MXGP 26 - The Official Game",
+      "basePrice": 2579.0,
+      "discountedPrice": 1805.3,
+      "basePriceText": "2.579,00 TL",
+      "discountedPriceText": "1.805,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/1014/abc3886d85c71ea3f8fb590fdda68e8ac5b34a50c182343e.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP6665-PPSA30839_00-MXGP200000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1805.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1805.3
+      ]
+    },
+    {
+      "id": "EP9000-PPSA21567_00-0000000000000000",
+      "name": "ASTRO BOT",
+      "basePrice": 2999.0,
+      "discountedPrice": 2129.29,
+      "basePriceText": "2.999,00 TL",
+      "discountedPriceText": "2.129,29 TL",
+      "discountPct": 29,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202406/0500/80ecf657918558eeef8da3ee4cef326e4517d34e6c69d950.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA21567_00-0000000000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2129.29,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2129.29
+      ]
+    },
+    {
+      "id": "EB0324-PPSA21703_00-0027916840515656",
+      "name": "Vampire Survivors",
+      "basePrice": 105.0,
+      "discountedPrice": 78.75,
+      "basePriceText": "105,00 TL",
+      "discountedPriceText": "78,75 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202404/1109/8ae8d8b08324a5a0a2ea5aca07ece84319df965330b94afa.png",
+      "url": "https://store.playstation.com/tr-tr/product/EB0324-PPSA21703_00-0027916840515656",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 78.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        78.75
+      ]
+    },
+    {
+      "id": "JP0122-PPSA24944_00-0678752PLATFORM8",
+      "name": "Platform 8",
+      "basePrice": 139.0,
+      "discountedPrice": 104.25,
+      "basePriceText": "139,00 TL",
+      "discountedPriceText": "104,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202410/3005/f2d2ed30a9c7a77eb6debef25908df6ea1877dc08fdeab34.png",
+      "url": "https://store.playstation.com/tr-tr/product/JP0122-PPSA24944_00-0678752PLATFORM8",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 104.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        104.25
+      ]
+    },
+    {
+      "id": "JP0122-PPSA23276_00-0712963327800940",
+      "name": "The Exit 8",
+      "basePrice": 139.0,
+      "discountedPrice": 104.25,
+      "basePriceText": "139,00 TL",
+      "discountedPriceText": "104,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202405/2908/63f2ce742b534fa1aa5b99c60d9fd23dcb3c1075979cbdb0.png",
+      "url": "https://store.playstation.com/tr-tr/product/JP0122-PPSA23276_00-0712963327800940",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 104.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        104.25
+      ]
+    },
+    {
+      "id": "EP8909-PPSA25758_00-0039459041585064",
+      "name": "Monster Train 2: Destiny of the Railforged",
+      "basePrice": 429.0,
+      "discountedPrice": 321.75,
+      "basePriceText": "429,00 TL",
+      "discountedPriceText": "321,75 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202601/1919/3a9e3c069f195d154b2c1f8651217c1f0a9781f593ee59e5.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP8909-PPSA25758_00-0039459041585064",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 321.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        321.75
+      ]
+    },
+    {
+      "id": "EP0700-PPSA08083_00-ATREMASTER001PS5",
+      "name": "DRAGON BALL Z: KAKAROT PS4™ & PS5™",
+      "basePrice": 849.0,
+      "discountedPrice": 636.75,
+      "basePriceText": "849,00 TL",
+      "discountedPriceText": "636,75 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202212/1616/EwvOUbE32JQ4w0qpbKsMjSSv.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0700-PPSA08083_00-ATREMASTER001PS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 636.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        636.75
+      ]
+    },
+    {
+      "id": "UB0788-PPSA33042_00-0315813052436806",
+      "name": "Hell Clock",
+      "basePrice": 1079.0,
+      "discountedPrice": 809.25,
+      "basePriceText": "1.079,00 TL",
+      "discountedPriceText": "809,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202606/1120/b31b32451afb238d8bcf1176986bbc53d8a4f23bc4070cea.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UB0788-PPSA33042_00-0315813052436806",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 809.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        809.25
+      ]
+    },
+    {
+      "id": "EP1481-PPSA32634_00-0298916255894531",
+      "name": "Clean up Earth - Ultimate Edition",
+      "basePrice": 1749.0,
+      "discountedPrice": 1311.75,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "1.311,75 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/0322/6fff77e1b2c5349de916eb324083c987eaeb6819584360fb.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1481-PPSA32634_00-0298916255894531",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1311.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1311.75
+      ]
+    },
+    {
+      "id": "HP7588-PPSA28050_00-SET0100000000000",
+      "name": "Stupid Never Dies: Glorious Idiot Edition",
+      "basePrice": 2579.0,
+      "discountedPrice": 1934.25,
+      "basePriceText": "2.579,00 TL",
+      "discountedPriceText": "1.934,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/2405/ca2f8763f333e8c9792e34d0a326f780a28258bc3d7add1d.png",
+      "url": "https://store.playstation.com/tr-tr/product/HP7588-PPSA28050_00-SET0100000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1934.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1934.25
+      ]
+    },
+    {
+      "id": "EP0001-PPSA28183_00-DELUXE0000000000",
+      "name": "Assassin's Creed Black Flag Resynced Deluxe Edition",
+      "basePrice": 2999.0,
+      "discountedPrice": 2249.25,
+      "basePriceText": "2.999,00 TL",
+      "discountedPriceText": "2.249,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1215/d188fb5a620906c645e206dbd097902e763d0ad1683ea3a6.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0001-PPSA28183_00-DELUXE0000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2249.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2249.25
+      ]
+    },
+    {
+      "id": "EP9000-PPSA21567_00-DDE0000000000000",
+      "name": "ASTRO BOT Digital Deluxe Edition",
+      "basePrice": 3449.0,
+      "discountedPrice": 2586.75,
+      "basePriceText": "3.449,00 TL",
+      "discountedPriceText": "2.586,75 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202406/0500/80ecf657918558eeef8da3ee4cef326e4517d34e6c69d950.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA21567_00-DDE0000000000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2586.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2586.75
+      ]
+    },
+    {
+      "id": "JP0122-PPSA24944_00-0213432248533543",
+      "name": "The Exit 8 + Platform 8 Bundle PS5",
+      "basePrice": 257.0,
+      "discountedPrice": 205.6,
+      "basePriceText": "257,00 TL",
+      "discountedPriceText": "205,60 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/0205/ca2751f6458375a9a39cde22cb3a87a2713284c9bbb526ca.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/JP0122-PPSA24944_00-0213432248533543",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 205.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        205.6
+      ]
+    },
+    {
+      "id": "EP5578-PPSA06097_00-GBDLC03DORA25524",
+      "name": "GigaBash - Godzilla: Nemesis DLC",
+      "basePrice": 257.0,
+      "discountedPrice": 205.6,
+      "basePriceText": "257,00 TL",
+      "discountedPriceText": "205,60 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202404/1709/fe917578152eda74f62e2426714c17b7ed2deba669d948b3.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5578-PPSA06097_00-GBDLC03DORA25524",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 205.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        205.6
+      ]
+    },
+    {
+      "id": "UB1027-PPSA25655_00-0538248219913805",
+      "name": "I Am Security",
+      "basePrice": 515.0,
+      "discountedPrice": 412.0,
+      "basePriceText": "515,00 TL",
+      "discountedPriceText": "412,00 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202408/2111/3605cef000e04a11fdabc4ee66054140b6451f43c7979358.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UB1027-PPSA25655_00-0538248219913805",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 412.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        412.0
+      ]
+    },
+    {
+      "id": "EP5347-PPSA11333_00-0134058114159555",
+      "name": "House Flipper 2 - Sakura DLC",
+      "basePrice": 649.0,
+      "discountedPrice": 519.2,
+      "basePriceText": "649,00 TL",
+      "discountedPriceText": "519,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/0421/a7197e802274cb79929f9b412e422ba07cbaa63ef470489e.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5347-PPSA11333_00-0134058114159555",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 519.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        519.2
+      ]
+    },
+    {
+      "id": "EB0757-PPSA36520_00-0285986831750248",
+      "name": "Defender of the Crown: The Legend Returns",
+      "basePrice": 849.0,
+      "discountedPrice": 679.2,
+      "basePriceText": "849,00 TL",
+      "discountedPriceText": "679,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1013/f4944153ca047a02916b825e2905e3a4ba46021031f50e05.png",
+      "url": "https://store.playstation.com/tr-tr/product/EB0757-PPSA36520_00-0285986831750248",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 679.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        679.2
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y3CP",
+      "name": "Street Fighter™ 6 - 3. Yıl Karakter Bileti",
+      "basePrice": 1049.0,
+      "discountedPrice": 839.2,
+      "basePriceText": "1.049,00 TL",
+      "discountedPriceText": "839,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202503/0601/243e08c4d838a3a2f3e23805180d5f6aa64bdd851f95d519.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y3CP",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 839.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        839.2
+      ]
+    },
+    {
+      "id": "EP5049-PPSA27103_00-0717490137052430",
+      "name": "Solarpunk",
+      "basePrice": 1138.81,
+      "discountedPrice": 911.04,
+      "basePriceText": "1.138,81 TL",
+      "discountedPriceText": "911,04 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1309/46bc9c2f7b8de88a78216fcc1a3e34c4a963e229f1e2fbe4.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP5049-PPSA27103_00-0717490137052430",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 911.04,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        911.04
+      ]
+    },
+    {
+      "id": "EP9001-PPSA01316_00-GT7IGC5MWPP10009",
+      "name": "Gran Turismo™ 7 – Power Pack",
+      "basePrice": 1299.0,
+      "discountedPrice": 1039.2,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "1.039,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202511/1808/42f2666547057e5be98cd67cc5469dc3d88cb90f26512cc6.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9001-PPSA01316_00-GT7IGC5MWPP10009",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1039.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1039.2
+      ]
+    },
+    {
+      "id": "EP1561-PPSA34465_00-0029725333339648",
+      "name": "Rival Stars Horse Racing",
+      "basePrice": 1299.0,
+      "discountedPrice": 1039.2,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "1.039,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/2404/3a4585549272bbc54f1a6f39c218e71f97c8297d82498af6.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1561-PPSA34465_00-0029725333339648",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1039.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1039.2
+      ]
+    },
+    {
+      "id": "UP6312-PPSA23943_00-MSFSUPGADEST2DEL",
+      "name": "Microsoft Flight Simulator 2024 Standard to Deluxe Upgrade",
+      "basePrice": 1450.0,
+      "discountedPrice": 1160.0,
+      "basePriceText": "1.450,00 TL",
+      "discountedPriceText": "1.160,00 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/1813/0f0bc1caecb1452ea2699ddbda3f5ae4dacb3144f28265ab.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP6312-PPSA23943_00-MSFSUPGADEST2DEL",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1160.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1160.0
+      ]
+    },
+    {
+      "id": "EP0102-PPSA02633_00-SF6000000000Y3UP",
+      "name": "Street Fighter™ 6 - 3. Yıl Nihai Bilet",
+      "basePrice": 1749.0,
+      "discountedPrice": 1399.2,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "1.399,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202503/0602/dd419150b694421c16df06d14196c935b21d9ecfb147c354.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA02633_00-SF6000000000Y3UP",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1399.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1399.2
+      ]
+    },
+    {
+      "id": "EB0757-PPSA20548_00-0286086241569047",
+      "name": "Eriksholm: The Stolen Dream",
+      "basePrice": 1749.0,
+      "discountedPrice": 1399.2,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "1.399,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202406/0714/bb9eb8cddf88a4be5bee785ee3d06d46ee2a2a01227075f6.png",
+      "url": "https://store.playstation.com/tr-tr/product/EB0757-PPSA20548_00-0286086241569047",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1399.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1399.2
+      ]
+    },
+    {
+      "id": "UP6312-PPSA23943_00-FLIGHTSIM2024DLX",
+      "name": "Microsoft Flight Simulator 2024 - Deluxe Edition",
+      "basePrice": 2900.0,
+      "discountedPrice": 2320.0,
+      "basePriceText": "2.900,00 TL",
+      "discountedPriceText": "2.320,00 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/1813/0f0bc1caecb1452ea2699ddbda3f5ae4dacb3144f28265ab.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP6312-PPSA23943_00-FLIGHTSIM2024DLX",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 2320.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2320.0
+      ]
+    },
+    {
+      "id": "UP6312-PPSA23943_00-MSFSUPGADEST2AVI",
+      "name": "Microsoft Flight Simulator 2024 Standard to Aviator Upgrade",
+      "basePrice": 4350.0,
+      "discountedPrice": 3480.0,
+      "basePriceText": "4.350,00 TL",
+      "discountedPriceText": "3.480,00 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/1813/0f0bc1caecb1452ea2699ddbda3f5ae4dacb3144f28265ab.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP6312-PPSA23943_00-MSFSUPGADEST2AVI",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 3480.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        3480.0
+      ]
+    },
+    {
+      "id": "UP6312-PPSA23943_00-FLIGHTSIM2024AVI",
+      "name": "Microsoft Flight Simulator 2024 -  Aviator Edition",
+      "basePrice": 5800.0,
+      "discountedPrice": 4640.0,
+      "basePriceText": "5.800,00 TL",
+      "discountedPriceText": "4.640,00 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/1813/0f0bc1caecb1452ea2699ddbda3f5ae4dacb3144f28265ab.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP6312-PPSA23943_00-FLIGHTSIM2024AVI",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 4640.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        4640.0
+      ]
+    },
+    {
+      "id": "EP1481-PPSA32634_00-0602469565103173",
+      "name": "Clean Up Earth - Ultimate DLC Pack",
+      "basePrice": 549.0,
+      "discountedPrice": 466.65,
+      "basePriceText": "549,00 TL",
+      "discountedPriceText": "466,65 TL",
+      "discountPct": 15,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/0114/8613456dc789c44c53f8b7dde5fa5561ac360144da1247c7.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP1481-PPSA32634_00-0602469565103173",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 466.65,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        466.65
+      ]
+    },
+    {
+      "id": "EP5578-PPSA06097_00-GBDLCTOHOPS5SIEE",
+      "name": "GigaBash  - Godzilla 4 Kaiju Pack DLC",
+      "basePrice": 429.0,
+      "discountedPrice": 386.1,
+      "basePriceText": "429,00 TL",
+      "discountedPriceText": "386,10 TL",
+      "discountPct": 10,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202212/0400/sk9xH36tb33PzEgAkxPaKuIH.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP5578-PPSA06097_00-GBDLCTOHOPS5SIEE",
+      "dealEndsAt": null,
+      "isAddOn": true,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 386.1,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        386.1
+      ]
+    },
+    {
+      "id": "EP7107-PPSA38239_00-0207824653085036",
+      "name": "Queen's Domain",
+      "basePrice": 849.0,
+      "discountedPrice": 764.1,
+      "basePriceText": "849,00 TL",
+      "discountedPriceText": "764,10 TL",
+      "discountPct": 10,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/0113/0e877856a6da8220fc13d5bc57e100138a9f4e0a8cfec784.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP7107-PPSA38239_00-0207824653085036",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 764.1,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        764.1
+      ]
+    }
+  ]
 }
