@@ -656,13 +656,27 @@ def fetch_xiaomi():
             if not mc.login():
                 return {"connected": False, "status": "warn", "summary": "Xiaomi giriş reddedildi (XIAOMI_SESSION_JSON kullan)", "metrics": [], "alertText": ""}
 
-        devices = mc.get_devices(country=country) or []
+        regions_to_try = []
+        for r_code in (country, "de", "cn", "sg", "ru", "us", "i2"):
+            if r_code and r_code not in regions_to_try:
+                regions_to_try.append(r_code)
+        devices = []
+        for r_code in regions_to_try:
+            try:
+                found = mc.get_devices(country=r_code) or []
+                if found:
+                    devices = found
+                    country = r_code
+                    print(f"Xiaomi devices found in region={r_code}:", [(d.get("name"), d.get("model"), d.get("isOnline")) for d in devices])
+                    break
+            except Exception as re_err:
+                print(f"Xiaomi region {r_code} check warning: {re_err}")
         purifier = next(
             (d for d in devices if any(k in str(d.get("model", "")).lower() for k in ("airpurifier", "airp", "zhimi.air", "xiaomi.air"))),
             devices[0] if devices else None,
         )
         if not purifier:
-            return {"connected": True, "status": "ok", "summary": "Xiaomi cihazı bulunamadı", "metrics": [], "alertText": ""}
+            return {"connected": True, "status": "warn", "summary": "Xiaomi cihazı hiçbir bölgede bulunamadı", "metrics": [], "alertText": ""}
 
         online = bool(purifier.get("isOnline", True))
         name = purifier.get("name") or "Xiaomi Hava Temizleyici"
