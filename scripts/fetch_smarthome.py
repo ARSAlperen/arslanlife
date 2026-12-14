@@ -169,7 +169,9 @@ async def fetch_neakasa():
             records = []
             rec_candidates = [
                 m for m in dir(client)
-                if not m.startswith("_") and any(k in m.lower() for k in ("record", "toilet", "daily", "stat", "visit"))
+                if not m.startswith("_")
+                and m.lower() != "get_status"
+                and any(k in m.lower() for k in ("record", "toilet", "daily", "visit", "history"))
             ]
             for rname in rec_candidates:
                 fn = getattr(client, rname, None)
@@ -363,46 +365,62 @@ async def fetch_petkit():
                 f_raw = fountain.model_dump()
             elif hasattr(fountain, "__dict__"):
                 f_raw = dict(fountain.__dict__)
-            # Flatten nested status/state dicts one level
+            # Flatten ALL nested dicts (e.g. electricity, status, state, settings)
             flat = dict(f_raw)
-            for sub_k in ("status", "state", "device_nfo", "settings"):
-                sv = f_raw.get(sub_k)
-                if isinstance(sv, dict):
-                    for k2, v2 in sv.items():
+            nested_keys = []
+            for k1, v1 in f_raw.items():
+                if isinstance(v1, dict):
+                    nested_keys.append(k1)
+                    for k2, v2 in v1.items():
                         flat.setdefault(k2, v2)
-            print("Petkit fields:", {k: v for k, v in flat.items() if not isinstance(v, (dict, list)) and v is not None})
+                        if isinstance(v2, dict):
+                            for k3, v3 in v2.items():
+                                flat.setdefault(k3, v3)
+            print("Petkit nested sections:", nested_keys)
+            print("Petkit battery/drink keys:", {k: v for k, v in flat.items() if any(w in k.lower() for w in ("bat", "elec", "drink", "record", "filter", "lack", "mode")) and not isinstance(v, (dict, list))})
 
             lack_water = bool(flat.get("lack_warning") or flat.get("water_lack") or flat.get("lack_warning_state"))
             breakdown = bool(flat.get("breakdown_warning") or flat.get("error_code"))
+            low_bat_flag = bool(flat.get("low_battery"))
             filter_pct = flat.get("filter_percent")
             filter_days = flat.get("filter_expected_days") or flat.get("filter_left_days")
+            if isinstance(filter_days, (int, float)) and filter_days <= 0:
+                filter_days = None
             power = flat.get("power_status", 1)
             mode_val = flat.get("mode")
-            mode_tr = {1: "Normal", 2: "Akıllı", 3: "Aralıklı"}.get(mode_val, "")
+            mode_tr = {1: "Sürekli", 2: "Aralıklı", 3: "Pil Modu"}.get(mode_val, "")
+
             drink_times = flat.get("today_drink_times") or flat.get("drink_times") or flat.get("today_use_times") or flat.get("drink_count")
+            if drink_times is None:
+                recs = f_raw.get("device_records") or getattr(fountain, "device_records", None)
+                if isinstance(recs, list) and recs:
+                    drink_times = len(recs)
+
             battery = None
-            for bk in ("battery_percent", "electric", "battery", "battery_power", "power_percent"):
+            for bk in ("battery_percent", "battery_indication", "electric", "battery", "battery_power", "power_percent"):
                 bv = flat.get(bk)
-                if isinstance(bv, (int, float)) and bv >= 0:
+                if isinstance(bv, (int, float)) and 0 <= bv <= 100:
                     battery = int(bv)
                     break
 
             metrics = [f"Su: {'AZALDI!' if lack_water else 'Normal'}"]
             if battery is not None:
                 metrics.append(f"🔋 Şarj: %{battery}")
-            if filter_pct is not None:
-                f_lbl = f"Filtre: %{filter_pct}" + (f" ({filter_days}g)" if filter_days is not None else "")
+            elif low_bat_flag:
+                metrics.append("🔋 Şarj: Düşük!")
+            if filter_pct is not None and filter_pct >= 0:
+                f_lbl = f"Filtre: %{filter_pct}" + (f" ({int(filter_days)}g)" if filter_days else "")
                 metrics.append(f_lbl)
             if mode_tr:
                 metrics.append(f"Mod: {mode_tr}")
-            if drink_times is not None:
-                metrics.append(f"Bugün: {drink_times} içim")
+            if drink_times is not None and int(drink_times) >= 0:
+                metrics.append(f"Bugün: {int(drink_times)} içim")
             metrics.append(f"Durum: {'Açık' if power else 'Kapalı'}")
             if breakdown:
                 metrics.append("⚠️ Pompa/Arıza")
 
-            low_filter = filter_pct is not None and int(filter_pct) <= 15
-            low_battery = battery is not None and battery <= 20
+            low_filter = filter_pct is not None and 0 <= int(filter_pct) <= 15
+            low_battery = low_bat_flag or (battery is not None and battery <= 20)
             status = "alert" if (lack_water or breakdown or (battery is not None and battery <= 10)) else ("warn" if (low_filter or low_battery) else "ok")
             alert_parts = []
             if lack_water:
