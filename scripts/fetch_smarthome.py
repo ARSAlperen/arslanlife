@@ -58,7 +58,10 @@ async def fetch_neakasa():
     if not email or not password:
         return {"connected": False, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": ""}
     try:
+        import dataclasses
+        import enum
         import importlib
+
         sdk = None
         for mod_name in ("neakasa_litterbox_sdk", "neakasa"):
             try:
@@ -73,7 +76,6 @@ async def fetch_neakasa():
         if not client_cls:
             return {"connected": False, "status": "warn", "summary": "Neakasa istemci sınıfı bulunamadı", "metrics": [], "alertText": ""}
 
-        # Resolve Region enum if SDK provides Region
         region_arg = region_str.lower()
         region_cls = getattr(sdk, "Region", None)
         if region_cls is not None:
@@ -101,31 +103,57 @@ async def fetch_neakasa():
             res = fn(*args)
             return await res if asyncio.iscoroutine(res) else res
 
+        def _to_dict(obj):
+            if obj is None:
+                return {}
+            if isinstance(obj, dict):
+                return dict(obj)
+            if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+                return {f.name: getattr(obj, f.name, None) for f in dataclasses.fields(obj)}
+            if hasattr(obj, "model_dump"):
+                return obj.model_dump()
+            if hasattr(obj, "__slots__"):
+                out = {}
+                for sl in obj.__slots__:
+                    if isinstance(sl, str) and not sl.startswith("_") and hasattr(obj, sl):
+                        out[sl] = getattr(obj, sl)
+                if out:
+                    return out
+            if hasattr(obj, "__dict__"):
+                return {k: v for k, v in obj.__dict__.items() if not k.startswith("_")}
+            return {}
+
+        def _clean_val(v):
+            if isinstance(v, enum.Enum):
+                return v.name if hasattr(v, "name") else v.value
+            return v
+
         async def _query(client):
             if hasattr(client, "login") and not getattr(client, "is_authenticated", False):
                 await _call_maybe(client.login)
 
-            # neakasa-litterbox-sdk uses list_devices()!
             devices = []
             for mname in ("list_devices", "get_devices", "get_device_list"):
                 if hasattr(client, mname):
                     devices = await _call_maybe(getattr(client, mname))
                     break
             if not devices:
-                return None, None, []
+                return None, None, [], []
 
             d = devices[0] if isinstance(devices, list) else next(iter(devices.values()))
+            d_dict = _to_dict(d)
+            dev_name = (
+                d_dict.get("device_name")
+                or getattr(d, "device_name", None)
+                or d_dict.get("name")
+                or d_dict.get("iot_id")
+                or d
+            )
+
             status_obj = None
             if hasattr(client, "get_status"):
-                dev_id = (
-                    d.get("iot_id") or d.get("device_id") or d.get("id")
-                    if isinstance(d, dict)
-                    else (getattr(d, "iot_id", None) or getattr(d, "device_id", None) or getattr(d, "id", None) or d)
-                )
                 try:
-                    status_obj = await _call_maybe(client.get_status, dev_id)
-                except TypeError:
-                    status_obj = await _call_maybe(client.get_status, d)
+                    status_obj = await _call_maybe(client.get_status, dev_name)
                 except Exception as se:
                     print(f"Neakasa status warning: {se}")
 
@@ -133,44 +161,45 @@ async def fetch_neakasa():
             for cname in ("list_cats", "get_cats"):
                 if hasattr(client, cname):
                     try:
-                        cats = await _call_maybe(getattr(client, cname)) or []
+                        cats = await _call_maybe(getattr(client, cname), dev_name) or []
                     except Exception as ce:
                         print(f"Neakasa cats warning: {ce}")
                     break
-            return d, status_obj, cats
+
+            records = []
+            for rname in ("list_records", "get_records", "get_clean_records", "list_clean_records"):
+                if hasattr(client, rname):
+                    try:
+                        records = await _call_maybe(getattr(client, rname), dev_name) or []
+                    except Exception as re_err:
+                        print(f"Neakasa records warning: {re_err}")
+                    break
+
+            return d, status_obj, cats, records
 
         client = client_cls(email=email, password=password, region=region_arg)
         if hasattr(client, "__aenter__"):
             async with client as c:
-                d, status_obj, cats = await _query(c)
+                d, status_obj, cats, records = await _query(c)
         else:
-            d, status_obj, cats = await _query(client)
+            d, status_obj, cats, records = await _query(client)
 
         if d is None:
-            return {"connected": True, "status": "ok", "summary": "Cihaz listesi boş (paylaşım onayını/bölgeyi kontrol et)", "metrics": [], "alertText": ""}
+            return {"connected": True, "status": "ok", "summary": "Cihaz listesi boş", "metrics": [], "alertText": ""}
 
-        def _to_dict(obj):
-            if obj is None:
-                return {}
-            if isinstance(obj, dict):
-                return obj
-            if hasattr(obj, "model_dump"):
-                return obj.model_dump()
-            if hasattr(obj, "__dict__"):
-                return {k: v for k, v in obj.__dict__.items() if not k.startswith("_")}
-            return {}
-
-        raw_d = _to_dict(d)
-        raw_s = _to_dict(status_obj)
+        raw_d = {k: _clean_val(v) for k, v in _to_dict(d).items()}
+        raw_s = {k: _clean_val(v) for k, v in _to_dict(status_obj).items()}
         raw = {**raw_d, **raw_s}
-        # Flatten one level if nested (e.g. raw["status"] or raw["properties"] or raw["litter"])
         for k, v in list(raw.items()):
             sub = _to_dict(v)
             if sub:
                 for sk, sv in sub.items():
-                    raw.setdefault(sk, sv)
+                    raw.setdefault(sk, _clean_val(sv))
 
-        print("Neakasa raw fields:", sorted(raw.keys()))
+        print("Neakasa status fields:", {k: v for k, v in raw_s.items() if not isinstance(v, (dict, list))})
+        cat_dicts = [_to_dict(c) for c in (cats or [])]
+        if cat_dicts:
+            print("Neakasa cats:", cat_dicts[:3])
 
         def _pick(*keys):
             for k in keys:
@@ -178,38 +207,63 @@ async def fetch_neakasa():
                     return raw[k]
             return None
 
-        bin_val = _pick("bin_full", "is_bin_full", "binFull", "waste_full", "trash_full", "bin_full_wait_reset")
+        bin_val = _pick("bin_full", "is_bin_full", "bin_full_wait_reset", "binFull", "waste_full", "trash_full", "room_full")
         bin_full = bool(bin_val) if not isinstance(bin_val, str) else bin_val.lower() in ("true", "1", "full", "yes")
-        sand = _pick("sand_level_percent", "sand_percent", "litter_level_percent", "litter_percent", "sand_level", "sandLevel", "litter_level", "sand_level_state")
-        visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
-        weight = _pick("cat_weight", "last_weight", "weight_kg", "weight")
-        if weight is None and cats:
-            c0 = _to_dict(cats[0])
-            weight = c0.get("weight") or c0.get("weight_kg") or c0.get("latest_weight")
-        # Convert grams to kg if > 25
-        if isinstance(weight, (int, float)) and weight > 25:
-            weight = round(weight / 1000.0, 2)
 
-        dev_name = _pick("product_name", "device_name", "name", "nick_name") or "Neakasa M1"
-        work_state = _pick("work_status", "work_state", "state", "device_status")
+        sand_pct = _pick("sand_level_percent", "sand_percent", "litter_level_percent", "litter_percent", "sand_level", "litter_level")
+        sand_state = _pick("sand_level_state", "litter_level_state", "sand_state")
+        visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
+        if visits is None and records:
+            today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+            today_recs = [r for r in records if today_prefix in str(_to_dict(r))]
+            visits = len(today_recs) if today_recs else len(records)
+
+        # Cat weights from status or list_cats()
+        cat_metrics = []
+        for c in cat_dicts[:3]:
+            cname = c.get("name") or c.get("cat_name") or "Kedi"
+            cw = c.get("weight") or c.get("weight_kg") or c.get("latest_weight")
+            if isinstance(cw, (int, float)):
+                if cw > 25:
+                    cw = round(cw / 1000.0, 2)
+                cat_metrics.append(f"{cname}: {cw} kg")
+        if not cat_metrics:
+            w = _pick("cat_weight", "last_weight", "weight_kg", "weight")
+            if isinstance(w, (int, float)) and w > 0:
+                if w > 25:
+                    w = round(w / 1000.0, 2)
+                cat_metrics.append(f"Kilo: {w} kg")
+
+        dev_label = _pick("nick_name", "product_name", "device_name") or "Neakasa M1"
+        work_state = _pick("work_status", "work_state", "device_status", "state")
 
         metrics = [f"Çöp: {'DOLU!' if bin_full else 'Normal'}"]
-        if sand is not None:
-            sand_lbl = f"%{sand}" if isinstance(sand, (int, float)) else str(sand)
+        if sand_pct is not None:
+            sand_lbl = f"%{sand_pct}" if isinstance(sand_pct, (int, float)) else str(sand_pct)
             metrics.append(f"Kum: {sand_lbl}")
+        elif sand_state is not None:
+            metrics.append(f"Kum: {sand_state}")
         if visits is not None:
             metrics.append(f"Bugün: {visits} kez")
-        if weight is not None:
-            metrics.append(f"Kilo: {weight} kg")
-        if work_state is not None and str(work_state).strip():
+        metrics.extend(cat_metrics)
+        if work_state is not None and str(work_state).strip() and str(work_state).lower() not in ("0", "none"):
             metrics.append(f"Durum: {work_state}")
+
+        sand_low = (isinstance(sand_pct, (int, float)) and sand_pct <= 25) or (isinstance(sand_state, str) and "low" in sand_state.lower())
+        status_code = "alert" if bin_full else ("warn" if sand_low else "ok")
+        summary = (
+            f"{dev_label}: Çöp haznesi doldu!"
+            if bin_full
+            else (f"{dev_label}: Kum seviyesi azaldı" if sand_low else f"{dev_label} aktif ve normal")
+        )
+        alert_text = "🐱 Neakasa çöp haznesi doldu!" if bin_full else ("🐱 Neakasa kum seviyesi azaldı!" if sand_low else "")
 
         return {
             "connected": True,
-            "status": "alert" if bin_full else "ok",
-            "summary": f"{dev_name}: Çöp haznesi doldu, boşaltılmalı!" if bin_full else f"{dev_name} aktif ve normal çalışıyor",
+            "status": status_code,
+            "summary": summary,
             "metrics": metrics,
-            "alertText": "🐱 Neakasa çöp haznesi doldu!" if bin_full else "",
+            "alertText": alert_text,
         }
     except Exception as e:
         print(f"Neakasa error: {e}")
