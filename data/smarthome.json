@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-14T17:50:16.551903+00:00",
+  "updatedAt": "2026-12-14T17:53:10.880128+00:00",
   "devices": {
     "neakasa": {
-      "connected": false,
-      "status": "warn",
-      "summary": "Bağlantı hatası: 'str' object has no attribute 'login_url'",
+      "connected": true,
+      "status": "ok",
+      "summary": "Cihaz listesi boş",
       "metrics": [],
       "alertText": ""
     },
@@ -37,7 +37,15 @@
       "alertText": ""
     }
   },
-  "catHistory": [],
+  "catHistory": [
+    {
+      "date": "2026-12-14",
+      "visits": null,
+      "weightKg": null,
+      "waterAlert": false,
+      "foodAlert": false
+    }
+  ],
   "catAnomalies": [],
   "lastAlerts": {}
 }
