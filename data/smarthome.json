@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T18:53:54.441524+00:00",
+  "updatedAt": "2026-12-14T19:01:24.962736+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -28,8 +28,8 @@
     },
     "roborock": {
       "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
+      "status": "warn",
+      "summary": "Bağlantı hatası: No module named 'roborock.containers'",
       "metrics": [],
       "alertText": ""
     },
