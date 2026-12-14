@@ -312,6 +312,18 @@ async def fetch_neakasa():
             vis_lbl = f"Bugün: {visits} kez" + (f" (son {last_visit_str})" if last_visit_str else "")
             metrics.append(vis_lbl)
         metrics.extend(cat_metrics)
+        if _pick("cleaning_enabled") is not None:
+            metrics.append(f"Oto Temizlik: {'Açık' if _pick('cleaning_enabled') else 'Kapalı'}")
+        if _pick("auto_level") is not None:
+            metrics.append(f"Oto Düzleştirme: {'Açık' if _pick('auto_level') else 'Kapalı'}")
+        if _pick("silent_mode") is not None:
+            metrics.append(f"Sessiz Mod: {'Açık' if _pick('silent_mode') else 'Kapalı'}")
+        if _pick("child_lock") is not None:
+            metrics.append(f"Çocuk Kilidi: {'Açık' if _pick('child_lock') else 'Kapalı'}")
+        if _pick("young_cat_mode") is not None:
+            metrics.append(f"Yavru Modu: {'Açık' if _pick('young_cat_mode') else 'Kapalı'}")
+        if isinstance(_pick("wifi_rssi"), (int, float)):
+            metrics.append(f"Wi-Fi: {_pick('wifi_rssi')} dBm")
 
         sand_low = (isinstance(sand_pct, (int, float)) and sand_pct <= 25) or (isinstance(sand_state, str) and "low" in sand_state.lower())
         status_code = "alert" if bin_full else ("warn" if sand_low else "ok")
@@ -416,6 +428,32 @@ async def fetch_petkit():
             if drink_times is not None and int(drink_times) >= 0:
                 metrics.append(f"Bugün: {int(drink_times)} içim")
             metrics.append(f"Durum: {'Açık' if power else 'Kapalı'}")
+            elec_st = flat.get("electric_status")
+            if elec_st is not None:
+                metrics.append(f"Güç: {'Şarjda' if elec_st else 'Pilde'}")
+            pump_sec = flat.get("today_pump_run_time")
+            if isinstance(pump_sec, (int, float)) and pump_sec > 0:
+                metrics.append(f"Bugün Pompa: {int(round(pump_sec / 60.0))} dk")
+            w_sec = flat.get("battery_working_time")
+            s_sec = flat.get("battery_sleep_time")
+            if isinstance(w_sec, (int, float)) and isinstance(s_sec, (int, float)) and w_sec > 0 and s_sec > 0:
+                metrics.append(f"Döngü: {int(w_sec)}sn / {int(round(s_sec / 60.0))}dk")
+            if flat.get("is_night_no_disturbing") is not None:
+                metrics.append(f"Gece Sessiz: {'Açık' if flat.get('is_night_no_disturbing') else 'Kapalı'}")
+            volt = flat.get("battery_voltage")
+            if isinstance(volt, (int, float)) and volt > 0:
+                metrics.append(f"Voltaj: {round(volt / 1000.0, 2)}V")
+            recs = f_raw.get("device_records") or getattr(fountain, "device_records", None)
+            if isinstance(recs, list) and recs:
+                stays = []
+                for rr in recs:
+                    rd = rr.model_dump() if hasattr(rr, "model_dump") else (dict(rr.__dict__) if hasattr(rr, "__dict__") else (rr if isinstance(rr, dict) else {}))
+                    st_v = rd.get("stay_time") or rd.get("stayTime") or rd.get("duration")
+                    if isinstance(st_v, (int, float)) and st_v > 0:
+                        stays.append(st_v)
+                if stays:
+                    avg_s = int(round(sum(stays) / len(stays)))
+                    metrics.append(f"Ort. İçim: {avg_s // 60}dk {avg_s % 60}sn" if avg_s >= 60 else f"Ort. İçim: {avg_s}sn")
             if breakdown:
                 metrics.append("⚠️ Pompa/Arıza")
 
@@ -474,17 +512,7 @@ async def fetch_roborock():
         # Try modern v3/v4 DeviceManager first for live battery & state
         try:
             from roborock.devices.device_manager import UserParams, create_device_manager
-            base_url = None
-            if hasattr(api, "base_url"):
-                bu = getattr(api, "base_url")
-                if asyncio.iscoroutine(bu):
-                    base_url = await bu
-                elif callable(bu):
-                    bu_res = bu()
-                    base_url = await bu_res if asyncio.iscoroutine(bu_res) else bu_res
-                elif isinstance(bu, str):
-                    base_url = bu
-            user_params = UserParams(username=email, user_data=user_data, base_url=base_url) if base_url else UserParams(username=email, user_data=user_data)
+            user_params = UserParams(username=email, user_data=user_data)
             dm = await asyncio.wait_for(create_device_manager(user_params), timeout=20)
             try:
                 devices = await dm.get_devices()
@@ -568,8 +596,27 @@ async def fetch_roborock():
                     if sb_pct is not None:
                         metrics.append(f"Yan Fırça: %{sb_pct}")
                         if sb_pct <= 10: low_cons.append(f"Yan Fırça %{sb_pct}")
-                    if sn_pct is not None and sn_pct <= 20:
+                    if sn_pct is not None:
                         metrics.append(f"Sensör: %{sn_pct}")
+
+                    fan_map = {101: "Sessiz", 102: "Dengeli", 103: "Turbo", 104: "Max", 105: "Kapalı", 108: "Max+"}
+                    fp = status_dict.get("fan_power")
+                    if fp in fan_map:
+                        metrics.append(f"Emiş: {fan_map[fp]}")
+                    mop_map = {200: "Kapalı", 201: "Düşük", 202: "Orta", 203: "Yüksek", 204: "Özel"}
+                    wbm = status_dict.get("water_box_mode")
+                    if wbm in mop_map:
+                        metrics.append(f"Paspas Suyu: {mop_map[wbm]}")
+                    if status_dict.get("water_box_carriage_status") is not None:
+                        metrics.append(f"Paspas Pedi: {'Takılı' if status_dict.get('water_box_carriage_status') else 'Yok'}")
+                    if status_dict.get("water_box_status") is not None:
+                        metrics.append(f"Su Tankı: {'Takılı' if status_dict.get('water_box_status') else 'Yok'}")
+                    if isinstance(status_dict.get("avoid_count"), (int, float)) and status_dict.get("avoid_count") > 0:
+                        metrics.append(f"Engel Kaçınma: {int(status_dict.get('avoid_count'))}")
+                    if status_dict.get("dnd_enabled") is not None:
+                        metrics.append(f"DND: {'Açık' if status_dict.get('dnd_enabled') else 'Kapalı'}")
+                    if status_dict.get("lock_status") is not None:
+                        metrics.append(f"Çocuk Kilidi: {'Açık' if status_dict.get('lock_status') else 'Kapalı'}")
 
                     water_low = bool(status_dict.get("water_shortage_status"))
                     if water_low:
@@ -688,25 +735,36 @@ def fetch_xiaomi():
         is_cpa4 = "cpa4" in model_l
         pm25 = extra.get("aqi")
         filter_life = None
+        filter_hours = None
         filter_days = None
         mode_label = None
+        fault_code = None
+        motor_rpm = None
+        brightness_lbl = None
+        buzzer_on = None
+        child_lock = None
         humidity = None
         temp = None
         power_on = None
 
-        # Query MiOT cloud properties (exact spec for xiaomi.airp.cpa4 + general Air Purifier fallback)
+        # Query all meaningful MiOT cloud properties (exact spec for xiaomi.airp.cpa4 + general fallback)
         if did and (hasattr(mc, "request_country") or hasattr(mc, "request")):
             try:
                 req_params = {
                     "params": [
                         {"did": did, "siid": 2, "piid": 1},  # power
+                        {"did": did, "siid": 2, "piid": 2},  # fault
                         {"did": did, "siid": 2, "piid": 4},  # mode (cpa4: 0=Auto, 1=Sleep, 2=Manual)
                         {"did": did, "siid": 3, "piid": 4},  # cpa4: pm2.5 | others: humidity
                         {"did": did, "siid": 3, "piid": 6},  # others: pm2.5
                         {"did": did, "siid": 3, "piid": 7},  # others: temp
                         {"did": did, "siid": 4, "piid": 1},  # filter life %
-                        {"did": did, "siid": 4, "piid": 3},  # filter life alt / used hours
+                        {"did": did, "siid": 4, "piid": 3},  # cpa4: filter used hours | others: filter %
                         {"did": did, "siid": 4, "piid": 4},  # cpa4: filter left days
+                        {"did": did, "siid": 6, "piid": 1},  # alarm / buzzer
+                        {"did": did, "siid": 7, "piid": 2},  # screen brightness (0=Off, 1=Dim, 2=On)
+                        {"did": did, "siid": 8, "piid": 1},  # physical child lock
+                        {"did": did, "siid": 9, "piid": 1},  # motor speed rpm
                     ]
                 }
                 payload = {"data": json.dumps(req_params)}
@@ -725,6 +783,8 @@ def fetch_xiaomi():
                     si, pi, val = r.get("siid"), r.get("piid"), r.get("value")
                     if si == 2 and pi == 1 and isinstance(val, bool):
                         power_on = val
+                    elif si == 2 and pi == 2 and isinstance(val, int):
+                        fault_code = val
                     elif si == 2 and pi == 4 and is_cpa4 and isinstance(val, int):
                         mode_label = {0: "Otomatik", 1: "Uyku", 2: "Manuel"}.get(val)
                     elif si == 3 and pi == 4 and isinstance(val, (int, float)):
@@ -738,10 +798,21 @@ def fetch_xiaomi():
                         temp = round(float(val), 1)
                     elif si == 4 and pi == 1 and isinstance(val, (int, float)) and 0 <= val <= 100:
                         filter_life = int(val)
-                    elif si == 4 and pi == 3 and not is_cpa4 and isinstance(val, (int, float)) and 0 <= val <= 100 and filter_life is None:
-                        filter_life = int(val)
+                    elif si == 4 and pi == 3 and isinstance(val, (int, float)):
+                        if is_cpa4:
+                            filter_hours = int(val)
+                        elif 0 <= val <= 100 and filter_life is None:
+                            filter_life = int(val)
                     elif si == 4 and pi == 4 and is_cpa4 and isinstance(val, (int, float)) and 0 <= val <= 1000:
                         filter_days = int(val)
+                    elif si == 6 and pi == 1 and isinstance(val, bool):
+                        buzzer_on = val
+                    elif si == 7 and pi == 2 and isinstance(val, int):
+                        brightness_lbl = {0: "Kapalı", 1: "Kısık", 2: "Açık"}.get(val)
+                    elif si == 8 and pi == 1 and isinstance(val, bool):
+                        child_lock = val
+                    elif si == 9 and pi == 1 and isinstance(val, (int, float)):
+                        motor_rpm = int(val)
             except Exception as pe:
                 print(f"Xiaomi MiOT props warning: {pe}")
 
@@ -749,9 +820,23 @@ def fetch_xiaomi():
         if mode_label:
             metrics.append(f"Mod: {mode_label}")
         if pm25 is not None:
-            metrics.append(f"PM2.5: {pm25} µg/m³")
+            aqi_tr = "Çok İyi" if pm25 <= 15 else ("İyi" if pm25 <= 35 else ("Orta" if pm25 <= 75 else "Kötü"))
+            metrics.append(f"PM2.5: {pm25} µg/m³ ({aqi_tr})")
         if filter_life is not None:
             metrics.append(f"HEPA Filtre: %{filter_life}" + (f" ({filter_days}g)" if filter_days is not None else ""))
+        if filter_hours is not None:
+            metrics.append(f"Filtre Kullanım: {filter_hours} sa")
+        if motor_rpm is not None:
+            metrics.append(f"Fan: {motor_rpm} RPM")
+        if brightness_lbl is not None:
+            metrics.append(f"Ekran: {brightness_lbl}")
+        if buzzer_on is not None:
+            metrics.append(f"Ses: {'Açık' if buzzer_on else 'Kapalı'}")
+        if child_lock is not None:
+            metrics.append(f"Çocuk Kilidi: {'Açık' if child_lock else 'Kapalı'}")
+        if fault_code is not None and fault_code != 0:
+            fault_tr = {2: "Motor Hatası", 3: "Sensör Hatası"}.get(fault_code, f"Kod {fault_code}")
+            metrics.append(f"⚠️ Arıza: {fault_tr}")
         if temp is not None:
             metrics.append(f"Sıcaklık: {temp}°C")
         if humidity is not None:
@@ -791,14 +876,47 @@ def fetch_petzero():
         res = c.getstatus(device_id) or {}
         items = res.get("result") or []
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in items if isinstance(x, dict)}
+        print("PetZero/Tuya status fields:", kv)
         fault = kv.get("fault", 0)
         food_low = bool(kv.get("food_shortage") or kv.get("grain_shortage") or (isinstance(fault, int) and fault > 0))
         battery = kv.get("battery_percentage")
         metrics = [f"Mama: {'AZALDI / HATA!' if food_low else 'Normal'}"]
         if battery is not None:
-            metrics.append(f"Pil: %{battery}")
+            metrics.append(f"🔋 Pil: %{battery}")
         if kv.get("feed_report") is not None:
-            metrics.append(f"Son porsiyon: {kv.get('feed_report')}")
+            metrics.append(f"Son Porsiyon: {kv.get('feed_report')}")
+        tuya_labels = {
+            "feed_state": "Besleme Durumu",
+            "manual_feed": "Manuel Porsiyon",
+            "food_weight": "Mama Ağırlığı",
+            "charge_state": "Şarj Durumu",
+            "power_mode": "Güç Modu",
+            "desiccant_left_days": "Nem Alıcı (gün)",
+            "desiccant_reset": "Nem Alıcı Sıfırlama",
+            "child_lock": "Çocuk Kilidi",
+            "slow_feed": "Yavaş Besleme",
+            "light": "Gösterge Işığı",
+            "indicator_light": "Gösterge Işığı",
+            "sound": "Ses",
+            "voice_times": "Sesli Çağrı",
+            "factory_reset": None,
+            "meal_plan": None,
+            "fault": None,
+            "food_shortage": None,
+            "grain_shortage": None,
+            "battery_percentage": None,
+            "feed_report": None,
+        }
+        for k_code, v_val in kv.items():
+            if k_code in tuya_labels and tuya_labels[k_code] is None:
+                continue
+            if v_val is None or v_val == "":
+                continue
+            if isinstance(v_val, str) and len(v_val) > 36:
+                continue
+            lbl = tuya_labels.get(k_code, k_code.replace("_", " ").title())
+            val_str = ("Açık" if v_val else "Kapalı") if isinstance(v_val, bool) else str(v_val)
+            metrics.append(f"{lbl}: {val_str}")
         return {
             "connected": True,
             "status": "alert" if food_low else "ok",
