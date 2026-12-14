@@ -1,11 +1,239 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-14T17:27:02Z",
   "keywords": [
     "CSO Ada Ankara",
     "CerModern",
     "Ankara Devlet Tiyatrosu",
-    "IF Performance Hall Ankara"
+    "IF Performance Hall Ankara",
+    "Congresium Ankara"
   ],
-  "events": [],
-  "seenIds": []
+  "events": [
+    {
+      "id": "f1ee52f9d19c",
+      "keyword": "CSO Ada Ankara",
+      "title": "Devlet Çoksesli Korosundan \"Dünya Koro Günü\"ne özel CSO Ada Ankara'da konser",
+      "source": "Anadolu Ajansı",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNnJudTdzVjE3TzNrSlkxaWZNWkRHNW1lS3Q0QzcwWUhsU0RuLUxwbWF6RnFPSUxFcWFzZzJKRHoyTmY1Z3BMem0tSjRXVnpNdll4VnByek0yUDA0blVhclBTeDNRdGJwaE9Gb1dnVmd5dThNazAyOC05QTRqeGFOYTJlS0IzdTFFSGlFM24yaW8zVmNwY211X1FkQldFZkRHOU9VdWFra3BRanlCLXVlcGlwaw?oc=5",
+      "pubDate": "Sun, 13 Dec 2026 17:07:42 GMT"
+    },
+    {
+      "id": "008504771efa",
+      "keyword": "CSO Ada Ankara",
+      "title": "Anatolian Sopranos'tan 15 Ocak'ta CSO Ada Ankara'da Konser",
+      "source": "SanatMat",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxONWVyWGJiaXFMZVp0anFPWWx4d0RqT284bVhVbkg2T1Z2T1ZEOGlQOXFWazV6R1BFUGM1Q2czV1lod3FWLTIwYjdEYmxFLVVZZlNLbVh1UVBubjlxS3MyTmxucWpGdmY2NHNiVmRXRkJhYjd1N0pnWmpicXJkY19hd2N5TDQxTnFWQkFXa2Jfbjh4eHFucmNqRG53?oc=5",
+      "pubDate": "Mon, 14 Dec 2026 13:29:37 GMT"
+    },
+    {
+      "id": "37045031a1e4",
+      "keyword": "CSO Ada Ankara",
+      "title": "CSO Ada Ankara'da yüzlerce ses tek koro olacak",
+      "source": "Turizm Ajansı",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNaHRwUWpEN0pYYUhWMFBaV1lkZ2MyREljZ1V5VnotX0xDLWFJQllBYlB2YXRvUmNIZFJWNU5uaUlfdzUzTzBwYWF1ZklDRXJVeEs2UUJVOVZSRkRweDhqTVAtSW5Cc3p4MjJGdWhXUFFZUkt2UWg1Y1M4Xzd5cVl4czRCMURfQmNQSlJaOUZEMnZ1d9IBjwFBVV95cUxOa1R4WFJtWkhESWFmNmI3bjQtemY3M2Fua0pDUFN4Qk1NLUU5NndXcnBlZWFNSEJvbF9SRmJBQWQzN3EtaFhWVFVZWkRQeFdYY1VwRWgzanl0Um40MXBPZS13bVplb0dhTGZmSWcyVzYyZFh6bDhjQWhvMnR6STBlZ25EYzJjcTNhTWRqRTlzOA?oc=5",
+      "pubDate": "Thu, 10 Dec 2026 08:21:00 GMT"
+    },
+    {
+      "id": "cb543196d8a7",
+      "keyword": "CSO Ada Ankara",
+      "title": "CSO Ada Ankara’da “Birlikte Söyle” konseri 13 Aralık’ta müzikseverlerle buluşacak",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNYVZ0WWRoLUpiNE9MNmt4X3Z1VDZmOFBpaFFNLXJneW1mbTJlQlV3RnZ1OVRScXg2bE5VcTZBRkpLdzNlMkg3U1VpRE1CRzVSTU8yT3JyaEw0OWJJYTlEb3NzQW03WVk3SFJXRVR2OHR0M2VxNmRNUy1vOE5VcWhSMFJMMVFTVEtCYVh6Q19xb3F3R3JaZDRSbGJySlUtZ0wxd3VGNE4yUFpiQQ?oc=5",
+      "pubDate": "Thu, 10 Dec 2026 10:12:00 GMT"
+    },
+    {
+      "id": "25ec48ccae80",
+      "keyword": "CSO Ada Ankara",
+      "title": "Şostakoviç Sovyet Yüzyılı - Cumhurbaşkanlığı Senfoni Orkestrası",
+      "source": "Oggusto",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNc2ZjWEVpZ09RdXREdTd2eTZ5RHRad1pkcnNWWXV4ZDNYenJ6LWJaZVQ2X0xLTmRiaXlaeVNSSXp2TzQ1eC1VblZYUjNOTUJGaUZIUXlnbDk3ZGw4di1yVVI5TkZDS0dZVzc5R0hHSHRncHJhSkpDYjlBVVZ5S2dzai1oUDRxR1FLX1pzQllwbE1LeHBCdTg2dkVqdDZDaGJqS3B3Nw?oc=5",
+      "pubDate": "Fri, 11 Dec 2026 01:19:05 GMT"
+    },
+    {
+      "id": "3bf04fcb0ac6",
+      "keyword": "CerModern",
+      "title": "Model | Ankara CerModern",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE41MEg4SGZlWjR5UzBVaGtUWDAwT0NCdDhVMW1BMUlCeXlURlotVlpLa3l1RFZ1X0dIREdzN3BLdjZmR2F6MDVzbUVxLXM1S3hncW1PWW5jSHFTUExnYmtvUHVFeDg5d0dReEVZMTI4eDZkZTdyUUlvaXlLRF93SVU?oc=5",
+      "pubDate": "Fri, 13 Mar 2026 10:06:52 GMT"
+    },
+    {
+      "id": "e3207377e34e",
+      "keyword": "CerModern",
+      "title": "CerModern’de “Liminal Aporia: Süreksiz Benlik” sergisi sanatseverlerle buluşuyor",
+      "source": "Anka Haber",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQSW8zcUl3UUs5S2dUVUNhMW9lTi1CcmNCb3NBakdHSmplWmNxMXMzUHRNOGhhbmFpcjFuenNtX3ZVRkc1OE01SzVFSG44Nm9oWkZvSkRQLVNRbW1KTFdwOHZJT2I4U3JlVFdUbU5xS0NXbmU3ekV2NnlVbGhiZ3lHa1RuZ3otdlhWZlFUSVJKM0ROZTBIdVl1SHVyYmUyVzh5Y1VHS1I5RjRQTzNYbDZKczNqMHo?oc=5",
+      "pubDate": "Thu, 20 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "0f3832214973",
+      "keyword": "CerModern",
+      "title": "Ankara’da Avrupa Günü sergisi: Doğa ve teknoloji dijital sanatta buluşuyor",
+      "source": "Euronews.com",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOT2tvbnowdG1GNEllZ09pRlZBWURVaGNnLXQ1Uk12V2VhYlZmU0tPalN1NlhSUTdHaHdxeENKbEozUHJzUElROGRaYnQ5R2xKNVJaMmk0OUZJRDhGTkcxSG1QOV8wU0xLSVhyTS1pS0xZS1VuMFNiV1dfU0JVVDkxcjR4djFxV05mWmY5NGtaSjA4ZVdQZFpsMkZ6ZzllN2FqV3BaSkdhYWtlUUE?oc=5",
+      "pubDate": "Fri, 08 May 2026 07:00:00 GMT"
+    },
+    {
+      "id": "52af80ebf45d",
+      "keyword": "CerModern",
+      "title": "Ergin İnan Zaman ve İzler Arasında Sergisi",
+      "source": "Oggusto",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1Ob19JeTV5NTkxWFR4VVZKWEJFSDhGd090SlNJMG90TU1zTkxyMV9fWUNhOFluNGF0UzU1Tzh1b3hxNzdxSXJGUDF6djdkMGxCSVl4OEJhV3NUa3BsTjNKZkF1N2FuYlh1OVZYaGRuSEFibUpfQlMxaWFIQ3c?oc=5",
+      "pubDate": "Thu, 15 Jan 2026 08:00:00 GMT"
+    },
+    {
+      "id": "096a12981c27",
+      "keyword": "CerModern",
+      "title": "The Blaze DJ Set | CerModern Açık Hava | Konser Biletleri",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPS25DSERhM2V5ZGY4VWFxVzhlRkV2VkNCOGZpREhFVko3b19teFNPWlE4Y1dpb2xPS2J2a3ZPSWN5NXhza0dnMUxndnFNOGJENzFWMnJKTDl4LUhYMHZGOHJGMjZpZDZtTEx5cGxId1lrUzVnRTQ4UWtzTG0wb1Bpb203YTlTMi1DR3BWaFNsSXF5MTVIX1E?oc=5",
+      "pubDate": "Fri, 26 Jun 2026 15:37:53 GMT"
+    },
+    {
+      "id": "552d16e45ee6",
+      "keyword": "Ankara Devlet Tiyatrosu",
+      "title": "Ankara’nın en büyük tiyatro sahnesi hangisi?",
+      "source": "Yeni Ankara",
+      "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPOU9qREg0QXNwaVhzbFpPakNGQUFhZVpUY3lmZXYtdkxFZDZhbl9BMHBFcHNxclRqOExMTFJwdWVudFJvMEJPME5NVmdOVWg5TjRFVzVra3ZuNXBDeDhieFp3b09oYk5wVkFsQXVMV3laTnQ3N2pxV04xTWZ4VVdnTkVtcWd3Vkt0elFqUU9EeV9fN0xfaFR5R1gyTVlvbEVVR2JuN0htVWVhVGJaNDRnTU1FazRGMjRHUjhFQmZOWV9kdGU3a0Vj?oc=5",
+      "pubDate": "Mon, 14 Dec 2026 11:44:31 GMT"
+    },
+    {
+      "id": "1d6463e97cc0",
+      "keyword": "Ankara Devlet Tiyatrosu",
+      "title": "Ankara Devlet Tiyatrosu küçük yetenekleri sahneye davet ediyor",
+      "source": "Anadolu Ajansı",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQQkxSVmx3UXFULTZUQzFIbVZJM3QzeWtZb0U3eTdTVE90S0VldVQyaW9vWDh5NWR3aW5iY0owbXc5RVBzNjU5aFBEMklIYXBfbTgySVp3ODhaU0paanFxdk9LQWtBOGZaOVMtdE13dHY4SGtxUTR1RWhJU2ZmUHpKckp0Rmd5clpPMmVDUi1pckFhY3N1c2FCTXRUTkJ6WW5aVGhoTA?oc=5",
+      "pubDate": "Thu, 22 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "d07c2b3201cf",
+      "keyword": "Ankara Devlet Tiyatrosu",
+      "title": "Tolga Aydoğan yazdı : Kırmızı Evin Kaderi",
+      "source": "Cumhuriyet",
+      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxQX0ZkajUwZzZFVkhDSmxDSkliYldxNTVJMXZ3UHlEZ29FMVpXVzFrYXdTOTFEMHVIbURCMVIzYmRVSU10ZmJQdzFJSEhKekFXTllBelc3bGM3MkhwN1J1OEE3NG1sUG9IQ2VfbHRzTlcyZjI4YVJNZUpyQ01qeHhLU1pmU2VISkk?oc=5",
+      "pubDate": "Wed, 09 Dec 2026 01:00:00 GMT"
+    },
+    {
+      "id": "55d35264d623",
+      "keyword": "Ankara Devlet Tiyatrosu",
+      "title": "Ankara Haberleri - Ankara’da tiyatro seferberliği - Yerel Haberler",
+      "source": "Hürriyet",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPeHN6aVFvbFBtOXFhTTJOWTRPWGhYX1dKTzJ6MmVwRUlCVUJlamJBaEFJYTF4NVBRemFobW92OFNWdm1tUmlvbU8yU212MlRRM3BnaUdKSWxzTDZrZ3dncXVGUlMxWVBaelJuRXRCTDktbi1ZVExlbThoTEtXVmhydi1tVHMwU0ZrU1hfaU8tdV9aUQ?oc=5",
+      "pubDate": "Wed, 18 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "e93d744844e2",
+      "keyword": "Ankara Devlet Tiyatrosu",
+      "title": "Ankara Devlet Tiyatrosu'nun yeni sezonda hedefi 500 bini aşkın seyirciye ulaşmak",
+      "source": "TRT Haber",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPaktDaFlqQTRUT2ZGOUtzYWJPcV9oTTBYT2VqN3ZJSTRKTFUyRjVqVWlFT3I5WXRIM0daX0VhR2NQclpTdG9xN2tnTlBtVGZvSE04S2NyOWp0NlRPcHI0UzRFdGRUOWd1WkdKdHlQeEV0YWRReXlRUlc1OHNyN2VtUzVaX3lnZkI4bDV3TldtMkEwVDFUeFJScWJsRXNYSG8xTlhHWlNiOU4wSTdBY1FOVWZMZEpqNlNubDRJVjNLSFdmdlhkOUJlUHQ5SWFEZmtl?oc=5",
+      "pubDate": "Sat, 31 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "504639453334",
+      "keyword": "IF Performance Hall Ankara",
+      "title": "27 Kasım 2026 konser ve etkinlik takvimi: Bugün neler var?",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQLUI0NV81SzBlNzctdDhMNlV5bXZVOS1ITlg4Y3pITlpRM2wxUlZ3Ulo0VXI0REw3V3RmdlNzQkJSdHA4Y3JLZEJ2Q3RTdXQ2b2p4NDVXU25FSVBkNU91UkRVREozdWF5WFpMYngycVJMSHY0UXRnLWZNcTEyeGdqUEItTUtWM0JBeVVMWDd6Z1c1NXc4cWVSRA?oc=5",
+      "pubDate": "Fri, 27 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "68aa0bd96793",
+      "keyword": "IF Performance Hall Ankara",
+      "title": "Şehrin Ritmini Yakalayın: Ankara’da Unutulmaz Bir Gece İçin En İyi 10 Canlı Müzik Adresi",
+      "source": "Oggusto",
+      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPR1BsLXBzQ0lYdkNtME9iTms1clB0TWV6b3R6d0hJb3UyVHhPRlc4MXJIN3FyOFRhbVlXRkR5dXJYc1NOXy15RDgzWnpaRVItalJRdEFRcUZvUGdYT01mLWVUb0lGT0J6SmMwSG5EMnppbFY5UWI5Nkd1NVZDZjRja3RpVTBsWmgw?oc=5",
+      "pubDate": "Wed, 18 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "29a7ab937303",
+      "keyword": "IF Performance Hall Ankara",
+      "title": "26 Ekim – 1 Kasım Konser Takvimi: Bu Haftanın En Eğlenceli Ankara, İzmir, Bursa, Eskişehir Konserleri",
+      "source": "Onedio",
+      "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNWVctVkpYQk8wSS1QZlhTcW41Q0dkN1pQUFhRbmY4aHBJN2oyWVBoY2tqS0tCODdPSXI2Y3dLVk9WYlFVR1NLNW5pQU81NlpHRjJMdXk3RVlNNHRDRUdLbkxaampDdjF0NUdmQUJPbE53LTE3dnY3WnJFX0NrSC1xQmVRSXJVcGxWWW1sTURleGVFZTRMWVdHaHB1Mk9MWS1CNzRhNXRGSHpmWWJFSWc2NDQxeENyTWhKTjhmcm9hNGVIdEJNdG1J?oc=5",
+      "pubDate": "Sun, 25 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "01d6696316fb",
+      "keyword": "IF Performance Hall Ankara",
+      "title": "20 Ekim 2026 İstanbul ve Ankara etkinlikleri: Bugün hangi konserler ve tiyatrolar var?",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOQXhKYVNRZ1hlR1ExTThBQ1RJOGVXRjIzbkZ4bUIwdjJDREtfSHlPMUhxZkRGem1LdkJITmdtWUlmQ3VSYVlzNGVXeVpsWmlIRWNZSnJoemo1WEFfckl5bldFeHBKSlhsVVIxMGNoVmJJbjVZNUlNRUo0WVhOSWZpemFxMFNRUGlfTXl3WXBZU1BwdUQxR3JPNUt0Q3Y3STNKQy1PZWZRY0twRlBoZDVJN1NWOTNDZ2c2ZkhaTDNR?oc=5",
+      "pubDate": "Tue, 20 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "16d0b1089571",
+      "keyword": "IF Performance Hall Ankara",
+      "title": "Ara Güler’in objektifinden…",
+      "source": "Hürriyet",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOd3RIdGRYWVBycGhVOWlhLVJOcW1obFVadUZrVVFxZkNtbXVMY2lDZDZTRTFXa3RESEY4Qkd5Y2hBblFzTE1aRG42S0NzejhRbThVdU5Gclk5eVEzRnAzTnQxdHFjV1dGWTBKM2dKY1IxVXRoNHpNdFh5N1BYVWhGbjJGTVdXdjV4blpwOUh5UjI1eDg?oc=5",
+      "pubDate": "Thu, 23 Apr 2026 07:00:00 GMT"
+    },
+    {
+      "id": "e6e7e8bfc772",
+      "keyword": "Congresium Ankara",
+      "title": "Ankara’da konser ve tiyatro çıkışı eve dönüş rehberi",
+      "source": "Yeni Ankara",
+      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOT1BraWttV3JtN2ZLVFFHczNZWkFDbk5XUFdUNFpjeDBESTNJbkR4aS14bVcwXzdfd3RWMDVPRFhPOVBnaUtEOF83emd0eVkzcU9kdjNpRDdBa2dHREdsRWRHWFZ4dkN3dnNDQnlTWTlWQndCTVRUU014U0V6QUxJMUlYRDBqbmlvQ0otdHlTa3VXSDZfNmpHZnpXVW5YUFN1dEVDS05halpDbnBsQWd2YXU5WV9GWVZTNlB4OXhISQ?oc=5",
+      "pubDate": "Mon, 14 Dec 2026 14:30:09 GMT"
+    },
+    {
+      "id": "4d7bc33c664c",
+      "keyword": "Congresium Ankara",
+      "title": "Ajda Pekkan | Ankara Congresium | Konser Biletleri",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOSE01RlZFaEViR2dYQ1hRY0xJN0ltaF9aS01fb184UzFXLVhhc29aampyV3VKY2RsQmpsSWhldGlzTXFzbFJOUFFTTXZYNFJweTZjdTBMMk5HUFNZc3dsbllKQnkyckZPMm9uWmVFSWswWVg0SjZtZHRHQVhqaEhrOGJNZTdEck5FMDAyTmxn?oc=5",
+      "pubDate": "Fri, 20 Nov 2026 15:34:15 GMT"
+    },
+    {
+      "id": "30ba125ddc1a",
+      "keyword": "Congresium Ankara",
+      "title": "Levent Yüksel ATO Congresium'da konser verecek",
+      "source": "Başkent Gazetesi",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPUjNWX090WUcxSE1hUXdtbkduS1MteUZvYllZN0tFR3Jjc1VWUElvVlNpRlktdmc1cE1yQWF6dV9reTFXa1JJc2dHU1cta1lmc0JDdUdMazFTeW9xTDFUdFBqdGRsYjVtNUcyQ05NNUhGTGJoV3BWNzFObkVKNmg1Tnc2QjA?oc=5",
+      "pubDate": "Sat, 28 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "be1dd2cadbdf",
+      "keyword": "Congresium Ankara",
+      "title": "30 Kasım Ankara ve İstanbul etkinlikleri: Bugün ne yapılır?",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNRnBBRU5wSnVyX1pwOVdXZThlSVZTYlZoS0MycHRtb25ncTcyTWNRcThrQWYzSEhZRjc4OVIycGhIUi1KNVFxWGphRkY4Q3JkTGF0MGtmSHQzSUJDV1J4dWJCdkVmd19HNDR4blpEb3Q1SmlJcHFDS3g3WUhVX3o2SFp2MlpsdWdJQTF1b2NPREVRc3dIMTJGMGFR?oc=5",
+      "pubDate": "Mon, 30 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "fabbab0f8e4f",
+      "keyword": "Congresium Ankara",
+      "title": "Ege’nin sesini Billboard’a taşıyan yıldız Ankara’da",
+      "source": "www.milliyetsanat.com",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPRENlUFNfS3dtVF9GaWlsQkJocTRmZ2xEUUpkMmktdWozOGJkZFhuZDVoRzlfWld0UURMQVdnQ1gzZEdGNmxLYXVrdXRyMXhjcHBvZ2kwaTJVUEdaM3lZaW1RY0plV19rVHNpc2F2Tl8zTmpQQ2lvTzhIY2cyOFVVTk5pNUhLX2d2R3NhU0VIR2dKOEpBSklNcXUtbnU4VnpxT0RQUQ?oc=5",
+      "pubDate": "Tue, 25 Aug 2026 07:00:00 GMT"
+    }
+  ],
+  "seenIds": [
+    "0f3832214973",
+    "30ba125ddc1a",
+    "e3207377e34e",
+    "3bf04fcb0ac6",
+    "16d0b1089571",
+    "f1ee52f9d19c",
+    "52af80ebf45d",
+    "37045031a1e4",
+    "504639453334",
+    "25ec48ccae80",
+    "d07c2b3201cf",
+    "29a7ab937303",
+    "55d35264d623",
+    "be1dd2cadbdf",
+    "008504771efa",
+    "e6e7e8bfc772",
+    "cb543196d8a7",
+    "68aa0bd96793",
+    "1d6463e97cc0",
+    "096a12981c27",
+    "552d16e45ee6",
+    "01d6696316fb",
+    "fabbab0f8e4f",
+    "4d7bc33c664c",
+    "e93d744844e2"
+  ]
 }
