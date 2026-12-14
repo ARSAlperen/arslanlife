@@ -684,31 +684,37 @@ def fetch_xiaomi():
         extra = purifier.get("extra") or {}
         print("Xiaomi purifier info:", {"name": name, "model": purifier.get("model"), "online": online})
 
+        model_l = str(purifier.get("model") or "").lower()
+        is_cpa4 = "cpa4" in model_l
         pm25 = extra.get("aqi")
         filter_life = None
+        filter_days = None
+        mode_label = None
         humidity = None
         temp = None
         power_on = None
 
-        # Query MiOT cloud properties for Air Purifier (siid 2=power, 3=env pm25/hum/temp, 4=filter life)
+        # Query MiOT cloud properties (exact spec for xiaomi.airp.cpa4 + general Air Purifier fallback)
         if did and (hasattr(mc, "request_country") or hasattr(mc, "request")):
             try:
                 req_params = {
                     "params": [
                         {"did": did, "siid": 2, "piid": 1},  # power
-                        {"did": did, "siid": 3, "piid": 4},  # humidity
-                        {"did": did, "siid": 3, "piid": 6},  # pm2.5
-                        {"did": did, "siid": 3, "piid": 7},  # temp
-                        {"did": did, "siid": 3, "piid": 8},  # temp alt
-                        {"did": did, "siid": 4, "piid": 3},  # filter life %
-                        {"did": did, "siid": 4, "piid": 1},  # filter life alt
+                        {"did": did, "siid": 2, "piid": 4},  # mode (cpa4: 0=Auto, 1=Sleep, 2=Manual)
+                        {"did": did, "siid": 3, "piid": 4},  # cpa4: pm2.5 | others: humidity
+                        {"did": did, "siid": 3, "piid": 6},  # others: pm2.5
+                        {"did": did, "siid": 3, "piid": 7},  # others: temp
+                        {"did": did, "siid": 4, "piid": 1},  # filter life %
+                        {"did": did, "siid": 4, "piid": 3},  # filter life alt / used hours
+                        {"did": did, "siid": 4, "piid": 4},  # cpa4: filter left days
                     ]
                 }
+                payload = {"data": json.dumps(req_params)}
                 if hasattr(mc, "request_country"):
-                    raw_resp = mc.request_country("/miotspec/prop/get", req_params, country=country)
+                    raw_resp = mc.request_country("/miotspec/prop/get", country, payload)
                 else:
                     api_host = "api.io.mi.com" if country == "cn" else f"{country}.api.io.mi.com"
-                    raw_resp = mc.request(f"https://{api_host}/app/miotspec/prop/get", {"data": json.dumps(req_params)})
+                    raw_resp = mc.request(f"https://{api_host}/app/miotspec/prop/get", payload)
                 if isinstance(raw_resp, (bytes, str)):
                     raw_resp = json.loads(raw_resp)
                 res_list = (raw_resp or {}).get("result") or []
@@ -719,22 +725,33 @@ def fetch_xiaomi():
                     si, pi, val = r.get("siid"), r.get("piid"), r.get("value")
                     if si == 2 and pi == 1 and isinstance(val, bool):
                         power_on = val
-                    elif si == 3 and pi == 6 and isinstance(val, (int, float)):
+                    elif si == 2 and pi == 4 and is_cpa4 and isinstance(val, int):
+                        mode_label = {0: "Otomatik", 1: "Uyku", 2: "Manuel"}.get(val)
+                    elif si == 3 and pi == 4 and isinstance(val, (int, float)):
+                        if is_cpa4:
+                            pm25 = int(val)
+                        elif 0 <= val <= 100:
+                            humidity = int(val)
+                    elif si == 3 and pi == 6 and not is_cpa4 and isinstance(val, (int, float)):
                         pm25 = int(val)
-                    elif si == 3 and pi == 4 and isinstance(val, (int, float)) and 0 <= val <= 100:
-                        humidity = int(val)
-                    elif si == 3 and pi in (7, 8) and isinstance(val, (int, float)) and -10 <= val <= 60:
+                    elif si == 3 and pi == 7 and not is_cpa4 and isinstance(val, (int, float)) and -10 <= val <= 60:
                         temp = round(float(val), 1)
-                    elif si == 4 and pi in (1, 3) and isinstance(val, (int, float)) and 0 <= val <= 100 and filter_life is None:
+                    elif si == 4 and pi == 1 and isinstance(val, (int, float)) and 0 <= val <= 100:
                         filter_life = int(val)
+                    elif si == 4 and pi == 3 and not is_cpa4 and isinstance(val, (int, float)) and 0 <= val <= 100 and filter_life is None:
+                        filter_life = int(val)
+                    elif si == 4 and pi == 4 and is_cpa4 and isinstance(val, (int, float)) and 0 <= val <= 1000:
+                        filter_days = int(val)
             except Exception as pe:
                 print(f"Xiaomi MiOT props warning: {pe}")
 
         metrics = [f"Durum: {'Açık' if power_on else ('Kapalı' if power_on is False else ('Çevrimiçi' if online else 'Çevrimdışı'))}"]
+        if mode_label:
+            metrics.append(f"Mod: {mode_label}")
         if pm25 is not None:
             metrics.append(f"PM2.5: {pm25} µg/m³")
         if filter_life is not None:
-            metrics.append(f"HEPA Filtre: %{filter_life}")
+            metrics.append(f"HEPA Filtre: %{filter_life}" + (f" ({filter_days}g)" if filter_days is not None else ""))
         if temp is not None:
             metrics.append(f"Sıcaklık: {temp}°C")
         if humidity is not None:
