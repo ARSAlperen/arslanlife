@@ -638,6 +638,7 @@ def fetch_xiaomi():
     try:
         from micloud import MiCloud
 
+        print(f"Xiaomi auth mode: {'XIAOMI_SESSION_JSON' if session_raw else 'EMAIL/PASSWORD'} (country={country})")
         mc = MiCloud(email or "user", password or "pass")
         if session_raw:
             sess = json.loads(session_raw)
@@ -649,6 +650,8 @@ def fetch_xiaomi():
                 country = str(sess.get("country")).strip() or country
             if not mc.user_id or not mc.ssecurity or not mc.service_token:
                 return {"connected": False, "status": "warn", "summary": "XIAOMI_SESSION_JSON eksik alan içeriyor", "metrics": [], "alertText": ""}
+            if hasattr(mc, "_init_session"):
+                mc._init_session()
         else:
             if not mc.login():
                 return {"connected": False, "status": "warn", "summary": "Xiaomi giriş reddedildi (XIAOMI_SESSION_JSON kullan)", "metrics": [], "alertText": ""}
@@ -674,7 +677,7 @@ def fetch_xiaomi():
         power_on = None
 
         # Query MiOT cloud properties for Air Purifier (siid 2=power, 3=env pm25/hum/temp, 4=filter life)
-        if did and hasattr(mc, "request_country"):
+        if did and (hasattr(mc, "request_country") or hasattr(mc, "request")):
             try:
                 req_params = {
                     "params": [
@@ -687,7 +690,11 @@ def fetch_xiaomi():
                         {"did": did, "siid": 4, "piid": 1},  # filter life alt
                     ]
                 }
-                raw_resp = mc.request_country("/miotspec/prop/get", req_params, country=country)
+                if hasattr(mc, "request_country"):
+                    raw_resp = mc.request_country("/miotspec/prop/get", req_params, country=country)
+                else:
+                    api_host = "api.io.mi.com" if country == "cn" else f"{country}.api.io.mi.com"
+                    raw_resp = mc.request(f"https://{api_host}/app/miotspec/prop/get", {"data": json.dumps(req_params)})
                 if isinstance(raw_resp, (bytes, str)):
                     raw_resp = json.loads(raw_resp)
                 res_list = (raw_resp or {}).get("result") or []
