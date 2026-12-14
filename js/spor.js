@@ -1,11 +1,12 @@
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=6.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=4.9";
-import { pushPersonalToCloud } from "./firebase.js?v=4.9";
-import { showToast, preserveInputsDuring } from "./ui.js?v=4.9";
+} from "./state.js?v=6.0";
+import { pushPersonalToCloud } from "./firebase.js?v=6.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
-} from "./beslenme.js?v=4.9";
+} from "./beslenme.js?v=6.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -572,6 +573,12 @@ export function deleteMeasurement(id) {
 
 export function selectAnalyticsExercise(name) {
   selectedAnalyticsEx = name;
+  renderSpor();
+}
+
+let analitikSubTab = "spor"; // "spor" | "enabiz"
+export function setAnalitikSubTab(sub) {
+  analitikSubTab = sub === "enabiz" ? "enabiz" : "spor";
   renderSpor();
 }
 
@@ -1146,6 +1153,16 @@ function renderSporInner(box) {
   } else if (currentSporTab === "beslenme") {
     box.innerHTML = renderBeslenmeHtml();
   } else if (currentSporTab === "analitik") {
+    registerEnabizHooks({ onChange: renderSpor });
+    const subBar = `
+      <div class="chip-row" style="margin-bottom:10px;">
+        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📊 Spor & Vücut</div>
+        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız Tahlil</div>
+      </div>`;
+    if (analitikSubTab === "enabiz") {
+      box.innerHTML = subBar + renderEnabizHtml();
+      return;
+    }
     const records = getAllExerciseRecords();
     const exNames = Object.keys(records);
     if (!selectedAnalyticsEx || !records[selectedAnalyticsEx]) selectedAnalyticsEx = exNames[0] || "";
@@ -1170,7 +1187,7 @@ function renderSporInner(box) {
     const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
     const meas = state.spor.measurements || [];
 
-    box.innerHTML = `
+    box.innerHTML = subBar + `
       <div class="card">
         <div class="row">
           <div style="font-weight:700;">🔥 12 Haftalık Aktivite Isı Haritası</div>

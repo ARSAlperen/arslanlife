@@ -1,4 +1,4 @@
-export const APP_VERSION = "v4.9 • 📚 Kitaplık, Raf AI & Hata Günlüğü";
+export const APP_VERSION = "v6.0 • 🚀 Akıllı Ev, Sağlık, Çift & Kültür Mega Paketi";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -70,7 +70,8 @@ export const DEFAULT_STATE = {
   filmSkipped: [],
   music: {
     favorites: [],
-    lastRecs: []
+    lastRecs: [],
+    lastPlaylistTitle: ""
   },
   weather: {
     locations: [],
@@ -83,6 +84,8 @@ export const DEFAULT_STATE = {
   },
   personalNotes: [],
   personalTasks: [],
+  bloodTests: [],
+  curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
   shared: {
     alisveris: {},
@@ -104,7 +107,14 @@ export const DEFAULT_STATE = {
     priceWatch: [],
     errorLogs: [],
     books: [],
-    bookGoals: { alperen: 12, zeynep: 24 }
+    bookGoals: { alperen: 12, zeynep: 24 },
+    smartHomeCare: {},
+    medicines: [],
+    plants: [],
+    couplePulses: [],
+    treasureHunts: [],
+    billWheelPeople: ["Alperen", "Zeynep"],
+    ankaraRadar: { keywords: ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"], seenIds: [] }
   },
   meta: {
     personalUpdatedAt: 0,
@@ -145,7 +155,8 @@ export function normalizeState(saved) {
     },
     music: {
       favorites: Array.isArray(savedMusic.favorites) ? savedMusic.favorites : [],
-      lastRecs: Array.isArray(savedMusic.lastRecs) ? savedMusic.lastRecs : []
+      lastRecs: Array.isArray(savedMusic.lastRecs) ? savedMusic.lastRecs : [],
+      lastPlaylistTitle: String(savedMusic.lastPlaylistTitle || "")
     },
     weather: {
       locations: Array.isArray(savedWeather.locations) ? savedWeather.locations : [],
@@ -176,7 +187,19 @@ export function normalizeState(saved) {
       priceWatch: Array.isArray(savedShared.priceWatch) ? savedShared.priceWatch : [],
       errorLogs: Array.isArray(savedShared.errorLogs) ? savedShared.errorLogs : [],
       books: Array.isArray(savedShared.books) ? savedShared.books : [],
-      bookGoals: savedShared.bookGoals && typeof savedShared.bookGoals === "object" ? { alperen: 12, zeynep: 24, ...savedShared.bookGoals } : { alperen: 12, zeynep: 24 }
+      bookGoals: savedShared.bookGoals && typeof savedShared.bookGoals === "object" ? { alperen: 12, zeynep: 24, ...savedShared.bookGoals } : { alperen: 12, zeynep: 24 },
+      smartHomeCare: savedShared.smartHomeCare && typeof savedShared.smartHomeCare === "object" ? savedShared.smartHomeCare : {},
+      medicines: Array.isArray(savedShared.medicines) ? savedShared.medicines : [],
+      plants: Array.isArray(savedShared.plants) ? savedShared.plants : [],
+      couplePulses: Array.isArray(savedShared.couplePulses) ? savedShared.couplePulses : [],
+      treasureHunts: Array.isArray(savedShared.treasureHunts) ? savedShared.treasureHunts : [],
+      billWheelPeople: Array.isArray(savedShared.billWheelPeople) && savedShared.billWheelPeople.length ? savedShared.billWheelPeople : ["Alperen", "Zeynep"],
+      ankaraRadar: savedShared.ankaraRadar && typeof savedShared.ankaraRadar === "object"
+        ? {
+            keywords: Array.isArray(savedShared.ankaraRadar.keywords) ? savedShared.ankaraRadar.keywords : ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"],
+            seenIds: Array.isArray(savedShared.ankaraRadar.seenIds) ? savedShared.ankaraRadar.seenIds : []
+          }
+        : { keywords: ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"], seenIds: [] }
     },
     meta: { ...base.meta, ...(saved.meta || {}) }
   };
@@ -185,6 +208,18 @@ export function normalizeState(saved) {
   if (!Array.isArray(merged.partnerFilms)) merged.partnerFilms = [];
   if (!Array.isArray(merged.personalNotes)) merged.personalNotes = [];
   if (!Array.isArray(merged.personalTasks)) merged.personalTasks = [];
+  if (!Array.isArray(merged.bloodTests)) merged.bloodTests = [];
+  if (!merged.curiosity || typeof merged.curiosity !== "object") {
+    merged.curiosity = { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" };
+  } else {
+    merged.curiosity = {
+      date: String(merged.curiosity.date || ""),
+      cards: Array.isArray(merged.curiosity.cards) ? merged.curiosity.cards : [],
+      index: Number(merged.curiosity.index) || 0,
+      favorites: Array.isArray(merged.curiosity.favorites) ? merged.curiosity.favorites : [],
+      topic: String(merged.curiosity.topic || "Karışık")
+    };
+  }
   if (!Array.isArray(merged.places)) merged.places = [];
   if (savedSpor.targets && savedSpor.targets.Gym === undefined) {
     const legacyGym = (Number(savedSpor.targets.A) || 0) + (Number(savedSpor.targets.B) || 0);

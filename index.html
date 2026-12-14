@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.9" />
+  <link rel="stylesheet" href="css/style.css?v=6.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -319,7 +319,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Plan & Rota</button>
         <button class="tab-btn" id="seyahatTab-valiz" onclick="setSeyahatTab('valiz')">🧳 Ortak Valiz</button>
-        <button class="tab-btn" id="seyahatTab-doviz" onclick="setSeyahatTab('doviz')">💱 Döviz</button>
+        <button class="tab-btn" id="seyahatTab-doviz" onclick="setSeyahatTab('doviz')">💱 Döviz & Menü</button>
       </div>
       <div id="seyahat-content"></div>
     </div>
@@ -331,6 +331,7 @@
         <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcamalar</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
         <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
+        <button class="tab-btn" id="evTab-akilli" onclick="setEvTab('akilli')">🏡 Akıllı Ev</button>
       </div>
       <div id="ev-content"></div>
     </div>
@@ -341,7 +342,8 @@
         <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
         <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyon (TR)</button>
         <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel Günler</button>
-        <button class="tab-btn" id="etkinlikTab-kapsul" onclick="setEtkinlikTab('kapsul')">💌 Kapsül</button>
+        <button class="tab-btn" id="etkinlikTab-kapsul" onclick="setEtkinlikTab('kapsul')">💌 İkimiz</button>
+        <button class="tab-btn" id="etkinlikTab-ankara" onclick="setEtkinlikTab('ankara')">🎫 Ankara</button>
       </div>
       <div id="etkinlik-content"></div>
     </div>
@@ -742,7 +744,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v4.9",
+          version: "v5.0.2",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -797,6 +799,6 @@
     };
   })();
   </script>
-  <script type="module" src="js/app.js?v=4.9"></script>
+  <script type="module" src="js/app.js?v=6.0"></script>
 </body>
 </html>

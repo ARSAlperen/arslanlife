@@ -1,66 +1,78 @@
 import {
   APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=4.9";
+} from "./state.js?v=6.0";
 import {
   showToast, triggerToastUndo
-} from "./ui.js?v=4.9";
+} from "./ui.js?v=6.0";
 import {
   testNtfyNotification, notifyDailyUrgentOnce
-} from "./notify.js?v=4.9";
+} from "./notify.js?v=6.0";
 import {
   syncLocalErrorsToShared, updateSettingsErrorBadge, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport, renderErrorLogModal
-} from "./diagnostics.js?v=4.9";
+} from "./diagnostics.js?v=6.0";
 import {
   testGeminiKey, testTmdbKey
-} from "./gemini.js?v=4.9";
+} from "./gemini.js?v=6.0";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=4.9";
+} from "./firebase.js?v=6.0";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=4.9";
+} from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight
-} from "./spor.js?v=4.9";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab
+} from "./spor.js?v=6.0";
 import {
   registerBeslenmeHook, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals
-} from "./beslenme.js?v=4.9";
+} from "./beslenme.js?v=6.0";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress, setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
-} from "./film.js?v=4.9";
+} from "./film.js?v=6.0";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=4.9";
+} from "./mekan.js?v=6.0";
 import {
   detectAisle, getPendingTasks, renderHomePendingTasks, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
-} from "./liste.js?v=4.9";
+} from "./liste.js?v=6.0";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, toggleFavoriteTrack
-} from "./muzik.js?v=4.9";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, toggleFavoriteTrack, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
+} from "./muzik.js?v=6.0";
 import {
-  renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp
-} from "./seyahat.js?v=4.9";
+  renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
+} from "./seyahat.js?v=6.0";
 import {
-  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch
-} from "./ev.js?v=4.9";
+  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, sendCatSummaryNtfy
+} from "./ev.js?v=6.0";
 import {
-  renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule
-} from "./etkinlik.js?v=4.9";
+  renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
+} from "./etkinlik.js?v=6.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=4.9";
+} from "./hava.js?v=6.0";
 import {
   registerKomutaHook, toggleVoiceCommand, runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=4.9";
+} from "./komuta.js?v=6.0";
 import {
   registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, getPs5DealAlerts, generatePs5Recommendations, renderPs5
-} from "./ps5.js?v=4.9";
+} from "./ps5.js?v=6.0";
 import {
-  openToolsModal, closeToolsModal, setToolsTab, setWheelCat, addCustomActivity, spinActivityWheel, suggestAiWheelIdea, addQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setScannerMode, handleScannerPhoto, clearScannerPhoto, runSmartScanner, openCoachModal, closeCoachModal, clearCoachChat, sendCoachMessage, openMonthlyReportModal, closeMonthlyReportModal, setMonthlyReportOffset, shareMonthlyReportWhatsApp
-} from "./araclar.js?v=4.9";
+  openToolsModal, closeToolsModal, setToolsTab, setWheelCat, addCustomActivity, spinActivityWheel, suggestAiWheelIdea, addQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setScannerMode, handleScannerPhoto, clearScannerPhoto, runSmartScanner, openCoachModal, closeCoachModal, clearCoachChat, sendCoachMessage, openMonthlyReportModal, closeMonthlyReportModal, setMonthlyReportOffset, shareMonthlyReportWhatsApp, copyScannerResult, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, setBillWheelMode, addBillWheelPerson, removeBillWheelPerson, spinBillWheel
+} from "./araclar.js?v=6.0";
 import {
-  renderKitap, setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline, addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks, startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail, toggleBookOwned, setBookStatus, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar, deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist, addRecBookToRadar, editBookGoal
-} from "./kitap.js?v=4.9";
+  renderKitap, setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline, addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks, startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail, toggleBookOwned, setBookStatus, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar, deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist, addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl, handleBookQuotePhoto, addBookQuoteManual, deleteBookQuote
+} from "./kitap.js?v=6.0";
+import {
+  setMedSymptomFilter, setMedSearchQuery, toggleMedAddForm, addMedicineManual, handleMedPhotoScan, editMedicineExpiry, deleteMedicine, getExpiringMedicineAlerts
+} from "./ilac.js?v=6.0";
+import {
+  registerBitkiHooks, togglePlantAddForm, addPlantManual, handleIdentifyPlantPhoto, handleLeafDoctorPhoto, logPlantAction, deletePlant, getPlantAlerts
+} from "./bitki.js?v=6.0";
+import {
+  selectLabMarker, toggleLabManualForm, toggleLabTextImport, addLabTestManual, handleLabPhotoImport, handleLabTextImport, deleteLabTest
+} from "./enabiz.js?v=6.0";
+import {
+  setCuriositySubView, setCuriosityTopic, stepCuriosityCard, loadMoreCuriosityCards, toggleCuriosityFavorite
+} from "./merak.js?v=6.0";
 
 let currentView = "home";
 let navHistory = [];
@@ -319,7 +331,7 @@ function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
   if (!card || !list) return;
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts()];
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getSmartHomeAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
   notifyDailyUrgentOnce(alerts);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
@@ -609,7 +621,7 @@ function openApp(name) {
   if (name === "ev") renderEv();
   if (name === "etkinlik") renderEtkinlik();
   if (name === "hava") refreshWeather(false);
-  if (name === "kitap") renderKitap();
+  if (name === "kitap") { renderKitap(); refreshMissingBookCovers(false); }
   if (name === "ps5") { renderPs5(); loadPs5Deals(false); }
 }
 
@@ -859,6 +871,8 @@ function openSettings() {
   document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
   document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
   document.getElementById("cfgGemini").value = state.config.geminiKey || "";
+  const ntfyOpenEl = document.getElementById("cfgNtfyTopic");
+  if (ntfyOpenEl) ntfyOpenEl.value = state.config.ntfyTopic || "";
   document.getElementById("cfgPinInput").value = "";
   const diag = document.getElementById("cloudDiagBox");
   if (diag) diag.textContent = "";
@@ -896,6 +910,7 @@ async function saveSettings() {
     if (currentView === "ps5" && !isPs5EnabledForProfile()) showView("home");
     else if (isPs5EnabledForProfile()) { loadPs5Deals(false); if (currentView === "ps5") renderPs5(); }
   }
+  pushPersonalToCloud(true);
   verifyApiKeys();
   showToast("Ayarlar kaydedildi!", { type: "success" });
 }
@@ -1011,6 +1026,8 @@ function initGestures() {
       !document.getElementById("workoutSummaryModal")?.classList.contains("hidden") ||
       !document.getElementById("barcodeModal")?.classList.contains("hidden") ||
       !document.getElementById("weeklySummaryModal").classList.contains("hidden") ||
+      !document.getElementById("bookDetailModal")?.classList.contains("hidden") ||
+      !document.getElementById("errorLogModal")?.classList.contains("hidden") ||
       !document.getElementById("lockScreen").classList.contains("hidden");
   }
   function resetPull() {
@@ -1021,7 +1038,7 @@ function initGestures() {
     pullInd.textContent = "↓ Güncellemek için çek";
   }
   document.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1 || isOverlayOpen()) return;
+    if (currentView !== "home" || e.touches.length !== 1 || isOverlayOpen()) return;
     const t = e.touches[0];
     if (window.scrollY <= 0 && t.clientX > 36 && !e.target.closest(".map-box")) {
       pulling = true; pStartY = t.clientY; pStartX = t.clientX; pullDist = 0;
@@ -1030,7 +1047,7 @@ function initGestures() {
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (!pulling || e.touches.length !== 1) return;
-    if (window.scrollY > 0) { pulling = false; resetPull(); return; }
+    if (currentView !== "home" || window.scrollY > 0) { pulling = false; resetPull(); return; }
     const t = e.touches[0];
     const dy = t.clientY - pStartY;
     const dx = Math.abs(t.clientX - pStartX);
@@ -1039,12 +1056,12 @@ function initGestures() {
     const clamped = Math.min(dy, 130);
     pullInd.style.transform = `translate(-50%, ${-64 + clamped * 0.85}px)`;
     pullInd.style.opacity = String(Math.min(1, clamped / 65));
-    if (dy >= 85) { pullInd.classList.add("ready"); pullInd.textContent = "↻ Bırakınca güncellenecek"; }
+    if (dy >= 105) { pullInd.classList.add("ready"); pullInd.textContent = "↻ Bırakınca güncellenecek"; }
     else { pullInd.classList.remove("ready"); pullInd.textContent = "↓ Güncellemek için çek"; }
   }, { passive: true });
   document.addEventListener("touchend", () => {
     if (!pulling) return;
-    const go = pullDist >= 85;
+    const go = currentView === "home" && pullDist >= 105;
     pulling = false; pullDist = 0;
     if (go) forceAppUpdate(); else resetPull();
   }, { passive: true });
@@ -1186,6 +1203,7 @@ registerBeslenmeHook(() => {
 registerKomutaHook(updateHome);
 registerHavaHook(renderHomeWeatherStrip);
 registerPs5Hook(renderHomeAlerts);
+registerBitkiHooks({ onChange: renderEv });
 registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); } });
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
@@ -1263,7 +1281,7 @@ Object.assign(window, {
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
   // Müzik
   setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist,
-  generateMusicRecommendations, toggleFavoriteTrack,
+  generateMusicRecommendations, toggleFavoriteTrack, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
   // Seyahat
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
@@ -1271,7 +1289,7 @@ Object.assign(window, {
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp,
   // Ev & Araç
   setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
-  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
+  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, resetDeviceCare, editDeviceCareCycle, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
   // Etkinlik & Vizyon
   setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
   loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp,
@@ -1280,13 +1298,25 @@ Object.assign(window, {
   refreshWeather, useMyLocationWeather, searchWeatherCity,
   addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation,
   toggleWeatherModelCompare,
+  // v6.0 Yeni Özellikler (İlaç, Bitki, e-Nabız, Merak, Turnuva, Fiş/Hesap, Nabız, Hazine, Ankara, Menü, Alıntı)
+  setAnalitikSubTab, setMenuTransCurrency, handleMenuTranslatorPhoto,
+  setSmartHomeSubTab, sendCatSummaryNtfy,
+  setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt,
+  loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda,
+  copyScannerResult, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket,
+  updateBillSplitField, shareBillSplitWhatsApp, setBillWheelMode, addBillWheelPerson, removeBillWheelPerson, spinBillWheel,
+  handleBookQuotePhoto, addBookQuoteManual, deleteBookQuote,
+  setMedSymptomFilter, setMedSearchQuery, toggleMedAddForm, addMedicineManual, handleMedPhotoScan, editMedicineExpiry, deleteMedicine,
+  togglePlantAddForm, addPlantManual, handleIdentifyPlantPhoto, handleLeafDoctorPhoto, logPlantAction, deletePlant,
+  selectLabMarker, toggleLabManualForm, toggleLabTextImport, addLabTestManual, handleLabPhotoImport, handleLabTextImport, deleteLabTest,
+  setCuriositySubView, setCuriosityTopic, stepCuriosityCard, loadMoreCuriosityCards, toggleCuriosityFavorite,
   // Kitaplık
   setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline,
   addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks,
   startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail,
   toggleBookOwned, setBookStatus, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar,
   deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist,
-  addRecBookToRadar, editBookGoal,
+  addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl,
   // PS5 Radar
   loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns,
   togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal,
@@ -1311,6 +1341,7 @@ applyDynamicDayTheme();
 setInterval(applyDynamicDayTheme, 15 * 60 * 1000);
 trackPassiveSleepActivity();
 loadPriceWatchData(false);
+loadSmartHomeData(false);
 window.__arslanBootOk = true;
 window.__onArslanRuntimeError = (entry) => syncLocalErrorsToShared(entry);
 setTimeout(() => syncLocalErrorsToShared(), 1500);

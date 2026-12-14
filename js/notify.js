@@ -1,5 +1,5 @@
-import { state, todayISO } from "./state.js?v=4.9";
-import { showToast } from "./ui.js?v=4.9";
+import { state, saveLocal, todayISO } from "./state.js?v=6.0";
+import { showToast } from "./ui.js?v=6.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -31,7 +31,8 @@ export async function sendNtfy({ title = "ArslanLife", message = "", priority = 
 export async function testNtfyNotification() {
   const inp = document.getElementById("cfgNtfyTopic");
   if (inp && inp.value.trim()) {
-    state.config.ntfyTopic = inp.value.trim();
+    state.config.ntfyTopic = inp.value.trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
+    saveLocal();
   }
   const topic = getNtfyTopic();
   if (!topic) {

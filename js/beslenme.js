@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=4.9";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.9";
-import { pushPersonalToCloud } from "./firebase.js?v=4.9";
-import { showToast } from "./ui.js?v=4.9";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { pushPersonalToCloud } from "./firebase.js?v=6.0";
+import { showToast } from "./ui.js?v=6.0";
 
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
@@ -67,7 +67,7 @@ export async function suggestDiversityMeals() {
 
   diversityAiBusy = true;
   diversityAiText = "⏳ Eksik besin gruplarına göre öneriler hazırlanıyor...";
-  onBeslenmeChanged();
+  onAfterNutritionChange();
 
   const fallback = () => {
     const picks = [];
@@ -94,7 +94,7 @@ Her öneride yemek adı + tahmini kcal/protein + 1 cümle pratik ipucu ver.`;
     diversityAiText = fallback();
   } finally {
     diversityAiBusy = false;
-    onBeslenmeChanged();
+    onAfterNutritionChange();
   }
 }
 let onAfterNutritionChange = () => {};

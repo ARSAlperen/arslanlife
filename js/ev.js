@@ -1,10 +1,11 @@
+import { renderBitkiPanelHtml } from "./bitki.js?v=6.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=4.9";
-import { pushSharedToCloud } from "./firebase.js?v=4.9";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.9";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.9";
-import { sendNtfy } from "./notify.js?v=4.9";
+} from "./state.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
+import { sendNtfy } from "./notify.js?v=6.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -39,7 +40,7 @@ function guessExpenseCategory(merchant) {
 
 export function setEvTab(tab) {
   currentEvTab = tab;
-  ["fatura", "harcama", "arac", "radar"].forEach(t => {
+  ["fatura", "harcama", "arac", "radar", "akilli"].forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === tab);
   });
   renderEv();
@@ -480,7 +481,7 @@ export function getUpcomingEvAlerts() {
 export function renderEv() {
   const box = document.getElementById("ev-content");
   if (!box) return;
-  ["fatura", "harcama", "arac", "radar"].forEach(t => {
+  ["fatura", "harcama", "arac", "radar", "akilli"].forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === currentEvTab);
   });
 
@@ -629,6 +630,8 @@ export function renderEv() {
         }).join("") : `<div class="muted">Bu ay için içe aktarılmış harcama yok.</div>`}
       </div>
 
+      ${renderSixMonthCashflowCard()}
+
       ${monthExp.length ? `
       <div class="card">
         <div style="font-weight:700;margin-bottom:6px;">İşlemler (${monthExp.length})</div>
@@ -684,6 +687,8 @@ export function renderEv() {
       </div>`;
   } else if (currentEvTab === "radar") {
     box.innerHTML = renderPriceRadarTab();
+  } else if (currentEvTab === "akilli") {
+    box.innerHTML = renderSmartHomeTab();
   }
 }
 
@@ -1233,7 +1238,354 @@ function renderPriceRadarTab() {
       </div>
       ${trackedHtml}
       <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.4;opacity:0.85;">
-        ⚡ Otomatik tarama: GitHub Actions günde 2 kez (10:30 & 20:30 TR) en düşük Türkiye fiyatını kontrol eder, hedefe veya yeni dibe düşerse uygulama kapalıyken bile iPhone'una <b>ntfy</b> bildirimi gönderir.
+        ⚡ Otomatik tarama: GitHub Actions günde 1 kez (10:30 TR) en düşük Türkiye fiyatını kontrol eder, hedefe veya yeni dibe düşerse uygulama kapalıyken bile iPhone'una <b>ntfy</b> bildirimi gönderir.
       </div>
+    </div>`;
+}
+
+
+// ================= 🏡 AKILLI EV ÖZETİ & BAKIM RADARI (v5.0) =================
+const SMART_HOME_DEVICES = [
+  { key: "neakasa", icon: "🐱", name: "Neakasa Kedi Kumu", careLabel: "Derin temizlik / torba", defaultDays: 14, secrets: "NEAKASA_EMAIL, NEAKASA_PASSWORD" },
+  { key: "petkit", icon: "💧", name: "Petkit Su Pınarı", careLabel: "Su filtresi değişimi", defaultDays: 30, secrets: "PETKIT_EMAIL, PETKIT_PASSWORD" },
+  { key: "roborock", icon: "🤖", name: "Roborock Süpürge", careLabel: "Filtre / toz haznesi", defaultDays: 45, secrets: "ROBOROCK_EMAIL, ROBOROCK_USER_DATA_JSON" },
+  { key: "xiaomi", icon: "🌬️", name: "Xiaomi Hava Temizleyici", careLabel: "HEPA filtre ömrü", defaultDays: 180, secrets: "XIAOMI_EMAIL, XIAOMI_PASSWORD" },
+  { key: "petzero", icon: "🍽️", name: "PetZero Mama Aleti", careLabel: "Mama haznesi / nem alıcı", defaultDays: 14, secrets: "TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID" }
+];
+
+let smartHomeCache = { updatedAt: null, devices: {} };
+
+export async function loadSmartHomeData(force = false) {
+  try {
+    const res = await fetch(`./data/smarthome.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === "object") {
+      smartHomeCache = {
+        updatedAt: data.updatedAt || null,
+        devices: data.devices && typeof data.devices === "object" ? data.devices : {}
+      };
+      if (currentEvTab === "akilli") renderEv();
+      if (force) showToast("🏡 Akıllı ev verileri güncellendi!", { type: "success" });
+    }
+  } catch {
+    if (force) showToast("Akıllı ev verisi henüz oluşturulmamış.", { type: "info" });
+  }
+}
+
+function getCareInfo(dev) {
+  const care = (state.shared.smartHomeCare && state.shared.smartHomeCare[dev.key]) || null;
+  const cycleDays = Number(care?.cycleDays) || dev.defaultDays;
+  const lastDate = care?.lastDate || "";
+  if (!lastDate) return { cycleDays, lastDate: "", daysLeft: null, nextDate: "" };
+  const dt = new Date(lastDate + "T00:00:00");
+  dt.setDate(dt.getDate() + cycleDays);
+  const nextDate = dt.toISOString().slice(0, 10);
+  const daysLeft = daysUntil(nextDate);
+  return { cycleDays, lastDate, daysLeft, nextDate };
+}
+
+export function resetDeviceCare(key) {
+  const dev = SMART_HOME_DEVICES.find(d => d.key === key);
+  if (!dev) return;
+  if (!state.shared.smartHomeCare || typeof state.shared.smartHomeCare !== "object") state.shared.smartHomeCare = {};
+  const prev = state.shared.smartHomeCare[key] || {};
+  state.shared.smartHomeCare[key] = {
+    lastDate: todayISO(),
+    cycleDays: Number(prev.cycleDays) || dev.defaultDays,
+    by: profileDisplayName(),
+    updatedAt: Date.now()
+  };
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast(`✅ ${dev.name}: ${dev.careLabel} bugün sıfırlandı!`, { type: "success" });
+}
+
+export function editDeviceCareCycle(key) {
+  const dev = SMART_HOME_DEVICES.find(d => d.key === key);
+  if (!dev) return;
+  const info = getCareInfo(dev);
+  const val = prompt(`${dev.name} (${dev.careLabel}) için hatırlatma periyodu (gün):`, String(info.cycleDays));
+  if (val === null) return;
+  const days = Math.max(1, Math.min(365, Math.round(Number(val) || dev.defaultDays)));
+  if (!state.shared.smartHomeCare || typeof state.shared.smartHomeCare !== "object") state.shared.smartHomeCare = {};
+  const prev = state.shared.smartHomeCare[key] || {};
+  state.shared.smartHomeCare[key] = {
+    lastDate: prev.lastDate || todayISO(),
+    cycleDays: days,
+    by: profileDisplayName(),
+    updatedAt: Date.now()
+  };
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast(`⏱️ ${dev.name} periyodu ${days} gün oldu.`, { type: "success" });
+}
+
+export function getSmartHomeAlerts() {
+  const alerts = [];
+  SMART_HOME_DEVICES.forEach(dev => {
+    const live = smartHomeCache?.devices?.[dev.key];
+    if (live && (live.status === "alert" || live.status === "warn") && live.alertText) {
+      alerts.push({
+        kind: "ev",
+        icon: dev.icon,
+        title: live.alertText.replace(/^[^\wğüşıöçĞÜŞİÖÇ]+/, ""),
+        badge: live.status === "alert" ? "🔴 Acil" : "🟡 Kontrol",
+        urgent: live.status === "alert"
+      });
+    }
+    const care = getCareInfo(dev);
+    if (care.daysLeft !== null && care.daysLeft <= 2) {
+      alerts.push({
+        kind: "ev",
+        icon: dev.icon,
+        title: `${dev.name}: ${dev.careLabel}`,
+        badge: care.daysLeft < 0 ? `${Math.abs(care.daysLeft)}g geçti` : care.daysLeft === 0 ? "Bugün!" : `${care.daysLeft} gün`,
+        urgent: care.daysLeft <= 0
+      });
+    }
+  });
+  return alerts;
+}
+
+let smartHomeSubTab = "cihazlar"; // "cihazlar" | "bitkiler"
+export function setSmartHomeSubTab(sub) {
+  smartHomeSubTab = sub === "bitkiler" ? "bitkiler" : "cihazlar";
+  renderEv();
+}
+
+export async function sendCatSummaryNtfy() {
+  const nk = smartHomeCache?.devices?.neakasa || {};
+  const pk = smartHomeCache?.devices?.petkit || {};
+  const pz = smartHomeCache?.devices?.petzero || {};
+  const anoms = Array.isArray(smartHomeCache?.catAnomalies) ? smartHomeCache.catAnomalies : [];
+  const lines = [
+    `🐱 Neakasa: ${nk.summary || "Veri bekleniyor"}`,
+    `💧 Petkit Su: ${pk.summary || "Veri bekleniyor"}`,
+    `🍖 PetZero Mama: ${pz.summary || "Veri bekleniyor"}`
+  ];
+  if (anoms.length) lines.push("⚠️ " + anoms.join(" | "));
+  const ok = await sendNtfy({
+    title: "🐾 ArslanLife Kedi & Akıllı Ev Özeti",
+    message: lines.join("\n"),
+    priority: anoms.length ? 4 : 3,
+    tags: ["cat", "house"]
+  });
+  showToast(ok ? "📲 Kedi özeti iPhone'a gönderildi!" : "Bildirim gönderilemedi (Ayarlar → ntfy kanalını kontrol et).", { type: ok ? "success" : "error" });
+}
+
+function renderSixMonthCashflowCard() {
+  const bills = activeBills();
+  const now = new Date();
+  const fixedMonthly = bills.filter(b => !b.installmentTotal || Number(b.installmentTotal) <= 0)
+    .reduce((s, b) => s + (Number(b.amount) || 0), 0);
+  const instBills = bills.filter(b => Number(b.installmentTotal) > 0);
+  const months = [];
+  const trMonths = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    let instSum = 0;
+    let activeInstCount = 0;
+    instBills.forEach(b => {
+      const rem = Math.max(0, (Number(b.installmentTotal) || 0) - (Number(b.installmentPaid) || 0));
+      if (i < rem) {
+        instSum += Number(b.amount) || 0;
+        activeInstCount++;
+      }
+    });
+    months.push({
+      label: trMonths[d.getMonth()],
+      fixed: fixedMonthly,
+      inst: instSum,
+      total: fixedMonthly + instSum,
+      activeInstCount
+    });
+  }
+  const maxVal = Math.max(1, ...months.map(m => m.total));
+  const peak = months.reduce((a, b) => (b.total > a.total ? b : a), months[0]);
+  const dropDiff = months[0].total - months[5].total;
+
+  const W = 320, H = 132, barW = 34, gap = 16, startX = 18, chartH = 78, baseY = 104;
+  const barsSvg = months.map((m, idx) => {
+    const x = startX + idx * (barW + gap);
+    const totalH = Math.max(4, Math.round((m.total / maxVal) * chartH));
+    const fixedH = Math.round((m.fixed / maxVal) * chartH);
+    const instH = Math.max(0, totalH - fixedH);
+    const totalY = baseY - totalH;
+    const fixedY = baseY - fixedH;
+    const shortVal = m.total >= 1000 ? `${(m.total / 1000).toFixed(1)}k` : `${Math.round(m.total)}`;
+    return `
+      <rect x="${x}" y="${fixedY}" width="${barW}" height="${fixedH}" rx="4" fill="#38bdf8" opacity="0.85" />
+      ${instH > 0 ? `<rect x="${x}" y="${totalY}" width="${barW}" height="${instH}" rx="4" fill="#a855f7" opacity="0.92" />` : ""}
+      <text x="${x + barW / 2}" y="${Math.max(11, totalY - 4)}" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700">${shortVal}</text>
+      <text x="${x + barW / 2}" y="${baseY + 14}" text-anchor="middle" fill="#94a3b8" font-size="10">${m.label}</text>
+    `;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:800;font-size:14px;">📊 6 Aylık Taksit & Sabit Gider Akışı</div>
+        <span class="badge purple" style="font-size:10.5px;">Zirve: ${peak.label} (${Math.round(peak.total).toLocaleString("tr-TR")} ₺)</span>
+      </div>
+      ${bills.length ? `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:4px 0;">
+          <line x1="10" y1="${baseY}" x2="${W - 10}" y2="${baseY}" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          ${barsSvg}
+        </svg>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);flex-wrap:wrap;gap:6px;">
+          <span><span style="color:#38bdf8;">■</span> Sabit Giderler &nbsp; <span style="color:#a855f7;">■</span> Taksitler</span>
+          <span>${dropDiff > 0 ? `📉 6 ay sonra aylık <b>${Math.round(dropDiff).toLocaleString("tr-TR")} ₺</b> rahatlama` : "Sabit ödeme temposu"}</span>
+        </div>
+      ` : `<div class="muted" style="font-size:12px;">💡 Sabit Gider sekmesine fatura veya taksit ekledikçe 6 aylık nakit akışı grafiği burada otomatik oluşur.</div>`}
+    </div>`;
+}
+
+function renderCatUnifiedCard() {
+  const nk = smartHomeCache?.devices?.neakasa || { connected: false, status: "unconfigured", summary: "Bulut bekleniyor", metrics: [] };
+  const pk = smartHomeCache?.devices?.petkit || { connected: false, status: "unconfigured", summary: "Bulut bekleniyor", metrics: [] };
+  const pz = smartHomeCache?.devices?.petzero || { connected: false, status: "unconfigured", summary: "Bulut bekleniyor", metrics: [] };
+  const anoms = Array.isArray(smartHomeCache?.catAnomalies) ? smartHomeCache.catAnomalies : [];
+  const hist = Array.isArray(smartHomeCache?.catHistory) ? smartHomeCache.catHistory : [];
+  const pillSt = (d) => d.status === "alert" ? "rose" : d.status === "warn" ? "amber" : d.connected ? "green" : "";
+
+  const visitPts = hist.filter(h => typeof h.visits === "number");
+  let trendSvg = "";
+  if (visitPts.length >= 2) {
+    const W = 280, H = 48, pad = 6;
+    const maxV = Math.max(1, ...visitPts.map(v => v.visits));
+    const poly = visitPts.map((v, i) => {
+      const x = pad + (i / (visitPts.length - 1)) * (W - pad * 2);
+      const y = H - pad - (v.visits / maxV) * (H - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    trendSvg = `
+      <div style="margin-top:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.03);">
+        <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px;">📈 14 Günlük Tuvalet Ziyaret Trendi (${visitPts.length} gün)</div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:42px;display:block;">
+          <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${poly}" />
+        </svg>
+      </div>`;
+  }
+
+  return `
+    <div class="card" style="background:linear-gradient(145deg,rgba(16,185,129,0.10),rgba(56,189,248,0.08));border:1px solid ${anoms.length ? "rgba(244,63,94,0.5)" : "rgba(56,189,248,0.3)"};">
+      <div class="row" style="margin-bottom:8px;">
+        <div style="font-weight:800;font-size:14.5px;">🐾 Ortak Kedi Sağlık & Cihaz Merkezi</div>
+        <button class="btn btn-xs btn-cyan" onclick="sendCatSummaryNtfy()">🔔 ntfy Gönder</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
+          <div style="font-size:16px;">🐱</div>
+          <div style="font-size:11px;font-weight:700;">Neakasa</div>
+          <span class="badge ${pillSt(nk)}" style="font-size:10px;margin-top:3px;">${nk.connected ? (nk.status === "ok" ? "Normal" : "Uyarı") : "Bekliyor"}</span>
+        </div>
+        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
+          <div style="font-size:16px;">💧</div>
+          <div style="font-size:11px;font-weight:700;">Petkit Su</div>
+          <span class="badge ${pillSt(pk)}" style="font-size:10px;margin-top:3px;">${pk.connected ? (pk.status === "ok" ? "Dolu" : "Kontrol") : "Bekliyor"}</span>
+        </div>
+        <div style="padding:7px;border-radius:10px;background:rgba(15,23,42,0.45);text-align:center;">
+          <div style="font-size:16px;">🍖</div>
+          <div style="font-size:11px;font-weight:700;">PetZero</div>
+          <span class="badge ${pillSt(pz)}" style="font-size:10px;margin-top:3px;">${pz.connected ? (pz.status === "ok" ? "Normal" : "Kontrol") : "Bekliyor"}</span>
+        </div>
+      </div>
+      ${anoms.length ? `
+        <div style="padding:8px 10px;border-radius:10px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.35);font-size:12px;color:#fecdd3;line-height:1.45;">
+          <b>⚠️ Tespit Edilen Anomaliler:</b><br/>${anoms.map(a => "• " + escapeHtml(a)).join("<br/>")}
+        </div>
+      ` : `<div class="muted" style="font-size:11.5px;">✅ Neakasa (tuvalet/kilo), Petkit (su) ve PetZero (mama) tek ekranda izleniyor; sapma olursa otomatik ntfy bildirimi gelir.</div>`}
+      ${trendSvg}
+    </div>`;
+}
+
+function renderSmartHomeTab() {
+  const subBar = `
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <div class="chip ${smartHomeSubTab === "cihazlar" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setSmartHomeSubTab('cihazlar')">🔌 Akıllı Cihazlar & Kedi</div>
+      <div class="chip ${smartHomeSubTab === "bitkiler" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setSmartHomeSubTab('bitkiler')">🪴 Akıllı Bitki Doktoru</div>
+    </div>`;
+
+  if (smartHomeSubTab === "bitkiler") {
+    return subBar + renderBitkiPanelHtml();
+  }
+
+  const updatedStr = smartHomeCache?.updatedAt
+    ? new Date(smartHomeCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : "Henüz bulut taraması yok";
+
+  const connectedCount = SMART_HOME_DEVICES.filter(d => smartHomeCache?.devices?.[d.key]?.connected).length;
+
+  return subBar + renderCatUnifiedCard() + `
+    <div class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:800;font-size:15px;">🏡 Akıllı Ev Cihazları</div>
+        <button class="btn btn-xs btn-ghost" onclick="loadSmartHomeData(true)">🔄 Yenile</button>
+      </div>
+      <div class="row" style="font-size:12px;">
+        <span class="muted">Bağlı bulut cihazı: <b>${connectedCount}/5</b></span>
+        <span class="muted">${escapeHtml(updatedStr)}</span>
+      </div>
+    </div>
+
+    ${SMART_HOME_DEVICES.map(dev => {
+      const live = smartHomeCache?.devices?.[dev.key] || { connected: false, status: "unconfigured", summary: "Bulut bağlantısı bekleniyor", metrics: [] };
+      const care = getCareInfo(dev);
+      const statusBadge = live.status === "alert"
+        ? `<span class="badge rose">🔴 Acil</span>`
+        : live.status === "warn"
+          ? `<span class="badge amber">🟡 Dikkat</span>`
+          : live.connected
+            ? `<span class="badge green">🟢 Canlı</span>`
+            : `<span class="badge">⚪ Bulut Bekleniyor</span>`;
+      const borderCol = live.status === "alert"
+        ? "rgba(244,63,94,0.55)"
+        : live.status === "warn"
+          ? "rgba(245,158,11,0.45)"
+          : "rgba(255,255,255,0.08)";
+
+      const careText = care.daysLeft === null
+        ? `${dev.careLabel} (${care.cycleDays}g periyot — başlatmak için bas)`
+        : care.daysLeft < 0
+          ? `⚠️ ${dev.careLabel} ${Math.abs(care.daysLeft)} gün gecikti!`
+          : care.daysLeft === 0
+            ? `🔔 ${dev.careLabel} bugün yapılmalı`
+            : `${dev.careLabel}: ${care.daysLeft} gün kaldı (son: ${formatShortDate(care.lastDate)})`;
+
+      return `
+        <div class="card" style="border:1px solid ${borderCol};">
+          <div class="row" style="margin-bottom:6px;">
+            <div style="font-weight:800;font-size:14.5px;">${dev.icon} ${escapeHtml(dev.name)}</div>
+            ${statusBadge}
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:6px;">${escapeHtml(live.summary || "")}</div>
+          ${Array.isArray(live.metrics) && live.metrics.length ? `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+              ${live.metrics.map(m => `<span class="badge cyan" style="font-size:11px;">${escapeHtml(m)}</span>`).join("")}
+            </div>` : ""}
+          <div style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">
+            <div class="muted" style="font-size:11.5px;margin-bottom:6px;">${escapeHtml(careText)}</div>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-xs btn-green" style="flex:1;" onclick="resetDeviceCare('${dev.key}')">✅ Yaptım / Sıfırla</button>
+              <button class="btn btn-xs btn-ghost" onclick="editDeviceCareCycle('${dev.key}')">⏱️ ${care.cycleDays}g</button>
+            </div>
+          </div>
+        </div>`;
+    }).join("")}
+
+    <div class="card">
+      <details>
+        <summary style="font-weight:700;font-size:13px;cursor:pointer;">⚙️ Canlı Bulut Bağlantı Rehberi (GitHub Secrets)</summary>
+        <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
+          GitHub repo <b>Settings → Secrets → Actions</b> içine sadece bağlamak istediğin cihazın anahtarlarını ekle (diğerleri sessizce atlanır):
+          <ul style="padding-left:16px;margin:6px 0;">
+            ${SMART_HOME_DEVICES.map(d => `<li><b>${d.icon} ${d.name}:</b> <code>${d.secrets}</code></li>`).join("")}
+          </ul>
+          İpucu: <b>Neakasa</b> ve <b>Petkit</b> için telefon uygulamasından çıkış yapmaması adına 2. ücretsiz bir hesap açıp cihazı paylaşman önerilir.
+        </div>
+      </details>
     </div>`;
 }

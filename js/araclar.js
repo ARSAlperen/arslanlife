@@ -1,14 +1,16 @@
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=6.0";
+import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=4.9";
-import { pushSharedToCloud } from "./firebase.js?v=4.9";
-import { callGemini } from "./gemini.js?v=4.9";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=4.9";
-import { getDayNutrition } from "./beslenme.js?v=4.9";
-import { getPendingTasks } from "./liste.js?v=4.9";
-import { getUpcomingEvAlerts } from "./ev.js?v=4.9";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=4.9";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=4.9";
+} from "./state.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { callGemini } from "./gemini.js?v=6.0";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=6.0";
+import { getDayNutrition } from "./beslenme.js?v=6.0";
+import { getPendingTasks } from "./liste.js?v=6.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=6.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=6.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=6.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -70,7 +72,9 @@ let reportMonthOffset = 0; // 0 = current month, -1 = previous month
 
 // ================= 1. HIZLI ARAÇLAR MODAL =================
 export function openToolsModal(tab = "bilgi") {
-  currentToolsTab = ["bilgi", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
+  registerIlacHooks({ onChange: renderToolsModal });
+  registerMerakHooks({ onChange: renderToolsModal });
+  currentToolsTab = ["bilgi", "ilac", "merak", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
   document.getElementById("toolsModal")?.classList.remove("hidden");
   renderToolsModal();
 }
@@ -80,7 +84,7 @@ export function closeToolsModal() {
 }
 
 export function setToolsTab(tab) {
-  currentToolsTab = ["bilgi", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
+  currentToolsTab = ["bilgi", "ilac", "merak", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
   renderToolsModal();
 }
 
@@ -250,7 +254,7 @@ export function clearParkingPin() {
 
 // --- 3'lü Akıllı AI Tarayıcı (Dolap Tarifi / Ürün Danışmanı / Sözleşme Riski) ---
 export function setScannerMode(m) {
-  scannerMode = ["dolap", "urun", "sozlesme"].includes(m) ? m : "dolap";
+  scannerMode = ["dolap", "urun", "sozlesme", "secondhand"].includes(m) ? m : "dolap";
   scannerResult = "";
   renderToolsModal();
 }
@@ -299,6 +303,11 @@ export async function runSmartScanner() {
       promptText = `Türkçe, pratik ve net yanıt ver. Fotoğraftaki buzdolabı/tezgah malzemelerine${textNote ? ` ve şu nota ("${textNote}")` : ""} bakarak 15-20 dakikada yapılabilecek 2 pratik yemek tarifi öner. Kullanıcının bugün kalan tahmini hedefi: ~${remKcal} kcal ve ~${remProt}g protein. Her tarif için: Adı, tahmini kcal/protein, kısa yapılış (3-4 adım).`;
     } else if (scannerMode === "urun") {
       promptText = `Türkçe, objektif ve tüketici dostu bir satın alma danışmanı gibi yanıt ver. ${textNote ? `Ürün / fiyat notu: "${textNote}". ` : ""}Fotoğraftaki veya yazılan ürünü değerlendir: 1) Bu fiyata değer mi? (Kısa karar), 2) Bilinen kronik sorunları veya dikkat edilecek noktalar, 3) Aynı/yakın bütçede daha iyi olabilecek 2 güçlü alternatif. Kısa ve net maddeler kullan.`;
+    } else if (scannerMode === "secondhand") {
+      promptText = `Türkçe, yüksek satış potansiyelli bir 2. el ilan asistanı gibi yanıt ver (Sahibinden / Dolap / Gardrops için). ${textNote ? `Kullanıcı notu/durum: "${textNote}". ` : ""}Fotoğraftaki ürünü tanı ve doğrudan kopyalanıp yapıştırılacak formatta şunu üret:
+📌 İLAN BAŞLIĞI: (Dikkat çekici, anahtar kelimeli, max 60 karakter)
+💰 TAHMİNİ TR 2. EL FİYAT BANDI: (Hızlı satılık – Piyasa – Temiz/Kutulu TL aralığı)
+📝 İLAN AÇIKLAMASI: (Güven veren, net, 4-5 maddelik özellik & durum açıklaması + kargo/elden teslim notu)`;
     } else {
       promptText = `Türkçe, sade ve dikkatli bir sözleşme/politika risk tarayıcısı gibi yanıt ver (hukuki tavsiye değil, pratik ön inceleme). ${textNote ? `Metin / bağlam: "${textNote}". ` : ""}Bu belgedeki veya metindeki tüketicinin aleyhine olabilecek en kritik 3 gizli maddeyi/riski (iptal cezası, otomatik yenileme, depozito, garanti istisnası vb.) sade Türkçe ile maddeler halinde özetle.`;
     }
@@ -317,16 +326,218 @@ export async function runSmartScanner() {
   }
 }
 
+export function copyScannerResult() {
+  if (!scannerResult) return;
+  navigator.clipboard?.writeText(scannerResult).then(() => {
+    showToast("📋 Sonuç kopyalandı! Sahibinden / Dolap'a yapıştırabilirsin.", { type: "success" });
+  }).catch(() => showToast("Kopyalanamadı.", { type: "error" }));
+}
+
+// --- Çark Alt Sekmeleri: Aktivite | 60 Sn Turnuva (2.1) | Fiş & Hesap Çarkı (3.9) ---
+let carkSubTab = "aktivite"; // "aktivite" | "turnuva" | "hesap"
+let bracketItems = [];
+let bracketRound = [];
+let bracketNext = [];
+let bracketPairIdx = 0;
+let bracketWinner = "";
+let bracketTimerSec = 60;
+let bracketTimerId = null;
+
+let billTotal = "";
+let billTipPct = 0;
+let billSplitCount = 2;
+let billWheelMode = "💳 Hesabı Öder";
+let billWheelWinner = "";
+let billWheelSpinning = false;
+
+export function setCarkSubTab(sub) {
+  carkSubTab = ["aktivite", "turnuva", "hesap"].includes(sub) ? sub : "aktivite";
+  renderToolsModal();
+}
+
+function stopBracketTimer() {
+  if (bracketTimerId) {
+    clearInterval(bracketTimerId);
+    bracketTimerId = null;
+  }
+}
+
+export function startCoupleBracket(preset = "film") {
+  stopBracketTimer();
+  let pool = [];
+  if (preset === "film") {
+    const films = [...(state.films || []), ...(state.partnerFilms || [])]
+      .filter(f => f && !f.deleted && f.status !== "watched")
+      .map(f => f.title).filter(Boolean);
+    pool = [...new Set(films)];
+    const fallback = ["Inception", "Interstellar", "Dune 2", "The Grand Budapest Hotel", "Parasite", "Knives Out", "La La Land", "Whiplash"];
+    while (pool.length < 8) {
+      const f = fallback.shift();
+      if (f && !pool.includes(f)) pool.push(f);
+      else break;
+    }
+  } else if (preset === "mekan") {
+    const places = (state.places || []).filter(p => p && !p.deleted).map(p => p.name).filter(Boolean);
+    pool = [...new Set(places)];
+    const fallback = ["İtalyan / Pizza", "Sushi / Uzak Doğu", "Burger & Patates", "Ocakbaşı / Kebap", "Kahve & Tatlı", "Evde Makarna + Film", "Balık & Meze", "Brunch / Kahvaltı"];
+    while (pool.length < 8) {
+      const f = fallback.shift();
+      if (f && !pool.includes(f)) pool.push(f);
+      else break;
+    }
+  } else {
+    const raw = (document.getElementById("bracketCustomInput")?.value || "").trim();
+    pool = raw.split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+    if (pool.length < 4) {
+      showToast("En az 4 seçenek yaz (virgülle ayır).", { type: "error" });
+      return;
+    }
+  }
+  // Shuffle and take power-of-2 (8 or 4)
+  pool = pool.sort(() => Math.random() - 0.5).slice(0, pool.length >= 8 ? 8 : 4);
+  bracketItems = pool;
+  bracketRound = [...pool];
+  bracketNext = [];
+  bracketPairIdx = 0;
+  bracketWinner = "";
+  bracketTimerSec = 60;
+  bracketTimerId = setInterval(() => {
+    bracketTimerSec--;
+    const el = document.getElementById("bracketTimerBadge");
+    if (el) el.textContent = `⏱️ ${bracketTimerSec} sn`;
+    if (bracketTimerSec <= 0) {
+      stopBracketTimer();
+      if (!bracketWinner && bracketRound.length) {
+        const pick = bracketRound[Math.floor(Math.random() * bracketRound.length)];
+        bracketWinner = pick + " (Süre doldu — otomatik şampiyon!)";
+        renderToolsModal();
+      }
+    }
+  }, 1000);
+  renderToolsModal();
+}
+
+export function pickBracketChoice(side) {
+  if (bracketWinner || !bracketRound.length) return;
+  const a = bracketRound[bracketPairIdx * 2];
+  const b = bracketRound[bracketPairIdx * 2 + 1];
+  const chosen = side === 0 ? a : b;
+  if (!chosen) return;
+  bracketNext.push(chosen);
+  bracketPairIdx++;
+  if (bracketPairIdx * 2 >= bracketRound.length) {
+    if (bracketNext.length === 1) {
+      bracketWinner = bracketNext[0];
+      stopBracketTimer();
+      showToast(`🏆 Kazanan: ${bracketWinner}!`, { type: "success" });
+    } else {
+      bracketRound = [...bracketNext];
+      bracketNext = [];
+      bracketPairIdx = 0;
+    }
+  }
+  renderToolsModal();
+}
+
+export function resetCoupleBracket() {
+  stopBracketTimer();
+  bracketItems = [];
+  bracketRound = [];
+  bracketNext = [];
+  bracketWinner = "";
+  renderToolsModal();
+}
+
+// --- Fiş Bölücü + Hesabı Kim Öder Çarkı (3.9) ---
+export function updateBillSplitField(field, val) {
+  if (field === "total") billTotal = val;
+  if (field === "tip") billTipPct = Number(val) || 0;
+  if (field === "count") billSplitCount = Math.max(1, Math.min(30, Number(val) || 2));
+  const outEl = document.getElementById("billSplitOutput");
+  if (outEl) outEl.innerHTML = computeBillSplitSummaryHtml();
+}
+
+function computeBillSplitSummaryHtml() {
+  const tot = parseFloat(String(billTotal || "").replace(",", ".")) || 0;
+  const grand = tot * (1 + (Number(billTipPct) || 0) / 100);
+  const per = billSplitCount > 0 ? grand / billSplitCount : 0;
+  if (!tot) return `<span class="muted" style="font-size:12px;">Toplam tutarı gir, kişi başı pay anında hesaplansın.</span>`;
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <span class="muted" style="font-size:12px;">Toplam (${billTipPct ? `%${billTipPct} bahşiş dahil` : "bahşişsiz"}): <b>${grand.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</b></span>
+      <span style="font-size:18px;font-weight:800;color:#6ee7b7;">${per.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺ / kişi</span>
+    </div>`;
+}
+
+export function shareBillSplitWhatsApp() {
+  const tot = parseFloat(String(billTotal || "").replace(",", ".")) || 0;
+  if (!tot) { showToast("Önce fiş toplamını gir.", { type: "error" }); return; }
+  const grand = tot * (1 + (Number(billTipPct) || 0) / 100);
+  const per = grand / Math.max(1, billSplitCount);
+  const msg = `🧾 Hesap Özeti\n• Toplam: ${grand.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺${billTipPct ? ` (%${billTipPct} bahşiş dahil)` : ""}\n• Kişi Sayısı: ${billSplitCount}\n• Kişi Başı: ${per.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺`;
+  shareViaWhatsApp(msg);
+}
+
+export function setBillWheelMode(m) {
+  billWheelMode = m || "💳 Hesabı Öder";
+  renderToolsModal();
+}
+
+export function addBillWheelPerson() {
+  const inp = document.getElementById("billWheelPersonInput");
+  const name = (inp?.value || "").trim();
+  if (!name) return;
+  if (!Array.isArray(state.shared.billWheelPeople)) state.shared.billWheelPeople = ["Alperen", "Zeynep"];
+  if (!state.shared.billWheelPeople.includes(name)) {
+    state.shared.billWheelPeople.push(name);
+    pushSharedToCloud();
+  }
+  if (inp) inp.value = "";
+  renderToolsModal();
+}
+
+export function removeBillWheelPerson(encodedName) {
+  const name = decodeURIComponent(encodedName);
+  state.shared.billWheelPeople = (state.shared.billWheelPeople || []).filter(p => p !== name);
+  if (!state.shared.billWheelPeople.length) state.shared.billWheelPeople = ["Alperen", "Zeynep"];
+  pushSharedToCloud();
+  renderToolsModal();
+}
+
+export function spinBillWheel() {
+  const people = (state.shared.billWheelPeople || []).filter(Boolean);
+  if (people.length < 2) {
+    showToast("Çark için en az 2 kişi ekle!", { type: "error" });
+    return;
+  }
+  if (billWheelSpinning) return;
+  billWheelSpinning = true;
+  let ticks = 0;
+  const iv = setInterval(() => {
+    billWheelWinner = people[Math.floor(Math.random() * people.length)];
+    renderToolsModal();
+    ticks++;
+    if (ticks >= 12) {
+      clearInterval(iv);
+      billWheelSpinning = false;
+      renderToolsModal();
+      showToast(`🎉 ${billWheelWinner} → ${billWheelMode}!`, { type: "success" });
+    }
+  }, 85);
+}
+
 function renderToolsModal() {
   const box = document.getElementById("toolsModalBody");
   if (!box) return;
 
   const tabsHtml = `
-    <div class="tab-bar" style="margin-bottom:12px;">
-      <button class="tab-btn ${currentToolsTab === "bilgi" ? "active" : ""}" onclick="setToolsTab('bilgi')">⚡ Bilgi</button>
-      <button class="tab-btn ${currentToolsTab === "park" ? "active" : ""}" onclick="setToolsTab('park')">🚗 Park</button>
-      <button class="tab-btn ${currentToolsTab === "tarayici" ? "active" : ""}" onclick="setToolsTab('tarayici')">✨ Tarayıcı</button>
-      <button class="tab-btn ${currentToolsTab === "cark" ? "active" : ""}" onclick="setToolsTab('cark')">🎲 Çark</button>
+    <div class="tab-bar" style="margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;">
+      <button class="tab-btn ${currentToolsTab === "bilgi" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('bilgi')">⚡ Bilgi</button>
+      <button class="tab-btn ${currentToolsTab === "ilac" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('ilac')">💊 İlaçlar</button>
+      <button class="tab-btn ${currentToolsTab === "merak" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('merak')">🧠 Merak</button>
+      <button class="tab-btn ${currentToolsTab === "park" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('park')">🚗 Park</button>
+      <button class="tab-btn ${currentToolsTab === "tarayici" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('tarayici')">✨ Tarayıcı</button>
+      <button class="tab-btn ${currentToolsTab === "cark" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('cark')">🎲 Çark</button>
     </div>`;
 
   if (currentToolsTab === "bilgi") {
@@ -360,6 +571,10 @@ function renderToolsModal() {
         <input id="qcValueInput" placeholder="Değer (TR..., plaka, tam adres...)" style="margin-bottom:6px;font-size:12.5px;" />
         <button class="btn btn-sm btn-purple" style="width:100%;" onclick="addQuickCard()">Kaydet</button>
       </div>`;
+  } else if (currentToolsTab === "ilac") {
+    box.innerHTML = tabsHtml + renderIlacDolabiHtml();
+  } else if (currentToolsTab === "merak") {
+    box.innerHTML = tabsHtml + renderMerakAkisiHtml();
   } else if (currentToolsTab === "park") {
     const pin = state.shared.parkingPin;
     const elapsedTxt = pin?.savedAt ? (() => {
@@ -387,18 +602,23 @@ function renderToolsModal() {
   } else if (currentToolsTab === "tarayici") {
     const modeDesc = scannerMode === "dolap"
       ? "Buzdolabının fotoğrafını çek; bugünkü kalan kalori/protein hedefine göre 15 dk'lık 2 tarif al."
-      : (scannerMode === "urun"
+      : scannerMode === "urun"
         ? "Ürün fotoğrafı veya adı + fiyatını yaz; kronik sorunu var mı, daha iyi 2 alternatif ne hemen öğren."
-        : "Kira, otel iptal politikası veya sözleşme fotoğrafı/metni at; gizli 3 riskli maddeyi yakalasın.");
+        : scannerMode === "secondhand"
+          ? "Satacağın eşyanın fotoğrafını çek; Sahibinden/Dolap için başlık, açıklama ve TR 2. el fiyat bandını anında yazsın."
+          : "Kira, otel iptal politikası veya sözleşme fotoğrafı/metni at; gizli 3 riskli maddeyi yakalasın.";
     const placeholder = scannerMode === "dolap"
       ? "Opsiyonel not (örn: airfryer var, acı sevmiyorum)..."
-      : (scannerMode === "urun"
+      : scannerMode === "urun"
         ? "Örn: Dyson V15 24.000 TL değer mi? (veya foto çek)"
-        : "Sözleşme maddesini yapıştır veya fotoğrafını çek...");
+        : scannerMode === "secondhand"
+          ? "Opsiyonel durum notu (örn: kutusu var, 6 ay kullanıldı, çiziksiz)..."
+          : "Sözleşme maddesini yapıştır veya fotoğrafını çek...";
     box.innerHTML = tabsHtml + `
       <div class="chip-row" style="margin-bottom:8px;">
         <div class="chip ${scannerMode === "dolap" ? "active" : ""}" onclick="setScannerMode('dolap')">🥗 Dolap Tarifi</div>
         <div class="chip ${scannerMode === "urun" ? "active" : ""}" onclick="setScannerMode('urun')">⚖️ Ürün Danışmanı</div>
+        <div class="chip ${scannerMode === "secondhand" ? "active" : ""}" onclick="setScannerMode('secondhand')">🏷️ 2. El İlan</div>
         <div class="chip ${scannerMode === "sozlesme" ? "active" : ""}" onclick="setScannerMode('sozlesme')">📄 Sözleşme Riski</div>
       </div>
       <div class="muted" style="font-size:11.5px;margin-bottom:8px;">${modeDesc}</div>
@@ -414,27 +634,100 @@ function renderToolsModal() {
         ${scannerBusy ? "⏳ Analiz Ediliyor..." : "✨ AI ile Analiz Et"}
       </button>
       ${scannerResult ? `
-        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.35);font-size:12.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(scannerResult)}</div>` : ""}`;
+        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.35);font-size:12.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(scannerResult)}</div>
+        <button class="btn btn-xs btn-cyan" style="width:100%;margin-top:6px;" onclick="copyScannerResult()">📋 Sonucu Kopyala</button>` : ""}`;
   } else {
-    const cats = ["Tümü", "Evde", "Eğlence", "Dışarıda"];
-    const customCnt = (state.shared.customActivities || []).length;
-    box.innerHTML = tabsHtml + `
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Evde sıkıldığında 30–60 dakikalık sıfır zahmetli ortak aktivite çarkı.</div>
+    const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
-        ${cats.map(c => `<div class="chip ${wheelCat === c ? "active" : ""}" onclick="setWheelCat('${c}')">${c}</div>`).join("")}
-      </div>
-      <div style="min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(139,92,246,0.16),rgba(34,211,238,0.12));border:1px solid rgba(139,92,246,0.4);margin-bottom:10px;font-size:14.5px;font-weight:700;line-height:1.4;">
-        ${wheelResult ? escapeHtml(wheelResult) : "🎲 Çarkı çevir, 30 dakikalık fikrin gelsin!"}
-      </div>
-      <div class="grid-2" style="gap:8px;margin-bottom:12px;">
-        <button class="btn btn-purple" ${wheelSpinning ? "disabled" : ""} onclick="spinActivityWheel()">🎲 Çarkı Çevir</button>
-        <button class="btn btn-cyan" ${wheelSpinning ? "disabled" : ""} onclick="suggestAiWheelIdea()">✨ AI Fikir</button>
-      </div>
-      <div class="row" style="gap:6px;">
-        <input id="wheelCustomInput" placeholder="Kendi aktivite fikrini ekle..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addCustomActivity()" />
-        <button class="btn btn-sm btn-ghost" onclick="addCustomActivity()">+ Ekle</button>
-      </div>
-      ${customCnt ? `<div class="muted" style="font-size:11px;margin-top:6px;">Havuzda kendi eklediğin ${customCnt} özel fikir de var.</div>` : ""}`;
+        <div class="chip ${carkSubTab === "aktivite" ? "active" : ""}" onclick="setCarkSubTab('aktivite')">🎡 Aktivite</div>
+        <div class="chip ${carkSubTab === "turnuva" ? "active" : ""}" onclick="setCarkSubTab('turnuva')">🏆 60 Sn Turnuva</div>
+        <div class="chip ${carkSubTab === "hesap" ? "active" : ""}" onclick="setCarkSubTab('hesap')">🧾 Fiş & Hesap</div>
+      </div>`;
+
+    if (carkSubTab === "turnuva") {
+      const roundName = bracketRound.length === 8 ? "Çeyrek Final" : bracketRound.length === 4 ? "Yarı Final" : "FİNAL";
+      const optA = bracketRound[bracketPairIdx * 2];
+      const optB = bracketRound[bracketPairIdx * 2 + 1];
+      box.innerHTML = tabsHtml + subBar + `
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Kararsız kaldığınızda 8 seçenekli hızlı eleme turnuvası! 60 saniyede kazananı seçin.</div>
+        ${!bracketRound.length && !bracketWinner ? `
+          <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+            <button class="btn btn-purple btn-sm" onclick="startCoupleBracket('film')">🎬 Film/Dizi Turnuvası</button>
+            <button class="btn btn-cyan btn-sm" onclick="startCoupleBracket('mekan')">🍽️ Yemek/Mekan</button>
+          </div>
+          <textarea id="bracketCustomInput" rows="2" placeholder="Veya kendi seçeneklerini virgülle yaz (4-8 adet)..." style="width:100%;font-size:12.5px;margin-bottom:6px;"></textarea>
+          <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="startCoupleBracket('custom')">🏆 Özel Turnuva Başlat</button>
+        ` : bracketWinner ? `
+          <div style="padding:18px 14px;border-radius:16px;text-align:center;background:linear-gradient(135deg,rgba(245,158,11,0.22),rgba(139,92,246,0.18));border:1px solid rgba(245,158,11,0.5);margin-bottom:10px;">
+            <div style="font-size:28px;margin-bottom:4px;">🏆</div>
+            <div style="font-size:12px;color:#fcd34d;font-weight:700;">ŞAMPİYON</div>
+            <div style="font-size:18px;font-weight:800;margin-top:4px;">${escapeHtml(bracketWinner)}</div>
+          </div>
+          <button class="btn btn-purple btn-sm" style="width:100%;" onclick="resetCoupleBracket()">🔄 Yeni Turnuva</button>
+        ` : `
+          <div class="row" style="margin-bottom:8px;">
+            <span class="badge purple">${roundName} • Maç ${bracketPairIdx + 1}/${bracketRound.length / 2}</span>
+            <span id="bracketTimerBadge" class="badge amber">⏱️ ${bracketTimerSec} sn</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <button class="btn btn-cyan" style="min-height:84px;white-space:normal;line-height:1.3;font-size:13.5px;" onclick="pickBracketChoice(0)">${escapeHtml(optA || "")}</button>
+            <button class="btn btn-purple" style="min-height:84px;white-space:normal;line-height:1.3;font-size:13.5px;" onclick="pickBracketChoice(1)">${escapeHtml(optB || "")}</button>
+          </div>
+          <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="resetCoupleBracket()">✕ İptal Et</button>
+        `}`;
+    } else if (carkSubTab === "hesap") {
+      const people = state.shared.billWheelPeople || ["Alperen", "Zeynep"];
+      const modes = ["💳 Hesabı Öder", "☕ Kahve Alır", "🍰 Tatlı Ismarlar"];
+      box.innerHTML = tabsHtml + subBar + `
+        <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🧾 Hızlı Fiş Bölücü</div>
+          <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr;gap:6px;margin-bottom:8px;">
+            <input type="number" inputmode="decimal" placeholder="Toplam ₺" value="${escapeHtml(billTotal)}" oninput="updateBillSplitField('total', this.value)" style="margin:0;font-size:12.5px;" />
+            <input type="number" placeholder="Bahşiş %" value="${billTipPct || ""}" oninput="updateBillSplitField('tip', this.value)" style="margin:0;font-size:12.5px;" />
+            <input type="number" min="1" placeholder="Kişi" value="${billSplitCount}" oninput="updateBillSplitField('count', this.value)" style="margin:0;font-size:12.5px;" />
+          </div>
+          <div id="billSplitOutput" style="margin-bottom:8px;">${computeBillSplitSummaryHtml()}</div>
+          <button class="btn btn-xs btn-green" style="width:100%;" onclick="shareBillSplitWhatsApp()">📤 WhatsApp'ta Paylaş</button>
+        </div>
+
+        <div style="padding:10px;border-radius:12px;background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.3);">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🎰 Hesabı Kim Öder / Kahve Çarkı</div>
+          <div class="chip-row" style="margin-bottom:8px;">
+            ${modes.map(m => `<div class="chip ${billWheelMode === m ? "active" : ""}" onclick="setBillWheelMode('${m}')">${m}</div>`).join("")}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+            ${people.map(p => `<span class="pill" style="font-size:11.5px;background:rgba(255,255,255,0.07);">${escapeHtml(p)} <span style="cursor:pointer;color:#fca5a5;margin-left:3px;" onclick="removeBillWheelPerson('${encodeURIComponent(p)}')">✕</span></span>`).join("")}
+          </div>
+          <div class="row" style="gap:6px;margin-bottom:10px;">
+            <input id="billWheelPersonInput" placeholder="Kişi adı ekle (örn: Mehmet)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addBillWheelPerson()" />
+            <button class="btn btn-xs btn-ghost" onclick="addBillWheelPerson()">+ Ekle</button>
+          </div>
+          <div style="min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:12px;background:rgba(15,23,42,0.55);margin-bottom:8px;font-size:15px;font-weight:800;color:#fcd34d;">
+            ${billWheelWinner ? `🎯 ${escapeHtml(billWheelWinner)} — ${escapeHtml(billWheelMode)}!` : "Çarkı çevir, şanslı kişi belirlensin!"}
+          </div>
+          <button class="btn btn-purple btn-sm" style="width:100%;" ${billWheelSpinning ? "disabled" : ""} onclick="spinBillWheel()">🎰 Çarkı Çevir</button>
+        </div>`;
+    } else {
+      const cats = ["Tümü", "Evde", "Eğlence", "Dışarıda"];
+      const customCnt = (state.shared.customActivities || []).length;
+      box.innerHTML = tabsHtml + subBar + `
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Evde sıkıldığında 30–60 dakikalık sıfır zahmetli ortak aktivite çarkı.</div>
+        <div class="chip-row" style="margin-bottom:10px;">
+          ${cats.map(c => `<div class="chip ${wheelCat === c ? "active" : ""}" onclick="setWheelCat('${c}')">${c}</div>`).join("")}
+        </div>
+        <div style="min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(139,92,246,0.16),rgba(34,211,238,0.12));border:1px solid rgba(139,92,246,0.4);margin-bottom:10px;font-size:14.5px;font-weight:700;line-height:1.4;">
+          ${wheelResult ? escapeHtml(wheelResult) : "🎲 Çarkı çevir, 30 dakikalık fikrin gelsin!"}
+        </div>
+        <div class="grid-2" style="gap:8px;margin-bottom:12px;">
+          <button class="btn btn-purple" ${wheelSpinning ? "disabled" : ""} onclick="spinActivityWheel()">🎲 Çarkı Çevir</button>
+          <button class="btn btn-cyan" ${wheelSpinning ? "disabled" : ""} onclick="suggestAiWheelIdea()">✨ AI Fikir</button>
+        </div>
+        <div class="row" style="gap:6px;">
+          <input id="wheelCustomInput" placeholder="Kendi aktivite fikrini ekle..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addCustomActivity()" />
+          <button class="btn btn-sm btn-ghost" onclick="addCustomActivity()">+ Ekle</button>
+        </div>
+        ${customCnt ? `<div class="muted" style="font-size:11px;margin-top:6px;">Havuzda kendi eklediğin ${customCnt} özel fikir de var.</div>` : ""}`;
+    }
   }
 }
 

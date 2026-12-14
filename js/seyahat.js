@@ -1,9 +1,9 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=4.9";
-import { pushSharedToCloud } from "./firebase.js?v=4.9";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.9";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.9";
+} from "./state.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
@@ -445,6 +445,74 @@ export function sharePackingWhatsApp() {
   shareViaWhatsApp(`🧳 ${trip.title} — Kalan Valiz Listesi\n\n${lines.join("\n")}`);
 }
 
+let menuTransCurrency = "EUR";
+let menuTransBusy = false;
+let menuTransResult = "";
+
+export function setMenuTransCurrency(c) {
+  menuTransCurrency = c || "EUR";
+  renderSeyahat();
+}
+
+function resizeMenuPhoto(file, maxDim = 1280) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function handleMenuTranslatorPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file || menuTransBusy) return;
+  if (!(state.config.geminiKey || "").trim()) {
+    showToast("Menü çevirmeni için Ayarlar'dan Gemini API anahtarı ekle.", { type: "error" });
+    return;
+  }
+  menuTransBusy = true;
+  menuTransResult = "⏳ Menü / tabela okunuyor ve TL'ye çevriliyor...";
+  renderSeyahat();
+  try {
+    const b64 = await resizeMenuPhoto(file, 1280);
+    const rateToTry = convertCurrency(1, menuTransCurrency, "TRY");
+    const prompt = `Bu yurt dışı restoran menüsü veya tabela fotoğrafını Türkçe'ye çevir ve açıkla.
+Güncel kur: 1 ${menuTransCurrency} = ${rateToTry.toFixed(2)} TL.
+Her yemek/ürün için kısa ve okunaklı madde yaz:
+• Orijinal Adı → Türkçe Adı (~XX TL)
+  İçerik/Ne olduğu: 1 kısa cümle
+  Alerjen/Not: (Varsa Domuz/Alkol/Deniz ürünü/Gluten/Fıstık/Süt uyarısı; yoksa yazma)
+Eğer bu bir tabelaysa doğrudan net Türkçe açıklamasını ver.`;
+    const res = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: "image/jpeg", data: b64 } }
+    ], false);
+    menuTransResult = (typeof res === "string" && res.trim()) ? res.trim() : "Çeviri alınamadı.";
+  } catch (e) {
+    menuTransResult = "⚠️ Çeviri hatası: " + (e.message || "bağlantı");
+  } finally {
+    menuTransBusy = false;
+    renderSeyahat();
+  }
+}
+
 export function renderSeyahat() {
   const box = document.getElementById("seyahat-content");
   if (!box) return;
@@ -480,6 +548,23 @@ export function renderSeyahat() {
           <div class="macro-box"><div class="macro-lbl">1 USD</div><div class="macro-val">${usdTry.toFixed(2)} ₺</div></div>
           <div class="macro-box"><div class="macro-lbl">1 GBP</div><div class="macro-val">${gbpTry.toFixed(2)} ₺</div></div>
         </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(168,85,247,0.38);background:linear-gradient(135deg,rgba(168,85,247,0.10),rgba(6,182,212,0.08));">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:800;font-size:14.5px;">🍽️ Yurt Dışı Menü & Tabela Çevirmeni</div>
+          <select style="width:auto;margin:0;padding:4px 8px;font-size:12px;" onchange="setMenuTransCurrency(this.value)">
+            ${["EUR", "USD", "GBP", "CHF", "JPY"].map(c => `<option value="${c}" ${menuTransCurrency === c ? "selected" : ""}>${c} → TL</option>`).join("")}
+          </select>
+        </div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Menü veya tabela fotoğrafı çek; yemekleri Türkçe açıklasın, domuz/alkol/alerjen uyarsın ve canlı kurdan TL fiyatını yazsın.</div>
+        <label class="btn btn-purple btn-sm" style="width:100%;justify-content:center;cursor:pointer;">
+          ${menuTransBusy ? "⏳ Menü Çevriliyor..." : "📸 Menü / Tabela Fotoğrafı Çek"}
+          <input type="file" accept="image/*" capture="environment" style="display:none;" ${menuTransBusy ? "disabled" : ""} onchange="handleMenuTranslatorPhoto(event)" />
+        </label>
+        ${menuTransResult ? `
+          <div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(15,23,42,0.55);font-size:12.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(menuTransResult)}</div>
+        ` : ""}
       </div>`;
     return;
   }

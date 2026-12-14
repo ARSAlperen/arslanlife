@@ -1,0 +1,352 @@
+import { state, todayISO, escapeHtml } from "./state.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { showToast } from "./ui.js?v=6.0";
+
+let plantAddOpen = false;
+let plantBusyId = null; // "new" or plant.id
+let onPlantChangeCb = null;
+
+export function registerBitkiHooks({ onChange } = {}) {
+  onPlantChangeCb = onChange || null;
+}
+
+function triggerRender() {
+  if (onPlantChangeCb) onPlantChangeCb();
+}
+
+function activePlants() {
+  return (state.shared.plants || []).filter(p => p && !p.deleted);
+}
+
+function daysSince(iso) {
+  if (!iso) return 999;
+  const t = new Date(iso + "T00:00:00").getTime();
+  if (isNaN(t)) return 999;
+  return Math.floor((Date.now() - t) / 86400000);
+}
+
+// Weather-adjusted watering interval using cached Ankara/current weather if available
+function getWeatherWaterFactor() {
+  try {
+    const raw = localStorage.getItem("arslanlife_weather_cache_v1");
+    if (!raw) return { factor: 1, note: "" };
+    const parsed = JSON.parse(raw);
+    const first = Object.values(parsed || {})[0];
+    const temp = Number(first?.data?.current?.temperature_2m);
+    const hum = Number(first?.data?.current?.relative_humidity_2m);
+    if (isNaN(temp)) return { factor: 1, note: "" };
+    if (temp >= 28 || (!isNaN(hum) && hum <= 32)) {
+      return { factor: 0.8, note: `☀️ Sıcak/kuru hava (${Math.round(temp)}°C) → sulama %20 sıklaştırıldı` };
+    }
+    if (temp <= 10 || (!isNaN(hum) && hum >= 75)) {
+      return { factor: 1.2, note: `🌧️ Serin/nemli hava (${Math.round(temp)}°C) → sulama %20 esnetildi` };
+    }
+    return { factor: 1, note: `🌤️ Normal hava (${Math.round(temp)}°C)` };
+  } catch {
+    return { factor: 1, note: "" };
+  }
+}
+
+function resizeImgB64(file, maxDim = 1000) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL("image/jpeg", 0.75);
+        resolve(dataUrl.split(",")[1]);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export function togglePlantAddForm() {
+  plantAddOpen = !plantAddOpen;
+  triggerRender();
+}
+
+export function addPlantManual() {
+  const name = (document.getElementById("plantNameInput")?.value || "").trim();
+  const species = (document.getElementById("plantSpeciesInput")?.value || "").trim();
+  const location = (document.getElementById("plantLocInput")?.value || "").trim() || "Salon";
+  const waterDays = Math.max(1, Number(document.getElementById("plantWaterDaysInput")?.value) || 5);
+  const repotMonths = Math.max(3, Number(document.getElementById("plantRepotMonthsInput")?.value) || 12);
+  const lightNeed = (document.getElementById("plantLightInput")?.value || "").trim() || "Dolaylı parlak ışık";
+
+  if (!name) {
+    showToast("Bitki adını yaz.", { type: "error" });
+    return;
+  }
+  if (!Array.isArray(state.shared.plants)) state.shared.plants = [];
+  const today = todayISO();
+  state.shared.plants.unshift({
+    id: Date.now(),
+    name,
+    species,
+    location,
+    waterDays,
+    lastWatered: today,
+    repotMonths,
+    lastRepot: today,
+    fertDays: 30,
+    lastFert: today,
+    lightNeed,
+    careTip: "",
+    lastDiagnosis: null,
+    updatedAt: Date.now()
+  });
+  plantAddOpen = false;
+  pushSharedToCloud();
+  showToast(`🪴 ${name} bitki listesine eklendi!`, { type: "success" });
+  triggerRender();
+}
+
+export async function handleIdentifyPlantPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file || plantBusyId) return;
+  if (!state.config.geminiKey) {
+    showToast("Önce Ayarlar'dan Gemini API Key ekle.", { type: "error" });
+    return;
+  }
+  plantBusyId = "new";
+  triggerRender();
+  showToast("🌿 AI bitkiyi tanıyor...", { type: "info" });
+  try {
+    const b64 = await resizeImgB64(file, 1000);
+    const prompt = `Bu fotoğraftaki ev bitkisini tanı ve bakım planı çıkar.
+Sadece geçerli JSON döndür:
+{
+  "name": "Türkçe yaygın adı (örn: Deve Tabanı)",
+  "species": "Bilimsel/tür adı (örn: Monstera Deliciosa)",
+  "waterDays": 7,
+  "repotMonths": 12,
+  "fertDays": 30,
+  "lightNeed": "Dolaylı parlak ışık",
+  "careTip": "Tek cümlede en kritik bakım kuralı (kedi dostu olup olmadığını da belirt)"
+}`;
+    const res = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: "image/jpeg", data: b64 } }
+    ], true);
+    const p = extractJsonObject(res);
+    if (!p?.name) {
+      showToast("Bitki tanınamadı; daha net bir fotoğraf dene.", { type: "error" });
+    } else {
+      if (!Array.isArray(state.shared.plants)) state.shared.plants = [];
+      const today = todayISO();
+      state.shared.plants.unshift({
+        id: Date.now(),
+        name: String(p.name).trim(),
+        species: String(p.species || "").trim(),
+        location: "Salon",
+        waterDays: Math.max(1, Number(p.waterDays) || 7),
+        lastWatered: today,
+        repotMonths: Math.max(3, Number(p.repotMonths) || 12),
+        lastRepot: today,
+        fertDays: Math.max(7, Number(p.fertDays) || 30),
+        lastFert: today,
+        lightNeed: String(p.lightNeed || "Dolaylı ışık").trim(),
+        careTip: String(p.careTip || "").trim(),
+        lastDiagnosis: null,
+        updatedAt: Date.now()
+      });
+      pushSharedToCloud();
+      showToast(`🪴 ${p.name} tanındı ve bakım takvimine eklendi!`, { type: "success" });
+    }
+  } catch (e) {
+    showToast("Bitki tanıma hatası: " + (e.message || "bağlantı"), { type: "error" });
+  } finally {
+    plantBusyId = null;
+    triggerRender();
+  }
+}
+
+export async function handleLeafDoctorPhoto(plantId, event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  const plant = (state.shared.plants || []).find(x => x.id === plantId && !x.deleted);
+  if (!file || !plant || plantBusyId) return;
+  if (!state.config.geminiKey) {
+    showToast("Önce Ayarlar'dan Gemini API Key ekle.", { type: "error" });
+    return;
+  }
+  plantBusyId = plantId;
+  triggerRender();
+  showToast(`🩺 ${plant.name} yaprağı inceleniyor...`, { type: "info" });
+  try {
+    const b64 = await resizeImgB64(file, 1000);
+    const prompt = `Bu fotoğraf "${plant.name}" (${plant.species || "ev bitkisi"}) bitkisine ait.
+Yaprak/toprak durumunu incele (sararma, kahverengi uç, solma, mantar, zararlı, fazla/az sulama, ışık eksikliği).
+Kısa, net Türkçe yanıt ver:
+1) Durum / Olası Neden
+2) Hemen Yapılacak 3 Adım (madde madde)
+3) Toprak veya saksı değişimi gerekiyor mu?`;
+    const res = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: "image/jpeg", data: b64 } }
+    ], false);
+    plant.lastDiagnosis = {
+      date: todayISO(),
+      text: (typeof res === "string" && res.trim()) ? res.trim() : "Analiz alınamadı."
+    };
+    plant.updatedAt = Date.now();
+    pushSharedToCloud();
+    showToast(`🩺 ${plant.name} için Yaprak Doktoru raporu hazır!`, { type: "success" });
+  } catch (e) {
+    showToast("Yaprak Doktoru hatası: " + (e.message || "bağlantı"), { type: "error" });
+  } finally {
+    plantBusyId = null;
+    triggerRender();
+  }
+}
+
+export function logPlantAction(plantId, action) {
+  const p = (state.shared.plants || []).find(x => x.id === plantId && !x.deleted);
+  if (!p) return;
+  const today = todayISO();
+  if (action === "water") {
+    p.lastWatered = today;
+    showToast(`💧 ${p.name} sulandı!`, { type: "success" });
+  } else if (action === "repot") {
+    p.lastRepot = today;
+    showToast(`🪴 ${p.name} toprak/saksı değişimi kaydedildi!`, { type: "success" });
+  } else if (action === "fert") {
+    p.lastFert = today;
+    showToast(`🧪 ${p.name} gübreleme kaydedildi!`, { type: "success" });
+  }
+  p.updatedAt = Date.now();
+  pushSharedToCloud();
+  triggerRender();
+}
+
+export function deletePlant(plantId) {
+  const p = (state.shared.plants || []).find(x => x.id === plantId && !x.deleted);
+  if (!p) return;
+  p.deleted = true;
+  p.updatedAt = Date.now();
+  pushSharedToCloud();
+  showToast(`${p.name} silindi.`, {
+    type: "info",
+    undo: () => {
+      p.deleted = false;
+      p.updatedAt = Date.now();
+      pushSharedToCloud();
+      triggerRender();
+    }
+  });
+  triggerRender();
+}
+
+export function getPlantAlerts() {
+  const { factor } = getWeatherWaterFactor();
+  const alerts = [];
+  activePlants().forEach(p => {
+    const effWater = Math.max(1, Math.round((p.waterDays || 7) * factor));
+    const rem = effWater - daysSince(p.lastWatered);
+    if (rem <= 0) {
+      alerts.push({ icon: "🪴", title: `${p.name} sulama zamanı`, badge: rem === 0 ? "Bugün" : `${Math.abs(rem)}g gecikti`, urgent: rem < 0, view: "ev" });
+    }
+  });
+  return alerts;
+}
+
+export function renderBitkiPanelHtml() {
+  const plants = activePlants();
+  const wf = getWeatherWaterFactor();
+
+  return `
+    <div class="card" style="padding:12px;">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <div>
+          <div style="font-weight:800;font-size:15px;">🪴 Akıllı Bitki Doktoru</div>
+          <div style="font-size:11.5px;color:var(--muted);">${wf.note || "Sulama, toprak değişimi ve AI yaprak teşhisi"}</div>
+        </div>
+        <button class="btn btn-xs btn-ghost" onclick="togglePlantAddForm()">${plantAddOpen ? "✕" : "+ Elle"}</button>
+      </div>
+
+      <label class="btn btn-green btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-bottom:10px;">
+        ${plantBusyId === "new" ? "⏳ AI Bitkiyi Tanıyor..." : "📸 Yeni Bitki Ekle (AI Fotoğrafla Tanı)"}
+        <input type="file" accept="image/*" capture="environment" style="display:none;" ${plantBusyId ? "disabled" : ""} onchange="handleIdentifyPlantPhoto(event)" />
+      </label>
+
+      ${plantAddOpen ? `
+        <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:10px;">
+          <input id="plantNameInput" placeholder="Bitki adı (örn: Salon Orkidesi)" style="margin-bottom:6px;font-size:13px;" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+            <input id="plantSpeciesInput" placeholder="Tür (opsiyonel)" style="margin:0;font-size:12.5px;" />
+            <input id="plantLocInput" placeholder="Konum (Salon / Balkon)" style="margin:0;font-size:12.5px;" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+            <input id="plantWaterDaysInput" type="number" min="1" placeholder="Sulama (gün, örn: 7)" value="7" style="margin:0;font-size:12.5px;" />
+            <input id="plantRepotMonthsInput" type="number" min="3" placeholder="Toprak değişim (ay)" value="12" style="margin:0;font-size:12.5px;" />
+          </div>
+          <input id="plantLightInput" placeholder="Işık ihtiyacı (örn: Dolaylı parlak ışık)" style="margin-bottom:8px;font-size:12.5px;" />
+          <button class="btn btn-green btn-sm" style="width:100%;" onclick="addPlantManual()">💾 Bitkiyi Kaydet</button>
+        </div>
+      ` : ""}
+
+      ${plants.length ? plants.map(p => {
+        const effWater = Math.max(1, Math.round((p.waterDays || 7) * wf.factor));
+        const waterElapsed = daysSince(p.lastWatered);
+        const waterRem = effWater - waterElapsed;
+        const repotDays = (p.repotMonths || 12) * 30;
+        const repotRem = repotDays - daysSince(p.lastRepot);
+        const fertRem = (p.fertDays || 30) - daysSince(p.lastFert);
+        const waterBadge = waterRem <= 0
+          ? `<span class="pill" style="background:rgba(239,68,68,0.2);color:#fca5a5;">💧 ${waterRem === 0 ? "Bugün Sula!" : Math.abs(waterRem) + "g Gecikti!"}</span>`
+          : `<span class="pill" style="background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${waterRem} gün sonra</span>`;
+        const isBusy = plantBusyId === p.id;
+        return `
+          <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${waterRem <= 0 ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:700;font-size:14px;">🌿 ${escapeHtml(p.name)}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${p.species ? escapeHtml(p.species) + " • " : ""}${escapeHtml(p.location || "Salon")} • ☀️ ${escapeHtml(p.lightNeed || "Dolaylı ışık")}</div>
+              </div>
+              <button class="btn btn-xs btn-ghost" style="color:#fca5a5;" onclick="deletePlant(${p.id})">✕</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin:7px 0;">
+              ${waterBadge}
+              <span class="pill" style="font-size:11px;">🪴 Toprak: ${repotRem <= 0 ? "Değişim zamanı!" : Math.ceil(repotRem / 30) + " ay"}</span>
+              <span class="pill" style="font-size:11px;">🧪 Gübre: ${fertRem <= 0 ? "Zamanı geldi" : fertRem + "g"}</span>
+            </div>
+            ${p.careTip ? `<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:7px;">💡 ${escapeHtml(p.careTip)}</div>` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-xs btn-cyan" onclick="logPlantAction(${p.id},'water')">💧 Suladım</button>
+              <button class="btn btn-xs btn-ghost" onclick="logPlantAction(${p.id},'fert')">🧪 Gübre</button>
+              <button class="btn btn-xs btn-ghost" onclick="logPlantAction(${p.id},'repot')">🪴 Toprak</button>
+              <label class="btn btn-xs btn-purple" style="cursor:pointer;">
+                ${isBusy ? "⏳ İnceleniyor..." : "📸 Yaprak Doktoru"}
+                <input type="file" accept="image/*" capture="environment" style="display:none;" ${plantBusyId ? "disabled" : ""} onchange="handleLeafDoctorPhoto(${p.id}, event)" />
+              </label>
+            </div>
+            ${p.lastDiagnosis?.text ? `
+              <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.28);font-size:12px;line-height:1.45;white-space:pre-wrap;">
+                <div style="font-weight:700;color:#c4b5fd;margin-bottom:3px;">🩺 Yaprak Doktoru (${escapeHtml(p.lastDiagnosis.date || "")})</div>${escapeHtml(p.lastDiagnosis.text)}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("") : `
+        <div class="empty" style="padding:16px 8px;">
+          Henüz bitki eklenmedi. Çiçeklerinin fotoğrafını çek, AI türünü tanıyıp sulama & toprak takvimini otomatik kursun!
+        </div>
+      `}
+    </div>
+  `;
+}

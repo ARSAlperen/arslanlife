@@ -3,7 +3,7 @@ import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstat
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=4.9";
+} from "./state.js?v=6.0";
 
 let db = null;
 let unsubRoom = null;
@@ -99,6 +99,22 @@ function mergeSharedPayload(cloudData) {
   if (cs.bookGoals && typeof cs.bookGoals === "object") {
     state.shared.bookGoals = { ...(state.shared.bookGoals || { alperen: 12, zeynep: 24 }), ...cs.bookGoals };
   }
+  if (cs.smartHomeCare && typeof cs.smartHomeCare === "object") {
+    state.shared.smartHomeCare = { ...(state.shared.smartHomeCare || {}), ...cs.smartHomeCare };
+  }
+  state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
+  state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
+  state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);
+  state.shared.treasureHunts = mergeById(state.shared.treasureHunts || [], cs.treasureHunts || []);
+  if (Array.isArray(cs.billWheelPeople) && cs.billWheelPeople.length) {
+    state.shared.billWheelPeople = [...new Set([...(state.shared.billWheelPeople || []), ...cs.billWheelPeople])];
+  }
+  if (cs.ankaraRadar && typeof cs.ankaraRadar === "object") {
+    state.shared.ankaraRadar = {
+      keywords: Array.isArray(cs.ankaraRadar.keywords) ? cs.ankaraRadar.keywords : (state.shared.ankaraRadar?.keywords || []),
+      seenIds: [...new Set([...(state.shared.ankaraRadar?.seenIds || []), ...(Array.isArray(cs.ankaraRadar.seenIds) ? cs.ankaraRadar.seenIds : [])])].slice(-200)
+    };
+  }
   if (Array.isArray(cs.customActivities) && cs.customActivities.length) {
     state.shared.customActivities = [...new Set([...(state.shared.customActivities || []), ...cs.customActivities])];
   }
@@ -180,9 +196,12 @@ async function flushPersonalNow() {
       ps5: state.ps5,
       personalNotes: state.personalNotes || [],
       personalTasks: state.personalTasks || [],
+      bloodTests: state.bloodTests || [],
+      curiosity: state.curiosity || { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
       bottomTabs: state.config.bottomTabs,
       hiddenModules: state.config.hiddenModules || [],
       appIcon: state.config.appIcon || "japonya",
+      ntfyTopic: state.config.ntfyTopic || "",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     }, { merge: true });
@@ -317,7 +336,8 @@ export async function initFirebase() {
           if (data.music) {
             state.music = {
               favorites: Array.isArray(data.music.favorites) ? data.music.favorites : [],
-              lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : []
+              lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : [],
+              lastPlaylistTitle: String(data.music.lastPlaylistTitle || state.music?.lastPlaylistTitle || "")
             };
           }
           if (data.weather && typeof data.weather === "object") {
@@ -335,6 +355,17 @@ export async function initFirebase() {
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;
           if (Array.isArray(data.personalTasks)) state.personalTasks = data.personalTasks;
+          if (Array.isArray(data.bloodTests)) state.bloodTests = data.bloodTests;
+          if (data.curiosity && typeof data.curiosity === "object") {
+            state.curiosity = {
+              date: String(data.curiosity.date || ""),
+              cards: Array.isArray(data.curiosity.cards) ? data.curiosity.cards : [],
+              index: Number(data.curiosity.index) || 0,
+              favorites: Array.isArray(data.curiosity.favorites) ? data.curiosity.favorites : [],
+              topic: String(data.curiosity.topic || "Karışık")
+            };
+          }
+          if (data.ntfyTopic && !state.config.ntfyTopic) state.config.ntfyTopic = data.ntfyTopic;
           if (data.appIcon === "japonya" || data.appIcon === "retro") {
             state.config.appIcon = data.appIcon;
           }

@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=4.9";
-import { pushSharedToCloud } from "./firebase.js?v=4.9";
-import { callGemini, extractJsonObject } from "./gemini.js?v=4.9";
-import { showToast } from "./ui.js?v=4.9";
-import { sendNtfy } from "./notify.js?v=4.9";
+} from "./state.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { showToast } from "./ui.js?v=6.0";
+import { sendNtfy } from "./notify.js?v=6.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -130,17 +130,125 @@ async function fetchOpenLibraryByIsbn(isbn) {
   }
 }
 
-async function fetchBookCover(title, author = "") {
+async function fetchAppleBooksCover(title, author = "") {
   try {
-    const q = author ? `intitle:${title} inauthor:${author}` : title;
-    const list = await fetchGoogleBooks(q, 2);
-    if (list[0]?.cover) return { cover: list[0].cover, pages: list[0].pages || 0, isbn: list[0].isbn || "" };
-    if (author) {
-      const list2 = await fetchGoogleBooks(title, 2);
-      if (list2[0]?.cover) return { cover: list2[0].cover, pages: list2[0].pages || 0, isbn: list2[0].isbn || "" };
+    const q = `${title} ${author}`.trim();
+    const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=tr&media=ebook&limit=5`);
+    if (!r.ok) return "";
+    const d = await r.json();
+    const hit = (d.results || []).find(x => x.artworkUrl100 || x.artworkUrl60);
+    const raw = hit?.artworkUrl100 || hit?.artworkUrl60 || "";
+    return raw ? raw.replace(/100x100bb|60x60bb/i, "400x400bb") : "";
+  } catch {
+    return "";
+  }
+}
+
+async function fetchOpenLibraryCover(title, author = "") {
+  try {
+    const q = `${title} ${author}`.trim();
+    const r = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`);
+    if (!r.ok) return { cover: "", pages: 0 };
+    const d = await r.json();
+    const hit = (d.docs || []).find(x => x.cover_i);
+    if (!hit) return { cover: "", pages: 0 };
+    return {
+      cover: `https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg`,
+      pages: Number(hit.number_of_pages_median) || 0
+    };
+  } catch {
+    return { cover: "", pages: 0 };
+  }
+}
+
+async function fetchBookCover(title, author = "") {
+  const cleanTitle = String(title || "").replace(/[âÂ]/g, "a").replace(/[îÎ]/g, "i").replace(/[ûÛ]/g, "u").trim();
+  const cleanAuthor = String(author || "").split(",")[0].trim();
+  const fullQ = `${cleanTitle} ${cleanAuthor}`.trim();
+  let pages = 0, isbn = "";
+
+  // 1) Apple Books TR (high-res Turkish edition covers, CORS-friendly)
+  const appleCover = await fetchAppleBooksCover(cleanTitle, cleanAuthor);
+  if (appleCover) return { cover: appleCover, pages, isbn };
+
+  // 2) Google Books plain search (scan all 6 results for first cover)
+  try {
+    const list = await fetchGoogleBooks(fullQ, 6);
+    const withCover = list.find(x => x.cover);
+    if (withCover) return { cover: withCover.cover, pages: withCover.pages || 0, isbn: withCover.isbn || "" };
+    if (list[0]) { pages = list[0].pages || 0; isbn = list[0].isbn || ""; }
+    if (cleanAuthor) {
+      const list2 = await fetchGoogleBooks(cleanTitle, 6);
+      const withCover2 = list2.find(x => x.cover);
+      if (withCover2) return { cover: withCover2.cover, pages: withCover2.pages || pages, isbn: withCover2.isbn || isbn };
     }
   } catch {}
-  return { cover: "", pages: 0, isbn: "" };
+
+  // 3) Open Library fallback
+  const ol = await fetchOpenLibraryCover(cleanTitle, cleanAuthor);
+  if (ol.cover) return { cover: ol.cover, pages: ol.pages || pages, isbn };
+
+  // 4) Apple Books US fallback for translated works
+  try {
+    const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(fullQ)}&country=us&media=ebook&limit=4`);
+    if (r.ok) {
+      const d = await r.json();
+      const hit = (d.results || []).find(x => x.artworkUrl100);
+      if (hit?.artworkUrl100) return { cover: hit.artworkUrl100.replace(/100x100bb/i, "400x400bb"), pages, isbn };
+    }
+  } catch {}
+
+  return { cover: "", pages, isbn };
+}
+
+let coverEnrichBusy = false;
+export async function refreshMissingBookCovers(manual = true) {
+  if (coverEnrichBusy) return;
+  const missing = activeBooks().filter(b => !b.cover);
+  if (!missing.length) {
+    if (manual) showToast("✅ Tüm kitapların kapak görseli mevcut!", { type: "success" });
+    return;
+  }
+  coverEnrichBusy = true;
+  if (manual) showToast(`🖼️ ${missing.length} kitabın kapağı aranıyor...`, { duration: 3000 });
+  let foundCount = 0;
+  for (let i = 0; i < missing.length; i += 3) {
+    const batch = missing.slice(i, i + 3);
+    await Promise.all(batch.map(async b => {
+      const info = await fetchBookCover(b.title, b.author);
+      if (info.cover) {
+        b.cover = info.cover;
+        if (!b.pages && info.pages) b.pages = info.pages;
+        if (!b.isbn && info.isbn) b.isbn = info.isbn;
+        b.updatedAt = Date.now();
+        foundCount++;
+      }
+    }));
+    if (foundCount > 0) {
+      saveLocal();
+      if (currentKitapTab === "kutuphane") renderKitap();
+    }
+  }
+  coverEnrichBusy = false;
+  if (foundCount > 0) {
+    pushSharedToCloud();
+    if (manual) showToast(`🖼️ ${foundCount} kitap kapağı eklendi!`, { type: "success" });
+  } else if (manual) {
+    showToast("Eksik kapaklar online katalogda bulunamadı; kitap detayından elle ekleyebilirsin.", { type: "info" });
+  }
+}
+
+export function editBookCoverUrl(id) {
+  const b = activeBooks().find(x => x.id === id);
+  if (!b) return;
+  const val = prompt(`"${b.title}" için kapak görseli bağlantısı (https://...):`, b.cover || "");
+  if (val === null) return;
+  b.cover = val.trim();
+  b.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderBookDetailModal();
+  renderKitap();
 }
 
 function mapGenreTR(raw) {
@@ -624,6 +732,98 @@ export function deleteBook(id) {
   });
 }
 
+let quoteScanBusy = false;
+
+export async function handleBookQuotePhoto(bookId, event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  const b = activeBooks().find(x => x.id === bookId);
+  if (!file || !b || quoteScanBusy) return;
+  if (!(state.config.geminiKey || "").trim()) {
+    showToast("Alıntı tarama için Ayarlar'dan Gemini API anahtarı ekle.", { type: "error" });
+    return;
+  }
+  quoteScanBusy = true;
+  renderBookDetailModal();
+  showToast("📸 Sayfadan alıntı okunuyor...", { type: "info" });
+  try {
+    const base64 = await fileToBase64ResizedBook(file, 1280);
+    const prompt = `Bu kitap sayfası fotoğrafındaki altı çizili / işaretli kısmı (yoksa sayfadaki en etkileyici 1-3 cümlelik alıntıyı) birebir Türkçe çıkar.
+Sadece geçerli JSON döndür:
+{ "quote": "Alıntı metni", "page": "Sayfa no (görünüyorsa, yoksa boş string)" }`;
+    const res = await callGemini([
+      { text: prompt },
+      { inlineData: { mimeType: "image/jpeg", data: base64 } }
+    ], true);
+    const parsed = extractJsonObject(res);
+    const qText = String(parsed?.quote || "").trim();
+    if (!qText) {
+      showToast("Sayfadan alıntı okunamadı; daha net fotoğraf dene.", { type: "error" });
+    } else {
+      if (!Array.isArray(b.quotes)) b.quotes = [];
+      b.quotes.unshift({
+        id: Date.now(),
+        text: qText,
+        page: String(parsed?.page || "").trim(),
+        by: myName(),
+        date: todayISO()
+      });
+      b.updatedAt = Date.now();
+      pushSharedToCloud();
+      showToast("💬 Alıntı kitaba kaydedildi!", { type: "success" });
+    }
+  } catch (e) {
+    showToast("Alıntı okuma hatası: " + (e.message || "bağlantı"), { type: "error" });
+  } finally {
+    quoteScanBusy = false;
+    renderBookDetailModal();
+    renderKitap();
+  }
+}
+
+export function addBookQuoteManual(bookId) {
+  const b = activeBooks().find(x => x.id === bookId);
+  if (!b) return;
+  const inp = document.getElementById("bookQuoteInput");
+  const pg = (document.getElementById("bookQuotePageInput")?.value || "").trim();
+  const txt = (inp?.value || "").trim();
+  if (!txt) { showToast("Alıntı metnini yaz.", { type: "error" }); return; }
+  if (!Array.isArray(b.quotes)) b.quotes = [];
+  b.quotes.unshift({ id: Date.now(), text: txt, page: pg, by: myName(), date: todayISO() });
+  b.updatedAt = Date.now();
+  pushSharedToCloud();
+  showToast("💬 Alıntı kaydedildi!", { type: "success" });
+  renderBookDetailModal();
+  renderKitap();
+}
+
+export function deleteBookQuote(bookId, quoteId) {
+  const b = activeBooks().find(x => x.id === bookId);
+  if (!b || !Array.isArray(b.quotes)) return;
+  b.quotes = b.quotes.filter(q => q.id !== quoteId);
+  b.updatedAt = Date.now();
+  pushSharedToCloud();
+  renderBookDetailModal();
+  renderKitap();
+}
+
+function renderDailyQuoteCard(books) {
+  const pool = [];
+  (books || []).forEach(b => {
+    (b.quotes || []).forEach(q => {
+      if (q && q.text) pool.push({ ...q, bookId: b.id, bookTitle: b.title, bookAuthor: b.author });
+    });
+  });
+  if (!pool.length) return "";
+  const daySeed = Number(todayISO().replace(/-/g, "")) % pool.length;
+  const pick = pool[daySeed];
+  return `
+    <div class="card" style="background:linear-gradient(135deg,rgba(168,85,247,0.14),rgba(56,189,248,0.08));border-color:rgba(168,85,247,0.35);cursor:pointer;" onclick="openBookDetail(${pick.bookId})">
+      <div style="font-size:11px;font-weight:700;color:#c4b5fd;margin-bottom:4px;">💬 Günün Alıntısı • ${escapeHtml(pick.bookTitle)}${pick.page ? ` (s. ${escapeHtml(pick.page)})` : ""}</div>
+      <div style="font-size:13px;font-style:italic;line-height:1.5;color:#f1f5f9;">“${escapeHtml(pick.text)}”</div>
+    </div>`;
+}
+
 function renderBookDetailModal() {
   const body = document.getElementById("bookDetailBody");
   if (!body || !activeDetailBookId) return;
@@ -688,8 +888,33 @@ function renderBookDetailModal() {
       </div>
     </div>
 
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+    <div style="margin-bottom:12px;padding:10px;border-radius:12px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:700;font-size:12.5px;">💬 Kitap Alıntıları (${(b.quotes || []).length})</div>
+        <label class="btn btn-xs btn-purple" style="cursor:pointer;">
+          ${quoteScanBusy ? "⏳ Okunuyor..." : "📸 Sayfadan Yakala (AI)"}
+          <input type="file" accept="image/*" capture="environment" style="display:none;" ${quoteScanBusy ? "disabled" : ""} onchange="handleBookQuotePhoto(${b.id}, event)" />
+        </label>
+      </div>
+      <div class="row" style="gap:5px;margin-bottom:6px;">
+        <input id="bookQuoteInput" placeholder="Alıntı yaz..." style="margin:0;flex:1;font-size:12px;padding:6px 8px;" />
+        <input id="bookQuotePageInput" placeholder="s." style="margin:0;width:46px;font-size:12px;padding:6px 6px;" />
+        <button class="btn btn-xs btn-cyan" onclick="addBookQuoteManual(${b.id})">+</button>
+      </div>
+      ${(b.quotes || []).length ? (b.quotes || []).slice(0, 6).map(q => `
+        <div style="padding:7px 8px;border-radius:8px;background:rgba(15,23,42,0.45);margin-top:5px;font-size:12px;line-height:1.45;">
+          <div style="display:flex;justify-content:space-between;gap:6px;">
+            <span style="font-style:italic;">“${escapeHtml(q.text)}”</span>
+            <button class="btn btn-xs btn-ghost" style="color:#fca5a5;padding:1px 5px;" onclick="deleteBookQuote(${b.id},${q.id})">✕</button>
+          </div>
+          <div class="muted" style="font-size:10px;margin-top:3px;">${escapeHtml(q.by || "")}${q.page ? ` • s. ${escapeHtml(q.page)}` : ""}</div>
+        </div>
+      `).join("") : `<div class="muted" style="font-size:11px;">Beğendiğin cümlenin fotoğrafını çek, AI anında alıntı olarak kaydetsin.</div>`}
+    </div>
+
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
       <button class="btn btn-xs ${b.owned ? "btn-green" : "btn-ghost"}" onclick="toggleBookOwned(${b.id})">${b.owned ? "🏠 Evde Var ✓" : "+ Evde Var İşaretle"}</button>
+      <button class="btn btn-xs btn-ghost" onclick="editBookCoverUrl(${b.id})">🖼️ Kapak</button>
       <button class="btn btn-xs btn-ghost" onclick="editBookLentTo(${b.id})">🤝 ${b.lentTo ? `Ödünç: ${escapeHtml(b.lentTo)}` : "Ödünç Ver"}</button>
       <button class="btn btn-xs btn-purple" onclick="sendBookToPriceRadar(${b.id})">🏷️ Fiyat Radarına At</button>
       <button class="btn btn-xs btn-rose" style="margin-left:auto;" onclick="deleteBook(${b.id})">🗑️</button>
@@ -963,7 +1188,7 @@ export function renderKitap() {
              </div>`
           : "";
 
-    box.innerHTML = `
+    box.innerHTML = renderDailyQuoteCard(all) + `
       <div class="card" style="padding:12px;">
         <div class="grid-3" style="gap:6px;">
           <button class="btn btn-xs ${addPanelMode === "shelf" ? "btn-purple" : "btn-ghost"}" onclick="toggleBookAddPanel('shelf')">📸 Raf Tara</button>
@@ -976,15 +1201,21 @@ export function renderKitap() {
 
       <div class="card" style="padding:12px;">
         <input placeholder="📚 Kitaplıkta ara (kitap, yazar, tür)..." value="${escapeHtml(currentKitapSearch)}" oninput="setKitapSearch(this.value)" style="margin-bottom:8px;" />
-        <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;">
-          <button class="btn btn-xs ${currentKitapFilter === "all" ? "btn-purple" : "btn-ghost"}" onclick="setKitapFilter('all')">Tümü (${counts.all})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "owned" ? "btn-green" : "btn-ghost"}" onclick="setKitapFilter('owned')">🏠 Evde (${counts.owned})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "reading" ? "btn-cyan" : "btn-ghost"}" onclick="setKitapFilter('reading')">📖 Okuyorum (${counts.reading})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "read" ? "btn-green" : "btn-ghost"}" onclick="setKitapFilter('read')">✅ Okudum (${counts.read})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "want" ? "btn-purple" : "btn-ghost"}" onclick="setKitapFilter('want')">🎯 İstek (${counts.want})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "gift" ? "btn-amber" : "btn-ghost"}" onclick="setKitapFilter('gift')">🎁 ${partnerName()}'e Hediye (${counts.gift})</button>
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;">
+          <button class="btn btn-xs ${currentKitapFilter === "all" ? "btn-purple" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('all')">Tümü (${counts.all})</button>
+          <button class="btn btn-xs ${currentKitapFilter === "owned" ? "btn-green" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('owned')">🏠 Evde (${counts.owned})</button>
+          <button class="btn btn-xs ${currentKitapFilter === "reading" ? "btn-cyan" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('reading')">📖 Okuyorum (${counts.reading})</button>
+          <button class="btn btn-xs ${currentKitapFilter === "read" ? "btn-green" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('read')">✅ Okudum (${counts.read})</button>
+          <button class="btn btn-xs ${currentKitapFilter === "want" ? "btn-purple" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('want')">🎯 İstek (${counts.want})</button>
+          <button class="btn btn-xs ${currentKitapFilter === "gift" ? "btn-amber" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('gift')">🎁 ${partnerName()}'e Hediye (${counts.gift})</button>
         </div>
       </div>
+
+      ${all.some(b => !b.cover) ? `
+        <div class="row" style="margin-bottom:8px;padding:8px 12px;border-radius:12px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);">
+          <span class="muted" style="font-size:12px;">🖼️ ${all.filter(b => !b.cover).length} kitabın kapağı eksik</span>
+          <button class="btn btn-xs btn-cyan" onclick="refreshMissingBookCovers(true)">Kapakları Getir</button>
+        </div>` : ""}
 
       ${list.length ? `
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">

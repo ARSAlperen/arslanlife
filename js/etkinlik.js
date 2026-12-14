@@ -1,9 +1,10 @@
+import { sendNtfy } from "./notify.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=4.9";
-import { getForecastForDate } from "./hava.js?v=4.9";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=4.9";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=4.9";
+} from "./state.js?v=6.0";
+import { getForecastForDate } from "./hava.js?v=6.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=6.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -33,13 +34,16 @@ function catIcon(cat) {
 }
 
 export function setEtkinlikTab(tab) {
-  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "kapsul"].includes(tab) ? tab : "ajanda";
-  ["ajanda", "vizyon", "ozel", "kapsul"].forEach(t => {
+  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].includes(tab) ? tab : "ajanda";
+  ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
   renderEtkinlik();
   if (currentEtkinlikTab === "vizyon" && !vizyonMovies.length && !vizyonLoading) {
     loadNowPlayingTR(false);
+  }
+  if (currentEtkinlikTab === "ankara" && !ankaraEventsLoaded) {
+    loadAnkaraRadarData(false);
   }
 }
 
@@ -784,7 +788,395 @@ function renderOzelGunlerTab() {
     </div>`;
 }
 
+// ================= İKİMİZ: HAFTALIK NABIZ (2.4) & HAZİNE AVI (2.9) =================
+let ikimizSubTab = "nabiz"; // "nabiz" | "hazine" | "kapsul"
+let pulseScoreDraft = 4;
+let huntCreateOpen = false;
+let ankaraEventsCache = null;
+let ankaraEventsLoaded = false;
+
+export function setIkimizSubTab(sub) {
+  ikimizSubTab = ["nabiz", "hazine", "kapsul"].includes(sub) ? sub : "nabiz";
+  renderEtkinlik();
+}
+
+export function setPulseScoreDraft(score) {
+  pulseScoreDraft = Math.max(1, Math.min(5, Number(score) || 4));
+  renderEtkinlik();
+}
+
+function currentIsoWeekKey() {
+  const d = new Date();
+  const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+export function submitCouplePulse() {
+  const highlight = (document.getElementById("pulseHighlightInput")?.value || "").trim();
+  const nextWish = (document.getElementById("pulseNextWishInput")?.value || "").trim();
+  if (!highlight && !nextWish) {
+    showToast("En az bir soruya kısa bir cevap yaz.", { type: "error" });
+    return;
+  }
+  const wk = currentIsoWeekKey();
+  const me = state.config.profile === "zeynep" ? "zeynep" : "alperen";
+  if (!Array.isArray(state.shared.couplePulses)) state.shared.couplePulses = [];
+  let rec = state.shared.couplePulses.find(p => p.week === wk && !p.deleted);
+  if (!rec) {
+    rec = { id: Date.now(), week: wk, createdAt: todayISO(), entries: {}, updatedAt: Date.now() };
+    state.shared.couplePulses.unshift(rec);
+  }
+  if (!rec.entries) rec.entries = {};
+  rec.entries[me] = { score: pulseScoreDraft, highlight, nextWish, at: todayISO() };
+  rec.updatedAt = Date.now();
+  pushSharedToCloud();
+
+  const bothDone = !!(rec.entries.alperen && rec.entries.zeynep);
+  if (bothDone) {
+    showToast("🔓 İkiniz de doldurdunuz! Haftalık nabız kilidi açıldı!", { type: "success" });
+    sendNtfy({
+      title: "💓 Haftalık Çift Nabzı Açıldı!",
+      message: `${profileDisplayName()} bu haftanın nabzını tamamladı. İkinizin cevaplarını şimdi birlikte okuyabilirsiniz!`,
+      priority: 3,
+      tags: ["heart", "sparkles"]
+    });
+  } else {
+    showToast("🔒 Cevabın kilitlendi! Partnerin de doldurunca birlikte açılacak.", { type: "success" });
+    sendNtfy({
+      title: "💌 Haftalık Nabız Seni Bekliyor",
+      message: `${profileDisplayName()} bu haftanın Çift Nabzı'nı doldurdu. Sen de girince cevaplar açılacak!`,
+      priority: 3,
+      tags: ["lock", "heart"]
+    });
+  }
+  renderEtkinlik();
+}
+
+export function toggleHuntCreateForm() {
+  huntCreateOpen = !huntCreateOpen;
+  renderEtkinlik();
+}
+
+export function createTreasureHunt() {
+  const title = (document.getElementById("huntTitleInput")?.value || "").trim();
+  const to = document.getElementById("huntToSelect")?.value || "Zeynep";
+  const c1 = (document.getElementById("huntClue1")?.value || "").trim();
+  const a1 = (document.getElementById("huntAns1")?.value || "").trim();
+  const c2 = (document.getElementById("huntClue2")?.value || "").trim();
+  const a2 = (document.getElementById("huntAns2")?.value || "").trim();
+  const c3 = (document.getElementById("huntClue3")?.value || "").trim();
+  const a3 = (document.getElementById("huntAns3")?.value || "").trim();
+  const reward = (document.getElementById("huntRewardInput")?.value || "").trim();
+
+  if (!title || !c1 || !a1 || !reward) {
+    showToast("Başlık, en az 1. ipucu/şifre ve final sürprizini yaz.", { type: "error" });
+    return;
+  }
+  const stages = [{ clue: c1, answer: a1 }];
+  if (c2 && a2) stages.push({ clue: c2, answer: a2 });
+  if (c3 && a3) stages.push({ clue: c3, answer: a3 });
+
+  if (!Array.isArray(state.shared.treasureHunts)) state.shared.treasureHunts = [];
+  state.shared.treasureHunts.unshift({
+    id: Date.now(),
+    title,
+    from: profileDisplayName(),
+    to,
+    stages,
+    currentStage: 0,
+    completed: false,
+    reward,
+    createdAt: todayISO(),
+    updatedAt: Date.now()
+  });
+  huntCreateOpen = false;
+  pushSharedToCloud();
+  sendNtfy({
+    title: "🗺️ Yeni Sürpriz Hazine Avı!",
+    message: `${profileDisplayName()}, ${to} için "${title}" adında ${stages.length} aşamalı bir hazine avı başlattı!`,
+    priority: 4,
+    tags: ["map", "gift"]
+  });
+  showToast("🗺️ Hazine avı kuruldu ve bildirim gönderildi!", { type: "success" });
+  renderEtkinlik();
+}
+
+export function submitHuntStageAnswer(huntId) {
+  const h = (state.shared.treasureHunts || []).find(x => x.id === huntId && !x.deleted);
+  if (!h || h.completed) return;
+  const inp = document.getElementById("huntGuess_" + huntId);
+  const guess = (inp?.value || "").trim().toLocaleLowerCase("tr-TR");
+  const st = h.stages?.[h.currentStage || 0];
+  if (!st || !guess) return;
+  const expected = String(st.answer || "").trim().toLocaleLowerCase("tr-TR");
+  if (guess === expected || (expected.length >= 4 && guess.includes(expected))) {
+    h.currentStage = (h.currentStage || 0) + 1;
+    if (h.currentStage >= h.stages.length) {
+      h.completed = true;
+      h.completedAt = todayISO();
+      showToast("🎉 TEBRİKLER! Tüm şifreler çözüldü — Büyük Sürpriz açıldı!", { type: "success", duration: 4500 });
+    } else {
+      showToast(`🔓 Doğru şifre! ${h.currentStage + 1}. aşama açıldı!`, { type: "success" });
+    }
+    h.updatedAt = Date.now();
+    pushSharedToCloud();
+    renderEtkinlik();
+  } else {
+    showToast("🤔 Tam tutmadı, ipucunu tekrar düşün!", { type: "error" });
+  }
+}
+
+export function deleteTreasureHunt(huntId) {
+  const h = (state.shared.treasureHunts || []).find(x => x.id === huntId);
+  if (!h) return;
+  h.deleted = true;
+  h.updatedAt = Date.now();
+  pushSharedToCloud();
+  showToast("Hazine avı silindi.", { type: "info" });
+  renderEtkinlik();
+}
+
+function renderNabizPanel() {
+  const wk = currentIsoWeekKey();
+  const me = state.config.profile === "zeynep" ? "zeynep" : "alperen";
+  const partner = me === "zeynep" ? "alperen" : "zeynep";
+  const partnerName = partner === "zeynep" ? "Zeynep" : "Alperen";
+  const list = (state.shared.couplePulses || []).filter(p => p && !p.deleted);
+  const thisWeek = list.find(p => p.week === wk);
+  const myEntry = thisWeek?.entries?.[me] || null;
+  const partnerEntry = thisWeek?.entries?.[partner] || null;
+  const bothDone = !!(myEntry && partnerEntry);
+
+  // Sparkline of past unlocked average scores
+  const unlocked = list.filter(p => p.entries?.alperen && p.entries?.zeynep).slice(0, 8).reverse();
+  let sparkHtml = "";
+  if (unlocked.length >= 2) {
+    const W = 290, H = 56, pad = 10;
+    const pts = unlocked.map((u, i) => {
+      const avg = ((Number(u.entries.alperen.score) || 3) + (Number(u.entries.zeynep.score) || 3)) / 2;
+      const x = pad + (i / (unlocked.length - 1)) * (W - pad * 2);
+      const y = H - pad - ((avg - 1) / 4) * (H - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    sparkHtml = `
+      <div class="card" style="padding:10px;">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">📈 Haftalık Mutluluk & Enerji Trendi</div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:52px;display:block;">
+          <polyline fill="none" stroke="#f472b6" stroke-width="2.5" points="${pts}" />
+        </svg>
+      </div>`;
+  }
+
+  return `
+    <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.14),rgba(139,92,246,0.10));border-color:rgba(236,72,153,0.38);">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:800;font-size:14.5px;">💓 Haftalık Çift Nabzı (${wk})</div>
+        <span class="badge ${bothDone ? "green" : "amber"}">${bothDone ? "🔓 Açık" : myEntry ? "🔒 Partner Bekleniyor" : "✍️ Sıra Sende"}</span>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:10px;">İkiniz de cevaplayana kadar yanıtlar kilitli kalır; tamamlanınca birlikte açılır.</div>
+      ${bothDone ? `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          ${["alperen", "zeynep"].map(who => {
+            const e = thisWeek.entries[who];
+            return `
+              <div style="padding:9px;border-radius:12px;background:rgba(15,23,42,0.5);border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">${who === "alperen" ? "💙 Alperen" : "💜 Zeynep"} (${"⭐".repeat(e.score || 4)})</div>
+                <div style="font-size:11.5px;color:#e2e8f0;margin-bottom:4px;"><b>En güzel an:</b> ${escapeHtml(e.highlight || "-")}</div>
+                <div style="font-size:11.5px;color:#bae6fd;"><b>Gelecek hafta:</b> ${escapeHtml(e.nextWish || "-")}</div>
+              </div>`;
+          }).join("")}
+        </div>
+      ` : myEntry ? `
+        <div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.45);text-align:center;font-size:12.5px;">
+          🔒 Senin cevabın mühürlendi! <b>${partnerName}</b> de doldurduğunda ikinizin cevapları anında açılacak.
+        </div>
+      ` : `
+        <div style="font-size:12px;margin-bottom:6px;">Bu hafta ortak enerjimiz / mutluluğumuz (1-5):</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          ${[1, 2, 3, 4, 5].map(n => `<button class="btn btn-xs ${pulseScoreDraft === n ? "btn-purple" : "btn-ghost"}" style="flex:1;" onclick="setPulseScoreDraft(${n})">${n} ${n === 5 ? "🔥" : n >= 4 ? "😊" : "🙂"}</button>`).join("")}
+        </div>
+        <input id="pulseHighlightInput" placeholder="Bu hafta en çok neye güldük / mutlu olduk?" style="margin-bottom:6px;font-size:12.5px;" />
+        <input id="pulseNextWishInput" placeholder="Önümüzdeki hafta birlikte ne yapalım?" style="margin-bottom:8px;font-size:12.5px;" />
+        <button class="btn btn-purple btn-sm" style="width:100%;" onclick="submitCouplePulse()">🔒 Cevabımı Kilitle</button>
+      `}
+    </div>
+    ${sparkHtml}
+    ${unlocked.length ? `
+      <div class="card">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🗂️ Geçmiş Haftalar (${unlocked.length})</div>
+        ${unlocked.slice().reverse().map(u => `
+          <div style="padding:8px;border-radius:10px;background:rgba(255,255,255,0.03);margin-bottom:6px;font-size:12px;">
+            <div style="font-weight:700;margin-bottom:3px;">${u.week} • 💙 ${u.entries.alperen.score}/5 • 💜 ${u.entries.zeynep.score}/5</div>
+            <div class="muted">💙 ${escapeHtml(u.entries.alperen.highlight || "-")} | 💜 ${escapeHtml(u.entries.zeynep.highlight || "-")}</div>
+          </div>`).join("")}
+      </div>` : ""}`;
+}
+
+function renderHazinePanel() {
+  const hunts = (state.shared.treasureHunts || []).filter(h => h && !h.deleted);
+  return `
+    <div class="card" style="background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(139,92,246,0.12));border-color:rgba(245,158,11,0.4);">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:800;font-size:14.5px;">🗺️ Oyunsal Sürpriz Hazine Avı</div>
+        <button class="btn btn-xs btn-amber" onclick="toggleHuntCreateForm()">${huntCreateOpen ? "✕ Kapat" : "+ Yeni Av Kur"}</button>
+      </div>
+      <div class="muted" style="font-size:11.5px;">Partnerin için 3 aşamalı bilmece/şifre oyunu kur; aşamaları geçince büyük sürpriz kilidi açılsın!</div>
+      ${huntCreateOpen ? `
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">
+          <div class="grid-2" style="gap:6px;margin-bottom:6px;">
+            <input id="huntTitleInput" placeholder="Oyun başlığı (örn: Cumartesi Sürprizi)" style="margin:0;font-size:12.5px;" />
+            <select id="huntToSelect" style="margin:0;font-size:12.5px;">
+              <option value="Zeynep">💜 Zeynep için</option>
+              <option value="Alperen">💙 Alperen için</option>
+            </select>
+          </div>
+          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">1. Aşama (Zorunlu)</div>
+          <input id="huntClue1" placeholder="1. İpucu / Bilmece (örn: İlk kahvemizi içtiğimiz semt?)" style="margin-bottom:4px;font-size:12px;" />
+          <input id="huntAns1" placeholder="1. Şifre (örn: Tunalı)" style="margin-bottom:6px;font-size:12px;" />
+          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">2. Aşama (Opsiyonel)</div>
+          <input id="huntClue2" placeholder="2. İpucu / Bilmece" style="margin-bottom:4px;font-size:12px;" />
+          <input id="huntAns2" placeholder="2. Şifre" style="margin-bottom:6px;font-size:12px;" />
+          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">3. Aşama (Opsiyonel)</div>
+          <input id="huntClue3" placeholder="3. İpucu / Bilmece" style="margin-bottom:4px;font-size:12px;" />
+          <input id="huntAns3" placeholder="3. Şifre" style="margin-bottom:6px;font-size:12px;" />
+          <textarea id="huntRewardInput" rows="2" placeholder="🎁 Final Sürprizi / Ödül Mesajı (örn: Bu akşam 20:00'de X restoranda masamız hazır!)" style="width:100%;font-size:12.5px;margin-bottom:8px;"></textarea>
+          <button class="btn btn-amber btn-sm" style="width:100%;" onclick="createTreasureHunt()">🚀 Hazine Avını Başlat & Bildirim Gönder</button>
+        </div>` : ""}
+    </div>
+
+    ${hunts.length ? hunts.map(h => {
+      const total = (h.stages || []).length || 1;
+      const curIdx = h.currentStage || 0;
+      const pct = h.completed ? 100 : Math.round((curIdx / total) * 100);
+      const curStage = h.stages?.[curIdx];
+      return `
+        <div class="card" style="border-color:${h.completed ? "rgba(16,185,129,0.5)" : "rgba(245,158,11,0.4)"};">
+          <div class="row" style="margin-bottom:4px;">
+            <div style="font-weight:800;font-size:14px;">${h.completed ? "🏆" : "🗝️"} ${escapeHtml(h.title)}</div>
+            <button class="btn btn-xs btn-ghost" style="color:#fca5a5;" onclick="deleteTreasureHunt(${h.id})">✕</button>
+          </div>
+          <div class="muted" style="font-size:11px;margin-bottom:6px;">${escapeHtml(h.from)} → ${escapeHtml(h.to)} • Aşama ${Math.min(curIdx + 1, total)}/${total}</div>
+          <div class="progress-track" style="height:6px;margin-bottom:8px;"><div class="progress-fill" style="width:${pct}%;background:${h.completed ? "#10b981" : "#f59e0b"};"></div></div>
+          ${h.completed ? `
+            <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);font-size:13px;line-height:1.5;">
+              <div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">🎁 BÜYÜK SÜRPRİZ AÇILDI!</div>
+              ${escapeHtml(h.reward)}
+            </div>
+          ` : curStage ? `
+            <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);margin-bottom:8px;font-size:13px;">
+              <div style="font-size:11px;color:#fcd34d;font-weight:700;margin-bottom:3px;">İPUCU #${curIdx + 1}:</div>
+              ${escapeHtml(curStage.clue)}
+            </div>
+            <div class="row" style="gap:6px;">
+              <input id="huntGuess_${h.id}" placeholder="Şifreyi yaz..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')submitHuntStageAnswer(${h.id})" />
+              <button class="btn btn-sm btn-amber" onclick="submitHuntStageAnswer(${h.id})">🔓 Dene</button>
+            </div>
+          ` : ""}
+        </div>`;
+    }).join("") : `<div class="card"><div class="muted">Henüz aktif bir hazine avı yok. "+ Yeni Av Kur" ile eğlenceli bir sürpriz hazırla!</div></div>`}`;
+}
+
+// ================= ANKARA KONSER / TİYATRO / SERGİ BİLET RADARI (5.2) =================
+export async function loadAnkaraRadarData(forceToast = false) {
+  try {
+    const r = await fetchWithTimeout(`./data/ankara-events.json?ts=${Date.now()}`, {}, 9000);
+    if (r.ok) {
+      ankaraEventsCache = await r.json();
+      ankaraEventsLoaded = true;
+      if (forceToast) showToast("🎫 Ankara etkinlik radarı güncellendi!", { type: "success" });
+    }
+  } catch {
+    if (forceToast) showToast("Ankara etkinlik verisi alınamadı.", { type: "error" });
+  }
+  renderEtkinlik();
+}
+
+export function addAnkaraRadarKeyword() {
+  const inp = document.getElementById("ankaraKwInput");
+  const kw = (inp?.value || "").trim();
+  if (!kw) return;
+  if (!state.shared.ankaraRadar) state.shared.ankaraRadar = { keywords: [], seenIds: [] };
+  if (!state.shared.ankaraRadar.keywords.includes(kw)) {
+    state.shared.ankaraRadar.keywords.push(kw);
+    pushSharedToCloud();
+    showToast(`🎫 "${kw}" Ankara radarına eklendi!`, { type: "success" });
+  }
+  if (inp) inp.value = "";
+  renderEtkinlik();
+}
+
+export function removeAnkaraRadarKeyword(encodedKw) {
+  const kw = decodeURIComponent(encodedKw);
+  if (!state.shared.ankaraRadar) return;
+  state.shared.ankaraRadar.keywords = (state.shared.ankaraRadar.keywords || []).filter(k => k !== kw);
+  pushSharedToCloud();
+  renderEtkinlik();
+}
+
+export function addAnkaraEventToAgenda(idx) {
+  const ev = ankaraEventsCache?.events?.[idx];
+  if (!ev) return;
+  pendingPrefill = { title: ev.title, cat: "Konser / Tiyatro", note: `${ev.keyword} • ${ev.url || ""}` };
+  setEtkinlikTab("ajanda");
+  showToast("🎟️ Etkinlik Ajanda formuna aktarıldı — tarih seçip kaydet!", { type: "success" });
+}
+
+function renderAnkaraRadarTab() {
+  const kws = state.shared.ankaraRadar?.keywords || [];
+  const events = Array.isArray(ankaraEventsCache?.events) ? ankaraEventsCache.events : [];
+  const upd = ankaraEventsCache?.updatedAt
+    ? new Date(ankaraEventsCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : "Henüz taranmadı (GitHub Actions 09:30)";
+
+  return `
+    <div class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:800;font-size:15px;">🎫 Ankara Konser, Tiyatro & Sergi Radarı</div>
+        <button class="btn btn-xs btn-ghost" onclick="loadAnkaraRadarData(true)">🔄 Yenile</button>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı veya oyunları ekle; her sabah 09:30'da otomatik taranıp yeni etkinlikte ntfy bildirimi gelir. (${escapeHtml(upd)})</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+        ${kws.map(k => `<span class="pill" style="font-size:11.5px;background:rgba(139,92,246,0.16);color:#ddd6fe;">${escapeHtml(k)} <span style="cursor:pointer;color:#fca5a5;margin-left:3px;" onclick="removeAnkaraRadarKeyword('${encodeURIComponent(k)}')">✕</span></span>`).join("")}
+      </div>
+      <div class="row" style="gap:6px;">
+        <input id="ankaraKwInput" placeholder="Sanatçı, oyun veya mekan (örn: Fazıl Say, CSO Ada)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addAnkaraRadarKeyword()" />
+        <button class="btn btn-sm btn-purple" onclick="addAnkaraRadarKeyword()">+ Takip Et</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🎭 Yakalanan Ankara Etkinlikleri (${events.length})</div>
+      ${events.length ? events.map((ev, i) => `
+        <div class="list-item" style="align-items:flex-start;">
+          <div style="flex:1;min-width:0;">
+            <span class="badge purple" style="font-size:10px;margin-bottom:3px;">${escapeHtml(ev.keyword || "Ankara")}</span>
+            <div style="font-weight:700;font-size:13px;line-height:1.35;">${escapeHtml(ev.title)}</div>
+            <div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(ev.source || "")}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+            ${ev.url ? `<a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan">🎟️ İncele</a>` : ""}
+            <button class="btn btn-xs btn-ghost" onclick="addAnkaraEventToAgenda(${i})">+ Ajanda</button>
+          </div>
+        </div>
+      `).join("") : `
+        <div class="muted" style="font-size:12px;">Henüz yakalanan etkinlik yok. GitHub Actions → <b>Ankara Etkinlik & Bilet Radarı</b> iş akışını bir kez çalıştırdığında liste dolar.</div>
+      `}
+    </div>`;
+}
+
 function renderKapsulTab() {
+  const subBar = `
+    <div class="chip-row" style="margin-bottom:10px;">
+      <div class="chip ${ikimizSubTab === "nabiz" ? "active" : ""}" onclick="setIkimizSubTab('nabiz')">💓 Haftalık Nabız</div>
+      <div class="chip ${ikimizSubTab === "hazine" ? "active" : ""}" onclick="setIkimizSubTab('hazine')">🗺️ Hazine Avı</div>
+      <div class="chip ${ikimizSubTab === "kapsul" ? "active" : ""}" onclick="setIkimizSubTab('kapsul')">💌 Zaman Kapsülü</div>
+    </div>`;
+  if (ikimizSubTab === "nabiz") return subBar + renderNabizPanel();
+  if (ikimizSubTab === "hazine") return subBar + renderHazinePanel();
   const today = todayISO();
   const list = activeTimeCapsules().sort((a, b) => (a.unlockDate || "").localeCompare(b.unlockDate || ""));
   const ready = list.filter(c => (c.unlockDate || "") <= today && !c.openedAt);
@@ -797,7 +1189,7 @@ function renderKapsulTab() {
     return d.toISOString().slice(0, 10);
   })();
 
-  return `
+  return subBar + `
     <div class="card" style="border-color:rgba(168,85,247,0.4);background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(236,72,153,0.08));">
       <div style="font-weight:700;margin-bottom:4px;">💌 Geleceğe Zaman Kapsülü Mühürle</div>
       <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Açılış tarihi gelene kadar mesaj kilitli kalır; günü gelince Ana Sayfa'da sürpriz olarak belirir.</div>
@@ -863,11 +1255,12 @@ function renderKapsulTab() {
 export function renderEtkinlik() {
   const box = document.getElementById("etkinlik-content");
   if (!box) return;
-  ["ajanda", "vizyon", "ozel", "kapsul"].forEach(t => {
+  ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
   if (currentEtkinlikTab === "vizyon") box.innerHTML = renderVizyonTab();
   else if (currentEtkinlikTab === "ozel") box.innerHTML = renderOzelGunlerTab();
   else if (currentEtkinlikTab === "kapsul") box.innerHTML = renderKapsulTab();
+  else if (currentEtkinlikTab === "ankara") box.innerHTML = renderAnkaraRadarTab();
   else box.innerHTML = renderAjandaTab();
 }
