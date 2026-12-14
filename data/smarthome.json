@@ -1,11 +1,13 @@
 {
-  "updatedAt": "2026-12-14T17:53:10.880128+00:00",
+  "updatedAt": "2026-12-14T17:59:00.882576+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
       "status": "ok",
-      "summary": "Cihaz listesi boş",
-      "metrics": [],
+      "summary": "Neakasa M1 aktif ve normal çalışıyor",
+      "metrics": [
+        "Çöp: Normal"
+      ],
       "alertText": ""
     },
     "petkit": {
