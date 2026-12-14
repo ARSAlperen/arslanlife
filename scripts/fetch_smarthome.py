@@ -474,7 +474,16 @@ async def fetch_roborock():
         # Try modern v3/v4 DeviceManager first for live battery & state
         try:
             from roborock.devices.device_manager import UserParams, create_device_manager
-            base_url = await api.base_url if hasattr(api, "base_url") else None
+            base_url = None
+            if hasattr(api, "base_url"):
+                bu = getattr(api, "base_url")
+                if asyncio.iscoroutine(bu):
+                    base_url = await bu
+                elif callable(bu):
+                    bu_res = bu()
+                    base_url = await bu_res if asyncio.iscoroutine(bu_res) else bu_res
+                elif isinstance(bu, str):
+                    base_url = bu
             user_params = UserParams(username=email, user_data=user_data, base_url=base_url) if base_url else UserParams(username=email, user_data=user_data)
             dm = await asyncio.wait_for(create_device_manager(user_params), timeout=20)
             try:
@@ -482,33 +491,104 @@ async def fetch_roborock():
                 if devices:
                     dev = devices[0]
                     name = getattr(dev, "name", "Roborock")
-                    metrics = [f"Cihaz: {name}"]
+                    metrics = []
                     status_dict = {}
-                    if getattr(dev, "v1_properties", None) and getattr(dev.v1_properties, "status", None):
+                    cons_dict = {}
+                    v1 = getattr(dev, "v1_properties", None)
+                    if v1 and getattr(v1, "status", None):
                         try:
-                            st = dev.v1_properties.status
+                            st = v1.status
                             await asyncio.wait_for(st.refresh(), timeout=12)
                             status_dict = dataclasses.asdict(st) if dataclasses.is_dataclass(st) else getattr(st, "__dict__", {})
                             print("Roborock status fields:", {k: v for k, v in status_dict.items() if v is not None and not isinstance(v, (dict, list))})
                         except Exception as se:
                             print(f"Roborock live status warning: {se}")
+                    if v1 and getattr(v1, "consumables", None):
+                        try:
+                            cs = v1.consumables
+                            await asyncio.wait_for(cs.refresh(), timeout=10)
+                            cons_dict = dataclasses.asdict(cs) if dataclasses.is_dataclass(cs) else getattr(cs, "__dict__", {})
+                            print("Roborock consumables:", {k: v for k, v in cons_dict.items() if v is not None})
+                        except Exception as ce:
+                            print(f"Roborock consumables warning: {ce}")
 
                     bat = status_dict.get("battery")
-                    err_code = status_dict.get("error_code") or 0
-                    state_name = str(status_dict.get("state_name") or status_dict.get("state") or "").strip()
+                    raw_err = status_dict.get("error_code")
+                    err_val = int(raw_err.value) if hasattr(raw_err, "value") else (int(raw_err) if isinstance(raw_err, (int, float)) else 0)
+                    raw_state = status_dict.get("state")
+                    state_num = int(raw_state.value) if hasattr(raw_state, "value") else (int(raw_state) if isinstance(raw_state, (int, float)) else None)
+                    state_tr_map = {
+                        2: "Beklemede",
+                        3: "Hazır",
+                        5: "🧹 Süpürüyor",
+                        6: "🏠 İstasyona Dönüyor",
+                        7: "Manuel Mod",
+                        8: "⚡ Şarjda",
+                        9: "Şarj Hatası",
+                        10: "⏸️ Duraklatıldı",
+                        11: "Bölge Temizliği",
+                        12: "⚠️ Hata",
+                        14: "Güncelleniyor",
+                        15: "İstasyona Yanaşıyor",
+                        17: "Oda Temizliği",
+                        18: "Alan Temizliği",
+                        22: "Toz Boşaltıyor",
+                        23: "Paspas Yıkıyor",
+                    }
+                    state_label = state_tr_map.get(state_num, str(getattr(raw_state, "name", raw_state or "Hazır")).replace("_", " ").title())
+
                     if bat is not None:
                         metrics.append(f"🔋 Şarj: %{bat}")
-                    if state_name:
-                        metrics.append(f"Durum: {state_name}")
-                    if err_code:
-                        metrics.append(f"⚠️ Hata: {err_code}")
-                    has_err = bool(err_code)
+                    metrics.append(f"Durum: {state_label}")
+
+                    clean_area = status_dict.get("clean_area")
+                    clean_time = status_dict.get("clean_time")
+                    if isinstance(clean_area, (int, float)) and clean_area > 0:
+                        m2 = round(clean_area / 1_000_000.0, 1)
+                        mins = int(round((clean_time or 0) / 60.0))
+                        metrics.append(f"🧹 Son: {m2} m² ({mins} dk)" if mins > 0 else f"🧹 Son: {m2} m²")
+
+                    # Consumables percentages (filter 150h, main brush 300h, side brush 200h, sensor 30h)
+                    low_cons = []
+                    def _cons_pct(work_sec, total_hrs):
+                        if not isinstance(work_sec, (int, float)) or work_sec < 0:
+                            return None
+                        return max(0, min(100, int(round((1.0 - work_sec / (total_hrs * 3600.0)) * 100))))
+
+                    f_pct = _cons_pct(cons_dict.get("filter_work_time"), 150)
+                    mb_pct = _cons_pct(cons_dict.get("main_brush_work_time"), 300)
+                    sb_pct = _cons_pct(cons_dict.get("side_brush_work_time"), 200)
+                    sn_pct = _cons_pct(cons_dict.get("sensor_dirty_time"), 30)
+                    if f_pct is not None:
+                        metrics.append(f"Filtre: %{f_pct}")
+                        if f_pct <= 10: low_cons.append(f"Filtre %{f_pct}")
+                    if mb_pct is not None:
+                        metrics.append(f"Ana Fırça: %{mb_pct}")
+                        if mb_pct <= 10: low_cons.append(f"Ana Fırça %{mb_pct}")
+                    if sb_pct is not None:
+                        metrics.append(f"Yan Fırça: %{sb_pct}")
+                        if sb_pct <= 10: low_cons.append(f"Yan Fırça %{sb_pct}")
+                    if sn_pct is not None and sn_pct <= 20:
+                        metrics.append(f"Sensör: %{sn_pct}")
+
+                    water_low = bool(status_dict.get("water_shortage_status"))
+                    if water_low:
+                        metrics.append("💧 Su haznesi boş!")
+                    if err_val:
+                        metrics.append(f"⚠️ Hata: {err_val}")
+
+                    has_err = bool(err_val)
+                    has_warn = water_low or bool(low_cons)
+                    alert_parts = []
+                    if has_err: alert_parts.append(f"🤖 {name} hata verdi (kod {err_val})!")
+                    if water_low: alert_parts.append(f"💧 {name} su haznesi boş!")
+                    if low_cons: alert_parts.append(f"🧹 {name} bakım: {', '.join(low_cons)}")
                     return {
                         "connected": True,
-                        "status": "alert" if has_err else "ok",
-                        "summary": f"{name}: Hata kodu {err_code}" if has_err else f"{name} çevrimiçi ve hazır",
+                        "status": "alert" if has_err else ("warn" if has_warn else "ok"),
+                        "summary": f"{name}: Hata kodu {err_val}" if has_err else (f"{name} • {state_label}"),
                         "metrics": metrics,
-                        "alertText": f"🤖 {name} hata verdi (kod {err_code})!" if has_err else "",
+                        "alertText": " | ".join(alert_parts),
                     }
             finally:
                 try:
@@ -549,33 +629,109 @@ async def fetch_roborock():
 
 # 4) XIAOMI (Hava Temizleyici)
 def fetch_xiaomi():
+    session_raw = os.environ.get("XIAOMI_SESSION_JSON", "").strip()
     email = os.environ.get("XIAOMI_EMAIL", "").strip()
     password = os.environ.get("XIAOMI_PASSWORD", "").strip()
     country = os.environ.get("XIAOMI_COUNTRY", "de").strip() or "de"
-    if not email or not password:
+    if not session_raw and (not email or not password):
         return {"connected": False, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": ""}
     try:
         from micloud import MiCloud
 
-        mc = MiCloud(email, password)
-        if not mc.login():
-            return {"connected": False, "status": "warn", "summary": "Xiaomi giriş reddedildi (2FA/şifre)", "metrics": [], "alertText": ""}
+        mc = MiCloud(email or "user", password or "pass")
+        if session_raw:
+            sess = json.loads(session_raw)
+            mc.user_id = str(sess.get("user_id") or sess.get("userId") or "")
+            mc.cuser_id = str(sess.get("cuser_id") or sess.get("cUserId") or mc.user_id)
+            mc.ssecurity = str(sess.get("ssecurity") or "")
+            mc.service_token = str(sess.get("service_token") or sess.get("serviceToken") or "")
+            if sess.get("country"):
+                country = str(sess.get("country")).strip() or country
+            if not mc.user_id or not mc.ssecurity or not mc.service_token:
+                return {"connected": False, "status": "warn", "summary": "XIAOMI_SESSION_JSON eksik alan içeriyor", "metrics": [], "alertText": ""}
+        else:
+            if not mc.login():
+                return {"connected": False, "status": "warn", "summary": "Xiaomi giriş reddedildi (XIAOMI_SESSION_JSON kullan)", "metrics": [], "alertText": ""}
+
         devices = mc.get_devices(country=country) or []
-        purifier = next((d for d in devices if "airpurifier" in str(d.get("model", "")).lower() or "airp" in str(d.get("model", "")).lower()), devices[0] if devices else None)
+        purifier = next(
+            (d for d in devices if any(k in str(d.get("model", "")).lower() for k in ("airpurifier", "airp", "zhimi.air", "xiaomi.air"))),
+            devices[0] if devices else None,
+        )
         if not purifier:
             return {"connected": True, "status": "ok", "summary": "Xiaomi cihazı bulunamadı", "metrics": [], "alertText": ""}
+
         online = bool(purifier.get("isOnline", True))
         name = purifier.get("name") or "Xiaomi Hava Temizleyici"
+        did = str(purifier.get("did") or "")
         extra = purifier.get("extra") or {}
-        metrics = [f"Durum: {'Çevrimiçi' if online else 'Çevrimdışı'}"]
-        if extra.get("aqi") is not None:
-            metrics.append(f"PM2.5: {extra.get('aqi')}")
+        print("Xiaomi purifier info:", {"name": name, "model": purifier.get("model"), "online": online})
+
+        pm25 = extra.get("aqi")
+        filter_life = None
+        humidity = None
+        temp = None
+        power_on = None
+
+        # Query MiOT cloud properties for Air Purifier (siid 2=power, 3=env pm25/hum/temp, 4=filter life)
+        if did and hasattr(mc, "request_country"):
+            try:
+                req_params = {
+                    "params": [
+                        {"did": did, "siid": 2, "piid": 1},  # power
+                        {"did": did, "siid": 3, "piid": 4},  # humidity
+                        {"did": did, "siid": 3, "piid": 6},  # pm2.5
+                        {"did": did, "siid": 3, "piid": 7},  # temp
+                        {"did": did, "siid": 3, "piid": 8},  # temp alt
+                        {"did": did, "siid": 4, "piid": 3},  # filter life %
+                        {"did": did, "siid": 4, "piid": 1},  # filter life alt
+                    ]
+                }
+                raw_resp = mc.request_country("/miotspec/prop/get", req_params, country=country)
+                if isinstance(raw_resp, (bytes, str)):
+                    raw_resp = json.loads(raw_resp)
+                res_list = (raw_resp or {}).get("result") or []
+                print("Xiaomi MiOT props:", [(r.get("siid"), r.get("piid"), r.get("value"), r.get("code")) for r in res_list if isinstance(r, dict)])
+                for r in res_list:
+                    if not isinstance(r, dict) or r.get("code") != 0:
+                        continue
+                    si, pi, val = r.get("siid"), r.get("piid"), r.get("value")
+                    if si == 2 and pi == 1 and isinstance(val, bool):
+                        power_on = val
+                    elif si == 3 and pi == 6 and isinstance(val, (int, float)):
+                        pm25 = int(val)
+                    elif si == 3 and pi == 4 and isinstance(val, (int, float)) and 0 <= val <= 100:
+                        humidity = int(val)
+                    elif si == 3 and pi in (7, 8) and isinstance(val, (int, float)) and -10 <= val <= 60:
+                        temp = round(float(val), 1)
+                    elif si == 4 and pi in (1, 3) and isinstance(val, (int, float)) and 0 <= val <= 100 and filter_life is None:
+                        filter_life = int(val)
+            except Exception as pe:
+                print(f"Xiaomi MiOT props warning: {pe}")
+
+        metrics = [f"Durum: {'Açık' if power_on else ('Kapalı' if power_on is False else ('Çevrimiçi' if online else 'Çevrimdışı'))}"]
+        if pm25 is not None:
+            metrics.append(f"PM2.5: {pm25} µg/m³")
+        if filter_life is not None:
+            metrics.append(f"HEPA Filtre: %{filter_life}")
+        if temp is not None:
+            metrics.append(f"Sıcaklık: {temp}°C")
+        if humidity is not None:
+            metrics.append(f"Nem: %{humidity}")
+
+        bad_air = isinstance(pm25, (int, float)) and pm25 >= 75
+        low_filter = isinstance(filter_life, (int, float)) and filter_life <= 10
+        status = "alert" if bad_air else ("warn" if (not online or low_filter) else "ok")
+        alert_parts = []
+        if bad_air: alert_parts.append(f"🌬️ Hava kalitesi düşük (PM2.5: {pm25})!")
+        if low_filter: alert_parts.append(f"🌬️ Xiaomi HEPA filtre %{filter_life} kaldı!")
+        if not online: alert_parts.append(f"🌬️ {name} çevrimdışı!")
         return {
             "connected": True,
-            "status": "ok" if online else "warn",
-            "summary": f"{name} aktif" if online else f"{name} çevrimdışı",
+            "status": status,
+            "summary": " | ".join(alert_parts) if alert_parts else f"{name} normal çalışıyor",
             "metrics": metrics,
-            "alertText": "" if online else f"🌬️ {name} çevrimdışı",
+            "alertText": " | ".join(alert_parts),
         }
     except Exception as e:
         print(f"Xiaomi error: {e}")
