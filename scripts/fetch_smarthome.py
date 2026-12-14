@@ -294,7 +294,7 @@ async def main():
 
     # Build 14-day rolling catHistory (Neakasa visits/weight + Petkit water + PetZero food)
     cat_history = list(prev.get("catHistory") or [])
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")    
     nk = devices.get("neakasa") or {}
     pk = devices.get("petkit") or {}
     pz = devices.get("petzero") or {}
