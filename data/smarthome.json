@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:40:14.512229+00:00",
+  "updatedAt": "2026-12-14T19:45:51.759861+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -42,9 +42,9 @@
       "alertText": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
     },
     "xiaomi": {
-      "connected": false,
-      "status": "warn",
-      "summary": "Bağlantı hatası: Access denied. Did you set the correct api key and/or username?",
+      "connected": true,
+      "status": "ok",
+      "summary": "Xiaomi cihazı bulunamadı",
       "metrics": [],
       "alertText": ""
     },
