@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T20:28:43.538879+00:00",
+  "updatedAt": "2026-12-14T20:35:35.846276+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -8,7 +8,13 @@
       "metrics": [
         "Çöp: Normal",
         "Kum: %60",
-        "Durum: Beklemede"
+        "Durum: Beklemede",
+        "Oto Temizlik: Açık",
+        "Oto Düzleştirme: Açık",
+        "Sessiz Mod: Açık",
+        "Çocuk Kilidi: Kapalı",
+        "Yavru Modu: Kapalı",
+        "Wi-Fi: -44 dBm"
       ],
       "alertText": ""
     },
@@ -22,7 +28,13 @@
         "Filtre: %80",
         "Mod: Pil Modu",
         "Bugün: 16 içim",
-        "Durum: Açık"
+        "Durum: Açık",
+        "Güç: Pilde",
+        "Bugün Pompa: 65 dk",
+        "Döngü: 30sn / 45dk",
+        "Gece Sessiz: Kapalı",
+        "Voltaj: 3.54V",
+        "Ort. İçim: 1dk 42sn"
       ],
       "alertText": ""
     },
@@ -37,7 +49,14 @@
         "Filtre: %0",
         "Ana Fırça: %0",
         "Yan Fırça: %0",
-        "Sensör: %0"
+        "Sensör: %0",
+        "Emiş: Max",
+        "Paspas Suyu: Yüksek",
+        "Paspas Pedi: Takılı",
+        "Su Tankı: Yok",
+        "Engel Kaçınma: 92",
+        "DND: Kapalı",
+        "Çocuk Kilidi: Kapalı"
       ],
       "alertText": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
     },
@@ -48,8 +67,12 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 4 µg/m³",
-        "HEPA Filtre: %44 (127g)"
+        "PM2.5: 4 µg/m³ (Çok İyi)",
+        "HEPA Filtre: %44 (127g)",
+        "Filtre Kullanım: 3949 sa",
+        "Fan: 396 RPM",
+        "Ses: Açık",
+        "Çocuk Kilidi: Kapalı"
       ],
       "alertText": ""
     },
@@ -58,7 +81,18 @@
       "status": "ok",
       "summary": "Mama haznesi normal",
       "metrics": [
-        "Mama: Normal"
+        "Mama: Normal",
+        "Basic Indicator: Açık",
+        "Basic Osd: Açık",
+        "Basic Private: Kapalı",
+        "Motion Sensitivity: 1",
+        "Basic Nightvision: 0",
+        "Motion Timer Setting: 0:0|23:59",
+        "Movement Detect Pic: $",
+        "Motion Switch: Kapalı",
+        "Motion Timer Switch: Kapalı",
+        "Basic Device Volume: 72",
+        "Device Restart: Kapalı"
       ],
       "alertText": ""
     }
