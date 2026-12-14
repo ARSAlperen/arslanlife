@@ -73,7 +73,7 @@ async def fetch_neakasa():
         if not client_cls:
             return {"connected": False, "status": "warn", "summary": "Neakasa istemci sınıfı bulunamadı", "metrics": [], "alertText": ""}
 
-        # Resolve Region enum if SDK provides Region (fixes 'str' object has no attribute 'login_url')
+        # Resolve Region enum if SDK provides Region
         region_arg = region_str.lower()
         region_cls = getattr(sdk, "Region", None)
         if region_cls is not None:
@@ -97,39 +97,57 @@ async def fetch_neakasa():
             if resolved is not None:
                 region_arg = resolved
 
+        async def _call_maybe(fn, *args):
+            res = fn(*args)
+            return await res if asyncio.iscoroutine(res) else res
+
         async def _query(client):
             if hasattr(client, "login") and not getattr(client, "is_authenticated", False):
-                res = client.login()
-                if asyncio.iscoroutine(res):
-                    await res
-            devices = client.get_devices() if hasattr(client, "get_devices") else []
-            if asyncio.iscoroutine(devices):
-                devices = await devices
+                await _call_maybe(client.login)
+
+            # neakasa-litterbox-sdk uses list_devices()!
+            devices = []
+            for mname in ("list_devices", "get_devices", "get_device_list"):
+                if hasattr(client, mname):
+                    devices = await _call_maybe(getattr(client, mname))
+                    break
             if not devices:
-                return None, None
+                return None, None, []
+
             d = devices[0] if isinstance(devices, list) else next(iter(devices.values()))
             status_obj = None
             if hasattr(client, "get_status"):
-                dev_id = d.get("id") or d.get("device_id") or d.get("iot_id") if isinstance(d, dict) else (getattr(d, "id", None) or getattr(d, "device_id", None) or getattr(d, "iot_id", None) or d)
+                dev_id = (
+                    d.get("iot_id") or d.get("device_id") or d.get("id")
+                    if isinstance(d, dict)
+                    else (getattr(d, "iot_id", None) or getattr(d, "device_id", None) or getattr(d, "id", None) or d)
+                )
                 try:
-                    st = client.get_status(dev_id)
-                    status_obj = await st if asyncio.iscoroutine(st) else st
+                    status_obj = await _call_maybe(client.get_status, dev_id)
                 except TypeError:
-                    st = client.get_status(d)
-                    status_obj = await st if asyncio.iscoroutine(st) else st
+                    status_obj = await _call_maybe(client.get_status, d)
                 except Exception as se:
                     print(f"Neakasa status warning: {se}")
-            return d, status_obj
+
+            cats = []
+            for cname in ("list_cats", "get_cats"):
+                if hasattr(client, cname):
+                    try:
+                        cats = await _call_maybe(getattr(client, cname)) or []
+                    except Exception as ce:
+                        print(f"Neakasa cats warning: {ce}")
+                    break
+            return d, status_obj, cats
 
         client = client_cls(email=email, password=password, region=region_arg)
         if hasattr(client, "__aenter__"):
             async with client as c:
-                d, status_obj = await _query(c)
+                d, status_obj, cats = await _query(c)
         else:
-            d, status_obj = await _query(client)
+            d, status_obj, cats = await _query(client)
 
         if d is None:
-            return {"connected": True, "status": "ok", "summary": "Cihaz listesi boş", "metrics": [], "alertText": ""}
+            return {"connected": True, "status": "ok", "summary": "Cihaz listesi boş (paylaşım onayını/bölgeyi kontrol et)", "metrics": [], "alertText": ""}
 
         def _to_dict(obj):
             if obj is None:
@@ -139,25 +157,57 @@ async def fetch_neakasa():
             if hasattr(obj, "model_dump"):
                 return obj.model_dump()
             if hasattr(obj, "__dict__"):
-                return dict(obj.__dict__)
+                return {k: v for k, v in obj.__dict__.items() if not k.startswith("_")}
             return {}
 
-        raw = {**_to_dict(d), **_to_dict(status_obj)}
-        bin_full = bool(raw.get("bin_full") or raw.get("binFull") or raw.get("waste_full") or raw.get("trash_full"))
-        sand = raw.get("sand_level") or raw.get("sandLevel") or raw.get("litter_level") or raw.get("sand_percent")
-        visits = raw.get("visits_today") or raw.get("today_visits") or raw.get("toilet_count")
-        weight = raw.get("cat_weight") or raw.get("last_weight") or raw.get("weight_kg")
+        raw_d = _to_dict(d)
+        raw_s = _to_dict(status_obj)
+        raw = {**raw_d, **raw_s}
+        # Flatten one level if nested (e.g. raw["status"] or raw["properties"] or raw["litter"])
+        for k, v in list(raw.items()):
+            sub = _to_dict(v)
+            if sub:
+                for sk, sv in sub.items():
+                    raw.setdefault(sk, sv)
+
+        print("Neakasa raw fields:", sorted(raw.keys()))
+
+        def _pick(*keys):
+            for k in keys:
+                if k in raw and raw[k] is not None:
+                    return raw[k]
+            return None
+
+        bin_val = _pick("bin_full", "is_bin_full", "binFull", "waste_full", "trash_full", "bin_full_wait_reset")
+        bin_full = bool(bin_val) if not isinstance(bin_val, str) else bin_val.lower() in ("true", "1", "full", "yes")
+        sand = _pick("sand_level_percent", "sand_percent", "litter_level_percent", "litter_percent", "sand_level", "sandLevel", "litter_level", "sand_level_state")
+        visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
+        weight = _pick("cat_weight", "last_weight", "weight_kg", "weight")
+        if weight is None and cats:
+            c0 = _to_dict(cats[0])
+            weight = c0.get("weight") or c0.get("weight_kg") or c0.get("latest_weight")
+        # Convert grams to kg if > 25
+        if isinstance(weight, (int, float)) and weight > 25:
+            weight = round(weight / 1000.0, 2)
+
+        dev_name = _pick("product_name", "device_name", "name", "nick_name") or "Neakasa M1"
+        work_state = _pick("work_status", "work_state", "state", "device_status")
+
         metrics = [f"Çöp: {'DOLU!' if bin_full else 'Normal'}"]
         if sand is not None:
-            metrics.append(f"Kum: {sand}")
+            sand_lbl = f"%{sand}" if isinstance(sand, (int, float)) else str(sand)
+            metrics.append(f"Kum: {sand_lbl}")
         if visits is not None:
             metrics.append(f"Bugün: {visits} kez")
         if weight is not None:
             metrics.append(f"Kilo: {weight} kg")
+        if work_state is not None and str(work_state).strip():
+            metrics.append(f"Durum: {work_state}")
+
         return {
             "connected": True,
             "status": "alert" if bin_full else "ok",
-            "summary": "Çöp haznesi doldu, boşaltılmalı!" if bin_full else "Kedi kumu normal çalışıyor",
+            "summary": f"{dev_name}: Çöp haznesi doldu, boşaltılmalı!" if bin_full else f"{dev_name} aktif ve normal çalışıyor",
             "metrics": metrics,
             "alertText": "🐱 Neakasa çöp haznesi doldu!" if bin_full else "",
         }
