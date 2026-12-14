@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:48:10.478178+00:00",
+  "updatedAt": "2026-12-14T19:50:54.335627+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -43,10 +43,12 @@
     },
     "xiaomi": {
       "connected": true,
-      "status": "ok",
-      "summary": "Xiaomi cihazı bulunamadı",
-      "metrics": [],
-      "alertText": ""
+      "status": "warn",
+      "summary": "🌬️ Xiaomi Smart Air Purifier 4 Compact çevrimdışı!",
+      "metrics": [
+        "Durum: Çevrimdışı"
+      ],
+      "alertText": "🌬️ Xiaomi Smart Air Purifier 4 Compact çevrimdışı!"
     },
     "petzero": {
       "connected": false,
@@ -67,6 +69,7 @@
   ],
   "catAnomalies": [],
   "lastAlerts": {
-    "roborock": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
+    "roborock": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0",
+    "xiaomi": "🌬️ Xiaomi Smart Air Purifier 4 Compact çevrimdışı!"
   }
 }
