@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T19:01:24.962736+00:00",
+  "updatedAt": "2026-12-14T19:03:42.007163+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -29,7 +29,7 @@
     "roborock": {
       "connected": false,
       "status": "warn",
-      "summary": "Bağlantı hatası: No module named 'roborock.containers'",
+      "summary": "Bağlantı hatası: need two-step validate - response code: 2031",
       "metrics": [],
       "alertText": ""
     },
