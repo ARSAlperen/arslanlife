@@ -874,7 +874,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = APP_VERSION;
+  document.getElementById("appVersionBadge").textContent = "6.2.11 (15 Ara 17:24)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1014,6 +1014,10 @@ async function forceAppUpdate() {
     ind.style.opacity = "1";
   }
   try {
+    if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+    }
     if ("caches" in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
