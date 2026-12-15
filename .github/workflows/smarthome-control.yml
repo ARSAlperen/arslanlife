@@ -18,6 +18,7 @@ permissions:
 jobs:
   run-control:
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
@@ -51,7 +52,7 @@ jobs:
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
           TUYA_REGION: ${{ secrets.TUYA_REGION }}
         run: |
-          python3 scripts/control_smarthome.py
+          python3 -u scripts/control_smarthome.py
           sleep 3
 
       - name: Güncel cihaz durumlarını hemen yenile
@@ -74,7 +75,7 @@ jobs:
           TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
           TUYA_REGION: ${{ secrets.TUYA_REGION }}
-        run: python3 scripts/fetch_smarthome.py
+        run: python3 -u scripts/fetch_smarthome.py
 
       - name: Yeni durumu kaydet
         run: |

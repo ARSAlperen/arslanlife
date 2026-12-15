@@ -12,6 +12,7 @@ permissions:
 jobs:
   update-smarthome:
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
@@ -46,7 +47,7 @@ jobs:
           TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
           TUYA_REGION: ${{ secrets.TUYA_REGION }}
-        run: python3 scripts/fetch_smarthome.py
+        run: python3 -u scripts/fetch_smarthome.py
 
       - name: Değişiklik varsa kaydet
         run: |
