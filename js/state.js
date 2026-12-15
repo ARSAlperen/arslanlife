@@ -1,4 +1,4 @@
-export const APP_VERSION = "6.2.12 (15 Ara 17:35)";
+export const APP_VERSION = "6.3.0 (15 Ara 18:05)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -71,6 +71,8 @@ export const DEFAULT_STATE = {
   filmSkipped: [],
   music: {
     favorites: [],
+    disliked: [],
+    history: [],
     lastRecs: [],
     lastPlaylistTitle: ""
   },
@@ -112,6 +114,8 @@ export const DEFAULT_STATE = {
     ghControlPat: "",
     smartHomeTaskAcks: {},
     smartHomeActionLogs: [],
+    couplePlaylist: [],
+    musicShares: [],
     smartHomeCare: {},
     medicines: [],
     plants: [],

@@ -35,8 +35,8 @@ import {
   detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 } from "./liste.js?v=6.0";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, toggleFavoriteTrack, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=6.2.12";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, sendTrackToPartner, dismissMusicShare, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
+} from "./muzik.js?v=6.3.0";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
@@ -874,7 +874,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.2.12 (15 Ara 17:35)";
+  document.getElementById("appVersionBadge").textContent = "6.3.0 (15 Ara 18:05)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1185,6 +1185,8 @@ function initKeyboardGuard() {
           updateHome();
           if (currentView === "spor") renderSpor();
           if (currentView === "liste") renderSharedList();
+    if (currentView === "muzik") renderMuzik();
+          if (currentView === "muzik") renderMuzik();
           if (currentView === "film") renderFilm();
           if (currentView === "muzik") renderMuzik();
           if (currentView === "hava") renderHava();
@@ -1193,6 +1195,8 @@ function initKeyboardGuard() {
           deferredSharedSync = false;
           if (currentView === "mekan") renderPlaces();
           if (currentView === "liste") renderSharedList();
+    if (currentView === "muzik") renderMuzik();
+          if (currentView === "muzik") renderMuzik();
           if (currentView === "seyahat") renderSeyahat();
           if (currentView === "akilliev") renderSmartHomeView();
     if (currentView === "ev") renderEv();
@@ -1230,6 +1234,7 @@ registerFirebaseCallbacks({
     if (shouldDeferUiSync()) { deferredSharedSync = true; return; }
     if (currentView === "mekan") renderPlaces();
     if (currentView === "liste") renderSharedList();
+    if (currentView === "muzik") renderMuzik();
     if (currentView === "seyahat") renderSeyahat();
     if (currentView === "akilliev") renderSmartHomeView();
     if (currentView === "ev") renderEv();
@@ -1246,6 +1251,7 @@ registerFirebaseCallbacks({
     applyAppIcon();
     if (currentView === "spor") renderSpor();
     if (currentView === "liste") renderSharedList();
+    if (currentView === "muzik") renderMuzik();
     if (currentView === "film") renderFilm();
     if (currentView === "muzik") renderMuzik();
     if (currentView === "hava") renderHava();
@@ -1301,8 +1307,8 @@ Object.assign(window, {
   addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
   // Müzik
-  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist,
-  generateMusicRecommendations, toggleFavoriteTrack, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
+  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicCount, copyMusicPlaylist,
+  generateMusicRecommendations, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, sendTrackToPartner, dismissMusicShare, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
   // Seyahat
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,

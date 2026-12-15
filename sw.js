@@ -1,4 +1,4 @@
-const CACHE_NAME = "arslanlife-shell-v6.2.12";
+const CACHE_NAME = "arslanlife-shell-v6.3.0";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
