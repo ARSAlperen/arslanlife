@@ -875,7 +875,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.10 (15 Ara 22:27)";
+  document.getElementById("appVersionBadge").textContent = "6.3.11 (15 Ara 22:36)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1029,11 +1029,7 @@ async function forceAppUpdate() {
 }
 
 // ================= IOS GESTURES =================
-function initGestures() {
-  const pullInd = document.getElementById("pullRefreshIndicator");
-  let pulling = false, pStartY = 0, pStartX = 0, pullDist = 0;
-
-  function isOverlayOpen() {
+function isOverlayOpen() {
     return !document.getElementById("settingsModal").classList.contains("hidden") ||
       !document.getElementById("altModal").classList.contains("hidden") ||
       !document.getElementById("targetsModal").classList.contains("hidden") ||
@@ -1048,7 +1044,12 @@ function initGestures() {
       !document.getElementById("bookDetailModal")?.classList.contains("hidden") ||
       !document.getElementById("errorLogModal")?.classList.contains("hidden") ||
       !document.getElementById("lockScreen").classList.contains("hidden");
-  }
+}
+
+function initGestures() {
+  const pullInd = document.getElementById("pullRefreshIndicator");
+  let pulling = false, pStartY = 0, pStartX = 0, pullDist = 0;
+
   function resetPull() {
     pullInd.style.transition = "transform 0.22s ease, opacity 0.22s ease";
     pullInd.style.transform = "translate(-50%, -64px)";
@@ -1367,13 +1368,15 @@ function initEdgeDock() {
 
   let edgeStartX = null;
   let edgeStartY = null;
+  let edgeHoriz = false;
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1 || isOverlayOpen() || document.body.classList.contains("edge-dock-open")) return;
     const tx = e.touches[0].clientX;
     const ty = e.touches[0].clientY;
-    if (tx >= window.innerWidth - 54 && ty > 60 && ty < window.innerHeight - 65) {
+    if (tx >= window.innerWidth - 52 && ty > 54 && ty < window.innerHeight - 62) {
       edgeStartX = tx;
       edgeStartY = ty;
+      edgeHoriz = false;
     } else {
       edgeStartX = null;
     }
@@ -1382,12 +1385,18 @@ function initEdgeDock() {
     if (edgeStartX === null || e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - edgeStartX;
     const dy = Math.abs(e.touches[0].clientY - edgeStartY);
-    if (dx < -20 && dy < 48) {
+    if (!edgeHoriz) {
+      if (dy > 20 && dy > Math.abs(dx)) { edgeStartX = null; return; }
+      if (dx < -14 && Math.abs(dx) > dy * 1.15) edgeHoriz = true;
+    }
+    if (edgeHoriz && dx < -18) {
       openEdgeDock();
       edgeStartX = null;
+      edgeHoriz = false;
     }
   }, { passive: true });
-  document.addEventListener("touchend", () => { edgeStartX = null; }, { passive: true });
+  document.addEventListener("touchend", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
+  document.addEventListener("touchcancel", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
   zone.addEventListener("click", (e) => { e.stopPropagation(); openEdgeDock(); });
 
   let pillStartX = null;
