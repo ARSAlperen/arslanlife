@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T20:35:35.846276+00:00",
+  "updatedAt": "2026-12-15T07:47:09.831224+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -7,14 +7,12 @@
       "summary": "Neakasa_M1 aktif ve normal",
       "metrics": [
         "Çöp: Normal",
-        "Kum: %60",
+        "Kum: %50",
         "Durum: Beklemede",
+        "🧹 Temizlik bekliyor",
+        "LUNA: 5.8 kg",
         "Oto Temizlik: Açık",
-        "Oto Düzleştirme: Açık",
-        "Sessiz Mod: Açık",
-        "Çocuk Kilidi: Kapalı",
-        "Yavru Modu: Kapalı",
-        "Wi-Fi: -44 dBm"
+        "Oto Düzleştirme: Açık"
       ],
       "alertText": ""
     },
@@ -27,14 +25,8 @@
         "🔋 Şarj: %32",
         "Filtre: %80",
         "Mod: Pil Modu",
-        "Bugün: 16 içim",
         "Durum: Açık",
-        "Güç: Pilde",
-        "Bugün Pompa: 65 dk",
-        "Döngü: 30sn / 45dk",
-        "Gece Sessiz: Kapalı",
-        "Voltaj: 3.54V",
-        "Ort. İçim: 1dk 42sn"
+        "Güç: Pilde"
       ],
       "alertText": ""
     },
@@ -54,9 +46,7 @@
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
         "Su Tankı: Yok",
-        "Engel Kaçınma: 92",
-        "DND: Kapalı",
-        "Çocuk Kilidi: Kapalı"
+        "Engel Kaçınma: 92"
       ],
       "alertText": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
     },
@@ -67,12 +57,8 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 4 µg/m³ (Çok İyi)",
-        "HEPA Filtre: %44 (127g)",
-        "Filtre Kullanım: 3949 sa",
-        "Fan: 396 RPM",
-        "Ses: Açık",
-        "Çocuk Kilidi: Kapalı"
+        "PM2.5: 7 µg/m³ (Çok İyi)",
+        "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
     },
@@ -81,18 +67,19 @@
       "status": "ok",
       "summary": "Mama haznesi normal",
       "metrics": [
-        "Mama: Normal",
-        "Basic Indicator: Açık",
-        "Basic Osd: Açık",
-        "Basic Private: Kapalı",
-        "Motion Sensitivity: 1",
-        "Basic Nightvision: 0",
-        "Motion Timer Setting: 0:0|23:59",
-        "Movement Detect Pic: $",
-        "Motion Switch: Kapalı",
-        "Motion Timer Switch: Kapalı",
-        "Basic Device Volume: 72",
-        "Device Restart: Kapalı"
+        "Mama Haznesi: Dolu",
+        "🔋 Pil: Yüksek",
+        "Durum Işığı: Açık",
+        "Zaman Damgası: Açık",
+        "Gizlilik Modu: Kapalı",
+        "Hareket Hassasiyeti: 1",
+        "Gece Görüşü: 0",
+        "Hareket Algılama: Kapalı",
+        "Ses Seviyesi: 72",
+        "Mama Ağırlığı: 6",
+        "Porsiyon Birimi: 1",
+        "Manuel Besleme: 0",
+        "Otomatik Besleme: 0"
       ],
       "alertText": ""
     }
@@ -104,10 +91,23 @@
       "weightKg": null,
       "waterAlert": false,
       "foodAlert": false
+    },
+    {
+      "date": "2026-12-15",
+      "visits": null,
+      "weightKg": 5.8,
+      "waterAlert": false,
+      "foodAlert": false
     }
   ],
   "catAnomalies": [],
   "lastAlerts": {
     "roborock": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
+  },
+  "historyStats": {
+    "totalSnapshots": 1,
+    "totalDays": 1,
+    "firstDate": "2026-12-15",
+    "lastDate": "2026-12-15"
   }
 }
