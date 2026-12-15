@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T12:31:36.425354+00:00",
+  "updatedAt": "2026-12-15T13:01:41.437645+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -95,7 +95,7 @@
     "roborock": "🤖 Roborock S8 hata verdi (kod 8)!"
   },
   "historyStats": {
-    "totalSnapshots": 6,
+    "totalSnapshots": 7,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
