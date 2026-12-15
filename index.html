@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.0" />
+  <link rel="stylesheet" href="css/style.css?v=6.2" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -209,11 +209,18 @@
             <div class="tile-sub">Rota, Valiz & Canlı Döviz</div>
           </div>
         </div>
+        <div id="hubTile-akilliev" class="hub-tile" onclick="openApp('akilliev')">
+          <div class="tile-icon" style="background:rgba(16,185,129,0.22);">🔌</div>
+          <div>
+            <div class="tile-title">Akıllı Ev</div>
+            <div class="tile-sub">Luna, Süpürge, Hava & Bitki</div>
+          </div>
+        </div>
         <div id="hubTile-ev" class="hub-tile" onclick="openApp('ev')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.18);">🏠</div>
           <div>
             <div class="tile-title">Ev & Araç</div>
-            <div class="tile-sub">Fatura, Abonelik & Muayene</div>
+            <div class="tile-sub">Fatura, Harcama & Radar</div>
           </div>
         </div>
         <div id="hubTile-etkinlik" class="hub-tile" onclick="openApp('etkinlik')">
@@ -331,9 +338,13 @@
         <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcamalar</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
         <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
-        <button class="tab-btn" id="evTab-akilli" onclick="setEvTab('akilli')">🏡 Akıllı Ev</button>
       </div>
       <div id="ev-content"></div>
+    </div>
+
+    <!-- AKILLI EV & LUNA APP (Dedicated Top-Level Tab) -->
+    <div id="view-akilliev" class="hidden">
+      <div id="akilliev-content"></div>
     </div>
 
     <!-- ETKINLIK & REZERVASYON APP -->
@@ -799,6 +810,6 @@
     };
   })();
   </script>
-  <script type="module" src="js/app.js?v=6.1"></script>
+  <script type="module" src="js/app.js?v=6.2.1"></script>
 </body>
 </html>
