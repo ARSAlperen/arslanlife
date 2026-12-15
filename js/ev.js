@@ -1542,11 +1542,6 @@ const SMART_HOME_COMMANDS = {
     { action: "clean", label: "🧹 Temizle" },
     { action: "level", label: "⚖️ Düzleştir" },
   ],
-  petkit: [
-    { action: "mode_continuous", label: "💧 Sürekli" },
-    { action: "mode_intermittent", label: "⏱️ Aralıklı" },
-    { action: "mode_battery", label: "🔋 Pil" },
-  ],
   roborock: [
     { action: "start", label: "🧹 Süpür" },
     { action: "pause", label: "⏸️ Duraklat" },
@@ -2045,9 +2040,11 @@ function renderSmartHomeTab() {
 
           ${rest.length ? `<div class="sh-meta-strip">${rest.map(r => escapeHtml(r)).join(" &nbsp;•&nbsp; ")}</div>` : ""}
 
-          ${live.connected && SMART_HOME_COMMANDS[dev.key] ? `
+          ${live.connected && (SMART_HOME_COMMANDS[dev.key] || dev.key === "petkit") ? `
             <div class="sh-cmd-bar">
-              ${SMART_HOME_COMMANDS[dev.key].map(c => `<button type="button" class="sh-cmd-btn" onclick="openSmartHomeConfirmModal('${dev.key}','${c.action}','${escapeHtml(dev.name + " • " + c.label)}','${dev.icon}')">${c.label}</button>`).join("")}
+              ${(SMART_HOME_COMMANDS[dev.key] || []).map(c => `<button type="button" class="sh-cmd-btn" onclick="openSmartHomeConfirmModal('${dev.key}','${c.action}','${escapeHtml(dev.name + " • " + c.label)}','${dev.icon}')">${c.label}</button>`).join("")}
+              ${dev.key === "petzero" ? `<a href="smartlife://" class="sh-cmd-btn" style="text-decoration:none;text-align:center;">📹 Canlı Kamera</a>` : ""}
+              ${dev.key === "petkit" ? `<a href="petkit://" class="sh-cmd-btn" style="text-decoration:none;text-align:center;">📱 PetKit'i Aç (Bluetooth)</a>` : ""}
             </div>` : ""}
         </div>`;
     }).join("")}

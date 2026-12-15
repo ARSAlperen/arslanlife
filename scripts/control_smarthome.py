@@ -224,7 +224,7 @@ def cmd_petzero(action):
             portions = 1
 
         # Discover device's supported function DP codes first if available
-        candidate_codes = ["manual_feed", "feed_num", "quick_feed", "manual_feeding", "feed"]
+        candidate_codes = ["feed_publish", "manual_feed", "feed_num", "quick_feed", "manual_feeding", "feed"]
         try:
             fn_res = c.cloudrequest(f"/v1.0/iot-03/devices/{device_id}/functions") or {}
             fn_list = (fn_res.get("result") or {}).get("functions") or []
