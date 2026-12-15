@@ -107,7 +107,8 @@ export async function exportToAppleMusicShortcut() {
   if (apiRespondedCount === 0) {
     lastAppleExportReport = { matchedCount: 0, totalCount: recs.length, missing: [], apiBlocked: true };
     renderMuzik();
-    const allLines = recs.map(t => `${t.artist} - ${t.title}`).join("\n");
+    const plTitle = (state.music.lastTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
+    const allLines = [plTitle, ...recs.map(t => `${t.artist} - ${t.title}`)].join("\n");
     try { await navigator.clipboard.writeText(allLines); } catch {}
     showToast("🍎 Doğrulama servisi yanıt vermedi — 12 şarkının tamamı Kestirme'ye gönderiliyor...", { type: "info", duration: 3500 });
     setTimeout(() => { window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`; }, 300);
@@ -122,9 +123,10 @@ export async function exportToAppleMusicShortcut() {
   saveLocal();
   renderMuzik();
 
+  const plTitle = (state.music.lastTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
   const linesToCopy = matchedLines.length ? matchedLines : recs.map(t => `${t.artist} - ${t.title}`);
   try {
-    await navigator.clipboard.writeText(linesToCopy.join("\n"));
+    await navigator.clipboard.writeText([plTitle, ...linesToCopy].join("\n"));
   } catch {}
   const msg = missing.length
     ? `🍎 ${matchedLines.length}/${recs.length} şarkı doğrulandı (${missing.length} eksik ekranda listelendi), Kestirme açılıyor...`
@@ -321,8 +323,9 @@ Keşif stili: ${selectedStyle}
 Dil tercihi: ${selectedLang}
 ${note ? `Senaryo / özel talep: ${note}` : ""}
 Gerçek, bilinen, tekrar etmeyen ve Apple Music'te bulunabilen şarkılar seç; playlist akışı (açılış, zirve, kapanış) uyumlu olsun.
+Playlist adı (playlistTitle) klişe olmasın; seçtiğin şarkıların havasına ve kullanıcının moduna/senaryosuna özel, yaratıcı, özgün ve hafif esprili/şakalı bir Türkçe isim uydur (ör. "Trafikte Sabır Taşı Çatlatmayan Synth", "Kahve Yetmeyince Devreye Girenler", "Gece 2 Balkon Felsefesi" gibi; en fazla 4-5 kelime).${state.music.lastTitle ? ` Önceki adı ("${state.music.lastTitle}") tekrarlama.` : ""}
 SADECE şu JSON formatında yanıt ver:
-{"playlistTitle":"Kısa ve akılda kalıcı Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
+{"playlistTitle":"Özgün, yaratıcı ve hafif esprili Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
 
     const raw = await callGemini([{ text: prompt }], true);
     const parsed = extractJsonObject(raw);
