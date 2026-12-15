@@ -156,7 +156,6 @@ function saveBottomTabsFromSettings() {
     state.config.bottomTabs = picked;
     saveLocal();
     renderBottomNav();
-initEdgeDock();
     pushPersonalToCloud();
     showToast("Alt çubuk kısayolları güncellendi!", { type: "success" });
   }
@@ -875,7 +874,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.11 (15 Ara 22:36)";
+  document.getElementById("appVersionBadge").textContent = "6.3.12 (15 Ara 22:40)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1537,6 +1536,7 @@ Object.assign(window, {
 });
 
 initGestures();
+initEdgeDock();
 initKeyboardGuard();
 initSecurityListeners();
 applyAppIcon();
