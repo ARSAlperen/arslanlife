@@ -12,7 +12,7 @@ import {
 } from "./diagnostics.js?v=6.0";
 import {
   testGeminiKey, testTmdbKey
-} from "./gemini.js?v=6.2.10";
+} from "./gemini.js?v=6.3.13";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
 } from "./firebase.js?v=6.0";
@@ -24,7 +24,7 @@ import {
 } from "./spor.js?v=6.0";
 import {
   registerBeslenmeHook, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals
-} from "./beslenme.js?v=6.0";
+} from "./beslenme.js?v=6.3.13";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress, setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.0";
@@ -874,7 +874,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.12 (15 Ara 22:40)";
+  document.getElementById("appVersionBadge").textContent = "6.3.13 (15 Ara 22:46)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();

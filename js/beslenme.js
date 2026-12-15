@@ -1,5 +1,5 @@
 import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.13";
 import { pushPersonalToCloud } from "./firebase.js?v=6.0";
 import { showToast } from "./ui.js?v=6.0";
 
@@ -313,7 +313,7 @@ SADECE şu JSON formatında yanıt ver:
         if (imgB64) {
           parts.push({ inlineData: { mimeType: imgMime, data: imgB64 } });
         }
-        const raw = await callGemini(parts, true);
+        const raw = await callGemini(parts, true, { preferLite: true, fast: true, maxOutputTokens: 280 });
         const parsed = extractJsonObject(raw);
         result = {
           name: parsed.name || text || "Fotoğraflı Öğün",

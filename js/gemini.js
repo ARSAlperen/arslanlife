@@ -3,6 +3,7 @@ import { fetchWithTimeout } from "./ui.js?v=6.0";
 
 let cachedKey = "";
 let discoveredModels = [];
+const rateLimitedUntil = {};
 
 function rankGeminiModel(name, preferLite = false) {
   const n = name.toLowerCase();
@@ -101,6 +102,11 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   if (!parts.length) throw new Error("Görsel veya metin hazırlanamadı, tekrar dene.");
 
   const preferLite = Boolean(opts && opts.preferLite);
+  const fastMode = Boolean(opts && opts.fast);
+  const maxOut = Number(opts && opts.maxOutputTokens) || 0;
+  const hasImage = parts.some(p => Boolean(p && p.inlineData));
+  const reqTimeout = fastMode ? 12000 : 22000;
+
   // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
   let models = await discoverAvailableModels(key, false);
   if (models.length) {
@@ -110,15 +116,25 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
       ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
       : ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
   }
+  if (hasImage) {
+    models = models.filter(m => !m.toLowerCase().includes("gemma"));
+  }
 
   let lastErr = null;
   let saw404 = false;
 
   const tryModels = async (modelList) => {
-    for (const model of modelList.slice(0, 14)) {
+    const now = Date.now();
+    // Skip models currently in 429 cooldown first; fall back to them only if everything else fails
+    const freshList = modelList.filter(m => (rateLimitedUntil[m] || 0) <= now);
+    const ordered = freshList.length ? freshList : modelList;
+    for (const model of ordered.slice(0, 14)) {
       try {
         const body = { contents: [{ parts }] };
-        if (expectJson && !model.toLowerCase().includes("gemma")) body.generationConfig = { responseMimeType: "application/json" };
+        const genCfg = {};
+        if (expectJson && !model.toLowerCase().includes("gemma")) genCfg.responseMimeType = "application/json";
+        if (maxOut > 0) genCfg.maxOutputTokens = maxOut;
+        if (Object.keys(genCfg).length) body.generationConfig = genCfg;
         const r = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
           {
@@ -126,14 +142,14 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body)
           },
-          22000
+          reqTimeout
         );
         if (!r.ok) {
           if (r.status === 404) saw404 = true;
+          if (r.status === 429) rateLimitedUntil[model] = Date.now() + 90000;
           const errJson = await r.json().catch(() => ({}));
           const detail = errJson?.error?.message ? ` - ${errJson.error.message.slice(0, 80)}` : "";
           lastErr = new Error(`HTTP ${r.status}${detail}`);
-          // Stop early on invalid key (400/403 with API key error)
           if (r.status === 403) break;
           continue;
         }
