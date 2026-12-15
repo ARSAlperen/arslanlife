@@ -7,6 +7,10 @@ import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "
 import { callGemini } from "./gemini.js?v=6.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
+let smartHomeTasksProvider = () => [];
+export function registerSmartHomeTaskProvider(fn) {
+  if (typeof fn === "function") smartHomeTasksProvider = fn;
+}
 let kisiselSubTab = "notlar"; // "notlar" | "gorevler"
 let kisiselNoteTagFilter = "Tümü";
 let kisiselSelectedNoteTag = "App Fikri";
@@ -149,19 +153,43 @@ export function renderHomePendingTasks() {
   if (!card || !listEl || !countEl) return;
   const today = todayISO();
   const pending = getPendingTasks();
+  const smartTasks = (smartHomeTasksProvider() || []).map(a => ({
+    isSmartHome: true,
+    actionTaskKey: a.actionTaskKey || "",
+    deviceKey: a.deviceKey || "",
+    icon: a.icon || "🔌",
+    text: a.title || "",
+    badge: a.badge || "Bakım",
+    urgent: !!a.urgent,
+    done: false
+  }));
   const todayDone = ((state.shared?.gorev && state.shared.gorev[today]) || [])
     .filter(it => !it.deleted && it.done)
     .map(it => ({ ...it, date: today, isToday: true, isOverdue: false }));
 
-  const combined = [...pending, ...todayDone];
+  const openCount = pending.length + smartTasks.length;
+  const combined = [...smartTasks, ...pending, ...todayDone];
   if (!combined.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   countEl.textContent = todayDone.length
-    ? `${pending.length} açık • ${todayDone.length} ✓`
-    : String(pending.length);
+    ? `${openCount} açık • ${todayDone.length} ✓`
+    : String(openCount);
 
   const shown = combined.slice(0, 8);
   listEl.innerHTML = shown.map(t => {
+    if (t.isSmartHome) {
+      return `
+        <div class="home-task-row">
+          <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
+            <button type="button" class="check-btn check-btn-sm" title="Tamamlandı işaretle" onclick="completeSmartHomeTask('${escapeHtml(t.actionTaskKey)}','${escapeHtml(t.deviceKey)}','${escapeHtml(t.text)}')">✓</button>
+            <div style="min-width:0;cursor:pointer;" onclick="openApp('akilliev')">
+              <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.icon} ${escapeHtml(t.text)}</div>
+              <div><span class="muted" style="color:${t.urgent ? "#fda4af" : "#fcd34d"};">🔌 Akıllı Ev • ${t.urgent ? "Acil Bakım" : "Bakım Önerisi"}</span></div>
+            </div>
+          </div>
+          <span class="badge ${t.urgent ? "rose" : "amber"}">${escapeHtml(t.badge)}</span>
+        </div>`;
+    }
     const who = t.assignee || "İkimiz";
     const dateTag = t.done
       ? `<span class="muted" style="color:#6ee7b7;">✓ Bugün tamamlandı</span>`
@@ -1052,7 +1080,26 @@ function renderSharedListInner(box) {
             </div>`).join("");
         })();
 
+    const smartHomeTasks = smartHomeTasksProvider() || [];
     box.innerHTML = `
+      ${smartHomeTasks.length ? `
+      <div class="card" style="border-color:rgba(16,185,129,0.42);background:rgba(16,185,129,0.07);">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;font-size:13px;">🔌 Akıllı Ev Bakım Görevleri (${smartHomeTasks.length})</div>
+          <button class="btn btn-xs btn-ghost" onclick="openApp('akilliev')">Cihazlara Git →</button>
+        </div>
+        ${smartHomeTasks.map(a => `
+          <div class="list-item" style="padding:8px 0;">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+              <button type="button" class="check-btn" title="Tamamlandı işaretle" onclick="completeSmartHomeTask('${escapeHtml(a.actionTaskKey || "")}','${escapeHtml(a.deviceKey || "")}','${escapeHtml(a.title || "")}')">✓</button>
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:600;">${a.icon || "🔌"} ${escapeHtml(a.title || "")}</div>
+                <div class="muted" style="font-size:11px;color:${a.urgent ? "#fda4af" : "#fcd34d"};">Otomatik cihaz uyarısı • Tıklayınca loglanır</div>
+              </div>
+            </div>
+            <span class="badge ${a.urgent ? "rose" : "amber"}">${escapeHtml(a.badge || "Bakım")}</span>
+          </div>`).join("")}
+      </div>` : ""}
       ${overdueList.length ? `
       <div class="card" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);">
         <div class="row">

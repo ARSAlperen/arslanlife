@@ -32,7 +32,7 @@ import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
 } from "./mekan.js?v=6.0";
 import {
-  detectAisle, getPendingTasks, renderHomePendingTasks, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
+  detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 } from "./liste.js?v=6.0";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, toggleFavoriteTrack, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
@@ -331,8 +331,8 @@ function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
   if (!card || !list) return;
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getSmartHomeAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
-  notifyDailyUrgentOnce(alerts);
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
+  notifyDailyUrgentOnce([...alerts, ...getSmartHomeAlerts()]);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   list.innerHTML = alerts.slice(0, 5).map(a => `
@@ -1219,7 +1219,8 @@ registerKomutaHook(updateHome);
 registerHavaHook(renderHomeWeatherStrip);
 registerPs5Hook(renderHomeAlerts);
 registerBitkiHooks({ onChange: () => { renderEv(); renderSmartHomeView(); } });
-registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); }, onSmartHomeUpdate: () => { renderHomeAlerts(); if (currentView === "akilliev") renderSmartHomeView(); } });
+registerSmartHomeTaskProvider(() => getSmartHomeAlerts());
+registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); }, onSmartHomeUpdate: () => { renderHomePendingTasks(); renderHomeAlerts(); if (currentView === "liste") renderSharedList(); if (currentView === "akilliev") renderSmartHomeView(); } });
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
     if (shouldDeferUiSync()) { deferredSharedSync = true; return; }
