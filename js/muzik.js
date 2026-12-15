@@ -54,86 +54,25 @@ export function copyMusicPlaylist() {
   }
 }
 
-export async function exportToAppleMusicShortcut() {
+export function exportToAppleMusicShortcut() {
   const recs = state.music.lastRecs || [];
   if (!recs.length) { showToast("Önce bir playlist oluştur.", { type: "error" }); return; }
-  if (appleExportBusy) return;
-  appleExportBusy = true;
-  renderMuzik();
-  showToast("🔍 Şarkılar Apple Music TR kataloğunda doğrulanıyor...", { type: "info", duration: 3000 });
-
-  const matchedLines = [];
-  const missing = [];
-  let apiRespondedCount = 0;
-
-  try {
-    for (let i = 0; i < recs.length; i++) {
-      const t = recs[i];
-      const rawLine = `${t.artist} - ${t.title}`.trim();
-      const rawSearch = `${t.artist} ${t.title}`.trim();
-
-      if (t.matchedInTR && t.matchedTitle && t.matchedArtist) {
-        apiRespondedCount++;
-        matchedLines.push(rawLine);
-        continue;
-      }
-
-      const res = await queryItunesJsonp(rawSearch, "tr", 6000);
-      if (res.ok) apiRespondedCount++;
-      if (res.hit && res.hit.trackName && res.hit.artistName) {
-        t.matchedInTR = true;
-        t.matchedTitle = res.hit.trackName;
-        t.matchedArtist = res.hit.artistName;
-        if (!t.artwork && (res.hit.artworkUrl100 || res.hit.artworkUrl60)) {
-          t.artwork = (res.hit.artworkUrl100 || res.hit.artworkUrl60).replace(/100x100bb|60x60bb/i, "200x200bb");
-        }
-        if (!t.previewUrl && res.hit.previewUrl) t.previewUrl = res.hit.previewUrl;
-        matchedLines.push(rawLine);
-      } else {
-        t.matchedInTR = false;
-        missing.push({
-          title: t.title || "",
-          artist: t.artist || "",
-          searchUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawSearch)}`
-        });
-      }
-      if (i + 1 < recs.length) await sleep(160);
-    }
-  } finally {
-    appleExportBusy = false;
-  }
-
-  // Fallback: if Apple API did not respond at all (network/block), still export all tracks
-  if (apiRespondedCount === 0) {
-    lastAppleExportReport = { matchedCount: 0, totalCount: recs.length, missing: [], apiBlocked: true };
-    renderMuzik();
-    const plTitle = (state.music.lastTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
-    const allLines = [plTitle, ...recs.map(t => `${t.artist} - ${t.title}`)].join("\n");
-    try { await navigator.clipboard.writeText(allLines); } catch {}
-    showToast("🍎 Doğrulama servisi yanıt vermedi — 12 şarkının tamamı Kestirme'ye gönderiliyor...", { type: "info", duration: 3500 });
-    setTimeout(() => { window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`; }, 300);
-    return;
-  }
-
-  lastAppleExportReport = {
-    matchedCount: matchedLines.length,
-    totalCount: recs.length,
-    missing
-  };
-  saveLocal();
-  renderMuzik();
-
+  lastAppleExportReport = null;
   const plTitle = (state.music.lastTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
-  const linesToCopy = matchedLines.length ? matchedLines : recs.map(t => `${t.artist} - ${t.title}`);
-  try {
-    await navigator.clipboard.writeText([plTitle, ...linesToCopy].join("\n"));
-  } catch {}
-  const msg = missing.length
-    ? `🍎 ${matchedLines.length}/${recs.length} şarkı doğrulandı (${missing.length} eksik ekranda listelendi), Kestirme açılıyor...`
-    : `🍎 ${matchedLines.length}/${recs.length} şarkının tamamı doğrulandı, Kestirme açılıyor...`;
-  showToast(msg, { type: "success", duration: 4000 });
+  // Keep original artist & title (including feat.), just omit " - " hyphen so iTunes Store search matches cleanly
+  const lines = [plTitle, ...recs.map(t => `${t.artist || ""} ${t.title || ""}`.replace(/\s+/g, " ").trim())];
+  const payload = lines.join("\n");
+
+  // Call clipboard.writeText immediately inside the tap gesture so iOS Safari never blocks it
+  let clipPromise = null;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    clipPromise = navigator.clipboard.writeText(payload).catch(() => {});
+  }
+  showToast(`🍎 "${plTitle}" panoya kopyalandı, Kestirme açılıyor...`, { type: "success", duration: 3500 });
   const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`;
-  setTimeout(() => { window.location.href = shortcutUrl; }, 300);
+  Promise.resolve(clipPromise).finally(() => {
+    setTimeout(() => { window.location.href = shortcutUrl; }, 180);
+  });
 }
 
 // ================= SEQUENTIAL PREVIEW PLAYER =================
