@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T13:31:25.806223+00:00",
+  "updatedAt": "2026-12-15T14:01:44.914792+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -35,7 +35,7 @@
       "status": "alert",
       "summary": "Roborock S8: Hata kodu 8",
       "metrics": [
-        "🔋 Şarj: %60",
+        "🔋 Şarj: %59",
         "Durum: Beklemede",
         "🧹 Son: 0.1 m² (7 dk)",
         "Filtre: %100",
@@ -95,7 +95,7 @@
     "roborock": "🤖 Roborock S8 hata verdi (kod 8)!"
   },
   "historyStats": {
-    "totalSnapshots": 8,
+    "totalSnapshots": 9,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
