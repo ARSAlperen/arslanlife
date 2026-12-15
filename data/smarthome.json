@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T21:01:42.180812+00:00",
+  "updatedAt": "2026-12-15T21:31:29.225796+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -8,7 +8,7 @@
       "metrics": [
         "Çöp: Normal",
         "Kum: %60",
-        "Durum: Beklemede",
+        "Durum: Cat_Appears",
         "🧹 Temizlik bekliyor",
         "LUNA: 5.8 kg",
         "Oto Temizlik: Açık",
@@ -97,7 +97,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 29,
+    "totalSnapshots": 30,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-16"
