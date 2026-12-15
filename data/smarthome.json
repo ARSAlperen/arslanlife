@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T10:08:42.285019+00:00",
+  "updatedAt": "2026-12-15T11:04:11.864413+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -32,11 +32,12 @@
     },
     "roborock": {
       "connected": true,
-      "status": "ok",
-      "summary": "Roborock S8 • 🧹 Süpürüyor",
+      "status": "alert",
+      "summary": "Roborock S8: Hata kodu 8",
       "metrics": [
-        "🔋 Şarj: %100",
-        "Durum: 🧹 Süpürüyor",
+        "🔋 Şarj: %72",
+        "Durum: Beklemede",
+        "🧹 Son: 27.3 m² (36 dk)",
         "Filtre: %100",
         "Ana Fırça: %100",
         "Yan Fırça: %100",
@@ -44,9 +45,10 @@
         "Emiş: Max",
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
-        "Su Tankı: Yok"
+        "Su Tankı: Yok",
+        "⚠️ Hata: 8"
       ],
-      "alertText": ""
+      "alertText": "🤖 Roborock S8 hata verdi (kod 8)!"
     },
     "xiaomi": {
       "connected": true,
@@ -55,7 +57,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 16 µg/m³ (İyi)",
+        "PM2.5: 9 µg/m³ (Çok İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
@@ -89,9 +91,11 @@
     }
   ],
   "catAnomalies": [],
-  "lastAlerts": {},
+  "lastAlerts": {
+    "roborock": "🤖 Roborock S8 hata verdi (kod 8)!"
+  },
   "historyStats": {
-    "totalSnapshots": 2,
+    "totalSnapshots": 3,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
