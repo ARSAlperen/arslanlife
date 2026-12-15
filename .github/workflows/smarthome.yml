@@ -2,8 +2,8 @@ name: Akıllı Ev Özeti Güncelle
 
 on:
   schedule:
-    # 3 saatte bir kritik akıllı ev durumlarını kontrol et (hafif, tarayıcısız)
-    - cron: "15 */3 * * *"
+    # Her saat başı (dakika 17) akıllı ev durumlarını ve analitik geçmişi güncelle
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
           pip install --quiet aiohttp pypetkitapi python-roborock micloud tinytuya || true
           pip install --quiet neakasa-litterbox-sdk || true
 
-      - name: Akıllı ev durumlarını çek ve kritik uyarılarda ntfy gönder
+      - name: Akıllı ev durumlarını çek ve analitik logu kaydet
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NEAKASA_EMAIL: ${{ secrets.NEAKASA_EMAIL }}
@@ -52,10 +52,11 @@ jobs:
         run: |
           git config user.name "ArslanLife Bot"
           git config user.email "bot@arslanlife.local"
-          git add data/smarthome.json
+          git add data/smarthome.json data/smarthome-history.json
           if git diff --staged --quiet; then
             echo "Akıllı ev verisinde değişiklik yok."
           else
-            git commit -m "chore: Akıllı ev özeti güncellendi"
+            git commit -m "chore: Akıllı ev özeti ve log güncellendi"
+            git pull --rebase origin main || true
             git push
           fi

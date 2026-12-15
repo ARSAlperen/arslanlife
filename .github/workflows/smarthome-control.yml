@@ -1,0 +1,88 @@
+name: Akıllı Ev Komut Gönder
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Hedef cihaz (neakasa, petkit, roborock, xiaomi, petzero)"
+        required: true
+        type: string
+      action:
+        description: "Komut (clean, level, start, pause, dock, power_toggle, mode_auto, mode_sleep, feed_1...)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  run-control:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python 3 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cihaz kütüphanelerini kur
+        run: |
+          pip install --quiet aiohttp pypetkitapi python-roborock micloud tinytuya || true
+          pip install --quiet neakasa-litterbox-sdk || true
+
+      - name: Komutu cihaza gönder
+        env:
+          TARGET_DEVICE: ${{ github.event.inputs.device }}
+          TARGET_ACTION: ${{ github.event.inputs.action }}
+          NEAKASA_EMAIL: ${{ secrets.NEAKASA_EMAIL }}
+          NEAKASA_PASSWORD: ${{ secrets.NEAKASA_PASSWORD }}
+          NEAKASA_REGION: ${{ secrets.NEAKASA_REGION }}
+          PETKIT_EMAIL: ${{ secrets.PETKIT_EMAIL }}
+          PETKIT_PASSWORD: ${{ secrets.PETKIT_PASSWORD }}
+          PETKIT_REGION: ${{ secrets.PETKIT_REGION }}
+          ROBOROCK_EMAIL: ${{ secrets.ROBOROCK_EMAIL }}
+          ROBOROCK_USER_DATA_JSON: ${{ secrets.ROBOROCK_USER_DATA_JSON }}
+          XIAOMI_COUNTRY: ${{ secrets.XIAOMI_COUNTRY }}
+          XIAOMI_SESSION_JSON: ${{ secrets.XIAOMI_SESSION_JSON }}
+          TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
+          TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
+          TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
+          TUYA_REGION: ${{ secrets.TUYA_REGION }}
+        run: |
+          python3 scripts/control_smarthome.py
+          sleep 3
+
+      - name: Güncel cihaz durumlarını hemen yenile
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NEAKASA_EMAIL: ${{ secrets.NEAKASA_EMAIL }}
+          NEAKASA_PASSWORD: ${{ secrets.NEAKASA_PASSWORD }}
+          NEAKASA_REGION: ${{ secrets.NEAKASA_REGION }}
+          PETKIT_EMAIL: ${{ secrets.PETKIT_EMAIL }}
+          PETKIT_PASSWORD: ${{ secrets.PETKIT_PASSWORD }}
+          PETKIT_REGION: ${{ secrets.PETKIT_REGION }}
+          ROBOROCK_EMAIL: ${{ secrets.ROBOROCK_EMAIL }}
+          ROBOROCK_PASSWORD: ${{ secrets.ROBOROCK_PASSWORD }}
+          ROBOROCK_USER_DATA_JSON: ${{ secrets.ROBOROCK_USER_DATA_JSON }}
+          XIAOMI_EMAIL: ${{ secrets.XIAOMI_EMAIL }}
+          XIAOMI_PASSWORD: ${{ secrets.XIAOMI_PASSWORD }}
+          XIAOMI_COUNTRY: ${{ secrets.XIAOMI_COUNTRY }}
+          XIAOMI_SESSION_JSON: ${{ secrets.XIAOMI_SESSION_JSON }}
+          TUYA_ACCESS_ID: ${{ secrets.TUYA_ACCESS_ID }}
+          TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
+          TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
+          TUYA_REGION: ${{ secrets.TUYA_REGION }}
+        run: python3 scripts/fetch_smarthome.py
+
+      - name: Yeni durumu kaydet
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/smarthome.json data/smarthome-history.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: Komut sonrası akıllı ev güncellendi"
+            git pull --rebase origin main || true
+            git push
+          fi
