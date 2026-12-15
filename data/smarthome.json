@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T19:25:12.020771+00:00",
+  "updatedAt": "2026-12-15T19:30:52.796629+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -37,7 +37,7 @@
       "status": "ok",
       "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %92",
+        "🔋 Şarj: %97",
         "Durum: ⚡ Şarjda",
         "🧹 Son: 0.1 m² (7 dk)",
         "Filtre: %100",
@@ -71,9 +71,9 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Son Porsiyon: 6",
+        "Son Porsiyon: 1",
         "Porsiyon: 6",
-        "Manuel: 6 porsiyon"
+        "Manuel: 1 porsiyon"
       ],
       "alertText": ""
     }
@@ -97,7 +97,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 25,
+    "totalSnapshots": 26,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
