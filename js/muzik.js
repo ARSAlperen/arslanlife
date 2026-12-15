@@ -105,7 +105,7 @@ export async function exportToAppleMusicShortcut() {
 
   // Fallback: if Apple API did not respond at all (network/block), still export all tracks
   if (apiRespondedCount === 0) {
-    lastAppleExportReport = null;
+    lastAppleExportReport = { matchedCount: 0, totalCount: recs.length, missing: [], apiBlocked: true };
     renderMuzik();
     const allLines = recs.map(t => `${t.artist} - ${t.title}`).join("\n");
     try { await navigator.clipboard.writeText(allLines); } catch {}
@@ -243,8 +243,10 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 let _itunesJsonpSeq = 0;
 function queryItunesJsonp(term, country, timeoutMs = 6500) {
   return new Promise((resolve) => {
-    const cbName = `__arslanItunesCb_${Date.now()}_${++_itunesJsonpSeq}`;
+    // Alphanumeric callback name starting with a letter (Apple rejects leading underscores)
+    const cbName = `arslanItunesCb${Date.now()}${++_itunesJsonpSeq}`;
     const script = document.createElement("script");
+    script.async = true;
     let settled = false;
     const cleanup = (val) => {
       if (settled) return;
@@ -254,15 +256,16 @@ function queryItunesJsonp(term, country, timeoutMs = 6500) {
       try { script.remove(); } catch {}
       resolve(val);
     };
-    const timer = setTimeout(() => cleanup({ ok: false, hit: null }), timeoutMs);
+    const timer = setTimeout(() => cleanup({ ok: false, hit: null, err: "timeout" }), timeoutMs);
     window[cbName] = (data) => {
       const results = Array.isArray(data?.results) ? data.results : [];
       const hit = results.find(x => x.trackViewUrl) || results[0] || null;
-      cleanup({ ok: true, hit });
+      cleanup({ ok: true, hit, err: "" });
     };
-    script.onerror = () => cleanup({ ok: false, hit: null });
-    script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&media=music&entity=song&limit=3&callback=${cbName}`;
-    document.head.appendChild(script);
+    script.onerror = () => cleanup({ ok: false, hit: null, err: "script_error" });
+    const q = encodeURIComponent(term).replace(/%20/g, "+");
+    script.src = `https://itunes.apple.com/search?term=${q}&country=${country}&media=music&entity=song&limit=3&callback=${cbName}`;
+    (document.body || document.head).appendChild(script);
   });
 }
 
@@ -411,10 +414,12 @@ function renderPlaylistView(tracks, fromFavs = false) {
 
       ${!fromFavs && lastAppleExportReport ? `
         <div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:${lastAppleExportReport.missing.length ? "rgba(245,158,11,0.10)" : "rgba(16,185,129,0.10)"};border:1px solid ${lastAppleExportReport.missing.length ? "rgba(245,158,11,0.38)" : "rgba(16,185,129,0.38)"};font-size:12px;">
-          <div style="font-weight:700;color:${lastAppleExportReport.missing.length ? "#fcd34d" : "#6ee7b7"};">
-            ${lastAppleExportReport.missing.length
-              ? `🍎 ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkı Apple Music'e aktarıldı • ${lastAppleExportReport.missing.length} şarkı TR kataloğunda bulunamadı`
-              : `✅ ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkının tamamı Apple Music TR'de doğrulandı ve aktarıldı!`}
+          <div style="font-weight:700;color:${(lastAppleExportReport.missing.length || lastAppleExportReport.apiBlocked) ? "#fcd34d" : "#6ee7b7"};">
+            ${lastAppleExportReport.apiBlocked
+              ? `⚠️ Tarayıcıdan Apple iTunes ön-doğrulamasına ulaşılamadı — ${lastAppleExportReport.totalCount} şarkının tamamı doğrudan Kestirme'ye gönderildi.`
+              : lastAppleExportReport.missing.length
+                ? `🍎 ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkı Apple Music'e aktarıldı • ${lastAppleExportReport.missing.length} şarkı TR kataloğunda bulunamadı`
+                : `✅ ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkının tamamı Apple Music TR'de doğrulandı ve aktarıldı!`}
           </div>
           ${lastAppleExportReport.missing.length ? `
             <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
