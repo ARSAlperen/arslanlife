@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T07:52:49.398462+00:00",
+  "updatedAt": "2026-12-15T10:03:16.809803+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -32,23 +32,23 @@
     },
     "roborock": {
       "connected": true,
-      "status": "warn",
+      "status": "ok",
       "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
         "🔋 Şarj: %100",
         "Durum: ⚡ Şarjda",
         "🧹 Son: 19.8 m² (26 dk)",
-        "Filtre: %0",
-        "Ana Fırça: %0",
-        "Yan Fırça: %0",
-        "Sensör: %0",
+        "Filtre: %100",
+        "Ana Fırça: %100",
+        "Yan Fırça: %100",
+        "Sensör: %100",
         "Emiş: Max",
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
         "Su Tankı: Yok",
         "Engel Kaçınma: 92"
       ],
-      "alertText": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
+      "alertText": ""
     },
     "xiaomi": {
       "connected": true,
@@ -57,7 +57,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 6 µg/m³ (Çok İyi)",
+        "PM2.5: 16 µg/m³ (İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
@@ -69,17 +69,7 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Durum Işığı: Açık",
-        "Zaman Damgası: Açık",
-        "Gizlilik Modu: Kapalı",
-        "Hareket Hassasiyeti: 1",
-        "Gece Görüşü: 0",
-        "Hareket Algılama: Kapalı",
-        "Ses Seviyesi: 72",
-        "Mama Ağırlığı: 6",
-        "Porsiyon Birimi: 1",
-        "Manuel Besleme: 0",
-        "Otomatik Besleme: 0"
+        "Porsiyon: 6"
       ],
       "alertText": ""
     }
@@ -101,9 +91,7 @@
     }
   ],
   "catAnomalies": [],
-  "lastAlerts": {
-    "roborock": "🧹 Roborock S8 bakım: Filtre %0, Ana Fırça %0, Yan Fırça %0"
-  },
+  "lastAlerts": {},
   "historyStats": {
     "totalSnapshots": 1,
     "totalDays": 1,
