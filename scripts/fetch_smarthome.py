@@ -20,6 +20,7 @@ import os
 import urllib.request
 
 OUTPUT_PATH = os.path.join("data", "smarthome.json")
+HISTORY_PATH = os.path.join(os.path.dirname(OUTPUT_PATH), "smarthome-history.json")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 
 
@@ -910,13 +911,29 @@ def fetch_petzero():
         except Exception as sh_e:
             print(f"PetZero/Tuya v2 shadow probe note: {sh_e}")
         fault = kv.get("fault", 0)
-        food_low = bool(kv.get("food_shortage") or kv.get("grain_shortage") or (isinstance(fault, int) and fault > 0))
+        storage_st = str(kv.get("food_storage_status") or "").lower()
+        blocked = bool(kv.get("feed_block_status") or kv.get("feed_stuck_status"))
+        food_low = bool(
+            kv.get("food_shortage")
+            or kv.get("grain_shortage")
+            or blocked
+            or storage_st in ("low", "empty", "shortage", "lack")
+            or (isinstance(fault, int) and fault > 0)
+        )
         battery = kv.get("battery_percentage")
-        metrics = [f"Mama: {'AZALDI / HATA!' if food_low else 'Normal'}"]
+        bat_st = str(kv.get("battery_status") or "").lower()
+        storage_tr = {"full": "Dolu", "normal": "Normal", "low": "AZALDI!", "empty": "BOŞ!"}.get(storage_st, "AZALDI / HATA!" if food_low else "Normal")
+        metrics = [f"Mama Haznesi: {storage_tr}"]
+        if blocked:
+            metrics.append("⚠️ Tıkanma/Sıkışma!")
         if battery is not None:
             metrics.append(f"🔋 Pil: %{battery}")
-        if kv.get("feed_report") is not None:
-            metrics.append(f"Son Porsiyon: {kv.get('feed_report')}")
+        elif bat_st:
+            bat_tr = {"high": "Yüksek", "medium": "Orta", "mid": "Orta", "low": "Düşük!"}.get(bat_st, bat_st.title())
+            metrics.append(f"🔋 Pil: {bat_tr}")
+        fr = kv.get("feed_report")
+        if isinstance(fr, (int, float)) and fr >= 0:
+            metrics.append(f"Son Porsiyon: {fr}")
         tuya_labels = {
             "feed_state": "Besleme Durumu",
             "manual_feed": "Manuel Porsiyon",
@@ -937,7 +954,32 @@ def fetch_petzero():
             "food_shortage": None,
             "grain_shortage": None,
             "battery_percentage": None,
+            "battery_status": None,
+            "food_storage_status": None,
+            "feed_block_status": None,
+            "feed_stuck_status": None,
             "feed_report": None,
+            "feed_publish": None,
+            "control": None,
+            "realtime_data": None,
+            "history_data": None,
+            "schedule": None,
+            "feed_voice_record": None,
+            "backup_logs": None,
+            "device_restart": None,
+            "movement_detect_pic": None,
+            "motion_timer_setting": None,
+            "motion_timer_switch": None,
+            "basic_indicator": "Durum Işığı",
+            "basic_osd": "Zaman Damgası",
+            "basic_private": "Gizlilik Modu",
+            "basic_nightvision": "Gece Görüşü",
+            "basic_device_volume": "Ses Seviyesi",
+            "motion_switch": "Hareket Algılama",
+            "motion_sensitivity": "Hareket Hassasiyeti",
+            "manual_feed_report": "Manuel Besleme",
+            "auto_feed_report": "Otomatik Besleme",
+            "weight": "Porsiyon Birimi",
         }
         for k_code, v_val in kv.items():
             if k_code in tuya_labels and tuya_labels[k_code] is None:

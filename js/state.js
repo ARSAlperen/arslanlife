@@ -108,6 +108,7 @@ export const DEFAULT_STATE = {
     errorLogs: [],
     books: [],
     bookGoals: { alperen: 12, zeynep: 24 },
+    ghControlPat: "",
     smartHomeCare: {},
     medicines: [],
     plants: [],

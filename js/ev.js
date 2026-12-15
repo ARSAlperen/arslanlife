@@ -1296,6 +1296,8 @@ export async function loadSmartHomeData(force = false) {
 }
 
 function getSmartHomePat() {
+  const sharedPat = (state?.shared?.ghControlPat || "").trim();
+  if (sharedPat) return sharedPat;
   try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch (_) { return ""; }
 }
 
@@ -1304,13 +1306,20 @@ export function saveSmartHomePat() {
   const val = (inp?.value || "").trim();
   if (!val) { showToast("Önce GitHub Token (PAT) yapıştır", { type: "info" }); return; }
   try { localStorage.setItem(GH_PAT_KEY, val); } catch (_) {}
-  showToast("✅ GitHub Kontrol Anahtarı bu cihaza kaydedildi", { type: "success" });
+  if (!state.shared) state.shared = {};
+  state.shared.ghControlPat = val;
+  saveState();
+  showToast("✅ Kontrol Anahtarı ortak odaya kaydedildi (Zeynep'te de otomatik çalışır!)", { type: "success" });
   renderEv();
 }
 
 export function clearSmartHomePat() {
   try { localStorage.removeItem(GH_PAT_KEY); } catch (_) {}
-  showToast("GitHub Kontrol Anahtarı silindi", { type: "info" });
+  if (state.shared && "ghControlPat" in state.shared) {
+    state.shared.ghControlPat = "";
+    saveState();
+  }
+  showToast("GitHub Kontrol Anahtarı her iki cihazdan silindi", { type: "info" });
   renderEv();
 }
 
@@ -1744,7 +1753,7 @@ function renderSmartHomeTab() {
       <details id="smarthomeControlSettings">
         <summary style="font-weight:700;font-size:13px;cursor:pointer;">🎮 Uzaktan Kontrol & Canlı Yenileme Ayarı ${hasPat ? "✅" : ""}</summary>
         <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
-          Butonlardan cihazlara komut göndermek ve <b>⚡ Canlı Çek</b> ile anında veri çekmek için yalnızca <b>${GH_REPO}</b> reposunda <code>Actions: Read and write</code> yetkili bir GitHub Fine-Grained Token (PAT) gir. Token sadece bu cihazın tarayıcısında (<code>localStorage</code>) saklanır.
+          Butonlardan cihazlara komut göndermek ve <b>⚡ Canlı Çek</b> ile anında veri çekmek için yalnızca <b>${GH_REPO}</b> reposunda <code>Actions: Read and write</code> yetkili bir GitHub Fine-Grained Token (PAT) gir. Token yalnızca ikinizin özel Firebase odasında (<code>ARSLAN</code>) saklanır — bir kez kaydettiğinde hem senin hem Zeynep'in telefonunda otomatik çalışır.
         </div>
         <div class="row" style="gap:6px;margin-top:8px;">
           <input id="smarthomePatInput" type="password" placeholder="${hasPat ? "Kayıtlı (değiştirmek için yenisini gir)" : "github_pat_..."}" style="flex:1;" />
