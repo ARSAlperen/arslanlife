@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T20:08:49.273725+03:00",
+  "updatedAt": "2026-12-15T20:09:50.800782+03:00",
   "snapshots": [
     {
       "ts": "2026-12-15T13:03:16.809403+03:00",
@@ -818,11 +818,63 @@
         "volume": 72,
         "dp_count": 27
       }
+    },
+    {
+      "ts": "2026-12-15T20:09:50.800782+03:00",
+      "date": "2026-12-15",
+      "neakasa": {
+        "sand_percent": 50,
+        "bucket_full": false,
+        "needs_cleaning": true,
+        "cat_weight_kg": 5.8,
+        "cats": {
+          "LUNA": 5.8
+        },
+        "state": "IDLE"
+      },
+      "petkit": {
+        "battery_percent": 72,
+        "filter_percent": 80,
+        "drinks_today": 11,
+        "avg_drink_sec": 146,
+        "pump_run_min": 114,
+        "lack_water": false,
+        "charging": false,
+        "mode": 3
+      },
+      "roborock": {
+        "battery": 51,
+        "state_code": 6,
+        "clean_area_m2": 0.12,
+        "clean_time_min": 7,
+        "filter_pct": 100,
+        "main_brush_pct": 100,
+        "side_brush_pct": 100,
+        "sensor_pct": 98,
+        "avoid_count": 40
+      },
+      "xiaomi": {
+        "online": true,
+        "power_on": true,
+        "mode": "Otomatik",
+        "pm25": 7,
+        "filter_pct": 44,
+        "filter_days": 127,
+        "filter_hours": 3949,
+        "motor_rpm": 400
+      },
+      "petzero": {
+        "food_low": false,
+        "feed_report": 6,
+        "motion_switch": true,
+        "volume": 72,
+        "dp_count": 27
+      }
     }
   ],
   "daily": {
     "2026-12-15": {
-      "runs": 17,
+      "runs": 18,
       "neakasa": {
         "sandMin": 50,
         "sandMax": 50,
@@ -852,16 +904,16 @@
         "sensor_pct": 98
       },
       "xiaomi": {
-        "pm25Samples": 17,
-        "pm25Sum": 198.0,
-        "pm25Avg": 11.6,
+        "pm25Samples": 18,
+        "pm25Sum": 205.0,
+        "pm25Avg": 11.4,
         "pm25Max": 35,
         "pm25Min": 5,
         "filterPct": 44,
         "filterDays": 127
       },
       "petzero": {
-        "samples": 17,
+        "samples": 18,
         "feedReportLast": 6
       }
     }
