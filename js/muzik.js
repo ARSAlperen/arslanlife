@@ -60,62 +60,75 @@ export async function exportToAppleMusicShortcut() {
   if (appleExportBusy) return;
   appleExportBusy = true;
   renderMuzik();
-  showToast("🔍 Şarkılar Apple Music TR kataloğunda doğrulanıyor...", { type: "info", duration: 2500 });
+  showToast("🔍 Şarkılar Apple Music TR kataloğunda doğrulanıyor...", { type: "info", duration: 3000 });
 
-  const matchedQueries = [];
+  const matchedLines = [];
   const missing = [];
+  let apiRespondedCount = 0;
 
   try {
-    await Promise.all(recs.map(async (t) => {
-      // If already verified in TR, reuse exact official Apple Music names
+    for (let i = 0; i < recs.length; i++) {
+      const t = recs[i];
+      const rawLine = `${t.artist} - ${t.title}`.trim();
+      const rawSearch = `${t.artist} ${t.title}`.trim();
+
       if (t.matchedInTR && t.matchedTitle && t.matchedArtist) {
-        matchedQueries.push(`${t.matchedArtist} ${t.matchedTitle}`);
-        return;
+        apiRespondedCount++;
+        matchedLines.push(rawLine);
+        continue;
       }
-      const { cleanArtist, cleanTitle } = cleanForItunesSearch(t.artist, t.title);
-      const q1 = `${cleanTitle} ${cleanArtist}`.trim();
-      let hit = null;
-      try {
-        hit = await queryItunes(q1, "tr");
-        if (!hit && cleanTitle) hit = await queryItunes(cleanTitle, "tr");
-      } catch {}
-      if (hit && hit.trackName && hit.artistName) {
+
+      const res = await queryItunesJsonp(rawSearch, "tr", 6000);
+      if (res.ok) apiRespondedCount++;
+      if (res.hit && res.hit.trackName && res.hit.artistName) {
         t.matchedInTR = true;
-        t.matchedTitle = hit.trackName;
-        t.matchedArtist = hit.artistName;
-        matchedQueries.push(`${hit.artistName} ${hit.trackName}`);
+        t.matchedTitle = res.hit.trackName;
+        t.matchedArtist = res.hit.artistName;
+        if (!t.artwork && (res.hit.artworkUrl100 || res.hit.artworkUrl60)) {
+          t.artwork = (res.hit.artworkUrl100 || res.hit.artworkUrl60).replace(/100x100bb|60x60bb/i, "200x200bb");
+        }
+        if (!t.previewUrl && res.hit.previewUrl) t.previewUrl = res.hit.previewUrl;
+        matchedLines.push(rawLine);
       } else {
         t.matchedInTR = false;
         missing.push({
           title: t.title || "",
           artist: t.artist || "",
-          searchUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(q1 || `${t.title} ${t.artist}`)}`
+          searchUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawSearch)}`
         });
       }
-    }));
+      if (i + 1 < recs.length) await sleep(160);
+    }
   } finally {
     appleExportBusy = false;
   }
 
+  // Fallback: if Apple API did not respond at all (network/block), still export all tracks
+  if (apiRespondedCount === 0) {
+    lastAppleExportReport = null;
+    renderMuzik();
+    const allLines = recs.map(t => `${t.artist} - ${t.title}`).join("\n");
+    try { await navigator.clipboard.writeText(allLines); } catch {}
+    showToast("🍎 Doğrulama servisi yanıt vermedi — 12 şarkının tamamı Kestirme'ye gönderiliyor...", { type: "info", duration: 3500 });
+    setTimeout(() => { window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`; }, 300);
+    return;
+  }
+
   lastAppleExportReport = {
-    matchedCount: matchedQueries.length,
+    matchedCount: matchedLines.length,
     totalCount: recs.length,
     missing
   };
   saveLocal();
   renderMuzik();
 
-  if (!matchedQueries.length) {
-    showToast("Apple Music TR'de eşleşen şarkı bulunamadı.", { type: "error" });
-    return;
-  }
-
+  const linesToCopy = matchedLines.length ? matchedLines : recs.map(t => `${t.artist} - ${t.title}`);
   try {
-    await navigator.clipboard.writeText(matchedQueries.join("\n"));
+    await navigator.clipboard.writeText(linesToCopy.join("\n"));
   } catch {}
   const msg = missing.length
-    ? `🍎 ${matchedQueries.length}/${recs.length} şarkı doğrulandı (${missing.length} eksik ekranda listelendi), Kestirme açılıyor...`
-    : `🍎 ${matchedQueries.length}/${recs.length} şarkının tamamı doğrulandı, Kestirme açılıyor...`;
+    ? `🍎 ${matchedLines.length}/${recs.length} şarkı doğrulandı (${missing.length} eksik ekranda listelendi), Kestirme açılıyor...`
+    : `🍎 ${matchedLines.length}/${recs.length} şarkının tamamı doğrulandı, Kestirme açılıyor...`;
   showToast(msg, { type: "success", duration: 4000 });
   const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`;
   setTimeout(() => { window.location.href = shortcutUrl; }, 300);
@@ -227,27 +240,44 @@ function cleanForItunesSearch(artist, title) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
+let _itunesJsonpSeq = 0;
+function queryItunesJsonp(term, country, timeoutMs = 6500) {
+  return new Promise((resolve) => {
+    const cbName = `__arslanItunesCb_${Date.now()}_${++_itunesJsonpSeq}`;
+    const script = document.createElement("script");
+    let settled = false;
+    const cleanup = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch { window[cbName] = undefined; }
+      try { script.remove(); } catch {}
+      resolve(val);
+    };
+    const timer = setTimeout(() => cleanup({ ok: false, hit: null }), timeoutMs);
+    window[cbName] = (data) => {
+      const results = Array.isArray(data?.results) ? data.results : [];
+      const hit = results.find(x => x.trackViewUrl) || results[0] || null;
+      cleanup({ ok: true, hit });
+    };
+    script.onerror = () => cleanup({ ok: false, hit: null });
+    script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&media=music&entity=song&limit=3&callback=${cbName}`;
+    document.head.appendChild(script);
+  });
+}
+
 async function queryItunes(term, country) {
-  const r = await fetchWithTimeout(
-    `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&media=music&entity=song&limit=3`,
-    {},
-    6500
-  );
-  if (!r.ok) return null;
-  const data = await r.json();
-  return (data.results || []).find(x => x.trackViewUrl) || data.results?.[0] || null;
+  const res = await queryItunesJsonp(term, country, 6500);
+  return res.hit;
 }
 
 async function enrichTrackWithAppleMusic(title, artist) {
-  const { cleanArtist, cleanTitle } = cleanForItunesSearch(artist, title);
-  const cleanTerm = `${cleanTitle} ${cleanArtist}`.trim();
-  const rawTerm = `${title} ${artist}`.trim();
-  const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(cleanTerm || rawTerm)}`;
+  const rawTerm = `${artist} ${title}`.trim();
+  const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`;
   try {
-    let hitTr = await queryItunes(cleanTerm || rawTerm, "tr");
-    if (!hitTr && cleanTerm !== rawTerm) hitTr = await queryItunes(rawTerm, "tr");
-    if (!hitTr && cleanTitle) hitTr = await queryItunes(cleanTitle, "tr");
-    let hit = hitTr || await queryItunes(cleanTerm || rawTerm, "us");
+    const resTr = await queryItunesJsonp(rawTerm, "tr");
+    const hitTr = resTr.hit;
+    const hit = hitTr || (await queryItunesJsonp(rawTerm, "us")).hit;
     if (hit) {
       const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
       const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);

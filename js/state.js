@@ -1,4 +1,4 @@
-export const APP_VERSION = "6.2.4";
+export const APP_VERSION = "6.2.5";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
