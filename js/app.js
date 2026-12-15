@@ -35,14 +35,14 @@ import {
   detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 } from "./liste.js?v=6.0";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicCount, copyMusicPlaylist, generateMusicRecommendations, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, sendTrackToPartner, dismissMusicShare, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=6.3.0";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, toggleMusicFilters, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
+} from "./muzik.js?v=6.3.3";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
 import {
-  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
-} from "./ev.js?v=6.2.4";
+  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, setSmartHomeCat, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
+} from "./ev.js?v=6.3.2";
 import {
   renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
 } from "./etkinlik.js?v=6.0";
@@ -874,7 +874,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.0 (15 Ara 18:05)";
+  document.getElementById("appVersionBadge").textContent = "6.3.3 (15 Ara 18:20)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1307,8 +1307,8 @@ Object.assign(window, {
   addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
   // Müzik
-  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicCount, copyMusicPlaylist,
-  generateMusicRecommendations, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, sendTrackToPartner, dismissMusicShare, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
+  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, toggleMusicFilters, renameMusicPlaylist, copyMusicPlaylist,
+  generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
   // Seyahat
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
@@ -1316,7 +1316,7 @@ Object.assign(window, {
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp,
   // Ev & Araç
   setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
-  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, resetDeviceCare, editDeviceCareCycle, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
+  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, resetDeviceCare, editDeviceCareCycle, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion, setSmartHomeTrendMetric, setSmartHomeCat, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
   // Etkinlik & Vizyon
   setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
   loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp,
@@ -1327,7 +1327,7 @@ Object.assign(window, {
   toggleWeatherModelCompare,
   // v6.0 Yeni Özellikler (İlaç, Bitki, e-Nabız, Merak, Turnuva, Fiş/Hesap, Nabız, Hazine, Ankara, Menü, Alıntı)
   setAnalitikSubTab, setMenuTransCurrency, handleMenuTranslatorPhoto,
-  setSmartHomeSubTab, sendCatSummaryNtfy,
+  setSmartHomeSubTab, setSmartHomeTrendMetric, setSmartHomeCat, sendCatSummaryNtfy,
   setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt,
   loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda,
   copyScannerResult, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket,

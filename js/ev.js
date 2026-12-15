@@ -1256,6 +1256,9 @@ const SMART_HOME_DEVICES = [
 ];
 
 let smartHomeCache = { updatedAt: null, devices: {}, catHistory: [], catAnomalies: [], historyStats: null };
+let smartHomeHistoryCache = { updatedAt: null, daily: {}, snapshots: [] };
+let smartHomeTrendMetric = "drinks"; // "drinks" | "weight" | "pm25"
+let smartHomeSelectedCat = "LUNA";
 const GH_REPO = "arsalperen/arslanlife";
 const GH_PAT_KEY = "arslanlife_gh_pat";
 
@@ -1279,6 +1282,25 @@ export async function loadSmartHomeData(force = false) {
           historyStats: data.historyStats || null,
         };
         loaded = true;
+        break;
+      }
+    } catch (_) {}
+  }
+  // Also fetch 7-day daily rollup history (non-blocking)
+  for (const hUrl of [
+    `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome-history.json?t=${Date.now()}`,
+    `./data/smarthome-history.json?t=${Date.now()}`,
+  ]) {
+    try {
+      const hr = await fetch(hUrl, { cache: "no-store" });
+      if (!hr.ok) continue;
+      const hData = await hr.json();
+      if (hData && typeof hData === "object" && hData.daily) {
+        smartHomeHistoryCache = {
+          updatedAt: hData.updatedAt || null,
+          daily: hData.daily || {},
+          snapshots: Array.isArray(hData.snapshots) ? hData.snapshots : [],
+        };
         break;
       }
     } catch (_) {}
@@ -1611,6 +1633,16 @@ export function getSmartHomeAlerts() {
 }
 
 let smartHomeSubTab = "cihazlar"; // "cihazlar" | "bitkiler"
+export function setSmartHomeTrendMetric(metric) {
+  smartHomeTrendMetric = ["drinks", "weight", "pm25"].includes(metric) ? metric : "drinks";
+  renderSmartHomeView();
+}
+
+export function setSmartHomeCat(catName) {
+  smartHomeSelectedCat = String(catName || "LUNA");
+  renderSmartHomeView();
+}
+
 export function setSmartHomeSubTab(sub) {
   smartHomeSubTab = sub === "bitkiler" ? "bitkiler" : "cihazlar";
   renderSmartHomeView();
@@ -1804,6 +1836,115 @@ function buildDeviceBentoKpis(devKey, metrics) {
   return { kpis, rest };
 }
 
+function renderPet7DayTrendCard() {
+  const daily = smartHomeHistoryCache?.daily || {};
+  const today = new Date();
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const lbl = d.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "");
+    days.push({ iso, lbl, row: daily[iso] || null });
+  }
+
+  // Discover all cats dynamically across history + live Neakasa metrics (LUNA, RA, etc.)
+  const catSet = new Set(["LUNA"]);
+  const nkMetrics = smartHomeCache?.devices?.neakasa?.metrics || [];
+  nkMetrics.forEach(m => {
+    const mm = String(m).match(/^([A-Za-zÇĞİÖŞÜçğıöşü0-9 _-]+):\s*([\d.]+)\s*kg/i);
+    if (mm && mm[1]) catSet.add(mm[1].trim());
+  });
+  Object.values(daily).forEach(r => {
+    const dc = r?.neakasa?.cats;
+    if (dc && typeof dc === "object") {
+      Object.keys(dc).forEach(k => catSet.add(k));
+    }
+  });
+  const cats = [...catSet];
+  if (!cats.includes(smartHomeSelectedCat)) smartHomeSelectedCat = cats[0] || "LUNA";
+
+  const hasRaData = cats.some(c => c.toUpperCase() === "RA");
+
+  const series = days.map(({ iso, lbl, row }) => {
+    let val = null;
+    if (smartHomeTrendMetric === "drinks") {
+      const v = row?.petkit?.drinksMax;
+      if (typeof v === "number") val = v;
+    } else if (smartHomeTrendMetric === "weight") {
+      const catWeight = row?.neakasa?.cats?.[smartHomeSelectedCat];
+      const fallbackW = smartHomeSelectedCat === "LUNA" ? row?.neakasa?.weightLast : null;
+      const v = typeof catWeight === "number" ? catWeight : fallbackW;
+      if (typeof v === "number") val = v;
+    } else if (smartHomeTrendMetric === "pm25") {
+      const v = row?.xiaomi?.pm25Avg;
+      if (typeof v === "number") val = v;
+    }
+    return { iso, lbl, val };
+  });
+
+  const validVals = series.map(s => s.val).filter(v => typeof v === "number");
+  const maxVal = validVals.length ? Math.max(...validVals) : 1;
+  const minVal = validVals.length ? Math.min(...validVals) : 0;
+  const avgVal = validVals.length ? (validVals.reduce((a, b) => a + b, 0) / validVals.length) : null;
+
+  const barColor = smartHomeTrendMetric === "drinks"
+    ? "linear-gradient(180deg, #38bdf8, #0284c7)"
+    : smartHomeTrendMetric === "weight"
+      ? "linear-gradient(180deg, #34d399, #059669)"
+      : "linear-gradient(180deg, #a78bfa, #7c3aed)";
+
+  const unit = smartHomeTrendMetric === "drinks" ? "içim" : smartHomeTrendMetric === "weight" ? "kg" : "µg";
+  const avgText = avgVal !== null
+    ? `7g ort: ${smartHomeTrendMetric === "weight" ? avgVal.toFixed(2) : Math.round(avgVal)} ${unit}`
+    : "Günlük loglar biriktikçe burada grafik oluşur";
+
+  return `
+    <div class="sh-trend-card">
+      <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="font-weight:800;font-size:14.5px;color:#f8fafc;">📊 7 Günlük Kedi & Ev Trendi</div>
+        <span class="muted" style="font-size:11px;">${escapeHtml(avgText)}</span>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <div class="chip ${smartHomeTrendMetric === "drinks" ? "active-cyan" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('drinks')">💧 Su İçimi</div>
+        <div class="chip ${smartHomeTrendMetric === "weight" ? "active" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('weight')">⚖️ Kedi Kilosu</div>
+        <div class="chip ${smartHomeTrendMetric === "pm25" ? "active-purple" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('pm25')">💨 Hava PM2.5</div>
+      </div>
+
+      ${smartHomeTrendMetric === "weight" ? `
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+          ${cats.map(c => `<div class="chip ${smartHomeSelectedCat === c ? "active-rose" : ""}" style="font-size:11px;padding:3px 9px;" onclick="setSmartHomeCat('${escapeHtml(c)}')">🐱 ${escapeHtml(c)}</div>`).join("")}
+          ${!hasRaData ? `<span class="muted" style="font-size:10.5px;">🐾 RA tartıya çıkınca otomatik eklenecek</span>` : ""}
+        </div>` : ""}
+
+      <div class="sh-trend-bars">
+        ${series.map(s => {
+          let pct = 0;
+          if (typeof s.val === "number") {
+            if (smartHomeTrendMetric === "weight") {
+              const span = Math.max(0.4, maxVal - minVal);
+              pct = Math.max(25, Math.min(100, 30 + ((s.val - minVal) / span) * 65));
+            } else {
+              pct = maxVal > 0 ? Math.max(14, Math.round((s.val / maxVal) * 100)) : 0;
+            }
+          }
+          const valStr = typeof s.val === "number"
+            ? (smartHomeTrendMetric === "weight" ? s.val.toFixed(1) : String(Math.round(s.val)))
+            : "—";
+          return `
+            <div class="sh-tbar-col">
+              <div class="sh-tbar-val">${valStr}</div>
+              <div class="sh-tbar-track">
+                ${typeof s.val === "number" ? `<div class="sh-tbar-fill" style="height:${pct}%;background:${barColor};"></div>` : ""}
+              </div>
+              <div class="sh-tbar-day">${escapeHtml(s.lbl)}</div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
+
 function renderSmartHomeTab() {
   const subBar = `
     <div style="display:flex;gap:6px;margin-bottom:12px;">
@@ -1839,6 +1980,8 @@ function renderSmartHomeTab() {
     </div>
 
     ${renderLunaBentoCard()}
+
+    ${renderPet7DayTrendCard()}
 
     ${SMART_HOME_DEVICES.map(dev => {
       const live = smartHomeCache?.devices?.[dev.key] || { connected: false, status: "unconfigured", summary: "Bulut bağlantısı bekleniyor", metrics: [] };

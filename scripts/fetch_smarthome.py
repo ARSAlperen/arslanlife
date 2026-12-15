@@ -328,13 +328,19 @@ async def fetch_neakasa():
         )
         alert_text = "🐱 Neakasa çöp haznesi doldu!" if bin_full else ("🐱 Neakasa kum seviyesi azaldı!" if sand_low else "")
 
+        cats_map = {}
         cat_w = None
         if cat_dicts:
             for cc in cat_dicts:
+                cname = str(cc.get("name") or cc.get("nick") or "").strip() or "Kedi"
                 cw = cc.get("weight") or cc.get("weight_kg") or cc.get("latest_weight")
                 if isinstance(cw, (int, float)) and cw > 0:
-                    cat_w = round(cw / 1000.0, 2) if cw > 25 else round(float(cw), 2)
-                    break
+                    w_val = round(cw / 1000.0, 2) if cw > 25 else round(float(cw), 2)
+                    cats_map[cname] = w_val
+                    if cat_w is None:
+                        cat_w = w_val
+                elif cname:
+                    cats_map.setdefault(cname, None)
         if cat_w is None and rec_weight:
             cat_w = rec_weight
         return {
@@ -349,6 +355,7 @@ async def fetch_neakasa():
                 "needs_cleaning": bool(needs_cleaning),
                 "visits_today": int(visits) if isinstance(visits, (int, float)) else None,
                 "cat_weight_kg": cat_w,
+                "cats": {k: v for k, v in cats_map.items() if v is not None} if cats_map else None,
                 "state": op_raw or None,
             },
         }
@@ -1050,6 +1057,14 @@ def update_history_log(devices, now_tr_iso, today_str):
         cw = nk.get("cat_weight_kg")
         if isinstance(cw, (int, float)):
             nd["weightLast"] = cw
+        cats_tel = nk.get("cats")
+        if isinstance(cats_tel, dict) and cats_tel:
+            dcats = nd.get("cats") or {}
+            for cname, cval in cats_tel.items():
+                if isinstance(cval, (int, float)):
+                    dcats[str(cname)] = cval
+            if dcats:
+                nd["cats"] = dcats
         if nk.get("bucket_full"):
             nd["bucketFullCount"] = int(nd.get("bucketFullCount", 0)) + 1
         day["neakasa"] = nd

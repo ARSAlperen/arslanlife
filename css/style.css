@@ -928,3 +928,47 @@ body.theme-night {
 .sh-confirm-actions button { flex: 1; padding: 11px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
 .sh-confirm-cancel { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; }
 .sh-confirm-ok { background: linear-gradient(135deg, #06b6d4, #10b981); border: none; color: #041016; }
+
+/* 7-Day Pet & Home Trend Card */
+.sh-trend-card {
+  background: linear-gradient(145deg, rgba(16,185,129,0.08), rgba(15,23,42,0.88));
+  border: 1px solid rgba(16,185,129,0.28);
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.sh-trend-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 92px;
+  margin-top: 10px;
+  padding-top: 14px;
+}
+.sh-tbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 4px;
+}
+.sh-tbar-val { font-size: 9.5px; color: #cbd5e1; font-weight: 700; white-space: nowrap; }
+.sh-tbar-track {
+  width: 100%;
+  max-width: 24px;
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border-radius: 7px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.sh-tbar-fill {
+  width: 100%;
+  border-radius: 7px;
+  min-height: 4px;
+  transition: height 0.3s ease;
+}
+.sh-tbar-day { font-size: 10px; color: #94a3b8; font-weight: 600; }
