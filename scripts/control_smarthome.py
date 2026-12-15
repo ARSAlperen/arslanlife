@@ -230,9 +230,9 @@ def cmd_petzero(action):
             fn_list = (fn_res.get("result") or {}).get("functions") or []
             fn_codes = [str(f.get("code", "")).strip() for f in fn_list if isinstance(f, dict) and f.get("code")]
             print("PetZero supported functions:", fn_codes)
-            feed_like = [fc for fc in fn_codes if "feed" in fc.lower()]
+            feed_like = [fc for fc in fn_codes if "feed" in fc.lower() and "voice" not in fc.lower() and "record" not in fc.lower()]
             if feed_like:
-                candidate_codes = list(dict.fromkeys(feed_like + candidate_codes))
+                candidate_codes = list(dict.fromkeys(candidate_codes + feed_like))
         except Exception as fe:
             print("PetZero functions probe note:", fe)
 
