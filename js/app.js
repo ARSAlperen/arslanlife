@@ -42,7 +42,7 @@ import {
 } from "./seyahat.js?v=6.0";
 import {
   renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, setSmartHomeCat, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
-} from "./ev.js?v=6.3.2";
+} from "./ev.js?v=6.3.5";
 import {
   renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
 } from "./etkinlik.js?v=6.0";
@@ -156,6 +156,7 @@ function saveBottomTabsFromSettings() {
     state.config.bottomTabs = picked;
     saveLocal();
     renderBottomNav();
+initEdgeDock();
     pushPersonalToCloud();
     showToast("Alt çubuk kısayolları güncellendi!", { type: "success" });
   }
@@ -874,7 +875,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.3 (15 Ara 18:20)";
+  document.getElementById("appVersionBadge").textContent = "6.3.5 (15 Ara 20:48)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1266,6 +1267,168 @@ registerFirebaseCallbacks({
   }
 });
 
+
+// ================= RIGHT-EDGE FLOATING GLASS PILL DOCK =================
+let _edgeDockTipTimer = null;
+let _edgeDockHoldTimer = null;
+let _edgeDockSuppressClick = false;
+
+function getEdgeDockItems() {
+  const ps5On = isPs5EnabledForProfile();
+  const baseModules = [
+    { icon: "📌", label: "Görevler", act: () => { if (currentView !== "home") goHome(); setTimeout(() => document.getElementById("homePendingTasks")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); } },
+    { icon: "🏋️", label: "Spor", id: "spor", act: () => openApp("spor") },
+    { icon: "🎵", label: "Müzik", id: "muzik", act: () => openApp("muzik") },
+    { icon: "🔌", label: "Akıllı Ev", id: "akilliev", act: () => openApp("akilliev") },
+    { icon: "🛒", label: "Liste", id: "liste", act: () => openApp("liste") },
+    { icon: "✈️", label: "Seyahat", id: "seyahat", act: () => openApp("seyahat") },
+    { icon: "🎬", label: "Film", id: "film", act: () => openApp("film") },
+    { icon: "💰", label: "Ev & Araç", id: "ev", act: () => openApp("ev") }
+  ];
+  if (ps5On) baseModules.push({ icon: "🎮", label: "PS5", id: "ps5", act: () => openApp("ps5") });
+
+  const topBtn = { icon: "⬆️", label: "En Üste Çık", act: () => window.scrollTo({ top: 0, behavior: "smooth" }) };
+  if (currentView === "home") return [topBtn, ...baseModules];
+
+  const subMap = {
+    muzik: [
+      { icon: "✨", label: "Mod Keşfi", act: () => setMuzikTab("kesfet") },
+      { icon: "⭐", label: "Kayıtlılar", act: () => setMuzikTab("favori") },
+      { icon: "💑", label: "İkimiz", act: () => setMuzikTab("ortak") }
+    ],
+    akilliev: [
+      { icon: "🐱", label: "Kedi & Ev", act: () => setSmartHomeSubTab("durum") },
+      { icon: "📊", label: "7 Günlük Trend", act: () => document.querySelector(".sh-trend-card")?.scrollIntoView({ behavior: "smooth", block: "center" }) },
+      { icon: "🧹", label: "Bakım & Görev", act: () => setSmartHomeSubTab("bakim") }
+    ],
+    spor: [
+      { icon: "💪", label: "Antrenman", act: () => setSporTab("antrenman") },
+      { icon: "😴", label: "Uyku", act: () => setSporTab("uyku") },
+      { icon: "📈", label: "Analitik", act: () => setSporTab("analitik") }
+    ],
+    liste: [
+      { icon: "🛒", label: "Market", act: () => setListMode("market") },
+      { icon: "✅", label: "Görevler", act: () => setListMode("gorev") },
+      { icon: "📝", label: "Kişisel", act: () => setListMode("kisisel") }
+    ],
+    ev: [
+      { icon: "💳", label: "Giderler", act: () => setEvTab("gider") },
+      { icon: "🧾", label: "Faturalar", act: () => setEvTab("fatura") },
+      { icon: "🚗", label: "Araç", act: () => setEvTab("arac") }
+    ]
+  };
+  const subs = subMap[currentView] || [];
+  const quickSwitch = [
+    { icon: "🏠", label: "Ana Sayfa", act: () => goHome() },
+    { icon: "🎵", label: "Müzik", id: "muzik", act: () => openApp("muzik") },
+    { icon: "🔌", label: "Akıllı Ev", id: "akilliev", act: () => openApp("akilliev") },
+    { icon: "🛒", label: "Liste", id: "liste", act: () => openApp("liste") },
+    { icon: "🏋️", label: "Spor", id: "spor", act: () => openApp("spor") }
+  ];
+  return [topBtn, ...subs, ...(subs.length ? [{ sep: true }] : []), ...quickSwitch];
+}
+
+function showEdgeDockTip(text, yPx) {
+  const tip = document.getElementById("edgeDockTip");
+  if (!tip) return;
+  tip.textContent = text;
+  if (typeof yPx === "number") tip.style.top = `${Math.max(70, Math.min(window.innerHeight - 80, yPx))}px`;
+  tip.classList.add("show");
+  clearTimeout(_edgeDockTipTimer);
+  _edgeDockTipTimer = setTimeout(() => tip.classList.remove("show"), 1100);
+}
+
+function renderEdgeDock() {
+  const pill = document.getElementById("edgeDockPill");
+  if (!pill) return;
+  const items = getEdgeDockItems();
+  window._edgeDockActions = items;
+  pill.innerHTML = items.map((it, idx) => {
+    if (it.sep) return `<div class="edge-dock-sep"></div>`;
+    const isActive = it.id && currentView === it.id;
+    return `<button type="button" class="edge-dock-btn ${isActive ? "active" : ""}" data-dock-idx="${idx}" aria-label="${escapeHtml(it.label)}">${it.icon}</button>`;
+  }).join("");
+}
+
+function openEdgeDock() {
+  renderEdgeDock();
+  document.body.classList.add("edge-dock-open");
+}
+
+function closeEdgeDock() {
+  document.body.classList.remove("edge-dock-open");
+  document.getElementById("edgeDockTip")?.classList.remove("show");
+}
+
+function initEdgeDock() {
+  const zone = document.getElementById("edgeDockZone");
+  const pill = document.getElementById("edgeDockPill");
+  if (!zone || !pill) return;
+
+  let startX = null;
+  let moved = false;
+  zone.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    moved = false;
+  }, { passive: true });
+  zone.addEventListener("touchmove", (e) => {
+    if (startX === null) return;
+    const dx = e.touches[0].clientX - startX;
+    if (dx < -22) {
+      moved = true;
+      openEdgeDock();
+      startX = null;
+    }
+  }, { passive: true });
+  zone.addEventListener("touchend", () => {
+    if (!moved && startX !== null) openEdgeDock();
+    startX = null;
+  }, { passive: true });
+  zone.addEventListener("click", () => openEdgeDock());
+
+  let pillStartX = null;
+  pill.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) pillStartX = e.touches[0].clientX;
+    const btn = e.target.closest(".edge-dock-btn");
+    if (btn) {
+      const idx = Number(btn.getAttribute("data-dock-idx"));
+      const item = (window._edgeDockActions || [])[idx];
+      if (item) {
+        _edgeDockSuppressClick = false;
+        clearTimeout(_edgeDockHoldTimer);
+        _edgeDockHoldTimer = setTimeout(() => {
+          _edgeDockSuppressClick = true;
+          const r = btn.getBoundingClientRect();
+          showEdgeDockTip(`${item.icon} ${item.label}`, r.top + r.height / 2);
+        }, 240);
+      }
+    }
+  }, { passive: true });
+  pill.addEventListener("touchmove", (e) => {
+    clearTimeout(_edgeDockHoldTimer);
+    if (pillStartX !== null && e.touches[0].clientX - pillStartX > 28) {
+      closeEdgeDock();
+      pillStartX = null;
+    }
+  }, { passive: true });
+  pill.addEventListener("touchend", () => {
+    clearTimeout(_edgeDockHoldTimer);
+    pillStartX = null;
+  }, { passive: true });
+  pill.addEventListener("click", (e) => {
+    if (_edgeDockSuppressClick) { _edgeDockSuppressClick = false; return; }
+    const btn = e.target.closest(".edge-dock-btn");
+    if (!btn) return;
+    const idx = Number(btn.getAttribute("data-dock-idx"));
+    const item = (window._edgeDockActions || [])[idx];
+    if (item && typeof item.act === "function") {
+      closeEdgeDock();
+      item.act();
+    }
+  });
+}
+
 Object.assign(window, {
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, setHomeFocusMode, toggleDynamicTheme,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
@@ -1306,6 +1469,7 @@ Object.assign(window, {
   addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes,
   addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
+  closeEdgeDock, openEdgeDock,
   // Müzik
   setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, toggleMusicFilters, renameMusicPlaylist, copyMusicPlaylist,
   generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,

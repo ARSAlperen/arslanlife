@@ -72,6 +72,7 @@ async def cmd_petkit(action):
 
     import aiohttp
     from pypetkitapi.client import PetKitClient
+    from pypetkitapi.command import DeviceCommand, DeviceAction
 
     async with aiohttp.ClientSession() as session:
         client = PetKitClient(username=email, password=password, region=region, timezone="Europe/Istanbul", session=session)
@@ -81,15 +82,25 @@ async def cmd_petkit(action):
             raise RuntimeError("Petkit cihazı bulunamadı")
         fountain = next((e for e in entities if "water" in type(e).__name__.lower() or "fountain" in type(e).__name__.lower()), entities[0])
         dev_id = getattr(fountain, "id", None) or getattr(fountain, "device_id", None)
+        dev_type = type(fountain).__name__
+        dev_nfo = getattr(fountain, "device_nfo", None)
+        print(f"Petkit target: {dev_type} (id={dev_id}, nfo={dev_nfo})")
+
         mode_map = {"mode_continuous": 1, "mode_intermittent": 2, "mode_battery": 3}
-        if action in mode_map and hasattr(client, "send_api_request"):
-            await client.send_api_request(dev_id, "updateSettings", {"mode": mode_map[action]})
-            print(f"Petkit mode OK: {action}")
+        if action in mode_map:
+            res = await client.send_api_request(dev_id, DeviceCommand.UPDATE_SETTING, {"mode": mode_map[action]})
+            print(f"Petkit updateSettings response: {res}")
+            if res is False or (isinstance(res, dict) and res.get("error")):
+                raise RuntimeError(f"Petkit mod komutu reddedildi: {res}")
             return
-        if action == "pause" and hasattr(client, "send_api_request"):
-            await client.send_api_request(dev_id, "controlDevice", {"type": "power", "action": 0})
-            print("Petkit pause OK")
+
+        if action == "pause":
+            res = await client.send_api_request(dev_id, DeviceCommand.CONTROL_DEVICE, {DeviceAction.POWER: 0})
+            print(f"Petkit controlDevice response: {res}")
+            if res is False or (isinstance(res, dict) and res.get("error")):
+                raise RuntimeError(f"Petkit duraklatma komutu reddedildi (BLE-only modelde ev içi BLE relay gerekir): {res}")
             return
+
         raise RuntimeError(f"Petkit aksiyonu desteklenmedi: {action}")
 
 
@@ -205,19 +216,57 @@ def cmd_petzero(action):
 
     import tinytuya
     c = tinytuya.Cloud(apiRegion=region, apiKey=access_id, apiSecret=access_secret, apiDeviceID=device_id)
+
     if action.startswith("feed_"):
         try:
             portions = max(1, min(10, int(action.split("_", 1)[1])))
         except Exception:
             portions = 1
-        res = c.sendcommand(device_id, {"commands": [{"code": "manual_feed", "value": portions}]})
-        print(f"PetZero feed ({portions} porsiyon) result:", res)
+
+        # Discover device's supported function DP codes first if available
+        candidate_codes = ["manual_feed", "feed_num", "quick_feed", "manual_feeding", "feed"]
+        try:
+            fn_res = c.cloudrequest(f"/v1.0/iot-03/devices/{device_id}/functions") or {}
+            fn_list = (fn_res.get("result") or {}).get("functions") or []
+            fn_codes = [str(f.get("code", "")).strip() for f in fn_list if isinstance(f, dict) and f.get("code")]
+            print("PetZero supported functions:", fn_codes)
+            feed_like = [fc for fc in fn_codes if "feed" in fc.lower()]
+            if feed_like:
+                candidate_codes = list(dict.fromkeys(feed_like + candidate_codes))
+        except Exception as fe:
+            print("PetZero functions probe note:", fe)
+
+        last_res = None
+        for code in candidate_codes:
+            res = c.sendcommand(device_id, {"commands": [{"code": code, "value": portions}]}) or {}
+            print(f"PetZero v1 sendcommand ({code}={portions}):", res)
+            last_res = res
+            if res.get("success"):
+                return
+            # Also try Tuya v2.0 shadow property issue for camera feeders
+            try:
+                res2 = c.cloudrequest(
+                    f"/v2.0/cloud/thing/{device_id}/shadow/properties/issue",
+                    action="POST",
+                    post={"properties": {code: portions}},
+                ) or {}
+                print(f"PetZero v2 shadow issue ({code}={portions}):", res2)
+                if res2.get("success"):
+                    return
+                last_res = res2
+            except Exception as e2:
+                print(f"PetZero v2 shadow note ({code}):", e2)
+
+        raise RuntimeError(f"PetZero mama komutu Tuya tarafından reddedildi: {last_res}")
+
     elif action == "privacy_toggle":
         st = c.getstatus(device_id) or {}
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in (st.get("result") or []) if isinstance(x, dict)}
         cur = bool(kv.get("basic_private", False))
-        res = c.sendcommand(device_id, {"commands": [{"code": "basic_private", "value": not cur}]})
+        res = c.sendcommand(device_id, {"commands": [{"code": "basic_private", "value": not cur}]}) or {}
         print("PetZero privacy_toggle result:", res)
+        if not res.get("success"):
+            raise RuntimeError(f"PetZero gizlilik komutu reddedildi: {res}")
     else:
         raise RuntimeError(f"Bilinmeyen PetZero komutu: {action}")
 

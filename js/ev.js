@@ -1350,11 +1350,33 @@ export function clearSmartHomePat() {
   renderSmartHomeView();
 }
 
-function scheduleRefreshAfterDispatch(prevUpdatedAt) {
+function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
+  let notified = false;
   [25000, 45000, 75000, 110000, 150000].forEach(ms => {
     setTimeout(async () => {
+      if (notified) return;
+      if (workflowFile) {
+        const pat = getSmartHomePat();
+        if (pat) {
+          try {
+            const wr = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${workflowFile}/runs?per_page=1`, {
+              headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json" }
+            });
+            if (wr.ok) {
+              const wd = await wr.json();
+              const run = (wd.workflow_runs || [])[0];
+              if (run && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
+                notified = true;
+                showToast("⚠️ Komut cihaz tarafından reddedildi — GitHub Actions logunu kontrol et", { type: "error", duration: 6000 });
+                return;
+              }
+            }
+          } catch {}
+        }
+      }
       const res = await loadSmartHomeData(false);
       if (res?.updatedAt && res.updatedAt !== prevUpdatedAt) {
+        notified = true;
         showToast("✅ Cihazlardan canlı veri güncellendi!", { type: "success" });
       }
     }, ms);
@@ -1383,7 +1405,7 @@ export async function triggerLiveSmartHomeFetch() {
     });
     if (r.status === 204 || r.ok) {
       showToast("🚀 Canlı tarama başladı — ~25 sn içinde ekran otomatik yenilenecek", { type: "success" });
-      scheduleRefreshAfterDispatch(prevTs);
+      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
     } else {
       showToast(`GitHub tetikleme hatası (${r.status}) — Token Actions:Read&Write yetkisini kontrol et`, { type: "error" });
     }
