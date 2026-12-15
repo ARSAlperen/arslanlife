@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T16:01:32.786778+00:00",
+  "updatedAt": "2026-12-15T16:31:23.935587+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -35,7 +35,7 @@
       "status": "alert",
       "summary": "Roborock S8: Hata kodu 8",
       "metrics": [
-        "🔋 Şarj: %53",
+        "🔋 Şarj: %52",
         "Durum: Beklemede",
         "🧹 Son: 0.1 m² (7 dk)",
         "Filtre: %100",
@@ -57,7 +57,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 15 µg/m³ (Çok İyi)",
+        "PM2.5: 11 µg/m³ (Çok İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
@@ -95,7 +95,7 @@
     "roborock": "🤖 Roborock S8 hata verdi (kod 8)!"
   },
   "historyStats": {
-    "totalSnapshots": 13,
+    "totalSnapshots": 14,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
