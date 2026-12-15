@@ -57,14 +57,68 @@ export function copyMusicPlaylist() {
 export async function exportToAppleMusicShortcut() {
   const recs = state.music.lastRecs || [];
   if (!recs.length) { showToast("Önce bir playlist oluştur.", { type: "error" }); return; }
-  // Clean 1-line-per-track format without numbering so iTunes Store search matches cleanly
-  const plainLines = recs.map(t => `${t.artist} - ${t.title}`).join("\n");
+  if (appleExportBusy) return;
+  appleExportBusy = true;
+  renderMuzik();
+  showToast("🔍 Şarkılar Apple Music TR kataloğunda doğrulanıyor...", { type: "info", duration: 2500 });
+
+  const matchedQueries = [];
+  const missing = [];
+
   try {
-    await navigator.clipboard.writeText(plainLines);
+    await Promise.all(recs.map(async (t) => {
+      // If already verified in TR, reuse exact official Apple Music names
+      if (t.matchedInTR && t.matchedTitle && t.matchedArtist) {
+        matchedQueries.push(`${t.matchedArtist} ${t.matchedTitle}`);
+        return;
+      }
+      const { cleanArtist, cleanTitle } = cleanForItunesSearch(t.artist, t.title);
+      const q1 = `${cleanTitle} ${cleanArtist}`.trim();
+      let hit = null;
+      try {
+        hit = await queryItunes(q1, "tr");
+        if (!hit && cleanTitle) hit = await queryItunes(cleanTitle, "tr");
+      } catch {}
+      if (hit && hit.trackName && hit.artistName) {
+        t.matchedInTR = true;
+        t.matchedTitle = hit.trackName;
+        t.matchedArtist = hit.artistName;
+        matchedQueries.push(`${hit.artistName} ${hit.trackName}`);
+      } else {
+        t.matchedInTR = false;
+        missing.push({
+          title: t.title || "",
+          artist: t.artist || "",
+          searchUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(q1 || `${t.title} ${t.artist}`)}`
+        });
+      }
+    }));
+  } finally {
+    appleExportBusy = false;
+  }
+
+  lastAppleExportReport = {
+    matchedCount: matchedQueries.length,
+    totalCount: recs.length,
+    missing
+  };
+  saveLocal();
+  renderMuzik();
+
+  if (!matchedQueries.length) {
+    showToast("Apple Music TR'de eşleşen şarkı bulunamadı.", { type: "error" });
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(matchedQueries.join("\n"));
   } catch {}
-  showToast("🍎 Şarkılar panoya kopyalandı, Kestirme açılıyor...", { type: "success", duration: 3500 });
+  const msg = missing.length
+    ? `🍎 ${matchedQueries.length}/${recs.length} şarkı doğrulandı (${missing.length} eksik ekranda listelendi), Kestirme açılıyor...`
+    : `🍎 ${matchedQueries.length}/${recs.length} şarkının tamamı doğrulandı, Kestirme açılıyor...`;
+  showToast(msg, { type: "success", duration: 4000 });
   const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`;
-  setTimeout(() => { window.location.href = shortcutUrl; }, 250);
+  setTimeout(() => { window.location.href = shortcutUrl; }, 300);
 }
 
 // ================= SEQUENTIAL PREVIEW PLAYER =================
@@ -151,6 +205,26 @@ export function stepPlaylistPreview(delta) {
 }
 
 // ================= RATE-LIMIT-SAFE APPLE MUSIC ENRICHMENT =================
+let lastAppleExportReport = null; // { matchedCount, totalCount, missing: [{ title, artist, searchUrl }] }
+let appleExportBusy = false;
+
+function cleanForItunesSearch(artist, title) {
+  const cleanArtist = String(artist || "")
+    .replace(/\b(feat\.?|ft\.?|featuring|with)\b.*$/i, "")
+    .replace(/[&,+].*$/, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/[\-–—]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cleanTitle = String(title || "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\b(feat\.?|ft\.?|featuring)\b.*$/i, "")
+    .replace(/[\-–—]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { cleanArtist, cleanTitle };
+}
+
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 async function queryItunes(term, country) {
@@ -165,12 +239,15 @@ async function queryItunes(term, country) {
 }
 
 async function enrichTrackWithAppleMusic(title, artist) {
-  const term = `${title} ${artist}`.trim();
-  const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(term)}`;
+  const { cleanArtist, cleanTitle } = cleanForItunesSearch(artist, title);
+  const cleanTerm = `${cleanTitle} ${cleanArtist}`.trim();
+  const rawTerm = `${title} ${artist}`.trim();
+  const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(cleanTerm || rawTerm)}`;
   try {
-    let hit = await queryItunes(term, "tr");
-    if (!hit) hit = await queryItunes(term, "us");
-    if (!hit) hit = await queryItunes(title, "tr");
+    let hitTr = await queryItunes(cleanTerm || rawTerm, "tr");
+    if (!hitTr && cleanTerm !== rawTerm) hitTr = await queryItunes(rawTerm, "tr");
+    if (!hitTr && cleanTitle) hitTr = await queryItunes(cleanTitle, "tr");
+    let hit = hitTr || await queryItunes(cleanTerm || rawTerm, "us");
     if (hit) {
       const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
       const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);
@@ -178,13 +255,16 @@ async function enrichTrackWithAppleMusic(title, artist) {
         artwork: art,
         appleUrl: directUrl,
         directMatch: Boolean(hit.trackViewUrl || hit.trackId),
+        matchedInTR: Boolean(hitTr),
+        matchedTitle: (hitTr || hit).trackName || "",
+        matchedArtist: (hitTr || hit).artistName || "",
         album: hit.collectionName || "",
         previewUrl: hit.previewUrl || "",
         durationMs: Number(hit.trackTimeMillis) || 210000
       };
     }
   } catch {}
-  return { artwork: "", appleUrl: fallbackUrl, directMatch: false, album: "", previewUrl: "", durationMs: 210000 };
+  return { artwork: "", appleUrl: fallbackUrl, directMatch: false, matchedInTR: false, matchedTitle: "", matchedArtist: "", album: "", previewUrl: "", durationMs: 210000 };
 }
 
 export async function generateMusicRecommendations() {
@@ -293,11 +373,28 @@ function renderPlaylistView(tracks, fromFavs = false) {
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview(${fromFavs})">
               ${isPlayingAudio && playingFromFavs === fromFavs ? "⏸ Duraklat" : "▶️ Sırayla Dinle"}
             </button>
-            ${!fromFavs ? `<button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut()">🍎 Apple Music'e Aktar</button>` : ""}
+            ${!fromFavs ? `<button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut()" ${appleExportBusy ? "disabled" : ""}>${appleExportBusy ? "🔍 Doğrulanıyor..." : "🍎 Apple Music'e Aktar"}</button>` : ""}
             ${!fromFavs ? `<button class="btn btn-xs btn-ghost" onclick="copyMusicPlaylist()">📋</button>` : ""}
           </div>
         </div>
       </div>
+
+      ${!fromFavs && lastAppleExportReport ? `
+        <div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:${lastAppleExportReport.missing.length ? "rgba(245,158,11,0.10)" : "rgba(16,185,129,0.10)"};border:1px solid ${lastAppleExportReport.missing.length ? "rgba(245,158,11,0.38)" : "rgba(16,185,129,0.38)"};font-size:12px;">
+          <div style="font-weight:700;color:${lastAppleExportReport.missing.length ? "#fcd34d" : "#6ee7b7"};">
+            ${lastAppleExportReport.missing.length
+              ? `🍎 ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkı Apple Music'e aktarıldı • ${lastAppleExportReport.missing.length} şarkı TR kataloğunda bulunamadı`
+              : `✅ ${lastAppleExportReport.matchedCount}/${lastAppleExportReport.totalCount} şarkının tamamı Apple Music TR'de doğrulandı ve aktarıldı!`}
+          </div>
+          ${lastAppleExportReport.missing.length ? `
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+              ${lastAppleExportReport.missing.map(m => `
+                <div class="row" style="gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,0.06);">
+                  <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">❌ <b>${escapeHtml(m.title)}</b> — ${escapeHtml(m.artist)}</span>
+                  <a href="${escapeHtml(m.searchUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost" style="text-decoration:none;white-space:nowrap;">🔍 Ara</a>
+                </div>`).join("")}
+            </div>` : ""}
+        </div>` : ""}
 
       ${activeTrack ? `
         <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,rgba(236,72,153,0.18),rgba(139,92,246,0.16));border:1px solid rgba(236,72,153,0.35);margin-bottom:10px;">

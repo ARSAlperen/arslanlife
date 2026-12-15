@@ -1329,7 +1329,7 @@ export function clearSmartHomePat() {
 }
 
 function scheduleRefreshAfterDispatch(prevUpdatedAt) {
-  [22000, 36000, 52000].forEach(ms => {
+  [25000, 45000, 75000, 110000, 150000].forEach(ms => {
     setTimeout(async () => {
       const res = await loadSmartHomeData(false);
       if (res?.updatedAt && res.updatedAt !== prevUpdatedAt) {
