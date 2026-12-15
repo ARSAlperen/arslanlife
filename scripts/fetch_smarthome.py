@@ -970,27 +970,26 @@ def fetch_petzero():
             "movement_detect_pic": None,
             "motion_timer_setting": None,
             "motion_timer_switch": None,
-            "basic_indicator": "Durum Işığı",
-            "basic_osd": "Zaman Damgası",
-            "basic_private": "Gizlilik Modu",
-            "basic_nightvision": "Gece Görüşü",
-            "basic_device_volume": "Ses Seviyesi",
-            "motion_switch": "Hareket Algılama",
-            "motion_sensitivity": "Hareket Hassasiyeti",
-            "manual_feed_report": "Manuel Besleme",
-            "auto_feed_report": "Otomatik Besleme",
-            "weight": "Porsiyon Birimi",
+            "basic_indicator": None,
+            "basic_osd": None,
+            "basic_private": None,
+            "basic_nightvision": None,
+            "basic_device_volume": None,
+            "motion_switch": None,
+            "motion_sensitivity": None,
+            "manual_feed_report": None,
+            "auto_feed_report": None,
+            "weight": None,
         }
-        for k_code, v_val in kv.items():
-            if k_code in tuya_labels and tuya_labels[k_code] is None:
-                continue
-            if v_val is None or v_val == "":
-                continue
-            if isinstance(v_val, str) and len(v_val) > 36:
-                continue
-            lbl = tuya_labels.get(k_code, k_code.replace("_", " ").title())
-            val_str = ("Açık" if v_val else "Kapalı") if isinstance(v_val, bool) else str(v_val)
-            metrics.append(f"{lbl}: {val_str}")
+        fw = kv.get("food_weight")
+        if isinstance(fw, (int, float)) and fw > 0:
+            metrics.append(f"Mama Ağırlığı: {int(fw)}g" if fw >= 10 else f"Porsiyon: {int(fw)}")
+        mfr = kv.get("manual_feed_report")
+        if isinstance(mfr, (int, float)) and mfr > 0:
+            metrics.append(f"Manuel: {int(mfr)} porsiyon")
+        afr = kv.get("auto_feed_report")
+        if isinstance(afr, (int, float)) and afr > 0:
+            metrics.append(f"Otomatik: {int(afr)} porsiyon")
         return {
             "connected": True,
             "status": "alert" if food_low else "ok",

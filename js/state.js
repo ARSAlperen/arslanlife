@@ -1,4 +1,4 @@
-export const APP_VERSION = "v6.0 • 🚀 Akıllı Ev, Sağlık, Çift & Kültür Mega Paketi";
+export const APP_VERSION = "6.2.2";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -9,6 +9,7 @@ export const NAV_MODULES = [
   { id: "film", icon: "🎬", label: "Film" },
   { id: "muzik", icon: "🎵", label: "Müzik" },
   { id: "seyahat", icon: "✈️", label: "Seyahat" },
+  { id: "akilliev", icon: "🔌", label: "Akıllı Ev" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
   { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
   { id: "hava", icon: "⛅", label: "Hava" },
@@ -109,6 +110,8 @@ export const DEFAULT_STATE = {
     books: [],
     bookGoals: { alperen: 12, zeynep: 24 },
     ghControlPat: "",
+    smartHomeTaskAcks: {},
+    smartHomeActionLogs: [],
     smartHomeCare: {},
     medicines: [],
     plants: [],

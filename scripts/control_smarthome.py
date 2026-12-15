@@ -205,9 +205,13 @@ def cmd_petzero(action):
 
     import tinytuya
     c = tinytuya.Cloud(apiRegion=region, apiKey=access_id, apiSecret=access_secret, apiDeviceID=device_id)
-    if action == "feed_1":
-        res = c.sendcommand(device_id, {"commands": [{"code": "manual_feed", "value": 1}]})
-        print("PetZero feed_1 result:", res)
+    if action.startswith("feed_"):
+        try:
+            portions = max(1, min(10, int(action.split("_", 1)[1])))
+        except Exception:
+            portions = 1
+        res = c.sendcommand(device_id, {"commands": [{"code": "manual_feed", "value": portions}]})
+        print(f"PetZero feed ({portions} porsiyon) result:", res)
     elif action == "privacy_toggle":
         st = c.getstatus(device_id) or {}
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in (st.get("result") or []) if isinstance(x, dict)}

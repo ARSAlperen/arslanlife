@@ -41,8 +41,8 @@ import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
 import {
-  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat
-} from "./ev.js?v=6.1";
+  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
+} from "./ev.js?v=6.2.2";
 import {
   renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
 } from "./etkinlik.js?v=6.0";
@@ -335,12 +335,14 @@ function renderHomeAlerts() {
   notifyDailyUrgentOnce(alerts);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
-  list.innerHTML = alerts.slice(0, 4).map(a => `
-    <div class="home-task-row" style="cursor:pointer;" onclick="openApp('${a.kind}')">
+  list.innerHTML = alerts.slice(0, 5).map(a => `
+    <div class="home-task-row" style="cursor:pointer;gap:6px;" onclick="openApp('${a.kind}')">
       <div style="font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
         ${a.icon} ${escapeHtml(a.title)}
       </div>
-      <span class="badge ${a.urgent ? "rose" : "cyan"}">${escapeHtml(a.badge)}</span>
+      ${a.actionTaskKey
+        ? `<button type="button" class="btn btn-xs btn-green" onclick="event.stopPropagation();completeSmartHomeTask('${escapeHtml(a.actionTaskKey)}','${escapeHtml(a.deviceKey || "")}','${escapeHtml(a.title)}')">✅ Yaptım</button>`
+        : `<span class="badge ${a.urgent ? "rose" : "cyan"}">${escapeHtml(a.badge)}</span>`}
     </div>`).join("");
 }
 
@@ -366,7 +368,7 @@ function updateHome() {
   const hiddenSet = new Set(state.config.hiddenModules || []);
   const focusAllowed = FOCUS_MODE_MAP[homeFocusMode] || null;
   const ps5Ok = isPs5EnabledForProfile() && !hiddenSet.has("ps5") && (!focusAllowed || focusAllowed.includes("ps5"));
-  ["spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik", "kitap"].forEach(id => {
+  ["spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap"].forEach(id => {
     const hide = hiddenSet.has(id) || (focusAllowed && !focusAllowed.includes(id));
     document.getElementById("hubTile-" + id)?.classList.toggle("hidden", hide);
   });
@@ -398,7 +400,7 @@ function updateHome() {
 let homeFocusMode = "all"; // "all" | "is" | "spor" | "haftasonu"
 const FOCUS_MODE_MAP = {
   all: null,
-  is: ["liste", "ev", "hava", "muzik"],
+  is: ["liste", "akilliev", "ev", "hava", "muzik"],
   spor: ["spor", "muzik", "hava", "liste"],
   haftasonu: ["mekan", "film", "etkinlik", "ps5", "seyahat", "hava"]
 };
@@ -576,7 +578,7 @@ function handleShortcutDeepLink() {
 
 function showView(name) {
   currentView = name;
-  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "ev", "etkinlik", "kitap", "hava", "ps5"].forEach(v => {
+  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -618,6 +620,17 @@ function openApp(name) {
   if (name === "liste") renderSharedList();
   if (name === "muzik") renderMuzik();
   if (name === "seyahat") renderSeyahat();
+  if (name === "akilliev") {
+    if (!document.getElementById("view-akilliev")) {
+      const shell = document.querySelector(".app-shell") || document.body;
+      const v = document.createElement("div");
+      v.id = "view-akilliev";
+      v.innerHTML = '<div id="akilliev-content"></div>';
+      shell.appendChild(v);
+    }
+    document.getElementById("view-akilliev")?.classList.remove("hidden");
+    renderSmartHomeView();
+  }
   if (name === "ev") renderEv();
   if (name === "etkinlik") renderEtkinlik();
   if (name === "hava") refreshWeather(false);
@@ -662,6 +675,7 @@ function goBack() {
   if (prev === "liste") renderSharedList();
   if (prev === "muzik") renderMuzik();
   if (prev === "seyahat") renderSeyahat();
+  if (prev === "akilliev") renderSmartHomeView();
   if (prev === "ev") renderEv();
   if (prev === "etkinlik") renderEtkinlik();
   if (prev === "hava") renderHava();
@@ -1176,7 +1190,8 @@ function initKeyboardGuard() {
           if (currentView === "mekan") renderPlaces();
           if (currentView === "liste") renderSharedList();
           if (currentView === "seyahat") renderSeyahat();
-          if (currentView === "ev") renderEv();
+          if (currentView === "akilliev") renderSmartHomeView();
+    if (currentView === "ev") renderEv();
           if (currentView === "etkinlik") renderEtkinlik();
     if (currentView === "kitap") renderKitap();
           renderHomePendingTasks();
@@ -1203,14 +1218,15 @@ registerBeslenmeHook(() => {
 registerKomutaHook(updateHome);
 registerHavaHook(renderHomeWeatherStrip);
 registerPs5Hook(renderHomeAlerts);
-registerBitkiHooks({ onChange: renderEv });
-registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); } });
+registerBitkiHooks({ onChange: () => { renderEv(); renderSmartHomeView(); } });
+registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); }, onSmartHomeUpdate: () => { renderHomeAlerts(); if (currentView === "akilliev") renderSmartHomeView(); } });
 registerFirebaseCallbacks({
   onSharedUpdate: () => {
     if (shouldDeferUiSync()) { deferredSharedSync = true; return; }
     if (currentView === "mekan") renderPlaces();
     if (currentView === "liste") renderSharedList();
     if (currentView === "seyahat") renderSeyahat();
+    if (currentView === "akilliev") renderSmartHomeView();
     if (currentView === "ev") renderEv();
     if (currentView === "etkinlik") renderEtkinlik();
     renderHomePendingTasks();
@@ -1289,7 +1305,7 @@ Object.assign(window, {
   fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp,
   // Ev & Araç
   setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem,
-  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, resetDeviceCare, editDeviceCareCycle, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
+  loadPriceWatchData, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, resetDeviceCare, editDeviceCareCycle, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion, testNtfyNotification, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport,
   // Etkinlik & Vizyon
   setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS,
   loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp,
