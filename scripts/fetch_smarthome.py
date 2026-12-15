@@ -316,14 +316,7 @@ async def fetch_neakasa():
             metrics.append(f"Oto Temizlik: {'Açık' if _pick('cleaning_enabled') else 'Kapalı'}")
         if _pick("auto_level") is not None:
             metrics.append(f"Oto Düzleştirme: {'Açık' if _pick('auto_level') else 'Kapalı'}")
-        if _pick("silent_mode") is not None:
-            metrics.append(f"Sessiz Mod: {'Açık' if _pick('silent_mode') else 'Kapalı'}")
-        if _pick("child_lock") is not None:
-            metrics.append(f"Çocuk Kilidi: {'Açık' if _pick('child_lock') else 'Kapalı'}")
-        if _pick("young_cat_mode") is not None:
-            metrics.append(f"Yavru Modu: {'Açık' if _pick('young_cat_mode') else 'Kapalı'}")
-        if isinstance(_pick("wifi_rssi"), (int, float)):
-            metrics.append(f"Wi-Fi: {_pick('wifi_rssi')} dBm")
+
 
         sand_low = (isinstance(sand_pct, (int, float)) and sand_pct <= 25) or (isinstance(sand_state, str) and "low" in sand_state.lower())
         status_code = "alert" if bin_full else ("warn" if sand_low else "ok")
@@ -334,12 +327,29 @@ async def fetch_neakasa():
         )
         alert_text = "🐱 Neakasa çöp haznesi doldu!" if bin_full else ("🐱 Neakasa kum seviyesi azaldı!" if sand_low else "")
 
+        cat_w = None
+        if cat_dicts:
+            for cc in cat_dicts:
+                cw = cc.get("weight") or cc.get("weight_kg") or cc.get("latest_weight")
+                if isinstance(cw, (int, float)) and cw > 0:
+                    cat_w = round(cw / 1000.0, 2) if cw > 25 else round(float(cw), 2)
+                    break
+        if cat_w is None and rec_weight:
+            cat_w = rec_weight
         return {
             "connected": True,
             "status": status_code,
             "summary": summary,
             "metrics": metrics,
             "alertText": alert_text,
+            "_telemetry": {
+                "sand_percent": sand_pct if isinstance(sand_pct, (int, float)) else None,
+                "bucket_full": bool(bin_full),
+                "needs_cleaning": bool(needs_cleaning),
+                "visits_today": int(visits) if isinstance(visits, (int, float)) else None,
+                "cat_weight_kg": cat_w,
+                "state": op_raw or None,
+            },
         }
     except Exception as e:
         print(f"Neakasa error: {e}")
@@ -432,17 +442,8 @@ async def fetch_petkit():
             if elec_st is not None:
                 metrics.append(f"Güç: {'Şarjda' if elec_st else 'Pilde'}")
             pump_sec = flat.get("today_pump_run_time")
-            if isinstance(pump_sec, (int, float)) and pump_sec > 0:
-                metrics.append(f"Bugün Pompa: {int(round(pump_sec / 60.0))} dk")
-            w_sec = flat.get("battery_working_time")
-            s_sec = flat.get("battery_sleep_time")
-            if isinstance(w_sec, (int, float)) and isinstance(s_sec, (int, float)) and w_sec > 0 and s_sec > 0:
-                metrics.append(f"Döngü: {int(w_sec)}sn / {int(round(s_sec / 60.0))}dk")
-            if flat.get("is_night_no_disturbing") is not None:
-                metrics.append(f"Gece Sessiz: {'Açık' if flat.get('is_night_no_disturbing') else 'Kapalı'}")
-            volt = flat.get("battery_voltage")
-            if isinstance(volt, (int, float)) and volt > 0:
-                metrics.append(f"Voltaj: {round(volt / 1000.0, 2)}V")
+            pump_min = int(round(pump_sec / 60.0)) if isinstance(pump_sec, (int, float)) and pump_sec > 0 else None
+            avg_drink_sec = None
             recs = f_raw.get("device_records") or getattr(fountain, "device_records", None)
             if isinstance(recs, list) and recs:
                 stays = []
@@ -452,8 +453,8 @@ async def fetch_petkit():
                     if isinstance(st_v, (int, float)) and st_v > 0:
                         stays.append(st_v)
                 if stays:
-                    avg_s = int(round(sum(stays) / len(stays)))
-                    metrics.append(f"Ort. İçim: {avg_s // 60}dk {avg_s % 60}sn" if avg_s >= 60 else f"Ort. İçim: {avg_s}sn")
+                    avg_drink_sec = int(round(sum(stays) / len(stays)))
+                    metrics.append(f"Ort. İçim: {avg_drink_sec // 60}dk {avg_drink_sec % 60}sn" if avg_drink_sec >= 60 else f"Ort. İçim: {avg_drink_sec}sn")
             if breakdown:
                 metrics.append("⚠️ Pompa/Arıza")
 
@@ -476,6 +477,16 @@ async def fetch_petkit():
                 "summary": alert_text or "Su seviyesi ve filtre iyi",
                 "metrics": metrics,
                 "alertText": alert_text,
+                "_telemetry": {
+                    "battery_percent": battery,
+                    "filter_percent": int(filter_pct) if isinstance(filter_pct, (int, float)) and filter_pct >= 0 else None,
+                    "drinks_today": int(drink_times) if isinstance(drink_times, (int, float)) and drink_times >= 0 else None,
+                    "avg_drink_sec": avg_drink_sec,
+                    "pump_run_min": pump_min,
+                    "lack_water": bool(lack_water),
+                    "charging": bool(elec_st) if elec_st is not None else None,
+                    "mode": mode_val,
+                },
             }
     except Exception as e:
         print(f"Petkit error: {e}")
@@ -613,10 +624,7 @@ async def fetch_roborock():
                         metrics.append(f"Su Tankı: {'Takılı' if status_dict.get('water_box_status') else 'Yok'}")
                     if isinstance(status_dict.get("avoid_count"), (int, float)) and status_dict.get("avoid_count") > 0:
                         metrics.append(f"Engel Kaçınma: {int(status_dict.get('avoid_count'))}")
-                    if status_dict.get("dnd_enabled") is not None:
-                        metrics.append(f"DND: {'Açık' if status_dict.get('dnd_enabled') else 'Kapalı'}")
-                    if status_dict.get("lock_status") is not None:
-                        metrics.append(f"Çocuk Kilidi: {'Açık' if status_dict.get('lock_status') else 'Kapalı'}")
+
 
                     water_low = bool(status_dict.get("water_shortage_status"))
                     if water_low:
@@ -636,6 +644,17 @@ async def fetch_roborock():
                         "summary": f"{name}: Hata kodu {err_val}" if has_err else (f"{name} • {state_label}"),
                         "metrics": metrics,
                         "alertText": " | ".join(alert_parts),
+                        "_telemetry": {
+                            "battery": int(bat) if isinstance(bat, (int, float)) else None,
+                            "state_code": state_num,
+                            "clean_area_m2": round(clean_area / 1_000_000.0, 2) if isinstance(clean_area, (int, float)) and clean_area > 0 else None,
+                            "clean_time_min": int(round((clean_time or 0) / 60.0)) if isinstance(clean_time, (int, float)) and clean_time > 0 else None,
+                            "filter_pct": f_pct,
+                            "main_brush_pct": mb_pct,
+                            "side_brush_pct": sb_pct,
+                            "sensor_pct": sn_pct,
+                            "avoid_count": int(status_dict.get("avoid_count")) if isinstance(status_dict.get("avoid_count"), (int, float)) else None,
+                        },
                     }
             finally:
                 try:
@@ -824,16 +843,7 @@ def fetch_xiaomi():
             metrics.append(f"PM2.5: {pm25} µg/m³ ({aqi_tr})")
         if filter_life is not None:
             metrics.append(f"HEPA Filtre: %{filter_life}" + (f" ({filter_days}g)" if filter_days is not None else ""))
-        if filter_hours is not None:
-            metrics.append(f"Filtre Kullanım: {filter_hours} sa")
-        if motor_rpm is not None:
-            metrics.append(f"Fan: {motor_rpm} RPM")
-        if brightness_lbl is not None:
-            metrics.append(f"Ekran: {brightness_lbl}")
-        if buzzer_on is not None:
-            metrics.append(f"Ses: {'Açık' if buzzer_on else 'Kapalı'}")
-        if child_lock is not None:
-            metrics.append(f"Çocuk Kilidi: {'Açık' if child_lock else 'Kapalı'}")
+
         if fault_code is not None and fault_code != 0:
             fault_tr = {2: "Motor Hatası", 3: "Sensör Hatası"}.get(fault_code, f"Kod {fault_code}")
             metrics.append(f"⚠️ Arıza: {fault_tr}")
@@ -855,6 +865,16 @@ def fetch_xiaomi():
             "summary": " | ".join(alert_parts) if alert_parts else f"{name} normal çalışıyor",
             "metrics": metrics,
             "alertText": " | ".join(alert_parts),
+            "_telemetry": {
+                "online": bool(online),
+                "power_on": power_on,
+                "mode": mode_label,
+                "pm25": int(pm25) if isinstance(pm25, (int, float)) else None,
+                "filter_pct": filter_life,
+                "filter_days": filter_days,
+                "filter_hours": filter_hours,
+                "motor_rpm": motor_rpm,
+            },
         }
     except Exception as e:
         print(f"Xiaomi error: {e}")
@@ -877,6 +897,18 @@ def fetch_petzero():
         items = res.get("result") or []
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in items if isinstance(x, dict)}
         print("PetZero/Tuya status fields:", kv)
+        # Also probe Tuya v2.0 shadow properties (camera feeders often expose food/portion DPs here)
+        try:
+            sh = c.cloudrequest(f"/v2.0/cloud/thing/{device_id}/shadow/properties") or {}
+            sh_props = ((sh.get("result") or {}).get("properties")) or []
+            if sh_props:
+                sh_kv = {str(p.get("code", "")).lower(): p.get("value") for p in sh_props if isinstance(p, dict)}
+                print("PetZero/Tuya v2 shadow props:", sh_kv)
+                for sk, sv in sh_kv.items():
+                    if sk not in kv and sv is not None and sv != "":
+                        kv[sk] = sv
+        except Exception as sh_e:
+            print(f"PetZero/Tuya v2 shadow probe note: {sh_e}")
         fault = kv.get("fault", 0)
         food_low = bool(kv.get("food_shortage") or kv.get("grain_shortage") or (isinstance(fault, int) and fault > 0))
         battery = kv.get("battery_percentage")
@@ -923,10 +955,146 @@ def fetch_petzero():
             "summary": "Mama azaldı veya tıkanma var!" if food_low else "Mama haznesi normal",
             "metrics": metrics,
             "alertText": "🍽️ PetZero mama azaldı / uyarı!" if food_low else "",
+            "_telemetry": {
+                "food_low": bool(food_low),
+                "battery_pct": battery if isinstance(battery, (int, float)) else None,
+                "feed_report": kv.get("feed_report"),
+                "motion_switch": kv.get("motion_switch"),
+                "volume": kv.get("basic_device_volume"),
+                "dp_count": len(kv),
+            },
         }
     except Exception as e:
         print(f"PetZero/Tuya error: {e}")
         return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+
+
+
+
+def update_history_log(devices, now_tr_iso, today_str):
+    """Append compact numeric telemetry snapshot + update daily rollups in data/smarthome-history.json."""
+    hist = {"updatedAt": now_tr_iso, "snapshots": [], "daily": {}}
+    if os.path.exists(HISTORY_PATH):
+        try:
+            with open(HISTORY_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    hist["snapshots"] = loaded.get("snapshots") if isinstance(loaded.get("snapshots"), list) else []
+                    hist["daily"] = loaded.get("daily") if isinstance(loaded.get("daily"), dict) else {}
+        except Exception:
+            pass
+
+    snap = {"ts": now_tr_iso, "date": today_str}
+    for k, d in devices.items():
+        tel = d.get("_telemetry")
+        if isinstance(tel, dict):
+            snap[k] = {tk: tv for tk, tv in tel.items() if tv is not None}
+    hist["snapshots"].append(snap)
+    hist["snapshots"] = hist["snapshots"][-1500:]
+
+    day = hist["daily"].get(today_str) or {"runs": 0}
+    day["runs"] = int(day.get("runs", 0)) + 1
+
+    nk = snap.get("neakasa") or {}
+    if nk:
+        nd = day.get("neakasa") or {}
+        sp = nk.get("sand_percent")
+        if isinstance(sp, (int, float)):
+            nd["sandMin"] = min(sp, nd["sandMin"]) if "sandMin" in nd else sp
+            nd["sandMax"] = max(sp, nd["sandMax"]) if "sandMax" in nd else sp
+            nd["sandLast"] = sp
+        vt = nk.get("visits_today")
+        if isinstance(vt, (int, float)):
+            nd["visitsMax"] = max(int(vt), int(nd.get("visitsMax", 0)))
+        cw = nk.get("cat_weight_kg")
+        if isinstance(cw, (int, float)):
+            nd["weightLast"] = cw
+        if nk.get("bucket_full"):
+            nd["bucketFullCount"] = int(nd.get("bucketFullCount", 0)) + 1
+        day["neakasa"] = nd
+
+    pk = snap.get("petkit") or {}
+    if pk:
+        pd = day.get("petkit") or {}
+        bp = pk.get("battery_percent")
+        if isinstance(bp, (int, float)):
+            pd["batteryMin"] = min(bp, pd["batteryMin"]) if "batteryMin" in pd else bp
+            pd["batteryMax"] = max(bp, pd["batteryMax"]) if "batteryMax" in pd else bp
+            pd["batteryLast"] = bp
+        fp = pk.get("filter_percent")
+        if isinstance(fp, (int, float)):
+            pd["filterLast"] = fp
+        dt = pk.get("drinks_today")
+        if isinstance(dt, (int, float)):
+            pd["drinksMax"] = max(int(dt), int(pd.get("drinksMax", 0)))
+        ads = pk.get("avg_drink_sec")
+        if isinstance(ads, (int, float)):
+            pd["avgDrinkSec"] = int(ads)
+        pm = pk.get("pump_run_min")
+        if isinstance(pm, (int, float)):
+            pd["pumpMinMax"] = max(int(pm), int(pd.get("pumpMinMax", 0)))
+        day["petkit"] = pd
+
+    rr = snap.get("roborock") or {}
+    if rr:
+        rd = day.get("roborock") or {}
+        if isinstance(rr.get("battery"), (int, float)):
+            rd["batteryMin"] = min(rr["battery"], rd["batteryMin"]) if "batteryMin" in rd else rr["battery"]
+            rd["batteryLast"] = rr["battery"]
+        if isinstance(rr.get("clean_area_m2"), (int, float)):
+            rd["cleanAreaM2Last"] = rr["clean_area_m2"]
+        if isinstance(rr.get("clean_time_min"), (int, float)):
+            rd["cleanTimeMinLast"] = rr["clean_time_min"]
+        for ck in ("filter_pct", "main_brush_pct", "side_brush_pct", "sensor_pct"):
+            if isinstance(rr.get(ck), (int, float)):
+                rd[ck] = rr[ck]
+        day["roborock"] = rd
+
+    xi = snap.get("xiaomi") or {}
+    if xi:
+        xd = day.get("xiaomi") or {}
+        pm = xi.get("pm25")
+        if isinstance(pm, (int, float)):
+            cnt = int(xd.get("pm25Samples", 0))
+            tot = float(xd.get("pm25Sum", 0.0)) + pm
+            xd["pm25Samples"] = cnt + 1
+            xd["pm25Sum"] = round(tot, 2)
+            xd["pm25Avg"] = round(tot / (cnt + 1), 1)
+            xd["pm25Max"] = max(pm, xd["pm25Max"]) if "pm25Max" in xd else pm
+            xd["pm25Min"] = min(pm, xd["pm25Min"]) if "pm25Min" in xd else pm
+        if isinstance(xi.get("filter_pct"), (int, float)):
+            xd["filterPct"] = xi["filter_pct"]
+        if isinstance(xi.get("filter_days"), (int, float)):
+            xd["filterDays"] = xi["filter_days"]
+        day["xiaomi"] = xd
+
+    pz = snap.get("petzero") or {}
+    if pz:
+        pzd = day.get("petzero") or {}
+        pzd["samples"] = int(pzd.get("samples", 0)) + 1
+        if pz.get("food_low"):
+            pzd["foodLowCount"] = int(pzd.get("foodLowCount", 0)) + 1
+        if pz.get("feed_report") is not None:
+            pzd["feedReportLast"] = pz["feed_report"]
+        day["petzero"] = pzd
+
+    hist["daily"][today_str] = day
+    if len(hist["daily"]) > 365:
+        for old_k in sorted(hist["daily"].keys())[:-365]:
+            del hist["daily"][old_k]
+
+    hist["updatedAt"] = now_tr_iso
+    os.makedirs(os.path.dirname(HISTORY_PATH), exist_ok=True)
+    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(hist, f, ensure_ascii=False, indent=2)
+
+    days_sorted = sorted(hist["daily"].keys())
+    return {
+        "totalSnapshots": len(hist["snapshots"]),
+        "totalDays": len(days_sorted),
+        "firstDate": days_sorted[0] if days_sorted else today_str,
+        "lastDate": days_sorted[-1] if days_sorted else today_str,
+    }
 
 
 async def main():
@@ -1024,12 +1192,16 @@ async def main():
             tags=["cat", "house", "bell"],
         )
 
+    now_tr = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
+    history_stats = update_history_log(devices, now_tr.isoformat(), now_tr.strftime("%Y-%m-%d"))
+    clean_devices = {k: {dk: dv for dk, dv in d.items() if dk != "_telemetry"} for k, d in devices.items()}
     out = {
         "updatedAt": now_iso(),
-        "devices": devices,
+        "devices": clean_devices,
         "catHistory": cat_history,
         "catAnomalies": cat_anomalies,
         "lastAlerts": new_alerts,
+        "historyStats": history_stats,
     }
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8") as f:

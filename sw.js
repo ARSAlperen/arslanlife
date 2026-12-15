@@ -1,4 +1,4 @@
-const CACHE_NAME = "arslanlife-shell-v6.0";
+const CACHE_NAME = "arslanlife-shell-v6.1";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -29,8 +29,9 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Only cache same-origin app assets & data JSON; never intercept Firebase/Gemini/TMDB APIs
   if (url.origin !== self.location.origin) return;
+  // Never cache live data JSON files so Yenile always shows latest values
+  if (url.pathname.includes("/data/")) return;
 
   event.respondWith(
     fetch(req)

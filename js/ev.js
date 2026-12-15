@@ -1253,25 +1253,167 @@ const SMART_HOME_DEVICES = [
   { key: "petzero", icon: "🍽️", name: "PetZero Mama Aleti", careLabel: "Mama haznesi / nem alıcı", defaultDays: 14, secrets: "TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID" }
 ];
 
-let smartHomeCache = { updatedAt: null, devices: {} };
+let smartHomeCache = { updatedAt: null, devices: {}, catHistory: [], catAnomalies: [], historyStats: null };
+const GH_REPO = "arsalperen/arslanlife";
+const GH_PAT_KEY = "arslanlife_gh_pat";
 
 export async function loadSmartHomeData(force = false) {
-  try {
-    const res = await fetch(`./data/smarthome.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && typeof data === "object") {
-      smartHomeCache = {
-        updatedAt: data.updatedAt || null,
-        devices: data.devices && typeof data.devices === "object" ? data.devices : {}
-      };
-      if (currentEvTab === "akilli") renderEv();
-      if (force) showToast("🏡 Akıllı ev verileri güncellendi!", { type: "success" });
+  const urls = [
+    `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome.json?t=${Date.now()}`,
+    `./data/smarthome.json?t=${Date.now()}`,
+  ];
+  let loaded = false;
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data && typeof data === "object" && data.devices) {
+        smartHomeCache = {
+          updatedAt: data.updatedAt || null,
+          devices: data.devices && typeof data.devices === "object" ? data.devices : {},
+          catHistory: Array.isArray(data.catHistory) ? data.catHistory : [],
+          catAnomalies: Array.isArray(data.catAnomalies) ? data.catAnomalies : [],
+          historyStats: data.historyStats || null,
+        };
+        loaded = true;
+        break;
+      }
+    } catch (_) {}
+  }
+  if (loaded) {
+    if (currentEvTab === "akilli") renderEv();
+    if (force) {
+      const ts = smartHomeCache.updatedAt
+        ? new Date(smartHomeCache.updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+        : "";
+      showToast(ts ? `🏡 Güncel veri yüklendi (son tarama: ${ts})` : "🏡 Akıllı ev verileri güncellendi!", { type: "success" });
     }
-  } catch {
-    if (force) showToast("Akıllı ev verisi henüz oluşturulmamış.", { type: "info" });
+  } else if (force) {
+    showToast("Akıllı ev verisi henüz oluşturulmamış.", { type: "info" });
+  }
+  return smartHomeCache;
+}
+
+function getSmartHomePat() {
+  try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch (_) { return ""; }
+}
+
+export function saveSmartHomePat() {
+  const inp = document.getElementById("smarthomePatInput");
+  const val = (inp?.value || "").trim();
+  if (!val) { showToast("Önce GitHub Token (PAT) yapıştır", { type: "info" }); return; }
+  try { localStorage.setItem(GH_PAT_KEY, val); } catch (_) {}
+  showToast("✅ GitHub Kontrol Anahtarı bu cihaza kaydedildi", { type: "success" });
+  renderEv();
+}
+
+export function clearSmartHomePat() {
+  try { localStorage.removeItem(GH_PAT_KEY); } catch (_) {}
+  showToast("GitHub Kontrol Anahtarı silindi", { type: "info" });
+  renderEv();
+}
+
+function scheduleRefreshAfterDispatch(prevUpdatedAt) {
+  [22000, 36000, 52000].forEach(ms => {
+    setTimeout(async () => {
+      const res = await loadSmartHomeData(false);
+      if (res?.updatedAt && res.updatedAt !== prevUpdatedAt) {
+        showToast("✅ Cihazlardan canlı veri güncellendi!", { type: "success" });
+      }
+    }, ms);
+  });
+}
+
+export async function triggerLiveSmartHomeFetch() {
+  const pat = getSmartHomePat();
+  if (!pat) {
+    showToast("Canlı çekim için aşağıdan GitHub Token (PAT) kaydet", { type: "info" });
+    const det = document.getElementById("smarthomeControlSettings");
+    if (det) det.open = true;
+    return;
+  }
+  const prevTs = smartHomeCache?.updatedAt || null;
+  try {
+    showToast("⚡ Cihazlardan canlı veri çekiliyor (~25 sn)...", { type: "info" });
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pat}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (r.status === 204 || r.ok) {
+      showToast("🚀 Canlı tarama başladı — ~25 sn içinde ekran otomatik yenilenecek", { type: "success" });
+      scheduleRefreshAfterDispatch(prevTs);
+    } else {
+      showToast(`GitHub tetikleme hatası (${r.status}) — Token Actions:Read&Write yetkisini kontrol et`, { type: "error" });
+    }
+  } catch (e) {
+    showToast("Bağlantı hatası: GitHub tetiklenemedi", { type: "error" });
   }
 }
+
+export async function sendSmartHomeCommand(device, action, label) {
+  const pat = getSmartHomePat();
+  if (!pat) {
+    showToast("Komut göndermek için aşağıdan GitHub Token (PAT) kaydet", { type: "info" });
+    const det = document.getElementById("smarthomeControlSettings");
+    if (det) det.open = true;
+    return;
+  }
+  const needsConfirm = ["start", "feed_1", "clean", "level"].includes(action);
+  if (needsConfirm && !confirm(`"${label}" komutunu cihaza göndermek istiyor musun?`)) return;
+  const prevTs = smartHomeCache?.updatedAt || null;
+  try {
+    showToast(`📡 "${label}" gönderiliyor (~20 sn)...`, { type: "info" });
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome-control.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pat}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ref: "main", inputs: { device, action } }),
+    });
+    if (r.status === 204 || r.ok) {
+      showToast(`✅ "${label}" kuyruğa alındı (~20-30 sn içinde uygulanır)`, { type: "success" });
+      scheduleRefreshAfterDispatch(prevTs);
+    } else {
+      showToast(`Komut hatası (${r.status}) — Token yetkisini kontrol et`, { type: "error" });
+    }
+  } catch (e) {
+    showToast("Komut gönderilemedi (bağlantı hatası)", { type: "error" });
+  }
+}
+
+const SMART_HOME_COMMANDS = {
+  neakasa: [
+    { action: "clean", label: "🧹 Temizle" },
+    { action: "level", label: "⚖️ Düzleştir" },
+  ],
+  petkit: [
+    { action: "mode_continuous", label: "💧 Sürekli" },
+    { action: "mode_intermittent", label: "⏱️ Aralıklı" },
+    { action: "mode_battery", label: "🔋 Pil" },
+  ],
+  roborock: [
+    { action: "start", label: "🧹 Süpür" },
+    { action: "pause", label: "⏸️ Duraklat" },
+    { action: "dock", label: "🏠 İstasyon" },
+  ],
+  xiaomi: [
+    { action: "power_toggle", label: "⚡ Aç/Kapa" },
+    { action: "mode_auto", label: "🌀 Oto" },
+    { action: "mode_sleep", label: "🌙 Uyku" },
+  ],
+  petzero: [
+    { action: "feed_1", label: "🍽️ 1 Porsiyon" },
+    { action: "privacy_toggle", label: "🔒 Gizlilik" },
+  ],
+};
 
 function getCareInfo(dev) {
   const care = (state.shared.smartHomeCare && state.shared.smartHomeCare[dev.key]) || null;
@@ -1518,15 +1660,20 @@ function renderSmartHomeTab() {
     : "Henüz bulut taraması yok";
 
   const connectedCount = SMART_HOME_DEVICES.filter(d => smartHomeCache?.devices?.[d.key]?.connected).length;
+  const hs = smartHomeCache?.historyStats;
+  const hasPat = !!getSmartHomePat();
 
   return subBar + renderCatUnifiedCard() + `
     <div class="card">
-      <div class="row" style="margin-bottom:6px;">
+      <div class="row" style="margin-bottom:6px;gap:6px;">
         <div style="font-weight:800;font-size:15px;">🏡 Akıllı Ev Cihazları</div>
-        <button class="btn btn-xs btn-ghost" onclick="loadSmartHomeData(true)">🔄 Yenile</button>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-xs ${hasPat ? "btn-primary" : "btn-ghost"}" onclick="triggerLiveSmartHomeFetch()">⚡ Canlı Çek</button>
+          <button class="btn btn-xs btn-ghost" onclick="loadSmartHomeData(true)">🔄 Yenile</button>
+        </div>
       </div>
       <div class="row" style="font-size:12px;">
-        <span class="muted">Bağlı bulut cihazı: <b>${connectedCount}/5</b></span>
+        <span class="muted">Bağlı: <b>${connectedCount}/5</b>${hs ? ` • 📊 ${hs.totalSnapshots} log (${hs.totalDays}g)` : ""}</span>
         <span class="muted">${escapeHtml(updatedStr)}</span>
       </div>
     </div>
@@ -1566,6 +1713,10 @@ function renderSmartHomeTab() {
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
               ${live.metrics.map(m => `<span class="badge cyan" style="font-size:11px;">${escapeHtml(m)}</span>`).join("")}
             </div>` : ""}
+          ${live.connected && SMART_HOME_COMMANDS[dev.key] ? `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+              ${SMART_HOME_COMMANDS[dev.key].map(c => `<button class="btn btn-xs btn-ghost" style="flex:1;min-width:86px;" onclick="sendSmartHomeCommand('${dev.key}','${c.action}','${escapeHtml(dev.name + " • " + c.label)}')">${c.label}</button>`).join("")}
+            </div>` : ""}
           <div style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">
             <div class="muted" style="font-size:11.5px;margin-bottom:6px;">${escapeHtml(careText)}</div>
             <div class="row" style="gap:6px;">
@@ -1585,6 +1736,20 @@ function renderSmartHomeTab() {
             ${SMART_HOME_DEVICES.map(d => `<li><b>${d.icon} ${d.name}:</b> <code>${d.secrets}</code></li>`).join("")}
           </ul>
           İpucu: <b>Neakasa</b> ve <b>Petkit</b> için telefon uygulamasından çıkış yapmaması adına 2. ücretsiz bir hesap açıp cihazı paylaşman önerilir.
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <details id="smarthomeControlSettings">
+        <summary style="font-weight:700;font-size:13px;cursor:pointer;">🎮 Uzaktan Kontrol & Canlı Yenileme Ayarı ${hasPat ? "✅" : ""}</summary>
+        <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
+          Butonlardan cihazlara komut göndermek ve <b>⚡ Canlı Çek</b> ile anında veri çekmek için yalnızca <b>${GH_REPO}</b> reposunda <code>Actions: Read and write</code> yetkili bir GitHub Fine-Grained Token (PAT) gir. Token sadece bu cihazın tarayıcısında (<code>localStorage</code>) saklanır.
+        </div>
+        <div class="row" style="gap:6px;margin-top:8px;">
+          <input id="smarthomePatInput" type="password" placeholder="${hasPat ? "Kayıtlı (değiştirmek için yenisini gir)" : "github_pat_..."}" style="flex:1;" />
+          <button class="btn btn-xs btn-primary" onclick="saveSmartHomePat()">Kaydet</button>
+          ${hasPat ? `<button class="btn btn-xs btn-ghost" onclick="clearSmartHomePat()">Sil</button>` : ""}
         </div>
       </details>
     </div>`;
