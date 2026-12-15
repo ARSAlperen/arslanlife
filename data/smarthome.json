@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T17:10:44.810642+00:00",
+  "updatedAt": "2026-12-15T17:15:39.910720+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -7,8 +7,8 @@
       "summary": "Neakasa_M1 aktif ve normal",
       "metrics": [
         "Çöp: Normal",
-        "Kum: %50",
-        "Durum: Temizliyor",
+        "Kum: %60",
+        "Durum: Beklemede",
         "🧹 Temizlik bekliyor",
         "LUNA: 5.8 kg",
         "Oto Temizlik: Açık",
@@ -35,10 +35,10 @@
     "roborock": {
       "connected": true,
       "status": "ok",
-      "summary": "Roborock S8 • 🏠 İstasyona Dönüyor",
+      "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %51",
-        "Durum: 🏠 İstasyona Dönüyor",
+        "🔋 Şarj: %50",
+        "Durum: ⚡ Şarjda",
         "🧹 Son: 0.1 m² (7 dk)",
         "Filtre: %100",
         "Ana Fırça: %100",
@@ -59,7 +59,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 7 µg/m³ (Çok İyi)",
+        "PM2.5: 14 µg/m³ (Çok İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
@@ -97,7 +97,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 19,
+    "totalSnapshots": 20,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
