@@ -266,7 +266,7 @@ Playlist adı (playlistTitle) klişe olmasın; seçtiğin şarkıların havasın
 SADECE şu JSON formatında yanıt ver:
 {"playlistTitle":"Özgün, yaratıcı ve hafif esprili Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true);
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true });
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
     if (!list.length) throw new Error("Şarkı listesi oluşturulamadı.");

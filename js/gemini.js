@@ -4,20 +4,29 @@ import { fetchWithTimeout } from "./ui.js?v=6.0";
 let cachedKey = "";
 let discoveredModels = [];
 
-function rankGeminiModel(name) {
+function rankGeminiModel(name, preferLite = false) {
   const n = name.toLowerCase();
   // Exclude non-text/specialized models (embedding, image-gen, tts, audio, robotics, computer-use)
-  if (/(embedding|imagen|veo|tts|audio|live|aqa|bisection|learnlm|robotics|computer-use|image-generation)/i.test(n)) {
+  if (/(embedding|imagen|veo|tts|audio|live|aqa|bisection|learnlm|robotics|computer-use|image-generation|transcribe|robotics-er)/i.test(n)) {
     return -1;
   }
   let score = 100;
-  if (n.includes("flash")) score += 50;
-  if (n.includes("lite")) score -= 5;
-  if (n.includes("pro")) score += 20;
-  // Prefer higher version numbers (e.g. 3.x > 2.5 > 2.0 > 1.5)
-  const vm = n.match(/gemini-(\d+(?:\.\d+)?)/);
+  const isLite = n.includes("lite");
+  const isGemma = n.includes("gemma");
+  if (preferLite) {
+    // High-quota models (500 RPD Flash-Lite, 14.4K RPD Gemma) first for lightweight tasks like music
+    if (isLite) score += 140;
+    else if (isGemma) score += 90;
+    else if (n.includes("flash")) score += 30;
+    else if (n.includes("pro")) score += 5;
+  } else {
+    if (n.includes("flash")) score += 50;
+    if (isLite) score -= 5;
+    if (n.includes("pro")) score += 20;
+    if (isGemma) score -= 40;
+  }
+  const vm = n.match(/(?:gemini|gemma)-(\d+(?:\.\d+)?)/);
   if (vm) score += parseFloat(vm[1]) * 15;
-  // Slightly prefer stable aliases over preview/exp if same major version
   if (/(preview|exp|experimental)/.test(n)) score -= 3;
   return score;
 }
@@ -52,7 +61,7 @@ async function discoverAvailableModels(key, force = false) {
   }
 }
 
-export async function callGemini(partsInput, expectJson = false) {
+export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
 
@@ -91,20 +100,25 @@ export async function callGemini(partsInput, expectJson = false) {
   }).filter(Boolean);
   if (!parts.length) throw new Error("Görsel veya metin hazırlanamadı, tekrar dene.");
 
+  const preferLite = Boolean(opts && opts.preferLite);
   // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
   let models = await discoverAvailableModels(key, false);
-  if (!models.length) {
-    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"];
+  if (models.length) {
+    models = [...models].sort((a, b) => rankGeminiModel(b, preferLite) - rankGeminiModel(a, preferLite));
+  } else {
+    models = preferLite
+      ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+      : ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
   }
 
   let lastErr = null;
   let saw404 = false;
 
   const tryModels = async (modelList) => {
-    for (const model of modelList.slice(0, 6)) {
+    for (const model of modelList.slice(0, 14)) {
       try {
         const body = { contents: [{ parts }] };
-        if (expectJson) body.generationConfig = { responseMimeType: "application/json" };
+        if (expectJson && !model.toLowerCase().includes("gemma")) body.generationConfig = { responseMimeType: "application/json" };
         const r = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
           {
