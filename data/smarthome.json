@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T17:06:18.081530+00:00",
+  "updatedAt": "2026-12-15T17:08:49.275211+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -22,11 +22,13 @@
       "summary": "Su seviyesi ve filtre iyi",
       "metrics": [
         "Su: Normal",
-        "🔋 Şarj: %32",
+        "🔋 Şarj: %72",
         "Filtre: %80",
         "Mod: Pil Modu",
+        "Bugün: 11 içim",
         "Durum: Açık",
-        "Güç: Pilde"
+        "Güç: Pilde",
+        "Ort. İçim: 2dk 26sn"
       ],
       "alertText": ""
     },
@@ -55,9 +57,9 @@
       "status": "ok",
       "summary": "Xiaomi Smart Air Purifier 4 Compact normal çalışıyor",
       "metrics": [
-        "Durum: Açık",
+        "Durum: Kapalı",
         "Mod: Otomatik",
-        "PM2.5: 7 µg/m³ (Çok İyi)",
+        "PM2.5: 12 µg/m³ (Çok İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
@@ -69,7 +71,9 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Porsiyon: 6"
+        "Son Porsiyon: 6",
+        "Porsiyon: 6",
+        "Manuel: 6 porsiyon"
       ],
       "alertText": ""
     }
@@ -95,7 +99,7 @@
     "roborock": "🤖 Roborock S8 hata verdi (kod 8)!"
   },
   "historyStats": {
-    "totalSnapshots": 16,
+    "totalSnapshots": 17,
     "totalDays": 1,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-15"
