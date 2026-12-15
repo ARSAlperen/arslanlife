@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T20:31:25.902782+00:00",
+  "updatedAt": "2026-12-15T21:01:42.180812+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -71,9 +71,9 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Son Porsiyon: 1",
+        "Son Porsiyon: 2",
         "Porsiyon: 6",
-        "Manuel: 1 porsiyon"
+        "Manuel: 2 porsiyon"
       ],
       "alertText": ""
     }
@@ -97,9 +97,9 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 28,
-    "totalDays": 1,
+    "totalSnapshots": 29,
+    "totalDays": 2,
     "firstDate": "2026-12-15",
-    "lastDate": "2026-12-15"
+    "lastDate": "2026-12-16"
   }
 }
