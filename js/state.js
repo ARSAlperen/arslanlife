@@ -1,4 +1,4 @@
-export const APP_VERSION = "6.2.11 (15 Ara 17:24)";
+export const APP_VERSION = "6.2.12 (15 Ara 17:35)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

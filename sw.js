@@ -1,9 +1,9 @@
-const CACHE_NAME = "arslanlife-shell-v6.2.11";
+const CACHE_NAME = "arslanlife-shell-v6.2.12";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=6.2.2",
+  "./css/style.css?v=6.2.12",
   "./icon-japonya.png",
   "./icon-retro.png",
   "./icon-512.png"

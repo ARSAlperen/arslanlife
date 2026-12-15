@@ -58,7 +58,7 @@ export function exportToAppleMusicShortcut() {
   const recs = state.music.lastRecs || [];
   if (!recs.length) { showToast("Önce bir playlist oluştur.", { type: "error" }); return; }
   lastAppleExportReport = null;
-  const plTitle = (state.music.lastTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
+  const plTitle = (state.music.lastPlaylistTitle || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
   // Keep original artist & title (including feat.), just omit " - " hyphen so iTunes Store search matches cleanly
   const lines = [plTitle, ...recs.map(t => `${t.artist || ""} ${t.title || ""}`.replace(/\s+/g, " ").trim())];
   const payload = lines.join("\n");
@@ -210,8 +210,33 @@ function queryItunesJsonp(term, country, timeoutMs = 6500) {
   });
 }
 
+function queryDeezerJsonp(term, timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    const cbName = `arslanDzCb${Date.now()}${++_itunesJsonpSeq}`;
+    const script = document.createElement("script");
+    script.async = true;
+    let settled = false;
+    const cleanup = (hit) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch { window[cbName] = undefined; }
+      try { script.remove(); } catch {}
+      resolve(hit);
+    };
+    const timer = setTimeout(() => cleanup(null), timeoutMs);
+    window[cbName] = (data) => {
+      const arr = Array.isArray(data?.data) ? data.data : [];
+      cleanup(arr[0] || null);
+    };
+    script.onerror = () => cleanup(null);
+    script.src = `https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=3&output=jsonp&callback=${cbName}`;
+    (document.body || document.head).appendChild(script);
+  });
+}
+
 async function queryItunes(term, country) {
-  const res = await queryItunesJsonp(term, country, 6500);
+  const res = await queryItunesJsonp(term, country, 4500);
   return res.hit;
 }
 
@@ -219,9 +244,9 @@ async function enrichTrackWithAppleMusic(title, artist) {
   const rawTerm = `${artist} ${title}`.trim();
   const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`;
   try {
-    const resTr = await queryItunesJsonp(rawTerm, "tr");
+    const resTr = await queryItunesJsonp(rawTerm, "tr", 4000);
     const hitTr = resTr.hit;
-    const hit = hitTr || (await queryItunesJsonp(rawTerm, "us")).hit;
+    const hit = hitTr || (resTr.ok ? (await queryItunesJsonp(rawTerm, "us", 4000)).hit : null);
     if (hit) {
       const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
       const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);
@@ -235,6 +260,21 @@ async function enrichTrackWithAppleMusic(title, artist) {
         album: hit.collectionName || "",
         previewUrl: hit.previewUrl || "",
         durationMs: Number(hit.trackTimeMillis) || 210000
+      };
+    }
+    // Fallback to Deezer JSONP (CORS/nosniff-free on iOS Safari) for cover art & 30s preview
+    const dz = await queryDeezerJsonp(rawTerm, 5000);
+    if (dz) {
+      return {
+        artwork: dz.album?.cover_medium || dz.album?.cover || "",
+        appleUrl: fallbackUrl,
+        directMatch: false,
+        matchedInTR: false,
+        matchedTitle: "",
+        matchedArtist: "",
+        album: dz.album?.title || "",
+        previewUrl: dz.preview || "",
+        durationMs: (Number(dz.duration) || 210) * 1000
       };
     }
   } catch {}
@@ -262,7 +302,7 @@ Keşif stili: ${selectedStyle}
 Dil tercihi: ${selectedLang}
 ${note ? `Senaryo / özel talep: ${note}` : ""}
 Gerçek, bilinen, tekrar etmeyen ve Apple Music'te bulunabilen şarkılar seç; playlist akışı (açılış, zirve, kapanış) uyumlu olsun.
-Playlist adı (playlistTitle) klişe olmasın; seçtiğin şarkıların havasına ve kullanıcının moduna/senaryosuna özel, yaratıcı, özgün ve hafif esprili/şakalı bir Türkçe isim uydur (ör. "Trafikte Sabır Taşı Çatlatmayan Synth", "Kahve Yetmeyince Devreye Girenler", "Gece 2 Balkon Felsefesi" gibi; en fazla 4-5 kelime).${state.music.lastTitle ? ` Önceki adı ("${state.music.lastTitle}") tekrarlama.` : ""}
+Playlist adı (playlistTitle) klişe olmasın; seçtiğin şarkıların havasına ve kullanıcının moduna/senaryosuna özel, yaratıcı, özgün ve hafif esprili/şakalı bir Türkçe isim uydur (ör. "Trafikte Sabır Taşı Çatlatmayan Synth", "Kahve Yetmeyince Devreye Girenler", "Gece 2 Balkon Felsefesi" gibi; en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
 SADECE şu JSON formatında yanıt ver:
 {"playlistTitle":"Özgün, yaratıcı ve hafif esprili Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
 
