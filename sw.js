@@ -1,4 +1,4 @@
-const CACHE_NAME = "arslanlife-shell-v6.2.8";
+const CACHE_NAME = "arslanlife-shell-v6.2.9";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/data/")) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-store" })
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
