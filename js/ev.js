@@ -1367,7 +1367,7 @@ function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
               const run = (wd.workflow_runs || [])[0];
               if (run && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
                 notified = true;
-                showToast("⚠️ Komut cihaz tarafından reddedildi — GitHub Actions logunu kontrol et", { type: "error", duration: 6000 });
+                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast("⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
                 return;
               }
             }
@@ -1514,7 +1514,7 @@ export async function sendSmartHomeCommand(device, action, label) {
   }
   const prevTs = smartHomeCache?.updatedAt || null;
   try {
-    showToast(`📡 "${label}" gönderiliyor (~20 sn)...`, { type: "info" });
+    window._lastShCmdFailUrl = ""; showToast(`📡 "${label}" gönderiliyor (~20 sn)...`, { type: "info" });
     const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome-control.yml/dispatches`, {
       method: "POST",
       headers: {

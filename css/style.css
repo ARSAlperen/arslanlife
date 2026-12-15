@@ -976,23 +976,25 @@ body.theme-night {
 /* Right-Edge Floating Glass Pill Quick Dock */
 .edge-dock-zone {
   position: fixed;
-  top: 25%;
-  height: 50%;
+  top: 22%;
+  height: 56%;
   right: 0;
-  width: 26px;
-  z-index: 900;
+  width: 34px;
+  z-index: 9970;
   touch-action: pan-y;
+  cursor: pointer;
 }
 .edge-dock-handle {
   position: absolute;
   right: 3px;
   top: 50%;
   transform: translateY(-50%);
-  width: 4px;
-  height: 52px;
+  width: 5px;
+  height: 58px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(236,72,153,0.65), rgba(139,92,246,0.65));
-  opacity: 0.48;
+  background: linear-gradient(180deg, rgba(236,72,153,0.85), rgba(139,92,246,0.85));
+  box-shadow: 0 0 10px rgba(236,72,153,0.35);
+  opacity: 0.65;
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
@@ -1000,8 +1002,8 @@ body.edge-dock-open .edge-dock-handle { opacity: 0; }
 .edge-dock-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 940;
-  background: rgba(2,6,18,0.36);
+  z-index: 9980;
+  background: rgba(2,6,18,0.4);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   opacity: 0;
@@ -1017,7 +1019,7 @@ body.edge-dock-open .edge-dock-backdrop {
   right: 10px;
   top: 50%;
   transform: translate(135%, -50%);
-  z-index: 950;
+  z-index: 9990;
   width: 54px;
   max-height: 76vh;
   overflow-y: auto;
@@ -1072,7 +1074,7 @@ body.edge-dock-open .edge-dock-pill {
   right: 74px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 960;
+  z-index: 9995;
   background: rgba(15,23,42,0.95);
   border: 1px solid rgba(236,72,153,0.45);
   color: #f8fafc;

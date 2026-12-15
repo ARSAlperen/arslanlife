@@ -875,7 +875,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.5 (15 Ara 20:48)";
+  document.getElementById("appVersionBadge").textContent = "6.3.6 (15 Ara 22:06)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1365,27 +1365,30 @@ function initEdgeDock() {
   const pill = document.getElementById("edgeDockPill");
   if (!zone || !pill) return;
 
-  let startX = null;
-  let moved = false;
-  zone.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
-    startX = e.touches[0].clientX;
-    moved = false;
-  }, { passive: true });
-  zone.addEventListener("touchmove", (e) => {
-    if (startX === null) return;
-    const dx = e.touches[0].clientX - startX;
-    if (dx < -22) {
-      moved = true;
-      openEdgeDock();
-      startX = null;
+  let edgeStartX = null;
+  let edgeStartY = null;
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1 || isOverlayOpen() || document.body.classList.contains("edge-dock-open")) return;
+    const tx = e.touches[0].clientX;
+    const ty = e.touches[0].clientY;
+    if (tx >= window.innerWidth - 54 && ty > 60 && ty < window.innerHeight - 65) {
+      edgeStartX = tx;
+      edgeStartY = ty;
+    } else {
+      edgeStartX = null;
     }
   }, { passive: true });
-  zone.addEventListener("touchend", () => {
-    if (!moved && startX !== null) openEdgeDock();
-    startX = null;
+  document.addEventListener("touchmove", (e) => {
+    if (edgeStartX === null || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - edgeStartX;
+    const dy = Math.abs(e.touches[0].clientY - edgeStartY);
+    if (dx < -20 && dy < 48) {
+      openEdgeDock();
+      edgeStartX = null;
+    }
   }, { passive: true });
-  zone.addEventListener("click", () => openEdgeDock());
+  document.addEventListener("touchend", () => { edgeStartX = null; }, { passive: true });
+  zone.addEventListener("click", (e) => { e.stopPropagation(); openEdgeDock(); });
 
   let pillStartX = null;
   pill.addEventListener("touchstart", (e) => {
