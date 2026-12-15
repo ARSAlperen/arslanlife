@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T07:47:09.831224+00:00",
+  "updatedAt": "2026-12-15T07:52:49.398462+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -57,7 +57,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 7 µg/m³ (Çok İyi)",
+        "PM2.5: 6 µg/m³ (Çok İyi)",
         "HEPA Filtre: %44 (127g)"
       ],
       "alertText": ""
