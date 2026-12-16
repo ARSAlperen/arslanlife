@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T23:33:35.289059+03:00",
+  "updatedAt": "2026-12-17T00:01:35.404531+03:00",
   "snapshots": [
     {
       "ts": "2026-12-15T13:03:16.809403+03:00",
@@ -4007,6 +4007,58 @@
         "volume": 72,
         "dp_count": 28
       }
+    },
+    {
+      "ts": "2026-12-17T00:01:35.404531+03:00",
+      "date": "2026-12-17",
+      "neakasa": {
+        "sand_percent": 60,
+        "bucket_full": false,
+        "needs_cleaning": false,
+        "cat_weight_kg": 5.8,
+        "cats": {
+          "LUNA": 5.8
+        },
+        "state": "IDLE"
+      },
+      "petkit": {
+        "battery_percent": 25,
+        "filter_percent": 80,
+        "drinks_today": 1,
+        "avg_drink_sec": 168,
+        "pump_run_min": 130,
+        "lack_water": false,
+        "charging": false,
+        "mode": 3
+      },
+      "roborock": {
+        "battery": 100,
+        "state_code": 8,
+        "clean_area_m2": 41.37,
+        "clean_time_min": 72,
+        "filter_pct": 99,
+        "main_brush_pct": 99,
+        "side_brush_pct": 99,
+        "sensor_pct": 94,
+        "avoid_count": 260
+      },
+      "xiaomi": {
+        "online": true,
+        "power_on": true,
+        "mode": "Otomatik",
+        "pm25": 10,
+        "filter_pct": 43,
+        "filter_days": 125,
+        "filter_hours": 3990,
+        "motor_rpm": 400
+      },
+      "petzero": {
+        "food_low": false,
+        "feed_report": 1,
+        "motion_switch": true,
+        "volume": 72,
+        "dp_count": 28
+      }
     }
   ],
   "daily": {
@@ -4095,6 +4147,50 @@
       },
       "petzero": {
         "samples": 51,
+        "feedReportLast": 1
+      }
+    },
+    "2026-12-17": {
+      "runs": 1,
+      "neakasa": {
+        "sandMin": 60,
+        "sandMax": 60,
+        "sandLast": 60,
+        "weightLast": 5.8,
+        "cats": {
+          "LUNA": 5.8
+        }
+      },
+      "petkit": {
+        "batteryMin": 25,
+        "batteryMax": 25,
+        "batteryLast": 25,
+        "filterLast": 80,
+        "drinksMax": 1,
+        "avgDrinkSec": 168,
+        "pumpMinMax": 130
+      },
+      "roborock": {
+        "batteryMin": 100,
+        "batteryLast": 100,
+        "cleanAreaM2Last": 41.37,
+        "cleanTimeMinLast": 72,
+        "filter_pct": 99,
+        "main_brush_pct": 99,
+        "side_brush_pct": 99,
+        "sensor_pct": 94
+      },
+      "xiaomi": {
+        "pm25Samples": 1,
+        "pm25Sum": 10.0,
+        "pm25Avg": 10.0,
+        "pm25Max": 10,
+        "pm25Min": 10,
+        "filterPct": 43,
+        "filterDays": 125
+      },
+      "petzero": {
+        "samples": 1,
         "feedReportLast": 1
       }
     }
