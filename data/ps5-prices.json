@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-16T02:51:36.163951+00:00",
+  "updatedAt": "2026-12-16T17:51:19.876938+00:00",
   "source": "PlayStation Store TR",
-  "count": 103,
+  "count": 105,
   "deals": [
     {
       "id": "EP4062-PPSA02874_00-SRTTRPS5SIEE0000",
@@ -452,6 +452,30 @@
         324.75,
         324.75,
         324.75
+      ]
+    },
+    {
+      "id": "EP0102-PPSA07412_00-RE4RMAINGAME0000",
+      "name": "Resident Evil 4 PS4 & PS5",
+      "basePrice": 1399.0,
+      "discountedPrice": 349.75,
+      "basePriceText": "1.399,00 TL",
+      "discountedPriceText": "349,75 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202210/0712/PjIoeaMt833otj5HukAWGfui.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA07412_00-RE4RMAINGAME0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 349.75,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        349.75
       ]
     },
     {
@@ -1849,6 +1873,29 @@
       "priceHistory": [
         822.36,
         822.36
+      ]
+    },
+    {
+      "id": "UP0102-PPSA02530_00-PRAGMATA00000000",
+      "name": "PRAGMATA",
+      "basePrice": 2579.0,
+      "discountedPrice": 1702.14,
+      "basePriceText": "2.579,00 TL",
+      "discountedPriceText": "1.702,14 TL",
+      "discountPct": 34,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202511/2605/903271eb79de107c27515fd04ee6f9e9cfdf2d6028a48673.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0102-PPSA02530_00-PRAGMATA00000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 1702.14,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1702.14
       ]
     },
     {
