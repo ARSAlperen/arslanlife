@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T03:20:02.435244+00:00",
+  "updatedAt": "2026-12-16T02:51:36.163951+00:00",
   "source": "PlayStation Store TR",
   "count": 103,
   "deals": [
@@ -20,10 +20,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 129.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        129.9,
         129.9
       ]
     },
@@ -49,6 +50,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         129.9,
+        129.9,
         129.9
       ]
     },
@@ -69,10 +71,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 174.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        174.9,
         174.9
       ]
     },
@@ -93,10 +96,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 384.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        384.9,
         384.9
       ]
     },
@@ -116,10 +120,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 386.85,
       "isAllTimeLow": true,
       "priceHistory": [
+        386.85,
         386.85
       ]
     },
@@ -145,6 +150,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         319.8,
+        319.8,
         319.8
       ]
     },
@@ -169,6 +175,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         429.8,
+        429.8,
         429.8
       ]
     },
@@ -188,10 +195,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 515.8,
       "isAllTimeLow": true,
       "priceHistory": [
+        515.8,
         515.8
       ]
     },
@@ -211,10 +219,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 769.8,
       "isAllTimeLow": true,
       "priceHistory": [
+        769.8,
         769.8
       ]
     },
@@ -240,6 +249,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         107.25,
+        107.25,
         107.25
       ]
     },
@@ -260,10 +270,11 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 139.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        139.75,
         139.75
       ]
     },
@@ -284,10 +295,11 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 174.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        174.75,
         174.75
       ]
     },
@@ -308,10 +320,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 190.67,
       "isAllTimeLow": true,
       "priceHistory": [
+        190.67,
         190.67
       ]
     },
@@ -332,10 +345,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 212.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        212.25,
         212.25
       ]
     },
@@ -360,6 +374,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         299.75,
+        299.75,
         299.75
       ]
     },
@@ -380,10 +395,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 324.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        324.75,
         324.75
       ]
     },
@@ -409,6 +425,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         324.75,
+        324.75,
         324.75
       ]
     },
@@ -433,6 +450,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         324.75,
+        324.75,
         324.75
       ]
     },
@@ -453,10 +471,11 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.75,
         349.75
       ]
     },
@@ -476,10 +495,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.75,
         349.75
       ]
     },
@@ -500,10 +520,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.75,
         349.75
       ]
     },
@@ -524,10 +545,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 624.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        624.75,
         624.75
       ]
     },
@@ -548,10 +570,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 314.7,
       "isAllTimeLow": true,
       "priceHistory": [
+        314.7,
         314.7
       ]
     },
@@ -575,6 +598,7 @@
       "lowestPrice": 314.7,
       "isAllTimeLow": true,
       "priceHistory": [
+        314.7,
         314.7,
         314.7
       ]
@@ -601,6 +625,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         314.7,
+        314.7,
         314.7
       ]
     },
@@ -625,6 +650,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         419.7,
+        419.7,
         419.7
       ]
     },
@@ -644,10 +670,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1034.7,
       "isAllTimeLow": true,
       "priceHistory": [
+        1034.7,
         1034.7
       ]
     },
@@ -667,10 +694,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 346.17,
       "isAllTimeLow": true,
       "priceHistory": [
+        346.17,
         346.17
       ]
     },
@@ -690,10 +718,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 346.17,
       "isAllTimeLow": true,
       "priceHistory": [
+        346.17,
         346.17
       ]
     },
@@ -713,10 +742,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 346.17,
       "isAllTimeLow": true,
       "priceHistory": [
+        346.17,
         346.17
       ]
     },
@@ -737,10 +767,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1138.17,
       "isAllTimeLow": true,
       "priceHistory": [
+        1138.17,
         1138.17
       ]
     },
@@ -765,6 +796,7 @@
       "lowestPrice": 169.66,
       "isAllTimeLow": true,
       "priceHistory": [
+        169.66,
         169.66,
         169.66
       ]
@@ -791,6 +823,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         288.66,
+        288.66,
         288.66
       ]
     },
@@ -816,6 +849,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         306.68,
+        306.68,
         306.68
       ]
     },
@@ -840,6 +874,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         279.6,
+        279.6,
         279.6
       ]
     },
@@ -859,10 +894,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 431.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        431.6,
         431.6
       ]
     },
@@ -882,10 +918,11 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 519.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        519.6,
         519.6
       ]
     },
@@ -905,10 +942,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 599.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        599.6,
         599.6
       ]
     },
@@ -928,10 +966,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 779.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        779.6,
         779.6
       ]
     },
@@ -952,10 +991,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 859.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        859.6,
         859.6
       ]
     },
@@ -981,6 +1021,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         485.55,
+        485.55,
         485.55
       ]
     },
@@ -1004,6 +1045,7 @@
       "lowestPrice": 107.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        107.5,
         107.5,
         107.5
       ]
@@ -1030,6 +1072,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         161.0,
+        161.0,
         161.0
       ]
     },
@@ -1050,10 +1093,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 214.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        214.5,
         214.5
       ]
     },
@@ -1079,6 +1123,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         249.5,
+        249.5,
         249.5
       ]
     },
@@ -1103,6 +1148,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         268.5,
+        268.5,
         268.5
       ]
     },
@@ -1126,6 +1172,7 @@
       "lowestPrice": 268.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        268.5,
         268.5,
         268.5
       ]
@@ -1152,6 +1199,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         349.5,
+        349.5,
         349.5
       ]
     },
@@ -1171,10 +1219,11 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.5,
         349.5
       ]
     },
@@ -1198,6 +1247,7 @@
       "lowestPrice": 524.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        524.5,
         524.5,
         524.5
       ]
@@ -1223,6 +1273,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         539.5,
+        539.5,
         539.5
       ]
     },
@@ -1242,10 +1293,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 699.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        699.5,
         699.5
       ]
     },
@@ -1269,6 +1321,7 @@
       "lowestPrice": 749.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        749.5,
         749.5,
         749.5
       ]
@@ -1295,6 +1348,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         874.5,
+        874.5,
         874.5
       ]
     },
@@ -1318,6 +1372,7 @@
       "lowestPrice": 874.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        874.5,
         874.5,
         874.5
       ]
@@ -1344,6 +1399,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         999.5,
+        999.5,
         999.5
       ]
     },
@@ -1363,10 +1419,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1289.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1289.5,
         1289.5
       ]
     },
@@ -1387,10 +1444,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1499.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1499.5,
         1499.5
       ]
     },
@@ -1414,6 +1472,7 @@
       "lowestPrice": 1724.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1724.5,
         1724.5,
         1724.5
       ]
@@ -1440,6 +1499,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         2749.5,
+        2749.5,
         2749.5
       ]
     },
@@ -1464,6 +1524,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         2749.5,
+        2749.5,
         2749.5
       ]
     },
@@ -1483,10 +1544,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 384.45,
       "isAllTimeLow": true,
       "priceHistory": [
+        384.45,
         384.45
       ]
     },
@@ -1510,6 +1572,7 @@
       "lowestPrice": 769.45,
       "isAllTimeLow": true,
       "priceHistory": [
+        769.45,
         769.45,
         769.45
       ]
@@ -1535,6 +1598,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         2116.95,
+        2116.95,
         2116.95
       ]
     },
@@ -1554,10 +1618,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1424.43,
       "isAllTimeLow": true,
       "priceHistory": [
+        1424.43,
         1424.43
       ]
     },
@@ -1581,6 +1646,7 @@
       "lowestPrice": 73.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        73.2,
         73.2,
         73.2
       ]
@@ -1606,6 +1672,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         107.4,
+        107.4,
         107.4
       ]
     },
@@ -1629,6 +1696,7 @@
       "lowestPrice": 647.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        647.4,
         647.4,
         647.4
       ]
@@ -1654,6 +1722,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1409.4,
+        1409.4,
         1409.4
       ]
     },
@@ -1677,6 +1746,7 @@
       "lowestPrice": 1547.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        1547.4,
         1547.4,
         1547.4
       ]
@@ -1702,6 +1772,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         2991.87,
+        2991.87,
         2991.87
       ]
     },
@@ -1725,6 +1796,7 @@
       "lowestPrice": 278.85,
       "isAllTimeLow": true,
       "priceHistory": [
+        278.85,
         278.85,
         278.85
       ]
@@ -1751,6 +1823,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         701.35,
+        701.35,
         701.35
       ]
     },
@@ -1770,10 +1843,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 822.36,
       "isAllTimeLow": true,
       "priceHistory": [
+        822.36,
         822.36
       ]
     },
@@ -1797,6 +1871,7 @@
       "lowestPrice": 74.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        74.9,
         74.9,
         74.9
       ]
@@ -1822,6 +1897,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         300.3,
+        300.3,
         300.3
       ]
     },
@@ -1845,6 +1921,7 @@
       "lowestPrice": 454.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        454.3,
         454.3,
         454.3
       ]
@@ -1870,6 +1947,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         454.3,
+        454.3,
         454.3
       ]
     },
@@ -1890,10 +1968,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 594.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        594.3,
         594.3
       ]
     },
@@ -1917,6 +1996,7 @@
       "lowestPrice": 860.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        860.3,
         860.3,
         860.3
       ]
@@ -1942,6 +2022,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         909.3,
+        909.3,
         909.3
       ]
     },
@@ -1966,6 +2047,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         979.3,
+        979.3,
         979.3
       ]
     },
@@ -1985,10 +2067,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2414.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        2414.3,
         2414.3
       ]
     },
@@ -2008,10 +2091,11 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 3419.28,
       "isAllTimeLow": true,
       "priceHistory": [
+        3419.28,
         3419.28
       ]
     },
@@ -2036,6 +2120,7 @@
       "lowestPrice": 78.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        78.75,
         78.75,
         78.75
       ]
@@ -2062,6 +2147,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         104.25,
+        104.25,
         104.25
       ]
     },
@@ -2087,6 +2173,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         104.25,
+        104.25,
         104.25
       ]
     },
@@ -2110,6 +2197,7 @@
       "lowestPrice": 321.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        321.75,
         321.75,
         321.75
       ]
@@ -2135,6 +2223,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         809.25,
+        809.25,
         809.25
       ]
     },
@@ -2158,6 +2247,7 @@
       "lowestPrice": 1311.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        1311.75,
         1311.75,
         1311.75
       ]
@@ -2183,6 +2273,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1934.25,
+        1934.25,
         1934.25
       ]
     },
@@ -2207,6 +2298,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         2586.75,
+        2586.75,
         2586.75
       ]
     },
@@ -2230,6 +2322,7 @@
       "lowestPrice": 205.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        205.6,
         205.6,
         205.6
       ]
@@ -2256,6 +2349,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         205.6,
+        205.6,
         205.6
       ]
     },
@@ -2279,6 +2373,7 @@
       "lowestPrice": 519.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        519.2,
         519.2,
         519.2
       ]
@@ -2304,6 +2399,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         679.2,
+        679.2,
         679.2
       ]
     },
@@ -2327,6 +2423,7 @@
       "lowestPrice": 911.04,
       "isAllTimeLow": true,
       "priceHistory": [
+        911.04,
         911.04,
         911.04
       ]
@@ -2352,6 +2449,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1039.2,
+        1039.2,
         1039.2
       ]
     },
@@ -2375,6 +2473,7 @@
       "lowestPrice": 1039.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        1039.2,
         1039.2,
         1039.2
       ]
@@ -2400,6 +2499,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1399.2,
+        1399.2,
         1399.2
       ]
     },
@@ -2423,6 +2523,7 @@
       "lowestPrice": 466.65,
       "isAllTimeLow": true,
       "priceHistory": [
+        466.65,
         466.65,
         466.65
       ]
@@ -2449,6 +2550,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         386.1,
+        386.1,
         386.1
       ]
     },
@@ -2472,6 +2574,7 @@
       "lowestPrice": 764.1,
       "isAllTimeLow": true,
       "priceHistory": [
+        764.1,
         764.1,
         764.1
       ]
