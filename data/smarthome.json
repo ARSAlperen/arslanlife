@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T21:31:22.206867+00:00",
+  "updatedAt": "2026-12-16T22:01:39.149929+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -58,7 +58,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 6 µg/m³ (Çok İyi)",
+        "PM2.5: 5 µg/m³ (Çok İyi)",
         "HEPA Filtre: %43 (125g)"
       ],
       "alertText": ""
@@ -70,7 +70,7 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Son Porsiyon: 1",
+        "Son Porsiyon: 3",
         "Porsiyon: 6",
         "Manuel: 1 porsiyon",
         "Otomatik: 3 porsiyon"
@@ -104,7 +104,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 81,
+    "totalSnapshots": 82,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-17"
