@@ -1,5 +1,6 @@
+const APP_VERSION = "6.6.5 (16 Ara 19:29)";
 import {
-  APP_VERSION, NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
+  NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
 } from "./state.js?v=6.0";
 import {
   showToast, triggerToastUndo

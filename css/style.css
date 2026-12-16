@@ -268,6 +268,8 @@ body.kb-open .timer-bar {
 .chip.active-purple { background: var(--purple); color: #fff; border-color: var(--purple); }
 .chip.active-green { background: var(--green); color: #fff; border-color: var(--green); }
 .chip.active-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+.chip.active-amber { background: var(--amber, #f59e0b); color: #0b1120; border-color: var(--amber, #f59e0b); font-weight: 700; }
+.chip.active-cyan { background: var(--cyan, #06b6d4); color: #0b1120; border-color: var(--cyan, #06b6d4); font-weight: 700; }
 
 .quota-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .quota-pill {

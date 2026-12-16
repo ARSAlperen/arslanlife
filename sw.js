@@ -1,9 +1,9 @@
-const CACHE_NAME = "arslanlife-shell-v6.6.3";
+const CACHE_NAME = "arslanlife-shell-v6.6.5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=6.6.3",
+  "./css/style.css?v=6.6.5",
   "./icon-japonya.png",
   "./icon-retro.png",
   "./icon-512.png"
@@ -42,6 +42,10 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+      .catch(() => caches.match(req).then((hit) => {
+        if (hit) return hit;
+        if (req.mode === "navigate") return caches.match("./index.html");
+        return caches.match(req, { ignoreSearch: true }).then((loose) => loose || Response.error());
+      }))
   );
 });
