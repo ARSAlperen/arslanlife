@@ -10,6 +10,7 @@ let selectedStyle = "Yeni Keşif";
 let selectedLang = "Karışık";
 let selectedEra = "Karışık";
 let selectedArc = "Akıcı";
+let selectedGymSubtype = "Karışık Gym";
 let selectedCount = 12;
 let selectedFavMood = "Tümü";
 let blindMode = false;
@@ -47,10 +48,36 @@ const STYLES = ["Popüler", "Klasik", "Yeni Keşif"];
 const LANGS = ["Karışık", "Türkçe", "Yabancı"];
 const ERAS = ["Karışık", "90'lar", "2000'ler", "Güncel", "Yüksek BPM"];
 const ARCS = ["Akıcı", "Yavaş → Yüksel", "Yüksek → Sakinleş"];
+const GYM_SUBTYPES = [
+  { id: "Karışık Gym", icon: "💥", label: "Karışık Gym", desc: "Ağırlık kaldırma için sert rap/trap, hard rock/metal, hard EDM/phonk ve epik ritimlerin yüksek enerjili harmanı." },
+  { id: "Nordic / Viking", icon: "⚔️", label: "Nordic / Viking", desc: "Epik İskandinav savaş davulları, dark Nordic folk, Viking metal ve savaş marşı atmosferi (Wardruna, Danheim, SKÁLD, Heilung, Eivør, Amon Amarth, Brothers of Metal, Peyton Parrish tarzı sert ve gaza getirici parçalar)." },
+  { id: "Sert Rap / Trap", icon: "🔥", label: "Sert Rap / Trap", desc: "Ağır 808 baslı, agresif flow'lu, yüksek enerjili gym rap ve sert trap parçaları." },
+  { id: "Rock / Metal", icon: "🎸", label: "Rock / Metal", desc: "Sert gitar riffleri, güçlü davul, nu-metal, hard rock ve alt-metal." },
+  { id: "Hard EDM / Phonk", icon: "⚡", label: "Hard EDM / Phonk", desc: "130-165 BPM drift phonk, hardstyle, sert bass house ve patlayıcı drop'lu elektronik parçalar." }
+];
+
+const MOOD_DIRECTIVES = {
+  "Antrenman": `MOD KURALI (AĞIRLIK ANTRENMANI / GYM — ÇOK SIKI):
+- Bu liste AĞIRLIK KALDIRIRKEN (bench, squat, deadlift) dinlenecek. Enerji seviyesi 9/10 veya 10/10 olmalı.
+- Tempo: 128–165 BPM arası yüksek tempo VEYA ağır, sert vuruşlu savaş davulu / ağır metal stomp ritmi.
+- KESİNLİKLE YASAK: slow, balad, akustik aşk şarkısı, chill, lo-fi, yumuşak R&B, orta tempolu radyo pop, romantik veya hüzünlü şarkılar.
+- İlk şarkıdan son şarkıya kadar yüksek enerjiyi koru; açılış veya kapanış için asla yavaş şarkı koyma.`,
+  "Enerjik": `MOD KURALI (ENERJİK):
+- Canlı, tempolu, ritmi yüksek ve pozitif yükselten parçalar seç. Slow, melankolik veya uyku getiren şarkılar yasak.`,
+  "Odaklanma": `MOD KURALI (ODAKLANMA):
+- Çalışırken dikkati dağıtmayan, akışta tutan enstrümantal, ambient, post-rock, modern klasik veya minimal vokalli parçalar seç.`,
+  "Sakin": `MOD KURALI (SAKİN):
+- Huzurlu, yumuşak, dinlendirici akustik, indie folk, chill veya yumuşak caz/ambient tonları seç. Agresif/sert ritimler yasak.`,
+  "Yolculuk": `MOD KURALI (YOLCULUK):
+- Uzun yolda akıcı giden, sürüş keyfi yüksek, ritmik ve atmosferik parçalar seç.`,
+  "Akşam": `MOD KURALI (AKŞAM / CHILL):
+- Loş ışık ve ev akşamına yakışan sıcak groove, modern chill, downtempo, soul veya sofistike elektronik parçalar seç.`
+};
 const QUICK_SCENARIOS = [
   { icon: "🚗", label: "Gece Sürüşü", mood: "Yolculuk", text: "Gece boş yollarda akıcı, sinematik ve sürüş keyfi yüksek gece sürüşü" },
   { icon: "☕", label: "Pazar Kahvaltısı", mood: "Sakin", text: "Pazar sabahı kahve eşliğinde sıcak, huzurlu ve keyifli kahvaltı atmosferi" },
   { icon: "🏋️", label: "PR Kırma", mood: "Antrenman", text: "Ağırlık antrenmanında son sette güç veren yüksek enerjili ve agresif tempo" },
+  { icon: "⚔️", label: "Nordic Ağırlık", mood: "Antrenman", gymSubtype: "Nordic / Viking", text: "Ağır ağırlık kaldırırken güç veren epik İskandinav savaş davulları, dark Nordic folk ve Viking metal" },
   { icon: "🍷", label: "Evde Akşam", mood: "Akşam", text: "İki kişilik keyifli ev akşamı, loş ışık, modern chill ve groove" },
   { icon: "🧠", label: "Derin Odak", mood: "Odaklanma", text: "Çalışırken dikkati dağıtmayan, akışta tutan derin odaklanma parçaları" },
   { icon: "🌧️", label: "Yağmurlu Ankara", mood: "Sakin", text: "Yağmurlu bir Ankara akşamında camdan dışarı bakarken dinlenecek derin ve atmosferik seçki" }
@@ -103,6 +130,7 @@ export function setMusicStyle(s) { selectedStyle = s; renderMuzik(); }
 export function setMusicLang(l) { selectedLang = l; renderMuzik(); }
 export function setMusicEra(e) { selectedEra = e; renderMuzik(); }
 export function setMusicArc(a) { selectedArc = a; renderMuzik(); }
+export function setGymSubtype(g) { selectedGymSubtype = g; renderMuzik(); }
 export function setMusicCount(c) { selectedCount = Number(c) || 12; renderMuzik(); }
 export function setFavMoodFilter(m) {
   selectedFavMood = m || "Tümü";
@@ -138,6 +166,7 @@ export function runMusicQuickScenario(idx) {
   const sc = QUICK_SCENARIOS[idx];
   if (!sc || musicLoading) return;
   selectedMood = sc.mood;
+  if (sc.gymSubtype) selectedGymSubtype = sc.gymSubtype;
   const inp = document.getElementById("musicExtraNote");
   if (inp) inp.value = sc.text;
   generateMusicRecommendations(sc.text);
@@ -563,9 +592,12 @@ export function addManualSearchResult(idx, target = "favori") {
   renderMuzik();
 }
 
-function buildTasteMemoryContext(isDiscovery = false) {
+function buildTasteMemoryContext(isDiscovery = false, mood = "") {
   ensureMusicState();
-  const favSample = state.music.favorites.slice(0, 8).map(f => `${f.artist} - ${f.title}`);
+  const moodFavs = mood
+    ? state.music.favorites.filter(f => f.mood === mood)
+    : state.music.favorites;
+  const favSample = moodFavs.slice(0, 8).map(f => `${f.artist} - ${f.title}`);
   const dislikedSample = state.music.disliked.slice(0, 25).map(d => `${d.artist} - ${d.title}`);
   const histTracks = (state.music.history || []).slice(0, 3).flatMap(h => Array.isArray(h.tracks) ? h.tracks : []);
   const recentTracks = [...state.music.lastRecs, ...histTracks];
@@ -616,17 +648,30 @@ export async function generateMusicRecommendations(customScenario = "") {
   try {
     const targetCount = Math.min(15, Math.max(8, Number(selectedCount) || 12));
     const isDiscovery = selectedStyle === "Yeni Keşif";
-    const { favHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery);
+    const { favHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery, selectedMood);
     const styleDirective = getStyleDirective(selectedStyle);
+    const moodDirective = MOOD_DIRECTIVES[selectedMood] || "";
+    const gymObj = selectedMood === "Antrenman" ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
+    const gymLine = gymObj ? `ANTRENMAN TARZ ODAĞI (${gymObj.label}): ${gymObj.desc}` : "";
     const eraLine = selectedEra && selectedEra !== "Karışık" ? `Dönem / Tempo: ${selectedEra}` : "";
     const arcLine = selectedArc && selectedArc !== "Akıcı" ? `Akış eğrisi: ${selectedArc}` : "";
-    const langRule = selectedLang === "Türkçe"
-      ? "SADECE Türkçe şarkılar seç."
-      : selectedLang === "Yabancı"
-        ? "SADECE yabancı (Türkçe olmayan) şarkılar seç."
-        : "Türkçe ve yabancı şarkıları dengeli harmanla.";
+    const isNordic = selectedMood === "Antrenman" && selectedGymSubtype === "Nordic / Viking";
+    const langRule = isNordic
+      ? "İskandinav (Eski Norsça, Norveççe, İzlandaca, İngilizce) Nordic/Viking parçaları seç; Türkçe pop karıştırma."
+      : (selectedLang === "Türkçe"
+          ? "SADECE Türkçe şarkılar seç."
+          : selectedLang === "Yabancı"
+            ? "SADECE yabancı (Türkçe olmayan) şarkılar seç."
+            : (selectedMood === "Antrenman"
+                ? "Yüksek tempolu sert yabancı ve sert Türkçe (rap/rock) parçaları harmanla; yumuşak Türkçe pop KOYMA."
+                : "Türkçe ve yabancı şarkıları dengeli harmanla."));
+    const flowRule = selectedMood === "Antrenman" && selectedArc === "Akıcı"
+      ? "İlk şarkıdan son şarkıya kadar yüksek enerji ve sert ritmi koru; ısınma/soğuma diye yavaş şarkı koyma."
+      : "Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.";
     const prompt = `Sen seçici, zevkli bir müzik küratörüsün. Kullanıcının ruh haline ve senaryosuna göre Apple Music'te gerçekten var olan tam ${targetCount} şarkılık bir playlist kur.
 Mod: ${selectedMood}
+${moodDirective}
+${gymLine}
 Dil: ${selectedLang} (${langRule})
 ${eraLine}
 ${arcLine}
@@ -637,7 +682,7 @@ ${avoidHint}
 ${artistAvoidHint}
 KURALLAR:
 - Şarkı ve sanatçı adları %100 gerçek olsun, asla uydurma şarkı yazma.
-- Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.
+- ${flowRule}
 - playlistTitle klişe olmasın; şarkıların atmosferine özel, yaratıcı ve hafif esprili Türkçe bir ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
 SADECE şu JSON formatında yanıt ver:
 {"playlistTitle":"Özgün Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Neden bu akışa ve keşif stiline cuk oturuyor (1 kısa cümle)"}]}`;
@@ -1194,13 +1239,18 @@ export function renderMuzik() {
           <div class="chip-wrap">
             ${MOODS.map(m => `<div class="chip ${selectedMood === m.id ? 'active-rose' : ''}" onclick="setMusicMood('${m.id}')">${m.icon} ${m.label}</div>`).join("")}
           </div>
+          ${selectedMood === "Antrenman" ? `
+            <div class="muted" style="font-size:11px;margin:6px 0 4px;">🏋️‍♂️ Antrenman Sertlik / Tarzı</div>
+            <div class="chip-row" style="margin-bottom:8px;">
+              ${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? 'active-amber' : ''}" style="font-size:11.5px;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}
+            </div>` : ""}
 
           <div class="muted" style="margin-bottom:6px;">Keşif Stili & Dönem / Tempo</div>
           <div class="chip-wrap">
             ${STYLES.map(s => `<div class="chip ${selectedStyle === s ? 'active-purple' : ''}" onclick="setMusicStyle('${s}')">${s}</div>`).join("")}
           </div>
           <div class="chip-wrap">
-            ${ERAS.map(e => `<div class="chip ${selectedEra === e ? 'active-cyan' : ''}" onclick="setMusicEra('${e}')">${e}</div>`).join("")}
+            ${ERAS.map(e => `<div class="chip ${selectedEra === e ? 'active-cyan' : ''}" onclick="setMusicEra(decodeURIComponent('${encodeURIComponent(e)}'))">${escapeHtml(e)}</div>`).join("")}
           </div>
 
           <div class="muted" style="margin-bottom:6px;">Akış Eğrisi</div>
