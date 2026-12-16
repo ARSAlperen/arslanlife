@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T01:31:10.647972+00:00",
+  "updatedAt": "2026-12-16T02:01:31.886830+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -32,8 +32,21 @@
     "roborock": {
       "connected": true,
       "status": "ok",
-      "summary": "Roborock cihazı bulunamadı",
-      "metrics": [],
+      "summary": "Roborock S8 • ⚡ Şarjda",
+      "metrics": [
+        "🔋 Şarj: %100",
+        "Durum: ⚡ Şarjda",
+        "🧹 Son: 0.1 m² (7 dk)",
+        "Filtre: %100",
+        "Ana Fırça: %100",
+        "Yan Fırça: %100",
+        "Sensör: %98",
+        "Emiş: Max",
+        "Paspas Suyu: Yüksek",
+        "Paspas Pedi: Takılı",
+        "Su Tankı: Yok",
+        "Engel Kaçınma: 40"
+      ],
       "alertText": ""
     },
     "xiaomi": {
@@ -89,7 +102,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 38,
+    "totalSnapshots": 39,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-16"
