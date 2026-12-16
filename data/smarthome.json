@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T21:01:35.408707+00:00",
+  "updatedAt": "2026-12-16T21:31:22.206867+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -7,7 +7,7 @@
       "summary": "Neakasa_M1 aktif ve normal",
       "metrics": [
         "Çöp: Normal",
-        "Kum: %60",
+        "Kum: %50",
         "Durum: Beklemede",
         "LUNA: 5.8 kg",
         "Oto Temizlik: Açık",
@@ -58,7 +58,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 10 µg/m³ (Çok İyi)",
+        "PM2.5: 6 µg/m³ (Çok İyi)",
         "HEPA Filtre: %43 (125g)"
       ],
       "alertText": ""
@@ -104,7 +104,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 80,
+    "totalSnapshots": 81,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-17"
