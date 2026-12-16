@@ -20,14 +20,14 @@ import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab
-} from "./spor.js?v=6.0";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut
+} from "./spor.js?v=6.5.0";
 import {
   registerBeslenmeHook, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals
 } from "./beslenme.js?v=6.3.13";
 import {
-  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus, removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress, setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
-} from "./film.js?v=6.0";
+  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
+} from "./film.js?v=6.6.1";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
 } from "./mekan.js?v=6.0";
@@ -35,8 +35,8 @@ import {
   detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 } from "./liste.js?v=6.0";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, toggleMusicFilters, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=6.3.16";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
+} from "./muzik.js?v=6.4.0";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
@@ -331,7 +331,7 @@ function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
   if (!card || !list) return;
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingTvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
   notifyDailyUrgentOnce([...alerts, ...getSmartHomeAlerts()]);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
@@ -471,20 +471,34 @@ function copyShortcutUrl(kind) {
     note: `${base}?add=note&tag=App%20Fikri&text=`,
     market: `${base}?add=market&text=`,
     water: `${base}?add=water&ml=500`,
+    protein: `${base}?add=protein`,
+    weight: `${base}?add=weight&kg=`,
+    meal: `${base}?add=meal&text=`,
     harcama: `${base}?add=harcama&merchant=Market&amount=`,
     sleep: `${base}?add=sleep&hours=`,
     sleepBed: `${base}?sleep=bed`,
-    sleepWake: `${base}?sleep=wake`
+    sleepWake: `${base}?sleep=wake`,
+    musicGece: `${base}?open=muzik&scenario=gece`,
+    musicPr: `${base}?open=muzik&scenario=pr`,
+    korelasyon: `${base}?open=spor&tab=korelasyon`,
+    filmTonight: `${base}?open=film&mode=tonight`
   };
   const url = templates[kind] || base;
   const msgMap = {
-    note: "💡 Fikir Kestirme URL'si kopyalandı! Kestirmeler'de sonuna 'Dikte Edilen Metin' ekle.",
+    note: "💡 Fikir Kestirme URL'si kopyalandı! Sonuna 'Dikte Edilen Metin' bağla.",
     market: "🛒 Market Kestirme URL'si kopyalandı! Sonuna ürün adını bağla.",
-    water: "💧 +500ml Su Kestirme URL'si kopyalandı! Tek tıkla çalışır.",
-    harcama: "💳 Harcama Kestirme URL'si kopyalandı! Sonuna tutar bağla.",
-    sleep: "😴 Apple Sağlık Uyku URL'si kopyalandı! Sonuna Apple Sağlık'tan gelen uyku süresini (saat veya dk) bağla.",
+    water: "💧 +500ml Su URL'si kopyalandı! Tek tıkla çalışır.",
+    protein: "🥤 +25g Protein URL'si kopyalandı! Tek tıkla çalışır.",
+    weight: "⚖️ Kilo Kestirme URL'si kopyalandı! Sonuna 'Giriş İste (Sayı)' bağla.",
+    meal: "🍽️ AI Öğün URL'si kopyalandı! Sonuna 'Dikte Edilen Metin' bağla; açılınca AI otomatik hesaplar.",
+    harcama: "💳 Harcama URL'si kopyalandı! Sonuna tutar bağla.",
+    sleep: "😴 Apple Sağlık Uyku URL'si kopyalandı! Sonuna uyku süresini bağla.",
     sleepBed: "🌙 Yatış URL'si kopyalandı! Gece 'Şarja Takıldığında' otomasyonuna ekle.",
-    sleepWake: "☀️ Uyanış URL'si kopyalandı! Sabah 'Şarjdan Çekildiğinde' otomasyonuna ekle."
+    sleepWake: "☀️ Uyanış URL'si kopyalandı! Sabah 'Şarjdan Çekildiğinde' otomasyonuna ekle.",
+    musicGece: "🚗 Gece Sürüşü Müzik URL'si kopyalandı! Açılınca listeyi otomatik üretir.",
+    musicPr: "🏋️ PR Kırma Müzik URL'si kopyalandı! Antrenman öncesi tek tıkla başlatır.",
+    korelasyon: "🧬 Korelasyon Ekranı URL'si kopyalandı! Ana ekrana kısayol ekleyebilirsin.",
+    filmTonight: "🎰 Bu Akşam Ne İzlesek URL'si kopyalandı! Açılınca karar çarkını direkt başlatır."
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(() => {
@@ -497,14 +511,56 @@ function copyShortcutUrl(kind) {
 
 function handleShortcutDeepLink() {
   const params = new URLSearchParams(window.location.search);
+  const clearUrl = () => {
+    try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+  };
+
+  // 1. Sleep bed/wake automation
   const sleepMode = (params.get("sleep") || "").trim().toLowerCase();
   if (sleepMode === "bed" || sleepMode === "wake") {
     const res = recordSleepFromShortcut({ mode: sleepMode });
     showToast(res.msg, { type: res.ok ? "success" : "info", duration: 4200 });
-    try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+    clearUrl();
     updateHome();
     return;
   }
+
+  // 2. Direct module / scenario deep-link (?open=...)
+  const openTarget = (params.get("open") || "").trim().toLowerCase();
+  if (openTarget) {
+    const tab = (params.get("tab") || "").trim().toLowerCase();
+    const scenario = (params.get("scenario") || "").trim().toLowerCase();
+    clearUrl();
+    const validViews = ["spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"];
+    if (validViews.includes(openTarget)) {
+      openApp(openTarget);
+      if (openTarget === "spor") {
+        if (tab === "korelasyon") {
+          setSporTab("analitik");
+          setAnalitikSubTab("korelasyon");
+        } else if (["ozet", "aktif", "beslenme", "analitik", "gecmis"].includes(tab)) {
+          setSporTab(tab);
+        }
+      } else if (openTarget === "film") {
+        const mode = (params.get("mode") || "").trim().toLowerCase();
+        if (mode === "tonight") {
+          setFilmTab("oner");
+          setTimeout(() => spinTonightWheel(), 200);
+        } else if (["listem", "oner", "zevk"].includes(tab)) {
+          setFilmTab(tab);
+        }
+      } else if (openTarget === "muzik" && scenario) {
+        const scMap = { gece: 0, kahvalti: 1, pr: 2, aksam: 3, odak: 4, yagmur: 5 };
+        const scIdx = scMap[scenario] ?? (Number.isInteger(Number(scenario)) ? Number(scenario) : -1);
+        if (scIdx >= 0 && scIdx <= 5) {
+          setTimeout(() => runMusicQuickScenario(scIdx), 220);
+        }
+      }
+    }
+    return;
+  }
+
+  // 3. Quick-add actions (?add=...)
   const action = (params.get("add") || "").trim().toLowerCase();
   if (!action) return;
   const text = (params.get("text") || "").trim();
@@ -551,6 +607,29 @@ function handleShortcutDeepLink() {
     const ml = Math.max(50, Math.min(2000, parseInt(params.get("ml") || "500", 10) || 500));
     addWater(ml);
     showToast(`💧 +${ml} ml su eklendi!`, { type: "success", duration: 3500 });
+  } else if (action === "protein") {
+    quickAddProteinShake();
+    openApp("spor");
+    setSporTab("beslenme");
+  } else if (action === "weight" || action === "kilo") {
+    const res = recordWeightFromShortcut(params.get("kg") || params.get("val") || text);
+    showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4000 });
+    if (res.ok) {
+      openApp("spor");
+      setSporTab("analitik");
+      setAnalitikSubTab("korelasyon");
+    }
+  } else if ((action === "meal" || action === "ogun") && text) {
+    openApp("spor");
+    setSporTab("beslenme");
+    setMealDraftText(text);
+    renderSpor();
+    showToast(`🍽️ "${text}" için AI makro analizi başlatılıyor...`, { type: "info", duration: 3200 });
+    setTimeout(() => {
+      const inp = document.getElementById("mealAiInput") || document.getElementById("aiMealInput");
+      if (inp) inp.value = text;
+      analyzeAndAddMeal();
+    }, 220);
   } else if (action === "harcama") {
     const amt = parseFloat(String(params.get("amount") || "").replace(",", "."));
     const merchant = (params.get("merchant") || text || "Hızlı Harcama").trim();
@@ -571,9 +650,7 @@ function handleShortcutDeepLink() {
       showToast(`💳 ${merchant} (${amt} ₺) harcamaya eklendi!`, { type: "success", duration: 3800 });
     }
   }
-  try {
-    window.history.replaceState({}, "", window.location.pathname);
-  } catch {}
+  clearUrl();
 }
 
 function showView(name) {
@@ -704,6 +781,7 @@ async function copyPairingCode() {
     room: state.config.room || "ARSLAN",
     firebaseRaw: state.config.firebaseRaw || "",
     tmdbKey: state.config.tmdbKey || "",
+      omdbKey: state.config.omdbKey || "",
     geminiKey: state.config.geminiKey || "",
     appleMusicGym: state.config.appleMusicGym || "",
     appleMusicVolleyball: state.config.appleMusicVolleyball || ""
@@ -736,6 +814,7 @@ async function pastePairingCode() {
     if (data.room) state.config.room = String(data.room).replace(/\s+/g, "").toUpperCase();
     if (data.firebaseRaw !== undefined) state.config.firebaseRaw = String(data.firebaseRaw);
     if (data.tmdbKey !== undefined) state.config.tmdbKey = String(data.tmdbKey);
+    if (data.omdbKey !== undefined) state.config.omdbKey = String(data.omdbKey);
     if (data.geminiKey !== undefined) state.config.geminiKey = String(data.geminiKey);
     if (data.appleMusicGym !== undefined) state.config.appleMusicGym = String(data.appleMusicGym);
     if (data.appleMusicVolleyball !== undefined) state.config.appleMusicVolleyball = String(data.appleMusicVolleyball);
@@ -744,6 +823,7 @@ async function pastePairingCode() {
     document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
     document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
     document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
+    if (document.getElementById("cfgOmdb")) document.getElementById("cfgOmdb").value = state.config.omdbKey || "";
     document.getElementById("cfgGemini").value = state.config.geminiKey || "";
   const ntfyEl = document.getElementById("cfgNtfyTopic");
   if (ntfyEl) ntfyEl.value = state.config.ntfyTopic || "";
@@ -874,7 +954,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.3.16 (16 Ara 10:47)";
+  document.getElementById("appVersionBadge").textContent = "6.4.0 (16 Ara 11:18)";
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -884,6 +964,7 @@ function openSettings() {
   document.getElementById("cfgRoom").value = state.config.room || "ARSLAN";
   document.getElementById("cfgFirebase").value = state.config.firebaseRaw || "";
   document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
+    if (document.getElementById("cfgOmdb")) document.getElementById("cfgOmdb").value = state.config.omdbKey || "";
   document.getElementById("cfgGemini").value = state.config.geminiKey || "";
   const ntfyOpenEl = document.getElementById("cfgNtfyTopic");
   if (ntfyOpenEl) ntfyOpenEl.value = state.config.ntfyTopic || "";
@@ -906,6 +987,7 @@ async function saveSettings() {
   state.config.room = (document.getElementById("cfgRoom").value.trim() || "ARSLAN").replace(/\s+/g, "").toUpperCase();
   state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
   state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
+  if (document.getElementById("cfgOmdb")) state.config.omdbKey = document.getElementById("cfgOmdb").value.trim();
   state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
   const ntfyEl = document.getElementById("cfgNtfyTopic");
   if (ntfyEl) state.config.ntfyTopic = ntfyEl.value.trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -933,6 +1015,7 @@ async function runCloudDiagnostics() {
   state.config.room = (document.getElementById("cfgRoom").value.trim() || "ARSLAN").replace(/\s+/g, "").toUpperCase();
   state.config.firebaseRaw = document.getElementById("cfgFirebase").value.trim();
   state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
+  if (document.getElementById("cfgOmdb")) state.config.omdbKey = document.getElementById("cfgOmdb").value.trim();
   state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
   saveLocal();
   const diag = document.getElementById("cloudDiagBox");
@@ -1461,10 +1544,17 @@ Object.assign(window, {
   setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, adjustSleepForDate,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
   // Film
-  setFilmTab, setFilmRecMode, setFilmRecMood, setFilmListFilter, searchTMDB,
-  addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmStatus,
-  removeFilm, getRecommendations, refreshFilmMeta, stepTvProgress,
-  setTasteFilter, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped,
+  setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform,
+  toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard,
+  setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort,
+  toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch,
+  searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate,
+  toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner,
+  respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations,
+  replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel,
+  startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress,
+  setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard,
+  skipTasteCard, undoTasteCard, resetTasteSkipped,
   // Mekan
   setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS,
   addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap,
@@ -1482,8 +1572,8 @@ Object.assign(window, {
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
   closeEdgeDock, openEdgeDock,
   // Müzik
-  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, toggleMusicFilters, renameMusicPlaylist, copyMusicPlaylist,
-  generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
+  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setMusicCount, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist,
+  generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
   // Seyahat
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,
@@ -1501,7 +1591,7 @@ Object.assign(window, {
   addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation,
   toggleWeatherModelCompare,
   // v6.0 Yeni Özellikler (İlaç, Bitki, e-Nabız, Merak, Turnuva, Fiş/Hesap, Nabız, Hazine, Ankara, Menü, Alıntı)
-  setAnalitikSubTab, setMenuTransCurrency, handleMenuTranslatorPhoto,
+  setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, setMenuTransCurrency, handleMenuTranslatorPhoto,
   setSmartHomeSubTab, setSmartHomeTrendMetric, setSmartHomeCat, sendCatSummaryNtfy,
   setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt,
   loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda,

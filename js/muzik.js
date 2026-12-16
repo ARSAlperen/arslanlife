@@ -11,6 +11,9 @@ let selectedLang = "Karışık";
 let selectedEra = "Karışık";
 let selectedArc = "Akıcı";
 let selectedCount = 12;
+let selectedFavMood = "Tümü";
+let blindMode = false;
+let blindRevealed = new Set();
 let filtersExpanded = null; // null = auto (open when empty, collapsed when playlist exists)
 let musicLoading = false;
 let musicLoadingNote = "";
@@ -44,6 +47,14 @@ const STYLES = ["Popüler", "Klasik", "Yeni Keşif"];
 const LANGS = ["Karışık", "Türkçe", "Yabancı"];
 const ERAS = ["Karışık", "90'lar", "2000'ler", "Güncel", "Yüksek BPM"];
 const ARCS = ["Akıcı", "Yavaş → Yüksel", "Yüksek → Sakinleş"];
+const QUICK_SCENARIOS = [
+  { icon: "🚗", label: "Gece Sürüşü", mood: "Yolculuk", text: "Gece boş yollarda akıcı, sinematik ve sürüş keyfi yüksek gece sürüşü" },
+  { icon: "☕", label: "Pazar Kahvaltısı", mood: "Sakin", text: "Pazar sabahı kahve eşliğinde sıcak, huzurlu ve keyifli kahvaltı atmosferi" },
+  { icon: "🏋️", label: "PR Kırma", mood: "Antrenman", text: "Ağırlık antrenmanında son sette güç veren yüksek enerjili ve agresif tempo" },
+  { icon: "🍷", label: "Evde Akşam", mood: "Akşam", text: "İki kişilik keyifli ev akşamı, loş ışık, modern chill ve groove" },
+  { icon: "🧠", label: "Derin Odak", mood: "Odaklanma", text: "Çalışırken dikkati dağıtmayan, akışta tutan derin odaklanma parçaları" },
+  { icon: "🌧️", label: "Yağmurlu Ankara", mood: "Sakin", text: "Yağmurlu bir Ankara akşamında camdan dışarı bakarken dinlenecek derin ve atmosferik seçki" }
+];
 
 function ensureMusicState() {
   if (!state.music || typeof state.music !== "object") {
@@ -60,7 +71,12 @@ function ensureMusicState() {
 
 function getTracksForMode(mode) {
   ensureMusicState();
-  if (mode === "favori" || mode === true) return state.music.favorites;
+  if (mode === "favori" || mode === true) {
+    if (selectedFavMood && selectedFavMood !== "Tümü") {
+      return state.music.favorites.filter(f => (f.mood || "Diğer") === selectedFavMood);
+    }
+    return state.music.favorites;
+  }
   if (mode === "ortak") return state.shared.couplePlaylist;
   if (mode === "search") return manualSearchResults;
   return state.music.lastRecs;
@@ -88,12 +104,43 @@ export function setMusicLang(l) { selectedLang = l; renderMuzik(); }
 export function setMusicEra(e) { selectedEra = e; renderMuzik(); }
 export function setMusicArc(a) { selectedArc = a; renderMuzik(); }
 export function setMusicCount(c) { selectedCount = Number(c) || 12; renderMuzik(); }
+export function setFavMoodFilter(m) {
+  selectedFavMood = m || "Tümü";
+  if (playingMode === "favori") stopPlaylistPreview();
+  renderMuzik();
+}
 
 export function toggleMusicFilters() {
   const hasRecs = (state.music?.lastRecs || []).length > 0;
   const currentlyOpen = filtersExpanded === null ? !hasRecs : filtersExpanded;
   filtersExpanded = !currentlyOpen;
   renderMuzik();
+}
+
+export function toggleBlindMode() {
+  blindMode = !blindMode;
+  if (blindMode) {
+    blindRevealed = new Set();
+    showToast("🙈 Kör Tadım açıldı! Önizlemeyi dinleyip ⭐ veya 👁️ ile şarkıyı aç.", { type: "info", duration: 3200 });
+  } else {
+    blindRevealed = new Set();
+  }
+  renderMuzik();
+}
+
+export function revealBlindTrack(trackId) {
+  if (!trackId) return;
+  blindRevealed.add(trackId);
+  renderMuzik();
+}
+
+export function runMusicQuickScenario(idx) {
+  const sc = QUICK_SCENARIOS[idx];
+  if (!sc || musicLoading) return;
+  selectedMood = sc.mood;
+  const inp = document.getElementById("musicExtraNote");
+  if (inp) inp.value = sc.text;
+  generateMusicRecommendations(sc.text);
 }
 
 export function renameMusicPlaylist() {
@@ -134,7 +181,7 @@ export function exportToAppleMusicShortcut(mode = "kesfet") {
   const recs = getTracksForMode(m);
   if (!recs.length) { showToast("Aktarılacak şarkı yok.", { type: "error" }); return; }
   const defaultTitle = m === "favori"
-    ? "ArslanLife Favoriler"
+    ? (selectedFavMood !== "Tümü" ? `ArslanLife Favoriler (${selectedFavMood})` : "ArslanLife Favoriler")
     : m === "ortak"
       ? "Alperen & Zeynep Mix"
       : (state.music.lastPlaylistTitle || "ArslanLife Playlist");
@@ -629,6 +676,7 @@ SADECE şu JSON formatında yanıt ver:
     state.music.lastPlaylistTitle = plTitle;
     state.music.lastRecs = initialTracks;
     filtersExpanded = false;
+    blindRevealed = new Set();
     state.music.history.unshift({
       id: histId,
       title: plTitle,
@@ -858,12 +906,23 @@ export function loadHistoryPlaylist(histId) {
   showToast(`🕘 "${item.title}" yüklendi`, { type: "success" });
 }
 
+export function deleteHistoryPlaylist(histId) {
+  ensureMusicState();
+  const item = state.music.history.find(h => h.id === histId);
+  state.music.history = state.music.history.filter(h => h.id !== histId);
+  saveLocal();
+  pushPersonalToCloud();
+  renderMuzik();
+  if (item) showToast(`🗑️ "${item.title}" geçmişten silindi`, { type: "info" });
+}
+
 export function toggleFavoriteTrack(idx, mode = "kesfet") {
   ensureMusicState();
   const m = normalizeMode(mode);
   const list = getTracksForMode(m);
   const track = list[idx];
   if (!track) return;
+  if (blindMode && m === "kesfet") blindRevealed.add(track.id);
   const existsIdx = state.music.favorites.findIndex(f => f.id === track.id);
   if (existsIdx >= 0) state.music.favorites.splice(existsIdx, 1);
   else state.music.favorites.unshift({ ...track, savedAt: Date.now() });
@@ -1030,6 +1089,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
               ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Sırayla Dinle"}
             </button>
             <button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut('${m}')">🍎 Apple Music'e Aktar</button>
+            ${m === "kesfet" ? `<button class="btn btn-xs ${blindMode ? "btn-amber" : "btn-ghost"}" onclick="toggleBlindMode()">${blindMode ? "👁️ Tümünü Aç" : "🙈 Kör Tadım"}</button>` : ""}
             <button class="btn btn-xs btn-ghost" onclick="copyMusicPlaylist('${m}')">📋</button>
           </div>
         </div>
@@ -1039,8 +1099,8 @@ function renderPlaylistView(tracks, mode = "kesfet") {
         <div style="padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,rgba(236,72,153,0.18),rgba(139,92,246,0.16));border:1px solid rgba(236,72,153,0.35);margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="flex:1;min-width:0;">
-              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔊 ${playingIdx + 1}. ${escapeHtml(activeTrack.title)}</div>
-              <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(activeTrack.artist)} • <span id="musicPreviewTime">0:00 / 0:30</span></div>
+              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔊 ${playingIdx + 1}. ${(blindMode && m === "kesfet" && !blindRevealed.has(activeTrack.id)) ? "🙈 Gizli Şarkı (Kör Tadım)" : escapeHtml(activeTrack.title)}</div>
+              <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(blindMode && m === "kesfet" && !blindRevealed.has(activeTrack.id)) ? "Dinle & Karar Ver" : escapeHtml(activeTrack.artist)} • <span id="musicPreviewTime">0:00 / 0:30</span></div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="stepPlaylistPreview(-1)">⏮</button>
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">${isPlayingAudio ? "⏸" : "▶️"}</button>
@@ -1058,6 +1118,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
           const isCouple = state.shared.couplePlaylist.some(c => c.id === t.id);
           const isNow = playingIdx === idx && playingMode === m;
           const isReplacing = m === "kesfet" && replacingIdx === idx;
+          const isHiddenBlind = blindMode && m === "kesfet" && !blindRevealed.has(t.id);
           return `
             <div style="padding:9px 4px;border-top:1px solid rgba(255,255,255,0.06);${isNow ? "background:rgba(236,72,153,0.1);border-radius:10px;padding-left:6px;padding-right:6px;" : ""}">
               <div style="display:flex;align-items:center;gap:9px;">
@@ -1065,15 +1126,22 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                   ${isNow && isPlayingAudio ? "🔊" : idx + 1}
                 </div>
                 <div onclick="playTrackPreview(${idx},'${m}')" style="position:relative;width:42px;height:42px;border-radius:8px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
-                  ${t.artwork ? `<img src="${escapeHtml(t.artwork)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />` : "🎵"}
+                  ${isHiddenBlind ? `<span style="font-size:18px;">🙈</span>` : (t.artwork ? `<img src="${escapeHtml(t.artwork)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />` : "🎵")}
                   ${t.previewUrl ? `<span style="position:absolute;inset:0;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;">${isNow && isPlayingAudio ? "⏸" : "▶"}</span>` : ""}
                 </div>
                 <div style="flex:1;min-width:0;cursor:pointer;" onclick="playTrackPreview(${idx},'${m}')">
-                  <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isNow ? "#fbcfe8" : "inherit"};">${escapeHtml(t.title)}</div>
-                  <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.artist)}${t.genre ? ` • ${escapeHtml(t.genre)}` : ""}${t.addedBy ? ` • ${escapeHtml(t.addedBy)}` : ""}</div>
-                  ${t.reason ? `<div class="muted" style="font-size:10.5px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.reason)}</div>` : ""}
+                  ${isHiddenBlind ? `
+                    <div style="font-weight:700;font-size:13px;color:${isNow ? "#fbcfe8" : "#cbd5e1"};">Gizli Parça #${idx + 1}</div>
+                    <div class="muted" style="font-size:11px;">🎧 Dinle, beğenirsen ⭐ veya 👁️ ile aç</div>
+                  ` : `
+                    <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isNow ? "#fbcfe8" : "inherit"};">${escapeHtml(t.title)}</div>
+                    <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.artist)}${t.genre ? ` • ${escapeHtml(t.genre)}` : ""}${t.addedBy ? ` • ${escapeHtml(t.addedBy)}` : ""}</div>
+                    ${t.reason ? `<div class="muted" style="font-size:10.5px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.reason)}</div>` : ""}
+                  `}
                 </div>
-                <a href="${escapeHtml(t.appleUrl || "#")}" target="_blank" rel="noopener" class="btn btn-xs btn-music" style="text-decoration:none;padding:6px 9px;font-size:13px;flex-shrink:0;" title="Apple Music'te Aç">🍎</a>
+                ${isHiddenBlind
+                  ? `<button class="btn btn-xs btn-ghost" style="padding:6px 9px;font-size:13px;flex-shrink:0;" onclick="revealBlindTrack('${escapeHtml(t.id)}')" title="Şarkıyı Aç">👁️</button>`
+                  : `<a href="${escapeHtml(t.appleUrl || "#")}" target="_blank" rel="noopener" class="btn btn-xs btn-music" style="text-decoration:none;padding:6px 9px;font-size:13px;flex-shrink:0;" title="Apple Music'te Aç">🍎</a>`}
                 <button class="btn btn-xs ${isFav ? "btn-amber" : "btn-ghost"}" style="padding:6px 9px;font-size:13px;flex-shrink:0;" onclick="toggleFavoriteTrack(${idx},'${m}')" title="Favorile">${isFav ? "★" : "☆"}</button>
               </div>
               <div style="display:flex;gap:8px;margin-top:7px;padding-left:27px;flex-wrap:wrap;">
@@ -1147,6 +1215,9 @@ export function renderMuzik() {
           </div>
         ` : `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⚙️ ${escapeHtml(filterSummary)}${selectedEra !== "Karışık" ? ` • ${escapeHtml(selectedEra)}` : ""}${selectedArc !== "Akıcı" ? ` • ${escapeHtml(selectedArc)}` : ""}</div>`}
 
+        <div class="chip-wrap" style="margin-bottom:8px;">
+          ${QUICK_SCENARIOS.map((sc, i) => `<div class="chip" onclick="runMusicQuickScenario(${i})">${sc.icon} ${sc.label}</div>`).join("")}
+        </div>
         <input id="musicExtraNote" placeholder="Senaryo / talep (örn. 2 saatlik gece sürüşü, Pazar kahvaltısı)..." />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
           ${musicLoading ? (musicLoadingNote || "🤖 Playlist hazırlanıyor...") : `✨ ${selectedCount} Şarkılık Playlist Hazırla`}
@@ -1168,6 +1239,7 @@ export function renderMuzik() {
                     <div class="muted" style="font-size:11px;">${escapeHtml(h.mood)} • ${(h.tracks || []).length} şarkı</div>
                   </div>
                   <button class="btn btn-xs btn-ghost" onclick="loadHistoryPlaylist('${escapeHtml(h.id)}')">Aç</button>
+                  <button class="btn btn-xs btn-ghost" onclick="deleteHistoryPlaylist('${escapeHtml(h.id)}')" title="Geçmişten sil">✕</button>
                 </div>`).join("")}
             </div>
           </details>
@@ -1201,11 +1273,31 @@ export function renderMuzik() {
         </div>
       </div>`;
   } else if (currentMuzikTab === "favori") {
-    const favs = state.music.favorites || [];
+    const allFavs = state.music.favorites || [];
+    const moodCounts = {};
+    allFavs.forEach(f => {
+      const k = f.mood || "Diğer";
+      moodCounts[k] = (moodCounts[k] || 0) + 1;
+    });
+    const availMoods = Object.keys(moodCounts);
+    if (selectedFavMood !== "Tümü" && !moodCounts[selectedFavMood]) selectedFavMood = "Tümü";
+    const shownFavs = getTracksForMode("favori");
+    const moodFilterHtml = availMoods.length > 1 ? `
+      <div class="card" style="padding:10px 12px;">
+        <div class="chip-wrap" style="margin-bottom:0;">
+          <div class="chip ${selectedFavMood === "Tümü" ? "active-rose" : ""}" onclick="setFavMoodFilter('Tümü')">Tümü (${allFavs.length})</div>
+          ${availMoods.map(mk => {
+            const mo = MOODS.find(x => x.id === mk);
+            const lbl = mo ? `${mo.icon} ${mo.label}` : `🎵 ${mk}`;
+            return `<div class="chip ${selectedFavMood === mk ? "active-rose" : ""}" onclick="setFavMoodFilter('${escapeHtml(mk)}')">${lbl} (${moodCounts[mk]})</div>`;
+          }).join("")}
+        </div>
+      </div>` : "";
     box.innerHTML = `
       ${renderManualSearchCard("favori")}
-      ${favs.length
-        ? renderPlaylistView(favs, "favori")
+      ${moodFilterHtml}
+      ${shownFavs.length
+        ? renderPlaylistView(shownFavs, "favori")
         : `<div class="card muted">Henüz favori şarkı kaydetmedin. Mod Keşfi'nden beğendiklerini ☆ ile veya yukarıdan arayarak ekleyebilirsin.</div>`}`;
   } else {
     const incoming = state.shared.musicShares.filter(s => s.to === me);

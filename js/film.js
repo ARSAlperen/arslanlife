@@ -1,163 +1,497 @@
 import {
-  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
+  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
 } from "./state.js?v=6.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=6.0";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";
 
-let currentFilmTab = "ara";
-let filmRecMode = "joint";
+let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
+let filmRecMode = "joint"; // "joint" | "solo"
 let filmRecMood = "Tümü";
-let filmListFilter = "Tümü";
-let lastRecHtml = "";
+let filmRecMaxMin = 0; // 0 = Tümü, 95, 120
+let filmRecPlatform = "Tümü";
+let filmHiddenGem = false;
+let filmBlindMode = false;
+let filmBlindRevealed = new Set();
+let filmFiltersOpen = false;
+let filmRecLoading = false;
+let filmSearchOpen = false;
+let filmSearchHtml = "";
+let filmListFilter = "Tümü"; // Tümü | izleyecegim | izledim | favori | biraktim | platform
+let filmPlatformFilter = "Tümü";
+let filmListQuery = "";
+let filmListSort = "recent"; // recent | myRate | tmdb | runtime
+let filmBatchRefreshing = false;
 
+// Trending & Vizyon state
+let trendingTab = "trending"; // "trending" | "vizyon"
+let trendingItems = [];
+let vizyonItems = [];
+let trendingLoading = false;
+let trendingLoaded = false;
+
+// Decision Wheel / Duel state
+let tonightPool = [];
+let tonightWinner = null;
+let duelState = null; // { queue: [], left, right, round, winner }
+
+// Couple Match celebration banner
+let recentCoupleMatch = null;
+
+// Taste / Couple Swipe Deck
+let tasteDeck = [];
+let tasteLoading = false;
+let tasteFilter = "all"; // "all" | "movie" | "tv"
+let tasteMode = "couple"; // "couple" | "taste"
+let tasteUndoStack = [];
+let tasteLoadedPages = { movie: 0, tv: 0 };
+
+const OWNED_PLATFORM_OPTIONS = [
+  "Netflix", "Disney+", "Amazon Prime Video", "Max", "BluTV", "MUBI", "Apple TV+", "GAIN", "Exxen", "TOD"
+];
+
+const FILM_QUICK_SCENARIOS = [
+  { id: "cift", icon: "💑", label: "Çift Akşamı", mode: "joint", mood: "Tümü", maxMin: 130, gem: false, note: "İki kişilik keyifli, akıcı, izledikten sonra üzerine konuşulacak film" },
+  { id: "kisa", icon: "⏱️", label: "90 dk Altı", mode: "joint", mood: "Tümü", maxMin: 95, gem: false, note: "95 dakikanın altında, temposu düşmeyen sıkı bir film" },
+  { id: "terskose", icon: "🤯", label: "Ters Köşe", mode: "joint", mood: "Gerilim / Gizem", maxMin: 0, gem: true, note: "Finaliyle şaşırtan, zekice kurgulanmış ters köşe gerilim veya gizem" },
+  { id: "komedi", icon: "😂", label: "Kafayı Boşalt", mode: "joint", mood: "Komedi / Keyifli", maxMin: 115, gem: false, note: "Yormayan, gerçekten güldüren veya iyi hissettiren keyifli film" },
+  { id: "cevher", icon: "💎", label: "Gizli Cevher", mode: "joint", mood: "Tümü", maxMin: 0, gem: true, note: "Ana akım Top-50 dışından, sinema kalitesi yüksek az bilinen gizli cevher" },
+  { id: "minidizi", icon: "🛋️", label: "Mini Dizi", mode: "joint", mood: "Tümü", maxMin: 0, gem: false, note: "Tek sezonda biten (4-8 bölüm), hafta sonu sürükleyici mini dizi" }
+];
+
+const CLICHE_BAN_LIST = [
+  "Inception", "Interstellar", "The Dark Knight", "Parasite", "Fight Club", "Pulp Fiction",
+  "The Shawshank Redemption", "The Godfather", "Forrest Gump", "The Matrix", "Shutter Island",
+  "Se7en", "Breaking Bad", "Dark", "Stranger Things", "Game of Thrones", "La Casa de Papel",
+  "Squid Game", "Black Mirror", "Prestige", "The Prestige", "Memento", "Joker", "Oppenheimer", "Dune"
+];
+
+const FALLBACK_TASTE_CATALOG = [
+  { id: 27205, title: "Başlangıç (Inception)", year: "2010", media_type: "movie", vote: "8.4", runtime: 148, genres: ["Bilim Kurgu", "Aksiyon"], overview: "Rüyaların derinliklerinden sır çalan bir hırsızın zihin bükücü son görevi." },
+  { id: 157336, title: "Yıldızlararası (Interstellar)", year: "2014", media_type: "movie", vote: "8.4", runtime: 169, genres: ["Bilim Kurgu", "Dram"], overview: "İnsanlığın geleceği için solucan deliğinden geçen bir grup kaşifin destansı yolculuğu." },
+  { id: 496243, title: "Parazit (Parasite)", year: "2019", media_type: "movie", vote: "8.5", runtime: 132, genres: ["Gerilim", "Dram"], overview: "Yoksul bir ailenin zengin bir eve sızmasıyla başlayan zekice sınıf çatışması." },
+  { id: 120467, title: "Büyük Budapeşte Oteli", year: "2014", media_type: "movie", vote: "8.1", runtime: 99, genres: ["Komedi", "Dram"], overview: "Efsanevi bir otel yöneticisi ile sadık yardımcısının renkli ve absürt macerası." },
+  { id: 76341, title: "Mad Max: Fury Road", year: "2015", media_type: "movie", vote: "7.6", runtime: 120, genres: ["Aksiyon", "Bilim Kurgu"], overview: "Çorak arazide özgürlük için amansız bir kovalamaca." },
+  { id: 329865, title: "Geliş (Arrival)", year: "2016", media_type: "movie", vote: "7.6", runtime: 116, genres: ["Bilim Kurgu", "Dram"], overview: "Dünyaya inen gizemli uzaylıların dilini çözmeye çalışan bir dilbilimcinin hikayesi." },
+  { id: 546554, title: "Bıçaklar Çekildi (Knives Out)", year: "2019", media_type: "movie", vote: "7.8", runtime: 130, genres: ["Gizem", "Komedi"], overview: "Ünlü polisiye yazarının gizemli ölümü ve eksantrik dedektifin soruşturması." },
+  { id: 95396, title: "Severance", year: "2022", media_type: "tv", vote: "8.4", runtime: 50, genres: ["Bilim Kurgu", "Gerilim"], overview: "İş ve özel hayat hafızaları cerrahi olarak ayrılan çalışanların ürpertici sırrı." },
+  { id: 70523, title: "Dark", year: "2017", media_type: "tv", vote: "8.4", runtime: 55, genres: ["Bilim Kurgu", "Gizem"], overview: "Küçük bir Alman kasabasında kaybolan çocuklar ve nesiller arası zaman döngüsü." },
+  { id: 136315, title: "The Bear", year: "2022", media_type: "tv", vote: "8.3", runtime: 35, genres: ["Dram", "Komedi"], overview: "Genç bir şefin aile sandviç dükkanını dönüştürme mücadelesi." }
+];
+
+// ================= STATE HELPERS =================
+function ensureFilmPrefs() {
+  if (!state.filmPrefs || typeof state.filmPrefs !== "object") {
+    state.filmPrefs = { ownedPlatforms: [], lastRecs: [], lastRecTitle: "", recHistory: [], disliked: [] };
+  }
+  if (!Array.isArray(state.filmPrefs.ownedPlatforms)) state.filmPrefs.ownedPlatforms = [];
+  if (!Array.isArray(state.filmPrefs.lastRecs)) state.filmPrefs.lastRecs = [];
+  if (!Array.isArray(state.filmPrefs.recHistory)) state.filmPrefs.recHistory = [];
+  if (!Array.isArray(state.filmPrefs.disliked)) state.filmPrefs.disliked = [];
+  if (!Array.isArray(state.shared.filmShares)) state.shared.filmShares = [];
+  return state.filmPrefs;
+}
+
+function normTitle(t) {
+  return String(t || "").toLowerCase().replace(/[^a-z0-9çğıöşü]/gi, "");
+}
+
+function isOwnedPlatform(providerName) {
+  const owned = ensureFilmPrefs().ownedPlatforms;
+  if (!owned.length || !providerName) return false;
+  const pn = providerName.toLowerCase();
+  return owned.some(o => {
+    const on = o.toLowerCase();
+    if (on === "max" && (pn.includes("max") || pn.includes("blutv"))) return true;
+    if (on === "amazon prime video" && pn.includes("prime")) return true;
+    return pn.includes(on) || on.includes(pn);
+  });
+}
+
+function daysUntilISO(iso) {
+  if (!iso) return null;
+  const target = new Date(iso + "T00:00:00");
+  if (isNaN(target.getTime())) return null;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return Math.round((target - now) / 86400000);
+}
+
+// ================= NAVIGATION & FILTERS =================
 export function getCurrentFilmTab() { return currentFilmTab; }
 
 export function setFilmTab(tab) {
-  currentFilmTab = tab;
-  ["ara", "listem", "zevk", "oner"].forEach(t => {
+  const mapped = tab === "ara" ? "listem" : tab;
+  currentFilmTab = ["listem", "oner", "zevk"].includes(mapped) ? mapped : "listem";
+  ["listem", "oner", "zevk"].forEach(t => {
     const el = document.getElementById("filmTab-" + t);
-    if (el) el.classList.toggle("active", t === tab);
+    if (el) el.classList.toggle("active", t === currentFilmTab);
   });
   renderFilm();
-  if (tab === "zevk" && getFilteredTasteDeck().length < 4) {
+  if (currentFilmTab === "zevk" && getFilteredTasteDeck().length < 4) {
     loadTasteDeck();
+  }
+  if (currentFilmTab === "oner" && !trendingLoaded && state.config.tmdbKey) {
+    loadTrendingAndVizyon();
   }
 }
 
 export function setFilmRecMode(mode) {
-  filmRecMode = mode;
-  lastRecHtml = "";
+  filmRecMode = mode === "solo" ? "solo" : "joint";
+  renderFilm();
+}
+export function setFilmRecMood(mood) { filmRecMood = mood; renderFilm(); }
+export function setFilmRecMaxMin(val) { filmRecMaxMin = Number(val) || 0; renderFilm(); }
+export function setFilmRecPlatform(p) { filmRecPlatform = p || "Tümü"; renderFilm(); }
+export function toggleFilmHiddenGem() { filmHiddenGem = !filmHiddenGem; renderFilm(); }
+export function toggleFilmFilters() { filmFiltersOpen = !filmFiltersOpen; renderFilm(); }
+export function toggleFilmBlindMode() {
+  filmBlindMode = !filmBlindMode;
+  filmBlindRevealed = new Set();
+  if (filmBlindMode) showToast("🙈 Kör Seçim açıldı! Sadece ipucu + süre + skor görünür.", { type: "info", duration: 2800 });
+  renderFilm();
+}
+export function revealFilmBlindCard(key) {
+  if (key === "__ALL__") {
+    ensureFilmPrefs().lastRecs.forEach((r, i) => filmBlindRevealed.add(String(r.id || i)));
+  } else {
+    filmBlindRevealed.add(String(key));
+  }
   renderFilm();
 }
 
-export function setFilmRecMood(mood) {
-  filmRecMood = mood;
-  renderFilm();
-}
+export function setFilmListFilter(f) { filmListFilter = f; renderFilm(); }
+export function setFilmPlatformFilter(p) { filmPlatformFilter = p; renderFilm(); }
+export function setFilmListQuery(q) { filmListQuery = String(q || ""); renderFilm(); }
+export function setFilmListSort(s) { filmListSort = s || "recent"; renderFilm(); }
 
-export function setFilmListFilter(f) {
-  filmListFilter = f;
-  renderFilm();
-}
-
-// ===== FAZ 3: TR YAYIN PLATFORMLARI & DİZİ SEZON/BÖLÜM BİLGİSİ =====
-async function fetchTRProviders(mediaType, tmdbId) {
-  if (!state.config.tmdbKey || !tmdbId || tmdbId > 1e11) return [];
-  try {
-    const r = await fetchWithTimeout(
-      `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${encodeURIComponent(state.config.tmdbKey)}`
-    );
-    const data = await r.json();
-    const tr = data.results?.TR;
-    if (!tr) return [];
-    const flat = (tr.flatrate || []).map(p => ({
-      name: p.provider_name,
-      logo: p.logo_path ? `https://image.tmdb.org/t/p/w45${p.logo_path}` : "",
-      kind: "abonelik"
-    }));
-    const rent = !flat.length ? (tr.rent || tr.buy || []).slice(0, 2).map(p => ({
-      name: p.provider_name,
-      logo: p.logo_path ? `https://image.tmdb.org/t/p/w45${p.logo_path}` : "",
-      kind: "kiralama"
-    })) : [];
-    const seen = new Set();
-    return [...flat, ...rent].filter(p => {
-      if (seen.has(p.name)) return false;
-      seen.add(p.name);
-      return true;
-    }).slice(0, 5);
-  } catch {
-    return [];
-  }
-}
-
-async function fetchTVDetails(tmdbId) {
-  if (!state.config.tmdbKey || !tmdbId || tmdbId > 1e11) return null;
-  try {
-    const r = await fetchWithTimeout(
-      `https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`
-    );
-    const d = await r.json();
-    const seasons = (d.seasons || [])
-      .filter(s => s.season_number > 0)
-      .map(s => ({ number: s.season_number, episodes: s.episode_count || 10 }));
-    return {
-      totalSeasons: d.number_of_seasons || seasons.length || 1,
-      totalEpisodes: d.number_of_episodes || seasons.reduce((a, s) => a + s.episodes, 0) || 10,
-      seasons
-    };
-  } catch {
-    return null;
-  }
-}
-
-function renderProvidersHtml(providers) {
-  if (!Array.isArray(providers) || !providers.length) return "";
-  return `<div class="provider-row">
-    ${providers.map(p => `
-      <span class="provider-pill" title="${p.kind === 'kiralama' ? 'Kiralama/Satın Alma' : 'Türkiye Abonelik'}">
-        ${p.logo ? `<img src="${p.logo}" alt="" />` : "📺"}
-        <span>${escapeHtml(p.name)}</span>
-      </span>`).join("")}
-  </div>`;
-}
-
-export async function refreshFilmMeta(idx) {
-  const f = state.films[idx];
-  if (!f || !state.config.tmdbKey) {
-    showToast("TR platform ve dizi bilgisi için Ayarlar'dan TMDB API anahtarını ekle.", { type: "error" });
-    return;
-  }
-  const providers = await fetchTRProviders(f.media_type || "movie", f.id);
-  f.providers = providers;
-  f.providersChecked = true;
-  if (f.media_type === "tv") {
-    const tv = await fetchTVDetails(f.id);
-    if (tv) {
-      f.progress = {
-        season: f.progress?.season || 1,
-        episode: f.progress?.episode || 1,
-        totalSeasons: tv.totalSeasons,
-        totalEpisodes: tv.totalEpisodes,
-        seasons: tv.seasons
-      };
-    }
+export function toggleOwnedPlatform(name) {
+  const prefs = ensureFilmPrefs();
+  if (prefs.ownedPlatforms.includes(name)) {
+    prefs.ownedPlatforms = prefs.ownedPlatforms.filter(x => x !== name);
+  } else {
+    prefs.ownedPlatforms.push(name);
   }
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
 }
 
-export function stepTvProgress(idx, deltaEp = 0, deltaSeason = 0) {
-  const f = state.films[idx];
-  if (!f || f.media_type !== "tv") return;
-  if (!f.progress) f.progress = { season: 1, episode: 1, totalSeasons: 1, totalEpisodes: 10, seasons: [] };
-  const p = f.progress;
-  let s = (p.season || 1) + deltaSeason;
-  let e = (p.episode || 1) + deltaEp;
+// ================= TMDB + OMDB ENRICHMENT =================
+function formatCompactVotes(raw) {
+  const n = parseInt(String(raw || "").replace(/[^0-9]/g, ""), 10);
+  if (!n || n < 100) return "";
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1000) return `${Math.round(n / 1000)}K`;
+  return String(n);
+}
 
-  if (deltaSeason !== 0) {
-    s = Math.max(1, Math.min(p.totalSeasons || 99, s));
-    e = 1;
-  } else {
-    const curSeasonInfo = (p.seasons || []).find(x => x.number === s);
-    const maxEp = curSeasonInfo ? curSeasonInfo.episodes : 99;
-    if (e > maxEp && s < (p.totalSeasons || 99)) {
-      s++;
-      e = 1;
-    } else if (e < 1) {
-      if (s > 1) {
-        s--;
-        const prevInfo = (p.seasons || []).find(x => x.number === s);
-        e = prevInfo ? prevInfo.episodes : 1;
-      } else {
-        e = 1;
+function parseAwardBadge(awardsStr) {
+  const s = String(awardsStr || "").trim();
+  if (!s || s === "N/A") return "";
+  let m = s.match(/Won\s+(\d+)\s+Oscars?/i);
+  if (m) return `🏆 ${m[1]} Oscar`;
+  m = s.match(/Nominated\s+for\s+(\d+)\s+Oscars?/i);
+  if (m) return `🏆 ${m[1]} Oscar Adayı`;
+  m = s.match(/Won\s+(\d+)\s+(?:Primetime\s+)?Emmys?/i);
+  if (m) return `🏆 ${m[1]} Emmy`;
+  m = s.match(/Nominated\s+for\s+(\d+)\s+(?:Primetime\s+)?Emmys?/i);
+  if (m) return `🏆 ${m[1]} Emmy Adayı`;
+  m = s.match(/Won\s+(\d+)\s+Golden\s+Globes?/i);
+  if (m) return `🏆 ${m[1]} Altın Küre`;
+  m = s.match(/(\d+)\s+wins?/i);
+  if (m && parseInt(m[1], 10) >= 10) return `🏆 ${m[1]} Ödül`;
+  return "";
+}
+
+async function fetchOMDbScores(imdbId) {
+  const key = (state.config.omdbKey || "").trim();
+  if (!key || !imdbId) return null;
+  try {
+    const r = await fetchWithTimeout(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`, {}, 6000);
+    const d = await r.json();
+    if (!d || d.Response === "False") return null;
+    const imdbRating = d.imdbRating && d.imdbRating !== "N/A" ? d.imdbRating : "";
+    const imdbVotes = formatCompactVotes(d.imdbVotes);
+    const rtObj = (d.Ratings || []).find(x => x.Source === "Rotten Tomatoes");
+    const rtScore = rtObj && rtObj.Value ? rtObj.Value : "";
+    const metascore = d.Metascore && d.Metascore !== "N/A" && /^\d+$/.test(String(d.Metascore).trim()) ? String(d.Metascore).trim() : "";
+    const awardBadge = parseAwardBadge(d.Awards);
+    return { imdbRating, imdbVotes, rtScore, metascore, awardBadge };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFullTMDBDetails(mediaType, tmdbId) {
+  if (!state.config.tmdbKey || !tmdbId || tmdbId > 1e11) return null;
+  const mt = mediaType === "tv" ? "tv" : "movie";
+  const key = encodeURIComponent(state.config.tmdbKey);
+  try {
+    const r = await fetchWithTimeout(
+      `https://api.themoviedb.org/3/${mt}/${tmdbId}?api_key=${key}&language=tr-TR&append_to_response=watch/providers,external_ids,videos,credits`,
+      {}, 7500
+    );
+    const d = await r.json();
+    if (!d || d.status_code) return null;
+
+    // Providers (TR)
+    const tr = d["watch/providers"]?.results?.TR;
+    let providers = [];
+    if (tr) {
+      const flat = (tr.flatrate || []).map(p => ({ name: p.provider_name, logo: p.logo_path ? `https://image.tmdb.org/t/p/w45${p.logo_path}` : "", type: "abonelik" }));
+      const rent = (tr.rent || []).map(p => ({ name: p.provider_name, logo: p.logo_path ? `https://image.tmdb.org/t/p/w45${p.logo_path}` : "", type: "kiralik" }));
+      const seen = new Set();
+      providers = [...flat, ...rent].filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; }).slice(0, 5);
+    }
+
+    // Runtime & Genres
+    const runtime = mt === "movie"
+      ? (Number(d.runtime) || 0)
+      : (Array.isArray(d.episode_run_time) && d.episode_run_time[0] ? Number(d.episode_run_time[0]) : (d.last_episode_to_air?.runtime || 0));
+    const genres = (d.genres || []).map(g => g.name).slice(0, 3);
+
+    // IMDb ID & Trailer
+    const imdbId = d.external_ids?.imdb_id || d.imdb_id || "";
+    const videos = d.videos?.results || [];
+    const ytTrailer = videos.find(v => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser")) || videos.find(v => v.site === "YouTube");
+    const trailerKey = ytTrailer ? ytTrailer.key : "";
+
+    // Director / Creator & Top Cast
+    let director = null;
+    if (mt === "movie") {
+      const dir = (d.credits?.crew || []).find(c => c.job === "Director");
+      if (dir) director = { id: dir.id, name: dir.name };
+    } else if (Array.isArray(d.created_by) && d.created_by[0]) {
+      director = { id: d.created_by[0].id, name: d.created_by[0].name };
+    }
+    const cast = (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name }));
+
+    // TV seasons & next episode
+    let tvMeta = null;
+    if (mt === "tv") {
+      const seasons = (d.seasons || []).filter(s => s.season_number > 0).map(s => ({ number: s.season_number, episodes: s.episode_count || 1 }));
+      tvMeta = {
+        totalSeasons: d.number_of_seasons || seasons.length || 1,
+        totalEpisodes: d.number_of_episodes || seasons.reduce((a, b) => a + b.episodes, 0) || 1,
+        seasons,
+        nextEpisodeDate: d.next_episode_to_air?.air_date || "",
+        nextEpisodeCode: d.next_episode_to_air ? `S${d.next_episode_to_air.season_number}B${d.next_episode_to_air.episode_number}` : ""
+      };
+    }
+
+    // Optional live OMDb IMDb + RT + Metascore + Awards
+    let imdbScore = "";
+    let imdbVotes = "";
+    let rtScore = "";
+    let metascore = "";
+    let awardBadge = "";
+    if (imdbId && (state.config.omdbKey || "").trim()) {
+      const omdb = await fetchOMDbScores(imdbId);
+      if (omdb) {
+        imdbScore = omdb.imdbRating || "";
+        imdbVotes = omdb.imdbVotes || "";
+        rtScore = omdb.rtScore || "";
+        metascore = omdb.metascore || "";
+        awardBadge = omdb.awardBadge || "";
       }
     }
+
+    return {
+      providers, runtime, genres, imdbId, imdbScore, imdbVotes, rtScore, metascore, awardBadge, trailerKey, director, cast, tvMeta,
+      overview: d.overview || "",
+      vote: d.vote_average ? d.vote_average.toFixed(1) : ""
+    };
+  } catch {
+    return null;
   }
-  p.season = s;
-  p.episode = e;
+}
+
+// ================= SCORE BADGES & TRAILER HELPERS =================
+function renderScoreBadgesHtml(item) {
+  const imdbId = item.imdbId || "";
+  const imdbScore = item.imdbScore || item.imdbEst || "";
+  const imdbVotes = item.imdbVotes || "";
+  const rtScore = item.rtScore || item.rtEst || "";
+  const mc = item.metascore ? parseInt(item.metascore, 10) : 0;
+  const awardBadge = item.awardBadge || "";
+  const title = item.title || "";
+  const year = item.year || "";
+  const imdbHref = imdbId
+    ? `https://www.imdb.com/title/${encodeURIComponent(imdbId)}/`
+    : `https://www.imdb.com/find/?q=${encodeURIComponent(title + (year ? " " + year : ""))}`;
+  const rtHref = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
+
+  const votesHtml = imdbVotes ? `<span class="score-votes">(${escapeHtml(imdbVotes)})</span>` : "";
+  const imdbBadge = `<a class="score-pill score-imdb" href="${imdbHref}" target="_blank" rel="noopener" onclick="event.stopPropagation();" title="IMDb'de aç"><span class="score-logo-imdb">IMDb</span><span>${imdbScore ? escapeHtml(imdbScore) : "→"}</span>${votesHtml}</a>`;
+  const rtBadge = `<a class="score-pill score-rt" href="${rtHref}" target="_blank" rel="noopener" onclick="event.stopPropagation();" title="Rotten Tomatoes'ta aç"><span>🍅</span><span>${rtScore ? escapeHtml(rtScore) : "RT"}</span></a>`;
+  const mcClass = mc >= 61 ? "mc-high" : (mc >= 40 ? "mc-mid" : "mc-low");
+  const mcBadge = mc > 0
+    ? `<span class="score-pill score-mc ${mcClass}" title="Metacritic Metascore"><span class="score-logo-mc">MC</span><span>${mc}</span></span>`
+    : "";
+  const tmdbBadge = item.vote && item.vote !== "-"
+    ? `<span class="score-pill score-tmdb">TMDB ${escapeHtml(item.vote)}</span>`
+    : "";
+  const awardHtml = awardBadge
+    ? `<span class="score-pill score-award">${escapeHtml(awardBadge)}</span>`
+    : "";
+
+  return `<div class="score-pill-row">${imdbBadge}${rtBadge}${mcBadge}${tmdbBadge}${awardHtml}</div>`;
+}
+
+function renderProvidersHtml(providers) {
+  if (!providers || !providers.length) return "";
+  return `<div class="provider-row">${providers.map(p => {
+    const owned = isOwnedPlatform(p.name);
+    return `
+    <span class="provider-pill ${owned ? "owned" : ""}" title="${escapeHtml(p.name)} (${p.type === "abonelik" ? "Abonelik" : "Kiralık"})">
+      ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="" />` : "📺"}
+      <span>${escapeHtml(p.name)}${owned ? " ✓" : ""}</span>
+    </span>`;
+  }).join("")}</div>`;
+}
+
+export function openFilmTrailer(trailerKey, encodedTitle, year = "") {
+  if (trailerKey) {
+    window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(trailerKey)}`, "_blank", "noopener");
+    return;
+  }
+  const title = decodeURIComponent(encodedTitle || "");
+  const q = encodeURIComponent(`${title} ${year} official trailer fragman`.trim());
+  window.open(`https://www.youtube.com/results?search_query=${q}`, "_blank", "noopener");
+}
+
+// ================= BATCH REFRESH MISSING META (#7 & #28) =================
+export async function refreshAllMissingFilmMeta() {
+  if (filmBatchRefreshing) return;
+  if (!state.config.tmdbKey) {
+    showToast("Eksik bilgileri doldurmak için Ayarlar'dan TMDB anahtarı ekle.", { type: "error" });
+    return;
+  }
+  const targets = state.films.filter(f => f.id < 1e11 && (!f.runtime || !f.genres?.length || !f.imdbId || (f.media_type === "tv" && !f.progress) || ((state.config.omdbKey || "").trim() && (!f.imdbScore || !f.imdbVotes))));
+  if (!targets.length) {
+    showToast("Tüm filmlerin bilgileri güncel!", { type: "success" });
+    return;
+  }
+  filmBatchRefreshing = true;
+  renderFilm();
+  showToast(`🔄 ${targets.length} içeriğin detayları güncelleniyor...`, { type: "info", duration: 2600 });
+
+  let updated = 0;
+  for (let i = 0; i < targets.length; i += 4) {
+    const chunk = targets.slice(i, i + 4);
+    await Promise.all(chunk.map(async (f) => {
+      const det = await fetchFullTMDBDetails(f.media_type || "movie", f.id);
+      if (!det) return;
+      if (det.providers?.length) f.providers = det.providers;
+      if (det.runtime) f.runtime = det.runtime;
+      if (det.genres?.length) f.genres = det.genres;
+      if (det.imdbId) f.imdbId = det.imdbId;
+      if (det.imdbScore) f.imdbScore = det.imdbScore;
+      if (det.imdbVotes) f.imdbVotes = det.imdbVotes;
+      if (det.rtScore) f.rtScore = det.rtScore;
+      if (det.metascore) f.metascore = det.metascore;
+      if (det.awardBadge) f.awardBadge = det.awardBadge;
+      if (det.trailerKey) f.trailerKey = det.trailerKey;
+      if (det.director) f.director = det.director;
+      if (det.cast?.length) f.cast = det.cast;
+      if (det.vote) f.vote = det.vote;
+      if (det.tvMeta) {
+        f.progress = {
+          season: f.progress?.season || 1,
+          episode: f.progress?.episode || 0,
+          totalSeasons: det.tvMeta.totalSeasons,
+          totalEpisodes: det.tvMeta.totalEpisodes,
+          seasons: det.tvMeta.seasons,
+          nextEpisodeDate: det.tvMeta.nextEpisodeDate,
+          nextEpisodeCode: det.tvMeta.nextEpisodeCode
+        };
+      }
+      f.metaUpdatedAt = Date.now();
+      updated++;
+    }));
+  }
+  filmBatchRefreshing = false;
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(`✅ ${updated} içerik güncellendi!`, { type: "success" });
+  renderFilm();
+}
+
+export async function refreshFilmMeta(idx) {
+  const f = state.films[idx];
+  if (!f || !state.config.tmdbKey) {
+    showToast("TMDB API anahtarını Ayarlar'dan ekle.", { type: "error" });
+    return;
+  }
+  const det = await fetchFullTMDBDetails(f.media_type || "movie", f.id);
+  if (det) {
+    if (det.providers?.length) f.providers = det.providers;
+    if (det.runtime) f.runtime = det.runtime;
+    if (det.genres?.length) f.genres = det.genres;
+    if (det.imdbId) f.imdbId = det.imdbId;
+    if (det.imdbScore) f.imdbScore = det.imdbScore;
+    if (det.imdbVotes) f.imdbVotes = det.imdbVotes;
+    if (det.rtScore) f.rtScore = det.rtScore;
+    if (det.metascore) f.metascore = det.metascore;
+    if (det.awardBadge) f.awardBadge = det.awardBadge;
+    if (det.trailerKey) f.trailerKey = det.trailerKey;
+    if (det.director) f.director = det.director;
+    if (det.cast?.length) f.cast = det.cast;
+    if (det.tvMeta) {
+      f.progress = {
+        season: f.progress?.season || 1,
+        episode: f.progress?.episode || 0,
+        totalSeasons: det.tvMeta.totalSeasons,
+        totalEpisodes: det.tvMeta.totalEpisodes,
+        seasons: det.tvMeta.seasons,
+        nextEpisodeDate: det.tvMeta.nextEpisodeDate,
+        nextEpisodeCode: det.tvMeta.nextEpisodeCode
+      };
+    }
+    f.metaUpdatedAt = Date.now();
+    saveLocal();
+    pushPersonalToCloud();
+    renderFilm();
+  }
+}
+
+// ================= TV PROGRESS & UPCOMING ALERTS (#9 & #28) =================
+export function stepTvProgress(idx, deltaEp = 0, deltaSeason = 0) {
+  const f = state.films[idx];
+  if (!f) return;
+  if (!f.progress) {
+    f.progress = { season: 1, episode: 0, totalSeasons: 1, totalEpisodes: 10, seasons: [] };
+  }
+  const p = f.progress;
+  const maxSeason = p.totalSeasons || 99;
+  const getSeasonMaxEp = (sn) => {
+    const found = (p.seasons || []).find(s => s.number === sn);
+    return found ? found.episodes : 24;
+  };
+  if (deltaSeason !== 0) {
+    p.season = Math.max(1, Math.min(maxSeason, (p.season || 1) + deltaSeason));
+    p.episode = 1;
+  } else if (deltaEp !== 0) {
+    let ep = (p.episode || 0) + deltaEp;
+    let sn = p.season || 1;
+    const maxEp = getSeasonMaxEp(sn);
+    if (ep > maxEp) {
+      if (sn < maxSeason) { sn += 1; ep = 1; }
+      else {
+        ep = maxEp;
+        if (f.status !== "izledim") {
+          f.status = "izledim";
+          showToast(`🎉 ${f.title} bitti! İzlendi olarak işaretlendi.`, { type: "success" });
+        }
+      }
+    } else if (ep < 0) {
+      if (sn > 1) { sn -= 1; ep = getSeasonMaxEp(sn); }
+      else ep = 0;
+    }
+    p.season = sn;
+    p.episode = ep;
+  }
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
@@ -165,132 +499,291 @@ export function stepTvProgress(idx, deltaEp = 0, deltaSeason = 0) {
 
 function calcWatchedEpisodes(p) {
   if (!p) return { watched: 0, total: 0, pct: 0 };
-  const seasons = p.seasons || [];
+  const total = p.totalEpisodes || 0;
   let watched = 0;
-  if (seasons.length) {
-    seasons.forEach(s => {
+  if (p.seasons && p.seasons.length) {
+    for (const s of p.seasons) {
       if (s.number < p.season) watched += s.episodes;
-      else if (s.number === p.season) watched += Math.min(p.episode, s.episodes);
-    });
+      else if (s.number === p.season) watched += Math.min(p.episode || 0, s.episodes);
+    }
   } else {
-    watched = ((p.season - 1) * 10) + p.episode;
+    watched = Math.max(0, ((p.season || 1) - 1) * 10 + (p.episode || 0));
   }
-  const total = p.totalEpisodes || Math.max(watched, 1);
-  return { watched, total, pct: Math.min(100, Math.round((watched / total) * 100)) };
+  const pct = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : 0;
+  return { watched, total, pct };
+}
+
+export function getUpcomingTvAlerts() {
+  const alerts = [];
+  (state.films || []).forEach(f => {
+    if (f.media_type !== "tv" || f.status === "biraktim") return;
+    const nextDate = f.progress?.nextEpisodeDate;
+    if (!nextDate) return;
+    const diff = daysUntilISO(nextDate);
+    if (diff !== null && diff >= 0 && diff <= 7) {
+      const when = diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün sonra`);
+      alerts.push({
+        icon: "📺",
+        text: `${f.title} ${f.progress.nextEpisodeCode || "yeni bölüm"} — ${when}`,
+        urgent: diff <= 2,
+        mod: "film"
+      });
+    }
+  });
+  return alerts;
+}
+
+// ================= INLINE SEARCH (MOVIES, TV & PEOPLE #4 & #16) =================
+export function clearFilmSearch() {
+  filmSearchOpen = false;
+  filmSearchHtml = "";
+  const inp = document.getElementById("filmQuery");
+  if (inp) inp.value = "";
+  renderFilm();
 }
 
 export async function searchTMDB() {
-  const q = document.getElementById("filmQuery").value.trim();
+  const inp = document.getElementById("filmQuery");
+  const q = inp ? inp.value.trim() : "";
   if (!q) return;
-  const resBox = document.getElementById("filmResults");
+  filmSearchOpen = true;
   if (!state.config.tmdbKey) {
-    resBox.innerHTML = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya aşağıdan manuel kaydet.<br><br><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">"${escapeHtml(q)}" Başlığını Manuel Ekle</button></div>`;
+    filmSearchHtml = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya manuel kaydet.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">"${escapeHtml(q)}" Manuel Ekle</button></div></div>`;
+    renderFilm();
     return;
   }
-  resBox.innerHTML = `<div class="card muted">TMDB'de aranıyor (TR yayın platformlarıyla)...</div>`;
+  filmSearchHtml = `<div class="card muted">🔍 TMDB'de aranıyor...</div>`;
+  renderFilm();
   try {
     const r = await fetchWithTimeout(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}`);
     const data = await r.json();
-    const items = (data.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 8);
-    if (!items.length) { resBox.innerHTML = `<div class="card muted">Sonuç bulunamadı.</div>`; return; }
+    const raw = (data.results || []).slice(0, 10);
+    const people = raw.filter(x => x.media_type === "person").slice(0, 3);
+    const items = raw.filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 7);
 
-    // Fetch TR watch providers in parallel
-    const providersList = await Promise.all(items.map(it => fetchTRProviders(it.media_type, it.id)));
+    if (!items.length && !people.length) {
+      filmSearchHtml = `<div class="card muted">Sonuç bulunamadı.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">Manuel Ekle</button></div></div>`;
+      renderFilm();
+      return;
+    }
 
-    resBox.innerHTML = items.map((it, idx) => {
-      const title = it.title || it.name;
-      const year = (it.release_date || it.first_air_date || "").slice(0, 4);
-      const poster = it.poster_path ? `https://image.tmdb.org/t/p/w200${it.poster_path}` : "";
-      const providers = providersList[idx] || [];
-      const payload = encodeURIComponent(JSON.stringify({
-        id: it.id, media_type: it.media_type, title, year, poster,
-        vote: it.vote_average ? it.vote_average.toFixed(1) : "-",
-        providers, providersChecked: true
-      }));
-      return `
-        <div class="card movie-card">
-          ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster"></div>`}
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;">${escapeHtml(title)} <span class="muted">(${escapeHtml(year)})</span></div>
-            <div class="muted" style="margin:4px 0;">⭐ ${it.vote_average ? it.vote_average.toFixed(1) : "-"} • ${it.media_type === "tv" ? "Dizi" : "Film"}</div>
-            ${renderProvidersHtml(providers)}
-            <div style="display:flex;gap:6px;margin-top:8px;">
-              <button class="btn btn-sm btn-green" onclick="saveFilm('${payload}','izledim')">İzledim</button>
-              <button class="btn btn-sm btn-ghost" onclick="saveFilm('${payload}','izleyecegim')">Listeme Al</button>
-            </div>
-          </div>
-        </div>`;
-    }).join("");
+    const enriched = await Promise.all(items.map(async (it) => {
+      const det = await fetchFullTMDBDetails(it.media_type, it.id);
+      return { it, det };
+    }));
+
+    const peopleHtml = people.length ? `
+      <div class="card" style="padding:10px 12px;">
+        <div class="muted" style="font-size:11px;margin-bottom:6px;">🎬 Yönetmen / Oyuncu</div>
+        <div class="chip-row">
+          ${people.map(p => `<div class="chip" onclick="searchTMDBPerson(${p.id}, '${encodeURIComponent(p.name)}')">👤 ${escapeHtml(p.name)}</div>`).join("")}
+        </div>
+      </div>` : "";
+
+    filmSearchHtml = `
+      <div class="row" style="margin-bottom:6px;">
+        <span class="muted" style="font-size:12px;">🔍 "${escapeHtml(q)}" sonuçları</span>
+        <button class="btn btn-xs btn-ghost" onclick="clearFilmSearch()">✕ Kapat</button>
+      </div>
+      ${peopleHtml}
+      ${enriched.map(({ it, det }) => renderSearchResultCard(it, det)).join("")}
+    `;
   } catch {
-    resBox.innerHTML = `<div class="card muted">TMDB bağlantı hatası. Anahtarını kontrol et.</div>`;
+    filmSearchHtml = `<div class="card muted">TMDB bağlantı hatası. Anahtarını kontrol et.</div>`;
   }
+  renderFilm();
 }
 
+export async function searchTMDBPerson(personId, encodedName) {
+  if (!state.config.tmdbKey || !personId) return;
+  const name = decodeURIComponent(encodedName || "");
+  currentFilmTab = "listem";
+  ["listem", "oner", "zevk"].forEach(t => document.getElementById("filmTab-" + t)?.classList.toggle("active", t === "listem"));
+  filmSearchOpen = true;
+  filmSearchHtml = `<div class="card muted">🎬 ${escapeHtml(name)} filmografisi yükleniyor...</div>`;
+  renderFilm();
+  try {
+    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/person/${personId}/combined_credits?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
+    const data = await r.json();
+    const seen = new Set();
+    const all = [...(data.crew || []).filter(x => x.job === "Director"), ...(data.cast || [])]
+      .filter(x => (x.media_type === "movie" || x.media_type === "tv") && x.vote_count > 40)
+      .filter(x => { if (seen.has(x.id)) return false; seen.add(x.id); return true; })
+      .sort((a, b) => (b.vote_average || 0) * Math.log10((b.vote_count || 1) + 10) - (a.vote_average || 0) * Math.log10((a.vote_count || 1) + 10))
+      .slice(0, 8);
+
+    const enriched = await Promise.all(all.map(async (it) => ({ it, det: await fetchFullTMDBDetails(it.media_type, it.id) })));
+    filmSearchHtml = `
+      <div class="row" style="margin-bottom:6px;">
+        <span style="font-weight:700;font-size:13px;">🎬 ${escapeHtml(name)} — Öne Çıkanlar</span>
+        <button class="btn btn-xs btn-ghost" onclick="clearFilmSearch()">✕ Kapat</button>
+      </div>
+      ${enriched.map(({ it, det }) => renderSearchResultCard(it, det)).join("")}
+    `;
+  } catch {
+    filmSearchHtml = `<div class="card muted">Filmografi alınamadı.</div>`;
+  }
+  renderFilm();
+}
+
+function renderSearchResultCard(it, det) {
+  const title = it.title || it.name || "";
+  const year = (it.release_date || it.first_air_date || "").slice(0, 4);
+  const poster = it.poster_path ? `https://image.tmdb.org/t/p/w200${it.poster_path}` : "";
+  const payloadObj = {
+    id: it.id, title, year, media_type: it.media_type || "movie", poster,
+    vote: det?.vote || (it.vote_average || 0).toFixed(1),
+    overview: det?.overview || it.overview || "",
+    providers: det?.providers || [],
+    runtime: det?.runtime || 0,
+    genres: det?.genres || [],
+    imdbId: det?.imdbId || "",
+    imdbScore: det?.imdbScore || "",
+    imdbVotes: det?.imdbVotes || "",
+    rtScore: det?.rtScore || "",
+    metascore: det?.metascore || "",
+    awardBadge: det?.awardBadge || "",
+    trailerKey: det?.trailerKey || "",
+    director: det?.director || null,
+    cast: det?.cast || []
+  };
+  const payload = encodeURIComponent(JSON.stringify(payloadObj));
+  const metaBits = [
+    year,
+    it.media_type === "tv" ? "Dizi" : "Film",
+    det?.runtime ? `⏱️ ${det.runtime} dk${it.media_type === "tv" ? "/blm" : ""}` : ""
+  ].filter(Boolean).join(" • ");
+
+  return `
+    <div class="card">
+      <div class="movie-card">
+        ${poster ? `<img class="poster" src="${escapeHtml(poster)}" alt="" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(title)}</div>
+          <div class="muted" style="font-size:11.5px;margin:2px 0 4px;">${escapeHtml(metaBits)}</div>
+          ${renderScoreBadgesHtml(payloadObj)}
+          ${det?.genres?.length ? `<div class="muted" style="font-size:11px;margin-top:3px;">${escapeHtml(det.genres.join(" • "))}</div>` : ""}
+          ${renderProvidersHtml(det?.providers)}
+          <div class="row" style="margin-top:8px;justify-content:flex-start;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-xs btn-cyan" onclick="saveFilm('${payload}','izleyecegim')">+ İzleyeceğim</button>
+            <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izledim')">✓ İzledim</button>
+            <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(det?.trailerKey || "")}','${encodeURIComponent(title)}','${escapeHtml(year)}')">▶️ Fragman</button>
+            <button class="btn btn-xs btn-purple" onclick="sendFilmToPartner('${payload}')">💌 Gönder</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ================= CRUD: SAVE, RATE (0.5 STEP #14), FAVORITE (#15), DNF (#13) =================
 export function addFilmManualEncoded(encodedTitle) {
   const title = decodeURIComponent(encodedTitle);
-  state.films.unshift({ id: Date.now(), media_type: "movie", title, year: "", poster: "", vote: "-", status: "izledim", myRate: 8 });
-  saveLocal();
-  pushPersonalToCloud();
-  showToast("Listene eklendi!", { type: "success" });
-}
-
-export async function saveFilm(encoded, status) {
-  const obj = JSON.parse(decodeURIComponent(encoded));
-  if (state.films.some(f => f.id === obj.id || f.title.toLowerCase() === obj.title.toLowerCase())) {
-    showToast(`"${obj.title}" zaten listende var.`);
-    return;
-  }
-  const entry = { ...obj, status, myRate: status === "izledim" ? 4 : 0 };
-  if (entry.media_type === "tv" && !entry.progress) {
-    entry.progress = { season: 1, episode: 1, totalSeasons: 1, totalEpisodes: 10, seasons: [] };
-  }
+  const entry = { id: Date.now(), title, year: "", media_type: "movie", poster: "", vote: "-", status: "izleyecegim", myRate: 0, favorite: false, addedAt: Date.now() };
   state.films.unshift(entry);
   saveLocal();
   pushPersonalToCloud();
-  showToast(`"${obj.title}" listene kaydedildi!`, { type: "success" });
+  showToast(`"${title}" eklendi.`, { type: "success" });
+  clearFilmSearch();
+}
 
-  // Background enrich TR providers + TV seasons
-  if (state.config.tmdbKey && entry.id < 1e11) {
-    if (!entry.providersChecked) {
-      entry.providers = await fetchTRProviders(entry.media_type || "movie", entry.id);
-      entry.providersChecked = true;
-    }
-    if (entry.media_type === "tv") {
-      const tv = await fetchTVDetails(entry.id);
-      if (tv) entry.progress = { season: 1, episode: 1, ...tv };
-    }
-    saveLocal();
-    pushPersonalToCloud();
-    if (currentFilmTab === "listem") renderFilm();
+export async function saveFilm(encoded, status) {
+  const item = JSON.parse(decodeURIComponent(encoded));
+  const idx = state.films.findIndex(f => f.id === item.id || normTitle(f.title) === normTitle(item.title));
+  let entry;
+  if (idx > -1) {
+    state.films[idx] = { ...state.films[idx], ...item, status };
+    entry = state.films[idx];
+  } else {
+    entry = { ...item, status, myRate: item.myRate || 0, favorite: !!item.favorite, addedAt: Date.now() };
+    state.films.unshift(entry);
   }
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(`"${item.title}" ${status === "izledim" ? "İzlediklerim" : "İzleyeceklerim"} listesine eklendi.`, { type: "success" });
+
+  // Background detail enrichment if missing
+  if (state.config.tmdbKey && entry.id < 1e11 && (!entry.runtime || !entry.imdbId || (entry.media_type === "tv" && !entry.progress))) {
+    const det = await fetchFullTMDBDetails(entry.media_type || "movie", entry.id);
+    if (det) {
+      if (det.providers?.length) entry.providers = det.providers;
+      if (det.runtime) entry.runtime = det.runtime;
+      if (det.genres?.length) entry.genres = det.genres;
+      if (det.imdbId) entry.imdbId = det.imdbId;
+      if (det.imdbScore) entry.imdbScore = det.imdbScore;
+      if (det.imdbVotes) entry.imdbVotes = det.imdbVotes;
+      if (det.rtScore) entry.rtScore = det.rtScore;
+      if (det.metascore) entry.metascore = det.metascore;
+      if (det.awardBadge) entry.awardBadge = det.awardBadge;
+      if (det.trailerKey) entry.trailerKey = det.trailerKey;
+      if (det.director) entry.director = det.director;
+      if (det.cast?.length) entry.cast = det.cast;
+      if (det.tvMeta) {
+        entry.progress = {
+          season: entry.progress?.season || 1,
+          episode: entry.progress?.episode || 0,
+          totalSeasons: det.tvMeta.totalSeasons,
+          totalEpisodes: det.tvMeta.totalEpisodes,
+          seasons: det.tvMeta.seasons,
+          nextEpisodeDate: det.tvMeta.nextEpisodeDate,
+          nextEpisodeCode: det.tvMeta.nextEpisodeCode
+        };
+      }
+      saveLocal();
+      pushPersonalToCloud();
+    }
+  }
+  renderFilm();
 }
 
 export function updateFilmRate(idx, rate) {
-  if (!state.films[idx]) return;
-  state.films[idx].myRate = Math.max(1, Math.min(5, Number(rate) || 0));
-  if (state.films[idx].status !== "izledim") state.films[idx].status = "izledim";
+  const f = state.films[idx];
+  if (!f) return;
+  const val = Math.max(0, Math.min(5, Math.round(Number(rate) * 2) / 2));
+  f.myRate = val;
+  if (val > 0 && f.status !== "izledim") f.status = "izledim";
+  saveLocal();
+  pushPersonalToCloud();
+  renderFilm();
+}
+
+export function toggleFilmFavorite(idx) {
+  const f = state.films[idx];
+  if (!f) return;
+  f.favorite = !f.favorite;
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(f.favorite ? `❤️ "${f.title}" başucu favorilere eklendi!` : `"${f.title}" favorilerden çıkarıldı.`, { type: "info", duration: 2200 });
+  renderFilm();
+}
+
+export function setFilmStatus(idx, status) {
+  const f = state.films[idx];
+  if (!f) return;
+  f.status = ["izleyecegim", "izledim", "biraktim"].includes(status) ? status : "izleyecegim";
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
 }
 
 export function toggleFilmStatus(idx) {
-  state.films[idx].status = state.films[idx].status === "izledim" ? "izleyecegim" : "izledim";
+  const f = state.films[idx];
+  if (!f) return;
+  f.status = f.status === "izledim" ? "izleyecegim" : "izledim";
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
 }
 
 export function removeFilm(idx) {
-  const removed = state.films.splice(idx, 1)[0];
+  const removed = state.films[idx];
   if (!removed) return;
+  state.films.splice(idx, 1);
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
   showToast(`"${removed.title}" silindi.`, {
-    duration: 4500,
-    undoLabel: "Geri Al",
-    onUndo: () => {
+    type: "info",
+    undo: () => {
       state.films.splice(idx, 0, removed);
       saveLocal();
       pushPersonalToCloud();
@@ -299,257 +792,388 @@ export function removeFilm(idx) {
   });
 }
 
-async function enrichRecWithTMDB(title) {
-  if (!state.config.tmdbKey) return null;
+// ================= PARTNER SHARE "BUNU İZLEYELİM Mİ?" (#26) =================
+export function sendFilmToPartner(encoded) {
+  ensureFilmPrefs();
+  const item = JSON.parse(decodeURIComponent(encoded));
+  const myProfile = state.config.profile || "alperen";
+  const partnerName = partnerProfileId() === "zeynep" ? "Zeynep" : "Alperen";
+  state.shared.filmShares.unshift({
+    id: Date.now(),
+    from: myProfile,
+    fromName: profileDisplayName(),
+    to: partnerProfileId(),
+    item: {
+      id: item.id || Date.now(),
+      title: item.title,
+      year: item.year || "",
+      media_type: item.media_type || "movie",
+      poster: item.poster || "",
+      vote: item.vote || "-",
+      runtime: item.runtime || 0,
+      genres: item.genres || [],
+      imdbId: item.imdbId || "",
+      imdbScore: item.imdbScore || "",
+      rtScore: item.rtScore || "",
+      trailerKey: item.trailerKey || "",
+      providers: item.providers || []
+    },
+    reply: "",
+    createdAt: Date.now()
+  });
+  state.shared.filmShares = state.shared.filmShares.slice(0, 20);
+  saveLocal();
+  pushSharedToCloud(true);
+  showToast(`💌 "${item.title}" ${partnerName}'e gönderildi!`, { type: "success" });
+}
+
+export function respondFilmShare(shareId, action) {
+  ensureFilmPrefs();
+  const sh = state.shared.filmShares.find(x => x.id === shareId);
+  if (!sh) return;
+  if (action === "tonight" || action === "list") {
+    const encoded = encodeURIComponent(JSON.stringify(sh.item));
+    saveFilm(encoded, "izleyecegim");
+    sh.reply = action === "tonight" ? "👍 Bu Akşam İzleyelim!" : "📌 Listeye Aldım";
+    showToast(action === "tonight" ? `🎬 "${sh.item.title}" bu akşam için onaylandı!` : `📌 "${sh.item.title}" listene eklendi.`, { type: "success" });
+  } else {
+    state.shared.filmShares = state.shared.filmShares.filter(x => x.id !== shareId);
+  }
+  saveLocal();
+  pushSharedToCloud(true);
+  renderFilm();
+}
+
+// ================= AI RECOMMENDATIONS (FAST + INSTANT + PERSISTED + BLIND + SIMILAR) =================
+async function enrichSingleRecWithTMDB(title, mediaHint = "") {
+  if (!state.config.tmdbKey || !title) return null;
   try {
-    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(title)}`);
+    const r = await fetchWithTimeout(
+      `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(title)}`,
+      {}, 6000
+    );
     const data = await r.json();
-    const hit = (data.results || []).find(x => x.media_type === "movie" || x.media_type === "tv");
+    const candidates = (data.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv");
+    const hit = (mediaHint ? candidates.find(x => x.media_type === mediaHint) : null) || candidates[0];
     if (!hit) return null;
-    const providers = await fetchTRProviders(hit.media_type, hit.id);
+    const det = await fetchFullTMDBDetails(hit.media_type, hit.id);
     return {
       id: hit.id,
-      media_type: hit.media_type,
-      title: hit.title || hit.name,
+      title: hit.title || hit.name || title,
       year: (hit.release_date || hit.first_air_date || "").slice(0, 4),
+      media_type: hit.media_type,
       poster: hit.poster_path ? `https://image.tmdb.org/t/p/w200${hit.poster_path}` : "",
-      vote: hit.vote_average ? hit.vote_average.toFixed(1) : "-",
-      providers,
-      providersChecked: true
+      vote: det?.vote || (hit.vote_average || 0).toFixed(1),
+      overview: det?.overview || hit.overview || "",
+      providers: det?.providers || [],
+      runtime: det?.runtime || 0,
+      genres: det?.genres || [],
+      imdbId: det?.imdbId || "",
+      imdbScore: det?.imdbScore || "",
+      imdbVotes: det?.imdbVotes || "",
+      rtScore: det?.rtScore || "",
+      metascore: det?.metascore || "",
+      awardBadge: det?.awardBadge || "",
+      trailerKey: det?.trailerKey || "",
+      director: det?.director || null,
+      cast: det?.cast || []
     };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-function getMutualWatchlistOverlap() {
-  const myWatch = state.films.filter(f => f.status === "izleyecegim");
-  const partnerWatch = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
-  return myWatch.filter(mf => partnerWatch.some(pf =>
-    (mf.id && pf.id && mf.id === pf.id) || mf.title.toLowerCase() === pf.title.toLowerCase()
-  ));
+async function enrichRecsInBackground(recs) {
+  if (!state.config.tmdbKey || !Array.isArray(recs) || !recs.length) return;
+  const prefs = ensureFilmPrefs();
+  await Promise.all(recs.map(async (rec) => {
+    const hint = (rec.type || "").toLowerCase().includes("dizi") ? "tv" : "movie";
+    const tmdb = await enrichSingleRecWithTMDB(rec.title, hint);
+    if (!tmdb) return;
+    Object.assign(rec, {
+      id: tmdb.id,
+      displayTitle: tmdb.title,
+      year: tmdb.year || rec.year,
+      media_type: tmdb.media_type,
+      poster: tmdb.poster,
+      vote: tmdb.vote,
+      overview: tmdb.overview,
+      providers: tmdb.providers,
+      runtime: tmdb.runtime || rec.runtime || 0,
+      genres: tmdb.genres?.length ? tmdb.genres : (rec.genres || []),
+      imdbId: tmdb.imdbId,
+      imdbScore: tmdb.imdbScore || rec.imdbEst || "",
+      imdbVotes: tmdb.imdbVotes || "",
+      rtScore: tmdb.rtScore || rec.rtEst || "",
+      metascore: tmdb.metascore || "",
+      awardBadge: tmdb.awardBadge || "",
+      trailerKey: tmdb.trailerKey,
+      director: tmdb.director,
+      cast: tmdb.cast
+    });
+    if (currentFilmTab === "oner") renderFilm();
+  }));
+  prefs.lastRecs = recs;
+  saveLocal();
+  pushPersonalToCloud();
 }
 
-export async function getRecommendations() {
-  const box = document.getElementById("recBox");
-  if (!box) return;
-  const myName = profileDisplayName(state.config.profile);
-  const partnerName = profileDisplayName(partnerProfileId(state.config.profile));
-  const myWatched = state.films.filter(f => f.status === "izledim");
-  const myWant = state.films.filter(f => f.status === "izleyecegim");
-  const partnerWatched = (state.partnerFilms || []).filter(f => f.status === "izledim");
-  const partnerWant = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
+export function runFilmQuickScenario(scenarioId) {
+  const sc = FILM_QUICK_SCENARIOS.find(s => s.id === scenarioId);
+  if (!sc || filmRecLoading) return;
+  filmRecMode = sc.mode;
+  filmRecMood = sc.mood;
+  filmRecMaxMin = sc.maxMin;
+  filmHiddenGem = sc.gem;
+  const inp = document.getElementById("filmAiNote");
+  if (inp) inp.value = sc.note;
+  getRecommendations({ customNote: sc.note, customTitle: `${sc.icon} ${sc.label}` });
+}
 
+export function findSimilarFilms(encodedTitle) {
+  const title = decodeURIComponent(encodedTitle || "");
+  if (!title) return;
+  currentFilmTab = "oner";
+  ["listem", "oner", "zevk"].forEach(t => document.getElementById("filmTab-" + t)?.classList.toggle("active", t === "oner"));
+  renderFilm();
+  getRecommendations({
+    customNote: `"${title}" yapımının atmosferini, temposunu ve hissini seven biri için ona benzer ama farklı 5 yapım öner.`,
+    customTitle: `✨ "${title}" Benzeri`
+  });
+}
+
+export async function getRecommendations(opts = {}) {
+  if (filmRecLoading) return;
+  const prefs = ensureFilmPrefs();
   const isJoint = filmRecMode === "joint";
-  if (!isJoint && !myWatched.length && !myWant.length) {
-    box.innerHTML = `<div class="muted">Öneri alabilmek için önce kendi listene birkaç film veya dizi ekle.</div>`;
+  const myName = profileDisplayName();
+  const partnerName = partnerProfileId() === "zeynep" ? "Zeynep" : "Alperen";
+  const customNote = (opts.customNote !== undefined ? opts.customNote : (document.getElementById("filmAiNote")?.value || "")).trim();
+  const count = opts.count || 5;
+
+  const myFavs = state.films.filter(f => f.favorite).map(f => f.title).slice(0, 12);
+  const myTop = state.films.filter(f => f.status === "izledim" && f.myRate >= 4).map(f => `${f.title} (${f.myRate}/5)`).slice(0, 14);
+  const myBad = state.films.filter(f => f.status === "biraktim" || (f.status === "izledim" && f.myRate > 0 && f.myRate <= 2.5)).map(f => f.title).slice(0, 10);
+  const partnerTop = (state.partnerFilms || []).filter(f => f.status === "izledim" && f.myRate >= 4).map(f => `${f.title} (${f.myRate}/5)`).slice(0, 12);
+  const excludeSet = new Set([
+    ...state.films.map(f => f.title),
+    ...(isJoint ? (state.partnerFilms || []).map(f => f.title) : []),
+    ...(prefs.recHistory || []).slice(0, 35),
+    ...(prefs.disliked || []).slice(0, 30),
+    ...(opts.extraExclude || [])
+  ]);
+
+  if (!state.config.geminiKey) {
+    showToast("AI öneri için Ayarlar'dan Gemini API anahtarını ekle.", { type: "error" });
     return;
   }
-  if (isJoint && !myWatched.length && !partnerWatched.length && !myWant.length && !partnerWant.length) {
-    box.innerHTML = `<div class="muted">Ortak öneri için en az birinizin listesinde film/dizi olmalı.</div>`;
-    return;
+
+  filmRecLoading = true;
+  if (!opts.replaceIdx && opts.replaceIdx !== 0) {
+    filmBlindRevealed = new Set();
   }
+  renderFilm();
 
-  const moodNote = filmRecMood !== "Tümü" ? `Tercih edilen mod/filtre: ${filmRecMood}.` : "";
-  const excludeTitles = [...new Set([
-    ...myWatched.map(f => f.title),
-    ...(isJoint ? partnerWatched.map(f => f.title) : [])
-  ])];
+  const platformConstraint = filmRecPlatform === "Platformlarımda" && prefs.ownedPlatforms.length
+    ? `Türkiye'de öncelikle şu platformlarda bulunan yapımları seç: ${prefs.ownedPlatforms.join(", ")}.`
+    : (filmRecPlatform !== "Tümü" ? `Türkiye'de ${filmRecPlatform} üzerinde izlenebilir yapımları önceliklendir.` : "");
 
-  if (state.config.geminiKey) {
-    box.innerHTML = `<div class="muted">🤖 Gemini ${isJoint ? `${myName} ve ${partnerName} profillerini harmanlıyor` : "izleme zevkini analiz ediyor"}...</div>`;
-    try {
-      let prompt = "";
-      const fmtTaste = (list) => {
-        const loved = list.filter(f => (f.myRate || 0) >= 4).map(f => `${f.title} (${f.myRate}/5⭐)`).slice(0, 25);
-        const mid = list.filter(f => f.myRate === 3).map(f => f.title).slice(0, 12);
-        const disliked = list.filter(f => f.myRate > 0 && f.myRate <= 2).map(f => `${f.title} (${f.myRate}/5⭐)`).slice(0, 15);
-        return {
-          loved: loved.join(", ") || "Henüz yok",
-          mid: mid.join(", ") || "-",
-          disliked: disliked.join(", ") || "-"
-        };
-      };
-      const t1 = fmtTaste(myWatched);
-      if (isJoint) {
-        const t2 = fmtTaste(partnerWatched);
-        const p1WantStr = myWant.map(f => f.title).slice(0, 15).join(", ") || "-";
-        const p2WantStr = partnerWant.map(f => f.title).slice(0, 15).join(", ") || "-";
+  const runtimeConstraint = filmRecMaxMin > 0 ? `Süre kısıtı: Maksimum ${filmRecMaxMin} dakika.` : "";
+  const gemConstraint = filmHiddenGem
+    ? `GİZLİ CEVHER MODU AKTİF: Çok bilindik klişe filmleri KESİNLİKLE ÖNERME (${CLICHE_BAN_LIST.join(", ")} yasak). IMDb/sinema kalitesi yüksek ama ana akım Top-50 dışından sürpriz, festival veya az bilinen kaliteli yapımlar seç.`
+    : `Kalitesi kanıtlanmış, zevk profiline yüksek uyumlu yapımlar seç.`;
 
-        prompt = `İki eş birlikte film veya dizi izlemek istiyor. İkisinin de 5 yıldızlı zevk profillerinin kesişiminde, ikisinin de keyif alacağı 5 adet yapım öner.
-${myName} çok sevdikleri (4-5/5): ${t1.loved}
-${myName} beğenmedikleri (1-2/5 - bunlara benzer önerme): ${t1.disliked}
-${myName} izlemek istedikleri: ${p1WantStr}
-${partnerName} çok sevdikleri (4-5/5): ${t2.loved}
-${partnerName} beğenmedikleri (1-2/5 - bunlara benzer önerme): ${t2.disliked}
-${partnerName} izlemek istedikleri: ${p2WantStr}
-ASLA önerilmemesi gerekenler (en az biri zaten izledi): ${excludeTitles.slice(0, 80).join(", ") || "Yok"}
-${moodNote}
-SADECE şu JSON formatında yanıt ver:
-{"recs":[{"title":"Orijinal veya yaygın adı","type":"Film veya Dizi","year":"2023","matchPct":94,"whyMe":"${myName} neden sever (1 kısa cümle)","whyPartner":"${partnerName} neden sever (1 kısa cümle)","summary":"Ortak çekicilik (1 kısa cümle)"}]}`;
-      } else {
-        const p1WantStr = myWant.map(f => f.title).slice(0, 15).join(", ") || "-";
-        prompt = `Aşağıdaki 5 yıldızlı izleme zevk profilime göre bana 5 yeni film veya dizi öner.
-Çok sevdiklerim (4-5/5): ${t1.loved}
-Orta bulduklarım (3/5): ${t1.mid}
-Beğenmediklerim (1-2/5 - bu tarzları önerme): ${t1.disliked}
-İzlemek istediklerim: ${p1WantStr}
-ASLA önerme: ${excludeTitles.slice(0, 80).join(", ")}
-${moodNote}
-SADECE şu JSON formatında yanıt ver:
-{"recs":[{"title":"Orijinal veya yaygın adı","type":"Film veya Dizi","year":"2023","matchPct":95,"summary":"Neden bana uygun (1-2 net cümle)"}]}`;
-      }
+  const prompt = `Sen bir sinema küratörüsün. ${isJoint ? `${myName} ve ${partnerName} çifti için ortak` : `${myName} için kişisel`} TAM ${count} film/dizi öner.
+${myFavs.length ? `Başucu favoriler (ekstra ağırlık ver): ${myFavs.join(", ")}.` : ""}
+${myName} sevdikleri: ${myTop.join(", ") || "Henüz yok"}.
+${isJoint ? `${partnerName} sevdikleri: ${partnerTop.join(", ") || "Henüz yok"}.` : ""}
+Sevilmeyen / bırakılanlar (benzerini önerme): ${myBad.join(", ") || "Yok"}.
+Ruh hali: ${filmRecMood}. ${runtimeConstraint} ${platformConstraint}
+${customNote ? `Özel istek: ${customNote}` : ""}
+${gemConstraint}
+BU YAPIMLARI KESİNLİKLE ÖNERME (izlendi/reddedildi/yakında önerildi): ${Array.from(excludeSet).slice(0, 55).join(", ") || "Yok"}.
 
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = extractJsonObject(raw);
-      const recs = Array.isArray(parsed) ? parsed : (parsed.recs || []);
-      if (!recs.length) throw new Error("Boş öneri");
+Sadece şu JSON formatında yanıt ver:
+{"recs":[{"title":"Orijinal veya yaygın adı","year":"2021","type":"Film veya Dizi","runtime":108,"genres":["Gerilim","Dram"],"imdbEst":"7.8","rtEst":"88%","teaser":"İsmi vermeden 1 cümlelik merak uyandıran sürpriz ipucu","reason":"Neden tam size göre (1 kısa cümle)"}]}`;
 
-      const enriched = await Promise.all(recs.slice(0, 5).map(async (r) => {
-        const tmdb = await enrichRecWithTMDB(r.title);
-        return { ...r, tmdb };
-      }));
+  try {
+    const raw = await callGemini(prompt, {
+      preferLite: true,
+      fast: true,
+      json: true,
+      maxOutputTokens: count === 1 ? 260 : 950,
+      temperature: filmHiddenGem ? 1.05 : 0.78
+    });
+    const parsed = extractJsonObject(raw);
+    const list = (parsed?.recs || []).slice(0, count).map((r, i) => ({
+      id: Date.now() + i,
+      title: r.title,
+      displayTitle: r.title,
+      year: String(r.year || ""),
+      type: r.type || "Film",
+      media_type: String(r.type || "").toLowerCase().includes("dizi") ? "tv" : "movie",
+      runtime: Number(r.runtime) || 0,
+      genres: Array.isArray(r.genres) ? r.genres.slice(0, 3) : [],
+      imdbEst: r.imdbEst ? `~${String(r.imdbEst).replace(/^~/, "")}` : "",
+      rtEst: r.rtEst ? `~${String(r.rtEst).replace(/^~/, "")}` : "",
+      teaser: r.teaser || r.reason || "",
+      reason: r.reason || "",
+      poster: "",
+      vote: "-",
+      providers: []
+    }));
 
-      const html = enriched.map(r => {
-        const tmdb = r.tmdb;
-        const poster = tmdb?.poster || "";
-        const displayTitle = tmdb?.title || r.title;
-        const displayYear = tmdb?.year || r.year || "";
-        const payload = encodeURIComponent(JSON.stringify(tmdb || {
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          media_type: (r.type || "").toLowerCase().includes("dizi") ? "tv" : "movie",
-          title: displayTitle, year: displayYear, poster: "", vote: "-"
-        }));
-        return `
-          <div class="rec-card">
-            <div class="movie-card">
-              ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;font-size:22px;">🎬</div>`}
-              <div style="flex:1;min-width:0;">
-                <div class="row" style="align-items:flex-start;">
-                  <div style="font-weight:700;font-size:15px;">${escapeHtml(displayTitle)} <span class="muted">(${escapeHtml(displayYear)})</span></div>
-                  ${r.matchPct ? `<span class="badge green">%${r.matchPct}</span>` : ""}
-                </div>
-                <div class="muted" style="margin-top:3px;">${escapeHtml(r.type || (tmdb?.media_type === "tv" ? "Dizi" : "Film"))}${tmdb?.vote ? ` • TMDB ⭐ ${tmdb.vote}` : ""}</div>
-                ${renderProvidersHtml(tmdb?.providers)}
-                ${r.summary ? `<div style="font-size:12px;color:#e5e7eb;margin-top:6px;line-height:1.4;">${escapeHtml(r.summary)}</div>` : ""}
-                <div style="display:flex;gap:6px;margin-top:8px;">
-                  <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izleyecegim')">+ Listeme Al</button>
-                  <button class="btn btn-xs btn-ghost" onclick="saveFilm('${payload}','izledim')">İzledim</button>
-                </div>
-              </div>
-            </div>
-            ${isJoint && (r.whyMe || r.whyPartner) ? `
-              <div class="rec-why">
-                ${r.whyMe ? `<div><b style="color:#93c5fd;">${escapeHtml(myName)}:</b> ${escapeHtml(r.whyMe)}</div>` : ""}
-                ${r.whyPartner ? `<div style="margin-top:4px;"><b style="color:#fda4af;">${escapeHtml(partnerName)}:</b> ${escapeHtml(r.whyPartner)}</div>` : ""}
-              </div>` : ""}
-          </div>`;
-      }).join("");
+    if (!list.length) throw new Error("Boş öneri döndü");
 
-      lastRecHtml = html;
-      box.innerHTML = html;
-      return;
-    } catch (e) {
-      console.warn("Gemini film rec error:", e);
-      box.innerHTML = `<div class="muted">Gemini bağlantısında sorun oldu, TMDB önerilerine geçiliyor...</div>`;
+    // Update anti-repetition history
+    prefs.recHistory = [...list.map(x => x.title), ...prefs.recHistory].slice(0, 40);
+
+    if (typeof opts.replaceIdx === "number" && prefs.lastRecs[opts.replaceIdx]) {
+      prefs.lastRecs[opts.replaceIdx] = list[0];
+    } else {
+      prefs.lastRecs = list;
+      prefs.lastRecTitle = opts.customTitle || (filmHiddenGem ? "💎 Gizli Cevher Önerileri" : (isJoint ? `💑 ${myName} & ${partnerName} Önerileri` : `✨ ${myName} İçin Öneriler`));
     }
-  }
-
-  if (state.config.tmdbKey) {
-    try {
-      const seeds = [];
-      if (myWatched.length) seeds.push(myWatched.slice().sort((a, b) => (b.myRate || 0) - (a.myRate || 0))[0]);
-      if (isJoint && partnerWatched.length) seeds.push(partnerWatched.slice().sort((a, b) => (b.myRate || 0) - (a.myRate || 0))[0]);
-      if (!seeds.length) {
-        box.innerHTML = `<div class="muted">TMDB önerisi için en az 1 izlenen içerik gerekli.</div>`;
-        return;
-      }
-      const excludeSet = new Set(excludeTitles.map(x => x.toLowerCase()));
-      const pool = [];
-      for (const seed of seeds) {
-        const r = await fetchWithTimeout(`https://api.themoviedb.org/3/${seed.media_type || 'movie'}/${seed.id}/recommendations?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR`);
-        const data = await r.json();
-        (data.results || []).forEach(x => {
-          const t = (x.title || x.name || "").toLowerCase();
-          if (t && !excludeSet.has(t)) pool.push(x);
-        });
-      }
-      const uniq = [];
-      const seen = new Set();
-      pool.forEach(x => { if (!seen.has(x.id)) { seen.add(x.id); uniq.push(x); } });
-      const html = uniq.slice(0, 6).map(x => {
-        const title = x.title || x.name;
-        const year = (x.release_date || x.first_air_date || "").slice(0, 4);
-        const poster = x.poster_path ? `https://image.tmdb.org/t/p/w200${x.poster_path}` : "";
-        const payload = encodeURIComponent(JSON.stringify({ id: x.id, media_type: x.media_type || "movie", title, year, poster, vote: (x.vote_average || 0).toFixed(1) }));
-        return `
-          <div class="rec-card movie-card">
-            ${poster ? `<img class="poster" src="${poster}" />` : `<div class="poster"></div>`}
-            <div style="flex:1;">
-              <div style="font-weight:700;">${escapeHtml(title)} <span class="muted">(${year})</span></div>
-              <div class="muted" style="margin:4px 0;">TMDB ⭐ ${(x.vote_average || 0).toFixed(1)}</div>
-              <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izleyecegim')">+ Listeme Al</button>
-            </div>
-          </div>`;
-      }).join("") || `<div class="muted">Uygun öneri bulunamadı.</div>`;
-      lastRecHtml = html;
-      box.innerHTML = html;
-    } catch {
-      box.innerHTML = `<div class="muted">TMDB önerisi alınamadı.</div>`;
-    }
-  } else {
-    box.innerHTML = `<div class="muted">Öneri için Ayarlar'dan Gemini veya TMDB API anahtarını ekle.</div>`;
+    filmRecLoading = false;
+    saveLocal();
+    pushPersonalToCloud();
+    renderFilm(); // Instant render!
+    enrichRecsInBackground(typeof opts.replaceIdx === "number" ? [prefs.lastRecs[opts.replaceIdx]] : prefs.lastRecs);
+  } catch (e) {
+    filmRecLoading = false;
+    showToast("AI öneri alınamadı: " + (e?.message || "Bağlantı hatası"), { type: "error" });
+    renderFilm();
   }
 }
 
+export async function replaceFilmRec(idx, dislike = false) {
+  const prefs = ensureFilmPrefs();
+  const target = prefs.lastRecs[idx];
+  if (!target) return;
+  if (dislike) {
+    if (!prefs.disliked.includes(target.title)) prefs.disliked.unshift(target.title);
+    prefs.disliked = prefs.disliked.slice(0, 50);
+    saveLocal();
+    pushPersonalToCloud();
+    showToast(`👎 "${target.displayTitle || target.title}" kara listeye alındı, yenisi geliyor...`, { type: "info", duration: 2400 });
+  }
+  await getRecommendations({
+    count: 1,
+    replaceIdx: idx,
+    extraExclude: prefs.lastRecs.map(x => x.title)
+  });
+}
 
-// ===== v3.7: TINDER TARZI ZEVK PROFİLİ & HIZLI 5 YILDIZ PUANLAMA =====
-const FALLBACK_TASTE_TITLES = [
-  { id: 27205, title: "Başlangıç (Inception)", year: "2010", media_type: "movie", vote: "8.4", overview: "Rüyaların içine girip fikir çalan profesyonel bir hırsızın zihin bükücü son görevi." },
-  { id: 157336, title: "Yıldızlararası (Interstellar)", year: "2014", media_type: "movie", vote: "8.4", overview: "İnsanlığı kurtarmak için solucan deliğinden geçen bir grup astronotun epik yolculuğu." },
-  { id: 1396, title: "Breaking Bad", year: "2008", media_type: "tv", vote: "8.9", overview: "Kanser teşhisi alan lise kimya öğretmeninin yeraltı dünyasına dönüşümü." },
-  { id: 155, title: "Kara Şövalye (The Dark Knight)", year: "2008", media_type: "movie", vote: "8.5", overview: "Batman, Gotham'ı kaosa sürükleyen Joker ile tarihî bir mücadeleye girer." },
-  { id: 70523, title: "Dark", year: "2017", media_type: "tv", vote: "8.4", overview: "Küçük bir Alman kasabasında kaybolan çocuklar dört ailenin zaman ötesi sırlarını ortaya çıkarır." },
-  { id: 496243, title: "Parazit (Parasite)", year: "2019", media_type: "movie", vote: "8.5", overview: "Yoksul bir ailenin zengin bir eve sızmasıyla başlayan keskin sınıf taşlaması." },
-  { id: 1399, title: "Game of Thrones", year: "2011", media_type: "tv", vote: "8.4", overview: "Yedi Krallık'ın Demir Tahtı için soylu aileler arasındaki acımasız güç savaşı." },
-  { id: 550, title: "Dövüş Kulübü (Fight Club)", year: "1999", media_type: "movie", vote: "8.4", overview: "Uykusuzluk çeken bir ofis çalışanı ile gizemli Tyler Durden'ın yeraltı kulübü." },
-  { id: 95396, title: "Severance", year: "2022", media_type: "tv", vote: "8.4", overview: "İş ve özel hayat anıları cerrahi olarak ayrılan çalışanların ürpertici gizemi." },
-  { id: 11324, title: "Zindan Adası (Shutter Island)", year: "2010", media_type: "movie", vote: "8.2", overview: "Bir akıl hastanesinde kaybolan hastayı araştıran dedektifin gerçeklik sınavı." },
-  { id: 114410, title: "Gibi", year: "2021", media_type: "tv", vote: "8.6", overview: "Yılmaz, İlkkan ve Ersoy'un sıradan günleri absürt krizlere çeviren komedisi." },
-  { id: 78191, title: "Şahsiyet", year: "2018", media_type: "tv", vote: "8.5", overview: "Alzheimer teşhisi alan emekli adliye memurunun adaleti kendi elleriyle sağlama kararı." },
-  { id: 60574, title: "Peaky Blinders", year: "2013", media_type: "tv", vote: "8.5", overview: "1919 Birmingham'ında Tommy Shelby liderliğindeki çetenin yükselişi." },
-  { id: 1668, title: "Friends", year: "1994", media_type: "tv", vote: "8.4", overview: "New York'ta yaşayan altı yakın arkadaşın kahkaha dolu hayatı." },
-  { id: 66732, title: "Stranger Things", year: "2016", media_type: "tv", vote: "8.6", overview: "1980'lerde küçük bir kasabada doğaüstü olaylar ve gizli deneyler." },
-  { id: 238, title: "Baba (The Godfather)", year: "1972", media_type: "movie", vote: "8.7", overview: "Corleone mafya ailesinin güç, sadakat ve miras hikâyesi." },
-  { id: 680, title: "Ucuz Roman (Pulp Fiction)", year: "1994", media_type: "movie", vote: "8.5", overview: "Los Angeles yeraltı dünyasında kesişen kült suç hikâyeleri." },
-  { id: 603, title: "Matrix", year: "1999", media_type: "movie", vote: "8.2", overview: "Gerçekliğin bir simülasyon olduğunu keşfeden Neo'nun uyanışı." },
-  { id: 120, title: "Yüzüklerin Efendisi: Yüzük Kardeşliği", year: "2001", media_type: "movie", vote: "8.4", overview: "Orta Dünya'yı kurtarmak için Tek Yüzük'ü yok etme yolculuğu." },
-  { id: 100088, title: "The Last of Us", year: "2023", media_type: "tv", vote: "8.6", overview: "Salgın sonrası yıkılmış dünyada Joel ve Ellie'nin hayatta kalma yolculuğu." },
-  { id: 112640, title: "Bir Başkadır", year: "2020", media_type: "tv", vote: "8.1", overview: "İstanbul'da farklı sosyokültürel dünyalardan insanların kesişen hayatları." },
-  { id: 10727, title: "G.O.R.A.", year: "2004", media_type: "movie", vote: "7.8", overview: "Uzaylılar tarafından kaçırılan halı satıcısı Arif'in efsane bilim kurgu komedisi." },
-  { id: 693134, title: "Dune: Çöl Gezegeni", year: "2021", media_type: "movie", vote: "7.8", overview: "Arrakis çöl gezegeninde Paul Atreides'in kader ve hayatta kalma mücadelesi." },
-  { id: 244786, title: "Whiplash", year: "2014", media_type: "movie", vote: "8.4", overview: "Genç bir caz davulcusunun acımasız hocasıyla mükemmellik savaşı." }
-];
+// ================= TRENDING & TR VİZYON (#23) =================
+export function setTrendingTab(t) {
+  trendingTab = t === "vizyon" ? "vizyon" : "trending";
+  renderFilm();
+}
 
-let tastePool = [];
-let tasteLoading = false;
-let tasteFilter = "Tümü";
-let tasteMoviePage = 1;
-let tasteTvPage = 1;
-let tasteHistory = [];
+export async function loadTrendingAndVizyon(force = false) {
+  if (trendingLoading || (!force && trendingLoaded) || !state.config.tmdbKey) return;
+  trendingLoading = true;
+  renderFilm();
+  const key = encodeURIComponent(state.config.tmdbKey);
+  try {
+    const [rT, rV] = await Promise.all([
+      fetchWithTimeout(`https://api.themoviedb.org/3/trending/all/week?api_key=${key}&language=tr-TR`, {}, 6500),
+      fetchWithTimeout(`https://api.themoviedb.org/3/movie/now_playing?api_key=${key}&language=tr-TR&region=TR`, {}, 6500)
+    ]);
+    const dT = await rT.json();
+    const dV = await rV.json();
+    const mapItem = (x, fallbackType) => ({
+      id: x.id,
+      title: x.title || x.name || "",
+      year: (x.release_date || x.first_air_date || "").slice(0, 4),
+      media_type: x.media_type || fallbackType,
+      poster: x.poster_path ? `https://image.tmdb.org/t/p/w200${x.poster_path}` : "",
+      vote: (x.vote_average || 0).toFixed(1),
+      overview: x.overview || ""
+    });
+    trendingItems = (dT.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 10).map(x => mapItem(x, "movie"));
+    vizyonItems = (dV.results || []).slice(0, 10).map(x => mapItem(x, "movie"));
+    trendingLoaded = true;
+  } catch {}
+  trendingLoading = false;
+  renderFilm();
+}
+
+// ================= "BU AKŞAM NE İZLESEK?" KARAR ÇARKI & ELEME (#24) =================
+function getTonightCandidates() {
+  const mutual = getCoupleFilmMatches();
+  const watch = state.films.filter(f => f.status === "izleyecegim");
+  return mutual.length >= 2 ? mutual : watch;
+}
+
+export function spinTonightWheel() {
+  duelState = null;
+  const pool = getTonightCandidates();
+  if (!pool.length) {
+    showToast("Önce 'İzleyeceğim' listene birkaç film ekle!", { type: "info" });
+    return;
+  }
+  tonightPool = pool;
+  tonightWinner = pool[Math.floor(Math.random() * pool.length)];
+  renderFilm();
+}
+
+export function startTonightDuel() {
+  tonightWinner = null;
+  const pool = [...getTonightCandidates()].sort(() => Math.random() - 0.5).slice(0, 8);
+  if (pool.length < 2) {
+    showToast("Eleme için en az 2 'İzleyeceğim' filmi gerekiyor.", { type: "info" });
+    return;
+  }
+  duelState = {
+    left: pool[0],
+    right: pool[1],
+    queue: pool.slice(2),
+    round: 1,
+    totalRounds: pool.length - 1,
+    winner: null
+  };
+  renderFilm();
+}
+
+export function pickDuelWinner(side) {
+  if (!duelState) return;
+  const champ = side === "left" ? duelState.left : duelState.right;
+  if (!duelState.queue.length) {
+    duelState.winner = champ;
+  } else {
+    const nextChallenger = duelState.queue.shift();
+    duelState.left = champ;
+    duelState.right = nextChallenger;
+    duelState.round += 1;
+  }
+  renderFilm();
+}
+
+export function resetTonightPicker() {
+  tonightWinner = null;
+  duelState = null;
+  renderFilm();
+}
+
+// ================= COUPLE SWIPE MATCH & TASTE DECK (#25) =================
+export function getCoupleFilmMatches() {
+  const partnerWant = new Set((state.partnerFilms || []).filter(f => f.status === "izleyecegim").map(f => normTitle(f.title)));
+  return state.films.filter(f => f.status === "izleyecegim" && partnerWant.has(normTitle(f.title)));
+}
 
 function isAlreadyHandled(item) {
-  const skipped = state.filmSkipped || [];
-  const tLower = (item.title || "").toLowerCase();
-  if (skipped.some(x => x === item.id || String(x).toLowerCase() === tLower)) return true;
-  if (state.films.some(f => f.id === item.id || (f.title || "").toLowerCase() === tLower)) return true;
+  const key = `${item.media_type}_${item.id}`;
+  if ((state.filmSkipped || []).includes(key)) return true;
+  if (state.films.some(f => f.id === item.id || normTitle(f.title) === normTitle(item.title))) return true;
   return false;
 }
 
 function getFilteredTasteDeck() {
-  return tastePool.filter(item => {
+  return tasteDeck.filter(item => {
     if (isAlreadyHandled(item)) return false;
-    if (tasteFilter === "movie" && item.media_type !== "movie") return false;
-    if (tasteFilter === "tv" && item.media_type !== "tv") return false;
-    return true;
+    if (tasteFilter === "all") return true;
+    return item.media_type === tasteFilter;
   });
 }
 
@@ -557,416 +1181,783 @@ async function loadTasteDeck() {
   if (tasteLoading) return;
   tasteLoading = true;
   renderFilm();
-  const seenIds = new Set(tastePool.map(x => `${x.media_type}_${x.id}`));
+  const added = [];
+  const existingIds = new Set(tasteDeck.map(x => `${x.media_type}_${x.id}`));
 
-  const pushUnique = (items) => {
-    items.forEach(it => {
-      const k = `${it.media_type}_${it.id}`;
-      if (!seenIds.has(k) && !isAlreadyHandled(it)) {
-        seenIds.add(k);
-        tastePool.push(it);
-      }
-    });
-  };
+  // In couple mode, prioritize partner's "izleyecegim" items first so matches happen faster!
+  if (tasteMode === "couple" && Array.isArray(state.partnerFilms)) {
+    state.partnerFilms
+      .filter(f => f.status === "izleyecegim")
+      .forEach(f => {
+        const key = `${f.media_type || "movie"}_${f.id}`;
+        if (!existingIds.has(key) && !isAlreadyHandled(f)) {
+          existingIds.add(key);
+          added.push({ ...f, media_type: f.media_type || "movie", fromPartnerPool: true });
+        }
+      });
+  }
 
   if (state.config.tmdbKey) {
     try {
       const key = encodeURIComponent(state.config.tmdbKey);
-      const [mRes, tRes] = await Promise.all([
-        fetchWithTimeout(`https://api.themoviedb.org/3/discover/movie?api_key=${key}&language=tr-TR&sort_by=vote_count.desc&vote_average.gte=6.8&page=${tasteMoviePage}`, {}, 10000),
-        fetchWithTimeout(`https://api.themoviedb.org/3/discover/tv?api_key=${key}&language=tr-TR&sort_by=vote_count.desc&vote_average.gte=6.8&page=${tasteTvPage}`, {}, 10000)
+      const mPage = tasteLoadedPages.movie + 1;
+      const tPage = tasteLoadedPages.tv + 1;
+      const [rM, rT] = await Promise.all([
+        fetchWithTimeout(`https://api.themoviedb.org/3/movie/top_rated?api_key=${key}&language=tr-TR&page=${mPage}`, {}, 6000),
+        fetchWithTimeout(`https://api.themoviedb.org/3/tv/top_rated?api_key=${key}&language=tr-TR&page=${tPage}`, {}, 6000)
       ]);
-      const mData = mRes.ok ? await mRes.json() : { results: [] };
-      const tData = tRes.ok ? await tRes.json() : { results: [] };
-      tasteMoviePage++;
-      tasteTvPage++;
-
-      const movies = (mData.results || []).map(x => ({
-        id: x.id,
-        title: x.title || x.original_title,
-        year: (x.release_date || "").slice(0, 4),
-        media_type: "movie",
-        vote: x.vote_average ? x.vote_average.toFixed(1) : "-",
-        poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
-        overview: x.overview || ""
+      const dM = await rM.json();
+      const dT = await rT.json();
+      tasteLoadedPages.movie = mPage;
+      tasteLoadedPages.tv = tPage;
+      const rawM = (dM.results || []).map(x => ({
+        id: x.id, title: x.title || x.original_title, year: (x.release_date || "").slice(0, 4),
+        media_type: "movie", poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
+        vote: (x.vote_average || 0).toFixed(1), overview: x.overview || ""
       }));
-      const tvs = (tData.results || []).map(x => ({
-        id: x.id,
-        title: x.name || x.original_name,
-        year: (x.first_air_date || "").slice(0, 4),
-        media_type: "tv",
-        vote: x.vote_average ? x.vote_average.toFixed(1) : "-",
-        poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
-        overview: x.overview || ""
+      const rawT = (dT.results || []).map(x => ({
+        id: x.id, title: x.name || x.original_name, year: (x.first_air_date || "").slice(0, 4),
+        media_type: "tv", poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
+        vote: (x.vote_average || 0).toFixed(1), overview: x.overview || ""
       }));
-
-      const mixed = [];
-      const maxLen = Math.max(movies.length, tvs.length);
+      const maxLen = Math.max(rawM.length, rawT.length);
       for (let i = 0; i < maxLen; i++) {
-        if (movies[i]) mixed.push(movies[i]);
-        if (tvs[i]) mixed.push(tvs[i]);
+        if (rawM[i] && !existingIds.has(`movie_${rawM[i].id}`)) { existingIds.add(`movie_${rawM[i].id}`); added.push(rawM[i]); }
+        if (rawT[i] && !existingIds.has(`tv_${rawT[i].id}`)) { existingIds.add(`tv_${rawT[i].id}`); added.push(rawT[i]); }
       }
-      pushUnique(mixed);
-    } catch (e) {
-      console.warn("Taste TMDB fetch failed, using fallback:", e);
-      pushUnique(FALLBACK_TASTE_TITLES);
-    }
-  } else {
-    pushUnique(FALLBACK_TASTE_TITLES);
+    } catch {}
   }
 
+  if (!added.length && !tasteDeck.length) {
+    FALLBACK_TASTE_CATALOG.forEach(x => {
+      if (!existingIds.has(`${x.media_type}_${x.id}`)) added.push({ ...x, poster: "" });
+    });
+  }
+  tasteDeck = [...tasteDeck, ...added];
   tasteLoading = false;
+  renderFilm();
+}
+
+export function setTasteMode(m) {
+  tasteMode = m === "taste" ? "taste" : "couple";
+  recentCoupleMatch = null;
+  if (getFilteredTasteDeck().length < 3) loadTasteDeck();
   renderFilm();
 }
 
 export function setTasteFilter(f) {
   tasteFilter = f;
+  if (getFilteredTasteDeck().length < 3) loadTasteDeck();
   renderFilm();
-  if (getFilteredTasteDeck().length < 4) loadTasteDeck();
+}
+
+export function dismissCoupleMatchBanner() {
+  recentCoupleMatch = null;
+  renderFilm();
 }
 
 function advanceTasteDeck(item, actionObj) {
-  tasteHistory.push({ item, ...actionObj });
-  if (tasteHistory.length > 30) tasteHistory.shift();
-  tastePool = tastePool.filter(x => !(x.id === item.id && x.media_type === item.media_type));
+  tasteUndoStack.unshift({ item, ...actionObj });
+  if (tasteUndoStack.length > 20) tasteUndoStack.pop();
+  if (getFilteredTasteDeck().length < 4 && !tasteLoading) loadTasteDeck();
   renderFilm();
-  if (getFilteredTasteDeck().length < 5) loadTasteDeck();
 }
 
 export function rateTasteCard(stars) {
   const deck = getFilteredTasteDeck();
+  if (!deck.length) return;
   const item = deck[0];
-  if (!item) return;
-  const entry = {
-    id: item.id,
-    title: item.title,
-    year: item.year,
-    media_type: item.media_type,
-    vote: item.vote,
-    poster: item.poster || "",
-    status: "izledim",
-    myRate: Math.max(1, Math.min(5, Number(stars) || 4)),
-    fromTaste: true
-  };
-  if (entry.media_type === "tv") {
-    entry.progress = { season: 1, episode: 1, totalSeasons: 1, totalEpisodes: 10, seasons: [] };
-  }
-  state.films.unshift(entry);
+  state.films.unshift({
+    id: item.id, title: item.title, year: item.year, media_type: item.media_type,
+    poster: item.poster || "", vote: item.vote || "-", status: "izledim", myRate: stars, addedAt: Date.now()
+  });
   saveLocal();
   pushPersonalToCloud();
-  showToast(`${"⭐".repeat(entry.myRate)} ${item.title}`, { type: "success", duration: 1500 });
-  advanceTasteDeck(item, { action: "rate", entryId: entry.id });
+  showToast(`"${item.title}" — ${stars}⭐`, { type: "success", duration: 1500 });
+  advanceTasteDeck(item, { action: "rate", id: item.id });
 }
 
 export function wantTasteCard() {
   const deck = getFilteredTasteDeck();
+  if (!deck.length) return;
   const item = deck[0];
-  if (!item) return;
-  const entry = {
-    id: item.id,
-    title: item.title,
-    year: item.year,
-    media_type: item.media_type,
-    vote: item.vote,
-    poster: item.poster || "",
-    status: "izleyecegim",
-    myRate: 0,
-    fromTaste: true
-  };
-  state.films.unshift(entry);
+  state.films.unshift({
+    id: item.id, title: item.title, year: item.year, media_type: item.media_type,
+    poster: item.poster || "", vote: item.vote || "-", status: "izleyecegim", myRate: 0, addedAt: Date.now()
+  });
   saveLocal();
   pushPersonalToCloud();
-  showToast(`📌 İzleyeceğim: ${item.title}`, { type: "success", duration: 1600 });
-  advanceTasteDeck(item, { action: "want", entryId: entry.id });
+
+  // Check instant Couple Match!
+  const partnerWant = (state.partnerFilms || []).some(f => f.status === "izleyecegim" && (f.id === item.id || normTitle(f.title) === normTitle(item.title)));
+  if (partnerWant) {
+    recentCoupleMatch = item;
+    showToast(`🎉 EŞLEŞTİNİZ! "${item.title}" ikinizin de listesinde!`, { type: "success", duration: 4000 });
+  } else {
+    showToast(`📌 "${item.title}" izleyeceğim listene eklendi`, { type: "info", duration: 1500 });
+  }
+  advanceTasteDeck(item, { action: "want", id: item.id });
 }
 
 export function skipTasteCard() {
   const deck = getFilteredTasteDeck();
+  if (!deck.length) return;
   const item = deck[0];
-  if (!item) return;
-  if (!Array.isArray(state.filmSkipped)) state.filmSkipped = [];
-  state.filmSkipped.push(item.id);
+  const key = `${item.media_type}_${item.id}`;
+  if (!state.filmSkipped) state.filmSkipped = [];
+  if (!state.filmSkipped.includes(key)) state.filmSkipped.push(key);
   saveLocal();
   pushPersonalToCloud();
-  advanceTasteDeck(item, { action: "skip", skippedId: item.id });
+  advanceTasteDeck(item, { action: "skip", key });
 }
 
 export function undoTasteCard() {
-  const last = tasteHistory.pop();
-  if (!last) { showToast("Geri alınacak işlem yok."); return; }
-  if (last.action === "rate" || last.action === "want") {
-    state.films = state.films.filter(f => f.id !== last.entryId);
-  } else if (last.action === "skip") {
-    state.filmSkipped = (state.filmSkipped || []).filter(id => id !== last.skippedId);
+  const last = tasteUndoStack.shift();
+  if (!last) return;
+  if (last.action === "skip") {
+    state.filmSkipped = (state.filmSkipped || []).filter(k => k !== last.key);
+  } else {
+    const idx = state.films.findIndex(f => f.id === last.id);
+    if (idx > -1) state.films.splice(idx, 1);
   }
-  tastePool.unshift(last.item);
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
-  showToast("Son kart geri alındı.");
 }
 
 export function resetTasteSkipped() {
   state.filmSkipped = [];
-  tasteMoviePage = 1;
-  tasteTvPage = 1;
-  tastePool = [];
   saveLocal();
   pushPersonalToCloud();
-  loadTasteDeck();
-  showToast("Geçilen kartlar sıfırlandı.");
+  showToast("Pas geçilenler sıfırlandı.", { type: "info" });
+  renderFilm();
 }
 
 function bindTasteCardSwipe() {
-  const card = document.getElementById("tasteActiveCard");
+  const card = document.getElementById("tasteCardEl");
   if (!card) return;
-  const stampL = document.getElementById("tasteStampLeft");
-  const stampR = document.getElementById("tasteStampRight");
-  let startX = 0, startY = 0, dx = 0, active = false;
-
-  card.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
-    const t = e.touches[0];
-    if (t.clientX <= 36) return;
-    startX = t.clientX;
-    startY = t.clientY;
-    dx = 0;
-    active = true;
-    card.classList.add("dragging");
-  }, { passive: true });
-
-  card.addEventListener("touchmove", (e) => {
-    if (!active || e.touches.length !== 1) return;
-    const t = e.touches[0];
+  let startX = 0, dx = 0, dragging = false;
+  const onStart = (e) => {
+    const t = e.touches ? e.touches[0] : e;
+    startX = t.clientX; dx = 0; dragging = true;
+    card.style.transition = "none";
+  };
+  const onMove = (e) => {
+    if (!dragging) return;
+    const t = e.touches ? e.touches[0] : e;
     dx = t.clientX - startX;
-    const dy = Math.abs(t.clientY - startY);
-    if (dy > 40 && Math.abs(dx) < dy) {
-      active = false;
-      card.classList.remove("dragging");
-      card.style.transform = "";
-      if (stampL) stampL.style.opacity = "0";
-      if (stampR) stampR.style.opacity = "0";
-      return;
+    if (Math.abs(dx) > 10) {
+      card.style.transform = `translateX(${dx}px) rotate(${dx * 0.04}deg)`;
+      const hintR = card.querySelector(".swipe-hint-right");
+      const hintL = card.querySelector(".swipe-hint-left");
+      if (hintR) hintR.style.opacity = dx > 25 ? Math.min(1, (dx - 25) / 60) : 0;
+      if (hintL) hintL.style.opacity = dx < -25 ? Math.min(1, (-dx - 25) / 60) : 0;
     }
-    const rot = Math.max(-14, Math.min(14, dx / 18));
-    card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
-    if (stampR) stampR.style.opacity = dx > 25 ? String(Math.min(1, dx / 90)) : "0";
-    if (stampL) stampL.style.opacity = dx < -25 ? String(Math.min(1, -dx / 90)) : "0";
-  }, { passive: true });
-
-  card.addEventListener("touchend", () => {
-    if (!active) return;
-    active = false;
-    card.classList.remove("dragging");
-    if (dx >= 90) {
-      card.style.transform = "translateX(120%) rotate(16deg)";
+  };
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    card.style.transition = "transform 0.25s ease, opacity 0.25s ease";
+    if (dx > 85) {
+      card.style.transform = "translateX(380px) rotate(18deg)";
       card.style.opacity = "0";
       setTimeout(() => wantTasteCard(), 180);
-    } else if (dx <= -90) {
-      card.style.transform = "translateX(-120%) rotate(-16deg)";
+    } else if (dx < -85) {
+      card.style.transform = "translateX(-380px) rotate(-18deg)";
       card.style.opacity = "0";
       setTimeout(() => skipTasteCard(), 180);
     } else {
       card.style.transform = "";
-      if (stampL) stampL.style.opacity = "0";
-      if (stampR) stampR.style.opacity = "0";
+      const hintR = card.querySelector(".swipe-hint-right");
+      const hintL = card.querySelector(".swipe-hint-left");
+      if (hintR) hintR.style.opacity = 0;
+      if (hintL) hintL.style.opacity = 0;
     }
-  }, { passive: true });
+  };
+  card.addEventListener("touchstart", onStart, { passive: true });
+  card.addEventListener("touchmove", onMove, { passive: true });
+  card.addEventListener("touchend", onEnd);
 }
 
+// ================= WATCH STATS & WRAPPED (#29) =================
+function renderFilmStatsCard() {
+  const watched = state.films.filter(f => f.status === "izledim");
+  if (!watched.length) return "";
+  const movies = watched.filter(f => f.media_type !== "tv");
+  const tvs = watched.filter(f => f.media_type === "tv");
+  const estMinutes = movies.reduce((a, f) => a + (Number(f.runtime) || 110), 0) +
+    tvs.reduce((a, f) => a + (calcWatchedEpisodes(f.progress).watched || 8) * (Number(f.runtime) || 45), 0);
+  const estHours = Math.round(estMinutes / 60);
+  const rated = watched.filter(f => Number(f.myRate) > 0);
+  const avgRate = rated.length ? (rated.reduce((a, f) => a + Number(f.myRate), 0) / rated.length).toFixed(1) : "—";
 
-export function getCoupleFilmMatches() {
-  const mine = (state.films || []).filter(f => f.status === "izleyecegim");
-  const partner = (state.partnerFilms || []).filter(f => f.status === "izleyecegim");
-  if (!mine.length || !partner.length) return [];
-  const pIds = new Set(partner.map(f => f.id).filter(Boolean));
-  const pNames = new Set(partner.map(f => (f.title || "").trim().toLowerCase()).filter(Boolean));
-  return mine.filter(f => (f.id && pIds.has(f.id)) || pNames.has((f.title || "").trim().toLowerCase()));
-}
+  const genreCounts = {};
+  watched.forEach(f => (f.genres || []).forEach(g => { genreCounts[g] = (genreCounts[g] || 0) + 1; }));
+  const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
 
-export function renderFilm() {
-  const box = document.getElementById("film-content");
-  if (!box) return;
-  if (currentFilmTab === "ara") {
-    box.innerHTML = `
-      <div class="card">
-        <div class="row">
-          <input id="filmQuery" placeholder="Film veya dizi ara (örn. Dune, Dark)..." style="margin:0;" onkeydown="if(event.key==='Enter')searchTMDB()" />
-          <button class="btn btn-sm" onclick="searchTMDB()">Ara</button>
+  // Partner compatibility %
+  const partnerWatched = (state.partnerFilms || []).filter(f => f.status === "izledim" && f.myRate > 0);
+  let compatStr = "—";
+  if (partnerWatched.length && rated.length) {
+    const pMap = new Map(partnerWatched.map(f => [normTitle(f.title), Number(f.myRate)]));
+    let overlap = 0, diffSum = 0;
+    rated.forEach(f => {
+      const pr = pMap.get(normTitle(f.title));
+      if (pr) { overlap++; diffSum += Math.abs(Number(f.myRate) - pr); }
+    });
+    if (overlap > 0) {
+      const pct = Math.max(40, Math.min(100, Math.round(100 - (diffSum / overlap) * 18)));
+      compatStr = `%${pct}`;
+    } else {
+      const mutualW = getCoupleFilmMatches().length;
+      if (mutualW) compatStr = `${mutualW} ortak`;
+    }
+  }
+  const partnerName = partnerProfileId() === "zeynep" ? "Zeynep" : "Alperen";
+
+  return `
+    <details class="card" style="margin-top:8px;">
+      <summary style="font-weight:700;font-size:13.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+        <span>📊 İzleme İstatistiklerim &amp; Özet</span>
+        <span class="badge purple">${watched.length} izlendi • ~${estHours} sa</span>
+      </summary>
+      <div class="corr-kpi-grid" style="margin-top:10px;margin-bottom:8px;">
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">🎬 İzlenen</div>
+          <div class="corr-kpi-val" style="color:#38bdf8;">${movies.length}F / ${tvs.length}D</div>
+          <div class="corr-kpi-sub">Toplam ${watched.length} yapım</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">⏱️ Ekran Süresi</div>
+          <div class="corr-kpi-val" style="color:#10b981;">~${estHours} sa</div>
+          <div class="corr-kpi-sub">${Math.round(estHours / 24 * 10) / 10} gün</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">⭐ Puan Ort.</div>
+          <div class="corr-kpi-val" style="color:#f59e0b;">${avgRate} / 5</div>
+          <div class="corr-kpi-sub">${rated.length} puanlı yapım</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">💑 ${partnerName} Uyumu</div>
+          <div class="corr-kpi-val" style="color:#a78bfa;">${compatStr}</div>
+          <div class="corr-kpi-sub">${getCoupleFilmMatches().length} ortak film</div>
         </div>
       </div>
-      <div id="filmResults"></div>`;
-  } else if (currentFilmTab === "listem") {
-    if (!state.films.length) {
-      box.innerHTML = `<div class="card muted">Henüz film veya dizi eklemedin.</div>`;
-      return;
-    }
-    const coupleMatches = getCoupleFilmMatches();
-    const coupleSet = new Set(coupleMatches.map(m => (m.title || "").trim().toLowerCase()));
-    const filters = ["Tümü", "İzleyeceğim", "İzledim", "Diziler", "Ortak"];
-    const filterHtml = `<div class="chip-row">${filters.map(fl => {
-      const lbl = fl === "Ortak" ? `💑 Ortak (${coupleMatches.length})` : fl;
-      return `<div class="chip ${filmListFilter === fl ? 'active' : ''}" onclick="setFilmListFilter('${fl}')">${lbl}</div>`;
-    }).join("")}</div>`;
+      ${topGenres.length ? `<div class="muted" style="font-size:11.5px;">🏆 En çok izlenen türler: <b>${escapeHtml(topGenres.join(" • "))}</b></div>` : ""}
+    </details>
+  `;
+}
 
-    const list = state.films
+// ================= MAIN RENDER =================
+export function renderFilm() {
+  ensureFilmPrefs();
+  const box = document.getElementById("film-content");
+  if (!box) return;
+
+  // ---------- TAB 1: LISTEM (with inline search, partner shares, continue watching, filters) ----------
+  if (currentFilmTab === "listem") {
+    const prefs = ensureFilmPrefs();
+    const myProfile = state.config.profile || "alperen";
+    const incomingShares = (state.shared.filmShares || []).filter(s => s.to === myProfile && !s.reply);
+
+    const watchingTvs = state.films
       .map((f, idx) => ({ f, idx }))
-      .filter(({ f }) => {
-        if (filmListFilter === "İzleyeceğim") return f.status === "izleyecegim";
-        if (filmListFilter === "İzledim") return f.status === "izledim";
-        if (filmListFilter === "Diziler") return f.media_type === "tv";
-        if (filmListFilter === "Ortak") return f.status === "izleyecegim" && coupleSet.has((f.title || "").trim().toLowerCase());
-        return true;
-      });
+      .filter(({ f }) => f.media_type === "tv" && f.status === "izleyecegim" && (f.progress?.episode > 0 || f.progress?.season > 1 || f.progress?.nextEpisodeDate));
 
-    box.innerHTML = filterHtml + (list.map(({ f, idx }) => {
-      const isTv = f.media_type === "tv";
-      const prog = isTv ? (f.progress || { season: 1, episode: 1, totalSeasons: 1, totalEpisodes: 10 }) : null;
-      const calc = isTv ? calcWatchedEpisodes(prog) : null;
-      const tvBox = isTv ? `
-        <div class="tv-progress-box">
-          <div class="row">
-            <span style="font-size:12px;font-weight:700;color:#c4b5fd;">📺 Sezon ${prog.season} • Bölüm ${prog.episode}${prog.totalSeasons ? ` <span class="muted">(${prog.totalSeasons}S / ${prog.totalEpisodes}B)</span>` : ""}</span>
-            <span class="badge superset">%${calc.pct}</span>
-          </div>
-          <div class="progress-track" style="height:5px;margin-top:6px;">
-            <div class="progress-fill" style="width:${calc.pct}%;background:linear-gradient(90deg,#8b5cf6,#3b82f6);"></div>
-          </div>
-          <div style="display:flex;gap:5px;margin-top:8px;">
-            <button class="btn btn-xs btn-ghost" onclick="stepTvProgress(${idx}, -1, 0)">-1 Böl</button>
-            <button class="btn btn-xs btn-purple" style="flex:1;" onclick="stepTvProgress(${idx}, 1, 0)">+1 Bölüm İlerle</button>
-            <button class="btn btn-xs btn-ghost" onclick="stepTvProgress(${idx}, 0, 1)">+1 Sezon</button>
-          </div>
-        </div>` : "";
+    const missingMetaCount = state.config.tmdbKey
+      ? state.films.filter(f => f.id < 1e11 && (!f.runtime || !f.genres?.length || !f.imdbId || ((state.config.omdbKey || "").trim() && (!f.imdbScore || !f.imdbVotes)))).length
+      : 0;
 
-      return `
-        <div class="card">
-          <div class="movie-card">
-            ${f.poster ? `<img class="poster" src="${f.poster}" />` : `<div class="poster"></div>`}
-            <div style="flex:1;min-width:0;">
-              <div class="row">
-                <div style="font-weight:700;">${escapeHtml(f.title)}</div>
-                <button class="btn btn-xs btn-ghost" onclick="removeFilm(${idx})">✕</button>
+    // Filter + Sort list
+    const qNorm = filmListQuery.trim().toLowerCase();
+    const indexed = state.films.map((f, origIdx) => ({ f, origIdx })).filter(({ f }) => {
+      if (filmListFilter === "izleyecegim" && f.status !== "izleyecegim") return false;
+      if (filmListFilter === "izledim" && f.status !== "izledim") return false;
+      if (filmListFilter === "favori" && !f.favorite) return false;
+      if (filmListFilter === "biraktim" && f.status !== "biraktim") return false;
+      if (filmListFilter === "platform") {
+        if (!f.providers?.some(p => isOwnedPlatform(p.name))) return false;
+      }
+      if (filmPlatformFilter !== "Tümü") {
+        const pf = filmPlatformFilter.toLowerCase();
+        if (!f.providers?.some(p => p.name.toLowerCase().includes(pf))) return false;
+      }
+      if (qNorm) {
+        const hay = `${f.title} ${f.year || ""} ${(f.genres || []).join(" ")} ${f.director?.name || ""}`.toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+
+    indexed.sort((a, b) => {
+      if (filmListSort === "myRate") return (Number(b.f.myRate) || 0) - (Number(a.f.myRate) || 0);
+      if (filmListSort === "tmdb") return (parseFloat(b.f.vote) || 0) - (parseFloat(a.f.vote) || 0);
+      if (filmListSort === "runtime") return (Number(a.f.runtime) || 999) - (Number(b.f.runtime) || 999);
+      return (b.f.addedAt || 0) - (a.f.addedAt || 0);
+    });
+
+    const rateSteps = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
+    box.innerHTML = `
+      <div class="card" style="padding:10px 12px;">
+        <div class="row" style="gap:6px;">
+          <input id="filmQuery" placeholder="TMDB'de film, dizi, yönetmen ara..." style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')searchTMDB()" />
+          <button class="btn btn-sm btn-purple" onclick="searchTMDB()">🔍 Ara</button>
+        </div>
+      </div>
+
+      ${filmSearchOpen ? `<div id="filmSearchResults">${filmSearchHtml}</div>` : ""}
+
+      ${incomingShares.length ? `
+        <div class="card" style="border-color:rgba(139,92,246,0.45);background:linear-gradient(135deg,rgba(139,92,246,0.12),rgba(15,23,42,0.7));">
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">💌 Partner'den Gelen Öneriler (${incomingShares.length})</div>
+          ${incomingShares.map(sh => `
+            <div class="movie-card" style="margin-bottom:8px;">
+              ${sh.item.poster ? `<img class="poster" style="width:48px;height:72px;" src="${escapeHtml(sh.item.poster)}" alt="" />` : `<div class="poster" style="width:48px;height:72px;display:flex;align-items:center;justify-content:center;">🎬</div>`}
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(sh.item.title)} <span class="muted" style="font-weight:400;">(${escapeHtml(sh.item.year)})</span></div>
+                <div class="muted" style="font-size:11px;margin-bottom:4px;">${escapeHtml(sh.fromName)} önerdi • ${sh.item.runtime ? `⏱️ ${sh.item.runtime} dk` : ""}</div>
+                <div class="row" style="justify-content:flex-start;gap:5px;flex-wrap:wrap;">
+                  <button class="btn btn-xs btn-green" onclick="respondFilmShare(${sh.id},'tonight')">👍 Bu Akşam</button>
+                  <button class="btn btn-xs btn-cyan" onclick="respondFilmShare(${sh.id},'list')">📌 Listeme At</button>
+                  <button class="btn btn-xs btn-ghost" onclick="respondFilmShare(${sh.id},'dismiss')">👎 Pas</button>
+                </div>
               </div>
-              <div class="muted" style="margin:4px 0;">${escapeHtml(f.year)} • ${isTv ? "Dizi" : "Film"} • TMDB ⭐ ${escapeHtml(f.vote)}</div>
-              ${f.providers?.length ? renderProvidersHtml(f.providers) : (state.config.tmdbKey && f.id < 1e11 ? `<button class="btn btn-xs btn-ghost" style="margin-top:4px;" onclick="refreshFilmMeta(${idx})">🇹🇷 Platform & Detay Çek</button>` : "")}
-              <div class="row" style="margin-top:8px;">
-                <button class="btn btn-sm ${f.status === 'izledim' ? 'btn-green' : 'btn-ghost'}" onclick="toggleFilmStatus(${idx})">${f.status === 'izledim' ? '✓ İzledim' : 'İzleyeceğim'}</button>
-                <div class="inline-stars" aria-label="Puanla">
-                  ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="inline-star-btn ${(f.myRate || 0) >= n ? 'on' : ''}" onclick="updateFilmRate(${idx},${n})">★</button>`).join("")}
+            </div>`).join("")}
+        </div>` : ""}
+
+      ${watchingTvs.length ? `
+        <div class="card" style="padding:10px 12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">▶️ Devam Ettiklerim (${watchingTvs.length})</div>
+          <div class="film-hscroll">
+            ${watchingTvs.map(({ f, idx }) => {
+              const ep = calcWatchedEpisodes(f.progress);
+              const nextD = daysUntilISO(f.progress?.nextEpisodeDate);
+              const nextTag = (nextD !== null && nextD >= 0 && nextD <= 14)
+                ? `<span class="badge amber" style="font-size:9.5px;">📅 ${nextD === 0 ? "Bugün" : (nextD === 1 ? "Yarın" : `${nextD}g`)}</span>`
+                : "";
+              return `
+                <div class="film-continue-chip">
+                  <div class="row" style="gap:6px;align-items:flex-start;">
+                    <div style="font-weight:700;font-size:12.5px;line-height:1.25;flex:1;">${escapeHtml(f.title)}</div>
+                    ${nextTag}
+                  </div>
+                  <div class="muted" style="font-size:11px;margin:4px 0;">S${f.progress.season} • B${f.progress.episode} ${ep.total ? `(%${ep.pct})` : ""}</div>
+                  <div class="tv-bar-track" style="margin-bottom:6px;"><div class="tv-bar-fill" style="width:${ep.pct}%;"></div></div>
+                  <button class="btn btn-xs btn-cyan" style="width:100%;" onclick="stepTvProgress(${idx}, 1, 0)">+1 Bölüm</button>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>` : ""}
+
+      <details class="card" style="padding:9px 12px;">
+        <summary style="font-size:12px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+          <span>📺 Sahip Olduğum Platformlar</span>
+          <span class="muted" style="font-size:11px;">${prefs.ownedPlatforms.length ? prefs.ownedPlatforms.slice(0, 3).join(", ") + (prefs.ownedPlatforms.length > 3 ? ` +${prefs.ownedPlatforms.length - 3}` : "") : "Seçilmedi"}</span>
+        </summary>
+        <div class="chip-row" style="margin-top:8px;">
+          ${OWNED_PLATFORM_OPTIONS.map(p => `<div class="chip ${prefs.ownedPlatforms.includes(p) ? "active" : ""}" onclick="toggleOwnedPlatform('${escapeHtml(p)}')">${escapeHtml(p)}</div>`).join("")}
+        </div>
+      </details>
+
+      <div class="chip-row" style="margin-bottom:8px;">
+        ${[
+          ["Tümü", "Tümü"],
+          ["izleyecegim", "📌 İzleyeceğim"],
+          ["izledim", "✓ İzledim"],
+          ["favori", "❤️ Başucu"],
+          ["platform", "📺 Platformlarımda"],
+          ["biraktim", "🚫 Bıraktım"]
+        ].map(([val, lbl]) => `<div class="chip ${filmListFilter === val ? "active" : ""}" onclick="setFilmListFilter('${val}')">${lbl}</div>`).join("")}
+      </div>
+
+      <div class="row" style="gap:6px;margin-bottom:8px;">
+        <input value="${escapeHtml(filmListQuery)}" oninput="setFilmListQuery(this.value)" placeholder="Listemde ara..." style="margin:0;flex:1;padding:7px 10px;font-size:12.5px;" />
+        <select onchange="setFilmListSort(this.value)" style="margin:0;width:auto;padding:7px 8px;font-size:12px;">
+          <option value="recent" ${filmListSort === "recent" ? "selected" : ""}>Son Eklenen</option>
+          <option value="myRate" ${filmListSort === "myRate" ? "selected" : ""}>Puanım</option>
+          <option value="tmdb" ${filmListSort === "tmdb" ? "selected" : ""}>TMDB</option>
+          <option value="runtime" ${filmListSort === "runtime" ? "selected" : ""}>En Kısa</option>
+        </select>
+      </div>
+
+      <div class="chip-row" style="margin-bottom:10px;">
+        ${["Tümü", "Netflix", "Prime", "Disney+", "Max", "MUBI", "Apple TV+"].map(p =>
+          `<div class="chip ${filmPlatformFilter === p ? "active" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setFilmPlatformFilter('${p}')">${p === "Tümü" ? "🌐 Tüm Platformlar" : p}</div>`
+        ).join("")}
+      </div>
+
+      ${missingMetaCount > 0 ? `
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-bottom:10px;" onclick="refreshAllMissingFilmMeta()" ${filmBatchRefreshing ? "disabled" : ""}>
+          ${filmBatchRefreshing ? "⏳ Eksik bilgiler güncelleniyor..." : `🔄 Eksik Süre, IMDb & Platform Bilgilerini Tamamla (${missingMetaCount})`}
+        </button>` : ""}
+
+      ${indexed.length ? indexed.map(({ f, origIdx }) => {
+        const isTv = f.media_type === "tv";
+        const epStats = isTv && f.progress ? calcWatchedEpisodes(f.progress) : null;
+        const payload = encodeURIComponent(JSON.stringify(f));
+        const metaLine = [
+          f.year,
+          isTv ? "Dizi" : "Film",
+          f.runtime ? `⏱️ ${f.runtime} dk${isTv ? "/blm" : ""}` : ""
+        ].filter(Boolean).join(" • ");
+        const statusBadge = f.status === "izledim"
+          ? `<span class="badge green">✓ İzlendi</span>`
+          : (f.status === "biraktim" ? `<span class="badge rose">🚫 Bıraktım</span>` : `<span class="badge cyan">📌 İzlenecek</span>`);
+
+        return `
+          <div class="card">
+            <div class="movie-card">
+              ${f.poster ? `<img class="poster" src="${escapeHtml(f.poster)}" alt="" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
+              <div style="flex:1;min-width:0;">
+                <div class="row" style="gap:6px;align-items:flex-start;">
+                  <div style="font-weight:700;font-size:14px;flex:1;">${f.favorite ? "❤️ " : ""}${escapeHtml(f.title)}</div>
+                  ${statusBadge}
+                </div>
+                <div class="muted" style="font-size:11.5px;margin:2px 0 4px;">${escapeHtml(metaLine)}</div>
+                ${renderScoreBadgesHtml(f)}
+                ${f.genres?.length ? `<div class="muted" style="font-size:11px;margin-top:3px;">${escapeHtml(f.genres.join(" • "))}</div>` : ""}
+                ${f.director?.id ? `
+                  <div class="row" style="justify-content:flex-start;gap:4px;margin-top:4px;flex-wrap:wrap;">
+                    <button class="film-person-pill" onclick="searchTMDBPerson(${f.director.id},'${encodeURIComponent(f.director.name)}')">🎬 ${escapeHtml(f.director.name)}</button>
+                    ${(f.cast || []).slice(0, 2).map(c => `<button class="film-person-pill" onclick="searchTMDBPerson(${c.id},'${encodeURIComponent(c.name)}')">🎭 ${escapeHtml(c.name)}</button>`).join("")}
+                  </div>` : ""}
+                ${renderProvidersHtml(f.providers)}
+                ${isTv ? `
+                  <div class="tv-progress-box">
+                    <div class="row" style="margin-bottom:4px;">
+                      <span style="font-size:11.5px;font-weight:700;color:#c4b5fd;">📺 S${f.progress?.season || 1} • B${f.progress?.episode || 0}${epStats?.total ? ` (${epStats.watched}/${epStats.total})` : ""}</span>
+                      ${epStats?.total ? `<span class="badge purple" style="font-size:10px;">%${epStats.pct}</span>` : ""}
+                    </div>
+                    ${epStats?.total ? `<div class="tv-bar-track"><div class="tv-bar-fill" style="width:${epStats.pct}%;"></div></div>` : ""}
+                    <div class="row" style="margin-top:6px;gap:5px;justify-content:flex-start;flex-wrap:wrap;">
+                      <button class="btn btn-xs btn-ghost" onclick="stepTvProgress(${origIdx}, -1, 0)">-1 Blm</button>
+                      <button class="btn btn-xs btn-cyan" onclick="stepTvProgress(${origIdx}, 1, 0)">+1 Bölüm</button>
+                      <button class="btn btn-xs btn-purple" onclick="stepTvProgress(${origIdx}, 0, 1)">+1 Sezon</button>
+                    </div>
+                  </div>` : ""}
+                <div class="row" style="margin-top:8px;gap:5px;justify-content:flex-start;flex-wrap:wrap;align-items:center;">
+                  <select onchange="updateFilmRate(${origIdx}, this.value)" style="margin:0;width:auto;padding:4px 7px;font-size:11.5px;border-radius:8px;">
+                    ${rateSteps.map(s => `<option value="${s}" ${Number(f.myRate) === s ? "selected" : ""}>${s === 0 ? "☆ Puanla" : `★ ${s.toFixed(s % 1 ? 1 : 0)}`}</option>`).join("")}
+                  </select>
+                  <button class="btn btn-xs ${f.favorite ? "btn-rose" : "btn-ghost"}" onclick="toggleFilmFavorite(${origIdx})" title="Başucu Favori">${f.favorite ? "❤️" : "🤍"}</button>
+                  <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(f.trailerKey || "")}','${encodeURIComponent(f.title)}','${escapeHtml(f.year || "")}')">▶️</button>
+                  <button class="btn btn-xs btn-purple" onclick="findSimilarFilms('${encodeURIComponent(f.title)}')">✨ Benzeri</button>
+                  <button class="btn btn-xs btn-ghost" onclick="sendFilmToPartner('${payload}')" title="Partner'e Gönder">💌</button>
+                  <select onchange="setFilmStatus(${origIdx}, this.value)" style="margin:0;width:auto;padding:4px 6px;font-size:11px;border-radius:8px;">
+                    <option value="izleyecegim" ${f.status === "izleyecegim" ? "selected" : ""}>📌 İzlenecek</option>
+                    <option value="izledim" ${f.status === "izledim" ? "selected" : ""}>✓ İzlendi</option>
+                    <option value="biraktim" ${f.status === "biraktim" ? "selected" : ""}>🚫 Bıraktım</option>
+                  </select>
+                  <button class="btn btn-xs btn-rose" onclick="removeFilm(${origIdx})">Sil</button>
                 </div>
               </div>
             </div>
+          </div>`;
+      }).join("") : `<div class="card muted" style="text-align:center;">Bu filtrede kayıt yok. Yukarıdan TMDB'de arayıp ekleyebilirsin.</div>`}
+
+      ${renderFilmStatsCard()}
+    `;
+
+  // ---------- TAB 2: KEŞFET & AI ----------
+  } else if (currentFilmTab === "oner") {
+    const prefs = ensureFilmPrefs();
+    const myName = profileDisplayName();
+    const partnerName = partnerProfileId() === "zeynep" ? "Zeynep" : "Alperen";
+    const mutualCount = getCoupleFilmMatches().length;
+    const savedRecs = prefs.lastRecs || [];
+
+    // Tonight picker HTML
+    let tonightHtml = "";
+    if (tonightWinner) {
+      const w = tonightWinner;
+      tonightHtml = `
+        <div class="tonight-winner-box">
+          <div class="muted" style="font-size:11px;">🎉 BU AKŞAMIN SEÇİMİ</div>
+          <div style="font-weight:800;font-size:16px;margin:3px 0;">${escapeHtml(w.title)} <span class="muted" style="font-weight:400;">(${escapeHtml(w.year || "")})</span></div>
+          ${renderScoreBadgesHtml(w)}
+          ${renderProvidersHtml(w.providers)}
+          <div class="row" style="margin-top:8px;gap:6px;">
+            <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${encodeURIComponent(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
+            <button class="btn btn-xs btn-purple" style="flex:1;" onclick="spinTonightWheel()">🎲 Tekrar Çevir</button>
+            <button class="btn btn-xs btn-ghost" onclick="resetTonightPicker()">✕</button>
           </div>
-          ${tvBox}
         </div>`;
-    }).join("") || `<div class="card muted">Bu filtrede içerik yok.</div>`);
-  } else if (currentFilmTab === "zevk") {
-    const ratedCount = state.films.filter(f => f.status === "izledim" && (f.myRate || 0) > 0).length;
-    const goal = 20;
-    const pct = Math.min(100, Math.round((ratedCount / goal) * 100));
-    const deck = getFilteredTasteDeck();
-    const card = deck[0];
-
-    const headerHtml = `
-      <div class="card" style="padding:12px 14px;">
-        <div class="row" style="margin-bottom:6px;">
-          <span style="font-weight:700;font-size:13px;">🎯 Zevk Profili (${ratedCount}/${goal})</span>
-          <span class="badge ${ratedCount >= 12 ? 'green' : 'amber'}" style="font-size:10px;">
-            ${ratedCount >= 12 ? "✨ AI Kalibre" : "Puanlamaya Devam"}
-          </span>
-        </div>
-        <div class="progress-track" style="height:6px;margin-bottom:10px;">
-          <div class="progress-fill" style="width:${pct}%;"></div>
-        </div>
-        <div class="chip-row" style="margin-bottom:0;">
-          ${[["Tümü", "Tümü"], ["movie", "🎬 Film"], ["tv", "📺 Dizi"]].map(([val, lbl]) =>
-            `<div class="chip ${tasteFilter === val ? 'active' : ''}" onclick="setTasteFilter('${val}')">${lbl}</div>`
-          ).join("")}
-        </div>
-      </div>`;
-
-    if (!card) {
-      box.innerHTML = headerHtml + `
-        <div class="card" style="text-align:center;padding:28px;">
-          <div style="font-size:32px;margin-bottom:8px;">${tasteLoading ? "🎬" : "🎉"}</div>
-          <div style="font-weight:700;margin-bottom:6px;">${tasteLoading ? "Popüler yapımlar yükleniyor..." : "Bu destedeki kartlar bitti!"}</div>
-          <div class="muted" style="margin-bottom:14px;">${tasteLoading ? "TMDB kataloğu hazırlanıyor." : "AI Öneri sekmesine geçebilir veya geçilenleri sıfırlayabilirsin."}</div>
-          ${!tasteLoading ? `<div class="row"><button class="btn btn-sm btn-purple" style="flex:1;" onclick="setFilmTab('oner')">✨ AI Öneri Al</button><button class="btn btn-sm btn-ghost" onclick="resetTasteSkipped()">↻ Yenile</button></div>` : ""}
-        </div>`;
-      return;
+    } else if (duelState) {
+      if (duelState.winner) {
+        const w = duelState.winner;
+        tonightHtml = `
+          <div class="tonight-winner-box">
+            <div class="muted" style="font-size:11px;">🏆 ELEME ŞAMPİYONU</div>
+            <div style="font-weight:800;font-size:16px;margin:3px 0;">${escapeHtml(w.title)}</div>
+            ${renderScoreBadgesHtml(w)}
+            <div class="row" style="margin-top:8px;gap:6px;">
+              <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${encodeURIComponent(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
+              <button class="btn btn-xs btn-ghost" onclick="resetTonightPicker()">Kapat</button>
+            </div>
+          </div>`;
+      } else {
+        tonightHtml = `
+          <div style="margin-top:8px;">
+            <div class="row" style="margin-bottom:6px;">
+              <span class="badge purple">⚔️ Tur ${duelState.round}/${duelState.totalRounds}</span>
+              <button class="btn btn-xs btn-ghost" onclick="resetTonightPicker()">✕ İptal</button>
+            </div>
+            <div class="grid-2" style="gap:8px;">
+              ${["left", "right"].map(side => {
+                const it = duelState[side];
+                return `
+                  <div class="duel-card" onclick="pickDuelWinner('${side}')">
+                    ${it.poster ? `<img src="${escapeHtml(it.poster)}" alt="" />` : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:28px;">🎬</div>`}
+                    <div style="font-weight:700;font-size:12.5px;margin-top:6px;">${escapeHtml(it.title)}</div>
+                    <div class="muted" style="font-size:10.5px;">${escapeHtml(it.year || "")}${it.runtime ? ` • ${it.runtime}dk` : ""} • ★${escapeHtml(it.vote || "-")}</div>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>`;
+      }
     }
 
-    box.innerHTML = headerHtml + `
-      <div class="taste-stage">
-        <div id="tasteActiveCard" class="taste-card">
-          ${card.poster ? `<img class="taste-card-bg" src="${escapeHtml(card.poster)}" alt="${escapeHtml(card.title)}" />` : ""}
-          <div id="tasteStampLeft" class="taste-swipe-stamp left">GEÇ ⏭️</div>
-          <div id="tasteStampRight" class="taste-swipe-stamp right">📌 İZLEYECEĞİM</div>
-          <div class="taste-card-scrim">
-            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
-              <span class="badge ${card.media_type === 'tv' ? 'superset' : ''}">${card.media_type === "tv" ? "📺 Dizi" : "🎬 Film"}</span>
-              ${card.year ? `<span class="badge">${escapeHtml(card.year)}</span>` : ""}
-              <span class="badge amber">TMDB ★ ${escapeHtml(card.vote)}</span>
-            </div>
-            <div style="font-size:22px;font-weight:800;line-height:1.2;margin-bottom:6px;">${escapeHtml(card.title)}</div>
-            ${card.overview ? `<div style="font-size:12px;color:#d1d5db;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(card.overview)}</div>` : ""}
-          </div>
-        </div>
-      </div>
-
-      <div class="muted" style="text-align:center;margin-bottom:6px;font-size:11px;">İzlediysen puanla (1–5 ⭐) • Sola kaydır: Geç • Sağa kaydır: İzleyeceğim</div>
-      <div class="star-rate-row">
-        ${[1, 2, 3, 4, 5].map(n => `
-          <button type="button" class="star-rate-btn" onclick="rateTasteCard(${n})">
-            <span>⭐</span>
-            <span>${n}</span>
-          </button>`).join("")}
-      </div>
-      <div class="row" style="gap:8px;margin-bottom:10px;">
-        <button type="button" class="btn btn-sm btn-ghost" style="flex:1;" onclick="skipTasteCard()">⏭️ İzlemedim</button>
-        <button type="button" class="btn btn-sm btn-ghost" onclick="undoTasteCard()" title="Son işlemi geri al">↩️</button>
-        <button type="button" class="btn btn-sm btn-green" style="flex:1;" onclick="wantTasteCard()">📌 İzleyeceğim</button>
-      </div>`;
-    bindTasteCardSwipe();
-  } else {
-    const myName = profileDisplayName(state.config.profile);
-    const partnerName = profileDisplayName(partnerProfileId(state.config.profile));
-    const myCnt = state.films.length;
-    const partnerCnt = (state.partnerFilms || []).length;
-    const mutual = getMutualWatchlistOverlap();
-    const moods = ["Tümü", "Bilim Kurgu / Fantastik", "Gerilim / Gizem", "Komedi / Hafif", "Dram / Ödüllü", "90 Dk Altı", "Sadece Film", "Sadece Dizi"];
+    const activeFeed = trendingTab === "vizyon" ? vizyonItems : trendingItems;
 
     box.innerHTML = `
-      <div class="card">
-        <div class="assignee-picker" style="margin-bottom:10px;">
-          <button class="pick-btn ${filmRecMode === 'joint' ? 'active-ikimiz' : ''}" onclick="setFilmRecMode('joint')">👫 İkimiz İçin (Ortak)</button>
-          <button class="pick-btn ${filmRecMode === 'solo' ? 'active-alperen' : ''}" onclick="setFilmRecMode('solo')">👤 Sadece ${escapeHtml(myName)}</button>
+      <div class="card" style="border-color:rgba(245,158,11,0.35);">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;font-size:14px;">🎰 Bu Akşam Ne İzlesek?</div>
+            <div class="muted" style="font-size:11.5px;">${mutualCount >= 2 ? `${mutualCount} ortak eşleşmenizden seçer` : "İzleyeceğim listenden hızlı karar"}</div>
+          </div>
+          <div class="row" style="gap:5px;">
+            <button class="btn btn-xs btn-amber" onclick="spinTonightWheel()">🎲 Çark</button>
+            <button class="btn btn-xs btn-purple" onclick="startTonightDuel()">⚔️ Eleme</button>
+          </div>
         </div>
-        <div class="row" style="margin-bottom:10px;">
-          <span class="badge">${escapeHtml(myName)}: ${myCnt} yapım</span>
-          <span class="badge rose">${escapeHtml(partnerName)}: ${partnerCnt} yapım</span>
-        </div>
-        ${filmRecMode === "joint" && partnerCnt === 0 ? `<div class="muted" style="margin-bottom:8px;color:#fcd34d;">💡 ${escapeHtml(partnerName)} profilinden henüz buluta kayıtlı film gelmedi. Eşin kendi telefonunda profilini ${escapeHtml(partnerName)} seçip film eklediğinde ikinizin zevki otomatik harmanlanır.</div>` : ""}
-        <div class="muted" style="margin-bottom:6px;">Mod / Tür Filtresi</div>
-        <div class="chip-row">
-          ${moods.map(m => `<div class="chip ${filmRecMood === m ? 'active' : ''}" onclick="setFilmRecMood('${m}')">${m}</div>`).join("")}
-        </div>
-        <button class="btn btn-purple" onclick="getRecommendations()">✨ ${filmRecMode === "joint" ? "İkimiz İçin 5 Ortak Öneri Getir" : "Bana 5 Özel Öneri Getir"}</button>
+        ${tonightHtml}
       </div>
 
-      ${filmRecMode === "joint" && mutual.length ? `
-      <div class="card" style="border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.08);">
-        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">🎯 İkinizin de İzlemek İstediği Ortak Yapımlar (${mutual.length})</div>
-        ${mutual.map(f => `
-          <div class="list-item">
-            <span><b>${escapeHtml(f.title)}</b> <span class="muted">(${escapeHtml(f.year)})</span></span>
-            <span class="badge green">⭐ ${escapeHtml(f.vote)}</span>
-          </div>`).join("")}
-      </div>` : ""}
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;">✨ AI Film &amp; Dizi Küratörü</div>
+          <div class="row" style="gap:5px;">
+            <button class="btn btn-xs ${filmBlindMode ? "btn-amber" : "btn-ghost"}" onclick="toggleFilmBlindMode()" title="Kör Seçim">🙈 Kör</button>
+            <button class="btn btn-xs ${filmFiltersOpen ? "btn-purple" : "btn-ghost"}" onclick="toggleFilmFilters()">🎛️ Filtre</button>
+          </div>
+        </div>
 
-      <div class="card" id="recBox">
-        ${lastRecHtml || `<div class="muted">${filmRecMode === "joint" ? "Her iki profilin izlediği ve puanladığı yapımlara bakarak ikinizin de seveceği, daha önce izlemediğiniz 5 öneri hazırlar." : "İzleyip puanladığın içeriklere göre sana özel 5 öneri hazırlar."}</div>`}
+        <div class="chip-row" style="margin-bottom:8px;">
+          ${FILM_QUICK_SCENARIOS.map(sc => `<div class="chip" style="font-size:11.5px;" onclick="runFilmQuickScenario('${sc.id}')">${sc.icon} ${sc.label}</div>`).join("")}
+        </div>
+
+        <div class="chip-row" style="margin-bottom:8px;">
+          <div class="chip ${filmRecMode === "joint" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setFilmRecMode('joint')">💑 ${myName} &amp; ${partnerName}</div>
+          <div class="chip ${filmRecMode === "solo" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setFilmRecMode('solo')">👤 Sadece ${myName}</div>
+          <div class="chip ${filmHiddenGem ? "active" : ""}" onclick="toggleFilmHiddenGem()" title="Ana akım Top-50 klişelerini engelle">💎 Gizli Cevher</div>
+        </div>
+
+        ${filmFiltersOpen ? `
+          <div class="section-box" style="margin-bottom:8px;">
+            <div class="muted" style="font-size:11px;margin-bottom:4px;">Ruh Hali</div>
+            <div class="chip-row" style="margin-bottom:8px;">
+              ${["Tümü", "Gerilim / Gizem", "Komedi / Keyifli", "Bilim Kurgu", "Dram", "Aksiyon"].map(m =>
+                `<div class="chip ${filmRecMood === m ? "active" : ""}" style="font-size:11px;" onclick="setFilmRecMood('${m}')">${m}</div>`
+              ).join("")}
+            </div>
+            <div class="grid-2" style="gap:6px;">
+              <div>
+                <div class="muted" style="font-size:11px;margin-bottom:3px;">Maks Süre</div>
+                <select onchange="setFilmRecMaxMin(this.value)" style="margin:0;font-size:12px;padding:6px 8px;">
+                  <option value="0" ${filmRecMaxMin === 0 ? "selected" : ""}>Süre sınırı yok</option>
+                  <option value="95" ${filmRecMaxMin === 95 ? "selected" : ""}>⏱️ 95 dk altı</option>
+                  <option value="120" ${filmRecMaxMin === 120 ? "selected" : ""}>⏱️ 120 dk altı</option>
+                </select>
+              </div>
+              <div>
+                <div class="muted" style="font-size:11px;margin-bottom:3px;">Platform</div>
+                <select onchange="setFilmRecPlatform(this.value)" style="margin:0;font-size:12px;padding:6px 8px;">
+                  <option value="Tümü" ${filmRecPlatform === "Tümü" ? "selected" : ""}>Tüm Platformlar</option>
+                  <option value="Platformlarımda" ${filmRecPlatform === "Platformlarımda" ? "selected" : ""}>📺 Platformlarımda</option>
+                  <option value="Netflix" ${filmRecPlatform === "Netflix" ? "selected" : ""}>Netflix</option>
+                  <option value="Amazon Prime Video" ${filmRecPlatform === "Amazon Prime Video" ? "selected" : ""}>Prime Video</option>
+                  <option value="Disney+" ${filmRecPlatform === "Disney+" ? "selected" : ""}>Disney+</option>
+                  <option value="Max" ${filmRecPlatform === "Max" ? "selected" : ""}>Max / BluTV</option>
+                  <option value="MUBI" ${filmRecPlatform === "MUBI" ? "selected" : ""}>MUBI</option>
+                </select>
+              </div>
+            </div>
+          </div>` : ""}
+
+        <div class="row" style="gap:6px;">
+          <input id="filmAiNote" placeholder="İsteğe bağlı not (örn. 90'lar havası, yağmurlu akşam)..." style="margin:0;flex:1;font-size:12.5px;" />
+          <button class="btn btn-sm btn-purple" onclick="getRecommendations()" ${filmRecLoading ? "disabled" : ""}>${filmRecLoading ? "⏳" : "✨ Öner"}</button>
+        </div>
+      </div>
+
+      ${filmRecLoading ? `<div class="card muted" style="text-align:center;">🤖 Gemini ${filmHiddenGem ? "gizli cevherleri" : "en uyumlu yapımları"} seçiyor...</div>` : ""}
+
+      ${savedRecs.length ? `
+        <div class="row" style="margin:4px 2px 8px;">
+          <span style="font-weight:700;font-size:13px;">${escapeHtml(prefs.lastRecTitle || "✨ Son Öneriler")}</span>
+          ${filmBlindMode ? `<button class="btn btn-xs btn-amber" onclick="revealFilmBlindCard('__ALL__')">👁️ Tümünü Aç</button>` : ""}
+        </div>
+        ${savedRecs.map((r, idx) => {
+          const isMasked = filmBlindMode && !filmBlindRevealed.has(String(r.id || idx));
+          const title = r.displayTitle || r.title;
+          const payload = encodeURIComponent(JSON.stringify({
+            id: r.id, title, year: r.year, media_type: r.media_type, poster: r.poster,
+            vote: r.vote, overview: r.overview || r.reason, providers: r.providers,
+            runtime: r.runtime, genres: r.genres, imdbId: r.imdbId, imdbScore: r.imdbScore, imdbVotes: r.imdbVotes,
+            rtScore: r.rtScore, metascore: r.metascore, awardBadge: r.awardBadge, trailerKey: r.trailerKey, director: r.director, cast: r.cast
+          }));
+          if (isMasked) {
+            return `
+              <div class="card" style="border-style:dashed;border-color:rgba(245,158,11,0.45);">
+                <div class="row" style="margin-bottom:4px;">
+                  <span style="font-weight:700;font-size:13.5px;">🙈 Sürpriz Aday #${idx + 1}</span>
+                  <span class="badge amber">${escapeHtml(r.type || "Film")}${r.runtime ? ` • ⏱️ ${r.runtime} dk` : ""}</span>
+                </div>
+                ${r.genres?.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:4px;">${escapeHtml(r.genres.join(" • "))}</div>` : ""}
+                ${renderScoreBadgesHtml(r)}
+                <div style="font-size:12.5px;line-height:1.45;margin:6px 0;color:var(--text);">"${escapeHtml(r.teaser || r.reason)}"</div>
+                <button class="btn btn-xs btn-amber" style="width:100%;" onclick="revealFilmBlindCard('${String(r.id || idx)}')">👁️ Perdeyi Aç</button>
+              </div>`;
+          }
+          return `
+            <div class="card">
+              <div class="movie-card">
+                ${r.poster ? `<img class="poster" src="${escapeHtml(r.poster)}" alt="" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:14px;">${escapeHtml(title)} <span class="muted" style="font-weight:400;">(${escapeHtml(r.year || "")})</span></div>
+                  <div class="muted" style="font-size:11.5px;margin:2px 0 4px;">${escapeHtml(r.type || "Film")}${r.runtime ? ` • ⏱️ ${r.runtime} dk` : ""}${r.genres?.length ? ` • ${escapeHtml(r.genres.slice(0, 2).join(", "))}` : ""}</div>
+                  ${renderScoreBadgesHtml(r)}
+                  ${renderProvidersHtml(r.providers)}
+                  <div style="font-size:12px;line-height:1.45;margin-top:5px;color:#cbd5e1;">${escapeHtml(r.reason)}</div>
+                  <div class="row" style="margin-top:8px;gap:5px;justify-content:flex-start;flex-wrap:wrap;">
+                    <button class="btn btn-xs btn-cyan" onclick="saveFilm('${payload}','izleyecegim')">+ İzleyeceğim</button>
+                    <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(r.trailerKey || "")}','${encodeURIComponent(title)}','${escapeHtml(r.year || "")}')">▶️ Fragman</button>
+                    <button class="btn btn-xs btn-purple" onclick="sendFilmToPartner('${payload}')">💌</button>
+                    <button class="btn btn-xs btn-ghost" onclick="replaceFilmRec(${idx}, false)" title="Başka Öner">🔄</button>
+                    <button class="btn btn-xs btn-rose" onclick="replaceFilmRec(${idx}, true)" title="Beğenmedim & Değiştir">👎</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join("")}` : ""}
+
+      <div class="card" style="margin-top:10px;">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;font-size:13.5px;">🔥 Haftanın Trendleri &amp; TR Vizyon</div>
+          <div class="row" style="gap:4px;">
+            <button class="btn btn-xs ${trendingTab === "trending" ? "btn-purple" : "btn-ghost"}" onclick="setTrendingTab('trending')">🔥 Trend</button>
+            <button class="btn btn-xs ${trendingTab === "vizyon" ? "btn-purple" : "btn-ghost"}" onclick="setTrendingTab('vizyon')">🎟️ Vizyon</button>
+          </div>
+        </div>
+        ${!state.config.tmdbKey ? `<div class="muted" style="font-size:12px;">Trend ve vizyon akışı için Ayarlar'dan TMDB anahtarı ekle.</div>` : (
+          trendingLoading ? `<div class="muted" style="font-size:12px;">Yükleniyor...</div>` : (
+            activeFeed.length ? `
+              <div class="film-hscroll">
+                ${activeFeed.map(it => {
+                  const p = encodeURIComponent(JSON.stringify(it));
+                  return `
+                    <div class="film-trend-card">
+                      ${it.poster ? `<img src="${escapeHtml(it.poster)}" alt="" />` : `<div style="height:130px;display:flex;align-items:center;justify-content:center;font-size:28px;">🎬</div>`}
+                      <div style="font-weight:700;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.title)}</div>
+                      <div class="muted" style="font-size:10.5px;margin:2px 0 5px;">${escapeHtml(it.year)} • ★ ${escapeHtml(it.vote)}</div>
+                      <div class="row" style="gap:4px;">
+                        <button class="btn btn-xs btn-cyan" style="flex:1;padding:4px;" onclick="saveFilm('${p}','izleyecegim')">+ Ekle</button>
+                        <button class="btn btn-xs btn-ghost" style="padding:4px 6px;" onclick="openFilmTrailer('','${encodeURIComponent(it.title)}','${escapeHtml(it.year)}')">▶️</button>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>` : `<button class="btn btn-xs btn-ghost" style="width:100%;" onclick="loadTrendingAndVizyon(true)">🔄 Trendleri Yükle</button>`
+          )
+        )}
+      </div>
+    `;
+
+  // ---------- TAB 3: ÇİFT EŞLEŞME & ZEVK ----------
+  } else if (currentFilmTab === "zevk") {
+    const deck = getFilteredTasteDeck();
+    const matches = getCoupleFilmMatches();
+    const ratedCount = state.films.filter(f => f.status === "izledim" && f.myRate > 0).length;
+
+    const matchBanner = recentCoupleMatch ? `
+      <div class="card" style="border-color:rgba(16,185,129,0.6);background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(139,92,246,0.2));text-align:center;">
+        <div style="font-size:24px;">🎉💑</div>
+        <div style="font-weight:800;font-size:15px;margin:2px 0;">EŞLEŞTİNİZ!</div>
+        <div style="font-size:13px;margin-bottom:8px;"><b>${escapeHtml(recentCoupleMatch.title)}</b> ikinizin de İzleyeceğim listesinde!</div>
+        <div class="row" style="gap:6px;justify-content:center;">
+          <button class="btn btn-xs btn-cyan" onclick="openFilmTrailer('','${encodeURIComponent(recentCoupleMatch.title)}','${escapeHtml(recentCoupleMatch.year || "")}')">▶️ Fragman</button>
+          <button class="btn btn-xs btn-ghost" onclick="dismissCoupleMatchBanner()">Harika!</button>
+        </div>
+      </div>` : "";
+
+    const headerHtml = `
+      ${matchBanner}
+      <div class="card" style="padding:10px 12px;">
+        <div class="chip-row" style="margin-bottom:8px;">
+          <div class="chip ${tasteMode === "couple" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setTasteMode('couple')">💑 Çift Eşleşme (${matches.length})</div>
+          <div class="chip ${tasteMode === "taste" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setTasteMode('taste')">🎯 Zevk Profili (${ratedCount})</div>
+        </div>
+        <div class="row">
+          <div class="chip-row" style="margin:0;">
+            ${[["all", "Tümü"], ["movie", "🎬 Film"], ["tv", "📺 Dizi"]].map(([v, l]) =>
+              `<div class="chip ${tasteFilter === v ? "active" : ""}" style="font-size:11.5px;" onclick="setTasteFilter('${v}')">${l}</div>`
+            ).join("")}
+          </div>
+          ${tasteUndoStack.length ? `<button class="btn btn-xs btn-ghost" onclick="undoTasteCard()">↩️ Geri</button>` : ""}
+        </div>
       </div>`;
+
+    if (!deck.length) {
+      box.innerHTML = headerHtml + `
+        <div class="card" style="text-align:center;padding:24px 16px;">
+          <div style="font-size:32px;margin-bottom:6px;">${tasteLoading ? "⏳" : "🎉"}</div>
+          <div style="font-weight:700;margin-bottom:6px;">${tasteLoading ? "Katalog yükleniyor..." : "Kartlar bitti!"}</div>
+          <button class="btn btn-sm btn-ghost" onclick="resetTasteSkipped()">Pas Geçilenleri Sıfırla</button>
+        </div>`;
+    } else {
+      const card = deck[0];
+      box.innerHTML = headerHtml + `
+        <div class="taste-stage">
+          <div class="taste-card" id="tasteCardEl">
+            <div class="swipe-hint-right">👍 İZLERİM</div>
+            <div class="swipe-hint-left">👎 PAS</div>
+            ${card.poster
+              ? `<img class="taste-poster" src="${escapeHtml(card.poster)}" alt="" />`
+              : `<div class="taste-poster-empty">🎬<div style="font-size:13px;margin-top:6px;">${escapeHtml(card.title)}</div></div>`}
+            <div class="taste-body">
+              <div class="row" style="margin-bottom:4px;gap:6px;">
+                <span class="badge ${card.media_type === "tv" ? "purple" : "cyan"}">${card.media_type === "tv" ? "📺 Dizi" : "🎬 Film"} • ${escapeHtml(card.year || "")}</span>
+                <span class="badge amber">TMDB ★ ${escapeHtml(card.vote)}</span>
+              </div>
+              <div style="font-weight:800;font-size:16px;margin-bottom:4px;">${escapeHtml(card.title)}</div>
+              <div class="muted" style="font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(card.overview || "")}</div>
+              ${tasteMode === "taste" ? `
+                <div class="taste-stars">
+                  ${[1, 2, 3, 4, 5].map(s => `<button class="taste-star-btn" onclick="rateTasteCard(${s})"><span>⭐</span><small>${s}</small></button>`).join("")}
+                </div>` : ""}
+              <div class="row" style="gap:8px;margin-top:10px;">
+                <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="skipTasteCard()">👎 Pas (←)</button>
+                <button class="btn btn-sm btn-ghost" onclick="openFilmTrailer('','${encodeURIComponent(card.title)}','${escapeHtml(card.year || "")}')">▶️</button>
+                <button class="btn btn-sm btn-green" style="flex:1;" onclick="wantTasteCard()">👍 İzlerim (→)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${matches.length ? `
+          <div class="card" style="margin-top:10px;">
+            <div class="row" style="margin-bottom:6px;">
+              <span style="font-weight:700;font-size:13px;">💑 Ortak Eşleşmelerimiz (${matches.length})</span>
+              <button class="btn btn-xs btn-amber" onclick="setFilmTab('oner');spinTonightWheel();">🎲 Seç</button>
+            </div>
+            ${matches.slice(0, 8).map(m => `
+              <div class="list-item" style="padding:6px 0;">
+                <span style="font-size:12.5px;">🎬 ${escapeHtml(m.title)} <span class="muted">(${escapeHtml(m.year || "")})</span></span>
+                <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(m.trailerKey || "")}','${encodeURIComponent(m.title)}','${escapeHtml(m.year || "")}')">▶️</button>
+              </div>`).join("")}
+          </div>` : ""}
+      `;
+      bindTasteCardSwipe();
+    }
   }
 }

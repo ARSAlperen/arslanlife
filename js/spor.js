@@ -3,6 +3,7 @@ import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
 import { pushPersonalToCloud } from "./firebase.js?v=6.0";
+import { callGemini } from "./gemini.js?v=6.3.15";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
@@ -576,10 +577,418 @@ export function selectAnalyticsExercise(name) {
   renderSpor();
 }
 
-let analitikSubTab = "spor"; // "spor" | "enabiz"
+let analitikSubTab = "spor"; // "spor" | "korelasyon" | "enabiz"
+let corrRangeDays = 30;
+let corrAiBusy = false;
+let corrAiText = "";
+let corrAiRange = 30;
+
 export function setAnalitikSubTab(sub) {
-  analitikSubTab = sub === "enabiz" ? "enabiz" : "spor";
+  analitikSubTab = (sub === "enabiz" || sub === "korelasyon") ? sub : "spor";
   renderSpor();
+}
+
+export function setCorrelationRange(days) {
+  corrRangeDays = Number(days) === 14 ? 14 : 30;
+  renderSpor();
+}
+
+export function recordWeightFromShortcut(kgRaw) {
+  const cleaned = String(kgRaw || "").replace(",", ".").replace(/[^0-9.]/g, "");
+  const val = Math.round(parseFloat(cleaned) * 10) / 10;
+  if (!val || val < 30 || val > 250) {
+    return { ok: false, msg: "⚠️ Geçerli bir kilo değeri bulunamadı (örn: 82.4)" };
+  }
+  const today = todayISO();
+  if (!Array.isArray(state.spor.weights)) state.spor.weights = [];
+  const existing = state.spor.weights.find(w => w.date === today);
+  if (existing) existing.kg = val;
+  else state.spor.weights.push({ date: today, kg: val });
+  state.spor.weights.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  saveLocal();
+  pushPersonalToCloud(true);
+  return { ok: true, kg: val, msg: `⚖️ ${val} kg kaydedildi!` };
+}
+
+function buildCorrelationData(daysCount = 30) {
+  const sl = ensureSleepState();
+  const sleepTarget = Number(sl.targetHours) || 7.5;
+  const nutTargets = state.spor.nutrition?.targets || { kcal: 2300, protein: 160, waterMl: 3000 };
+  const nutDays = state.spor.nutrition?.days || {};
+  const weights = Array.isArray(state.spor.weights) ? state.spor.weights : [];
+  const history = Array.isArray(state.spor.history) ? state.spor.history : [];
+
+  const weightByDate = {};
+  weights.forEach(w => {
+    if (w && w.date && Number(w.kg) > 0) weightByDate[w.date] = Number(w.kg);
+  });
+
+  const workoutsByDate = {};
+  history.forEach(h => {
+    if (!h || !h.date) return;
+    if (!workoutsByDate[h.date]) workoutsByDate[h.date] = { count: 0, volumeKg: 0, types: [] };
+    workoutsByDate[h.date].count += 1;
+    workoutsByDate[h.date].volumeKg += Number(h.volumeKg || calcSessionVolume(h.blocks) || 0);
+    if (h.type) workoutsByDate[h.date].types.push(h.type);
+  });
+
+  const now = new Date();
+  const series = [];
+  for (let i = daysCount - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const nd = nutDays[iso];
+    let kcal = null, protein = null, waterMl = 0;
+    if (nd) {
+      waterMl = Number(nd.waterMl) || 0;
+      if (Array.isArray(nd.meals) && nd.meals.length > 0) {
+        kcal = 0; protein = 0;
+        nd.meals.forEach(m => {
+          kcal += Number(m.kcal) || 0;
+          protein += Number(m.protein) || 0;
+        });
+        kcal = Math.round(kcal);
+        protein = Math.round(protein);
+      }
+    }
+    const slEntry = sl.logs?.[iso];
+    const sleepHrs = (slEntry && typeof slEntry.hours === "number") ? slEntry.hours : null;
+    const wk = workoutsByDate[iso] || null;
+    series.push({
+      iso,
+      label: `${d.getDate()}/${d.getMonth() + 1}`,
+      weight: weightByDate[iso] ?? null,
+      sleep: sleepHrs,
+      kcal,
+      protein,
+      waterMl,
+      workoutCount: wk ? wk.count : 0,
+      volumeKg: wk ? Math.round(wk.volumeKg) : 0,
+      workoutTypes: wk ? wk.types : []
+    });
+  }
+
+  const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const wPoints = series.filter(x => x.weight !== null);
+  const sPoints = series.filter(x => x.sleep !== null);
+  const kPoints = series.filter(x => x.kcal !== null);
+  const wkDays = series.filter(x => x.workoutCount > 0);
+  const restDays = series.filter(x => x.workoutCount === 0);
+
+  const weightStart = wPoints.length ? wPoints[0].weight : null;
+  const weightEnd = wPoints.length ? wPoints[wPoints.length - 1].weight : null;
+  const weightDelta = (wPoints.length >= 2) ? Math.round((weightEnd - weightStart) * 10) / 10 : null;
+  const avgSleep = sPoints.length ? Math.round(avg(sPoints.map(x => x.sleep)) * 10) / 10 : null;
+  const avgKcal = kPoints.length ? Math.round(avg(kPoints.map(x => x.kcal))) : null;
+  const avgProtein = kPoints.length ? Math.round(avg(kPoints.map(x => x.protein))) : null;
+  const totalVolume = wkDays.reduce((a, b) => a + b.volumeKg, 0);
+
+  // Cross-metric comparisons
+  const insights = [];
+
+  // 1. Sleep <-> Workout volume or workout vs rest sleep
+  const wkWithSleepAndVol = wkDays.filter(x => x.sleep !== null && x.volumeKg > 0);
+  if (wkWithSleepAndVol.length >= 3) {
+    const goodSl = wkWithSleepAndVol.filter(x => x.sleep >= 7);
+    const lowSl = wkWithSleepAndVol.filter(x => x.sleep < 7);
+    if (goodSl.length && lowSl.length) {
+      const gAvg = Math.round(avg(goodSl.map(x => x.volumeKg)));
+      const lAvg = Math.round(avg(lowSl.map(x => x.volumeKg)));
+      const pct = lAvg > 0 ? Math.round(((gAvg - lAvg) / lAvg) * 100) : 0;
+      insights.push({
+        icon: "😴",
+        title: "Uyku ↔ Antrenman Performansı",
+        tone: pct >= 0 ? "green" : "amber",
+        text: `7+ saat uyuduğun günlerde ort. hacim ${gAvg.toLocaleString("tr-TR")} kg, <7 saat uyuduğun günlerde ${lAvg.toLocaleString("tr-TR")} kg (${pct >= 0 ? "+" : ""}${pct}%).`
+      });
+    }
+  } else {
+    const wkSl = wkDays.filter(x => x.sleep !== null).map(x => x.sleep);
+    const rsSl = restDays.filter(x => x.sleep !== null).map(x => x.sleep);
+    if (wkSl.length >= 2 && rsSl.length >= 2) {
+      const wa = Math.round(avg(wkSl) * 10) / 10;
+      const ra = Math.round(avg(rsSl) * 10) / 10;
+      const diff = Math.round((wa - ra) * 10) / 10;
+      insights.push({
+        icon: "😴",
+        title: "Antrenman Günü Uykusu",
+        tone: wa >= sleepTarget - 0.3 ? "green" : "amber",
+        text: `Antrenman günlerinde ort. ${wa} sa, dinlenme günlerinde ${ra} sa uyudun (${diff >= 0 ? "+" : ""}${diff} sa).`
+      });
+    }
+  }
+
+  // 2. Nutrition <-> Workout day
+  const wkKcal = wkDays.filter(x => x.kcal !== null);
+  const rsKcal = restDays.filter(x => x.kcal !== null);
+  if (wkKcal.length >= 2 && rsKcal.length >= 2) {
+    const wkKA = Math.round(avg(wkKcal.map(x => x.kcal)));
+    const rsKA = Math.round(avg(rsKcal.map(x => x.kcal)));
+    const wkPA = Math.round(avg(wkKcal.map(x => x.protein)));
+    const rsPA = Math.round(avg(rsKcal.map(x => x.protein)));
+    const dK = wkKA - rsKA;
+    const dP = wkPA - rsPA;
+    insights.push({
+      icon: "🥩",
+      title: "Antrenman ↔ Beslenme Dengesi",
+      tone: wkPA >= (nutTargets.protein || 150) * 0.85 ? "green" : "cyan",
+      text: `Antrenman günleri ort. ${wkKA} kcal / ${wkPA}g protein; dinlenme günleri ${rsKA} kcal / ${rsPA}g protein (${dK >= 0 ? "+" : ""}${dK} kcal, ${dP >= 0 ? "+" : ""}${dP}g protein).`
+    });
+  }
+
+  // 3. Calorie balance <-> Weight trend
+  if (avgKcal !== null && weightDelta !== null) {
+    const dailyBalance = avgKcal - (Number(nutTargets.kcal) || 2300);
+    insights.push({
+      icon: "⚖️",
+      title: "Kalori ↔ Kilo Eğilimi",
+      tone: Math.abs(weightDelta) <= 0.3 ? "cyan" : (weightDelta < 0 ? "green" : "amber"),
+      text: `Günlük hedefine göre ort. ${dailyBalance >= 0 ? "+" : ""}${dailyBalance} kcal ile kilon ${daysCount} günde ${weightDelta > 0 ? "+" : ""}${weightDelta} kg (${weightStart} → ${weightEnd} kg) değişti.`
+    });
+  } else if (avgKcal !== null) {
+    const dailyBalance = avgKcal - (Number(nutTargets.kcal) || 2300);
+    insights.push({
+      icon: "🔥",
+      title: "Kalori Hedef Uyumu",
+      tone: Math.abs(dailyBalance) <= 200 ? "green" : "amber",
+      text: `${kPoints.length} kayıtlı günde ort. ${avgKcal} kcal aldın (hedef ${nutTargets.kcal} kcal, fark ${dailyBalance >= 0 ? "+" : ""}${dailyBalance} kcal).`
+    });
+  }
+
+  // 4. Water & Sleep consistency
+  const waterLogged = series.filter(x => x.waterMl > 0);
+  if (waterLogged.length >= 3 || sPoints.length >= 3) {
+    const parts = [];
+    if (waterLogged.length >= 3) {
+      const wHit = waterLogged.filter(x => x.waterMl >= (nutTargets.waterMl || 2500) * 0.9).length;
+      const wAvgL = Math.round((avg(waterLogged.map(x => x.waterMl)) / 1000) * 10) / 10;
+      parts.push(`Su ort. ${wAvgL}L (${wHit}/${waterLogged.length} gün hedef)`);
+    }
+    if (sPoints.length >= 3) {
+      const sHit = sPoints.filter(x => x.sleep >= sleepTarget - 0.5).length;
+      parts.push(`Uyku ${sHit}/${sPoints.length} gün hedefte`);
+    }
+    insights.push({
+      icon: "💧",
+      title: "Toparlanma Tutarlılığı",
+      tone: "purple",
+      text: parts.join(" • ")
+    });
+  }
+
+  return {
+    daysCount, series, sleepTarget, nutTargets,
+    weightStart, weightEnd, weightDelta, weightCount: wPoints.length,
+    avgSleep, sleepCount: sPoints.length,
+    avgKcal, avgProtein, kcalCount: kPoints.length,
+    workoutDays: wkDays.length, totalVolume,
+    insights
+  };
+}
+
+function renderCorrelationSvg(data) {
+  const { series, nutTargets } = data;
+  const W = 320, H = 138, padL = 10, padR = 10, padT = 14, padB = 26;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const n = series.length;
+  const xAt = (i) => padL + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
+
+  const wVals = series.map(s => s.weight).filter(v => v !== null);
+  const sVals = series.map(s => s.sleep).filter(v => v !== null);
+  const kVals = series.map(s => s.kcal).filter(v => v !== null);
+  const hasAny = wVals.length || sVals.length || kVals.length || data.workoutDays > 0;
+
+  if (!hasAny) {
+    return `<div class="muted" style="text-align:center;padding:24px 8px;font-size:12px;">Henüz bu dönem için kilo, uyku, beslenme veya antrenman kaydı yok.</div>`;
+  }
+
+  const normY = (val, minV, maxV) => {
+    if (maxV - minV < 0.01) return padT + innerH * 0.5;
+    const t = (val - minV) / (maxV - minV);
+    return padT + innerH - t * innerH;
+  };
+
+  // Calorie soft bars
+  const maxK = Math.max(Number(nutTargets.kcal) || 2300, ...(kVals.length ? kVals : [2300])) * 1.1;
+  const barW = Math.max(4, Math.floor(innerW / Math.max(n, 1)) - 2);
+  const kcalBars = series.map((s, i) => {
+    if (s.kcal === null) return "";
+    const h = Math.max(3, (s.kcal / maxK) * innerH);
+    const x = xAt(i) - barW / 2;
+    const y = padT + innerH - h;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="2" fill="rgba(16,185,129,0.28)" />`;
+  }).join("");
+
+  // Sleep polyline (range 4..10 or actual min/max)
+  const sMin = sVals.length ? Math.min(5, Math.min(...sVals) - 0.5) : 5;
+  const sMax = sVals.length ? Math.max(9, Math.max(...sVals) + 0.5) : 9;
+  const sleepPts = series.map((s, i) => s.sleep !== null ? `${xAt(i).toFixed(1)},${normY(s.sleep, sMin, sMax).toFixed(1)}` : null).filter(Boolean);
+  const sleepLine = sleepPts.length >= 2
+    ? `<polyline fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${sleepPts.join(" ")}" />`
+    : "";
+  const sleepDots = series.map((s, i) => s.sleep !== null
+    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.sleep, sMin, sMax).toFixed(1)}" r="2.6" fill="#a78bfa" />`
+    : "").join("");
+
+  // Weight polyline
+  const wMin = wVals.length ? Math.min(...wVals) - 0.5 : 70;
+  const wMax = wVals.length ? Math.max(...wVals) + 0.5 : 80;
+  const weightPts = series.map((s, i) => s.weight !== null ? `${xAt(i).toFixed(1)},${normY(s.weight, wMin, wMax).toFixed(1)}` : null).filter(Boolean);
+  const weightLine = weightPts.length >= 2
+    ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${weightPts.join(" ")}" />`
+    : "";
+  const weightDots = series.map((s, i) => s.weight !== null
+    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.weight, wMin, wMax).toFixed(1)}" r="3.2" fill="#f59e0b" stroke="#0f172a" stroke-width="1" />`
+    : "").join("");
+
+  // Workout markers along bottom strip
+  const wkMarkers = series.map((s, i) => s.workoutCount > 0
+    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${(H - 12).toFixed(1)}" r="3.2" fill="#38bdf8" />`
+    : "").join("");
+
+  const firstLbl = series[0]?.label || "";
+  const midLbl = series[Math.floor(n / 2)]?.label || "";
+  const lastLbl = series[n - 1]?.label || "";
+
+  return `
+    <div class="corr-svg-wrap">
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
+        <line x1="${padL}" y1="${padT + innerH * 0.5}" x2="${W - padR}" y2="${padT + innerH * 0.5}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
+        <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="rgba(255,255,255,0.12)" />
+        ${kcalBars}
+        ${sleepLine}${sleepDots}
+        ${weightLine}${weightDots}
+        ${wkMarkers}
+        <text x="${padL}" y="${H - 2}" fill="#64748b" font-size="9">${firstLbl}</text>
+        <text x="${W / 2}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="middle">${midLbl}</text>
+        <text x="${W - padR}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="end">${lastLbl}</text>
+      </svg>
+    </div>
+    <div class="row muted" style="margin-top:6px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+      <span><b style="color:#f59e0b;">●</b> Kilo${wVals.length ? ` (${Math.min(...wVals)}–${Math.max(...wVals)} kg)` : ""}</span>
+      <span><b style="color:#a78bfa;">●</b> Uyku${sVals.length ? ` (${Math.min(...sVals)}–${Math.max(...sVals)} sa)` : ""}</span>
+      <span><b style="color:#10b981;">■</b> Kalori</span>
+      <span><b style="color:#38bdf8;">●</b> Antrenman</span>
+    </div>
+  `;
+}
+
+export async function analyzeCorrelationWithAI() {
+  if (corrAiBusy) return;
+  const data = buildCorrelationData(corrRangeDays);
+  const totalPoints = data.weightCount + data.sleepCount + data.kcalCount + data.workoutDays;
+  if (totalPoints < 3) {
+    showToast("AI yorumu için en az 3 gün veri kaydı gerekiyor.", { type: "info" });
+    return;
+  }
+  corrAiBusy = true;
+  corrAiRange = corrRangeDays;
+  renderSpor();
+  try {
+    const compactSummary = {
+      donemGun: data.daysCount,
+      kilo: { ilk: data.weightStart, son: data.weightEnd, degisimKg: data.weightDelta, olcumSayisi: data.weightCount },
+      uyku: { ortalamaSaat: data.avgSleep, hedefSaat: data.sleepTarget, kayitGun: data.sleepCount },
+      beslenme: { ortKcal: data.avgKcal, hedefKcal: data.nutTargets.kcal, ortProteinG: data.avgProtein, hedefProteinG: data.nutTargets.protein, kayitGun: data.kcalCount },
+      antrenman: { gunSayisi: data.workoutDays, toplamHacimKg: data.totalVolume },
+      bulgular: data.insights.map(i => `${i.title}: ${i.text}`)
+    };
+    const prompt = `Sen bir spor ve beslenme analistisin. Aşağıdaki son ${data.daysCount} günlük kişisel özet veriyi incele ve Türkçe olarak TAM 3 kısa, somut, uygulanabilir madde yaz (her madde max 1-2 cümle, başında uygun emoji olsun, tıbbi tanı koyma, klişe cümle kurma). Veri:
+${JSON.stringify(compactSummary)}`;
+    const reply = await callGemini(prompt, { preferLite: true, fast: true, maxOutputTokens: 320 });
+    corrAiText = String(reply || "").trim();
+  } catch (err) {
+    showToast("AI yorumu alınamadı: " + (err?.message || "Hata"), { type: "error" });
+  } finally {
+    corrAiBusy = false;
+    renderSpor();
+  }
+}
+
+function renderKorelasyonHtml() {
+  const data = buildCorrelationData(corrRangeDays);
+  const wDeltaStr = data.weightDelta !== null
+    ? `${data.weightDelta > 0 ? "+" : ""}${data.weightDelta} kg`
+    : (data.weightEnd ? `${data.weightEnd} kg` : "—");
+  const slDiff = data.avgSleep !== null ? Math.round((data.avgSleep - data.sleepTarget) * 10) / 10 : null;
+  const slSub = slDiff !== null ? `Hedef ${data.sleepTarget}s (${slDiff >= 0 ? "+" : ""}${slDiff}s)` : "Uyku kaydı yok";
+
+  return `
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-weight:700;">🧬 Kilo • Uyku • Spor • Kalori</div>
+        <div class="row" style="gap:4px;">
+          <button class="btn btn-xs ${corrRangeDays === 14 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(14)">14 Gün</button>
+          <button class="btn btn-xs ${corrRangeDays === 30 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(30)">30 Gün</button>
+        </div>
+      </div>
+
+      <div class="corr-kpi-grid">
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">⚖️ Kilo Değişimi</div>
+          <div class="corr-kpi-val" style="color:#f59e0b;">${escapeHtml(wDeltaStr)}</div>
+          <div class="corr-kpi-sub">${data.weightEnd ? `Son: ${data.weightEnd} kg (${data.weightCount} ölçüm)` : "Tartı ekle"}</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">😴 Uyku Ort.</div>
+          <div class="corr-kpi-val" style="color:#a78bfa;">${data.avgSleep !== null ? `${data.avgSleep} sa` : "—"}</div>
+          <div class="corr-kpi-sub">${escapeHtml(slSub)}</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">🔥 Kalori / Protein</div>
+          <div class="corr-kpi-val" style="color:#10b981;">${data.avgKcal !== null ? `${data.avgKcal}` : "—"}</div>
+          <div class="corr-kpi-sub">${data.avgProtein !== null ? `Ort. ${data.avgProtein}g protein (${data.kcalCount}g)` : "Öğün kaydı yok"}</div>
+        </div>
+        <div class="corr-kpi">
+          <div class="corr-kpi-lbl">🏋️ Antrenman</div>
+          <div class="corr-kpi-val" style="color:#38bdf8;">${data.workoutDays} gün</div>
+          <div class="corr-kpi-sub">${data.totalVolume > 0 ? `${(data.totalVolume / 1000).toFixed(1)} ton hacim` : "Aktivite takibi"}</div>
+        </div>
+      </div>
+
+      ${renderCorrelationSvg(data)}
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div style="font-weight:700;">🔍 Çapraz Korelasyon Bulguları</div>
+        <span class="badge cyan">Anlık • 0 ₺</span>
+      </div>
+      ${data.insights.length ? data.insights.map(ins => `
+        <div class="corr-insight">
+          <div class="corr-insight-title">${ins.icon} ${escapeHtml(ins.title)}</div>
+          <div class="muted" style="font-size:12px;line-height:1.45;">${escapeHtml(ins.text)}</div>
+        </div>
+      `).join("") : `
+        <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:10px;">
+          Korelasyon çıkarımı için son ${data.daysCount} günde en az birkaç tartı, uyku ve öğün kaydı gerekiyor. Siri kestirmeleriyle 2 saniyede kaydedebilirsin.
+        </div>
+        <div class="row" style="gap:6px;">
+          <button class="btn btn-xs btn-green" style="flex:1;" onclick="setSporTab('beslenme')">🍽️ Beslenme Ekle</button>
+          <button class="btn btn-xs btn-purple" style="flex:1;" onclick="openSettings()">⚡ Kestirme Kur</button>
+        </div>
+      `}
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div style="font-weight:700;">✨ AI Kişisel Performans Yorumu</div>
+        <button class="btn btn-xs btn-purple" onclick="analyzeCorrelationWithAI()" ${corrAiBusy ? "disabled" : ""}>
+          ${corrAiBusy ? "⏳ Analiz..." : (corrAiText && corrAiRange === corrRangeDays ? "🔄 Yenile" : "✨ Yorumla")}
+        </button>
+      </div>
+      ${corrAiText && corrAiRange === corrRangeDays ? `
+        <div style="font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--text);">${escapeHtml(corrAiText)}</div>
+      ` : `
+        <div class="muted" style="font-size:12px;line-height:1.45;">
+          Son ${corrRangeDays} günün kilo, uyku, kalori ve antrenman özetini tek tıkla Gemini'ye yorumlat.
+        </div>
+      `}
+    </div>
+  `;
 }
 
 export function setSporTab(tab) {
@@ -1156,9 +1565,14 @@ function renderSporInner(box) {
     registerEnabizHooks({ onChange: renderSpor });
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📊 Spor & Vücut</div>
-        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız Tahlil</div>
+        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
+        <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korelasyon</div>
+        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
       </div>`;
+    if (analitikSubTab === "korelasyon") {
+      box.innerHTML = subBar + renderKorelasyonHtml();
+      return;
+    }
     if (analitikSubTab === "enabiz") {
       box.innerHTML = subBar + renderEnabizHtml();
       return;

@@ -1,4 +1,4 @@
-export const APP_VERSION = "6.3.16 (16 Ara 10:47)";
+export const APP_VERSION = "6.6.1 (16 Ara 13:48)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -36,6 +36,7 @@ export const DEFAULT_STATE = {
     room: "ARSLAN",
     firebaseRaw: "",
     tmdbKey: "",
+    omdbKey: "",
     geminiKey: "",
     appleMusicGym: "",
     appleMusicVolleyball: "",
@@ -69,6 +70,7 @@ export const DEFAULT_STATE = {
   films: [],
   partnerFilms: [],
   filmSkipped: [],
+  filmPrefs: { ownedPlatforms: [], lastRecs: [], lastRecTitle: "", recHistory: [], disliked: [] },
   music: {
     favorites: [],
     disliked: [],
@@ -116,6 +118,7 @@ export const DEFAULT_STATE = {
     smartHomeActionLogs: [],
     couplePlaylist: [],
     musicShares: [],
+    filmShares: [],
     smartHomeCare: {},
     medicines: [],
     plants: [],

@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.3.16" />
+  <link rel="stylesheet" href="css/style.css?v=6.6.1" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -282,10 +282,9 @@
     <!-- FILM & DIZI APP -->
     <div id="view-film" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="filmTab-ara" onclick="setFilmTab('ara')">Ara</button>
-        <button class="tab-btn" id="filmTab-listem" onclick="setFilmTab('listem')">Listem</button>
-        <button class="tab-btn" id="filmTab-zevk" onclick="setFilmTab('zevk')">🎯 Zevk</button>
-        <button class="tab-btn" id="filmTab-oner" onclick="setFilmTab('oner')">✨ AI Öneri</button>
+        <button class="tab-btn active" id="filmTab-listem" onclick="setFilmTab('listem')">📋 Listem</button>
+        <button class="tab-btn" id="filmTab-oner" onclick="setFilmTab('oner')">✨ Keşfet &amp; AI</button>
+        <button class="tab-btn" id="filmTab-zevk" onclick="setFilmTab('zevk')">💑 Eşleş &amp; Zevk</button>
       </div>
       <div id="film-content"></div>
     </div>
@@ -531,6 +530,12 @@
         <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
 
         <div class="row" style="margin-bottom:4px;">
+          <span class="muted">OMDb API Key (Ücretsiz — Canlı IMDb &amp; 🍅 RT)</span>
+          <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
+        </div>
+        <input id="cfgOmdb" placeholder="Opsiyonel OMDb anahtarı (örn. 1a2b3c4d)" />
+
+        <div class="row" style="margin-bottom:4px;">
           <span class="muted">Gemini API Key (AI Özellikler)</span>
           <span id="geminiStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
         </div>
@@ -559,18 +564,39 @@
       </div>
 
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri & iPhone Kestirmeler (Shortcuts)</div>
-        <div class="muted" style="margin-bottom:8px;line-height:1.4;">iPhone Kestirmeler'de <b>"URL Aç"</b> aksiyonuna yapıştır; dikte veya Eylem Düğmesi ile 2 saniyede ekle.</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri &amp; iPhone Kestirmeler (Shortcuts)</div>
+        <div class="muted" style="margin-bottom:8px;line-height:1.4;">Kopyaladığın linki iPhone <b>Kestirmeler → URL Aç</b> aksiyonuna yapıştır; Siri, Eylem Düğmesi veya Ana Ekran'dan 2 saniyede çalıştır.</div>
+
+        <div class="shortcut-group-label">⚡ Tek Tıkla Çalışanlar (Parametresiz)</div>
+        <div class="grid-2" style="gap:6px;margin-bottom:8px;">
+          <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('water')">📋 💧 +500ml Su</button>
+          <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('protein')">📋 🥤 +25g Protein</button>
+          <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('sleepBed')">📋 🌙 Yatış Kaydı</button>
+          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('sleepWake')">📋 ☀️ Uyanış Kaydı</button>
+          <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('musicGece')">📋 🚗 Gece Sürüşü</button>
+          <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('musicPr')">📋 🏋️ PR Müziği</button>
+          <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('korelasyon')">📋 🧬 Korelasyon</button>
+          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('filmTonight')">📋 🎰 Bu Akşam Film</button>
+        </div>
+
+        <div class="shortcut-group-label">🎙️ Siri Dikte / Sayı Bağlananlar</div>
         <div class="grid-2" style="gap:6px;">
+          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('weight')">📋 ⚖️ Kilo Kaydet</button>
+          <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('meal')">📋 🍽️ AI Öğün Ekle</button>
           <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('note')">📋 💡 Fikir Ekle</button>
           <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('market')">📋 🛒 Markete Ekle</button>
-          <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('water')">📋 💧 +500ml Su</button>
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('harcama')">📋 💳 Harcama Ekle</button>
-          <button class="btn btn-xs btn-purple" style="grid-column:span 2;" onclick="copyShortcutUrl('sleep')">📋 😴 Uyku (Apple Sağlık Otomasyonu)</button>
+          <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('sleep')">📋 😴 Apple Sağlık Uyku</button>
         </div>
-        <div class="muted" style="font-size:11px;margin-top:6px;line-height:1.45;">
-          <b>😴 Apple Sağlık Uyku Kurulumu (1 dk):</b> Kestirmeler → Otomasyon → <i>"Uyandığında"</i> (veya Alarm durdurulduğunda) → <i>Sağlık Örneklerini Bul (Uyku, son 1 gün)</i> → <i>URL Aç</i> (kopyaladığın linkin sonuna süreyi bağla; saat, dk veya sn otomatik algılanır).
-        </div>
+
+        <details class="shortcut-guide">
+          <summary>📖 3 Adımda Siri Kestirmesi Kurulumu</summary>
+          <div class="muted" style="font-size:11px;margin-top:6px;line-height:1.5;">
+            <b>1. Tek tık kestirmeler (Su, Protein, Müzik):</b> Kestirmeler → <b>+</b> → <i>"URL Aç"</i> ekle, kopyaladığın linki yapıştır, adını <i>"Su ekle"</i> yap.<br>
+            <b>2. Sesli / Sayılı (Kilo, Öğün, Market):</b> <b>+</b> → <i>"Giriş İste"</i> (veya <i>"Metin Dikte Et"</i>) → <i>"URL'yi Kodla"</i> → <i>"URL Aç"</i> (kopyaladığın linkin sonuna kodlanan metni ekle).<br>
+            <b>3. Uyku otomasyonu:</b> Otomasyon → <i>"Şarja Takıldığında / Çekildiğinde"</i> → Yatış / Uyanış linkini <i>"URL Aç"</i> ile çalıştır.
+          </div>
+        </details>
         <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleDynamicTheme()">🌅 Dinamik Saat Temasını Aç / Kapat</button>
       </div>
 
@@ -815,6 +841,6 @@
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=6.3.16"></script>
+  <script type="module" src="js/app.js?v=6.6.1"></script>
 </body>
 </html>

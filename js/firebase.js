@@ -191,6 +191,7 @@ async function flushPersonalNow() {
       spor: state.spor,
       films: state.films,
           filmSkipped: state.filmSkipped || [],
+      filmPrefs: state.filmPrefs || { ownedPlatforms: [], lastRecs: [], lastRecTitle: "", recHistory: [], disliked: [] },
       music: state.music,
       weather: state.weather,
       ps5: state.ps5,
@@ -333,6 +334,7 @@ export async function initFirebase() {
           }
           if (Array.isArray(data.films)) state.films = data.films.map(f => ({ ...f, myRate: Number(f.myRate) > 5 ? Math.max(1, Math.min(5, Math.round(Number(f.myRate) / 2))) : (Number(f.myRate) || 0) }));
       if (Array.isArray(data.filmSkipped)) state.filmSkipped = data.filmSkipped;
+          if (data.filmPrefs && typeof data.filmPrefs === "object") state.filmPrefs = { ownedPlatforms: [], lastRecs: [], lastRecTitle: "", recHistory: [], disliked: [], ...data.filmPrefs };
           if (data.music) {
             state.music = {
               favorites: Array.isArray(data.music.favorites) ? data.music.favorites : [],
