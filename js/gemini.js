@@ -104,6 +104,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const preferLite = Boolean(opts && opts.preferLite);
   const fastMode = Boolean(opts && opts.fast);
   const maxOut = Number(opts && opts.maxOutputTokens) || 0;
+  const tempOpt = (opts && typeof opts.temperature === 'number') ? opts.temperature : null;
   const hasImage = parts.some(p => Boolean(p && p.inlineData));
   const reqTimeout = fastMode ? 12000 : 22000;
 
@@ -134,6 +135,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
         const genCfg = {};
         if (expectJson && !model.toLowerCase().includes("gemma")) genCfg.responseMimeType = "application/json";
         if (maxOut > 0) genCfg.maxOutputTokens = maxOut;
+        if (tempOpt !== null) genCfg.temperature = tempOpt;
         if (Object.keys(genCfg).length) body.generationConfig = genCfg;
         const r = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,

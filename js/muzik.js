@@ -1,6 +1,6 @@
 import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=6.0";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=6.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
 import { showToast } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";
 
@@ -29,6 +29,8 @@ let playingIdx = -1;
 let playingMode = "kesfet"; // "kesfet" | "favori" | "ortak" | "search"
 let isPlayingAudio = false;
 let _itunesJsonpSeq = 0;
+let _itunesBlocked = false;
+let _enrichJobId = 0;
 
 const MOODS = [
   { id: "Enerjik", icon: "⚡", label: "Enerjik" },
@@ -157,9 +159,30 @@ function fmtSec(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+let _previewRetryKey = "";
+
+function isPreviewUrlExpired(url) {
+  if (!url) return true;
+  const m = String(url).match(/exp=(\d+)/i);
+  if (!m) return false;
+  return (Date.now() / 1000) >= (Number(m[1]) - 20);
+}
+
 function ensurePreviewAudio() {
   if (previewAudio) return previewAudio;
-  previewAudio = new Audio();
+  let el = document.getElementById("arslanPreviewAudio");
+  if (!el) {
+    el = document.createElement("audio");
+    el.id = "arslanPreviewAudio";
+    el.setAttribute("playsinline", "");
+    el.setAttribute("webkit-playsinline", "");
+    el.preload = "auto";
+    el.style.display = "none";
+    document.body.appendChild(el);
+  }
+  previewAudio = el;
+  previewAudio.volume = 1.0;
+  previewAudio.muted = false;
   previewAudio.addEventListener("ended", () => {
     stepPlaylistPreview(1);
   });
@@ -179,6 +202,32 @@ function ensurePreviewAudio() {
     if (bar && dur > 0) bar.style.width = `${Math.min(100, (cur / dur) * 100).toFixed(1)}%`;
     if (tm) tm.textContent = `${fmtSec(cur)} / ${fmtSec(dur)}`;
   });
+  previewAudio.addEventListener("error", async () => {
+    const list = getTracksForMode(playingMode);
+    const tr = list[playingIdx];
+    const rKey = `${playingMode}_${playingIdx}_${tr?.id || ""}`;
+    if (tr && _previewRetryKey !== rKey) {
+      _previewRetryKey = rKey;
+      try {
+        const fresh = await enrichTrackWithAppleMusic(tr.title, tr.artist);
+        if (fresh.previewUrl && fresh.previewUrl !== tr.previewUrl) {
+          tr.previewUrl = fresh.previewUrl;
+          if (fresh.artwork) tr.artwork = fresh.artwork;
+          saveLocal();
+          previewAudio.src = fresh.previewUrl;
+          previewAudio.load();
+          previewAudio.play().catch(() => {
+            showToast("Önizleme yenilendi — çalmak için tekrar dokun ▶️", { type: "info" });
+          });
+          return;
+        }
+      } catch {}
+    }
+    isPlayingAudio = false;
+    playingIdx = -1;
+    renderMuzik();
+    showToast("Bu şarkının önizleme sesi şu an açılamadı — 🍎 ile Apple Music'te dinleyebilirsin.", { type: "info" });
+  });
   return previewAudio;
 }
 
@@ -196,22 +245,54 @@ export function playTrackPreview(idx, mode = "kesfet") {
   const list = getTracksForMode(m);
   const track = list[idx];
   if (!track) return;
-  if (!track.previewUrl) {
-    showToast("Bu şarkıda 30sn önizleme yok — 🍎 ile Apple Music'te açabilirsin.", { type: "info" });
-    return;
-  }
   const audio = ensurePreviewAudio();
-  if (playingIdx === idx && playingMode === m) {
+
+  if (playingIdx === idx && playingMode === m && track.previewUrl && !isPreviewUrlExpired(track.previewUrl)) {
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
     return;
   }
+
   playingIdx = idx;
   playingMode = m;
+  _previewRetryKey = "";
+
+  // If missing or expired Deezer signed preview URL, refresh cleanly and play
+  if (!track.previewUrl || isPreviewUrlExpired(track.previewUrl)) {
+    renderMuzik();
+    showToast("🔄 Önizleme bağlantısı yenileniyor...", { type: "info", duration: 1800 });
+    enrichTrackWithAppleMusic(track.title, track.artist).then(fresh => {
+      if (fresh.previewUrl) {
+        track.previewUrl = fresh.previewUrl;
+        if (fresh.artwork) track.artwork = fresh.artwork;
+        saveLocal();
+        audio.src = fresh.previewUrl;
+        audio.load();
+        audio.play().catch(() => {
+          showToast("Önizleme hazır — sesi başlatmak için tekrar dokun ▶️", { type: "info" });
+        });
+      } else {
+        playingIdx = -1;
+        isPlayingAudio = false;
+        showToast("Bu şarkıda 30sn önizleme yok — 🍎 ile Apple Music'te açabilirsin.", { type: "info" });
+      }
+      renderMuzik();
+    }).catch(() => {
+      playingIdx = -1;
+      isPlayingAudio = false;
+      renderMuzik();
+    });
+    return;
+  }
+
   audio.src = track.previewUrl;
-  audio.play().catch(() => {
-    showToast("Önizleme başlatılamadı, tekrar dokun.", { type: "error" });
-  });
+  audio.load();
+  const p = audio.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(() => {
+      showToast("iPhone sessiz tuşunu kontrol et veya tekrar dokun ▶️", { type: "info" });
+    });
+  }
   renderMuzik();
 }
 
@@ -304,23 +385,29 @@ async function enrichTrackWithAppleMusic(title, artist) {
   const rawTerm = `${artist} ${title}`.trim();
   const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`;
   try {
-    const resTr = await queryItunesJsonpList(rawTerm, "tr", 3, 3500);
-    const hitTr = resTr.results.find(x => x.trackViewUrl) || resTr.results[0] || null;
-    const resUs = (!hitTr && resTr.ok) ? await queryItunesJsonpList(rawTerm, "us", 3, 3500) : { results: [] };
-    const hit = hitTr || resUs.results.find(x => x.trackViewUrl) || resUs.results[0] || null;
-    if (hit) {
-      const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
-      const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);
-      return {
-        artwork: art,
-        appleUrl: directUrl,
-        directMatch: Boolean(hit.trackViewUrl || hit.trackId),
-        album: hit.collectionName || "",
-        previewUrl: hit.previewUrl || "",
-        durationMs: Number(hit.trackTimeMillis) || 210000
-      };
+    if (!_itunesBlocked) {
+      const resTr = await queryItunesJsonpList(rawTerm, "tr", 3, 2200);
+      if (!resTr.ok) {
+        _itunesBlocked = true;
+      } else {
+        const hitTr = resTr.results.find(x => x.trackViewUrl) || resTr.results[0] || null;
+        const resUs = !hitTr ? await queryItunesJsonpList(rawTerm, "us", 3, 2200) : { results: [] };
+        const hit = hitTr || resUs.results.find(x => x.trackViewUrl) || resUs.results[0] || null;
+        if (hit) {
+          const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
+          const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);
+          return {
+            artwork: art,
+            appleUrl: directUrl,
+            directMatch: Boolean(hit.trackViewUrl || hit.trackId),
+            album: hit.collectionName || "",
+            previewUrl: hit.previewUrl || "",
+            durationMs: Number(hit.trackTimeMillis) || 210000
+          };
+        }
+      }
     }
-    const dzArr = await queryDeezerJsonpList(rawTerm, 3, 4500);
+    const dzArr = await queryDeezerJsonpList(rawTerm, 3, 3500);
     const dz = dzArr[0];
     if (dz) {
       return {
@@ -347,7 +434,8 @@ export async function searchManualTrack(mode = "favori") {
   renderMuzik();
 
   try {
-    const itRes = await queryItunesJsonpList(q, "tr", 5, 3500);
+    const itRes = _itunesBlocked ? { ok: false, results: [] } : await queryItunesJsonpList(q, "tr", 5, 2200);
+    if (!itRes.ok) _itunesBlocked = true;
     let mapped = [];
     if (itRes.results.length) {
       mapped = itRes.results.slice(0, 5).map(hit => {
@@ -428,16 +516,39 @@ export function addManualSearchResult(idx, target = "favori") {
   renderMuzik();
 }
 
-function buildTasteMemoryContext() {
+function buildTasteMemoryContext(isDiscovery = false) {
   ensureMusicState();
   const favSample = state.music.favorites.slice(0, 8).map(f => `${f.artist} - ${f.title}`);
-  const dislikedSample = state.music.disliked.slice(0, 20).map(d => `${d.artist} - ${d.title}`);
-  const recentSample = state.music.lastRecs.slice(0, 15).map(r => `${r.artist} - ${r.title}`);
-  const avoidAll = [...new Set([...dislikedSample, ...recentSample])].slice(0, 28);
+  const dislikedSample = state.music.disliked.slice(0, 25).map(d => `${d.artist} - ${d.title}`);
+  const histTracks = (state.music.history || []).slice(0, 3).flatMap(h => Array.isArray(h.tracks) ? h.tracks : []);
+  const recentTracks = [...state.music.lastRecs, ...histTracks];
+  const recentSample = recentTracks.map(r => `${r.artist} - ${r.title}`);
+  const avoidAll = [...new Set([...dislikedSample, ...recentSample])].slice(0, 42);
+  const recentArtists = isDiscovery
+    ? [...new Set(recentTracks.slice(0, 24).map(r => r.artist).filter(Boolean))].slice(0, 16)
+    : [];
   return {
-    favHint: favSample.length ? `Kullanıcının sevdiği referans şarkılar: ${favSample.join(", ")}.` : "",
-    avoidHint: avoidAll.length ? `Şu şarkıları KESİNLİKLE tekrar önerme: ${avoidAll.join(", ")}.` : ""
+    favHint: favSample.length ? `Kullanıcının sevdiği referans tatlar (aynı şarkıları değil, bu zevke yakın yeni isimleri bul): ${favSample.join(", ")}.` : "",
+    avoidHint: avoidAll.length ? `Şu şarkıları KESİNLİKLE tekrar önerme: ${avoidAll.join(", ")}.` : "",
+    artistAvoidHint: recentArtists.length ? `Son listelerde çok çıktığı için bu sanatçıları BU SEFER KULLANMA: ${recentArtists.join(", ")}.` : ""
   };
+}
+
+function getStyleDirective(style) {
+  if (style === "Yeni Keşif") {
+    return `KEŞİF KURALI (ÇOK ÖNEMLİ):
+- Ana akım Top 50, TikTok viral hitleri, radyolarda sürekli çalan klişe pop şarkıları KESİNLİKLE SEÇME.
+- Gerçek (uydurma olmayan) ve Apple Music'te bulunan; ama indie, alternatif, underground, lokal sahne, gizli kalmış albüm parçaları (deep cuts) veya niş uluslararası sanatçılardan oluşan taze bir seçki kur.
+- En az %75'i dinleyicinin muhtemelen daha önce radyolarda duymadığı, kaliteli ama keşif hissi veren parçalar olsun.
+- Her sanatçıdan en fazla 1 şarkı seç.`;
+  }
+  if (style === "Klasik") {
+    return `KLASİK KURALI:
+- Zamansız başyapıtlar, kült albüm parçaları ve döneminin unutulmaz efsanelerini seç; son 2 yılın viral pop şarkılarını koyma.
+- Her sanatçıdan en fazla 1 şarkı seç.`;
+  }
+  return `POPÜLER KURALI:
+- Enerjisi yüksek, sevilen güçlü hitler ve akıcı eşlik edilebilir parçalar seç; yine de her sanatçıdan en fazla 1 şarkı olsun.`;
 }
 
 export async function generateMusicRecommendations(customScenario = "") {
@@ -457,69 +568,103 @@ export async function generateMusicRecommendations(customScenario = "") {
 
   try {
     const targetCount = Math.min(15, Math.max(8, Number(selectedCount) || 12));
-    const { favHint, avoidHint } = buildTasteMemoryContext();
+    const isDiscovery = selectedStyle === "Yeni Keşif";
+    const { favHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery);
+    const styleDirective = getStyleDirective(selectedStyle);
     const eraLine = selectedEra && selectedEra !== "Karışık" ? `Dönem / Tempo: ${selectedEra}` : "";
     const arcLine = selectedArc && selectedArc !== "Akıcı" ? `Akış eğrisi: ${selectedArc}` : "";
-    const prompt = `Kullanıcının o anki ruh hali, senaryosu ve talebine göre akıcı bir sıralamayla Apple Music'te dinleyebileceği tam ${targetCount} şarkılık özel bir playlist hazırla.
+    const langRule = selectedLang === "Türkçe"
+      ? "SADECE Türkçe şarkılar seç."
+      : selectedLang === "Yabancı"
+        ? "SADECE yabancı (Türkçe olmayan) şarkılar seç."
+        : "Türkçe ve yabancı şarkıları dengeli harmanla.";
+    const prompt = `Sen seçici, zevkli bir müzik küratörüsün. Kullanıcının ruh haline ve senaryosuna göre Apple Music'te gerçekten var olan tam ${targetCount} şarkılık bir playlist kur.
 Mod: ${selectedMood}
-Keşif stili: ${selectedStyle}
-Dil tercihi: ${selectedLang}
+Dil: ${selectedLang} (${langRule})
 ${eraLine}
 ${arcLine}
 ${note ? `Senaryo / özel talep: ${note}` : ""}
+${styleDirective}
 ${favHint}
 ${avoidHint}
-Gerçek, bilinen, tekrar etmeyen ve Apple Music'te bulunabilen şarkılar seç; playlist akışı (açılış, zirve, kapanış) seçilen eğriye uyumlu olsun.
-Playlist adı (playlistTitle) klişe olmasın; seçtiğin şarkıların havasına ve kullanıcının moduna/senaryosuna özel, yaratıcı, özgün ve hafif esprili/şakalı bir Türkçe isim uydur (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
+${artistAvoidHint}
+KURALLAR:
+- Şarkı ve sanatçı adları %100 gerçek olsun, asla uydurma şarkı yazma.
+- Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.
+- playlistTitle klişe olmasın; şarkıların atmosferine özel, yaratıcı ve hafif esprili Türkçe bir ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
 SADECE şu JSON formatında yanıt ver:
-{"playlistTitle":"Özgün, yaratıcı ve hafif esprili Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"Bu senaryo/moda neden uyar (1 kısa cümle)"}]}`;
+{"playlistTitle":"Özgün Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Neden bu akışa ve keşif stiline cuk oturuyor (1 kısa cümle)"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true, { preferLite: true });
+    const raw = await callGemini([{ text: prompt }], true, {
+      preferLite: true,
+      fast: true,
+      maxOutputTokens: 1600,
+      temperature: isDiscovery ? 1.05 : 0.75
+    });
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
     if (!list.length) throw new Error("Şarkı listesi oluşturulamadı.");
 
     const slice = list.slice(0, targetCount);
-    const enriched = [];
-
-    for (let i = 0; i < slice.length; i += 2) {
-      musicLoadingNote = `🎨 Albüm kapakları ve önizlemeler bağlanıyor (${Math.min(i + 2, slice.length)}/${slice.length})...`;
-      renderMuzik();
-      const batch = slice.slice(i, i + 2);
-      const resBatch = await Promise.all(batch.map(async t => {
-        const am = await enrichTrackWithAppleMusic(t.title, t.artist);
-        return {
-          id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-          title: t.title,
-          artist: t.artist,
-          genre: t.genre || "",
-          reason: t.reason || "",
-          mood: selectedMood,
-          ...am
-        };
-      }));
-      enriched.push(...resBatch);
-      if (i + 2 < slice.length) await sleep(180);
-    }
-
     const plTitle = String(parsed?.playlistTitle || `${selectedMood} Mix`).trim();
+    const initialTracks = slice.map(t => {
+      const rawTerm = `${t.artist || ""} ${t.title || ""}`.trim();
+      return {
+        id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+        title: t.title,
+        artist: t.artist,
+        genre: t.genre || "",
+        reason: t.reason || "",
+        mood: selectedMood,
+        artwork: "",
+        appleUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`,
+        directMatch: false,
+        album: "",
+        previewUrl: "",
+        durationMs: 210000
+      };
+    });
+
+    const histId = `pl_${Date.now()}`;
     state.music.lastPlaylistTitle = plTitle;
-    state.music.lastRecs = enriched;
-    filtersExpanded = false; // Auto-collapse filters after fresh generation so playlist is front & center
+    state.music.lastRecs = initialTracks;
+    filtersExpanded = false;
     state.music.history.unshift({
-      id: `pl_${Date.now()}`,
+      id: histId,
       title: plTitle,
       mood: selectedMood,
       style: selectedStyle,
       lang: selectedLang,
       era: selectedEra,
       createdAt: new Date().toISOString(),
-      tracks: enriched
+      tracks: initialTracks
     });
     if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
 
+    // Show playlist immediately without blocking on cover/preview fetches
+    musicLoading = false;
+    musicLoadingNote = "";
     saveLocal();
-    pushPersonalToCloud();
+    renderMuzik();
+
+    // Progressive background enrichment in parallel batches of 4
+    const jobId = ++_enrichJobId;
+    (async () => {
+      for (let i = 0; i < initialTracks.length; i += 4) {
+        if (jobId !== _enrichJobId) return;
+        const idxs = [];
+        for (let k = i; k < Math.min(i + 4, initialTracks.length); k++) idxs.push(k);
+        await Promise.all(idxs.map(async (k) => {
+          const tr = initialTracks[k];
+          const am = await enrichTrackWithAppleMusic(tr.title, tr.artist);
+          Object.assign(tr, am);
+        }));
+        if (jobId !== _enrichJobId) return;
+        renderMuzik();
+      }
+      saveLocal();
+      pushPersonalToCloud();
+    })();
   } catch (e) {
     musicError = `Müzik önerisi alınamadı: ${e.message}`;
   } finally {
@@ -547,7 +692,7 @@ Bunları KESİNLİKLE tekrar önerme: ${avoid}.
 SADECE şu JSON formatında yanıt ver:
 {"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"1 kısa cümle"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true, { preferLite: true });
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
     if (!list.length) throw new Error("Ek şarkı bulunamadı");
@@ -651,7 +796,7 @@ export async function replaceMusicTrack(idx) {
     const prompt = `"${state.music.lastPlaylistTitle || selectedMood}" playlisti için "${cur.artist} - ${cur.title}" yerine geçecek TEK BİR yeni gerçek şarkı öner (Mod: ${selectedMood}, Dil: ${selectedLang}, Dönem: ${selectedEra}).
 Bunları KESİNLİKLE önerme: ${avoid}.
 SADECE şu JSON ile yanıt ver: {"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"1 kısa cümle"}`;
-    const raw = await callGemini([{ text: prompt }], true, { preferLite: true });
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
     const t = extractJsonObject(raw);
     if (!t?.title || !t?.artist) throw new Error("Yeni şarkı alınamadı");
     const am = await enrichTrackWithAppleMusic(t.title, t.artist);
