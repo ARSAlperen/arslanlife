@@ -323,6 +323,9 @@ export async function initFirebase() {
               history: Array.isArray(data.spor.history) ? data.spor.history : [],
               activeSession: data.spor.activeSession || null,
               weights: Array.isArray(data.spor.weights) ? data.spor.weights : [],
+              bodyLogs: Array.isArray(data.spor.bodyLogs) ? data.spor.bodyLogs : (state.spor?.bodyLogs || []),
+              profileGoal: data.spor.profileGoal && typeof data.spor.profileGoal === "object" ? data.spor.profileGoal : (state.spor?.profileGoal || null),
+              sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
               timerMuted: !!data.spor.timerMuted,
               nutrition: {

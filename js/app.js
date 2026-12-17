@@ -20,11 +20,11 @@ import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut
-} from "./spor.js?v=6.5.0";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition
+} from "./spor.js?v=6.8.0";
 import {
   registerBeslenmeHook, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals
-} from "./beslenme.js?v=6.3.13";
+} from "./beslenme.js?v=6.8.0";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.6.1";
@@ -75,7 +75,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "6.6.8 (17 Ara 09:32)";
+const APP_VERSION = "6.8.0 (17 Ara 21:30)";
 let currentView = "home";
 let navHistory = [];
 
@@ -475,6 +475,7 @@ function copyShortcutUrl(kind) {
     water: `${base}?add=water&ml=500`,
     protein: `${base}?add=protein`,
     weight: `${base}?add=weight&kg=`,
+    body: `${base}?add=body&kg=&fat=&lbm=`,
     meal: `${base}?add=meal&text=`,
     harcama: `${base}?add=harcama&merchant=Market&amount=`,
     sleep: `${base}?add=sleep&hours=`,
@@ -492,6 +493,7 @@ function copyShortcutUrl(kind) {
     water: "💧 +500ml Su URL'si kopyalandı! Tek tıkla çalışır.",
     protein: "🥤 +25g Protein URL'si kopyalandı! Tek tıkla çalışır.",
     weight: "⚖️ Kilo Kestirme URL'si kopyalandı! Sonuna 'Giriş İste (Sayı)' bağla.",
+    body: "⚖️ Mi Scale 2 / Zepp Otomasyon URL'si kopyalandı! Apple Sağlık'tan Ağırlık (kg=), Yağ % (fat=) ve Yağsız Kütle (lbm=) bağla.",
     meal: "🍽️ AI Öğün URL'si kopyalandı! Sonuna 'Dikte Edilen Metin' bağla; açılınca AI otomatik hesaplar.",
     harcama: "💳 Harcama URL'si kopyalandı! Sonuna tutar bağla.",
     sleep: "😴 Apple Sağlık Uyku URL'si kopyalandı! Sonuna uyku süresini bağla.",
@@ -613,6 +615,25 @@ function handleShortcutDeepLink() {
     quickAddProteinShake();
     openApp("spor");
     setSporTab("beslenme");
+  } else if (action === "body" || action === "scale" || action === "zepp") {
+    const res = recordBodyComposition({
+      kg: params.get("kg") || params.get("weight") || params.get("val"),
+      fat: params.get("fat") || params.get("fatPct"),
+      lbm: params.get("lbm") || params.get("lbmKg"),
+      muscle: params.get("muscle") || params.get("muscleKg"),
+      water: params.get("water") || params.get("waterPct"),
+      bone: params.get("bone") || params.get("boneKg"),
+      visceral: params.get("visceral"),
+      bmr: params.get("bmr"),
+      bmi: params.get("bmi"),
+      source: "Apple Sağlık"
+    });
+    showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4500 });
+    if (res.ok) {
+      openApp("spor");
+      setSporTab("analitik");
+      setAnalitikSubTab("vucut");
+    }
   } else if (action === "weight" || action === "kilo") {
     const res = recordWeightFromShortcut(params.get("kg") || params.get("val") || text);
     showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4000 });
@@ -1538,13 +1559,14 @@ Object.assign(window, {
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
   addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal,
   deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight,
-  openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal,
+  openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile,
   setMealDraftText, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
   openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
   setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, adjustSleepForDate,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
+  setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition,
   // Film
   setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform,
   toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard,

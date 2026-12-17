@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.6.8" />
+  <link rel="stylesheet" href="css/style.css?v=6.7.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -581,7 +581,7 @@
 
         <div class="shortcut-group-label">🎙️ Siri Dikte / Sayı Bağlananlar</div>
         <div class="grid-2" style="gap:6px;">
-          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('weight')">📋 ⚖️ Kilo Kaydet</button>
+          <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('body')">📋 ⚖️ Mi Scale 2 (Zepp)</button>
           <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('meal')">📋 🍽️ AI Öğün Ekle</button>
           <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('note')">📋 💡 Fikir Ekle</button>
           <button class="btn btn-xs btn-green" onclick="copyShortcutUrl('market')">📋 🛒 Markete Ekle</button>
@@ -643,11 +643,88 @@
 
   <!-- QUOTA / NUTRITION TARGETS MODAL -->
   <div id="targetsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeTargetsModal()">
-    <div class="modal">
-      <div class="row" style="margin-bottom:14px;">
-        <div style="font-size:17px;font-weight:700;">⚙️ Hedefleri Düzenle</div>
+    <div class="modal" style="max-height:88vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:12px;">
+        <div>
+          <div style="font-size:17px;font-weight:700;">⚙️ Hedefleri Düzenle</div>
+          <div id="tProfileSubtitle" class="muted" style="font-size:11.5px;">Profil bazlı otomatik kalori & makro</div>
+        </div>
         <button class="icon-btn" onclick="closeTargetsModal()">Kapat</button>
       </div>
+
+      <div class="section-box" style="border-color:rgba(16,185,129,0.28);">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎯 Kişisel Hedef & Kalori Hesaplayıcı</div>
+        <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+          <div>
+            <div class="muted">Hedefin</div>
+            <select id="tGoalType" onchange="onTargetProfileFormChange()">
+              <option value="cut">🔥 Kilo Ver (Yağ Yakımı)</option>
+              <option value="maintain">⚖️ Koru / Recomp</option>
+              <option value="bulk">💪 Kas Kazanımı</option>
+              <option value="pregnancy">🤰 Gebelik Modu</option>
+            </select>
+          </div>
+          <div>
+            <div class="muted">Aktivite Düzeyi</div>
+            <select id="tActivityLevel" onchange="onTargetProfileFormChange()">
+              <option value="light">🚶 Hafif (1-2 gün)</option>
+              <option value="moderate">🏋️ Orta (3-4 gün)</option>
+              <option value="active">🔥 Aktif (5+ gün)</option>
+            </select>
+          </div>
+          <div id="tTargetWeightWrap">
+            <div class="muted">Hedef Kilo (kg)</div>
+            <input id="tTargetWeight" type="number" step="0.1" placeholder="örn: 76.0" oninput="onTargetProfileFormChange()" />
+          </div>
+          <div>
+            <div class="muted">Boy (cm) / Yaş</div>
+            <div style="display:flex;gap:6px;">
+              <input id="tHeightCm" type="number" placeholder="cm" style="margin:0;" oninput="onTargetProfileFormChange()" />
+              <input id="tAge" type="number" placeholder="yaş" style="margin:0;" oninput="onTargetProfileFormChange()" />
+            </div>
+          </div>
+        </div>
+
+        <label class="row" style="gap:8px;margin-bottom:8px;cursor:pointer;justify-content:flex-start;">
+          <input id="tPregnant" type="checkbox" style="width:auto;margin:0;" onchange="onTargetProfileFormChange()" />
+          <span style="font-size:12.5px;font-weight:600;color:#fda4af;">🤰 Gebelik Takibi Aktif (Trimester ek kalorisi dahil)</span>
+        </label>
+
+        <div id="tPregnancyFields" class="hidden" style="background:rgba(244,63,94,0.09);border:1px solid rgba(244,63,94,0.25);border-radius:12px;padding:8px 10px;margin-bottom:8px;">
+          <div class="grid-2" style="gap:8px;">
+            <div>
+              <div class="muted">Gebelik Haftası</div>
+              <input id="tPregWeeks" type="number" min="1" max="42" placeholder="21" style="margin:0;" oninput="onTargetProfileFormChange()" />
+            </div>
+            <div>
+              <div class="muted">Gebelik Öncesi Kilo</div>
+              <input id="tPrePregKg" type="number" step="0.1" placeholder="isteğe bağlı" style="margin:0;" oninput="onTargetProfileFormChange()" />
+            </div>
+          </div>
+          <div id="tPregInfoHint" class="muted" style="font-size:11px;margin-top:6px;line-height:1.45;"></div>
+        </div>
+
+        <label class="row" style="gap:8px;margin-bottom:8px;cursor:pointer;justify-content:flex-start;">
+          <input id="tAutoWeight" type="checkbox" style="width:auto;margin:0;" />
+          <span class="muted" style="font-size:11.5px;">🔄 Yeni tartı / Mi Scale verisi gelince kalori hedefini otomatik güncelle</span>
+        </label>
+
+        <div id="tAutoCalcPreview" class="muted" style="font-size:11.5px;line-height:1.45;margin-bottom:8px;"></div>
+        <button type="button" class="btn btn-sm btn-cyan" style="width:100%;" onclick="autoCalcTargetsFromProfile()">⚡ Profilime Göre Kalori & Makro Hesapla</button>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Günlük Beslenme & Su Hedefleri</div>
+        <div class="grid-2" style="gap:8px;">
+          <div><div class="muted">Kalori (kcal)</div><input id="tNutKcal" type="number" step="10" /></div>
+          <div><div class="muted">Protein (g)</div><input id="tNutProt" type="number" step="5" /></div>
+          <div><div class="muted">Karbonhidrat (g)</div><input id="tNutCarb" type="number" step="5" /></div>
+          <div><div class="muted">Yağ (g)</div><input id="tNutFat" type="number" step="5" /></div>
+        </div>
+        <div class="muted">Su Hedefi (ml)</div>
+        <input id="tNutWater" type="number" step="100" />
+      </div>
+
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Haftalık Spor Kotası</div>
         <div class="grid-2" style="gap:8px;">
@@ -656,17 +733,7 @@
           <div><div class="muted">Voleybol</div><input id="tQuotaVolley" type="number" min="0" max="7" /></div>
         </div>
       </div>
-      <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Günlük Beslenme & Su Hedefleri</div>
-        <div class="grid-2" style="gap:8px;">
-          <div><div class="muted">Kalori (kcal)</div><input id="tNutKcal" type="number" step="50" /></div>
-          <div><div class="muted">Protein (g)</div><input id="tNutProt" type="number" step="5" /></div>
-          <div><div class="muted">Karbonhidrat (g)</div><input id="tNutCarb" type="number" step="5" /></div>
-          <div><div class="muted">Yağ (g)</div><input id="tNutFat" type="number" step="5" /></div>
-        </div>
-        <div class="muted">Su Hedefi (ml)</div>
-        <input id="tNutWater" type="number" step="250" />
-      </div>
+
       <button class="btn btn-green" onclick="saveTargetsModal()">Hedefleri Kaydet</button>
     </div>
   </div>
@@ -782,7 +849,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v6.6.8",
+          version: "v6.7.0",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -862,6 +929,6 @@
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=6.6.8"></script>
+  <script type="module" src="js/app.js?v=6.8.0"></script>
 </body>
 </html>

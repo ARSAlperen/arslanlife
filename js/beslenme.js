@@ -3,6 +3,138 @@ import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
 import { pushPersonalToCloud } from "./firebase.js?v=6.0";
 import { showToast } from "./ui.js?v=6.0";
 
+
+const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
+
+export function getProfileGoal() {
+  const isZeynep = (state.config?.profile || "alperen") === "zeynep";
+  const saved = state.spor?.profileGoal && typeof state.spor.profileGoal === "object"
+    ? state.spor.profileGoal
+    : {};
+  const pregnant = saved.pregnant !== undefined ? !!saved.pregnant : isZeynep;
+  const goalType = pregnant
+    ? "pregnancy"
+    : (saved.goalType || (isZeynep ? "maintain" : "cut"));
+  return {
+    gender: saved.gender || (isZeynep ? "female" : "male"),
+    heightCm: Number(saved.heightCm) || (isZeynep ? 165 : 178),
+    age: Number(saved.age) || 30,
+    activityLevel: saved.activityLevel || "moderate",
+    targetWeightKg: saved.targetWeightKg ? Number(saved.targetWeightKg) : null,
+    goalType,
+    pregnant,
+    pregnancyStartDate: saved.pregnancyStartDate || (isZeynep ? DEFAULT_PREGNANCY_START_ZEYNEP : ""),
+    prePregnancyKg: saved.prePregnancyKg ? Number(saved.prePregnancyKg) : null,
+    autoUpdateOnWeight: saved.autoUpdateOnWeight !== undefined ? !!saved.autoUpdateOnWeight : true
+  };
+}
+
+export function pregnancyStartDateFromWeeks(weeks) {
+  const w = Math.max(1, Math.min(42, Math.round(Number(weeks) || 21)));
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - w * 7);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function getPregnancyInfo(pgInput) {
+  const pg = pgInput || getProfileGoal();
+  if (!pg.pregnant) {
+    return { active: false, weeks: 0, trimester: 0, extraKcal: 0, label: "" };
+  }
+  let weeks = 21;
+  if (pg.pregnancyStartDate) {
+    const start = new Date(`${pg.pregnancyStartDate}T12:00:00`);
+    const now = new Date();
+    now.setHours(12, 0, 0, 0);
+    if (!Number.isNaN(start.getTime())) {
+      const diffDays = Math.floor((now - start) / 86400000);
+      weeks = Math.max(1, Math.min(42, Math.floor(diffDays / 7)));
+    }
+  }
+  const trimester = weeks <= 13 ? 1 : (weeks <= 27 ? 2 : 3);
+  const extraKcal = trimester === 1 ? 0 : (trimester === 2 ? 340 : 450);
+  const label = `🤰 ${weeks}. Hafta • ${trimester}. Trimester${extraKcal ? ` (+${extraKcal} kcal)` : ""}`;
+  return { active: true, weeks, trimester, extraKcal, label };
+}
+
+export function getLatestWeightRecord() {
+  const bodyLogs = Array.isArray(state.spor?.bodyLogs) ? state.spor.bodyLogs : [];
+  if (bodyLogs.length) return bodyLogs[bodyLogs.length - 1];
+  const weights = Array.isArray(state.spor?.weights) ? state.spor.weights : [];
+  if (weights.length) return { kg: Number(weights[weights.length - 1].kg) || null, date: weights[weights.length - 1].date };
+  return null;
+}
+
+export function calcProfileNutritionPlan(latestOverride = null, pgOverride = null) {
+  const pg = pgOverride || getProfileGoal();
+  const preg = getPregnancyInfo(pg);
+  const latest = latestOverride || getLatestWeightRecord();
+  const isFemale = pg.gender === "female";
+
+  const kg = Number(latest?.kg) || (pg.prePregnancyKg || (isFemale ? 62 : 80));
+  const hasRealWeight = !!(latest?.kg);
+
+  // BMR: prefer Mi Scale 2 BMR or Katch-McArdle (when BIA LBM exists), else Mifflin-St Jeor
+  let bmr = 0;
+  let method = "Mifflin-St Jeor";
+  if (latest?.bmr && Number(latest.bmr) >= 900) {
+    bmr = Math.round(Number(latest.bmr));
+    method = "Mi Scale 2 BIA";
+  } else if (latest?.lbmKg && Number(latest.lbmKg) >= 25) {
+    bmr = Math.round(370 + 21.6 * Number(latest.lbmKg));
+    method = "Katch-McArdle";
+  } else {
+    const h = Number(pg.heightCm) || (isFemale ? 165 : 178);
+    const a = Number(pg.age) || 30;
+    bmr = Math.round(10 * kg + 6.25 * h - 5 * a + (isFemale ? -161 : 5));
+  }
+
+  const actMult = pg.activityLevel === "light" ? 1.375 : (pg.activityLevel === "active" ? 1.62 : 1.48);
+  const tdee = Math.round(bmr * actMult);
+
+  let kcal, protein, carbs, fat, waterMl, deltaKcal, goalLabel, etaText = "";
+
+  if (preg.active) {
+    // Pregnancy-safe calculation: never a calorie deficit, trimester energy addition, >=175g carbs, >=75g protein
+    deltaKcal = preg.extraKcal;
+    kcal = Math.max(1800, Math.round((tdee + deltaKcal) / 10) * 10);
+    protein = Math.max(75, Math.round(kg * 1.25));
+    fat = Math.round((kcal * 0.28) / 9);
+    carbs = Math.max(175, Math.round((kcal - protein * 4 - fat * 9) / 4));
+    waterMl = Math.max(2500, Math.round((kg * 35 + 300) / 100) * 100);
+    goalLabel = preg.label;
+  } else {
+    const g = pg.goalType || "cut";
+    deltaKcal = g === "cut" ? -400 : (g === "bulk" ? 250 : 0);
+    const floorKcal = isFemale ? 1350 : 1550;
+    kcal = Math.max(floorKcal, Math.round((tdee + deltaKcal) / 10) * 10);
+    const lbm = latest?.lbmKg || (latest?.fatPct ? kg * (1 - latest.fatPct / 100) : kg * (isFemale ? 0.74 : 0.82));
+    protein = Math.round(lbm * (g === "cut" ? 2.1 : 1.9));
+    fat = Math.round(kg * 0.8);
+    carbs = Math.max(80, Math.round((kcal - protein * 4 - fat * 9) / 4));
+    waterMl = Math.max(2200, Math.round((kg * 38) / 100) * 100);
+    goalLabel = g === "cut" ? "🔥 Kilo Ver (Yağ Yakımı)" : (g === "bulk" ? "💪 Kas Kazanımı" : "⚖️ Koru / Recomp");
+
+    if (pg.targetWeightKg && hasRealWeight) {
+      const diff = Math.round((pg.targetWeightKg - kg) * 10) / 10;
+      if (Math.abs(diff) >= 0.5) {
+        const weeklyPace = g === "cut" ? 0.45 : (g === "bulk" ? 0.25 : 0);
+        const estWeeks = weeklyPace > 0 ? Math.max(1, Math.round(Math.abs(diff) / weeklyPace)) : 0;
+        etaText = `${kg} → ${pg.targetWeightKg} kg (${diff > 0 ? "+" : ""}${diff} kg${estWeeks ? ` • ~${estWeeks} hf` : ""})`;
+      } else {
+        etaText = `🎯 Hedef kilondasın (${pg.targetWeightKg} kg)`;
+      }
+    }
+  }
+
+  return {
+    bmr, tdee, kcal, protein, carbs, fat, waterMl,
+    deltaKcal, method, goalLabel, etaText,
+    kg, hasRealWeight, pregnant: preg.active, pregInfo: preg
+  };
+}
+
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
 let pendingMealImageMime = "image/jpeg";
@@ -87,6 +219,7 @@ export async function suggestDiversityMeals() {
 Son 14 günde hiç yenmeyen/eksik besin grupları: ${missingLabels.join(", ") || "Hepsi dengeli"}.
 Son 7 günde çok tekrarlananlar (bunları önerme): ${stats.repeated.map(r => r[0]).join(", ") || "Yok"}.
 Bugün kalan tahmini makro bütçesi: ~${remKcal} kcal, ~${remProt}g protein.
+${getPregnancyInfo().active ? `ÖNEMLİ: Kullanıcı ${getPregnancyInfo().weeks}. haftada hamile. Gebeliğe uygun (iyi pişmiş protein, düşük cıvalı balık/somon, folat, demir ve kalsiyum zengin) öğünler öner; çiğ balık, az pişmiş et ve pastörize edilmemiş peynir önerme.` : ""}
 Her öneride yemek adı + tahmini kcal/protein + 1 cümle pratik ipucu ver.`;
     const res = await callGemini([{ text: prompt }], false);
     diversityAiText = (typeof res === "string" && res.trim()) ? res.trim() : fallback();
@@ -493,15 +626,29 @@ export function renderBeslenmeHtml() {
   const t = state.spor.nutrition.targets;
   const pct = (v, g) => Math.min(100, Math.round((v / (g || 1)) * 100));
   const favs = state.spor.nutrition.favorites || [];
+  const pg = getProfileGoal();
+  const preg = getPregnancyInfo(pg);
+  const latestW = getLatestWeightRecord();
+  const remKcal = Math.round((t.kcal || 0) - (totals.kcal || 0));
+  const profileLabel = (state.config?.profile || "alperen") === "zeynep" ? "Zeynep" : "Alperen";
+  const goalBadge = preg.active
+    ? `<span class="badge" style="background:rgba(244,63,94,0.18);color:#fda4af;border:1px solid rgba(244,63,94,0.35);">${preg.label}</span>`
+    : (pg.targetWeightKg
+        ? `<span class="badge" style="background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">🎯 Hedef: ${pg.targetWeightKg} kg${latestW?.kg ? ` (Şu an ${latestW.kg})` : ""}</span>`
+        : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
 
   return `
     <div class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-weight:700;">🥗 Günlük Özet</div>
+      <div class="row" style="margin-bottom:8px;">
+        <div style="font-weight:700;">🥗 Günlük Özet <span class="muted" style="font-weight:500;font-size:12px;">• ${profileLabel}</span></div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="date" value="${nutritionDate}" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="changeNutritionDate(this.value)" />
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️</button>
         </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
+        ${goalBadge}
+        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`}</span>
       </div>
       <div class="grid-4">
         <div class="macro-box">
