@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T23:31:16.565615+00:00",
+  "updatedAt": "2026-12-17T00:01:41.303163+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -24,10 +24,8 @@
         "🔋 Şarj: %25",
         "Filtre: %80",
         "Mod: Pil Modu",
-        "Bugün: 1 içim",
         "Durum: Açık",
-        "Güç: Pilde",
-        "Ort. İçim: 2dk 48sn"
+        "Güç: Pilde"
       ],
       "alertText": ""
     },
@@ -99,12 +97,19 @@
       "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
+    },
+    {
+      "date": "2026-12-17",
+      "visits": null,
+      "weightKg": 5.8,
+      "waterAlert": false,
+      "foodAlert": false
     }
   ],
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 86,
+    "totalSnapshots": 87,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-17"
