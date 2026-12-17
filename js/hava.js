@@ -419,7 +419,17 @@ export function getForecastForDate(isoDate) {
 }
 
 export function renderHomeWeatherStrip() {
+  const pill = document.getElementById("homeWeatherPill");
   const el = document.getElementById("homeWeatherText");
+  const curW = currentWeatherData?.main?.current;
+  if (pill) {
+    if (curW && curW.temperature_2m != null) {
+      const infoP = wmoInfo(curW.weather_code);
+      pill.textContent = `${infoP.icon} ${Math.round(curW.temperature_2m)}°`;
+    } else {
+      pill.textContent = "⛅";
+    }
+  }
   if (!el) return;
   const loc = getActiveLocationObj();
   if (!currentWeatherData || !currentWeatherData.main?.current) {

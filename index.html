@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.7.0" />
+  <link rel="stylesheet" href="css/style.css?v=7.1.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -61,214 +61,164 @@
           </div>
         </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button id="homeWeatherPill" class="weather-pill-btn" title="Hava Durumu" onclick="openApp('hava')">⛅</button>
+        <button class="icon-btn" title="Araçlar, AI Koç & Raporlar" onclick="openQuickHubModal()">🧰</button>
         <button class="icon-btn" title="Hızlı Ara" onclick="openGlobalSearch()">🔍</button>
         <button class="icon-btn" onclick="openSettings()">⚙️</button>
       </div>
     </div>
 
-    <!-- HOME HUB -->
+    <!-- HOME HUB (v7.1 Home 2.0) -->
     <div id="view-home">
-      <!-- AI KOMUTA MERKEZİ -->
-      <div class="card command-card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-weight:700;font-size:14px;">✨ AI Komuta Merkezi</span>
-            <span class="badge superset" style="font-size:10px;">Dikte / Yaz</span>
-          </div>
-          <button class="btn btn-xs btn-ghost" onclick="openWeeklySummaryModal()">📊 Haftalık Özet</button>
-        </div>
-        <div class="row" style="gap:6px;">
-          <input id="aiCommandInput" placeholder="Konuş veya yaz: süt al, 250₺ kahve, annemin doğum günü..." style="margin:0;font-size:13px;" onkeydown="if(event.key==='Enter')runAiCommand()" />
-          <button id="aiVoiceBtn" class="btn btn-sm btn-cyan" title="Sesli Beyin Boşaltma" onclick="toggleVoiceCommand()">🎙️</button>
-          <button id="aiCommandBtn" class="btn btn-sm btn-purple" onclick="runAiCommand()">Dağıt</button>
-        </div>
-        <div id="aiCommandPreview"></div>
+      <!-- TEK SATIR AI KOMUT ÇUBUĞU -->
+      <div class="cmd-bar-slim">
+        <input id="aiCommandInput" placeholder="✨ Yaz veya konuş: süt al, 250₺ kahve..." onkeydown="if(event.key==='Enter')runAiCommand()" />
+        <button id="aiVoiceBtn" class="btn btn-xs btn-cyan" style="padding:7px 9px;" title="Sesli Komut" onclick="toggleVoiceCommand()">🎙️</button>
+        <button id="aiCommandBtn" class="btn btn-xs btn-purple" style="padding:7px 11px;" onclick="runAiCommand()">Dağıt</button>
       </div>
-
-      <!-- TEK TIK HIZLI ARAÇLAR & KOÇ BARI (EKRANI YORMAZ, İHTİYAÇ ANINDA AÇILIR) -->
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(34,211,238,0.3);" onclick="openToolsModal('bilgi')">🧰 Araçlar & Bilgi</button>
-        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(168,85,247,0.35);" onclick="openCoachModal()">🤖 AI Koç</button>
-        <button class="btn btn-xs btn-ghost" style="flex:1;border-color:rgba(16,185,129,0.3);" onclick="openMonthlyReportModal(0)">📈 Aylık Karne</button>
-      </div>
+      <div id="aiCommandPreview"></div>
 
       <!-- PAZAR AKŞAMI HAFTALIK AI ÖZET BANNER -->
       <div id="sundaySummaryBanner" class="card sunday-banner hidden">
         <div class="row">
           <div>
-            <div style="font-weight:700;font-size:14px;">🌅 Pazar Akşamı Haftalık Özet Hazır</div>
-            <div class="muted">Spor, beslenme, görevler ve yaklaşan ödemelerin haftalık AI analizi.</div>
+            <div style="font-weight:700;font-size:13.5px;">🌅 Haftalık AI Özet Hazır</div>
+            <div class="muted" style="font-size:11.5px;">Spor, beslenme ve görevlerin haftalık analizi.</div>
           </div>
-          <button class="btn btn-sm btn-amber" onclick="openWeeklySummaryModal(true)">Oluştur</button>
+          <button class="btn btn-xs btn-amber" onclick="openWeeklySummaryModal(true)">Oluştur</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="row" style="margin-bottom:6px;">
+      <!-- SADECE ZEYNEP: GÜNÜN GÜZEL SÖZÜ (HER 6 SAATTE DEĞİŞİR, DOKUNUNCA YENİLENİR) -->
+      <div id="homeZeynepLoveStrip" class="hidden" style="margin-bottom:10px;padding:11px 13px;border-radius:16px;background:linear-gradient(135deg,rgba(244,63,94,0.16),rgba(251,191,36,0.10));border:1px solid rgba(244,63,94,0.32);cursor:pointer;" onclick="nextZeynepLoveNote()">
+        <div class="row" style="align-items:flex-start;gap:9px;">
+          <span style="font-size:17px;line-height:1.2;">💌</span>
+          <span id="homeZeynepLoveText" style="flex:1;font-size:12.5px;line-height:1.45;color:#ffe4e6;font-weight:500;"></span>
+          <span class="muted" style="font-size:12px;" title="Yeni söz">✨</span>
+        </div>
+      </div>
+
+      <!-- PROFİL BAZLI GÜNLÜK ÖZET KARTI -->
+      <div class="card" style="padding:13px 14px;">
+        <div class="row" style="margin-bottom:8px;">
           <span class="badge" id="todayDateBadge">Bugün</span>
-          <span class="muted" id="roomBadge">Alperen • Oda: ARSLAN</span>
+          <span class="muted" style="font-size:11.5px;" id="roomBadge">Alperen • ARSLAN</span>
         </div>
-        <div id="homeBriefingBox" style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.22);">
-          <div id="homeBriefingTitle" style="font-size:13px;font-weight:700;color:#e0f2fe;">Günaydın</div>
-          <div id="homeBriefingLine" class="muted" style="font-size:12px;margin-top:2px;line-height:1.4;">Günün özeti hazırlanıyor...</div>
-        </div>
-        <div class="row" style="margin-top:4px;">
-          <div>
-            <div style="font-size:17px;font-weight:700;" id="homeNextTitle">Sıradaki: Üst Vücut A</div>
-            <div class="muted" id="homeQuotaSummary">Bu hafta: 0/5 aktivite tamamlandı</div>
+
+        <!-- ZEYNEP'TE ÜSTTE, ALPEREN'DE ALTTA KONUMLANAN ORTAK GEBELİK BANDI -->
+        <div id="homePregnancyStrip" style="margin-bottom:10px;padding:9px 11px;border-radius:12px;background:rgba(244,63,94,0.11);border:1px solid rgba(244,63,94,0.26);cursor:pointer;" onclick="openApp('gebelik')">
+          <div class="row" style="gap:6px;">
+            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🥕 21+0 Hafta • Havuç (26.7 cm) • 112 gün</span>
+            <span class="badge" id="homePregnancyBadge" style="background:rgba(244,63,94,0.22);color:#fda4af;font-size:10px;">2. Trim.</span>
           </div>
-          <button class="btn btn-sm btn-green" onclick="openApp('spor')">Spora Git →</button>
         </div>
-        <div class="progress-track"><div id="homeProgressBar" class="progress-fill" style="width:0%"></div></div>
-        <div id="homeHealthCockpit" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);">
-          <div class="row" style="margin-bottom:6px;cursor:pointer;" onclick="openNutritionFromHome()">
+
+        <!-- ANTRENMAN BLOĞU (ALPEREN'DE AÇIK, ZEYNEP'TE GİZLİ) -->
+        <div id="homeWorkoutSection" style="margin-bottom:10px;">
+          <div class="row" style="margin-bottom:5px;">
+            <div>
+              <div style="font-size:15px;font-weight:700;" id="homeNextTitle">Sıradaki: Üst Vücut A</div>
+              <div class="muted" style="font-size:11.5px;" id="homeQuotaSummary">Bu hafta: 0/5 hedef</div>
+            </div>
+            <button class="btn btn-xs btn-green" onclick="openApp('spor')">Spor →</button>
+          </div>
+          <div class="progress-track" style="height:6px;"><div id="homeProgressBar" class="progress-fill" style="width:0%"></div></div>
+        </div>
+
+        <!-- GÜNLÜK BESLENME, SU & KİLO (TEK TEMİZ BLOK) -->
+        <div id="homeHealthCockpit" style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">
+          <div class="row" style="margin-bottom:5px;cursor:pointer;" onclick="openNutritionFromHome()">
             <span style="font-size:12.5px;font-weight:600;" id="homeMacroText">🥗 Bugün: 0 kcal • 0g P • 0 L su</span>
-            <span class="badge green" id="homeBodyPill" style="font-size:10px;" onclick="event.stopPropagation();openBodyFromHome()">⚖️ Vücut</span>
           </div>
           <div class="progress-track" style="height:6px;margin-bottom:8px;"><div id="homeKcalBar" class="progress-fill" style="width:0%;background:#3b82f6;"></div></div>
           <div class="row" style="gap:6px;justify-content:flex-start;">
-            <button class="btn btn-xs btn-green" style="padding:4px 9px;font-size:11px;" onclick="openNutritionFromHome()">+ Öğün</button>
-            <button class="btn btn-xs btn-cyan" style="padding:4px 9px;font-size:11px;" onclick="quickAddWaterFromHome()">+250 ml Su</button>
-            <button class="btn btn-xs btn-ghost" style="padding:4px 9px;font-size:11px;margin-left:auto;" onclick="openBodyFromHome()" id="homeBodyText">⚖️ Vücut →</button>
+            <button class="btn btn-xs btn-green" style="padding:5px 10px;font-size:11px;" onclick="openNutritionFromHome()">+ Öğün</button>
+            <button class="btn btn-xs btn-cyan" style="padding:5px 10px;font-size:11px;" onclick="quickAddWaterFromHome()">+250 ml Su</button>
+            <button class="btn btn-xs btn-ghost" style="padding:5px 10px;font-size:11px;margin-left:auto;" onclick="openBodyFromHome()" id="homeBodyText">⚖️ Vücut</button>
           </div>
         </div>
-        <div id="homePregnancyStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openApp('gebelik')">
+
+        <div id="homeMatchStrip" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openMatchModal()">
           <div class="row">
-            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🥕 21+0 Hafta • Havuç boyutunda</span>
-            <span class="badge" id="homePregnancyBadge" style="background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;">Gebelik →</span>
-          </div>
-        </div>
-        <div id="homeZeynepLoveStrip" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(244,63,94,0.13),rgba(251,191,36,0.09));border:1px solid rgba(244,63,94,0.28);cursor:pointer;" onclick="nextZeynepLoveNote()">
-          <div class="row" style="align-items:flex-start;gap:8px;">
-            <span style="font-size:16px;line-height:1.2;">💌</span>
-            <span id="homeZeynepLoveText" style="flex:1;font-size:12.5px;line-height:1.45;color:#ffe4e6;font-weight:500;"></span>
-            <span class="muted" style="font-size:12px;" title="Yeni söz">✨</span>
-          </div>
-        </div>
-        <div id="homeWeatherStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openApp('hava')">
-          <div class="row">
-            <span class="muted" id="homeWeatherText">⛅ Hava Durumu: Konum seç veya GPS ile canlı gör</span>
-            <span class="badge cyan" style="font-size:10px;">Hava →</span>
-          </div>
-        </div>
-        <div id="homeMatchStrip" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openMatchModal()">
-          <div class="row">
-            <span class="muted" id="homeMatchText">💑 Ortak Eşleşmeler</span>
+            <span class="muted" style="font-size:11.5px;" id="homeMatchText">💑 Ortak Eşleşmeler</span>
             <span class="badge superset" style="font-size:10px;">Gör →</span>
           </div>
         </div>
       </div>
 
-      <div id="homePendingTasksCard" class="card home-tasks-card hidden">
+      <!-- TEK KOMPAKT GÜNDEM KUTUSU (BEKLEYEN GÖREVLER + YAKLAŞANLAR) -->
+      <div id="homePendingTasksCard" class="card home-tasks-card hidden" style="padding:11px 13px;">
         <div class="row" style="margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-weight:700;font-size:14px;">📌 Bekleyen Görevler</span>
+            <span style="font-weight:700;font-size:13.5px;">📌 Gündem & Bekleyenler</span>
             <span class="badge amber" id="homePendingCount">0</span>
           </div>
-          <button class="btn btn-xs btn-ghost" onclick="openTasksFromHome()">Tümünü Gör →</button>
+          <button class="btn btn-xs btn-ghost" onclick="openTasksFromHome()">Tümü →</button>
         </div>
         <div id="homePendingList"></div>
       </div>
 
-      <div id="homeAlertsCard" class="card home-alerts-card hidden">
+      <div id="homeAlertsCard" class="card home-alerts-card hidden" style="padding:11px 13px;">
         <div class="row" style="margin-bottom:6px;">
-          <span style="font-weight:700;font-size:14px;">🔔 Yaklaşan Ödeme, Araç & Etkinlik</span>
+          <span style="font-weight:700;font-size:13.5px;">🔔 Yaklaşanlar</span>
         </div>
         <div id="homeAlertsList"></div>
       </div>
 
-      <div class="chip-row" style="margin-bottom:8px;">
-        <div id="focusChip-all" class="chip active" onclick="setHomeFocusMode('all')">🌟 Tümü</div>
-        <div id="focusChip-is" class="chip" onclick="setHomeFocusMode('is')">💼 İş</div>
-        <div id="focusChip-spor" class="chip" onclick="setHomeFocusMode('spor')">🏋️ Spor</div>
-        <div id="focusChip-haftasonu" class="chip" onclick="setHomeFocusMode('haftasonu')">🎉 Hafta Sonu</div>
-      </div>
-
-      <div class="grid-2">
-        <div id="hubTile-spor" class="hub-tile" onclick="openApp('spor')">
+      <!-- 3 SÜTUNLU KOMPAKT UYGULAMA GRİDİ -->
+      <div class="hub-grid-3">
+        <div id="hubTile-gebelik" class="hub-tile-compact" onclick="openApp('gebelik')" style="border-color:rgba(244,63,94,0.32);">
+          <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🤰</div>
+          <div class="tile-title">Gebelik</div>
+        </div>
+        <div id="hubTile-spor" class="hub-tile-compact" onclick="openApp('spor')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
-          <div>
-            <div class="tile-title">Spor & Beslenme</div>
-            <div class="tile-sub">AI Kalori, 1RM, PR & Kota</div>
-          </div>
+          <div class="tile-title">Spor</div>
         </div>
-        <div id="hubTile-film" class="hub-tile" onclick="openApp('film')">
-          <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
-          <div>
-            <div class="tile-title">Film & Dizi</div>
-            <div class="tile-sub">TR Platform, Dizi Takip & AI</div>
-          </div>
-        </div>
-        <div id="hubTile-mekan" class="hub-tile" onclick="openApp('mekan')">
-          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🍽️</div>
-          <div>
-            <div class="tile-title">Mekanlar</div>
-            <div class="tile-sub">Harita, GPS & Yarıçap Keşif</div>
-          </div>
-        </div>
-        <div id="hubTile-liste" class="hub-tile" onclick="openApp('liste')">
+        <div id="hubTile-liste" class="hub-tile-compact" onclick="openApp('liste')">
           <div class="tile-icon" style="background:rgba(16,185,129,0.2);">🛒</div>
-          <div>
-            <div class="tile-title">Ortak Liste</div>
-            <div class="tile-sub">Market, Görev & Bana Özel</div>
-          </div>
+          <div class="tile-title">Ortak Liste</div>
         </div>
-        <div id="hubTile-muzik" class="hub-tile" onclick="openApp('muzik')">
+        <div id="hubTile-film" class="hub-tile-compact" onclick="openApp('film')">
+          <div class="tile-icon" style="background:rgba(139,92,246,0.2);">🎬</div>
+          <div class="tile-title">Film & Dizi</div>
+        </div>
+        <div id="hubTile-mekan" class="hub-tile-compact" onclick="openApp('mekan')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🍽️</div>
+          <div class="tile-title">Mekanlar</div>
+        </div>
+        <div id="hubTile-muzik" class="hub-tile-compact" onclick="openApp('muzik')">
           <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🎵</div>
-          <div>
-            <div class="tile-title">AI Müzik</div>
-            <div class="tile-sub">Mod Keşfi & Apple Music</div>
-          </div>
+          <div class="tile-title">AI Müzik</div>
         </div>
-        <div id="hubTile-seyahat" class="hub-tile" onclick="openApp('seyahat')">
-          <div class="tile-icon" style="background:rgba(6,182,212,0.2);">✈️</div>
-          <div>
-            <div class="tile-title">Seyahat</div>
-            <div class="tile-sub">Rota, Valiz & Canlı Döviz</div>
-          </div>
-        </div>
-        <div id="hubTile-akilliev" class="hub-tile" onclick="openApp('akilliev')">
+        <div id="hubTile-akilliev" class="hub-tile-compact" onclick="openApp('akilliev')">
           <div class="tile-icon" style="background:rgba(16,185,129,0.22);">🔌</div>
-          <div>
-            <div class="tile-title">Akıllı Ev</div>
-            <div class="tile-sub">Luna, Süpürge, Hava & Bitki</div>
-          </div>
+          <div class="tile-title">Akıllı Ev</div>
         </div>
-        <div id="hubTile-ev" class="hub-tile" onclick="openApp('ev')">
+        <div id="hubTile-ev" class="hub-tile-compact" onclick="openApp('ev')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.18);">🏠</div>
-          <div>
-            <div class="tile-title">Ev & Araç</div>
-            <div class="tile-sub">Fatura, Harcama & Radar</div>
-          </div>
+          <div class="tile-title">Ev & Araç</div>
         </div>
-        <div id="hubTile-etkinlik" class="hub-tile" onclick="openApp('etkinlik')">
+        <div id="hubTile-seyahat" class="hub-tile-compact" onclick="openApp('seyahat')">
+          <div class="tile-icon" style="background:rgba(6,182,212,0.2);">✈️</div>
+          <div class="tile-title">Seyahat</div>
+        </div>
+        <div id="hubTile-etkinlik" class="hub-tile-compact" onclick="openApp('etkinlik')">
           <div class="tile-icon" style="background:rgba(139,92,246,0.22);">🎟️</div>
-          <div>
-            <div class="tile-title">Etkinlikler</div>
-            <div class="tile-sub">Sinema, Vizyon & Takvim</div>
-          </div>
+          <div class="tile-title">Etkinlik</div>
         </div>
-        <div id="hubTile-kitap" class="hub-tile" onclick="openApp('kitap')">
+        <div id="hubTile-kitap" class="hub-tile-compact" onclick="openApp('kitap')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.22);">📚</div>
-          <div>
-            <div class="tile-title">Kitaplık</div>
-            <div class="tile-sub">Ev Rafı, AI Tarama & Öneri</div>
-          </div>
+          <div class="tile-title">Kitaplık</div>
         </div>
-        <div id="hubTileHava" class="hub-tile" onclick="openApp('hava')">
+        <div id="hubTileHava" class="hub-tile-compact" onclick="openApp('hava')">
           <div class="tile-icon" style="background:rgba(6,182,212,0.22);">⛅</div>
-          <div>
-            <div class="tile-title">Hava Durumu</div>
-            <div class="tile-sub">Canlı Konsensüs & Rüzgar</div>
-          </div>
+          <div class="tile-title">Hava</div>
         </div>
-        <div id="hubTilePs5" class="hub-tile" onclick="openApp('ps5')">
+        <div id="hubTilePs5" class="hub-tile-compact" onclick="openApp('ps5')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.24);">🎮</div>
-          <div>
-            <div class="tile-title">PS5 Radar</div>
-            <div class="tile-sub">TR İndirim, Takip & AI Öneri</div>
-          </div>
+          <div class="tile-title">PS5 Radar</div>
         </div>
       </div>
     </div>
@@ -419,6 +369,22 @@
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
+
+  <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
+  <div id="quickHubModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeQuickHubModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <div style="font-size:16px;font-weight:700;">🧰 Araçlar & Raporlar</div>
+        <button class="icon-btn" onclick="closeQuickHubModal()">Kapat</button>
+      </div>
+      <div class="grid-2" style="gap:8px;">
+        <button class="btn btn-sm btn-cyan" style="padding:12px;" onclick="closeQuickHubModal();openToolsModal('bilgi')">🧰 Araçlar & Bilgi</button>
+        <button class="btn btn-sm btn-purple" style="padding:12px;" onclick="closeQuickHubModal();openCoachModal()">🤖 AI Koç</button>
+        <button class="btn btn-sm btn-amber" style="padding:12px;" onclick="closeQuickHubModal();openWeeklySummaryModal()">📊 Haftalık Özet</button>
+        <button class="btn btn-sm btn-green" style="padding:12px;" onclick="closeQuickHubModal();openMonthlyReportModal(0)">📈 Aylık Karne</button>
+      </div>
+    </div>
+  </div>
 
   <!-- GLOBAL SPOTLIGHT SEARCH MODAL -->
   <div id="searchModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGlobalSearch()">
@@ -967,6 +933,6 @@
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=7.0.2"></script>
+  <script type="module" src="js/app.js?v=7.1.0"></script>
 </body>
 </html>

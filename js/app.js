@@ -55,7 +55,7 @@ import {
 } from "./etkinlik.js?v=6.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=6.0";
+} from "./hava.js?v=7.1.0";
 import {
   registerKomutaHook, toggleVoiceCommand, runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
 } from "./komuta.js?v=6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.0.2 (17 Ara 23:12)";
+const APP_VERSION = "7.1.0 (17 Ara 23:20)";
 let currentView = "home";
 let navHistory = [];
 
@@ -360,7 +360,11 @@ function updateHome() {
   const ws = getWeeklyStats();
   const next = getNextRecommendedStrength();
   document.getElementById("todayDateBadge").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
-  document.getElementById("roomBadge").textContent = `${profileDisplayName()} • Oda: ${state.config.room || "ARSLAN"}`;
+  const isZeynepProfile = (state.config?.profile || "alperen") === "zeynep";
+  document.getElementById("roomBadge").textContent = `${profileDisplayName()} • ${state.config.room || "ARSLAN"}`;
+  const wSec = document.getElementById("homeWorkoutSection");
+  if (wSec) wSec.classList.toggle("hidden", isZeynepProfile);
+  renderZeynepLoveStrip();
   document.getElementById("homeNextTitle").textContent = state.spor.activeSession
     ? `Devam Eden: ${state.spor.activeSession.title}`
     : `Sıradaki Ağırlık: Üst Vücut ${next}`;
@@ -718,7 +722,7 @@ function handleShortcutDeepLink() {
 
 function showView(name) {
   currentView = name;
-  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"].forEach(v => {
+  ["home", "spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5", "gebelik"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -844,6 +848,9 @@ function nextZeynepLoveNote() {
   zeynepLoveOffset = (zeynepLoveOffset + 1) % ZEYNEP_LOVE_NOTES.length;
   renderZeynepLoveStrip();
 }
+
+function openQuickHubModal() { document.getElementById("quickHubModal")?.classList.remove("hidden"); }
+function closeQuickHubModal() { document.getElementById("quickHubModal")?.classList.add("hidden"); }
 
 function quickAddWaterFromHome() {
   setNutritionDateToday();
@@ -1662,7 +1669,7 @@ function initEdgeDock() {
 }
 
 Object.assign(window, {
-  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, quickAddWaterFromHome, nextZeynepLoveNote,
+  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, quickAddWaterFromHome, openQuickHubModal, closeQuickHubModal, nextZeynepLoveNote,
   // Gebelik
   setGebelikTab, updatePregnancyStartFromWeeks, toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
