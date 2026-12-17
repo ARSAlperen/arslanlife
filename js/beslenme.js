@@ -158,6 +158,57 @@ export function syncNutritionTargetsFromBodyIfAuto(latestOverride = null, force 
   return { plan, changed };
 }
 
+
+const PREG_MICRO_GROUPS = [
+  { id: "folat", icon: "🥬", label: "Folat", kw: ["ispanak", "ıspanak", "brokoli", "mercimek", "avokado", "marul", "roka", "semizotu", "kuskonmaz", "kuşkonmaz", "nohut", "fasulye", "yesil", "yeşil", "salata", "portakal"] },
+  { id: "demir", icon: "🥩", label: "Demir", kw: ["et", "kofte", "köfte", "kiyma", "kıyma", "dana", "kuzu", "mercimek", "nohut", "fasulye", "ispanak", "ıspanak", "yumurta", "pekmez", "kabak cekirdegi", "kabak çekirdeği", "tavuk", "hindi"] },
+  { id: "kalsiyum", icon: "🥛", label: "Kalsiyum", kw: ["sut", "süt", "yogurt", "yoğurt", "kefir", "peynir", "lor", "ayran", "badem", "tahin", "cacik", "cacık"] },
+  { id: "omega3", icon: "🐟", label: "Omega-3", kw: ["somon", "balik", "balık", "ceviz", "chia", "keten", "levrek", "cupra", "çupra", "hamsi", "uskumru", "sardalya"] }
+];
+
+function getPregMicroCoverage(meals) {
+  const joined = (meals || []).map(m => String(m.name || "").toLowerCase()).join(" ");
+  return PREG_MICRO_GROUPS.map(g => ({
+    ...g,
+    hit: g.kw.some(k => joined.includes(k))
+  }));
+}
+
+function getWeeklyAvgKcal() {
+  const daysObj = state.spor?.nutrition?.days || {};
+  const now = new Date();
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const meals = daysObj[iso]?.meals || [];
+    if (meals.length) {
+      sum += meals.reduce((acc, m) => acc + (Number(m.kcal) || 0), 0);
+      cnt++;
+    }
+  }
+  return cnt ? { avg: Math.round(sum / cnt), days: cnt } : null;
+}
+
+export function copyYesterdayMeals() {
+  const d = new Date(`${nutritionDate}T12:00:00`);
+  d.setDate(d.getDate() - 1);
+  const yIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const yMeals = state.spor?.nutrition?.days?.[yIso]?.meals || [];
+  if (!yMeals.length) {
+    showToast("Dün kayıtlı öğün bulunamadı.", { type: "info" });
+    return;
+  }
+  const { day } = getDayNutrition(nutritionDate);
+  yMeals.forEach(m => {
+    day.meals.push({ ...m, id: Date.now() + Math.floor(Math.random() * 10000) });
+  });
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(`📋 Dünkü ${yMeals.length} öğün bugüne kopyalandı!`, { type: "success" });
+  onAfterNutritionChange();
+}
+
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
 let pendingMealImageMime = "image/jpeg";
@@ -668,7 +719,7 @@ export function renderBeslenmeHtml() {
         <div style="font-weight:700;">🥗 Günlük Özet <span class="muted" style="font-weight:500;font-size:12px;">• ${profileLabel}</span></div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="date" value="${nutritionDate}" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="changeNutritionDate(this.value)" />
-          <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️</button>
+          <button class="btn btn-xs btn-ghost" onclick="openTargetsModal('body')">⚙️</button>
         </div>
       </div>
       <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
@@ -681,7 +732,7 @@ export function renderBeslenmeHtml() {
           <div class="macro-lbl">Kalori</div>
           <div class="macro-val">${totals.kcal}</div>
           <div class="muted" style="font-size:10px;">/ ${t.kcal}</div>
-          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:#3b82f6;"></div></div>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${preg.active ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Protein</div>
@@ -714,6 +765,29 @@ export function renderBeslenmeHtml() {
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct(totals.waterMl, t.waterMl)}%;background:linear-gradient(90deg,#06b6d4,#3b82f6);"></div></div>
       </div>
+
+      ${(() => {
+        const wk = getWeeklyAvgKcal();
+        const micros = preg.active ? getPregMicroCoverage(day.meals) : [];
+        return `
+          ${preg.active ? `
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
+              <div class="row" style="margin-bottom:6px;">
+                <span style="font-size:11.5px;font-weight:700;color:#fda4af;">🤰 Günlük Gebelik Mikro-Besinleri</span>
+                <button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:2px 7px;" onclick="openApp('gebelik')">Gebelik Kartı →</button>
+              </div>
+              <div class="chip-row" style="margin-bottom:0;gap:5px;">
+                ${micros.map(m => `<span class="badge ${m.hit ? "green" : ""}" style="font-size:10.5px;${m.hit ? "" : "opacity:0.6;"}">${m.hit ? "✅" : "○"} ${m.icon} ${m.label}</span>`).join("")}
+              </div>
+            </div>` : ""}
+          <div class="row" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);gap:6px;flex-wrap:wrap;">
+            ${wk ? `<span class="muted" style="font-size:11px;">📊 7 Gün Ort: <b>${wk.avg}</b> / ${t.kcal} kcal</span>` : `<span class="muted" style="font-size:11px;">📊 Haftalık ortalama öğün girdikçe oluşur</span>`}
+            <div style="display:flex;gap:5px;margin-left:auto;">
+              <button class="btn btn-xs btn-ghost" onclick="copyYesterdayMeals()">📋 Dünü Kopyala</button>
+              <button class="btn btn-xs btn-purple" onclick="suggestDiversityMeals()">✨ Ne Yesem?</button>
+            </div>
+          </div>`;
+      })()}
     </div>
 
     <div class="card">

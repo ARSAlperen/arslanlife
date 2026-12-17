@@ -121,16 +121,29 @@
           <button class="btn btn-sm btn-green" onclick="openApp('spor')">Spora Git →</button>
         </div>
         <div class="progress-track"><div id="homeProgressBar" class="progress-fill" style="width:0%"></div></div>
-        <div id="homeNutritionStrip" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openNutritionFromHome()">
-          <div class="row">
-            <span class="muted" id="homeMacroText">🥗 Bugün: 0 kcal • 0g protein • 0 ml su</span>
-            <span class="badge green" style="font-size:10px;">+ Öğün</span>
+        <div id="homeHealthCockpit" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);">
+          <div class="row" style="margin-bottom:6px;cursor:pointer;" onclick="openNutritionFromHome()">
+            <span style="font-size:12.5px;font-weight:600;" id="homeMacroText">🥗 Bugün: 0 kcal • 0g P • 0 L su</span>
+            <span class="badge green" id="homeBodyPill" style="font-size:10px;" onclick="event.stopPropagation();openBodyFromHome()">⚖️ Vücut</span>
+          </div>
+          <div class="progress-track" style="height:6px;margin-bottom:8px;"><div id="homeKcalBar" class="progress-fill" style="width:0%;background:#3b82f6;"></div></div>
+          <div class="row" style="gap:6px;justify-content:flex-start;">
+            <button class="btn btn-xs btn-green" style="padding:4px 9px;font-size:11px;" onclick="openNutritionFromHome()">+ Öğün</button>
+            <button class="btn btn-xs btn-cyan" style="padding:4px 9px;font-size:11px;" onclick="quickAddWaterFromHome()">+250 ml Su</button>
+            <button class="btn btn-xs btn-ghost" style="padding:4px 9px;font-size:11px;margin-left:auto;" onclick="openBodyFromHome()" id="homeBodyText">⚖️ Vücut →</button>
           </div>
         </div>
-        <div id="homeBodyStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openBodyFromHome()">
+        <div id="homePregnancyStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openApp('gebelik')">
           <div class="row">
-            <span class="muted" id="homeBodyText">⚖️ Vücut: Henüz ölçüm yok (Mi Scale 2)</span>
-            <span class="badge amber" style="font-size:10px;">Vücut →</span>
+            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🥕 21+0 Hafta • Havuç boyutunda</span>
+            <span class="badge" id="homePregnancyBadge" style="background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;">Gebelik →</span>
+          </div>
+        </div>
+        <div id="homeZeynepLoveStrip" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(244,63,94,0.13),rgba(251,191,36,0.09));border:1px solid rgba(244,63,94,0.28);cursor:pointer;" onclick="nextZeynepLoveNote()">
+          <div class="row" style="align-items:flex-start;gap:8px;">
+            <span style="font-size:16px;line-height:1.2;">💌</span>
+            <span id="homeZeynepLoveText" style="flex:1;font-size:12.5px;line-height:1.45;color:#ffe4e6;font-weight:500;"></span>
+            <span class="muted" style="font-size:12px;" title="Yeni söz">✨</span>
           </div>
         </div>
         <div id="homeWeatherStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openApp('hava')">
@@ -389,6 +402,17 @@
         <button class="tab-btn" id="ps5Tab-oner" onclick="setPs5Tab('oner')">✨ AI</button>
       </div>
       <div id="ps5-content"></div>
+    </div>
+
+    <!-- GEBELİK & BEBEK APP (ORTAK) -->
+    <div id="view-gebelik" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="gebelikTab-gelisim" onclick="setGebelikTab('gelisim')">👶 Gelişim</button>
+        <button class="tab-btn" id="gebelikTab-kontrol" onclick="setGebelikTab('kontrol')">🩺 Kontrol</button>
+        <button class="tab-btn" id="gebelikTab-sayac" onclick="setGebelikTab('sayac')">👣 Sayaç</button>
+        <button class="tab-btn" id="gebelikTab-hazirlik" onclick="setGebelikTab('hazirlik')">🎒 Hazırlık</button>
+      </div>
+      <div id="gebelik-content"></div>
     </div>
   </div>
 
@@ -658,6 +682,11 @@
         <button class="icon-btn" onclick="closeTargetsModal()">Kapat</button>
       </div>
 
+      <div class="tabs" style="margin-bottom:10px;">
+        <button type="button" class="tab-btn active" id="tTabBody" onclick="setTargetsModalTab('body')">🎯 Vücut & Kalori</button>
+        <button type="button" class="tab-btn" id="tTabSpor" onclick="setTargetsModalTab('spor')">🏋️ Spor Kotası</button>
+      </div>
+      <div id="tPanelBody">
       <div class="section-box" style="border-color:rgba(16,185,129,0.28);">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎯 Kişisel Hedef & Kalori Hesaplayıcı</div>
         <div class="grid-2" style="gap:8px;margin-bottom:8px;">
@@ -731,6 +760,8 @@
         <input id="tNutWater" type="number" step="100" />
       </div>
 
+      </div>
+      <div id="tPanelSpor" class="hidden">
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Haftalık Spor Kotası</div>
         <div class="grid-2" style="gap:8px;">
@@ -740,6 +771,7 @@
         </div>
       </div>
 
+      </div>
       <button class="btn btn-green" onclick="saveTargetsModal()">Hedefleri Kaydet</button>
     </div>
   </div>
@@ -935,6 +967,6 @@
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=6.8.2"></script>
+  <script type="module" src="js/app.js?v=7.0.2"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
-export const APP_VERSION = "6.8.2 (17 Ara 22:32)";
+export const APP_VERSION = "7.0.2 (17 Ara 23:12)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
+  { id: "gebelik", icon: "🤰", label: "Gebelik" },
   { id: "liste", icon: "🛒", label: "Liste" },
   { id: "mekan", icon: "🍽️", label: "Mekan" },
   { id: "film", icon: "🎬", label: "Film" },
@@ -123,6 +124,7 @@ export const DEFAULT_STATE = {
     musicShares: [],
     filmShares: [],
     smartHomeCare: {},
+    pregnancy: null,
     medicines: [],
     plants: [],
     couplePulses: [],

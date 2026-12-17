@@ -20,11 +20,18 @@ import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition
-} from "./spor.js?v=6.8.2";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition
+} from "./spor.js?v=7.0.0";
 import {
-  registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals
-} from "./beslenme.js?v=6.8.2";
+  registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, copyYesterdayMeals
+} from "./beslenme.js?v=7.0.0";
+import {
+  renderGebelik, getPregnancyHomeBanner, setGebelikTab, updatePregnancyStartFromWeeks,
+  toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
+  addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
+  addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
+  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName
+} from "./gebelik.js?v=7.0.1";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.6.1";
@@ -75,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "6.8.2 (17 Ara 22:32)";
+const APP_VERSION = "7.0.2 (17 Ara 23:12)";
 let currentView = "home";
 let navHistory = [];
 
@@ -364,6 +371,24 @@ function updateHome() {
   const { totals } = getDayNutrition(todayISO());
   const nt = state.spor.nutrition.targets;
   const macroEl = document.getElementById("homeMacroText");
+  const homeKcalBar = document.getElementById("homeKcalBar");
+  if (homeKcalBar) {
+    const tK = state.spor?.nutrition?.targets?.kcal || 2200;
+    const dNut = getDayNutrition(todayISO());
+    const pctK = Math.min(100, Math.round(((dNut?.totals?.kcal || 0) / (tK || 1)) * 100));
+    homeKcalBar.style.width = `${pctK}%`;
+    const isZ = (state.config?.profile || "alperen") === "zeynep";
+    homeKcalBar.style.background = isZ ? "#10b981" : (pctK > 105 ? "#f43f5e" : "#3b82f6");
+  }
+  const homePregTxt = document.getElementById("homePregnancyText");
+  const homePregBadge = document.getElementById("homePregnancyBadge");
+  if (homePregTxt) {
+    try {
+      const pb = getPregnancyHomeBanner();
+      homePregTxt.textContent = pb.text;
+      if (homePregBadge) homePregBadge.textContent = pb.badge;
+    } catch {}
+  }
   const homeBodyEl = document.getElementById("homeBodyText");
   if (homeBodyEl) {
     const bLogs = Array.isArray(state.spor?.bodyLogs) ? state.spor.bodyLogs : [];
@@ -751,6 +776,7 @@ function openApp(name) {
   if (name === "hava") refreshWeather(false);
   if (name === "kitap") { renderKitap(); refreshMissingBookCovers(false); }
   if (name === "ps5") { renderPs5(); loadPs5Deals(false); }
+  if (name === "gebelik") { renderGebelik(); }
 }
 
 function openNutritionFromHome() {
@@ -758,6 +784,71 @@ function openNutritionFromHome() {
   if (currentView !== "spor") navHistory.push(currentView);
   showView("spor");
   setSporTab("beslenme");
+}
+
+
+const ZEYNEP_LOVE_NOTES = [
+  "İyi ki varsın Zeynep, hem hayatımın en güzel yol arkadaşı hem de dünyanın en harika annesi oluyorsun. 💛",
+  "Bugün kendine ekstra nazik davran; içinde kocaman bir mucize büyütüyorsun. ✨",
+  "Gülüşün hâlâ evin en güzel ışığı — bugün bolca dinlenmeyi unutma. 🌸",
+  "Seni her gün biraz daha çok seviyorum; yakında üç kişi olacağımız için çok şanslıyım. 🤍",
+  "Bebeğimiz şimdiden çok şanslı, çünkü senin gibi sıcacık bir annesi olacak. 🌷",
+  "Yorulduğun an hiç çekinme, bırak her işi ben halledeyim — sen sadece keyfine bak. ☕",
+  "Hamilelik sana o kadar çok yakıştı ki, her baktığımda yeniden hayran oluyorum. ✨",
+  "Bugün canın ne çekerse hiç düşünmeden söyle, akşam anında kapıda. 🍓",
+  "Küçük havucumuzla birlikte ikiniz de benim en kıymetlimsiniz. 💛",
+  "Seninle aynı evi, aynı hayalleri ve şimdi de bu yolculuğu paylaşmak paha biçilemez. 🏡",
+  "Bir yudum su iç, derin bir nefes al ve ne kadar güçlü bir kadın olduğunu hatırla. 💧",
+  "Bazen yorucu geçebilir ama bil ki her anında sırtını yaslayabileceğin yerdeyim. 🤍",
+  "Sesin, kahkahan, varlığın... Eve girdiğim an tüm yorgunluğumu alan tek şey sensin. 🌙",
+  "Dünyanın en güzel serüvenine birlikte çıkıyoruz, elin hep elimde. 💫",
+  "Bugün sadece senin günün olsun — ayaklarını uzat, keyfini çıkar. 🛋️",
+  "Kalbinin güzelliği bebeğimize de geçecek, bundan hiç şüphem yok. 🌷",
+  "İyi ki benim eşimsin; seninle yaşlanmak zaten güzeldi, şimdi anne-baba olmak ayrı güzel. 💛",
+  "Kendini hiç yorma, bugün her şey bekleyebilir ama senin huzurun beklemez. ☁️",
+  "Her yeni haftada biraz daha yaklaşıyoruz; bu süreçteki sabrına ve zarafetine hayranım. ✨",
+  "Akşam güzel bir film, sıcak bir çay ve senin yanın — daha güzel bir plan yok. 🎬",
+  "Unutma, mükemmel olmaya çalışmana gerek yok; olduğun halinle zaten harikasın. 🤍",
+  "Sen gülümseyince evin havası değişiyor, bugün de bolca gülümse olur mu? 😊",
+  "Bu 9 ayın kahramanı sensin, ben sadece en büyük hayranınım. 🏆",
+  "Canın bir şey istediğinde saat kaç olursa olsun söyle, görevim o! 🌙",
+  "İkinizi de kollarıma alacağım günü sabırsızlıkla bekliyorum. 💛",
+  "Bugün aynaya bakıp kendine teşekkür et; harika bir iş çıkarıyorsun. 🌸",
+  "Senin yanında her günüm daha anlamlı, iyi ki hayatımdasın Zeynep. ✨",
+  "Küçük bir mola ver, omuzlarını gevşet — her şey yolunda ve çok güzel gidiyor. 🌿",
+  "Hayatımdaki en doğru karar, en güzel 'evet'im sensin. 💍",
+  "Bebeğimiz doğduğunda ona ilk anlatacağım şey, annesinin ne kadar özel biri olduğu olacak. 🤍"
+];
+
+let zeynepLoveOffset = 0;
+
+function getZeynepLoveIndex() {
+  const now = new Date();
+  const dayNum = Math.floor(now.getTime() / 86400000);
+  const slot = Math.floor(now.getHours() / 6); // rotates every 6 hours automatically
+  return (dayNum * 4 + slot + zeynepLoveOffset) % ZEYNEP_LOVE_NOTES.length;
+}
+
+function renderZeynepLoveStrip() {
+  const box = document.getElementById("homeZeynepLoveStrip");
+  const txt = document.getElementById("homeZeynepLoveText");
+  if (!box || !txt) return;
+  const isZeynep = (state.config?.profile || "alperen") === "zeynep";
+  box.classList.toggle("hidden", !isZeynep);
+  if (isZeynep) {
+    txt.textContent = ZEYNEP_LOVE_NOTES[getZeynepLoveIndex()];
+  }
+}
+
+function nextZeynepLoveNote() {
+  zeynepLoveOffset = (zeynepLoveOffset + 1) % ZEYNEP_LOVE_NOTES.length;
+  renderZeynepLoveStrip();
+}
+
+function quickAddWaterFromHome() {
+  setNutritionDateToday();
+  addWater(250);
+  refreshHome();
 }
 
 function openBodyFromHome() {
@@ -1049,7 +1140,8 @@ async function saveSettings() {
   if (prevProfile !== state.config.profile) {
     renderSpor(); renderFilm(); renderMuzik();
     if (currentView === "ps5" && !isPs5EnabledForProfile()) showView("home");
-    else if (isPs5EnabledForProfile()) { loadPs5Deals(false); if (currentView === "ps5") renderPs5(); }
+    else if (isPs5EnabledForProfile()) { loadPs5Deals(false); if (currentView === "ps5") renderPs5();
+      if (currentView === "gebelik") renderGebelik(); }
   }
   pushPersonalToCloud(true);
   verifyApiKeys();
@@ -1570,7 +1662,12 @@ function initEdgeDock() {
 }
 
 Object.assign(window, {
-  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, setHomeFocusMode, toggleDynamicTheme,
+  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, quickAddWaterFromHome, nextZeynepLoveNote,
+  // Gebelik
+  setGebelikTab, updatePregnancyStartFromWeeks, toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
+  addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
+  addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
+  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName, setHomeFocusMode, toggleDynamicTheme,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
   saveBottomTabsFromSettings, toggleHiddenModule, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, openMatchModal, closeMatchModal, selectAppIcon, copyPairingCode, pastePairingCode, copyShortcutUrl,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,
@@ -1582,12 +1679,12 @@ Object.assign(window, {
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
   addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal,
   deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight,
-  openAppleMusic, openTargetsModal, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile,
+  openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile,
   setMealDraftText, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto,
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
   openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
-  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, adjustSleepForDate,
+  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, copyYesterdayMeals, adjustSleepForDate,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
   setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition,
   // Film

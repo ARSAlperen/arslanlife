@@ -8,7 +8,7 @@ import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=6.8.2";
+} from "./beslenme.js?v=7.0.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -578,7 +578,15 @@ export function autoCalcTargetsFromProfile() {
   showToast(`⚡ ${plan.kcal} kcal (${plan.protein}g P • ${plan.carbs}g K • ${plan.fat}g Y) dolduruldu — Kaydet'e bas.`, { type: "success" });
 }
 
-export function openTargetsModal() {
+export function setTargetsModalTab(tab = "body") {
+  const isBody = tab !== "spor";
+  document.getElementById("tTabBody")?.classList.toggle("active", isBody);
+  document.getElementById("tTabSpor")?.classList.toggle("active", !isBody);
+  document.getElementById("tPanelBody")?.classList.toggle("hidden", !isBody);
+  document.getElementById("tPanelSpor")?.classList.toggle("hidden", isBody);
+}
+
+export function openTargetsModal(initialTab = "body") {
   const q = state.spor.targets;
   const n = state.spor.nutrition.targets;
   const pg = getProfileGoal();
@@ -611,6 +619,7 @@ export function openTargetsModal() {
   if (autoChk) autoChk.checked = !!pg.autoUpdateOnWeight;
 
   onTargetProfileFormChange();
+  setTargetsModalTab(initialTab);
   document.getElementById("targetsModal").classList.remove("hidden");
 }
 
@@ -1021,7 +1030,17 @@ function renderVucutHtml() {
           </div>
         `}
         <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:8px;">
-          ${macroRec.etaText ? `<span style="color:#6ee7b7;font-weight:600;">${macroRec.etaText}</span><br>` : ""}
+          ${(() => {
+            const parts = [];
+            if (prev && latest && latest.fatPct != null && prev.fatPct != null && latest.muscleKg != null && prev.muscleKg != null) {
+              const df = Math.round((latest.fatPct - prev.fatPct) * 10) / 10;
+              const dm = Math.round((latest.muscleKg - prev.muscleKg) * 10) / 10;
+              if (df < 0 && dm >= 0) parts.push(`<span style="color:#34d399;font-weight:600;">✨ Yağ %${Math.abs(df)} azaldı, kas ${dm > 0 ? `+${dm} kg arttı` : "korundu"} — harika gidiyorsun!</span>`);
+              else if (dm > 0) parts.push(`<span style="color:#34d399;">💪 Kas kütlesi +${dm} kg artışta.</span>`);
+            }
+            if (macroRec.etaText) parts.push(`<span style="color:#6ee7b7;font-weight:600;">🎯 ${macroRec.etaText}</span>`);
+            return parts.length ? parts.join("<br>") + "<br>" : "";
+          })()}
           BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • Günlük (TDEE): <b>${macroRec.tdee} kcal</b>${macroRec.deltaKcal ? ` (${macroRec.deltaKcal > 0 ? "+" : ""}${macroRec.deltaKcal})` : ""}<br>
           Önerilen Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g Protein</b> • <b>${macroRec.carbs}g Karb</b> • <b>${macroRec.fat}g Yağ</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
@@ -2123,16 +2142,15 @@ function renderSporInner(box) {
         ${prList}
       </div>` : ""}
 
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">⚖️ Kilo Takibi</div>
-        <div class="row" style="margin-bottom:10px;">
-          <input id="weightInput" type="number" step="0.1" placeholder="Örn: 78.5" style="margin:0;" />
-          <button class="btn btn-sm btn-green" onclick="addWeight()">Kaydet</button>
+      <div class="card" style="cursor:pointer;" onclick="setAnalitikSubTab('vucut')">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>
+            <div class="muted" style="font-size:11.5px;">Tüm tartı ve Mi Scale 2 trendleri tek ekranda toplandı</div>
+          </div>
+          <span class="badge amber">⚖️ Vücut →</span>
         </div>
-        ${renderSvgLineChart(weightPts, "#3b82f6", "kg")}
-        ${weights.length ? `<div style="margin-top:8px;">${weights.slice().reverse().slice(0, 5).map(w => `<div class="list-item"><span>${escapeHtml(w.date)}</span><b>${w.kg} kg</b></div>`).join("")}</div>` : ""}
       </div>
-
       <div class="card">
         <div style="font-weight:700;margin-bottom:8px;">📏 Vücut Ölçüleri (cm)</div>
         <div class="grid-4">

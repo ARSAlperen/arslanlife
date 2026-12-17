@@ -113,6 +113,9 @@ function mergeSharedPayload(cloudData) {
   if (cs.bookGoals && typeof cs.bookGoals === "object") {
     state.shared.bookGoals = { ...(state.shared.bookGoals || { alperen: 12, zeynep: 24 }), ...cs.bookGoals };
   }
+  if (cs.pregnancy && typeof cs.pregnancy === "object") {
+    state.shared.pregnancy = { ...(state.shared.pregnancy || {}), ...cs.pregnancy };
+  }
   if (cs.smartHomeCare && typeof cs.smartHomeCare === "object") {
     state.shared.smartHomeCare = { ...(state.shared.smartHomeCare || {}), ...cs.smartHomeCare };
   }
