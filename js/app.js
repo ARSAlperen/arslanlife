@@ -1,4 +1,3 @@
-const APP_VERSION = "6.6.5 (16 Ara 19:29)";
 import {
   NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
 } from "./state.js?v=6.0";
@@ -36,8 +35,8 @@ import {
   detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 } from "./liste.js?v=6.0";
 import {
-  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=6.6.3";
+  renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
+} from "./muzik.js?v=6.6.8";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
@@ -75,6 +74,8 @@ import {
   setCuriositySubView, setCuriosityTopic, stepCuriosityCard, loadMoreCuriosityCards, toggleCuriosityFavorite
 } from "./merak.js?v=6.0";
 
+
+const APP_VERSION = "6.6.8 (17 Ara 09:32)";
 let currentView = "home";
 let navHistory = [];
 
@@ -1573,8 +1574,8 @@ Object.assign(window, {
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
   closeEdgeDock, openEdgeDock,
   // Müzik
-  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist,
-  generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
+  setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist,
+  generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview,
   // Seyahat
   setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip,
   addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem,

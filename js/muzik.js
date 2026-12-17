@@ -12,6 +12,7 @@ let selectedEra = "Karışık";
 let selectedArc = "Akıcı";
 let selectedGymSubtype = "Karışık Gym";
 let selectedCount = 12;
+let selectedHours = 0; // 0 = şarkı sayısı modu, 1 | 2 | 4 | 6 = saat modu (~17 şarkı/saat)
 let selectedFavMood = "Tümü";
 let blindMode = false;
 let blindRevealed = new Set();
@@ -90,6 +91,7 @@ function ensureMusicState() {
   if (!Array.isArray(state.music.favorites)) state.music.favorites = [];
   if (!Array.isArray(state.music.disliked)) state.music.disliked = [];
   if (!Array.isArray(state.music.history)) state.music.history = [];
+  if (!Array.isArray(state.music.savedPlaylists)) state.music.savedPlaylists = [];
   if (!Array.isArray(state.music.lastRecs)) state.music.lastRecs = [];
   if (!state.shared || typeof state.shared !== "object") state.shared = {};
   if (!Array.isArray(state.shared.couplePlaylist)) state.shared.couplePlaylist = [];
@@ -131,7 +133,8 @@ export function setMusicLang(l) { selectedLang = l; renderMuzik(); }
 export function setMusicEra(e) { selectedEra = e; renderMuzik(); }
 export function setMusicArc(a) { selectedArc = a; renderMuzik(); }
 export function setGymSubtype(g) { selectedGymSubtype = g; renderMuzik(); }
-export function setMusicCount(c) { selectedCount = Number(c) || 12; renderMuzik(); }
+export function setMusicCount(c) { selectedCount = Number(c) || 12; selectedHours = 0; renderMuzik(); }
+export function setMusicHours(h) { selectedHours = Number(h) || 0; renderMuzik(); }
 export function setFavMoodFilter(m) {
   selectedFavMood = m || "Tümü";
   if (playingMode === "favori") stopPlaylistPreview();
@@ -646,7 +649,12 @@ export async function generateMusicRecommendations(customScenario = "") {
   renderMuzik();
 
   try {
-    const targetCount = Math.min(15, Math.max(8, Number(selectedCount) || 12));
+    const isHourMode = selectedHours > 0;
+    const targetCount = isHourMode
+      ? Math.min(108, Math.max(16, selectedHours * 17))
+      : Math.min(15, Math.max(8, Number(selectedCount) || 12));
+    const BATCH_SIZE = 18;
+    const totalBatches = Math.ceil(targetCount / BATCH_SIZE);
     const isDiscovery = selectedStyle === "Yeni Keşif";
     const { favHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery, selectedMood);
     const styleDirective = getStyleDirective(selectedStyle);
@@ -668,8 +676,29 @@ export async function generateMusicRecommendations(customScenario = "") {
     const flowRule = selectedMood === "Antrenman" && selectedArc === "Akıcı"
       ? "İlk şarkıdan son şarkıya kadar yüksek enerji ve sert ritmi koru; ısınma/soğuma diye yavaş şarkı koyma."
       : "Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.";
-    const prompt = `Sen seçici, zevkli bir müzik küratörüsün. Kullanıcının ruh haline ve senaryosuna göre Apple Music'te gerçekten var olan tam ${targetCount} şarkılık bir playlist kur.
+
+    const initialTracks = [];
+    const seenIds = new Set();
+    let plTitle = "";
+    const histId = `pl_${Date.now()}`;
+
+    for (let b = 0; b < totalBatches; b++) {
+      const remaining = targetCount - initialTracks.length;
+      if (remaining <= 0) break;
+      const batchNeed = Math.min(BATCH_SIZE, remaining);
+      if (totalBatches > 1) {
+        musicLoadingNote = `🤖 ${selectedHours} saatlik liste • Bölüm ${b + 1}/${totalBatches} (${initialTracks.length}/${targetCount} şarkı)...`;
+        renderMuzik();
+      }
+      const alreadyPickedLine = initialTracks.length
+        ? `BU LİSTEYE ZATEN EKLENENLER (ASLA TEKRARLAMA): ${initialTracks.slice(-45).map(x => `${x.artist} - ${x.title}`).join(", ")}.`
+        : "";
+      const durationContext = isHourMode
+        ? `Hedef süre: ${selectedHours} saatlik kesintisiz playlist (Bölüm ${b + 1}/${totalBatches}).`
+        : "";
+      const prompt = `Sen seçici, zevkli bir müzik küratörüsün. Kullanıcının ruh haline ve senaryosuna göre Apple Music'te gerçekten var olan tam ${batchNeed} şarkılık ${totalBatches > 1 ? `bölüm (${b + 1}/${totalBatches})` : "bir playlist"} kur.
 Mod: ${selectedMood}
+${durationContext}
 ${moodDirective}
 ${gymLine}
 Dil: ${selectedLang} (${langRule})
@@ -680,61 +709,82 @@ ${styleDirective}
 ${favHint}
 ${avoidHint}
 ${artistAvoidHint}
+${alreadyPickedLine}
 KURALLAR:
 - Şarkı ve sanatçı adları %100 gerçek olsun, asla uydurma şarkı yazma.
 - ${flowRule}
-- playlistTitle klişe olmasın; şarkıların atmosferine özel, yaratıcı ve hafif esprili Türkçe bir ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
+- ${totalBatches > 1 ? "reason alanını çok kısa tut (en fazla 5-6 kelime)." : "reason 1 kısa cümle olsun."}
+${b === 0 ? `- playlistTitle klişe olmasın; şarkıların atmosferine özel, yaratıcı ve hafif esprili Türkçe bir ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}` : ""}
 SADECE şu JSON formatında yanıt ver:
-{"playlistTitle":"Özgün Türkçe playlist adı","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Neden bu akışa ve keşif stiline cuk oturuyor (1 kısa cümle)"}]}`;
+{"playlistTitle":"${b === 0 ? "Özgün Türkçe playlist adı" : (plTitle || `${selectedMood} Mix`)}","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true, {
-      preferLite: true,
-      fast: true,
-      maxOutputTokens: 1600,
-      temperature: isDiscovery ? 1.05 : 0.75
-    });
-    const parsed = extractJsonObject(raw);
-    const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
-    if (!list.length) throw new Error("Şarkı listesi oluşturulamadı.");
+      let parsed;
+      try {
+        const raw = await callGemini([{ text: prompt }], true, {
+          preferLite: true,
+          fast: true,
+          maxOutputTokens: batchNeed > 14 ? 2100 : 1600,
+          temperature: isDiscovery ? 1.05 : 0.78
+        });
+        parsed = extractJsonObject(raw);
+      } catch (batchErr) {
+        if (b === 0) throw batchErr;
+        showToast(`⚠️ Bölüm ${b + 1} alınamadı, ${initialTracks.length} şarkıyla tamamlandı.`, { type: "info", duration: 3200 });
+        break;
+      }
 
-    const slice = list.slice(0, targetCount);
-    const plTitle = String(parsed?.playlistTitle || `${selectedMood} Mix`).trim();
-    const initialTracks = slice.map(t => {
-      const rawTerm = `${t.artist || ""} ${t.title || ""}`.trim();
-      return {
-        id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-        title: t.title,
-        artist: t.artist,
-        genre: t.genre || "",
-        reason: t.reason || "",
-        mood: selectedMood,
-        artwork: "",
-        appleUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`,
-        directMatch: false,
-        album: "",
-        previewUrl: "",
-        durationMs: 210000
-      };
-    });
+      const list = Array.isArray(parsed) ? parsed : (parsed?.tracks || []);
+      if (b === 0 && !list.length) throw new Error("Şarkı listesi oluşturulamadı.");
+      if (b === 0) {
+        plTitle = String(parsed?.playlistTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`).trim();
+      }
+      for (const t of list) {
+        if (initialTracks.length >= targetCount) break;
+        const id = `${t.title || ""}_${t.artist || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "_");
+        if (!t.title || seenIds.has(id)) continue;
+        seenIds.add(id);
+        const rawTerm = `${t.artist || ""} ${t.title || ""}`.trim();
+        initialTracks.push({
+          id,
+          title: t.title,
+          artist: t.artist,
+          genre: t.genre || "",
+          reason: t.reason || "",
+          mood: selectedMood,
+          artwork: "",
+          appleUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`,
+          directMatch: false,
+          album: "",
+          previewUrl: "",
+          durationMs: 210000
+        });
+      }
 
-    const histId = `pl_${Date.now()}`;
-    state.music.lastPlaylistTitle = plTitle;
-    state.music.lastRecs = initialTracks;
-    filtersExpanded = false;
-    blindRevealed = new Set();
-    state.music.history.unshift({
-      id: histId,
-      title: plTitle,
-      mood: selectedMood,
-      style: selectedStyle,
-      lang: selectedLang,
-      era: selectedEra,
-      createdAt: new Date().toISOString(),
-      tracks: initialTracks
-    });
-    if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
+      // Live update UI after each batch so long 2-6h playlists stream in!
+      state.music.lastPlaylistTitle = plTitle;
+      state.music.lastRecs = initialTracks;
+      if (b === 0) {
+        filtersExpanded = false;
+        blindRevealed = new Set();
+        state.music.history.unshift({
+          id: histId,
+          title: plTitle,
+          mood: selectedMood,
+          style: selectedStyle,
+          lang: selectedLang,
+          era: selectedEra,
+          createdAt: new Date().toISOString(),
+          tracks: initialTracks
+        });
+        if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
+      } else if (state.music.history[0]?.id === histId) {
+        state.music.history[0].tracks = initialTracks;
+      }
+      saveLocal();
+      renderMuzik();
+    }
 
-    // Show playlist immediately without blocking on cover/preview fetches
+    // Done generating all batches
     musicLoading = false;
     musicLoadingNote = "";
     saveLocal();
@@ -961,6 +1011,130 @@ export function deleteHistoryPlaylist(histId) {
   if (item) showToast(`🗑️ "${item.title}" geçmişten silindi`, { type: "info" });
 }
 
+function isCurrentPlaylistSaved() {
+  ensureMusicState();
+  const recs = state.music.lastRecs || [];
+  if (!recs.length) return false;
+  const title = (state.music.lastPlaylistTitle || "").trim();
+  const firstId = recs[0]?.id || "";
+  return state.music.savedPlaylists.some(sp =>
+    sp.title === title && (sp.tracks?.length || 0) === recs.length && (sp.tracks?.[0]?.id || "") === firstId
+  );
+}
+
+export function saveCurrentPlaylist() {
+  ensureMusicState();
+  const recs = state.music.lastRecs || [];
+  if (!recs.length) { showToast("Kaydedilecek playlist yok.", { type: "error" }); return; }
+  const defaultName = state.music.lastPlaylistTitle || `${selectedMood} Playlist`;
+  if (isCurrentPlaylistSaved()) {
+    showToast(`✅ "${defaultName}" zaten Kayıtlı Playlistlerim'de!`, { type: "info" });
+    return;
+  }
+  const entry = {
+    id: `sp_${Date.now()}`,
+    title: defaultName,
+    mood: selectedMood,
+    style: selectedStyle,
+    createdAt: new Date().toISOString(),
+    tracks: JSON.parse(JSON.stringify(recs))
+  };
+  state.music.savedPlaylists.unshift(entry);
+  saveLocal();
+  pushPersonalToCloud(true);
+  renderMuzik();
+  showToast(`💾 "${defaultName}" Kayıtlı Playlistlerim'e eklendi!`, { type: "success" });
+}
+
+export function saveHistoryPlaylist(histId) {
+  ensureMusicState();
+  const h = state.music.history.find(x => x.id === histId);
+  if (!h || !Array.isArray(h.tracks) || !h.tracks.length) return;
+  const exists = state.music.savedPlaylists.some(sp => sp.title === h.title && (sp.tracks?.length || 0) === h.tracks.length);
+  if (exists) {
+    showToast(`✅ "${h.title}" zaten kayıtlı!`, { type: "info" });
+    return;
+  }
+  state.music.savedPlaylists.unshift({
+    id: `sp_${Date.now()}`,
+    title: h.title,
+    mood: h.mood || "Karışık",
+    style: h.style || "Popüler",
+    createdAt: h.createdAt || new Date().toISOString(),
+    tracks: JSON.parse(JSON.stringify(h.tracks))
+  });
+  saveLocal();
+  pushPersonalToCloud(true);
+  renderMuzik();
+  showToast(`💾 "${h.title}" kalıcı olarak kaydedildi!`, { type: "success" });
+}
+
+export function loadSavedPlaylist(spId) {
+  ensureMusicState();
+  const sp = state.music.savedPlaylists.find(x => x.id === spId);
+  if (!sp) return;
+  stopPlaylistPreview();
+  state.music.lastPlaylistTitle = sp.title;
+  state.music.lastRecs = JSON.parse(JSON.stringify(sp.tracks || []));
+  if (sp.mood) selectedMood = sp.mood;
+  blindRevealed = new Set();
+  saveLocal();
+  setMuzikTab("kesfet");
+  showToast(`📚 "${sp.title}" açıldı`, { type: "success" });
+}
+
+export function renameSavedPlaylist(spId) {
+  ensureMusicState();
+  const sp = state.music.savedPlaylists.find(x => x.id === spId);
+  if (!sp) return;
+  const next = prompt("Playlist adını düzenle:", sp.title);
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed) return;
+  sp.title = trimmed;
+  saveLocal();
+  pushPersonalToCloud(true);
+  renderMuzik();
+  showToast(`✏️ "${trimmed}" olarak güncellendi`, { type: "success" });
+}
+
+export function deleteSavedPlaylist(spId) {
+  ensureMusicState();
+  const sp = state.music.savedPlaylists.find(x => x.id === spId);
+  if (!sp) return;
+  state.music.savedPlaylists = state.music.savedPlaylists.filter(x => x.id !== spId);
+  saveLocal();
+  pushPersonalToCloud(true);
+  renderMuzik();
+  showToast(`🗑️ "${sp.title}" kayıtlı listelerden silindi`, {
+    type: "info",
+    undo: () => {
+      state.music.savedPlaylists.unshift(sp);
+      saveLocal();
+      pushPersonalToCloud(true);
+      renderMuzik();
+    }
+  });
+}
+
+export function exportSavedPlaylistToAppleMusic(spId) {
+  ensureMusicState();
+  const sp = state.music.savedPlaylists.find(x => x.id === spId);
+  if (!sp || !Array.isArray(sp.tracks) || !sp.tracks.length) return;
+  const plTitle = String(sp.title || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
+  const lines = [plTitle, ...sp.tracks.map(t => `${t.artist || ""} ${t.title || ""}`.replace(/\s+/g, " ").trim())];
+  const payload = lines.join("\n");
+  let clipPromise = null;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    clipPromise = navigator.clipboard.writeText(payload).catch(() => {});
+  }
+  showToast(`🍎 "${plTitle}" panoya kopyalandı, Kestirme açılıyor...`, { type: "success", duration: 3500 });
+  const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`;
+  Promise.resolve(clipPromise).finally(() => {
+    setTimeout(() => { window.location.href = shortcutUrl; }, 180);
+  });
+}
+
 export function toggleFavoriteTrack(idx, mode = "kesfet") {
   ensureMusicState();
   const m = normalizeMode(mode);
@@ -1133,6 +1307,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">
               ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Sırayla Dinle"}
             </button>
+            ${m === "kesfet" ? `<button class="btn btn-xs ${isCurrentPlaylistSaved() ? "btn-green" : "btn-amber"}" onclick="saveCurrentPlaylist()">${isCurrentPlaylistSaved() ? "✅ Kayıtlı" : "💾 Kaydet"}</button>` : ""}
             <button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut('${m}')">🍎 Apple Music'e Aktar</button>
             ${m === "kesfet" ? `<button class="btn btn-xs ${blindMode ? "btn-amber" : "btn-ghost"}" onclick="toggleBlindMode()">${blindMode ? "👁️ Tümünü Aç" : "🙈 Kör Tadım"}</button>` : ""}
             <button class="btn btn-xs btn-ghost" onclick="copyMusicPlaylist('${m}')">📋</button>
@@ -1222,7 +1397,7 @@ export function renderMuzik() {
     const hist = state.music.history || [];
     const disliked = state.music.disliked || [];
     const showFilters = filtersExpanded === null ? !recs.length : filtersExpanded;
-    const filterSummary = `${selectedMood} • ${selectedStyle} • ${selectedLang} • ${selectedCount}`;
+    const lengthBadge = selectedHours > 0 ? `⏱️ ${selectedHours} sa (~${selectedHours * 17})` : `🎧 ${selectedCount}`; const filterSummary = `${selectedMood} • ${selectedStyle} • ${selectedLang} • ${lengthBadge}`;
 
     box.innerHTML = `
       <div class="card">
@@ -1261,7 +1436,11 @@ export function renderMuzik() {
           <div class="muted" style="margin-bottom:6px;">Dil & Uzunluk</div>
           <div class="chip-wrap">
             ${LANGS.map(l => `<div class="chip ${selectedLang === l ? 'active' : ''}" onclick="setMusicLang('${l}')">${l}</div>`).join("")}
-            ${[8, 12, 15].map(c => `<div class="chip ${selectedCount === c ? 'active-purple' : ''}" onclick="setMusicCount(${c})">🎧 ${c}</div>`).join("")}
+            ${[8, 12, 15].map(c => `<div class="chip ${selectedHours === 0 && selectedCount === c ? 'active-purple' : ''}" onclick="setMusicCount(${c})">🎧 ${c}</div>`).join("")}
+          </div>
+          <div class="muted" style="margin-bottom:6px;">Süre Bazlı Playlist (Saat)</div>
+          <div class="chip-wrap">
+            ${[1, 2, 4, 6].map(h => `<div class="chip ${selectedHours === h ? 'active-amber' : ''}" onclick="setMusicHours(${h})">⏱️ ${h} Saat <span style="opacity:0.75;font-size:10.5px;">(~${h * 17})</span></div>`).join("")}
           </div>
         ` : `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⚙️ ${escapeHtml(filterSummary)}${selectedEra !== "Karışık" ? ` • ${escapeHtml(selectedEra)}` : ""}${selectedArc !== "Akıcı" ? ` • ${escapeHtml(selectedArc)}` : ""}</div>`}
 
@@ -1270,7 +1449,7 @@ export function renderMuzik() {
         </div>
         <input id="musicExtraNote" placeholder="Senaryo / talep (örn. 2 saatlik gece sürüşü, Pazar kahvaltısı)..." />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
-          ${musicLoading ? (musicLoadingNote || "🤖 Playlist hazırlanıyor...") : `✨ ${selectedCount} Şarkılık Playlist Hazırla`}
+          ${musicLoading ? (musicLoadingNote || "🤖 Playlist hazırlanıyor...") : (selectedHours > 0 ? `✨ ${selectedHours} Saatlik (~${selectedHours * 17} Şarkı) Playlist Hazırla` : `✨ ${selectedCount} Şarkılık Playlist Hazırla`)}
         </button>
         ${musicError ? `<div class="muted" style="color:#fda4af;margin-top:8px;">⚠️ ${escapeHtml(musicError)}</div>` : ""}
       </div>
@@ -1289,6 +1468,7 @@ export function renderMuzik() {
                     <div class="muted" style="font-size:11px;">${escapeHtml(h.mood)} • ${(h.tracks || []).length} şarkı</div>
                   </div>
                   <button class="btn btn-xs btn-ghost" onclick="loadHistoryPlaylist('${escapeHtml(h.id)}')">Aç</button>
+                  <button class="btn btn-xs btn-amber" onclick="saveHistoryPlaylist('${escapeHtml(h.id)}')" title="Kalıcı olarak kaydet">💾</button>
                   <button class="btn btn-xs btn-ghost" onclick="deleteHistoryPlaylist('${escapeHtml(h.id)}')" title="Geçmişten sil">✕</button>
                 </div>`).join("")}
             </div>
@@ -1343,12 +1523,46 @@ export function renderMuzik() {
           }).join("")}
         </div>
       </div>` : "";
+    const savedPls = state.music.savedPlaylists || [];
+    const savedPlaylistsHtml = savedPls.length ? `
+      <div class="card" style="border-color:rgba(245,158,11,0.35);">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;font-size:14px;">📚 Kayıtlı Playlistlerim (${savedPls.length})</div>
+          <span class="badge amber" style="font-size:10px;">Kalıcı</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${savedPls.map(sp => {
+            const covers = (sp.tracks || []).map(t => t.artwork).filter(Boolean).slice(0, 4);
+            return `
+              <div class="row" style="padding:8px;border-radius:12px;background:rgba(255,255,255,0.04);gap:9px;align-items:center;">
+                <div onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" style="width:44px;height:44px;border-radius:10px;overflow:hidden;flex-shrink:0;cursor:pointer;background:linear-gradient(135deg,#ec4899,#8b5cf6);display:grid;${covers.length >= 4 ? "grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;" : "place-items:center;"}">
+                  ${covers.length >= 4
+                    ? covers.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")
+                    : covers[0]
+                      ? `<img src="${escapeHtml(covers[0])}" style="width:100%;height:100%;object-fit:cover;" />`
+                      : `<span style="font-size:18px;">🎧</span>`}
+                </div>
+                <div onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" style="flex:1;min-width:0;cursor:pointer;">
+                  <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sp.title)}</div>
+                  <div class="muted" style="font-size:11px;">${escapeHtml(sp.mood || "Playlist")} • ${(sp.tracks || []).length} şarkı</div>
+                </div>
+                <div class="row" style="gap:4px;flex-shrink:0;">
+                  <button class="btn btn-xs btn-music" onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" title="Listeyi Aç">▶</button>
+                  <button class="btn btn-xs btn-ghost" onclick="exportSavedPlaylistToAppleMusic('${escapeHtml(sp.id)}')" title="Apple Music'e Aktar">🍎</button>
+                  <button class="btn btn-xs btn-ghost" onclick="renameSavedPlaylist('${escapeHtml(sp.id)}')" title="Adı Düzenle">✏️</button>
+                  <button class="btn btn-xs btn-ghost" onclick="deleteSavedPlaylist('${escapeHtml(sp.id)}')" title="Sil">✕</button>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>` : "";
     box.innerHTML = `
+      ${savedPlaylistsHtml}
       ${renderManualSearchCard("favori")}
       ${moodFilterHtml}
       ${shownFavs.length
         ? renderPlaylistView(shownFavs, "favori")
-        : `<div class="card muted">Henüz favori şarkı kaydetmedin. Mod Keşfi'nden beğendiklerini ☆ ile veya yukarıdan arayarak ekleyebilirsin.</div>`}`;
+        : `<div class="card muted">Henüz tekil favori şarkı kaydetmedin. Beğendiğin şarkıları ⭐ ile veya beğendiğin tüm listeyi 💾 Kaydet ile saklayabilirsin.</div>`}`;
   } else {
     const incoming = state.shared.musicShares.filter(s => s.to === me);
     const couple = state.shared.couplePlaylist || [];

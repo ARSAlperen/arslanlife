@@ -1,4 +1,4 @@
-export const APP_VERSION = "6.6.5 (16 Ara 19:29)";
+export const APP_VERSION = "6.6.8 (17 Ara 09:32)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -75,6 +75,7 @@ export const DEFAULT_STATE = {
     favorites: [],
     disliked: [],
     history: [],
+    savedPlaylists: [],
     lastRecs: [],
     lastPlaylistTitle: ""
   },

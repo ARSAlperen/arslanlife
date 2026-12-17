@@ -338,6 +338,9 @@ export async function initFirebase() {
           if (data.music) {
             state.music = {
               favorites: Array.isArray(data.music.favorites) ? data.music.favorites : [],
+              disliked: Array.isArray(data.music.disliked) ? data.music.disliked : (state.music?.disliked || []),
+              history: Array.isArray(data.music.history) ? data.music.history : (state.music?.history || []),
+              savedPlaylists: Array.isArray(data.music.savedPlaylists) ? data.music.savedPlaylists : (state.music?.savedPlaylists || []),
               lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : [],
               lastPlaylistTitle: String(data.music.lastPlaylistTitle || state.music?.lastPlaylistTitle || "")
             };
