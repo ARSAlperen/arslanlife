@@ -7,8 +7,8 @@ import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
-  getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan
-} from "./beslenme.js?v=6.8.0";
+  getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
+} from "./beslenme.js?v=6.8.2";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -790,11 +790,13 @@ export function recordBodyComposition(raw = {}) {
   else state.spor.weights.push({ date, kg: entry.kg });
   state.spor.weights.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
+  const synced = syncNutritionTargetsFromBodyIfAuto(entry);
   saveLocal();
   pushPersonalToCloud(true);
   const bits = [`${entry.kg} kg`];
   if (entry.fatPct !== null) bits.push(`%${entry.fatPct} yağ`);
   if (entry.muscleKg !== null) bits.push(`${entry.muscleKg} kg kas`);
+  if (synced?.plan?.kcal) bits.push(`🎯 ${synced.plan.kcal} kcal`);
   return { ok: true, entry, msg: `⚖️ ${bits.join(" • ")} kaydedildi!` };
 }
 
@@ -1077,12 +1079,24 @@ export function recordWeightFromShortcut(kgRaw) {
   return { ok: true, kg: val, msg: `⚖️ ${val} kg kaydedildi!` };
 }
 
+
+function getUnifiedWeights() {
+  const map = new Map();
+  (Array.isArray(state.spor?.weights) ? state.spor.weights : []).forEach(w => {
+    if (w && w.date && Number(w.kg) > 0) map.set(w.date, { date: w.date, kg: Number(w.kg) });
+  });
+  (Array.isArray(state.spor?.bodyLogs) ? state.spor.bodyLogs : []).forEach(b => {
+    if (b && b.date && Number(b.kg) > 0) map.set(b.date, { date: b.date, kg: Number(b.kg) });
+  });
+  return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
 function buildCorrelationData(daysCount = 30) {
   const sl = ensureSleepState();
   const sleepTarget = Number(sl.targetHours) || 7.5;
   const nutTargets = state.spor.nutrition?.targets || { kcal: 2300, protein: 160, waterMl: 3000 };
   const nutDays = state.spor.nutrition?.days || {};
-  const weights = Array.isArray(state.spor.weights) ? state.spor.weights : [];
+  const weights = getUnifiedWeights();
   const history = Array.isArray(state.spor.history) ? state.spor.history : [];
 
   const weightByDate = {};
@@ -2069,7 +2083,7 @@ function renderSporInner(box) {
         <span class="badge amber">🏆 1RM: ${records[n].best1RM} kg</span>
       </div>`).join("");
 
-    const weights = state.spor.weights || [];
+    const weights = getUnifiedWeights();
     const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
     const meas = state.spor.measurements || [];
 

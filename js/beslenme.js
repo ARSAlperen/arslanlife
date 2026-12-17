@@ -135,6 +135,29 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
   };
 }
 
+
+export function syncNutritionTargetsFromBodyIfAuto(latestOverride = null, force = false) {
+  const pg = getProfileGoal();
+  if (!force && !pg.autoUpdateOnWeight) return null;
+  const latest = latestOverride || getLatestWeightRecord();
+  if (!latest || !latest.kg) return null;
+  const plan = calcProfileNutritionPlan(latest, pg);
+  if (!plan) return null;
+  const cur = state.spor?.nutrition?.targets || {};
+  const changed = cur.kcal !== plan.kcal || cur.protein !== plan.protein || cur.carbs !== plan.carbs || cur.fat !== plan.fat || cur.waterMl !== plan.waterMl;
+  if (changed) {
+    state.spor.nutrition.targets = {
+      ...cur,
+      kcal: plan.kcal,
+      protein: plan.protein,
+      carbs: plan.carbs,
+      fat: plan.fat,
+      waterMl: plan.waterMl
+    };
+  }
+  return { plan, changed };
+}
+
 let nutritionDate = todayISO();
 let pendingMealImageBase64 = null;
 let pendingMealImageMime = "image/jpeg";
@@ -622,6 +645,8 @@ export function toggleManualMealBox() {
 }
 
 export function renderBeslenmeHtml() {
+  const autoSync = syncNutritionTargetsFromBodyIfAuto();
+  if (autoSync?.changed) saveLocal();
   const { day, totals } = getDayNutrition(nutritionDate);
   const t = state.spor.nutrition.targets;
   const pct = (v, g) => Math.min(100, Math.round((v / (g || 1)) * 100));
@@ -650,6 +675,7 @@ export function renderBeslenmeHtml() {
         ${goalBadge}
         <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`}</span>
       </div>
+      ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Mi Scale 2 (${latestW.kg} kg${latestW.fatPct != null ? ` • %${latestW.fatPct} yağ` : ""}) verisine göre otomatik hesaplandı</div>` : ""}
       <div class="grid-4">
         <div class="macro-box">
           <div class="macro-lbl">Kalori</div>
