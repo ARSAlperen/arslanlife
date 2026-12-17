@@ -127,6 +127,12 @@
             <span class="badge green" style="font-size:10px;">+ Öğün</span>
           </div>
         </div>
+        <div id="homeBodyStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openBodyFromHome()">
+          <div class="row">
+            <span class="muted" id="homeBodyText">⚖️ Vücut: Henüz ölçüm yok (Mi Scale 2)</span>
+            <span class="badge amber" style="font-size:10px;">Vücut →</span>
+          </div>
+        </div>
         <div id="homeWeatherStrip" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;" onclick="openApp('hava')">
           <div class="row">
             <span class="muted" id="homeWeatherText">⛅ Hava Durumu: Konum seç veya GPS ile canlı gör</span>
@@ -929,6 +935,6 @@
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=6.8.0"></script>
+  <script type="module" src="js/app.js?v=6.8.1"></script>
 </body>
 </html>

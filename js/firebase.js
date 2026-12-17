@@ -69,6 +69,20 @@ export function updateSyncBadge(status, text) {
   label.textContent = text;
 }
 
+
+function mergeDatedRecords(localArr, cloudArr) {
+  const map = new Map();
+  (Array.isArray(cloudArr) ? cloudArr : []).forEach(x => {
+    if (x && x.date) map.set(x.date, x);
+  });
+  (Array.isArray(localArr) ? localArr : []).forEach(x => {
+    if (!x || !x.date) return;
+    const prev = map.get(x.date);
+    if (!prev || (x.ts || 0) >= (prev.ts || 0)) map.set(x.date, x);
+  });
+  return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
 function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
@@ -322,8 +336,8 @@ export async function initFirebase() {
               targets: { ...DEFAULT_STATE.spor.targets, ...(data.spor.targets || {}) },
               history: Array.isArray(data.spor.history) ? data.spor.history : [],
               activeSession: data.spor.activeSession || null,
-              weights: Array.isArray(data.spor.weights) ? data.spor.weights : [],
-              bodyLogs: Array.isArray(data.spor.bodyLogs) ? data.spor.bodyLogs : (state.spor?.bodyLogs || []),
+              weights: mergeDatedRecords(state.spor?.weights, data.spor.weights),
+              bodyLogs: mergeDatedRecords(state.spor?.bodyLogs, data.spor.bodyLogs),
               profileGoal: data.spor.profileGoal && typeof data.spor.profileGoal === "object" ? data.spor.profileGoal : (state.spor?.profileGoal || null),
               sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
@@ -398,7 +412,15 @@ export async function initFirebase() {
           (state.personalTasks && state.personalTasks.length > 0);
         if (hasLocalData) flushPersonalNow();
       }
+      const hadPendingLocal = !!state.meta.dirtyPersonal;
+
       profileSyncReady = true;
+
+      if (hadPendingLocal) {
+
+        setTimeout(() => { flushPersonalNow(); }, 150);
+
+      }
       if (state.meta.dirtyPersonal) flushPersonalNow();
     }, (err) => {
       console.warn("Profile subcollection error:", err);

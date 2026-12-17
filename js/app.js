@@ -75,7 +75,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "6.8.0 (17 Ara 21:30)";
+const APP_VERSION = "6.8.1 (17 Ara 22:15)";
 let currentView = "home";
 let navHistory = [];
 
@@ -364,6 +364,21 @@ function updateHome() {
   const { totals } = getDayNutrition(todayISO());
   const nt = state.spor.nutrition.targets;
   const macroEl = document.getElementById("homeMacroText");
+  const homeBodyEl = document.getElementById("homeBodyText");
+  if (homeBodyEl) {
+    const bLogs = Array.isArray(state.spor?.bodyLogs) ? state.spor.bodyLogs : [];
+    const lastB = bLogs.length ? bLogs[bLogs.length - 1] : null;
+    if (lastB && lastB.kg) {
+      const parts = [`${lastB.kg} kg`];
+      if (lastB.fatPct != null) parts.push(`%${lastB.fatPct} yağ`);
+      if (lastB.muscleKg != null) parts.push(`${lastB.muscleKg} kg kas`);
+      homeBodyEl.textContent = `⚖️ Vücut (${lastB.date.slice(5)}): ${parts.join(" • ")}`;
+    } else {
+      const wLogs = Array.isArray(state.spor?.weights) ? state.spor.weights : [];
+      const lastW = wLogs.length ? wLogs[wLogs.length - 1] : null;
+      homeBodyEl.textContent = lastW ? `⚖️ Son Kilo (${lastW.date.slice(5)}): ${lastW.kg} kg` : "⚖️ Vücut: Henüz ölçüm yok (Mi Scale 2)";
+    }
+  }
   if (macroEl) {
     macroEl.textContent = `🥗 Bugün: ${totals.kcal}/${nt.kcal} kcal • ${totals.protein}/${nt.protein}g P • ${(totals.waterMl / 1000).toFixed(1)}L su`;
   }
@@ -743,6 +758,13 @@ function openNutritionFromHome() {
   if (currentView !== "spor") navHistory.push(currentView);
   showView("spor");
   setSporTab("beslenme");
+}
+
+function openBodyFromHome() {
+  if (currentView !== "spor") navHistory.push(currentView);
+  showView("spor");
+  setSporTab("analitik");
+  setAnalitikSubTab("vucut");
 }
 
 function openTasksFromHome() {
@@ -1547,7 +1569,7 @@ function initEdgeDock() {
 }
 
 Object.assign(window, {
-  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, setHomeFocusMode, toggleDynamicTheme,
+  goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, setHomeFocusMode, toggleDynamicTheme,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
   saveBottomTabsFromSettings, toggleHiddenModule, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, openMatchModal, closeMatchModal, selectAppIcon, copyPairingCode, pastePairingCode, copyShortcutUrl,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,
