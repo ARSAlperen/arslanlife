@@ -1,49 +1,96 @@
 {
-  "updatedAt": "2026-12-15T08:11:12.867689+00:00",
+  "updatedAt": "2026-12-18T11:31:36.142132+00:00",
   "devices": {
     "neakasa": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Neakasa_M1 aktif ve normal",
+      "metrics": [
+        "Çöp: Normal",
+        "Kum: %50",
+        "Durum: Beklemede",
+        "LUNA: 5.8 kg",
+        "Oto Temizlik: Açık",
+        "Oto Düzleştirme: Açık"
+      ],
       "alertText": ""
     },
     "petkit": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Su seviyesi ve filtre iyi",
+      "metrics": [
+        "Su: Normal",
+        "🔋 Şarj: %25",
+        "Filtre: %80",
+        "Mod: Pil Modu",
+        "Durum: Açık",
+        "Güç: Pilde"
+      ],
       "alertText": ""
     },
     "roborock": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Roborock S8 • ⚡ Şarjda",
+      "metrics": [
+        "🔋 Şarj: %100",
+        "Durum: ⚡ Şarjda",
+        "🧹 Son: 41.6 m² (62 dk)",
+        "Filtre: %98",
+        "Ana Fırça: %99",
+        "Yan Fırça: %99",
+        "Sensör: %90",
+        "Emiş: Max",
+        "Paspas Suyu: Yüksek",
+        "Paspas Pedi: Takılı",
+        "Su Tankı: Yok",
+        "Engel Kaçınma: 223"
+      ],
       "alertText": ""
     },
     "xiaomi": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Xiaomi Smart Air Purifier 4 Compact normal çalışıyor",
+      "metrics": [
+        "Durum: Açık",
+        "Mod: Otomatik",
+        "PM2.5: 5 µg/m³ (Çok İyi)",
+        "HEPA Filtre: %43 (125g)"
+      ],
       "alertText": ""
     },
     "petzero": {
-      "connected": false,
-      "status": "unconfigured",
-      "summary": "Secret bekleniyor",
-      "metrics": [],
+      "connected": true,
+      "status": "ok",
+      "summary": "Mama haznesi normal",
+      "metrics": [
+        "Mama Haznesi: Dolu",
+        "🔋 Pil: Yüksek",
+        "Son Porsiyon: 3",
+        "Porsiyon: 6",
+        "Manuel: 1 porsiyon",
+        "Otomatik: 3 porsiyon"
+      ],
       "alertText": ""
     }
   },
-  "catHistory": [],
+  "catHistory": [
+    {
+      "date": "2026-12-18",
+      "visits": null,
+      "weightKg": 5.8,
+      "waterAlert": false,
+      "foodAlert": false
+    }
+  ],
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 2,
-    "totalDays": 1,
+    "totalSnapshots": 3,
+    "totalDays": 2,
     "firstDate": "2026-12-15",
-    "lastDate": "2026-12-15"
+    "lastDate": "2026-12-18"
   }
 }
