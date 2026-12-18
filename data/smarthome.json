@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T13:56:29.507457+00:00",
+  "updatedAt": "2026-12-18T14:01:44.063703+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -34,7 +34,7 @@
       "status": "ok",
       "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %56",
+        "🔋 Şarj: %57",
         "Durum: ⚡ Şarjda",
         "🧹 Son: 41.5 m² (67 dk)",
         "Filtre: %97",
@@ -88,7 +88,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 8,
+    "totalSnapshots": 9,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-18"
