@@ -41,6 +41,8 @@ let unsubPartner = null;
 let profileSyncReady = false;
 let sharedPushTimer = null;
 let personalPushTimer = null;
+let sharedFlushing = false;
+let sharedFlushAgain = false;
 
 let uiCallbacks = {
   onSharedUpdate: () => {},
@@ -244,6 +246,11 @@ async function flushSharedNow() {
     updateSyncBadge("offline", `Çevrimdışı (Kuyrukta) • ${profileDisplayName()}`);
     return { ok: false, error: "Çevrimdışı" };
   }
+  if (sharedFlushing) {
+    sharedFlushAgain = true;
+    return { ok: true, queued: true };
+  }
+  sharedFlushing = true;
   const room = getRoomCode();
   const now = Date.now();
   state.meta.sharedUpdatedAt = now;
@@ -271,6 +278,12 @@ async function flushSharedNow() {
     saveLocal();
     updateSyncBadge("error", `Yazma Hatası (${e.code || "izin"})`);
     return { ok: false, error: e.message || e.code };
+  } finally {
+    sharedFlushing = false;
+    if (sharedFlushAgain) {
+      sharedFlushAgain = false;
+      setTimeout(() => { flushSharedNow(); }, 80);
+    }
   }
 }
 

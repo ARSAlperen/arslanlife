@@ -1,5 +1,5 @@
 import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
 import { callGemini } from "./gemini.js?v=6.3.15";
 import { showToast } from "./ui.js?v=6.0";
 
@@ -292,7 +292,7 @@ export function addDoctorQuestion() {
   p.questions.unshift({ id: Date.now(), text, by, done: false });
   touchPregnancy(p);
   saveLocal();
-  pushSharedToCloud();
+  pushSharedToCloud(true);
   renderGebelik();
 }
 
@@ -302,7 +302,7 @@ export function toggleDoctorQuestion(id) {
   if (item) item.done = !item.done;
   touchPregnancy(p);
   saveLocal();
-  pushSharedToCloud();
+  pushSharedToCloud(true);
   renderGebelik();
 }
 
@@ -311,7 +311,7 @@ export function deleteDoctorQuestion(id) {
   p.questions = p.questions.filter(q => q.id !== id);
   touchPregnancy(p, id);
   saveLocal();
-  pushSharedToCloud();
+  pushSharedToCloud(true);
   renderGebelik();
 }
 

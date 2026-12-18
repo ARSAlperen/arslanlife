@@ -2,7 +2,7 @@ import { renderBitkiPanelHtml } from "./bitki.js?v=6.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
 } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
 import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
 import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";

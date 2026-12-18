@@ -2,7 +2,7 @@ import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
 } from "./state.js?v=6.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"

@@ -15,7 +15,7 @@ import {
 } from "./gemini.js?v=6.3.15";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=6.0";
+} from "./firebase.js?v=7.1.5";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
@@ -31,7 +31,7 @@ import {
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
   addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
   setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName
-} from "./gebelik.js?v=7.1.3";
+} from "./gebelik.js?v=7.1.4";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.6.1";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.1.3 (18 Ara 15:30)";
+const APP_VERSION = "7.1.5 (18 Ara 17:02)";
 let currentView = "home";
 let navHistory = [];
 
@@ -1429,6 +1429,7 @@ function initKeyboardGuard() {
           if (currentView === "akilliev") renderSmartHomeView();
     if (currentView === "ev") renderEv();
           if (currentView === "etkinlik") renderEtkinlik();
+    if (currentView === "gebelik") renderGebelik();
     if (currentView === "kitap") renderKitap();
           renderHomePendingTasks();
           renderHomeAlerts();
