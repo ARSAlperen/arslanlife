@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T14:31:48.933500+00:00",
+  "updatedAt": "2026-12-18T15:01:41.428481+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -34,7 +34,7 @@
       "status": "ok",
       "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %67",
+        "🔋 Şarj: %76",
         "Durum: ⚡ Şarjda",
         "🧹 Son: 41.5 m² (67 dk)",
         "Filtre: %97",
@@ -56,7 +56,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 4 µg/m³ (Çok İyi)",
+        "PM2.5: 71 µg/m³ (Orta)",
         "HEPA Filtre: %43 (125g)"
       ],
       "alertText": ""
@@ -88,7 +88,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 10,
+    "totalSnapshots": 11,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-18"
