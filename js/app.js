@@ -24,14 +24,14 @@ import {
 } from "./spor.js?v=7.0.0";
 import {
   registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, copyYesterdayMeals
-} from "./beslenme.js?v=7.0.0";
+} from "./beslenme.js?v=7.1.3";
 import {
   renderGebelik, getPregnancyHomeBanner, setGebelikTab, updatePregnancyStartFromWeeks,
   toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
   addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
   setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName
-} from "./gebelik.js?v=7.0.1";
+} from "./gebelik.js?v=7.1.3";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.6.1";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.1.2 (18 Ara 13:55)";
+const APP_VERSION = "7.1.3 (18 Ara 15:30)";
 let currentView = "home";
 let navHistory = [];
 

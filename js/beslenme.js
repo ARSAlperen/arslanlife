@@ -483,6 +483,8 @@ export function clearMealPhoto() {
   pendingMealImageBase64 = null;
   const inp = document.getElementById("mealPhotoInput");
   if (inp) inp.value = "";
+  const cam = document.getElementById("mealPhotoCameraInput");
+  if (cam) cam.value = "";
   onAfterNutritionChange();
 }
 
@@ -799,9 +801,13 @@ export function renderBeslenmeHtml() {
       <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span style="font-size:12px;">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()" ${mealAiBusy ? "disabled" : ""}>📷 Barkod Tara</button>
-        <label class="btn btn-sm btn-ghost" style="cursor:pointer;">
-          📸 Tabak
-          <input id="mealPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
+        <label class="btn btn-sm btn-ghost" style="cursor:pointer;" title="Kamerayla Çek">
+          📸 Kamera
+          <input id="mealPhotoCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
+        </label>
+        <label class="btn btn-sm btn-ghost" style="cursor:pointer;" title="Galeriden Seç">
+          🖼️ Galeri
+          <input id="mealPhotoInput" type="file" accept="image/*" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
         </label>
         <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()" ${mealAiBusy ? "disabled" : ""}>${mealAiBusy ? "⏳ Hesaplanıyor..." : "✨ Hesapla & Ekle"}</button>
       </div>
@@ -1003,8 +1009,8 @@ export async function lookupBarcode(codeArg) {
             <div style="font-weight:700;font-size:14px;margin-bottom:4px;">🤔 Ürün Open Food Facts'te yok</div>
             <div class="muted" style="margin-bottom:10px;">Paketin arkasındaki Besin Değerleri tablosunun fotoğrafını çek, Gemini AI anında okusun!</div>
             <label class="btn btn-sm btn-purple" style="width:100%;cursor:pointer;margin-bottom:6px;">
-              📸 Besin Değerleri Tablosunu Çek (AI)
-              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
+              📸 / 🖼️ Besin Değerleri Tablosu Seç veya Çek (AI)
+              <input type="file" accept="image/*" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
             </label>
             <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
           </div>`;

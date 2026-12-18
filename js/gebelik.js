@@ -109,7 +109,21 @@ export function ensurePregnancyState() {
   if (!Array.isArray(p.contractions)) p.contractions = [];
   if (!Array.isArray(p.bagItems) || !p.bagItems.length) p.bagItems = DEFAULT_BAG_ITEMS.map(x => ({ ...x }));
   if (!Array.isArray(p.names)) p.names = [];
+  if (!Array.isArray(p.deletedIds)) p.deletedIds = [];
+  if (typeof p.updatedAt !== "number") p.updatedAt = 0;
   return p;
+}
+
+function touchPregnancy(p, deletedId = null) {
+  p.updatedAt = Date.now();
+  if (deletedId !== null && deletedId !== undefined) {
+    if (!Array.isArray(p.deletedIds)) p.deletedIds = [];
+    const sid = String(deletedId);
+    if (!p.deletedIds.includes(sid)) {
+      p.deletedIds.push(sid);
+      if (p.deletedIds.length > 150) p.deletedIds = p.deletedIds.slice(-150);
+    }
+  }
 }
 
 export function getPregnancyProgress() {
@@ -158,6 +172,7 @@ export function updatePregnancyStartFromWeeks() {
   d.setDate(d.getDate() - Math.round(val) * 7);
   const p = ensurePregnancyState();
   p.startDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud(true);
   showToast(`🤰 Gebelik haftası ${Math.round(val)}. hafta olarak güncellendi!`, { type: "success" });
@@ -173,6 +188,7 @@ export function toggleSupplementToday(supId) {
   } else {
     p.suppLogs[iso].push(supId);
   }
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -183,6 +199,7 @@ export function addCustomSupplement() {
   if (!name) return;
   const p = ensurePregnancyState();
   p.supplements.push({ id: `sup_${Date.now()}`, name });
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -191,6 +208,7 @@ export function addCustomSupplement() {
 export function removeSupplement(supId) {
   const p = ensurePregnancyState();
   p.supplements = p.supplements.filter(s => s.id !== supId);
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -204,6 +222,7 @@ export function toggleSymptomToday(symId) {
   }
   const tags = Array.isArray(p.symptoms[iso].tags) ? p.symptoms[iso].tags : [];
   p.symptoms[iso].tags = tags.includes(symId) ? tags.filter(x => x !== symId) : [...tags, symId];
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -249,6 +268,7 @@ export function addPregnancyAppointment() {
   const p = ensurePregnancyState();
   p.appointments.push({ id: Date.now(), date, title, babyGr, note });
   p.appointments.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud(true);
   showToast("🩺 Kontrol kaydedildi!", { type: "success" });
@@ -258,6 +278,7 @@ export function addPregnancyAppointment() {
 export function deletePregnancyAppointment(id) {
   const p = ensurePregnancyState();
   p.appointments = p.appointments.filter(a => a.id !== id);
+  touchPregnancy(p, id);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -269,6 +290,7 @@ export function addDoctorQuestion() {
   const p = ensurePregnancyState();
   const by = (state.config?.profile || "alperen") === "zeynep" ? "Zeynep" : "Alperen";
   p.questions.unshift({ id: Date.now(), text, by, done: false });
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -278,6 +300,7 @@ export function toggleDoctorQuestion(id) {
   const p = ensurePregnancyState();
   const item = p.questions.find(q => q.id === id);
   if (item) item.done = !item.done;
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -286,6 +309,7 @@ export function toggleDoctorQuestion(id) {
 export function deleteDoctorQuestion(id) {
   const p = ensurePregnancyState();
   p.questions = p.questions.filter(q => q.id !== id);
+  touchPregnancy(p, id);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -321,6 +345,7 @@ export function saveKickSession(autoCompleted = false) {
   });
   p.kickLogs = p.kickLogs.slice(0, 30);
   activeKickSession = null;
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud(true);
   showToast(autoCompleted ? `👣 10 tekme ${durMin} dakikada tamamlandı!` : "👣 Tekme oturumu kaydedildi.", { type: "success" });
@@ -362,6 +387,7 @@ export function toggleContractionTimer() {
     p.contractions = p.contractions.slice(0, 30);
     activeContraction = null;
     if (contractionTimerInterval) { clearInterval(contractionTimerInterval); contractionTimerInterval = null; }
+    touchPregnancy(p);
     saveLocal();
     pushSharedToCloud(true);
     renderGebelik();
@@ -373,6 +399,7 @@ export function clearContractions() {
   p.contractions = [];
   activeContraction = null;
   if (contractionTimerInterval) { clearInterval(contractionTimerInterval); contractionTimerInterval = null; }
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -388,6 +415,7 @@ export function toggleBagItem(id) {
   const p = ensurePregnancyState();
   const item = p.bagItems.find(x => x.id === id);
   if (item) item.done = !item.done;
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -399,6 +427,7 @@ export function addBagItem() {
   if (!text) return;
   const p = ensurePregnancyState();
   p.bagItems.push({ id: `bag_${Date.now()}`, cat, text, done: false });
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -407,6 +436,7 @@ export function addBagItem() {
 export function deleteBagItem(id) {
   const p = ensurePregnancyState();
   p.bagItems = p.bagItems.filter(x => x.id !== id);
+  touchPregnancy(p, id);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -424,6 +454,7 @@ export function addBabyName() {
   } else {
     p.names.unshift({ id: Date.now(), name, gender, likes: { [me]: true } });
   }
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -436,6 +467,7 @@ export function toggleBabyNameLike(id) {
   if (!item) return;
   if (!item.likes || typeof item.likes !== "object") item.likes = {};
   item.likes[me] = !item.likes[me];
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -444,6 +476,7 @@ export function toggleBabyNameLike(id) {
 export function deleteBabyName(id) {
   const p = ensurePregnancyState();
   p.names = p.names.filter(n => n.id !== id);
+  touchPregnancy(p);
   saveLocal();
   pushSharedToCloud();
   renderGebelik();
@@ -568,7 +601,7 @@ export function renderGebelik() {
       <div class="card">
         <div style="font-weight:700;font-size:14px;margin-bottom:8px;">❓ Doktora Sorulacaklar (Ortak Liste)</div>
         <div class="row" style="gap:6px;margin-bottom:8px;">
-          <input id="pregDocQInput" placeholder="Aklına gelen soruyu ekle..." style="margin:0;font-size:12.5px;" />
+          <input id="pregDocQInput" placeholder="Aklına gelen soruyu ekle..." style="margin:0;font-size:12.5px;" onkeydown="if(event.key==='Enter')addDoctorQuestion()" />
           <button class="btn btn-sm btn-cyan" onclick="addDoctorQuestion()">Ekle</button>
         </div>
         ${p.questions.length ? p.questions.map(q => `

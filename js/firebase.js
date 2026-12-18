@@ -112,6 +112,59 @@ function mergeDatedRecords(localArr, cloudArr) {
   return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
+function mergePregnancyPayload(localP, cloudP) {
+  if (!localP || typeof localP !== "object") return { ...cloudP };
+  if (!cloudP || typeof cloudP !== "object") return { ...localP };
+  const localTs = Number(localP.updatedAt) || 0;
+  const cloudTs = Number(cloudP.updatedAt) || 0;
+  const localNewer = localTs >= cloudTs;
+  const deletedSet = new Set([
+    ...(Array.isArray(localP.deletedIds) ? localP.deletedIds : []),
+    ...(Array.isArray(cloudP.deletedIds) ? cloudP.deletedIds : [])
+  ].map(String));
+
+  const mergeArr = (locArr, cldArr) => {
+    const map = new Map();
+    const first = localNewer ? (Array.isArray(cldArr) ? cldArr : []) : (Array.isArray(locArr) ? locArr : []);
+    const second = localNewer ? (Array.isArray(locArr) ? locArr : []) : (Array.isArray(cldArr) ? cldArr : []);
+    first.forEach(item => {
+      if (!item || item.id === undefined) return;
+      if (deletedSet.has(String(item.id))) return;
+      map.set(String(item.id), item);
+    });
+    second.forEach(item => {
+      if (!item || item.id === undefined) return;
+      if (deletedSet.has(String(item.id))) return;
+      map.set(String(item.id), item);
+    });
+    return Array.from(map.values());
+  };
+
+  const mergeDateMapLists = (locMap, cldMap) => {
+    const out = { ...(cldMap || {}) };
+    Object.keys(locMap || {}).forEach(k => {
+      if (localNewer || !(k in out)) out[k] = locMap[k];
+    });
+    return out;
+  };
+
+  const base = localNewer ? { ...cloudP, ...localP } : { ...localP, ...cloudP };
+  return {
+    ...base,
+    supplements: mergeArr(localP.supplements, cloudP.supplements),
+    appointments: mergeArr(localP.appointments, cloudP.appointments).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))),
+    questions: mergeArr(localP.questions, cloudP.questions).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
+    kickLogs: mergeArr(localP.kickLogs, cloudP.kickLogs).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
+    contractions: mergeArr(localP.contractions, cloudP.contractions).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
+    bagItems: mergeArr(localP.bagItems, cloudP.bagItems),
+    names: mergeArr(localP.names, cloudP.names).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
+    suppLogs: mergeDateMapLists(localP.suppLogs, cloudP.suppLogs),
+    symptoms: mergeDateMapLists(localP.symptoms, cloudP.symptoms),
+    deletedIds: Array.from(deletedSet).slice(-150),
+    updatedAt: Math.max(localTs, cloudTs)
+  };
+}
+
 function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
@@ -143,7 +196,7 @@ function mergeSharedPayload(cloudData) {
     state.shared.bookGoals = { ...(state.shared.bookGoals || { alperen: 12, zeynep: 24 }), ...cs.bookGoals };
   }
   if (cs.pregnancy && typeof cs.pregnancy === "object") {
-    state.shared.pregnancy = { ...(state.shared.pregnancy || {}), ...cs.pregnancy };
+    state.shared.pregnancy = mergePregnancyPayload(state.shared.pregnancy, cs.pregnancy);
   }
   if (cs.smartHomeCare && typeof cs.smartHomeCare === "object") {
     state.shared.smartHomeCare = { ...(state.shared.smartHomeCare || {}), ...cs.smartHomeCare };
