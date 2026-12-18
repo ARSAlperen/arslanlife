@@ -1,51 +1,17 @@
-const CACHE_NAME = "arslanlife-shell-v7.1.5";
-const SHELL_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./css/style.css?v=7.1.2",
-  "./icon-japonya.png",
-  "./icon-retro.png",
-  "./icon-512.png"
-];
+// ArslanLife v7.2.3 — Temiz Pass-Through Service Worker
+// Eski HTML/JS/CSS önbellek karışmasını ve "Importing a module script failed" hatasını kalıcı olarak önler.
+const CACHE_NAME = "arslanlife-clean-v7.2.3";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
-  );
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  // Never cache live data JSON files so Yenile always shows latest values
-  if (url.pathname.includes("/data/")) return;
-
-  event.respondWith(
-    fetch(req, { cache: "no-store" })
-      .then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((hit) => {
-        if (hit) return hit;
-        if (req.mode === "navigate") return caches.match("./index.html");
-        return caches.match(req, { ignoreSearch: true }).then((loose) => loose || Response.error());
-      }))
+    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
+
+// HTML, JS ve CSS isteklerine ASLA müdahale etme — tarayıcı doğrudan güncel sürümü alsın.
+self.addEventListener("fetch", () => {});

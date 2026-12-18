@@ -357,9 +357,8 @@
     <!-- GEBELİK & BEBEK APP (ORTAK) -->
     <div id="view-gebelik" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="gebelikTab-gelisim" onclick="setGebelikTab('gelisim')">👶 Gelişim</button>
-        <button class="tab-btn" id="gebelikTab-kontrol" onclick="setGebelikTab('kontrol')">🩺 Kontrol</button>
-        <button class="tab-btn" id="gebelikTab-sayac" onclick="setGebelikTab('sayac')">👣 Sayaç</button>
+        <button class="tab-btn active" id="gebelikTab-gelisim" onclick="setGebelikTab('gelisim')">👶 Bugün</button>
+        <button class="tab-btn" id="gebelikTab-kontrol" onclick="setGebelikTab('kontrol')">🩺 Doktor</button>
         <button class="tab-btn" id="gebelikTab-hazirlik" onclick="setGebelikTab('hazirlik')">🎒 Hazırlık</button>
       </div>
       <div id="gebelik-content"></div>
@@ -857,7 +856,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v7.1.5",
+          version: "v7.2.3",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -975,10 +974,10 @@
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
-    import("./js/app.js?v=7.1.5").catch(function(err) {
+    import("./js/app.js?v=7.2.3").catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.1.5", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.2.3", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

@@ -30,8 +30,8 @@ import {
   toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
   addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
-  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName
-} from "./gebelik.js?v=7.1.4";
+  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName, toggleGebelikUiFlag, copyDoctorSummary, getUpcomingPregnancyAlerts
+} from "./gebelik.js?v=7.2.0";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=6.6.1";
@@ -55,7 +55,7 @@ import {
 } from "./etkinlik.js?v=6.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=7.1.0";
+} from "./hava.js?v=7.2.2";
 import {
   registerKomutaHook, toggleVoiceCommand, runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
 } from "./komuta.js?v=6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.1.5 (18 Ara 17:02)";
+const APP_VERSION = "7.2.3 (18 Ara 18:36)";
 let currentView = "home";
 let navHistory = [];
 
@@ -340,7 +340,7 @@ function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
   if (!card || !list) return;
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingTvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
+  const alerts = [...getUpcomingPregnancyAlerts(), ...getUpcomingEvAlerts(), ...getUpcomingTvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...getPriceWatchAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts()];
   notifyDailyUrgentOnce([...alerts, ...getSmartHomeAlerts()]);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
@@ -855,7 +855,7 @@ function closeQuickHubModal() { document.getElementById("quickHubModal")?.classL
 function quickAddWaterFromHome() {
   setNutritionDateToday();
   addWater(250);
-  refreshHome();
+  updateHome();
 }
 
 function openBodyFromHome() {
@@ -1675,7 +1675,7 @@ Object.assign(window, {
   setGebelikTab, updatePregnancyStartFromWeeks, toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
   addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
-  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName, setHomeFocusMode, toggleDynamicTheme,
+  setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName, toggleGebelikUiFlag, copyDoctorSummary, setHomeFocusMode, toggleDynamicTheme,
   openSettings, closeSettings, saveSettings, selectProfile, runCloudDiagnostics,
   saveBottomTabsFromSettings, toggleHiddenModule, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, openMatchModal, closeMatchModal, selectAppIcon, copyPairingCode, pastePairingCode, copyShortcutUrl,
   activateLockFromSettings, deactivateLockFromSettings, testLockNow,

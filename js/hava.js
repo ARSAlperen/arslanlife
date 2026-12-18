@@ -400,8 +400,8 @@ export function getForecastForDate(isoDate) {
   let daily = currentWeatherData?.main?.daily;
   if (!daily) {
     try {
-      const all = loadCache();
-      const loc = getActiveWeatherLocation();
+      const all = getCache();
+      const loc = getActiveLocationObj();
       const entry = loc ? all[loc.id] : Object.values(all)[0];
       daily = entry?.data?.main?.daily || null;
     } catch {}
