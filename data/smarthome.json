@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T03:01:35.339991+00:00",
+  "updatedAt": "2026-12-18T03:31:22.122838+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -95,7 +95,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 16,
+    "totalSnapshots": 17,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-18"
