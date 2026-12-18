@@ -1,11 +1,193 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-18T13:11:46Z",
   "keywords": [
-    "CSO Ada Ankara",
+    "CSO Ada",
     "CerModern",
-    "Ankara Devlet Tiyatrosu",
-    "IF Performance Hall Ankara"
+    "Devlet Tiyatroları",
+    "IF Performance"
   ],
-  "events": [],
-  "seenIds": []
+  "events": [
+    {
+      "id": "f1ee52f9d19c",
+      "keyword": "CSO Ada",
+      "title": "Devlet Çoksesli Korosundan \"Dünya Koro Günü\"ne özel CSO Ada Ankara'da konser",
+      "source": "Anadolu Ajansı",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNnJudTdzVjE3TzNrSlkxaWZNWkRHNW1lS3Q0QzcwWUhsU0RuLUxwbWF6RnFPSUxFcWFzZzJKRHoyTmY1Z3BMem0tSjRXVnpNdll4VnByek0yUDA0blVhclBTeDNRdGJwaE9Gb1dnVmd5dThNazAyOC05QTRqeGFOYTJlS0IzdTFFSGlFM24yaW8zVmNwY211X1FkQldFZkRHOU9VdWFra3BRanlCLXVlcGlwaw?oc=5",
+      "pubDate": "Sun, 13 Dec 2026 17:07:42 GMT"
+    },
+    {
+      "id": "0408f4d33c54",
+      "keyword": "CSO Ada",
+      "title": "Sedat Yüce ile Büyük Yeni Yıl Konseri: 17 Aralık'ta CSO Ada Ankara'da!",
+      "source": "Yeni Ankara",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQcDlIRkRmeUpKZ0hQNWdnZVJPUF9xUmpSb1hZZFZnak5qQUFydE1aTE92OXR1bEg4N3cxS09JNWtzWDFFcHFOVklwSldxQWF5bXRhV2VBeW5Vb3JFQjdoMENYbjg1a2daR0pHNjU2TWNJMjFIWXJUOTlVcEhCcDFXVTd6WFRrVDdqR1RsVTBia3o2c1p3NEd3eEpKZ0ROMXREa09IZkpOQUpUNjl6U3JhRnJhYTBjNXAwNFE?oc=5",
+      "pubDate": "Wed, 16 Dec 2026 13:00:00 GMT"
+    },
+    {
+      "id": "a157fd020721",
+      "keyword": "CSO Ada",
+      "title": "CSO Ada Ankara'da Sedat Yüce ile yeni yıl coşkusu",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNVXZPdmQ0RzV5MnRoUnRlYWcwTEhJVmt1RVFlSFRUTGhLbmVCb3owUTNJMDRyYUZHR0RBaXE0cm5FbFBjYUE1RWxYSXpoLVVPdXJCbkY3UENSVWJWc2ZEWWg0bElwQVh3RHVSX3FfekMzdjdEQlNNRF9xTjlSLVVVWmE4bw?oc=5",
+      "pubDate": "Wed, 16 Dec 2026 13:03:00 GMT"
+    },
+    {
+      "id": "475e329c06db",
+      "keyword": "CSO Ada",
+      "title": "Dünya Koro Günü’nde Devlet Çoksesli Korosu “Birlikte Söyle” konseri CSO Ada Ankara’da gerçekleşti",
+      "source": "24 Saat Gazetesi Ankara",
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQbHBwOTFzQk5Lb1ZtRnN6UUszUWFwbnR6VVd2dk9OdDJVZmdPUFA4bld4WnNVSEVwa2pKVUs5amdCR2ZfUEtlRklhNjJkUmtSam50TFNjekt1d21uVWFoRGFXZ1FZTlpCOGp1c2JBV0k4VlNnc2pzR2xscVh0MTVMMGJtN0x6YlNSQVZLVlJ1VUtGUkV1R0I3QTlWa0VONjR0bDkzVWFXZDkxMzFUX3V4UlltRTR2endLU1V2eVFWZGRCQQ?oc=5",
+      "pubDate": "Sun, 13 Dec 2026 17:29:00 GMT"
+    },
+    {
+      "id": "e57db9847439",
+      "keyword": "CSO Ada",
+      "title": "İkrar Şah Hatayi Özel Konseri CSO Ada Ankara'da",
+      "source": "SanatMat",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOZXdXZHdNeU42aURJQktnRG5VaHVTeFhXT2xVWWFuMHhMYXNaeUtIM253VEVnR0FiSDhiZUtNMUx1LWpEUFdCS0FxOFFfUldIRkZhNWZhcXpjZnRjYzJ6VjdzQlJKTzdmRnlKUkQ4b1NRdTdEMXo2YmtzZUJCd1BPSkRMOXVuem83VlQ0SVB3?oc=5",
+      "pubDate": "Wed, 16 Dec 2026 05:25:50 GMT"
+    },
+    {
+      "id": "f1792cc0d551",
+      "keyword": "CerModern",
+      "title": "Ankara yılbaşı pazarları 2026: Yılbaşı pazarları Ankara'da nerede? Ankara’da yılbaşı pazarı hangi tarihlerde kuruluyor?",
+      "source": "24 Saat Gazetesi Ankara",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOc3ZmSWhCbGlHN1ZiOWlOT3VDZHBfNmRaeFUtOG81ZjE3X0VhU1lzNGNsTndrbXhKX3VDVFgxekJpcFh2NVVNeUtoMUwzUnRHcVRDb0pKQzhac2xPVUlQRkVJdFdjUGJxQkUyVm5WWEQ0elI1MThvODNXcENueEs5X2dzUDdLdTFQdlo5dzB3?oc=5",
+      "pubDate": "Thu, 17 Dec 2026 12:01:00 GMT"
+    },
+    {
+      "id": "3bf04fcb0ac6",
+      "keyword": "CerModern",
+      "title": "Model | Ankara CerModern",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE41MEg4SGZlWjR5UzBVaGtUWDAwT0NCdDhVMW1BMUlCeXlURlotVlpLa3l1RFZ1X0dIREdzN3BLdjZmR2F6MDVzbUVxLXM1S3hncW1PWW5jSHFTUExnYmtvUHVFeDg5d0dReEVZMTI4eDZkZTdyUUlvaXlLRF93SVU?oc=5",
+      "pubDate": "Fri, 13 Mar 2026 10:06:52 GMT"
+    },
+    {
+      "id": "ce47b85a7e7b",
+      "keyword": "CerModern",
+      "title": "Kırsal ve Gelecek Sergisi",
+      "source": "Arkitera",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5MQ09XclFRYWotTEpPNXZkd1otLUlhcVhVeHFoZmk0d0pQMG5KMFI3YkdwMVpFMXZNTllWN25LNzZ4S3dLcjFMQkpodlZmZ1U4bHp0b19lV2VGRkFDc3UySmdzbzZjbXdpWVdQdQ?oc=5",
+      "pubDate": "Mon, 26 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "0f3832214973",
+      "keyword": "CerModern",
+      "title": "Ankara’da Avrupa Günü sergisi: Doğa ve teknoloji dijital sanatta buluşuyor",
+      "source": "Euronews.com",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOT2tvbnowdG1GNEllZ09pRlZBWURVaGNnLXQ1Uk12V2VhYlZmU0tPalN1NlhSUTdHaHdxeENKbEozUHJzUElROGRaYnQ5R2xKNVJaMmk0OUZJRDhGTkcxSG1QOV8wU0xLSVhyTS1pS0xZS1VuMFNiV1dfU0JVVDkxcjR4djFxV05mWmY5NGtaSjA4ZVdQZFpsMkZ6ZzllN2FqV3BaSkdhYWtlUUE?oc=5",
+      "pubDate": "Fri, 08 May 2026 07:00:00 GMT"
+    },
+    {
+      "id": "e3207377e34e",
+      "keyword": "CerModern",
+      "title": "CerModern’de “Liminal Aporia: Süreksiz Benlik” sergisi sanatseverlerle buluşuyor",
+      "source": "Anka Haber",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQSW8zcUl3UUs5S2dUVUNhMW9lTi1CcmNCb3NBakdHSmplWmNxMXMzUHRNOGhhbmFpcjFuenNtX3ZVRkc1OE01SzVFSG44Nm9oWkZvSkRQLVNRbW1KTFdwOHZJT2I4U3JlVFdUbU5xS0NXbmU3ekV2NnlVbGhiZ3lHa1RuZ3otdlhWZlFUSVJKM0ROZTBIdVl1SHVyYmUyVzh5Y1VHS1I5RjRQTzNYbDZKczNqMHo?oc=5",
+      "pubDate": "Thu, 20 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "552d16e45ee6",
+      "keyword": "Devlet Tiyatroları",
+      "title": "Ankara’nın en büyük tiyatro sahnesi hangisi?",
+      "source": "Yeni Ankara",
+      "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPOU9qREg0QXNwaVhzbFpPakNGQUFhZVpUY3lmZXYtdkxFZDZhbl9BMHBFcHNxclRqOExMTFJwdWVudFJvMEJPME5NVmdOVWg5TjRFVzVra3ZuNXBDeDhieFp3b09oYk5wVkFsQXVMV3laTnQ3N2pxV04xTWZ4VVdnTkVtcWd3Vkt0elFqUU9EeV9fN0xfaFR5R1gyTVlvbEVVR2JuN0htVWVhVGJaNDRnTU1FazRGMjRHUjhFQmZOWV9kdGU3a0Vj?oc=5",
+      "pubDate": "Mon, 14 Dec 2026 11:44:31 GMT"
+    },
+    {
+      "id": "1d6463e97cc0",
+      "keyword": "Devlet Tiyatroları",
+      "title": "Ankara Devlet Tiyatrosu küçük yetenekleri sahneye davet ediyor",
+      "source": "Anadolu Ajansı",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQQkxSVmx3UXFULTZUQzFIbVZJM3QzeWtZb0U3eTdTVE90S0VldVQyaW9vWDh5NWR3aW5iY0owbXc5RVBzNjU5aFBEMklIYXBfbTgySVp3ODhaU0paanFxdk9LQWtBOGZaOVMtdE13dHY4SGtxUTR1RWhJU2ZmUHpKckp0Rmd5clpPMmVDUi1pckFhY3N1c2FCTXRUTkJ6WW5aVGhoTA?oc=5",
+      "pubDate": "Thu, 22 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "6c7d97167e90",
+      "keyword": "Devlet Tiyatroları",
+      "title": "22 Ekim 2026 Ankara ve İstanbul etkinlikleri: Bugün hangi konserler ve tiyatrolar var?",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNNTVXNS1yYXdZeExDNzFiTllZbkQxamJMeXU4MGN0STJxTDVQXzBxVEI5OE9FeXdXVy1Qdk5OQlFBcjZhc1VWVi1SaTkta3Rfc1l3bmt6bDM2MkJBOTJ5OFdwU2NyUU9EWVdlX0t3aURjaHpvZWxrSVFWSWVaR0tvNk9JU0JxRlZpcTVyY1FkQXZVV1hfYU0tbkZES0pJVFpXSHRibzR4a280NHZyU0lzVDU3b1Q2SzBHeWxCb0Zn?oc=5",
+      "pubDate": "Thu, 22 Oct 2026 07:00:00 GMT"
+    },
+    {
+      "id": "f1ecb57c9c79",
+      "keyword": "Devlet Tiyatroları",
+      "title": "Ayşegül Yüksel yazdı : 29. Uluslararası Ankara Tiyatro Festivali başlıyor",
+      "source": "Cumhuriyet",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOcE13SHVzWUljMnB1aUplNVJoaWhoMWlaT2FCbGVncGtfSDhlR1dEY3Rrc2VLVGd1Q3Nhdjg1eE4yNHk0ZDBCMWhUa3pKRUQ2ejJVUjVGZVEtZGNTOXZWZmo3TTNvVUhhZ19FZnZsM2FnYWVJWkpaRlB4aXBISm5KeEt1UF9NRkQ0MTRGQnVoZlRaRE9kVU9DM1Jkdm0zOVlYSVRmVFRBTGI1RHd1czRXZg?oc=5",
+      "pubDate": "Tue, 17 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "3a033eef30f4",
+      "keyword": "Devlet Tiyatroları",
+      "title": "Bakan Ersoy CSO Ada Ankara'nın yeni sezon programını duyurdu. Sanat CSO Ada Ankara’da buluşuyor",
+      "source": "NTV Haber",
+      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQR1FiSHlHX2dfZ1EyeDk5djNaQjFvRmtjVFhvUVR1d0tRU3R5MEdrbi1JbTU4V1l5X1JvbUZUVUkwWmxhTUV3NzFsUTVnOXk4a2xobzFRcWFaWURfS0x2UWJYVnNFMWFoZm9nX1dCREo2QWdnWkNaemJ3V2UzbDcwUXJxaDlJa2tsMURjT0g2bV9Md1VDOGxXQXUwTWVhMDVGTUt0MWNvUjJlU1hPNUVzZDlUM2pId196UHRQUEtIeWRyR3c3TzhlZklzZ3lnYXpYcEE?oc=5",
+      "pubDate": "Thu, 27 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "b7a3de0f2348",
+      "keyword": "IF Performance",
+      "title": "17 Aralık Ankara ve İstanbul etkinlikleri: Bugün neler var?",
+      "source": "Manşet Haber",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPRll6Z2xaM1ZrdTNXWUEtSVdtT3A5OUZxTXN5Z2NmX1M0VU1lY29scXdTMWZBNU1jNWZ3TzBXUmhtTTZoNjF4SUgtd0lwREtWbU1HRC0wd3U0MkNpY05wNkJWR3p1ZjlsNTYzN0hWQnFVcnkwaWRCTHRtbVlENXYwdzZ2UEkzWU1qblJnOEZpeEt4eE50aEdmMG1B?oc=5",
+      "pubDate": "Thu, 17 Dec 2026 07:46:00 GMT"
+    },
+    {
+      "id": "1a4cee58cf0b",
+      "keyword": "IF Performance",
+      "title": "Soen | IF Performance Hall Beşiktaş | Konser Biletleri",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQbWVndGNJNXFkM0VvQUhVOUVTbzZTN0UwTzZrSXF3ZmlkYTdYbDMtUUVOeXNRaVRpeEEyMEZJdVZfWlJLX0l6bVlaUmFUenk3SUJ5RGVtWEE0NTFfR05qNEs0LVVXSjVBUXVHQzh1YmtvWXdBcDlrVWktMU5SVi1lWVpYbmpnalZVN0hwWXo3akdFNjg?oc=5",
+      "pubDate": "Fri, 11 Dec 2026 16:39:39 GMT"
+    },
+    {
+      "id": "68aa0bd96793",
+      "keyword": "IF Performance",
+      "title": "Şehrin Ritmini Yakalayın: Ankara’da Unutulmaz Bir Gece İçin En İyi 10 Canlı Müzik Adresi",
+      "source": "Oggusto",
+      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPR1BsLXBzQ0lYdkNtME9iTms1clB0TWV6b3R6d0hJb3UyVHhPRlc4MXJIN3FyOFRhbVlXRkR5dXJYc1NOXy15RDgzWnpaRVItalJRdEFRcUZvUGdYT01mLWVUb0lGT0J6SmMwSG5EMnppbFY5UWI5Nkd1NVZDZjRja3RpVTBsWmgw?oc=5",
+      "pubDate": "Wed, 18 Nov 2026 08:00:00 GMT"
+    },
+    {
+      "id": "17f859576e76",
+      "keyword": "IF Performance",
+      "title": "Ankara 13 Ağustos etkinlikleri: Başkentte perşembe rotaları!",
+      "source": "Yeni Ankara",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNVmJmelg3QWdRdUFVcmF6Tmw4SE5SUUdlUF9sSDVrY3F5dTEzOGJzclhTMzEyelZobFNrUzgwSWdkMTJwcnUwUzlDTGtybmJnY2F0ZmdhVEEyRFM0S2xBV21RbHp3bWVhZ2dFU3FQazc0SGpOSFZ2VmdXTVlwbGJSRzFPVENWTGlzUWFGTWE4aVhuSHQxdmNnQUxiYW9hRXU0QjdheQ?oc=5",
+      "pubDate": "Thu, 13 Aug 2026 07:00:00 GMT"
+    },
+    {
+      "id": "081345b27805",
+      "keyword": "IF Performance",
+      "title": "Nile | İstanbul",
+      "source": "Passo",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOWTdINjlNVUx4ZXFoRVJ6RTdidUpvUFZWRUdiUFBqSFZWMkRteDEwQXRodWFteVZ0b1hCMlp2YjhKSm9XM2szUnJ1NnRrV2EwWWxlTzJVU3JGZHkxM3lBQkFpT3pXQ1RzYVE5bGdQZ3BKR2hUYnBReWQ0M0lkNTNyMWlHbENmLWU0Q0FSR0xUYXd6VGc?oc=5",
+      "pubDate": "Fri, 11 Dec 2026 07:56:38 GMT"
+    }
+  ],
+  "seenIds": [
+    "0408f4d33c54",
+    "1a4cee58cf0b",
+    "081345b27805",
+    "475e329c06db",
+    "e3207377e34e",
+    "552d16e45ee6",
+    "3bf04fcb0ac6",
+    "ce47b85a7e7b",
+    "6c7d97167e90",
+    "68aa0bd96793",
+    "f1ecb57c9c79",
+    "f1792cc0d551",
+    "a157fd020721",
+    "3a033eef30f4",
+    "f1ee52f9d19c",
+    "1d6463e97cc0",
+    "0f3832214973",
+    "17f859576e76",
+    "e57db9847439",
+    "b7a3de0f2348"
+  ]
 }
