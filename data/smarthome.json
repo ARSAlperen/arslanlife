@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T18:57:43.895387+00:00",
+  "updatedAt": "2026-12-18T19:00:44.100196+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -68,7 +68,7 @@
       "metrics": [
         "Mama Haznesi: Dolu",
         "🔋 Pil: Yüksek",
-        "Son Porsiyon: 3",
+        "Son Porsiyon: 1",
         "Porsiyon: 6",
         "Manuel: 1 porsiyon",
         "Otomatik: 3 porsiyon"
@@ -88,7 +88,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 19,
+    "totalSnapshots": 20,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-18"
