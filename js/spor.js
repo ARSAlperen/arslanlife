@@ -3,11 +3,12 @@ import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
 import { pushPersonalToCloud } from "./firebase.js?v=6.0";
-import { callGemini } from "./gemini.js?v=6.3.15";
+import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
-  renderBeslenmeHtml, getDayNutrition, setNutritionDateToday
-} from "./beslenme.js?v=6.0";
+  renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
+  getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
+} from "./beslenme.js?v=7.0.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -506,9 +507,94 @@ function getLastPerformance(exId, exName) {
   return null;
 }
 
-export function openTargetsModal() {
+function readProfileGoalFromModal() {
+  const cur = getProfileGoal();
+  const pregnant = !!document.getElementById("tPregnant")?.checked;
+  let goalType = document.getElementById("tGoalType")?.value || cur.goalType;
+  if (pregnant) goalType = "pregnancy";
+  else if (goalType === "pregnancy") goalType = "maintain";
+  const weeksVal = Number(document.getElementById("tPregWeeks")?.value);
+  const prevPreg = getPregnancyInfo(cur);
+  const pregnancyStartDate = pregnant
+    ? (weeksVal && weeksVal !== prevPreg.weeks ? pregnancyStartDateFromWeeks(weeksVal) : (cur.pregnancyStartDate || pregnancyStartDateFromWeeks(weeksVal || 21)))
+    : cur.pregnancyStartDate;
+  const targetW = parseFloat(document.getElementById("tTargetWeight")?.value);
+  const prePregKg = parseFloat(document.getElementById("tPrePregKg")?.value);
+  return {
+    ...cur,
+    goalType,
+    pregnant,
+    activityLevel: document.getElementById("tActivityLevel")?.value || cur.activityLevel,
+    targetWeightKg: !pregnant && !Number.isNaN(targetW) && targetW >= 35 && targetW <= 200 ? targetW : null,
+    heightCm: Number(document.getElementById("tHeightCm")?.value) || cur.heightCm,
+    age: Number(document.getElementById("tAge")?.value) || cur.age,
+    pregnancyStartDate,
+    prePregnancyKg: !Number.isNaN(prePregKg) && prePregKg >= 35 && prePregKg <= 200 ? prePregKg : null,
+    autoUpdateOnWeight: !!document.getElementById("tAutoWeight")?.checked
+  };
+}
+
+export function onTargetProfileFormChange() {
+  const goalSel = document.getElementById("tGoalType");
+  const pregChk = document.getElementById("tPregnant");
+  if (goalSel && pregChk) {
+    if (document.activeElement === goalSel && goalSel.value === "pregnancy") {
+      pregChk.checked = true;
+    } else if (document.activeElement === pregChk && pregChk.checked) {
+      goalSel.value = "pregnancy";
+    } else if (document.activeElement === pregChk && !pregChk.checked && goalSel.value === "pregnancy") {
+      goalSel.value = "maintain";
+    } else if (document.activeElement === goalSel && goalSel.value !== "pregnancy") {
+      pregChk.checked = false;
+    }
+  }
+  const pg = readProfileGoalFromModal();
+  const pregBox = document.getElementById("tPregnancyFields");
+  if (pregBox) pregBox.classList.toggle("hidden", !pg.pregnant);
+  const twWrap = document.getElementById("tTargetWeightWrap");
+  if (twWrap) twWrap.style.opacity = pg.pregnant ? "0.45" : "1";
+
+  const plan = calcProfileNutritionPlan(null, pg);
+  const pregHint = document.getElementById("tPregInfoHint");
+  if (pregHint && pg.pregnant) {
+    pregHint.innerHTML = `${plan.pregInfo.label} • Gebelikte kalori açığı kapatılır. 1. Trimester +0, 2. Trimester +340, 3. Trimester +450 kcal eklenir ve her hafta otomatik ilerler.`;
+  }
+  const preview = document.getElementById("tAutoCalcPreview");
+  if (preview) {
+    preview.innerHTML = `<b>Tahmini Plan (${plan.method}${plan.hasRealWeight ? ` • ${plan.kg} kg` : " • tahmini kilo"}):</b><br>`
+      + `BMR ${plan.bmr} • TDEE ${plan.tdee} → <b>${plan.kcal} kcal</b> • ${plan.protein}g P • ${plan.carbs}g K • ${plan.fat}g Y • ${(plan.waterMl / 1000).toFixed(1)}L Su`
+      + (plan.etaText ? `<br><span style="color:#6ee7b7;">${plan.etaText}</span>` : "");
+  }
+}
+
+export function autoCalcTargetsFromProfile() {
+  const pg = readProfileGoalFromModal();
+  const plan = calcProfileNutritionPlan(null, pg);
+  document.getElementById("tNutKcal").value = plan.kcal;
+  document.getElementById("tNutProt").value = plan.protein;
+  document.getElementById("tNutCarb").value = plan.carbs;
+  document.getElementById("tNutFat").value = plan.fat;
+  document.getElementById("tNutWater").value = plan.waterMl;
+  showToast(`⚡ ${plan.kcal} kcal (${plan.protein}g P • ${plan.carbs}g K • ${plan.fat}g Y) dolduruldu — Kaydet'e bas.`, { type: "success" });
+}
+
+export function setTargetsModalTab(tab = "body") {
+  const isBody = tab !== "spor";
+  document.getElementById("tTabBody")?.classList.toggle("active", isBody);
+  document.getElementById("tTabSpor")?.classList.toggle("active", !isBody);
+  document.getElementById("tPanelBody")?.classList.toggle("hidden", !isBody);
+  document.getElementById("tPanelSpor")?.classList.toggle("hidden", isBody);
+}
+
+export function openTargetsModal(initialTab = "body") {
   const q = state.spor.targets;
   const n = state.spor.nutrition.targets;
+  const pg = getProfileGoal();
+  const preg = getPregnancyInfo(pg);
+  const profileName = (state.config?.profile || "alperen") === "zeynep" ? "Zeynep" : "Alperen";
+  const sub = document.getElementById("tProfileSubtitle");
+  if (sub) sub.textContent = `👤 Aktif Profil: ${profileName} (Sadece bu profile kaydedilir)`;
+
   const gymGoal = Number(q.Gym ?? ((Number(q.A) || 0) + (Number(q.B) || 0))) || 2;
   document.getElementById("tQuotaGym").value = gymGoal;
   document.getElementById("tQuotaPilates").value = q.Pilates;
@@ -518,6 +604,22 @@ export function openTargetsModal() {
   document.getElementById("tNutCarb").value = n.carbs;
   document.getElementById("tNutFat").value = n.fat;
   document.getElementById("tNutWater").value = n.waterMl;
+
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+  setVal("tGoalType", pg.pregnant ? "pregnancy" : pg.goalType);
+  setVal("tActivityLevel", pg.activityLevel);
+  setVal("tTargetWeight", pg.targetWeightKg ?? "");
+  setVal("tHeightCm", pg.heightCm);
+  setVal("tAge", pg.age);
+  setVal("tPregWeeks", preg.active ? preg.weeks : 21);
+  setVal("tPrePregKg", pg.prePregnancyKg ?? "");
+  const pregChk = document.getElementById("tPregnant");
+  if (pregChk) pregChk.checked = !!pg.pregnant;
+  const autoChk = document.getElementById("tAutoWeight");
+  if (autoChk) autoChk.checked = !!pg.autoUpdateOnWeight;
+
+  onTargetProfileFormChange();
+  setTargetsModalTab(initialTab);
   document.getElementById("targetsModal").classList.remove("hidden");
 }
 
@@ -535,18 +637,20 @@ export function saveTargetsModal() {
     Pilates: Math.max(0, Number(document.getElementById("tQuotaPilates").value) || 0),
     Voleybol: Math.max(0, Number(document.getElementById("tQuotaVolley").value) || 0)
   };
+  state.spor.profileGoal = readProfileGoalFromModal();
   state.spor.nutrition.targets = {
-    kcal: Math.max(800, Number(document.getElementById("tNutKcal").value) || 2300),
+    kcal: Math.max(1200, Number(document.getElementById("tNutKcal").value) || 2300),
     protein: Math.max(40, Number(document.getElementById("tNutProt").value) || 160),
     carbs: Math.max(20, Number(document.getElementById("tNutCarb").value) || 230),
     fat: Math.max(20, Number(document.getElementById("tNutFat").value) || 70),
     waterMl: Math.max(1000, Number(document.getElementById("tNutWater").value) || 3000)
   };
   saveLocal();
-  pushPersonalToCloud();
+  pushPersonalToCloud(true);
   closeTargetsModal();
   onHomeRefresh();
   renderSpor();
+  showToast("✅ Profil hedefleri & günlük kalori limiti kaydedildi.", { type: "success" });
 }
 
 export function addMeasurement() {
@@ -577,15 +681,399 @@ export function selectAnalyticsExercise(name) {
   renderSpor();
 }
 
-let analitikSubTab = "spor"; // "spor" | "korelasyon" | "enabiz"
+let analitikSubTab = "spor"; // "spor" | "vucut" | "korelasyon" | "enabiz"
 let corrRangeDays = 30;
 let corrAiBusy = false;
 let corrAiText = "";
 let corrAiRange = 30;
+let bodyChartMetric = "kg"; // "kg" | "fatPct" | "muscleKg" | "waterPct"
+let bodyManualOpen = false;
+let bodyScanBusy = false;
+let bodyMacroGoal = "cut"; // "cut" | "maintain" | "bulk"
 
 export function setAnalitikSubTab(sub) {
-  analitikSubTab = (sub === "enabiz" || sub === "korelasyon") ? sub : "spor";
+  analitikSubTab = (sub === "enabiz" || sub === "korelasyon" || sub === "vucut") ? sub : "spor";
   renderSpor();
+}
+
+export function setBodyChartMetric(m) {
+  bodyChartMetric = ["kg", "fatPct", "muscleKg", "waterPct"].includes(m) ? m : "kg";
+  renderSpor();
+}
+
+export function toggleBodyManualForm() {
+  bodyManualOpen = !bodyManualOpen;
+  renderSpor();
+}
+
+export function setBodyMacroGoal(g) {
+  bodyMacroGoal = ["cut", "maintain", "bulk"].includes(g) ? g : "cut";
+  renderSpor();
+}
+
+function ensureBodyLogs() {
+  if (!Array.isArray(state.spor.bodyLogs)) state.spor.bodyLogs = [];
+  return state.spor.bodyLogs;
+}
+
+function parseNumLoose(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const cleaned = String(v).replace(",", ".").replace(/[^0-9.]/g, "");
+  if (!cleaned) return null;
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? null : n;
+}
+
+export function recordBodyComposition(raw = {}) {
+  const logs = ensureBodyLogs();
+  const date = raw.date || todayISO();
+  const kg = parseNumLoose(raw.kg ?? raw.weight);
+  if (!kg || kg < 25 || kg > 250) {
+    return { ok: false, msg: "⚠️ Geçerli bir kilo değeri bulunamadı (örn: 78.4)" };
+  }
+  let fatPct = parseNumLoose(raw.fatPct ?? raw.fat);
+  // Apple Health Body Fat Percentage is often passed as a 0..1 ratio (e.g. 0.185 -> 18.5%)
+  if (fatPct !== null && fatPct > 0 && fatPct < 1) fatPct = Math.round(fatPct * 1000) / 10;
+  if (fatPct !== null && (fatPct < 3 || fatPct > 65)) fatPct = null;
+
+  let lbmKg = parseNumLoose(raw.lbmKg ?? raw.lbm);
+  let muscleKg = parseNumLoose(raw.muscleKg ?? raw.muscle);
+  let waterPct = parseNumLoose(raw.waterPct ?? raw.water);
+  if (waterPct !== null && waterPct > 0 && waterPct < 1) waterPct = Math.round(waterPct * 1000) / 10;
+  let boneKg = parseNumLoose(raw.boneKg ?? raw.bone);
+  let visceral = parseNumLoose(raw.visceral);
+  let bmr = parseNumLoose(raw.bmr);
+  let bmi = parseNumLoose(raw.bmi);
+  let score = parseNumLoose(raw.score);
+
+  // Derive missing Mi Scale 2 BIA metrics automatically when Apple Health sends kg + fat (+ lbm)
+  const derived = [];
+  if (lbmKg === null && fatPct !== null) {
+    lbmKg = Math.round(kg * (1 - fatPct / 100) * 10) / 10;
+  } else if (fatPct === null && lbmKg !== null && lbmKg < kg) {
+    fatPct = Math.round(((kg - lbmKg) / kg) * 1000) / 10;
+  }
+  if (muscleKg === null && lbmKg !== null) {
+    muscleKg = Math.round(lbmKg * 0.945 * 10) / 10;
+    derived.push("muscle");
+  }
+  if (boneKg === null && lbmKg !== null) {
+    boneKg = Math.round(lbmKg * 0.055 * 10) / 10;
+    derived.push("bone");
+  }
+  if (waterPct === null && fatPct !== null) {
+    waterPct = Math.round((100 - fatPct) * 0.725 * 10) / 10;
+    derived.push("water");
+  }
+  if (bmr === null && lbmKg !== null) {
+    bmr = Math.round(370 + 21.6 * lbmKg); // Katch-McArdle
+    derived.push("bmr");
+  }
+
+  const entry = {
+    date,
+    kg: Math.round(kg * 10) / 10,
+    fatPct: fatPct !== null ? Math.round(fatPct * 10) / 10 : null,
+    lbmKg: lbmKg !== null ? Math.round(lbmKg * 10) / 10 : null,
+    muscleKg: muscleKg !== null ? Math.round(muscleKg * 10) / 10 : null,
+    waterPct: waterPct !== null ? Math.round(waterPct * 10) / 10 : null,
+    boneKg: boneKg !== null ? Math.round(boneKg * 10) / 10 : null,
+    visceral: visceral !== null ? Math.round(visceral * 10) / 10 : null,
+    bmr: bmr !== null ? Math.round(bmr) : null,
+    bmi: bmi !== null ? Math.round(bmi * 10) / 10 : null,
+    score: score !== null ? Math.round(score) : null,
+    source: raw.source || "Zepp",
+    derivedCount: derived.length,
+    updatedAt: Date.now()
+  };
+
+  const idx = logs.findIndex(x => x.date === date);
+  if (idx > -1) logs[idx] = { ...logs[idx], ...entry };
+  else logs.push(entry);
+  logs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  // Keep state.spor.weights synchronized for Korelasyon & Kilo Takibi
+  if (!Array.isArray(state.spor.weights)) state.spor.weights = [];
+  const wIdx = state.spor.weights.findIndex(w => w.date === date);
+  if (wIdx > -1) state.spor.weights[wIdx].kg = entry.kg;
+  else state.spor.weights.push({ date, kg: entry.kg });
+  state.spor.weights.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  const synced = syncNutritionTargetsFromBodyIfAuto(entry);
+  saveLocal();
+  pushPersonalToCloud(true);
+  const bits = [`${entry.kg} kg`];
+  if (entry.fatPct !== null) bits.push(`%${entry.fatPct} yağ`);
+  if (entry.muscleKg !== null) bits.push(`${entry.muscleKg} kg kas`);
+  if (synced?.plan?.kcal) bits.push(`🎯 ${synced.plan.kcal} kcal`);
+  return { ok: true, entry, msg: `⚖️ ${bits.join(" • ")} kaydedildi!` };
+}
+
+export function saveManualBodyLog() {
+  const res = recordBodyComposition({
+    kg: document.getElementById("bodyInKg")?.value,
+    fatPct: document.getElementById("bodyInFat")?.value,
+    muscleKg: document.getElementById("bodyInMuscle")?.value,
+    waterPct: document.getElementById("bodyInWater")?.value,
+    boneKg: document.getElementById("bodyInBone")?.value,
+    visceral: document.getElementById("bodyInVisc")?.value,
+    bmr: document.getElementById("bodyInBmr")?.value,
+    bmi: document.getElementById("bodyInBmi")?.value,
+    source: "Manuel"
+  });
+  showToast(res.msg, { type: res.ok ? "success" : "error" });
+  if (res.ok) {
+    bodyManualOpen = false;
+    renderSpor();
+  }
+}
+
+export function deleteBodyLog(date) {
+  const logs = ensureBodyLogs();
+  state.spor.bodyLogs = logs.filter(x => x.date !== date);
+  saveLocal();
+  pushPersonalToCloud();
+  renderSpor();
+}
+
+export async function handleZeppScreenshot(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  if (!state.config.geminiKey) {
+    showToast("Ekran görüntüsü okumak için Ayarlar'dan Gemini anahtarı ekle.", { type: "error" });
+    return;
+  }
+  bodyScanBusy = true;
+  renderSpor();
+  try {
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    const mime = file.type || "image/jpeg";
+    const prompt = `Bu bir Zepp Life / Mi Body Composition Scale 2 tartı ölçüm ekran görüntüsüdür. Ekrandaki sayısal değerleri oku ve SADECE şu JSON formatında döndür (bulamadığın alanları null bırak):
+{"kg":78.4,"fatPct":18.5,"muscleKg":60.2,"waterPct":58.4,"boneKg":3.1,"visceral":7,"bmr":1760,"bmi":23.4,"score":84}`;
+    const raw = await callGemini([
+      { text: prompt },
+      { inline_data: { mime_type: mime, data: base64 } }
+    ], true, { preferLite: true, fast: true, maxOutputTokens: 260 });
+    const parsed = extractJsonObject(raw);
+    const res = recordBodyComposition({ ...parsed, source: "Zepp SS" });
+    showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4000 });
+  } catch (err) {
+    showToast("Ekran görüntüsü okunamadı: " + (err?.message || "Hata"), { type: "error" });
+  } finally {
+    bodyScanBusy = false;
+    if (event?.target) event.target.value = "";
+    renderSpor();
+  }
+}
+
+function calcBodyMacroRecommendation(latest, goal = "cut") {
+  if (!latest || !latest.kg) return null;
+  const pg = getProfileGoal();
+  const effectivePg = pg.pregnant ? pg : { ...pg, goalType: goal || pg.goalType };
+  return calcProfileNutritionPlan(latest, effectivePg);
+}
+
+export function applyBodyMacrosToNutrition() {
+  const logs = ensureBodyLogs();
+  const latest = logs[logs.length - 1];
+  const rec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
+  if (!rec) {
+    showToast("Önce bir vücut ölçümü kaydet.", { type: "info" });
+    return;
+  }
+  state.spor.nutrition.targets = {
+    ...state.spor.nutrition.targets,
+    kcal: rec.kcal,
+    protein: rec.protein,
+    carbs: rec.carbs,
+    fat: rec.fat,
+    waterMl: rec.waterMl
+  };
+  saveLocal();
+  pushPersonalToCloud(true);
+  showToast(`🎯 Beslenme hedefleri güncellendi: ${rec.kcal} kcal • ${rec.protein}g P • ${rec.carbs}g K • ${rec.fat}g Y`, { type: "success", duration: 4200 });
+  renderSpor();
+}
+
+function renderVucutHtml() {
+  const logs = ensureBodyLogs();
+  const latest = logs.length ? logs[logs.length - 1] : null;
+  const prev = logs.length >= 2 ? logs[logs.length - 2] : null;
+
+  const fmtDelta = (curr, old, unit = "", invertGood = false) => {
+    if (curr === null || curr === undefined || old === null || old === undefined) return "";
+    const d = Math.round((curr - old) * 10) / 10;
+    if (d === 0) return `<span class="muted">±0</span>`;
+    const isGood = invertGood ? d < 0 : d > 0;
+    return `<span style="color:${isGood ? "#34d399" : "#fbbf24"};">${d > 0 ? "+" : ""}${d}${unit}</span>`;
+  };
+
+  const chartMeta = {
+    kg: { label: "Kilo", color: "#f59e0b", unit: "kg" },
+    fatPct: { label: "Yağ Oranı", color: "#f43f5e", unit: "%" },
+    muscleKg: { label: "Kas Kütlesi", color: "#10b981", unit: "kg" },
+    waterPct: { label: "Su Oranı", color: "#38bdf8", unit: "%" }
+  }[bodyChartMetric] || { label: "Kilo", color: "#f59e0b", unit: "kg" };
+
+  const chartPts = logs
+    .filter(x => x[bodyChartMetric] !== null && x[bodyChartMetric] !== undefined)
+    .map(x => ({ date: x.date, val: x[bodyChartMetric] }));
+
+  const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
+
+  return `
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div>
+          <div style="font-weight:700;font-size:14.5px;">⚖️ Mi Scale 2 • Vücut Kompozisyonu</div>
+          <div class="muted" style="font-size:11px;">${latest ? `Son ölçüm: ${escapeHtml(latest.date)} (${escapeHtml(latest.source || "Zepp")})` : "Zepp Life otomasyonu veya ekran görüntüsüyle başla"}</div>
+        </div>
+        ${latest?.score ? `<span class="badge green">Skor ${latest.score}</span>` : ""}
+      </div>
+
+      <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <label class="btn btn-xs btn-purple" style="flex:1;text-align:center;cursor:pointer;margin:0;">
+          ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS Tara"}
+          <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
+        </label>
+        <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="copyShortcutUrl('body')">⚡ Otomasyon URL</button>
+        <button class="btn btn-xs btn-ghost" onclick="toggleBodyManualForm()">✏️ Manuel</button>
+      </div>
+
+      ${bodyManualOpen ? `
+        <div class="section-box" style="margin-bottom:10px;">
+          <div class="grid-2" style="gap:6px;margin-bottom:6px;">
+            <input id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" style="margin:0;" />
+            <input id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" style="margin:0;" />
+            <input id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" style="margin:0;" />
+            <input id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" style="margin:0;" />
+            <input id="bodyInBone" type="number" step="0.1" placeholder="Kemik (kg)" style="margin:0;" />
+            <input id="bodyInVisc" type="number" step="1" placeholder="Visseral Yağ" style="margin:0;" />
+            <input id="bodyInBmr" type="number" step="1" placeholder="Bazal Met. (kcal)" style="margin:0;" />
+            <input id="bodyInBmi" type="number" step="0.1" placeholder="BMI" style="margin:0;" />
+          </div>
+          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">Sadece Kilo + Yağ % girsen bile Kas, Su, Kemik ve BMR otomatik hesaplanır.</div>
+          <button class="btn btn-sm btn-green" style="width:100%;" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
+        </div>` : ""}
+
+      ${latest ? `
+        <div class="corr-kpi-grid" style="margin-bottom:6px;">
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">⚖️ Kilo</div>
+            <div class="corr-kpi-val" style="color:#f59e0b;">${latest.kg} kg</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.kg, prev?.kg, " kg", true) || "Güncel"}</div>
+          </div>
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">🔥 Yağ Oranı</div>
+            <div class="corr-kpi-val" style="color:#f43f5e;">${latest.fatPct !== null ? `%${latest.fatPct}` : "—"}</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.fatPct, prev?.fatPct, "%", true) || "BIA"}</div>
+          </div>
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">💪 Kas Kütlesi</div>
+            <div class="corr-kpi-val" style="color:#10b981;">${latest.muscleKg !== null ? `${latest.muscleKg} kg` : "—"}</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.muscleKg, prev?.muscleKg, " kg", false) || (latest.lbmKg ? `Yağsız: ${latest.lbmKg} kg` : "—")}</div>
+          </div>
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">💧 Su Oranı</div>
+            <div class="corr-kpi-val" style="color:#38bdf8;">${latest.waterPct !== null ? `%${latest.waterPct}` : "—"}</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.waterPct, prev?.waterPct, "%", false) || "Hidrasyon"}</div>
+          </div>
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">⚡ Bazal Met. (BMR)</div>
+            <div class="corr-kpi-val" style="color:#a78bfa;">${latest.bmr ? `${latest.bmr}` : "—"}</div>
+            <div class="corr-kpi-sub">kcal / gün</div>
+          </div>
+          <div class="corr-kpi">
+            <div class="corr-kpi-lbl">🫀 Visseral • 🦴 Kemik</div>
+            <div class="corr-kpi-val" style="font-size:14.5px;color:#e2e8f0;">${latest.visceral ?? "—"} • ${latest.boneKg ? `${latest.boneKg}kg` : "—"}</div>
+            <div class="corr-kpi-sub">${latest.bmi ? `BMI: ${latest.bmi}` : "Detaylar"}</div>
+          </div>
+        </div>
+      ` : `
+        <div class="muted" style="font-size:12px;line-height:1.5;padding:6px 0;">
+          Henüz tartı ölçümü yok. Aşağıdaki 1 dakikalık <b>Zepp Life → Apple Sağlık</b> otomasyonunu kurduğunda tartıdan inip Zepp Life'ı kapattığın anda tüm değerlerin otomatik buraya düşer.
+        </div>`}
+    </div>
+
+    ${logs.length ? `
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;">📈 Vücut Trendi (${chartMeta.label})</div>
+        </div>
+        <div class="chip-row" style="margin-bottom:8px;">
+          <div class="chip ${bodyChartMetric === "kg" ? "active-amber" : ""}" onclick="setBodyChartMetric('kg')">⚖️ Kilo</div>
+          <div class="chip ${bodyChartMetric === "fatPct" ? "active-rose" : ""}" onclick="setBodyChartMetric('fatPct')">🔥 Yağ %</div>
+          <div class="chip ${bodyChartMetric === "muscleKg" ? "active-green" : ""}" onclick="setBodyChartMetric('muscleKg')">💪 Kas</div>
+          <div class="chip ${bodyChartMetric === "waterPct" ? "active-cyan" : ""}" onclick="setBodyChartMetric('waterPct')">💧 Su %</div>
+        </div>
+        ${renderSvgLineChart(chartPts, chartMeta.color, chartMeta.unit)}
+      </div>` : ""}
+
+    ${macroRec ? `
+      <div class="card" style="border-color:${macroRec.pregnant ? "rgba(244,63,94,0.4)" : "rgba(16,185,129,0.35)"};">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:700;font-size:13.5px;">${macroRec.pregnant ? "🤰 Gebelik Beslenme Hedefi" : "🥩 Profiline Göre Makro Hedefi"}</div>
+          <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Profil</button>
+        </div>
+        ${macroRec.pregnant ? `
+          <div class="badge" style="background:rgba(244,63,94,0.16);color:#fda4af;border:1px solid rgba(244,63,94,0.35);margin-bottom:8px;">${macroRec.pregInfo.label}</div>
+        ` : `
+          <div class="chip-row" style="margin-bottom:8px;">
+            <div class="chip ${bodyMacroGoal === "cut" ? "active-rose" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('cut')">🔥 Yağ Yakım</div>
+            <div class="chip ${bodyMacroGoal === "maintain" ? "active-cyan" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('maintain')">⚖️ Koru</div>
+            <div class="chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
+          </div>
+        `}
+        <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:8px;">
+          ${(() => {
+            const parts = [];
+            if (prev && latest && latest.fatPct != null && prev.fatPct != null && latest.muscleKg != null && prev.muscleKg != null) {
+              const df = Math.round((latest.fatPct - prev.fatPct) * 10) / 10;
+              const dm = Math.round((latest.muscleKg - prev.muscleKg) * 10) / 10;
+              if (df < 0 && dm >= 0) parts.push(`<span style="color:#34d399;font-weight:600;">✨ Yağ %${Math.abs(df)} azaldı, kas ${dm > 0 ? `+${dm} kg arttı` : "korundu"} — harika gidiyorsun!</span>`);
+              else if (dm > 0) parts.push(`<span style="color:#34d399;">💪 Kas kütlesi +${dm} kg artışta.</span>`);
+            }
+            if (macroRec.etaText) parts.push(`<span style="color:#6ee7b7;font-weight:600;">🎯 ${macroRec.etaText}</span>`);
+            return parts.length ? parts.join("<br>") + "<br>" : "";
+          })()}
+          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • Günlük (TDEE): <b>${macroRec.tdee} kcal</b>${macroRec.deltaKcal ? ` (${macroRec.deltaKcal > 0 ? "+" : ""}${macroRec.deltaKcal})` : ""}<br>
+          Önerilen Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g Protein</b> • <b>${macroRec.carbs}g Karb</b> • <b>${macroRec.fat}g Yağ</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
+        </div>
+        <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
+      </div>` : ""}
+
+    <details class="card" ${!latest ? "open" : ""}>
+      <summary style="font-weight:700;font-size:13px;cursor:pointer;">⚡ Zepp Life Otomatik Aktarım Kurulumu (1 dk)</summary>
+      <div class="muted" style="font-size:11.5px;line-height:1.55;margin-top:8px;">
+        <b>1. Zepp Life → Apple Sağlık'ı aç:</b> Zepp Life → Profil → Hesap Ekle → <i>Apple Sağlık</i> aktif olsun.<br>
+        <b>2. iPhone Kestirmeler → Otomasyon → + → Uygulama:</b> <i>Zepp Life</i> seç → <b>"Kapatıldığında"</b> → <b>"Hemen Çalıştır"</b>.<br>
+        <b>3. Otomasyonun içine 4 blok ekle:</b><br>
+        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Ağırlık</b> (Sırala: Başlangıç Tarihi En Yeni, Sınır: 1)<br>
+        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Vücut Yağ Yüzdesi</b> (En Yeni, Sınır: 1)<br>
+        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Yağsız Vücut Kütlesi</b> (En Yeni, Sınır: 1)<br>
+        • <i>URL Aç</i> → Yukarıdaki <b>⚡ Otomasyon URL</b>'yi yapıştırıp değerleri <code>kg=</code>, <code>fat=</code>, <code>lbm=</code> sonuna bağla.<br>
+        <i>Not: Kas, Su %, Kemik ve BMR otomatik hesaplanır; haftada bir 📷 Zepp SS Tara ile Visseral Yağ'ı da birebir eşitleyebilirsin.</i>
+      </div>
+    </details>
+
+    ${logs.length ? `
+      <div class="card">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${logs.length})</div>
+        ${logs.slice().reverse().slice(0, 8).map(x => `
+          <div class="list-item" style="font-size:12px;">
+            <div>
+              <b>${escapeHtml(x.date)}</b> • <b>${x.kg} kg</b>
+              <div class="muted" style="font-size:11px;">${x.fatPct !== null ? `Yağ %${x.fatPct}` : ""}${x.muscleKg !== null ? ` • Kas ${x.muscleKg}kg` : ""}${x.waterPct !== null ? ` • Su %${x.waterPct}` : ""}</div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
+          </div>`).join("")}
+      </div>` : ""}
+  `;
 }
 
 export function setCorrelationRange(days) {
@@ -610,12 +1098,24 @@ export function recordWeightFromShortcut(kgRaw) {
   return { ok: true, kg: val, msg: `⚖️ ${val} kg kaydedildi!` };
 }
 
+
+function getUnifiedWeights() {
+  const map = new Map();
+  (Array.isArray(state.spor?.weights) ? state.spor.weights : []).forEach(w => {
+    if (w && w.date && Number(w.kg) > 0) map.set(w.date, { date: w.date, kg: Number(w.kg) });
+  });
+  (Array.isArray(state.spor?.bodyLogs) ? state.spor.bodyLogs : []).forEach(b => {
+    if (b && b.date && Number(b.kg) > 0) map.set(b.date, { date: b.date, kg: Number(b.kg) });
+  });
+  return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
 function buildCorrelationData(daysCount = 30) {
   const sl = ensureSleepState();
   const sleepTarget = Number(sl.targetHours) || 7.5;
   const nutTargets = state.spor.nutrition?.targets || { kcal: 2300, protein: 160, waterMl: 3000 };
   const nutDays = state.spor.nutrition?.days || {};
-  const weights = Array.isArray(state.spor.weights) ? state.spor.weights : [];
+  const weights = getUnifiedWeights();
   const history = Array.isArray(state.spor.history) ? state.spor.history : [];
 
   const weightByDate = {};
@@ -1565,10 +2065,15 @@ function renderSporInner(box) {
     registerEnabizHooks({ onChange: renderSpor });
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
-        <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korelasyon</div>
-        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
+        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
+        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('vucut')">⚖️ Vücut</div>
+        <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korel.</div>
+        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
       </div>`;
+    if (analitikSubTab === "vucut") {
+      box.innerHTML = subBar + renderVucutHtml();
+      return;
+    }
     if (analitikSubTab === "korelasyon") {
       box.innerHTML = subBar + renderKorelasyonHtml();
       return;
@@ -1597,7 +2102,7 @@ function renderSporInner(box) {
         <span class="badge amber">🏆 1RM: ${records[n].best1RM} kg</span>
       </div>`).join("");
 
-    const weights = state.spor.weights || [];
+    const weights = getUnifiedWeights();
     const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
     const meas = state.spor.measurements || [];
 
@@ -1637,16 +2142,15 @@ function renderSporInner(box) {
         ${prList}
       </div>` : ""}
 
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">⚖️ Kilo Takibi</div>
-        <div class="row" style="margin-bottom:10px;">
-          <input id="weightInput" type="number" step="0.1" placeholder="Örn: 78.5" style="margin:0;" />
-          <button class="btn btn-sm btn-green" onclick="addWeight()">Kaydet</button>
+      <div class="card" style="cursor:pointer;" onclick="setAnalitikSubTab('vucut')">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>
+            <div class="muted" style="font-size:11.5px;">Tüm tartı ve Mi Scale 2 trendleri tek ekranda toplandı</div>
+          </div>
+          <span class="badge amber">⚖️ Vücut →</span>
         </div>
-        ${renderSvgLineChart(weightPts, "#3b82f6", "kg")}
-        ${weights.length ? `<div style="margin-top:8px;">${weights.slice().reverse().slice(0, 5).map(w => `<div class="list-item"><span>${escapeHtml(w.date)}</span><b>${w.kg} kg</b></div>`).join("")}</div>` : ""}
       </div>
-
       <div class="card">
         <div style="font-weight:700;margin-bottom:8px;">📏 Vücut Ölçüleri (cm)</div>
         <div class="grid-4">

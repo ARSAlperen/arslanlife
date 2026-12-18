@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.1.1 (18 Ara 13:15)";
+const APP_VERSION = "7.1.2 (18 Ara 13:55)";
 let currentView = "home";
 let navHistory = [];
 
