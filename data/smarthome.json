@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T12:31:29.829905+00:00",
+  "updatedAt": "2026-12-18T13:01:35.897829+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -34,9 +34,9 @@
       "status": "ok",
       "summary": "Roborock S8 • 🧹 Süpürüyor",
       "metrics": [
-        "🔋 Şarj: %83",
+        "🔋 Şarj: %60",
         "Durum: 🧹 Süpürüyor",
-        "🧹 Son: 19.5 m² (23 dk)",
+        "🧹 Son: 38.7 m² (51 dk)",
         "Filtre: %98",
         "Ana Fırça: %99",
         "Yan Fırça: %99",
@@ -87,7 +87,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 5,
+    "totalSnapshots": 6,
     "totalDays": 2,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-18"
