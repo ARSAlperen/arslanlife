@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.1.0 (17 Ara 23:20)";
+const APP_VERSION = "7.1.1 (18 Ara 13:15)";
 let currentView = "home";
 let navHistory = [];
 
@@ -1797,6 +1797,7 @@ document.addEventListener("visibilitychange", () => {
 });
 document.addEventListener("pointerdown", () => trackPassiveSleepActivity(), { passive: true });
 updateHome();
+if (typeof window.__flushBootQueue === "function") window.__flushBootQueue();
 initFirebase();
 verifyApiKeys();
 loadPs5Deals(false);

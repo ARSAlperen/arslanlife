@@ -1,5 +1,34 @@
-import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Lazy non-blocking Firebase SDK loader: app.js opens instantly even offline or on slow gstatic.com
+let fbSdk = null;
+let fbSdkPromise = null;
+async function ensureFirebaseSdk() {
+  if (fbSdk) return fbSdk;
+  if (!fbSdkPromise) {
+    fbSdkPromise = Promise.race([
+      Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+      ]).then(([appMod, fsMod]) => {
+        fbSdk = {
+          initializeApp: appMod.initializeApp,
+          getApps: appMod.getApps,
+          deleteApp: appMod.deleteApp,
+          getFirestore: fsMod.getFirestore,
+          doc: fsMod.doc,
+          setDoc: fsMod.setDoc,
+          getDoc: fsMod.getDoc,
+          onSnapshot: fsMod.onSnapshot
+        };
+        return fbSdk;
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Firebase SDK zaman aşımı (12sn)")), 12000))
+    ]).catch((err) => {
+      fbSdkPromise = null;
+      throw err;
+    });
+  }
+  return fbSdkPromise;
+}
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
@@ -167,13 +196,14 @@ async function flushSharedNow() {
   state.meta.sharedUpdatedAt = now;
   saveLocal();
   try {
-    const roomRef = doc(db, "rooms", room);
+    if (!fbSdk) return;
+    const roomRef = fbSdk.doc(db, "rooms", room);
     try {
-      const snap = await getDoc(roomRef);
+      const snap = await fbSdk.getDoc(roomRef);
       if (snap.exists()) mergeSharedPayload(snap.data());
     } catch {}
 
-    await setDoc(roomRef, {
+    await fbSdk.setDoc(roomRef, {
       places: state.places,
       shared: state.shared,
       updatedAt: now
@@ -204,7 +234,8 @@ async function flushPersonalNow() {
   state.meta.personalUpdatedAt = now;
   saveLocal();
   try {
-    await setDoc(doc(db, "rooms", room, "profiles", profileId), {
+    if (!fbSdk) return;
+    await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), {
       spor: state.spor,
       films: state.films,
           filmSkipped: state.filmSkipped || [],
@@ -289,10 +320,11 @@ export async function initFirebase() {
   }
 
   try {
-    const existing = getApps();
-    for (const app of existing) await deleteApp(app);
-    const app = initializeApp(cfg);
-    db = getFirestore(app);
+    const sdk = await ensureFirebaseSdk();
+    const existing = sdk.getApps();
+    for (const app of existing) await sdk.deleteApp(app);
+    const app = sdk.initializeApp(cfg);
+    db = sdk.getFirestore(app);
 
     const room = getRoomCode();
     const profileId = state.config.profile || "alperen";
@@ -300,7 +332,7 @@ export async function initFirebase() {
 
     updateSyncBadge("offline", "Bulut");
 
-    unsubRoom = onSnapshot(doc(db, "rooms", room), (snap) => {
+    unsubRoom = sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => {
       updateSyncBadge("online", "Bulut");
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
@@ -326,7 +358,7 @@ export async function initFirebase() {
       updateSyncBadge("error", `Bulut Hatası (${err.code || "izin"})`);
     });
 
-    unsubProfile = onSnapshot(doc(db, "rooms", room, "profiles", profileId), (snap) => {
+    unsubProfile = sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => {
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
         const data = snap.data();
@@ -429,7 +461,7 @@ export async function initFirebase() {
       console.warn("Profile subcollection error:", err);
     });
 
-    unsubPartner = onSnapshot(doc(db, "rooms", room, "profiles", partnerId), (snap) => {
+    unsubPartner = sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
@@ -464,9 +496,10 @@ export async function diagnoseCloudConnection() {
     if (!res.ok) return { ok: false, message: `❌ Bağlantı kurulamadı: ${res.error}` };
   }
   try {
-    const roomRef = doc(db, "rooms", room);
-    const snap = await getDoc(roomRef);
-    await setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
+    const sdk = await ensureFirebaseSdk();
+    const roomRef = sdk.doc(db, "rooms", room);
+    const snap = await fbSdk.getDoc(roomRef);
+    await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     return {
       ok: true,
       message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"}.`

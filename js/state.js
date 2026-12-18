@@ -1,10 +1,9 @@
-export const APP_VERSION = "7.1.0 (17 Ara 23:20)";
+export const APP_VERSION = "6.6.8 (17 Ara 09:32)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
-  { id: "gebelik", icon: "🤰", label: "Gebelik" },
   { id: "liste", icon: "🛒", label: "Liste" },
   { id: "mekan", icon: "🍽️", label: "Mekan" },
   { id: "film", icon: "🎬", label: "Film" },
@@ -60,8 +59,6 @@ export const DEFAULT_STATE = {
     history: [],
     activeSession: null,
     weights: [],
-    bodyLogs: [],
-    profileGoal: null,
     measurements: [],
     timerMuted: false,
     nutrition: {
@@ -124,7 +121,6 @@ export const DEFAULT_STATE = {
     musicShares: [],
     filmShares: [],
     smartHomeCare: {},
-    pregnancy: null,
     medicines: [],
     plants: [],
     couplePulses: [],
@@ -162,7 +158,6 @@ export function normalizeState(saved) {
       targets: { ...base.spor.targets, ...(savedSpor.targets || {}) },
       history: Array.isArray(savedSpor.history) ? savedSpor.history : [],
       weights: Array.isArray(savedSpor.weights) ? savedSpor.weights : [],
-      bodyLogs: Array.isArray(savedSpor.bodyLogs) ? savedSpor.bodyLogs : [],
       measurements: Array.isArray(savedSpor.measurements) ? savedSpor.measurements : [],
       nutrition: {
         targets: { ...base.spor.nutrition.targets, ...(savedNut.targets || {}) },

@@ -798,7 +798,7 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <!-- KİTAP DETAY MODAL (v4.9) -->
   <div id="bookDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBookDetail()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
@@ -853,7 +853,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v6.7.0",
+          version: "v7.1.1",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -927,12 +927,41 @@
       } catch(e) {}
       if (origErr) return origErr.apply(console, arguments);
     };
+    var bootQueue = [];
+    var earlyFns = [
+      "openSettings", "openNutritionFromHome", "openApp", "openBodyFromHome",
+      "quickAddWater", "openQuickHubModal", "openSearchModal", "openToolsModal",
+      "openCoachModal", "openMonthlyReportModal", "nextZeynepLoveNote",
+      "goHome", "goBack", "setHubFilter", "openWeeklySummaryModal",
+      "runAiCommand", "toggleVoiceCommand", "openEdgeDock", "closeEdgeDock"
+    ];
+    earlyFns.forEach(function(fnName){
+      if (typeof window[fnName] !== "function") {
+        window[fnName] = function(){
+          bootQueue.push({ name: fnName, args: Array.prototype.slice.call(arguments) });
+        };
+      }
+    });
+    window.__flushBootQueue = function(){
+      var q = bootQueue.splice(0, bootQueue.length);
+      q.forEach(function(item){
+        try {
+          if (typeof window[item.name] === "function") window[item.name].apply(window, item.args);
+        } catch(e) {}
+      });
+    };
   })();
   </script>
   <div id="edgeDockZone" class="edge-dock-zone" aria-label="Hızlı Menü Tutamacı"><div class="edge-dock-handle"></div></div>
   <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
-  <script type="module" src="js/app.js?v=7.1.0"></script>
+  <script type="module">
+    import("./js/app.js?v=7.1.1").catch(function(err) {
+      if (typeof window.__arslanLogError === "function") {
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.1.1", err && err.stack);
+      }
+    });
+  </script>
 </body>
 </html>
