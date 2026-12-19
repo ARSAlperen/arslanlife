@@ -43,7 +43,7 @@ import {
 } from "./liste.js?v=6.0";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=7.4.6";
+} from "./muzik.js?v=7.4.7";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.4.6 (19 Ara 11:05)";
+const APP_VERSION = "7.4.7 (19 Ara 12:10)";
 let currentView = "home";
 let navHistory = [];
 
