@@ -931,6 +931,102 @@ export function recordBodyComposition(raw = {}) {
   return { ok: true, entry, msg: `⚖️ ${bits.join(" • ")} kaydedildi!` };
 }
 
+function normalizeBodyDate(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  // YYYY-MM-DD (or ISO timestamp starting with YYYY-MM-DD)
+  const iso = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (iso) {
+    return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  }
+  // DD.MM.YYYY or DD/MM/YYYY (Turkish Shortcuts date format)
+  const dmy = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return null;
+}
+
+function parseMetricSeries(seriesStr) {
+  const byDate = {};
+  if (!seriesStr) return byDate;
+  const rows = String(seriesStr).split(/[;\r\n]+/).map(r => r.trim()).filter(Boolean);
+  for (const row of rows) {
+    const parts = row.includes("|") ? row.split("|") : row.split(",");
+    if (parts.length < 2) continue;
+    const dt = normalizeBodyDate(parts[0]);
+    const val = parseNumLoose(parts.slice(1).join("."));
+    if (dt && val !== null) byDate[dt] = val; // latest entry for that day wins
+  }
+  return byDate;
+}
+
+export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "", source = "Apple Sağlık" } = {}) {
+  const byDate = {};
+  const ensureDay = (dt) => {
+    if (!byDate[dt]) byDate[dt] = { date: dt, source };
+    return byDate[dt];
+  };
+
+  // Format A: &batch=YYYY-MM-DD|kg|fat|lbm;... (supports | or , as column separator)
+  if (batch) {
+    const rows = String(batch).split(/[;\r\n]+/).map(r => r.trim()).filter(Boolean);
+    for (const row of rows) {
+      const cols = row.includes("|") ? row.split("|") : row.split(",");
+      if (cols.length < 2) continue;
+      const dt = normalizeBodyDate(cols[0]);
+      if (!dt) continue;
+      const d = ensureDay(dt);
+      if (cols[1] !== undefined && cols[1].trim() !== "") d.kg = cols[1].trim();
+      if (cols[2] !== undefined && cols[2].trim() !== "") d.fat = cols[2].trim();
+      if (cols[3] !== undefined && cols[3].trim() !== "") d.lbm = cols[3].trim();
+      if (cols[4] !== undefined && cols[4].trim() !== "") d.muscle = cols[4].trim();
+    }
+  }
+
+  // Format B: Separate parallel metric series (&w=YYYY-MM-DD|kg;...&f=YYYY-MM-DD|fat;...&l=YYYY-MM-DD|lbm;...)
+  const wMap = parseMetricSeries(w);
+  const fMap = parseMetricSeries(f);
+  const lMap = parseMetricSeries(l);
+  for (const [dt, val] of Object.entries(wMap)) ensureDay(dt).kg = val;
+  for (const [dt, val] of Object.entries(fMap)) ensureDay(dt).fat = val;
+  for (const [dt, val] of Object.entries(lMap)) ensureDay(dt).lbm = val;
+
+  const sortedDates = Object.keys(byDate).sort();
+  if (!sortedDates.length) {
+    return { ok: false, count: 0, msg: "⚠️ Toplu tartı verisinde geçerli tarih/kilo bulunamadı." };
+  }
+
+  const savedEntries = [];
+  for (const dt of sortedDates) {
+    const rec = byDate[dt];
+    if (rec.kg === undefined || rec.kg === null) continue;
+    const res = recordBodyComposition(rec);
+    if (res.ok && res.entry) savedEntries.push(res.entry);
+  }
+  if (!savedEntries.length) {
+    return { ok: false, count: 0, msg: "⚠️ Geçerli kilo ölçümü bulunamadı." };
+  }
+  const latest = savedEntries[savedEntries.length - 1];
+  const label = savedEntries.length === 1
+    ? `⚖️ ${latest.date}: ${latest.kg} kg${latest.fatPct !== null ? ` • %${latest.fatPct} yağ` : ""} kaydedildi!`
+    : `⚖️ ${savedEntries.length} günlük tartı güncellendi! (Son: ${latest.kg} kg${latest.fatPct !== null ? ` • %${latest.fatPct} yağ` : ""})`;
+  return { ok: true, count: savedEntries.length, entries: savedEntries, latest, msg: label };
+}
+
+export function triggerBodySyncShortcut() {
+  showToast("⚖️ Apple Sağlık (Son 7 Gün) kestirmesi açılıyor...", { type: "info", duration: 3000 });
+  const url = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Tarti")}`;
+  setTimeout(() => { window.location.href = url; }, 120);
+}
+
 export function saveManualBodyLog() {
   const res = recordBodyComposition({
     kg: document.getElementById("bodyInKg")?.value,
@@ -1059,12 +1155,13 @@ function renderVucutHtml() {
       </div>
 
       <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn btn-xs btn-green" style="flex:1.2;" onclick="triggerBodySyncShortcut()">🔄 Tartıyı Çek (7 Gün)</button>
         <label class="btn btn-xs btn-purple" style="flex:1;text-align:center;cursor:pointer;margin:0;">
-          ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS Tara"}
+          ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS"}
           <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
         </label>
-        <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="copyShortcutUrl('body')">⚡ Otomasyon URL</button>
         <button class="btn btn-xs btn-ghost" onclick="toggleBodyManualForm()">✏️ Manuel</button>
+        <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('body')" title="Otomasyon URL Kopyala">⚡</button>
       </div>
 
       ${bodyManualOpen ? `
