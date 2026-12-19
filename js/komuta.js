@@ -2,7 +2,7 @@ import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
 } from "./state.js?v=6.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.1";
 import { getWeeklyStats } from "./spor.js?v=7.5.0";
 import { getDayNutrition } from "./beslenme.js?v=7.3.8";
 import { showToast } from "./ui.js?v=6.0";

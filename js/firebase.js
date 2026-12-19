@@ -518,6 +518,21 @@ export async function initFirebase() {
           saveLocal();
           uiCallbacks.onPersonalUpdate();
         }
+        // Check silent background scale fields (w, f, l) written via Firestore REST PATCH on this profile doc
+        const scaleW = String(data.w || "").trim();
+        const scaleF = String(data.f || "").trim();
+        const scaleL = String(data.l || "").trim();
+        const scaleBatch = String(data.batch || "").trim();
+        if (scaleW || scaleBatch) {
+          const sig = `${scaleW}|${scaleF}|${scaleL}|${scaleBatch}`;
+          if (state.meta?.lastScaleInboxSig !== sig) {
+            try {
+              uiCallbacks.onScaleInbox({ w: scaleW, f: scaleF, l: scaleL, batch: scaleBatch, sig });
+            } catch (e) {
+              console.warn("onScaleInbox error:", e);
+            }
+          }
+        }
       } else {
         const hasLocalData = (state.spor.history && state.spor.history.length > 0) ||
           (state.spor.weights && state.spor.weights.length > 0) ||
@@ -555,26 +570,7 @@ export async function initFirebase() {
       console.warn("Partner profile read warning:", err);
     });
 
-    // Silent background Apple Health / Zepp Life scale inbox listener
-    const myProfileId = state.config.profile || "alperen";
-    unsubScaleInbox = sdk.onSnapshot(sdk.doc(db, "rooms", room, "scaleInbox", myProfileId), (snap) => {
-      if (!snap.exists()) return;
-      const d = snap.data() || {};
-      const w = String(d.w || "").trim();
-      const f = String(d.f || "").trim();
-      const l = String(d.l || "").trim();
-      const batch = String(d.batch || "").trim();
-      if (!w && !batch) return;
-      const sig = `${w}|${f}|${l}|${batch}`;
-      if (state.meta?.lastScaleInboxSig === sig) return;
-      try {
-        uiCallbacks.onScaleInbox({ w, f, l, batch, sig });
-      } catch (e) {
-        console.warn("onScaleInbox error:", e);
-      }
-    }, (err) => {
-      console.warn("Scale inbox listener error:", err);
-    });
+    // Scale inbox fields (w, f, l) are read directly from rooms/{room}/profiles/{profileId} above.
 
     return { ok: true, error: null };
   } catch (e) {
@@ -619,5 +615,5 @@ export function getScaleBackgroundRestUrl() {
   if (!cfg || !cfg.projectId || !cfg.apiKey) return "";
   const room = getRoomCode();
   const profile = state.config.profile || "alperen";
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/scaleInbox/${encodeURIComponent(profile)}?key=${encodeURIComponent(cfg.apiKey)}`;
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/profiles/${encodeURIComponent(profile)}?updateMask.fieldPaths=w&updateMask.fieldPaths=f&updateMask.fieldPaths=l&key=${encodeURIComponent(cfg.apiKey)}`;
 }

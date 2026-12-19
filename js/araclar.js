@@ -3,7 +3,7 @@ import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
 } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.5.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini } from "./gemini.js?v=7.3.5";
 import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.5.0";
 import { getDayNutrition } from "./beslenme.js?v=7.3.8";

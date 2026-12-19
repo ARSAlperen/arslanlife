@@ -1,5 +1,5 @@
 import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=6.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";

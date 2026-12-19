@@ -1,5 +1,5 @@
 import { state, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=7.5.0";
+import { pushPersonalToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 

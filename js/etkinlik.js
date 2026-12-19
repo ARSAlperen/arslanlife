@@ -3,7 +3,7 @@ import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
 } from "./state.js?v=6.0";
 import { getForecastForDate } from "./hava.js?v=7.3.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.1";
 import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";

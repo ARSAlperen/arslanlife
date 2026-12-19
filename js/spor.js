@@ -2,7 +2,7 @@ import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=6.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=7.5.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=7.5.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {

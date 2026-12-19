@@ -15,7 +15,7 @@ import {
 } from "./gemini.js?v=7.3.5";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=7.5.0";
+} from "./firebase.js?v=7.5.1";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.5.0 (19 Ara 14:15)";
+const APP_VERSION = "7.5.1 (19 Ara 14:35)";
 let currentView = "home";
 let navHistory = [];
 
