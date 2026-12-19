@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T13:01:36.854914+00:00",
+  "updatedAt": "2026-12-19T13:05:08.780897+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -54,24 +54,24 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 10 µg/m³ (Çok İyi)",
+        "PM2.5: 8 µg/m³ (Çok İyi)",
         "HEPA Filtre: %42 (122g)"
       ],
       "alertText": ""
     },
     "petzero": {
       "connected": true,
-      "status": "ok",
-      "summary": "Mama haznesi normal",
+      "status": "alert",
+      "summary": "Mama haznesi boş / azaldı!",
       "metrics": [
-        "Mama Haznesi: Normal",
+        "Mama Haznesi: AZALDI / BOŞ!",
         "🔋 Pil: Yüksek",
         "Son Porsiyon: 3",
         "Porsiyon: 6",
         "Manuel: 1 porsiyon",
         "Otomatik: 3 porsiyon"
       ],
-      "alertText": ""
+      "alertText": "🍽️ PetZero mama haznesi boşaldı! Hemen mama ekle."
     }
   },
   "catHistory": [
@@ -87,13 +87,18 @@
       "visits": null,
       "weightKg": 5.8,
       "waterAlert": false,
-      "foodAlert": false
+      "foodAlert": true
     }
   ],
-  "catAnomalies": [],
-  "lastAlerts": {},
+  "catAnomalies": [
+    "🍖 PetZero Mama: 🍽️ PetZero mama haznesi boşaldı! Hemen mama ekle."
+  ],
+  "lastAlerts": {
+    "petzero": "🍽️ PetZero mama haznesi boşaldı! Hemen mama ekle.",
+    "cat_anom_0": "🍖 PetZero Mama: 🍽️ PetZero mama haznesi boşaldı! Hemen mama ekle."
+  },
   "historyStats": {
-    "totalSnapshots": 61,
+    "totalSnapshots": 62,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-19"
