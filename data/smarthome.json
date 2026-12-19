@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T23:31:25.657101+00:00",
+  "updatedAt": "2026-12-19T00:01:41.189731+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -83,12 +83,19 @@
       "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
+    },
+    {
+      "date": "2026-12-19",
+      "visits": null,
+      "weightKg": 5.8,
+      "waterAlert": false,
+      "foodAlert": false
     }
   ],
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 31,
+    "totalSnapshots": 32,
     "totalDays": 3,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-19"
