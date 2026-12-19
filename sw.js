@@ -1,7 +1,7 @@
 // ArslanLife v7.4.9 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 4 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v7.4.9";
+const CACHE_NAME = "arslanlife-netfirst-v7.7.2";
 const NETWORK_TIMEOUT_MS = 4000;
 const SHELL_PRECACHE = [
   "./",
