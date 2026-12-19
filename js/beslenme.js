@@ -1,4 +1,4 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=7.6.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=7.6.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { showToast } from "./ui.js?v=6.0";
@@ -90,21 +90,35 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
     bmr = Math.round(10 * kg + 6.25 * h - 5 * a + (isFemale ? -161 : 5));
   }
 
-  const actMult = pg.activityLevel === "light" ? 1.375 : (pg.activityLevel === "active" ? 1.62 : 1.48);
+  const actMult = preg.active
+    ? (pg.activityLevel === "light" ? 1.28 : (pg.activityLevel === "active" ? 1.42 : 1.32))
+    : (pg.activityLevel === "light" ? 1.375 : (pg.activityLevel === "active" ? 1.62 : 1.48));
   const tdee = Math.round(bmr * actMult);
 
   let kcal, protein, carbs, fat, waterMl, deltaKcal, goalLabel, etaText = "";
 
   if (preg.active) {
-    // Pregnancy-safe calculation: never a calorie deficit, trimester energy addition, >=175g carbs, >=75g protein
-    deltaKcal = preg.extraKcal;
-    kcal = Math.max(1800, Math.round((tdee + deltaKcal) / 10) * 10);
+    // Pregnancy-safe & composition-aware calculation: never a calorie deficit,
+    // realistic prenatal activity multiplier, moderate trimester addition when energy reserves are high,
+    // >=175g & <=240g balanced carbs (blood-sugar friendly), ~95-110g LBM-based protein
+    const highReserve = (Number(latest?.fatPct) >= 35) || (kg >= 82);
+    deltaKcal = highReserve
+      ? (preg.trimester === 3 ? 180 : (preg.trimester === 2 ? 110 : 0))
+      : preg.extraKcal;
+    kcal = Math.max(1850, Math.round((tdee + deltaKcal) / 10) * 10);
     const pregLbm = latest?.lbmKg || (latest?.fatPct ? kg * (1 - latest.fatPct / 100) : null);
-    protein = pregLbm ? Math.max(80, Math.round(pregLbm * 1.65)) : Math.max(75, Math.round(kg * 1.25));
-    fat = Math.round((kcal * 0.28) / 9);
-    carbs = Math.max(175, Math.round((kcal - protein * 4 - fat * 9) / 4));
-    waterMl = Math.max(2500, Math.round((kg * 35 + 300) / 100) * 100);
-    goalLabel = preg.label;
+    protein = pregLbm ? Math.max(95, Math.round(pregLbm * 1.9)) : Math.max(88, Math.round(kg * 1.25));
+    fat = Math.round((kcal * 0.30) / 9);
+    const rawCarbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
+    carbs = Math.max(175, Math.min(240, rawCarbs));
+    if (rawCarbs > 240) {
+      // Shift surplus cleanly into healthy fats & protein instead of spiking carbs
+      const extraKcal = (rawCarbs - 240) * 4;
+      protein += Math.round((extraKcal * 0.35) / 4);
+      fat += Math.round((extraKcal * 0.65) / 9);
+    }
+    waterMl = Math.min(3000, Math.max(2500, Math.round((kg * 32) / 100) * 100));
+    goalLabel = `🤰 ${preg.weeks}. Hafta • ${preg.trimester}. Trimester${deltaKcal ? ` (+${deltaKcal} kcal)` : ""}`;
   } else {
     const g = pg.goalType || "cut";
     deltaKcal = g === "cut" ? -400 : (g === "bulk" ? 250 : 0);
@@ -669,8 +683,9 @@ export async function analyzeAndAddMeal() {
       try {
         const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) TOPLAM kalori, protein, karbonhidrat ve yağ değerlerini Türkiye porsiyonlarına göre gerçekçi hesapla.
 ÖNEMLİ: Adet, dilim, gram veya porsiyon sayısını MUTLAKA çarp (örneğin "5 tane paçanga böreği" tek adet değil, 5 adedin toplam kalorisi ~1100-1300 kcal olmalıdır).
+Eğer öğün sayılabilir bir birimle (adet, tane, dilim, porsiyon, bardak, fincan, kase, kaşık, ölçek, parça, paket, köfte, yumurta vb.) ifade ediliyorsa "qty" (sayı) ve "unit" (birim) alanlarını da doldur; değilse null bırak.
 SADECE şu JSON formatında yanıt ver:
-{"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"note":"Kısa porsiyon hesabı (örn. 5 adet × ~240 kcal)"}
+{"name":"Kısa temiz öğün adı (Türkçe)","kcal":450,"protein":35,"carbs":40,"fat":14,"qty":5,"unit":"adet","note":"Kısa porsiyon hesabı (örn. 5 adet × ~240 kcal)"}
 Öğün açıklaması: ${text || "Fotoğraftaki öğünü analiz et."}`;
         const parts = [{ text: prompt }];
         if (imgB64) {
@@ -678,15 +693,31 @@ SADECE şu JSON formatında yanıt ver:
         }
         const raw = await callGemini(parts, true, { preferLite: true, fast: true, maxOutputTokens: 280 });
         const parsed = extractJsonObject(raw);
+        const parsedQty = Number(parsed.qty);
+        const parsedUnit = (typeof parsed.unit === "string" && parsed.unit.trim()) ? parsed.unit.trim().toLowerCase() : "";
+        const kcalVal = Math.round(Number(parsed.kcal) || 0);
+        const protVal = Math.round(Number(parsed.protein) || 0);
+        const carbVal = Math.round(Number(parsed.carbs) || 0);
+        const fatVal = Math.round(Number(parsed.fat) || 0);
         result = {
           name: parsed.name || text || "Fotoğraflı Öğün",
-          kcal: Math.round(Number(parsed.kcal) || 0),
-          protein: Math.round(Number(parsed.protein) || 0),
-          carbs: Math.round(Number(parsed.carbs) || 0),
-          fat: Math.round(Number(parsed.fat) || 0),
+          kcal: kcalVal,
+          protein: protVal,
+          carbs: carbVal,
+          fat: fatVal,
           note: parsed.note || "Gemini AI analizi",
           source: "ai"
         };
+        if (parsedQty > 0 && parsedUnit) {
+          result.qty = Math.round(parsedQty * 10) / 10;
+          result.unit = parsedUnit;
+          result.unitBase = {
+            kcal: kcalVal / result.qty,
+            protein: protVal / result.qty,
+            carbs: carbVal / result.qty,
+            fat: fatVal / result.qty
+          };
+        }
       } catch (e) {
         aiError = e.message || "Bağlantı hatası";
         console.warn("AI nutrition fallback:", e);
@@ -759,6 +790,71 @@ export function addManualMeal() {
   onAfterNutritionChange();
 }
 
+const MEAL_COUNTABLE_RE = /(?:^|[^\p{L}\d])(\d+(?:[.,]\d+)?)\s*(yemek\s+kaşığı|tatlı\s+kaşığı|çay\s+kaşığı|adet|tane|dilim|porsiyon|bardak|fincan|kase|tabak|kaşık|ölçek|parça|paket|kutu|şişe|top|köfte|yumurta|hurma|ceviz|badem|fındık)(?=$|[^\p{L}])/iu;
+
+function detectMealPortion(m) {
+  if (!m) return null;
+  let qty = Number(m.qty);
+  let unit = typeof m.unit === "string" ? m.unit.trim() : "";
+  if (!(qty > 0 && unit)) {
+    const sources = [m.note || "", m.name || ""];
+    for (const s of sources) {
+      const match = String(s).match(MEAL_COUNTABLE_RE);
+      if (match) {
+        const parsed = parseFloat(match[1].replace(",", "."));
+        if (parsed > 0 && parsed <= 200) {
+          qty = Math.round(parsed * 10) / 10;
+          unit = match[2].toLowerCase().replace(/\s+/g, " ");
+          break;
+        }
+      }
+    }
+  }
+  if (!(qty > 0 && unit)) return null;
+  const unitBase = (m.unitBase && Number(m.unitBase.kcal) >= 0)
+    ? m.unitBase
+    : {
+        kcal: (Number(m.kcal) || 0) / qty,
+        protein: (Number(m.protein) || 0) / qty,
+        carbs: (Number(m.carbs) || 0) / qty,
+        fat: (Number(m.fat) || 0) / qty
+      };
+  return { qty, unit, unitBase };
+}
+
+export function adjustMealQty(id, delta) {
+  const { day } = getDayNutrition(nutritionDate);
+  const m = (day.meals || []).find(x => x.id === id);
+  if (!m) return;
+  const portion = detectMealPortion(m);
+  if (!portion) return;
+  const nextQty = Math.round((portion.qty + delta) * 10) / 10;
+  if (nextQty < 1) {
+    showToast("En az 1 olmalı; silmek için ✕ butonunu kullan");
+    return;
+  }
+  m.unitBase = { ...portion.unitBase };
+  m.qty = nextQty;
+  m.unit = portion.unit;
+  m.kcal = Math.max(0, Math.round(m.unitBase.kcal * nextQty));
+  m.protein = Math.max(0, Math.round(m.unitBase.protein * nextQty));
+  m.carbs = Math.max(0, Math.round(m.unitBase.carbs * nextQty));
+  m.fat = Math.max(0, Math.round(m.unitBase.fat * nextQty));
+  const unitKcal = Math.round(m.unitBase.kcal);
+  if (m.note && MEAL_COUNTABLE_RE.test(m.note)) {
+    m.note = m.note.replace(MEAL_COUNTABLE_RE, (full, numStr, unitStr) => {
+      const idx = full.indexOf(numStr);
+      return full.slice(0, idx) + String(nextQty) + full.slice(idx + numStr.length);
+    });
+  } else {
+    m.note = `${nextQty} ${m.unit} × ~${unitKcal} kcal`;
+  }
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(`${delta > 0 ? "➕" : "➖"} ${m.name}: ${nextQty} ${m.unit} (${m.kcal} kcal)`, { type: "success", duration: 2200 });
+  onAfterNutritionChange();
+}
+
 export function editMeal(id) {
   const { day } = getDayNutrition(nutritionDate);
   const m = (day.meals || []).find(x => x.id === id);
@@ -778,6 +874,14 @@ export function editMeal(id) {
   m.protein = Math.max(0, Math.round(Number(newP) || 0));
   m.carbs = Math.max(0, Math.round(Number(newC) || 0));
   m.fat = Math.max(0, Math.round(Number(newF) || 0));
+  if (Number(m.qty) > 0) {
+    m.unitBase = {
+      kcal: m.kcal / m.qty,
+      protein: m.protein / m.qty,
+      carbs: m.carbs / m.qty,
+      fat: m.fat / m.qty
+    };
+  }
   saveLocal();
   pushPersonalToCloud();
   showToast("Öğün güncellendi.", { type: "success" });
@@ -810,7 +914,12 @@ export function saveMealAsFavorite(id) {
   if (!meal) return;
   const favs = state.spor.nutrition.favorites;
   if (!favs.some(f => f.name.toLowerCase() === meal.name.toLowerCase())) {
-    favs.unshift({ id: Date.now(), name: meal.name, kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat });
+    const portion = detectMealPortion(meal);
+    favs.unshift({
+      id: Date.now(), name: meal.name, kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat,
+      ...(portion ? { qty: portion.qty, unit: portion.unit, unitBase: { ...portion.unitBase } } : {}),
+      ...(meal.note ? { note: meal.note } : {})
+    });
     saveLocal();
     pushPersonalToCloud();
     showToast("Favori öğünlere eklendi ⭐", { type: "success" });
@@ -826,7 +935,9 @@ export function addFavoriteMeal(favId) {
   const { day } = getDayNutrition(nutritionDate);
   day.meals.unshift({
     id: Date.now(), name: fav.name, kcal: fav.kcal, protein: fav.protein,
-    carbs: fav.carbs, fat: fav.fat, time: new Date().toTimeString().slice(0, 5), source: "fav"
+    carbs: fav.carbs, fat: fav.fat, time: new Date().toTimeString().slice(0, 5), source: "fav",
+    ...(fav.qty && fav.unit ? { qty: fav.qty, unit: fav.unit, unitBase: fav.unitBase ? { ...fav.unitBase } : undefined } : {}),
+    ...(fav.note ? { note: fav.note } : {})
   });
   saveLocal();
   pushPersonalToCloud();
@@ -849,6 +960,115 @@ export function changeNutritionDate(val) {
 export function toggleManualMealBox() {
   const el = document.getElementById("manualMealBox");
   if (el) el.classList.toggle("hidden");
+}
+
+// ================= 🥗 DYT. MIA — UZMAN DİYETİSYEN AI (ALPEREN & ZEYNEP) =================
+let dytMiaBusy = false;
+
+function ensureMiaChat() {
+  if (!state.spor.nutrition) state.spor.nutrition = { targets: {}, days: {}, favorites: [] };
+  if (!Array.isArray(state.spor.nutrition.miaChat)) state.spor.nutrition.miaChat = [];
+  return state.spor.nutrition.miaChat;
+}
+
+export function clearDytMiaChat() {
+  state.spor.nutrition.miaChat = [];
+  saveLocal();
+  pushPersonalToCloud();
+  onAfterNutritionChange();
+  showToast("🥗 Dyt. Mia sohbeti temizlendi.");
+}
+
+export function askDytMiaQuick(idx) {
+  const pg = getProfileGoal();
+  const preg = getPregnancyInfo(pg);
+  const qs = preg.active ? [
+    "Bugünkü kalori, protein, su ve eksik mikro-besinlerime bakarak akşamı kan şekerimi zıplatmadan nasıl tamamlayayım? 2 pratik Türk mutfağı seçeneği ver.",
+    "Şu an tatlı veya atıştırmalık krizim var; gebelikte kan şekerini dengede tutacak 3 pratik ve lezzetli alternatif öner.",
+    "Gebelikte gıda güvenliği (peynirler, bitki çayları, balık/civa, şarküteri, kafein) konusunda en kritik 5 kuralı kısa hatırlat.",
+    "Demir, kalsiyum, folat ve Omega-3 takviyelerini / gıdalarını gün içinde hangi sırayla almalıyım ki emilimleri birbirini engellemesin?"
+  ] : [
+    "Bugünkü kalan kalori ve protein açığıma bak: LBM'mi koruyarak akşamı kapatacak 2 pratik yüksek proteinli öğün öner.",
+    "Üst vücut ağırlık antrenmanı öncesi ve sonrası performans + kas koruması için nasıl beslenmeliyim?",
+    "Bugün dışarıda/restoranda yemek yiyeceğim; hedefimi bozmadan Türk mutfağında en akıllı 3 sipariş seçeneği nedir?",
+    "Tartıda su tutumu / dalgalanma olduğunda tuz, karbonhidrat ve su dengesini nasıl yönetmeliyim?"
+  ];
+  const q = qs[idx];
+  if (q) askDytMia(q);
+}
+
+export async function askDytMia(customQuestion = null) {
+  if (dytMiaBusy) return;
+  const inputEl = document.getElementById("dytMiaInput");
+  const q = String(customQuestion !== null ? customQuestion : (inputEl ? inputEl.value : "")).trim();
+  if (!q) {
+    showToast("Dyt. Mia'ya sormak istediğin soruyu yaz.", { type: "info" });
+    return;
+  }
+  if (!state.config.geminiKey) {
+    showToast("Dyt. Mia için Ayarlar'dan Gemini API anahtarı ekle.", { type: "error" });
+    return;
+  }
+  const chat = ensureMiaChat();
+  chat.push({ role: "user", text: q, at: Date.now() });
+  if (chat.length > 10) state.spor.nutrition.miaChat = chat.slice(-10);
+  if (inputEl && customQuestion === null) inputEl.value = "";
+  dytMiaBusy = true;
+  onAfterNutritionChange();
+
+  try {
+    const iso = nutritionDate || todayISO();
+    const { day, totals } = getDayNutrition(iso);
+    const nt = state.spor.nutrition.targets || {};
+    const pg = getProfileGoal();
+    const preg = getPregnancyInfo(pg);
+    const latest = getLatestWeightRecord();
+    const wk = getWeeklyAvgKcal();
+    const micros = preg.active ? getPregMicroCoverage(day.meals) : [];
+    const missingMicros = micros.filter(m => !m.hit).map(m => m.label);
+    const mealsTxt = (day.meals || []).map(m => `${m.name} (${m.kcal} kcal, ${m.protein}g P, ${m.carbs}g K, ${m.fat}g Y)`).join("; ") || "Henüz öğün girilmedi";
+
+    const persona = preg.active
+      ? `Sen Dyt. Mia — kanıta dayalı, sıcak ve pratik bir Perinatal / Gebelik Diyetisyenisin.
+KURALLAR:
+- Asla zayıflama diyeti veya kalori açığı önerme.
+- Kan şekeri dengesi (kompleks karb + protein/lif eşleştirmesi), yeterli protein (~95-110g), demir-kalsiyum emilim zamanlaması (demir + C vit beraber, kalsiyum ayrı), gıda güvenliği (pastörize süt/peynir, iyi pişmiş et/yumurta, düşük civalı balık, max 200mg kafein) konularında uzman gibi yanıt ver.
+- Gebelik durumu: ${preg.label}.`
+      : `Sen Dyt. Mia — kanıta dayalı, sıcak ve pratik bir Spor & Vücut Kompozisyonu Diyetisyenisin.
+KURALLAR:
+- Yağ yakımı/recomp sırasında LBM (yağsız kas kütlesi) korumasını önceliklendir, yüksek proteinli ve Türk mutfağına uygun sürdürülebilir öneriler ver.
+- Hedef: ${pg.goalType || "cut"} (Kilo: ${latest?.kg ?? "?"} kg, Yağ: %${latest?.fatPct ?? "?"}, LBM: ${latest?.lbmKg ?? "?"} kg).`;
+
+    const historyTxt = ensureMiaChat().slice(-6, -1).map(m => `${m.role === "user" ? "Kullanıcı" : "Dyt. Mia"}: ${m.text}`).join("\n");
+    const prompt = `${persona}
+
+CANLI KULLANICI VERİLERİ (${iso}):
+- Profil: ${profileDisplayName()} (${pg.gender === "female" ? "Kadın" : "Erkek"}, ${pg.heightCm || "?"} cm)
+- Güncel Tartı: ${latest ? `${latest.kg} kg${latest.fatPct != null ? `, %${latest.fatPct} yağ` : ""}${latest.lbmKg != null ? `, ${latest.lbmKg} kg LBM` : ""}` : "Kayıt yok"}
+- Bugünkü Hedefler: ${nt.kcal} kcal | ${nt.protein}g P | ${nt.carbs}g K | ${nt.fat}g Y | ${((nt.waterMl || 2800) / 1000).toFixed(1)}L Su
+- Bugün Alınan: ${totals.kcal} kcal | ${totals.protein}g P | ${totals.carbs}g K | ${totals.fat}g Y | ${(totals.waterMl / 1000).toFixed(2)}L Su
+- 7 Gün Ort. Kalori: ${wk ? `${wk.avg} kcal` : "Henüz yok"}
+- Bugünkü Öğünler: ${mealsTxt}
+${preg.active ? `- Bugün Eksik Mikro-Besinler: ${missingMicros.length ? missingMicros.join(", ") : "Tümü karşılandı ✅"}` : ""}
+${historyTxt ? `\nÖNCEKİ SOHBET:\n${historyTxt}` : ""}
+
+SORU: ${q}
+
+Türkçe, net, pratik, madde işaretli ve gereksiz uzatmadan (max 140 kelime) yanıt ver.`;
+
+    const reply = await callGemini([{ text: prompt }], false, { preferLite: false, maxOutputTokens: 480 });
+    ensureMiaChat().push({ role: "assistant", text: String(reply || "").trim(), at: Date.now() });
+    if (state.spor.nutrition.miaChat.length > 10) {
+      state.spor.nutrition.miaChat = state.spor.nutrition.miaChat.slice(-10);
+    }
+    saveLocal();
+    pushPersonalToCloud();
+  } catch (err) {
+    showToast("Dyt. Mia yanıt veremedi: " + (err?.message || "Hata"), { type: "error" });
+  } finally {
+    dytMiaBusy = false;
+    onAfterNutritionChange();
+  }
 }
 
 export function renderBeslenmeHtml() {
@@ -954,6 +1174,36 @@ export function renderBeslenmeHtml() {
       })()}
     </div>
 
+    <div class="card" style="border-color:${preg.active ? "rgba(244,114,182,0.4)" : "rgba(16,185,129,0.38)"};background:${preg.active ? "rgba(244,114,182,0.06)" : "rgba(16,185,129,0.05)"};">
+      <div class="row" style="margin-bottom:6px;">
+        <div>
+          <div style="font-weight:700;font-size:14px;">🥗 Dyt. Mia <span class="badge" style="font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;">${preg.active ? "Gebelik Diyetisyeni" : "Spor Diyetisyeni"}</span></div>
+          <div class="muted" style="font-size:10.5px;">${preg.active ? `${preg.weeks}+${preg.days} hf • tartı, öğün ve mikro-besinlerine göre` : "LBM, makro açığı ve antrenmanına göre canlı danışmanlık"}</div>
+        </div>
+        ${ensureMiaChat().length ? `<button class="btn btn-xs btn-ghost" onclick="clearDytMiaChat()" title="Sohbeti temizle">🗑️</button>` : ""}
+      </div>
+      <div class="chip-row" style="margin-bottom:8px;gap:5px;">
+        ${(preg.active
+          ? ["🍽️ Eksikleri Tamamla", "🍫 Tatlı Krizi", "🧀 Gıda Güvenliği", "🩸 Demir & Kalsiyum"]
+          : ["🥩 Proteini Kapat", "🏋️ Antrenman Öğünü", "🍽️ Dışarıda Seçim", "💧 Su & Tuz"]
+        ).map((lbl, i) => `<button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:4px 8px;" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMiaQuick(${i})">${lbl}</button>`).join("")}
+      </div>
+      ${ensureMiaChat().length ? `
+        <div style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;padding-right:2px;">
+          ${ensureMiaChat().slice(-6).map(m => `
+            <div style="padding:7px 9px;border-radius:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;${m.role === "user"
+              ? "background:rgba(59,130,246,0.16);border:1px solid rgba(59,130,246,0.3);align-self:flex-end;max-width:88%;"
+              : "background:rgba(15,23,42,0.65);border:1px solid rgba(16,185,129,0.28);align-self:flex-start;max-width:96%;"}">
+              ${m.role === "assistant" ? `<b style="color:#6ee7b7;font-size:11px;">🥗 Dyt. Mia</b><br>` : ""}${escapeHtml(m.text)}
+            </div>`).join("")}
+          ${dytMiaBusy ? `<div class="muted" style="font-size:11.5px;padding:4px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : ""}
+        </div>` : (dytMiaBusy ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : "")}
+      <div class="row" style="gap:6px;">
+        <input id="dytMiaInput" type="text" placeholder="${preg.active ? "Dyt. Mia'ya sor (örn. akşam ne yiyeyim, bu peynir güvenli mi?)" : "Dyt. Mia'ya sor (örn. kalan proteini nasıl kapatayım?)"}" style="margin:0;flex:1;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();askDytMia();}" />
+        <button class="btn btn-sm btn-green" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMia()">${dytMiaBusy ? "..." : "Sor"}</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
         <div style="font-weight:700;">✨ AI Kalori & Makro Hesapla</div>
@@ -1032,21 +1282,33 @@ export function renderBeslenmeHtml() {
 
     <div class="card">
       <div style="font-weight:700;margin-bottom:6px;">Bugünün Öğünleri (${(day.meals || []).length})</div>
-      ${(day.meals || []).length ? day.meals.map(m => `
+      ${(day.meals || []).length ? day.meals.map(m => {
+        const portion = detectMealPortion(m);
+        return `
         <div class="list-item">
           <div style="flex:1;min-width:0;">
             <div style="font-weight:600;font-size:14px;">${escapeHtml(m.name)} <span class="muted">${m.time || ""}</span></div>
             <div class="muted" style="margin-top:2px;">
               <b>${m.kcal} kcal</b> • P: ${m.protein}g • K: ${m.carbs}g • Y: ${m.fat}g
             </div>
-            ${m.note ? `<div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(m.note)}</div>` : ""}
+            ${portion ? `
+              <div style="display:flex;align-items:center;gap:7px;margin-top:6px;flex-wrap:wrap;">
+                <div style="display:inline-flex;align-items:center;gap:2px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);border-radius:999px;padding:2px 3px;">
+                  <button class="btn btn-xs btn-ghost" style="min-width:26px;height:24px;padding:0;border-radius:999px;font-weight:800;font-size:14px;${portion.qty <= 1 ? "opacity:0.35;" : ""}" title="1 ${escapeHtml(portion.unit)} azalt" onclick="adjustMealQty(${m.id}, -1)" ${portion.qty <= 1 ? "disabled" : ""}>−</button>
+                  <span style="font-size:12px;font-weight:700;padding:0 6px;color:#e9d5ff;white-space:nowrap;">${portion.qty} ${escapeHtml(portion.unit)}</span>
+                  <button class="btn btn-xs btn-ghost" style="min-width:26px;height:24px;padding:0;border-radius:999px;font-weight:800;font-size:14px;color:#6ee7b7;" title="1 ${escapeHtml(portion.unit)} artır" onclick="adjustMealQty(${m.id}, 1)">+</button>
+                </div>
+                <span class="muted" style="font-size:11px;">~${Math.round(portion.unitBase.kcal)} kcal/${escapeHtml(portion.unit)}</span>
+              </div>
+            ` : (m.note ? `<div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(m.note)}</div>` : "")}
           </div>
-          <div style="display:flex;gap:5px;">
+          <div style="display:flex;gap:5px;align-self:flex-start;">
             <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editMeal(${m.id})">✏️</button>
             <button class="btn btn-xs btn-ghost" title="Favorilere Ekle" onclick="saveMealAsFavorite(${m.id})">⭐</button>
             <button class="btn btn-xs btn-ghost" onclick="deleteMeal(${m.id})">✕</button>
           </div>
-        </div>`).join("") : `<div class="muted">Bu tarih için henüz öğün eklenmedi.</div>`}
+        </div>`;
+      }).join("") : `<div class="muted">Bu tarih için henüz öğün eklenmedi.</div>`}
     </div>
 
     ${(() => {

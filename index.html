@@ -991,15 +991,15 @@
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
-    import("./js/app.js?v=7.6.4").catch(function(err) {
+    import("./js/app.js?v=7.7.1").catch(function(err) {
       if (navigator.onLine !== false) {
-        return import("./js/app.js?v=7.6.4&r=" + Date.now());
+        return import("./js/app.js?v=7.7.1&r=" + Date.now());
       }
       throw err;
     }).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.5.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.7.1", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

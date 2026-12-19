@@ -1,4 +1,4 @@
-export const APP_VERSION = "7.6.4 (19 Ara 16:22)";
+export const APP_VERSION = "7.7.1 (19 Ara 16:50 — Öğün Adet +/-)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
