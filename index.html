@@ -228,6 +228,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
         <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
+        <button class="tab-btn" id="sporTab-vucut" onclick="setSporTab('vucut')">⚖️ Vücut</button>
         <button class="tab-btn" id="sporTab-beslenme" onclick="setSporTab('beslenme')">Beslenme</button>
         <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">Analitik</button>
         <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
@@ -864,7 +865,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v7.4.9",
+          version: "v7.5.0",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -982,15 +983,15 @@
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
-    import("./js/app.js?v=7.4.9").catch(function(err) {
+    import("./js/app.js?v=7.5.0").catch(function(err) {
       if (navigator.onLine !== false) {
-        return import("./js/app.js?v=7.4.9&r=" + Date.now());
+        return import("./js/app.js?v=7.5.0&r=" + Date.now());
       }
       throw err;
     }).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.4.9", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.5.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

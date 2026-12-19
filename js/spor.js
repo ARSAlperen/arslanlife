@@ -2,7 +2,7 @@ import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=6.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=7.3.6";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=7.5.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
@@ -1091,6 +1091,23 @@ export function triggerBodySyncShortcut() {
   setTimeout(() => { window.location.href = url; }, 120);
 }
 
+export function copyBackgroundScaleUrl() {
+  const url = getScaleBackgroundRestUrl();
+  if (!url) {
+    showToast("Önce Ayarlar'dan Firebase bağlantısını tanımla.", { type: "error" });
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast("🔇 Arka plan Firestore URL kopyalandı! Shortcuts → Get Contents of URL içine yapıştır.", { type: "success", duration: 4200 });
+    }).catch(() => {
+      prompt("Arka Plan URL'yi kopyala:", url);
+    });
+  } else {
+    prompt("Arka Plan URL'yi kopyala:", url);
+  }
+}
+
 export function saveManualBodyLog() {
   const res = recordBodyComposition({
     kg: document.getElementById("bodyInKg")?.value,
@@ -1224,8 +1241,8 @@ function renderVucutHtml() {
           ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS"}
           <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
         </label>
+        <button class="btn btn-xs btn-cyan" onclick="copyBackgroundScaleUrl()" title="Safari açmadan arka planda güncelleyen URL">🔇 Arka Plan URL</button>
         <button class="btn btn-xs btn-ghost" onclick="toggleBodyManualForm()">✏️ Manuel</button>
-        <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('body')" title="Otomasyon URL Kopyala">⚡</button>
       </div>
 
       ${bodyManualOpen ? `
@@ -1776,7 +1793,7 @@ function renderKorelasyonHtml() {
 
 export function setSporTab(tab) {
   currentSporTab = tab;
-  ["ozet","aktif","beslenme","analitik","gecmis","hoca"].forEach(t => {
+  ["ozet","aktif","vucut","beslenme","analitik","gecmis","hoca"].forEach(t => {
     const el = document.getElementById("sporTab-" + t);
     if (el) el.classList.toggle("active", t === tab);
   });
@@ -2216,26 +2233,86 @@ function renderHeatmap84() {
 }
 
 function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
-  if (points.length < 2) return `<div class="muted">Grafik için en az 2 kayıt gerekli.</div>`;
-  const vals = points.map(p => p.val);
-  const min = Math.min(...vals) * 0.96;
-  const max = Math.max(...vals) * 1.04 || 1;
+  if (!points || points.length < 2) {
+    return `<div class="muted" style="font-size:12px;padding:8px 0;">Trend grafiği için en az 2 farklı gün ölçümü gerekli.</div>`;
+  }
+  const vals = points.map(p => Number(p.val));
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const spread = rawMax - rawMin;
+  const pad = Math.max(spread * 0.28, unit === "%" ? 0.5 : 0.35);
+  const yMin = rawMin - pad;
+  const yMax = rawMax + pad;
+  const ySpan = (yMax - yMin) || 1;
+
+  const W = 340, H = 168;
+  const padL = 42, padR = 16, padT = 22, padB = 28;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
   const coords = points.map((p, i) => {
-    const x = (i / (points.length - 1)) * 270 + 15;
-    const y = 85 - ((p.val - min) / (max - min || 1)) * 70;
-    return { x, y, ...p };
+    const x = padL + (i / (points.length - 1)) * plotW;
+    const y = padT + (1 - (Number(p.val) - yMin) / ySpan) * plotH;
+    return { x, y, val: Number(p.val), date: p.date };
   });
-  const poly = coords.map(c => `${c.x},${c.y}`).join(" ");
-  const dots = coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="${strokeColor}" />`).join("");
-  const first = points[0], last = points[points.length - 1];
+
+  const gradId = `lg_${strokeColor.replace(/[^a-z0-9]/gi, "")}_${points.length}`;
+  const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const area = `${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ${poly} ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+  const yTicks = [yMax, (yMax + yMin) / 2, yMin];
+  const gridHtml = yTicks.map(tv => {
+    const yy = padT + (1 - (tv - yMin) / ySpan) * plotH;
+    return `
+      <line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3,3" stroke-width="1" />
+      <text x="${padL - 6}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="600">${tv.toFixed(1)}</text>`;
+  }).join("");
+
+  const xStep = coords.length <= 5 ? 1 : Math.ceil((coords.length - 1) / 4);
+  const xLabelsHtml = coords.map((c, i) => {
+    const isEdge = i === 0 || i === coords.length - 1;
+    if (!isEdge && (i % xStep !== 0 || (coords.length - 1 - i) < xStep * 0.6)) return "";
+    const anchor = i === 0 ? "start" : (i === coords.length - 1 ? "end" : "middle");
+    return `<text x="${c.x.toFixed(1)}" y="${H - 7}" text-anchor="${anchor}" fill="#94a3b8" font-size="9.5" font-weight="600">${escapeHtml(formatShortDate(c.date))}</text>`;
+  }).join("");
+
+  const minIdx = vals.indexOf(rawMin);
+  const maxIdx = vals.indexOf(rawMax);
+  const dotsHtml = coords.map((c, i) => {
+    const isLast = i === coords.length - 1;
+    const showVal = coords.length <= 7 || i === 0 || isLast || i === minIdx || i === maxIdx;
+    const valAnchor = i === 0 ? "start" : (isLast ? "end" : "middle");
+    const labelY = c.y < padT + 14 ? c.y + 14 : c.y - 8;
+    return `
+      ${isLast ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="7" fill="${strokeColor}" opacity="0.22" />` : ""}
+      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isLast ? 4.2 : 3.2}" fill="${strokeColor}" stroke="#0f172a" stroke-width="1.5" />
+      ${showVal ? `<text x="${c.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="${valAnchor}" fill="${isLast ? "#f8fafc" : "#cbd5e1"}" font-size="${isLast ? "10" : "9"}" font-weight="${isLast ? "800" : "600"}">${c.val.toFixed(1)}</text>` : ""}`;
+  }).join("");
+
+  const first = coords[0], last = coords[coords.length - 1];
+  const delta = Math.round((last.val - first.val) * 10) / 10;
+  const deltaSign = delta > 0 ? "+" : "";
+  const isDropGood = (unit === "kg" && strokeColor !== "#10b981") || strokeColor === "#f43f5e";
+  const deltaColor = delta === 0 ? "#94a3b8" : ((isDropGood ? delta < 0 : delta > 0) ? "#34d399" : "#fbbf24");
+
   return `
-    <svg viewBox="0 0 300 100" style="width:100%;height:110px;">
-      <polyline fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
-      ${dots}
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:172px;display:block;overflow:visible;">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+      ${gridHtml}
+      <polygon fill="url(#${gradId})" points="${area}" />
+      <polyline fill="none" stroke="${strokeColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+      ${dotsHtml}
+      ${xLabelsHtml}
     </svg>
-    <div class="row muted" style="margin-top:4px;">
-      <span>İlk: ${first.val} ${unit} (${formatShortDate(first.date)})</span>
-      <span>Son: <b style="color:#f3f4f6;">${last.val} ${unit}</b> (${formatShortDate(last.date)})</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.07);font-size:11px;flex-wrap:wrap;">
+      <span class="muted">En Düşük: <b style="color:#e2e8f0;">${rawMin.toFixed(1)} ${unit}</b></span>
+      <span class="muted">En Yüksek: <b style="color:#e2e8f0;">${rawMax.toFixed(1)} ${unit}</b></span>
+      <span style="font-weight:700;color:${deltaColor};">Değişim: ${deltaSign}${delta.toFixed(1)} ${unit}</span>
     </div>`;
 }
 
@@ -2567,6 +2644,9 @@ function renderSporInner(box) {
         </div>
       </div>
       <button class="btn btn-green" style="padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishWorkoutSession()">✅ Antrenmanı Bitir & Geçmişe Kaydet</button>`;
+  } else if (currentSporTab === "vucut") {
+    box.innerHTML = renderVucutHtml();
+    return;
   } else if (currentSporTab === "beslenme") {
     box.innerHTML = renderBeslenmeHtml();
   } else if (currentSporTab === "analitik") {
@@ -2574,7 +2654,7 @@ function renderSporInner(box) {
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
         <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
-        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('vucut')">⚖️ Vücut</div>
+        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setSporTab('vucut')">⚖️ Vücut</div>
         <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korel.</div>
         <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
       </div>`;
@@ -2623,7 +2703,7 @@ function renderSporInner(box) {
         <div class="card">
           <div class="row" style="margin-bottom:8px;">
             <div style="font-weight:700;">⚖️ Kilo Takibi</div>
-            <button class="btn btn-xs btn-ghost" onclick="setAnalitikSubTab('vucut')">Detay →</button>
+            <button class="btn btn-xs btn-ghost" onclick="setSporTab('vucut')">Detay →</button>
           </div>
           ${weightPts.length >= 2 ? renderSvgLineChart(weightPts, "#f472b6", "kg") : `<div class="muted" style="font-size:12px;">Kilo grafiği için en az 2 ölçüm kaydı gerekli.</div>`}
         </div>`;
@@ -2689,7 +2769,7 @@ function renderSporInner(box) {
         ${prList}
       </div>` : ""}
 
-      <div class="card" style="cursor:pointer;" onclick="setAnalitikSubTab('vucut')">
+      <div class="card" style="cursor:pointer;" onclick="setSporTab('vucut')">
         <div class="row">
           <div>
             <div style="font-weight:700;font-size:13.5px;">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>

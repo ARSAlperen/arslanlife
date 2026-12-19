@@ -15,13 +15,13 @@ import {
 } from "./gemini.js?v=7.3.5";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=7.3.6";
+} from "./firebase.js?v=7.5.0";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, quickLogPregnancyActivity, startPregnancyRoutine, togglePregnancyStep, finishPregnancyRoutine, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
-} from "./spor.js?v=7.4.9";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, quickLogPregnancyActivity, startPregnancyRoutine, togglePregnancyStep, finishPregnancyRoutine, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
+} from "./spor.js?v=7.5.0";
 import {
   registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach
 } from "./beslenme.js?v=7.3.8";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.4.9 (19 Ara 13:55)";
+const APP_VERSION = "7.5.0 (19 Ara 14:15)";
 let currentView = "home";
 let navHistory = [];
 
@@ -603,7 +603,7 @@ function handleShortcutDeepLink() {
         if (tab === "korelasyon") {
           setSporTab("analitik");
           setAnalitikSubTab("korelasyon");
-        } else if (["ozet", "aktif", "beslenme", "analitik", "gecmis"].includes(tab)) {
+        } else if (["ozet", "aktif", "vucut", "beslenme", "analitik", "gecmis"].includes(tab)) {
           setSporTab(tab);
         }
       } else if (openTarget === "film") {
@@ -700,8 +700,7 @@ function handleShortcutDeepLink() {
     showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4500 });
     if (res.ok) {
       openApp("spor");
-      setSporTab("analitik");
-      setAnalitikSubTab("vucut");
+      setSporTab("vucut");
     }
   } else if (action === "weight" || action === "kilo") {
     const res = recordWeightFromShortcut(params.get("kg") || params.get("val") || text);
@@ -886,8 +885,7 @@ function quickAddWaterFromHome() {
 function openBodyFromHome() {
   if (currentView !== "spor") navHistory.push(currentView);
   showView("spor");
-  setSporTab("analitik");
-  setAnalitikSubTab("vucut");
+  setSporTab("vucut");
 }
 
 function openTasksFromHome() {
@@ -1533,6 +1531,18 @@ registerFirebaseCallbacks({
   onPartnerUpdate: () => {
     renderHomeMatchStrip();
     if (currentView === "film") renderFilm();
+  },
+  onScaleInbox: ({ w, f, l, batch, sig }) => {
+    const res = recordBodyCompositionBatch({ w, f, l, batch, source: "Apple Sağlık" });
+    if (res && res.ok) {
+      if (!state.meta) state.meta = {};
+      state.meta.lastScaleInboxSig = sig;
+      saveLocal();
+      pushPersonalToCloud(true);
+      updateHome();
+      if (currentView === "spor") renderSpor();
+      showToast("🔇 " + res.msg, { type: "success", duration: 3800 });
+    }
   }
 });
 
@@ -1572,6 +1582,7 @@ function getEdgeDockItems() {
     ],
     spor: [
       { icon: "💪", label: "Antrenman", act: () => setSporTab("antrenman") },
+      { icon: "⚖️", label: "Vücut", act: () => setSporTab("vucut") },
       { icon: "😴", label: "Uyku", act: () => setSporTab("uyku") },
       { icon: "📈", label: "Analitik", act: () => setSporTab("analitik") }
     ],
@@ -1734,7 +1745,7 @@ Object.assign(window, {
   openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
   setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach, adjustSleepForDate,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
-  triggerBodySyncShortcut, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
+  triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
   // Film
   setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform,
   toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard,

@@ -1,7 +1,7 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
 } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { pushSharedToCloud } from "./firebase.js?v=7.5.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";

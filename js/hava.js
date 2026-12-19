@@ -1,5 +1,5 @@
 import { state, saveLocal, escapeHtml } from "./state.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=7.3.6";
+import { pushPersonalToCloud } from "./firebase.js?v=7.5.0";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";

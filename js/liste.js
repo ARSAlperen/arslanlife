@@ -1,7 +1,7 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.3.6";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.0";
 import { sendNtfy } from "./notify.js?v=6.0";
 import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=6.0";
 import { callGemini } from "./gemini.js?v=7.3.5";

@@ -38,6 +38,7 @@ let db = null;
 let unsubRoom = null;
 let unsubProfile = null;
 let unsubPartner = null;
+let unsubScaleInbox = null;
 let profileSyncReady = false;
 let sharedPushTimer = null;
 let personalPushTimer = null;
@@ -47,7 +48,8 @@ let sharedFlushAgain = false;
 let uiCallbacks = {
   onSharedUpdate: () => {},
   onPersonalUpdate: () => {},
-  onPartnerUpdate: () => {}
+  onPartnerUpdate: () => {},
+  onScaleInbox: () => {}
 };
 
 export function registerFirebaseCallbacks(cbs) {
@@ -385,6 +387,7 @@ export async function initFirebase() {
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
   if (unsubProfile) { unsubProfile(); unsubProfile = null; }
   if (unsubPartner) { unsubPartner(); unsubPartner = null; }
+  if (unsubScaleInbox) { unsubScaleInbox(); unsubScaleInbox = null; }
   db = null;
   profileSyncReady = false;
 
@@ -552,6 +555,27 @@ export async function initFirebase() {
       console.warn("Partner profile read warning:", err);
     });
 
+    // Silent background Apple Health / Zepp Life scale inbox listener
+    const myProfileId = state.config.profile || "alperen";
+    unsubScaleInbox = sdk.onSnapshot(sdk.doc(db, "rooms", room, "scaleInbox", myProfileId), (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() || {};
+      const w = String(d.w || "").trim();
+      const f = String(d.f || "").trim();
+      const l = String(d.l || "").trim();
+      const batch = String(d.batch || "").trim();
+      if (!w && !batch) return;
+      const sig = `${w}|${f}|${l}|${batch}`;
+      if (state.meta?.lastScaleInboxSig === sig) return;
+      try {
+        uiCallbacks.onScaleInbox({ w, f, l, batch, sig });
+      } catch (e) {
+        console.warn("onScaleInbox error:", e);
+      }
+    }, (err) => {
+      console.warn("Scale inbox listener error:", err);
+    });
+
     return { ok: true, error: null };
   } catch (e) {
     console.error("Firebase init error:", e);
@@ -588,4 +612,12 @@ export async function diagnoseCloudConnection() {
       : (e.message || e.code);
     return { ok: false, message: `❌ Bulut erişim hatası: ${hint}` };
   }
+}
+
+export function getScaleBackgroundRestUrl() {
+  const { config: cfg } = parseFirebaseConfig(state.config.firebaseRaw);
+  if (!cfg || !cfg.projectId || !cfg.apiKey) return "";
+  const room = getRoomCode();
+  const profile = state.config.profile || "alperen";
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/scaleInbox/${encodeURIComponent(profile)}?key=${encodeURIComponent(cfg.apiKey)}`;
 }
