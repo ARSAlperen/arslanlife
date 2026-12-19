@@ -1,4 +1,4 @@
-import { state, saveLocal } from "./state.js?v=6.0";
+import { state, saveLocal } from "./state.js?v=7.6.1";
 import { showToast } from "./ui.js?v=6.0";
 
 let pinBuffer = "";

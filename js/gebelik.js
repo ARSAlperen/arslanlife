@@ -1,4 +1,4 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=7.6.1";
 import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";

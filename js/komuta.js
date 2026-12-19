@@ -1,10 +1,10 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=6.0";
+} from "./state.js?v=7.6.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.1";
-import { getWeeklyStats } from "./spor.js?v=7.5.0";
-import { getDayNutrition } from "./beslenme.js?v=7.3.8";
+import { getWeeklyStats } from "./spor.js?v=7.6.1";
+import { getDayNutrition } from "./beslenme.js?v=7.6.0";
 import { showToast } from "./ui.js?v=6.0";
 import { detectAisle, getPendingTasks } from "./liste.js?v=6.0";
 import { getUpcomingEvAlerts } from "./ev.js?v=7.3.4";

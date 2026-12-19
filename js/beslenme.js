@@ -1,4 +1,4 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=7.6.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { showToast } from "./ui.js?v=6.0";
@@ -99,7 +99,8 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
     // Pregnancy-safe calculation: never a calorie deficit, trimester energy addition, >=175g carbs, >=75g protein
     deltaKcal = preg.extraKcal;
     kcal = Math.max(1800, Math.round((tdee + deltaKcal) / 10) * 10);
-    protein = Math.max(75, Math.round(kg * 1.25));
+    const pregLbm = latest?.lbmKg || (latest?.fatPct ? kg * (1 - latest.fatPct / 100) : null);
+    protein = pregLbm ? Math.max(80, Math.round(pregLbm * 1.65)) : Math.max(75, Math.round(kg * 1.25));
     fat = Math.round((kcal * 0.28) / 9);
     carbs = Math.max(175, Math.round((kcal - protein * 4 - fat * 9) / 4));
     waterMl = Math.max(2500, Math.round((kg * 35 + 300) / 100) * 100);

@@ -1,14 +1,14 @@
 import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=6.0";
 import {
-  state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
-} from "./state.js?v=6.0";
+  state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
+} from "./state.js?v=7.6.1";
 import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=7.5.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=7.3.8";
+} from "./beslenme.js?v=7.6.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -808,10 +808,17 @@ let corrRangeDays = 30;
 let corrAiBusy = false;
 let corrAiText = "";
 let corrAiRange = 30;
-let bodyChartMetric = "kg"; // "kg" | "fatPct" | "muscleKg" | "waterPct"
+let bodyChartMetric = "kg"; // "kg" | "fatPct" | "lbmKg" | "muscleKg" | "waterPct"
+let bodyChartOverlay = "none"; // "none" | "fatPct" | "lbmKg"
+let bodyChartRangeDays = 30; // 7 | 30 | 90 | 0 (all)
+let bodyShowRollingAvg = true;
+let bodyMorningOnly = false;
+let bodyDayAggMode = "first"; // "first" | "avg" | "last"
 let bodyManualOpen = false;
 let bodyScanBusy = false;
 let bodyMacroGoal = "cut"; // "cut" | "maintain" | "bulk"
+let bodyBriefingBusy = false;
+let bodyBriefingText = "";
 
 export function setAnalitikSubTab(sub) {
   analitikSubTab = (sub === "enabiz" || sub === "korelasyon" || sub === "vucut") ? sub : "spor";
@@ -819,18 +826,46 @@ export function setAnalitikSubTab(sub) {
 }
 
 export function setBodyChartMetric(m) {
-  bodyChartMetric = ["kg", "fatPct", "muscleKg", "waterPct"].includes(m) ? m : "kg";
-  renderSpor();
+  bodyChartMetric = ["kg", "fatPct", "lbmKg", "muscleKg", "waterPct"].includes(m) ? m : "kg";
+  if (bodyChartMetric !== "kg") bodyChartOverlay = "none";
+  refreshBodyUi();
+}
+
+export function setBodyChartOverlay(ov) {
+  bodyChartOverlay = ["none", "fatPct", "lbmKg"].includes(ov) ? ov : "none";
+  if (bodyChartOverlay !== "none") bodyChartMetric = "kg";
+  refreshBodyUi();
+}
+
+export function setBodyChartRange(days) {
+  const n = Number(days);
+  bodyChartRangeDays = [7, 30, 90, 0].includes(n) ? n : 30;
+  refreshBodyUi();
+}
+
+export function toggleBodyRollingAvg() {
+  bodyShowRollingAvg = !bodyShowRollingAvg;
+  refreshBodyUi();
+}
+
+export function toggleBodyMorningOnly() {
+  bodyMorningOnly = !bodyMorningOnly;
+  refreshBodyUi();
+}
+
+export function setBodyDayAggMode(mode) {
+  bodyDayAggMode = ["first", "avg", "last"].includes(mode) ? mode : "first";
+  refreshBodyUi();
 }
 
 export function toggleBodyManualForm() {
   bodyManualOpen = !bodyManualOpen;
-  renderSpor();
+  refreshBodyUi();
 }
 
 export function setBodyMacroGoal(g) {
   bodyMacroGoal = ["cut", "maintain", "bulk"].includes(g) ? g : "cut";
-  renderSpor();
+  refreshBodyUi();
 }
 
 function ensureBodyLogs() {
@@ -865,8 +900,12 @@ export function recordBodyComposition(raw = {}) {
   let boneKg = parseNumLoose(raw.boneKg ?? raw.bone);
   let visceral = parseNumLoose(raw.visceral);
   let bmr = parseNumLoose(raw.bmr);
-  let bmi = parseNumLoose(raw.bmi);
+  let waistCm = parseNumLoose(raw.waistCm ?? raw.waist);
+  if (waistCm !== null && (waistCm < 40 || waistCm > 200)) waistCm = null;
   let score = parseNumLoose(raw.score);
+  const timeStr = typeof raw.time === "string" && /^\d{2}:\d{2}$/.test(raw.time.trim()) ? raw.time.trim() : null;
+  const isMorning = timeStr ? (timeStr >= "05:00" && timeStr <= "10:30") : (raw.isMorning === true ? true : null);
+  const readings = Array.isArray(raw.readings) && raw.readings.length ? raw.readings : null;
 
   // Derive missing Mi Scale 2 BIA metrics automatically when Apple Health sends kg + fat (+ lbm)
   const derived = [];
@@ -901,16 +940,30 @@ export function recordBodyComposition(raw = {}) {
     waterPct: waterPct !== null ? Math.round(waterPct * 10) / 10 : null,
     boneKg: boneKg !== null ? Math.round(boneKg * 10) / 10 : null,
     visceral: visceral !== null ? Math.round(visceral * 10) / 10 : null,
+    waistCm: waistCm !== null ? Math.round(waistCm * 10) / 10 : null,
     bmr: bmr !== null ? Math.round(bmr) : null,
-    bmi: bmi !== null ? Math.round(bmi * 10) / 10 : null,
     score: score !== null ? Math.round(score) : null,
+    time: timeStr,
+    isMorning,
+    ...(readings ? { readings } : {}),
     source: raw.source || "Zepp",
     derivedCount: derived.length,
     updatedAt: Date.now()
   };
 
   const idx = logs.findIndex(x => x.date === date);
-  if (idx > -1) logs[idx] = { ...logs[idx], ...entry };
+  if (idx > -1) {
+    const prevRec = logs[idx];
+    logs[idx] = {
+      ...prevRec,
+      ...entry,
+      visceral: entry.visceral !== null ? entry.visceral : (prevRec.visceral ?? null),
+      waistCm: entry.waistCm !== null ? entry.waistCm : (prevRec.waistCm ?? null),
+      time: entry.time || prevRec.time || null,
+      isMorning: entry.isMorning !== null ? entry.isMorning : (prevRec.isMorning ?? null),
+      readings: entry.readings || prevRec.readings || null
+    };
+  }
   else logs.push(entry);
   logs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
@@ -987,39 +1040,57 @@ function normalizeBodyDate(raw) {
   return null;
 }
 
-function parseMetricSeries(seriesStr) {
+function extractBodyTime(raw) {
+  const s = String(raw || "").trim();
+  const m = s.match(/(?:T|\s|at\s+)(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+  if (!m) return null;
+  let hh = parseInt(m[1], 10);
+  const mm = m[2];
+  const ap = (m[3] || "").toUpperCase();
+  if (ap === "PM" && hh < 12) hh += 12;
+  if (ap === "AM" && hh === 12) hh = 0;
+  if (hh < 0 || hh > 23) return null;
+  return `${String(hh).padStart(2, "0")}:${mm}`;
+}
+
+function parseMetricSeriesDetailed(seriesStr) {
   const byDate = {};
   if (!seriesStr) return byDate;
   const rows = String(seriesStr).split(/[;\r\n]+/).map(r => r.trim()).filter(Boolean);
   for (const row of rows) {
     let dt = null;
+    let tm = null;
     let val = null;
     if (row.includes("|")) {
       const parts = row.split("|").map(x => x.trim());
       dt = normalizeBodyDate(parts[0]);
+      tm = extractBodyTime(parts[0]);
       val = parseNumLoose(parts[1]);
-      // Support reversed Value|Date just in case
       if (!dt && parts.length >= 2) {
         dt = normalizeBodyDate(parts[1]);
+        tm = extractBodyTime(parts[1]);
         val = parseNumLoose(parts[0]);
       }
     } else if (row.includes("=")) {
       const parts = row.split("=").map(x => x.trim());
       dt = normalizeBodyDate(parts[0]);
+      tm = extractBodyTime(parts[0]);
       val = parseNumLoose(parts[1]);
     } else {
-      // Try date prefix followed by comma or space and numeric value (e.g. "2026-12-19,103.9" or "2026-12-19 103,9")
       const isoSplit = row.match(/^(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})\s*[,\s]+([0-9]+(?:[.,][0-9]+)?)/);
       if (isoSplit) {
         dt = normalizeBodyDate(isoSplit[1]);
         val = parseNumLoose(isoSplit[2]);
       } else if (/^[0-9]+(?:[.,][0-9]+)?\s*(?:kg|%)?$/i.test(row)) {
-        // Plain number without date -> today
         dt = todayISO();
         val = parseNumLoose(row);
       }
     }
-    if (dt && val !== null) byDate[dt] = val; // latest entry for that day wins
+    if (dt && val !== null) {
+      if (!byDate[dt]) byDate[dt] = { vals: [], times: [] };
+      byDate[dt].vals.push(Math.round(val * 10) / 10);
+      if (tm) byDate[dt].times.push(tm);
+    }
   }
   return byDate;
 }
@@ -1048,12 +1119,17 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
   }
 
   // Format B: Separate parallel metric series (&w=...&f=...&l=...)
-  const wMap = parseMetricSeries(w);
-  const fMap = parseMetricSeries(f);
-  const lMap = parseMetricSeries(l);
-  for (const [dt, val] of Object.entries(wMap)) ensureDay(dt).kg = val;
-  for (const [dt, val] of Object.entries(fMap)) ensureDay(dt).fat = val;
-  for (const [dt, val] of Object.entries(lMap)) ensureDay(dt).lbm = val;
+  const wMap = parseMetricSeriesDetailed(w);
+  const fMap = parseMetricSeriesDetailed(f);
+  const lMap = parseMetricSeriesDetailed(l);
+  for (const [dt, info] of Object.entries(wMap)) {
+    const d = ensureDay(dt);
+    d.kg = info.vals[0]; // default morning/first reading of the day
+    if (info.times.length) d.time = info.times[0];
+    d.readings = info.vals.map((v, i) => ({ kg: v, time: info.times[i] || null }));
+  }
+  for (const [dt, info] of Object.entries(fMap)) ensureDay(dt).fat = info.vals[0];
+  for (const [dt, info] of Object.entries(lMap)) ensureDay(dt).lbm = info.vals[0];
 
   const sortedDates = Object.keys(byDate).sort();
   if (!sortedDates.length) {
@@ -1112,18 +1188,18 @@ export function saveManualBodyLog() {
   const res = recordBodyComposition({
     kg: document.getElementById("bodyInKg")?.value,
     fatPct: document.getElementById("bodyInFat")?.value,
+    lbmKg: document.getElementById("bodyInLbm")?.value,
     muscleKg: document.getElementById("bodyInMuscle")?.value,
     waterPct: document.getElementById("bodyInWater")?.value,
-    boneKg: document.getElementById("bodyInBone")?.value,
     visceral: document.getElementById("bodyInVisc")?.value,
-    bmr: document.getElementById("bodyInBmr")?.value,
-    bmi: document.getElementById("bodyInBmi")?.value,
+    waistCm: document.getElementById("bodyInWaist")?.value,
+    time: document.getElementById("bodyInTime")?.value || "",
     source: "Manuel"
   });
   showToast(res.msg, { type: res.ok ? "success" : "error" });
   if (res.ok) {
     bodyManualOpen = false;
-    renderSpor();
+    refreshBodyUi();
   }
 }
 
@@ -1132,7 +1208,7 @@ export function deleteBodyLog(date) {
   state.spor.bodyLogs = logs.filter(x => x.date !== date);
   saveLocal();
   pushPersonalToCloud();
-  renderSpor();
+  refreshBodyUi();
 }
 
 export async function handleZeppScreenshot(event) {
@@ -1143,7 +1219,7 @@ export async function handleZeppScreenshot(event) {
     return;
   }
   bodyScanBusy = true;
-  renderSpor();
+  refreshBodyUi();
   try {
     const base64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1166,7 +1242,7 @@ export async function handleZeppScreenshot(event) {
   } finally {
     bodyScanBusy = false;
     if (event?.target) event.target.value = "";
-    renderSpor();
+    refreshBodyUi();
   }
 }
 
@@ -1196,47 +1272,515 @@ export function applyBodyMacrosToNutrition() {
   saveLocal();
   pushPersonalToCloud(true);
   showToast(`🎯 Beslenme hedefleri güncellendi: ${rec.kcal} kcal • ${rec.protein}g P • ${rec.carbs}g K • ${rec.fat}g Y`, { type: "success", duration: 4200 });
-  renderSpor();
+  refreshBodyUi();
+}
+
+// ================= VÜCUT MODÜLÜ ANALİTİK MOTORU (v7.6.0 — Alperen & Zeynep) =================
+function getBodyEffectiveKg(entry) {
+  if (!entry) return null;
+  const r = Array.isArray(entry.readings) && entry.readings.length ? entry.readings : null;
+  if (!r) return entry.kg;
+  const vals = r.map(x => Number(x.kg)).filter(v => !isNaN(v) && v > 20);
+  if (!vals.length) return entry.kg;
+  if (bodyDayAggMode === "avg") return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  if (bodyDayAggMode === "last") return vals[vals.length - 1];
+  return vals[0]; // "first" (sabah ilk ölçüm)
+}
+
+function getBodyNormalizedLogs() {
+  return ensureBodyLogs().map(x => {
+    const effKg = getBodyEffectiveKg(x);
+    const lbm = x.lbmKg != null ? x.lbmKg : (x.fatPct != null && effKg != null ? Math.round(effKg * (1 - x.fatPct / 100) * 10) / 10 : null);
+    return { ...x, effKg, effLbm: lbm };
+  });
+}
+
+function getLatestWaistCm(logs) {
+  for (let i = logs.length - 1; i >= 0; i--) {
+    if (logs[i].waistCm != null) return { val: logs[i].waistCm, date: logs[i].date };
+  }
+  const meas = Array.isArray(state.spor.measurements) ? state.spor.measurements : [];
+  for (let i = meas.length - 1; i >= 0; i--) {
+    if (meas[i].waist) return { val: Number(meas[i].waist), date: meas[i].date };
+  }
+  return null;
+}
+
+function calcFFMI(lbmKg, heightCm, isFemale) {
+  if (!lbmKg || !heightCm || heightCm < 100) return null;
+  const hM = heightCm / 100;
+  const raw = lbmKg / (hM * hM);
+  const norm = raw + 6.1 * (1.8 - hM);
+  const val = Math.round(raw * 10) / 10;
+  const normVal = Math.round(norm * 10) / 10;
+  let band = "Ortalama", color = "#38bdf8";
+  if (isFemale) {
+    if (val < 14.5) { band = "Düşük"; color = "#fbbf24"; }
+    else if (val < 16.5) { band = "Ortalama"; color = "#38bdf8"; }
+    else if (val < 18.5) { band = "Atletik"; color = "#34d399"; }
+    else if (val < 20.5) { band = "Güçlü"; color = "#a78bfa"; }
+    else { band = "Elit"; color = "#f472b6"; }
+  } else {
+    if (val < 18) { band = "Düşük"; color = "#fbbf24"; }
+    else if (val < 20) { band = "Ortalama"; color = "#38bdf8"; }
+    else if (val < 22) { band = "Atletik"; color = "#34d399"; }
+    else if (val < 24) { band = "İleri Kaslı"; color = "#a78bfa"; }
+    else { band = "Elit"; color = "#f472b6"; }
+  }
+  return { val, normVal, band, color };
+}
+
+function calcLbmRetention(logs, isPregnant) {
+  const valid = logs.filter(x => x.effKg != null && x.effLbm != null);
+  if (valid.length < 2) return null;
+  const latest = valid[valid.length - 1];
+  const latestMs = new Date(latest.date + "T12:00:00").getTime();
+  // Prefer baseline 10-30 days ago, else earliest available
+  let base = valid[0];
+  for (let i = valid.length - 2; i >= 0; i--) {
+    const diffD = Math.round((latestMs - new Date(valid[i].date + "T12:00:00").getTime()) / 86400000);
+    if (diffD >= 7) { base = valid[i]; break; }
+  }
+  if (base.date === latest.date) return null;
+  const spanDays = Math.max(1, Math.round((latestMs - new Date(base.date + "T12:00:00").getTime()) / 86400000));
+  const dKg = Math.round((latest.effKg - base.effKg) * 10) / 10;
+  const dLbm = Math.round((latest.effLbm - base.effLbm) * 10) / 10;
+  const dFatKg = Math.round(((latest.effKg - latest.effLbm) - (base.effKg - base.effLbm)) * 10) / 10;
+  let badge = "", detail = "", color = "#34d399";
+  if (isPregnant) {
+    badge = `🤰 LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg`;
+    detail = `${spanDays} günde toplam ${dKg >= 0 ? "+" : ""}${dKg} kg • Yağsız kütle ${dLbm >= 0 ? "korunuyor/artıyor" : `${dLbm} kg`}.`;
+    color = "#f472b6";
+  } else if (dKg <= -0.2) {
+    if (dLbm >= 0) {
+      badge = "✨ %100+ Yağdan (Recomp)";
+      detail = `${spanDays} günde ${dKg} kg verirken yağsız kütlen ${dLbm > 0 ? `+${dLbm} kg arttı` : "tamamen korundu"}!`;
+      color = "#34d399";
+    } else {
+      const fatShare = Math.max(0, Math.min(100, Math.round((Math.max(0, -dFatKg) / Math.abs(dKg)) * 100)));
+      badge = fatShare >= 75 ? `🛡️ %${fatShare} Yağdan` : `⚠️ %${fatShare} Yağdan`;
+      detail = `${spanDays} günde ${dKg} kg (Yağ ${dFatKg} kg • LBM ${dLbm} kg). ${fatShare >= 75 ? "Kas koruman çok iyi." : "Protein ve ağırlık uyarımını yüksek tut."}`;
+      color = fatShare >= 75 ? "#34d399" : "#fbbf24";
+    }
+  } else if (Math.abs(dKg) < 0.2) {
+    badge = dLbm > 0 ? `✨ Saf Recomp (+${dLbm} kg LBM)` : "⚖️ Denge Fazı";
+    detail = `${spanDays} günde kilo sabit (${dKg >= 0 ? "+" : ""}${dKg} kg), LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg.`;
+    color = "#38bdf8";
+  } else {
+    const leanShare = Math.max(0, Math.min(100, Math.round((Math.max(0, dLbm) / dKg) * 100)));
+    badge = `💪 +%${leanShare} Yağsız Pay`;
+    detail = `${spanDays} günde +${dKg} kg (LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg • Yağ ${dFatKg >= 0 ? "+" : ""}${dFatKg} kg).`;
+    color = leanShare >= 50 ? "#34d399" : "#fbbf24";
+  }
+  return { spanDays, dKg, dLbm, dFatKg, badge, detail, color };
+}
+
+function detectWaterRetentionAlert(logs, isPregnant) {
+  if (logs.length < 2) return null;
+  const curr = logs[logs.length - 1];
+  const prev = logs[logs.length - 2];
+  const gapDays = Math.round((new Date(curr.date + "T12:00:00") - new Date(prev.date + "T12:00:00")) / 86400000);
+  if (gapDays < 1 || gapDays > 3) return null;
+  const dKg = Math.round((curr.effKg - prev.effKg) * 10) / 10;
+  if (dKg < 0.7) return null;
+  const dFat = (curr.fatPct != null && prev.fatPct != null) ? Math.round((curr.fatPct - prev.fatPct) * 10) / 10 : null;
+  const prevNut = getDayNutrition(prev.date)?.totals || {};
+  const sl = ensureSleepState()?.logs?.[curr.date];
+  const reasons = [];
+  if (dFat !== null && dFat <= 0.3) reasons.push("yağ oranı sabit");
+  if (prevNut.carbs > 220) reasons.push(`dün ${Math.round(prevNut.carbs)}g karb`);
+  if (prevNut.waterMl > 0 && prevNut.waterMl < 1800) reasons.push(`dün düşük su (${(prevNut.waterMl / 1000).toFixed(1)}L)`);
+  if (sl && sl.hours < 6.5) reasons.push(`kısa uyku (${sl.hours}s)`);
+  return {
+    dKg,
+    title: isPregnant ? `💧 Ödem / Su Tutumu Sinyali (+${dKg} kg)` : `💧 Su Tutumu / Yalancı Artış (+${dKg} kg)`,
+    text: `${gapDays} günde +${dKg} kg gerçek yağ artışı değildir${reasons.length ? ` (${reasons.join(", ")})` : ""}. Bol su içip rutine devam et; 24–48 saatte dengelenir.`
+  };
+}
+
+function calcAdaptiveTDEE(logs, formulaTdee) {
+  const nutDays = state.spor?.nutrition?.days || {};
+  const now = new Date();
+  const kcalEntries = [];
+  for (let i = 0; i < 21; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const rec = nutDays[iso];
+    if (!rec || !Array.isArray(rec.meals) || !rec.meals.length) continue;
+    const sumKcal = rec.meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+    if (sumKcal >= 800) kcalEntries.push({ date: iso, kcal: sumKcal });
+  }
+  const recentLogs = logs.filter(x => {
+    const diff = (now - new Date(x.date + "T12:00:00")) / 86400000;
+    return diff >= -1 && diff <= 22 && x.effKg != null;
+  });
+  const spanDays = recentLogs.length >= 2
+    ? Math.round((new Date(recentLogs[recentLogs.length - 1].date + "T12:00:00") - new Date(recentLogs[0].date + "T12:00:00")) / 86400000)
+    : 0;
+  if (kcalEntries.length < 5 || spanDays < 5) {
+    return { ready: false, nutCount: kcalEntries.length, spanDays, formulaTdee };
+  }
+  const avgKcal = Math.round(kcalEntries.reduce((s, x) => s + x.kcal, 0) / kcalEntries.length);
+  const firstSlice = recentLogs.slice(0, Math.min(2, recentLogs.length));
+  const lastSlice = recentLogs.slice(-Math.min(2, recentLogs.length));
+  const startKg = firstSlice.reduce((s, x) => s + x.effKg, 0) / firstSlice.length;
+  const endKg = lastSlice.reduce((s, x) => s + x.effKg, 0) / lastSlice.length;
+  const dailyEnergyDelta = ((endKg - startKg) * 7700) / spanDays;
+  const adaptive = Math.max(1200, Math.min(4500, Math.round(avgKcal - dailyEnergyDelta)));
+  const diffVsFormula = formulaTdee ? adaptive - formulaTdee : 0;
+  return { ready: true, adaptive, avgKcal, nutCount: kcalEntries.length, spanDays, diffVsFormula };
+}
+
+function calcWeekOverWeekBody(logs) {
+  if (logs.length < 2) return null;
+  const latestMs = new Date(logs[logs.length - 1].date + "T12:00:00").getTime();
+  const thisW = [], prevW = [];
+  logs.forEach(x => {
+    const diff = Math.round((latestMs - new Date(x.date + "T12:00:00").getTime()) / 86400000);
+    if (diff >= 0 && diff <= 6) thisW.push(x);
+    else if (diff >= 7 && diff <= 13) prevW.push(x);
+  });
+  const avgOf = (arr, key) => {
+    const vals = arr.map(x => x[key]).filter(v => v !== null && v !== undefined && !isNaN(v));
+    if (!vals.length) return null;
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  };
+  if (thisW.length && prevW.length) {
+    return {
+      mode: "week",
+      labelA: "Bu Hafta Ort.",
+      labelB: "Geçen Hafta Ort.",
+      kgA: avgOf(thisW, "effKg"), kgB: avgOf(prevW, "effKg"),
+      fatA: avgOf(thisW, "fatPct"), fatB: avgOf(prevW, "fatPct"),
+      lbmA: avgOf(thisW, "effLbm"), lbmB: avgOf(prevW, "effLbm"),
+      nA: thisW.length, nB: prevW.length
+    };
+  }
+  // Fallback when <7 days span: compare latest vs earliest available
+  const first = logs[0], last = logs[logs.length - 1];
+  return {
+    mode: "span",
+    labelA: `Son (${formatShortDate(last.date)})`,
+    labelB: `İlk (${formatShortDate(first.date)})`,
+    kgA: last.effKg, kgB: first.effKg,
+    fatA: last.fatPct, fatB: first.fatPct,
+    lbmA: last.effLbm, lbmB: first.effLbm,
+    nA: 1, nB: 1
+  };
+}
+
+function calcRelativeStrength(latestKg) {
+  if (!latestKg) return [];
+  const recs = getAllExerciseRecords();
+  const rows = Object.entries(recs)
+    .filter(([, r]) => r && (r.max1RM > 0 || r.maxKg > 0))
+    .map(([name, r]) => {
+      const refKg = r.max1RM > 0 ? r.max1RM : r.maxKg;
+      const ratio = Math.round((refKg / latestKg) * 100) / 100;
+      return { name, refKg: Math.round(refKg * 10) / 10, maxKg: r.maxKg, ratio };
+    })
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, 4);
+  return rows;
+}
+
+function calcSleepScaleCorrelation(logs) {
+  const slLogs = ensureSleepState()?.logs || {};
+  if (logs.length < 2) return { ready: false, pairs: 0 };
+  const shortDeltas = [], goodDeltas = [];
+  for (let i = 1; i < logs.length; i++) {
+    const curr = logs[i], prev = logs[i - 1];
+    const gap = Math.round((new Date(curr.date + "T12:00:00") - new Date(prev.date + "T12:00:00")) / 86400000);
+    if (gap !== 1) continue;
+    const sl = slLogs[curr.date];
+    if (!sl || typeof sl.hours !== "number") continue;
+    const dKg = curr.effKg - prev.effKg;
+    if (sl.hours < 6.5) shortDeltas.push(dKg);
+    else goodDeltas.push(dKg);
+  }
+  const total = shortDeltas.length + goodDeltas.length;
+  if (total < 3) return { ready: false, pairs: total };
+  const avg = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100 : null;
+  return {
+    ready: true,
+    pairs: total,
+    shortAvg: avg(shortDeltas),
+    shortN: shortDeltas.length,
+    goodAvg: avg(goodDeltas),
+    goodN: goodDeltas.length
+  };
+}
+
+function renderBodyTrendSvg(logs, metricKey, color, unit, overlayKey = "none", showRolling = true) {
+  const pts = logs
+    .map(x => {
+      const val = metricKey === "kg" ? x.effKg : (metricKey === "lbmKg" ? x.effLbm : x[metricKey]);
+      const ovVal = overlayKey === "fatPct" ? x.fatPct : (overlayKey === "lbmKg" ? x.effLbm : null);
+      return { date: x.date, val: val != null ? Number(val) : null, ovVal: ovVal != null ? Number(ovVal) : null };
+    })
+    .filter(p => p.val !== null && !isNaN(p.val));
+
+  if (pts.length < 2) {
+    return `<div class="muted" style="font-size:12px;padding:10px 0;">Bu filtrede trend grafiği için en az 2 farklı gün ölçümü gerekli.</div>`;
+  }
+
+  // Compute 7-day rolling average for primary series
+  const rollingVals = pts.map((p, idx) => {
+    const pMs = new Date(p.date + "T12:00:00").getTime();
+    let sum = 0, cnt = 0;
+    for (let j = idx; j >= 0; j--) {
+      const diffD = (pMs - new Date(pts[j].date + "T12:00:00").getTime()) / 86400000;
+      if (diffD > 6.5) break;
+      sum += pts[j].val;
+      cnt++;
+    }
+    return Math.round((sum / Math.max(1, cnt)) * 10) / 10;
+  });
+
+  const vals = pts.map(p => p.val);
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const spread = rawMax - rawMin;
+  const pad = Math.max(spread * 0.3, unit === "%" ? 0.5 : 0.35);
+  const minV = rawMin - pad;
+  const maxV = rawMax + pad;
+  const span = Math.max(0.1, maxV - minV);
+
+  const hasOverlay = overlayKey !== "none" && pts.filter(p => p.ovVal !== null).length >= 2;
+  const ovColor = overlayKey === "fatPct" ? "#f43f5e" : "#10b981";
+  const ovUnit = overlayKey === "fatPct" ? "%" : "kg";
+  const ovLabel = overlayKey === "fatPct" ? "Yağ %" : "LBM";
+  let ovMin = 0, ovSpan = 1;
+  if (hasOverlay) {
+    const ovVals = pts.filter(p => p.ovVal !== null).map(p => p.ovVal);
+    const rMin = Math.min(...ovVals), rMax = Math.max(...ovVals);
+    const oPad = Math.max((rMax - rMin) * 0.3, ovUnit === "%" ? 0.5 : 0.35);
+    ovMin = rMin - oPad;
+    ovSpan = Math.max(0.1, (rMax + oPad) - ovMin);
+  }
+
+  const w = 340, h = 156;
+  const padL = 38, padR = hasOverlay ? 36 : 16, padT = 22, padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const coords = pts.map((p, i) => {
+    const x = pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+    const y = padT + (1 - (p.val - minV) / span) * plotH;
+    const ry = padT + (1 - (rollingVals[i] - minV) / span) * plotH;
+    const oy = (hasOverlay && p.ovVal !== null) ? padT + (1 - (p.ovVal - ovMin) / ovSpan) * plotH : null;
+    return { x, y, ry, oy, val: p.val, ovVal: p.ovVal, date: p.date };
+  });
+
+  const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const rollPoly = coords.map(c => `${c.x.toFixed(1)},${c.ry.toFixed(1)}`).join(" ");
+  const ovCoords = coords.filter(c => c.oy !== null);
+  const ovPoly = ovCoords.map(c => `${c.x.toFixed(1)},${c.oy.toFixed(1)}`).join(" ");
+  const areaPath = `M ${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} L ${coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" L ")} L ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+  const gridLevels = [0, 0.5, 1];
+  const gridSvg = gridLevels.map(t => {
+    const gy = padT + t * plotH;
+    const gv = (maxV - t * span).toFixed(1);
+    const rv = hasOverlay ? (ovMin + (1 - t) * ovSpan).toFixed(1) : "";
+    return `
+      <line x1="${padL}" y1="${gy.toFixed(1)}" x2="${(w - padR).toFixed(1)}" y2="${gy.toFixed(1)}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3,3" stroke-width="1" />
+      <text x="${(padL - 5).toFixed(1)}" y="${(gy + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="9.5" font-family="-apple-system,sans-serif">${gv}</text>
+      ${hasOverlay ? `<text x="${(w - padR + 5).toFixed(1)}" y="${(gy + 3).toFixed(1)}" text-anchor="start" fill="${ovColor}" font-size="9.5" font-family="-apple-system,sans-serif">${rv}</text>` : ""}`;
+  }).join("");
+
+  const maxXLabels = 5;
+  const xIdxs = new Set([0, coords.length - 1]);
+  if (coords.length <= maxXLabels) {
+    coords.forEach((_, i) => xIdxs.add(i));
+  } else {
+    for (let k = 1; k < maxXLabels - 1; k++) {
+      xIdxs.add(Math.round((k * (coords.length - 1)) / (maxXLabels - 1)));
+    }
+  }
+  const xLabelsSvg = [...xIdxs].sort((a, b) => a - b).map(i => {
+    const c = coords[i];
+    const anchor = i === 0 ? "start" : (i === coords.length - 1 ? "end" : "middle");
+    return `<text x="${c.x.toFixed(1)}" y="${(h - 6).toFixed(1)}" text-anchor="${anchor}" fill="#94a3b8" font-size="9.5" font-family="-apple-system,sans-serif">${escapeHtml(formatShortDate(c.date))}</text>`;
+  }).join("");
+
+  const showPointLabels = coords.length <= 7;
+  const dotsSvg = coords.map((c, i) => {
+    const isEdge = i === 0 || i === coords.length - 1;
+    const lbl = (showPointLabels || isEdge)
+      ? `<text x="${c.x.toFixed(1)}" y="${Math.max(11, c.y - 8).toFixed(1)}" text-anchor="${i === 0 ? "start" : (i === coords.length - 1 ? "end" : "middle")}" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">${c.val.toFixed(1)}</text>`
+      : "";
+    return `${lbl}<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isEdge ? 4 : 3.2}" fill="${color}" stroke="#0f172a" stroke-width="1.5" />`;
+  }).join("");
+
+  const ovDotsSvg = hasOverlay ? ovCoords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.oy.toFixed(1)}" r="2.8" fill="${ovColor}" stroke="#0f172a" stroke-width="1.2" />`).join("") : "";
+
+  const first = pts[0], last = pts[pts.length - 1];
+  const diff = Math.round((last.val - first.val) * 10) / 10;
+  const diffSign = diff > 0 ? "+" : "";
+  const diffColor = unit === "kg" || unit === "%"
+    ? (diff < 0 ? "#34d399" : (diff > 0 ? "#fbbf24" : "#94a3b8"))
+    : (diff > 0 ? "#34d399" : "#94a3b8");
+  const gradId = "bg_" + Math.random().toString(36).slice(2, 8);
+  const lastRoll = rollingVals[rollingVals.length - 1];
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:156px;display:block;overflow:visible;">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+      ${gridSvg}
+      <path d="${areaPath}" fill="url(#${gradId})" />
+      <polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+      ${showRolling && pts.length >= 3 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round" points="${rollPoly}" />` : ""}
+      ${hasOverlay ? `<polyline fill="none" stroke="${ovColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${ovPoly}" />${ovDotsSvg}` : ""}
+      ${dotsSvg}
+      ${xLabelsSvg}
+    </svg>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.12);flex-wrap:wrap;gap:6px;">
+      <span class="muted">Min <b>${rawMin.toFixed(1)}</b> • Max <b>${rawMax.toFixed(1)}${unit}</b></span>
+      ${showRolling && pts.length >= 3 ? `<span style="color:#38bdf8;">〰️ 7G Ort: <b>${lastRoll.toFixed(1)}${unit}</b></span>` : ""}
+      ${hasOverlay ? `<span style="color:${ovColor};">● ${ovLabel}</span>` : ""}
+      <span style="color:${diffColor};font-weight:700;">Değişim: ${diffSign}${diff.toFixed(1)}${unit}</span>
+    </div>`;
+}
+
+export async function generateBodyCoachBriefing() {
+  if (!state.config.geminiKey) {
+    showToast("AI brifing için Ayarlar'dan Gemini anahtarı ekle.", { type: "error" });
+    return;
+  }
+  const logs = getBodyNormalizedLogs();
+  if (!logs.length) {
+    showToast("Brifing için en az 1 vücut ölçümü gerekli.", { type: "info" });
+    return;
+  }
+  bodyBriefingBusy = true;
+  refreshBodyUi();
+  try {
+    const pg = getProfileGoal();
+    const pregMode = isPregnancySportsMode();
+    const isFemale = pg.gender === "female";
+    const hCm = Number(pg.heightCm) || (isFemale ? 165 : 178);
+    const latest = logs[logs.length - 1];
+    const ffmi = calcFFMI(latest.effLbm, hCm, isFemale);
+    const ret = calcLbmRetention(logs, pregMode);
+    const waist = getLatestWaistCm(logs);
+    const whtr = waist ? (waist.val / hCm).toFixed(2) : null;
+    const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
+    const adTdee = calcAdaptiveTDEE(logs, macroRec?.tdee);
+    const slStats = getWeeklySleepStats();
+    const wkStats = getWeeklyStats();
+    const last14 = logs.slice(-14).map(x => `${x.date}: ${x.effKg}kg${x.fatPct != null ? `, %${x.fatPct} yağ` : ""}${x.effLbm != null ? `, ${x.effLbm}kg LBM` : ""}`).join(" | ");
+    const persona = pregMode
+      ? "Sen Fzt. Dre — gebelik fizyoterapisi ve prenatal sağlık koçusun. Asla kalori açığı veya zayıflama önerme; sağlıklı gebelik takibi, protein/hidrasyon, ödem ve güvenli hareket (yürüyüş, prenatal pilates/yoga, esneme, nefes — yüzme hariç) odaklı konuş."
+      : "Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (voleybol yok, chest-supported row yok).";
+
+    const prompt = `${persona}
+Profil: ${profileDisplayName()} (${isFemale ? "Kadın" : "Erkek"}, ${hCm} cm${pregMode ? ", Gebelik aktif" : ""}).
+Son ölçümler (14 gün): ${last14}
+Güncel: ${latest.effKg} kg, Yağ %${latest.fatPct ?? "?"}, LBM ${latest.effLbm ?? "?"} kg, FFMI ${ffmi ? `${ffmi.val} (${ffmi.band})` : "?"}, Visseral ${latest.visceral ?? "?"}, Bel/Boy ${whtr ?? "?"}.
+LBM Koruma: ${ret ? `${ret.badge} (${ret.detail})` : "yeni başlıyor"}.
+Adaptive TDEE: ${adTdee.ready ? `${adTdee.adaptive} kcal (ort. alım ${adTdee.avgKcal} kcal)` : `henüz yeterli beslenme günü yok (${adTdee.nutCount}/5)`}.
+Haftalık Uyku Ort.: ${slStats?.avgHours ? `${slStats.avgHours} saat` : "bilinmiyor"}. Bu hafta antrenman: ${wkStats?.doneCount ?? 0} seans.
+
+Türkçe, kısa ve net tam 3 aksiyon maddesi yaz (her madde max 2 cümle):
+1) Beslenme & Protein/Kalori kararı
+2) Antrenman / Hareket & LBM aksiyonu
+3) Hidrasyon / Uyku / Ölçüm stratejisi`;
+
+    const reply = await callGemini([{ text: prompt }], false, { preferLite: false, maxOutputTokens: 450 });
+    bodyBriefingText = String(reply || "").trim();
+  } catch (err) {
+    showToast("Brifing alınamadı: " + (err?.message || "Hata"), { type: "error" });
+  } finally {
+    bodyBriefingBusy = false;
+    refreshBodyUi();
+  }
+}
+
+export function renderVucut() {
+  const el = document.getElementById("vucutContent");
+  if (!el) return;
+  preserveInputsDuring(el, () => {
+    el.innerHTML = renderVucutHtml();
+  });
+}
+
+function refreshBodyUi() {
+  renderVucut();
+  if (document.getElementById("view-spor") && !document.getElementById("view-spor").classList.contains("hidden")) {
+    renderSpor();
+  }
 }
 
 function renderVucutHtml() {
-  const logs = ensureBodyLogs();
-  const latest = logs.length ? logs[logs.length - 1] : null;
-  const prev = logs.length >= 2 ? logs[logs.length - 2] : null;
+  const allLogs = getBodyNormalizedLogs();
+  const pg = getProfileGoal();
+  const pregMode = isPregnancySportsMode();
+  const isFemale = pg.gender === "female";
+  const heightCm = Number(pg.heightCm) || (isFemale ? 165 : 178);
+
+  // Filter for chart: morningOnly + date range
+  const hasAnyMorning = allLogs.some(x => x.isMorning === true);
+  let chartLogs = bodyMorningOnly && hasAnyMorning ? allLogs.filter(x => x.isMorning === true) : allLogs;
+  if (bodyChartRangeDays > 0 && chartLogs.length) {
+    const cutoff = Date.now() - bodyChartRangeDays * 86400000;
+    const sliced = chartLogs.filter(x => new Date(x.date + "T12:00:00").getTime() >= cutoff);
+    if (sliced.length >= 2) chartLogs = sliced;
+  }
+
+  const latest = allLogs.length ? allLogs[allLogs.length - 1] : null;
+  const prev = allLogs.length >= 2 ? allLogs[allLogs.length - 2] : null;
+  const ffmi = latest ? calcFFMI(latest.effLbm, heightCm, isFemale) : null;
+  const waist = getLatestWaistCm(allLogs);
+  const whtr = waist ? Math.round((waist.val / heightCm) * 100) / 100 : null;
+  const whtrColor = !whtr ? "#94a3b8" : (pregMode ? "#f472b6" : (whtr < 0.50 ? "#34d399" : (whtr < 0.58 ? "#fbbf24" : "#f43f5e")));
+  const whtrLbl = !whtr ? "—" : (pregMode ? `${waist.val} cm` : (whtr < 0.50 ? "İdeal" : (whtr < 0.58 ? "Dikkat" : "Yüksek")));
+  const viscVal = latest?.visceral;
+  const viscColor = viscVal == null ? "#94a3b8" : (viscVal <= 9 ? "#34d399" : (viscVal <= 14 ? "#fbbf24" : "#f43f5e"));
+
+  const retention = calcLbmRetention(allLogs, pregMode);
+  const waterAlert = detectWaterRetentionAlert(allLogs, pregMode);
+  const wow = calcWeekOverWeekBody(allLogs);
+  const macroRec = calcBodyMacroRecommendation(latest ? { ...latest, kg: latest.effKg, lbmKg: latest.effLbm } : null, bodyMacroGoal);
+  const adTdee = calcAdaptiveTDEE(allLogs, macroRec?.tdee);
+  const relStrength = calcRelativeStrength(latest?.effKg);
+  const sleepCorr = calcSleepScaleCorrelation(allLogs);
+  const hasMultiDayReadings = allLogs.some(x => Array.isArray(x.readings) && x.readings.length > 1);
 
   const fmtDelta = (curr, old, unit = "", invertGood = false) => {
     if (curr === null || curr === undefined || old === null || old === undefined) return "";
     const d = Math.round((curr - old) * 10) / 10;
     if (d === 0) return `<span class="muted">±0</span>`;
-    const isGood = invertGood ? d < 0 : d > 0;
+    const isGood = pregMode ? true : (invertGood ? d < 0 : d > 0);
     return `<span style="color:${isGood ? "#34d399" : "#fbbf24"};">${d > 0 ? "+" : ""}${d}${unit}</span>`;
   };
 
   const chartMeta = {
     kg: { label: "Kilo", color: "#f59e0b", unit: "kg" },
     fatPct: { label: "Yağ Oranı", color: "#f43f5e", unit: "%" },
-    muscleKg: { label: "Kas Kütlesi", color: "#10b981", unit: "kg" },
+    lbmKg: { label: "LBM (Yağsız)", color: "#10b981", unit: "kg" },
+    muscleKg: { label: "Kas Kütlesi", color: "#34d399", unit: "kg" },
     waterPct: { label: "Su Oranı", color: "#38bdf8", unit: "%" }
   }[bodyChartMetric] || { label: "Kilo", color: "#f59e0b", unit: "kg" };
-
-  const chartPts = logs
-    .filter(x => x[bodyChartMetric] !== null && x[bodyChartMetric] !== undefined)
-    .map(x => ({ date: x.date, val: x[bodyChartMetric] }));
-
-  const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
 
   return `
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
         <div>
           <div style="font-weight:700;font-size:14.5px;">⚖️ Mi Scale 2 • Vücut Kompozisyonu</div>
-          <div class="muted" style="font-size:11px;">${latest ? `Son ölçüm: ${escapeHtml(latest.date)} (${escapeHtml(latest.source || "Zepp")})` : "Zepp Life otomasyonu veya ekran görüntüsüyle başla"}</div>
+          <div class="muted" style="font-size:11px;">${latest ? `Son: ${escapeHtml(latest.date)}${latest.time ? ` ${escapeHtml(latest.time)}` : ""}${latest.isMorning ? " 🌅 Sabah Aç" : ""} • ${escapeHtml(latest.source || "Zepp")}` : "Zepp Life arka plan senkronu veya ekran görüntüsüyle başla"}</div>
         </div>
-        ${latest?.score ? `<span class="badge green">Skor ${latest.score}</span>` : ""}
+        ${ffmi ? `<span class="badge" style="background:rgba(167,139,250,0.16);color:${ffmi.color};border:1px solid rgba(167,139,250,0.35);">FFMI ${ffmi.val}</span>` : ""}
       </div>
 
       <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-        <button class="btn btn-xs btn-green" style="flex:1.2;" onclick="triggerBodySyncShortcut()">🔄 Tartıyı Çek (7 Gün)</button>
+        <button class="btn btn-xs btn-green" style="flex:1.2;" onclick="triggerBodySyncShortcut()">🔄 Tartıyı Çek</button>
         <label class="btn btn-xs btn-purple" style="flex:1;text-align:center;cursor:pointer;margin:0;">
           ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS"}
           <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
@@ -1250,14 +1794,14 @@ function renderVucutHtml() {
           <div class="grid-2" style="gap:6px;margin-bottom:6px;">
             <input id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" style="margin:0;" />
             <input id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" style="margin:0;" />
+            <input id="bodyInLbm" type="number" step="0.1" placeholder="LBM / Yağsız (kg)" style="margin:0;" />
             <input id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" style="margin:0;" />
             <input id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" style="margin:0;" />
-            <input id="bodyInBone" type="number" step="0.1" placeholder="Kemik (kg)" style="margin:0;" />
-            <input id="bodyInVisc" type="number" step="1" placeholder="Visseral Yağ" style="margin:0;" />
-            <input id="bodyInBmr" type="number" step="1" placeholder="Bazal Met. (kcal)" style="margin:0;" />
-            <input id="bodyInBmi" type="number" step="0.1" placeholder="BMI" style="margin:0;" />
+            <input id="bodyInVisc" type="number" step="1" placeholder="Visseral Yağ (1-20)" style="margin:0;" />
+            <input id="bodyInWaist" type="number" step="0.5" placeholder="Bel Çevresi (cm)" style="margin:0;" />
+            <input id="bodyInTime" type="time" placeholder="Saat" style="margin:0;" />
           </div>
-          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">Sadece Kilo + Yağ % girsen bile Kas, Su, Kemik ve BMR otomatik hesaplanır.</div>
+          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">05:00–10:30 arası ölçümler otomatik <b>🌅 Sabah Aç</b> etiketlenir. LBM, FFMI ve BMR otomatik hesaplanır.</div>
           <button class="btn btn-sm btn-green" style="width:100%;" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
         </div>` : ""}
 
@@ -1265,8 +1809,8 @@ function renderVucutHtml() {
         <div class="corr-kpi-grid" style="margin-bottom:6px;">
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">⚖️ Kilo</div>
-            <div class="corr-kpi-val" style="color:#f59e0b;">${latest.kg} kg</div>
-            <div class="corr-kpi-sub">${fmtDelta(latest.kg, prev?.kg, " kg", true) || "Güncel"}</div>
+            <div class="corr-kpi-val" style="color:#f59e0b;">${latest.effKg} kg</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.effKg, prev?.effKg, " kg", true) || "Güncel"}</div>
           </div>
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">🔥 Yağ Oranı</div>
@@ -1274,50 +1818,110 @@ function renderVucutHtml() {
             <div class="corr-kpi-sub">${fmtDelta(latest.fatPct, prev?.fatPct, "%", true) || "BIA"}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">💪 Kas Kütlesi</div>
-            <div class="corr-kpi-val" style="color:#10b981;">${latest.muscleKg !== null ? `${latest.muscleKg} kg` : "—"}</div>
-            <div class="corr-kpi-sub">${fmtDelta(latest.muscleKg, prev?.muscleKg, " kg", false) || (latest.lbmKg ? `Yağsız: ${latest.lbmKg} kg` : "—")}</div>
+            <div class="corr-kpi-lbl">🧬 LBM (Yağsız)</div>
+            <div class="corr-kpi-val" style="color:#10b981;">${latest.effLbm !== null ? `${latest.effLbm} kg` : "—"}</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.effLbm, prev?.effLbm, " kg", false) || (latest.muscleKg ? `Kas: ${latest.muscleKg} kg` : "—")}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">💧 Su Oranı</div>
-            <div class="corr-kpi-val" style="color:#38bdf8;">${latest.waterPct !== null ? `%${latest.waterPct}` : "—"}</div>
-            <div class="corr-kpi-sub">${fmtDelta(latest.waterPct, prev?.waterPct, "%", false) || "Hidrasyon"}</div>
+            <div class="corr-kpi-lbl">🏋️ FFMI (LBM/Boy²)</div>
+            <div class="corr-kpi-val" style="color:${ffmi ? ffmi.color : "#94a3b8"};">${ffmi ? ffmi.val : "—"}</div>
+            <div class="corr-kpi-sub">${ffmi ? `${ffmi.band} • Norm ${ffmi.normVal}` : `${heightCm} cm`}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">⚡ Bazal Met. (BMR)</div>
-            <div class="corr-kpi-val" style="color:#a78bfa;">${latest.bmr ? `${latest.bmr}` : "—"}</div>
-            <div class="corr-kpi-sub">kcal / gün</div>
+            <div class="corr-kpi-lbl">💧 Su • 💪 Kas</div>
+            <div class="corr-kpi-val" style="font-size:14.5px;color:#38bdf8;">${latest.waterPct !== null ? `%${latest.waterPct}` : "—"} • ${latest.muscleKg !== null ? `${latest.muscleKg}kg` : "—"}</div>
+            <div class="corr-kpi-sub">BMR: ${latest.bmr ? `${latest.bmr} kcal` : "—"}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">🫀 Visseral • 🦴 Kemik</div>
-            <div class="corr-kpi-val" style="font-size:14.5px;color:#e2e8f0;">${latest.visceral ?? "—"} • ${latest.boneKg ? `${latest.boneKg}kg` : "—"}</div>
-            <div class="corr-kpi-sub">${latest.bmi ? `BMI: ${latest.bmi}` : "Detaylar"}</div>
+            <div class="corr-kpi-lbl">🫀 Visseral • 📏 Bel/Boy</div>
+            <div class="corr-kpi-val" style="font-size:14.5px;">
+              <span style="color:${viscColor};">${viscVal ?? "—"}</span>
+              <span class="muted"> • </span>
+              <span style="color:${whtrColor};">${whtr ?? "—"}</span>
+            </div>
+            <div class="corr-kpi-sub">${whtr ? `WHtR: ${whtrLbl}` : "Manuel/Zepp SS ekle"}</div>
           </div>
         </div>
+
+        ${waterAlert ? `
+          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:11.5px;line-height:1.45;">
+            <b style="color:#7dd3fc;">${waterAlert.title}</b><br>
+            <span class="muted">${waterAlert.text}</span>
+          </div>` : ""}
+
+        ${retention ? `
+          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);font-size:11.5px;line-height:1.45;">
+            <div class="row" style="margin-bottom:2px;">
+              <b style="color:${retention.color};">🧬 LBM Koruma Radarı</b>
+              <span class="badge" style="background:rgba(15,23,42,0.5);color:${retention.color};">${retention.badge}</span>
+            </div>
+            <span class="muted">${retention.detail}</span>
+          </div>` : ""}
       ` : `
         <div class="muted" style="font-size:12px;line-height:1.5;padding:6px 0;">
-          Henüz tartı ölçümü yok. Aşağıdaki 1 dakikalık <b>Zepp Life → Apple Sağlık</b> otomasyonunu kurduğunda tartıdan inip Zepp Life'ı kapattığın anda tüm değerlerin otomatik buraya düşer.
+          Henüz tartı ölçümü yok. <b>🔇 Arka Plan URL</b> ile sessiz Apple Shortcuts bağlantısını kurduğunda tartı verilerin otomatik buraya akar.
         </div>`}
     </div>
 
-    ${logs.length ? `
+    ${wow ? `
       <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;">📈 Vücut Trendi (${chartMeta.label})</div>
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:700;font-size:13px;">📊 ${wow.labelA} vs ${wow.labelB}</div>
+          <span class="muted" style="font-size:10.5px;">${wow.mode === "week" ? `${wow.nA} vs ${wow.nB} gün` : "Başlangıç kıyası"}</span>
         </div>
-        <div class="chip-row" style="margin-bottom:8px;">
+        <div class="grid-3" style="gap:6px;text-align:center;">
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">Kilo</div>
+            <div style="font-weight:700;font-size:13px;color:#f59e0b;">${wow.kgA ?? "—"} kg</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.kgA, wow.kgB, " kg", true) || "—"}</div>
+          </div>
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">Yağ %</div>
+            <div style="font-weight:700;font-size:13px;color:#f43f5e;">${wow.fatA != null ? `%${wow.fatA}` : "—"}</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
+          </div>
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">LBM</div>
+            <div style="font-weight:700;font-size:13px;color:#10b981;">${wow.lbmA != null ? `${wow.lbmA} kg` : "—"}</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
+          </div>
+        </div>
+      </div>` : ""}
+
+    ${allLogs.length ? `
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <div style="font-weight:700;">📈 Vücut Trendi (${chartMeta.label})</div>
+          <div class="row" style="gap:4px;">
+            ${[7, 30, 90, 0].map(d => `<button class="btn btn-xs ${bodyChartRangeDays === d ? "btn-cyan" : "btn-ghost"}" style="padding:3px 7px;font-size:10.5px;" onclick="setBodyChartRange(${d})">${d === 0 ? "Tümü" : `${d}G`}</button>`).join("")}
+          </div>
+        </div>
+        <div class="chip-row" style="margin-bottom:6px;">
           <div class="chip ${bodyChartMetric === "kg" ? "active-amber" : ""}" onclick="setBodyChartMetric('kg')">⚖️ Kilo</div>
           <div class="chip ${bodyChartMetric === "fatPct" ? "active-rose" : ""}" onclick="setBodyChartMetric('fatPct')">🔥 Yağ %</div>
+          <div class="chip ${bodyChartMetric === "lbmKg" ? "active-green" : ""}" onclick="setBodyChartMetric('lbmKg')">🧬 LBM</div>
           <div class="chip ${bodyChartMetric === "muscleKg" ? "active-green" : ""}" onclick="setBodyChartMetric('muscleKg')">💪 Kas</div>
           <div class="chip ${bodyChartMetric === "waterPct" ? "active-cyan" : ""}" onclick="setBodyChartMetric('waterPct')">💧 Su %</div>
         </div>
-        ${renderSvgLineChart(chartPts, chartMeta.color, chartMeta.unit)}
+        <div class="row" style="gap:5px;margin-bottom:8px;flex-wrap:wrap;">
+          <button class="btn btn-xs ${bodyShowRollingAvg ? "btn-cyan" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyRollingAvg()">〰️ 7G Ort.</button>
+          ${bodyChartMetric === "kg" ? `
+            <button class="btn btn-xs ${bodyChartOverlay === "fatPct" ? "btn-rose" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "fatPct" ? "none" : "fatPct"}')">+ Yağ %</button>
+            <button class="btn btn-xs ${bodyChartOverlay === "lbmKg" ? "btn-green" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "lbmKg" ? "none" : "lbmKg"}')">+ LBM</button>
+          ` : ""}
+          ${hasAnyMorning ? `<button class="btn btn-xs ${bodyMorningOnly ? "btn-amber" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyMorningOnly()">🌅 Sabah Aç</button>` : ""}
+          ${hasMultiDayReadings ? `
+            <button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyDayAggMode('${bodyDayAggMode === "first" ? "avg" : (bodyDayAggMode === "avg" ? "last" : "first")}')">
+              Gün içi: ${bodyDayAggMode === "first" ? "🌅 İlk" : (bodyDayAggMode === "avg" ? "⚖️ Ort." : "🕘 Son")}
+            </button>` : ""}
+        </div>
+        ${renderBodyTrendSvg(chartLogs, bodyChartMetric, chartMeta.color, chartMeta.unit, bodyChartOverlay, bodyShowRollingAvg)}
       </div>` : ""}
 
     ${macroRec ? `
       <div class="card" style="border-color:${macroRec.pregnant ? "rgba(244,63,94,0.4)" : "rgba(16,185,129,0.35)"};">
         <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13.5px;">${macroRec.pregnant ? "🤰 Gebelik Beslenme Hedefi" : "🥩 Profiline Göre Makro Hedefi"}</div>
+          <div style="font-weight:700;font-size:13.5px;">${macroRec.pregnant ? "🤰 Gebelik Beslenme & LBM Hedefi" : "🥩 Adaptive TDEE & LBM Makro Hedefi"}</div>
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Profil</button>
         </div>
         ${macroRec.pregnant ? `
@@ -1329,46 +1933,63 @@ function renderVucutHtml() {
             <div class="chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
           </div>
         `}
-        <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:8px;">
-          ${(() => {
-            const parts = [];
-            if (prev && latest && latest.fatPct != null && prev.fatPct != null && latest.muscleKg != null && prev.muscleKg != null) {
-              const df = Math.round((latest.fatPct - prev.fatPct) * 10) / 10;
-              const dm = Math.round((latest.muscleKg - prev.muscleKg) * 10) / 10;
-              if (df < 0 && dm >= 0) parts.push(`<span style="color:#34d399;font-weight:600;">✨ Yağ %${Math.abs(df)} azaldı, kas ${dm > 0 ? `+${dm} kg arttı` : "korundu"} — harika gidiyorsun!</span>`);
-              else if (dm > 0) parts.push(`<span style="color:#34d399;">💪 Kas kütlesi +${dm} kg artışta.</span>`);
-            }
-            if (macroRec.etaText) parts.push(`<span style="color:#6ee7b7;font-weight:600;">🎯 ${macroRec.etaText}</span>`);
-            return parts.length ? parts.join("<br>") + "<br>" : "";
-          })()}
-          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • Günlük (TDEE): <b>${macroRec.tdee} kcal</b>${macroRec.deltaKcal ? ` (${macroRec.deltaKcal > 0 ? "+" : ""}${macroRec.deltaKcal})` : ""}<br>
-          Önerilen Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g Protein</b> • <b>${macroRec.carbs}g Karb</b> • <b>${macroRec.fat}g Yağ</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
+        <div class="section-box" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
+          ${adTdee.ready ? `
+            🔥 <b>Gerçek Yakım (Adaptive TDEE): ${adTdee.adaptive} kcal/gün</b>
+            <span class="muted">(${adTdee.nutCount} günlük beslenme ort. ${adTdee.avgKcal} kcal • formülden ${adTdee.diffVsFormula >= 0 ? "+" : ""}${adTdee.diffVsFormula} kcal)</span>
+          ` : `
+            🔥 <b>Adaptive TDEE Kalibrasyonu:</b> <span class="muted">Gerçek yakım hesabın için Beslenme modülünde <b>${adTdee.nutCount}/5</b> gün veri birikti (${adTdee.spanDays}/5 gün tartı aralığı). Şimdilik formül TDEE (<b>${macroRec.tdee} kcal</b>) kullanılıyor.</span>
+          `}
+        </div>
+        <div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:8px;">
+          ${latest?.effLbm ? `🧬 <b>LBM Bazlı Protein:</b> ${latest.effLbm} kg LBM → <b>${macroRec.protein}g/gün</b> (${macroRec.pregnant ? "gebelik güvenli LBM" : (bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
+          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
+          Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g P</b> • <b>${macroRec.carbs}g K</b> • <b>${macroRec.fat}g Y</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
         <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
       </div>` : ""}
 
-    <details class="card" ${!latest ? "open" : ""}>
-      <summary style="font-weight:700;font-size:13px;cursor:pointer;">⚡ Zepp Life Otomatik Aktarım Kurulumu (1 dk)</summary>
-      <div class="muted" style="font-size:11.5px;line-height:1.55;margin-top:8px;">
-        <b>1. Zepp Life → Apple Sağlık'ı aç:</b> Zepp Life → Profil → Hesap Ekle → <i>Apple Sağlık</i> aktif olsun.<br>
-        <b>2. iPhone Kestirmeler → Otomasyon → + → Uygulama:</b> <i>Zepp Life</i> seç → <b>"Kapatıldığında"</b> → <b>"Hemen Çalıştır"</b>.<br>
-        <b>3. Otomasyonun içine 4 blok ekle:</b><br>
-        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Ağırlık</b> (Sırala: Başlangıç Tarihi En Yeni, Sınır: 1)<br>
-        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Vücut Yağ Yüzdesi</b> (En Yeni, Sınır: 1)<br>
-        • <i>Sağlık Örneklerini Bul</i> → Tür: <b>Yağsız Vücut Kütlesi</b> (En Yeni, Sınır: 1)<br>
-        • <i>URL Aç</i> → Yukarıdaki <b>⚡ Otomasyon URL</b>'yi yapıştırıp değerleri <code>kg=</code>, <code>fat=</code>, <code>lbm=</code> sonuna bağla.<br>
-        <i>Not: Kas, Su %, Kemik ve BMR otomatik hesaplanır; haftada bir 📷 Zepp SS Tara ile Visseral Yağ'ı da birebir eşitleyebilirsin.</i>
+    <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">🏋️ Göreceli Güç (Güç / Kilo)</div>
+        ${relStrength.length ? relStrength.map(r => `
+          <div class="row" style="font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.1);">
+            <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">${escapeHtml(r.name)}</span>
+            <b style="color:#34d399;">${r.ratio}× BW</b>
+          </div>`).join("") : `
+          <div class="muted" style="font-size:11px;line-height:1.45;">${pregMode ? "Ağırlık seansı eklendikçe güç/kilo oranı burada hesaplanır; şu an prenatal hareket takibi aktif." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (× BW) burada görünür."}</div>`}
       </div>
-    </details>
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">😴 Uyku × Tartı Etkisi</div>
+        ${sleepCorr.ready ? `
+          <div style="font-size:11.5px;line-height:1.5;">
+            <div>&lt;6.5s uyku sonrası (${sleepCorr.shortN}g): <b style="color:${(sleepCorr.shortAvg ?? 0) > 0 ? "#fbbf24" : "#34d399"};">${sleepCorr.shortAvg != null ? `${sleepCorr.shortAvg > 0 ? "+" : ""}${sleepCorr.shortAvg} kg` : "—"}</b></div>
+            <div>≥6.5s uyku sonrası (${sleepCorr.goodN}g): <b style="color:${(sleepCorr.goodAvg ?? 0) <= 0 ? "#34d399" : "#38bdf8"};">${sleepCorr.goodAvg != null ? `${sleepCorr.goodAvg > 0 ? "+" : ""}${sleepCorr.goodAvg} kg` : "—"}</b></div>
+          </div>` : `
+          <div class="muted" style="font-size:11px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/3</b> gün).</div>`}
+      </div>
+    </div>
 
-    ${logs.length ? `
+    <div class="card" style="border-color:rgba(167,139,250,0.35);">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:700;font-size:13.5px;">${pregMode ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
+        <button class="btn btn-xs btn-purple" onclick="generateBodyCoachBriefing()" ${bodyBriefingBusy ? "disabled" : ""}>${bodyBriefingBusy ? "⏳ Analiz..." : "✨ Analiz Al"}</button>
+      </div>
+      ${bodyBriefingText ? `
+        <div style="font-size:12px;line-height:1.55;white-space:pre-line;color:#e2e8f0;">${escapeHtml(bodyBriefingText)}</div>
+      ` : `
+        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, LBM, FFMI, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
+      `}
+    </div>
+
+    ${allLogs.length ? `
       <div class="card">
-        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${logs.length})</div>
-        ${logs.slice().reverse().slice(0, 8).map(x => `
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${allLogs.length})</div>
+        ${allLogs.slice().reverse().slice(0, 8).map(x => `
           <div class="list-item" style="font-size:12px;">
             <div>
-              <b>${escapeHtml(x.date)}</b> • <b>${x.kg} kg</b>
-              <div class="muted" style="font-size:11px;">${x.fatPct !== null ? `Yağ %${x.fatPct}` : ""}${x.muscleKg !== null ? ` • Kas ${x.muscleKg}kg` : ""}${x.waterPct !== null ? ` • Su %${x.waterPct}` : ""}</div>
+              <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="muted" style="font-size:10.5px;">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="muted" style="font-size:10px;">(${x.readings.length} ölçüm)</span>` : ""}
+              <div class="muted" style="font-size:11px;">${x.fatPct !== null ? `Yağ %${x.fatPct}` : ""}${x.effLbm !== null ? ` • LBM ${x.effLbm}kg` : ""}${x.visceral !== null ? ` • Visseral ${x.visceral}` : ""}${x.waistCm !== null ? ` • Bel ${x.waistCm}cm` : ""}</div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
           </div>`).join("")}
@@ -2654,7 +3275,7 @@ function renderSporInner(box) {
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
         <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
-        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setSporTab('vucut')">⚖️ Vücut</div>
+        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="openApp('vucut')">⚖️ Vücut</div>
         <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korel.</div>
         <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
       </div>`;
@@ -2703,7 +3324,7 @@ function renderSporInner(box) {
         <div class="card">
           <div class="row" style="margin-bottom:8px;">
             <div style="font-weight:700;">⚖️ Kilo Takibi</div>
-            <button class="btn btn-xs btn-ghost" onclick="setSporTab('vucut')">Detay →</button>
+            <button class="btn btn-xs btn-ghost" onclick="openApp('vucut')">Detay →</button>
           </div>
           ${weightPts.length >= 2 ? renderSvgLineChart(weightPts, "#f472b6", "kg") : `<div class="muted" style="font-size:12px;">Kilo grafiği için en az 2 ölçüm kaydı gerekli.</div>`}
         </div>`;
@@ -2769,7 +3390,7 @@ function renderSporInner(box) {
         ${prList}
       </div>` : ""}
 
-      <div class="card" style="cursor:pointer;" onclick="setSporTab('vucut')">
+      <div class="card" style="cursor:pointer;" onclick="openApp('vucut')">
         <div class="row">
           <div>
             <div style="font-weight:700;font-size:13.5px;">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>

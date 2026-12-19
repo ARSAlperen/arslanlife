@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=6.0";
+import { state } from "./state.js?v=7.6.1";
 import { fetchWithTimeout } from "./ui.js?v=6.0";
 
 let cachedKey = "";

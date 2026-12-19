@@ -176,6 +176,10 @@
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
           <div class="tile-title">Spor</div>
         </div>
+        <div id="hubTile-vucut" class="hub-tile-compact" onclick="openApp('vucut')" style="border-color:rgba(16,185,129,0.34);">
+          <div class="tile-icon" style="background:rgba(16,185,129,0.2);">⚖️</div>
+          <div class="tile-title">Vücut</div>
+        </div>
         <div id="hubTile-liste" class="hub-tile-compact" onclick="openApp('liste')">
           <div class="tile-icon" style="background:rgba(16,185,129,0.2);">🛒</div>
           <div class="tile-title">Ortak Liste</div>
@@ -228,7 +232,6 @@
       <div class="tabs">
         <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
         <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
-        <button class="tab-btn" id="sporTab-vucut" onclick="setSporTab('vucut')">⚖️ Vücut</button>
         <button class="tab-btn" id="sporTab-beslenme" onclick="setSporTab('beslenme')">Beslenme</button>
         <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">Analitik</button>
         <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
@@ -248,6 +251,11 @@
           <button class="btn btn-xs btn-rose" onclick="stopTimer()">Dur</button>
         </div>
       </div>
+    </div>
+
+    <!-- VÜCUT KOMPOZİSYONU APP (BAĞIMSIZ MODÜL) -->
+    <div id="view-vucut" class="hidden">
+      <div id="vucutContent"></div>
     </div>
 
     <!-- FILM & DIZI APP -->
@@ -983,9 +991,9 @@
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
-    import("./js/app.js?v=7.5.1").catch(function(err) {
+    import("./js/app.js?v=7.6.1").catch(function(err) {
       if (navigator.onLine !== false) {
-        return import("./js/app.js?v=7.5.1&r=" + Date.now());
+        return import("./js/app.js?v=7.6.1&r=" + Date.now());
       }
       throw err;
     }).catch(function(err) {

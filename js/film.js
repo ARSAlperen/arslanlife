@@ -1,6 +1,6 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=6.0";
+} from "./state.js?v=7.6.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";

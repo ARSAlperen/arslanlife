@@ -1,7 +1,7 @@
 import { renderBitkiPanelHtml } from "./bitki.js?v=7.3.4";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=6.0";
+} from "./state.js?v=7.6.1";
 import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";

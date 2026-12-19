@@ -1,9 +1,10 @@
-export const APP_VERSION = "7.4.9 (19 Ara 13:55)";
+export const APP_VERSION = "7.6.1 (19 Ara 15:00)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
+  { id: "vucut", icon: "⚖️", label: "Vücut" },
   { id: "gebelik", icon: "🤰", label: "Gebelik" },
   { id: "liste", icon: "🛒", label: "Liste" },
   { id: "mekan", icon: "🍽️", label: "Mekan" },
