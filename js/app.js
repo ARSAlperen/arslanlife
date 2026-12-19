@@ -21,7 +21,7 @@ import {
 } from "./security.js?v=6.0";
 import {
   registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, quickLogPregnancyActivity, startPregnancyRoutine, togglePregnancyStep, finishPregnancyRoutine, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
-} from "./spor.js?v=7.6.1";
+} from "./spor.js?v=7.6.4";
 import {
   registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach
 } from "./beslenme.js?v=7.6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.6.3 (19 Ara 16:10)";
+const APP_VERSION = "7.6.4 (19 Ara 16:22)";
 let currentView = "home";
 let navHistory = [];
 

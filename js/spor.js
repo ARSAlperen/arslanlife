@@ -868,8 +868,45 @@ export function setBodyMacroGoal(g) {
   refreshBodyUi();
 }
 
+function sanitizeBodyEntryUnits(x) {
+  if (!x || typeof x !== "object") return false;
+  let fixed = false;
+  if (typeof x.kg === "number" && x.kg > 500) {
+    x.kg = Math.round((x.kg / 1000) * 10) / 10;
+    fixed = true;
+  }
+  if (typeof x.lbmKg === "number" && x.lbmKg > 500) {
+    x.lbmKg = Math.round((x.lbmKg / 1000) * 10) / 10;
+    fixed = true;
+  }
+  if (typeof x.lbmKg === "number" && typeof x.kg === "number" && x.lbmKg > x.kg * 1.05) {
+    x.lbmKg = x.fatPct != null ? Math.round(x.kg * (1 - x.fatPct / 100) * 10) / 10 : null;
+    fixed = true;
+  }
+  if (typeof x.muscleKg === "number" && x.muscleKg > 500) {
+    x.muscleKg = x.lbmKg != null ? Math.round(x.lbmKg * 0.945 * 10) / 10 : Math.round((x.muscleKg / 1000) * 10) / 10;
+    fixed = true;
+  }
+  if (typeof x.boneKg === "number" && x.boneKg > 50) {
+    x.boneKg = x.lbmKg != null ? Math.round(x.lbmKg * 0.055 * 10) / 10 : null;
+    fixed = true;
+  }
+  if (typeof x.bmr === "number" && x.bmr > 8000) {
+    x.bmr = x.lbmKg != null ? Math.round(370 + 21.6 * x.lbmKg) : null;
+    fixed = true;
+  }
+  return fixed;
+}
+
 function ensureBodyLogs() {
   if (!Array.isArray(state.spor.bodyLogs)) state.spor.bodyLogs = [];
+  let repaired = false;
+  for (const x of state.spor.bodyLogs) {
+    if (sanitizeBodyEntryUnits(x)) repaired = true;
+  }
+  if (repaired) {
+    try { saveLocal(); } catch {}
+  }
   return state.spor.bodyLogs;
 }
 
@@ -884,7 +921,8 @@ function parseNumLoose(v) {
 export function recordBodyComposition(raw = {}) {
   const logs = ensureBodyLogs();
   const date = raw.date || todayISO();
-  const kg = parseNumLoose(raw.kg ?? raw.weight);
+  let kg = parseNumLoose(raw.kg ?? raw.weight);
+  if (kg !== null && kg > 500) kg = Math.round((kg / 1000) * 10) / 10; // Apple Health gram -> kg
   if (!kg || kg < 25 || kg > 250) {
     return { ok: false, msg: "⚠️ Geçerli bir kilo değeri bulunamadı (örn: 78.4)" };
   }
@@ -894,7 +932,10 @@ export function recordBodyComposition(raw = {}) {
   if (fatPct !== null && (fatPct < 3 || fatPct > 65)) fatPct = null;
 
   let lbmKg = parseNumLoose(raw.lbmKg ?? raw.lbm);
+  if (lbmKg !== null && lbmKg > 500) lbmKg = Math.round((lbmKg / 1000) * 10) / 10; // Apple Health gram -> kg (e.g. 52800g -> 52.8kg)
+  if (lbmKg !== null && (lbmKg < 15 || lbmKg > kg * 1.05)) lbmKg = null;
   let muscleKg = parseNumLoose(raw.muscleKg ?? raw.muscle);
+  if (muscleKg !== null && muscleKg > 500) muscleKg = Math.round((muscleKg / 1000) * 10) / 10;
   let waterPct = parseNumLoose(raw.waterPct ?? raw.water);
   if (waterPct !== null && waterPct > 0 && waterPct < 1) waterPct = Math.round(waterPct * 1000) / 10;
   let boneKg = parseNumLoose(raw.boneKg ?? raw.bone);
