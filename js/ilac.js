@@ -1,6 +1,6 @@
 import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 
 const SYMPTOM_CHIPS = [
@@ -217,9 +217,9 @@ export function getExpiringMedicineAlerts() {
     const d = daysUntil(m.expiryDate);
     if (d === null || isNaN(d)) return;
     if (d < 0) {
-      alerts.push({ icon: "💊", title: `${m.name} (SKT geçti)`, badge: "Süresi doldu", urgent: true, view: "home" });
+      alerts.push({ kind: "home", icon: "💊", title: `${m.name} (SKT geçti)`, badge: "Süresi doldu", date: m.expiryDate, urgent: true, view: "home" });
     } else if (d <= 30) {
-      alerts.push({ icon: "💊", title: `${m.name} SKT yaklaşıyor`, badge: `${d} gün`, urgent: d <= 7, view: "home" });
+      alerts.push({ kind: "home", icon: "💊", title: `${m.name} SKT yaklaşıyor`, badge: `${d} gün`, date: m.expiryDate, urgent: d <= 7, view: "home" });
     }
   });
   return alerts;

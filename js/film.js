@@ -1,8 +1,8 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
 } from "./state.js?v=6.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.3.6";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
@@ -523,7 +523,11 @@ export function getUpcomingTvAlerts() {
     if (diff !== null && diff >= 0 && diff <= 7) {
       const when = diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün sonra`);
       alerts.push({
+        kind: "film",
         icon: "📺",
+        title: `${f.title} ${f.progress.nextEpisodeCode || "yeni bölüm"}`,
+        badge: diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün`),
+        date: nextDate,
         text: `${f.title} ${f.progress.nextEpisodeCode || "yeni bölüm"} — ${when}`,
         urgent: diff <= 2,
         mod: "film"

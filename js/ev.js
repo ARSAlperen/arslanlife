@@ -1,9 +1,9 @@
-import { renderBitkiPanelHtml } from "./bitki.js?v=6.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=7.3.4";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
 } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";
 
@@ -446,16 +446,21 @@ export function getUpcomingEvAlerts() {
   const mk = currentMonthKey();
   const todayDay = new Date().getDate();
 
+  const nowD = new Date();
+  const maxMonthDay = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
   activeBills().forEach(b => {
     const paid = (b.paidMonths || []).includes(mk);
     if (!paid) {
       const diff = b.dueDay - todayDay;
       if (diff <= 5) {
+        const dueD = Math.min(Math.max(1, Number(b.dueDay) || 1), maxMonthDay);
+        const dueIso = `${mk}-${String(dueD).padStart(2, "0")}`;
         alerts.push({
           kind: "ev",
           icon: b.kind === "Abonelik" ? "🔄" : "💡",
           title: `${b.name}${b.amount ? ` (${b.amount.toLocaleString("tr-TR")} ₺)` : ""}`,
           badge: diff < 0 ? `${Math.abs(diff)}g geçti` : diff === 0 ? "Bugün" : `${diff}g kaldı`,
+          date: dueIso,
           urgent: diff <= 1
         });
       }
@@ -470,6 +475,7 @@ export function getUpcomingEvAlerts() {
         icon: "🚗",
         title: `${v.type}${v.note ? ` (${v.note})` : ""}`,
         badge: d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "Bugün!" : `${d} gün`,
+        date: v.dueDate,
         urgent: d <= 10
       });
     }

@@ -1,5 +1,5 @@
 import { state, saveLocal, escapeHtml } from "./state.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=7.1.5";
+import { pushPersonalToCloud } from "./firebase.js?v=7.3.6";
 import { showToast, fetchWithTimeout } from "./ui.js?v=6.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
@@ -8,6 +8,7 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 let weatherLoading = false;
 let weatherError = "";
 let currentWeatherData = null; // { locLabel, lat, lng, fetchedAt, main, models, consensus }
+let silentFetchPromise = null;
 let searchResults = [];
 let searchingLoc = false;
 let showModelCompare = false;
@@ -383,16 +384,47 @@ export function toggleWeatherModelCompare() {
   renderHava();
 }
 
-export async function initHomeWeatherSilent() {
+function hydrateWeatherFromCache() {
+  const loc = getActiveLocationObj();
+  if (!loc) return false;
+  const cacheKey = `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
+  if (currentWeatherData && `${Number(currentWeatherData.lat).toFixed(2)},${Number(currentWeatherData.lng).toFixed(2)}` === cacheKey) {
+    return true;
+  }
+  const cached = getCache()[cacheKey];
+  if (cached && cached.main?.current) {
+    currentWeatherData = { ...cached, locLabel: loc.name || cached.locLabel };
+    return true;
+  }
+  return false;
+}
+
+export async function initHomeWeatherSilent(force = false) {
   const loc = getActiveLocationObj();
   if (!loc) {
     renderHomeWeatherStrip();
     return;
   }
-  try {
-    await fetchWeatherForCoords(loc.lat, loc.lng, loc.name, false);
-  } catch {}
+  hydrateWeatherFromCache();
   renderHomeWeatherStrip();
+  const cacheKey = `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
+  const sameLoc = currentWeatherData && `${Number(currentWeatherData.lat).toFixed(2)},${Number(currentWeatherData.lng).toFixed(2)}` === cacheKey;
+  if (!force && sameLoc && currentWeatherData.fetchedAt && Date.now() - currentWeatherData.fetchedAt < CACHE_TTL_MS) {
+    return;
+  }
+  if (silentFetchPromise) return silentFetchPromise;
+  silentFetchPromise = (async () => {
+    try {
+      await fetchWeatherForCoords(loc.lat, loc.lng, loc.name, force);
+    } catch {}
+    finally {
+      silentFetchPromise = null;
+      renderHomeWeatherStrip();
+      const havaView = document.getElementById("view-hava");
+      if (havaView && !havaView.classList.contains("hidden")) renderHava();
+    }
+  })();
+  return silentFetchPromise;
 }
 
 export function getForecastForDate(isoDate) {
@@ -402,8 +434,9 @@ export function getForecastForDate(isoDate) {
     try {
       const all = getCache();
       const loc = getActiveLocationObj();
-      const entry = loc ? all[loc.id] : Object.values(all)[0];
-      daily = entry?.data?.main?.daily || null;
+      const key = loc ? `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}` : null;
+      const entry = (key && all[key]) || Object.values(all)[0];
+      daily = entry?.main?.daily || entry?.data?.main?.daily || null;
     } catch {}
   }
   if (!daily || !Array.isArray(daily.time)) return null;
@@ -419,6 +452,7 @@ export function getForecastForDate(isoDate) {
 }
 
 export function renderHomeWeatherStrip() {
+  hydrateWeatherFromCache();
   const pill = document.getElementById("homeWeatherPill");
   const el = document.getElementById("homeWeatherText");
   const curW = currentWeatherData?.main?.current;

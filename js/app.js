@@ -12,29 +12,29 @@ import {
 } from "./diagnostics.js?v=6.0";
 import {
   testGeminiKey, testTmdbKey
-} from "./gemini.js?v=6.3.15";
+} from "./gemini.js?v=7.3.5";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=7.1.5";
+} from "./firebase.js?v=7.3.6";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
 } from "./security.js?v=6.0";
 import {
-  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition
-} from "./spor.js?v=7.0.0";
+  registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, getNextRecommendedStrength, renderSpor, setSporTab, startWorkoutSession, quickLogActivity, quickLogPregnancyActivity, startPregnancyRoutine, togglePregnancyStep, finishPregnancyRoutine, updateActiveSet, toggleActiveSetDone, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setCorrelationRange, analyzeCorrelationWithAI, recordWeightFromShortcut, recordBodyComposition, setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
+} from "./spor.js?v=7.4.5";
 import {
-  registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, copyYesterdayMeals
-} from "./beslenme.js?v=7.1.3";
+  registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach
+} from "./beslenme.js?v=7.3.8";
 import {
   renderGebelik, getPregnancyHomeBanner, setGebelikTab, updatePregnancyStartFromWeeks,
   toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,
   addKickTap, saveKickSession, resetKickSession, toggleContractionTimer, clearContractions,
   setBagCatFilter, toggleBagItem, addBagItem, deleteBagItem, addBabyName, toggleBabyNameLike, deleteBabyName, toggleGebelikUiFlag, copyDoctorSummary, getUpcomingPregnancyAlerts
-} from "./gebelik.js?v=7.2.0";
+} from "./gebelik.js?v=7.3.4";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
-} from "./film.js?v=6.6.1";
+} from "./film.js?v=7.3.4";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
 } from "./mekan.js?v=6.0";
@@ -43,37 +43,37 @@ import {
 } from "./liste.js?v=6.0";
 import {
   renderMuzik, setMuzikTab, setMusicMood, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleMusicFilters, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSmartContextPlaylist, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=6.6.8";
+} from "./muzik.js?v=7.4.4";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
 } from "./seyahat.js?v=6.0";
 import {
   renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, setSmartHomeCat, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
-} from "./ev.js?v=6.3.10";
+} from "./ev.js?v=7.3.4";
 import {
   renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
-} from "./etkinlik.js?v=6.0";
+} from "./etkinlik.js?v=7.3.4";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=7.2.2";
+} from "./hava.js?v=7.3.2";
 import {
   registerKomutaHook, toggleVoiceCommand, runAiCommand, removePendingCommand, clearPendingCommands, confirmAiCommands, checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=6.0";
+} from "./komuta.js?v=7.3.4";
 import {
   registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, getPs5DealAlerts, generatePs5Recommendations, renderPs5
 } from "./ps5.js?v=6.0";
 import {
   openToolsModal, closeToolsModal, setToolsTab, setWheelCat, addCustomActivity, spinActivityWheel, suggestAiWheelIdea, addQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setScannerMode, handleScannerPhoto, clearScannerPhoto, runSmartScanner, openCoachModal, closeCoachModal, clearCoachChat, sendCoachMessage, openMonthlyReportModal, closeMonthlyReportModal, setMonthlyReportOffset, shareMonthlyReportWhatsApp, copyScannerResult, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, setBillWheelMode, addBillWheelPerson, removeBillWheelPerson, spinBillWheel
-} from "./araclar.js?v=6.0";
+} from "./araclar.js?v=7.3.4";
 import {
   renderKitap, setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline, addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks, startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail, toggleBookOwned, setBookStatus, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar, deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist, addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl, handleBookQuotePhoto, addBookQuoteManual, deleteBookQuote
 } from "./kitap.js?v=6.0";
 import {
   setMedSymptomFilter, setMedSearchQuery, toggleMedAddForm, addMedicineManual, handleMedPhotoScan, editMedicineExpiry, deleteMedicine, getExpiringMedicineAlerts
-} from "./ilac.js?v=6.0";
+} from "./ilac.js?v=7.3.4";
 import {
   registerBitkiHooks, togglePlantAddForm, addPlantManual, handleIdentifyPlantPhoto, handleLeafDoctorPhoto, logPlantAction, deletePlant, getPlantAlerts
-} from "./bitki.js?v=6.0";
+} from "./bitki.js?v=7.3.4";
 import {
   selectLabMarker, toggleLabManualForm, toggleLabTextImport, addLabTestManual, handleLabPhotoImport, handleLabTextImport, deleteLabTest
 } from "./enabiz.js?v=6.0";
@@ -82,7 +82,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.2.3 (18 Ara 18:36)";
+const APP_VERSION = "7.4.5 (18 Ara 23:23)";
 let currentView = "home";
 let navHistory = [];
 
@@ -336,6 +336,16 @@ function toggleHiddenModule(modId) {
 }
 
 // ================= HOME & NAVIGATION =================
+const TR_WEEKDAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+function formatAlertDateTR(isoDate) {
+  if (!isoDate || typeof isoDate !== "string") return "";
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${m[3]}.${m[2]} ${TR_WEEKDAYS[d.getDay()]}`;
+}
+
 function renderHomeAlerts() {
   const card = document.getElementById("homeAlertsCard");
   const list = document.getElementById("homeAlertsList");
@@ -344,15 +354,22 @@ function renderHomeAlerts() {
   notifyDailyUrgentOnce([...alerts, ...getSmartHomeAlerts()]);
   if (!alerts.length) { card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
-  list.innerHTML = alerts.slice(0, 5).map(a => `
-    <div class="home-task-row" style="cursor:pointer;gap:6px;" onclick="openApp('${a.kind}')">
-      <div style="font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-        ${a.icon} ${escapeHtml(a.title)}
+  list.innerHTML = alerts.slice(0, 5).map(a => {
+    const dateLabel = formatAlertDateTR(a.date);
+    const targetKind = a.kind || a.mod || a.view || "home";
+    return `
+    <div class="home-task-row" style="cursor:pointer;gap:6px;" onclick="openApp('${targetKind}')">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          ${a.icon} ${escapeHtml(a.title || a.text || "")}
+        </div>
+        ${dateLabel ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${escapeHtml(dateLabel)}</div>` : ""}
       </div>
       ${a.actionTaskKey
         ? `<button type="button" class="btn btn-xs btn-green" onclick="event.stopPropagation();completeSmartHomeTask('${escapeHtml(a.actionTaskKey)}','${escapeHtml(a.deviceKey || "")}','${escapeHtml(a.title)}')">✅ Yaptım</button>`
-        : `<span class="badge ${a.urgent ? "rose" : "cyan"}">${escapeHtml(a.badge)}</span>`}
-    </div>`).join("");
+        : `<span class="badge ${a.urgent ? "rose" : "cyan"}" style="flex-shrink:0;">${escapeHtml(a.badge || "")}</span>`}
+    </div>`;
+  }).join("");
 }
 
 function updateHome() {
@@ -579,7 +596,7 @@ function handleShortcutDeepLink() {
     const tab = (params.get("tab") || "").trim().toLowerCase();
     const scenario = (params.get("scenario") || "").trim().toLowerCase();
     clearUrl();
-    const validViews = ["spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"];
+    const validViews = ["spor", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5", "gebelik"];
     if (validViews.includes(openTarget)) {
       openApp(openTarget);
       if (openTarget === "spor") {
@@ -693,7 +710,7 @@ function handleShortcutDeepLink() {
     renderSpor();
     showToast(`🍽️ "${text}" için AI makro analizi başlatılıyor...`, { type: "info", duration: 3200 });
     setTimeout(() => {
-      const inp = document.getElementById("mealAiInput") || document.getElementById("aiMealInput");
+      const inp = document.getElementById("mealTextInput") || document.getElementById("mealAiInput") || document.getElementById("aiMealInput");
       if (inp) inp.value = text;
       analyzeAndAddMeal();
     }, 220);
@@ -732,7 +749,7 @@ function showView(name) {
   document.getElementById("brandAvatarImg")?.classList.toggle("hidden", !isHome);
   deferredPersonalSync = false;
   deferredSharedSync = false;
-  if (isHome) updateHome();
+  if (isHome) { updateHome(); initHomeWeatherSilent(); }
   else renderBottomNav();
 }
 
@@ -854,7 +871,7 @@ function closeQuickHubModal() { document.getElementById("quickHubModal")?.classL
 
 function quickAddWaterFromHome() {
   setNutritionDateToday();
-  addWater(250);
+  addWater(500);
   updateHome();
 }
 
@@ -886,6 +903,18 @@ function goBack() {
   if (altM && !altM.classList.contains("hidden")) { closeAltModal(); return; }
   const setM = document.getElementById("settingsModal");
   if (setM && !setM.classList.contains("hidden")) { closeSettings(); return; }
+  const bcM = document.getElementById("barcodeModal");
+  if (bcM && !bcM.classList.contains("hidden")) { closeBarcodeScanner(); return; }
+  const qhM = document.getElementById("quickHubModal");
+  if (qhM && !qhM.classList.contains("hidden")) { closeQuickHubModal(); return; }
+  const tlM = document.getElementById("toolsModal");
+  if (tlM && !tlM.classList.contains("hidden")) { closeToolsModal(); return; }
+  const coM = document.getElementById("coachModal");
+  if (coM && !coM.classList.contains("hidden")) { closeCoachModal(); return; }
+  const mrM = document.getElementById("monthlyReportModal");
+  if (mrM && !mrM.classList.contains("hidden")) { closeMonthlyReportModal(); return; }
+  const erM = document.getElementById("errorLogModal");
+  if (erM && !erM.classList.contains("hidden")) { closeErrorLogModal(); return; }
   if (currentView === "home") return;
   const prev = navHistory.pop() || "home";
   showView(prev);
@@ -898,6 +927,8 @@ function goBack() {
   if (prev === "akilliev") renderSmartHomeView();
   if (prev === "ev") renderEv();
   if (prev === "etkinlik") renderEtkinlik();
+  if (prev === "kitap") renderKitap();
+  if (prev === "gebelik") renderGebelik();
   if (prev === "hava") renderHava();
   if (prev === "ps5") {
     if (isPs5EnabledForProfile()) renderPs5();
@@ -1097,7 +1128,7 @@ function selectProfile(p) {
 }
 
 function openSettings() {
-  document.getElementById("appVersionBadge").textContent = "6.4.0 (16 Ara 11:18)";
+  document.getElementById("appVersionBadge").textContent = "v" + APP_VERSION;
   selectProfile(state.config.profile || "alperen");
   populateBottomTabSelectors();
   renderHiddenModuleToggles();
@@ -1477,6 +1508,7 @@ registerFirebaseCallbacks({
       try { syncNutritionTargetsFromBodyIfAuto(); } catch {}
     if (shouldDeferUiSync()) { deferredPersonalSync = true; return; }
     updateHome();
+    initHomeWeatherSilent();
     renderBottomNav();
     applyAppIcon();
     if (currentView === "spor") renderSpor();
@@ -1505,7 +1537,7 @@ let _edgeDockSuppressClick = false;
 function getEdgeDockItems() {
   const ps5On = isPs5EnabledForProfile();
   const baseModules = [
-    { icon: "📌", label: "Görevler", act: () => { if (currentView !== "home") goHome(); setTimeout(() => document.getElementById("homePendingTasks")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); } },
+    { icon: "📌", label: "Görevler", act: () => { const card = document.getElementById("homePendingTasksCard"); if (card && !card.classList.contains("hidden")) { if (currentView !== "home") goHome(); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 60); } else { openTasksFromHome(); } } },
     { icon: "🏋️", label: "Spor", id: "spor", act: () => openApp("spor") },
     { icon: "🎵", label: "Müzik", id: "muzik", act: () => openApp("muzik") },
     { icon: "🔌", label: "Akıllı Ev", id: "akilliev", act: () => openApp("akilliev") },
@@ -1682,7 +1714,7 @@ Object.assign(window, {
   syncAllNow, exportBackup, importBackup, forceAppUpdate,
   triggerFaceIdUnlock, lockKeyPress, triggerToastUndo,
   // Spor & Beslenme
-  setSporTab, startWorkoutSession, quickLogActivity, updateActiveSet,
+  setSporTab, startWorkoutSession, quickLogActivity, quickLogPregnancyActivity, startPregnancyRoutine, togglePregnancyStep, finishPregnancyRoutine, updateActiveSet,
   toggleActiveSetDone, addSetToExercise, removeSetFromExercise,
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
   addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal,
@@ -1692,9 +1724,9 @@ Object.assign(window, {
   analyzeAndAddMeal, addManualMeal, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
   openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
-  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, suggestDiversityMeals, copyYesterdayMeals, adjustSleepForDate,
+  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach, adjustSleepForDate,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
-  setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition,
+  setBodyChartMetric, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
   // Film
   setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform,
   toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard,
@@ -1783,7 +1815,10 @@ initKeyboardGuard();
 initSecurityListeners();
 applyAppIcon();
 applyDynamicDayTheme();
-setInterval(applyDynamicDayTheme, 15 * 60 * 1000);
+setInterval(() => {
+  applyDynamicDayTheme();
+  if (document.visibilityState === "visible") initHomeWeatherSilent();
+}, 15 * 60 * 1000);
 trackPassiveSleepActivity();
 loadPriceWatchData(false);
 loadSmartHomeData(false);
@@ -1794,10 +1829,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     applyDynamicDayTheme();
     trackPassiveSleepActivity();
+    initHomeWeatherSilent();
   }
 });
+window.addEventListener("online", () => initHomeWeatherSilent());
 document.addEventListener("pointerdown", () => trackPassiveSleepActivity(), { passive: true });
 updateHome();
+initHomeWeatherSilent();
 if (typeof window.__flushBootQueue === "function") window.__flushBootQueue();
 initFirebase();
 verifyApiKeys();

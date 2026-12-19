@@ -1,6 +1,6 @@
 import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini } from "./gemini.js?v=6.3.15";
+import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
@@ -124,6 +124,7 @@ export function getUpcomingPregnancyAlerts() {
         icon: "🤰",
         title: a.title || "Doktor Kontrolü",
         badge: diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün`),
+        date: a.date,
         urgent: diff <= 2
       });
     }

@@ -1,6 +1,6 @@
 import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=6.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";
 
@@ -74,6 +74,20 @@ const MOOD_DIRECTIVES = {
   "Akşam": `MOD KURALI (AKŞAM / CHILL):
 - Loş ışık ve ev akşamına yakışan sıcak groove, modern chill, downtempo, soul veya sofistike elektronik parçalar seç.`
 };
+
+const ERA_DIRECTIVES = {
+  "90'lar": "SADECE 1990–1999 arasında yayınlanmış otantik 90'lar kayıtlarını seç; 2000 sonrası şarkı KOYMA.",
+  "2000'ler": "SADECE 2000–2009 arasında yayınlanmış ikonik ve kült 2000'ler kayıtlarını seç.",
+  "Güncel": "Ağırlıklı olarak 2021–2026 arası modern prodüksiyonlar ve taze katalogdan seç.",
+  "Yüksek BPM": "Minimum 126+ BPM, ritmi hiç düşmeyen yüksek sürüşlü parçalar seç."
+};
+
+const ARC_DIRECTIVES = {
+  "Yavaş → Yüksel": "Gerçek DJ seti gibi kur: ilk %25 orta tempo/ısınma, orta bölümde kademeli BPM tırmanışı, son %35 zirve enerji.",
+  "Yüksek → Sakinleş": "Güçlü ve çarpıcı açılışla başla, ortada akıcı groove'a oturt, son %30'da dingin ve atmosferik bir kapanışa indir.",
+  "Akıcı": "Baştan sona tutarlı BPM bandı ve pürüzsüz tonal/harmonik geçiş kur."
+};
+
 const QUICK_SCENARIOS = [
   { icon: "🚗", label: "Gece Sürüşü", mood: "Yolculuk", text: "Gece boş yollarda akıcı, sinematik ve sürüş keyfi yüksek gece sürüşü" },
   { icon: "☕", label: "Pazar Kahvaltısı", mood: "Sakin", text: "Pazar sabahı kahve eşliğinde sıcak, huzurlu ve keyifli kahvaltı atmosferi" },
@@ -645,7 +659,7 @@ export async function generateMusicRecommendations(customScenario = "") {
   stopPlaylistPreview();
   musicError = "";
   musicLoading = true;
-  musicLoadingNote = "🤖 Gemini playlist akışını kuruyor...";
+  musicLoadingNote = "🎧 DJ YK seti kuruyor...";
   renderMuzik();
 
   try {
@@ -661,8 +675,10 @@ export async function generateMusicRecommendations(customScenario = "") {
     const moodDirective = MOOD_DIRECTIVES[selectedMood] || "";
     const gymObj = selectedMood === "Antrenman" ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
     const gymLine = gymObj ? `ANTRENMAN TARZ ODAĞI (${gymObj.label}): ${gymObj.desc}` : "";
-    const eraLine = selectedEra && selectedEra !== "Karışık" ? `Dönem / Tempo: ${selectedEra}` : "";
-    const arcLine = selectedArc && selectedArc !== "Akıcı" ? `Akış eğrisi: ${selectedArc}` : "";
+    const eraLine = selectedEra && selectedEra !== "Karışık"
+      ? `Dönem / Tempo (${selectedEra}): ${ERA_DIRECTIVES[selectedEra] || selectedEra}`
+      : "";
+    const arcLine = `Akış eğrisi (${selectedArc}): ${ARC_DIRECTIVES[selectedArc] || selectedArc}`;
     const isNordic = selectedMood === "Antrenman" && selectedGymSubtype === "Nordic / Viking";
     const langRule = isNordic
       ? "İskandinav (Eski Norsça, Norveççe, İzlandaca, İngilizce) Nordic/Viking parçaları seç; Türkçe pop karıştırma."
@@ -687,7 +703,7 @@ export async function generateMusicRecommendations(customScenario = "") {
       if (remaining <= 0) break;
       const batchNeed = Math.min(BATCH_SIZE, remaining);
       if (totalBatches > 1) {
-        musicLoadingNote = `🤖 ${selectedHours} saatlik liste • Bölüm ${b + 1}/${totalBatches} (${initialTracks.length}/${targetCount} şarkı)...`;
+        musicLoadingNote = `🎧 DJ YK • ${selectedHours} saatlik set • Bölüm ${b + 1}/${totalBatches} (${initialTracks.length}/${targetCount} şarkı)...`;
         renderMuzik();
       }
       const alreadyPickedLine = initialTracks.length
@@ -696,27 +712,44 @@ export async function generateMusicRecommendations(customScenario = "") {
       const durationContext = isHourMode
         ? `Hedef süre: ${selectedHours} saatlik kesintisiz playlist (Bölüm ${b + 1}/${totalBatches}).`
         : "";
-      const prompt = `Sen seçici, zevkli bir müzik küratörüsün. Kullanıcının ruh haline ve senaryosuna göre Apple Music'te gerçekten var olan tam ${batchNeed} şarkılık ${totalBatches > 1 ? `bölüm (${b + 1}/${totalBatches})` : "bir playlist"} kur.
-Mod: ${selectedMood}
-${durationContext}
-${moodDirective}
-${gymLine}
-Dil: ${selectedLang} (${langRule})
-${eraLine}
-${arcLine}
-${note ? `Senaryo / özel talep: ${note}` : ""}
-${styleDirective}
+      const intentDirective = note
+        ? `ÖNCELİKLİ KULLANICI TALEBİ (EN YÜKSEK ÖNCELİK): "${note}"
+- Kullanıcı tek kelime, kısa bir sahne, film/yönetmen, şehir, duygu, sanatçı veya yemek/ortam adı yazmış olabilir (örn. "rakı", "tarantino", "yağmur", "berlin 03:00", "90lar rock", "ağır bench").
+- Önce bu kısa ifadenin kültürel, dönemsel, dilsel, tempo (BPM) ve atmosferik niyetini derinlemesine çöz.
+- Kullanıcının yazdığı talep arayüzdeki filtrelerden biriyle açıkça çelişirse (ör. arayüzde "Antrenman" veya "Yabancı" seçili ama kullanıcı "rakı" yazmışsa), çelişen filtreyi yok say ve kullanıcı talebini esas al.
+- Taleple çelişmeyen TÜM aktif filtreleri (Dönem, Akış Eğrisi, Stil, Dil) ise %100 hassasiyetle uygula.`
+        : `FİLTRE ODAKLI KÜRASYON MODU (SERBEST NOT YOK):
+- Kullanıcı tüm tercihlerini aşağıdaki filtrelerle belirledi. Seçili HER filtreyi (Mod, Antrenman Tarzı, Stil, Dönem/BPM, Akış Eğrisi, Dil) %100 sıkı ve tavizsiz uygula.
+- Dönem filtresi seçiliyse başka onyıldan tek şarkı bile sızdırma; Dil filtresi seçiliyse tek istisna yapma; Mod enerjisine uymayan jenerik şarkı koyma.`;
+
+      const prompt = `Sen **DJ YK** — dünyaca tanınan, ansiklopedik katalog bilgisine sahip ödüllü bir Müzik Küratörü, Müzikolog ve DJ'sin (Apple Music, BBC Radio 6, Boiler Room ve kült film müzikleri düzeyinde kulak). ArslanLife'ın tüm müzik kürasyonu tamamen sana emanet.
+Kullanıcının niyetine göre Apple Music'te %100 gerçekten var olan tam ${batchNeed} şarkılık ${totalBatches > 1 ? `bölüm (${b + 1}/${totalBatches})` : "ustaca örülmüş bir playlist"} kur.
+
+${intentDirective}
+
+ARAYÜZ BAĞLAMI (kullanıcı talebiyle çelişmiyorsa uygula):
+- Mod: ${selectedMood} ${moodDirective ? `(${moodDirective})` : ""}
+${gymLine ? `- ${gymLine}` : ""}
+- Dil tercihi: ${selectedLang} (${langRule})
+${eraLine ? `- ${eraLine}` : ""}
+${arcLine ? `- ${arcLine}` : ""}
+${durationContext ? `- ${durationContext}` : ""}
+- Stil: ${styleDirective}
 ${favHint}
 ${avoidHint}
 ${artistAvoidHint}
 ${alreadyPickedLine}
-KURALLAR:
-- Şarkı ve sanatçı adları %100 gerçek olsun, asla uydurma şarkı yazma.
-- ${flowRule}
-- ${totalBatches > 1 ? "reason alanını çok kısa tut (en fazla 5-6 kelime)." : "reason 1 kısa cümle olsun."}
-${b === 0 ? `- playlistTitle klişe olmasın; şarkıların atmosferine özel, yaratıcı ve hafif esprili Türkçe bir ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}` : ""}
+
+USTA KÜRATÖR KURALLARI:
+1. %100 GERÇEK KATALOG: Tüm şarkı ve sanatçı adları Apple Music'te birebir var olan gerçek kayıtlar olsun; asla uydurma şarkı, sahte düet veya hayali remiks yazma.
+2. BPM & HARMONİK AKIŞ: Parçaları rastgele yığma; gerçek bir DJ/radyo seti gibi tempo (BPM), enstrümantasyon ve duygu geçişlerini sırala. ${flowRule}
+3. KLİŞEDEN KAÇIN, DERİN SEÇ: İlk akla gelen 5 jenerik radyo hitini yığmak yerine, güçlü ana parçalarla rafine "deep cut" ve kült seçimleri dengeli harmanla.
+4. SANATÇI ÇEŞİTLİLİĞİ: Kullanıcı özellikle tek bir sanatçı istemedikçe aynı sanatçıdan en fazla ${isHourMode ? "2" : "1"} parça seç.
+5. ${totalBatches > 1 ? "reason alanını çok kısa tut (en fazla 5-6 kelime)." : "reason 1 kısa, müzikolojik açıdan keskin cümle olsun (tempo/enstrüman/his)."}
+${b === 0 ? `6. playlistTitle klişe olmasın; atmosferi yakalayan yaratıcı Türkçe ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
+7. curatorNote: Niyeti nasıl okuduğunu ve kurduğun BPM/atmosfer akışını anlatan tek kısa Türkçe cümle (en fazla 12 kelime).` : ""}
 SADECE şu JSON formatında yanıt ver:
-{"playlistTitle":"${b === 0 ? "Özgün Türkçe playlist adı" : (plTitle || `${selectedMood} Mix`)}","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"}]}`;
+{"playlistTitle":"${b === 0 ? "Özgün Türkçe playlist adı" : (plTitle || `${selectedMood} Mix`)}","curatorNote":"${b === 0 ? "Kısa küratör vizyon notu" : ""}","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"}]}`;
 
       let parsed;
       try {
@@ -737,6 +770,7 @@ SADECE şu JSON formatında yanıt ver:
       if (b === 0 && !list.length) throw new Error("Şarkı listesi oluşturulamadı.");
       if (b === 0) {
         plTitle = String(parsed?.playlistTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`).trim();
+        state.music.lastCuratorNote = String(parsed?.curatorNote || "").trim();
       }
       for (const t of list) {
         if (initialTracks.length >= targetCount) break;
@@ -828,12 +862,12 @@ export async function extendMusicPlaylist() {
     const existing = state.music.lastRecs.map(t => `${t.artist} - ${t.title}`);
     const disliked = state.music.disliked.slice(0, 20).map(d => `${d.artist} - ${d.title}`);
     const avoid = [...new Set([...existing, ...disliked])].join(", ");
-    const prompt = `"${state.music.lastPlaylistTitle || selectedMood}" playlistinin devamı olarak mevcut şarkılarla aynı tonda 5 YENİ gerçek şarkı ekle.
-Mevcut şarkılardan bazıları: ${existing.slice(-6).join(", ")}.
-Mod: ${selectedMood}, Dil: ${selectedLang}, Dönem: ${selectedEra}.
-Bunları KESİNLİKLE tekrar önerme: ${avoid}.
+    const prompt = `Sen DJ YK — usta müzik küratörü ve DJ'sin. "${state.music.lastPlaylistTitle || selectedMood}" playlistinin son şarkısından devralarak BPM, tonal atmosfer, dil ve dönem tutarlılığını bozmadan 5 YENİ, %100 gerçek (Apple Music'te var olan) devam şarkısı seç.
+Küratör vizyonu: ${state.music.lastCuratorNote || selectedMood}
+Son çalan parçalar (bu akışı sürdür): ${existing.slice(-6).join(", ")}.
+Aynı sanatçıdan tekrar koyma ve bunları KESİNLİKLE önerme: ${avoid}.
 SADECE şu JSON formatında yanıt ver:
-{"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"1 kısa cümle"}]}`;
+{"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"1 kısa müzikolojik neden"}]}`;
 
     const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
     const parsed = extractJsonObject(raw);
@@ -936,9 +970,10 @@ export async function replaceMusicTrack(idx) {
     const existing = state.music.lastRecs.map(t => `${t.artist} - ${t.title}`);
     const disliked = state.music.disliked.slice(0, 15).map(d => `${d.artist} - ${d.title}`);
     const avoid = [...new Set([...existing, ...disliked])].join(", ");
-    const prompt = `"${state.music.lastPlaylistTitle || selectedMood}" playlisti için "${cur.artist} - ${cur.title}" yerine geçecek TEK BİR yeni gerçek şarkı öner (Mod: ${selectedMood}, Dil: ${selectedLang}, Dönem: ${selectedEra}).
+    const prompt = `Sen DJ YK — usta müzik küratörüsün. "${state.music.lastPlaylistTitle || selectedMood}" playlistindeki "${cur.artist} - ${cur.title}" parçasının tam yerine geçecek (aynı BPM bandı, atmosfer, dil ve dönem kalitesinde) TEK BİR %100 gerçek yeni şarkı seç.
+Küratör vizyonu: ${state.music.lastCuratorNote || selectedMood}.
 Bunları KESİNLİKLE önerme: ${avoid}.
-SADECE şu JSON ile yanıt ver: {"title":"Şarkı Adı","artist":"Sanatçı","genre":"Tür","reason":"1 kısa cümle"}`;
+SADECE şu JSON ile yanıt ver: {"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"1 kısa neden"}`;
     const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
     const t = extractJsonObject(raw);
     if (!t?.title || !t?.artist) throw new Error("Yeni şarkı alınamadı");
@@ -1303,6 +1338,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
             ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" style="padding:4px 7px;flex-shrink:0;" onclick="renameMusicPlaylist()" title="Başlığı düzenle">✏️</button>` : ""}
           </div>
           <div class="muted" style="font-size:11.5px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk</div>
+          ${m === "kesfet" && state.music.lastCuratorNote ? `<div style="font-size:11.5px;color:#c4b5fd;margin-top:4px;line-height:1.35;">🎛️ DJ YK: ${escapeHtml(state.music.lastCuratorNote)}</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">
               ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Sırayla Dinle"}
@@ -1402,7 +1438,7 @@ export function renderMuzik() {
     box.innerHTML = `
       <div class="card">
         <div class="row" style="margin-bottom:8px;gap:6px;">
-          <div style="font-weight:700;font-size:15px;">🎵 Moduna Göre AI</div>
+          <div style="font-weight:700;font-size:15px;">🎧 DJ YK • Müzik Küratörü</div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-xs btn-ghost" onclick="toggleMusicFilters()">${showFilters ? "▲ Gizle" : "⚙️ Filtreler"}</button>
             <button class="btn btn-xs btn-cyan" onclick="generateSmartContextPlaylist()" ${musicLoading ? "disabled" : ""}>✨ Hava & Saate Göre</button>
@@ -1447,14 +1483,14 @@ export function renderMuzik() {
         <div class="chip-wrap" style="margin-bottom:8px;">
           ${QUICK_SCENARIOS.map((sc, i) => `<div class="chip" onclick="runMusicQuickScenario(${i})">${sc.icon} ${sc.label}</div>`).join("")}
         </div>
-        <input id="musicExtraNote" placeholder="Senaryo / talep (örn. 2 saatlik gece sürüşü, Pazar kahvaltısı)..." />
+        <input id="musicExtraNote" placeholder="Tek kelime bile yeter: 'rakı', 'tarantino', 'yağmurda sürüş', 'ağır bench'..." onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
-          ${musicLoading ? (musicLoadingNote || "🤖 Playlist hazırlanıyor...") : (selectedHours > 0 ? `✨ ${selectedHours} Saatlik (~${selectedHours * 17} Şarkı) Playlist Hazırla` : `✨ ${selectedCount} Şarkılık Playlist Hazırla`)}
+          ${musicLoading ? (musicLoadingNote || "🎧 DJ YK seti kuruyor...") : (selectedHours > 0 ? `🎧 DJ YK • ${selectedHours} Saatlik (~${selectedHours * 17} Şarkı) Set Hazırla` : `🎧 DJ YK • ${selectedCount} Şarkılık Set Hazırla`)}
         </button>
         ${musicError ? `<div class="muted" style="color:#fda4af;margin-top:8px;">⚠️ ${escapeHtml(musicError)}</div>` : ""}
       </div>
 
-      ${recs.length ? renderPlaylistView(recs, "kesfet") : `<div class="card muted">Modunu ve senaryonu yazıp butona dokunduğunda Gemini sana özel gerçek bir playlist hazırlar.</div>`}
+      ${recs.length ? renderPlaylistView(recs, "kesfet") : `<div class="card muted">Tek kelime yaz ya da filtrelerini seç — DJ YK sana özel, BPM ve atmosferi örülmüş gerçek bir set hazırlasın.</div>`}
 
       ${hist.length ? `
         <div class="card">

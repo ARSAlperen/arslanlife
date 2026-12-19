@@ -1,4 +1,4 @@
-export const APP_VERSION = "7.2.3 (18 Ara 18:36)";
+export const APP_VERSION = "7.4.5 (18 Ara 23:23)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -56,7 +56,7 @@ export const DEFAULT_STATE = {
     lockOnHide: true
   },
   spor: {
-    targets: { Gym: 2, A: 1, B: 1, C: 0, Pilates: 2, Voleybol: 1 },
+    targets: { Gym: 3, A: 1, B: 1, C: 1, Pilates: 2, Voleybol: 0 },
     history: [],
     activeSession: null,
     weights: [],

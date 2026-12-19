@@ -2,101 +2,207 @@ import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=6.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml
 } from "./state.js?v=6.0";
-import { pushPersonalToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
+import { pushPersonalToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=7.0.0";
+} from "./beslenme.js?v=7.3.8";
 
 export { getDayNutrition, setNutritionDateToday };
 
 const WORKOUT_META = {
-  A: { short: "Üst A • İtiş", title: "Üst A • İtiş (Göğüs, Omuz & Triceps)", sub: "Göğüs, Ön Omuz & Triceps" },
-  B: { short: "Üst B • Çekiş", title: "Üst B • Çekiş (Sırt, Arka Omuz & Biceps)", sub: "Sırt, Arka Omuz & Biceps" },
-  C: { short: "Üst C • Kol/Omuz", title: "Üst C • Kol, Omuz & Üst Sırt (3. Gün)", sub: "İzolasyon, Denge & Pump" }
+  A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
+  B: { short: "Üst B • Çekiş + Kol", title: "Üst B • Ağır Çekiş + Arka Omuz & Biceps (60 dk)", sub: "Sırt Genişlik/Kalınlık (Bel Korumalı), Arka Omuz & Biceps" },
+  C: { short: "Üst C • 3D Omuz & Kol", title: "Üst C • 3D Omuz, Kol & 2. Uyarım Hibrit (60 dk)", sub: "Göğüs/Sırt 2. Uyarım, Antagonist Kol & Omuz" }
 };
+
+function isPregnancySportsMode() {
+  try { return !!getProfileGoal()?.pregnant; }
+  catch { return (state.config?.profile || "alperen") === "zeynep"; }
+}
+
+const PREGNANCY_ROUTINES = [
+  {
+    id: "bel_sirt",
+    icon: "💆‍♀️",
+    type: "Esneme",
+    title: "Bel & Sırt Rahatlatma",
+    durationMin: 10,
+    sub: "Omurga yumuşatma, omuz ve bel gerginliğini azaltma",
+    steps: [
+      { name: "Kedi – Deve Esnetmesi", sec: 60, tip: "Dört ayak üzerinde nefes alırken sırtı hafifçe çukurlaştır, verirken yuvarla." },
+      { name: "Göğüs & Omuz Açma", sec: 60, tip: "Dik oturarak elleri arkada birleştirip omuzları geriye nazikçe aç." },
+      { name: "Yan Gövde Esnetmesi", sec: 60, tip: "Bağdaşta bir kolu baş üstünden yana uzat; sağ ve sol 30'ar sn." },
+      { name: "Dizler Açık Çocuk Pozu", sec: 90, tip: "Karnına rahat alan açmak için dizleri iki yana arala, kolları öne uzat." },
+      { name: "Boyun & Omuz Gevşetme", sec: 60, tip: "Yavaş yarım dairelerle boynu rahatlat, omuzları kulaklardan uzaklaştır." }
+    ]
+  },
+  {
+    id: "bacak_dolasim",
+    icon: "🦵",
+    type: "Esneme",
+    title: "Bacak & Şişlik Azaltma",
+    durationMin: 10,
+    sub: "Dolaşımı destekleyen hafif kalça ve bacak esnemeleri",
+    steps: [
+      { name: "Ayak Bileği Pompalama & Daire", sec: 90, tip: "Oturarak parmak uçlarını kendine çekip it, her iki yöne 15'er daire çiz." },
+      { name: "Duvar Destekli Baldır Esnetmesi", sec: 60, tip: "Eller duvarda, arka topuk yerde olacak şekilde her bacak 30 sn." },
+      { name: "Oturarak Kelebek (Kalça Açıcı)", sec: 90, tip: "Ayak tabanları birleşik, sırt dik; dizleri zorlamadan nefesle gevşet." },
+      { name: "Yan Yatışta Bacak Açma", sec: 60, tip: "Yan yatarak üst bacağı yavaşça kaldırıp indir; sağ ve sol 30'ar sn." },
+      { name: "Yüksek Yastıkta Bacak Dinlendirme", sec: 120, tip: "Sırtını yastıkla yarı dik destekleyip ayak bileklerini hafifçe yükselt." }
+    ]
+  },
+  {
+    id: "nefes_kegel",
+    icon: "🫁",
+    type: "Nefes",
+    title: "Nefes & Pelvik Taban (Kegel)",
+    durationMin: 6,
+    sub: "Diyafram nefesi, pelvik taban farkındalığı ve gevşeme",
+    steps: [
+      { name: "4-6 Diyafram Nefesi", sec: 120, tip: "4 sn burundan kaburgalara nefes al, 6 sn dudaklardan yavaşça ver." },
+      { name: "Yavaş Kegel Tutma", sec: 90, tip: "Pelvik tabanı 5 sn nazikçe yukarı topla, 5 sn tamamen serbest bırak (×8)." },
+      { name: "Kısa Kegel Nabızları", sec: 60, tip: "1 sn nazikçe topla, 1 sn tamamen gevşet (×10), ardından derin nefes al." },
+      { name: "Çene & Omuz Gevşetme Nefesi", sec: 90, tip: "Gözler kapalı; her nefes verişte çeneni, omuzlarını ve ellerini serbest bırak." }
+    ]
+  }
+];
 
 const WORKOUT_TEMPLATES = {
   A: [
     {
-      id: "a_main", type: "single", rest: 120,
+      id: "a_incline", type: "single", rest: 150,
       items: [{
-        id: "incline_press", name: "Incline Barbell / Dumbbell Press", reps: "6-8", sets: 3,
-        alts: ["Incline Barbell / Dumbbell Press", "Incline Machine Chest Press", "Smith Machine Incline Press"]
+        id: "incline_press", name: "Incline Dumbbell Press (30°)", reps: "6-8", sets: 3,
+        alts: ["Incline Dumbbell Press (30°)", "Incline Barbell Press", "Incline Machine Chest Press"]
       }]
     },
     {
-      id: "a_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme", rest: 90,
+      id: "a_flat", type: "single", rest: 120,
+      items: [{
+        id: "flat_press", name: "Flat Barbell / Machine Chest Press", reps: "8-10", sets: 3,
+        alts: ["Flat Barbell / Machine Chest Press", "Flat Dumbbell Bench Press", "Chest Press Machine"]
+      }]
+    },
+    {
+      id: "a_lat", type: "single", rest: 120,
+      items: [{
+        id: "lat_pulldown_a", name: "Lat Pulldown (Geniş / Omuz Genişliği)", reps: "8-10", sets: 3,
+        alts: ["Lat Pulldown (Geniş / Omuz Genişliği)", "Neutral-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"]
+      }]
+    },
+    {
+      id: "a_shoulder", type: "single", rest: 120,
+      items: [{
+        id: "shoulder_press", name: "Seated Dumbbell / Machine Shoulder Press", reps: "8-10", sets: 3,
+        alts: ["Seated Dumbbell / Machine Shoulder Press", "Machine Shoulder Press", "Arnold Press"]
+      }]
+    },
+    {
+      id: "a_ss1", type: "superset", label: "Süperset • Göğüs & Yan Omuz • 75 sn dinlenme", rest: 75,
       items: [
-        { id: "flat_press", code: "A1", name: "Flat Dumbbell / Machine Chest Press", reps: "8-12", sets: 3,
-          alts: ["Flat Dumbbell / Machine Chest Press", "Flat Barbell Bench Press", "Chest Press Machine"] },
-        { id: "shoulder_press", code: "A2", name: "Seated Dumbbell Shoulder Press", reps: "8-10", sets: 3,
-          alts: ["Seated Dumbbell Shoulder Press", "Machine Shoulder Press", "Arnold Press"] }
+        { id: "pec_deck_a", code: "A1", name: "Pec Deck / Cable Chest Fly", reps: "10-15", sets: 3,
+          alts: ["Pec Deck / Cable Chest Fly", "Seated Cable Fly", "Dumbbell Chest Fly"] },
+        { id: "cable_lat_raise", code: "A2", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
+          alts: ["Cable Lateral Raise", "Dumbbell Lateral Raise", "Machine Lateral Raise"] }
       ]
     },
     {
-      id: "a_ss2", type: "superset", label: "Süperset 2 • 60 sn dinlenme", rest: 60,
-      items: [
-        { id: "cable_lat_raise", code: "B1", name: "Cable Lateral Raise", reps: "12-15", sets: 3,
-          alts: ["Cable Lateral Raise", "Dumbbell Lateral Raise", "Machine Lateral Raise"] },
-        { id: "triceps_pushdown", code: "B2", name: "Triceps Rope Pushdown", reps: "10-15", sets: 3,
-          alts: ["Triceps Rope Pushdown", "Straight-Bar Pushdown", "Machine Dips"] }
-      ]
+      id: "a_fin", type: "single", rest: 60,
+      items: [{
+        id: "oh_triceps_a", name: "Overhead Cable Triceps Extension", reps: "10-12", sets: 3,
+        alts: ["Overhead Cable Triceps Extension", "Overhead Dumbbell Extension", "Triceps Rope Pushdown"]
+      }]
     }
   ],
   B: [
     {
-      id: "b_main", type: "single", rest: 120,
+      id: "b_pullup", type: "single", rest: 150,
       items: [{
-        id: "heavy_row", name: "Chest-Supported / Single-Arm Row", reps: "6-10", sets: 3,
-        alts: ["Chest-Supported / Single-Arm Row", "Barbell Row", "T-Bar Row"]
+        id: "pullup_main", name: "Pull-Up / Nötr Dar Lat Pulldown", reps: "6-10", sets: 3,
+        alts: ["Pull-Up / Nötr Dar Lat Pulldown", "Assisted Pull-Up (Barfiks)", "Close-Grip Neutral Lat Pulldown"]
       }]
     },
     {
-      id: "b_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme", rest: 90,
+      id: "b_seated_row", type: "single", rest: 120,
+      items: [{
+        id: "seated_cable_row", name: "Seated Cable Row (Geniş, Gövde Dik)", reps: "8-10", sets: 3,
+        alts: ["Seated Cable Row (Geniş, Gövde Dik)", "Seated Cable Row (V-Bar)", "Seated Diverging Row Machine"]
+      }]
+    },
+    {
+      id: "b_single_row", type: "single", rest: 90,
+      items: [{
+        id: "single_arm_cable_row", name: "Single-Arm Seated Cable Row (Alt Lat)", reps: "10-12", sets: 3,
+        alts: ["Single-Arm Seated Cable Row (Alt Lat)", "3 Nokta Sehpa Destekli Tek Kol DB Row", "Single-Arm Cable High-to-Low Row"]
+      }]
+    },
+    {
+      id: "b_straight_arm", type: "single", rest: 75,
+      items: [{
+        id: "straight_arm_b", name: "Straight-Arm Cable Pulldown", reps: "12-15", sets: 3,
+        alts: ["Straight-Arm Cable Pulldown", "Rope Straight-Arm Pulldown", "Pullover Machine"]
+      }]
+    },
+    {
+      id: "b_ss1", type: "superset", label: "Süperset 1 • Arka Omuz & Biceps • 75 sn dinlenme", rest: 75,
       items: [
-        { id: "lat_pulldown", code: "A1", name: "Lat Pulldown (Geniş / Nötr)", reps: "8-12", sets: 3,
-          alts: ["Lat Pulldown (Geniş / Nötr)", "Close-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"] },
-        { id: "cable_row", code: "A2", name: "Seated Cable Row (V-Bar)", reps: "8-12", sets: 3,
-          alts: ["Seated Cable Row (V-Bar)", "Machine Row", "Wide-Grip Cable Row"] }
+        { id: "reverse_pec_deck", code: "A1", name: "Reverse Pec Deck / Cable Rear Delt Fly", reps: "12-15", sets: 3,
+          alts: ["Reverse Pec Deck / Cable Rear Delt Fly", "Seated Cable Rear Delt Fly", "High-Cable Cross Rear Delt"] },
+        { id: "incline_curl", code: "A2", name: "Incline Dumbbell Curl", reps: "8-12", sets: 3,
+          alts: ["Incline Dumbbell Curl", "Bayesian Cable Curl", "Seated Alternating DB Curl"] }
       ]
     },
     {
-      id: "b_ss2", type: "superset", label: "Süperset 2 • 60 sn dinlenme", rest: 60,
+      id: "b_ss2", type: "superset", label: "Süperset 2 • Brakialis & Omuz Sağlığı • 60 sn dinlenme", rest: 60,
       items: [
-        { id: "face_pull", code: "B1", name: "Face Pull / Reverse Pec Deck", reps: "12-15", sets: 3,
-          alts: ["Face Pull / Reverse Pec Deck", "Bent-Over Rear Delt Fly", "Cable Rear Delt Fly"] },
-        { id: "incline_curl", code: "B2", name: "Incline Dumbbell Curl", reps: "10-12", sets: 3,
-          alts: ["Incline Dumbbell Curl", "EZ-Bar Curl", "Cable Biceps Curl"] }
+        { id: "rope_hammer_curl", code: "B1", name: "Cable Rope Hammer Curl", reps: "10-12", sets: 3,
+          alts: ["Cable Rope Hammer Curl", "Dumbbell Hammer Curl", "Cross-Body Hammer Curl"] },
+        { id: "face_pull", code: "B2", name: "Face Pull (Dış Rotasyonlu)", reps: "15-20", sets: 3,
+          alts: ["Face Pull (Dış Rotasyonlu)", "Seated Cable Face Pull", "Band Pull-Apart"] }
       ]
     }
   ],
   C: [
     {
-      id: "c_ss1", type: "superset", label: "Süperset 1 • 90 sn dinlenme (Kol)", rest: 90,
+      id: "c_chest", type: "single", rest: 120,
+      items: [{
+        id: "incline_machine_c", name: "Incline Machine Chest Press / Dips", reps: "8-10", sets: 3,
+        alts: ["Incline Machine Chest Press / Dips", "Weighted / Assisted Dips", "Smith Machine Incline Press"]
+      }]
+    },
+    {
+      id: "c_lat", type: "single", rest: 120,
+      items: [{
+        id: "vbar_pulldown_c", name: "Close-Grip Lat Pulldown (V-Bar)", reps: "8-12", sets: 3,
+        alts: ["Close-Grip Lat Pulldown (V-Bar)", "Underhand Lat Pulldown", "Single-Arm Cable Pulldown"]
+      }]
+    },
+    {
+      id: "c_ss1", type: "superset", label: "Süperset 1 • Antagonist Kol • 75 sn dinlenme", rest: 75,
       items: [
-        { id: "oh_triceps", code: "A1", name: "Overhead Cable / DB Triceps Ext.", reps: "10-12", sets: 3,
-          alts: ["Overhead Cable / DB Triceps Ext.", "Dumbbell Skullcrusher", "Triceps Rope Pushdown"] },
-        { id: "ez_curl", code: "A2", name: "EZ-Bar / Hammer Curl", reps: "10-12", sets: 3,
-          alts: ["EZ-Bar / Hammer Curl", "Preacher Curl", "Rope Hammer Curl"] }
+        { id: "ez_curl", code: "A1", name: "EZ-Bar / Preacher Curl", reps: "8-10", sets: 3,
+          alts: ["EZ-Bar / Preacher Curl", "Machine Preacher Curl", "Cable EZ-Bar Curl"] },
+        { id: "triceps_pushdown", code: "A2", name: "Triceps Rope Pushdown", reps: "10-12", sets: 3,
+          alts: ["Triceps Rope Pushdown", "Straight-Bar Pushdown", "V-Bar Triceps Pushdown"] }
       ]
     },
     {
-      id: "c_ss2", type: "superset", label: "Süperset 2 • 75 sn dinlenme (Omuz & Üst Sırt)", rest: 75,
+      id: "c_ss2", type: "superset", label: "Süperset 2 • 3D Omuz & Üst Göğüs • 75 sn dinlenme", rest: 75,
       items: [
-        { id: "db_lat_raise", code: "B1", name: "Dumbbell Lateral Raise", reps: "12-15", sets: 3,
-          alts: ["Dumbbell Lateral Raise", "Machine Lateral Raise", "Cable Lateral Raise"] },
-        { id: "straight_arm", code: "B2", name: "Straight-Arm Pulldown / Barfiks", reps: "10-12", sets: 3,
-          alts: ["Straight-Arm Pulldown / Barfiks", "Pullover Machine", "Assisted Pull-Up"] }
+        { id: "db_lat_raise", code: "B1", name: "Dumbbell / Machine Lateral Raise", reps: "12-15", sets: 4,
+          alts: ["Dumbbell / Machine Lateral Raise", "Cable Lateral Raise", "Lean-Away Cable Lateral Raise"] },
+        { id: "low_to_high_fly", code: "B2", name: "Low-to-High Cable Fly (Üst Göğüs)", reps: "12-15", sets: 3,
+          alts: ["Low-to-High Cable Fly (Üst Göğüs)", "Pec Deck Fly", "Incline Dumbbell Fly"] }
       ]
     },
     {
       id: "c_fin", type: "single", rest: 60,
       items: [{
-        id: "pec_deck", name: "Pec Deck / Cable Chest Fly", reps: "12-15", sets: 3,
-        alts: ["Pec Deck / Cable Chest Fly", "Low-to-High Cable Fly", "Machine Chest Fly"]
+        id: "skullcrusher_c", name: "EZ-Bar / Dumbbell Skullcrusher", reps: "10-12", sets: 3,
+        alts: ["EZ-Bar / Dumbbell Skullcrusher", "Machine Dips", "Overhead Cable Triceps Extension"]
       }]
     }
   ]
@@ -220,14 +326,36 @@ function getAllExerciseRecords(excludeSessionId = null) {
 export function getWeeklyStats() {
   const start = getStartOfWeekISO();
   const thisWeek = state.spor.history.filter(h => h.date >= start);
-  const counts = { A: 0, B: 0, C: 0, Pilates: 0, Voleybol: 0, Serbest: 0 };
-  thisWeek.forEach(h => { if (counts[h.type] !== undefined) counts[h.type]++; });
+  const counts = { A: 0, B: 0, C: 0, Pilates: 0, Voleybol: 0, Serbest: 0, Yuruyus: 0, Esneme: 0, Nefes: 0 };
+  let totalMinutes = 0;
+  thisWeek.forEach(h => {
+    if (counts[h.type] !== undefined) counts[h.type]++;
+    totalMinutes += Number(h.durationMin) || (h.type === "Pilates" ? 30 : h.type === "Yuruyus" ? 30 : h.type === "Esneme" ? 10 : h.type === "Nefes" ? 5 : 40);
+  });
+  if (isPregnancySportsMode()) {
+    const activeDays = new Set(thisWeek.map(h => h.date)).size;
+    const goalTotal = 5;
+    const doneTotal = Math.min(activeDays, goalTotal);
+    return {
+      counts,
+      targets: { ...state.spor.targets, WeeklyDays: goalTotal },
+      gymDone: activeDays,
+      gymGoal: goalTotal,
+      doneTotal,
+      goalTotal,
+      activeDays,
+      totalMinutes,
+      sessionCount: thisWeek.length,
+      isPregnancy: true,
+      start
+    };
+  }
   const t = state.spor.targets;
   const gymGoal = Number(t.Gym ?? ((Number(t.A) || 0) + (Number(t.B) || 0))) || 2;
   const gymDone = counts.A + counts.B + counts.C;
   const doneTotal = Math.min(gymDone, gymGoal) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
   const goalTotal = gymGoal + t.Pilates + t.Voleybol;
-  return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, start };
+  return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, totalMinutes, isPregnancy: false, start };
 }
 
 function ensureSleepState() {
@@ -441,13 +569,7 @@ export function getNextRecommendedStrength() {
   const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B" || h.type === "C");
   if (!lastStrength) return "A";
   if (lastStrength.type === "A") return "B";
-  if (lastStrength.type === "B") {
-    const start = getStartOfWeekISO();
-    const thisWeek = state.spor.history.filter(h => h.date >= start);
-    const hasA = thisWeek.some(h => h.type === "A");
-    const hasB = thisWeek.some(h => h.type === "B");
-    return (hasA && hasB) ? "C" : "A";
-  }
+  if (lastStrength.type === "B") return "C";
   return "A";
 }
 
@@ -1493,7 +1615,7 @@ function renderKorelasyonHtml() {
 
 export function setSporTab(tab) {
   currentSporTab = tab;
-  ["ozet","aktif","beslenme","analitik","gecmis"].forEach(t => {
+  ["ozet","aktif","beslenme","analitik","gecmis","hoca"].forEach(t => {
     const el = document.getElementById("sporTab-" + t);
     if (el) el.classList.toggle("active", t === tab);
   });
@@ -1531,6 +1653,86 @@ export function quickLogActivity(type) {
   pushPersonalToCloud();
   onHomeRefresh();
   renderSpor();
+}
+
+export function quickLogPregnancyActivity(type, mins = 20) {
+  const m = Math.max(5, Math.min(180, Number(mins) || 20));
+  const labelMap = {
+    Yuruyus: `🚶‍♀️ Yürüyüş (${m} dk)`,
+    Pilates: `🧘‍♀️ Hamile Pilatesi / Yoga (${m} dk)`,
+    Esneme: `💆‍♀️ Bel-Sırt & Bacak Esneme (${m} dk)`,
+    Nefes: `🫁 Nefes & Pelvik Taban (${m} dk)`
+  };
+  const title = labelMap[type] || `✨ Hafif Hareket (${m} dk)`;
+  state.spor.history.unshift({
+    id: Date.now(),
+    date: todayISO(),
+    type: type || "Yuruyus",
+    title,
+    durationMin: m,
+    pregnancySafe: true,
+    blocks: []
+  });
+  saveLocal();
+  pushPersonalToCloud();
+  onHomeRefresh();
+  renderSpor();
+  showToast(`✅ ${title} kaydedildi!`, { type: "success" });
+}
+
+export function startPregnancyRoutine(routineId) {
+  const r = PREGNANCY_ROUTINES.find(x => x.id === routineId) || PREGNANCY_ROUTINES[0];
+  if (!r) return;
+  if (state.spor.activeSession && !confirm("Devam eden bir rutin var. Yenisini başlatmak istiyor musun?")) return;
+  state.spor.activeSession = {
+    id: Date.now(),
+    date: todayISO(),
+    startedAt: Date.now(),
+    type: r.type,
+    routineId: r.id,
+    icon: r.icon,
+    title: `${r.icon} ${r.title}`,
+    durationMin: r.durationMin,
+    isPregnancyRoutine: true,
+    steps: r.steps.map(st => ({ ...st, done: false })),
+    blocks: []
+  };
+  saveLocal();
+  pushPersonalToCloud();
+  onHomeRefresh();
+  setSporTab("aktif");
+}
+
+export function togglePregnancyStep(idx) {
+  const sess = state.spor.activeSession;
+  if (!sess || !sess.isPregnancyRoutine || !Array.isArray(sess.steps) || !sess.steps[idx]) return;
+  sess.steps[idx].done = !sess.steps[idx].done;
+  saveLocal();
+  renderSpor();
+}
+
+export function finishPregnancyRoutine() {
+  const sess = state.spor.activeSession;
+  if (!sess || !sess.isPregnancyRoutine) return;
+  const doneSteps = (sess.steps || []).filter(s => s.done).length;
+  const totalSteps = (sess.steps || []).length;
+  const elapsedMin = Math.max(sess.durationMin || 5, Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000));
+  state.spor.history.unshift({
+    id: sess.id || Date.now(),
+    date: sess.date || todayISO(),
+    type: sess.type || "Esneme",
+    title: `${sess.title} (${doneSteps}/${totalSteps} hareket)`,
+    durationMin: sess.durationMin || elapsedMin,
+    pregnancySafe: true,
+    blocks: []
+  });
+  state.spor.activeSession = null;
+  stopTimer();
+  saveLocal();
+  pushPersonalToCloud();
+  onHomeRefresh();
+  showToast(`🌸 ${sess.title} tamamlandı! Harikasın.`, { type: "success" });
+  setSporTab("ozet");
 }
 
 export function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
@@ -1842,7 +2044,7 @@ function renderHeatmap84() {
       activeDays++;
       if (types.size > 1) cls += " hm-multi";
       else if (types.has("Pilates")) cls += " hm-pilates";
-      else if (types.has("Voleybol")) cls += " hm-volley";
+      else if (types.has("Voleybol") || types.has("Esneme") || types.has("Nefes")) cls += " hm-volley";
       else cls += " hm-gym";
       title += ": " + [...types].join(", ");
     }
@@ -1883,9 +2085,103 @@ export function renderSpor() {
 }
 
 function renderSporInner(box) {
+  const pregMode = isPregnancySportsMode();
+  const hocaTabBtn = document.getElementById("sporTab-hoca");
+  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏋️‍♂️ Koç Jr";
 
   if (currentSporTab === "ozet") {
     const ws = getWeeklyStats();
+    if (pregMode) {
+      const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 5)) * 100));
+      const pregInfo = getPregnancyInfo();
+      const wkBadge = pregInfo ? `${pregInfo.weeks}. Hafta` : "Gebelik Modu";
+      const dayIdx = new Date().getDay() % PREGNANCY_ROUTINES.length;
+      const suggested = PREGNANCY_ROUTINES[dayIdx];
+      const sess = state.spor.activeSession;
+      const activeBanner = sess ? `
+        <div class="card" style="border-color:rgba(244,114,182,0.55);background:rgba(244,114,182,0.1);">
+          <div class="row">
+            <div>
+              <div class="badge rose">Devam Eden Rutin</div>
+              <div style="font-weight:700;margin-top:4px;">${escapeHtml(sess.title)}</div>
+            </div>
+            <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
+          </div>
+        </div>` : "";
+      const todayActs = state.spor.history.filter(h => h.date === todayISO());
+
+      box.innerHTML = `
+        ${activeBanner}
+        <div class="card" style="background:linear-gradient(135deg,rgba(244,114,182,0.14),rgba(139,92,246,0.10));border-color:rgba(244,114,182,0.32);">
+          <div class="row">
+            <div>
+              <div class="badge rose">🤰 ${wkBadge} • Hareket</div>
+              <div style="font-size:17px;font-weight:800;margin-top:5px;">Haftada ${ws.doneTotal} / ${ws.goalTotal} Aktif Gün</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">Bu hafta toplam <b>${ws.totalMinutes || 0} dk</b> hafif hareket • ${ws.sessionCount || 0} kayıt</div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedefler</button>
+          </div>
+          <div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#a78bfa);"></div></div>
+          ${todayActs.length ? `<div style="margin-top:8px;font-size:11.5px;color:#86efac;">✨ Bugün: ${todayActs.map(a => escapeHtml(a.title)).join(" • ")}</div>` : `<div class="muted" style="margin-top:8px;font-size:11.5px;">Bugün kendine iyi gelecek kısa bir yürüyüş veya esneme seçebilirsin.</div>`}
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">⚡ Tek Dokunuşla Hızlı Kayıt</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">🚶‍♀️ Yürüyüş</div>
+          <div class="row" style="gap:6px;margin-bottom:10px;">
+            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 15)">+ 15 dk</button>
+            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 30)">+ 30 dk</button>
+            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 45)">+ 45 dk</button>
+          </div>
+          <div class="grid-2" style="gap:8px;">
+            <button class="btn btn-sm btn-purple" onclick="quickLogPregnancyActivity('Pilates', 30)">🧘‍♀️ Pilates / Yoga<br><span style="font-size:10.5px;opacity:.85;">30 dk</span></button>
+            <button class="btn btn-sm btn-ghost" onclick="quickLogPregnancyActivity('Esneme', 10)">💆‍♀️ Bel-Sırt Esneme<br><span style="font-size:10.5px;opacity:.85;">10 dk</span></button>
+          </div>
+          <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:8px;" onclick="quickLogPregnancyActivity('Nefes', 5)">🫁 Nefes & Pelvik Taban (Kegel • 5 dk)</button>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <div style="font-weight:700;">🌸 Rehberli Kısa Rutinler</div>
+            <span class="badge purple">Bugün: ${suggested.icon}</span>
+          </div>
+          ${PREGNANCY_ROUTINES.map(r => `
+            <div class="list-item" style="gap:8px;align-items:center;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:13.5px;">${r.icon} ${escapeHtml(r.title)} <span class="muted" style="font-weight:500;font-size:11.5px;">• ${r.durationMin} dk</span></div>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(r.sub)}</div>
+              </div>
+              <button class="btn btn-xs ${r.id === suggested.id ? "btn-purple" : "btn-ghost"}" onclick="startPregnancyRoutine('${r.id}')">Başla</button>
+            </div>
+          `).join("")}
+        </div>
+
+        ${(() => {
+          const sl = getWeeklySleepStats();
+          return `
+            <div class="card">
+              <div class="row" style="margin-bottom:8px;">
+                <div style="font-weight:700;">🌙 7 Günlük Uyku</div>
+                <span class="badge cyan">${sl.count ? `Ort. ${sl.avgHours} sa` : "Henüz kayıt yok"}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;min-height:54px;">
+                ${sl.days.map(d => {
+                  const h = d.entry?.hours || 0;
+                  const pct = h ? Math.min(100, Math.round((h / 10) * 100)) : 8;
+                  const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
+                  return `
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')">
+                      <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
+                      <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
+                      <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+        })()}
+      `;
+      return;
+    }
     const next = getNextRecommendedStrength();
     const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
     const activeBanner = state.spor.activeSession ? `
@@ -2000,6 +2296,57 @@ function renderSporInner(box) {
       </div>`;
   } else if (currentSporTab === "aktif") {
     const sess = state.spor.activeSession;
+    if (pregMode) {
+      if (!sess || !sess.isPregnancyRoutine) {
+        box.innerHTML = `
+          <div class="card" style="text-align:center;padding:18px 14px;">
+            <div style="font-size:30px;margin-bottom:6px;">🌸</div>
+            <div style="font-weight:800;font-size:16px;margin-bottom:4px;">Gebelik Dostu Rehberli Rutinler</div>
+            <div class="muted" style="font-size:12.5px;">Sırtüstü uzun yatış, karın sıkıştırma ve yüksek darbe içermez. İstediğini seçip adımları sayaçla takip edebilirsin.</div>
+          </div>
+          ${PREGNANCY_ROUTINES.map(r => `
+            <div class="card">
+              <div class="row" style="margin-bottom:6px;">
+                <div style="font-weight:800;font-size:15px;">${r.icon} ${escapeHtml(r.title)}</div>
+                <span class="badge purple">${r.durationMin} dk • ${r.steps.length} hareket</span>
+              </div>
+              <div class="muted" style="font-size:12px;margin-bottom:10px;">${escapeHtml(r.sub)}</div>
+              <button class="btn btn-sm btn-purple" style="width:100%;" onclick="startPregnancyRoutine('${r.id}')">▶ Rutine Başla</button>
+            </div>
+          `).join("")}`;
+        return;
+      }
+      const doneCnt = (sess.steps || []).filter(s => s.done).length;
+      const totCnt = (sess.steps || []).length || 1;
+      const pct = Math.round((doneCnt / totCnt) * 100);
+      box.innerHTML = `
+        <div class="card" style="border-color:rgba(244,114,182,0.45);">
+          <div class="row">
+            <div>
+              <div style="font-weight:800;font-size:16px;">${escapeHtml(sess.title)}</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">${doneCnt} / ${totCnt} hareket tamamlandı</div>
+            </div>
+            <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
+          </div>
+          <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#10b981);"></div></div>
+        </div>
+        ${(sess.steps || []).map((st, idx) => `
+          <div class="card" style="${st.done ? "border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.08);" : ""}">
+            <div class="row" style="gap:8px;align-items:flex-start;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:14px;">${idx + 1}. ${escapeHtml(st.name)} <span class="badge cyan" style="margin-left:4px;">${st.sec} sn</span></div>
+                <div class="muted" style="font-size:12px;margin-top:4px;line-height:1.45;">${escapeHtml(st.tip)}</div>
+              </div>
+            </div>
+            <div class="row" style="gap:8px;margin-top:10px;">
+              <button class="btn btn-xs btn-ghost" onclick="startTimer(${st.sec})">⏱️ ${st.sec} sn Sayaç</button>
+              <button class="btn btn-xs ${st.done ? "btn-green" : "btn-purple"}" style="margin-left:auto;" onclick="togglePregnancyStep(${idx})">${st.done ? "✅ Tamamlandı" : "○ Yaptım"}</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="btn btn-green" style="width:100%;padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishPregnancyRoutine()">✅ Rutini Bitir & Kaydet</button>`;
+      return;
+    }
     if (!sess) {
       const next = getNextRecommendedStrength();
       box.innerHTML = `
@@ -2080,6 +2427,45 @@ function renderSporInner(box) {
     }
     if (analitikSubTab === "enabiz") {
       box.innerHTML = subBar + renderEnabizHtml();
+      return;
+    }
+    if (pregMode) {
+      const hm = renderHeatmap84();
+      const ws = getWeeklyStats();
+      const weights = getUnifiedWeights();
+      const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
+      box.innerHTML = subBar + `
+        <div class="card">
+          <div class="row">
+            <div style="font-weight:700;">🌸 12 Haftalık Hareket Isı Haritası</div>
+            <span class="badge green">${hm.activeDays} aktif gün</span>
+          </div>
+          ${hm.html}
+          <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+            <span><b style="color:#3b82f6;">■</b> Yürüyüş</span>
+            <span><b style="color:#8b5cf6;">■</b> Pilates / Yoga</span>
+            <span><b style="color:#f59e0b;">■</b> Esneme / Nefes</span>
+            <span><b style="color:#10b981;">■</b> Birden Fazla</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px;">📊 Bu Haftanın Hareket Özeti</div>
+          <div class="grid-4" style="gap:6px;">
+            <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}/5</div></div>
+            <div class="macro-box"><div class="macro-lbl">Toplam</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0} dk</div></div>
+            <div class="macro-box"><div class="macro-lbl">Yürüyüş</div><div class="macro-val" style="color:#38bdf8;">${ws.counts.Yuruyus || 0}</div></div>
+            <div class="macro-box"><div class="macro-lbl">Pilates/Esn.</div><div class="macro-val" style="color:#c4b5fd;">${(ws.counts.Pilates || 0) + (ws.counts.Esneme || 0) + (ws.counts.Nefes || 0)}</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <div style="font-weight:700;">⚖️ Kilo Takibi</div>
+            <button class="btn btn-xs btn-ghost" onclick="setAnalitikSubTab('vucut')">Detay →</button>
+          </div>
+          ${weightPts.length >= 2 ? renderSvgLineChart(weightPts, "#f472b6", "kg") : `<div class="muted" style="font-size:12px;">Kilo grafiği için en az 2 ölçüm kaydı gerekli.</div>`}
+        </div>`;
       return;
     }
     const records = getAllExerciseRecords();
@@ -2169,6 +2555,8 @@ function renderSporInner(box) {
             <button class="btn btn-xs btn-ghost" onclick="deleteMeasurement(${m.id})">✕</button>
           </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
       </div>`;
+  } else if (currentSporTab === "hoca") {
+    box.innerHTML = renderSporCoachTabHtml(pregMode);
   } else {
     if (!state.spor.history.length) {
       box.innerHTML = `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
@@ -2201,5 +2589,235 @@ function renderSporInner(box) {
           ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
         </div>`;
     }).join("");
+  }
+}
+
+
+// ============================================================================
+// UZMAN BODYBUILDING / HAREKET HOCASI (ÇOK TURLU CANLI SOHBET)
+// ============================================================================
+let sporCoachBusy = false;
+
+function ensureCoachChatArray() {
+  if (!state.spor) state.spor = {};
+  if (!Array.isArray(state.spor.coachChat)) state.spor.coachChat = [];
+  return state.spor.coachChat;
+}
+
+function formatCoachHtml(text) {
+  let safe = escapeHtml(String(text || ""));
+  safe = safe.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  safe = safe.replace(/\n/g, "<br>");
+  return safe;
+}
+
+function buildSporCoachContext(pregMode) {
+  const today = todayISO();
+  const ws = getWeeklyStats();
+  const nut = getDayNutrition(today);
+  const targets = state.spor?.nutrition?.targets || { kcal: 2300, protein: 160, carbs: 230, fat: 70, waterMl: 3000 };
+  const nutTotals = (nut?.meals || []).reduce((acc, m) => {
+    acc.kcal += Number(m.kcal) || 0;
+    acc.protein += Number(m.protein) || 0;
+    acc.carbs += Number(m.carbs) || 0;
+    acc.fat += Number(m.fat) || 0;
+    return acc;
+  }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+  const sleep = getWeeklySleepStats();
+  const latestBody = (state.spor?.bodyLogs || [])[0];
+  const latestWeight = latestBody?.weight || (state.spor?.weights || [])[0]?.kg || null;
+
+  const recentWorkouts = (state.spor?.history || []).slice(0, 8).map(h => {
+    const exSummary = (h.blocks || []).flatMap(b => b.items || []).map(it => {
+      const sets = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}kg×${s.reps || 0}`).join(",");
+      return sets ? `${it.name}(${sets})` : "";
+    }).filter(Boolean).slice(0, 6).join(" | ");
+    return `- ${h.date} ${h.title}${h.durationMin ? ` (${h.durationMin}dk)` : ""}${exSummary ? `: ${exSummary}` : ""}`;
+  }).join("\n") || "Henüz kayıtlı antrenman yok.";
+
+  const active = state.spor?.activeSession;
+  const activeTxt = active
+    ? `ŞU AN SALONDA AKTİF ANTRENMAN: ${active.title} (${(active.blocks || []).flatMap(b => b.items || []).map(i => i.name).join(", ")})`
+    : `Sıradaki önerilen antrenman: Üst ${getNextRecommendedStrength()} (${WORKOUT_META[getNextRecommendedStrength()]?.title || ""})`;
+
+  const progSummary = ["A", "B", "C"].map(k => {
+    const exs = WORKOUT_TEMPLATES[k].flatMap(b => b.items.map(i => `${i.name} ${i.sets}×${i.reps}`)).join(", ");
+    return `Üst ${k}: ${exs}`;
+  }).join("\n");
+
+  if (pregMode) {
+    const pInfo = getPregnancyInfo();
+    const pregData = state.shared?.pregnancy || {};
+    const todaySymp = (pregData.symptoms?.[today] || []).join(", ");
+    const recentSymps = Object.entries(pregData.symptoms || {})
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .slice(0, 5)
+      .map(([d, arr]) => Array.isArray(arr) && arr.length ? `${d}: ${arr.join(", ")}` : "")
+      .filter(Boolean).join(" | ");
+    return [
+      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.daysLeft} gün)` : ""}`,
+      `KESİN KISITLAR: Yüzme YOK (yapmıyor). Sadece güvenli yürüyüş, hamile pilatesi/yoga, gebelik fizyoterapisi (bel/sakroiliak/pubis rahatlatma, postür, diastasis recti koruması, ödem/dolaşım, pelvik taban Kegel & gevşeme, diyafram nefesi).`,
+      `BU HAFTA HAREKET: ${ws.doneTotal}/${ws.goalTotal || 5} aktif gün, toplam ${ws.totalMinutes || 0} dk.`,
+      latestWeight ? `SON KİLO: ${latestWeight} kg.` : "",
+      `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Su ${nut?.waterMl || 0}/${targets.waterMl} ml.`,
+      sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
+      todaySymp ? `BUGÜNKÜ BELİRTİLER: ${todaySymp}` : "",
+      recentSymps ? `SON BELİRTİ GEÇMİŞİ: ${recentSymps}` : "",
+      `SON HAREKET KAYITLARI:\n${recentWorkouts}`
+    ].filter(Boolean).join("\n");
+  }
+
+  return [
+    `PROFİL: Alperen — 60 dk 3 günlük Üst Vücut Hipertrofi (A/B/C), tüm üst vücut bölgelerine dengeli saldırı.`,
+    `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`,
+    `MEVCUT PROGRAM:\n${progSummary}`,
+    activeTxt,
+    `BU HAFTA: Gym ${ws.gymCount || 0}/${ws.gymGoal || 3}, Pilates ${ws.pilatesCount || 0}/${ws.pilatesGoal || 2}.`,
+    latestWeight ? `SON VÜCUT: ${latestWeight} kg${latestBody?.fatPct ? `, Yağ %${latestBody.fatPct}` : ""}${latestBody?.lbm ? `, Yağsız Kütle ${latestBody.lbm} kg` : ""}.` : "",
+    `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Karb ${Math.round(nutTotals.carbs)}g, Yağ ${Math.round(nutTotals.fat)}g, Su ${nut?.waterMl || 0}/${targets.waterMl} ml.`,
+    sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
+    `SON ANTRENMANLAR:\n${recentWorkouts}`
+  ].filter(Boolean).join("\n");
+}
+
+function renderSporCoachTabHtml(pregMode) {
+  const chat = ensureCoachChatArray();
+  const quicks = pregMode ? [
+    { label: "💆‍♀️ Bel / Kalça / Pubis", q: "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?" },
+    { label: "🦵 Şişlik & Kramp", q: "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?" },
+    { label: "🫁 Pelvik Taban & Nefes", q: "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?" },
+    { label: "🛏️ Uyku & Diastasis", q: "Karın kası ayrılmasını (diastasis recti) önlemek için yataktan kalkma, oturma postürü ve uyku yastığı yerleşimi nasıl olmalı?" },
+    { label: "🚶‍♀️ Bugün kaç dk yürüyeyim?", q: "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?" },
+    { label: "🥗 Beslenme & Su", q: "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?" }
+  ] : [
+    { label: "⏱️ 40 dk'ya sıkıştır", q: "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?" },
+    { label: "📈 Kilo artış & plato", q: "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?" },
+    { label: "🔄 Makine dolu alternatif", q: "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?" },
+    { label: "🍗 Toparlanma & makro", q: "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?" }
+  ];
+
+  const msgsHtml = chat.length ? chat.map(m => {
+    const isUser = m.role === "user";
+    const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+    return `
+      <div style="display:flex;justify-content:${isUser ? "flex-end" : "flex-start"};margin-bottom:10px;">
+        <div style="max-width:88%;padding:10px 12px;border-radius:14px;${isUser
+          ? "background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-bottom-right-radius:4px;"
+          : "background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.2);color:#f1f5f9;border-bottom-left-radius:4px;"}">
+          ${!isUser ? `<div style="font-size:10.5px;font-weight:700;color:#fbbf24;margin-bottom:4px;">${pregMode ? "🩺 Fzt. Dre • Gebelik Fizyoterapisti" : "🏆 Koç Jr • BB & Hipertrofi Hocası"}</div>` : ""}
+          <div style="font-size:13px;line-height:1.5;">${formatCoachHtml(m.text)}</div>
+          ${timeStr ? `<div style="font-size:10px;opacity:0.6;text-align:right;margin-top:4px;">${timeStr}</div>` : ""}
+        </div>
+      </div>`;
+  }).join("") : `
+    <div style="text-align:center;padding:18px 10px;">
+      <div style="font-size:28px;margin-bottom:6px;">${pregMode ? "🩺" : "🏆"}</div>
+      <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">${pregMode ? "Fzt. Dre Hazır" : "Koç Jr Hazır"}</div>
+      <div class="muted" style="font-size:12px;line-height:1.45;">
+        ${pregMode
+          ? "Gebelik haftanı, belirtilerini, hareket, uyku ve beslenme verini canlı görür. Bel/kalça ağrısı, ödem, pelvik taban, postür, diastasis koruması veya günlük yürüyüş için istediğin an sor."
+          : "Antrenman geçmişini, kaldırdığın kiloları, beslenmeni ve uykunu canlı okur. Salonda anlık hareket değişimi, plato çözümü veya program revizyonu için istediğin an yaz."}
+      </div>
+    </div>`;
+
+  return `
+    <div class="card" style="background:linear-gradient(135deg,rgba(99,102,241,0.14),rgba(245,158,11,0.08));border-color:rgba(129,140,248,0.3);">
+      <div class="row">
+        <div>
+          <div class="badge amber">${pregMode ? "🩺 Fzt. Dre • Gebelik Fizyoterapisi" : "🏆 Koç Jr • Ödüllü BB Hocası"}</div>
+          <div class="muted" style="font-size:11.5px;margin-top:4px;">Antrenman, beslenme, uyku ve vücut verilerinle canlı konuşur</div>
+        </div>
+        ${chat.length ? `<button class="btn btn-xs btn-ghost" onclick="clearSporCoachChat()">🗑️ Temizle</button>` : ""}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+        ${quicks.map((item, idx) => `<button class="btn btn-xs btn-ghost" style="border:1px solid rgba(148,163,184,0.22);" ${sporCoachBusy ? "disabled" : ""} onclick="askSporCoachQuick(${idx})">${escapeHtml(item.label)}</button>`).join("")}
+      </div>
+    </div>
+
+    <div class="card" id="sporCoachMessages" style="max-height:52vh;overflow-y:auto;padding:12px;">
+      ${msgsHtml}
+      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;">⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...</div>` : ""}
+    </div>
+
+    <div class="card" style="padding:10px;">
+      <div class="row" style="gap:8px;align-items:center;">
+        <input id="sporCoachInput" placeholder="${pregMode ? "Fzt. Dre'ye sor: bel ağrısı, ödem, pelvik taban..." : "Koç Jr'a sor: örn. Incline 32.5 kg takıldı..."}" style="flex:1;margin:0;" ${sporCoachBusy ? "disabled" : ""} onkeydown="if(event.key==='Enter')sendSporCoachMessage()" />
+        <button class="btn btn-sm btn-purple" ${sporCoachBusy ? "disabled" : ""} onclick="sendSporCoachMessage()">${sporCoachBusy ? "..." : "Sor"}</button>
+      </div>
+    </div>
+  `;
+}
+
+export function askSporCoachQuick(idx) {
+  const pregMode = isPregnancySportsMode();
+  const qs = pregMode ? [
+    "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?",
+    "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?",
+    "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?",
+    "Karın kası ayrılmasını (diastasis recti) önlemek için yataktan kalkma, oturma postürü ve uyku yastığı yerleşimi nasıl olmalı?",
+    "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?",
+    "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?"
+  ] : [
+    "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?",
+    "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?",
+    "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?",
+    "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?"
+  ];
+  const q = qs[idx];
+  if (q) sendSporCoachMessage(q);
+}
+
+export function clearSporCoachChat() {
+  if (!confirm("Hoca sohbet geçmişini temizlemek istiyor musun?")) return;
+  state.spor.coachChat = [];
+  saveLocal();
+  pushPersonalToCloud();
+  renderSpor();
+  showToast("Sohbet geçmişi temizlendi");
+}
+
+export async function sendSporCoachMessage(prefillText) {
+  if (sporCoachBusy) return;
+  const inp = document.getElementById("sporCoachInput");
+  const text = String(prefillText !== undefined ? prefillText : (inp ? inp.value : "")).trim();
+  if (!text) return;
+  if (inp && prefillText === undefined) inp.value = "";
+
+  const pregMode = isPregnancySportsMode();
+  const chat = ensureCoachChatArray();
+  chat.push({ id: Date.now(), role: "user", text, ts: Date.now() });
+  if (chat.length > 30) state.spor.coachChat = chat.slice(-30);
+  sporCoachBusy = true;
+  saveLocal();
+  renderSpor();
+  setTimeout(() => {
+    const sc = document.getElementById("sporCoachMessages");
+    if (sc) sc.scrollTop = sc.scrollHeight;
+  }, 30);
+
+  try {
+    const ctx = buildSporCoachContext(pregMode);
+    const recentTurns = state.spor.coachChat.slice(-8).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
+    const systemRole = pregMode
+      ? `Sen Fzt. Dre — kadın sağlığı ve gebelik fizyoterapisi (pelvik taban rehabilitasyonu, bel/sakroiliak/pubis ağrısı yönetimi, postür, diyafram nefesi, diastasis recti koruması, ödem/dolaşım egzersizleri, 37. hafta planlı sezaryen öncesi/sonrası güvenli mobilizasyon) ile hamilelikte güvenli hareket konusunda uzman bir fizyoterapist ve koçsun. Zeynep ile sıcak, güven veren, net ve adım adım uygulanabilir Türkçe konuş. Yüzme ASLA önerme; sırtüstü uzun yatış, karın içi basıncı artıran crunch/mekik ve nefes tutma (Valsalva) gibi riskli hareketlerden kaçın. Kırmızı bayrak belirtilerinde (kanama, su gelmesi, şiddetli/ani ağrı, baş dönmesi, düzenli kasılma) veya yeni bir ağrıda mutlaka kadın doğum doktoruna / fizyoterapistine danışmasını kısaca hatırlat.`
+      : `Sen Koç Jr — ödüllü, bilim tabanlı ve salon pratiği çok güçlü bir profesyonel bodybuilding & hipertrofi hocasısın. Alperen ile doğrudan, samimi, net ve uygulanabilir Türkçe konuş. Boş laf yapma; set/tekrar/RIR/dinlenme/biyomekanik gerekçesiyle nokta atışı cevap ver. ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over Row önerme. Gerektiğinde kullanıcının gerçek kayıtlı rakamlarına atıf yap.`;
+
+    const prompt = `${systemRole}\n\n--- CANLI KULLANICI VERİLERİ ---\n${ctx}\n\n--- SON SOHBET ---\n${recentTurns}\n\nHOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):`;
+    const reply = await callGemini(prompt, { preferLite: true, fast: true });
+    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: String(reply || "Yanıt alınamadı.").trim(), ts: Date.now() });
+    if (state.spor.coachChat.length > 30) state.spor.coachChat = state.spor.coachChat.slice(-30);
+    saveLocal();
+    pushPersonalToCloud();
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : "Bağlantı hatası";
+    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: `⚠️ Şu an yanıt veremedim: ${msg}. (Ayarlar'da Gemini API anahtarının girili olduğundan emin ol.)`, ts: Date.now() });
+    showToast("Hoca yanıt veremedi: " + msg);
+  } finally {
+    sporCoachBusy = false;
+    renderSpor();
+    setTimeout(() => {
+      const sc = document.getElementById("sporCoachMessages");
+      if (sc) sc.scrollTop = sc.scrollHeight;
+    }, 30);
   }
 }

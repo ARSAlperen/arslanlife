@@ -1,17 +1,99 @@
-// ArslanLife v7.2.3 — Temiz Pass-Through Service Worker
-// Eski HTML/JS/CSS önbellek karışmasını ve "Importing a module script failed" hatasını kalıcı olarak önler.
-const CACHE_NAME = "arslanlife-clean-v7.2.3";
+// ArslanLife v7.4.5 — Network-First + Offline Fallback Service Worker
+// İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
+// veya 4 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
+const CACHE_NAME = "arslanlife-netfirst-v7.4.5";
+const NETWORK_TIMEOUT_MS = 4000;
+const SHELL_PRECACHE = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./css/style.css?v=7.1.2"
+];
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(SHELL_PRECACHE.map((u) => cache.add(u))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-// HTML, JS ve CSS isteklerine ASLA müdahale etme — tarayıcı doğrudan güncel sürümü alsın.
-self.addEventListener("fetch", () => {});
+function isCacheableAppAsset(request) {
+  if (request.method !== "GET") return false;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return false;
+  if (url.searchParams.has("reset")) return false;
+  if (request.mode === "navigate") return true;
+  return /\.(html|js|css|json|png|svg|ico|webp|jpg|jpeg)$/i.test(url.pathname) || url.pathname.endsWith("/");
+}
+
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error("sw_network_timeout"));
+      }
+    }, timeoutMs);
+    fetch(request, { cache: "no-cache" }).then((res) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(res);
+      }
+    }).catch((err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+  });
+}
+
+async function matchFromCache(request) {
+  const cache = await caches.open(CACHE_NAME);
+  let hit = await cache.match(request);
+  if (hit) return hit;
+
+  if (request.mode === "navigate") {
+    hit = (await cache.match("./index.html")) || (await cache.match("./"));
+    if (hit) return hit;
+  }
+
+  // Son çare: ?v= sorgusu eşleşmese bile çevrimdışıyken aynı dosyayı döndür
+  hit = await cache.match(request, { ignoreSearch: true });
+  return hit || null;
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (!isCacheableAppAsset(request)) return;
+
+  event.respondWith((async () => {
+    try {
+      const networkRes = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+      if (networkRes && networkRes.ok && networkRes.type === "basic") {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(request, networkRes.clone()).catch(() => {});
+        if (request.mode === "navigate") {
+          cache.put("./index.html", networkRes.clone()).catch(() => {});
+        }
+      }
+      return networkRes;
+    } catch {
+      const cached = await matchFromCache(request);
+      if (cached) return cached;
+      return fetch(request);
+    }
+  })());
+});

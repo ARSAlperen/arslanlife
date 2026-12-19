@@ -203,6 +203,18 @@ function mergeSharedPayload(cloudData) {
   if (cs.smartHomeCare && typeof cs.smartHomeCare === "object") {
     state.shared.smartHomeCare = { ...(state.shared.smartHomeCare || {}), ...cs.smartHomeCare };
   }
+  if (cs.customBarcodes && typeof cs.customBarcodes === "object") {
+    const localBc = (state.shared.customBarcodes && typeof state.shared.customBarcodes === "object") ? state.shared.customBarcodes : {};
+    const mergedBc = { ...localBc };
+    for (const [code, item] of Object.entries(cs.customBarcodes)) {
+      if (!item || typeof item !== "object") continue;
+      const cur = mergedBc[code];
+      if (!cur || (Number(item.updatedAt) || 0) >= (Number(cur.updatedAt) || 0)) {
+        mergedBc[code] = item;
+      }
+    }
+    state.shared.customBarcodes = mergedBc;
+  }
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
   state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);

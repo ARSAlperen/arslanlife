@@ -1,15 +1,15 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=6.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=7.3.4";
 import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
 } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini } from "./gemini.js?v=6.0";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=6.0";
-import { getDayNutrition } from "./beslenme.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini } from "./gemini.js?v=7.3.5";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.4.5";
+import { getDayNutrition } from "./beslenme.js?v=7.3.8";
 import { getPendingTasks } from "./liste.js?v=6.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=6.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=6.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=7.3.4";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.3.4";
 import { showToast, shareViaWhatsApp } from "./ui.js?v=6.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {

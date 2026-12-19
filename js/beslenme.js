@@ -1,6 +1,6 @@
 import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.3.15";
-import { pushPersonalToCloud } from "./firebase.js?v=7.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.3.6";
 import { showToast } from "./ui.js?v=6.0";
 
 
@@ -263,8 +263,16 @@ function analyzeFoodDiversity14d() {
   return { totalMeals, groupCounts, covered, missing, repeated, score };
 }
 
+export function clearDiversityAiText() {
+  diversityAiText = "";
+  onAfterNutritionChange();
+}
+
 export async function suggestDiversityMeals() {
-  if (diversityAiBusy) return;
+  if (diversityAiBusy) {
+    showToast("⏳ Öneriler zaten hazırlanıyor...", { duration: 1800 });
+    return;
+  }
   const stats = analyzeFoodDiversity14d();
   const missingLabels = stats.missing.map(g => g.label);
   const { totals } = getDayNutrition(todayISO());
@@ -272,7 +280,8 @@ export async function suggestDiversityMeals() {
   const remProt = Math.max(0, (state.spor?.nutrition?.targets?.protein || 150) - (totals?.protein || 0));
 
   diversityAiBusy = true;
-  diversityAiText = "⏳ Eksik besin gruplarına göre öneriler hazırlanıyor...";
+  diversityAiText = "⏳ Eksik besin gruplarına ve kalan makrona göre 2 yemek önerisi hazırlanıyor...";
+  showToast("✨ AI yemek önerileri hazırlanıyor...", { duration: 2200 });
   onAfterNutritionChange();
 
   const fallback = () => {
@@ -289,13 +298,14 @@ export async function suggestDiversityMeals() {
       diversityAiText = fallback();
       return;
     }
-    const prompt = `Türkçe, kısa ve iştah açıcı 2 akşam yemeği öner (en fazla 6 satır).
+    const preg = getPregnancyInfo();
+    const prompt = `Türkçe, kısa ve iştah açıcı 2 öğün öner (en fazla 6 satır, düz metin, markdown yıldız kullanma).
 Son 14 günde hiç yenmeyen/eksik besin grupları: ${missingLabels.join(", ") || "Hepsi dengeli"}.
 Son 7 günde çok tekrarlananlar (bunları önerme): ${stats.repeated.map(r => r[0]).join(", ") || "Yok"}.
 Bugün kalan tahmini makro bütçesi: ~${remKcal} kcal, ~${remProt}g protein.
-${getPregnancyInfo().active ? `ÖNEMLİ: Kullanıcı ${getPregnancyInfo().weeks}. haftada hamile. Gebeliğe uygun (iyi pişmiş protein, düşük cıvalı balık/somon, folat, demir ve kalsiyum zengin) öğünler öner; çiğ balık, az pişmiş et ve pastörize edilmemiş peynir önerme.` : ""}
+${preg.active ? `ÖNEMLİ: Kullanıcı ${preg.weeks}. haftada hamile. Gebeliğe uygun (iyi pişmiş protein, düşük cıvalı balık/somon, folat, demir ve kalsiyum zengin) öğünler öner; çiğ balık, az pişmiş et ve pastörize edilmemiş peynir önerme.` : ""}
 Her öneride yemek adı + tahmini kcal/protein + 1 cümle pratik ipucu ver.`;
-    const res = await callGemini([{ text: prompt }], false);
+    const res = await callGemini([{ text: prompt }], false, { preferLite: true, fast: true, maxOutputTokens: 320 });
     diversityAiText = (typeof res === "string" && res.trim()) ? res.trim() : fallback();
   } catch {
     diversityAiText = fallback();
@@ -305,6 +315,148 @@ Her öneride yemek adı + tahmini kcal/protein + 1 cümle pratik ipucu ver.`;
   }
 }
 let onAfterNutritionChange = () => {};
+
+// ================= AI BESLENME KOÇU (OTOMATİK GÜNCEL YORUM & ÖNERİ) =================
+const COACH_CACHE_KEY = "arslanlife_nutri_coach_v1";
+let coachAiBusy = false;
+let coachAutoTimer = null;
+
+function readCoachCache() {
+  try { return JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "{}"); } catch { return {}; }
+}
+function writeCoachCache(obj) {
+  try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(obj)); } catch {}
+}
+
+function getCoachContextForDate(iso) {
+  const { day, totals } = getDayNutrition(iso);
+  const meals = day.meals || [];
+  const waterMl = day.waterMl || 0;
+  const nt = state.spor?.nutrition?.targets || { kcal: 2200, protein: 150, carbs: 220, fat: 70, waterMl: 2500 };
+  const profile = (state.config?.profile || "alperen") === "zeynep" ? "zeynep" : "alperen";
+  const preg = getPregnancyInfo();
+  const isPreg = !!preg.active;
+  const pShared = state.shared?.pregnancy || {};
+  const todaySyms = Array.isArray(pShared.symptoms?.[iso]?.tags) ? pShared.symptoms[iso].tags : [];
+  const todaySupps = Array.isArray(pShared.suppLogs?.[iso]) ? pShared.suppLogs[iso] : [];
+  const suppNames = (pShared.supplements || []).filter(s => todaySupps.includes(s.id)).map(s => s.name);
+
+  // Check pregnancy micronutrients covered today
+  const allText = meals.map(m => `${m.name || ""} ${m.note || ""}`).join(" ").toLowerCase();
+  const microChecks = [
+    { key: "Folat", re: /ıspanak|ispanak|brokoli|mercimek|nohut|fasulye|avokado|yeşillik|yesillik|marul|roka|portakal|yumurta/i },
+    { key: "Demir", re: /et|köfte|kofte|tavuk|hindi|balık|balik|mercimek|ıspanak|ispanak|pekmez|yumurta|nohut|fasulye/i },
+    { key: "Kalsiyum", re: /süt|sut|yoğurt|yogurt|peynir|kefir|ayran|badem|susam|tahin/i },
+    { key: "Omega-3", re: /somon|balık|balik|ceviz|chia|keten|hamsi|uskumru|sardalya/i }
+  ];
+  const missingMicros = microChecks.filter(c => !c.re.test(allText)).map(c => c.key);
+
+  const fp = `${profile}|${iso}|${meals.map(m => `${m.id}:${m.kcal}:${m.protein}`).join(",")}|w:${Math.floor(waterMl / 500)}|sy:${todaySyms.join(",")}|sp:${todaySupps.join(",")}|t:${nt.kcal}:${nt.protein}`;
+  return { profile, iso, meals, totals, waterMl, nt, isPreg, preg, todaySyms, suppNames, missingMicros, fp };
+}
+
+function buildLocalCoachFallback(ctx) {
+  const { totals, nt, waterMl, isPreg, missingMicros } = ctx;
+  const remKcal = Math.max(0, (nt.kcal || 2200) - (totals.kcal || 0));
+  const remProt = Math.max(0, (nt.protein || 150) - (totals.protein || 0));
+  const remWater = Math.max(0, (nt.waterMl || 2500) - waterMl);
+  if (isPreg) {
+    return {
+      summary: `Bugün ${totals.kcal} kcal, ${totals.protein}g protein ve ${(waterMl / 1000).toFixed(1)} L su aldın.`,
+      focus: missingMicros.length ? `Bugün öne çıkarabileceğin besinler: ${missingMicros.join(", ")}${remWater >= 500 ? " + biraz daha su" : ""}.` : "Temel gebelik mikro besinlerinde dengeli gidiyorsun!",
+      nextMeal: remProt > 20 ? "Fırında iyi pişmiş somon + yoğurt veya mercimek çorbası + cevizli salata." : "1 kase yoğurt + ceviz/meyve veya kefir + avuç içi badem."
+    };
+  }
+  return {
+    summary: `Şu ana kadar ${totals.kcal}/${nt.kcal} kcal ve ${totals.protein}/${nt.protein}g protein aldın.`,
+    focus: remProt > 25 ? `Protein hedefi için ~${remProt}g açık var${remWater >= 500 ? ` • ${(remWater / 1000).toFixed(1)} L su kaldı` : ""}.` : "Protein ve makro dengen hedefe oldukça yakın.",
+    nextMeal: remProt > 25 ? `Izgara tavuk/balık + yoğurt (~${Math.min(remKcal || 500, 550)} kcal, ~40g P).` : "Hafif bir kase yoğurt + yulaf/meyve ile günü dengeli kapatabilirsin."
+  };
+}
+
+export async function refreshNutritionCoach(force = false) {
+  if (coachAiBusy) return;
+  const iso = nutritionDate || todayISO();
+  const ctx = getCoachContextForDate(iso);
+  if (!ctx.meals.length && ctx.waterMl < 250) return;
+
+  const cache = readCoachCache();
+  const cacheKey = `${ctx.profile}|${iso}`;
+  if (!force && cache[cacheKey] && cache[cacheKey].fp === ctx.fp) return;
+
+  coachAiBusy = true;
+  onAfterNutritionChange();
+
+  try {
+    if (!state.config?.geminiKey) {
+      cache[cacheKey] = { fp: ctx.fp, ...buildLocalCoachFallback(ctx), updatedAt: Date.now() };
+      writeCoachCache(cache);
+      return;
+    }
+
+    const hr = new Date().getHours();
+    const timeSlot = hr < 11 ? "Sabah" : (hr < 15 ? "Öğle" : (hr < 20 ? "Akşam" : "Gece / Ara Öğün"));
+    const mealList = ctx.meals.map(m => `${m.name} (${m.kcal} kcal, ${m.protein}g P, ${m.carbs}g K, ${m.fat}g Y)`).join("; ") || "Henüz öğün yok";
+    const remKcal = (ctx.nt.kcal || 2200) - (ctx.totals.kcal || 0);
+    const remProt = (ctx.nt.protein || 150) - (ctx.totals.protein || 0);
+
+    const prompt = ctx.isPreg
+      ? `Sen hamile bir anne adayı (Zeynep, ${ctx.preg.weeks}. hafta, ${ctx.preg.trimester}. trimester) için sıcak, destekleyici ve sade Türkçe beslenme koçusun.
+ASLA diyet/kalori kısıtlama/zayıflama dili kullanma.
+Saat dilimi: ${timeSlot}.
+Bugün yenilenler: ${mealList}.
+Toplam: ${ctx.totals.kcal} kcal, ${ctx.totals.protein}g protein (hedef >=${ctx.nt.protein}g), ${(ctx.waterMl / 1000).toFixed(1)} L su (hedef >=${(ctx.nt.waterMl / 1000).toFixed(1)} L).
+Bugün eksik kalan gebelik mikro besinleri: ${ctx.missingMicros.join(", ") || "Hepsi dengeli"}.
+Bugünkü semptomlar: ${ctx.todaySyms.join(", ") || "Belirtilmedi"}.
+Bugün alınan takviyeler: ${ctx.suppNames.join(", ") || "Belirtilmedi"}.
+Kurallar:
+- Semptom varsa (örn. mide yanması, ödem, yorgunluk) önerini buna göre yumuşakça uyarla.
+- Demir takviyesi alındıysa süt/yoğurtla araya 1-2 saat koymayı kısaca hatırlatabilirsin.
+- Girilenlerde gebelikte dikkat gerektiren bir şey varsa (çiğ/az pişmiş et-balık, pastörize olmayan peynir, yüksek kafein) nazikçe uyar.
+- Saat dilimine uygun 2 pratik Türk mutfağı öğün/ara öğün öner.
+SADECE şu JSON formatında çok kısa ve net dön:
+{"summary":"1-2 cümle sıcak özet","focus":"1 kısa cümle eksik besin/su/semptom odağı","nextMeal":"Saat dilimine uygun 2 pratik öneri (tek satırda)"}`
+      : `Sen Alperen için sade, net Türkçe spor ve beslenme koçusun.
+Saat dilimi: ${timeSlot}.
+Bugün yenilenler: ${mealList}.
+Toplam: ${ctx.totals.kcal}/${ctx.nt.kcal} kcal (kalan: ${remKcal} kcal), Protein: ${ctx.totals.protein}/${ctx.nt.protein}g (kalan: ${remProt}g), Karb: ${ctx.totals.carbs}/${ctx.nt.carbs}g, Yağ: ${ctx.totals.fat}/${ctx.nt.fat}g, Su: ${(ctx.waterMl / 1000).toFixed(1)}/${(ctx.nt.waterMl / 1000).toFixed(1)} L.
+SADECE şu JSON formatında çok kısa ve net dön:
+{"summary":"1-2 cümle günlük değerlendirme","focus":"1 kısa cümle kalan protein/kalori/su odağı","nextMeal":"Saat dilimine ve kalan makroya uygun 2 pratik Türk mutfağı önerisi"}`;
+
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 320 });
+    const parsed = extractJsonObject(raw);
+    if (parsed && (parsed.summary || parsed.nextMeal)) {
+      cache[cacheKey] = {
+        fp: ctx.fp,
+        summary: String(parsed.summary || "").trim(),
+        focus: String(parsed.focus || "").trim(),
+        nextMeal: String(parsed.nextMeal || "").trim(),
+        updatedAt: Date.now()
+      };
+    } else {
+      cache[cacheKey] = { fp: ctx.fp, ...buildLocalCoachFallback(ctx), updatedAt: Date.now() };
+    }
+    writeCoachCache(cache);
+  } catch {
+    cache[cacheKey] = { fp: ctx.fp, ...buildLocalCoachFallback(ctx), updatedAt: Date.now() };
+    writeCoachCache(cache);
+  } finally {
+    coachAiBusy = false;
+    onAfterNutritionChange();
+  }
+}
+
+function scheduleNutritionCoachIfStale(iso) {
+  if (iso !== todayISO() || coachAiBusy) return;
+  const ctx = getCoachContextForDate(iso);
+  if (!ctx.meals.length && ctx.waterMl < 250) return;
+  const cache = readCoachCache();
+  const hit = cache[`${ctx.profile}|${iso}`];
+  if (hit && hit.fp === ctx.fp) return;
+  clearTimeout(coachAutoTimer);
+  coachAutoTimer = setTimeout(() => { refreshNutritionCoach(false); }, 650);
+}
+
 
 export function isBeslenmeAiBusy() {
   return mealAiBusy;
@@ -505,7 +657,8 @@ export async function analyzeAndAddMeal() {
 
   mealDraftText = text;
   mealAiBusy = true;
-  mealAiStatusHtml = `<div class="muted" style="margin-top:6px;color:#c4b5fd;">⏳ AI makroları hesaplıyor... (ekranda başka yere geçsen de arka planda eklenir)</div>`;
+  mealAiStatusHtml = `<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.35);color:#ddd6fe;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#a78bfa;box-shadow:0 0 8px #a78bfa;"></span><span>AI kalori ve makroları hesaplıyor... (başka ekrana geçsen de arka planda eklenir)</span></div>`;
+  showToast("⏳ AI kalori ve makroları hesaplıyor...", { duration: 2400 });
   onAfterNutritionChange();
 
   try {
@@ -786,9 +939,17 @@ export function renderBeslenmeHtml() {
             ${wk ? `<span class="muted" style="font-size:11px;">📊 7 Gün Ort: <b>${wk.avg}</b> / ${t.kcal} kcal</span>` : `<span class="muted" style="font-size:11px;">📊 Haftalık ortalama öğün girdikçe oluşur</span>`}
             <div style="display:flex;gap:5px;margin-left:auto;">
               <button class="btn btn-xs btn-ghost" onclick="copyYesterdayMeals()">📋 Dünü Kopyala</button>
-              <button class="btn btn-xs btn-purple" onclick="suggestDiversityMeals()">✨ Ne Yesem?</button>
+              <button class="btn btn-xs btn-purple" ${diversityAiBusy ? "disabled" : ""} onclick="suggestDiversityMeals()">${diversityAiBusy ? "⏳ Hazırlanıyor..." : "✨ Ne Yesem?"}</button>
             </div>
-          </div>`;
+          </div>
+          ${diversityAiText ? `
+            <div style="margin-top:8px;padding:9px 10px;border-radius:10px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);font-size:12px;line-height:1.45;">
+              <div class="row" style="margin-bottom:4px;">
+                <span style="font-weight:700;color:#ddd6fe;">✨ Ne Yesem? Önerileri</span>
+                <button class="btn btn-xs btn-ghost" style="padding:1px 6px;" onclick="clearDiversityAiText()">✕</button>
+              </div>
+              <div style="white-space:pre-wrap;">${escapeHtml(diversityAiText)}</div>
+            </div>` : ""}`;
       })()}
     </div>
 
@@ -839,6 +1000,35 @@ export function renderBeslenmeHtml() {
       </div>
     </div>` : ""}
 
+    ${(() => {
+      const ctx = getCoachContextForDate(nutritionDate);
+      scheduleNutritionCoachIfStale(nutritionDate);
+      const cache = readCoachCache();
+      const c = cache[`${ctx.profile}|${nutritionDate}`];
+      const hasData = ctx.meals.length > 0 || ctx.waterMl >= 250;
+      const borderCol = ctx.isPreg ? "rgba(244,63,94,0.34)" : "rgba(139,92,246,0.34)";
+      const bgCol = ctx.isPreg ? "rgba(244,63,94,0.08)" : "rgba(139,92,246,0.08)";
+      return `
+        <div class="card" style="padding:12px 14px;border-color:${borderCol};background:${bgCol};">
+          <div class="row" style="margin-bottom:6px;">
+            <div style="font-weight:700;font-size:13.5px;">${ctx.isPreg ? "🤰 AI Gebelik Beslenme Koçu" : "🤖 AI Beslenme Koçu"}</div>
+            ${hasData ? `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;" onclick="refreshNutritionCoach(true)" ${coachAiBusy ? "disabled" : ""} title="Yorumu Yenile">${coachAiBusy ? "⏳" : "🔄"}</button>` : ""}
+          </div>
+          ${!hasData
+            ? `<div class="muted" style="font-size:12px;">Bugünkü ilk öğününü eklediğinde sana özel günlük yorum ve sıradaki öğün önerisi otomatik burada güncellenir.</div>`
+            : coachAiBusy && !c
+              ? `<div class="muted" style="font-size:12px;">⏳ Bugünkü öğünlerin değerlendiriliyor...</div>`
+              : c
+                ? `<div style="font-size:12.5px;line-height:1.45;">
+                    ${c.summary ? `<div style="margin-bottom:5px;">${escapeHtml(c.summary)}</div>` : ""}
+                    ${c.focus ? `<div style="margin-bottom:5px;color:${ctx.isPreg ? "#fda4af" : "#c4b5fd"};font-size:12px;">🎯 ${escapeHtml(c.focus)}</div>` : ""}
+                    ${c.nextMeal ? `<div style="padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.05);font-size:12px;">🍽️ <b>Sıradaki Öneri:</b> ${escapeHtml(c.nextMeal)}</div>` : ""}
+                    ${coachAiBusy ? `<div class="muted" style="font-size:10.5px;margin-top:4px;">⏳ Yeni öğüne göre güncelleniyor...</div>` : ""}
+                  </div>`
+                : `<div class="muted" style="font-size:12px;">⏳ Yorum hazırlanıyor...</div>`}
+        </div>`;
+    })()}
+
     <div class="card">
       <div style="font-weight:700;margin-bottom:6px;">Bugünün Öğünleri (${(day.meals || []).length})</div>
       ${(day.meals || []).length ? day.meals.map(m => `
@@ -885,10 +1075,43 @@ export function renderBeslenmeHtml() {
 }
 
 
-// ================= CAMERA BARCODE SCANNER (OPEN FOOD FACTS + AI LABEL FALLBACK) =================
+// ================= CAMERA BARCODE SCANNER (SHARED MEMORY + OPEN FOOD FACTS + AI LABEL FALLBACK) =================
 let barcodeScannerInstance = null;
 let barcodeLibPromise = null;
 let currentBarcodeProduct = null;
+let lastScannedBarcodeCode = "";
+let barcodeTorchOn = false;
+
+function ensureCustomBarcodes() {
+  if (!state.shared || typeof state.shared !== "object") state.shared = {};
+  if (!state.shared.customBarcodes || typeof state.shared.customBarcodes !== "object") {
+    state.shared.customBarcodes = {};
+  }
+  return state.shared.customBarcodes;
+}
+
+function saveToSharedBarcodeCache(prod) {
+  if (!prod || !prod.code || !/^\d{6,}$/.test(String(prod.code))) return false;
+  const map = ensureCustomBarcodes();
+  const code = String(prod.code);
+  map[code] = {
+    code,
+    name: String(prod.name || "Barkodlu Ürün").trim(),
+    img: prod.img || "",
+    servingSize: prod.servingSize || `${prod.grams || 100}g`,
+    per100: {
+      kcal: Math.round(Number(prod.per100?.kcal) || 0),
+      protein: Math.round((Number(prod.per100?.protein) || 0) * 10) / 10,
+      carbs: Math.round((Number(prod.per100?.carbs) || 0) * 10) / 10,
+      fat: Math.round((Number(prod.per100?.fat) || 0) * 10) / 10
+    },
+    grams: Math.max(1, Number(prod.grams) || 100),
+    updatedAt: Date.now()
+  };
+  saveLocal();
+  pushSharedToCloud();
+  return true;
+}
 
 function loadHtml5QrcodeLib() {
   if (window.Html5Qrcode) return Promise.resolve();
@@ -904,7 +1127,17 @@ function loadHtml5QrcodeLib() {
   return barcodeLibPromise;
 }
 
+function updateTorchBtnUI() {
+  const btn = document.getElementById("barcodeTorchBtn");
+  if (!btn) return;
+  btn.textContent = barcodeTorchOn ? "🔦 Flaş Açık" : "🔦 Flaş";
+  btn.classList.toggle("btn-amber", barcodeTorchOn);
+  btn.classList.toggle("btn-ghost", !barcodeTorchOn);
+}
+
 async function stopBarcodeCamera() {
+  barcodeTorchOn = false;
+  updateTorchBtnUI();
   if (!barcodeScannerInstance) return;
   try {
     if (barcodeScannerInstance.isScanning) await barcodeScannerInstance.stop();
@@ -913,8 +1146,30 @@ async function stopBarcodeCamera() {
   barcodeScannerInstance = null;
 }
 
+export async function toggleBarcodeTorch() {
+  if (!barcodeScannerInstance || !barcodeScannerInstance.isScanning) {
+    showToast("Flaş için önce kamera açık olmalı.", { type: "info" });
+    return;
+  }
+  try {
+    const caps = barcodeScannerInstance.getRunningTrackCameraCapabilities?.();
+    const torchFeature = caps?.torchFeature?.();
+    if (!torchFeature || !torchFeature.isSupported()) {
+      showToast("Bu tarayıcıda kamera flaşı desteklenmiyor.", { type: "info" });
+      return;
+    }
+    const next = !barcodeTorchOn;
+    await torchFeature.apply(next);
+    barcodeTorchOn = next;
+    updateTorchBtnUI();
+  } catch {
+    showToast("Flaş açılamadı (Safari kısıtlaması olabilir).", { type: "info" });
+  }
+}
+
 export async function openBarcodeScanner() {
   currentBarcodeProduct = null;
+  lastScannedBarcodeCode = "";
   const modal = document.getElementById("barcodeModal");
   const statusEl = document.getElementById("barcodeStatus");
   const resultEl = document.getElementById("barcodeResultBox");
@@ -941,22 +1196,45 @@ export async function startBarcodeCamera() {
       window.Html5QrcodeSupportedFormats.UPC_E,
       window.Html5QrcodeSupportedFormats.CODE_128
     ] : undefined;
-    barcodeScannerInstance = new window.Html5Qrcode("barcodeReader", formats ? { formatsToSupport: formats, verbose: false } : false);
-    await barcodeScannerInstance.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 250, height: 120 }, aspectRatio: 1.5 },
-      async (decodedText) => {
-        const clean = String(decodedText || "").replace(/\D/g, "");
-        if (!clean) return;
-        if (navigator.vibrate) navigator.vibrate(80);
-        await stopBarcodeCamera();
-        const manualInp = document.getElementById("barcodeManualInput");
-        if (manualInp) manualInp.value = clean;
-        lookupBarcode(clean);
-      },
-      () => {}
-    );
-    if (statusEl) statusEl.textContent = "Barkodu çerçevenin içine tut — otomatik okunur.";
+    const ctorCfg = {
+      ...(formats ? { formatsToSupport: formats } : {}),
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    };
+    barcodeScannerInstance = new window.Html5Qrcode("barcodeReader", ctorCfg);
+    const scanCfg = {
+      fps: 15,
+      qrbox: (vw, vh) => ({
+        width: Math.max(180, Math.min(310, Math.round(vw * 0.86))),
+        height: Math.max(90, Math.min(135, Math.round(vh * 0.42)))
+      }),
+      aspectRatio: 1.5
+    };
+    const onDecoded = async (decodedText) => {
+      const clean = String(decodedText || "").replace(/\D/g, "");
+      if (clean.length < 6) return;
+      if (navigator.vibrate) navigator.vibrate(80);
+      await stopBarcodeCamera();
+      const manualInp = document.getElementById("barcodeManualInput");
+      if (manualInp) manualInp.value = clean;
+      lookupBarcode(clean);
+    };
+    try {
+      await barcodeScannerInstance.start(
+        { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        scanCfg,
+        onDecoded,
+        () => {}
+      );
+    } catch {
+      await barcodeScannerInstance.start(
+        { facingMode: "environment" },
+        scanCfg,
+        onDecoded,
+        () => {}
+      );
+    }
+    if (statusEl) statusEl.textContent = "Barkodu geniş kutunun içine yatay tut — otomatik okunur.";
   } catch (e) {
     if (statusEl) {
       statusEl.innerHTML = `Kamera açılamadı (${escapeHtml(e.message || "izin gerekli")}). Barkod numarasını aşağıya yazabilir veya etiket fotoğrafı çekebilirsin.`;
@@ -969,12 +1247,75 @@ export async function closeBarcodeScanner() {
   document.getElementById("barcodeModal")?.classList.add("hidden");
 }
 
-function parseServingGrams(servingStr) {
+function parseServingGrams(servingStr, servingQty) {
+  const q = Number(servingQty);
+  if (q > 0 && q <= 2000) return Math.round(q);
   if (!servingStr) return 100;
   const m = String(servingStr).match(/(\d+(?:[.,]\d+)?)\s*(g|gr|ml)/i);
   if (!m) return 100;
   const v = parseFloat(m[1].replace(",", "."));
   return (v > 0 && v <= 2000) ? Math.round(v) : 100;
+}
+
+export function extractOffPer100(p) {
+  const nutr = p && p.nutriments ? p.nutriments : null;
+  if (!nutr) return null;
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  let kcal100 = num(nutr["energy-kcal_100g"])
+    || (num(nutr["energy-kj_100g"]) ? num(nutr["energy-kj_100g"]) / 4.184 : 0)
+    || (num(nutr["energy_100g"]) ? (nutr.energy_unit === "kcal" ? num(nutr["energy_100g"]) : num(nutr["energy_100g"]) / 4.184) : 0);
+  let prot100 = num(nutr.proteins_100g);
+  let carb100 = num(nutr.carbohydrates_100g);
+  let fat100 = num(nutr.fat_100g);
+
+  // Fallback: porsiyon bazlı (_serving) girilmiş ürünleri 100g'a normalize et
+  if (!kcal100 && !prot100 && !carb100 && !fat100) {
+    const srvG = parseServingGrams(p.serving_size, p.serving_quantity);
+    const kSrv = num(nutr["energy-kcal_serving"])
+      || (num(nutr["energy-kj_serving"]) ? num(nutr["energy-kj_serving"]) / 4.184 : 0)
+      || (num(nutr["energy_serving"]) ? (nutr.energy_unit === "kcal" ? num(nutr["energy_serving"]) : num(nutr["energy_serving"]) / 4.184) : 0);
+    const pSrv = num(nutr.proteins_serving);
+    const cSrv = num(nutr.carbohydrates_serving);
+    const fSrv = num(nutr.fat_serving);
+    if (kSrv || pSrv || cSrv || fSrv) {
+      const factor = 100 / (srvG || 100);
+      kcal100 = kSrv * factor;
+      prot100 = pSrv * factor;
+      carb100 = cSrv * factor;
+      fat100 = fSrv * factor;
+    }
+  }
+  if (!kcal100 && !prot100 && !carb100 && !fat100) return null;
+  return {
+    kcal: Math.round(kcal100),
+    protein: Math.round(prot100 * 10) / 10,
+    carbs: Math.round(carb100 * 10) / 10,
+    fat: Math.round(fat100 * 10) / 10
+  };
+}
+
+async function fetchOffProduct(code) {
+  const fields = "product_name,product_name_tr,brands,serving_size,serving_quantity,image_small_url,nutriments";
+  const hosts = ["world.openfoodfacts.org", "tr.openfoodfacts.org"];
+  let nameOnlyCandidate = null;
+  for (const host of hosts) {
+    try {
+      const res = await fetch(`https://${host}/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const p = data && data.status === 1 ? data.product : null;
+      if (!p) continue;
+      const per100 = extractOffPer100(p);
+      if (per100) return { p, per100 };
+      if (!nameOnlyCandidate && (p.product_name_tr || p.product_name)) {
+        nameOnlyCandidate = p;
+      }
+    } catch {}
+  }
+  return { p: nameOnlyCandidate, per100: null };
 }
 
 export async function lookupBarcode(codeArg) {
@@ -986,32 +1327,51 @@ export async function lookupBarcode(codeArg) {
     showToast("Geçerli bir barkod numarası girin (en az 6 hane).", { type: "error" });
     return;
   }
+  lastScannedBarcodeCode = code;
   await stopBarcodeCamera();
+
+  // 1. Önce ARSLAN ortak barkod hafızasında ara (anında, 0 ms)
+  const customMap = ensureCustomBarcodes();
+  const cached = customMap[code];
+  if (cached && cached.per100 && (cached.per100.kcal || cached.per100.protein || cached.per100.carbs || cached.per100.fat)) {
+    currentBarcodeProduct = {
+      code,
+      name: cached.name || "Barkodlu Ürün",
+      img: cached.img || "",
+      servingSize: cached.servingSize || `${cached.grams || 100}g`,
+      per100: { ...cached.per100 },
+      grams: cached.grams || 100,
+      sourceLabel: "🏠 Ortak Hafıza"
+    };
+    if (statusEl) statusEl.textContent = "✅ Ortak barkod hafızanızdan anında bulundu!";
+    renderBarcodeProductCard();
+    return;
+  }
+
   if (statusEl) statusEl.textContent = `🔍 ${code} aranıyor (Open Food Facts)...`;
   if (resultEl) resultEl.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">Ürün besin değerleri getiriliyor...</div>`;
 
   try {
-    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_tr,brands,serving_size,image_small_url,nutriments`);
-    const data = await res.json();
-    const p = data && data.status === 1 ? data.product : null;
-    const nutr = p && p.nutriments ? p.nutriments : null;
-    const kcal100 = nutr ? (Number(nutr["energy-kcal_100g"]) || (Number(nutr["energy-kj_100g"]) ? Math.round(Number(nutr["energy-kj_100g"]) / 4.184) : 0)) : 0;
-    const prot100 = nutr ? (Number(nutr.proteins_100g) || 0) : 0;
-    const carb100 = nutr ? (Number(nutr.carbohydrates_100g) || 0) : 0;
-    const fat100 = nutr ? (Number(nutr.fat_100g) || 0) : 0;
+    const { p, per100 } = await fetchOffProduct(code);
 
-    if (!p || (!kcal100 && !prot100 && !carb100 && !fat100)) {
+    if (!p || !per100) {
       currentBarcodeProduct = null;
-      if (statusEl) statusEl.textContent = `Barkod (${code}) veritabanında bulunamadı.`;
+      const foundName = p ? `${(p.brands || "").split(",")[0].trim()} ${(p.product_name_tr || p.product_name || "").trim()}`.trim() : "";
+      if (statusEl) {
+        statusEl.textContent = foundName
+          ? `Ürün adı bulundu (${foundName}) ama besin tablosu boş.`
+          : `Barkod (${code}) veritabanında bulunamadı.`;
+      }
       if (resultEl) {
         resultEl.innerHTML = `
           <div class="section-box" style="margin-top:8px;border-color:rgba(245,158,11,0.45);">
-            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">🤔 Ürün Open Food Facts'te yok</div>
-            <div class="muted" style="margin-bottom:10px;">Paketin arkasındaki Besin Değerleri tablosunun fotoğrafını çek, Gemini AI anında okusun!</div>
+            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${foundName ? `🤔 ${escapeHtml(foundName)} (tablo eksik)` : "🤔 Ürün veritabanında yok"}</div>
+            <div class="muted" style="margin-bottom:10px;font-size:12px;">Paketin arkasındaki Besin Değerleri tablosunu <b>1 kez</b> çek, Gemini AI okusun ve <b>ortak hafızanıza kaydetsin</b> — bir dahaki okutmada anında gelir!</div>
             <label class="btn btn-sm btn-purple" style="width:100%;cursor:pointer;margin-bottom:6px;">
-              📸 / 🖼️ Besin Değerleri Tablosu Seç veya Çek (AI)
+              📸 / 🖼️ Besin Değerleri Tablosu Çek veya Seç (AI)
               <input type="file" accept="image/*" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
             </label>
+            ${foundName ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:6px;" onclick="estimateBarcodeProductWithAI('${escapeHtml(foundName).replace(/'/g, "\\'")}')">✨ AI ile Bu Ürünü Tahmin Et</button>` : ""}
             <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
           </div>`;
       }
@@ -1021,20 +1381,16 @@ export async function lookupBarcode(codeArg) {
     const name = (p.product_name_tr || p.product_name || "Barkodlu Ürün").trim();
     const brand = (p.brands || "").split(",")[0].trim();
     const displayName = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name;
-    const defaultGrams = parseServingGrams(p.serving_size);
+    const defaultGrams = parseServingGrams(p.serving_size, p.serving_quantity);
 
     currentBarcodeProduct = {
       code,
       name: displayName,
       img: p.image_small_url || "",
-      servingSize: p.serving_size || "",
-      per100: {
-        kcal: Math.round(kcal100),
-        protein: Math.round(prot100 * 10) / 10,
-        carbs: Math.round(carb100 * 10) / 10,
-        fat: Math.round(fat100 * 10) / 10
-      },
-      grams: defaultGrams
+      servingSize: p.serving_size || `${defaultGrams}g`,
+      per100,
+      grams: defaultGrams,
+      sourceLabel: "🌐 Open Food Facts"
     };
     if (statusEl) statusEl.textContent = "✅ Ürün bulundu! Gramajı ayarlayıp ekleyebilirsin.";
     renderBarcodeProductCard();
@@ -1042,6 +1398,47 @@ export async function lookupBarcode(codeArg) {
     if (statusEl) statusEl.textContent = "Bağlantı hatası: " + (e.message || "kontrol edin");
     if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
   }
+}
+
+export async function estimateBarcodeProductWithAI(productName) {
+  const statusEl = document.getElementById("barcodeStatus");
+  const resultEl = document.getElementById("barcodeResultBox");
+  if (!productName) return;
+  if (statusEl) statusEl.textContent = `✨ "${productName}" için 100g besin değerleri tahmin ediliyor...`;
+  if (resultEl) resultEl.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">Gemini AI hesaplıyor...</div>`;
+  try {
+    const prompt = `"${productName}" adlı Türkiye market ürününün tipik 100g/100ml besin değerlerini tahmin et.
+SADECE şu JSON nesnesini döndür:
+{"name":"${productName}","kcal100":250,"protein100":8,"carbs100":30,"fat100":10,"servingGrams":100}`;
+    const raw = await callGemini([{ text: prompt }], { preferLite: true, fast: true });
+    const obj = extractJsonObject(raw);
+    if (!obj || typeof obj.kcal100 !== "number") throw new Error("Tahmin alınamadı");
+    currentBarcodeProduct = {
+      code: lastScannedBarcodeCode || "AI-Tahmin",
+      name: String(obj.name || productName).trim(),
+      img: "",
+      servingSize: `${obj.servingGrams || 100}g`,
+      per100: {
+        kcal: Math.round(Number(obj.kcal100) || 0),
+        protein: Math.round((Number(obj.protein100) || 0) * 10) / 10,
+        carbs: Math.round((Number(obj.carbs100) || 0) * 10) / 10,
+        fat: Math.round((Number(obj.fat100) || 0) * 10) / 10
+      },
+      grams: Math.max(1, Number(obj.servingGrams) || 100),
+      sourceLabel: "✨ AI Tahmini"
+    };
+    if (lastScannedBarcodeCode) saveToSharedBarcodeCache(currentBarcodeProduct);
+    if (statusEl) statusEl.textContent = "✅ AI tahmini hazır ve ortak hafızaya kaydedildi!";
+    renderBarcodeProductCard();
+  } catch (err) {
+    if (statusEl) statusEl.textContent = "❌ Tahmin başarısız: " + (err.message || "");
+    if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+  }
+}
+
+export function updateBarcodeName(val) {
+  if (!currentBarcodeProduct) return;
+  currentBarcodeProduct.name = String(val || "").trim() || "Barkodlu Ürün";
 }
 
 function renderBarcodeProductCard() {
@@ -1060,8 +1457,8 @@ function renderBarcodeProductCard() {
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
         ${p.img ? `<img src="${escapeHtml(p.img)}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;background:#fff;" />` : `<div style="width:48px;height:48px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:22px;">📦</div>`}
         <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;font-size:14px;word-break:break-word;">${escapeHtml(p.name)}</div>
-          <div class="muted" style="font-size:11px;">100g: ${p.per100.kcal} kcal • P:${p.per100.protein}g • K:${p.per100.carbs}g • Y:${p.per100.fat}g</div>
+          <input id="barcodeNameInput" type="text" value="${escapeHtml(p.name)}" oninput="updateBarcodeName(this.value)" style="margin:0 0 4px 0;padding:4px 8px;font-weight:700;font-size:13.5px;width:100%;" />
+          <div class="muted" style="font-size:11px;">100g: ${p.per100.kcal} kcal • P:${p.per100.protein}g • K:${p.per100.carbs}g • Y:${p.per100.fat}g${p.sourceLabel ? ` • ${escapeHtml(p.sourceLabel)}` : ""}</div>
         </div>
       </div>
 
@@ -1121,6 +1518,9 @@ export function confirmBarcodeMeal(alsoFav = false) {
   const fat = Math.round(p.fat * mult);
   const mealName = `${currentBarcodeProduct.name} (${g}g)`;
 
+  // Sayısal barkod varsa ortak hafızaya kaydet/güncelle (bir dahaki sefer 0 ms)
+  saveToSharedBarcodeCache(currentBarcodeProduct);
+
   const { day } = getDayNutrition(nutritionDate);
   day.meals.unshift({
     id: Date.now(),
@@ -1148,6 +1548,7 @@ export function handleNutritionLabelPhoto(event) {
   if (!file) return;
   const statusEl = document.getElementById("barcodeStatus");
   const resultEl = document.getElementById("barcodeResultBox");
+  stopBarcodeCamera();
   if (statusEl) statusEl.textContent = "✨ Besin değerleri tablosu Gemini AI ile okunuyor...";
   const reader = new FileReader();
   reader.onload = () => {
@@ -1173,8 +1574,9 @@ SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
         ], true);
         const obj = extractJsonObject(raw);
         if (!obj || typeof obj.kcal100 !== "number") throw new Error("Tablo okunamadı");
+        const boundCode = lastScannedBarcodeCode || "AI-Etiket";
         currentBarcodeProduct = {
-          code: "AI-Etiket",
+          code: boundCode,
           name: String(obj.name || "Paketli Ürün").trim(),
           img: "",
           servingSize: `${obj.servingGrams || 100}g`,
@@ -1184,9 +1586,15 @@ SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
             carbs: Math.round((Number(obj.carbs100) || 0) * 10) / 10,
             fat: Math.round((Number(obj.fat100) || 0) * 10) / 10
           },
-          grams: Math.max(1, Number(obj.servingGrams) || 100)
+          grams: Math.max(1, Number(obj.servingGrams) || 100),
+          sourceLabel: lastScannedBarcodeCode ? "🏠 Ortak Hafızaya Kaydedildi" : "✨ AI Etiket"
         };
-        if (statusEl) statusEl.textContent = "✅ Etiket AI ile okundu! Gramajı kontrol edip ekle.";
+        const saved = saveToSharedBarcodeCache(currentBarcodeProduct);
+        if (statusEl) {
+          statusEl.textContent = saved
+            ? "✅ Etiket AI ile okundu ve ortak barkod hafızanıza kaydedildi!"
+            : "✅ Etiket AI ile okundu! Gramajı kontrol edip ekle.";
+        }
         renderBarcodeProductCard();
       } catch (err) {
         if (statusEl) statusEl.textContent = "❌ Etiket okunamadı: " + (err.message || "Gemini API anahtarını kontrol et.");

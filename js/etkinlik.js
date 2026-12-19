@@ -2,8 +2,8 @@ import { sendNtfy } from "./notify.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
 } from "./state.js?v=6.0";
-import { getForecastForDate } from "./hava.js?v=6.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.1.5";
+import { getForecastForDate } from "./hava.js?v=7.3.2";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.3.6";
 import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
@@ -521,6 +521,7 @@ export function getUpcomingEventAlerts() {
         icon: catIcon(ev.cat),
         title: `${ev.title}${ev.venue ? ` • ${ev.venue}` : ""}${wxWarn}`,
         badge: d === 0 ? `Bugün ${ev.time || ""}` : `${d} gün`,
+        date: ev.date,
         urgent: d <= 2 || !!(wx && wx.rainy && d <= 4),
         sortD: d
       };
@@ -528,14 +529,21 @@ export function getUpcomingEventAlerts() {
   const spAlerts = activeSpecialDays()
     .map(sp => ({ sp, d: daysUntilSpecialDay(sp.monthDay) }))
     .filter(x => x.d >= 0 && x.d <= 7)
-    .map(({ sp, d }) => ({
+    .map(({ sp, d }) => {
+      const spD = new Date();
+      spD.setHours(12, 0, 0, 0);
+      spD.setDate(spD.getDate() + d);
+      const spIso = `${spD.getFullYear()}-${String(spD.getMonth() + 1).padStart(2, "0")}-${String(spD.getDate()).padStart(2, "0")}`;
+      return {
       kind: "etkinlik",
       icon: specialDayIcon(sp.kind),
       title: `${sp.name} (${sp.kind})${sp.giftIdea ? ` • 🎁 ${sp.giftIdea}` : ""}`,
       badge: d === 0 ? "Bugün 🎉" : `${d} gün`,
+      date: spIso,
       urgent: d <= 2,
       sortD: d
-    }));
+      };
+    });
   const capAlerts = activeTimeCapsules()
     .filter(c => !c.openedAt && c.unlockDate && c.unlockDate <= today)
     .map(c => ({

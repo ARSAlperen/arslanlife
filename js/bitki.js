@@ -1,6 +1,6 @@
 import { state, todayISO, escapeHtml } from "./state.js?v=6.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=6.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast } from "./ui.js?v=6.0";
 
 let plantAddOpen = false;
@@ -259,7 +259,11 @@ export function getPlantAlerts() {
     const effWater = Math.max(1, Math.round((p.waterDays || 7) * factor));
     const rem = effWater - daysSince(p.lastWatered);
     if (rem <= 0) {
-      alerts.push({ icon: "🪴", title: `${p.name} sulama zamanı`, badge: rem === 0 ? "Bugün" : `${Math.abs(rem)}g gecikti`, urgent: rem < 0, view: "ev" });
+      const targetD = new Date();
+      targetD.setHours(12, 0, 0, 0);
+      targetD.setDate(targetD.getDate() + rem);
+      const targetIso = `${targetD.getFullYear()}-${String(targetD.getMonth() + 1).padStart(2, "0")}-${String(targetD.getDate()).padStart(2, "0")}`;
+      alerts.push({ kind: "ev", icon: "🪴", title: `${p.name} sulama zamanı`, badge: rem === 0 ? "Bugün" : `${Math.abs(rem)}g gecikti`, date: targetIso, urgent: rem < 0, view: "ev" });
     }
   });
   return alerts;
