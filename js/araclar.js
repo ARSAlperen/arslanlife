@@ -8,7 +8,7 @@ import { callGemini } from "./gemini.js?v=7.3.5";
 import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.6.1";
 import { getDayNutrition } from "./beslenme.js?v=7.6.0";
 import { getPendingTasks } from "./liste.js?v=6.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=7.3.4";
+import { getUpcomingEvAlerts } from "./ev.js?v=7.6.3";
 import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.3.4";
 import { showToast, shareViaWhatsApp } from "./ui.js?v=6.0";
 

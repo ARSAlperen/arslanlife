@@ -1268,15 +1268,25 @@ let smartHomeSelectedCat = "LUNA";
 const GH_REPO = "arsalperen/arslanlife";
 const GH_PAT_KEY = "arslanlife_gh_pat";
 
+let _lastSmartHomeFetchAt = 0;
+
 export async function loadSmartHomeData(force = false) {
-  const urls = [
-    `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome.json?t=${Date.now()}`,
-    `./data/smarthome.json?t=${Date.now()}`,
+  if (!force && Date.now() - _lastSmartHomeFetchAt < 30000 && smartHomeCache.updatedAt) {
+    return smartHomeCache;
+  }
+  _lastSmartHomeFetchAt = Date.now();
+  const pat = (() => { try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch { return ""; } })();
+  const apiHeaders = { Accept: "application/vnd.github.raw+json" };
+  if (pat) apiHeaders.Authorization = `Bearer ${pat}`;
+  const sources = [
+    { url: `https://api.github.com/repos/${GH_REPO}/contents/data/smarthome.json?ref=main`, headers: apiHeaders },
+    { url: `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome.json?t=${Date.now()}` },
+    { url: `./data/smarthome.json?t=${Date.now()}` },
   ];
   let loaded = false;
-  for (const url of urls) {
+  for (const src of sources) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(src.url, { cache: "no-store", headers: src.headers || undefined });
       if (!res.ok) continue;
       const data = await res.json();
       if (data && typeof data === "object" && data.devices) {
