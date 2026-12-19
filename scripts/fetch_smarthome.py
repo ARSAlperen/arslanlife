@@ -918,18 +918,34 @@ def fetch_petzero():
         except Exception as sh_e:
             print(f"PetZero/Tuya v2 shadow probe note: {sh_e}")
         fault = kv.get("fault", 0)
-        storage_st = str(kv.get("food_storage_status") or "").lower()
+        storage_st = str(kv.get("food_storage_status") or "").strip().lower()
         blocked = bool(kv.get("feed_block_status") or kv.get("feed_stuck_status"))
+        low_states = ("less", "low", "empty", "shortage", "lack", "insufficient", "none", "zero", "abnormal", "alarm", "warn", "warning", "0")
+        ok_states = ("full", "normal", "enough", "sufficient", "abundant", "ok", "high")
         food_low = bool(
             kv.get("food_shortage")
             or kv.get("grain_shortage")
             or blocked
-            or storage_st in ("low", "empty", "shortage", "lack")
+            or storage_st in low_states
+            or (storage_st and storage_st not in ok_states)
             or (isinstance(fault, int) and fault > 0)
         )
         battery = kv.get("battery_percentage")
         bat_st = str(kv.get("battery_status") or "").lower()
-        storage_tr = {"full": "Dolu", "normal": "Normal", "low": "AZALDI!", "empty": "BOŞ!"}.get(storage_st, "AZALDI / HATA!" if food_low else "Normal")
+        storage_map = {
+            "full": "Dolu",
+            "enough": "Dolu",
+            "sufficient": "Normal",
+            "abundant": "Dolu",
+            "normal": "Normal",
+            "ok": "Normal",
+            "less": "AZALDI / BOŞ!",
+            "low": "AZALDI!",
+            "empty": "BOŞ!",
+            "shortage": "AZALDI / BOŞ!",
+            "lack": "AZALDI / BOŞ!",
+        }
+        storage_tr = storage_map.get(storage_st, ("AZALDI / HATA!" if food_low else (storage_st.title() if storage_st else "Sensör Bilinmiyor")))
         metrics = [f"Mama Haznesi: {storage_tr}"]
         if blocked:
             metrics.append("⚠️ Tıkanma/Sıkışma!")
@@ -1000,9 +1016,9 @@ def fetch_petzero():
         return {
             "connected": True,
             "status": "alert" if food_low else "ok",
-            "summary": "Mama azaldı veya tıkanma var!" if food_low else "Mama haznesi normal",
+            "summary": ("Mama sıkışması / tıkanma var!" if blocked else "Mama haznesi boş / azaldı!") if food_low else "Mama haznesi normal",
             "metrics": metrics,
-            "alertText": "🍽️ PetZero mama azaldı / uyarı!" if food_low else "",
+            "alertText": ("🍽️ PetZero mama tıkanması!" if blocked else "🍽️ PetZero mama haznesi boşaldı! Hemen mama ekle.") if food_low else "",
             "_telemetry": {
                 "food_low": bool(food_low),
                 "battery_pct": battery if isinstance(battery, (int, float)) else None,
