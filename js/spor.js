@@ -931,21 +931,54 @@ export function recordBodyComposition(raw = {}) {
   return { ok: true, entry, msg: `⚖️ ${bits.join(" • ")} kaydedildi!` };
 }
 
+const MONTH_NAME_MAP = {
+  jan: 1, january: 1, oca: 1, ocak: 1,
+  feb: 2, february: 2, sub: 2, subat: 2,
+  mar: 3, march: 3, mart: 3,
+  apr: 4, april: 4, nis: 4, nisan: 4,
+  may: 5, mayis: 5,
+  jun: 6, june: 6, haz: 6, haziran: 6,
+  jul: 7, july: 7, tem: 7, temmuz: 7,
+  aug: 8, august: 8, agu: 8, agustos: 8,
+  sep: 9, sept: 9, september: 9, eyl: 9, eylul: 9,
+  oct: 10, october: 10, eki: 10, ekim: 10,
+  nov: 11, november: 11, kas: 11, kasim: 11,
+  dec: 12, december: 12, ara: 12, aralik: 12
+};
+
+function foldTrMonth(s) {
+  return String(s || "").toLowerCase()
+    .replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u")
+    .replace(/ö/g, "o").replace(/ç/g, "c").replace(/ı/g, "i").replace(/İ/g, "i");
+}
+
 function normalizeBodyDate(raw) {
   const s = String(raw || "").trim();
   if (!s) return null;
-  // YYYY-MM-DD (or ISO timestamp starting with YYYY-MM-DD)
-  const iso = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  // 1. YYYY-MM-DD / YYYY.MM.DD / YYYY/MM/DD (with optional time)
+  const iso = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
   if (iso) {
     return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
   }
-  // DD.MM.YYYY or DD/MM/YYYY (Turkish Shortcuts date format)
-  const dmy = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  // 2. DD.MM.YYYY / DD/MM/YYYY / DD-MM-YYYY
+  const dmy = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
   if (dmy) {
     return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
   }
-  const parsed = new Date(s);
-  if (!isNaN(parsed.getTime())) {
+  // 3. Turkish / English named months: "19 Ara 2026", "19 Dec 2026 at 13:12", "Dec 19, 2026 at 1:12 PM"
+  const folded = foldTrMonth(s).replace(/\bat\b/g, " ").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const dMonY = folded.match(/(\d{1,2})\s+([a-z]{3,10})\.?\s+(\d{4})/);
+  if (dMonY && MONTH_NAME_MAP[dMonY[2]]) {
+    return `${dMonY[3]}-${String(MONTH_NAME_MAP[dMonY[2]]).padStart(2, "0")}-${dMonY[1].padStart(2, "0")}`;
+  }
+  const monDY = folded.match(/([a-z]{3,10})\.?\s+(\d{1,2})\s+(\d{4})/);
+  if (monDY && MONTH_NAME_MAP[monDY[1]]) {
+    return `${monDY[3]}-${String(MONTH_NAME_MAP[monDY[1]]).padStart(2, "0")}-${monDY[2].padStart(2, "0")}`;
+  }
+  // 4. Fallback native Date parser (after stripping iOS "at")
+  const cleaned = s.replace(/\bat\b/gi, " ");
+  const parsed = new Date(cleaned);
+  if (!isNaN(parsed.getTime()) && parsed.getFullYear() >= 2020 && parsed.getFullYear() <= 2040) {
     const y = parsed.getFullYear();
     const m = String(parsed.getMonth() + 1).padStart(2, "0");
     const d = String(parsed.getDate()).padStart(2, "0");
@@ -959,10 +992,33 @@ function parseMetricSeries(seriesStr) {
   if (!seriesStr) return byDate;
   const rows = String(seriesStr).split(/[;\r\n]+/).map(r => r.trim()).filter(Boolean);
   for (const row of rows) {
-    const parts = row.includes("|") ? row.split("|") : row.split(",");
-    if (parts.length < 2) continue;
-    const dt = normalizeBodyDate(parts[0]);
-    const val = parseNumLoose(parts.slice(1).join("."));
+    let dt = null;
+    let val = null;
+    if (row.includes("|")) {
+      const parts = row.split("|").map(x => x.trim());
+      dt = normalizeBodyDate(parts[0]);
+      val = parseNumLoose(parts[1]);
+      // Support reversed Value|Date just in case
+      if (!dt && parts.length >= 2) {
+        dt = normalizeBodyDate(parts[1]);
+        val = parseNumLoose(parts[0]);
+      }
+    } else if (row.includes("=")) {
+      const parts = row.split("=").map(x => x.trim());
+      dt = normalizeBodyDate(parts[0]);
+      val = parseNumLoose(parts[1]);
+    } else {
+      // Try date prefix followed by comma or space and numeric value (e.g. "2026-12-19,103.9" or "2026-12-19 103,9")
+      const isoSplit = row.match(/^(\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})\s*[,\s]+([0-9]+(?:[.,][0-9]+)?)/);
+      if (isoSplit) {
+        dt = normalizeBodyDate(isoSplit[1]);
+        val = parseNumLoose(isoSplit[2]);
+      } else if (/^[0-9]+(?:[.,][0-9]+)?\s*(?:kg|%)?$/i.test(row)) {
+        // Plain number without date -> today
+        dt = todayISO();
+        val = parseNumLoose(row);
+      }
+    }
     if (dt && val !== null) byDate[dt] = val; // latest entry for that day wins
   }
   return byDate;
@@ -975,7 +1031,7 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
     return byDate[dt];
   };
 
-  // Format A: &batch=YYYY-MM-DD|kg|fat|lbm;... (supports | or , as column separator)
+  // Format A: &batch=YYYY-MM-DD|kg|fat|lbm;...
   if (batch) {
     const rows = String(batch).split(/[;\r\n]+/).map(r => r.trim()).filter(Boolean);
     for (const row of rows) {
@@ -991,7 +1047,7 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
     }
   }
 
-  // Format B: Separate parallel metric series (&w=YYYY-MM-DD|kg;...&f=YYYY-MM-DD|fat;...&l=YYYY-MM-DD|lbm;...)
+  // Format B: Separate parallel metric series (&w=...&f=...&l=...)
   const wMap = parseMetricSeries(w);
   const fMap = parseMetricSeries(f);
   const lMap = parseMetricSeries(l);
@@ -1001,7 +1057,14 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
 
   const sortedDates = Object.keys(byDate).sort();
   if (!sortedDates.length) {
-    return { ok: false, count: 0, msg: "⚠️ Toplu tartı verisinde geçerli tarih/kilo bulunamadı." };
+    const sample = String(w || batch || "").slice(0, 48);
+    return {
+      ok: false,
+      count: 0,
+      msg: sample
+        ? `⚠️ Tartı formatı okunamadı (gelen: "${sample}")`
+        : "⚠️ Kestirmeden kilo verisi boş geldi — Apple Sağlık izinlerini ve w değişkenini kontrol et."
+    };
   }
 
   const savedEntries = [];
@@ -1012,7 +1075,8 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
     if (res.ok && res.entry) savedEntries.push(res.entry);
   }
   if (!savedEntries.length) {
-    return { ok: false, count: 0, msg: "⚠️ Geçerli kilo ölçümü bulunamadı." };
+    const sample = String(w || batch || "").slice(0, 48);
+    return { ok: false, count: 0, msg: `⚠️ Geçerli kilo ölçümü bulunamadı (gelen: "${sample}")` };
   }
   const latest = savedEntries[savedEntries.length - 1];
   const label = savedEntries.length === 1

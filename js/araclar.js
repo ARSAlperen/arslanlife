@@ -5,7 +5,7 @@ import {
 } from "./state.js?v=6.0";
 import { pushSharedToCloud } from "./firebase.js?v=7.3.6";
 import { callGemini } from "./gemini.js?v=7.3.5";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.4.8";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.4.9";
 import { getDayNutrition } from "./beslenme.js?v=7.3.8";
 import { getPendingTasks } from "./liste.js?v=6.0";
 import { getUpcomingEvAlerts } from "./ev.js?v=7.3.4";
