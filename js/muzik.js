@@ -232,7 +232,7 @@ export function exportToAppleMusicShortcut(mode = "kesfet") {
       ? "Alperen & Zeynep Mix"
       : (state.music.lastPlaylistTitle || "ArslanLife Playlist");
   const plTitle = String(defaultTitle).replace(/[\r\n]+/g, " ").trim();
-  const lines = [plTitle, ...recs.map(t => `${t.artist || ""} ${t.title || ""}`.replace(/\s+/g, " ").trim())];
+  const lines = [plTitle, ...recs.map(t => (t.exportQuery || `${t.artist || ""} ${t.title || ""}`).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean)];
   const payload = lines.join("\n");
 
   let clipPromise = null;
@@ -420,10 +420,145 @@ export function stepPlaylistPreview(delta) {
   playTrackPreview(next, playingMode);
 }
 
-// ================= APPLE MUSIC + DEEZER ENRICHMENT =================
+// ================= APPLE MUSIC TR VERIFICATION + RANK-1 GUARANTEE =================
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-function queryItunesJsonpList(term, country, limit = 3, timeoutMs = 4000) {
+function foldAsciiMusic(str) {
+  return String(str || "")
+    .replace(/[øö]/g, "o").replace(/[ØÖ]/g, "O")
+    .replace(/[ðđ]/g, "d").replace(/[ÐĐ]/g, "D")
+    .replace(/þ/g, "th").replace(/Þ/g, "Th")
+    .replace(/æ/g, "ae").replace(/Æ/g, "Ae")
+    .replace(/œ/g, "oe").replace(/Œ/g, "Oe")
+    .replace(/ł/g, "l").replace(/Ł/g, "L")
+    .replace(/ß/g, "ss")
+    .replace(/ı/g, "i").replace(/İ/g, "I")
+    .replace(/[şŞ]/g, m => m === "ş" ? "s" : "S")
+    .replace(/[ğĞ]/g, m => m === "ğ" ? "g" : "G")
+    .replace(/[çÇ]/g, m => m === "ç" ? "c" : "C")
+    .replace(/[üÜ]/g, m => m === "ü" ? "u" : "U")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function stripTrackNoise(str) {
+  return String(str || "")
+    .replace(/\((?:feat\.?|ft\.?|featuring|remaster(?:ed)?|deluxe|live|radio edit|bonus track|single version|official|explicit|clean|from\s+["']?[^)]+)[^)]*\)/gi, " ")
+    .replace(/\[(?:feat\.?|ft\.?|remaster(?:ed)?|deluxe|live|explicit|clean)[^\]]*\]/gi, " ")
+    .replace(/\s+[-–—]\s+(?:remaster(?:ed)?|single|live|radio edit|deluxe|bonus|acoustic).*$/i, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normMusicStr(str) {
+  return foldAsciiMusic(str)
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function levenshteinSim(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > Math.max(m, n) * 0.65) return 0;
+  let prev = new Array(n + 1);
+  let curr = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= n; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev; prev = curr; curr = tmp;
+  }
+  return 1 - prev[n] / Math.max(m, n);
+}
+
+function textMatchScore(reqRaw, candRaw) {
+  const a = normMusicStr(reqRaw);
+  const b = normMusicStr(candRaw);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length >= 4 && b.length >= 4 && (b.includes(a) || a.includes(b))) {
+    const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+    return 0.78 + ratio * 0.2;
+  }
+  const ta = a.split(" ").filter(w => w.length > 1);
+  const tb = b.split(" ").filter(w => w.length > 1);
+  let tokenSim = 0;
+  if (ta.length && tb.length) {
+    const setB = new Set(tb);
+    let overlap = 0;
+    for (const w of ta) {
+      if (setB.has(w)) { overlap += 1; continue; }
+      let bestW = 0;
+      for (const wb of tb) bestW = Math.max(bestW, levenshteinSim(w, wb));
+      if (bestW >= 0.75) overlap += bestW;
+    }
+    tokenSim = overlap / Math.max(ta.length, tb.length);
+  }
+  const levSim = levenshteinSim(a, b);
+  return Math.max(tokenSim, levSim);
+}
+
+function scoreItunesCandidate(reqTitle, reqArtist, hit) {
+  if (!hit || !hit.trackName || !hit.artistName) return { ok: false, score: 0 };
+  const hitArtist = hit.artistName || "";
+  const hitTitleFull = hit.trackName || "";
+  const hitTitleCore = stripTrackNoise(hitTitleFull) || hitTitleFull;
+  const reqTitleCore = stripTrackNoise(reqTitle) || reqTitle;
+
+  const titleScore = Math.max(
+    textMatchScore(reqTitleCore, hitTitleCore),
+    textMatchScore(reqTitle, hitTitleFull)
+  );
+  let artistScore = textMatchScore(reqArtist, hitArtist);
+  // Featured artist may live inside trackName, e.g. "Valhalla Calling (feat. Peyton Parrish)" by Miracle of Sound
+  const normReqArtist = normMusicStr(reqArtist);
+  const normHitTitleFull = normMusicStr(hitTitleFull);
+  if (artistScore < 0.75 && normReqArtist.length >= 4 && normHitTitleFull.includes(normReqArtist)) {
+    artistScore = Math.max(artistScore, 0.84);
+  }
+
+  let penalty = 0;
+  const badMeta = `${hitArtist} ${hit.collectionName || ""} ${hitTitleFull}`.toLowerCase();
+  if (/\b(karaoke|lullaby|8-bit|ringtone|tribute to|made famous by|cover version)\b/.test(badMeta) && !/karaoke|tribute|8-bit|cover/i.test(`${reqTitle} ${reqArtist}`)) {
+    penalty = 0.45;
+  }
+  const bonus = hit.previewUrl ? 0.03 : 0;
+  const combined = titleScore + artistScore + bonus - penalty;
+  const ok = titleScore >= 0.62 && artistScore >= 0.62 && combined >= 1.35 && penalty === 0;
+  return { ok, score: combined, titleScore, artistScore };
+}
+
+function pickBestItunesMatch(reqTitle, reqArtist, results) {
+  let best = null;
+  let bestScore = -1;
+  let bestIndex = -1;
+  for (let i = 0; i < (results || []).length; i++) {
+    const hit = results[i];
+    const ev = scoreItunesCandidate(reqTitle, reqArtist, hit);
+    if (ev.ok && ev.score > bestScore) {
+      bestScore = ev.score;
+      best = hit;
+      bestIndex = i;
+    }
+  }
+  return { hit: best, index: bestIndex, score: bestScore };
+}
+
+function buildCleanShortcutQuery(artist, title, album = "") {
+  const parts = [artist, title, album]
+    .map(x => String(x || "").replace(/[\r\n|]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function queryItunesJsonpList(term, country, limit = 6, timeoutMs = 3600) {
   return new Promise((resolve) => {
     const cbName = `arslanItunesCb${Date.now()}${++_itunesJsonpSeq}`;
     const script = document.createElement("script");
@@ -449,7 +584,16 @@ function queryItunesJsonpList(term, country, limit = 3, timeoutMs = 4000) {
   });
 }
 
-function queryDeezerJsonpList(term, limit = 3, timeoutMs = 5000) {
+async function queryItunesTrWithRetry(term, limit = 6) {
+  let res = await queryItunesJsonpList(term, "tr", limit, 3400);
+  if (!res.ok) {
+    await sleep(220);
+    res = await queryItunesJsonpList(term, "tr", limit, 4200);
+  }
+  return res;
+}
+
+function queryDeezerJsonpList(term, limit = 3, timeoutMs = 4500) {
   return new Promise((resolve) => {
     const cbName = `arslanDzCb${Date.now()}${++_itunesJsonpSeq}`;
     const script = document.createElement("script");
@@ -474,36 +618,93 @@ function queryDeezerJsonpList(term, limit = 3, timeoutMs = 5000) {
   });
 }
 
+async function verifyTrackInAppleMusicTR(title, artist) {
+  const rawQuery = buildCleanShortcutQuery(artist, title);
+  const asciiQuery = buildCleanShortcutQuery(foldAsciiMusic(artist), foldAsciiMusic(title));
+
+  // Step 1: Query Apple Music TR with raw query
+  const resRaw = await queryItunesTrWithRetry(rawQuery, 6);
+  let matched = pickBestItunesMatch(title, artist, resRaw.results);
+  let winningQuery = rawQuery;
+  let isRank1 = Boolean(matched.hit && matched.index === 0);
+
+  // Step 2: If no strict match and ASCII-folded differs (Nordic/Turkish diacritics), retry ASCII-folded
+  if (!matched.hit && asciiQuery && asciiQuery.toLowerCase() !== rawQuery.toLowerCase()) {
+    const resAscii = await queryItunesTrWithRetry(asciiQuery, 6);
+    matched = pickBestItunesMatch(title, artist, resAscii.results);
+    if (matched.hit) {
+      winningQuery = asciiQuery;
+      isRank1 = matched.index === 0;
+    }
+  }
+
+  if (!matched.hit) {
+    return { verified: false };
+  }
+
+  const hit = matched.hit;
+  const officialArtist = hit.artistName || artist;
+  const officialTitle = hit.trackName || title;
+  const officialAlbum = hit.collectionName || "";
+
+  // Step 3: Rank-1 Guarantee for iOS Shortcuts ("Search iTunes Store" -> First Item)
+  // If winningQuery did not put hit.trackId at index 0, test official / album-disambiguated queries
+  let exportQuery = winningQuery;
+  let rank1Verified = isRank1;
+  if (!rank1Verified) {
+    const cleanTitle = stripTrackNoise(officialTitle) || officialTitle;
+    const cleanAlbum = stripTrackNoise(officialAlbum);
+    const candidates = [
+      buildCleanShortcutQuery(officialArtist, officialTitle),
+      buildCleanShortcutQuery(foldAsciiMusic(officialArtist), foldAsciiMusic(cleanTitle), foldAsciiMusic(cleanAlbum)),
+      buildCleanShortcutQuery(officialTitle, officialArtist)
+    ].filter((q, idx, arr) => q && q.toLowerCase() !== winningQuery.toLowerCase() && arr.indexOf(q) === idx);
+
+    for (const q of candidates) {
+      const check = await queryItunesTrWithRetry(q, 3);
+      if (check.ok && check.results.length) {
+        const top = check.results[0];
+        if (top.trackId === hit.trackId || scoreItunesCandidate(officialTitle, officialArtist, top).ok) {
+          exportQuery = q;
+          rank1Verified = true;
+          break;
+        }
+      }
+    }
+    if (!rank1Verified) {
+      exportQuery = buildCleanShortcutQuery(officialArtist, officialTitle);
+    }
+  }
+
+  const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
+  const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : `https://music.apple.com/tr/search?term=${encodeURIComponent(exportQuery)}`);
+  return {
+    verified: true,
+    rank1Verified,
+    trackId: hit.trackId || null,
+    title: officialTitle,
+    artist: officialArtist,
+    album: officialAlbum,
+    artwork: art,
+    appleUrl: directUrl,
+    directMatch: true,
+    previewUrl: hit.previewUrl || "",
+    durationMs: Number(hit.trackTimeMillis) || 210000,
+    exportQuery
+  };
+}
+
 async function enrichTrackWithAppleMusic(title, artist) {
   const rawTerm = `${artist} ${title}`.trim();
   const fallbackUrl = `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`;
   try {
-    if (!_itunesBlocked) {
-      const resTr = await queryItunesJsonpList(rawTerm, "tr", 3, 2200);
-      if (!resTr.ok) {
-        _itunesBlocked = true;
-      } else {
-        const hitTr = resTr.results.find(x => x.trackViewUrl) || resTr.results[0] || null;
-        const resUs = !hitTr ? await queryItunesJsonpList(rawTerm, "us", 3, 2200) : { results: [] };
-        const hit = hitTr || resUs.results.find(x => x.trackViewUrl) || resUs.results[0] || null;
-        if (hit) {
-          const art = (hit.artworkUrl100 || hit.artworkUrl60 || "").replace(/100x100bb|60x60bb/i, "200x200bb");
-          const directUrl = hit.trackViewUrl || (hit.trackId ? `https://music.apple.com/tr/song/${hit.trackId}` : fallbackUrl);
-          return {
-            artwork: art,
-            appleUrl: directUrl,
-            directMatch: Boolean(hit.trackViewUrl || hit.trackId),
-            album: hit.collectionName || "",
-            previewUrl: hit.previewUrl || "",
-            durationMs: Number(hit.trackTimeMillis) || 210000
-          };
-        }
-      }
-    }
+    const trRes = await verifyTrackInAppleMusicTR(title, artist);
+    if (trRes.verified) return trRes;
     const dzArr = await queryDeezerJsonpList(rawTerm, 3, 3500);
     const dz = dzArr[0];
     if (dz) {
       return {
+        verified: false,
         artwork: dz.album?.cover_medium || dz.album?.cover || "",
         appleUrl: fallbackUrl,
         directMatch: false,
@@ -513,7 +714,56 @@ async function enrichTrackWithAppleMusic(title, artist) {
       };
     }
   } catch {}
-  return { artwork: "", appleUrl: fallbackUrl, directMatch: false, album: "", previewUrl: "", durationMs: 210000 };
+  return { verified: false, artwork: "", appleUrl: fallbackUrl, directMatch: false, album: "", previewUrl: "", durationMs: 210000 };
+}
+
+async function verifyCandidatePool(candidates, neededCount, seenTrackIds, seenNormKeys, onProgress) {
+  const accepted = [];
+  const rejected = [];
+  const CHUNK = 5;
+  for (let i = 0; i < candidates.length && accepted.length < neededCount; i += CHUNK) {
+    const slice = candidates.slice(i, i + CHUNK);
+    const results = await Promise.all(slice.map(async (cand) => {
+      try {
+        const res = await verifyTrackInAppleMusicTR(cand.title, cand.artist);
+        return { cand, res };
+      } catch {
+        return { cand, res: { verified: false } };
+      }
+    }));
+    for (const { cand, res } of results) {
+      if (accepted.length >= neededCount) break;
+      if (!res.verified) {
+        rejected.push(`${cand.artist} - ${cand.title}`);
+        continue;
+      }
+      const tid = res.trackId ? String(res.trackId) : "";
+      const normKey = `${normMusicStr(res.artist)}__${normMusicStr(stripTrackNoise(res.title))}`;
+      if ((tid && seenTrackIds.has(tid)) || seenNormKeys.has(normKey)) continue;
+      if (tid) seenTrackIds.add(tid);
+      seenNormKeys.add(normKey);
+      accepted.push({
+        id: tid ? `am_${tid}` : `${res.title}_${res.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+        title: res.title,
+        artist: res.artist,
+        genre: cand.genre || "",
+        reason: cand.reason || "",
+        mood: selectedMood,
+        artwork: res.artwork,
+        appleUrl: res.appleUrl,
+        directMatch: true,
+        verified: true,
+        rank1Verified: res.rank1Verified,
+        trackId: res.trackId,
+        album: res.album,
+        previewUrl: res.previewUrl,
+        durationMs: res.durationMs,
+        exportQuery: res.exportQuery
+      });
+    }
+    if (typeof onProgress === "function") onProgress(accepted.length);
+  }
+  return { accepted, rejected };
 }
 
 // ================= MANUAL SONG SEARCH & ADD =================
@@ -527,8 +777,7 @@ export async function searchManualTrack(mode = "favori") {
   renderMuzik();
 
   try {
-    const itRes = _itunesBlocked ? { ok: false, results: [] } : await queryItunesJsonpList(q, "tr", 5, 2200);
-    if (!itRes.ok) _itunesBlocked = true;
+    const itRes = await queryItunesTrWithRetry(q, 5);
     let mapped = [];
     if (itRes.results.length) {
       mapped = itRes.results.slice(0, 5).map(hit => {
@@ -693,21 +942,56 @@ export async function generateMusicRecommendations(customScenario = "") {
       ? "İlk şarkıdan son şarkıya kadar yüksek enerji ve sert ritmi koru; ısınma/soğuma diye yavaş şarkı koyma."
       : "Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.";
 
-    const initialTracks = [];
-    const seenIds = new Set();
+    const verifiedTracks = [];
+    const seenTrackIds = new Set();
+    const seenNormKeys = new Set();
+    const rejectedList = [];
     let plTitle = "";
     const histId = `pl_${Date.now()}`;
 
+    const commitProgress = (isFirstCommit) => {
+      state.music.lastPlaylistTitle = plTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`;
+      state.music.lastRecs = verifiedTracks;
+      if (isFirstCommit) {
+        filtersExpanded = false;
+        blindRevealed = new Set();
+        state.music.history.unshift({
+          id: histId,
+          title: state.music.lastPlaylistTitle,
+          mood: selectedMood,
+          style: selectedStyle,
+          lang: selectedLang,
+          era: selectedEra,
+          createdAt: new Date().toISOString(),
+          tracks: verifiedTracks
+        });
+        if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
+      } else if (state.music.history[0]?.id === histId) {
+        state.music.history[0].tracks = verifiedTracks;
+      }
+      saveLocal();
+      renderMuzik();
+    };
+
+    let committedFirst = false;
+
     for (let b = 0; b < totalBatches; b++) {
-      const remaining = targetCount - initialTracks.length;
+      const remaining = targetCount - verifiedTracks.length;
       if (remaining <= 0) break;
       const batchNeed = Math.min(BATCH_SIZE, remaining);
-      if (totalBatches > 1) {
-        musicLoadingNote = `🎧 DJ YK • ${selectedHours} saatlik set • Bölüm ${b + 1}/${totalBatches} (${initialTracks.length}/${targetCount} şarkı)...`;
-        renderMuzik();
-      }
-      const alreadyPickedLine = initialTracks.length
-        ? `BU LİSTEYE ZATEN EKLENENLER (ASLA TEKRARLAMA): ${initialTracks.slice(-45).map(x => `${x.artist} - ${x.title}`).join(", ")}.`
+      // Over-fetch ~45% buffer so Apple Music TR verification yields 100% lossless target count
+      const askCount = Math.min(25, Math.max(batchNeed + 4, Math.ceil(batchNeed * 1.45)));
+
+      musicLoadingNote = totalBatches > 1
+        ? `🎧 DJ YK • Bölüm ${b + 1}/${totalBatches} adayları seçiyor (${verifiedTracks.length}/${targetCount})...`
+        : `🎧 DJ YK ${targetCount} şarkılık seti kuruyor...`;
+      renderMuzik();
+
+      const alreadyPickedLine = verifiedTracks.length
+        ? `BU LİSTEYE ZATEN EKLENENLER (ASLA TEKRARLAMA): ${verifiedTracks.slice(-45).map(x => `${x.artist} - ${x.title}`).join(", ")}.`
+        : "";
+      const rejectedHint = rejectedList.length
+        ? `APPLE MUSIC TR'DE BULUNAMAYANLAR (BUNLARI TEKRAR YAZMA): ${rejectedList.slice(-20).join(", ")}.`
         : "";
       const durationContext = isHourMode
         ? `Hedef süre: ${selectedHours} saatlik kesintisiz playlist (Bölüm ${b + 1}/${totalBatches}).`
@@ -723,7 +1007,7 @@ export async function generateMusicRecommendations(customScenario = "") {
 - Dönem filtresi seçiliyse başka onyıldan tek şarkı bile sızdırma; Dil filtresi seçiliyse tek istisna yapma; Mod enerjisine uymayan jenerik şarkı koyma.`;
 
       const prompt = `Sen **DJ YK** — dünyaca tanınan, ansiklopedik katalog bilgisine sahip ödüllü bir Müzik Küratörü, Müzikolog ve DJ'sin (Apple Music, BBC Radio 6, Boiler Room ve kült film müzikleri düzeyinde kulak). ArslanLife'ın tüm müzik kürasyonu tamamen sana emanet.
-Kullanıcının niyetine göre Apple Music'te %100 gerçekten var olan tam ${batchNeed} şarkılık ${totalBatches > 1 ? `bölüm (${b + 1}/${totalBatches})` : "ustaca örülmüş bir playlist"} kur.
+Kullanıcının niyetine göre Apple Music Türkiye kataloğunda %100 gerçekten var olan tam ${askCount} aday şarkılık ${totalBatches > 1 ? `bölüm (${b + 1}/${totalBatches})` : "ustaca örülmüş bir playlist"} kur.
 
 ${intentDirective}
 
@@ -739,9 +1023,10 @@ ${favHint}
 ${avoidHint}
 ${artistAvoidHint}
 ${alreadyPickedLine}
+${rejectedHint}
 
 USTA KÜRATÖR KURALLARI:
-1. %100 GERÇEK KATALOG: Tüm şarkı ve sanatçı adları Apple Music'te birebir var olan gerçek kayıtlar olsun; asla uydurma şarkı, sahte düet veya hayali remiks yazma.
+1. %100 GERÇEK APPLE MUSIC KATALOĞU: Yalnızca Apple Music Türkiye'de gerçekten yayınlanmış, resmi sanatçı ve tam şarkı adını bildiğin kayıtları yaz. Emin olmadığın, yarım hatırladığın veya uydurma şarkı adı ASLA yazma.
 2. BPM & HARMONİK AKIŞ: Parçaları rastgele yığma; gerçek bir DJ/radyo seti gibi tempo (BPM), enstrümantasyon ve duygu geçişlerini sırala. ${flowRule}
 3. KLİŞEDEN KAÇIN, DERİN SEÇ: İlk akla gelen 5 jenerik radyo hitini yığmak yerine, güçlü ana parçalarla rafine "deep cut" ve kült seçimleri dengeli harmanla.
 4. SANATÇI ÇEŞİTLİLİĞİ: Kullanıcı özellikle tek bir sanatçı istemedikçe aynı sanatçıdan en fazla ${isHourMode ? "2" : "1"} parça seç.
@@ -756,13 +1041,13 @@ SADECE şu JSON formatında yanıt ver:
         const raw = await callGemini([{ text: prompt }], true, {
           preferLite: true,
           fast: true,
-          maxOutputTokens: batchNeed > 14 ? 2100 : 1600,
-          temperature: isDiscovery ? 1.05 : 0.78
+          maxOutputTokens: askCount > 18 ? 2700 : 2100,
+          temperature: isDiscovery ? 0.82 : 0.72
         });
         parsed = extractJsonObject(raw);
       } catch (batchErr) {
         if (b === 0) throw batchErr;
-        showToast(`⚠️ Bölüm ${b + 1} alınamadı, ${initialTracks.length} şarkıyla tamamlandı.`, { type: "info", duration: 3200 });
+        showToast(`⚠️ Bölüm ${b + 1} alınamadı, ${verifiedTracks.length} doğrulanmış şarkıyla tamamlandı.`, { type: "info", duration: 3200 });
         break;
       }
 
@@ -772,76 +1057,77 @@ SADECE şu JSON formatında yanıt ver:
         plTitle = String(parsed?.playlistTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`).trim();
         state.music.lastCuratorNote = String(parsed?.curatorNote || "").trim();
       }
-      for (const t of list) {
-        if (initialTracks.length >= targetCount) break;
-        const id = `${t.title || ""}_${t.artist || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "_");
-        if (!t.title || seenIds.has(id)) continue;
-        seenIds.add(id);
-        const rawTerm = `${t.artist || ""} ${t.title || ""}`.trim();
-        initialTracks.push({
-          id,
-          title: t.title,
-          artist: t.artist,
-          genre: t.genre || "",
-          reason: t.reason || "",
-          mood: selectedMood,
-          artwork: "",
-          appleUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(rawTerm)}`,
-          directMatch: false,
-          album: "",
-          previewUrl: "",
-          durationMs: 210000
-        });
-      }
 
-      // Live update UI after each batch so long 2-6h playlists stream in!
-      state.music.lastPlaylistTitle = plTitle;
-      state.music.lastRecs = initialTracks;
-      if (b === 0) {
-        filtersExpanded = false;
-        blindRevealed = new Set();
-        state.music.history.unshift({
-          id: histId,
-          title: plTitle,
-          mood: selectedMood,
-          style: selectedStyle,
-          lang: selectedLang,
-          era: selectedEra,
-          createdAt: new Date().toISOString(),
-          tracks: initialTracks
-        });
-        if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
-      } else if (state.music.history[0]?.id === histId) {
-        state.music.history[0].tracks = initialTracks;
-      }
-      saveLocal();
+      const cleanCandidates = list.filter(t => t && t.title && t.artist);
+      musicLoadingNote = `🍎 Apple Music TR doğrulaması (${verifiedTracks.length}/${targetCount})...`;
       renderMuzik();
+
+      const { accepted, rejected } = await verifyCandidatePool(
+        cleanCandidates,
+        batchNeed,
+        seenTrackIds,
+        seenNormKeys,
+        (doneInBatch) => {
+          musicLoadingNote = `🍎 Apple Music TR doğrulaması (${Math.min(targetCount, verifiedTracks.length + doneInBatch)}/${targetCount})...`;
+          renderMuzik();
+        }
+      );
+      verifiedTracks.push(...accepted);
+      rejectedList.push(...rejected);
+
+      if (verifiedTracks.length) {
+        commitProgress(!committedFirst);
+        committedFirst = true;
+      }
     }
 
-    // Done generating all batches
+    // Top-up recovery pass if any tracks were filtered out and we are short of targetCount
+    const missing = targetCount - verifiedTracks.length;
+    if (missing > 0 && verifiedTracks.length > 0 && targetCount <= 25) {
+      const topupAsk = Math.min(14, missing + 5);
+      musicLoadingNote = `🔄 Eksik ${missing} şarkı için Apple Music TR telafisi yapılıyor...`;
+      renderMuzik();
+      try {
+        const excludeAll = [
+          ...verifiedTracks.map(x => `${x.artist} - ${x.title}`),
+          ...rejectedList.slice(-25)
+        ].join(", ");
+        const topupPrompt = `Sen DJ YK. "${plTitle}" playlisti için Apple Music Türkiye'de %100 kesin var olan ${topupAsk} YENİ telafi şarkısı seç.
+Tema/Niyet: ${note || `${selectedMood} / ${gymObj ? gymObj.label : selectedStyle} / ${selectedLang}`}
+Küratör notu: ${state.music.lastCuratorNote || selectedMood}
+Şu şarkıları ve katalogda bulunamayanları ASLA yazma: ${excludeAll}.
+SADECE şu JSON formatında yanıt ver:
+{"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"}]}`;
+        const rawTop = await callGemini([{ text: topupPrompt }], true, {
+          preferLite: true,
+          fast: true,
+          maxOutputTokens: 1200,
+          temperature: 0.72
+        });
+        const parsedTop = extractJsonObject(rawTop);
+        const topList = (Array.isArray(parsedTop) ? parsedTop : (parsedTop?.tracks || [])).filter(t => t && t.title && t.artist);
+        const { accepted: extra } = await verifyCandidatePool(topList, missing, seenTrackIds, seenNormKeys, (doneExtra) => {
+          musicLoadingNote = `🍎 Telafi doğrulaması (${Math.min(targetCount, verifiedTracks.length + doneExtra)}/${targetCount})...`;
+          renderMuzik();
+        });
+        if (extra.length) {
+          verifiedTracks.push(...extra);
+          commitProgress(!committedFirst);
+          committedFirst = true;
+        }
+      } catch {}
+    }
+
+    if (!verifiedTracks.length) {
+      throw new Error("Apple Music TR kataloğunda eşleşen şarkı bulunamadı, lütfen tekrar dene.");
+    }
+
     musicLoading = false;
     musicLoadingNote = "";
     saveLocal();
+    pushPersonalToCloud();
     renderMuzik();
-
-    // Progressive background enrichment in parallel batches of 4
-    const jobId = ++_enrichJobId;
-    (async () => {
-      for (let i = 0; i < initialTracks.length; i += 4) {
-        if (jobId !== _enrichJobId) return;
-        const idxs = [];
-        for (let k = i; k < Math.min(i + 4, initialTracks.length); k++) idxs.push(k);
-        await Promise.all(idxs.map(async (k) => {
-          const tr = initialTracks[k];
-          const am = await enrichTrackWithAppleMusic(tr.title, tr.artist);
-          Object.assign(tr, am);
-        }));
-        if (jobId !== _enrichJobId) return;
-        renderMuzik();
-      }
-      saveLocal();
-      pushPersonalToCloud();
-    })();
+    showToast(`✅ ${verifiedTracks.length}/${targetCount} şarkı Apple Music TR'de doğrulandı!`, { type: "success", duration: 3000 });
   } catch (e) {
     musicError = `Müzik önerisi alınamadı: ${e.message}`;
   } finally {
@@ -862,36 +1148,22 @@ export async function extendMusicPlaylist() {
     const existing = state.music.lastRecs.map(t => `${t.artist} - ${t.title}`);
     const disliked = state.music.disliked.slice(0, 20).map(d => `${d.artist} - ${d.title}`);
     const avoid = [...new Set([...existing, ...disliked])].join(", ");
-    const prompt = `Sen DJ YK — usta müzik küratörü ve DJ'sin. "${state.music.lastPlaylistTitle || selectedMood}" playlistinin son şarkısından devralarak BPM, tonal atmosfer, dil ve dönem tutarlılığını bozmadan 5 YENİ, %100 gerçek (Apple Music'te var olan) devam şarkısı seç.
+    const prompt = `Sen DJ YK — usta müzik küratörü ve DJ'sin. "${state.music.lastPlaylistTitle || selectedMood}" playlistinin son şarkısından devralarak BPM, tonal atmosfer, dil ve dönem tutarlılığını bozmadan Apple Music Türkiye'de %100 kesin var olan 9 YENİ devam şarkısı seç.
 Küratör vizyonu: ${state.music.lastCuratorNote || selectedMood}
 Son çalan parçalar (bu akışı sürdür): ${existing.slice(-6).join(", ")}.
 Aynı sanatçıdan tekrar koyma ve bunları KESİNLİKLE önerme: ${avoid}.
 SADECE şu JSON formatında yanıt ver:
 {"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"1 kısa müzikolojik neden"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 950, temperature: 0.74 });
     const parsed = extractJsonObject(raw);
-    const list = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
+    const list = (Array.isArray(parsed) ? parsed : (parsed.tracks || [])).filter(t => t && t.title && t.artist);
     if (!list.length) throw new Error("Ek şarkı bulunamadı");
 
-    const slice = list.slice(0, 5);
-    const added = [];
-    for (let i = 0; i < slice.length; i += 2) {
-      const batch = slice.slice(i, i + 2);
-      const resBatch = await Promise.all(batch.map(async t => {
-        const am = await enrichTrackWithAppleMusic(t.title, t.artist);
-        return {
-          id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-          title: t.title,
-          artist: t.artist,
-          genre: t.genre || "",
-          reason: t.reason || "",
-          mood: selectedMood,
-          ...am
-        };
-      }));
-      added.push(...resBatch);
-    }
+    const seenTids = new Set(state.music.lastRecs.map(x => x.trackId ? String(x.trackId) : "").filter(Boolean));
+    const seenKeys = new Set(state.music.lastRecs.map(x => `${normMusicStr(x.artist)}__${normMusicStr(stripTrackNoise(x.title))}`));
+    const { accepted: added } = await verifyCandidatePool(list, 5, seenTids, seenKeys);
+    if (!added.length) throw new Error("Apple Music TR'de doğrulanabilen ek şarkı bulunamadı");
 
     state.music.lastRecs.push(...added);
     if (state.music.history.length && state.music.history[0].title === state.music.lastPlaylistTitle) {
@@ -899,7 +1171,7 @@ SADECE şu JSON formatında yanıt ver:
     }
     saveLocal();
     pushPersonalToCloud();
-    showToast(`➕ ${added.length} yeni şarkı eklendi!`, { type: "success" });
+    showToast(`➕ ${added.length} doğrulanmış şarkı eklendi!`, { type: "success" });
   } catch (e) {
     showToast(`Eklenemedi: ${e.message}`, { type: "error" });
   } finally {
@@ -970,26 +1242,25 @@ export async function replaceMusicTrack(idx) {
     const existing = state.music.lastRecs.map(t => `${t.artist} - ${t.title}`);
     const disliked = state.music.disliked.slice(0, 15).map(d => `${d.artist} - ${d.title}`);
     const avoid = [...new Set([...existing, ...disliked])].join(", ");
-    const prompt = `Sen DJ YK — usta müzik küratörüsün. "${state.music.lastPlaylistTitle || selectedMood}" playlistindeki "${cur.artist} - ${cur.title}" parçasının tam yerine geçecek (aynı BPM bandı, atmosfer, dil ve dönem kalitesinde) TEK BİR %100 gerçek yeni şarkı seç.
+    const prompt = `Sen DJ YK — usta müzik küratörüsün. "${state.music.lastPlaylistTitle || selectedMood}" playlistindeki "${cur.artist} - ${cur.title}" parçasının tam yerine geçecek (aynı BPM bandı, atmosfer, dil ve dönem kalitesinde) Apple Music Türkiye'de %100 kesin var olan 3 aday yeni şarkı seç.
 Küratör vizyonu: ${state.music.lastCuratorNote || selectedMood}.
 Bunları KESİNLİKLE önerme: ${avoid}.
-SADECE şu JSON ile yanıt ver: {"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"1 kısa neden"}`;
-    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 650 });
-    const t = extractJsonObject(raw);
-    if (!t?.title || !t?.artist) throw new Error("Yeni şarkı alınamadı");
-    const am = await enrichTrackWithAppleMusic(t.title, t.artist);
-    state.music.lastRecs[idx] = {
-      id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-      title: t.title,
-      artist: t.artist,
-      genre: t.genre || "",
-      reason: t.reason || "",
-      mood: selectedMood,
-      ...am
-    };
+SADECE şu JSON ile yanıt ver: {"tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"1 kısa neden"}]}`;
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 700, temperature: 0.72 });
+    const parsed = extractJsonObject(raw);
+    const cands = (Array.isArray(parsed?.tracks) ? parsed.tracks : (parsed?.title ? [parsed] : [])).filter(t => t && t.title && t.artist);
+    if (!cands.length) throw new Error("Yeni şarkı alınamadı");
+    const seenTids = new Set(state.music.lastRecs.map(x => x.trackId ? String(x.trackId) : "").filter(Boolean));
+    const seenKeys = new Set(state.music.lastRecs.map(x => `${normMusicStr(x.artist)}__${normMusicStr(stripTrackNoise(x.title))}`));
+    const { accepted } = await verifyCandidatePool(cands, 1, seenTids, seenKeys);
+    if (!accepted.length) throw new Error("Apple Music TR'de eşleşen yeni şarkı bulunamadı, tekrar dene");
+    state.music.lastRecs[idx] = accepted[0];
+    if (state.music.history.length && state.music.history[0].title === state.music.lastPlaylistTitle) {
+      state.music.history[0].tracks = [...state.music.lastRecs];
+    }
     saveLocal();
     pushPersonalToCloud();
-    showToast(`🔄 "${t.title}" ile değiştirildi!`, { type: "success" });
+    showToast(`🔄 "${accepted[0].title}" ile değiştirildi!`, { type: "success" });
   } catch (e) {
     showToast(`Değiştirilemedi: ${e.message}`, { type: "error" });
   } finally {
@@ -1157,7 +1428,7 @@ export function exportSavedPlaylistToAppleMusic(spId) {
   const sp = state.music.savedPlaylists.find(x => x.id === spId);
   if (!sp || !Array.isArray(sp.tracks) || !sp.tracks.length) return;
   const plTitle = String(sp.title || "ArslanLife Playlist").replace(/[\r\n]+/g, " ").trim();
-  const lines = [plTitle, ...sp.tracks.map(t => `${t.artist || ""} ${t.title || ""}`.replace(/\s+/g, " ").trim())];
+  const lines = [plTitle, ...sp.tracks.map(t => (t.exportQuery || `${t.artist || ""} ${t.title || ""}`).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean)];
   const payload = lines.join("\n");
   let clipPromise = null;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1337,7 +1608,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
             <div style="font-weight:800;font-size:15px;line-height:1.25;flex:1;min-width:0;">${escapeHtml(title)}</div>
             ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" style="padding:4px 7px;flex-shrink:0;" onclick="renameMusicPlaylist()" title="Başlığı düzenle">✏️</button>` : ""}
           </div>
-          <div class="muted" style="font-size:11.5px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk</div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk${tracks.length && tracks.every(t => t.verified) ? ' • <span style="color:#4ade80;font-weight:600;">✅ Apple Music TR</span>' : ""}</div>
           ${m === "kesfet" && state.music.lastCuratorNote ? `<div style="font-size:11.5px;color:#c4b5fd;margin-top:4px;line-height:1.35;">🎛️ DJ YK: ${escapeHtml(state.music.lastCuratorNote)}</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">
