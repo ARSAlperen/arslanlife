@@ -1,8 +1,9 @@
-export const APP_VERSION = "7.8.3 (20 Ara 12:42 — Akış 🎯 Konu İste)";
+export const APP_VERSION = "8.0.1 (20 Ara 21:42 — ⚡ Akış Cam Panel & Can Alıcı Özet)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
+  { id: "jarvis", icon: "🤖", label: "Jarvis" },
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
   { id: "vucut", icon: "⚖️", label: "Vücut" },
   { id: "akis", icon: "⚡", label: "Akış" },
@@ -98,6 +99,7 @@ export const DEFAULT_STATE = {
   bloodTests: [],
   curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
+  jarvis: { memory: "", messages: [], autoSpeak: false },
   akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], aiCards: [], interactions: 0 },
   shared: {
     alisveris: {},
@@ -188,6 +190,7 @@ export function normalizeState(saved) {
       games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
       ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : []
     },
+    jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
     shared: {
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},

@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=7.8.0";
-import { pushSharedToCloud } from "./firebase.js?v=7.8.0";
-import { callGemini } from "./gemini.js?v=7.3.5";
-import { showToast } from "./ui.js?v=6.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.0.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.0.1";
+import { callGemini } from "./gemini.js?v=8.0.1";
+import { showToast } from "./ui.js?v=8.0.1";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 

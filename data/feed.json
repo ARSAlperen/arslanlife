@@ -1,223 +1,7 @@
 {
-  "updatedAt": "2026-12-20T15:44:44.532019+00:00",
-  "count": 22,
+  "updatedAt": "2026-12-20T09:00:00Z",
+  "count": 10,
   "cards": [
-    {
-      "id": "news-fc2795d71b",
-      "category": "turkiye",
-      "tags": [
-        "turkiye",
-        "bbc türkçe"
-      ],
-      "title": "'Küba'da muhtemelen bir şeyler olacak' diyen Trump bir ABD işgali sinyali mi veriyor?",
-      "summary": "ABD Başkanı Donald Trump, Küba rejiminin çöküşünün “yakında gerçekleşeceğini” açıklarken, uzmanlar BBC Dünya Servisi'ne önümüzdeki üç haftanın Havana için “özellikle tehlikeli bir dönem” olduğunu",
-      "deep": "ABD Başkanı Donald Trump, Küba rejiminin çöküşünün “yakında gerçekleşeceğini” açıklarken, uzmanlar BBC Dünya Servisi'ne önümüzdeki üç haftanın Havana için “özellikle tehlikeli bir dönem” olduğunu söylüyor.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: 'Küba'da muhtemelen bir şeyler olacak' diyen Trump bir ABD işgali sinyali m...”",
-      "source": "BBC Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.bbc.com/turkce/articles/cw782pzdnm2eo?at_medium=RSS&at_campaign=rss",
-      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/1078/live/c895bf10-f921-11f1-82c0-4df17a7fd7e0.jpg",
-      "publishedAt": 1797781482223
-    },
-    {
-      "id": "news-63958b3f19",
-      "category": "turkiye",
-      "tags": [
-        "turkiye",
-        "bbc türkçe"
-      ],
-      "title": "İsrail'de Netanyahu destekli protestolar: Eisenkot'tan 'teslim olmayacağım' sözü",
-      "summary": "İsrail'de Başbakan Gadi Eisenkot'un kurduğu hükümete karşı düzenlenen protestoların en büyüğünde cumartesi akşamı binlerce sağ görüşlü protestocu polisle çatıştı. Bazı protestocuların \"Araplara ölüm\" diye bağırdığı...",
-      "deep": "İsrail'de Başbakan Gadi Eisenkot'un kurduğu hükümete karşı düzenlenen protestoların en büyüğünde cumartesi akşamı binlerce sağ görüşlü protestocu polisle çatıştı. Bazı protestocuların \"Araplara ölüm\" diye bağırdığı duyuldu.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: İsrail'de Netanyahu destekli protestolar: Eisenkot'tan 'teslim olmayacağım'...”",
-      "source": "BBC Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.bbc.com/turkce/articles/c51kk33klgrjo?at_medium=RSS&at_campaign=rss",
-      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/9f49/live/02e01730-fc36-11f1-a04b-0790bf298aef.jpg",
-      "publishedAt": 1797781422223
-    },
-    {
-      "id": "news-b3da89ec29",
-      "category": "turkiye",
-      "tags": [
-        "turkiye",
-        "bbc türkçe"
-      ],
-      "title": "Son Osmanlı padişahı Vahdettin'in mezarı neden Şam'da?",
-      "summary": "Osmanlı İmparatorluğu'nun son padişahı Vahdettin sürgün günlerini nasıl geçirdi? İtalya'da hayatını kaybettikten sonra neden Şam'a",
-      "deep": "Osmanlı İmparatorluğu'nun son padişahı Vahdettin sürgün günlerini nasıl geçirdi? İtalya'da hayatını kaybettikten sonra neden Şam'a gömüldü?",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Son Osmanlı padişahı Vahdettin'in mezarı neden Şam'da?...”",
-      "source": "BBC Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.bbc.com/turkce/articles/cr9d7zl8p7zxo?at_medium=RSS&at_campaign=rss",
-      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/6612/live/63006810-fabd-11f1-ae35-e9a3296410f4.jpg",
-      "publishedAt": 1797781362223
-    },
-    {
-      "id": "news-dcd5bc4319",
-      "category": "turkiye",
-      "tags": [
-        "turkiye",
-        "bbc türkçe"
-      ],
-      "title": "Orta Asya'da yeni nesil cumhurbaşkanı kızlarının yükselişi",
-      "summary": "Orta Asya ülkelerinde Cumhurbaşkanlarının kızlarının ön plana çıkması bir yandan kadın haklarının geliştirilmesi açısından önemli bir gelişme, bir yandan da kayırmacılık olarak",
-      "deep": "Orta Asya ülkelerinde Cumhurbaşkanlarının kızlarının ön plana çıkması bir yandan kadın haklarının geliştirilmesi açısından önemli bir gelişme, bir yandan da kayırmacılık olarak görülüyor.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Orta Asya'da yeni nesil cumhurbaşkanı kızlarının yükselişi...”",
-      "source": "BBC Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.bbc.com/turkce/articles/cmqlqqlp0dgvo?at_medium=RSS&at_campaign=rss",
-      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/8c71/live/9f56ab00-fc4b-11f1-a39e-c17bbadd4c5a.jpg",
-      "publishedAt": 1797781302223
-    },
-    {
-      "id": "news-741c645d86",
-      "category": "dunya",
-      "tags": [
-        "dunya",
-        "euronews türkçe"
-      ],
-      "title": "Avustralya İçişleri Bakanlığı siber saldırıya uğradı",
-      "summary": "Avustralya İçişleri Bakanlığı, çevrimiçi hizmetlerini etkileyen bir siber olayın ardından bazı formlar ve portalları geçici olarak devre dışı bıraktı. Kurum, olayın tespit edilerek kontrol altına alındığını ve...",
-      "deep": "Avustralya İçişleri Bakanlığı, çevrimiçi hizmetlerini etkileyen bir siber olayın ardından bazı formlar ve portalları geçici olarak devre dışı bıraktı. Kurum, olayın tespit edilerek kontrol altına alındığını ve soruşturmanın sürdüğünü açıkladı.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Avustralya İçişleri Bakanlığı siber saldırıya uğradı...”",
-      "source": "Euronews Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://tr.euronews.com/2026/12/20/avustralya-icisleri-bakanligi-siber-saldiriya-ugradi",
-      "image": "https://images.euronews.com/articles/stories/10/04/22/73/696x392_cmsv2_264a9eb4-064c-5cc3-83ee-4d1e560e866d-10042273.jpg",
-      "publishedAt": 1797781482223
-    },
-    {
-      "id": "news-8a273e1136",
-      "category": "dunya",
-      "tags": [
-        "dunya",
-        "euronews türkçe"
-      ],
-      "title": "Husiler: Suudi Arabistan'ın Sana'ya saldırılarında 10 kişi öldü",
-      "summary": "Husiler, Yemen'in başkenti Sana'yı hedef alan saldırılardan Suudi Arabistan'ı sorumlu tuttu. Cumartesi günü düzenlendiği belirtilen saldırılarda 10 kişinin öldüğü",
-      "deep": "Husiler, Yemen'in başkenti Sana'yı hedef alan saldırılardan Suudi Arabistan'ı sorumlu tuttu. Cumartesi günü düzenlendiği belirtilen saldırılarda 10 kişinin öldüğü bildirildi.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Husiler: Suudi Arabistan'ın Sana'ya saldırılarında 10 kişi öldü...”",
-      "source": "Euronews Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://tr.euronews.com/2026/12/20/husiler-suudi-arabistanin-sanaya-saldirilarinda-10-kisi-oldu",
-      "image": "https://images.euronews.com/articles/stories/10/04/22/01/696x392_cmsv2_76e531ff-8ec1-533f-ab1b-4d9d85e3efca-10042201.jpg",
-      "publishedAt": 1797781422223
-    },
-    {
-      "id": "news-318a5ba3ab",
-      "category": "dunya",
-      "tags": [
-        "dunya",
-        "euronews türkçe"
-      ],
-      "title": "Tel Aviv'de hükümet karşıtı protestolar şiddetlendi: En az 29 polis yaralandı",
-      "summary": "Eski Başbakan Netanyahu daha önce yaptığı açıklamada, destekçilerine Gadi Eisenkot'un yeni hükümetine karşı 'sokaklarda ve her yerde' savaşacağını",
-      "deep": "Eski Başbakan Netanyahu daha önce yaptığı açıklamada, destekçilerine Gadi Eisenkot'un yeni hükümetine karşı 'sokaklarda ve her yerde' savaşacağını belirtmişti.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Tel Aviv'de hükümet karşıtı protestolar şiddetlendi: En az 29 polis yaralan...”",
-      "source": "Euronews Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://tr.euronews.com/2026/12/20/tel-avivde-hukumet-karsiti-protestolar-siddetlendi-en-az-29-polis-yaralandi",
-      "image": "https://images.euronews.com/articles/stories/10/04/22/19/696x392_cmsv2_5aa43642-c4bd-5ba6-a391-bbdd4193af00-10042219.jpg",
-      "publishedAt": 1797781362223
-    },
-    {
-      "id": "news-46e0bb806b",
-      "category": "dunya",
-      "tags": [
-        "dunya",
-        "euronews türkçe"
-      ],
-      "title": "Türkiye'de atık toplayıcılarının yeni geri dönüşüm sistemine entegrasyonu masaya yatırılacak",
-      "summary": "İstanbul'da 5 Ocak'ta düzenlenecek çalıştayda, kamuoyunda “çekçekçiler” ve “kâğıt toplayıcıları” olarak bilinen bağımsız atık toplayıcılarının sosyal güvencesi, çalışma koşulları ve yeni atık yönetimi sistemindeki yeri...",
-      "deep": "İstanbul'da 5 Ocak'ta düzenlenecek çalıştayda, kamuoyunda “çekçekçiler” ve “kâğıt toplayıcıları” olarak bilinen bağımsız atık toplayıcılarının sosyal güvencesi, çalışma koşulları ve yeni atık yönetimi sistemindeki yeri ele alınacak.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Türkiye'de atık toplayıcılarının yeni geri dönüşüm sistemine entegrasyonu m...”",
-      "source": "Euronews Türkçe",
-      "timeLabel": "Güncel Haber",
-      "url": "https://tr.euronews.com/2026/12/20/turkiyede-atik-toplayicilarinin-yeni-atik-yonetimi-sistemine-entegrasyonu-tartisilacak",
-      "image": "https://images.euronews.com/articles/stories/10/04/22/42/696x392_cmsv2_3d9f98ad-b919-56e8-b561-52035696a5f9-10042242.jpg",
-      "publishedAt": 1797781302223
-    },
-    {
-      "id": "news-7b9b7a2d05",
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "Honeybee semen contains a secret weapon against a deadly parasite",
-      "summary": "Scientists have uncovered a surprising natural defense that could help protect honeybees from a deadly fungal parasite threatening colonies worldwide. Researchers at UC Riverside discovered that male honeybees produce...",
-      "deep": "Scientists have uncovered a surprising natural defense that could help protect honeybees from a deadly fungal parasite threatening colonies worldwide. Researchers at UC Riverside discovered that male honeybees produce protective acids in their seminal fluid to prevent the spread of Nosema, a parasite that damages the gut and can cause bees to starve from the inside out.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Honeybee semen contains a secret weapon against a deadly parasite...”",
-      "source": "ScienceDaily",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261217005639.htm",
-      "image": "https://www.sciencedaily.com/images/1920/honey-bee-close-up.webp",
-      "publishedAt": 1797781482223
-    },
-    {
-      "id": "news-9bfc2257ef",
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "Ancient “penis worms” hold genetic secrets from the dawn of animal life",
-      "summary": "Ancient marine worms with remarkably well-preserved genomes are helping scientists uncover the secrets of animal evolution stretching back 540 million years. A surprising discovery hidden in their DNA challenges...",
-      "deep": "Ancient marine worms with remarkably well-preserved genomes are helping scientists uncover the secrets of animal evolution stretching back 540 million years. A surprising discovery hidden in their DNA challenges long-held beliefs about how genetic changes drive evolutionary innovation.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Ancient “penis worms” hold genetic secrets from the dawn of animal life...”",
-      "source": "ScienceDaily",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261217005629.htm",
-      "image": "https://www.sciencedaily.com/images/1920/priapulid-worm-priapulus-caudatus.webp",
-      "publishedAt": 1797781422223
-    },
-    {
-      "id": "news-fd0d514b34",
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "Astronomers accidentally discover the most chemically pristine galaxy ever seen",
-      "summary": "Astronomers have stumbled upon an extraordinarily primitive galaxy containing almost nothing but hydrogen and helium from the Big Bang. The unexpected discovery could unlock the secrets of how the earliest stars formed...",
-      "deep": "Astronomers have stumbled upon an extraordinarily primitive galaxy containing almost nothing but hydrogen and helium from the Big Bang. The unexpected discovery could unlock the secrets of how the earliest stars formed and reshape our understanding of the young Universe.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Astronomers accidentally discover the most chemically pristine galaxy ever ...”",
-      "source": "ScienceDaily",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261217005624.htm",
-      "image": "https://www.sciencedaily.com/images/1920/galaxy-ump-dla-1.webp",
-      "publishedAt": 1797781362223
-    },
-    {
-      "id": "news-a0d078090e",
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "Scientists discover a strange Arctic microbe that eats like an animal and captures carbon like a plant",
-      "summary": "A newly identified Arctic bacterium appears to have an extraordinary survival strategy that combines characteristics of both plants and animals. Genetic evidence suggests it uses acetone to incorporate carbon dioxide...",
-      "deep": "A newly identified Arctic bacterium appears to have an extraordinary survival strategy that combines characteristics of both plants and animals. Genetic evidence suggests it uses acetone to incorporate carbon dioxide into its metabolism while harvesting energy from sunlight. This unusual combination may help it thrive in nutrient-poor Arctic waters.",
-      "why": null,
-      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Scientists discover a strange Arctic microbe that eats like an animal and c...”",
-      "source": "ScienceDaily",
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261216074049.htm",
-      "image": "https://www.sciencedaily.com/images/1920/plant-animal-ocean-microbe.webp",
-      "publishedAt": 1797781302223
-    },
     {
       "id": "seed-kleopatra",
       "category": "tarih",
@@ -234,7 +18,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Kheops-Pyramid.jpg/960px-Kheops-Pyramid.jpg",
       "publishedAt": 1797757200000,
-      "wikiQuery": "Great Pyramid of Giza"
+      "wikiQuery": "Great Pyramid of Giza",
+      "highlights": [
+        "Büyük Piramit MÖ 2560'ta tamamlandı; Kleopatra ise MÖ 30'da öldü.",
+        "Kleopatra doğduğunda piramitler zaten ~2.500 yaşındaydı.",
+        "Kleopatra ile ilk iPhone (2007) arası ~2.037 yıl — piramitlerden 500 yıl daha yakın."
+      ]
     },
     {
       "id": "seed-ahtapot",
@@ -252,7 +41,13 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/960px-Octopus2.jpg",
       "publishedAt": 1797757100000,
-      "wikiQuery": "Octopus"
+      "wikiQuery": "Octopus",
+      "highlights": [
+        "3 kalbi var: 2'si solungaçlara, 1'i vücuda kan pompalar.",
+        "Yüzerken ana kalbi durur; bu yüzden yüzmek yerine tabanda yürür.",
+        "Sinir hücrelerinin 2/3'ü kollarında — her kol yarı bağımsız karar verir.",
+        "Demir yerine bakır bazlı hemosiyanin yüzünden kanları mavidir."
+      ]
     },
     {
       "id": "seed-oxford",
@@ -270,7 +65,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Radcliffe_Camera%2C_Oxford_-_Oct_2006.jpg/960px-Radcliffe_Camera%2C_Oxford_-_Oct_2006.jpg",
       "publishedAt": 1797757000000,
-      "wikiQuery": "University of Oxford"
+      "wikiQuery": "University of Oxford",
+      "highlights": [
+        "Oxford Üniversitesi'nde dersler 1096 yılında başladı.",
+        "Aztek başkenti Tenochtitlan bundan 229 yıl sonra (1325) kuruldu.",
+        "İstanbul'un fethinden (1453) ~350 yıl önce Oxford'da eğitim sürüyordu."
+      ]
     },
     {
       "id": "seed-kopekbaligi",
@@ -288,7 +88,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/White_shark.jpg/960px-White_shark.jpg",
       "publishedAt": 1797756900000,
-      "wikiQuery": "Great white shark"
+      "wikiQuery": "Great white shark",
+      "highlights": [
+        "Köpekbalıkları ~450 milyon yıldır okyanuslarda yaşıyor.",
+        "İlk ağaçlar ~350 milyon yıl, Satürn'ün halkaları ~100-200 milyon yıl önce oluştu.",
+        "Dünya'daki 5 büyük kitlesel yok oluşun 4'ünü atlattılar."
+      ]
     },
     {
       "id": "seed-venice-gps",
@@ -307,7 +112,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/ConstellationGPS.gif/640px-ConstellationGPS.gif",
       "publishedAt": 1797756800000,
-      "wikiQuery": "Global Positioning System"
+      "wikiQuery": "Global Positioning System",
+      "highlights": [
+        "GPS uydularındaki atom saatleri Dünya'dakilerden günde 38 mikrosaniye hızlı akar.",
+        "Düzeltme yapılmasa konum hatası her gün ~11 km artardı.",
+        "Uydular fırlatılmadan önce Einstein'ın görelilik hesabıyla bilerek yavaşlatılır."
+      ]
     },
     {
       "id": "seed-bal-bozulmaz",
@@ -325,7 +135,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Runny_hunny.jpg/960px-Runny_hunny.jpg",
       "publishedAt": 1797756700000,
-      "wikiQuery": "Honey"
+      "wikiQuery": "Honey",
+      "highlights": [
+        "Antik Mısır mezarlarında bulunan 3.000 yıllık mühürlü bal hâlâ bozulmamıştı.",
+        "Çok düşük nem ve doğal asidik yapı bakterilerin yaşamasını engeller.",
+        "Arı enzimlerinin ürettiği hidrojen peroksit doğal koruma sağlar."
+      ]
     },
     {
       "id": "seed-tulip-ekonomi",
@@ -344,7 +159,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Semper_Augustus_Tulip_17th_century.jpg/800px-Semper_Augustus_Tulip_17th_century.jpg",
       "publishedAt": 1797756600000,
-      "wikiQuery": "Tulip mania"
+      "wikiQuery": "Tulip mania",
+      "highlights": [
+        "1637 Hollanda'sında tek bir nadir Semper Augustus lale soğanı bir ev fiyatına çıktı.",
+        "Lalenin meşhur çizgili desenini aslında nadir bir bitki virüsü veriyordu.",
+        "Şubat 1637'de alıcılar çekilince fiyatlar günler içinde %90'dan fazla çakıldı."
+      ]
     },
     {
       "id": "seed-maraton-spor",
@@ -362,7 +182,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/1908_London_Olympic_Marathon_Start.jpg/960px-1908_London_Olympic_Marathon_Start.jpg",
       "publishedAt": 1797756500000,
-      "wikiQuery": "Marathon"
+      "wikiQuery": "Marathon",
+      "highlights": [
+        "1908 Londra Olimpiyatları'nda kraliyet ailesi yarışı Windsor Kalesi'nden başlatmak istedi.",
+        "Bitiş çizgisi de stadyumdaki kraliyet locasına tam hizalanınca mesafe 2 km 195 m uzadı.",
+        "1921'de 42,195 km resmi dünya standardı olarak tescillendi."
+      ]
     },
     {
       "id": "seed-istanbul-bogaz",
@@ -380,7 +205,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Bosphorus_Bridge_at_night.jpg/960px-Bosphorus_Bridge_at_night.jpg",
       "publishedAt": 1797756400000,
-      "wikiQuery": "Bosphorus"
+      "wikiQuery": "Bosphorus",
+      "highlights": [
+        "Üstte Karadeniz'den Marmara'ya daha tatlı su akar.",
+        "40 metre derinde Akdeniz'in tuzlu ve yoğun suyu tam ters yönde Karadeniz'e gider.",
+        "Derindeki akıntı dünyanın en büyük denizaltı nehirlerinden birini oluşturur."
+      ]
     },
     {
       "id": "seed-dunya-uyku",
@@ -398,7 +228,12 @@
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg/960px-Skyscrapers_of_Shinjuku_2009_January.jpg",
       "publishedAt": 1797756300000,
-      "wikiQuery": "Tokyo"
+      "wikiQuery": "Tokyo",
+      "highlights": [
+        "Japonya'da 'inemuri' (hazır bulunurken kestirme) çok çalışkanlık göstergesi sayılır.",
+        "Kuralı net: dik oturmak ve seslenildiğinde anında toplantıya dönebilmek gerekir.",
+        "Uzun mesai kültürünün yarattığı toplumsal bir denge mekanizması olarak görülür."
+      ]
     }
   ]
 }

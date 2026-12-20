@@ -168,6 +168,10 @@
 
       <!-- 3 SÜTUNLU KOMPAKT UYGULAMA GRİDİ -->
       <div class="hub-grid-3">
+        <div id="hubTile-jarvis" class="hub-tile-compact" onclick="openApp('jarvis')" style="border-color:rgba(56,189,248,0.48);background:linear-gradient(145deg,rgba(14,165,233,0.16),rgba(124,58,237,0.12));">
+          <div class="tile-icon" style="background:rgba(56,189,248,0.24);">🤖</div>
+          <div class="tile-title">JARVIS</div>
+        </div>
         <div id="hubTile-gebelik" class="hub-tile-compact" onclick="openApp('gebelik')" style="border-color:rgba(244,63,94,0.32);">
           <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🤰</div>
           <div class="tile-title">Gebelik</div>
@@ -259,6 +263,11 @@
     </div>
 
     <!-- VÜCUT KOMPOZİSYONU APP (BAĞIMSIZ MODÜL) -->
+    <!-- JARVIS AI ASİSTAN APP -->
+    <div id="view-jarvis" class="hidden">
+      <div id="jarvis-content"></div>
+    </div>
+
     <div id="view-akis" class="hidden">
       <div id="akis-content"></div>
     </div>
@@ -888,7 +897,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v7.8.3",
+          version: "v7.8.4",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -1008,7 +1017,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=7.8.3" : "./js/app.js?v=7.8.3&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.0.1" : "./js/app.js?v=8.0.1&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1019,7 +1028,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.8.3", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.0.1", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

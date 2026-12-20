@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=7.8.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
-import { pushPersonalToCloud } from "./firebase.js?v=7.8.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=6.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.0.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.1";
+import { pushPersonalToCloud } from "./firebase.js?v=8.0.1";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.0.1";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -90,6 +90,7 @@ export function ensureAkisState() {
   if (!Array.isArray(a.saved)) a.saved = [];
   if (!Array.isArray(a.aiCards)) a.aiCards = [];
   if (!Array.isArray(a.recentTopics)) a.recentTopics = [];
+  if (typeof a.lastCardId !== "string") a.lastCardId = "";
   if (typeof a.interactions !== "number") a.interactions = 0;
   return a;
 }
@@ -276,10 +277,14 @@ async function fetchWikiImage(query, fallbackQuery = "") {
 
 export function toggleAkisTopicBar() {
   topicBarOpen = !topicBarOpen;
-  inSavedView = false;
-  renderAkis();
+  if (inSavedView && topicBarOpen) {
+    inSavedView = false;
+    renderAkis();
+  } else {
+    renderAkisTopicOverlay();
+  }
   if (topicBarOpen) {
-    setTimeout(() => { document.getElementById("akisTopicInput")?.focus(); }, 40);
+    setTimeout(() => { document.getElementById("akisTopicInput")?.focus(); }, 50);
   }
 }
 
@@ -298,6 +303,8 @@ export async function requestAkisTopic(presetTopic) {
     return;
   }
   activeCustomTopic = topic;
+  currentVisibleCardId = null;
+  ensureAkisState().lastCardId = "";
   topicBarOpen = false;
   inSavedView = false;
   const a = ensureAkisState();
@@ -346,14 +353,15 @@ TEKRAR ETME (bu başlıkları kullanma): ${recentTitles || "yok"}
 KURALLAR:
 - "category" SADECE şunlardan biri olmalı: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
 - "title": Maksimum 9 kelime, çok vurucu.
-- "summary": 2 kısa cümle, 5 saniyede okunur.
-- "deep": 3-4 cümlelik doyurucu arka plan.
+- "highlights": İçeriğin derinliğine göre 2 ila 5 adet kısa, somut, vurucu madde (rakam/isim/sonuç net olsun; boş dolgu yok).
+- "summary": 1-2 cümlelik net özet.
+- "deep": Siteye/ek kaynağa gerek bırakmayan 4-5 cümlelik doyurucu arka plan.
 - "icebreaker": Ortamda sohbet açacak 1 doğal cümle.
 - "wikiQuery": O kartın SPESİFİK öznesinin İngilizce Wikipedia başlığı (gerçek fotoğraf için, örn. "Robert Downey Jr.", "Stan Lee", "Infinity Gauntlet").
 - "wikiFallbackQuery": Konunun genel İngilizce Wikipedia başlığı (örn. "Marvel Comics").
 
 SADECE şu JSON formatında yanıt ver:
-{"cards":[{"category":"ilginc","tags":["marvel","sinema"],"title":"...","summary":"...","deep":"...","icebreaker":"...","source":"Özel Akış • ${targetTopic}","wikiQuery":"...","wikiFallbackQuery":"..."}]}`
+{"cards":[{"category":"ilginc","tags":["marvel","sinema"],"title":"...","highlights":["...","...","..."],"summary":"...","deep":"...","icebreaker":"...","source":"Özel Akış • ${targetTopic}","wikiQuery":"...","wikiFallbackQuery":"..."}]}`
       : `${profileDisplayName()} için Instagram Reels tarzında kaydırılacak 5 adet şaşırtıcı, doğrulanmış ve "ortamda satılacak" bilgi kartı üret (Türkçe).
 KULLANICI İLGİ PROFİLİ:
 - Yükselen kategoriler: ${topCats}
@@ -366,16 +374,17 @@ TEKRAR ETME (bu başlıkları kullanma): ${recentTitles || "yok"}
 KURALLAR:
 - "category" SADECE şunlardan biri olmalı: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
 - "title": Maksimum 9 kelime, çok vurucu.
-- "summary": 2 kısa cümle, 5 saniyede okunur.
-- "deep": 3-4 cümlelik net arka plan.
+- "highlights": İçeriğin derinliğine göre 2 ila 5 adet kısa, somut, vurucu madde (rakam/isim/sonuç net olsun; boş dolgu yok).
+- "summary": 1-2 cümlelik net özet.
+- "deep": Ek kaynağa gerek bırakmayan 4-5 cümlelik net arka plan.
 - "icebreaker": Ortamda sohbet açacak 1 doğal cümle.
 - "wikiQuery": Konuya birebir uyan İngilizce Wikipedia sayfa adı (gerçek fotoğraf çekmek için, örn. "Great Pyramid of Giza", "Octopus", "Nikola Tesla").
 - "wikiFallbackQuery": Yedek genel İngilizce Wikipedia başlığı.
 
 SADECE şu JSON formatında yanıt ver:
-{"cards":[{"category":"bilim","tags":["uzay","fizik"],"title":"...","summary":"...","deep":"...","icebreaker":"...","source":"Bilim & Keşif","wikiQuery":"...","wikiFallbackQuery":"..."}]}`;
+{"cards":[{"category":"bilim","tags":["uzay","fizik"],"title":"...","highlights":["...","...","..."],"summary":"...","deep":"...","icebreaker":"...","source":"Bilim & Keşif","wikiQuery":"...","wikiFallbackQuery":"..."}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true, { fast: true, maxOutputTokens: 1600 });
+    const raw = await callGemini([{ text: prompt }], true, { fast: true, maxOutputTokens: 2400 });
     const parsed = extractJsonObject(raw);
     const items = Array.isArray(parsed?.cards) ? parsed.cards : [];
     if (!items.length) throw new Error("Kart üretilemedi");
@@ -393,6 +402,7 @@ SADECE şu JSON formatında yanıt ver:
         wikiQuery: it.wikiQuery || it.wikiFallbackQuery || targetTopic || it.title,
         tags: baseTags.slice(0, 5),
         title: String(it.title || "").trim(),
+        highlights: Array.isArray(it.highlights) ? it.highlights.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [],
         summary: String(it.summary || "").trim(),
         deep: String(it.deep || it.summary || "").trim(),
         icebreaker: String(it.icebreaker || "").trim(),
@@ -420,6 +430,8 @@ SADECE şu JSON formatında yanıt ver:
 export function setAkisFilter(catId) {
   flushDwellSignal();
   activeCustomTopic = "";
+  currentVisibleCardId = null;
+  ensureAkisState().lastCardId = "";
   activeFilter = catId || "ozel";
   inSavedView = false;
   renderAkis();
@@ -446,10 +458,11 @@ export function toggleAkisSaveCard(cardId) {
     recordTasteSignal(card, 3.0);
     showToast("🔖 Cep kütüphanesine kaydedildi! (İlgi profilin güncellendi)", { type: "success" });
   }
-  // Scroll pozisyonunu koruyarak sadece butonları güncelle
-  if (inSavedView || openDetailCardId) {
+  // Scroll pozisyonunu koruyarak sadece ilgili alanı güncelle
+  if (inSavedView) {
     renderAkis();
   } else {
+    if (openDetailCardId) renderAkisDetailOverlay();
     const isSaved = a.saved.some(x => x.id === cardId);
     const btn = document.querySelector(`[data-akis-save="${cardId}"]`);
     if (btn) {
@@ -463,17 +476,111 @@ export function toggleAkisSaveCard(cardId) {
   }
 }
 
+function getCardHighlights(c) {
+  if (!c) return [];
+  if (Array.isArray(c.highlights) && c.highlights.length) {
+    return c.highlights.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5);
+  }
+  const raw = String(c.deep || c.summary || "").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  const sents = raw.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length >= 18);
+  return (sents.length ? sents : [raw]).slice(0, 4);
+}
+
+function renderAkisTopicOverlay() {
+  const host = document.getElementById("akisTopicOverlay");
+  if (!host) return;
+  if (!topicBarOpen) {
+    host.innerHTML = "";
+    return;
+  }
+  const a = ensureAkisState();
+  const chips = (a.recentTopics || []).length
+    ? a.recentTopics
+    : ["Marvel", "Formula 1", "Osmanlı", "Kahve", "Psikoloji", "Yapay Zeka"];
+  host.innerHTML = `
+    <div onclick="if(event.target===this)toggleAkisTopicBar()" style="position:absolute;inset:0;z-index:45;background:rgba(2,6,23,0.68);backdrop-filter:blur(4px);display:flex;align-items:flex-end;">
+      <div style="width:100%;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(167,139,250,0.4);border-radius:22px 22px 0 0;padding:14px 15px 20px;box-shadow:0 -12px 32px rgba(0,0,0,0.55);">
+        <div style="width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);margin:0 auto 10px;"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:800;font-size:14px;color:#ede9fe;">🎯 İstediğin Konudan 5 Kart Getir</div>
+          <button class="btn btn-xs btn-ghost" onclick="toggleAkisTopicBar()">Kapat</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+          <input id="akisTopicInput" type="text" placeholder="Konu yaz (örn. Marvel, F1, Kahve, Uzay...)" value="${escapeHtml(activeCustomTopic)}" style="margin:0;flex:1;font-size:13px;padding:9px 11px;" onkeydown="if(event.key==='Enter'){event.preventDefault();requestAkisTopic();}" />
+          <button class="btn btn-sm btn-purple" style="white-space:nowrap;padding:9px 14px;font-weight:700;" onclick="requestAkisTopic()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "⚡ Getir"}</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${chips.map(t => `<button class="btn btn-xs btn-ghost" style="font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.06);" onclick="requestAkisTopic('${escapeHtml(t).replace(/'/g, "\\'")}')">🎯 ${escapeHtml(t)}</button>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAkisDetailOverlay() {
+  const host = document.getElementById("akisDetailOverlay");
+  if (!host) return;
+  const a = ensureAkisState();
+  const savedSet = new Set((a.saved || []).map(x => x.id));
+  const detailCard = openDetailCardId ? findCardById(openDetailCardId) : null;
+  if (!detailCard) {
+    host.innerHTML = "";
+    return;
+  }
+  const hlList = getCardHighlights(detailCard);
+  host.innerHTML = `
+    <div onclick="if(event.target===this)closeAkisDetail()" style="position:absolute;inset:0;z-index:40;background:rgba(2,6,23,0.74);backdrop-filter:blur(5px);display:flex;align-items:flex-end;">
+      <div style="width:100%;max-height:84%;overflow-y:auto;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(167,139,250,0.38);border-radius:24px 24px 0 0;padding:15px 16px 22px;">
+        <div style="width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,0.2);margin:0 auto 10px;"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <span class="badge" style="background:rgba(124,58,237,0.24);color:#ddd6fe;">${(CAT_META[detailCard.category] || CAT_META.ilginc).label} • ${escapeHtml(detailCard.source || "")}</span>
+          <button class="btn btn-xs btn-ghost" onclick="closeAkisDetail()">Kapat</button>
+        </div>
+        <div style="font-size:16.5px;font-weight:800;line-height:1.28;margin-bottom:10px;color:#fff;">${escapeHtml(detailCard.title)}</div>
+        ${hlList.length ? `
+          <div style="padding:10px 12px;border-radius:14px;background:rgba(56,189,248,0.09);border:1px solid rgba(56,189,248,0.25);margin-bottom:11px;display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:10.5px;font-weight:800;color:#7dd3fc;text-transform:uppercase;letter-spacing:0.3px;">⚡ Öne Çıkanlar</div>
+            ${hlList.map(h => `<div style="display:flex;gap:7px;font-size:12.5px;line-height:1.42;color:#f1f5f9;"><span style="color:#38bdf8;font-weight:900;">•</span><span>${escapeHtml(h)}</span></div>`).join("")}
+          </div>
+        ` : ""}
+        <div style="font-size:13px;line-height:1.58;color:#e2e8f0;margin-bottom:12px;white-space:pre-line;">${escapeHtml(detailCard.deep || detailCard.summary)}</div>
+        ${detailCard.why ? `
+          <div style="padding:9px 11px;border-radius:12px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.34);margin-bottom:11px;font-size:12px;color:#fef3c7;line-height:1.42;">
+            <b style="color:#fcd34d;">💡 Neden Önemli?</b> ${escapeHtml(detailCard.why)}
+          </div>
+        ` : ""}
+        ${detailCard.icebreaker ? `
+          <div style="padding:10px 12px;border-radius:14px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.32);margin-bottom:12px;">
+            <div style="font-size:10.5px;font-weight:800;color:#6ee7b7;text-transform:uppercase;margin-bottom:3px;">🗣️ Ortamda Nasıl Açarsın?</div>
+            <div style="font-size:12.5px;color:#d1fae5;line-height:1.45;">${escapeHtml(detailCard.icebreaker)}</div>
+          </div>
+        ` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-green" style="flex:1;" onclick="shareAkisCard('${detailCard.id}')">📤 WhatsApp'ta Paylaş</button>
+          <button class="btn btn-sm btn-amber" onclick="toggleAkisSaveCard('${detailCard.id}')">${savedSet.has(detailCard.id) ? "🔖 Kayıtlı" : "🔖 Kaydet"}</button>
+          ${detailCard.url ? `<a href="${escapeHtml(detailCard.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost" style="text-decoration:none;">🔗 Kaynak</a>` : ""}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function openAkisDetail(cardId) {
   const card = findCardById(cardId);
   if (!card) return;
   openDetailCardId = cardId;
+  currentVisibleCardId = cardId;
+  const a = ensureAkisState();
+  a.lastCardId = cardId;
   recordTasteSignal(card, 2.0);
-  renderAkis();
+  renderAkisDetailOverlay();
+  renderAkisTopicOverlay();
 }
 
 export function closeAkisDetail() {
   openDetailCardId = null;
-  renderAkis();
+  renderAkisDetailOverlay();
 }
 
 export function shareAkisCard(cardId) {
@@ -568,6 +675,8 @@ function attachAkisObservers() {
           if (cid && cid !== currentVisibleCardId) {
             flushDwellSignal();
             currentVisibleCardId = cid;
+            const a = ensureAkisState();
+            a.lastCardId = cid;
             dwellCardId = cid;
             dwellStartTs = Date.now();
             markCardSeen(cid);
@@ -592,7 +701,6 @@ export function renderAkis() {
 
   const savedSet = new Set((a.saved || []).map(x => x.id));
   const cards = getDisplayCards();
-  const detailCard = openDetailCardId ? findCardById(openDetailCardId) : null;
 
   // İlgi profili barları (Cep Kütüphanesi görünümü için)
   const topWeights = Object.entries(a.weights || {})
@@ -602,39 +710,22 @@ export function renderAkis() {
 
   root.innerHTML = `
     <div style="position:relative;height:calc(100dvh - 168px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));min-height:460px;max-height:760px;border-radius:22px;overflow:hidden;background:#070912;border:1px solid rgba(255,255,255,0.1);box-shadow:0 18px 45px rgba(0,0,0,0.5);">
-      <!-- Üst Yüzen Bar -->
-      <div style="position:absolute;top:0;left:0;right:0;z-index:25;padding:12px 12px 6px;background:linear-gradient(180deg,rgba(7,9,18,0.88) 0%,rgba(7,9,18,0.45) 75%,transparent 100%);">
-        <div class="row" style="gap:6px;margin-bottom:8px;">
-          <button class="btn btn-xs ${!inSavedView ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;font-weight:700;" onclick="toggleAkisSavedView(false)">⚡ Akış</button>
-          <span id="akisIndexPill" class="badge" style="background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.14);font-size:11px;">1 / ${cards.length}</span>
-          <div style="margin-left:auto;display:flex;gap:5px;">
-            <button class="btn btn-xs ${topicBarOpen || activeCustomTopic ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;font-weight:700;${!(topicBarOpen || activeCustomTopic) ? "background:rgba(15,23,42,0.72);border-color:rgba(255,255,255,0.16);" : ""}" onclick="toggleAkisTopicBar()">🎯 Konu</button>
-            <button class="btn btn-xs btn-cyan" style="border-radius:999px;font-weight:700;" onclick="generateMoreAkisCards()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "✨ +5"}</button>
-            <button class="btn btn-xs ${inSavedView ? "btn-amber" : "btn-ghost"}" style="border-radius:999px;font-weight:700;" onclick="toggleAkisSavedView()">🔖 <span id="akisSavedCountBadge">${a.saved.length}</span></button>
+      <!-- İnce Üst Yüzen Bar (Konu penceresi artık alttan bottom-sheet olarak açılır) -->
+      <div style="position:absolute;top:0;left:0;right:0;z-index:25;padding:9px 10px 4px;background:linear-gradient(180deg,rgba(7,9,18,0.82) 0%,rgba(7,9,18,0.34) 72%,transparent 100%);">
+        <div class="row" style="gap:5px;margin-bottom:5px;">
+          <button class="btn btn-xs ${!inSavedView ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;font-weight:700;padding:4px 9px;font-size:11px;" onclick="toggleAkisSavedView(false)">⚡ Akış</button>
+          <span id="akisIndexPill" class="badge" style="background:rgba(15,23,42,0.68);border:1px solid rgba(255,255,255,0.14);font-size:10.5px;padding:2px 7px;">1 / ${cards.length}</span>
+          <div style="margin-left:auto;display:flex;gap:4px;">
+            <button class="btn btn-xs ${activeCustomTopic ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;font-weight:700;padding:4px 9px;font-size:11px;${!activeCustomTopic ? "background:rgba(15,23,42,0.68);border-color:rgba(255,255,255,0.16);" : ""}" onclick="toggleAkisTopicBar()">🎯 Konu</button>
+            <button class="btn btn-xs btn-cyan" style="border-radius:999px;font-weight:700;padding:4px 9px;font-size:11px;" onclick="generateMoreAkisCards()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "✨ +5"}</button>
+            <button class="btn btn-xs ${inSavedView ? "btn-amber" : "btn-ghost"}" style="border-radius:999px;font-weight:700;padding:4px 9px;font-size:11px;" onclick="toggleAkisSavedView()">🔖 <span id="akisSavedCountBadge">${a.saved.length}</span></button>
           </div>
         </div>
-        ${topicBarOpen ? `
-          <div style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.94);border:1px solid rgba(167,139,250,0.45);margin-bottom:6px;box-shadow:0 10px 28px rgba(0,0,0,0.5);">
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input id="akisTopicInput" type="text" placeholder="İstediğin konuyu yaz (örn. Marvel, F1, Kahve, Uzay...)" value="${escapeHtml(activeCustomTopic)}" style="margin:0;flex:1;font-size:12px;padding:7px 10px;" onkeydown="if(event.key==='Enter'){event.preventDefault();requestAkisTopic();}" />
-              <button class="btn btn-xs btn-purple" style="white-space:nowrap;padding:7px 11px;" onclick="requestAkisTopic()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "⚡ Getir"}</button>
-            </div>
-            ${(a.recentTopics || []).length ? `
-              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-                ${a.recentTopics.map(t => `<button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:3px 8px;border-radius:999px;" onclick="requestAkisTopic('${escapeHtml(t).replace(/'/g, "\'")}')">🎯 ${escapeHtml(t)}</button>`).join("")}
-              </div>
-            ` : `
-              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-                ${["Marvel", "Formula 1", "Osmanlı", "Kahve", "Psikoloji"].map(t => `<button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:3px 8px;border-radius:999px;" onclick="requestAkisTopic('${t}')">${t}</button>`).join("")}
-              </div>
-            `}
-          </div>
-        ` : ""}
         ${!inSavedView ? `
-          <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;">
-            ${activeCustomTopic ? `<button class="btn btn-xs btn-amber" style="border-radius:999px;white-space:nowrap;flex-shrink:0;font-size:11px;padding:5px 10px;font-weight:800;" onclick="clearAkisTopic()">🎯 ${escapeHtml(activeCustomTopic)} ✕</button>` : ""}
+          <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">
+            ${activeCustomTopic ? `<button class="btn btn-xs btn-amber" style="border-radius:999px;white-space:nowrap;flex-shrink:0;font-size:10.5px;padding:3px 9px;font-weight:800;" onclick="clearAkisTopic()">🎯 ${escapeHtml(activeCustomTopic)} ✕</button>` : ""}
             ${AKIS_CATS.map(f => `
-              <button class="btn btn-xs ${activeFilter === f.id ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;white-space:nowrap;flex-shrink:0;font-size:11px;padding:5px 10px;${activeFilter !== f.id ? "background:rgba(15,23,42,0.65);border-color:rgba(255,255,255,0.14);" : ""}" onclick="setAkisFilter('${f.id}')">${f.label}</button>
+              <button class="btn btn-xs ${activeFilter === f.id ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;white-space:nowrap;flex-shrink:0;font-size:10.5px;padding:3px 9px;${activeFilter !== f.id ? "background:rgba(15,23,42,0.58);border-color:rgba(255,255,255,0.14);" : ""}" onclick="setAkisFilter('${f.id}')">${f.label}</button>
             `).join("")}
           </div>
         ` : ""}
@@ -715,23 +806,30 @@ export function renderAkis() {
                   </div>
                 </div>
 
-                <!-- Alt Editoryal Metin Alanı -->
-                <div style="position:absolute;left:14px;right:62px;bottom:14px;z-index:15;">
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                    <span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:${meta.bg};color:#fff;">${meta.label}</span>
-                    ${c.timeLabel ? `<span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(15,23,42,0.68);border:1px solid rgba(255,255,255,0.16);color:#e2e8f0;">${escapeHtml(c.timeLabel)}</span>` : ""}
+                <!-- Alt Okunaklı Cam Panel (Dinamik Vurucu Maddeler) -->
+                <div style="position:absolute;left:10px;right:58px;bottom:10px;z-index:15;max-height:58%;overflow-y:auto;padding:11px 12px 10px;border-radius:16px;background:rgba(8,12,24,0.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.14);box-shadow:0 10px 28px rgba(0,0,0,0.45);scrollbar-width:none;">
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                    <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:${meta.bg};color:#fff;">${meta.label}</span>
+                    ${c.timeLabel ? `<span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;">${escapeHtml(c.timeLabel)}</span>` : ""}
                   </div>
-                  <div style="font-size:18px;font-weight:800;line-height:1.22;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.6);margin-bottom:8px;">${escapeHtml(c.title)}</div>
-                  <div style="font-size:12.5px;line-height:1.44;color:#e2e8f0;margin-bottom:6px;">${escapeHtml(c.summary)}</div>
+                  <div style="font-size:16.5px;font-weight:800;line-height:1.24;color:#fff;margin-bottom:8px;">${escapeHtml(c.title)}</div>
+                  <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:7px;">
+                    ${getCardHighlights(c).map(hl => `
+                      <div style="display:flex;align-items:flex-start;gap:6px;font-size:12.3px;line-height:1.38;color:#f1f5f9;">
+                        <span style="color:#38bdf8;font-weight:900;line-height:1.3;flex-shrink:0;">•</span>
+                        <span>${escapeHtml(hl)}</span>
+                      </div>
+                    `).join("")}
+                  </div>
                   ${c.why ? `
-                    <div style="padding:7px 10px;border-radius:12px;background:rgba(245,158,11,0.2);border:1px solid rgba(251,191,36,0.38);font-size:11.5px;color:#fef3c7;line-height:1.38;margin-bottom:8px;">
+                    <div style="padding:6px 9px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.34);font-size:11.3px;color:#fef3c7;line-height:1.35;margin-bottom:7px;">
                       <b style="color:#fcd34d;">Neden Önemli?</b> ${escapeHtml(c.why)}
                     </div>
                   ` : ""}
-                  <div style="font-size:11px;color:#cbd5e1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <div style="font-size:10.5px;color:#cbd5e1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     <span>📌 ${escapeHtml(c.source || "ArslanLife Keşif")}</span>
                     <span>•</span>
-                    <span>Yukarı kaydır ↑</span>
+                    <span style="color:#93c5fd;font-weight:600;cursor:pointer;" onclick="openAkisDetail('${c.id}')">Tam özet için ✨</span>
                   </div>
                 </div>
               </article>
@@ -751,35 +849,31 @@ export function renderAkis() {
         </div>
       `}
 
-      <!-- 1 TIK DETAY ÇEKMECESİ (BOTTOM SHEET) -->
-      ${detailCard ? `
-        <div onclick="if(event.target===this)closeAkisDetail()" style="position:absolute;inset:0;z-index:40;background:rgba(2,6,23,0.72);backdrop-filter:blur(4px);display:flex;align-items:flex-end;">
-          <div style="width:100%;max-height:80%;overflow-y:auto;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(167,139,250,0.35);border-radius:24px 24px 0 0;padding:16px 16px 22px;">
-            <div style="width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,0.2);margin:0 auto 12px;"></div>
-            <div class="row" style="margin-bottom:8px;">
-              <span class="badge" style="background:rgba(124,58,237,0.24);color:#ddd6fe;">${(CAT_META[detailCard.category] || CAT_META.ilginc).label} • ${escapeHtml(detailCard.source || "")}</span>
-              <button class="btn btn-xs btn-ghost" onclick="closeAkisDetail()">Kapat</button>
-            </div>
-            <div style="font-size:16px;font-weight:800;line-height:1.3;margin-bottom:8px;">${escapeHtml(detailCard.title)}</div>
-            <div style="font-size:13px;line-height:1.55;color:#e2e8f0;margin-bottom:12px;">${escapeHtml(detailCard.deep || detailCard.summary)}</div>
-            ${detailCard.icebreaker ? `
-              <div style="padding:10px 12px;border-radius:14px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.32);margin-bottom:12px;">
-                <div style="font-size:10.5px;font-weight:800;color:#6ee7b7;text-transform:uppercase;margin-bottom:3px;">🗣️ Ortamda Nasıl Açarsın?</div>
-                <div style="font-size:12.5px;color:#d1fae5;line-height:1.45;">${escapeHtml(detailCard.icebreaker)}</div>
-              </div>
-            ` : ""}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-green" style="flex:1;" onclick="shareAkisCard('${detailCard.id}')">📤 WhatsApp'ta Paylaş</button>
-              <button class="btn btn-sm btn-amber" onclick="toggleAkisSaveCard('${detailCard.id}')">${savedSet.has(detailCard.id) ? "🔖 Kayıtlı" : "🔖 Kaydet"}</button>
-              ${detailCard.url ? `<a href="${escapeHtml(detailCard.url)}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost" style="text-decoration:none;">🔗 Kaynak</a>` : ""}
-            </div>
-          </div>
-        </div>
-      ` : ""}
+      <!-- 1 TIK DETAY ÇEKMECESİ (AYRI KATMAN — SCROLL SIFIRLAMAZ) -->
+      <div id="akisDetailOverlay"></div>
+      <div id="akisTopicOverlay"></div>
     </div>
   `;
 
+  renderAkisDetailOverlay();
+
   if (!inSavedView) {
+    const resumeId = currentVisibleCardId || a.lastCardId || "";
+    const feedEl = document.getElementById("akisReelsFeed");
+    if (resumeId && feedEl) {
+      const targetIdx = cards.findIndex(c => c.id === resumeId);
+      if (targetIdx > 0) {
+        const prevBehavior = feedEl.style.scrollBehavior;
+        feedEl.style.scrollBehavior = "auto";
+        feedEl.scrollTop = targetIdx * feedEl.clientHeight;
+        const idxPill = document.getElementById("akisIndexPill");
+        if (idxPill) idxPill.textContent = `${targetIdx + 1} / ${cards.length}`;
+        requestAnimationFrame(() => {
+          feedEl.scrollTop = targetIdx * feedEl.clientHeight;
+          feedEl.style.scrollBehavior = prevBehavior || "smooth";
+        });
+      }
+    }
     attachAkisObservers();
   }
 }

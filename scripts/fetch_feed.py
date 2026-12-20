@@ -2,9 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 ArslanLife 0 TL Akış & Haber Derleyici (GitHub Actions)
-- Türkiye & Dünya güvenilir RSS kaynaklarından güncel haberleri ve gerçek görsellerini çeker.
-- RSS'te görsel yoksa haber sayfasından og:image çeker.
-- GEMINI_API_KEY tanımlıysa haberleri 2 cümlelik Instagram kartı diline + 'Neden Önemli?' özetine çevirir.
+- Türkiye & Dünya güvenilir RSS kaynaklarından güncel haberleri, görsellerini VE asıl makale gövde metnini çeker.
+- GEMINI_API_KEY tanımlıysa tık tuzağını ayıklayıp içeriğin derinliğine göre 2-5 vurucu madde (highlights) + siteye gitmeye gerek bırakmayan tam özet (deep) üretir.
 - Çıktıyı data/feed.json olarak kaydeder.
 """
 import hashlib
@@ -36,7 +35,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def http_get(url, timeout=12):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", errors="replace")
 
@@ -68,21 +67,68 @@ def extract_item_image(item):
     return ""
 
 
-def fetch_og_image(url):
+def fetch_article_body_and_og(url):
+    """Haber sayfasından og:image ve temiz makale gövde paragraflarını çeker."""
     if not url or not url.startswith("http"):
-        return ""
+        return "", ""
     try:
-        page = http_get(url, timeout=7)[:45000]
-        for pat in [
-            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](https?://[^"\']+)["\']',
-            r'<meta[^>]+content=["\'](https?://[^"\']+)["\'][^>]+property=["\']og:image["\']',
-        ]:
-            m = re.search(pat, page, re.I)
-            if m:
-                return html.unescape(m.group(1))
+        page = http_get(url, timeout=8)[:160000]
     except Exception:
-        pass
-    return ""
+        return "", ""
+
+    og_img = ""
+    for pat in [
+        r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](https?://[^"\']+)["\']',
+        r'<meta[^>]+content=["\'](https?://[^"\']+)["\'][^>]+property=["\']og:image["\']',
+    ]:
+        m = re.search(pat, page, re.I)
+        if m:
+            og_img = html.unescape(m.group(1))
+            break
+
+    # Gürültülü blokları temizle
+    cleaned = re.sub(r"<(script|style|noscript|svg|header|footer|nav|aside|form)[^>]*>[\s\S]*?</\1>", " ", page, flags=re.I)
+    # Varsa <article> veya <main> içini önceliklendir
+    art_m = re.search(r"<article[^>]*>([\s\S]*?)</article>", cleaned, re.I)
+    scope = art_m.group(1) if art_m else cleaned
+
+    paras = []
+    seen_p = set()
+    noise_words = ("çerez", "cookie", "abone ol", "tüm hakları saklıdır", "copyright", "reklam", "bizi takip edin", "gizlilik politikası")
+    for pm in re.finditer(r"<p[^>]*>([\s\S]*?)</p>", scope, re.I):
+        ptxt = strip_html(pm.group(1))
+        if len(ptxt) < 42 or len(ptxt) > 850:
+            continue
+        low = ptxt.lower()
+        if any(nw in low for nw in noise_words):
+            continue
+        if low in seen_p:
+            continue
+        seen_p.add(low)
+        paras.append(ptxt)
+        if sum(len(x) for x in paras) >= 2600 or len(paras) >= 12:
+            break
+
+    body_text = "\n".join(paras)[:2800]
+    return og_img, body_text
+
+
+def fallback_highlights_from_text(title, desc, body):
+    """Gemini erişilemezse makale gövdesinden kesilmemiş 2-4 net cümle çıkarır."""
+    source_txt = (body or "").replace("\n", " ").strip() or (desc or "").strip()
+    if not source_txt:
+        return [title]
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", source_txt) if len(s.strip()) >= 28]
+    picks = []
+    for s in sents:
+        if s.lower() == title.lower():
+            continue
+        clean = s[:175].rsplit(" ", 1)[0] + "." if len(s) > 175 else s
+        if clean not in picks:
+            picks.append(clean)
+        if len(picks) >= 4:
+            break
+    return picks if picks else [source_txt[:220]]
 
 
 def fetch_rss_cards(per_source=4):
@@ -105,23 +151,32 @@ def fetch_rss_cards(per_source=4):
                 if not title or len(title) < 12 or title.lower() in seen_titles:
                     continue
                 seen_titles.add(title.lower())
-                img = extract_item_image(it) or fetch_og_image(link)
+
+                rss_img = extract_item_image(it)
+                og_img, body_text = fetch_article_body_and_og(link)
+                img = rss_img or og_img
+
                 cid = "news-" + hashlib.md5(f"{source_name}:{title}".encode("utf-8")).hexdigest()[:10]
-                summary = desc[:220].rsplit(" ", 1)[0] + ("..." if len(desc) > 220 else "") if desc else title
+                highlights = fallback_highlights_from_text(title, desc, body_text)
+                summary = highlights[0] if highlights else (desc[:240] or title)
+                deep_fallback = body_text[:1100] if len(body_text) > len(desc) else (desc[:700] or summary)
+
                 cards.append({
                     "id": cid,
                     "category": cat,
                     "tags": [cat, source_name.lower()],
-                    "title": title[:110],
+                    "title": title[:115],
+                    "highlights": highlights,
                     "summary": summary,
-                    "deep": desc[:520] if desc else summary,
+                    "deep": deep_fallback,
                     "why": None,
-                    "icebreaker": f"“Gündemde şöyle bir gelişme gördüm: {title[:75]}...”",
+                    "icebreaker": f"“Gündemde dikkat çeken bir gelişme: {title[:75]}”",
                     "source": source_name,
                     "timeLabel": "Güncel Haber",
                     "url": link,
                     "image": img,
                     "publishedAt": now_ms - added * 60000,
+                    "_rawBody": body_text or desc,
                 })
                 added += 1
         except Exception as e:
@@ -129,54 +184,79 @@ def fetch_rss_cards(per_source=4):
     return cards
 
 
+def polish_batch_with_gemini(batch, api_key):
+    compact = [
+        {
+            "id": c["id"],
+            "cat": c["category"],
+            "title": c["title"],
+            "body": (c.get("_rawBody") or c.get("deep") or c.get("summary") or "")[:1800],
+        }
+        for c in batch
+    ]
+    prompt = (
+        "Aşağıdaki güncel haberlerin TAM METNİNİ oku ve okuyucunun dış siteye gitmesine hiç gerek kalmayacak şekilde Türkçe özetle.\n"
+        "Her haber için:\n"
+        "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir)\n"
+        "- highlights: Haberin asıl haber değerini taşıyan EN CAN ALICI noktalar listesi (tamamen haberin bilgi yoğunluğuna göre 2 ila 5 kısa, somut madde; kim/ne/rakam/karar/sonuç net olsun; boş dolgu cümle yazma, yarım bırakma)\n"
+        "- summary: 1-2 cümlelik tek parça net özet\n"
+        "- deep: Siteye gitmeden tüm önemli arka planı, rakamları ve sonucu anlatan 4-5 cümlelik temiz okuma özeti\n"
+        "- why: 1 kısa cümle 'Neden Önemli / Ne Değişiyor?' (gereksizse boş bırak)\n"
+        "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
+        "- tags: 2-4 kısa Türkçe etiket\n"
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["...","..."],"summary":"...","deep":"...","why":"...","icebreaker":"...","tags":["..."]}]}\n\n'
+        + json.dumps(compact, ensure_ascii=False)
+    )
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.35, "maxOutputTokens": 4096, "responseMimeType": "application/json"},
+    }).encode("utf-8")
+
+    for model in ("gemini-2.5-flash", "gemini-2.5-flash-lite"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        try:
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=35) as r:
+                res = json.loads(r.read().decode("utf-8"))
+            txt = res["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(txt)
+            items = parsed.get("items", [])
+            if isinstance(items, list) and items:
+                return {it["id"]: it for it in items if isinstance(it, dict) and it.get("id")}
+        except Exception as e:
+            print(f"[WARN] Gemini ({model}) batch failed: {e}")
+    return {}
+
+
 def polish_with_gemini(cards, api_key):
     if not api_key or not cards:
         return cards
-    sample = cards[:16]
-    compact = [
-        {"id": c["id"], "cat": c["category"], "title": c["title"], "summary": c["summary"]}
-        for c in sample
-    ]
-    prompt = (
-        "Aşağıdaki güncel haberleri Instagram Reels bilgi kartı formatına (Türkçe, sade, tarafsız, vurucu) özetle.\n"
-        "Her haber için:\n"
-        "- title: Maks 10 kelime, Türkçe, temiz başlık (İngilizce ise Türkçeye çevir)\n"
-        "- summary: 2 kısa cümle, 5 saniyede okunur\n"
-        "- why: 1 kısa cümle 'Neden Önemli?'\n"
-        "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
-        "- tags: 2-3 kısa Türkçe etiket\n"
-        "SADECE JSON döndür: {\"items\":[{\"id\":\"...\",\"title\":\"...\",\"summary\":\"...\",\"why\":\"...\",\"icebreaker\":\"...\",\"tags\":[\"...\"]}]}\n\n"
-        + json.dumps(compact, ensure_ascii=False)
-    )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key={api_key}"
-    body = json.dumps({
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 2400, "responseMimeType": "application/json"},
-    }).encode("utf-8")
-    try:
-        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=30) as r:
-            res = json.loads(r.read().decode("utf-8"))
-        txt = res["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(txt)
-        by_id = {it["id"]: it for it in parsed.get("items", []) if isinstance(it, dict) and it.get("id")}
-        for c in cards:
+    polished_total = 0
+    for i in range(0, min(len(cards), 24), 8):
+        batch = cards[i : i + 8]
+        by_id = polish_batch_with_gemini(batch, api_key)
+        for c in batch:
             p = by_id.get(c["id"])
             if not p:
                 continue
+            polished_total += 1
             if p.get("title"):
-                c["title"] = str(p["title"]).strip()[:115]
+                c["title"] = str(p["title"]).strip()[:120]
+            if isinstance(p.get("highlights"), list):
+                hl = [str(x).strip() for x in p["highlights"] if str(x).strip()][:5]
+                if hl:
+                    c["highlights"] = hl
             if p.get("summary"):
-                c["summary"] = str(p["summary"]).strip()[:280]
+                c["summary"] = str(p["summary"]).strip()[:300]
+            if p.get("deep"):
+                c["deep"] = str(p["deep"]).strip()[:1200]
             if p.get("why"):
-                c["why"] = str(p["why"]).strip()[:180]
+                c["why"] = str(p["why"]).strip()[:200]
             if p.get("icebreaker"):
-                c["icebreaker"] = str(p["icebreaker"]).strip()[:200]
+                c["icebreaker"] = str(p["icebreaker"]).strip()[:220]
             if isinstance(p.get("tags"), list) and p["tags"]:
                 c["tags"] = [str(t).strip().lower() for t in p["tags"][:4] if str(t).strip()]
-        print(f"Polished {len(by_id)} cards with Gemini.")
-    except Exception as e:
-        print(f"[WARN] Gemini polish skipped: {e}")
+    print(f"Polished {polished_total} cards with Gemini (full article extraction).")
     return cards
 
 
@@ -193,6 +273,10 @@ def main():
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if api_key and news:
         news = polish_with_gemini(news, api_key)
+
+    # Dahili _rawBody alanını JSON'a yazmadan önce temizle
+    for c in news:
+        c.pop("_rawBody", None)
 
     merged = news + existing_seeds
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
