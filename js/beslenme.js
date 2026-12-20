@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=7.6.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=7.8.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.5.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=7.8.0";
 import { showToast } from "./ui.js?v=6.0";
 
 

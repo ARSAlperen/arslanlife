@@ -1,10 +1,11 @@
-export const APP_VERSION = "7.7.4 (20 Ara 11:45 — Barkod Kamera Fix)";
+export const APP_VERSION = "7.8.0 (20 Ara 12:10 — Usta Bob + Akış)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
   { id: "vucut", icon: "⚖️", label: "Vücut" },
+  { id: "akis", icon: "⚡", label: "Akış" },
   { id: "gebelik", icon: "🤰", label: "Gebelik" },
   { id: "liste", icon: "🛒", label: "Liste" },
   { id: "mekan", icon: "🍽️", label: "Mekan" },
@@ -97,6 +98,7 @@ export const DEFAULT_STATE = {
   bloodTests: [],
   curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
+  akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], aiCards: [], interactions: 0 },
   shared: {
     alisveris: {},
     gorev: {},
@@ -131,7 +133,8 @@ export const DEFAULT_STATE = {
     couplePulses: [],
     treasureHunts: [],
     billWheelPeople: ["Alperen", "Zeynep"],
-    ankaraRadar: { keywords: ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"], seenIds: [] }
+    ankaraRadar: { keywords: ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"], seenIds: [] },
+    ustaBob: null
   },
   meta: {
     personalUpdatedAt: 0,
@@ -185,6 +188,7 @@ export function normalizeState(saved) {
       games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
       ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : []
     },
+    akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
     shared: {
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
       gorev: savedShared.gorev && typeof savedShared.gorev === "object" ? savedShared.gorev : {},
@@ -212,6 +216,7 @@ export function normalizeState(saved) {
       couplePulses: Array.isArray(savedShared.couplePulses) ? savedShared.couplePulses : [],
       treasureHunts: Array.isArray(savedShared.treasureHunts) ? savedShared.treasureHunts : [],
       billWheelPeople: Array.isArray(savedShared.billWheelPeople) && savedShared.billWheelPeople.length ? savedShared.billWheelPeople : ["Alperen", "Zeynep"],
+      ustaBob: savedShared.ustaBob && typeof savedShared.ustaBob === "object" ? savedShared.ustaBob : null,
       ankaraRadar: savedShared.ankaraRadar && typeof savedShared.ankaraRadar === "object"
         ? {
             keywords: Array.isArray(savedShared.ankaraRadar.keywords) ? savedShared.ankaraRadar.keywords : ["CSO Ada", "CerModern", "Devlet Tiyatroları", "IF Performance"],

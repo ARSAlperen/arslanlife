@@ -32,7 +32,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=7.6.1";
+} from "./state.js?v=7.8.0";
 
 let db = null;
 let unsubRoom = null;
@@ -327,6 +327,7 @@ async function flushPersonalNow() {
       personalTasks: state.personalTasks || [],
       bloodTests: state.bloodTests || [],
       curiosity: state.curiosity || { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
+      akis: state.akis || null,
       bottomTabs: state.config.bottomTabs,
       hiddenModules: state.config.hiddenModules || [],
       appIcon: state.config.appIcon || "japonya",
@@ -477,6 +478,9 @@ export async function initFirebase() {
               lastRecs: Array.isArray(data.music.lastRecs) ? data.music.lastRecs : [],
               lastPlaylistTitle: String(data.music.lastPlaylistTitle || state.music?.lastPlaylistTitle || "")
             };
+          }
+          if (data.akis && typeof data.akis === "object") {
+            state.akis = { ...state.akis, ...data.akis };
           }
           if (data.weather && typeof data.weather === "object") {
             state.weather = {

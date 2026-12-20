@@ -1,8 +1,9 @@
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=7.8.0";
 import { renderBitkiPanelHtml } from "./bitki.js?v=7.3.4";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=7.6.1";
-import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
+} from "./state.js?v=7.8.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.8.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 import { sendNtfy } from "./notify.js?v=6.0";
@@ -40,7 +41,7 @@ function guessExpenseCategory(merchant) {
 
 export function setEvTab(tab) {
   currentEvTab = tab;
-  ["fatura", "harcama", "arac", "radar", "akilli"].forEach(t => {
+  ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"].forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === tab);
   });
   renderEv();
@@ -487,9 +488,15 @@ export function getUpcomingEvAlerts() {
 export function renderEv() {
   const box = document.getElementById("ev-content");
   if (!box) return;
-  ["fatura", "harcama", "arac", "radar", "akilli"].forEach(t => {
+  ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"].forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === currentEvTab);
   });
+
+  registerUstaBobHook(() => { if (currentEvTab === "ustabob") renderEv(); });
+  if (currentEvTab === "ustabob") {
+    box.innerHTML = renderUstaBobPanelHtml();
+    return;
+  }
 
   if (currentEvTab === "fatura") {
     const mk = currentMonthKey();

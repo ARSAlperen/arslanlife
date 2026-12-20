@@ -1,7 +1,7 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=7.6.1";
-import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
+} from "./state.js?v=7.8.0";
+import { pushSharedToCloud } from "./firebase.js?v=7.8.0";
 import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 
