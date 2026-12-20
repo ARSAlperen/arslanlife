@@ -1,7 +1,223 @@
 {
-  "updatedAt": "2026-12-20T09:00:00Z",
-  "count": 10,
+  "updatedAt": "2026-12-20T15:44:44.532019+00:00",
+  "count": 22,
   "cards": [
+    {
+      "id": "news-fc2795d71b",
+      "category": "turkiye",
+      "tags": [
+        "turkiye",
+        "bbc türkçe"
+      ],
+      "title": "'Küba'da muhtemelen bir şeyler olacak' diyen Trump bir ABD işgali sinyali mi veriyor?",
+      "summary": "ABD Başkanı Donald Trump, Küba rejiminin çöküşünün “yakında gerçekleşeceğini” açıklarken, uzmanlar BBC Dünya Servisi'ne önümüzdeki üç haftanın Havana için “özellikle tehlikeli bir dönem” olduğunu",
+      "deep": "ABD Başkanı Donald Trump, Küba rejiminin çöküşünün “yakında gerçekleşeceğini” açıklarken, uzmanlar BBC Dünya Servisi'ne önümüzdeki üç haftanın Havana için “özellikle tehlikeli bir dönem” olduğunu söylüyor.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: 'Küba'da muhtemelen bir şeyler olacak' diyen Trump bir ABD işgali sinyali m...”",
+      "source": "BBC Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.bbc.com/turkce/articles/cw782pzdnm2eo?at_medium=RSS&at_campaign=rss",
+      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/1078/live/c895bf10-f921-11f1-82c0-4df17a7fd7e0.jpg",
+      "publishedAt": 1797781482223
+    },
+    {
+      "id": "news-63958b3f19",
+      "category": "turkiye",
+      "tags": [
+        "turkiye",
+        "bbc türkçe"
+      ],
+      "title": "İsrail'de Netanyahu destekli protestolar: Eisenkot'tan 'teslim olmayacağım' sözü",
+      "summary": "İsrail'de Başbakan Gadi Eisenkot'un kurduğu hükümete karşı düzenlenen protestoların en büyüğünde cumartesi akşamı binlerce sağ görüşlü protestocu polisle çatıştı. Bazı protestocuların \"Araplara ölüm\" diye bağırdığı...",
+      "deep": "İsrail'de Başbakan Gadi Eisenkot'un kurduğu hükümete karşı düzenlenen protestoların en büyüğünde cumartesi akşamı binlerce sağ görüşlü protestocu polisle çatıştı. Bazı protestocuların \"Araplara ölüm\" diye bağırdığı duyuldu.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: İsrail'de Netanyahu destekli protestolar: Eisenkot'tan 'teslim olmayacağım'...”",
+      "source": "BBC Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.bbc.com/turkce/articles/c51kk33klgrjo?at_medium=RSS&at_campaign=rss",
+      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/9f49/live/02e01730-fc36-11f1-a04b-0790bf298aef.jpg",
+      "publishedAt": 1797781422223
+    },
+    {
+      "id": "news-b3da89ec29",
+      "category": "turkiye",
+      "tags": [
+        "turkiye",
+        "bbc türkçe"
+      ],
+      "title": "Son Osmanlı padişahı Vahdettin'in mezarı neden Şam'da?",
+      "summary": "Osmanlı İmparatorluğu'nun son padişahı Vahdettin sürgün günlerini nasıl geçirdi? İtalya'da hayatını kaybettikten sonra neden Şam'a",
+      "deep": "Osmanlı İmparatorluğu'nun son padişahı Vahdettin sürgün günlerini nasıl geçirdi? İtalya'da hayatını kaybettikten sonra neden Şam'a gömüldü?",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Son Osmanlı padişahı Vahdettin'in mezarı neden Şam'da?...”",
+      "source": "BBC Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.bbc.com/turkce/articles/cr9d7zl8p7zxo?at_medium=RSS&at_campaign=rss",
+      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/6612/live/63006810-fabd-11f1-ae35-e9a3296410f4.jpg",
+      "publishedAt": 1797781362223
+    },
+    {
+      "id": "news-dcd5bc4319",
+      "category": "turkiye",
+      "tags": [
+        "turkiye",
+        "bbc türkçe"
+      ],
+      "title": "Orta Asya'da yeni nesil cumhurbaşkanı kızlarının yükselişi",
+      "summary": "Orta Asya ülkelerinde Cumhurbaşkanlarının kızlarının ön plana çıkması bir yandan kadın haklarının geliştirilmesi açısından önemli bir gelişme, bir yandan da kayırmacılık olarak",
+      "deep": "Orta Asya ülkelerinde Cumhurbaşkanlarının kızlarının ön plana çıkması bir yandan kadın haklarının geliştirilmesi açısından önemli bir gelişme, bir yandan da kayırmacılık olarak görülüyor.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Orta Asya'da yeni nesil cumhurbaşkanı kızlarının yükselişi...”",
+      "source": "BBC Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.bbc.com/turkce/articles/cmqlqqlp0dgvo?at_medium=RSS&at_campaign=rss",
+      "image": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/8c71/live/9f56ab00-fc4b-11f1-a39e-c17bbadd4c5a.jpg",
+      "publishedAt": 1797781302223
+    },
+    {
+      "id": "news-741c645d86",
+      "category": "dunya",
+      "tags": [
+        "dunya",
+        "euronews türkçe"
+      ],
+      "title": "Avustralya İçişleri Bakanlığı siber saldırıya uğradı",
+      "summary": "Avustralya İçişleri Bakanlığı, çevrimiçi hizmetlerini etkileyen bir siber olayın ardından bazı formlar ve portalları geçici olarak devre dışı bıraktı. Kurum, olayın tespit edilerek kontrol altına alındığını ve...",
+      "deep": "Avustralya İçişleri Bakanlığı, çevrimiçi hizmetlerini etkileyen bir siber olayın ardından bazı formlar ve portalları geçici olarak devre dışı bıraktı. Kurum, olayın tespit edilerek kontrol altına alındığını ve soruşturmanın sürdüğünü açıkladı.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Avustralya İçişleri Bakanlığı siber saldırıya uğradı...”",
+      "source": "Euronews Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://tr.euronews.com/2026/12/20/avustralya-icisleri-bakanligi-siber-saldiriya-ugradi",
+      "image": "https://images.euronews.com/articles/stories/10/04/22/73/696x392_cmsv2_264a9eb4-064c-5cc3-83ee-4d1e560e866d-10042273.jpg",
+      "publishedAt": 1797781482223
+    },
+    {
+      "id": "news-8a273e1136",
+      "category": "dunya",
+      "tags": [
+        "dunya",
+        "euronews türkçe"
+      ],
+      "title": "Husiler: Suudi Arabistan'ın Sana'ya saldırılarında 10 kişi öldü",
+      "summary": "Husiler, Yemen'in başkenti Sana'yı hedef alan saldırılardan Suudi Arabistan'ı sorumlu tuttu. Cumartesi günü düzenlendiği belirtilen saldırılarda 10 kişinin öldüğü",
+      "deep": "Husiler, Yemen'in başkenti Sana'yı hedef alan saldırılardan Suudi Arabistan'ı sorumlu tuttu. Cumartesi günü düzenlendiği belirtilen saldırılarda 10 kişinin öldüğü bildirildi.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Husiler: Suudi Arabistan'ın Sana'ya saldırılarında 10 kişi öldü...”",
+      "source": "Euronews Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://tr.euronews.com/2026/12/20/husiler-suudi-arabistanin-sanaya-saldirilarinda-10-kisi-oldu",
+      "image": "https://images.euronews.com/articles/stories/10/04/22/01/696x392_cmsv2_76e531ff-8ec1-533f-ab1b-4d9d85e3efca-10042201.jpg",
+      "publishedAt": 1797781422223
+    },
+    {
+      "id": "news-318a5ba3ab",
+      "category": "dunya",
+      "tags": [
+        "dunya",
+        "euronews türkçe"
+      ],
+      "title": "Tel Aviv'de hükümet karşıtı protestolar şiddetlendi: En az 29 polis yaralandı",
+      "summary": "Eski Başbakan Netanyahu daha önce yaptığı açıklamada, destekçilerine Gadi Eisenkot'un yeni hükümetine karşı 'sokaklarda ve her yerde' savaşacağını",
+      "deep": "Eski Başbakan Netanyahu daha önce yaptığı açıklamada, destekçilerine Gadi Eisenkot'un yeni hükümetine karşı 'sokaklarda ve her yerde' savaşacağını belirtmişti.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Tel Aviv'de hükümet karşıtı protestolar şiddetlendi: En az 29 polis yaralan...”",
+      "source": "Euronews Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://tr.euronews.com/2026/12/20/tel-avivde-hukumet-karsiti-protestolar-siddetlendi-en-az-29-polis-yaralandi",
+      "image": "https://images.euronews.com/articles/stories/10/04/22/19/696x392_cmsv2_5aa43642-c4bd-5ba6-a391-bbdd4193af00-10042219.jpg",
+      "publishedAt": 1797781362223
+    },
+    {
+      "id": "news-46e0bb806b",
+      "category": "dunya",
+      "tags": [
+        "dunya",
+        "euronews türkçe"
+      ],
+      "title": "Türkiye'de atık toplayıcılarının yeni geri dönüşüm sistemine entegrasyonu masaya yatırılacak",
+      "summary": "İstanbul'da 5 Ocak'ta düzenlenecek çalıştayda, kamuoyunda “çekçekçiler” ve “kâğıt toplayıcıları” olarak bilinen bağımsız atık toplayıcılarının sosyal güvencesi, çalışma koşulları ve yeni atık yönetimi sistemindeki yeri...",
+      "deep": "İstanbul'da 5 Ocak'ta düzenlenecek çalıştayda, kamuoyunda “çekçekçiler” ve “kâğıt toplayıcıları” olarak bilinen bağımsız atık toplayıcılarının sosyal güvencesi, çalışma koşulları ve yeni atık yönetimi sistemindeki yeri ele alınacak.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Türkiye'de atık toplayıcılarının yeni geri dönüşüm sistemine entegrasyonu m...”",
+      "source": "Euronews Türkçe",
+      "timeLabel": "Güncel Haber",
+      "url": "https://tr.euronews.com/2026/12/20/turkiyede-atik-toplayicilarinin-yeni-atik-yonetimi-sistemine-entegrasyonu-tartisilacak",
+      "image": "https://images.euronews.com/articles/stories/10/04/22/42/696x392_cmsv2_3d9f98ad-b919-56e8-b561-52035696a5f9-10042242.jpg",
+      "publishedAt": 1797781302223
+    },
+    {
+      "id": "news-7b9b7a2d05",
+      "category": "bilim",
+      "tags": [
+        "bilim",
+        "sciencedaily"
+      ],
+      "title": "Honeybee semen contains a secret weapon against a deadly parasite",
+      "summary": "Scientists have uncovered a surprising natural defense that could help protect honeybees from a deadly fungal parasite threatening colonies worldwide. Researchers at UC Riverside discovered that male honeybees produce...",
+      "deep": "Scientists have uncovered a surprising natural defense that could help protect honeybees from a deadly fungal parasite threatening colonies worldwide. Researchers at UC Riverside discovered that male honeybees produce protective acids in their seminal fluid to prevent the spread of Nosema, a parasite that damages the gut and can cause bees to starve from the inside out.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Honeybee semen contains a secret weapon against a deadly parasite...”",
+      "source": "ScienceDaily",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261217005639.htm",
+      "image": "https://www.sciencedaily.com/images/1920/honey-bee-close-up.webp",
+      "publishedAt": 1797781482223
+    },
+    {
+      "id": "news-9bfc2257ef",
+      "category": "bilim",
+      "tags": [
+        "bilim",
+        "sciencedaily"
+      ],
+      "title": "Ancient “penis worms” hold genetic secrets from the dawn of animal life",
+      "summary": "Ancient marine worms with remarkably well-preserved genomes are helping scientists uncover the secrets of animal evolution stretching back 540 million years. A surprising discovery hidden in their DNA challenges...",
+      "deep": "Ancient marine worms with remarkably well-preserved genomes are helping scientists uncover the secrets of animal evolution stretching back 540 million years. A surprising discovery hidden in their DNA challenges long-held beliefs about how genetic changes drive evolutionary innovation.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Ancient “penis worms” hold genetic secrets from the dawn of animal life...”",
+      "source": "ScienceDaily",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261217005629.htm",
+      "image": "https://www.sciencedaily.com/images/1920/priapulid-worm-priapulus-caudatus.webp",
+      "publishedAt": 1797781422223
+    },
+    {
+      "id": "news-fd0d514b34",
+      "category": "bilim",
+      "tags": [
+        "bilim",
+        "sciencedaily"
+      ],
+      "title": "Astronomers accidentally discover the most chemically pristine galaxy ever seen",
+      "summary": "Astronomers have stumbled upon an extraordinarily primitive galaxy containing almost nothing but hydrogen and helium from the Big Bang. The unexpected discovery could unlock the secrets of how the earliest stars formed...",
+      "deep": "Astronomers have stumbled upon an extraordinarily primitive galaxy containing almost nothing but hydrogen and helium from the Big Bang. The unexpected discovery could unlock the secrets of how the earliest stars formed and reshape our understanding of the young Universe.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Astronomers accidentally discover the most chemically pristine galaxy ever ...”",
+      "source": "ScienceDaily",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261217005624.htm",
+      "image": "https://www.sciencedaily.com/images/1920/galaxy-ump-dla-1.webp",
+      "publishedAt": 1797781362223
+    },
+    {
+      "id": "news-a0d078090e",
+      "category": "bilim",
+      "tags": [
+        "bilim",
+        "sciencedaily"
+      ],
+      "title": "Scientists discover a strange Arctic microbe that eats like an animal and captures carbon like a plant",
+      "summary": "A newly identified Arctic bacterium appears to have an extraordinary survival strategy that combines characteristics of both plants and animals. Genetic evidence suggests it uses acetone to incorporate carbon dioxide...",
+      "deep": "A newly identified Arctic bacterium appears to have an extraordinary survival strategy that combines characteristics of both plants and animals. Genetic evidence suggests it uses acetone to incorporate carbon dioxide into its metabolism while harvesting energy from sunlight. This unusual combination may help it thrive in nutrient-poor Arctic waters.",
+      "why": null,
+      "icebreaker": "“Gündemde şöyle bir gelişme gördüm: Scientists discover a strange Arctic microbe that eats like an animal and c...”",
+      "source": "ScienceDaily",
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261216074049.htm",
+      "image": "https://www.sciencedaily.com/images/1920/plant-animal-ocean-microbe.webp",
+      "publishedAt": 1797781302223
+    },
     {
       "id": "seed-kleopatra",
       "category": "tarih",
