@@ -32,7 +32,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.0.3";
+} from "./state.js?v=8.2.1";
 
 let db = null;
 let unsubRoom = null;
@@ -196,6 +196,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.priceWatch = mergeById(state.shared.priceWatch || [], cs.priceWatch || []);
   state.shared.errorLogs = mergeById(state.shared.errorLogs || [], cs.errorLogs || []).sort((a, b) => (b.ts || b.id || 0) - (a.ts || a.id || 0)).slice(0, 40);
   state.shared.books = mergeById(state.shared.books || [], cs.books || []);
+  state.shared.akisShares = mergeById(state.shared.akisShares || [], cs.akisShares || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);
   if (cs.bookGoals && typeof cs.bookGoals === "object") {
     state.shared.bookGoals = { ...(state.shared.bookGoals || { alperen: 12, zeynep: 24 }), ...cs.bookGoals };
   }

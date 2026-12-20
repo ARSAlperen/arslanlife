@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-20T09:00:00Z",
-  "count": 10,
+  "count": 14,
   "cards": [
     {
       "id": "seed-kleopatra",
@@ -47,6 +47,12 @@
         "Yüzerken ana kalbi durur; bu yüzden yüzmek yerine tabanda yürür.",
         "Sinir hücrelerinin 2/3'ü kollarında — her kol yarı bağımsız karar verir.",
         "Demir yerine bakır bazlı hemosiyanin yüzünden kanları mavidir."
+      ],
+      "glossary": [
+        {
+          "term": "hemosiyanin",
+          "def": "Ahtapot ve bazı deniz canlılarında oksijeni demir yerine bakırla taşıyan mavi renkli protein."
+        }
       ]
     },
     {
@@ -117,6 +123,12 @@
         "GPS uydularındaki atom saatleri Dünya'dakilerden günde 38 mikrosaniye hızlı akar.",
         "Düzeltme yapılmasa konum hatası her gün ~11 km artardı.",
         "Uydular fırlatılmadan önce Einstein'ın görelilik hesabıyla bilerek yavaşlatılır."
+      ],
+      "glossary": [
+        {
+          "term": "görelilik",
+          "def": "Einstein'ın zamanın hız ve yerçekimine göre farklı aktığını gösteren fizik teorisi."
+        }
       ]
     },
     {
@@ -140,6 +152,12 @@
         "Antik Mısır mezarlarında bulunan 3.000 yıllık mühürlü bal hâlâ bozulmamıştı.",
         "Çok düşük nem ve doğal asidik yapı bakterilerin yaşamasını engeller.",
         "Arı enzimlerinin ürettiği hidrojen peroksit doğal koruma sağlar."
+      ],
+      "glossary": [
+        {
+          "term": "ozmoz",
+          "def": "Suyun az yoğun ortamdan çok yoğun ortama geçmesi; balda mikropların suyunu çekerek onları etkisiz bırakır."
+        }
       ]
     },
     {
@@ -164,6 +182,12 @@
         "1637 Hollanda'sında tek bir nadir Semper Augustus lale soğanı bir ev fiyatına çıktı.",
         "Lalenin meşhur çizgili desenini aslında nadir bir bitki virüsü veriyordu.",
         "Şubat 1637'de alıcılar çekilince fiyatlar günler içinde %90'dan fazla çakıldı."
+      ],
+      "glossary": [
+        {
+          "term": "balon",
+          "def": "Bir varlığın fiyatının gerçek değerinden koparak spekülasyonla aşırı şişip sonra hızla çökmesi."
+        }
       ]
     },
     {
@@ -234,6 +258,119 @@
         "Kuralı net: dik oturmak ve seslenildiğinde anında toplantıya dönebilmek gerekir.",
         "Uzun mesai kültürünün yarattığı toplumsal bir denge mekanizması olarak görülür."
       ]
+    },
+    {
+      "id": "seed-bebek-ses",
+      "category": "bebek",
+      "tags": [
+        "bebek",
+        "gebelik",
+        "gelişim",
+        "ses"
+      ],
+      "title": "Anne karnındaki bebek 20. haftadan itibaren sesleri tanımaya başlar",
+      "highlights": [
+        "18-20. haftalarda iç kulak gelişimi tamamlanır, ilk duyduğu ses annenin kalp atışı ve sesidir.",
+        "Babanın kalın frekanslı sesi karın duvarından daha rahat geçer ve doğumdan sonra bebek bu sesi ayırt eder.",
+        "Her akşam aynı kısa ninniyi veya sesi dinletmek doğum sonrası sakinleştirici etki yaratır."
+      ],
+      "summary": "Bebekler anne karnında 20. haftadan itibaren anne ve babanın seslerini tanımaya başlar; doğumdan sonra bu seslere daha hızlı tepki verirler.",
+      "deep": "Gebeliğin ikinci trimesterinde işitme sinirleri olgunlaşır. Özellikle kalın tonlu sesler (baba sesi) amniyon sıvısından kolayca iletilir. Araştırmalar, anne karnında düzenli duyulan bir ninni veya konuşma ritminin doğum sonrası bebeğin kalp atışını yavaşlatıp sakinleştirdiğini gösteriyor.",
+      "glossary": [
+        {
+          "term": "amniyon sıvısı",
+          "def": "Bebeği anne karnında darbelere ve ısı değişimlerine karşı koruyan doğal sıvı kesesi."
+        }
+      ],
+      "icebreaker": "“Biliyor muydun, baba sesi kalın frekanslı olduğu için anne karnında bebeğe çok net ulaşıyormuş; şimdiden konuşmaya başlamak işe yarıyor.”",
+      "source": "Bebek & Ebeveynlik",
+      "timeLabel": "👶 Bebek Rehberi",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Newborn_baby_feet.jpg/960px-Newborn_baby_feet.jpg",
+      "publishedAt": 1797758000000,
+      "wikiQuery": "Newborn baby"
+    },
+    {
+      "id": "seed-bebek-uyku",
+      "category": "bebek",
+      "tags": [
+        "bebek",
+        "uyku",
+        "yenidoğan",
+        "ebeveynlik"
+      ],
+      "title": "Yenidoğan bebeklerin uyku döngüsü yetişkinlerin yarısı kadardır",
+      "highlights": [
+        "Yetişkinlerde 90 dakika olan uyku döngüsü yenidoğanlarda yaklaşık 45-50 dakikadır.",
+        "Uykularının %50'si aktif REM uykusunda geçer; bu yüzden sık sık kıpırdanıp mırıldanırlar.",
+        "Her ses çıkardığında hemen kucağa almamak, uykuya kendi dönmelerine fırsat verir."
+      ],
+      "summary": "Yenidoğanların uyku döngüsü 45-50 dakikadır ve yarısı REM uykusudur; kıpırdanmalar her zaman uyandıkları anlamına gelmez.",
+      "deep": "Bebeklerin beyni özellikle REM uykusunda hızla geliştiği için uykularının yarısını bu aktif evrede geçirirler. 45. dakikada hafifçe kıpırdanıp ses çıkarabilirler. 1-2 dakika gözlemlemek, gerçekten uyanmadıysa tekrar derin uykuya geçmesini kolaylaştırır.",
+      "glossary": [
+        {
+          "term": "REM uykusu",
+          "def": "Beynin en aktif olduğu, hafıza ve sinir bağlantılarının hızla güçlendiği uyku evresi."
+        }
+      ],
+      "icebreaker": "“Yenidoğanlar uykularının yarısını aktif REM'de geçiriyormuş; yani ses çıkarmaları her zaman uyandıkları anlamına gelmiyor.”",
+      "source": "Bebek & Ebeveynlik",
+      "timeLabel": "👶 Bebek Rehberi",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Sleeping_newborn_baby.jpg/960px-Sleeping_newborn_baby.jpg",
+      "publishedAt": 1797757900000,
+      "wikiQuery": "Infant sleep"
+    },
+    {
+      "id": "seed-bebek-ten",
+      "category": "bebek",
+      "tags": [
+        "bebek",
+        "yenidoğan",
+        "bağlanma",
+        "baba"
+      ],
+      "title": "Doğum sonrası ilk saatte 'ten tene temas' bebeğin ısısını ve nefesini dengeler",
+      "highlights": [
+        "Anne veya babanın çıplak göğsüne yatırılan bebeğin kalp atışı ve vücut ısısı dakikalar içinde stabilize olur.",
+        "Oksitosin hormonu hem annede hem babada artarak stres hormonunu (kortizol) düşürür.",
+        "Planlı sezaryen sonrası anne toparlanırken ilk ten tene teması babanın yapması güçlü bir bağ kurar."
+      ],
+      "summary": "Ten tene temas (kanguru bakımı) sadece anne için değil baba için de bebeğin stresini azaltan ve bağlanmayı hızlandıran en etkili yöntemdir.",
+      "deep": "Klinik çalışmalar, doğum sonrası anne veya babanın göğsünde yapılan ten tene temasın bebeğin kan şekerini, vücut ısısını ve ağlama süresini belirgin şekilde iyileştirdiğini gösteriyor. Sezaryen doğumlarda ilk dakikaları babanın göğsünde geçiren bebekler çok daha hızlı sakinleşiyor.",
+      "glossary": [
+        {
+          "term": "oksitosin",
+          "def": "Bağlanma, güven ve sakinlik hissini artıran doğal hormon."
+        }
+      ],
+      "icebreaker": "“Sezaryen sonrası anne dinlenirken ilk ten tene teması babanın yapması bebeğin ısısını ve kalp atışını anında dengeliyormuş.”",
+      "source": "Bebek & Ebeveynlik",
+      "timeLabel": "👶 Bebek Rehberi",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Father_and_newborn.jpg/960px-Father_and_newborn.jpg",
+      "publishedAt": 1797757800000,
+      "wikiQuery": "Kangaroo care"
+    },
+    {
+      "id": "seed-bebek-renk",
+      "category": "bebek",
+      "tags": [
+        "bebek",
+        "görme",
+        "gelişim"
+      ],
+      "title": "Yenidoğanlar ilk haftalarda en net siyah-beyaz kontrastı görür",
+      "highlights": [
+        "Doğumda bebekler yaklaşık 20-30 cm mesafeyi (kucaktaki ebeveyn yüzü mesafesi) en net görür.",
+        "İlk 2 ayda pastel tonlar yerine yüksek kontrastlı siyah-beyaz şekiller dikkatlerini çeker.",
+        "3-4. aydan itibaren kırmızı ve yeşil başta olmak üzere tüm renkleri canlı seçmeye başlarlar."
+      ],
+      "summary": "Bebeklerin görme alanı doğumda tam kucak mesafesi (20-30 cm) kadardır ve ilk aylarda yüksek kontrastlı siyah-beyaz desenleri severler.",
+      "deep": "Doğa bebeğin görüş mesafesini tam emzirme ve kucak mesafesine göre ayarlamıştır. İlk haftalarda göz kasları ve retina gelişirken siyah-beyaz yüksek kontrastlı kartlara bakmak görsel sinir yollarının olgunlaşmasını destekler.",
+      "icebreaker": "“Yenidoğanların tam 25-30 cm uzağı en net görmesi çok tatlı değil mi? Tam kucağındaki yüz mesafesi.”",
+      "source": "Bebek & Ebeveynlik",
+      "timeLabel": "👶 Bebek Rehberi",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Baby_eyes.jpg/960px-Baby_eyes.jpg",
+      "publishedAt": 1797757700000,
+      "wikiQuery": "Infant vision"
     }
   ]
 }

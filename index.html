@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=7.1.2" />
+  <link rel="stylesheet" href="css/style.css?v=8.2.1" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -506,6 +506,36 @@
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🏠 Ana Ekran Modülleri (Gizle / Göster)</div>
         <div class="muted" style="margin-bottom:8px;">Az kullandığın kartları dokunarak ana ekrandan gizleyebilirsin (kişiye özel):</div>
         <div id="cfgHomeModuleToggles" class="chip-row" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="section-box">
+        <div class="row" style="margin-bottom:4px;">
+          <div style="font-weight:700;font-size:13px;">⚡ Akış Kart Paneli Saydamlığı</div>
+          <span id="cfgAkisPanelOpacityVal" class="badge" style="font-size:10.5px;">%28 • Hafif Cam</span>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">%0 yaparsan cam panel tamamen kaybolur ve fotoğraf tam net görünür (kişiye özel):</div>
+        <input id="cfgAkisPanelOpacity" type="range" min="0" max="85" step="1" value="28" style="width:100%;margin:0 0 8px;accent-color:#38bdf8;" oninput="setAkisPanelOpacity(this.value)" />
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(0)">%0 Tam Şeffaf</button>
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(25)">%25 Hafif Cam</button>
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(55)">%55 Koyu Cam</button>
+        </div>
+        <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;">🌙 Gece Okuma Modu (20:00+)</div>
+            <div class="muted" style="font-size:11px;">Akşam 20:00'den sonra kartları sıcak ve göz yormayan tona alır</div>
+          </div>
+          <input id="cfgAkisNightMode" type="checkbox" checked style="width:20px;height:20px;accent-color:#8b5cf6;cursor:pointer;" onchange="toggleAkisNightMode(this.checked)" />
+        </div>
+        <div style="margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">🔇 Susturulan Kelimeler (Mute Listesi)</div>
+          <div class="muted" style="font-size:11px;margin-bottom:6px;">Bu kelimeleri içeren haber/kartlar Akış'ta sessizce gizlenir:</div>
+          <div style="display:flex;gap:6px;margin-bottom:7px;">
+            <input id="cfgAkisMuteInput" type="text" placeholder="Örn. magazin, transfer, siyaset..." style="flex:1;margin:0;font-size:12px;padding:7px 9px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addAkisMutedWord();}" />
+            <button type="button" class="btn btn-xs btn-purple" style="white-space:nowrap;padding:0 12px;" onclick="addAkisMutedWord()">Ekle</button>
+          </div>
+          <div id="cfgAkisMuteChips" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+        </div>
       </div>
 
       <div class="section-box">
@@ -1017,7 +1047,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.0.3" : "./js/app.js?v=8.0.3&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.2.1" : "./js/app.js?v=8.2.1&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1028,7 +1058,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.0.3", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.2.1", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

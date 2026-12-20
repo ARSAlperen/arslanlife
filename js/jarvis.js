@@ -1,11 +1,11 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.0.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.0.3";
-import { showToast } from "./ui.js?v=8.0.3";
-import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.0.3";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.0.3";
-import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.0.3";
-import { detectAisle } from "./liste.js?v=8.0.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.1";
+import { showToast } from "./ui.js?v=8.2.1";
+import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.2.1";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.2.1";
+import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.2.1";
+import { detectAisle } from "./liste.js?v=8.2.1";
 
 let jarvisBusy = false;
 let jarvisDraft = "";
@@ -606,4 +606,14 @@ export function renderJarvis() {
       </div>
     </div>
   `;
+}
+
+export function openJarvisWithCard(card) {
+  if (!card) return;
+  const hl = Array.isArray(card.highlights) && card.highlights.length ? " | " + card.highlights.slice(0, 3).join(" • ") : "";
+  const q = `Şu Akış kartını biraz daha detaylı açıklayıp benim durumuma göre yorumlar mısın?\n"${card.title}" — ${card.summary || ""}${hl}`;
+  onOpenModuleCb("jarvis");
+  setTimeout(() => {
+    askJarvisQuick(q);
+  }, 180);
 }

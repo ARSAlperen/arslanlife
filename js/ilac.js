@@ -1,7 +1,7 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.0.3";
-import { pushSharedToCloud } from "./firebase.js?v=8.0.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.3";
-import { showToast } from "./ui.js?v=8.0.3";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.2.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.2.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.1";
+import { showToast } from "./ui.js?v=8.2.1";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },

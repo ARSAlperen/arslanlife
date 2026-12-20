@@ -1379,3 +1379,25 @@ body.edge-dock-open .edge-dock-pill {
   color: #cffafe;
   cursor: pointer;
 }
+
+/* === Akış 2.0 Tam Ekran Sinema, Terim Sözlüğü & Gece Modu === */
+body.akis-fullscreen .topbar,
+body.akis-fullscreen .bottom-nav {
+  display: none !important;
+}
+body.akis-fullscreen .app-shell {
+  max-width: 100%;
+  padding: 0 !important;
+}
+body.akis-fullscreen {
+  padding-bottom: 0 !important;
+  overflow: hidden;
+}
+.akis-term {
+  border-bottom: 1.5px dotted rgba(125, 211, 252, 0.9);
+  cursor: pointer;
+  padding-bottom: 0.5px;
+}
+.akis-night-img {
+  filter: brightness(0.76) sepia(0.14) saturate(0.88);
+}

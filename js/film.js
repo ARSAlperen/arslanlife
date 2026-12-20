@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.0.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.0.3";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.0.3";
+} from "./state.js?v=8.2.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.2.1";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
