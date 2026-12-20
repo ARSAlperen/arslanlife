@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.2.1 (20 Ara 22:50 — ⚡ Akış 2.0: Tam Test & Düzeltme)";
+export const APP_VERSION = "8.2.2 (20 Ara 23:12 — ⚡ Akış Tam Ekran iPhone Ölçekleme Düzeltmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

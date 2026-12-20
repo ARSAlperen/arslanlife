@@ -7,7 +7,7 @@ const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8.2.1"
+  "./css/style.css?v=8.2.2"
 ];
 
 self.addEventListener("install", (event) => {

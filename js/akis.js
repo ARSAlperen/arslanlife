@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.1";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.2.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.2";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.2";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.2.2";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -1555,9 +1555,9 @@ export function renderAkis() {
   const wkTopPct = wkTopCat && ws.readCount ? Math.round((wkTopCat[1] / ws.readCount) * 100) : 0;
 
   root.innerHTML = `
-    <div id="akisShell" style="position:relative;height:100dvh;width:100%;overflow:hidden;background:${nightOn ? "#0b0907" : "#070912"};">
+    <div id="akisShell" style="position:fixed;inset:0;width:100%;height:100dvh;z-index:30;overflow:hidden;background:${nightOn ? "#0b0907" : "#070912"};">
       <!-- İnce Üst Yüzen Bar (Tam Ekran Sinema) -->
-      <div style="position:absolute;top:0;left:0;right:0;z-index:25;padding:calc(8px + env(safe-area-inset-top, 0px)) 10px 6px;background:linear-gradient(180deg,rgba(7,9,18,0.84) 0%,rgba(7,9,18,0.34) 72%,transparent 100%);">
+      <div style="position:absolute;top:0;left:0;right:0;z-index:25;padding:calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;background:linear-gradient(180deg,rgba(7,9,18,0.84) 0%,rgba(7,9,18,0.34) 72%,transparent 100%);">
         <div class="row" style="gap:5px;margin-bottom:5px;">
           <button type="button" class="btn btn-xs btn-ghost" onclick="goBack()" title="Geri dön" style="border-radius:999px;padding:4px 8px;font-size:13px;font-weight:800;background:rgba(15,23,42,0.62);border-color:rgba(255,255,255,0.14);">‹</button>
           <button class="btn btn-xs ${!inSavedView ? "btn-purple" : "btn-ghost"}" style="border-radius:999px;font-weight:700;padding:4px 9px;font-size:11px;" onclick="toggleAkisSavedView(false)">⚡ Akış</button>
@@ -1705,7 +1705,7 @@ export function renderAkis() {
                 <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,9,18,0.48) 0%,rgba(7,9,18,0.02) 24%,rgba(7,9,18,0.04) 56%,rgba(7,9,18,0.34) 84%,rgba(7,9,18,0.6) 100%);"></div>
 
                 <!-- Sağ Dikey Reels Aksiyon Barı (Sade: Sadece 4 Buton) -->
-                <div style="position:absolute;right:10px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:15;display:flex;flex-direction:column;align-items:center;gap:9px;">
+                <div style="position:absolute;right:10px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:15;display:flex;flex-direction:column;align-items:center;gap:9px;">
                   <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
                     <button type="button" data-akis-save="${c.id}" onclick="toggleAkisSaveCard('${c.id}')" style="width:40px;height:40px;border-radius:999px;background:${isSaved ? "rgba(245,158,11,0.28)" : "rgba(15,23,42,0.68)"};border:1px solid ${isSaved ? "rgba(251,191,36,0.7)" : "rgba(255,255,255,0.2)"};font-size:18px;cursor:pointer;color:#fff;">🔖</button>
                     <span style="font-size:10px;font-weight:700;color:#fff;">${isSaved ? "Kayıtlı" : "Kaydet"}</span>
@@ -1725,7 +1725,7 @@ export function renderAkis() {
                 </div>
 
                 <!-- Alt Dinamik Saydam Cam Panel -->
-                <div class="akis-glass-panel" style="position:absolute;left:10px;right:58px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:15;max-height:50%;overflow-y:auto;padding:10px 11px 9px;border-radius:16px;background:rgba(8,12,24,${panelAlpha});backdrop-filter:${panelBlur ? `blur(${panelBlur}px)` : "none"};-webkit-backdrop-filter:${panelBlur ? `blur(${panelBlur}px)` : "none"};border:1px solid rgba(255,255,255,${panelBorder});box-shadow:${panelOp <= 5 ? "none" : "0 8px 24px rgba(0,0,0,0.3)"};scrollbar-width:none;">
+                <div class="akis-glass-panel" style="position:absolute;left:10px;right:58px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:15;max-height:50%;overflow-y:auto;padding:10px 11px 9px;border-radius:16px;background:rgba(8,12,24,${panelAlpha});backdrop-filter:${panelBlur ? `blur(${panelBlur}px)` : "none"};-webkit-backdrop-filter:${panelBlur ? `blur(${panelBlur}px)` : "none"};border:1px solid rgba(255,255,255,${panelBorder});box-shadow:${panelOp <= 5 ? "none" : "0 8px 24px rgba(0,0,0,0.3)"};scrollbar-width:none;">
                   ${sharedMeta ? `
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:10px;background:rgba(236,72,153,0.24);border:1px solid rgba(244,114,182,0.5);margin-bottom:6px;font-size:11px;color:#fce7f3;">
                       <span>💌 <b>${escapeHtml(sharedMeta.fromName)} önerdi</b>${sharedMeta.note ? `: “${escapeHtml(sharedMeta.note)}”` : ""}</span>
