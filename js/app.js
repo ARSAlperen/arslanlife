@@ -26,8 +26,8 @@ import {
   registerBeslenmeHook, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, adjustMealQty, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat
 } from "./beslenme.js?v=7.8.0";
 import {
-  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile
-} from "./akis.js?v=7.8.0";
+  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic
+} from "./akis.js?v=7.8.3";
 import {
   selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage
 } from "./ustabob.js?v=7.8.0";
@@ -88,7 +88,7 @@ import {
 } from "./merak.js?v=6.0";
 
 
-const APP_VERSION = "7.8.0 (20 Ara 12:10 — Usta Bob + Akış)"
+const APP_VERSION = "7.8.3 (20 Ara 12:42 — Akış 🎯 Konu İste)"
 let currentView = "home";
 let navHistory = [];
 
@@ -1753,7 +1753,7 @@ Object.assign(window, {
   analyzeAndAddMeal, addManualMeal, adjustMealQty, editMeal, deleteMeal, saveMealAsFavorite,
   addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox,
   openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode,
-  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat, adjustMealQty, adjustSleepForDate, renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage,
+  setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, suggestDiversityMeals, clearDiversityAiText, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat, adjustMealQty, adjustSleepForDate, renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
   triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
   // Film

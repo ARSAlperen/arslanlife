@@ -5,7 +5,11 @@
     {
       "id": "seed-kleopatra",
       "category": "tarih",
-      "tags": ["tarih", "kronoloji", "mısır"],
+      "tags": [
+        "tarih",
+        "kronoloji",
+        "mısır"
+      ],
       "title": "Kleopatra, piramitlerden çok iPhone'a daha yakın yaşadı",
       "summary": "Giza'daki Büyük Piramit MÖ 2560 civarında bitti; Kleopatra ise MÖ 30'da öldü. Yani Kleopatra doğduğunda piramitler zaten 2.500 yaşındaydı.",
       "deep": "İnsan beyni antik dönemleri tek bir zaman dilimi gibi algılar. Oysa Büyük Piramit ile Kleopatra arasındaki süre (~2.530 yıl), Kleopatra ile ilk iPhone'un çıktığı 2007 yılı arasındaki süreden (~2.037 yıl) neredeyse 500 yıl daha uzundur.",
@@ -13,12 +17,17 @@
       "source": "Tarih & Kronoloji",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Kheops-Pyramid.jpg/960px-Kheops-Pyramid.jpg",
-      "publishedAt": 1797757200000
+      "publishedAt": 1797757200000,
+      "wikiQuery": "Great Pyramid of Giza"
     },
     {
       "id": "seed-ahtapot",
       "category": "bilim",
-      "tags": ["biyoloji", "deniz", "hayvanlar"],
+      "tags": [
+        "biyoloji",
+        "deniz",
+        "hayvanlar"
+      ],
       "title": "Ahtapotların 3 kalbi, 9 beyni ve mavi kanı vardır",
       "summary": "İki kalp solungaçlara, bir kalp vücuda kan pompalar. Üstelik yüzerken ana kalpleri durur; bu yüzden yüzmek yerine deniz tabanında yürümeyi tercih ederler.",
       "deep": "Ahtapotların sinir hücrelerinin üçte ikisi kollarındadır; her kol yarı bağımsız karar verebilir. Kanlarında demir yerine bakır bazlı hemosiyanin bulunduğu için kanları mavidir ve soğuk derin sularda oksijeni daha iyi taşır.",
@@ -26,12 +35,17 @@
       "source": "Deniz Biyolojisi",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/960px-Octopus2.jpg",
-      "publishedAt": 1797757100000
+      "publishedAt": 1797757100000,
+      "wikiQuery": "Octopus"
     },
     {
       "id": "seed-oxford",
       "category": "ilginc",
-      "tags": ["tarih", "üniversite", "aztek"],
+      "tags": [
+        "tarih",
+        "üniversite",
+        "aztek"
+      ],
       "title": "Oxford Üniversitesi, Aztek İmparatorluğu'ndan daha eskidir",
       "summary": "Oxford'da dersler 1096 yılında başladı. Azteklerin başkenti Tenochtitlan ise bundan 229 yıl sonra, 1325'te kuruldu.",
       "deep": "Avrupa'nın en eski üniversitelerinden Oxford eğitim verirken Amerika kıtasında Aztek İmparatorluğu henüz doğmamıştı bile. Hatta İstanbul'un fethinden yaklaşık 350 yıl önce Oxford'da dersler sürüyordu.",
@@ -39,12 +53,17 @@
       "source": "Dünya Tarihi",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Radcliffe_Camera%2C_Oxford_-_Oct_2006.jpg/960px-Radcliffe_Camera%2C_Oxford_-_Oct_2006.jpg",
-      "publishedAt": 1797757000000
+      "publishedAt": 1797757000000,
+      "wikiQuery": "University of Oxford"
     },
     {
       "id": "seed-kopekbaligi",
       "category": "bilim",
-      "tags": ["evrim", "doğa", "uzay"],
+      "tags": [
+        "evrim",
+        "doğa",
+        "uzay"
+      ],
       "title": "Köpekbalıkları ağaçlardan ve Satürn'ün halkalarından daha eskidir",
       "summary": "Köpekbalıkları ~450 milyon yıldır okyanuslarda yüzüyor. İlk ağaçlar ~350 milyon yıl önce, Satürn'ün halkaları ise ~100-200 milyon yıl önce oluştu.",
       "deep": "Dünyada 5 büyük kitlesel yok oluşun dördünü atlatmayı başaran köpekbalıkları, dinozorlardan bile 200 milyon yıl önce yeryüzündeydi. Gece gökyüzüne bakıp Satürn'ü halkasız görebilecek kadar eski bir canlı grubundan bahsediyoruz.",
@@ -52,12 +71,18 @@
       "source": "Doğa & Evrim",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/White_shark.jpg/960px-White_shark.jpg",
-      "publishedAt": 1797756900000
+      "publishedAt": 1797756900000,
+      "wikiQuery": "Great white shark"
     },
     {
       "id": "seed-venice-gps",
       "category": "teknoloji",
-      "tags": ["teknoloji", "fizik", "gps", "uzay"],
+      "tags": [
+        "teknoloji",
+        "fizik",
+        "gps",
+        "uzay"
+      ],
       "title": "Einstein'ın görelilik teorisi olmasa GPS günde 10 km şaşardı",
       "summary": "GPS uydularındaki atom saatleri, yörüngede yerçekimi daha zayıf olduğu için Dünya'daki saatlerden günde 38 mikrosaniye daha hızlı akar.",
       "deep": "Işık hızında 38 mikrosaniyelik bir kayma her gün ~11 kilometrelik konum hatası demektir. Mühendisler uyduların saatlerini fırlatmadan önce Einstein'ın genel ve özel görelilik denklemleriyle bilerek yavaşlatır.",
@@ -65,12 +90,17 @@
       "source": "Fizik & Teknoloji",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/ConstellationGPS.gif/640px-ConstellationGPS.gif",
-      "publishedAt": 1797756800000
+      "publishedAt": 1797756800000,
+      "wikiQuery": "Global Positioning System"
     },
     {
       "id": "seed-bal-bozulmaz",
       "category": "ilginc",
-      "tags": ["gıda", "kimya", "arkeoloji"],
+      "tags": [
+        "gıda",
+        "kimya",
+        "arkeoloji"
+      ],
       "title": "3.000 yıllık Antik Mısır balı hâlâ yenilebilir durumdadır",
       "summary": "Arkeologların Mısır mezarlarında bulduğu mühürlü küplerdeki bal bozulmamıştı. Düşük nem ve doğal asidik yapısı bakterilerin yaşamasını imkânsız kılar.",
       "deep": "Arıların nektarı işlerken eklediği enzimler hidrojen peroksit üretir; düşük su oranı da ozmoz yoluyla mikropları kurutur. Bu yüzden gerçek bal, ağzı kapalı kaldığı sürece son kullanma tarihi olmayan tek doğal gıdadır.",
@@ -78,12 +108,18 @@
       "source": "Bilim & Gıda",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Runny_hunny.jpg/960px-Runny_hunny.jpg",
-      "publishedAt": 1797756700000
+      "publishedAt": 1797756700000,
+      "wikiQuery": "Honey"
     },
     {
       "id": "seed-tulip-ekonomi",
       "category": "ekonomi",
-      "tags": ["ekonomi", "finans", "tarih", "balon"],
+      "tags": [
+        "ekonomi",
+        "finans",
+        "tarih",
+        "balon"
+      ],
       "title": "1637'de tek bir lale soğanı Amsterdam'da bir ev fiyatına satıldı",
       "summary": "Tarihin ilk büyük finansal balonu olan 'Lale Çılgınlığı' sırasında nadir bir Semper Augustus lale soğanı, bir ustanın 10 yıllık maaşını aşmıştı.",
       "deep": "Aslında laleye o meşhur çizgili deseni veren şey nadir bir bitki virüsüydü. Şubat 1637'de alıcılar bir anda çekilince fiyatlar birkaç gün içinde %90'dan fazla çakıldı ve modern finans literatürüne 'balon' kavramı yerleşti.",
@@ -91,12 +127,17 @@
       "source": "Ekonomi Tarihi",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Semper_Augustus_Tulip_17th_century.jpg/800px-Semper_Augustus_Tulip_17th_century.jpg",
-      "publishedAt": 1797756600000
+      "publishedAt": 1797756600000,
+      "wikiQuery": "Tulip mania"
     },
     {
       "id": "seed-maraton-spor",
       "category": "spor",
-      "tags": ["spor", "olimpiyat", "tarih"],
+      "tags": [
+        "spor",
+        "olimpiyat",
+        "tarih"
+      ],
       "title": "Maraton mesafesi neden tam 42,195 km'dir?",
       "summary": "1908 Londra Olimpiyatları'nda Britanya kraliyet ailesi yarışı Windsor Kalesi'nin penceresinden başlasın ve stadyumda tam localarının önünde bitsin istedi.",
       "deep": "O güne kadar yaklaşık 40 km koşulan maraton, kraliyet locasına tam hizalamak için 2 km 195 metre uzatıldı. 1921'de Uluslararası Atletizm Federasyonu bu tuhaf küsüratı resmi dünya standardı ilan etti.",
@@ -104,12 +145,17 @@
       "source": "Spor Tarihi",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/1908_London_Olympic_Marathon_Start.jpg/960px-1908_London_Olympic_Marathon_Start.jpg",
-      "publishedAt": 1797756500000
+      "publishedAt": 1797756500000,
+      "wikiQuery": "Marathon"
     },
     {
       "id": "seed-istanbul-bogaz",
       "category": "turkiye",
-      "tags": ["türkiye", "istanbul", "coğrafya"],
+      "tags": [
+        "türkiye",
+        "istanbul",
+        "coğrafya"
+      ],
       "title": "İstanbul Boğazı'nın altında ters yönde akan dev bir nehir var",
       "summary": "Üstte Karadeniz'den Marmara'ya tatlımsı su akarken, 40 metre derinde Akdeniz'in tuzlu ve yoğun suyu tam ters yönde Karadeniz'e akar.",
       "deep": "Bu çift yönlü akıntı sistemi dünyada çok nadir görülür. Derindeki tuzlu akıntı, saniyede on binlerce metreküp su taşıyarak dünyanın en büyük kara içi denizaltı nehirlerinden birini oluşturur.",
@@ -117,12 +163,17 @@
       "source": "Türkiye & Coğrafya",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Bosphorus_Bridge_at_night.jpg/960px-Bosphorus_Bridge_at_night.jpg",
-      "publishedAt": 1797756400000
+      "publishedAt": 1797756400000,
+      "wikiQuery": "Bosphorus"
     },
     {
       "id": "seed-dunya-uyku",
       "category": "dunya",
-      "tags": ["dünya", "psikoloji", "kültür"],
+      "tags": [
+        "dünya",
+        "psikoloji",
+        "kültür"
+      ],
       "title": "Japonya'da işte uyuklamak tembellik değil, 'çok çalışma' işareti sayılır",
       "summary": "'Inemuri' (hazır bulunurken uyuklama) kültüründe masada veya trende kısa süre gözünü kapatan kişi, kendini işine adamış ve yorulmuş kabul edilir.",
       "deep": "Elbette kuralları vardır: dik oturmak, toplantıdan tamamen kopmamış görünmek ve gerektiğinde anında tepki verebilmek gerekir. Sosyologlar bunun Japonya'daki uzun mesai kültürünün yarattığı toplumsal bir denge mekanizması olduğunu söylüyor.",
@@ -130,7 +181,8 @@
       "source": "Dünya & Kültür",
       "timeLabel": "Ortamda Sat",
       "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg/960px-Skyscrapers_of_Shinjuku_2009_January.jpg",
-      "publishedAt": 1797756300000
+      "publishedAt": 1797756300000,
+      "wikiQuery": "Tokyo"
     }
   ]
 }
