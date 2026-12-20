@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.0.1";
-import { pushPersonalToCloud } from "./firebase.js?v=8.0.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.1";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.0.1";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.0.2";
+import { pushPersonalToCloud } from "./firebase.js?v=8.0.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.0.2";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };

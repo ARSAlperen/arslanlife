@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.0.1 (20 Ara 21:42 — ⚡ Akış Cam Panel & Can Alıcı Özet)";
+export const APP_VERSION = "8.0.2 (20 Ara 21:56 — ⚡ Akış Şeffaf Cam & Çift Tık Beğeni)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -100,7 +100,7 @@ export const DEFAULT_STATE = {
   curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
   jarvis: { memory: "", messages: [], autoSpeak: false },
-  akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], aiCards: [], interactions: 0 },
+  akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], likedIds: [], aiCards: [], interactions: 0 },
   shared: {
     alisveris: {},
     gorev: {},
