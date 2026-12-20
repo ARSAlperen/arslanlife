@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T07:31:40.616704+00:00",
+  "updatedAt": "2026-12-20T08:01:31.280799+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -49,15 +49,15 @@
     },
     "xiaomi": {
       "connected": true,
-      "status": "ok",
-      "summary": "Xiaomi Smart Air Purifier 4 Compact normal çalışıyor",
+      "status": "alert",
+      "summary": "🌬️ Hava kalitesi düşük (PM2.5: 114)!",
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 14 µg/m³ (Çok İyi)",
+        "PM2.5: 114 µg/m³ (Kötü)",
         "HEPA Filtre: %42 (122g)"
       ],
-      "alertText": ""
+      "alertText": "🌬️ Hava kalitesi düşük (PM2.5: 114)!"
     },
     "petzero": {
       "connected": true,
@@ -98,9 +98,11 @@
     }
   ],
   "catAnomalies": [],
-  "lastAlerts": {},
+  "lastAlerts": {
+    "xiaomi": "🌬️ Hava kalitesi düşük (PM2.5: 114)!"
+  },
   "historyStats": {
-    "totalSnapshots": 103,
+    "totalSnapshots": 104,
     "totalDays": 4,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-20"
