@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T14:31:19.322874+03:00",
+  "updatedAt": "2026-12-20T15:01:33.215990+03:00",
   "snapshots": [
     {
       "ts": "2026-12-15T10:34:28.206990+03:00",
@@ -5354,6 +5354,55 @@
         "volume": 72,
         "dp_count": 28
       }
+    },
+    {
+      "ts": "2026-12-20T15:01:33.215990+03:00",
+      "date": "2026-12-20",
+      "neakasa": {
+        "sand_percent": 50,
+        "bucket_full": false,
+        "needs_cleaning": false,
+        "cat_weight_kg": 5.8,
+        "cats": {
+          "LUNA": 5.8
+        },
+        "state": "IDLE"
+      },
+      "petkit": {
+        "battery_percent": 25,
+        "filter_percent": 80,
+        "pump_run_min": 130,
+        "lack_water": false,
+        "charging": false,
+        "mode": 3
+      },
+      "roborock": {
+        "battery": 100,
+        "state_code": 8,
+        "clean_time_min": 0,
+        "filter_pct": 97,
+        "main_brush_pct": 99,
+        "side_brush_pct": 98,
+        "sensor_pct": 86,
+        "avoid_count": 0
+      },
+      "xiaomi": {
+        "online": true,
+        "power_on": true,
+        "mode": "Otomatik",
+        "pm25": 8,
+        "filter_pct": 42,
+        "filter_days": 122,
+        "filter_hours": 4060,
+        "motor_rpm": 400
+      },
+      "petzero": {
+        "food_low": false,
+        "feed_report": 3,
+        "motion_switch": true,
+        "volume": 72,
+        "dp_count": 28
+      }
     }
   ],
   "daily": {
@@ -5446,7 +5495,7 @@
       }
     },
     "2026-12-20": {
-      "runs": 31,
+      "runs": 32,
       "neakasa": {
         "sandMin": 50,
         "sandMax": 50,
@@ -5473,16 +5522,16 @@
         "sensor_pct": 86
       },
       "xiaomi": {
-        "pm25Samples": 31,
-        "pm25Sum": 428.0,
-        "pm25Avg": 13.8,
+        "pm25Samples": 32,
+        "pm25Sum": 436.0,
+        "pm25Avg": 13.6,
         "pm25Max": 114,
         "pm25Min": 5,
         "filterPct": 42,
         "filterDays": 122
       },
       "petzero": {
-        "samples": 31,
+        "samples": 32,
         "feedReportLast": 3
       }
     }
