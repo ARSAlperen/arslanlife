@@ -1,0 +1,33 @@
+name: ArslanLife Akış & Haber Derleyici
+
+on:
+  schedule:
+    - cron: "30 5,10,16 * * *" # Her gün 08:30, 13:30 ve 19:30 TR
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-feed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Akış RSS & Haber Derleyici
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/fetch_feed.py
+
+      - name: Commit updated feed.json
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/feed.json
+          git diff --staged --quiet || (git commit -m "chore: update akis news feed" && git push)
