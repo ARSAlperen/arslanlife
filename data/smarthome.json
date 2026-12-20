@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T15:01:42.313763+00:00",
+  "updatedAt": "2026-12-20T15:31:35.421816+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -34,7 +34,7 @@
       "status": "ok",
       "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %78",
+        "🔋 Şarj: %88",
         "Durum: ⚡ Şarjda",
         "🧹 Son: 39.4 m² (66 dk)",
         "Filtre: %97",
@@ -51,15 +51,15 @@
     },
     "xiaomi": {
       "connected": true,
-      "status": "alert",
-      "summary": "🌬️ Hava kalitesi düşük (PM2.5: 209)!",
+      "status": "ok",
+      "summary": "Xiaomi Smart Air Purifier 4 Compact normal çalışıyor",
       "metrics": [
         "Durum: Açık",
         "Mod: Manuel",
-        "PM2.5: 209 µg/m³ (Kötü)",
-        "HEPA Filtre: %42 (122g)"
+        "PM2.5: 25 µg/m³ (İyi)",
+        "HEPA Filtre: %42 (121g)"
       ],
-      "alertText": "🌬️ Hava kalitesi düşük (PM2.5: 209)!"
+      "alertText": ""
     },
     "petzero": {
       "connected": true,
@@ -100,11 +100,9 @@
     }
   ],
   "catAnomalies": [],
-  "lastAlerts": {
-    "xiaomi": "🌬️ Hava kalitesi düşük (PM2.5: 209)!"
-  },
+  "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 118,
+    "totalSnapshots": 119,
     "totalDays": 4,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-20"
