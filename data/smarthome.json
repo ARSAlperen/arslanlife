@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T13:01:36.158775+00:00",
+  "updatedAt": "2026-12-20T13:23:35.056862+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -32,19 +32,20 @@
     "roborock": {
       "connected": true,
       "status": "ok",
-      "summary": "Roborock S8 • 🧹 Süpürüyor",
+      "summary": "Roborock S8 • ⚡ Şarjda",
       "metrics": [
-        "🔋 Şarj: %59",
-        "Durum: 🧹 Süpürüyor",
-        "🧹 Son: 36.6 m² (53 dk)",
+        "🔋 Şarj: %48",
+        "Durum: ⚡ Şarjda",
+        "🧹 Son: 39.4 m² (66 dk)",
         "Filtre: %97",
-        "Ana Fırça: %99",
-        "Yan Fırça: %98",
-        "Sensör: %86",
+        "Ana Fırça: %98",
+        "Yan Fırça: %97",
+        "Sensör: %83",
         "Emiş: Max",
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
-        "Su Tankı: Yok"
+        "Su Tankı: Yok",
+        "Engel Kaçınma: 237"
       ],
       "alertText": ""
     },
@@ -101,7 +102,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 113,
+    "totalSnapshots": 114,
     "totalDays": 4,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-20"
