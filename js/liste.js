@@ -1,10 +1,10 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.2.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.2.2";
-import { sendNtfy } from "./notify.js?v=8.2.2";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.2.2";
-import { callGemini } from "./gemini.js?v=8.2.2";
+} from "./state.js?v=8.2.3";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.2.3";
+import { sendNtfy } from "./notify.js?v=8.2.3";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.2.3";
+import { callGemini } from "./gemini.js?v=8.2.3";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];

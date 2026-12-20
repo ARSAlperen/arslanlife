@@ -1,0 +1,26 @@
+// ArslanLife Firestore güvenlik kuralları — TASLAK, henüz yayınlanmadı.
+// Yayınlamadan önce GUVENLIK.md içindeki "2. Aşama" adımlarını tamamla; aksi halde
+// GitHub Actions betikleri ve Mi Scale kestirmesi (kimliksiz REST) erişimini kaybeder.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Her cihazın anonim UID'si: Ayarlar > Bulut Tanılama ekranında "Kimlik: Anonim UID ..." olarak görünür.
+    function isMember() {
+      return request.auth != null && request.auth.uid in [
+        "ALPEREN_IPHONE_UID",
+        "ZEYNEP_IPHONE_UID"
+      ];
+    }
+
+    match /rooms/{room} {
+      allow read, write: if isMember();
+      match /profiles/{profile} {
+        allow read, write: if isMember();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
