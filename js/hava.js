@@ -448,7 +448,8 @@ export function getForecastForDate(isoDate) {
   const max = daily.temperature_2m_max?.[idx] != null ? Math.round(daily.temperature_2m_max[idx]) : null;
   const rainProb = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
   const rainy = rainProb >= 50 || (code >= 51 && code <= 99);
-  return { date: isoDate, code, icon: info.icon, label: info.label, min, max, rainProb, rainy };
+  const lbl = info.text || info.label || "Yağışlı";
+  return { date: isoDate, code, icon: info.icon, label: lbl, text: lbl, min, max, rainProb, rainy };
 }
 
 export function renderHomeWeatherStrip() {

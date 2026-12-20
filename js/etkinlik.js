@@ -2,7 +2,7 @@ import { sendNtfy } from "./notify.js?v=6.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
 } from "./state.js?v=7.6.1";
-import { getForecastForDate } from "./hava.js?v=7.3.2";
+import { getForecastForDate } from "./hava.js?v=7.7.3";
 import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.1";
 import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=6.0";
 
@@ -631,7 +631,7 @@ function renderAjandaTab() {
         ? `<span class="badge ${wx.rainy ? 'amber' : 'cyan'}" style="font-size:10px;">${wx.icon} ${wx.max ?? "-"}°/${wx.min ?? "-"}°${wx.rainProb >= 30 ? ` • %${wx.rainProb}` : ""}</span>`
         : "";
       const wxWarning = wx && wx.rainy
-        ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11.5px;color:#fde68a;">🌦️ Bu gün için ${escapeHtml(wx.label.toLowerCase())} (%${wx.rainProb} yağış) bekleniyor — şemsiye veya kapalı alan planla.</div>`
+        ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11.5px;color:#fde68a;">🌦️ Bu gün için ${escapeHtml(String(wx.label || wx.text || "yağış").toLowerCase())} (%${wx.rainProb} yağış) bekleniyor — şemsiye veya kapalı alan planla.</div>`
         : "";
       return `
         <div class="card">

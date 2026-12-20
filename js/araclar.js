@@ -5,11 +5,11 @@ import {
 } from "./state.js?v=7.6.1";
 import { pushSharedToCloud } from "./firebase.js?v=7.5.1";
 import { callGemini } from "./gemini.js?v=7.3.5";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.7.2";
-import { getDayNutrition } from "./beslenme.js?v=7.7.2";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=7.7.4";
+import { getDayNutrition } from "./beslenme.js?v=7.7.4";
 import { getPendingTasks } from "./liste.js?v=6.0";
 import { getUpcomingEvAlerts } from "./ev.js?v=7.6.3";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.3.4";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.7.3";
 import { showToast, shareViaWhatsApp } from "./ui.js?v=6.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {

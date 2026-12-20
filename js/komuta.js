@@ -3,12 +3,12 @@ import {
 } from "./state.js?v=7.6.1";
 import { callGemini, extractJsonObject } from "./gemini.js?v=7.3.5";
 import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=7.5.1";
-import { getWeeklyStats } from "./spor.js?v=7.7.2";
-import { getDayNutrition } from "./beslenme.js?v=7.7.2";
+import { getWeeklyStats } from "./spor.js?v=7.7.4";
+import { getDayNutrition } from "./beslenme.js?v=7.7.4";
 import { showToast } from "./ui.js?v=6.0";
 import { detectAisle, getPendingTasks } from "./liste.js?v=6.0";
 import { getUpcomingEvAlerts } from "./ev.js?v=7.6.3";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.3.4";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=7.7.3";
 
 let pendingActions = [];
 let onRefreshAll = () => {};

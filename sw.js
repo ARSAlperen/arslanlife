@@ -1,8 +1,8 @@
 // ArslanLife v7.4.9 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 4 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v7.7.2";
-const NETWORK_TIMEOUT_MS = 4000;
+const CACHE_NAME = "arslanlife-netfirst-v7.7.4";
+const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
@@ -75,11 +75,34 @@ async function matchFromCache(request) {
   return hit || null;
 }
 
+function isImmutableVersionedAsset(request) {
+  const url = new URL(request.url);
+  return url.searchParams.has("v") && /\.(js|css)$/i.test(url.pathname);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (!isCacheableAppAsset(request)) return;
 
   event.respondWith((async () => {
+    // Versiyonlu (?v=X.Y.Z) JS/CSS dosyaları değişmezdir: Cache-First ile iPhone açılış hızını ve kararlılığını koru
+    if (isImmutableVersionedAsset(request)) {
+      const cache = await caches.open(CACHE_NAME);
+      const exactHit = await cache.match(request);
+      if (exactHit) return exactHit;
+      try {
+        const netRes = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+        if (netRes && netRes.ok && netRes.type === "basic") {
+          cache.put(request, netRes.clone()).catch(() => {});
+        }
+        return netRes;
+      } catch {
+        const fallback = await matchFromCache(request);
+        if (fallback) return fallback;
+        throw new Error("sw_versioned_fetch_failed");
+      }
+    }
+
     try {
       const networkRes = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
       if (networkRes && networkRes.ok && networkRes.type === "basic") {

@@ -1,4 +1,4 @@
-export const APP_VERSION = "7.7.2 (19 Ara 16:58 — Dyt. Mia + Adet +/-)";
+export const APP_VERSION = "7.7.4 (20 Ara 11:45 — Barkod Kamera Fix)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

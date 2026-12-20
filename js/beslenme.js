@@ -1379,13 +1379,26 @@ function saveToSharedBarcodeCache(prod) {
 function loadHtml5QrcodeLib() {
   if (window.Html5Qrcode) return Promise.resolve();
   if (barcodeLibPromise) return barcodeLibPromise;
+  const urls = [
+    "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+    "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+  ];
   barcodeLibPromise = new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => { barcodeLibPromise = null; reject(new Error("Barkod kütüphanesi yüklenemedi.")); };
-    document.head.appendChild(s);
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= urls.length) {
+        barcodeLibPromise = null;
+        reject(new Error("Barkod kütüphanesi yüklenemedi (internet bağlantısını kontrol et)."));
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = urls[idx++];
+      s.async = true;
+      s.onload = () => window.Html5Qrcode ? resolve() : tryNext();
+      s.onerror = () => tryNext();
+      document.head.appendChild(s);
+    };
+    tryNext();
   });
   return barcodeLibPromise;
 }
@@ -1450,7 +1463,11 @@ export async function startBarcodeCamera() {
   const readerEl = document.getElementById("barcodeReader");
   if (!readerEl) return;
   await stopBarcodeCamera();
+  if (statusEl) statusEl.textContent = "📷 Kamera başlatılıyor...";
   try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Bu tarayıcı canlı kamerayı desteklemiyor");
+    }
     await loadHtml5QrcodeLib();
     const formats = window.Html5QrcodeSupportedFormats ? [
       window.Html5QrcodeSupportedFormats.EAN_13,
@@ -1466,12 +1483,11 @@ export async function startBarcodeCamera() {
     };
     barcodeScannerInstance = new window.Html5Qrcode("barcodeReader", ctorCfg);
     const scanCfg = {
-      fps: 15,
+      fps: 12,
       qrbox: (vw, vh) => ({
-        width: Math.max(180, Math.min(310, Math.round(vw * 0.86))),
-        height: Math.max(90, Math.min(135, Math.round(vh * 0.42)))
-      }),
-      aspectRatio: 1.5
+        width: Math.max(180, Math.min(300, Math.round(vw * 0.84))),
+        height: Math.max(85, Math.min(130, Math.round(vh * 0.42)))
+      })
     };
     const onDecoded = async (decodedText) => {
       const clean = String(decodedText || "").replace(/\D/g, "");
@@ -1482,26 +1498,116 @@ export async function startBarcodeCamera() {
       if (manualInp) manualInp.value = clean;
       lookupBarcode(clean);
     };
+
+    // 1. Tek anahtarlı facingMode (html5-qrcode şartı) — iOS uyumlu
     try {
-      await barcodeScannerInstance.start(
-        { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
-        scanCfg,
-        onDecoded,
-        () => {}
-      );
-    } catch {
       await barcodeScannerInstance.start(
         { facingMode: "environment" },
         scanCfg,
         onDecoded,
         () => {}
       );
+    } catch (firstErr) {
+      // 2. Fallback: cihaz kameralarını listele ve arka kamerayı ID ile aç
+      const cams = await window.Html5Qrcode.getCameras().catch(() => []);
+      if (!cams || !cams.length) throw firstErr;
+      const rear = cams.find(c => /back|rear|environment|arka|wide/i.test(c.label || "")) || cams[cams.length - 1];
+      await barcodeScannerInstance.start(
+        rear.id,
+        { fps: 10 },
+        onDecoded,
+        () => {}
+      );
     }
-    if (statusEl) statusEl.textContent = "Barkodu geniş kutunun içine yatay tut — otomatik okunur.";
+
+    // iOS Safari siyah ekran önlemi: video etiketine playsinline zorla
+    const vid = readerEl.querySelector("video");
+    if (vid) {
+      vid.setAttribute("playsinline", "true");
+      vid.setAttribute("webkit-playsinline", "true");
+      vid.muted = true;
+      vid.play?.().catch(() => {});
+    }
+    if (statusEl) statusEl.textContent = "Barkodu kutunun içine yatay tut — otomatik okunur.";
   } catch (e) {
+    const rawMsg = typeof e === "string" ? e : (e?.message || e?.name || "izin gerekli");
+    const isPerm = /NotAllowed|Permission|denied|izin/i.test(rawMsg);
     if (statusEl) {
-      statusEl.innerHTML = `Kamera açılamadı (${escapeHtml(e.message || "izin gerekli")}). Barkod numarasını aşağıya yazabilir veya etiket fotoğrafı çekebilirsin.`;
+      statusEl.innerHTML = isPerm
+        ? `Kamera izni kapalı. iPhone <b>Ayarlar → Safari → Kamera → İzin Ver</b> açıp <b>Tekrar Dene</b>'ye bas, ya da <b>📸 Barkod Çek</b> ile doğrudan fotoğraf çek.`
+        : `Kamera açılamadı (${escapeHtml(rawMsg)}). <b>🔄 Tekrar Dene</b> veya <b>📸 Barkod Çek</b> kullanabilirsin.`;
     }
+  }
+}
+
+export async function scanBarcodeFromPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file) return;
+  const statusEl = document.getElementById("barcodeStatus");
+  await stopBarcodeCamera();
+  if (statusEl) statusEl.textContent = "🔍 Fotoğraftan barkod okunuyor...";
+
+  // 1. Önce cihaz üzerinde html5-qrcode.scanFile ile hızlı oku (0 ₺)
+  try {
+    await loadHtml5QrcodeLib();
+    const tmpScanner = new window.Html5Qrcode("barcodeReader", { verbose: false });
+    const decoded = await tmpScanner.scanFile(file, false);
+    try { tmpScanner.clear(); } catch {}
+    const clean = String(decoded || "").replace(/\D/g, "");
+    if (clean.length >= 6) {
+      const manualInp = document.getElementById("barcodeManualInput");
+      if (manualInp) manualInp.value = clean;
+      if (statusEl) statusEl.textContent = `✅ Barkod okundu: ${clean}`;
+      lookupBarcode(clean);
+      return;
+    }
+  } catch {}
+
+  // 2. Bulanık / açılı fotoğraflar için Gemini Vision ile barkod rakamlarını oku
+  if (state.config.geminiKey) {
+    try {
+      if (statusEl) statusEl.textContent = "✨ AI barkod rakamlarını okuyor...";
+      const { base64, mimeType } = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Dosya okunamadı"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Görsel açılamadı"));
+          img.onload = () => {
+            const maxDim = 1024;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve({ base64: c.toDataURL("image/jpeg", 0.85).split(",")[1], mimeType: "image/jpeg" });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      const raw = await callGemini([
+        { text: 'Bu fotoğraftaki ürün barkodunun altındaki rakamları (EAN-13 / EAN-8 / UPC) oku. SADECE JSON döndür: {"barcode":"8690..."} (barkod yoksa {"barcode":""}).' },
+        { inlineData: { mimeType, data: base64 } }
+      ], true, { preferLite: true, fast: true, maxOutputTokens: 80 });
+      const parsed = extractJsonObject(raw);
+      const clean = String(parsed?.barcode || "").replace(/\D/g, "");
+      if (clean.length >= 6) {
+        const manualInp = document.getElementById("barcodeManualInput");
+        if (manualInp) manualInp.value = clean;
+        if (statusEl) statusEl.textContent = `✅ Barkod okundu: ${clean}`;
+        lookupBarcode(clean);
+        return;
+      }
+    } catch {}
+  }
+
+  if (statusEl) {
+    statusEl.textContent = "⚠️ Fotoğrafta barkod okunamadı. Daha net çekebilir, numarayı yazabilir veya 📸 Etiket Oku (AI) kullanabilirsin.";
   }
 }
 

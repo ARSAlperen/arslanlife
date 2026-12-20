@@ -798,11 +798,16 @@
         <button class="icon-btn" onclick="closeBarcodeScanner()">Kapat</button>
       </div>
       <div id="barcodeReader" style="width:100%;border-radius:12px;overflow:hidden;background:#000;min-height:140px;margin-bottom:8px;"></div>
-      <div class="row" style="gap:6px;margin-bottom:8px;">
+      <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;">
         <button id="barcodeTorchBtn" type="button" class="btn btn-xs btn-ghost" onclick="toggleBarcodeTorch()">🔦 Flaş</button>
-        <label class="btn btn-xs btn-purple" style="cursor:pointer;margin-left:auto;">
-          📸 Etiket Oku (AI)
-          <input type="file" accept="image/*" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
+        <button type="button" class="btn btn-xs btn-ghost" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>
+        <label class="btn btn-xs btn-cyan" style="cursor:pointer;margin-left:auto;">
+          📸 Barkod Çek
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanBarcodeFromPhoto(event)" />
+        </label>
+        <label class="btn btn-xs btn-purple" style="cursor:pointer;">
+          🏷️ Etiket (AI)
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
         </label>
       </div>
       <div id="barcodeStatus" class="muted" style="margin-bottom:10px;font-size:12px;"></div>
@@ -873,7 +878,7 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v7.5.0",
+          version: "v7.7.4",
           device: getDevice(),
           source: source || "runtime",
           location: String(location || "").slice(0, 140),
@@ -991,15 +996,20 @@
   <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
   <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
-    import("./js/app.js?v=7.7.2").catch(function(err) {
-      if (navigator.onLine !== false) {
-        return import("./js/app.js?v=7.7.2&r=" + Date.now());
-      }
-      throw err;
-    }).catch(function(err) {
+    function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+    function bootApp(attempt) {
+      var url = attempt === 0 ? "./js/app.js?v=7.7.4" : "./js/app.js?v=7.7.4&r=" + Date.now();
+      return import(url).catch(function(err) {
+        if (navigator.onLine !== false && attempt < 2) {
+          return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
+        }
+        throw err;
+      });
+    }
+    bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.7.2", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=7.7.4", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

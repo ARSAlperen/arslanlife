@@ -8,7 +8,7 @@ import { showToast, preserveInputsDuring } from "./ui.js?v=6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=7.7.2";
+} from "./beslenme.js?v=7.7.4";
 
 export { getDayNutrition, setNutritionDateToday };
 
