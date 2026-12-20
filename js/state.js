@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.0.2 (20 Ara 21:56 — ⚡ Akış Şeffaf Cam & Çift Tık Beğeni)";
+export const APP_VERSION = "8.0.3 (20 Ara 22:06 — ⚡ Akış likedSet Düzeltmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

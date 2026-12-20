@@ -32,7 +32,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.0.2";
+} from "./state.js?v=8.0.3";
 
 let db = null;
 let unsubRoom = null;

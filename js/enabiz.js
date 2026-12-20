@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.0.2";
-import { pushPersonalToCloud } from "./firebase.js?v=8.0.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.2";
-import { showToast } from "./ui.js?v=8.0.2";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.0.3";
+import { pushPersonalToCloud } from "./firebase.js?v=8.0.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.3";
+import { showToast } from "./ui.js?v=8.0.3";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },

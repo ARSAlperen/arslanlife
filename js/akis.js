@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.0.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.2";
-import { pushPersonalToCloud } from "./firebase.js?v=8.0.2";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.0.2";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.0.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.0.3";
+import { pushPersonalToCloud } from "./firebase.js?v=8.0.3";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.0.3";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -765,6 +765,7 @@ export function renderAkis() {
   }
 
   const savedSet = new Set((a.saved || []).map(x => x.id));
+  const likedSet = new Set(a.likedIds || []);
   const cards = getDisplayCards();
 
   // İlgi profili barları (Cep Kütüphanesi görünümü için)
