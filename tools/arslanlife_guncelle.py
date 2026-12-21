@@ -38,9 +38,7 @@ YAMA DOSYASI BİÇİMİ (Gemini ve Claude değişiklikleri böyle teslim eder):
 import argparse
 import base64
 import datetime
-import getpass
 import hashlib
-import io
 import json
 import os
 import re
@@ -52,7 +50,6 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
-import zipfile
 
 DEPO = "ARSAlperen/arslanlife"
 DAL = "main"
@@ -108,7 +105,12 @@ def token_iste(ayar):
     print("GitHub'a göndermek için token gerekiyor (bir kez sorulur, kullanıcı klasörüne kaydedilir).")
     print("Oluşturma: GitHub > Settings > Developer settings > Fine-grained tokens >")
     print("  Repository access: Only select > arslanlife; Permissions: Contents = Read and write")
-    tok = getpass.getpass("Token (yazdıkça görünmez): ").strip()
+    print("Token'ı kopyalayıp buraya yapıştır (sağ tık veya Ctrl+V; yapıştırırken görünür, sonra ekran temizlenir).")
+    tok = input("Token: ").strip()
+    if os.name == "nt":
+        os.system("cls")
+    else:
+        print("\033[2J\033[H", end="")
     if not tok:
         raise Hata("Token girilmedi.")
     ayar["token"] = tok
@@ -154,8 +156,9 @@ class Ag:
         self.curl = curl if (mod == "yes" or (mod == "auto" and os.name == "nt")) and curl else None
 
     def _basliklar(self, ek):
-        b = {"Accept": "application/vnd.github+json", "User-Agent": "ArslanLife-Guncelleyici/" + SURUM,
-             "X-GitHub-Api-Version": "2022-11-28"}
+        b = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if not self.curl:
+            b["User-Agent"] = "ArslanLife-Guncelleyici/" + SURUM
         if self.token:
             b["Authorization"] = "Bearer " + self.token
         b.update(ek or {})
@@ -216,8 +219,14 @@ class Ag:
                 kod, cevap = (self._curl if self.curl else self._urllib)(yontem, url, veri, b)
             except ConnectionError as e:
                 kod, cevap = -1, str(e).encode()
-            if kod == 407 or kod == -1:
-                print(f"\nAğ/proxy hatası ({'407 proxy kimlik' if kod == 407 else cevap.decode('utf-8', 'replace')[:200]}).")
+            proxy_sayfasi = kod in (401, 403, 502, 503) and cevap.lstrip()[:15].lower().startswith((b"<html", b"<!doctype"))
+            if kod == 407 or kod == -1 or proxy_sayfasi:
+                if proxy_sayfasi:
+                    metin = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", cevap.decode("utf-8", "replace"), flags=re.S | re.I)
+                    metin = " ".join(re.sub(r"<[^>]+>", " ", metin).split())[:400]
+                    print(f"\nGitHub'a değil, kurumsal proxy/güvenlik duvarına ulaşıldı (HTTP {kod}): {metin}")
+                else:
+                    print(f"\nAğ/proxy hatası ({'407 proxy kimlik' if kod == 407 else cevap.decode('utf-8', 'replace')[:200]}).")
                 if deneme < 2:
                     print("Kurumsal proxy oturumu düşmüş olabilir. Tarayıcı açılıyor; sayfa yüklenince buraya dön.")
                     try:
@@ -379,24 +388,34 @@ def komut_indir(ag, klasor, args):
 
     yedek = yedekle(klasor, cakisan, f"indir ({sha[:7]}) öncesi yerel kopyalar. GitHub'daki hâl bunların üzerine yazıldı.")
 
-    print("Arşiv indiriliyor...")
-    zbayt = ag.istek("GET", f"/repos/{DEPO}/zipball/{sha}", ham=True)
+    # codeload.github.com (zip arşivi) kurumsal ağlarda engelli olabiliyor; bu yüzden yalnızca
+    # api.github.com kullanılır ve sadece yerelde farklı olan dosyalar tek tek indirilir.
+    token_iste(ag.ayar)
+    ag.token = ag.ayar["token"]
+    indirilecek = []
+    for rel, bilgi in sorted(agac.items()):
+        if rel in korunan:
+            continue
+        tam = os.path.join(klasor, rel.replace("/", os.sep))
+        if os.path.exists(tam):
+            ham = oku_bayt(tam)
+            if blob_sha(ham) == bilgi["sha"] or blob_sha(normal(rel, ham)) == bilgi["sha"]:
+                continue
+        indirilecek.append(rel)
+    print(f"{len(indirilecek)} dosya indirilecek ({len(agac) - len(indirilecek)} dosya zaten güncel).")
     yazilan = 0
-    with zipfile.ZipFile(io.BytesIO(zbayt)) as z:
-        for bilgi in z.infolist():
-            if bilgi.is_dir():
-                continue
-            rel = bilgi.filename.split("/", 1)[1] if "/" in bilgi.filename else ""
-            if not rel or rel not in agac or rel in korunan:
-                continue
-            hedef = os.path.join(klasor, rel.replace("/", os.sep))
-            veri = z.read(bilgi)
-            if os.path.exists(hedef) and oku_bayt(hedef) == veri:
-                continue
-            os.makedirs(os.path.dirname(hedef), exist_ok=True)
-            with open(hedef, "wb") as f:
-                f.write(veri)
-            yazilan += 1
+    for i, rel in enumerate(indirilecek, 1):
+        veri = ag.istek("GET", f"/repos/{DEPO}/git/blobs/{agac[rel]['sha']}",
+                        basliklar={"Accept": "application/vnd.github.raw+json"}, ham=True)
+        if blob_sha(veri) != agac[rel]["sha"]:
+            raise Hata(f"{rel} bozuk indi (özet uyuşmuyor), tekrar dene.")
+        hedef = os.path.join(klasor, rel.replace("/", os.sep))
+        os.makedirs(os.path.dirname(hedef), exist_ok=True)
+        with open(hedef, "wb") as f:
+            f.write(veri)
+        yazilan += 1
+        if i % 10 == 0 or i == len(indirilecek):
+            print(f"   {i}/{len(indirilecek)}")
 
     silinen = []
     if taban:
