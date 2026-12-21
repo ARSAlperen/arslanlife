@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.9.0";
+} from "./state.js?v=8.10.0";
 
 let db = null;
 let authUid = "";

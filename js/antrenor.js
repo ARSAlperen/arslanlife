@@ -1,6 +1,6 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=8.9.0";
+import { state, todayISO } from "./state.js?v=8.10.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -163,9 +163,10 @@ const EXERCISE_MUSCLE = {
   incline_curl: "biceps", rope_hammer_curl: "biceps", ez_curl: "biceps",
   oh_triceps_a: "triceps", triceps_pushdown: "triceps", skullcrusher_c: "triceps"
 };
-const STRENGTH_ORDER = ["A", "B", "C"];
+// G: yaşayan programın kurduğu günlük antrenman
+const STRENGTH_TYPES = ["A", "B", "C", "G"];
 
-function daysSinceISO(iso) {
+export function daysSinceISO(iso) {
   const ms = new Date(todayISO() + "T12:00:00") - new Date(iso + "T12:00:00");
   return Number.isFinite(ms) ? Math.round(ms / 86400000) : 999;
 }
@@ -184,7 +185,7 @@ function templateMuscleSets(type) {
 }
 
 // Son `days` günde kas grubu başına yapılan setler: { "göğüs": [{ days, sets }] }
-function getRecentMuscleSets(days) {
+export function getRecentMuscleSets(days) {
   const out = {};
   const push = (m, d, sets) => { if (sets > 0) (out[m] = out[m] || []).push({ days: d, sets }); };
   state.spor.history.forEach(h => {
@@ -200,40 +201,6 @@ function getRecentMuscleSets(days) {
     }
   });
   return out;
-}
-
-// Sıradaki antrenman: en uzun süredir yapılmayan ve kasları en dinlenmiş program.
-// Yorgunluk aynı gün 1, dün 0.6, 2 gün önce 0.25, 3+ gün 0 sayılır (6 set = tam yük).
-export function getStrengthAdvice() {
-  const last = state.spor.history.find(h => STRENGTH_ORDER.includes(h.type));
-  if (!last) return { type: "A", rest: false, reason: "İlk antrenmanın, programın başından başla." };
-  const cyclic = STRENGTH_ORDER[(STRENGTH_ORDER.indexOf(last.type) + 1) % 3];
-  const recent = getRecentMuscleSets(2);
-  const decay = [1, 0.6, 0.25];
-  const fatigue = {};
-  Object.entries(recent).forEach(([m, arr]) => {
-    fatigue[m] = Math.min(1, arr.reduce((t, x) => t + (x.sets / 6) * (decay[x.days] || 0), 0));
-  });
-  const scored = STRENGTH_ORDER.map(type => {
-    const plan = templateMuscleSets(type);
-    const total = Object.values(plan).reduce((a, b) => a + b, 0);
-    const conflict = Object.entries(plan).reduce((t, [m, n]) => t + n * (fatigue[m] || 0), 0) / total;
-    const prev = state.spor.history.find(h => h.type === type);
-    const days = prev ? daysSinceISO(prev.date) : null;
-    const stale = days === null ? 1 : Math.min(Math.max(days, 0), 10) / 10;
-    return { type, days, conflict, score: stale - 2 * conflict + (type === cyclic ? 0.05 : 0) };
-  }).sort((a, b) => b.score - a.score);
-  const best = scored[0];
-  const tired = Object.entries(fatigue).filter(([, f]) => f >= 0.5).map(([m]) => m);
-  const ago = best.days === null ? "Bu programı henüz yapmadın" : (best.days === 0 ? "Bugün yaptın" : `En son ${best.days} gün önce yaptın`);
-  if (best.conflict > 0.45) {
-    return { type: best.type, rest: true, reason: `${tired.join(", ")} henüz toparlanmadı. Bugün dinlenme veya pilates daha iyi olur.` };
-  }
-  return { type: best.type, rest: false, reason: tired.length ? `${ago}. Yorgun bölgeler (${tired.join(", ")}) hesaba katıldı.` : `${ago}, kasların dinlenmiş.` };
-}
-
-export function getNextRecommendedStrength() {
-  return getStrengthAdvice().type;
 }
 
 export function parseRepRange(target) {
@@ -266,7 +233,7 @@ export function getExerciseLogs(name, max = 1) {
 }
 
 // ----- Hareket özellikleri -----
-function muscleOf(it) {
+export function muscleOf(it) {
   if (EXERCISE_MUSCLE[it.id]) return EXERCISE_MUSCLE[it.id];
   const n = exerciseKey(it.name);
   if (/face pull|rear delt|reverse|arka omuz/.test(n)) return "arka omuz";
@@ -306,11 +273,11 @@ const NEXT_BLOCK = { temel: "hacim", hacim: "guc", guc: "temel" };
 const RETURN_DAYS = 28;
 const LONG_BREAK_DAYS = 42;
 
-function isStrengthEntry(h) {
-  return STRENGTH_ORDER.includes(h.type) || (h.type === "Serbest" && Array.isArray(h.blocks) && h.blocks.length > 0);
+export function isStrengthEntry(h) {
+  return STRENGTH_TYPES.includes(h.type) || (h.type === "Serbest" && Array.isArray(h.blocks) && h.blocks.length > 0);
 }
 
-function addDaysISO(iso, n) {
+export function addDaysISO(iso, n) {
   const d = new Date(iso + "T12:00:00");
   d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -409,7 +376,7 @@ export function snoozeDeload() {
   ensureCoach().snoozeUntil = addDaysISO(todayISO(), 7);
 }
 
-function repsForPhase(tplItem, blockType, kind) {
+export function repsForPhase(tplItem, blockType, kind) {
   const { min, max } = parseRepRange(tplItem.reps);
   if (blockType !== "single" || min > 8) return tplItem.reps;
   if (kind === "hacim") return `${min + 2}-${max + (max <= 8 ? 4 : 2)}`;
@@ -419,7 +386,7 @@ function repsForPhase(tplItem, blockType, kind) {
 
 // ----- Program kurma -----
 // Aynı hareket üst üste 2 antrenmanda değiştirildiyse program artık öyle açılır.
-function getPreferredName(tplItem) {
+export function getPreferredName(tplItem) {
   const seen = [];
   for (const h of state.spor.history) {
     for (const b of (h.blocks || [])) for (const it of (b.items || [])) {
@@ -431,10 +398,10 @@ function getPreferredName(tplItem) {
 }
 
 // Set sayısı ve nedeni. Hafif hafta dışında tabandan en fazla 1 oynar.
-function getPlannedSets(tplItem, blockType, blockIdx, name, reps, phase) {
+export function getPlannedSets(tplItem, blockType, blockIdx, name, reps, phase) {
   const base = tplItem.sets;
   const less = (note) => ({ sets: Math.max(2, base - 1), note });
-  const lastStrength = state.spor.history.find(h => STRENGTH_ORDER.includes(h.type));
+  const lastStrength = state.spor.history.find(h => STRENGTH_TYPES.includes(h.type));
   if (phase?.kind === "hafif") return { sets: 2, note: "" };
   if (!lastStrength) return { sets: base, note: "" };
   const gap = daysSinceISO(lastStrength.date);
@@ -462,7 +429,7 @@ function getPlannedSets(tplItem, blockType, blockIdx, name, reps, phase) {
   return { sets: base, note: "" };
 }
 
-const emptySets = (n) => Array.from({ length: n }, () => ({ kg: "", reps: "", done: false }));
+export const emptySets = (n) => Array.from({ length: n }, () => ({ kg: "", reps: "", done: false }));
 
 export function buildWorkoutBlocks(type) {
   const phase = getPhase();
@@ -484,6 +451,9 @@ export function buildWorkoutBlocks(type) {
 }
 
 // ----- Kg önerileri -----
+// Ağrı ya da düşük hazırlık varsa kg artırma önerilmez.
+export const isTemkinli = (sess) => !!(sess?.adapt?.pain?.length || sess?.dusuk);
+
 // Antrenman başındaki öneri: son kayda, zorluk işaretine ve döneme göre.
 export function getOverloadSuggestion(ex, sore = false) {
   if (isAssisted(ex.name)) return null;
@@ -636,7 +606,7 @@ export function applyAdaptation(sess) {
 }
 
 // ----- Kas haritası -----
-const WEEKLY_SETS = { "göğüs": [10, 18], "sırt": [10, 20], omuz: [8, 18], "arka omuz": [6, 14], biceps: [8, 16], triceps: [8, 16] };
+export const WEEKLY_SETS = { "göğüs": [10, 18], "sırt": [10, 20], omuz: [8, 18], "arka omuz": [6, 14], biceps: [8, 16], triceps: [8, 16] };
 
 export function getMuscleMap() {
   const recent = getRecentMuscleSets(6);

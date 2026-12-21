@@ -102,7 +102,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ## Spor modülü kuralları (v8.6.0)
 - Bacak günü bilerek yok: ALPEREN bacağı pilatesle çalıştırıyor. Önerme.
 - Hareket geçmişi, rekor ve kg önerisi hareketin **adına** göre eşleşir (`exerciseKey`), kimliğe göre değil. Şablondaki adları değiştirmek geçmişi koparır.
-- Sıradaki antrenman `getStrengthAdvice()`: son yapılma günü ve kas yorgunluğu. Yeni şablon hareketi eklenince `EXERCISE_MUSCLE` tablosuna da ekle.
+- Sıradaki antrenmanı `getGunProgrami()` kurar (`js/program.js`, bkz. Yaşayan program). Yeni şablon hareketi eklenince `EXERCISE_MUSCLE` tablosuna da ekle.
 - Set sayısı `getPlannedSets()` ile tabandan en fazla 1 oynar ve nedeni ekranda yazar.
 - Set girişinde silik tekrar yazısı her zaman hedeftir, önceki tekrar değildir. Aynı bölgeyi çalıştıran iki ana hareket arka arkaya konmaz.
 - Uyku kartı Vücut modülündedir.
@@ -122,6 +122,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Serbest sorular `sendSporCoachMessage` ile Gemini'ye gider: antrenmanda hızlı model ve 40 kelime, dışarıda daha bilgili model ve 110 kelime. Cevap akarak yazılır (`onText`).
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
+
+## Yaşayan program (v8.10.0, `js/program.js`)
+- `getGunProgrami()` her gün programı yeniden kurar: son 7 günün set açığı, kas yorgunluğu, seçilen süre (`coach.sure`) ve hazırlık puanı. A/B/C şablonları hareket havuzudur, elle de başlatılabilir.
+- Sıralama `kur()` içindedir: aynı bölgenin iki ana hareketi arka arkaya gelmez, küçük hareketler süpersettir. Çok az kas uygunsa (30-45 dk) istisna olabilir.
+- Hazırlık puanı (`getHazirlik`): his (`coach.gun`), uyku ve son yük. Düşükse süre %25 kısalır.
+- 12 haftalık hedef (`coach.hedef`): yalnız ana harekete konur, program o hareketi öne alır.
+- Hafta raporu (`getHaftaRaporu(geri)`): Bugün'de pazar ve pazartesi, Gelişim'de her zaman; `tekSey` tek öneridir.
+- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Üstteki plan şeridi (`renderPlanHtml`) günün özetidir.
 
 ## Spor ekranı (v8.9.0)
 - Üç sekme: Bugün (`ozet`), Gelişim (`analitik`, içinde Gidişat ve Geçmiş), Koç (`hoca`). Eski sekme adları kısayollarda yaşadığı için `setSporTab` onları çevirir.

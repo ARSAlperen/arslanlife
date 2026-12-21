@@ -1,20 +1,27 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.9.0";
-import { getHedef, setKg, restFor, rirText } from "./koc.js?v=8.9.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange } from "./antrenor.js?v=8.9.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.10.0";
+import { getHedef, setKg, rirText } from "./koc.js?v=8.10.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange } from "./antrenor.js?v=8.10.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
 
-let hooks = { render() {}, finishSet() {}, undoSet() {} };
+let hooks = { render() {}, finishSets() {}, undoSet() {} };
 export function registerOdakHooks(h) { hooks = { ...hooks, ...h }; }
 
-let taslak = { key: "", kg: 0, reps: 0 }; // ekrandaki, henüz işaretlenmemiş değerler
+let taslak = {}; // ekrandaki, henüz işaretlenmemiş değerler: { anahtar: { kg, reps } }
 
 const getSess = () => state.spor.activeSession;
 const blockLeft = (b) => b.items.some(it => it.sets.some(s => !s.done));
+
+// Bu turda yapılacaklar: tek harekette bir set, süpersette aynı sıradaki iki set.
+function getTur(sess) {
+  const h = getHedef(sess);
+  if (!h) return [];
+  return h.block.items.map((ex, iIdx) => ({ ...h, ex, iIdx })).filter(x => x.ex.sets[h.sIdx] && !x.ex.sets[h.sIdx].done);
+}
 
 // Hazır gelen tekrar: bugünkü önceki set, yoksa aynı kg ile geçen seferki, yoksa hedefin altı.
 function hazirTekrar(h, kg) {
@@ -27,28 +34,76 @@ function hazirTekrar(h, kg) {
   return last && num(last.kg) === kg && num(last.reps) ? Math.min(max, num(last.reps)) : min;
 }
 
+const anahtar = (sess, h) => [sess.id, h.block.id, h.iIdx, h.sIdx, h.ex.name].join("|");
+
 function getTaslak(sess, h) {
-  const key = [sess.id, h.block.id, h.iIdx, h.sIdx, h.ex.name].join("|");
-  if (taslak.key !== key) {
+  const key = anahtar(sess, h);
+  if (!taslak[key]) {
+    // Yalnız bu turun değerleri tutulur.
+    const bu = getTur(sess).map(x => anahtar(sess, x));
+    taslak = Object.fromEntries(Object.entries(taslak).filter(([k]) => bu.includes(k)));
     const kg = setKg(sess, h);
-    taslak = { key, kg, reps: hazirTekrar(h, kg) };
+    taslak[key] = { kg, reps: hazirTekrar(h, kg) };
   }
-  return taslak;
+  return taslak[key];
 }
 
-function satir(label, field, value, bos) {
+const KISA = [
+  [/hammer/, "Hammer"], [/face pull|pull-apart/, "Face Pull"], [/rear delt|reverse pec/, "Arka omuz"], [/lateral raise/, "Yan omuz"],
+  [/shoulder press|arnold/, "Omuz press"], [/triceps|pushdown|skullcrusher|overhead/, "Triceps"], [/curl/, "Biceps"],
+  [/straight-arm|pullover/, "Pullover"], [/pull-up|barfiks/, "Barfiks"], [/pulldown/, "Lat pulldown"], [/single-arm|tek kol/, "Tek kol row"], [/row/, "Row"],
+  [/fly|pec deck/, "Fly"], [/incline/, "Incline"], [/dips/, "Dips"], [/chest press|bench/, "Göğüs press"]
+];
+const kisaAd = (name) => KISA.find(([re]) => re.test(String(name).toLowerCase()))?.[1] || String(name).split(/[(/]/)[0].trim().slice(0, 16);
+
+// Günün planı tek bakışta: yapılan ✓, sıradaki renkli, dokununca o harekete geçer.
+export function renderPlanHtml(sess) {
+  const h = getHedef(sess);
+  return sess.blocks.map((b, bIdx) => {
+    const sets = b.items.flatMap(it => it.sets);
+    const done = sets.filter(s => s.done).length;
+    const bitti = done === sets.length;
+    return `<button type="button" class="plan-chip ${h?.bIdx === bIdx ? "simdi" : (bitti ? "bitti" : "")}" onclick="odakSec(${bIdx})">${bitti ? "✓ " : ""}${escapeHtml(b.items.map(it => kisaAd(it.name)).join(" + "))}${bitti ? "" : ` <b>${done}/${sets.length}</b>`}</button>`;
+  }).join("");
+}
+
+function satir(iIdx, label, field, value, bos) {
   return `
         <div class="odak-satir">
-          <button type="button" onclick="odakAdim('${field}',-1)" aria-label="${label} azalt">−</button>
-          <label><input data-odak="${field}" type="number" inputmode="${field === "kg" ? "decimal" : "numeric"}" step="any" min="0" value="${value || ""}" placeholder="${bos}" onfocus="this.select()" oninput="odakYaz('${field}',this.value)" /><span>${label}</span></label>
-          <button type="button" onclick="odakAdim('${field}',1)" aria-label="${label} artır">+</button>
+          <button type="button" onclick="odakAdim(${iIdx},'${field}',-1)" aria-label="${label} azalt">−</button>
+          <label><input data-odak="${iIdx}-${field}" type="number" inputmode="${field === "kg" ? "decimal" : "numeric"}" step="any" min="0" value="${value || ""}" placeholder="${bos}" onfocus="this.select()" oninput="odakYaz(${iIdx},'${field}',this.value)" /><span>${label}</span></label>
+          <button type="button" onclick="odakAdim(${iIdx},'${field}',1)" aria-label="${label} artır">+</button>
         </div>`;
 }
 
+function hareketHtml(sess, h, ikili) {
+  const { ex } = h;
+  const t = getTaslak(sess, h);
+  const last = getExerciseLogs(ex.name)[0];
+  const gecen = last ? escapeHtml(last.sets.map(s => `${s.kg || "-"}×${s.reps || "-"}`).join(", ")) : "";
+  const setler = ex.sets.map((s, i) => s.done
+    ? `<button type="button" class="chip active-green" onclick="odakDuzelt(${h.bIdx},${h.iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</button>`
+    : `<span class="chip ${i === h.sIdx ? "active" : ""}">${i + 1}</span>`).join("");
+  const kgSatir = satir(h.iIdx, isAssisted(ex.name) ? "kg yardım" : "kg", "kg", t.kg, isBodyweight(ex.name) ? "vücut" : "kg?");
+  const tekrarSatir = satir(h.iIdx, "tekrar", "reps", t.reps, "0");
+  return `
+        <div class="row" style="align-items:flex-start;">
+          <div style="flex:1;min-width:0;">
+            <div ${ikili ? `class="tek-satir"` : ""} style="font-weight:800;font-size:${ikili ? 16 : 19}px;line-height:1.25;">${ikili ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
+            <div ${ikili ? `class="tek-satir"` : ""} style="font-size:13px;margin-top:4px;">🎯 ${escapeHtml(ex.repsTarget)} tekrar <span class="muted">${ikili ? (gecen ? `• Geçen ${gecen}` : "") : `• ${rirText()}`}</span></div>
+            ${gecen && !ikili ? `<div class="muted" style="font-size:12px;margin-top:2px;">Geçen (${formatShortDate(last.date)}): ${gecen}</div>` : ""}
+            ${ex.setsNote ? `<div class="muted ${ikili ? "tek-satir" : ""}" style="font-size:12px;margin-top:2px;">${escapeHtml(ex.setsNote)}</div>` : ""}
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄${ikili ? "" : " Değiştir"}</button>
+        </div>
+        <div class="chip-wrap" style="margin:${ikili ? "6px 0 0" : "12px 0 4px"};">${setler}</div>
+        ${ikili ? `<div class="odak-ikili">${kgSatir}${tekrarSatir}</div>` : kgSatir + tekrarSatir}`;
+}
+
 export function renderOdakHtml(sess) {
-  const h = getHedef(sess);
-  const liste = renderListe(sess, h);
-  if (!h) {
+  const tur = getTur(sess);
+  const liste = renderListe(sess);
+  if (!tur.length) {
     const any = sess.blocks.length > 0;
     return `
       <div class="card" id="odak" style="text-align:center;padding:26px 16px;">
@@ -56,84 +111,65 @@ export function renderOdakHtml(sess) {
         <div style="font-weight:800;font-size:18px;margin-top:6px;">${any ? "Tüm setler tamam" : "Hareket ekleyerek başla"}</div>
       </div>${liste}`;
   }
-  const { ex, block } = h;
-  const t = getTaslak(sess, h);
-  const last = getExerciseLogs(ex.name)[0];
-  const es = block.items.length > 1 ? block.items.filter(it => it !== ex).map(it => it.name).join(", ") : "";
-  const done = ex.sets.map((s, i) => s.done
-    ? `<button type="button" class="chip active-green" onclick="odakDuzelt(${h.bIdx},${h.iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</button>`
-    : `<span class="chip ${i === h.sIdx ? "active" : ""}">${i + 1}</span>`).join("");
-  const kgBos = isBodyweight(ex.name) ? "vücut" : "kg?";
+  const { bIdx, block, sIdx } = tur[0];
+  const superset = block.items.length > 1;
+  const ex = tur[0].ex;
   return `
       <div class="card" id="odak">
-        <div class="row" style="align-items:flex-start;">
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:19px;line-height:1.25;">${escapeHtml(ex.name)}</div>
-            <div style="font-size:13px;margin-top:4px;">🎯 ${escapeHtml(ex.repsTarget)} tekrar <span class="muted">• ${rirText()}</span></div>
-            ${last ? `<div class="muted" style="font-size:12px;margin-top:2px;">Geçen (${formatShortDate(last.date)}): ${escapeHtml(last.sets.map(s => `${s.kg || "-"}×${s.reps || "-"}`).join(", "))}</div>` : ""}
-            ${ex.setsNote ? `<div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(ex.setsNote)}</div>` : ""}
-            ${es ? `<div style="font-size:12px;margin-top:2px;">⚡ Süperset: ${escapeHtml(es)}</div>` : ""}
-          </div>
-          <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄 Değiştir</button>
-        </div>
-        <div class="chip-wrap" style="margin:12px 0 4px;">${done}</div>
-        ${satir(isAssisted(ex.name) ? "kg yardım" : "kg", "kg", t.kg, kgBos)}
-        ${satir("tekrar", "reps", t.reps, "0")}
-        <button type="button" class="btn btn-green odak-bitti" onclick="odakBitti()">✓ Set ${h.sIdx + 1} bitti</button>
-        <div style="display:flex;gap:6px;margin-top:8px;">
-          <button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${h.bIdx},${h.iIdx})">+ Set</button>
-          ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${h.bIdx},${h.iIdx})">− Set</button>` : ""}
+        ${tur.map(h => hareketHtml(sess, h, superset)).join(`<div style="border-top:1px solid var(--card-border);margin:9px 0;"></div>`)}
+        <button type="button" class="btn btn-green odak-bitti" onclick="odakBitti()">✓ ${superset && tur.length > 1 ? `Tur ${sIdx + 1} bitti (ikisi de)` : `Set ${sIdx + 1} bitti`}</button>
+        <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+          ${superset ? "" : `<button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},0)">+ Set</button>
+          ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},0)">− Set</button>` : ""}`}
           <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki hareket ›</button>
+          ${superset ? `<span class="muted" style="font-size:12px;">⚡ Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}
         </div>
       </div>${liste}`;
 }
 
-function renderListe(sess, h) {
-  if (!sess.blocks.length) return "";
-  return `
-      <div class="card">
-        <div class="row" style="margin-bottom:4px;">
-          <div style="font-weight:700;font-size:13.5px;">Bugünün hareketleri</div>
-          <button class="btn btn-xs btn-ghost" onclick="odakListe()">📋 Tüm setler</button>
-        </div>
-        ${sess.blocks.map((b, bIdx) => {
-          const sets = b.items.flatMap(it => it.sets);
-          const done = sets.filter(s => s.done).length;
-          const now = h?.bIdx === bIdx;
-          return `
-        <div class="list-item" style="cursor:pointer;${now ? "font-weight:700;" : ""}${done === sets.length ? "opacity:0.55;" : ""}" onclick="odakSec(${bIdx})">
-          <span style="font-size:13px;">${done === sets.length ? "✅" : (now ? "▶️" : "▫️")} ${escapeHtml(b.items.map(it => it.name).join(" + "))}</span>
-          <span class="muted" style="font-size:12px;">${done}/${sets.length}</span>
-        </div>`;
-        }).join("")}
-      </div>`;
+function renderListe(sess) {
+  return sess.blocks.length ? `<button class="btn btn-sm btn-ghost" style="margin-bottom:12px;" onclick="odakListe()">📋 Tüm setleri göster</button>` : "";
 }
 
-export function odakYaz(field, value) { taslak[field] = Math.max(0, num(value)); }
+function turdaki(iIdx) {
+  const sess = getSess();
+  const h = sess && getTur(sess).find(x => x.iIdx === iIdx);
+  return h ? getTaslak(sess, h) : null;
+}
 
-export function odakAdim(field, yon) {
-  const v = taslak[field];
-  if (field === "reps") taslak.reps = Math.max(1, v + yon);
+export function odakYaz(iIdx, field, value) {
+  const t = turdaki(iIdx);
+  if (t) t[field] = Math.max(0, num(value));
+}
+
+export function odakAdim(iIdx, field, yon) {
+  const t = turdaki(iIdx);
+  if (!t) return;
+  const v = t[field];
+  if (field === "reps") t.reps = Math.max(1, v + yon);
   else {
     // Aşağı inerken bir alt basamağın adımı kullanılır ki 25 → 23 → 25 aynı yoldan dönsün.
     const step = yon > 0 ? (v ? kgStep(v) : 2.5) : (v <= 2.5 ? v : kgStep(v - 0.1));
-    taslak.kg = Math.max(0, Math.round((v + yon * step) * 10) / 10);
+    t.kg = Math.max(0, Math.round((v + yon * step) * 10) / 10);
   }
-  const el = document.querySelector(`#odak [data-odak="${field}"]`);
-  if (el) el.value = taslak[field] || "";
+  const el = document.querySelector(`#odak [data-odak="${iIdx}-${field}"]`);
+  if (el) el.value = t[field] || "";
 }
 
 export function odakBitti() {
   const sess = getSess();
-  const h = sess && getHedef(sess);
-  if (!h) return;
-  const t = getTaslak(sess, h);
-  if (!t.reps) { document.querySelector('#odak [data-odak="reps"]')?.focus(); return; }
-  const set = h.ex.sets[h.sIdx];
-  set.kg = t.kg ? String(t.kg) : "";
-  set.reps = String(t.reps);
+  const tur = sess ? getTur(sess) : [];
+  if (!tur.length) return;
+  const degerler = tur.map(h => ({ h, t: getTaslak(sess, h) }));
+  const eksik = degerler.find(({ t }) => !t.reps);
+  if (eksik) { document.querySelector(`#odak [data-odak="${eksik.h.iIdx}-reps"]`)?.focus(); return; }
   document.activeElement?.blur?.();
-  hooks.finishSet(h.bIdx, h.iIdx, h.sIdx, restFor(h));
+  degerler.forEach(({ h, t }) => {
+    const set = h.ex.sets[h.sIdx];
+    set.kg = t.kg ? String(t.kg) : "";
+    set.reps = String(t.reps);
+  });
+  hooks.finishSets(tur.map(h => [h.bIdx, h.iIdx, h.sIdx]), tur[0].block.rest);
 }
 
 // Yapılmış sete dokununca tekrar açılır; değerleri durur, düzeltip yeniden işaretlenir.

@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.9.0 (21 Ara 20:56 — Spor sadeleşti: tek hareketlik antrenman ekranı, 3 sekme, Beslenme ayrı modül)";
+export const APP_VERSION = "8.10.0 (21 Ara 21:03 — Yaşayan program, hazırlık puanı, 12 haftalık hedef, hafta raporu, süperset ekranı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

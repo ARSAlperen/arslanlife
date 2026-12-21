@@ -1,13 +1,13 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.9.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.9.0";
-import { warmGemini } from "./gemini.js?v=8.9.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.10.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.10.0";
+import { warmGemini } from "./gemini.js?v=8.10.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
-  getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, itemTouched
-} from "./antrenor.js?v=8.9.0";
+  getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, itemTouched, isTemkinli as isSore
+} from "./antrenor.js?v=8.10.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -59,7 +59,6 @@ function getSonSet(sess) {
   return set?.done ? { bIdx, iIdx: x.i, sIdx: x.s, ex, set, block: sess.blocks[bIdx] } : null;
 }
 
-const isSore = (sess) => !!sess.adapt?.pain?.length;
 const doneSets = (sess) => sess.blocks.flatMap(b => b.items.flatMap(it => it.sets.filter(s => s.done)));
 export const restFor = (h) => h.iIdx === h.block.items.length - 1 ? h.block.rest : 0;
 
@@ -161,7 +160,7 @@ function setYorumu(sess, x) {
   const live = getLiveAdvice(ex, isSore(sess));
   const next = getHedef(sess);
   const then = live && next?.ex === ex ? live.text
-    : (next ? (restFor(x) ? `Sırada ${next.ex.name}.` : `Dinlenmeden ${next.ex.name}.`) : "Son setti, bitirdin!");
+    : (next ? (next.block.items.length > 1 && restFor(x) ? (next.block === x.block ? `Sırada tur ${next.sIdx + 1}, yine ikisi arka arkaya.` : "Sırada süperset, ikisi ekranda.") : restFor(x) ? `Sırada ${next.ex.name}.` : `Dinlenmeden ${next.ex.name}.`) : "Son setti, bitirdin!");
   if (!isAssisted(ex.name) && kg) {
     const lastTop = Math.max(0, ...(getExerciseLogs(ex.name)[0]?.sets || []).map(s => num(s.kg)));
     if (lastTop && kg >= lastTop + 5 && kg > lastTop * 1.25) return `⚠️ Geçen sefer en çok ${lastTop} kg'dı, şimdi ${kg} yazdın. Yanlışsa düzelt, doğruysa formu koru.`;
