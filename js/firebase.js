@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.6.0";
+} from "./state.js?v=8.7.0";
 
 let db = null;
 let authUid = "";
@@ -581,6 +581,7 @@ export async function initFirebase() {
               sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
               timerMuted: !!data.spor.timerMuted,
+              coach: data.spor.coach && typeof data.spor.coach === "object" ? data.spor.coach : (state.spor?.coach || null),
               nutrition: {
                 targets: { ...DEFAULT_STATE.spor.nutrition.targets, ...(cloudNut.targets || {}) },
                 days: cloudNut.days && typeof cloudNut.days === "object" ? cloudNut.days : {},
