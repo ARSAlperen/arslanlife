@@ -1,11 +1,11 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.3";
-import { showToast } from "./ui.js?v=8.2.3";
-import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.2.3";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.2.3";
-import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.2.3";
-import { detectAisle } from "./liste.js?v=8.2.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.4";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.4";
+import { showToast } from "./ui.js?v=8.2.4";
+import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.2.4";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.2.4";
+import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.2.4";
+import { detectAisle } from "./liste.js?v=8.2.4";
 
 let jarvisBusy = false;
 let jarvisDraft = "";

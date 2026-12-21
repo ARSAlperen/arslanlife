@@ -20,7 +20,8 @@ async function ensureFirebaseSdk() {
           getDoc: fsMod.getDoc,
           onSnapshot: fsMod.onSnapshot,
           getAuth: authMod.getAuth,
-          signInAnonymously: authMod.signInAnonymously
+          signInAnonymously: authMod.signInAnonymously,
+          signInWithEmailAndPassword: authMod.signInWithEmailAndPassword
         };
         return fbSdk;
       }),
@@ -35,11 +36,12 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.2.3";
+} from "./state.js?v=8.2.4";
 
 let db = null;
 let authUid = "";
 let authError = "";
+let authEmail = "";
 let unsubRoom = null;
 let unsubProfile = null;
 let unsubPartner = null;
@@ -423,12 +425,30 @@ export async function initFirebase() {
     // kimlik istemeye başlamadan önce bu cihazın UID'si Tanılama ekranında görünür.
     authUid = "";
     authError = "";
-    try {
-      const cred = await sdk.signInAnonymously(sdk.getAuth(app));
-      authUid = cred?.user?.uid || "";
-    } catch (e) {
-      authError = e?.code || e?.message || "auth_error";
-      console.warn("Anonim Firebase girişi yapılamadı:", authError);
+    authEmail = "";
+    const auth = sdk.getAuth(app);
+    // Kalıcı giriş: Ayarlar'daki e-posta + parola ile giriş yapılırsa kimlik (UID) telefon
+    // değişse, uygulama silinse ya da önbellek temizlense bile aynı kalır.
+    const girisEposta = (state.config.authEmail || "").trim();
+    const girisParola = state.config.authPass || "";
+    if (girisEposta && girisParola) {
+      try {
+        const cred = await sdk.signInWithEmailAndPassword(auth, girisEposta, girisParola);
+        authUid = cred?.user?.uid || "";
+        authEmail = cred?.user?.email || girisEposta;
+      } catch (e) {
+        authError = (e?.code || e?.message || "auth_error") + " (e-posta girişi)";
+        console.warn("E-posta ile giriş yapılamadı:", authError);
+      }
+    }
+    if (!authUid) {
+      try {
+        const cred = await sdk.signInAnonymously(auth);
+        authUid = cred?.user?.uid || "";
+      } catch (e) {
+        authError = authError || e?.code || e?.message || "auth_error";
+        console.warn("Anonim Firebase girişi yapılamadı:", authError);
+      }
     }
 
     const room = getRoomCode();
@@ -630,13 +650,14 @@ export async function diagnoseCloudConnection() {
     await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     return {
       ok: true,
-      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")"}.`
+      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authEmail ? "E-posta " + authEmail : (authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")")}${authEmail || !authError ? "" : " [" + authError + "]"}.`
     };
   } catch (e) {
     const hint = (e.code === "permission-denied")
       ? `Firestore güvenlik kuralı "${room}" odasına izin vermiyor olabilir. Oda kodunun ARSLAN olduğundan emin olun.`
       : (e.message || e.code);
-    return { ok: false, message: `❌ Bulut erişim hatası: ${hint}` };
+    const kimlik = authEmail ? `E-posta ${authEmail}` : (authUid ? `Anonim UID ${authUid}` : `Yok (${authError || "giriş yapılmadı"})`);
+    return { ok: false, message: `❌ Bulut erişim hatası: ${hint} • Kimlik: ${kimlik}` };
   }
 }
 

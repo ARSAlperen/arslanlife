@@ -1,16 +1,16 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.2.3";
-import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.2.3";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.2.4";
+import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.2.4";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.2.3";
-import { pushSharedToCloud } from "./firebase.js?v=8.2.3";
-import { callGemini } from "./gemini.js?v=8.2.3";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.2.3";
-import { getDayNutrition } from "./beslenme.js?v=8.2.3";
-import { getPendingTasks } from "./liste.js?v=8.2.3";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.2.3";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.2.3";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.2.3";
+} from "./state.js?v=8.2.4";
+import { pushSharedToCloud } from "./firebase.js?v=8.2.4";
+import { callGemini } from "./gemini.js?v=8.2.4";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.2.4";
+import { getDayNutrition } from "./beslenme.js?v=8.2.4";
+import { getPendingTasks } from "./liste.js?v=8.2.4";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.2.4";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.2.4";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.2.4";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {

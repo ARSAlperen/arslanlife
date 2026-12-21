@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.2.3 (21 Ara — 🔒 Güvenlik: GitHub token buluttan kaldırıldı, anonim Firebase girişi)";
+export const APP_VERSION = "8.2.4 (21 Ara 18:00 — Kalıcı e-posta girişi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -39,6 +39,8 @@ export const DEFAULT_STATE = {
     profile: "alperen",
     room: "ARSLAN",
     firebaseRaw: "",
+    authEmail: "",
+    authPass: "",
     tmdbKey: "",
     omdbKey: "",
     geminiKey: "",
