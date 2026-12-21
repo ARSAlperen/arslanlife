@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.5.1 (21 Ara 19:09 — Zaman çizgisine fatura, harcama, kitap ve ilaç kayıtları)";
+export const APP_VERSION = "8.5.2 (21 Ara 19:24 — Sadeleştirme: Akış kutucuğu, müzik filtreleri açılır bölüm)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

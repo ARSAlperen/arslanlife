@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.5.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.5.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.1";
-import { showToast } from "./ui.js?v=8.5.1";
-import { sendNtfy } from "./notify.js?v=8.5.1";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.5.2";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.5.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.2";
+import { showToast } from "./ui.js?v=8.5.2";
+import { sendNtfy } from "./notify.js?v=8.5.2";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -1837,6 +1837,8 @@ export function renderMuzik() {
               ${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? 'active-amber' : ''}" style="font-size:11.5px;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}
             </div>` : ""}
 
+          <details style="margin:4px 0 8px;" ${window.__musicAdvOpen ? "open" : ""} ontoggle="window.__musicAdvOpen = this.open">
+          <summary style="font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 0;">🎛️ Daha fazla ayar <span class="muted" style="font-weight:400;">(stil, dönem, akış, dil, süre)</span></summary>
           <div class="muted" style="margin-bottom:6px;">Keşif Stili & Dönem / Tempo</div>
           <div class="chip-wrap">
             ${STYLES.map(s => `<div class="chip ${selectedStyle === s ? 'active-purple' : ''}" onclick="setMusicStyle('${s}')">${s}</div>`).join("")}
@@ -1859,6 +1861,7 @@ export function renderMuzik() {
           <div class="chip-wrap">
             ${[1, 2, 4, 6].map(h => `<div class="chip ${selectedHours === h ? 'active-amber' : ''}" onclick="setMusicHours(${h})">⏱️ ${h} Saat <span style="opacity:0.75;font-size:10.5px;">(~${h * 17})</span></div>`).join("")}
           </div>
+          </details>
         ` : `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⚙️ ${escapeHtml(filterSummary)}${selectedEra !== "Karışık" ? ` • ${escapeHtml(selectedEra)}` : ""}${selectedArc !== "Akıcı" ? ` • ${escapeHtml(selectedArc)}` : ""}</div>`}
 
         <div class="chip-wrap" style="margin-bottom:8px;">
