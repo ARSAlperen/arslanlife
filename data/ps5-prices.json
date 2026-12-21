@@ -1,37 +1,8 @@
 {
-  "updatedAt": "2026-12-20T20:30:37.215962+00:00",
+  "updatedAt": "2026-12-21T16:43:34.697254+00:00",
   "source": "PlayStation Store TR",
-  "count": 104,
+  "count": 107,
   "deals": [
-    {
-      "id": "EP4062-PPSA02874_00-SRTTRPS5SIEE0000",
-      "name": "Saints Row: The Third Remastered",
-      "basePrice": 1299.0,
-      "discountedPrice": 129.9,
-      "basePriceText": "1.299,00 TL",
-      "discountedPriceText": "129,90 TL",
-      "discountPct": 90,
-      "platforms": [
-        "PS4",
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202011/0204/ImZCU4uGLhlKjzNWbRVH5TDg.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP4062-PPSA02874_00-SRTTRPS5SIEE0000",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 129.9,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        129.9,
-        129.9,
-        129.9,
-        129.9,
-        129.9,
-        129.9
-      ]
-    },
     {
       "id": "EP2330-PPSA27623_00-ASTRONEER0000000",
       "name": "ASTRONEER",
@@ -46,6 +17,37 @@
       ],
       "cover": "https://image.api.playstation.com/vulcan/img/rnd/202112/2003/dKnR2UKOsHU0HohTgWdpkOtU.jpg",
       "url": "https://store.playstation.com/tr-tr/product/EP2330-PPSA27623_00-ASTRONEER0000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 129.9,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        129.9,
+        129.9,
+        129.9,
+        129.9,
+        129.9,
+        129.9,
+        129.9,
+        129.9
+      ]
+    },
+    {
+      "id": "EP4062-PPSA02874_00-SRTTRPS5SIEE0000",
+      "name": "Saints Row: The Third Remastered",
+      "basePrice": 1299.0,
+      "discountedPrice": 129.9,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "129,90 TL",
+      "discountPct": 90,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202011/0204/ImZCU4uGLhlKjzNWbRVH5TDg.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP4062-PPSA02874_00-SRTTRPS5SIEE0000",
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
@@ -88,6 +90,7 @@
         174.9,
         174.9,
         174.9,
+        174.9,
         174.9
       ]
     },
@@ -112,6 +115,7 @@
       "lowestPrice": 384.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        384.9,
         384.9,
         384.9,
         384.9,
@@ -145,6 +149,7 @@
         386.85,
         386.85,
         386.85,
+        386.85,
         386.85
       ]
     },
@@ -171,6 +176,7 @@
       "priceHistory": [
         299.99,
         299.99,
+        299.99,
         299.99
       ]
     },
@@ -195,6 +201,7 @@
       "lowestPrice": 319.8,
       "isAllTimeLow": true,
       "priceHistory": [
+        319.8,
         319.8,
         319.8,
         319.8,
@@ -230,6 +237,7 @@
         429.8,
         429.8,
         429.8,
+        429.8,
         429.8
       ]
     },
@@ -258,6 +266,7 @@
         515.8,
         515.8,
         515.8,
+        515.8,
         515.8
       ]
     },
@@ -281,6 +290,7 @@
       "lowestPrice": 769.8,
       "isAllTimeLow": true,
       "priceHistory": [
+        769.8,
         769.8,
         769.8,
         769.8,
@@ -316,6 +326,7 @@
         107.25,
         107.25,
         107.25,
+        107.25,
         107.25
       ]
     },
@@ -340,6 +351,7 @@
       "lowestPrice": 139.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        139.75,
         139.75,
         139.75,
         139.75,
@@ -374,6 +386,7 @@
         174.75,
         174.75,
         174.75,
+        174.75,
         174.75
       ]
     },
@@ -398,6 +411,7 @@
       "lowestPrice": 190.67,
       "isAllTimeLow": true,
       "priceHistory": [
+        190.67,
         190.67,
         190.67,
         190.67,
@@ -432,6 +446,7 @@
         212.25,
         212.25,
         212.25,
+        212.25,
         212.25
       ]
     },
@@ -461,36 +476,8 @@
         299.75,
         299.75,
         299.75,
+        299.75,
         299.75
-      ]
-    },
-    {
-      "id": "EP0096-PPSA35154_00-HNREMASTERED0000",
-      "name": "Hello Neighbor",
-      "basePrice": 1299.0,
-      "discountedPrice": 324.75,
-      "basePriceText": "1.299,00 TL",
-      "discountedPriceText": "324,75 TL",
-      "discountPct": 75,
-      "platforms": [
-        "PS4",
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1811/e4ac1f4c7e03c7c863c84d91ab8e3a6ac764de5ecd6f74df.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/EP0096-PPSA35154_00-HNREMASTERED0000",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 324.75,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        324.75,
-        324.75,
-        324.75,
-        324.75,
-        324.75,
-        324.75
       ]
     },
     {
@@ -514,6 +501,7 @@
       "lowestPrice": 324.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        324.75,
         324.75,
         324.75,
         324.75,
@@ -549,35 +537,38 @@
         324.75,
         324.75,
         324.75,
+        324.75,
         324.75
       ]
     },
     {
-      "id": "EP0102-PPSA07412_00-RE4RMAINGAME0000",
-      "name": "Resident Evil 4 PS4 & PS5",
-      "basePrice": 1399.0,
-      "discountedPrice": 349.75,
-      "basePriceText": "1.399,00 TL",
-      "discountedPriceText": "349,75 TL",
+      "id": "EP0096-PPSA35154_00-HNREMASTERED0000",
+      "name": "Hello Neighbor",
+      "basePrice": 1299.0,
+      "discountedPrice": 324.75,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "324,75 TL",
       "discountPct": 75,
       "platforms": [
         "PS4",
         "PS5"
       ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202210/0712/PjIoeaMt833otj5HukAWGfui.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA07412_00-RE4RMAINGAME0000",
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202603/1811/e4ac1f4c7e03c7c863c84d91ab8e3a6ac764de5ecd6f74df.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0096-PPSA35154_00-HNREMASTERED0000",
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
       "isNewDeal": false,
-      "lowestPrice": 349.75,
+      "lowestPrice": 324.75,
       "isAllTimeLow": true,
       "priceHistory": [
-        349.75,
-        349.75,
-        349.75,
-        349.75,
-        349.75
+        324.75,
+        324.75,
+        324.75,
+        324.75,
+        324.75,
+        324.75,
+        324.75
       ]
     },
     {
@@ -606,6 +597,7 @@
         349.75,
         349.75,
         349.75,
+        349.75,
         349.75
       ]
     },
@@ -629,6 +621,7 @@
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.75,
         349.75,
         349.75,
         349.75,
@@ -663,6 +656,7 @@
         349.75,
         349.75,
         349.75,
+        349.75,
         349.75
       ]
     },
@@ -692,36 +686,8 @@
         624.75,
         624.75,
         624.75,
+        624.75,
         624.75
-      ]
-    },
-    {
-      "id": "EP0001-PPSA13960_00-EDITIONDELUXE000",
-      "name": "Assassin's Creed® Mirage Lüks Sürüm",
-      "basePrice": 1049.0,
-      "discountedPrice": 314.7,
-      "basePriceText": "1.049,00 TL",
-      "discountedPriceText": "314,70 TL",
-      "discountPct": 70,
-      "platforms": [
-        "PS4",
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202304/2714/92a7017693d8155b2838cb6cf7ec19320dc563bf059b8547.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/EP0001-PPSA13960_00-EDITIONDELUXE000",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 314.7,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        314.7,
-        314.7,
-        314.7,
-        314.7,
-        314.7,
-        314.7
       ]
     },
     {
@@ -750,6 +716,7 @@
         314.7,
         314.7,
         314.7,
+        314.7,
         314.7
       ]
     },
@@ -767,6 +734,37 @@
       ],
       "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202311/3019/1a880851f40569c0e5b3377d142eff7a230d6d2e5f1df3f5.png",
       "url": "https://store.playstation.com/tr-tr/product/EP4805-PPSA17815_00-0116471426676322",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 314.7,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        314.7,
+        314.7,
+        314.7,
+        314.7,
+        314.7,
+        314.7,
+        314.7,
+        314.7
+      ]
+    },
+    {
+      "id": "EP0001-PPSA13960_00-EDITIONDELUXE000",
+      "name": "Assassin's Creed® Mirage Lüks Sürüm",
+      "basePrice": 1049.0,
+      "discountedPrice": 314.7,
+      "basePriceText": "1.049,00 TL",
+      "discountedPriceText": "314,70 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202304/2714/92a7017693d8155b2838cb6cf7ec19320dc563bf059b8547.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0001-PPSA13960_00-EDITIONDELUXE000",
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
@@ -809,6 +807,7 @@
         419.7,
         419.7,
         419.7,
+        419.7,
         419.7
       ]
     },
@@ -832,6 +831,7 @@
       "lowestPrice": 1034.7,
       "isAllTimeLow": true,
       "priceHistory": [
+        1034.7,
         1034.7,
         1034.7,
         1034.7,
@@ -865,6 +865,7 @@
         346.17,
         346.17,
         346.17,
+        346.17,
         346.17
       ]
     },
@@ -893,6 +894,7 @@
         346.17,
         346.17,
         346.17,
+        346.17,
         346.17
       ]
     },
@@ -916,6 +918,7 @@
       "lowestPrice": 346.17,
       "isAllTimeLow": true,
       "priceHistory": [
+        346.17,
         346.17,
         346.17,
         346.17,
@@ -950,6 +953,7 @@
         1138.17,
         1138.17,
         1138.17,
+        1138.17,
         1138.17
       ]
     },
@@ -974,6 +978,7 @@
       "lowestPrice": 169.66,
       "isAllTimeLow": true,
       "priceHistory": [
+        169.66,
         169.66,
         169.66,
         169.66,
@@ -1010,6 +1015,7 @@
         288.66,
         288.66,
         288.66,
+        288.66,
         288.66
       ]
     },
@@ -1034,6 +1040,7 @@
       "lowestPrice": 306.68,
       "isAllTimeLow": true,
       "priceHistory": [
+        306.68,
         306.68,
         306.68,
         306.68,
@@ -1069,6 +1076,7 @@
         279.6,
         279.6,
         279.6,
+        279.6,
         279.6
       ]
     },
@@ -1092,6 +1100,7 @@
       "lowestPrice": 431.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        431.6,
         431.6,
         431.6,
         431.6,
@@ -1125,6 +1134,7 @@
         519.6,
         519.6,
         519.6,
+        519.6,
         519.6
       ]
     },
@@ -1153,6 +1163,7 @@
         599.6,
         599.6,
         599.6,
+        599.6,
         599.6
       ]
     },
@@ -1176,6 +1187,7 @@
       "lowestPrice": 779.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        779.6,
         779.6,
         779.6,
         779.6,
@@ -1210,7 +1222,32 @@
         859.6,
         859.6,
         859.6,
+        859.6,
         859.6
+      ]
+    },
+    {
+      "id": "UP0006-PPSA34015_00-27STANDARDBUNDLE",
+      "name": "EA SPORTS FC™ 27 Standart Sürüm PS4 ve PS5",
+      "basePrice": 3999.0,
+      "discountedPrice": 1599.6,
+      "basePriceText": "3.999,00 TL",
+      "discountedPriceText": "1.599,60 TL",
+      "discountPct": 60,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/2321/31767ed959062148430bb9b54aa5cf1861c02496bdfeea2a.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0006-PPSA34015_00-27STANDARDBUNDLE",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 1599.6,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1599.6
       ]
     },
     {
@@ -1240,6 +1277,7 @@
         485.55,
         485.55,
         485.55,
+        485.55,
         485.55
       ]
     },
@@ -1263,6 +1301,7 @@
       "lowestPrice": 107.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        107.5,
         107.5,
         107.5,
         107.5,
@@ -1299,6 +1338,7 @@
         161.0,
         161.0,
         161.0,
+        161.0,
         161.0
       ]
     },
@@ -1323,6 +1363,7 @@
       "lowestPrice": 214.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        214.5,
         214.5,
         214.5,
         214.5,
@@ -1358,6 +1399,7 @@
         249.5,
         249.5,
         249.5,
+        249.5,
         249.5
       ]
     },
@@ -1387,6 +1429,7 @@
         268.5,
         268.5,
         268.5,
+        268.5,
         268.5
       ]
     },
@@ -1410,6 +1453,7 @@
       "lowestPrice": 268.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        268.5,
         268.5,
         268.5,
         268.5,
@@ -1446,6 +1490,7 @@
         349.5,
         349.5,
         349.5,
+        349.5,
         349.5
       ]
     },
@@ -1474,6 +1519,7 @@
         349.5,
         349.5,
         349.5,
+        349.5,
         349.5
       ]
     },
@@ -1497,6 +1543,7 @@
       "lowestPrice": 524.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        524.5,
         524.5,
         524.5,
         524.5,
@@ -1532,6 +1579,7 @@
         539.5,
         539.5,
         539.5,
+        539.5,
         539.5
       ]
     },
@@ -1555,6 +1603,7 @@
       "lowestPrice": 699.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        699.5,
         699.5,
         699.5,
         699.5,
@@ -1589,7 +1638,38 @@
         749.5,
         749.5,
         749.5,
+        749.5,
         749.5
+      ]
+    },
+    {
+      "id": "EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
+      "name": "Grizzy and the Lemmings - Crazy Party",
+      "basePrice": 1749.0,
+      "discountedPrice": 874.5,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "874,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/0907/e7bdd7ac7790c0271caee890c43e2534879c926496fb6769.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 874.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        874.5,
+        874.5,
+        874.5,
+        874.5,
+        874.5,
+        874.5,
+        874.5,
+        874.5
       ]
     },
     {
@@ -1614,34 +1694,6 @@
       "isAllTimeLow": true,
       "priceHistory": [
         874.5,
-        874.5,
-        874.5,
-        874.5,
-        874.5,
-        874.5,
-        874.5
-      ]
-    },
-    {
-      "id": "EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
-      "name": "Grizzy and the Lemmings - Crazy Party",
-      "basePrice": 1749.0,
-      "discountedPrice": 874.5,
-      "basePriceText": "1.749,00 TL",
-      "discountedPriceText": "874,50 TL",
-      "discountPct": 50,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202607/0907/e7bdd7ac7790c0271caee890c43e2534879c926496fb6769.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP8021-PPSA37739_00-GNLCRAZYPARTYPS5",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 874.5,
-      "isAllTimeLow": true,
-      "priceHistory": [
         874.5,
         874.5,
         874.5,
@@ -1678,6 +1730,7 @@
         999.5,
         999.5,
         999.5,
+        999.5,
         999.5
       ]
     },
@@ -1701,6 +1754,7 @@
       "lowestPrice": 1289.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1289.5,
         1289.5,
         1289.5,
         1289.5,
@@ -1735,6 +1789,7 @@
         1499.5,
         1499.5,
         1499.5,
+        1499.5,
         1499.5
       ]
     },
@@ -1764,7 +1819,31 @@
         1724.5,
         1724.5,
         1724.5,
+        1724.5,
         1724.5
+      ]
+    },
+    {
+      "id": "EP0006-PPSA23566_00-BASEUFC6GAME0000",
+      "name": "UFC™ 6",
+      "basePrice": 3999.0,
+      "discountedPrice": 1999.5,
+      "basePriceText": "3.999,00 TL",
+      "discountedPriceText": "1.999,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/2216/2ddd5851dd8280066f55321705c8e7b62a5b721e26aabee1.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0006-PPSA23566_00-BASEUFC6GAME0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 1999.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1999.5
       ]
     },
     {
@@ -1788,6 +1867,7 @@
       "lowestPrice": 2749.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        2749.5,
         2749.5,
         2749.5,
         2749.5,
@@ -1822,6 +1902,7 @@
         384.45,
         384.45,
         384.45,
+        384.45,
         384.45
       ]
     },
@@ -1845,6 +1926,7 @@
       "lowestPrice": 769.45,
       "isAllTimeLow": true,
       "priceHistory": [
+        769.45,
         769.45,
         769.45,
         769.45,
@@ -1880,6 +1962,7 @@
         2116.95,
         2116.95,
         2116.95,
+        2116.95,
         2116.95
       ]
     },
@@ -1908,6 +1991,7 @@
         1424.43,
         1424.43,
         1424.43,
+        1424.43,
         1424.43
       ]
     },
@@ -1931,6 +2015,7 @@
       "lowestPrice": 73.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        73.2,
         73.2,
         73.2,
         73.2,
@@ -1966,6 +2051,7 @@
         107.4,
         107.4,
         107.4,
+        107.4,
         107.4
       ]
     },
@@ -1995,7 +2081,31 @@
         647.4,
         647.4,
         647.4,
+        647.4,
         647.4
+      ]
+    },
+    {
+      "id": "UP0006-PPSA08560_00-SPLITSTANDARDED0",
+      "name": "Split Fiction",
+      "basePrice": 1800.0,
+      "discountedPrice": 1080.0,
+      "basePriceText": "1.800,00 TL",
+      "discountedPriceText": "1.080,00 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202502/2109/e91a606a8a96309d2349f48aac49c75bb8769b6610321f6b.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0006-PPSA08560_00-SPLITSTANDARDED0",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 1080.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1080.0
       ]
     },
     {
@@ -2018,6 +2128,7 @@
       "lowestPrice": 1409.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        1409.4,
         1409.4,
         1409.4,
         1409.4,
@@ -2053,6 +2164,7 @@
         1547.4,
         1547.4,
         1547.4,
+        1547.4,
         1547.4
       ]
     },
@@ -2082,6 +2194,7 @@
         2991.87,
         2991.87,
         2991.87,
+        2991.87,
         2991.87
       ]
     },
@@ -2105,6 +2218,7 @@
       "lowestPrice": 278.85,
       "isAllTimeLow": true,
       "priceHistory": [
+        278.85,
         278.85,
         278.85,
         278.85,
@@ -2141,6 +2255,7 @@
         701.35,
         701.35,
         701.35,
+        701.35,
         701.35
       ]
     },
@@ -2169,6 +2284,7 @@
         822.36,
         822.36,
         822.36,
+        822.36,
         822.36
       ]
     },
@@ -2192,6 +2308,7 @@
       "lowestPrice": 74.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        74.9,
         74.9,
         74.9,
         74.9,
@@ -2227,7 +2344,38 @@
         300.3,
         300.3,
         300.3,
+        300.3,
         300.3
+      ]
+    },
+    {
+      "id": "UB0748-PPSA31261_00-0459488087229937",
+      "name": "Car for Sale Simulator 2023",
+      "basePrice": 649.0,
+      "discountedPrice": 454.3,
+      "basePriceText": "649,00 TL",
+      "discountedPriceText": "454,30 TL",
+      "discountPct": 30,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202411/1807/19c3b37ef98cf577faf2104fb69e063f4d1ae2d260757d9a.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UB0748-PPSA31261_00-0459488087229937",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 454.3,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        454.3,
+        454.3,
+        454.3,
+        454.3,
+        454.3,
+        454.3,
+        454.3,
+        454.3
       ]
     },
     {
@@ -2251,34 +2399,6 @@
       "isAllTimeLow": true,
       "priceHistory": [
         454.3,
-        454.3,
-        454.3,
-        454.3,
-        454.3,
-        454.3,
-        454.3
-      ]
-    },
-    {
-      "id": "UB0748-PPSA31261_00-0459488087229937",
-      "name": "Car for Sale Simulator 2023",
-      "basePrice": 649.0,
-      "discountedPrice": 454.3,
-      "basePriceText": "649,00 TL",
-      "discountedPriceText": "454,30 TL",
-      "discountPct": 30,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202411/1807/19c3b37ef98cf577faf2104fb69e063f4d1ae2d260757d9a.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/UB0748-PPSA31261_00-0459488087229937",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 454.3,
-      "isAllTimeLow": true,
-      "priceHistory": [
         454.3,
         454.3,
         454.3,
@@ -2314,6 +2434,7 @@
         594.3,
         594.3,
         594.3,
+        594.3,
         594.3
       ]
     },
@@ -2337,6 +2458,7 @@
       "lowestPrice": 860.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        860.3,
         860.3,
         860.3,
         860.3,
@@ -2372,6 +2494,7 @@
         909.3,
         909.3,
         909.3,
+        909.3,
         909.3
       ]
     },
@@ -2401,35 +2524,31 @@
         979.3,
         979.3,
         979.3,
+        979.3,
         979.3
       ]
     },
     {
-      "id": "UP0102-PPSA27836_00-0000000000000001",
-      "name": "Onimusha: Way of the Sword",
-      "basePrice": 3449.0,
-      "discountedPrice": 2414.3,
-      "basePriceText": "3.449,00 TL",
-      "discountedPriceText": "2.414,30 TL",
+      "id": "EP0002-PPSA07950_00-CODMW4STANDARD01",
+      "name": "Call of Duty®: Modern Warfare® 4",
+      "basePrice": 3199.0,
+      "discountedPrice": 2239.3,
+      "basePriceText": "3.199,00 TL",
+      "discountedPriceText": "2.239,30 TL",
       "discountPct": 30,
       "platforms": [
         "PS5"
       ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1308/6f451f9fcef025e8913d863041514efb8cf24dc0b6d7ab01.png",
-      "url": "https://store.playstation.com/tr-tr/product/UP0102-PPSA27836_00-0000000000000001",
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1415/972f277c6ca05ffd7b4f290ba34ebc0131bffc73e2a7548d.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA07950_00-CODMW4STANDARD01",
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 2414.3,
+      "isNewDeal": true,
+      "lowestPrice": 2239.3,
       "isAllTimeLow": true,
       "priceHistory": [
-        2414.3,
-        2414.3,
-        2414.3,
-        2414.3,
-        2414.3,
-        2414.3
+        2239.3
       ]
     },
     {
@@ -2452,6 +2571,7 @@
       "lowestPrice": 3419.28,
       "isAllTimeLow": true,
       "priceHistory": [
+        3419.28,
         3419.28,
         3419.28,
         3419.28,
@@ -2481,6 +2601,7 @@
       "lowestPrice": 78.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        78.75,
         78.75,
         78.75,
         78.75,
@@ -2517,6 +2638,7 @@
         104.25,
         104.25,
         104.25,
+        104.25,
         104.25
       ]
     },
@@ -2541,6 +2663,7 @@
       "lowestPrice": 104.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        104.25,
         104.25,
         104.25,
         104.25,
@@ -2576,6 +2699,7 @@
         321.75,
         321.75,
         321.75,
+        321.75,
         321.75
       ]
     },
@@ -2599,6 +2723,7 @@
       "lowestPrice": 809.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        809.25,
         809.25,
         809.25,
         809.25,
@@ -2634,6 +2759,7 @@
         1311.75,
         1311.75,
         1311.75,
+        1311.75,
         1311.75
       ]
     },
@@ -2657,6 +2783,7 @@
       "lowestPrice": 1934.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        1934.25,
         1934.25,
         1934.25,
         1934.25,
@@ -2692,7 +2819,31 @@
         2586.75,
         2586.75,
         2586.75,
+        2586.75,
         2586.75
+      ]
+    },
+    {
+      "id": "EP0002-PPSA07950_00-CODMW4VAULT00001",
+      "name": "Call of Duty®: Modern Warfare® 4 - Kasa Sürümü",
+      "basePrice": 4399.0,
+      "discountedPrice": 3299.25,
+      "basePriceText": "4.399,00 TL",
+      "discountedPriceText": "3.299,25 TL",
+      "discountPct": 25,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1416/9efdaf29e619bc09d0828687fb3273cf623e551ef01a8586.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA07950_00-CODMW4VAULT00001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 3299.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        3299.25
       ]
     },
     {
@@ -2715,6 +2866,7 @@
       "lowestPrice": 205.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        205.6,
         205.6,
         205.6,
         205.6,
@@ -2751,6 +2903,7 @@
         205.6,
         205.6,
         205.6,
+        205.6,
         205.6
       ]
     },
@@ -2774,6 +2927,7 @@
       "lowestPrice": 519.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        519.2,
         519.2,
         519.2,
         519.2,
@@ -2809,6 +2963,7 @@
         679.2,
         679.2,
         679.2,
+        679.2,
         679.2
       ]
     },
@@ -2838,7 +2993,38 @@
         911.04,
         911.04,
         911.04,
+        911.04,
         911.04
+      ]
+    },
+    {
+      "id": "EP1561-PPSA34465_00-0029725333339648",
+      "name": "Rival Stars Horse Racing",
+      "basePrice": 1299.0,
+      "discountedPrice": 1039.2,
+      "basePriceText": "1.299,00 TL",
+      "discountedPriceText": "1.039,20 TL",
+      "discountPct": 20,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/2404/3a4585549272bbc54f1a6f39c218e71f97c8297d82498af6.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP1561-PPSA34465_00-0029725333339648",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": false,
+      "lowestPrice": 1039.2,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1039.2,
+        1039.2,
+        1039.2,
+        1039.2,
+        1039.2,
+        1039.2,
+        1039.2,
+        1039.2
       ]
     },
     {
@@ -2862,34 +3048,6 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1039.2,
-        1039.2,
-        1039.2,
-        1039.2,
-        1039.2,
-        1039.2,
-        1039.2
-      ]
-    },
-    {
-      "id": "EP1561-PPSA34465_00-0029725333339648",
-      "name": "Rival Stars Horse Racing",
-      "basePrice": 1299.0,
-      "discountedPrice": 1039.2,
-      "basePriceText": "1.299,00 TL",
-      "discountedPriceText": "1.039,20 TL",
-      "discountPct": 20,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202604/2404/3a4585549272bbc54f1a6f39c218e71f97c8297d82498af6.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/EP1561-PPSA34465_00-0029725333339648",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 1039.2,
-      "isAllTimeLow": true,
-      "priceHistory": [
         1039.2,
         1039.2,
         1039.2,
@@ -2925,6 +3083,7 @@
         1399.2,
         1399.2,
         1399.2,
+        1399.2,
         1399.2
       ]
     },
@@ -2948,6 +3107,7 @@
       "lowestPrice": 466.65,
       "isAllTimeLow": true,
       "priceHistory": [
+        466.65,
         466.65,
         466.65,
         466.65,
@@ -2984,6 +3144,7 @@
         386.1,
         386.1,
         386.1,
+        386.1,
         386.1
       ]
     },
@@ -3007,6 +3168,7 @@
       "lowestPrice": 764.1,
       "isAllTimeLow": true,
       "priceHistory": [
+        764.1,
         764.1,
         764.1,
         764.1,
