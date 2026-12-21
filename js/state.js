@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.5.3 (21 Ara 19:31 — Sadeleştirme turu 2: spor özet kartları açılır, ana ekran başlığı tek satır)";
+export const APP_VERSION = "8.6.0 (21 Ara 19:45 — Spor: doğru hareket geçmişi, hedef odaklı set girişi, akıllı antrenman önerisi; uyku Vücut'ta)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

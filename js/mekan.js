@@ -1,9 +1,9 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=8.5.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.3";
-import { pushSharedToCloud } from "./firebase.js?v=8.5.3";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.5.3";
+} from "./state.js?v=8.6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.6.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.6.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.6.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"

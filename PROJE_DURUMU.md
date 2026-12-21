@@ -98,3 +98,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - JARVIS hedefi: Tony Stark'ın JARVIS'i gibi; her şeyi yapabilmeli, hem kendiliğinden uyarmalı hem komut almalı.
 - Ortak/kişisel: her şey ortak olsun, isteyen kullanır; eşle ayrım yapılmasın.
 - Sonuçlar: önce sadeleştirme/tuning (karışıklık), sonra JARVIS eylemleri, seyahat ve yeni alan önerileri.
+
+## Spor modülü kuralları (v8.6.0)
+- Bacak günü bilerek yok: ALPEREN bacağı pilatesle çalıştırıyor. Önerme.
+- Hareket geçmişi, rekor ve kg önerisi hareketin **adına** göre eşleşir (`exerciseKey`), kimliğe göre değil. Şablondaki adları değiştirmek geçmişi koparır.
+- Sıradaki antrenman `getStrengthAdvice()`: son yapılma günü ve kas yorgunluğu. Yeni şablon hareketi eklenince `EXERCISE_MUSCLE` tablosuna da ekle.
+- Set sayısı `getPlannedSets()` ile tabandan en fazla 1 oynar ve nedeni ekranda yazar.
+- Set girişinde silik tekrar yazısı her zaman hedeftir, önceki tekrar değildir. Aynı bölgeyi çalıştıran iki ana hareket arka arkaya konmaz.
+- Uyku kartı Vücut modülündedir.

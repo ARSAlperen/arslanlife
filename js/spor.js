@@ -1,15 +1,15 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.5.3";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.6.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.5.3";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.5.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.3";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.5.3";
-import { logOlay } from "./olaylar.js?v=8.5.3";
+} from "./state.js?v=8.6.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.6.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.6.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.6.0";
+import { logOlay } from "./olaylar.js?v=8.6.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.5.3";
+} from "./beslenme.js?v=8.6.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -81,17 +81,17 @@ const WORKOUT_TEMPLATES = {
       }]
     },
     {
-      id: "a_flat", type: "single", rest: 120,
-      items: [{
-        id: "flat_press", name: "Flat Barbell / Machine Chest Press", reps: "8-10", sets: 3,
-        alts: ["Flat Barbell / Machine Chest Press", "Flat Dumbbell Bench Press", "Chest Press Machine"]
-      }]
-    },
-    {
       id: "a_lat", type: "single", rest: 120,
       items: [{
         id: "lat_pulldown_a", name: "Lat Pulldown (Geniş / Omuz Genişliği)", reps: "8-10", sets: 3,
         alts: ["Lat Pulldown (Geniş / Omuz Genişliği)", "Neutral-Grip Lat Pulldown", "Assisted Pull-Up (Barfiks)"]
+      }]
+    },
+    {
+      id: "a_flat", type: "single", rest: 120,
+      items: [{
+        id: "flat_press", name: "Flat Barbell / Machine Chest Press", reps: "8-10", sets: 3,
+        alts: ["Flat Barbell / Machine Chest Press", "Flat Dumbbell Bench Press", "Chest Press Machine"]
       }]
     },
     {
@@ -519,7 +519,7 @@ export function adjustSleepForDate(iso) {
   };
   saveLocal();
   pushPersonalToCloud();
-  renderSpor();
+  refreshBodyUi();
   showToast(`😴 ${iso} uykusu ${num.toFixed(1)} saat olarak güncellendi.`, { type: "success" });
 }
 
@@ -566,35 +566,158 @@ export function closeWorkoutSummaryModal() {
   document.getElementById("workoutSummaryModal")?.classList.add("hidden");
 }
 
-export function getNextRecommendedStrength() {
-  const lastStrength = state.spor.history.find(h => h.type === "A" || h.type === "B" || h.type === "C");
-  if (!lastStrength) return "A";
-  if (lastStrength.type === "A") return "B";
-  if (lastStrength.type === "B") return "C";
-  return "A";
+// Program hareketlerinin çalıştırdığı ana kas grubu. Alternatif hareketler aynı kimliği taşıdığı için aynı gruba düşer.
+const EXERCISE_MUSCLE = {
+  incline_press: "göğüs", flat_press: "göğüs", pec_deck_a: "göğüs", incline_machine_c: "göğüs", low_to_high_fly: "göğüs",
+  lat_pulldown_a: "sırt", pullup_main: "sırt", seated_cable_row: "sırt", single_arm_cable_row: "sırt", straight_arm_b: "sırt", vbar_pulldown_c: "sırt",
+  shoulder_press: "omuz", cable_lat_raise: "omuz", db_lat_raise: "omuz",
+  reverse_pec_deck: "arka omuz", face_pull: "arka omuz",
+  incline_curl: "biceps", rope_hammer_curl: "biceps", ez_curl: "biceps",
+  oh_triceps_a: "triceps", triceps_pushdown: "triceps", skullcrusher_c: "triceps"
+};
+const STRENGTH_ORDER = ["A", "B", "C"];
+
+function daysSinceISO(iso) {
+  const ms = new Date(todayISO() + "T12:00:00") - new Date(iso + "T12:00:00");
+  return Number.isFinite(ms) ? Math.round(ms / 86400000) : 999;
 }
 
-function getOverloadSuggestion(ex) {
-  const m = String(ex.repsTarget || "").match(/(\d+)\s*[-–]\s*(\d+)/);
-  const maxRep = m ? Number(m[2]) : (parseInt(ex.repsTarget, 10) || 10);
+function isLoggedSet(s) {
+  return !!s && (s.done || (parseFloat(s.reps) || 0) > 0);
+}
+
+function templateMuscleSets(type) {
+  const out = {};
+  WORKOUT_TEMPLATES[type].forEach(b => b.items.forEach(it => {
+    const m = EXERCISE_MUSCLE[it.id];
+    if (m) out[m] = (out[m] || 0) + it.sets;
+  }));
+  return out;
+}
+
+// Son `days` günde kas grubu başına yapılan setler: { "göğüs": [{ days, sets }] }
+function getRecentMuscleSets(days) {
+  const out = {};
+  const push = (m, d, sets) => { if (sets > 0) (out[m] = out[m] || []).push({ days: d, sets }); };
+  state.spor.history.forEach(h => {
+    const d = daysSinceISO(h.date);
+    if (d < 0 || d > days) return;
+    if (Array.isArray(h.blocks) && h.blocks.length) {
+      h.blocks.forEach(b => (b.items || []).forEach(it => {
+        const m = EXERCISE_MUSCLE[it.id];
+        if (m) push(m, d, (it.sets || []).filter(isLoggedSet).length);
+      }));
+    } else if (WORKOUT_TEMPLATES[h.type]) {
+      Object.entries(templateMuscleSets(h.type)).forEach(([m, n]) => push(m, d, n));
+    }
+  });
+  return out;
+}
+
+// Sıradaki antrenman: en uzun süredir yapılmayan ve kasları en dinlenmiş program.
+// Yorgunluk aynı gün 1, dün 0.6, 2 gün önce 0.25, 3+ gün 0 sayılır (6 set = tam yük).
+export function getStrengthAdvice() {
+  const last = state.spor.history.find(h => STRENGTH_ORDER.includes(h.type));
+  if (!last) return { type: "A", rest: false, reason: "İlk antrenmanın, programın başından başla." };
+  const cyclic = STRENGTH_ORDER[(STRENGTH_ORDER.indexOf(last.type) + 1) % 3];
+  const recent = getRecentMuscleSets(2);
+  const decay = [1, 0.6, 0.25];
+  const fatigue = {};
+  Object.entries(recent).forEach(([m, arr]) => {
+    fatigue[m] = Math.min(1, arr.reduce((t, x) => t + (x.sets / 6) * (decay[x.days] || 0), 0));
+  });
+  const scored = STRENGTH_ORDER.map(type => {
+    const plan = templateMuscleSets(type);
+    const total = Object.values(plan).reduce((a, b) => a + b, 0);
+    const conflict = Object.entries(plan).reduce((t, [m, n]) => t + n * (fatigue[m] || 0), 0) / total;
+    const prev = state.spor.history.find(h => h.type === type);
+    const days = prev ? daysSinceISO(prev.date) : null;
+    const stale = days === null ? 1 : Math.min(Math.max(days, 0), 10) / 10;
+    return { type, days, conflict, score: stale - 2 * conflict + (type === cyclic ? 0.05 : 0) };
+  }).sort((a, b) => b.score - a.score);
+  const best = scored[0];
+  const tired = Object.entries(fatigue).filter(([, f]) => f >= 0.5).map(([m]) => m);
+  const ago = best.days === null ? "Bu programı henüz yapmadın" : (best.days === 0 ? "Bugün yaptın" : `En son ${best.days} gün önce yaptın`);
+  if (best.conflict > 0.45) {
+    return { type: best.type, rest: true, reason: `${tired.join(", ")} henüz toparlanmadı. Bugün dinlenme veya pilates daha iyi olur.` };
+  }
+  return { type: best.type, rest: false, reason: tired.length ? `${ago}. Yorgun bölgeler (${tired.join(", ")}) hesaba katıldı.` : `${ago}, kasların dinlenmiş.` };
+}
+
+export function getNextRecommendedStrength() {
+  return getStrengthAdvice().type;
+}
+
+// Set sayısını programdaki tabana göre en fazla 1 oynatır ve nedenini döndürür.
+function getPlannedSets(tplItem, blockType) {
+  const base = tplItem.sets;
+  const lastStrength = state.spor.history.find(h => STRENGTH_ORDER.includes(h.type));
+  if (!lastStrength) return { sets: base, note: "" };
+  const gap = daysSinceISO(lastStrength.date);
+  if (gap >= 10) return { sets: Math.max(2, base - 1), note: `${gap} gün ara verdin, 1 set az başla` };
+  const logs = getExerciseLogs(tplItem.name, 3);
+  const { min } = parseRepRange(tplItem.reps);
+  if (logs.length) {
+    const reps = logs[0].sets.map(x => parseFloat(x.reps) || 0);
+    if (reps.length >= 3 && reps[reps.length - 1] < min && reps[reps.length - 1] <= reps[0] * 0.6) {
+      return { sets: Math.max(2, base - 1), note: "Geçen sefer son sette çok düştün, 1 set az" };
+    }
+  }
+  const muscle = EXERCISE_MUSCLE[tplItem.id];
+  const weekly = (getRecentMuscleSets(6)[muscle] || []).reduce((t, x) => t + x.sets, 0);
+  if (weekly >= 16) return { sets: Math.max(2, base - 1), note: `Son 7 günde ${muscle} için ${weekly} set yaptın, 1 set az` };
+  if (blockType === "single" && logs.length === 3) {
+    const top = logs.map(l => Math.max(...l.sets.map(x => parseFloat(x.kg) || 0)));
+    const total = logs.map(l => l.sets.reduce((t, x) => t + (parseFloat(x.reps) || 0), 0));
+    if (top[0] > 0 && top.every(k => k === top[0]) && total[0] <= total[2]) {
+      return { sets: base + 1, note: `3 antrenmandır ${top[0]} kg'da ilerleme yok, 1 set ekle` };
+    }
+  }
+  return { sets: base, note: "" };
+}
+
+function parseRepRange(target) {
+  const m = String(target || "").match(/(\d+)\s*[-–]\s*(\d+)/);
+  const single = parseInt(target, 10) || 10;
+  return m ? { min: Number(m[1]), max: Number(m[2]) } : { min: single, max: single };
+}
+
+// Hareketler ada göre eşleşir: "Değiştir" ile seçilen alternatif farklı bir harekettir, kg'ları karışmamalı.
+function exerciseKey(name) {
+  return String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr-TR");
+}
+
+// Hareketin en yeni kayıtları; sadece kg veya tekrar girilmiş setler.
+function getExerciseLogs(name, max = 1) {
+  const key = exerciseKey(name);
+  const out = [];
   for (const h of state.spor.history) {
-    if (!h.blocks) continue;
-    for (const b of h.blocks) {
-      for (const it of b.items) {
-        if (it.id === ex.id || it.name === ex.name) {
-          const logged = (it.sets || []).filter(s => (parseFloat(s.kg) || 0) > 0 && (parseFloat(s.reps) || 0) > 0);
-          if (logged.length < 2) return null;
-          const allHitTop = logged.every(s => parseFloat(s.reps) >= maxRep);
-          if (!allHitTop) return null;
-          const topKg = Math.max(...logged.map(s => parseFloat(s.kg) || 0));
-          const inc = topKg >= 25 ? 2.5 : (topKg >= 10 ? 2 : 1);
-          const nextKg = Math.round((topKg + inc) * 10) / 10;
-          return { currentKg: topKg, nextKg, inc, maxRep };
-        }
+    for (const b of (h.blocks || [])) {
+      for (const it of (b.items || [])) {
+        if (exerciseKey(it.name) !== key) continue;
+        const sets = (it.sets || []).filter(x => x.kg || x.reps);
+        if (sets.length) out.push({ date: h.date, sets });
+        if (out.length >= max) return out;
       }
     }
   }
-  return null;
+  return out;
+}
+
+// Son kayda göre kg önerisi: tüm setler hedefin üstündeyse artır, hepsi altındaysa azalt.
+function getOverloadSuggestion(ex) {
+  const { min, max } = parseRepRange(ex.repsTarget);
+  const last = getExerciseLogs(ex.name)[0];
+  const logged = (last?.sets || []).filter(x => (parseFloat(x.kg) || 0) > 0 && (parseFloat(x.reps) || 0) > 0);
+  if (logged.length < 2) return null;
+  const reps = logged.map(x => parseFloat(x.reps));
+  const topKg = Math.max(...logged.map(x => parseFloat(x.kg)));
+  const step = topKg >= 25 ? 2.5 : (topKg >= 10 ? 2 : 1);
+  let inc = 0;
+  if (reps.every(r => r >= max)) inc = topKg >= 10 && reps.every(r => r >= max + 3) ? step * 2 : step;
+  else if (reps.every(r => r < min)) inc = -step;
+  const nextKg = Math.round((topKg + inc) * 10) / 10;
+  return inc && nextKg > 0 ? { nextKg, inc } : null;
 }
 
 export function applyOverloadWeight(bIdx, iIdx, nextKg) {
@@ -606,28 +729,7 @@ export function applyOverloadWeight(bIdx, iIdx, nextKg) {
   saveLocal();
   pushPersonalToCloud();
   renderSpor();
-  showToast(`⬆️ ${ex.name}: ${nextKg} kg setlere dolduruldu!`, { type: "success" });
-}
-
-function getLastPerformance(exId, exName) {
-  for (const h of state.spor.history) {
-    if (!h.blocks) continue;
-    for (const b of h.blocks) {
-      for (const it of b.items) {
-        if (it.id === exId || it.name === exName) {
-          const validSets = (it.sets || []).filter(s => s.kg || s.reps);
-          if (validSets.length) {
-            const best = validSets.reduce((a, b) => (parseFloat(b.kg || 0) >= parseFloat(a.kg || 0) ? b : a), validSets[0]);
-            return {
-              date: h.date, kg: best.kg || "", reps: best.reps || "",
-              text: `Son: ${best.kg ? best.kg + " kg" : "-"} × ${best.reps || "-"} (${formatShortDate(h.date)})`
-            };
-          }
-        }
-      }
-    }
-  }
-  return null;
+  showToast(`${ex.name}: ${nextKg} kg setlere dolduruldu!`, { type: "success" });
 }
 
 function readProfileGoalFromModal() {
@@ -1516,11 +1618,11 @@ function calcRelativeStrength(latestKg) {
   if (!latestKg) return [];
   const recs = getAllExerciseRecords();
   const rows = Object.entries(recs)
-    .filter(([, r]) => r && (r.max1RM > 0 || r.maxKg > 0))
+    .filter(([, r]) => r && (r.best1RM > 0 || r.bestKg > 0))
     .map(([name, r]) => {
-      const refKg = r.max1RM > 0 ? r.max1RM : r.maxKg;
+      const refKg = r.best1RM > 0 ? r.best1RM : r.bestKg;
       const ratio = Math.round((refKg / latestKg) * 100) / 100;
-      return { name, refKg: Math.round(refKg * 10) / 10, maxKg: r.maxKg, ratio };
+      return { name, refKg: Math.round(refKg * 10) / 10, maxKg: r.bestKg, ratio };
     })
     .sort((a, b) => b.ratio - a.ratio)
     .slice(0, 4);
@@ -1761,6 +1863,40 @@ function refreshBodyUi() {
 }
 
 function renderVucutHtml() {
+  return renderSleepCardHtml() + renderBodyCompositionHtml();
+}
+
+let sleepCardOpen = false;
+export function setSleepCardOpen(open) { sleepCardOpen = !!open; }
+
+function renderSleepCardHtml() {
+  const sl = getWeeklySleepStats();
+  const debtColor = sl.debtHours >= 3 ? "#fda4af" : (sl.debtHours > 0.5 ? "#fcd34d" : "#6ee7b7");
+  const debtTxt = sl.count
+    ? (sl.debtHours > 0 ? `-${sl.debtHours} sa borç` : `+${Math.abs(sl.debtHours)} sa fazla`)
+    : "İlk gece bekleniyor";
+  return `
+    <details class="card" ${sleepCardOpen ? "open" : ""} ontoggle="setSleepCardOpen(this.open)" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">😴 Uyku • <span style="color:${debtColor};">${debtTxt}</span></summary>
+      <div class="muted" style="font-size:11px;margin-top:8px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:56px;margin:8px 0 4px;">
+        ${sl.days.map(d => {
+          const h = d.entry?.hours || 0;
+          const pct = h ? Math.min(100, Math.round((h / 10) * 100)) : 8;
+          const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
+          return `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')" title="${d.iso}: ${h ? `${h} sa (${d.entry.bedTime || ""}→${d.entry.wakeTime || ""})` : "Veri yok"} — dokunarak düzeltebilirsin">
+              <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
+              <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
+              <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
+            </div>`;
+        }).join("")}
+      </div>
+      ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
+    </details>`;
+}
+
+function renderBodyCompositionHtml() {
   const allLogs = getBodyNormalizedLogs();
   const pg = getProfileGoal();
   const pregMode = isPregnancySportsMode();
@@ -2473,11 +2609,15 @@ export function startWorkoutSession(type) {
     title = WORKOUT_META[type]?.title || `Üst Vücut ${type}`;
     blocks = WORKOUT_TEMPLATES[type].map(b => ({
       id: b.id, type: b.type, label: b.label || "", rest: b.rest,
-      items: b.items.map(it => ({
-        id: it.id, code: it.code || "", name: it.name, repsTarget: it.reps,
-        alts: [...(it.alts || [it.name])],
-        sets: Array.from({ length: it.sets }, () => ({ kg: "", reps: "", done: false }))
-      }))
+      items: b.items.map(it => {
+        const plan = getPlannedSets(it, b.type);
+        return {
+          id: it.id, code: it.code || "", name: it.name, repsTarget: it.reps,
+          setsTarget: plan.sets, setsNote: plan.note,
+          alts: [...(it.alts || [it.name])],
+          sets: Array.from({ length: plan.sets }, () => ({ kg: "", reps: "", done: false }))
+        };
+      })
     }));
   }
   state.spor.activeSession = { id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title, blocks };
@@ -2603,8 +2743,7 @@ export function addSetToExercise(bIdx, iIdx) {
   const sess = state.spor.activeSession;
   if (!sess) return;
   const sets = sess.blocks[bIdx].items[iIdx].sets;
-  const last = sets[sets.length - 1] || { kg: "", reps: "" };
-  sets.push({ kg: last.kg, reps: last.reps, done: false });
+  sets.push({ kg: "", reps: "", done: false });
   saveLocal();
   pushPersonalToCloud();
   renderSpor();
@@ -2645,6 +2784,7 @@ export function selectAltEncoded(encodedName) { selectAlt(decodeURIComponent(enc
 function selectAlt(newName) {
   if (!altTarget || !state.spor.activeSession) return;
   const ex = state.spor.activeSession.blocks[altTarget.bIdx].items[altTarget.iIdx];
+  if (newName !== ex.name) ex.setsNote = "";
   ex.name = newName;
   if (!ex.alts.includes(newName)) ex.alts.push(newName);
   saveLocal();
@@ -2666,8 +2806,8 @@ export function addExtraExercise() {
   state.spor.activeSession.blocks.push({
     id: "extra_" + Date.now(), type: "single", label: "Ekstra Hareket", rest: 90,
     items: [{
-      id: "ex_" + name.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-      code: "+", name, repsTarget: "8-12", alts: [name],
+      id: "ex_" + encodeURIComponent(exerciseKey(name)),
+      code: "+", name, repsTarget: "8-12", setsTarget: 3, alts: [name],
       sets: [{ kg: "", reps: "", done: false }, { kg: "", reps: "", done: false }, { kg: "", reps: "", done: false }]
     }]
   });
@@ -2829,7 +2969,9 @@ export function addWeight() {
 }
 
 function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
-  const last = getLastPerformance(ex.id, ex.name);
+  const last = getExerciseLogs(ex.name)[0] || null;
+  const lastText = last ? last.sets.map(x => `${x.kg || "-"}×${x.reps || "-"}`).join(", ") : "";
+  const target = `${ex.setsTarget ? ex.setsTarget + " set × " : ""}${ex.repsTarget} tekrar`;
   const overload = getOverloadSuggestion(ex);
   const oldBest = prevRecords[ex.name]?.best1RM || 0;
   let currentBest1RM = 0;
@@ -2839,8 +2981,8 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const rows = ex.sets.map((s, sIdx) => `
     <div class="set-row">
       <span class="muted">Set ${sIdx + 1}</span>
-      <input type="number" inputmode="decimal" step="0.5" placeholder="${last && last.kg ? last.kg + ' kg' : 'kg'}" value="${s.kg || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
-      <input type="number" inputmode="numeric" placeholder="${last && last.reps ? last.reps : ex.repsTarget}" value="${s.reps || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
+      <input type="number" inputmode="decimal" step="0.5" placeholder="${escapeHtml(last?.sets[Math.min(sIdx, last.sets.length - 1)]?.kg || "")} kg" value="${s.kg || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
+      <input type="number" inputmode="numeric" placeholder="${escapeHtml(ex.repsTarget)}" value="${s.reps || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
       <button type="button" class="check-btn ${s.done ? 'done' : ''}" onclick="toggleActiveSetDone(${bIdx},${iIdx},${sIdx},${restSec},this)">✓</button>
     </div>`).join("");
 
@@ -2852,8 +2994,10 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
             ${ex.code ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}
             ${isPR ? `<span class="pr-tag">🏆 YENİ PR!</span>` : ""}
           </div>
-          ${last ? `<div class="last-perf">📈 ${escapeHtml(last.text)}${oldBest ? ` • 1RM: ${oldBest} kg` : ""}</div>` : `<div class="muted" style="margin-top:2px;">Hedef: ${escapeHtml(ex.repsTarget)} tekrar</div>`}
-          ${overload ? `<button type="button" class="badge green" style="margin-top:5px;cursor:pointer;border:1px solid rgba(16,185,129,0.5);" onclick="applyOverloadWeight(${bIdx},${iIdx},${overload.nextKg})">⬆️ +${overload.inc} kg dene (${overload.nextKg} kg)</button>` : ""}
+          <div style="margin-top:3px;font-size:12.5px;font-weight:600;">🎯 Bugün: ${escapeHtml(target)}</div>
+          ${ex.setsNote ? `<div class="muted" style="font-size:11px;">${escapeHtml(ex.setsNote)}</div>` : ""}
+          ${last ? `<div class="muted" style="margin-top:2px;font-size:11.5px;">Geçen (${formatShortDate(last.date)}): ${escapeHtml(lastText)}${oldBest ? ` • 1RM ${oldBest} kg` : ""}</div>` : ""}
+          ${overload ? `<button type="button" class="badge ${overload.inc > 0 ? "green" : "amber"}" style="margin-top:5px;cursor:pointer;" onclick="applyOverloadWeight(${bIdx},${iIdx},${overload.nextKg})">${overload.inc > 0 ? "⬆️ +" : "⬇️ "}${overload.inc} kg dene (${overload.nextKg} kg)</button>` : ""}
         </div>
         <button class="btn btn-xs btn-ghost" onclick="openAltModal(${bIdx},${iIdx})">🔄 Değiştir</button>
       </div>
@@ -3058,33 +3202,11 @@ function renderSporInner(box) {
           `).join("")}
         </div>
 
-        ${(() => {
-          const sl = getWeeklySleepStats();
-          return `
-            <div class="card">
-              <div class="row" style="margin-bottom:8px;">
-                <div style="font-weight:700;">🌙 7 Günlük Uyku</div>
-                <span class="badge cyan">${sl.count ? `Ort. ${sl.avgHours} sa` : "Henüz kayıt yok"}</span>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;min-height:54px;">
-                ${sl.days.map(d => {
-                  const h = d.entry?.hours || 0;
-                  const pct = h ? Math.min(100, Math.round((h / 10) * 100)) : 8;
-                  const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
-                  return `
-                    <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')">
-                      <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
-                      <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
-                      <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
-                    </div>`;
-                }).join("")}
-              </div>
-            </div>`;
-        })()}
       `;
       return;
     }
-    const next = getNextRecommendedStrength();
+    const advice = getStrengthAdvice();
+    const next = advice.type;
     const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
     const activeBanner = state.spor.activeSession ? `
       <div class="card" style="border-color:var(--green);background:rgba(16,185,129,0.1);">
@@ -3132,9 +3254,9 @@ function renderSporInner(box) {
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div>
-            <span class="badge amber">Sıradaki Öneri</span>
+            <span class="badge amber">${advice.rest ? "Bugün Dinlen" : "Sıradaki Öneri"}</span>
             <div style="font-weight:700;font-size:15px;margin-top:4px;">${WORKOUT_META[next]?.title || ("Üst Vücut " + next)}</div>
-            <div class="muted" style="font-size:11px;">A ve B çakışmaz — art arda günler (Cmt+Paz) için uygundur.</div>
+            <div class="muted" style="font-size:11px;">${escapeHtml(advice.reason)}</div>
           </div>
           <button class="btn btn-sm btn-green" onclick="startWorkoutSession('${next}')">▶ Başlat</button>
         </div>
@@ -3153,39 +3275,6 @@ function renderSporInner(box) {
           <button class="btn btn-amber" onclick="quickLogActivity('Voleybol')">🏐 Voleybol Oynadım</button>
         </div>
       </div>
-
-      ${(() => {
-        const sl = getWeeklySleepStats();
-        const debtColor = sl.debtHours >= 3 ? "#fda4af" : (sl.debtHours > 0.5 ? "#fcd34d" : "#6ee7b7");
-        const debtTxt = sl.count
-          ? (sl.debtHours > 0 ? `-${sl.debtHours} sa borç` : `+${Math.abs(sl.debtHours)} sa fazla`)
-          : "İlk gece bekleniyor";
-        return `
-          <details class="card" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
-            <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">😴 Uyku • <span style="color:${debtColor};">${debtTxt}</span></summary>
-            <div class="row" style="margin:8px 0 6px;">
-              <div>
-                <div style="font-weight:700;font-size:13.5px;">😴 Otomatik Uyku & Borç Sayacı</div>
-                <div class="muted" style="font-size:11px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
-              </div>
-              <span class="badge" style="color:${debtColor};font-weight:700;">${debtTxt}</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:56px;margin:8px 0 4px;">
-              ${sl.days.map(d => {
-                const h = d.entry?.hours || 0;
-                const pct = h ? Math.min(100, Math.round((h / 10) * 100)) : 8;
-                const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
-                return `
-                  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')" title="${d.iso}: ${h ? `${h} sa (${d.entry.bedTime || ""}→${d.entry.wakeTime || ""})` : "Veri yok"} — dokunarak düzeltebilirsin">
-                    <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
-                    <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
-                    <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
-                  </div>`;
-              }).join("")}
-            </div>
-            ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
-          </details>`;
-      })()}
 
       <details class="card">
         <summary style="cursor:pointer;font-weight:700;">🎵 Müzik kısayolları</summary>
@@ -3528,8 +3617,8 @@ function buildSporCoachContext(pregMode) {
     return acc;
   }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
   const sleep = getWeeklySleepStats();
-  const latestBody = (state.spor?.bodyLogs || [])[0];
-  const latestWeight = latestBody?.weight || (state.spor?.weights || [])[0]?.kg || null;
+  const latestBody = getBodyNormalizedLogs().slice(-1)[0];
+  const latestWeight = latestBody?.effKg || (state.spor?.weights || []).slice(-1)[0]?.kg || null;
 
   const recentWorkouts = (state.spor?.history || []).slice(0, 8).map(h => {
     const exSummary = (h.blocks || []).flatMap(b => b.items || []).map(it => {
@@ -3576,8 +3665,8 @@ function buildSporCoachContext(pregMode) {
     `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`,
     `MEVCUT PROGRAM:\n${progSummary}`,
     activeTxt,
-    `BU HAFTA: Gym ${ws.gymCount || 0}/${ws.gymGoal || 3}, Pilates ${ws.pilatesCount || 0}/${ws.pilatesGoal || 2}.`,
-    latestWeight ? `SON VÜCUT: ${latestWeight} kg${latestBody?.fatPct ? `, Yağ %${latestBody.fatPct}` : ""}${latestBody?.lbm ? `, Yağsız Kütle ${latestBody.lbm} kg` : ""}.` : "",
+    `BU HAFTA: Gym ${ws.gymDone || 0}/${ws.gymGoal || 3}, Pilates ${ws.counts?.Pilates || 0}/${ws.targets?.Pilates || 0}.`,
+    latestWeight ? `SON VÜCUT: ${latestWeight} kg${latestBody?.fatPct ? `, Yağ %${latestBody.fatPct}` : ""}${latestBody?.effLbm ? `, Yağsız Kütle ${latestBody.effLbm} kg` : ""}.` : "",
     `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Karb ${Math.round(nutTotals.carbs)}g, Yağ ${Math.round(nutTotals.fat)}g, Su ${nut?.waterMl || 0}/${targets.waterMl} ml.`,
     sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
     `SON ANTRENMANLAR:\n${recentWorkouts}`
