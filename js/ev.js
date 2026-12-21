@@ -1,12 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.5.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.5.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.5.1";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.5.1";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.5.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.5.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.5.0";
-import { sendNtfy } from "./notify.js?v=8.5.0";
+} from "./state.js?v=8.5.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.5.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.1";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.5.1";
+import { sendNtfy } from "./notify.js?v=8.5.1";
+import { logOlay } from "./olaylar.js?v=8.5.1";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -155,6 +156,7 @@ function ingestExpenseRows(rows, sourceLabel) {
   });
 
   if (added > 0) {
+    logOlay("ev", "harcama", "Harcama içe aktarıldı", `${added} yeni kayıt`);
     // Jump month view to latest imported item's month if current month has none
     const latest = state.shared.expenses.find(e => !e.deleted && e.date);
     if (latest && latest.date.slice(0, 7)) {
@@ -346,6 +348,7 @@ export function addBill() {
   state.shared.bills.unshift({
     id: now, updatedAt: now, name, kind, amount, dueDay, paidMonths: []
   });
+  logOlay("ev", "fatura", name, `${kind} eklendi${amount ? " • " + amount + " TL" : ""}`);
   saveLocal();
   pushSharedToCloud();
   renderEv();
@@ -357,7 +360,7 @@ export function toggleBillPaid(id) {
   const mk = currentMonthKey();
   if (!Array.isArray(b.paidMonths)) b.paidMonths = [];
   if (b.paidMonths.includes(mk)) b.paidMonths = b.paidMonths.filter(m => m !== mk);
-  else b.paidMonths.push(mk);
+  else { b.paidMonths.push(mk); logOlay("ev", "fatura", b.name || "Fatura", "Bu ay ödendi"); }
   b.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();

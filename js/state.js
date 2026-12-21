@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.5.0 (21 Ara 18:53 — Veri bölme aşama 2: okuma bölüm belgelerinden (eski belge geri dönüş))";
+export const APP_VERSION = "8.5.1 (21 Ara 19:09 — Zaman çizgisine fatura, harcama, kitap ve ilaç kayıtları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
