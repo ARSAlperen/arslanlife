@@ -14,7 +14,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 | | |
 |---|---|
-| Canlı sürüm (`main`) | **8.2.2** — Akış 2.0 tam ekran |
+| Canlı sürüm (`main`) | **8.2.3**; 8.2.4 (kalıcı e-posta girişi) PR bekliyor |
 | Canlı adres | https://arsalperen.github.io/arslanlife/ |
 | Altyapı | GitHub Pages, GitHub Actions (7 iş akışı), Firebase Firestore (Spark), Gemini API, ntfy |
 | Veri | Firestore `rooms/{oda}` (ortak, `shared` alanı) + `rooms/{oda}/profiles/{alperen,zeynep}` (kişisel) |
@@ -51,6 +51,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [ ] "Bugün" ekranı v1: görevler, ilaçlar, etkinlikler, hava, akıllı ev uyarıları tek kartta
 
 ## Bilinen sorunlar
+
+- Anonim UID depolamaya bağlı olduğu için telefon/tarayıcı değişince kurallar kimliği tanımıyor; v8.2.4 e-posta + parola girişiyle kalıcı kimlik getiriyor (GUVENLIK.md).
 
 - `js/app.js` içinde ikinci, eski bir `APP_VERSION` (8.1.0) var; Ayarlar'daki rozet yanlış sürüm gösteriyor. `surum_ver.py` ikisini de günceller, kalıcı çözüm app.js'in state.js'ten import etmesi.
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).

@@ -51,3 +51,20 @@ secret'ı ekle (parolayı ayrıca bir yere not et; kaybolursa yedekler açılama
 
 Yedeği indirmek: GitHub > Actions > "Firestore Gecelik Yedek" > son çalışma > *Artifacts* > indir,
 7-Zip ile `YEDEK_SIFRE` parolasını girerek aç.
+
+## Kalıcı giriş (e-posta + parola) — v8.2.4
+
+Anonim kimlik (UID) tarayıcı depolamasına bağlıdır: uygulama silinirse, önbellek temizlenirse ya da aynı
+siteye başka bir tarayıcı/sekme açılırsa telefon yeni bir UID alır ve kurallar onu tanımaz. Bunu önlemek için
+uygulama artık Ayarlar > **Bulut Girişi** alanındaki e-posta + parola ile giriş yapar. Bu hesabın UID'i her
+cihazda ve her kurulumda aynıdır; kurallar da UID yerine e-postaya bakar.
+
+Kurulum (bir kez):
+1. Firebase konsolu > Security > Authentication > Sign-in method > **Email/Password** > Enable > Save.
+2. Users sekmesi > **Add user**: `alperen@arslanlife.invalid` + bir parola; ikinci kullanıcı `zeynep@arslanlife.invalid` + başka bir parola.
+   (Adresler gerçek olmak zorunda değil; e-posta gönderilmez. `.invalid` kabul edilmezse tüm yerlerde `.app` uzantısını kullan ve `firestore.rules` içinde değiştir.)
+3. Her telefonda Ayarlar > Bulut Girişi: kendi e-posta ve parolanı gir > Kaydet & Bağlan > Test Et: "Kimlik: E-posta ..." yazmalı.
+4. İki telefon da bu şekilde çalışınca Authentication > Settings > User actions > **Enable create (sign-up)** seçeneğini kapat; artık kimse yeni hesap açamaz.
+5. Son olarak `firestore.rules` içindeki eski UID listesini sil, yeniden yayınla.
+
+Uygulama silinip yeniden kurulursa Firebase config'i ve bu e-posta/parolayı yeniden girmek yeterli; veri ve erişim aynı kalır.
