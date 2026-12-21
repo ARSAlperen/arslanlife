@@ -1,11 +1,11 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.12.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.12.0";
-import { showToast } from "./ui.js?v=8.12.0";
-import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.12.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.12.0";
-import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.12.0";
-import { detectAisle } from "./liste.js?v=8.12.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.13.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.13.0";
+import { showToast } from "./ui.js?v=8.13.0";
+import { ogunEkle, getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.13.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.13.0";
+import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.13.0";
+import { detectAisle } from "./liste.js?v=8.13.0";
 
 let jarvisBusy = false;
 let jarvisDraft = "";
@@ -201,7 +201,6 @@ function executeJarvisActions(actions) {
           receipts.push(`💧 ${ml > 0 ? "+" : ""}${ml} ml su kaydedildi`);
         }
       } else if (act.type === "log_meal" && act.name) {
-        const { day } = getDayNutrition(today);
         const kcal = Math.max(0, Math.round(Number(act.kcal) || 0));
         const protein = Math.max(0, Math.round(Number(act.protein) || 0));
         const carbs = Math.max(0, Math.round(Number(act.carbs) || 0));
@@ -209,17 +208,13 @@ function executeJarvisActions(actions) {
         const qty = Number(act.qty) > 0 ? Math.round(Number(act.qty) * 10) / 10 : null;
         const unit = act.unit ? String(act.unit).trim().toLowerCase() : null;
         const mealObj = {
-          id: Date.now() + Math.floor(Math.random() * 1000),
           name: String(act.name).trim(),
           kcal, protein, carbs, fat,
           note: String(act.note || (qty && unit ? `${qty} ${unit} • Jarvis` : "Jarvis kaydı")),
-          time: new Date().toTimeString().slice(0, 5),
           source: "jarvis",
           ...(qty && unit ? { qty, unit, unitBase: { kcal: kcal / qty, protein: protein / qty, carbs: carbs / qty, fat: fat / qty } } : {})
         };
-        day.meals.unshift(mealObj);
-        saveLocal();
-        pushPersonalToCloud();
+        ogunEkle(mealObj, today);
         onMutateCb();
         receipts.push(`🍽️ Öğün eklendi: ${mealObj.name} (${kcal} kcal • ${protein}g P)`);
       } else if (act.type === "adjust_meal_qty" && act.mealName && Number(act.delta)) {

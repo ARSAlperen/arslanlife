@@ -123,6 +123,18 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Beslenme ve kilo (v8.13.0, `js/mikro.js`, `js/kilo.js`)
+
+- **Vitamin bilançosu** (`mikro.js`): 12 besin + kafein. Öğün AI isteği makroyla birlikte `meal.mikro` ve `meal.icerik` döndürür; yemek adı veya fotoğraf yeter. AI yoksa `TABLO` (yerel besin tablosu, 100 g değerleri) kullanılır. `mikro` alanı olmayan son 8 günün öğünlerini `mikroTamamla()` tek istekle arka planda doldurur. Yeni öğün ekleme yolu yazarken `ogunEkle()` kullan; `day.meals.unshift` yazma.
+- Günlük gereken miktarlar `GEREKEN` tablosunda (DRI, EPA+DHA için EFSA). Değerler tahmindir, ekranda da böyle yazar. Takviye içeriği (`supplements[].icerik`) yalnız etiketten girilir, **doz tahmin edilmez**.
+- Gebelikte `gidaUyari()` riskli gıdayı, kart ise günlük 200 mg kafein sınırını gösterir.
+- **"İkimiz de yedik"**: `shared.ogunKutusu` kuyruğu. Alıcının telefonu `ogunKutusuAl()` ile kendi günlüğüne ekler; kimse eşinin kişisel belgesine yazmaz.
+- **Hedefler** tek tartıdan değil 7 günlük ortalamadan (`getPlanWeightRecord`). Gebelikte tartının yağ/BMR değeri hesaba girmez. Elle yazılan hedef otomatik güncellemeyi kapatır.
+- **Kilo hızı** (`kilo.js`): 21 günlük eğim; düzeltme en çok ±150 kcal, onayla, iki haftada bir (`profileGoal.kcalAyar`). Gebelikte IOM/ACOG aralığı; hiçbir metin gebeye kalori kısmayı önermez.
+- Silinen tartı `spor.silinenTarti` ile işaretlenir, kestirmenin 7 günlük paketi geri getirmez.
+- `state.js normalizeState` artık bilinmeyen ortak alanları da korur; `spor.*` için firebase.js okuma listesine ekleme kuralı sürer.
+- Sıradaki (onaylandı): haftalık yemek planı + ortak alışveriş listesi, buzdolabı fotoğrafı, menü fotoğrafı, antrenman gününe göre hedef.
+
 ## Gebelik haftası, ısınma, kg adımı (v8.12.0)
 - Gebelik haftasının tek kaynağı `shared.pregnancy.startDate`. Gebelik modülünde bir kez girilir (`haftaTs`), takvimle ilerler; `profileGoal.pregnancyStartDate` yalnız yedektir. Birleştirmede `haftaTs` değeri yeni olan kazanır.
 - Isınma setleri `koc.js` `getIsinma()`: günün ilk ana hareketinde merdiven, yeni bölgede tek set. Yapılanlar `ex.isinma` sayısıdır, hacme ve set sayısına girmez.

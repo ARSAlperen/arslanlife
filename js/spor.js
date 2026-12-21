@@ -1,32 +1,33 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.12.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.13.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
-} from "./hareket.js?v=8.12.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.12.0";
+} from "./hareket.js?v=8.13.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.13.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.12.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.12.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.12.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.12.0";
-import { logOlay } from "./olaylar.js?v=8.12.0";
+} from "./state.js?v=8.13.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.13.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.13.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.13.0";
+import { logOlay } from "./olaylar.js?v=8.13.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.12.0";
+} from "./antrenor.js?v=8.13.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.12.0";
+} from "./koc.js?v=8.13.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.12.0";
+} from "./program.js?v=8.13.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.12.0";
+} from "./beslenme.js?v=8.13.0";
+import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.13.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -442,7 +443,7 @@ export function onTargetProfileFormChange() {
   const plan = calcProfileNutritionPlan(null, pg);
   const pregHint = document.getElementById("tPregInfoHint");
   if (pregHint && pg.pregnant) {
-    pregHint.innerHTML = `${plan.pregInfo.label} • Gebelikte kalori açığı kapatılır. 1. Trimester +0, 2. Trimester +340, 3. Trimester +450 kcal eklenir ve her hafta otomatik ilerler.`;
+    pregHint.innerHTML = `${plan.goalLabel} • Gebelikte kalori açığı uygulanmaz. Ek kalori haftaya göre kendiliğinden değişir.`;
   }
   const preview = document.getElementById("tAutoCalcPreview");
   if (preview) {
@@ -523,7 +524,12 @@ export function saveTargetsModal() {
     Pilates: Math.max(0, Number(document.getElementById("tQuotaPilates").value) || 0),
     Voleybol: Math.max(0, Number(document.getElementById("tQuotaVolley").value) || 0)
   };
-  state.spor.profileGoal = readProfileGoalFromModal();
+  const eskiHedef = { ...state.spor.nutrition.targets };
+  const eskiGoal = getProfileGoal();
+  const pg = readProfileGoalFromModal();
+  // Kilo hızına göre yapılmış kalori ayarı eski hedefe aittir.
+  if (pg.goalType !== eskiGoal.goalType) { pg.kcalAyar = 0; pg.kcalAyarTs = 0; }
+  state.spor.profileGoal = pg;
   state.spor.nutrition.targets = {
     kcal: Math.max(1200, Number(document.getElementById("tNutKcal").value) || 2300),
     protein: Math.max(40, Number(document.getElementById("tNutProt").value) || 160),
@@ -531,12 +537,20 @@ export function saveTargetsModal() {
     fat: Math.max(20, Number(document.getElementById("tNutFat").value) || 70),
     waterMl: Math.max(1000, Number(document.getElementById("tNutWater").value) || 3000)
   };
+  // Elle yazılan hedef bir sonraki tartıda ezilmesin: sayılar plandan farklıysa otomatik güncelleme kapanır.
+  const yeniHedef = state.spor.nutrition.targets;
+  const farkli = (a, b) => ["kcal", "protein", "carbs", "fat", "waterMl"].some(k => Number(a[k]) !== Number(b[k]));
+  let elle = false;
+  if (pg.autoUpdateOnWeight && farkli(yeniHedef, calcProfileNutritionPlan(null, pg))) {
+    if (farkli(yeniHedef, eskiHedef)) { pg.autoUpdateOnWeight = false; elle = true; }
+    else syncNutritionTargetsFromBodyIfAuto(true);
+  }
   saveLocal();
   pushPersonalToCloud(true);
   closeTargetsModal();
   onHomeRefresh();
   renderSpor();
-  showToast("✅ Profil hedefleri & günlük kalori limiti kaydedildi.", { type: "success" });
+  showToast(elle ? "✅ Kaydedildi. Hedefleri elle değiştirdiğin için otomatik güncelleme kapatıldı; aynı ekrandan açabilirsin." : "✅ Hedefler kaydedildi.", { type: "success", duration: elle ? 5500 : 2800 });
 }
 
 export function addMeasurement() {
@@ -577,7 +591,14 @@ let bodyMorningOnly = false;
 let bodyDayAggMode = "first"; // "first" | "avg" | "last"
 let bodyManualOpen = false;
 let bodyScanBusy = false;
-let bodyMacroGoal = "cut"; // "cut" | "maintain" | "bulk"
+let bodyMacroSecim = ""; // kartta denenen hedef; boşsa profildeki hedef geçerli
+const MACRO_HEDEF = ["cut", "maintain", "bulk"];
+function getBodyMacroGoal() {
+  const g = bodyMacroSecim || getProfileGoal().goalType;
+  return MACRO_HEDEF.includes(g) ? g : "maintain";
+}
+let detayAcik = false;
+export function setVucutDetay(v) { detayAcik = !!v; }
 let bodyBriefingBusy = false;
 let bodyBriefingText = "";
 
@@ -630,7 +651,7 @@ export function toggleBodyManualForm() {
 }
 
 export function setBodyMacroGoal(g) {
-  bodyMacroGoal = ["cut", "maintain", "bulk"].includes(g) ? g : "cut";
+  bodyMacroSecim = MACRO_HEDEF.includes(g) ? g : "";
   refreshBodyUi();
 }
 
@@ -758,18 +779,19 @@ export function recordBodyComposition(raw = {}) {
     updatedAt: Date.now()
   };
 
+  // Elle silinen bir tartı, kestirmenin 7 günlük paketiyle aynı değerde geri gelmesin.
+  const silinen = state.spor.silinenTarti?.[date];
+  if (silinen) {
+    if (entry.source !== "Manuel" && Math.abs((Number(silinen.kg) || 0) - entry.kg) < 0.05) return { ok: false, msg: `${date} ölçümünü sen silmiştin, yeniden eklenmedi.` };
+    delete state.spor.silinenTarti[date];
+  }
+
   const idx = logs.findIndex(x => x.date === date);
   if (idx > -1) {
     const prevRec = logs[idx];
-    logs[idx] = {
-      ...prevRec,
-      ...entry,
-      visceral: entry.visceral !== null ? entry.visceral : (prevRec.visceral ?? null),
-      waistCm: entry.waistCm !== null ? entry.waistCm : (prevRec.waistCm ?? null),
-      time: entry.time || prevRec.time || null,
-      isMorning: entry.isMorning !== null ? entry.isMorning : (prevRec.isMorning ?? null),
-      readings: entry.readings || prevRec.readings || null
-    };
+    // Aynı gün yalnız kilo gelirse önceki ölçümün yağ, kas, bel gibi değerleri silinmez.
+    const dolu = Object.fromEntries(Object.entries(entry).filter(([, v]) => v !== null));
+    logs[idx] = { ...prevRec, ...dolu };
   }
   else logs.push(entry);
   logs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -777,11 +799,11 @@ export function recordBodyComposition(raw = {}) {
   // Keep state.spor.weights synchronized for Korelasyon & Kilo Takibi
   if (!Array.isArray(state.spor.weights)) state.spor.weights = [];
   const wIdx = state.spor.weights.findIndex(w => w.date === date);
-  if (wIdx > -1) state.spor.weights[wIdx].kg = entry.kg;
-  else state.spor.weights.push({ date, kg: entry.kg });
+  if (wIdx > -1) Object.assign(state.spor.weights[wIdx], { kg: entry.kg, updatedAt: entry.updatedAt });
+  else state.spor.weights.push({ date, kg: entry.kg, updatedAt: entry.updatedAt });
   state.spor.weights.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
-  const synced = syncNutritionTargetsFromBodyIfAuto(entry);
+  const synced = syncNutritionTargetsFromBodyIfAuto();
   saveLocal();
   pushPersonalToCloud(true);
   const bits = [`${entry.kg} kg`];
@@ -1011,12 +1033,33 @@ export function saveManualBodyLog() {
 }
 
 export function deleteBodyLog(date) {
-  const logs = ensureBodyLogs();
-  state.spor.bodyLogs = logs.filter(x => x.date !== date);
+  const kayit = ensureBodyLogs().find(x => x.date === date);
+  const kilo = (state.spor.weights || []).find(x => x.date === date);
+  if (!kayit) return;
+  state.spor.bodyLogs = state.spor.bodyLogs.filter(x => x.date !== date);
+  state.spor.weights = (state.spor.weights || []).filter(x => x.date !== date);
+  state.spor.silinenTarti = { ...(state.spor.silinenTarti || {}), [date]: { ts: Date.now(), kg: kayit.kg } };
+  syncNutritionTargetsFromBodyIfAuto();
   saveLocal();
   pushPersonalToCloud();
   refreshBodyUi();
+  showToast(`${date} ölçümü silindi`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      delete state.spor.silinenTarti[date];
+      const ts = Date.now();
+      const geri = (l, x) => [...(l || []).filter(y => y.date !== date), { ...x, updatedAt: ts }].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      state.spor.bodyLogs = geri(state.spor.bodyLogs, kayit);
+      if (kilo) state.spor.weights = geri(state.spor.weights, kilo);
+      syncNutritionTargetsFromBodyIfAuto();
+      saveLocal();
+      pushPersonalToCloud();
+      refreshBodyUi();
+    }
+  });
 }
+
+const tarihGecerli = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) && d <= todayISO() && !Number.isNaN(new Date(`${d}T12:00:00`).getTime());
 
 export async function handleZeppScreenshot(event) {
   const file = event?.target?.files?.[0];
@@ -1036,13 +1079,14 @@ export async function handleZeppScreenshot(event) {
     });
     const mime = file.type || "image/jpeg";
     const prompt = `Bu bir Zepp Life / Mi Body Composition Scale 2 tartı ölçüm ekran görüntüsüdür. Ekrandaki sayısal değerleri oku ve SADECE şu JSON formatında döndür (bulamadığın alanları null bırak):
-{"kg":78.4,"fatPct":18.5,"muscleKg":60.2,"waterPct":58.4,"boneKg":3.1,"visceral":7,"bmr":1760,"bmi":23.4,"score":84}`;
+{"kg":78.4,"fatPct":18.5,"muscleKg":60.2,"waterPct":58.4,"boneKg":3.1,"visceral":7,"bmr":1760,"bmi":23.4,"score":84,"date":"2026-12-19","time":"08:12"}
+"date" ölçümün ekranda yazan tarihidir (YYYY-AA-GG; yıl yazmıyorsa bugün ${todayISO()} kabul edip en yakın geçmiş tarihi seç), yazmıyorsa null.`;
     const raw = await callGemini([
       { text: prompt },
-      { inline_data: { mime_type: mime, data: base64 } }
+      { inlineData: { mimeType: mime, data: base64 } }
     ], true, { preferLite: true, fast: true, maxOutputTokens: 260 });
     const parsed = extractJsonObject(raw);
-    const res = recordBodyComposition({ ...parsed, source: "Zepp SS" });
+    const res = recordBodyComposition({ ...parsed, date: tarihGecerli(parsed?.date) ? parsed.date : null, source: "Zepp SS" });
     showToast(res.msg, { type: res.ok ? "success" : "error", duration: 4000 });
   } catch (err) {
     showToast("Ekran görüntüsü okunamadı: " + (err?.message || "Hata"), { type: "error" });
@@ -1053,32 +1097,28 @@ export async function handleZeppScreenshot(event) {
   }
 }
 
-function calcBodyMacroRecommendation(latest, goal = "cut") {
-  if (!latest || !latest.kg) return null;
+// Hedefler 7 günlük ortalamadan hesaplanır (beslenme.js); burada yalnız denenen hedef türü değişir.
+function calcBodyMacroRecommendation(latest, goal) {
+  if (!latest) return null;
   const pg = getProfileGoal();
-  const effectivePg = pg.pregnant ? pg : { ...pg, goalType: goal || pg.goalType };
-  return calcProfileNutritionPlan(latest, effectivePg);
+  return calcProfileNutritionPlan(null, pg.pregnant || pg.goalType === goal ? pg : { ...pg, goalType: goal, kcalAyar: 0 });
 }
 
 export function applyBodyMacrosToNutrition() {
-  const logs = ensureBodyLogs();
-  const latest = logs[logs.length - 1];
-  const rec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
-  if (!rec) {
+  const pg = getProfileGoal();
+  if (!ensureBodyLogs().length) {
     showToast("Önce bir vücut ölçümü kaydet.", { type: "info" });
     return;
   }
-  state.spor.nutrition.targets = {
-    ...state.spor.nutrition.targets,
-    kcal: rec.kcal,
-    protein: rec.protein,
-    carbs: rec.carbs,
-    fat: rec.fat,
-    waterMl: rec.waterMl
-  };
+  const goal = getBodyMacroGoal();
+  const degisti = !pg.pregnant && pg.goalType !== goal;
+  // Hedef türü profile de yazılır; yoksa sonraki tartıda eski hedefe dönerdi.
+  state.spor.profileGoal = { ...pg, ...(degisti ? { goalType: goal, kcalAyar: 0, kcalAyarTs: 0 } : {}), autoUpdateOnWeight: true };
+  bodyMacroSecim = "";
+  const rec = syncNutritionTargetsFromBodyIfAuto(true)?.plan;
   saveLocal();
   pushPersonalToCloud(true);
-  showToast(`🎯 Beslenme hedefleri güncellendi: ${rec.kcal} kcal • ${rec.protein}g P • ${rec.carbs}g K • ${rec.fat}g Y`, { type: "success", duration: 4200 });
+  if (rec) showToast(`🎯 Hedefler güncellendi: ${rec.kcal} kcal • ${rec.protein}g P • ${rec.carbs}g K • ${rec.fat}g Y`, { type: "success", duration: 4200 });
   refreshBodyUi();
 }
 
@@ -1107,9 +1147,8 @@ function getLatestWaistCm(logs) {
     if (logs[i].waistCm != null) return { val: logs[i].waistCm, date: logs[i].date };
   }
   const meas = Array.isArray(state.spor.measurements) ? state.spor.measurements : [];
-  for (let i = meas.length - 1; i >= 0; i--) {
-    if (meas[i].waist) return { val: Number(meas[i].waist), date: meas[i].date };
-  }
+  const enYeni = meas.filter(m => m?.waist).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  if (enYeni) return { val: Number(enYeni.waist), date: enYeni.date };
   return null;
 }
 
@@ -1183,7 +1222,8 @@ function calcLbmRetention(logs, isPregnant) {
 }
 
 function detectWaterRetentionAlert(logs, isPregnant) {
-  if (logs.length < 2) return null;
+  // Gebelikte ani artış ayrı ve dikkatli anlatılır (js/kilo.js aniArtis).
+  if (isPregnant || logs.length < 2) return null;
   const curr = logs[logs.length - 1];
   const prev = logs[logs.length - 2];
   const gapDays = Math.round((new Date(curr.date + "T12:00:00") - new Date(prev.date + "T12:00:00")) / 86400000);
@@ -1200,8 +1240,8 @@ function detectWaterRetentionAlert(logs, isPregnant) {
   if (sl && sl.hours < 6.5) reasons.push(`kısa uyku (${sl.hours}s)`);
   return {
     dKg,
-    title: isPregnant ? `💧 Ödem / Su Tutumu Sinyali (+${dKg} kg)` : `💧 Su Tutumu / Yalancı Artış (+${dKg} kg)`,
-    text: `${gapDays} günde +${dKg} kg gerçek yağ artışı değildir${reasons.length ? ` (${reasons.join(", ")})` : ""}. Bol su içip rutine devam et; 24–48 saatte dengelenir.`
+    title: `💧 Su Tutumu / Yalancı Artış (+${dKg} kg)`,
+    text: `${gapDays} günde +${dKg} kg büyük olasılıkla yağ değildir${reasons.length ? ` (${reasons.join(", ")})` : ""}. Bol su içip rutine devam et; 24–48 saatte dengelenir.`
   };
 }
 
@@ -1209,7 +1249,8 @@ function calcAdaptiveTDEE(logs, formulaTdee) {
   const nutDays = state.spor?.nutrition?.days || {};
   const now = new Date();
   const kcalEntries = [];
-  for (let i = 0; i < 21; i++) {
+  // Bugün henüz bitmedi; yarım gün ortalamayı ve "gerçek yakım"ı düşük gösterir.
+  for (let i = 1; i <= 21; i++) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1229,11 +1270,7 @@ function calcAdaptiveTDEE(logs, formulaTdee) {
     return { ready: false, nutCount: kcalEntries.length, spanDays, formulaTdee };
   }
   const avgKcal = Math.round(kcalEntries.reduce((s, x) => s + x.kcal, 0) / kcalEntries.length);
-  const firstSlice = recentLogs.slice(0, Math.min(2, recentLogs.length));
-  const lastSlice = recentLogs.slice(-Math.min(2, recentLogs.length));
-  const startKg = firstSlice.reduce((s, x) => s + x.effKg, 0) / firstSlice.length;
-  const endKg = lastSlice.reduce((s, x) => s + x.effKg, 0) / lastSlice.length;
-  const dailyEnergyDelta = ((endKg - startKg) * 7700) / spanDays;
+  const dailyEnergyDelta = (kiloEgim(recentLogs, 22)?.gunluk || 0) * 7700;
   const adaptive = Math.max(1200, Math.min(4500, Math.round(avgKcal - dailyEnergyDelta)));
   const diffVsFormula = formulaTdee ? adaptive - formulaTdee : 0;
   return { ready: true, adaptive, avgKcal, nutCount: kcalEntries.length, spanDays, diffVsFormula };
@@ -1478,13 +1515,13 @@ export async function generateBodyCoachBriefing() {
     const ret = calcLbmRetention(logs, pregMode);
     const waist = getLatestWaistCm(logs);
     const whtr = waist ? (waist.val / hCm).toFixed(2) : null;
-    const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
+    const macroRec = calcBodyMacroRecommendation(latest, getBodyMacroGoal());
     const adTdee = calcAdaptiveTDEE(logs, macroRec?.tdee);
     const slStats = getWeeklySleepStats();
     const wkStats = getWeeklyStats();
     const last14 = logs.slice(-14).map(x => `${x.date}: ${x.effKg}kg${x.fatPct != null ? `, %${x.fatPct} yağ` : ""}${x.effLbm != null ? `, ${x.effLbm}kg LBM` : ""}`).join(" | ");
     const persona = pregMode
-      ? "Sen Fzt. Dre — gebelik fizyoterapisi ve prenatal sağlık koçusun. Asla kalori açığı veya zayıflama önerme; sağlıklı gebelik takibi, protein/hidrasyon, ödem ve güvenli hareket (yürüyüş, prenatal pilates/yoga, esneme, nefes — yüzme hariç) odaklı konuş."
+      ? "Sen Fzt. Dre — gebelik fizyoterapisi ve prenatal sağlık koçusun. Asla kalori açığı veya zayıflama önerme; sağlıklı gebelik takibi, protein/hidrasyon, ödem ve güvenli hareket (yürüyüş, prenatal pilates/yoga, esneme, nefes — yüzme hariç) odaklı konuş. Ev tartısının yağ, kas ve LBM değerleri gebelikte güvenilir değildir; bunlara dayanarak yorum yapma."
       : "Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (voleybol yok, chest-supported row yok).";
 
     const prompt = `${persona}
@@ -1500,7 +1537,7 @@ Türkçe, kısa ve net tam 3 aksiyon maddesi yaz (her madde max 2 cümle):
 2) Antrenman / Hareket & LBM aksiyonu
 3) Hidrasyon / Uyku / Ölçüm stratejisi`;
 
-    const reply = await callGemini([{ text: prompt }], false, { preferLite: false, maxOutputTokens: 450 });
+    const reply = await callGemini([{ text: prompt }], false, { preferLite: false, quick: true, maxOutputTokens: 500 });
     bodyBriefingText = String(reply || "").trim();
   } catch (err) {
     showToast("Brifing alınamadı: " + (err?.message || "Hata"), { type: "error" });
@@ -1594,7 +1631,8 @@ function renderBodyCompositionHtml() {
   const retention = calcLbmRetention(allLogs, pregMode);
   const waterAlert = detectWaterRetentionAlert(allLogs, pregMode);
   const wow = calcWeekOverWeekBody(allLogs);
-  const macroRec = calcBodyMacroRecommendation(latest ? { ...latest, kg: latest.effKg, lbmKg: latest.effLbm } : null, bodyMacroGoal);
+  const bodyMacroGoal = getBodyMacroGoal();
+  const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
   const adTdee = calcAdaptiveTDEE(allLogs, macroRec?.tdee);
   const relStrength = calcRelativeStrength(latest?.effKg);
   const sleepCorr = calcSleepScaleCorrelation(allLogs);
@@ -1661,12 +1699,12 @@ function renderBodyCompositionHtml() {
           </div>
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">🔥 Yağ Oranı</div>
-            <div class="corr-kpi-val" style="color:#f43f5e;">${latest.fatPct !== null ? `%${latest.fatPct}` : "—"}</div>
+            <div class="corr-kpi-val" style="color:#f43f5e;">${latest.fatPct != null ? `%${latest.fatPct}` : "—"}</div>
             <div class="corr-kpi-sub">${fmtDelta(latest.fatPct, prev?.fatPct, "%", true) || "BIA"}</div>
           </div>
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">🧬 LBM (Yağsız)</div>
-            <div class="corr-kpi-val" style="color:#10b981;">${latest.effLbm !== null ? `${latest.effLbm} kg` : "—"}</div>
+            <div class="corr-kpi-val" style="color:#10b981;">${latest.effLbm != null ? `${latest.effLbm} kg` : "—"}</div>
             <div class="corr-kpi-sub">${fmtDelta(latest.effLbm, prev?.effLbm, " kg", false) || (latest.muscleKg ? `Kas: ${latest.muscleKg} kg` : "—")}</div>
           </div>
           <div class="corr-kpi">
@@ -1676,7 +1714,7 @@ function renderBodyCompositionHtml() {
           </div>
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">💧 Su • 💪 Kas</div>
-            <div class="corr-kpi-val" style="font-size:14.5px;color:#38bdf8;">${latest.waterPct !== null ? `%${latest.waterPct}` : "—"} • ${latest.muscleKg !== null ? `${latest.muscleKg}kg` : "—"}</div>
+            <div class="corr-kpi-val" style="font-size:14.5px;color:#38bdf8;">${latest.waterPct != null ? `%${latest.waterPct}` : "—"} • ${latest.muscleKg != null ? `${latest.muscleKg}kg` : "—"}</div>
             <div class="corr-kpi-sub">BMR: ${latest.bmr ? `${latest.bmr} kcal` : "—"}</div>
           </div>
           <div class="corr-kpi">
@@ -1690,6 +1728,7 @@ function renderBodyCompositionHtml() {
           </div>
         </div>
 
+        ${pregMode ? `<div class="muted" style="font-size:11px;">Yağ, kas ve FFMI değerleri gebelikte artan su yüzünden yaklaşıktır; hedeflerin yalnız kilona göre hesaplanır.</div>` : ""}
         ${waterAlert ? `
           <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:11.5px;line-height:1.45;">
             <b style="color:#7dd3fc;">${waterAlert.title}</b><br>
@@ -1710,30 +1749,7 @@ function renderBodyCompositionHtml() {
         </div>`}
     </div>
 
-    ${wow ? `
-      <div class="card">
-        <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13px;">📊 ${wow.labelA} vs ${wow.labelB}</div>
-          <span class="muted" style="font-size:10.5px;">${wow.mode === "week" ? `${wow.nA} vs ${wow.nB} gün` : "Başlangıç kıyası"}</span>
-        </div>
-        <div class="grid-3" style="gap:6px;text-align:center;">
-          <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">Kilo</div>
-            <div style="font-weight:700;font-size:13px;color:#f59e0b;">${wow.kgA ?? "—"} kg</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.kgA, wow.kgB, " kg", true) || "—"}</div>
-          </div>
-          <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">Yağ %</div>
-            <div style="font-weight:700;font-size:13px;color:#f43f5e;">${wow.fatA != null ? `%${wow.fatA}` : "—"}</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
-          </div>
-          <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">LBM</div>
-            <div style="font-weight:700;font-size:13px;color:#10b981;">${wow.lbmA != null ? `${wow.lbmA} kg` : "—"}</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
-          </div>
-        </div>
-      </div>` : ""}
+    ${kiloHizHtml(allLogs)}
 
     ${allLogs.length ? `
       <div class="card">
@@ -1765,6 +1781,58 @@ function renderBodyCompositionHtml() {
         ${renderBodyTrendSvg(chartLogs, bodyChartMetric, chartMeta.color, chartMeta.unit, bodyChartOverlay, bodyShowRollingAvg)}
       </div>` : ""}
 
+    <div class="card" style="border-color:rgba(167,139,250,0.35);">
+      <div class="row" style="margin-bottom:6px;">
+        <div style="font-weight:700;font-size:13.5px;">${pregMode ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
+        <button class="btn btn-xs btn-purple" onclick="generateBodyCoachBriefing()" ${bodyBriefingBusy ? "disabled" : ""}>${bodyBriefingBusy ? "⏳ Analiz..." : "✨ Analiz Al"}</button>
+      </div>
+      ${bodyBriefingText ? `
+        <div style="font-size:12px;line-height:1.55;white-space:pre-line;color:#e2e8f0;">${escapeHtml(bodyBriefingText)}</div>
+      ` : `
+        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, LBM, FFMI, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
+      `}
+    </div>
+
+    ${allLogs.length ? `
+      <div class="card">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${allLogs.length})</div>
+        ${allLogs.slice().reverse().slice(0, 8).map(x => `
+          <div class="list-item" style="font-size:12px;">
+            <div>
+              <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="muted" style="font-size:10.5px;">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="muted" style="font-size:10px;">(${x.readings.length} ölçüm)</span>` : ""}
+              <div class="muted" style="font-size:11px;">${x.fatPct != null ? `Yağ %${x.fatPct}` : ""}${x.effLbm != null ? ` • LBM ${x.effLbm}kg` : ""}${x.visceral != null ? ` • Visseral ${x.visceral}` : ""}${x.waistCm != null ? ` • Bel ${x.waistCm}cm` : ""}</div>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
+          </div>`).join("")}
+      </div>` : ""}
+
+    <details ${detayAcik ? "open" : ""} ontoggle="setVucutDetay(this.open)">
+      <summary class="card" style="cursor:pointer;font-weight:700;font-size:13.5px;">🔬 Detaylı analiz <span class="muted" style="font-weight:500;font-size:11.5px;">hafta kıyası, makro hedefi, güç, uyku</span></summary>
+    ${wow ? `
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <div style="font-weight:700;font-size:13px;">📊 ${wow.labelA} vs ${wow.labelB}</div>
+          <span class="muted" style="font-size:10.5px;">${wow.mode === "week" ? `${wow.nA} vs ${wow.nB} gün` : "Başlangıç kıyası"}</span>
+        </div>
+        <div class="grid-3" style="gap:6px;text-align:center;">
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">Kilo</div>
+            <div style="font-weight:700;font-size:13px;color:#f59e0b;">${wow.kgA ?? "—"} kg</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.kgA, wow.kgB, " kg", true) || "—"}</div>
+          </div>
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">Yağ %</div>
+            <div style="font-weight:700;font-size:13px;color:#f43f5e;">${wow.fatA != null ? `%${wow.fatA}` : "—"}</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
+          </div>
+          <div class="section-box" style="padding:7px 4px;">
+            <div class="muted" style="font-size:10px;">LBM</div>
+            <div style="font-weight:700;font-size:13px;color:#10b981;">${wow.lbmA != null ? `${wow.lbmA} kg` : "—"}</div>
+            <div style="font-size:10.5px;">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
+          </div>
+        </div>
+      </div>` : ""}
+
     ${macroRec ? `
       <div class="card" style="border-color:${macroRec.pregnant ? "rgba(244,63,94,0.4)" : "rgba(16,185,129,0.35)"};">
         <div class="row" style="margin-bottom:6px;">
@@ -1780,7 +1848,7 @@ function renderBodyCompositionHtml() {
             <div class="chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
           </div>
         `}
-        <div class="section-box" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
+        <div class="section-box ${macroRec.pregnant ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
           ${adTdee.ready ? `
             🔥 <b>Gerçek Yakım (Adaptive TDEE): ${adTdee.adaptive} kcal/gün</b>
             <span class="muted">(${adTdee.nutCount} günlük beslenme ort. ${adTdee.avgKcal} kcal • formülden ${adTdee.diffVsFormula >= 0 ? "+" : ""}${adTdee.diffVsFormula} kcal)</span>
@@ -1789,8 +1857,8 @@ function renderBodyCompositionHtml() {
           `}
         </div>
         <div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:8px;">
-          ${latest?.effLbm ? `🧬 <b>LBM Bazlı Protein:</b> ${latest.effLbm} kg LBM → <b>${macroRec.protein}g/gün</b> (${macroRec.pregnant ? "gebelik güvenli LBM" : (bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
-          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
+          ${latest?.effLbm && !macroRec.pregnant ? `🧬 <b>LBM Bazlı Protein:</b> 7 gün ort. → <b>${macroRec.protein}g/gün</b> (${(bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
+          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready && !macroRec.pregnant ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
           Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g P</b> • <b>${macroRec.carbs}g K</b> • <b>${macroRec.fat}g Y</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
         <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
@@ -1816,31 +1884,7 @@ function renderBodyCompositionHtml() {
           <div class="muted" style="font-size:11px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/3</b> gün).</div>`}
       </div>
     </div>
-
-    <div class="card" style="border-color:rgba(167,139,250,0.35);">
-      <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:700;font-size:13.5px;">${pregMode ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
-        <button class="btn btn-xs btn-purple" onclick="generateBodyCoachBriefing()" ${bodyBriefingBusy ? "disabled" : ""}>${bodyBriefingBusy ? "⏳ Analiz..." : "✨ Analiz Al"}</button>
-      </div>
-      ${bodyBriefingText ? `
-        <div style="font-size:12px;line-height:1.55;white-space:pre-line;color:#e2e8f0;">${escapeHtml(bodyBriefingText)}</div>
-      ` : `
-        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, LBM, FFMI, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
-      `}
-    </div>
-
-    ${allLogs.length ? `
-      <div class="card">
-        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${allLogs.length})</div>
-        ${allLogs.slice().reverse().slice(0, 8).map(x => `
-          <div class="list-item" style="font-size:12px;">
-            <div>
-              <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="muted" style="font-size:10.5px;">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="muted" style="font-size:10px;">(${x.readings.length} ölçüm)</span>` : ""}
-              <div class="muted" style="font-size:11px;">${x.fatPct !== null ? `Yağ %${x.fatPct}` : ""}${x.effLbm !== null ? ` • LBM ${x.effLbm}kg` : ""}${x.visceral !== null ? ` • Visseral ${x.visceral}` : ""}${x.waistCm !== null ? ` • Bel ${x.waistCm}cm` : ""}</div>
-            </div>
-            <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
-          </div>`).join("")}
-      </div>` : ""}
+    </details>
   `;
 }
 
@@ -1850,17 +1894,10 @@ export function recordWeightFromShortcut(kgRaw) {
   if (!val || val < 30 || val > 250) {
     return { ok: false, msg: "⚠️ Geçerli bir kilo değeri bulunamadı (örn: 82.4)" };
   }
-  const today = todayISO();
-  if (!Array.isArray(state.spor.weights)) state.spor.weights = [];
-  const existing = state.spor.weights.find(w => w.date === today);
-  if (existing) existing.kg = val;
-  else state.spor.weights.push({ date: today, kg: val });
-  state.spor.weights.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  saveLocal();
-  pushPersonalToCloud(true);
-  return { ok: true, kg: val, msg: `⚖️ ${val} kg kaydedildi!` };
+  // Tek kayıt yolu: yalnız "weights" listesine yazılınca hedefler ve Vücut ekranı yeni kiloyu görmüyordu.
+  const res = recordBodyComposition({ kg: val, source: "Kestirme" });
+  return { ok: res.ok, kg: val, msg: res.ok ? `⚖️ ${val} kg kaydedildi!` : res.msg };
 }
-
 
 function getUnifiedWeights() {
   const map = new Map();
