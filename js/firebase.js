@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.4.0";
+} from "./state.js?v=8.4.1";
 
 let db = null;
 let authUid = "";
@@ -279,6 +279,17 @@ function mergeSharedPayload(cloudData) {
 // Okuma henüz eski belgeden yapılır; bölümler aşama 2'de okumaya geçirilmeden önce doğrulanır.
 const bolumSon = {};
 let bolumHata = "";
+// Anahtar sırasından bağımsız, undefined/NaN'dan etkilenmeyen kıyas biçimi (Firestore anahtarları sıralı döndürür).
+function kanonik(v) {
+  if (Array.isArray(v)) return v.map(kanonik);
+  if (v && typeof v === "object") {
+    const o = {};
+    for (const k of Object.keys(v).sort()) { if (v[k] !== undefined) o[k] = kanonik(v[k]); }
+    return o;
+  }
+  if (typeof v === "number" && !Number.isFinite(v)) return null;
+  return v === undefined ? null : v;
+}
 function bolumId(sahip, anahtar) { return `${sahip}__${anahtar}`; }
 function writeSections(room, sahip, bolumler) {
   // Bölüm yazımı asla ana kaydı bozmamalı: hata yutulur, sadece teşhiste görünür.
@@ -310,17 +321,18 @@ export async function verifySections() {
     ["ortak", { places: state.places, ...state.shared, ghControlPat: "" }]
   ];
   let esit = 0, farkli = 0, yok = 0;
+  const farkAdlari = [];
   try {
     for (const [sahip, bolumler] of kontrol) await writeSections(room, sahip, bolumler);
     for (const [sahip, bolumler] of kontrol) {
       for (const [anahtar, deger] of Object.entries(bolumler)) {
         const snap = await fbSdk.getDoc(fbSdk.doc(db, "rooms", room, "bolumler", bolumId(sahip, anahtar)));
         if (!snap.exists()) { yok++; continue; }
-        if (JSON.stringify(snap.data().v) === JSON.stringify(deger)) esit++; else farkli++;
+        if (JSON.stringify(kanonik(snap.data().v)) === JSON.stringify(kanonik(deger))) esit++; else { farkli++; farkAdlari.push(`${sahip}/${anahtar}`); }
       }
     }
   } catch (e) { return { ok: false, mesaj: e.code || e.message }; }
-  return { ok: true, esit, farkli, yok, mesaj: `Bölümler: ${esit} eşit, ${farkli} farklı, ${yok} eksik${bolumHata ? " • yazma hatası: " + bolumHata : ""}` };
+  return { ok: true, esit, farkli, yok, mesaj: `Bölümler: ${esit} eşit, ${farkli} farklı, ${yok} eksik${farkAdlari.length ? " (" + farkAdlari.join(", ") + ")" : ""}${bolumHata ? " • yazma hatası: " + bolumHata : ""}` };
 }
 
 async function flushSharedNow() {
