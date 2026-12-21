@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T16:43:34.697254+00:00",
+  "updatedAt": "2026-12-21T23:30:00.169138+00:00",
   "source": "PlayStation Store TR",
   "count": 107,
   "deals": [
@@ -1243,7 +1243,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1599.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1839,7 +1839,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1999.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -2101,7 +2101,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1080.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -2544,7 +2544,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2239.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -2839,7 +2839,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 3299.25,
       "isAllTimeLow": true,
       "priceHistory": [
