@@ -1,6 +1,5 @@
-// ArslanLife Firestore güvenlik kuralları — TASLAK, henüz yayınlanmadı.
-// Yayınlamadan önce GUVENLIK.md içindeki "2. Aşama" adımlarını tamamla; aksi halde
-// GitHub Actions betikleri ve Mi Scale kestirmesi (kimliksiz REST) erişimini kaybeder.
+// ArslanLife Firestore güvenlik kuralları — yayınlamadan önce GUVENLIK.md > "2. Aşama" adımlarını tamamla.
+// GitHub Actions betikleri servis hesabıyla (FIREBASE_SERVICE_ACCOUNT) okur; servis hesapları bu kurallardan etkilenmez.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,9 +11,28 @@ service cloud.firestore {
       ];
     }
 
+    // Mi Scale kestirmesi (iOS Kestirmeler) giriş yapamaz; profil belgesine kimliksiz REST PATCH ile
+    // yalnızca tartı alanlarını (w, f, l, batch) yazabilir. Başka alan değiştiremez, okuyamaz, silemez.
+    function scaleValue(k) {
+      return !(k in request.resource.data)
+        || (request.resource.data[k] is string && request.resource.data[k].size() <= 64)
+        || request.resource.data[k] is number;
+    }
+    function isScaleInboxWrite() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["w", "f", "l", "batch"])
+        && scaleValue("w") && scaleValue("f") && scaleValue("l") && scaleValue("batch");
+    }
+
     match /rooms/{room} {
       allow read, write: if isMember();
+
       match /profiles/{profile} {
+        allow read, write: if isMember();
+        allow update: if profile in ["alperen", "zeynep"] && isScaleInboxWrite();
+      }
+
+      // Faz 0 sonrası eklenecek koleksiyonlar (olaylar, modül belgeleri) aynı üyelik kuralına tabidir.
+      match /{koleksiyon}/{belge=**} {
         allow read, write: if isMember();
       }
     }

@@ -14,6 +14,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
+import firestore_erisim
+
 OUTPUT_PATH = os.path.join("data", "ankara-events.json")
 DEFAULT_KEYWORDS = [
     "CSO Ada Ankara",
@@ -23,9 +25,7 @@ DEFAULT_KEYWORDS = [
     "Congresium Ankara",
 ]
 
-FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
-FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "").strip()
-ROOM_CODE = os.environ.get("ARSLANLIFE_ROOM", "ARSLAN").strip() or "ARSLAN"
+ROOM_CODE = firestore_erisim.oda_kodu()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip().replace("https://ntfy.sh/", "").strip("/")
 
 
@@ -42,15 +42,10 @@ def load_prev():
 
 
 def fetch_firestore_keywords():
-    if not FIREBASE_PROJECT_ID:
+    if not firestore_erisim.proje_id():
         return []
-    url = f"https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT_ID}/databases/(default)/documents/rooms/{ROOM_CODE}"
-    if FIREBASE_API_KEY:
-        url += f"?key={urllib.parse.quote(FIREBASE_API_KEY)}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "ArslanLife-Radar/1.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            doc = json.loads(resp.read().decode("utf-8"))
+        doc = firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}") or {}
         fields = doc.get("fields", {}).get("shared", {}).get("mapValue", {}).get("fields", {})
         radar = fields.get("ankaraRadar", {}).get("mapValue", {}).get("fields", {})
         vals = radar.get("keywords", {}).get("arrayValue", {}).get("values", [])

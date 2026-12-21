@@ -23,14 +23,15 @@ jobs:
 
       - name: Playwright ve Chromium kur
         run: |
-          pip install --quiet playwright
+          pip install --quiet playwright google-auth requests
           playwright install chromium
 
       - name: Ürün fiyatlarını tara ve bildirim gönder
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
         run: python3 scripts/fetch_price_watch.py
 
       - name: Değişiklik varsa kaydet
