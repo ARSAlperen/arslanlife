@@ -1,13 +1,13 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.10.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.10.0";
-import { warmGemini } from "./gemini.js?v=8.10.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.11.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.11.0";
+import { warmGemini } from "./gemini.js?v=8.11.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=8.10.0";
+} from "./antrenor.js?v=8.11.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -268,7 +268,7 @@ export function kocTick() {
   document.body.classList.toggle("koc-acik", !!sess);
   document.body.classList.toggle("koc-kucuk", !!sess && kucuk);
   dock.classList.toggle("hidden", !sess);
-  ekraniAcikTut(sess);
+  ekraniAcikTut(acikSeans());
   if (!sess) { sonHtml = ""; tepki = null; return; }
   if (document.hidden) return;
   const m = mesaj(sess);
@@ -361,7 +361,7 @@ export function kocSes() {
   kocTick();
 }
 
-function soyle(text) {
+export function soyle(text) {
   if (!state.spor.coach?.ses || text === soylenen || !("speechSynthesis" in window)) return;
   soylenen = text;
   try {
@@ -373,6 +373,8 @@ function soyle(text) {
   } catch {}
 }
 
+// Ekran hem salonda hem gebelik rutininde açık kalır.
+const acikSeans = () => getSession() || (state.spor?.activeSession?.isPregnancyRoutine ? state.spor.activeSession : null);
 let ekranKilidi = null, ekranDenendi = 0;
 async function ekraniAcikTut(sess) {
   const gerek = !!sess && !document.hidden && Date.now() - (sess.startedAt || 0) < STALE_MS;
@@ -385,7 +387,7 @@ async function ekraniAcikTut(sess) {
   try {
     ekranKilidi = await navigator.wakeLock.request("screen");
     ekranKilidi.addEventListener("release", () => { ekranKilidi = null; ekranDenendi = 0; });
-    if (!getSession()) ekraniAcikTut(null);
+    if (!acikSeans()) ekraniAcikTut(null);
   } catch {}
 }
 

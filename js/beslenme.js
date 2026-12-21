@@ -1,8 +1,8 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.10.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.10.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.10.0";
-import { logOlay } from "./olaylar.js?v=8.10.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.11.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.11.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.11.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.11.0";
+import { logOlay } from "./olaylar.js?v=8.11.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17

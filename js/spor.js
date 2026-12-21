@@ -1,28 +1,32 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.10.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.10.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.11.0";
+import {
+  registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
+} from "./hareket.js?v=8.11.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.11.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.10.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.10.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.10.0";
-import { logOlay } from "./olaylar.js?v=8.10.0";
+} from "./state.js?v=8.11.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.11.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.11.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.11.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.11.0";
+import { logOlay } from "./olaylar.js?v=8.11.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.10.0";
+} from "./antrenor.js?v=8.11.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.10.0";
+} from "./koc.js?v=8.11.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.10.0";
+} from "./program.js?v=8.11.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.10.0";
+} from "./beslenme.js?v=8.11.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -30,53 +34,6 @@ function isPregnancySportsMode() {
   try { return !!getProfileGoal()?.pregnant; }
   catch { return (state.config?.profile || "alperen") === "zeynep"; }
 }
-
-const PREGNANCY_ROUTINES = [
-  {
-    id: "bel_sirt",
-    icon: "💆‍♀️",
-    type: "Esneme",
-    title: "Bel & Sırt Rahatlatma",
-    durationMin: 10,
-    sub: "Omurga yumuşatma, omuz ve bel gerginliğini azaltma",
-    steps: [
-      { name: "Kedi – Deve Esnetmesi", sec: 60, tip: "Dört ayak üzerinde nefes alırken sırtı hafifçe çukurlaştır, verirken yuvarla." },
-      { name: "Göğüs & Omuz Açma", sec: 60, tip: "Dik oturarak elleri arkada birleştirip omuzları geriye nazikçe aç." },
-      { name: "Yan Gövde Esnetmesi", sec: 60, tip: "Bağdaşta bir kolu baş üstünden yana uzat; sağ ve sol 30'ar sn." },
-      { name: "Dizler Açık Çocuk Pozu", sec: 90, tip: "Karnına rahat alan açmak için dizleri iki yana arala, kolları öne uzat." },
-      { name: "Boyun & Omuz Gevşetme", sec: 60, tip: "Yavaş yarım dairelerle boynu rahatlat, omuzları kulaklardan uzaklaştır." }
-    ]
-  },
-  {
-    id: "bacak_dolasim",
-    icon: "🦵",
-    type: "Esneme",
-    title: "Bacak & Şişlik Azaltma",
-    durationMin: 10,
-    sub: "Dolaşımı destekleyen hafif kalça ve bacak esnemeleri",
-    steps: [
-      { name: "Ayak Bileği Pompalama & Daire", sec: 90, tip: "Oturarak parmak uçlarını kendine çekip it, her iki yöne 15'er daire çiz." },
-      { name: "Duvar Destekli Baldır Esnetmesi", sec: 60, tip: "Eller duvarda, arka topuk yerde olacak şekilde her bacak 30 sn." },
-      { name: "Oturarak Kelebek (Kalça Açıcı)", sec: 90, tip: "Ayak tabanları birleşik, sırt dik; dizleri zorlamadan nefesle gevşet." },
-      { name: "Yan Yatışta Bacak Açma", sec: 60, tip: "Yan yatarak üst bacağı yavaşça kaldırıp indir; sağ ve sol 30'ar sn." },
-      { name: "Yüksek Yastıkta Bacak Dinlendirme", sec: 120, tip: "Sırtını yastıkla yarı dik destekleyip ayak bileklerini hafifçe yükselt." }
-    ]
-  },
-  {
-    id: "nefes_kegel",
-    icon: "🫁",
-    type: "Nefes",
-    title: "Nefes & Pelvik Taban (Kegel)",
-    durationMin: 6,
-    sub: "Diyafram nefesi, pelvik taban farkındalığı ve gevşeme",
-    steps: [
-      { name: "4-6 Diyafram Nefesi", sec: 120, tip: "4 sn burundan kaburgalara nefes al, 6 sn dudaklardan yavaşça ver." },
-      { name: "Yavaş Kegel Tutma", sec: 90, tip: "Pelvik tabanı 5 sn nazikçe yukarı topla, 5 sn tamamen serbest bırak (×8)." },
-      { name: "Kısa Kegel Nabızları", sec: 60, tip: "1 sn nazikçe topla, 1 sn tamamen gevşet (×10), ardından derin nefes al." },
-      { name: "Çene & Omuz Gevşetme Nefesi", sec: 90, tip: "Gözler kapalı; her nefes verişte çeneni, omuzlarını ve ellerini serbest bırak." }
-    ]
-  }
-];
 
 let onHomeRefresh = () => {};
 let onOpenSettings = () => {};
@@ -2171,58 +2128,25 @@ export function quickLogPregnancyActivity(type, mins = 20) {
   showToast(`✅ ${title} kaydedildi!`, { type: "success" });
 }
 
-export function startPregnancyRoutine(routineId) {
-  const r = PREGNANCY_ROUTINES.find(x => x.id === routineId) || PREGNANCY_ROUTINES[0];
-  if (!r) return;
+// id "gun" günün programıdır, diğerleri hazır rutinlerdir.
+export function startPregnancyRoutine(id) {
   if (state.spor.activeSession && !confirm("Devam eden bir rutin var. Yenisini başlatmak istiyor musun?")) return;
-  state.spor.activeSession = {
-    id: Date.now(),
-    date: todayISO(),
-    startedAt: Date.now(),
-    type: r.type,
-    routineId: r.id,
-    icon: r.icon,
-    title: `${r.icon} ${r.title}`,
-    durationMin: r.durationMin,
-    isPregnancyRoutine: true,
-    steps: r.steps.map(st => ({ ...st, done: false })),
-    blocks: []
-  };
+  if (!(id === "gun" ? programSeansi() : hazirSeans(id))) return;
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
-  setSporTab("aktif");
-}
-
-export function togglePregnancyStep(idx) {
-  const sess = state.spor.activeSession;
-  if (!sess || !sess.isPregnancyRoutine || !Array.isArray(sess.steps) || !sess.steps[idx]) return;
-  sess.steps[idx].done = !sess.steps[idx].done;
-  saveLocal();
-  renderSpor();
+  setSporTab("ozet");
+  window.scrollTo(0, 0);
 }
 
 export function finishPregnancyRoutine() {
-  const sess = state.spor.activeSession;
-  if (!sess || !sess.isPregnancyRoutine) return;
-  const doneSteps = (sess.steps || []).filter(s => s.done).length;
-  const totalSteps = (sess.steps || []).length;
-  const elapsedMin = Math.max(sess.durationMin || 5, Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000));
-  state.spor.history.unshift({
-    id: sess.id || Date.now(),
-    date: sess.date || todayISO(),
-    type: sess.type || "Esneme",
-    title: `${sess.title} (${doneSteps}/${totalSteps} hareket)`,
-    durationMin: sess.durationMin || elapsedMin,
-    pregnancySafe: true,
-    blocks: []
-  });
+  const kayit = seansKaydi();
+  if (kayit) state.spor.history.unshift(kayit);
   state.spor.activeSession = null;
-  stopTimer();
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
-  showToast(`🌸 ${sess.title} tamamlandı! Harikasın.`, { type: "success" });
+  showToast(kayit ? `🌸 ${kayit.durationMin} dk kaydedildi, eline sağlık.` : "Yapılan hareket yok, kayıt açılmadı.", { type: kayit ? "success" : "info" });
   setSporTab("ozet");
 }
 
@@ -2950,59 +2874,7 @@ function renderSporInner(box) {
   if (tab === "ozet") {
     const ws = getWeeklyStats();
     if (pregMode) {
-      const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 5)) * 100));
-      const pregInfo = getPregnancyInfo();
-      const wkBadge = pregInfo ? `${pregInfo.weeks}. Hafta` : "Gebelik Modu";
-      const dayIdx = new Date().getDay() % PREGNANCY_ROUTINES.length;
-      const suggested = PREGNANCY_ROUTINES[dayIdx];
-      const todayActs = state.spor.history.filter(h => h.date === todayISO());
-
-      box.innerHTML = `
-        <div class="card" style="background:linear-gradient(135deg,rgba(244,114,182,0.14),rgba(139,92,246,0.10));border-color:rgba(244,114,182,0.32);">
-          <div class="row">
-            <div>
-              <div class="badge rose">🤰 ${wkBadge} • Hareket</div>
-              <div style="font-size:17px;font-weight:800;margin-top:5px;">Haftada ${ws.doneTotal} / ${ws.goalTotal} Aktif Gün</div>
-              <div class="muted" style="font-size:12px;margin-top:2px;">Bu hafta toplam <b>${ws.totalMinutes || 0} dk</b> hafif hareket • ${ws.sessionCount || 0} kayıt</div>
-            </div>
-            <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedefler</button>
-          </div>
-          <div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#a78bfa);"></div></div>
-          ${todayActs.length ? `<div style="margin-top:8px;font-size:11.5px;color:#86efac;">✨ Bugün: ${todayActs.map(a => escapeHtml(a.title)).join(" • ")}</div>` : `<div class="muted" style="margin-top:8px;font-size:11.5px;">Bugün kendine iyi gelecek kısa bir yürüyüş veya esneme seçebilirsin.</div>`}
-        </div>
-
-        <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">⚡ Tek Dokunuşla Hızlı Kayıt</div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">🚶‍♀️ Yürüyüş</div>
-          <div class="row" style="gap:6px;margin-bottom:10px;">
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 15)">+ 15 dk</button>
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 30)">+ 30 dk</button>
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 45)">+ 45 dk</button>
-          </div>
-          <div class="grid-2" style="gap:8px;">
-            <button class="btn btn-sm btn-purple" onclick="quickLogPregnancyActivity('Pilates', 30)">🧘‍♀️ Pilates / Yoga<br><span style="font-size:10.5px;opacity:.85;">30 dk</span></button>
-            <button class="btn btn-sm btn-ghost" onclick="quickLogPregnancyActivity('Esneme', 10)">💆‍♀️ Bel-Sırt Esneme<br><span style="font-size:10.5px;opacity:.85;">10 dk</span></button>
-          </div>
-          <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:8px;" onclick="quickLogPregnancyActivity('Nefes', 5)">🫁 Nefes & Pelvik Taban (Kegel • 5 dk)</button>
-        </div>
-
-        <div class="card">
-          <div class="row" style="margin-bottom:8px;">
-            <div style="font-weight:700;">🌸 Rehberli Kısa Rutinler</div>
-            <span class="badge purple">Bugün: ${suggested.icon}</span>
-          </div>
-          ${PREGNANCY_ROUTINES.map(r => `
-            <div class="list-item" style="gap:8px;align-items:center;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:13.5px;">${r.icon} ${escapeHtml(r.title)} <span class="muted" style="font-weight:500;font-size:11.5px;">• ${r.durationMin} dk</span></div>
-                <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(r.sub)}</div>
-              </div>
-              <button class="btn btn-xs ${r.id === suggested.id ? "btn-purple" : "btn-ghost"}" onclick="startPregnancyRoutine('${r.id}')">Başla</button>
-            </div>
-          `).join("")}
-        </div>
-
-      `;
+      box.innerHTML = renderHareketOzet();
       return;
     }
     const plan = getGunProgrami();
@@ -3052,54 +2924,7 @@ function renderSporInner(box) {
   } else if (tab === "aktif") {
     const sess = state.spor.activeSession;
     if (pregMode) {
-      if (!sess || !sess.isPregnancyRoutine) {
-        box.innerHTML = `
-          <div class="card" style="text-align:center;padding:18px 14px;">
-            <div style="font-size:30px;margin-bottom:6px;">🌸</div>
-            <div style="font-weight:800;font-size:16px;margin-bottom:4px;">Gebelik Dostu Rehberli Rutinler</div>
-            <div class="muted" style="font-size:12.5px;">Sırtüstü uzun yatış, karın sıkıştırma ve yüksek darbe içermez. İstediğini seçip adımları sayaçla takip edebilirsin.</div>
-          </div>
-          ${PREGNANCY_ROUTINES.map(r => `
-            <div class="card">
-              <div class="row" style="margin-bottom:6px;">
-                <div style="font-weight:800;font-size:15px;">${r.icon} ${escapeHtml(r.title)}</div>
-                <span class="badge purple">${r.durationMin} dk • ${r.steps.length} hareket</span>
-              </div>
-              <div class="muted" style="font-size:12px;margin-bottom:10px;">${escapeHtml(r.sub)}</div>
-              <button class="btn btn-sm btn-purple" style="width:100%;" onclick="startPregnancyRoutine('${r.id}')">▶ Rutine Başla</button>
-            </div>
-          `).join("")}`;
-        return;
-      }
-      const doneCnt = (sess.steps || []).filter(s => s.done).length;
-      const totCnt = (sess.steps || []).length || 1;
-      const pct = Math.round((doneCnt / totCnt) * 100);
-      box.innerHTML = `
-        <div class="card" style="border-color:rgba(244,114,182,0.45);">
-          <div class="row">
-            <div>
-              <div style="font-weight:800;font-size:16px;">${escapeHtml(sess.title)}</div>
-              <div class="muted" style="font-size:12px;margin-top:2px;">${doneCnt} / ${totCnt} hareket tamamlandı</div>
-            </div>
-            <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
-          </div>
-          <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#10b981);"></div></div>
-        </div>
-        ${(sess.steps || []).map((st, idx) => `
-          <div class="card" style="${st.done ? "border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.08);" : ""}">
-            <div class="row" style="gap:8px;align-items:flex-start;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:14px;">${idx + 1}. ${escapeHtml(st.name)} <span class="badge cyan" style="margin-left:4px;">${st.sec} sn</span></div>
-                <div class="muted" style="font-size:12px;margin-top:4px;line-height:1.45;">${escapeHtml(st.tip)}</div>
-              </div>
-            </div>
-            <div class="row" style="gap:8px;margin-top:10px;">
-              <button class="btn btn-xs btn-ghost" onclick="startTimer(${st.sec})">⏱️ ${st.sec} sn Sayaç</button>
-              <button class="btn btn-xs ${st.done ? "btn-green" : "btn-purple"}" style="margin-left:auto;" onclick="togglePregnancyStep(${idx})">${st.done ? "✅ Tamamlandı" : "○ Yaptım"}</button>
-            </div>
-          </div>
-        `).join("")}
-        <button class="btn btn-green" style="width:100%;padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishPregnancyRoutine()">✅ Rutini Bitir & Kaydet</button>`;
+      box.innerHTML = sess?.isPregnancyRoutine ? renderHareketSeans(sess) : renderHareketOzet();
       return;
     }
     const prevRecords = getAllExerciseRecords();
@@ -3179,10 +3004,10 @@ function renderSporInner(box) {
         </div>
 
         <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">📊 Bu Haftanın Hareket Özeti</div>
+          <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">📊 Bu Hafta</div><span class="muted" style="font-size:12px;">Geçen hafta ${getHareketHafta(1).dk} dk</span></div>
           <div class="grid-4" style="gap:6px;">
             <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}/5</div></div>
-            <div class="macro-box"><div class="macro-lbl">Toplam</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0} dk</div></div>
+            <div class="macro-box"><div class="macro-lbl">Dakika</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0}/${HAFTA_DK}</div></div>
             <div class="macro-box"><div class="macro-lbl">Yürüyüş</div><div class="macro-val" style="color:#38bdf8;">${ws.counts.Yuruyus || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Pilates/Esn.</div><div class="macro-val" style="color:#c4b5fd;">${(ws.counts.Pilates || 0) + (ws.counts.Esneme || 0) + (ws.counts.Nefes || 0)}</div></div>
           </div>
@@ -3308,7 +3133,7 @@ function renderHistoryHtml() {
       details = lines.join("");
     }
     const vol = h.volumeKg || calcSessionVolume(h.blocks);
-    const icon = h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
+    const icon = h.pregnancySafe ? "" : h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
     return `
       <div class="card">
         <div class="row">
@@ -3371,18 +3196,19 @@ function buildSporCoachContext(pregMode) {
   const phase = getPhase();
   const stalled = getPlateau().stalled;
   if (pregMode) {
-    const pInfo = getPregnancyInfo();
+    const pInfo = getPregnancyProgress();
     const pregData = state.shared?.pregnancy || {};
-    const todaySymp = (pregData.symptoms?.[today] || []).join(", ");
+    const belirtiler = (x) => [(x?.tags || []).join(", "), x?.note].filter(Boolean).join(" - ");
+    const todaySymp = belirtiler(pregData.symptoms?.[today]);
     const recentSymps = Object.entries(pregData.symptoms || {})
       .sort((a, b) => b[0].localeCompare(a[0]))
       .slice(0, 5)
-      .map(([d, arr]) => Array.isArray(arr) && arr.length ? `${d}: ${arr.join(", ")}` : "")
+      .map(([d, x]) => belirtiler(x) ? `${d}: ${belirtiler(x)}` : "")
       .filter(Boolean).join(" | ");
     return [
-      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.daysLeft} gün)` : ""}`,
+      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.remainingDays} gün)` : ""}`,
       `KESİN KISITLAR: Yüzme YOK (yapmıyor). Sadece güvenli yürüyüş, hamile pilatesi/yoga, gebelik fizyoterapisi (bel/sakroiliak/pubis rahatlatma, postür, diastasis recti koruması, ödem/dolaşım, pelvik taban Kegel & gevşeme, diyafram nefesi).`,
-      `BU HAFTA HAREKET: ${ws.doneTotal}/${ws.goalTotal || 5} aktif gün, toplam ${ws.totalMinutes || 0} dk.`,
+      hareketBaglami(),
       latestWeight ? `SON KİLO: ${latestWeight} kg.` : "",
       `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Su ${nutTotals.waterMl}/${targets.waterMl} ml.`,
       sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
@@ -3589,6 +3415,13 @@ registerKocHooks({
     else sendSporCoachMessage(text);
   },
   isPassive: isPregnancySportsMode
+});
+
+registerHareketHooks({
+  save: saveCoach,
+  saveLocal,
+  render: renderSpor,
+  chime: (yalnizAc) => (yalnizAc ? unlockAudio() : playTimerChime())
 });
 
 registerOdakHooks({

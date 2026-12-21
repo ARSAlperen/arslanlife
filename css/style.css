@@ -1460,3 +1460,7 @@ body.akis-fullscreen {
 .akis-night-img {
   filter: brightness(0.76) sepia(0.14) saturate(0.88);
 }
+
+/* Gebelik rutini: adım sayacı */
+.hareket-saat { font-size: 68px; font-weight: 800; line-height: 1.15; margin: 10px 0; font-variant-numeric: tabular-nums; color: #f9a8d4; }
+.hareket-saat.hazir { color: var(--muted); }

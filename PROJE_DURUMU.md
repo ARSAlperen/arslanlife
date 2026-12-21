@@ -123,6 +123,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Gebelikte hareket (v8.11.0, `js/hareket.js`)
+- Gebelik modunda Bugün sekmesi: günlük hâl, güne göre kurulan 10/15/20 dakikalık program, haftalık 150 dk, hızlı kayıt. Sınırlar NHS ve POGP önerilerinden gelir; sırtüstü uzun yatış, nefes tutma ve karın sıkıştırma eklenmez.
+- Hafif güç hareketleri "Doktorum uygun gördü" işaretlenmeden programa girmez (`coach.hareketOnay`). Uyarı belirtisi seçilirse o gün program kapanır.
+- Hareketlerin `iyi` ve `kac` alanları şikâyete göre öne alma ve çıkarmadır. 30. haftadan sonra sezaryene hazırlık eklenir; planlanan doğum gününden sonra yalnız nefes ve hafif hareket kalır. Doğum sonrası programı ayrı ve doktor onayıyla yapılacak.
+- Belirtiler `shared.pregnancy.symptoms[gün] = { tags, note }` biçimindedir, dizi değildir.
+
 ## Yaşayan program (v8.10.0, `js/program.js`)
 - `getGunProgrami()` her gün programı yeniden kurar: son 7 günün set açığı, kas yorgunluğu, seçilen süre (`coach.sure`) ve hazırlık puanı. A/B/C şablonları hareket havuzudur, elle de başlatılabilir.
 - Sıralama `kur()` içindedir: aynı bölgenin iki ana hareketi arka arkaya gelmez, küçük hareketler süpersettir. Çok az kas uygunsa (30-45 dk) istisna olabilir.
