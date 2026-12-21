@@ -1,14 +1,15 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.2.5";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.3.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.2.5";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.2.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.5";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.2.5";
+} from "./state.js?v=8.3.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.3.0";
+import { logOlay } from "./olaylar.js?v=8.3.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.2.5";
+} from "./beslenme.js?v=8.3.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -2703,6 +2704,7 @@ export function finishWorkoutSession() {
   stopTimer();
   saveLocal();
   pushPersonalToCloud();
+  logOlay("spor", "antrenman", sess.title || "Antrenman", `${mins} dk • ${volumeKg.toLocaleString("tr-TR")} kg${prs.length ? " • " + prs.length + " yeni rekor" : ""}`);
   onHomeRefresh();
   setSporTab("ozet");
   const wsAfter = getWeeklyStats();

@@ -1,10 +1,11 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.2.5";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.2.5";
-import { sendNtfy } from "./notify.js?v=8.2.5";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.2.5";
-import { callGemini } from "./gemini.js?v=8.2.5";
+} from "./state.js?v=8.3.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.3.0";
+import { sendNtfy } from "./notify.js?v=8.3.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.3.0";
+import { logOlay } from "./olaylar.js?v=8.3.0";
+import { callGemini } from "./gemini.js?v=8.3.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -228,7 +229,10 @@ export function completeTaskFromHome(date, id) {
   } else {
     const arr = (state.shared.gorev && state.shared.gorev[date]) || [];
     const item = arr.find(x => x.id === id);
-    if (item) { item.done = !item.done; item.updatedAt = Date.now(); }
+    if (item) {
+      item.done = !item.done; item.updatedAt = Date.now();
+      if (item.done) logOlay("liste", "gorev", item.text || "Görev", "Görev tamamlandı");
+    }
   }
   saveLocal();
   pushSharedToCloud();
@@ -660,7 +664,10 @@ export function toggleSharedItem(id) {
     const date = selectedDate || todayISO();
     const arr = state.shared[currentListMode][date] || [];
     const item = arr.find(x => x.id === id);
-    if (item) { item.done = !item.done; item.updatedAt = now; }
+    if (item) {
+      item.done = !item.done; item.updatedAt = now;
+      if (item.done && currentListMode === "gorev") logOlay("liste", "gorev", item.text || "Görev", "Görev tamamlandı");
+    }
   }
   saveLocal();
   pushSharedToCloud();

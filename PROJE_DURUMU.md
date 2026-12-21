@@ -47,7 +47,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Firestore kuralları yayında: üyelik kalıcı e-posta girişiyle (UID'ye bağlı değil), kayıt olma kapalı
 - [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
 - [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
-- [ ] `olaylar` koleksiyonu: her modülün önemli kayıtlarını tek zaman çizgisine yazan olay günlüğü
+- [x] `olaylar` koleksiyonu + Zaman Çizgisi ekranı (v8.3.0): `js/olaylar.js` içindeki `logOlay(modul, tip, baslik, ayrinti)` ile her modül kayıt yazar. Şu an bağlı: spor (antrenman), beslenme (manuel öğün), liste (görev). Sıradakiler: ev harcamaları, gebelik, film, kitap, ilaç. Yeni modül eklerken önemli eylemlere `logOlay` ekle.
 - [ ] "Bugün" ekranı v1: görevler, ilaçlar, etkinlikler, hava, akıllı ev uyarıları tek kartta
 
 ## Bilinen sorunlar
