@@ -1,8 +1,10 @@
-import { state } from "./state.js?v=8.7.0";
-import { fetchWithTimeout } from "./ui.js?v=8.7.0";
+import { state } from "./state.js?v=8.8.0";
+import { fetchWithTimeout } from "./ui.js?v=8.8.0";
 
 let cachedKey = "";
 let discoveredModels = [];
+const MODEL_CACHE_KEY = "arslanlife_gemini_modeller";
+const MODEL_CACHE_MS = 24 * 3600 * 1000;
 const rateLimitedUntil = {};
 
 function rankGeminiModel(name, preferLite = false) {
@@ -36,6 +38,17 @@ async function discoverAvailableModels(key, force = false) {
   if (!force && cachedKey === key && discoveredModels.length) {
     return discoveredModels;
   }
+  if (!force && !cachedKey) {
+    // Son 24 saatte bulunan liste: uygulama her açılışta bir istek beklemesin.
+    try {
+      const saved = JSON.parse(localStorage.getItem(MODEL_CACHE_KEY) || "null");
+      if (saved?.list?.length && Date.now() - saved.ts < MODEL_CACHE_MS) {
+        cachedKey = key;
+        discoveredModels = saved.list;
+        return discoveredModels;
+      }
+    } catch {}
+  }
   try {
     const r = await fetchWithTimeout(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`,
@@ -55,6 +68,7 @@ async function discoverAvailableModels(key, force = false) {
     if (list.length) {
       cachedKey = key;
       discoveredModels = list;
+      try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ ts: Date.now(), list })); } catch {}
     }
     return list;
   } catch {
@@ -62,7 +76,70 @@ async function discoverAvailableModels(key, force = false) {
   }
 }
 
+// Model listesini önceden hazırlar; ilk soru beklemeden gider.
+export function warmGemini() {
+  const key = (state.config.geminiKey || "").trim();
+  if (key) discoverAvailableModels(key).catch(() => {});
+}
+
+// Kısa sohbet cevabında uzun "düşünme" süresini kısar. Ayar modele göre değişir.
+function quickThinking(model) {
+  const n = model.toLowerCase();
+  if (/gemini-2\.5-flash/.test(n)) return { thinkingBudget: 0 };
+  if (/gemini-3(\.\d+)?-flash/.test(n) && !n.includes("lite")) return { thinkingLevel: "low" };
+  return null;
+}
+
+const replyText = (data) => (data?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join("");
+
+// Cevabı parça parça okur; her parçada onText(o ana kadarki metin) çağrılır.
+async function streamGemini(model, key, body, timeoutMs, onText) {
+  const ctrl = new AbortController();
+  let timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), timeoutMs); };
+  let text = "";
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal }
+    );
+    if (!r.ok) return { r, text };
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    const take = (line) => {
+      if (!line.startsWith("data:")) return;
+      try {
+        const piece = replyText(JSON.parse(line.slice(5)));
+        if (piece) { text += piece; onText(text); }
+      } catch {}
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      alive();
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop();
+      lines.forEach(take);
+    }
+    take(buf);
+    return { r, text };
+  } catch (e) {
+    if (text) return { r: { ok: true }, text: text + "… (bağlantı koptu)" };
+    throw e?.name === "AbortError" ? new Error("İstek zaman aşımına uğradı. İnternet bağlantını kontrol et.") : e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// opts: preferLite, fast, maxOutputTokens, temperature, quick (az düşün), onText (akışlı cevap)
 export async function callGemini(partsInput, expectJson = false, opts = {}) {
+  // callGemini(prompt, { fast: true }) çağrısında ayarlar ikinci sırada gelir.
+  if (expectJson && typeof expectJson === "object" && !expectJson.base64) {
+    opts = expectJson;
+    expectJson = Boolean(opts.json);
+  }
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
 
@@ -105,6 +182,8 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const fastMode = Boolean(opts && opts.fast);
   const maxOut = Number(opts && opts.maxOutputTokens) || 0;
   const tempOpt = (opts && typeof opts.temperature === 'number') ? opts.temperature : null;
+  const quick = Boolean(opts && opts.quick);
+  const onText = opts && typeof opts.onText === "function" ? opts.onText : null;
   const hasImage = parts.some(p => Boolean(p && p.inlineData));
   const reqTimeout = fastMode ? 12000 : 22000;
 
@@ -131,21 +210,30 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
     const ordered = freshList.length ? freshList : modelList;
     for (const model of ordered.slice(0, 14)) {
       try {
-        const body = { contents: [{ parts }] };
-        const genCfg = {};
-        if (expectJson && !model.toLowerCase().includes("gemma")) genCfg.responseMimeType = "application/json";
-        if (maxOut > 0) genCfg.maxOutputTokens = maxOut;
-        if (tempOpt !== null) genCfg.temperature = tempOpt;
-        if (Object.keys(genCfg).length) body.generationConfig = genCfg;
-        const r = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
-          },
-          reqTimeout
-        );
+        const send = async (thinking) => {
+          const body = { contents: [{ parts }] };
+          const genCfg = {};
+          if (expectJson && !model.toLowerCase().includes("gemma")) genCfg.responseMimeType = "application/json";
+          // Düşünme payı da çıktı sınırından düşer, cevap yarım kalmasın.
+          if (maxOut > 0) genCfg.maxOutputTokens = maxOut + (thinking?.thinkingLevel ? 1024 : 0);
+          if (tempOpt !== null) genCfg.temperature = tempOpt;
+          if (thinking) genCfg.thinkingConfig = thinking;
+          if (Object.keys(genCfg).length) body.generationConfig = genCfg;
+          if (onText) return streamGemini(model, key, body, reqTimeout, onText);
+          const r = await fetchWithTimeout(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body)
+            },
+            reqTimeout
+          );
+          return { r, text: r.ok ? replyText(await r.json()) : "" };
+        };
+        const thinking = quick ? quickThinking(model) : null;
+        let { r, text } = await send(thinking);
+        if (r.status === 400 && thinking) ({ r, text } = await send(null));
         if (!r.ok) {
           if (r.status === 404) saw404 = true;
           if (r.status === 429) rateLimitedUntil[model] = Date.now() + 90000;
@@ -155,8 +243,6 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
           if (r.status === 403) break;
           continue;
         }
-        const data = await r.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (text) return text;
       } catch (e) {
         lastErr = e;

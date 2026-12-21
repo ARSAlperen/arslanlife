@@ -114,3 +114,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `state.spor` altına yeni alan eklenince `firebase.js` içindeki profil okuma listesine de eklenmeli, yoksa buluttan okurken silinir.
 - Hafif hafta kayıtları (`hafif: true`) ilerleme ve kg önerisi hesabına girmez.
 - Set üzerindeki zorluk işareti: `his` = kolay | tam | zor.
+
+## Koç Jr (v8.8.0, `js/koc.js`)
+- Antrenman sürerken her ekranda alt menünün üstünde koç şeridi durur (`#kocDock`): sıradaki set, dinlenme sayacı, tek cümlelik mesaj. Gebelik modunda çıkmaz; Fzt. Dre ayrı kalır.
+- Uyarı, öneri ve hızlı cevaplar (kaç kg, makine dolu, ağrı, form, ne kaldı, vaktim az) kurala dayanır, internet ve Gemini gerekmez. Yeni bir uyarı `mesaj()` ya da `setYorumu()` içine eklenir.
+- Kg ve dönem mantığı `antrenor.js` içindedir; koç oradan okur, ikinci bir hesap yazma.
+- Serbest sorular `sendSporCoachMessage` ile Gemini'ye gider: antrenmanda hızlı model ve 40 kelime, dışarıda daha bilgili model ve 110 kelime. Cevap akarak yazılır (`onText`).
+- `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
+- Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).

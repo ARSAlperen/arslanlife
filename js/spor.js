@@ -1,21 +1,24 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.7.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.8.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.7.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.7.0";
-import { logOlay } from "./olaylar.js?v=8.7.0";
+} from "./state.js?v=8.8.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.8.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.8.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.8.0";
+import { logOlay } from "./olaylar.js?v=8.8.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getStrengthAdvice, getNextRecommendedStrength, getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps
-} from "./antrenor.js?v=8.7.0";
+} from "./antrenor.js?v=8.8.0";
+import {
+  registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
+} from "./koc.js?v=8.8.0";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.7.0";
+} from "./beslenme.js?v=8.8.0";
 
 export { getDayNutrition, setNutritionDateToday, getStrengthAdvice };
 
@@ -138,6 +141,7 @@ let currentSporTab = "ozet";
 let timerInterval = null;
 let timerSeconds = 0;
 let timerEndAt = 0;
+let timerExtended = false; // bu dinlenmeye zor set payı eklendi mi
 let altTarget = null;
 let selectedAnalyticsEx = "";
 
@@ -2198,7 +2202,7 @@ export async function analyzeCorrelationWithAI() {
     };
     const prompt = `Sen bir spor ve beslenme analistisin. Aşağıdaki son ${data.daysCount} günlük kişisel özet veriyi incele ve Türkçe olarak TAM 3 kısa, somut, uygulanabilir madde yaz (her madde max 1-2 cümle, başında uygun emoji olsun, tıbbi tanı koyma, klişe cümle kurma). Veri:
 ${JSON.stringify(compactSummary)}`;
-    const reply = await callGemini(prompt, { preferLite: true, fast: true, maxOutputTokens: 320 });
+    const reply = await callGemini(prompt, false, { preferLite: true, fast: true, maxOutputTokens: 500 });
     corrAiText = String(reply || "").trim();
   } catch (err) {
     showToast("AI yorumu alınamadı: " + (err?.message || "Hata"), { type: "error" });
@@ -2316,6 +2320,7 @@ export function startWorkoutSession(type) {
   pushPersonalToCloud();
   onHomeRefresh();
   setSporTab("aktif");
+  kocBasla();
 }
 
 export function quickLogActivity(type) {
@@ -2410,7 +2415,9 @@ export function finishPregnancyRoutine() {
 export function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
   const sess = state.spor.activeSession;
   if (!sess) return;
-  sess.blocks[bIdx].items[iIdx].sets[sIdx][field] = val;
+  const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
+  setObj[field] = val;
+  if (setObj.done) kocSet(bIdx, iIdx, sIdx, false);
   saveLocal();
   pushPersonalToCloud();
 }
@@ -2426,16 +2433,25 @@ export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec, btnEl) {
     const shown = parseFloat(row?.querySelector("input")?.placeholder);
     if (shown > 0) setObj.kg = String(shown);
   }
+  if (setObj.done) {
+    if (restSec) startTimer(restSec); else stopTimer();
+  }
+  kocSet(bIdx, iIdx, sIdx);
   saveLocal();
   pushPersonalToCloud();
   refreshActiveExercise(bIdx, iIdx, restSec);
-  if (setObj.done && restSec) startTimer(restSec);
 }
 
 export function rateActiveSet(bIdx, iIdx, sIdx, his, restSec) {
   const setObj = state.spor.activeSession?.blocks[bIdx]?.items[iIdx]?.sets[sIdx];
   if (!setObj) return;
   if (setObj.his === his) delete setObj.his; else setObj.his = his;
+  kocSet(bIdx, iIdx, sIdx);
+  if (setObj.his === "zor" && timerEndAt && !timerExtended) {
+    timerExtended = true;
+    addTimer(30);
+    showToast("Zor geçti, dinlenmeye 30 sn ekledim.", { type: "info" });
+  }
   saveLocal();
   pushPersonalToCloud();
   refreshActiveExercise(bIdx, iIdx, restSec);
@@ -2453,6 +2469,7 @@ export function setSessionMinutes(minutes) {
   const sess = state.spor.activeSession;
   if (!sess) return;
   sess.adapt = { minutes, pain: sess.adapt?.pain || [] };
+  delete sess.hedefDk;
   adaptAndRender(sess);
 }
 
@@ -2605,11 +2622,9 @@ export function selectAltEncoded(encodedName) { selectAlt(decodeURIComponent(enc
 
 function selectAlt(newName) {
   if (!altTarget || !state.spor.activeSession) return;
-  const ex = state.spor.activeSession.blocks[altTarget.bIdx].items[altTarget.iIdx];
-  if (newName !== ex.name) ex.setsNote = "";
-  ex.name = newName;
-  delete ex.uyarlandi;
-  if (!ex.alts.includes(newName)) ex.alts.push(newName);
+  const sess = state.spor.activeSession;
+  const block = sess.blocks[altTarget.bIdx];
+  adiDegistir(sess, block.items[altTarget.iIdx].id, block.id, newName);
   saveLocal();
   pushPersonalToCloud();
   closeAltModal();
@@ -2681,6 +2696,10 @@ export function finishWorkoutSession() {
   (sess.blocks || []).forEach(b => (b.items || []).forEach(it => {
     (it.sets || []).forEach(s => { if (s.done || (s.kg && s.reps)) completedSets++; });
   }));
+  const kocNotes = kapanisNotlari(sess);
+  const proteinTarget = Number(state.spor.nutrition?.targets?.protein) || 0;
+  const proteinLeft = Math.round(proteinTarget - (getDayNutrition(todayISO())?.meals || []).reduce((t, m) => t + (Number(m.protein) || 0), 0));
+  if (proteinTarget && proteinLeft >= 20) kocNotes.push(`Bugün ${proteinLeft} g protein açığın var, sıradaki öğünde başla.`);
   const bodyEl = document.getElementById("workoutSummaryBody");
   const modalEl = document.getElementById("workoutSummaryModal");
   if (bodyEl && modalEl) {
@@ -2700,6 +2719,10 @@ export function finishWorkoutSession() {
       ${prs.length ? `<div class="section-box" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.1);margin-bottom:10px;">
         <div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">🏆 Yeni Rekorlar (PR):</div>
         ${prs.map(p => `<div style="font-size:13px;">• ${escapeHtml(p)}</div>`).join("")}
+      </div>` : ""}
+      ${kocNotes.length ? `<div class="section-box" style="margin-bottom:10px;">
+        <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">🏆 Koç Jr'ın notu</div>
+        ${kocNotes.map(n => `<div style="font-size:13px;margin-bottom:3px;">• ${escapeHtml(n)}</div>`).join("")}
       </div>` : ""}`;
     modalEl.classList.remove("hidden");
   } else {
@@ -2747,9 +2770,12 @@ function tickTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
     timerEndAt = 0;
+    kocZaman.endAt = 0;
+    kocZaman.bitti = Date.now();
     const disp = document.getElementById("timerDisplay");
     if (disp) disp.textContent = "Süre Doldu!";
     playTimerChime();
+    kocTick();
   }
 }
 
@@ -2762,20 +2788,43 @@ export function startTimer(sec) {
   clearInterval(timerInterval);
   timerSeconds = sec;
   timerEndAt = Date.now() + sec * 1000;
+  timerExtended = false;
+  kocZaman.endAt = timerEndAt;
+  kocZaman.bitti = 0;
   const bar = document.getElementById("timerBar");
   const muteBtn = document.getElementById("timerMuteBtn");
-  if (bar) bar.classList.remove("hidden");
+  // Antrenmanda sayaç koç şeridindedir, ikisi üst üste binmesin.
+  if (bar) bar.classList.toggle("hidden", isKocActive());
   if (muteBtn) muteBtn.textContent = state.spor.timerMuted ? "🔇" : "🔊";
   updateTimerText();
   timerInterval = setInterval(tickTimer, 500);
+}
+
+function addTimer(sec) {
+  if (!timerEndAt) { startTimer(sec); return; }
+  timerEndAt += sec * 1000;
+  kocZaman.endAt = timerEndAt;
+  tickTimer();
+  kocTick();
+}
+
+// Koç şeridindeki düğmeler: saniye ekler, 0 ise dinlenmeyi bitirir.
+export function kocDinlen(sec) {
+  if (sec) { addTimer(sec); return; }
+  stopTimer();
+  kocZaman.bitti = Date.now();
+  kocTick();
 }
 
 export function stopTimer() {
   clearInterval(timerInterval);
   timerInterval = null;
   timerEndAt = 0;
+  kocZaman.endAt = 0;
+  kocZaman.bitti = 0;
   const bar = document.getElementById("timerBar");
   if (bar) bar.classList.add("hidden");
+  kocTick();
 }
 
 function updateTimerText() {
@@ -2807,7 +2856,7 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const stuck = getPhase()?.kind !== "hafif" && (state.spor.coach?.stuck || []).some(n => exerciseKey(n) === exerciseKey(ex.name));
   let lastDone = -1;
   ex.sets.forEach((x, i) => { if (x.done) lastDone = i; });
-  const kgHint = (i) => (live?.kg && i > lastDone ? live.kg : last?.sets[Math.min(i, last.sets.length - 1)]?.kg) || "";
+  const kgHint = (i) => (live?.kg && i > lastDone ? live.kg : (lastDone < 0 && overload?.nextKg) || last?.sets[Math.min(i, last.sets.length - 1)]?.kg) || "";
   const oldBest = prevRecords[ex.name]?.best1RM || 0;
   let currentBest1RM = 0;
   ex.sets.forEach(s => { const e1 = calcEpley1RM(s.kg, s.reps); if (e1 > currentBest1RM) currentBest1RM = e1; });
@@ -3440,6 +3489,7 @@ function renderSporInner(box) {
 // UZMAN BODYBUILDING / HAREKET HOCASI (ÇOK TURLU CANLI SOHBET)
 // ============================================================================
 let sporCoachBusy = false;
+let sporCoachDraft = ""; // cevap gelirken o ana kadarki metin
 
 function ensureCoachChatArray() {
   if (!state.spor) state.spor = {};
@@ -3480,7 +3530,7 @@ function buildSporCoachContext(pregMode) {
 
   const active = state.spor?.activeSession;
   const activeTxt = active
-    ? `ŞU AN SALONDA AKTİF ANTRENMAN: ${active.title} (${(active.blocks || []).flatMap(b => b.items || []).map(i => i.name).join(", ")})`
+    ? canliOzet()
     : `Sıradaki önerilen antrenman: Üst ${getNextRecommendedStrength()} (${WORKOUT_META[getNextRecommendedStrength()]?.title || ""})`;
 
   const phase = getPhase();
@@ -3528,9 +3578,8 @@ function buildSporCoachContext(pregMode) {
   ].filter(Boolean).join("\n");
 }
 
-function renderSporCoachTabHtml(pregMode) {
-  const chat = ensureCoachChatArray();
-  const quicks = pregMode ? [
+function getCoachQuicks(pregMode) {
+  return pregMode ? [
     { label: "💆‍♀️ Bel / Kalça / Pubis", q: "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?" },
     { label: "🦵 Şişlik & Kramp", q: "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?" },
     { label: "🫁 Pelvik Taban & Nefes", q: "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?" },
@@ -3538,11 +3587,18 @@ function renderSporCoachTabHtml(pregMode) {
     { label: "🚶‍♀️ Bugün kaç dk yürüyeyim?", q: "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?" },
     { label: "🥗 Beslenme & Su", q: "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?" }
   ] : [
+    { label: "📋 Bugün ne yapayım?", q: "Son antrenmanlarıma, uykuma ve kas yorgunluğuma göre bugün ne yapmalıyım? Dinlenmeli miyim?" },
+    { label: "📊 Haftamı değerlendir", q: "Bu haftaki antrenman, set, protein ve uyku verime bak: en iyi giden şey ne, düzeltmem gereken tek şey ne?" },
     { label: "⏱️ 40 dk'ya sıkıştır", q: "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?" },
     { label: "📈 Kilo artış & plato", q: "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?" },
     { label: "🔄 Makine dolu alternatif", q: "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?" },
     { label: "🍗 Toparlanma & makro", q: "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?" }
   ];
+}
+
+function renderSporCoachTabHtml(pregMode) {
+  const chat = ensureCoachChatArray();
+  const quicks = getCoachQuicks(pregMode);
 
   const msgsHtml = chat.length ? chat.map(m => {
     const isUser = m.role === "user";
@@ -3584,7 +3640,7 @@ function renderSporCoachTabHtml(pregMode) {
 
     <div class="card" id="sporCoachMessages" style="max-height:52vh;overflow-y:auto;padding:12px;">
       ${msgsHtml}
-      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;">⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...</div>` : ""}
+      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;"><span id="sporCoachStream">${sporCoachDraft ? formatCoachHtml(sporCoachDraft) : `⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...`}</span></div>` : ""}
     </div>
 
     <div class="card" style="padding:10px;">
@@ -3597,21 +3653,7 @@ function renderSporCoachTabHtml(pregMode) {
 }
 
 export function askSporCoachQuick(idx) {
-  const pregMode = isPregnancySportsMode();
-  const qs = pregMode ? [
-    "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?",
-    "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?",
-    "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?",
-    "Karın kası ayrılmasını (diastasis recti) önlemek için yataktan kalkma, oturma postürü ve uyku yastığı yerleşimi nasıl olmalı?",
-    "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?",
-    "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?"
-  ] : [
-    "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?",
-    "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?",
-    "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?",
-    "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?"
-  ];
-  const q = qs[idx];
+  const q = getCoachQuicks(isPregnancySportsMode())[idx]?.q;
   if (q) sendSporCoachMessage(q);
 }
 
@@ -3633,39 +3675,88 @@ export async function sendSporCoachMessage(prefillText) {
 
   const pregMode = isPregnancySportsMode();
   const chat = ensureCoachChatArray();
-  chat.push({ id: Date.now(), role: "user", text, ts: Date.now() });
-  if (chat.length > 30) state.spor.coachChat = chat.slice(-30);
+  const question = { id: Date.now(), role: "user", text, ts: Date.now() };
+  const recentTurns = chat.slice(-6).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
+  chat.push(question);
   sporCoachBusy = true;
+  sporCoachDraft = "";
   saveLocal();
+  pushPersonalToCloud();
   renderSpor();
-  setTimeout(() => {
+  kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>⏳ Bakıyorum...`);
+  const scrollChat = () => {
     const sc = document.getElementById("sporCoachMessages");
     if (sc) sc.scrollTop = sc.scrollHeight;
-  }, 30);
+  };
+  setTimeout(scrollChat, 30);
+  // Beklerken buluttan gelen kayıt listeyi yenilemiş olabilir; soru kaybolmasın.
+  const addReply = (replyText) => {
+    const list = ensureCoachChatArray();
+    if (!list.some(m => m.id === question.id)) list.push(question);
+    list.push({ id: Date.now() + 1, role: "coach", text: replyText, ts: Date.now() });
+    if (list.length > 30) state.spor.coachChat = list.slice(-30);
+    kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>${formatCoachHtml(replyText)}`);
+  };
+  const live = !pregMode && isKocActive();
 
   try {
     const ctx = buildSporCoachContext(pregMode);
-    const recentTurns = state.spor.coachChat.slice(-8).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
     const systemRole = pregMode
       ? `Sen Fzt. Dre — kadın sağlığı ve gebelik fizyoterapisi (pelvik taban rehabilitasyonu, bel/sakroiliak/pubis ağrısı yönetimi, postür, diyafram nefesi, diastasis recti koruması, ödem/dolaşım egzersizleri, 37. hafta planlı sezaryen öncesi/sonrası güvenli mobilizasyon) ile hamilelikte güvenli hareket konusunda uzman bir fizyoterapist ve koçsun. Zeynep ile sıcak, güven veren, net ve adım adım uygulanabilir Türkçe konuş. Yüzme ASLA önerme; sırtüstü uzun yatış, karın içi basıncı artıran crunch/mekik ve nefes tutma (Valsalva) gibi riskli hareketlerden kaçın. Kırmızı bayrak belirtilerinde (kanama, su gelmesi, şiddetli/ani ağrı, baş dönmesi, düzenli kasılma) veya yeni bir ağrıda mutlaka kadın doğum doktoruna / fizyoterapistine danışmasını kısaca hatırlat.`
-      : `Sen Koç Jr — ödüllü, bilim tabanlı ve salon pratiği çok güçlü bir profesyonel bodybuilding & hipertrofi hocasısın. Alperen ile doğrudan, samimi, net ve uygulanabilir Türkçe konuş. Boş laf yapma; set/tekrar/RIR/dinlenme/biyomekanik gerekçesiyle nokta atışı cevap ver. ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over Row önerme. Gerektiğinde kullanıcının gerçek kayıtlı rakamlarına atıf yap.`;
+      : `Sen Koç Jr, bilim tabanlı ve salon pratiği güçlü bir hipertrofi hocasısın. Alperen ile samimi, doğrudan ve net Türkçe konuş.
+KURALLAR:
+- İlk cümle karardır: ne yapacağını kg, set, tekrar veya dakika olarak söyle. Sonra tek cümlelik neden. Giriş, övgü ve soru tekrarı yok.
+- Yalnızca verideki rakamları kullan. Veride yoksa "kaydın yok" de, uydurma.
+- Uygulama kg'ı çift ilerleme ile önerir: tüm setler üst sınıra ulaşınca bir adım artar, alt sınırın altında kalınca bir adım düşer. Buna uy, farklı diyeceksen nedenini söyle.
+- Zorluk ölçüsü: dönüş döneminde 2-3, diğer dönemlerde 1-2, hafif haftada 3-4 tekrar cepte kalır. Tükenişe her sette gidilmez.
+- Plato: 3 kayıttır ilerleme yoksa önce uyku ve proteine bak, sonra varyasyon veya tekrar aralığı değiştir, gerekirse hafif hafta öner.
+- Kas başına haftalık set hedefleri verilerde yazıyor; eksik kası öne al, fazlaysa set ekleme.
+- Bacak gününü bilerek yapmıyor (pilates yapıyor), önerme. Aynı bölgeyi çalıştıran iki ana hareketi arka arkaya koyma.
+- ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over / serbest barbell Row önerme.
+- Keskin ağrı, uyuşma, göğüs ağrısı veya baş dönmesinde seti bıraktır ve doktora yönlendir; teşhis koyma.`;
 
-    const prompt = `${systemRole}\n\n--- CANLI KULLANICI VERİLERİ ---\n${ctx}\n\n--- SON SOHBET ---\n${recentTurns}\n\nHOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):`;
-    const reply = await callGemini(prompt, { preferLite: true, fast: true });
-    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: String(reply || "Yanıt alınamadı.").trim(), ts: Date.now() });
-    if (state.spor.coachChat.length > 30) state.spor.coachChat = state.spor.coachChat.slice(-30);
-    saveLocal();
-    pushPersonalToCloud();
+    const length = pregMode
+      ? "HOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):"
+      : (live ? "Şu an iki set arasında, telefona bakıp dönecek. EN FAZLA 40 KELİME, 2-3 kısa cümle. Kararı ** ile kalın yaz:"
+        : "HOCA OLARAK YANITLA (en fazla 110 kelime, en çok 4 kısa madde, kararı ** ile kalın yaz):");
+    const prompt = `${systemRole}\n\n--- CANLI KULLANICI VERİLERİ ---\n${ctx}\n\n${recentTurns ? `--- ÖNCEKİ SOHBET ---\n${recentTurns}\n\n` : ""}--- SORU ---\n${text}\n\n${length}`;
+    // Salonda en hızlı model, dışarıda daha bilgili model.
+    const reply = await callGemini(prompt, false, {
+      preferLite: live, fast: true, quick: true, maxOutputTokens: live ? 400 : 1200, temperature: 0.5,
+      onText: (partial) => {
+        sporCoachDraft = partial;
+        const el = document.getElementById("sporCoachStream");
+        if (el) { el.innerHTML = formatCoachHtml(partial); scrollChat(); }
+        kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>${formatCoachHtml(partial)}`);
+      }
+    });
+    addReply(String(reply || "Yanıt alınamadı.").trim());
   } catch (err) {
     const msg = (err && err.message) ? err.message : "Bağlantı hatası";
-    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: `⚠️ Şu an yanıt veremedim: ${msg}. (Ayarlar'da Gemini API anahtarının girili olduğundan emin ol.)`, ts: Date.now() });
+    addReply(msg === "NO_KEY"
+      ? "⚠️ Serbest sorular için Ayarlar'a Gemini API anahtarını girmen gerekiyor."
+      : `⚠️ Şu an yanıt veremedim: ${msg}${live ? " Üstteki hızlı düğmeler internetsiz de çalışır." : ""}`);
     showToast("Hoca yanıt veremedi: " + msg);
   } finally {
     sporCoachBusy = false;
+    sporCoachDraft = "";
+    saveLocal();
+    pushPersonalToCloud();
     renderSpor();
-    setTimeout(() => {
-      const sc = document.getElementById("sporCoachMessages");
-      if (sc) sc.scrollTop = sc.scrollHeight;
-    }, 30);
+    setTimeout(scrollChat, 30);
   }
 }
+
+registerKocHooks({
+  render: renderSpor,
+  show: () => {
+    if (document.getElementById("view-spor")?.classList.contains("hidden")) window.openApp("spor");
+    if (currentSporTab !== "aktif") setSporTab("aktif");
+  },
+  rate: rateActiveSet,
+  ask: (text) => {
+    if (sporCoachBusy) showToast("Koç hâlâ önceki soruna bakıyor.");
+    else sendSporCoachMessage(text);
+  },
+  isPassive: isPregnancySportsMode
+});

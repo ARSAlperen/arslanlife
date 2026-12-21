@@ -1,6 +1,6 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=8.7.0";
+import { state, todayISO } from "./state.js?v=8.8.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -236,7 +236,7 @@ export function getNextRecommendedStrength() {
   return getStrengthAdvice().type;
 }
 
-function parseRepRange(target) {
+export function parseRepRange(target) {
   const m = String(target || "").match(/(\d+)\s*[-–]\s*(\d+)/);
   const single = parseInt(target, 10) || 10;
   return m ? { min: Number(m[1]), max: Number(m[2]) } : { min: single, max: single };
@@ -288,7 +288,7 @@ export function isBodyweight(name) {
   return !isAssisted(n) && !/machine|makine/.test(n) && /pull-up|pullup|chin-up|barfiks|dips|şınav|push-up|mekik|plank/.test(n);
 }
 
-function kgStep(kg) {
+export function kgStep(kg) {
   return kg >= 25 ? 2.5 : (kg >= 10 ? 2 : 1);
 }
 
@@ -574,7 +574,7 @@ const PAIN_SWAPS = {
   }
 };
 
-const itemTouched = (it) => (it.sets || []).some(x => x.done || x.kg || x.reps);
+export const itemTouched = (it) => (it.sets || []).some(x => x.done || x.kg || x.reps);
 const blockTouched = (b) => (b.items || []).some(itemTouched);
 
 export function estimateMinutes(blocks) {

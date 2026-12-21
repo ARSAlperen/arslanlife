@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.7.0 (21 Ara 19:53 — Akıllı antrenör: canlı koç, dönem ve plato takibi, süre ve ağrıya göre program)";
+export const APP_VERSION = "8.8.0 (21 Ara 20:12 — Koç Jr yenilendi: antrenman boyunca ekranda, hızlı ve kısa cevap, anlık uyarılar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.7.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.8.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -396,6 +396,7 @@
 
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
+  <div id="kocDock" class="koc-dock hidden" aria-label="Koç Jr"></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
 
   <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
@@ -454,7 +455,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.7.0 (21 Ara 19:53 — Akıllı antrenör: canlı koç, dönem ve plato takibi, süre ve ağrıya göre program)</span>
+          <span id="appVersionBadge" class="badge">v8.8.0 (21 Ara 20:12 — Koç Jr yenilendi: antrenman boyunca ekranda, hızlı ve kısa cevap, anlık uyarılar)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -682,6 +683,21 @@
   </div>
 
   <!-- ALTERNATIVE EXERCISE MODAL -->
+  <div id="kocModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeKoc()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <div style="font-size:17px;font-weight:700;">🏆 Koç Jr</div>
+        <button class="icon-btn" onclick="closeKoc()">Kapat</button>
+      </div>
+      <div id="kocCevap" class="section-box" style="font-size:14px;line-height:1.5;margin-bottom:12px;"></div>
+      <div id="kocHizli" class="chip-wrap"></div>
+      <div class="row" style="gap:8px;">
+        <input id="kocInput" placeholder="Koça sor..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter')kocSor()" />
+        <button class="btn btn-sm btn-purple" onclick="kocSor()">Sor</button>
+      </div>
+    </div>
+  </div>
+
   <div id="altModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeAltModal()">
     <div class="modal">
       <div class="row" style="margin-bottom:12px;">
@@ -850,8 +866,9 @@
   </div>
 
   <div id="workoutSummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWorkoutSummaryModal()">
-    <div class="modal-sheet">
+    <div class="modal">
       <div id="workoutSummaryBody"></div>
+      <button class="btn btn-green" onclick="closeWorkoutSummaryModal()">Tamam</button>
     </div>
   </div>
 
@@ -1062,7 +1079,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.7.0" : "./js/app.js?v=8.7.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.8.0" : "./js/app.js?v=8.8.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1073,7 +1090,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.7.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.8.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

@@ -1,8 +1,8 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.7.0";
-import { showToast } from "./ui.js?v=8.7.0";
-import { logOlay } from "./olaylar.js?v=8.7.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.8.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.8.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.8.0";
+import { showToast } from "./ui.js?v=8.8.0";
+import { logOlay } from "./olaylar.js?v=8.8.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
@@ -1781,7 +1781,7 @@ export async function estimateBarcodeProductWithAI(productName) {
     const prompt = `"${productName}" adlı Türkiye market ürününün tipik 100g/100ml besin değerlerini tahmin et.
 SADECE şu JSON nesnesini döndür:
 {"name":"${productName}","kcal100":250,"protein100":8,"carbs100":30,"fat100":10,"servingGrams":100}`;
-    const raw = await callGemini([{ text: prompt }], { preferLite: true, fast: true });
+    const raw = await callGemini([{ text: prompt }], true, { preferLite: true, fast: true, maxOutputTokens: 320 });
     const obj = extractJsonObject(raw);
     if (!obj || typeof obj.kcal100 !== "number") throw new Error("Tahmin alınamadı");
     currentBarcodeProduct = {
