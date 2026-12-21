@@ -106,3 +106,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Set sayısı `getPlannedSets()` ile tabandan en fazla 1 oynar ve nedeni ekranda yazar.
 - Set girişinde silik tekrar yazısı her zaman hedeftir, önceki tekrar değildir. Aynı bölgeyi çalıştıran iki ana hareket arka arkaya konmaz.
 - Uyku kartı Vücut modülündedir.
+
+## Akıllı antrenör (v8.7.0, `js/antrenor.js`)
+- Program şablonları, öneri ve dönem mantığı `antrenor.js` içindedir; ekran `spor.js` içinde kalır.
+- Dönemler: Dönüş (28 gün) > Temel > hafif hafta > Hacim > hafif hafta > Güç > hafif hafta > Temel. Başlangıç, kayıtlardaki 42+ günlük son aradan sonraki ilk antrenmandır; elle değiştirilebilir (`state.spor.coach.start`).
+- Hafif hafta otomatik başlamaz, önerilir: 4. haftadan sonra 2+ ana harekette 3 kayıttır ilerleme yoksa, setlerin çoğu "zor" işaretliyse ya da dönem 8 haftayı geçtiyse.
+- `state.spor` altına yeni alan eklenince `firebase.js` içindeki profil okuma listesine de eklenmeli, yoksa buluttan okurken silinir.
+- Hafif hafta kayıtları (`hafif: true`) ilerleme ve kg önerisi hesabına girmez.
+- Set üzerindeki zorluk işareti: `his` = kolay | tam | zor.

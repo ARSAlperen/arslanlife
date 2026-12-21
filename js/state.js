@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.6.0 (21 Ara 19:45 — Spor: doğru hareket geçmişi, hedef odaklı set girişi, akıllı antrenman önerisi; uyku Vücut'ta)";
+export const APP_VERSION = "8.7.0 (21 Ara 19:53 — Akıllı antrenör: canlı koç, dönem ve plato takibi, süre ve ağrıya göre program)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -70,6 +70,7 @@ export const DEFAULT_STATE = {
     profileGoal: null,
     measurements: [],
     timerMuted: false,
+    coach: null,
     nutrition: {
       targets: { kcal: 2300, protein: 160, carbs: 230, fat: 70, waterMl: 3000 },
       days: {},
