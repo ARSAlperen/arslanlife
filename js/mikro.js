@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini, günlük ihtiyaca oranını ve
 // takviyelerin katkısını hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.13.0";
-import { showToast } from "./ui.js?v=8.13.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.14.0";
+import { showToast } from "./ui.js?v=8.14.0";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -375,8 +375,8 @@ function takviyeler(iso, tur) {
 // Etiketteki folik asit, besindeki folattan daha iyi emilir: 1 µg folik asit = 1,7 µg folat eşdeğeri.
 const takviyeMiktar = (s, k) => (Number(s.icerik?.[k]) || 0) * (k === "folat" ? 1.7 : 1);
 
-export function gunMikro(iso, tur) {
-  const meals = state.spor?.nutrition?.days?.[iso]?.meals || [];
+export function gunMikro(iso, tur, gunler = state.spor?.nutrition?.days) {
+  const meals = gunler?.[iso]?.meals || [];
   const besin = Object.fromEntries(ANAHTAR.map(k => [k, 0]));
   const kaynak = Object.fromEntries(ANAHTAR.map(k => [k, []]));
   let bilinmeyen = 0, yerel = 0;
@@ -395,15 +395,21 @@ export function gunMikro(iso, tur) {
   return { ogun: meals.length, kcal: meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0), besin, takviye, kaynak, bilinmeyen, yerel, tk };
 }
 
-export function haftaMikro(tur) {
+export function haftaMikro(tur, kayitlar) {
   const gunler = [];
   for (let i = 1; i <= 7; i++) {
-    const g = gunMikro(gunOnce(i), tur);
+    const g = gunMikro(gunOnce(i), tur, kayitlar);
     if (g.kcal >= 800) gunler.push(g);
   }
   if (!gunler.length) return null;
   const ort = (alan) => Object.fromEntries(ANAHTAR.map(k => [k, gunler.reduce((s, g) => s + g[alan][k], 0) / gunler.length]));
   return { gun: gunler.length, besin: ort("besin"), takviye: ort("takviye") };
+}
+
+// Haftalık ortalamada gerekenin altında kalan öncelikli besinler, en eksikten başlayarak.
+export function mikroEksikleri(hafta, tur) {
+  const ih = gerekenler(tur), oran = (k) => (hafta.besin[k] + hafta.takviye[k]) / ih[k];
+  return BESINLER.filter(b => ONCELIK[tur].includes(b.k) && oran(b.k) < 0.75).sort((a, b) => oran(a.k) - oran(b.k)).map(b => b.ad);
 }
 
 // Koç ve Dyt. Mia için: neyin ne kadar eksik olduğu, tek satırda.

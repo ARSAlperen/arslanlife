@@ -1,11 +1,11 @@
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.13.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.13.0";
-import { sendNtfy } from "./notify.js?v=8.13.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.13.0";
-import { logOlay } from "./olaylar.js?v=8.13.0";
-import { callGemini } from "./gemini.js?v=8.13.0";
+} from "./state.js?v=8.14.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.14.0";
+import { sendNtfy } from "./notify.js?v=8.14.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.14.0";
+import { logOlay } from "./olaylar.js?v=8.14.0";
+import { callGemini } from "./gemini.js?v=8.14.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -40,7 +40,7 @@ let showRoutineForm = false;
 let supermarketMode = false;
 let wakeLockSentinel = null;
 
-const AISLES = [
+export const AISLES = [
   "Manav",
   "Süt & Kahvaltılık",
   "Et & Şarküteri",
@@ -563,6 +563,54 @@ function bumpFrequentItem(text, aisle) {
   state.shared.frequent = state.shared.frequent.slice(0, 20);
 }
 
+// Alınmayan ürün eski günde kalıp gözden kaybolmasın: son 14 günün açık ürünleri bugünün listesine taşınır.
+// Ürün kimliğini korur; iki telefon aynı anda taşısa da birleştirmede tek kayıt kalır.
+export function alisverisDevret() {
+  const liste = state.shared.alisveris, bugun = todayISO();
+  if (!liste || typeof liste !== "object" || !ortakHazir()) return 0;
+  const s = new Date(`${bugun}T12:00:00`);
+  s.setDate(s.getDate() - 14);
+  const sinir = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
+  let n = 0;
+  Object.keys(liste).forEach(gun => {
+    // Tarih olmayan anahtar: eski Usta Bob malzemeleri, listede hiç görünmüyordu.
+    const tarih = /^\d{4}-\d{2}-\d{2}$/.test(gun);
+    if (tarih && (gun >= bugun || gun < sinir)) return;
+    (liste[gun] || []).forEach(x => {
+      if (!x || x.deleted || x.done || !x.text) return;
+      if (!liste[bugun]) liste[bugun] = [];
+      if (!liste[bugun].some(y => y.id === x.id)) liste[bugun].push({ ...x, aisle: x.aisle || detectAisle(x.text), updatedAt: Date.now() });
+      x.deleted = true;
+      x.updatedAt = Date.now();
+      n++;
+    });
+  });
+  if (n) { saveLocal(); pushSharedToCloud(); }
+  return n;
+}
+
+const temelAd = (t) => String(t || "").toLocaleLowerCase("tr-TR").replace(/\s*\(.*\)\s*$/, "").trim();
+// Bugünün ortak listesine toplu ekleme; zaten bekleyen ürün ikinci kez yazılmaz. Eklenen sayıyı döndürür.
+export function alisveriseEkle(urunler) {
+  if (!state.shared.alisveris || typeof state.shared.alisveris !== "object") state.shared.alisveris = {};
+  alisverisDevret();
+  const bugun = todayISO();
+  if (!state.shared.alisveris[bugun]) state.shared.alisveris[bugun] = [];
+  const arr = state.shared.alisveris[bugun];
+  const var_ = new Set(arr.filter(x => !x.deleted && !x.done).map(x => temelAd(x.text)));
+  let id = Date.now(), n = 0;
+  urunler.forEach(u => {
+    const text = String(u.text || "").trim(), ad = temelAd(text);
+    if (!ad || var_.has(ad)) return;
+    while (arr.some(x => x.id === id)) id++;
+    arr.push({ id: id++, updatedAt: Date.now(), text, aisle: AISLES.includes(u.aisle) ? u.aisle : detectAisle(text), done: false });
+    var_.add(ad);
+    n++;
+  });
+  if (n) { saveLocal(); pushSharedToCloud(); }
+  return n;
+}
+
 export function quickAddFrequentItem(encodedText, encodedAisle) {
   const text = decodeURIComponent(encodedText);
   const aisle = decodeURIComponent(encodedAisle) || detectAisle(text);
@@ -884,6 +932,7 @@ function renderSharedListInner(box) {
   const date = selectedDate || todayISO();
 
   if (currentListMode === "alisveris") {
+    if (date === todayISO()) alisverisDevret();
     const arr = ((state.shared.alisveris && state.shared.alisveris[date]) || []).filter(x => !x.deleted);
     // Combine learned frequent items with defaults
     const learned = state.shared.frequent || [];

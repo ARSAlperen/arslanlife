@@ -1,20 +1,21 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.13.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.13.0";
-import { logOlay } from "./olaylar.js?v=8.13.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.14.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.14.0";
+import { logOlay } from "./olaylar.js?v=8.14.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gidaUyari, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.13.0";
+} from "./mikro.js?v=8.14.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.14.0";
+import { mutfakHtml } from "./mutfak.js?v=8.14.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
 
-export function getProfileGoal() {
-  const isZeynep = (state.config?.profile || "alperen") === "zeynep";
-  const saved = state.spor?.profileGoal && typeof state.spor.profileGoal === "object"
-    ? state.spor.profileGoal
-    : {};
+// Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
+export function getProfileGoal(profil = state.config?.profile || "alperen", kayit = state.spor?.profileGoal) {
+  const isZeynep = profil === "zeynep";
+  const saved = kayit && typeof kayit === "object" ? kayit : {};
   const pregnant = saved.pregnant !== undefined ? !!saved.pregnant : isZeynep;
   const goalType = pregnant
     ? "pregnancy"
@@ -32,6 +33,7 @@ export function getProfileGoal() {
     prePregnancyKg: saved.prePregnancyKg ? Number(saved.prePregnancyKg) : null,
     kcalAyar: Math.max(-400, Math.min(400, Number(saved.kcalAyar) || 0)),
     kcalAyarTs: Number(saved.kcalAyarTs) || 0,
+    gunAyar: saved.gunAyar !== false,
     autoUpdateOnWeight: saved.autoUpdateOnWeight !== undefined ? !!saved.autoUpdateOnWeight : true
   };
 }
@@ -189,6 +191,64 @@ export function syncNutritionTargetsFromBodyIfAuto(force = false) {
   return { plan, changed };
 }
 
+// ================= ANTRENMAN GÜNÜNE GÖRE HEDEF =================
+// Antrenman günü karbonhidrat artar, dinlenme günü aynı toplam geri alınır: haftalık toplam değişmez.
+// Protein ve yağ sabittir. Gebelikte hiç uygulanmaz.
+const GUN_EK = 200;
+
+// { antrenman, kesin }: kesin = kayıttan veya elle; değilse son 4 haftanın alışkanlığından tahmin.
+export function gunTuru(iso = todayISO()) {
+  const gecmis = state.spor?.history || [];
+  const yapti = (g) => gecmis.some(h => h.date === g && isStrengthEntry(h));
+  const aktif = state.spor?.activeSession;
+  if (yapti(iso) || (iso === todayISO() && aktif && isStrengthEntry(aktif))) return { antrenman: true, kesin: true };
+  const elle = state.spor?.nutrition?.days?.[iso]?.gunTur;
+  if (iso < todayISO()) return { antrenman: false, kesin: true };
+  if (elle) return { antrenman: elle === "antrenman", kesin: true };
+  const hafta = [1, 2, 3, 4].filter(n => yapti(addDaysISO(iso, -7 * n))).length;
+  return { antrenman: hafta >= 2, kesin: false };
+}
+
+export function gunHedefi(iso = todayISO()) {
+  const t = state.spor?.nutrition?.targets || {};
+  const pg = getProfileGoal();
+  const n = Math.round(Number(state.spor?.targets?.Gym ?? 3));
+  if (pg.pregnant || !pg.gunAyar || !(n >= 1 && n <= 5) || !(t.kcal > 0)) return { ...t, fark: 0 };
+  const tur = gunTuru(iso);
+  const taban = pg.gender === "female" ? 1350 : 1550;
+  const dus = Math.min(Math.round((GUN_EK * n) / (7 - n) / 10) * 10, 250, Math.max(0, t.kcal - taban), Math.max(0, ((t.carbs || 0) - 80) * 4));
+  // Dinlenme gününden kısılamayan kadar antrenman gününe de eklenmez.
+  const ek = Math.round((dus * (7 - n)) / n / 10) * 10;
+  const fark = tur.antrenman ? ek : -dus;
+  return { ...t, kcal: t.kcal + fark, carbs: Math.max(0, Math.round((t.carbs || 0) + fark / 4)), fark, ...tur };
+}
+
+export function gunTurDegistir() {
+  const { day } = getDayNutrition(todayISO());
+  day.gunTur = gunTuru().antrenman ? "dinlenme" : "antrenman";
+  saveLocal();
+  pushPersonalToCloud();
+  onAfterNutritionChange();
+}
+
+export function gunAyarAc(acik) {
+  state.spor.profileGoal = { ...(state.spor.profileGoal || {}), gunAyar: Boolean(acik) };
+  saveLocal();
+  pushPersonalToCloud();
+  onAfterNutritionChange();
+}
+
+function gunHedefHtml(t, pg) {
+  if (pg.pregnant) return "";
+  if (!pg.gunAyar) return `<div class="muted" style="font-size:11px;margin-bottom:8px;cursor:pointer;" onclick="gunAyarAc(true)">🏋️ Hedefi antrenman gününe göre ayarla</div>`;
+  if (!t.fark) return "";
+  const bugunMu = nutritionDate === todayISO();
+  const spor = t.antrenman && t.kesin && (state.spor.history || []).some(h => h.date === nutritionDate && isStrengthEntry(h));
+  return `<div class="row" style="margin-bottom:8px;gap:6px;font-size:11.5px;">
+      <span>${t.antrenman ? "🏋️ Antrenman günü" : "🛌 Dinlenme günü"}${t.kesin ? "" : " (tahmin)"}: <b>${t.fark > 0 ? "+" : ""}${t.fark} kcal</b> karbonhidrat</span>
+      ${bugunMu ? `<span style="display:flex;gap:5px;flex-shrink:0;white-space:nowrap;">${spor ? "" : `<button class="btn btn-xs btn-ghost" onclick="gunTurDegistir()">${t.antrenman ? "Dinleniyorum" : "Antrenman var"}</button>`}<button class="btn btn-xs btn-ghost" title="Bu ayarı kapat" onclick="gunAyarAc(false)">✕</button></span>` : ""}
+    </div>`;
+}
 
 function getWeeklyAvgKcal() {
   const daysObj = state.spor?.nutrition?.days || {};
@@ -304,7 +364,7 @@ function getCoachContextForDate(iso) {
   const { day, totals } = getDayNutrition(iso);
   const meals = day.meals || [];
   const waterMl = day.waterMl || 0;
-  const nt = state.spor?.nutrition?.targets || { kcal: 2200, protein: 150, carbs: 220, fat: 70, waterMl: 2500 };
+  const nt = gunHedefi(iso);
   const profile = (state.config?.profile || "alperen") === "zeynep" ? "zeynep" : "alperen";
   const preg = getPregnancyInfo();
   const isPreg = !!preg.active;
@@ -485,11 +545,20 @@ const KUTU_ANAHTAR = "arslanlife_ogun_kutusu_alinan";
 
 export function togglePaylas(id) { paylasilan = paylasilan === id ? null : id; onAfterNutritionChange(); }
 
+export function kutuyaKoy(to, iso, meal) {
+  if (!Array.isArray(state.shared.ogunKutusu)) state.shared.ogunKutusu = [];
+  const kutu = state.shared.ogunKutusu;
+  let id = Date.now();
+  while (kutu.some(x => x.id === id)) id++;
+  kutu.push({ id, updatedAt: Date.now(), to, iso, meal });
+  saveLocal();
+  pushSharedToCloud(true);
+}
+
 export function eseGonder(id, oran = 1) {
   const m = (getDayNutrition(nutritionDate).day.meals || []).find(x => x.id === id);
   if (!m) return;
   const { id: _i, unitBase: _u, qty, unit, mikro, note, ...kalan } = m;
-  const simdi = Date.now();
   const meal = {
     ...kalan,
     ...Object.fromEntries(["kcal", "protein", "carbs", "fat"].map(k => [k, Math.round((Number(m[k]) || 0) * oran)])),
@@ -498,10 +567,8 @@ export function eseGonder(id, oran = 1) {
     note: `${profileDisplayName()} ekledi${oran !== 1 ? ` (porsiyonun ×${String(oran).replace(".", ",")})` : ""}`,
     source: "ortak"
   };
-  if (!Array.isArray(state.shared.ogunKutusu)) state.shared.ogunKutusu = [];
-  state.shared.ogunKutusu.push({ id: simdi, updatedAt: simdi, to: partnerProfileId(), iso: nutritionDate, meal });
+  kutuyaKoy(partnerProfileId(), nutritionDate, meal);
   paylasilan = null;
-  pushSharedToCloud(true);
   showToast(`👫 ${m.name}, ${profileDisplayName(partnerProfileId())} için gönderildi. Uygulamayı açınca günlüğüne eklenecek.`, { type: "success", duration: 4000 });
   onAfterNutritionChange();
 }
@@ -967,7 +1034,7 @@ export async function askDytMia(customQuestion = null) {
   try {
     const iso = nutritionDate || todayISO();
     const { day, totals } = getDayNutrition(iso);
-    const nt = state.spor.nutrition.targets || {};
+    const nt = gunHedefi(iso);
     const pg = getProfileGoal();
     const preg = getPregnancyInfo(pg);
     const latest = getLatestWeightRecord();
@@ -992,7 +1059,7 @@ KURALLAR:
 CANLI KULLANICI VERİLERİ (${iso}):
 - Profil: ${profileDisplayName()} (${pg.gender === "female" ? "Kadın" : "Erkek"}, ${pg.heightCm || "?"} cm)
 - Güncel Tartı: ${latest ? `${latest.kg} kg${latest.fatPct != null ? `, %${latest.fatPct} yağ` : ""}${latest.lbmKg != null ? `, ${latest.lbmKg} kg LBM` : ""}` : "Kayıt yok"}
-- Bugünkü Hedefler: ${nt.kcal} kcal | ${nt.protein}g P | ${nt.carbs}g K | ${nt.fat}g Y | ${((nt.waterMl || 2800) / 1000).toFixed(1)}L Su
+- Bugünkü Hedefler${nt.fark ? ` (${nt.antrenman ? "antrenman" : "dinlenme"} gününe göre ayarlı)` : ""}: ${nt.kcal} kcal | ${nt.protein}g P | ${nt.carbs}g K | ${nt.fat}g Y | ${((nt.waterMl || 2800) / 1000).toFixed(1)}L Su
 - Bugün Alınan: ${totals.kcal} kcal | ${totals.protein}g P | ${totals.carbs}g K | ${totals.fat}g Y | ${(totals.waterMl / 1000).toFixed(2)}L Su
 - 7 Gün Ort. Kalori: ${wk ? `${wk.avg} kcal` : "Henüz yok"}
 - Bugünkü Öğünler: ${mealsTxt}
@@ -1029,7 +1096,8 @@ function renderBeslenmeHtml() {
   const autoSync = syncNutritionTargetsFromBodyIfAuto();
   if (autoSync?.changed) saveLocal();
   const { day, totals } = getDayNutrition(nutritionDate);
-  const t = state.spor.nutrition.targets;
+  const taban = state.spor.nutrition.targets;
+  const t = gunHedefi(nutritionDate);
   const pct = (v, g) => Math.min(100, Math.round((v / (g || 1)) * 100));
   const favs = state.spor.nutrition.favorites || [];
   const pg = getProfileGoal();
@@ -1056,6 +1124,7 @@ function renderBeslenmeHtml() {
         <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (preg.active ? `Hedefin ${Math.abs(remKcal)} kcal üstünde` : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
       </div>
       ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !preg.active ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
+      ${gunHedefHtml(t, pg)}
       <div class="grid-4">
         <div class="macro-box">
           <div class="macro-lbl">Kalori</div>
@@ -1097,12 +1166,13 @@ function renderBeslenmeHtml() {
 
       ${(() => {
         const wk = getWeeklyAvgKcal();
-        return `<div class="muted" style="font-size:11px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${t.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>`;
+        return `<div class="muted" style="font-size:11px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${taban.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>`;
       })()}
     </div>
 
     ${ogunGirisHtml(favs)}
     ${ogunListeHtml(day, preg)}
+    ${mutfakHtml()}
     ${mikroKartHtml(nutritionDate, kisiTuru(pg))}
     ${miaHtml(preg)}
     ${cesitHtml()}`;

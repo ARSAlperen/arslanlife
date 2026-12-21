@@ -1,16 +1,16 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.13.0";
-import { getWeeklyStats } from "./spor.js?v=8.13.0";
-import { getHaftaRaporu } from "./program.js?v=8.13.0";
-import { getDayNutrition, ogunEkle } from "./beslenme.js?v=8.13.0";
-import { yerelTahmin } from "./mikro.js?v=8.13.0";
-import { showToast } from "./ui.js?v=8.13.0";
-import { detectAisle, getPendingTasks } from "./liste.js?v=8.13.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.13.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.13.0";
+} from "./state.js?v=8.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.14.0";
+import { getWeeklyStats } from "./spor.js?v=8.14.0";
+import { getHaftaRaporu } from "./program.js?v=8.14.0";
+import { getDayNutrition, ogunEkle } from "./beslenme.js?v=8.14.0";
+import { yerelTahmin } from "./mikro.js?v=8.14.0";
+import { showToast } from "./ui.js?v=8.14.0";
+import { detectAisle, getPendingTasks } from "./liste.js?v=8.14.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.14.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.14.0";
 
 let pendingActions = [];
 let onRefreshAll = () => {};

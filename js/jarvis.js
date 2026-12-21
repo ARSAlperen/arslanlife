@@ -1,11 +1,11 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.13.0";
-import { showToast } from "./ui.js?v=8.13.0";
-import { ogunEkle, getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.13.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.13.0";
-import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.13.0";
-import { detectAisle } from "./liste.js?v=8.13.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.0";
+import { showToast } from "./ui.js?v=8.14.0";
+import { ogunEkle, getDayNutrition, gunHedefi, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.14.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.14.0";
+import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.14.0";
+import { detectAisle } from "./liste.js?v=8.14.0";
 
 let jarvisBusy = false;
 let jarvisDraft = "";
@@ -61,7 +61,8 @@ async function buildJarvisContext() {
 
   // Beslenme & Makro
   const { day } = getDayNutrition(today);
-  const plan = calcProfileNutritionPlan();
+  // Elle yazılan hedefi ve antrenman günü ayarını da kapsar.
+  const plan = { ...calcProfileNutritionPlan(), ...gunHedefi(today) };
   const preg = getPregnancyInfo();
   const meals = Array.isArray(day.meals) ? day.meals : [];
   const eatenKcal = meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0);

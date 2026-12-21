@@ -123,6 +123,13 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Mutfak ve antrenman günü hedefi (v8.14.0, `js/mutfak.js`)
+- **Yemek planı** `shared.yemekPlani` içinde tek kayıttır; birleştirmede `updatedAt` değeri yeni olan bütünüyle kazanır. Tek yemek pişer, porsiyon `kisi.alperen` ve `kisi.zeynep` altında ayrıdır. "Yedik" kendi günlüğüne `ogunEkle()`, eşe `kutuyaKoy()` ile gider.
+- Eşin hedefi ve son öğünleri `state.partnerBeslenme` alanındadır (firebase.js `partnerCb` doldurur, yalnız okunur).
+- **Dolap** ve **menü** fotoğrafları kaydedilmez; sonuç yalnız ekranda durur. Araçlar'daki "Dolap Tarifi" de bu ekranı açar.
+- **Alışveriş listesi**: toplu ekleme için `alisveriseEkle()` kullan (tekrarı önler). `alisverisDevret()` son 14 günde alınmayan ürünleri bugünün listesine taşır; ürün kimliği değişmez, eski kayıt silindi işaretlenir. Bulut okunmadan çalışmaz.
+- **Günün hedefi** ekranda ve koçlarda `gunHedefi(iso)` ile okunur, `nutrition.targets` ham (haftalık) hedeftir. Antrenman günü en çok +200 kcal karbonhidrat, dinlenme günü aynı toplam eksilir; protein ve yağ değişmez. Gebelikte uygulanmaz. Günün türü elle seçilirse `days[iso].gunTur`, kapatılırsa `profileGoal.gunAyar = false`.
+
 ## Beslenme ve kilo (v8.13.0, `js/mikro.js`, `js/kilo.js`)
 
 - **Vitamin bilançosu** (`mikro.js`): 12 besin + kafein. Öğün AI isteği makroyla birlikte `meal.mikro` ve `meal.icerik` döndürür; yemek adı veya fotoğraf yeter. AI yoksa `TABLO` (yerel besin tablosu, 100 g değerleri) kullanılır. `mikro` alanı olmayan son 8 günün öğünlerini `mikroTamamla()` tek istekle arka planda doldurur. Yeni öğün ekleme yolu yazarken `ogunEkle()` kullan; `day.meals.unshift` yazma.
@@ -133,7 +140,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Kilo hızı** (`kilo.js`): 21 günlük eğim; düzeltme en çok ±150 kcal, onayla, iki haftada bir (`profileGoal.kcalAyar`). Gebelikte IOM/ACOG aralığı; hiçbir metin gebeye kalori kısmayı önermez.
 - Silinen tartı `spor.silinenTarti` ile işaretlenir, kestirmenin 7 günlük paketi geri getirmez.
 - `state.js normalizeState` artık bilinmeyen ortak alanları da korur; `spor.*` için firebase.js okuma listesine ekleme kuralı sürer.
-- Sıradaki (onaylandı): haftalık yemek planı + ortak alışveriş listesi, buzdolabı fotoğrafı, menü fotoğrafı, antrenman gününe göre hedef.
 
 ## Gebelik haftası, ısınma, kg adımı (v8.12.0)
 - Gebelik haftasının tek kaynağı `shared.pregnancy.startDate`. Gebelik modülünde bir kez girilir (`haftaTs`), takvimle ilerler; `profileGoal.pregnancyStartDate` yalnız yedektir. Birleştirmede `haftaTs` değeri yeni olan kazanır.

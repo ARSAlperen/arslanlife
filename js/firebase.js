@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.13.0";
+} from "./state.js?v=8.14.0";
 
 let db = null;
 let authUid = "";
@@ -52,6 +52,7 @@ let unsubProfile = null;
 let unsubPartner = null;
 let unsubScaleInbox = null;
 let profileSyncReady = false;
+let sharedSyncReady = false;
 let sharedPushTimer = null;
 let personalPushTimer = null;
 let sharedFlushing = false;
@@ -264,6 +265,8 @@ function mergeSharedPayload(cloudData) {
     }
     state.shared.customBarcodes = mergedBc;
   }
+  // Yemek planı tek parça kayıttır: son değiştiren geçerlidir.
+  if ((Number(cs.yemekPlani?.updatedAt) || 0) > (Number(state.shared.yemekPlani?.updatedAt) || 0)) state.shared.yemekPlani = cs.yemekPlani;
   state.shared.ogunKutusu = mergeById(state.shared.ogunKutusu || [], cs.ogunKutusu || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
@@ -365,6 +368,11 @@ export async function verifySections() {
 // Buluttaki kişisel veri ilk kez okunmadan arka plan işleri kişisel kayda yazmasın (eski yerel veri buluta gitmesin).
 export function profilHazir() {
   return !(state.config.firebaseRaw || "").trim() || profileSyncReady;
+}
+
+// Ortak kayıt buluttan en az bir kez okundu mu? Eski yerel kopya üzerinden toplu taşıma yapılmasın.
+export function ortakHazir() {
+  return !(state.config.firebaseRaw || "").trim() || sharedSyncReady;
 }
 
 async function flushSharedNow() {
@@ -513,6 +521,7 @@ export async function initFirebase() {
   if (unsubScaleInbox) { unsubScaleInbox(); unsubScaleInbox = null; }
   db = null;
   profileSyncReady = false;
+  sharedSyncReady = false;
 
   const { config: cfg, error } = parseFirebaseConfig(state.config.firebaseRaw);
   if (!cfg) {
@@ -570,6 +579,7 @@ export async function initFirebase() {
     const roomCb = (snap) => {
       updateSyncBadge("online", "Bulut");
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      sharedSyncReady = true;
       if (snap.exists()) {
         mergeSharedPayload(snap.data());
         saveLocal();
@@ -731,8 +741,15 @@ export async function initFirebase() {
       if (snap.exists()) {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
+        // Ortak yemek planı eşin hedefine ve son günlerine de bakar (js/mutfak.js).
+        const nb = data.spor?.nutrition || {};
+        state.partnerBeslenme = {
+          targets: nb.targets || null, profileGoal: data.spor?.profileGoal || null,
+          days: Object.fromEntries(Object.entries(nb.days || {}).sort().slice(-9).map(([g, d]) => [g, { meals: d?.meals || [] }]))
+        };
       } else {
         state.partnerFilms = [];
+        state.partnerBeslenme = null;
       }
       saveLocal();
       uiCallbacks.onPartnerUpdate();
