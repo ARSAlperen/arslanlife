@@ -40,7 +40,6 @@ import base64
 import datetime
 import getpass
 import hashlib
-import io
 import json
 import os
 import re
@@ -52,7 +51,6 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
-import zipfile
 
 DEPO = "ARSAlperen/arslanlife"
 DAL = "main"
@@ -386,24 +384,34 @@ def komut_indir(ag, klasor, args):
 
     yedek = yedekle(klasor, cakisan, f"indir ({sha[:7]}) öncesi yerel kopyalar. GitHub'daki hâl bunların üzerine yazıldı.")
 
-    print("Arşiv indiriliyor...")
-    zbayt = ag.istek("GET", f"/repos/{DEPO}/zipball/{sha}", ham=True)
+    # codeload.github.com (zip arşivi) kurumsal ağlarda engelli olabiliyor; bu yüzden yalnızca
+    # api.github.com kullanılır ve sadece yerelde farklı olan dosyalar tek tek indirilir.
+    token_iste(ag.ayar)
+    ag.token = ag.ayar["token"]
+    indirilecek = []
+    for rel, bilgi in sorted(agac.items()):
+        if rel in korunan:
+            continue
+        tam = os.path.join(klasor, rel.replace("/", os.sep))
+        if os.path.exists(tam):
+            ham = oku_bayt(tam)
+            if blob_sha(ham) == bilgi["sha"] or blob_sha(normal(rel, ham)) == bilgi["sha"]:
+                continue
+        indirilecek.append(rel)
+    print(f"{len(indirilecek)} dosya indirilecek ({len(agac) - len(indirilecek)} dosya zaten güncel).")
     yazilan = 0
-    with zipfile.ZipFile(io.BytesIO(zbayt)) as z:
-        for bilgi in z.infolist():
-            if bilgi.is_dir():
-                continue
-            rel = bilgi.filename.split("/", 1)[1] if "/" in bilgi.filename else ""
-            if not rel or rel not in agac or rel in korunan:
-                continue
-            hedef = os.path.join(klasor, rel.replace("/", os.sep))
-            veri = z.read(bilgi)
-            if os.path.exists(hedef) and oku_bayt(hedef) == veri:
-                continue
-            os.makedirs(os.path.dirname(hedef), exist_ok=True)
-            with open(hedef, "wb") as f:
-                f.write(veri)
-            yazilan += 1
+    for i, rel in enumerate(indirilecek, 1):
+        veri = ag.istek("GET", f"/repos/{DEPO}/git/blobs/{agac[rel]['sha']}",
+                        basliklar={"Accept": "application/vnd.github.raw+json"}, ham=True)
+        if blob_sha(veri) != agac[rel]["sha"]:
+            raise Hata(f"{rel} bozuk indi (özet uyuşmuyor), tekrar dene.")
+        hedef = os.path.join(klasor, rel.replace("/", os.sep))
+        os.makedirs(os.path.dirname(hedef), exist_ok=True)
+        with open(hedef, "wb") as f:
+            f.write(veri)
+        yazilan += 1
+        if i % 10 == 0 or i == len(indirilecek):
+            print(f"   {i}/{len(indirilecek)}")
 
     silinen = []
     if taban:
