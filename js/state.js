@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.2.2 (20 Ara 23:12 — ⚡ Akış Tam Ekran iPhone Ölçekleme Düzeltmesi)";
+export const APP_VERSION = "8.2.3 (21 Ara — 🔒 Güvenlik: GitHub token buluttan kaldırıldı, anonim Firebase girişi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

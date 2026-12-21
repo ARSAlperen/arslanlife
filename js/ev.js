@@ -1,12 +1,12 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.2.2";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.2.2";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.2.3";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.2.3";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.2.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.2.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.2";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.2.2";
-import { sendNtfy } from "./notify.js?v=8.2.2";
+} from "./state.js?v=8.2.3";
+import { pushSharedToCloud } from "./firebase.js?v=8.2.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.3";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.2.3";
+import { sendNtfy } from "./notify.js?v=8.2.3";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -1344,8 +1344,7 @@ export async function loadSmartHomeData(force = false) {
 }
 
 function getSmartHomePat() {
-  const sharedPat = (state?.shared?.ghControlPat || "").trim();
-  if (sharedPat) return sharedPat;
+  // Token yalnızca bu cihazda tutulur; ortak odaya (Firestore) yazılmaz.
   try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch (_) { return ""; }
 }
 
@@ -1354,11 +1353,8 @@ export function saveSmartHomePat() {
   const val = (inp?.value || "").trim();
   if (!val) { showToast("Önce GitHub Token (PAT) yapıştır", { type: "info" }); return; }
   try { localStorage.setItem(GH_PAT_KEY, val); } catch (_) {}
-  if (!state.shared) state.shared = {};
-  state.shared.ghControlPat = val;
-  saveLocal();
-  pushSharedToCloud();
-  showToast("✅ Kontrol Anahtarı ortak odaya kaydedildi (Zeynep'te de otomatik çalışır!)", { type: "success" });
+  if (inp) inp.value = "";
+  showToast("✅ Kontrol Anahtarı bu cihaza kaydedildi (diğer telefona ayrıca girilmeli)", { type: "success" });
   renderSmartHomeView();
 }
 
@@ -1369,7 +1365,7 @@ export function clearSmartHomePat() {
     saveLocal();
     pushSharedToCloud();
   }
-  showToast("GitHub Kontrol Anahtarı her iki cihazdan silindi", { type: "info" });
+  showToast("GitHub Kontrol Anahtarı bu cihazdan silindi", { type: "info" });
   renderSmartHomeView();
 }
 
@@ -2091,7 +2087,7 @@ function renderSmartHomeTab() {
       <details id="smarthomeControlSettings">
         <summary style="font-weight:700;font-size:13px;cursor:pointer;">🎮 Uzaktan Kontrol & Canlı Yenileme Ayarı ${hasPat ? "✅" : ""}</summary>
         <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
-          Token yalnızca ikinizin özel Firebase odasında (<code>ARSLAN</code>) saklanır — bir kez kaydettiğinde hem senin hem Zeynep'in telefonunda otomatik çalışır.
+          Token yalnızca bu telefonda saklanır, buluta gönderilmez. Her telefona ayrı girilmeli. Sadece bu depo için ve sadece Actions (Read &amp; Write) yetkili, süreli bir fine-grained token kullan.
         </div>
         <div class="row" style="gap:6px;margin-top:8px;">
           <input id="smarthomePatInput" type="password" placeholder="${hasPat ? "Kayıtlı (değiştirmek için yenisini gir)" : "github_pat_..."}" style="flex:1;" />

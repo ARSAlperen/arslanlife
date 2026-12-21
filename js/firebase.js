@@ -7,8 +7,9 @@ async function ensureFirebaseSdk() {
     fbSdkPromise = Promise.race([
       Promise.all([
         import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-      ]).then(([appMod, fsMod]) => {
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+      ]).then(([appMod, fsMod, authMod]) => {
         fbSdk = {
           initializeApp: appMod.initializeApp,
           getApps: appMod.getApps,
@@ -17,7 +18,9 @@ async function ensureFirebaseSdk() {
           doc: fsMod.doc,
           setDoc: fsMod.setDoc,
           getDoc: fsMod.getDoc,
-          onSnapshot: fsMod.onSnapshot
+          onSnapshot: fsMod.onSnapshot,
+          getAuth: authMod.getAuth,
+          signInAnonymously: authMod.signInAnonymously
         };
         return fbSdk;
       }),
@@ -32,9 +35,11 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.2.2";
+} from "./state.js?v=8.2.3";
 
 let db = null;
+let authUid = "";
+let authError = "";
 let unsubRoom = null;
 let unsubProfile = null;
 let unsubPartner = null;
@@ -178,6 +183,8 @@ function mergeSharedPayload(cloudData) {
     }));
   }
   const cs = cloudData.shared || {};
+  // Eski sürümler GitHub token'ını ortak odaya yazıyordu: buluttaki kopyayı temizlemek için yazma tetikle.
+  if (cs.ghControlPat) state.meta.dirtyShared = true;
   state.shared.alisveris = mergeDateMap(state.shared.alisveris, cs.alisveris || {});
   state.shared.gorev = mergeDateMap(state.shared.gorev, cs.gorev || {});
   state.shared.backlog = mergeById(state.shared.backlog, cs.backlog || []);
@@ -278,9 +285,10 @@ async function flushSharedNow() {
       if (snap.exists()) mergeSharedPayload(snap.data());
     } catch {}
 
+    // GitHub token'ı asla buluta yazılmaz; eski sürümlerden kalan değer boşaltılarak silinir.
     await fbSdk.setDoc(roomRef, {
       places: state.places,
-      shared: state.shared,
+      shared: { ...state.shared, ghControlPat: "" },
       updatedAt: now
     }, { merge: true });
     state.meta.dirtyShared = false;
@@ -409,6 +417,19 @@ export async function initFirebase() {
     for (const app of existing) await sdk.deleteApp(app);
     const app = sdk.initializeApp(cfg);
     db = sdk.getFirestore(app);
+
+    // Anonim Firebase girişi: Firestore isteklerine kimlik ekler. Konsolda Anonymous
+    // sağlayıcısı kapalıysa eski (kimliksiz) davranışla devam edilir; kurallar
+    // kimlik istemeye başlamadan önce bu cihazın UID'si Tanılama ekranında görünür.
+    authUid = "";
+    authError = "";
+    try {
+      const cred = await sdk.signInAnonymously(sdk.getAuth(app));
+      authUid = cred?.user?.uid || "";
+    } catch (e) {
+      authError = e?.code || e?.message || "auth_error";
+      console.warn("Anonim Firebase girişi yapılamadı:", authError);
+    }
 
     const room = getRoomCode();
     const profileId = state.config.profile || "alperen";
@@ -609,7 +630,7 @@ export async function diagnoseCloudConnection() {
     await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     return {
       ok: true,
-      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"}.`
+      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")"}.`
     };
   } catch (e) {
     const hint = (e.code === "permission-denied")

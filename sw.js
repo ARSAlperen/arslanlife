@@ -1,13 +1,13 @@
-// ArslanLife v7.4.9 — Network-First + Offline Fallback Service Worker
+// ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
-// veya 4 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v8.1.0";
+// veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
+const CACHE_NAME = "arslanlife-netfirst-v8.2.3";
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8.2.2"
+  "./css/style.css?v=8.2.3"
 ];
 
 self.addEventListener("install", (event) => {
