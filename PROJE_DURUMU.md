@@ -90,3 +90,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - v8.4.0 aşama 1: veri ayrıca `rooms/{room}/bolumler/{sahip}__{bölüm}` belgelerine çift yazılır (okuma hâlâ eski belgeden). Test Et mesajı 'Bölümler: X eşit, Y farklı, Z eksik' gösterir.
 - Aşama 2 (okumayı bölümlere geçirmek) yalnızca iki telefonda da 'farklı 0, eksik 0' görülünce yapılır.
 - v8.5.0 aşama 2: okuma bölüm belgelerinden (`birlestir`); bölümler ana belgeden eskiyse veya yoksa eski belgeye düşer. Eski belge hâlâ çift yazılıyor. Aşama 3 (eski belgeye büyük alanları yazmayı bırak) iki telefon bir süre sorunsuz çalışınca.
+
+## Ürün yönü (ALPEREN'in cevapları, 2026-12-21)
+- En çok kullanılanlar: spor, müzik, beslenme. Yeni eklenen kartları seviyor ama geliştirilmeleri gerekiyor.
+- Şikâyet: ekranlar karışık; modüllerin ince ayara (tuning) ihtiyacı var.
+- İstenen yeni alanlar: seyahat ilk sırada, başka fikirlere açık (Claude/Gemini öneri getirsin).
+- JARVIS hedefi: Tony Stark'ın JARVIS'i gibi; her şeyi yapabilmeli, hem kendiliğinden uyarmalı hem komut almalı.
+- Ortak/kişisel: her şey ortak olsun, isteyen kullanır; eşle ayrım yapılmasın.
+- Sonuçlar: önce sadeleştirme/tuning (karışıklık), sonra JARVIS eylemleri, seyahat ve yeni alan önerileri.
