@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.4.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.4.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.4.1";
-import { showToast } from "./ui.js?v=8.4.1";
-import { sendNtfy } from "./notify.js?v=8.4.1";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.5.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.5.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.0";
+import { showToast } from "./ui.js?v=8.5.0";
+import { sendNtfy } from "./notify.js?v=8.5.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
