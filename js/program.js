@@ -1,12 +1,12 @@
 // ================= YAŞAYAN PROGRAM, HAZIRLIK, HEDEF, HAFTA RAPORU =================
 // Günün antrenmanını sabit A/B/C yerine kas açığı, yorgunluk, süre ve hazırlığa göre kurar.
 // Kg ve set kuralları antrenor.js içindedir. Ekran çizmez.
-import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.11.0";
+import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.12.0";
 import {
   WORKOUT_TEMPLATES, WEEKLY_SETS, PHASES, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
   emptySets, estimateMinutes, exerciseKey, getExerciseLogs, getPhase, getPlateau, getDeloadReason, ensureCoach, isAssisted, isStrengthEntry,
   calcEpley1RM, parseRepRange, kgStep
-} from "./antrenor.js?v=8.11.0";
+} from "./antrenor.js?v=8.12.0";
 
 const num = (v) => parseFloat(v) || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -236,7 +236,7 @@ export function hedefOneri(ad) {
   const now = sonGuc(ad);
   if (!now) return { kg: "", reps };
   const kg = now * 1.12 / (1 + reps / 30);
-  const step = kgStep(kg);
+  const step = kgStep(kg, ad);
   return { kg: Math.round(kg / step) * step, reps };
 }
 
@@ -258,7 +258,7 @@ export function getHedefDurumu() {
   const logs = getExerciseLogs(g.ad, 3).filter(l => l.date >= g.start);
   const simdi = logs.length ? Math.max(...logs.map(enIyi)) : g.base;
   const beklenen = g.base + (hedef - g.base) * (gun / HEDEF_GUN);
-  const kgAt = (e1) => { const kg = e1 / (1 + g.reps / 30); const st = kgStep(kg); return Math.round(kg / st) * st; };
+  const kgAt = (e1) => { const kg = e1 / (1 + g.reps / 30); const st = kgStep(kg, g.ad); return Math.round(kg / st) * st; };
   const hafta = Math.min(12, Math.floor(gun / 7) + 1);
   const buHafta = g.base + (hedef - g.base) * (hafta / 12);
   return {

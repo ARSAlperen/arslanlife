@@ -1,32 +1,32 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.11.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.12.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
-} from "./hareket.js?v=8.11.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.11.0";
+} from "./hareket.js?v=8.12.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.12.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.11.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.11.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.11.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.11.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.11.0";
-import { logOlay } from "./olaylar.js?v=8.11.0";
+} from "./state.js?v=8.12.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.12.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.12.0";
+import { logOlay } from "./olaylar.js?v=8.12.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.11.0";
+} from "./antrenor.js?v=8.12.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.11.0";
+} from "./koc.js?v=8.12.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.11.0";
+} from "./program.js?v=8.12.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
-  getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.11.0";
+  getProfileGoal, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
+} from "./beslenme.js?v=8.12.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -404,11 +404,6 @@ function readProfileGoalFromModal() {
   let goalType = document.getElementById("tGoalType")?.value || cur.goalType;
   if (pregnant) goalType = "pregnancy";
   else if (goalType === "pregnancy") goalType = "maintain";
-  const weeksVal = Number(document.getElementById("tPregWeeks")?.value);
-  const prevPreg = getPregnancyInfo(cur);
-  const pregnancyStartDate = pregnant
-    ? (weeksVal && weeksVal !== prevPreg.weeks ? pregnancyStartDateFromWeeks(weeksVal) : (cur.pregnancyStartDate || pregnancyStartDateFromWeeks(weeksVal || 21)))
-    : cur.pregnancyStartDate;
   const targetW = parseFloat(document.getElementById("tTargetWeight")?.value);
   const prePregKg = parseFloat(document.getElementById("tPrePregKg")?.value);
   return {
@@ -419,7 +414,6 @@ function readProfileGoalFromModal() {
     targetWeightKg: !pregnant && !Number.isNaN(targetW) && targetW >= 35 && targetW <= 200 ? targetW : null,
     heightCm: Number(document.getElementById("tHeightCm")?.value) || cur.heightCm,
     age: Number(document.getElementById("tAge")?.value) || cur.age,
-    pregnancyStartDate,
     prePregnancyKg: !Number.isNaN(prePregKg) && prePregKg >= 35 && prePregKg <= 200 ? prePregKg : null,
     autoUpdateOnWeight: !!document.getElementById("tAutoWeight")?.checked
   };
@@ -502,7 +496,8 @@ export function openTargetsModal(initialTab = "body") {
   setVal("tTargetWeight", pg.targetWeightKg ?? "");
   setVal("tHeightCm", pg.heightCm);
   setVal("tAge", pg.age);
-  setVal("tPregWeeks", preg.active ? preg.weeks : 21);
+  const haftaEl = document.getElementById("tPregWeeks");
+  if (haftaEl) { const g = getPregnancyProgress(); haftaEl.textContent = `${g.weeks}+${g.days}`; }
   setVal("tPrePregKg", pg.prePregnancyKg ?? "");
   const pregChk = document.getElementById("tPregnant");
   if (pregChk) pregChk.checked = !!pg.pregnant;
@@ -3426,6 +3421,8 @@ registerHareketHooks({
 
 registerOdakHooks({
   render: () => { renderSpor(); kocTick(); },
+  dinlen: startTimer,
+  save: () => { saveCoach(); kocTick(); },
   finishSets: (list, rest) => {
     const sess = state.spor.activeSession;
     list.forEach(([b, i, s]) => { sess.blocks[b].items[i].sets[s].done = true; });

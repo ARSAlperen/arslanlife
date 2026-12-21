@@ -123,6 +123,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Gebelik haftası, ısınma, kg adımı (v8.12.0)
+- Gebelik haftasının tek kaynağı `shared.pregnancy.startDate`. Gebelik modülünde bir kez girilir (`haftaTs`), takvimle ilerler; `profileGoal.pregnancyStartDate` yalnız yedektir. Birleştirmede `haftaTs` değeri yeni olan kazanır.
+- Isınma setleri `koc.js` `getIsinma()`: günün ilk ana hareketinde merdiven, yeni bölgede tek set. Yapılanlar `ex.isinma` sayısıdır, hacme ve set sayısına girmez.
+- Kg adımı `kgStep(kg, hareketAdı)`: `coach.adim[exerciseKey(ad)]` varsa o kullanılır. Yeni kg hesabında adı da ver.
+
 ## Gebelikte hareket (v8.11.0, `js/hareket.js`)
 - Gebelik modunda Bugün sekmesi: günlük hâl, güne göre kurulan 10/15/20 dakikalık program, haftalık 150 dk, hızlı kayıt. Sınırlar NHS ve POGP önerilerinden gelir; sırtüstü uzun yatış, nefes tutma ve karın sıkıştırma eklenmez.
 - Hafif güç hareketleri "Doktorum uygun gördü" işaretlenmeden programa girmez (`coach.hareketOnay`). Uyarı belirtisi seçilirse o gün program kapanır.

@@ -1,14 +1,14 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.11.0";
-import { getHedef, setKg, rirText } from "./koc.js?v=8.11.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange } from "./antrenor.js?v=8.11.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.12.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.12.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.12.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
 
-let hooks = { render() {}, finishSets() {}, undoSet() {} };
+let hooks = { render() {}, finishSets() {}, undoSet() {}, dinlen() {}, save() {} };
 export function registerOdakHooks(h) { hooks = { ...hooks, ...h }; }
 
 let taslak = {}; // ekrandaki, henüz işaretlenmemiş değerler: { anahtar: { kg, reps } }
@@ -84,6 +84,10 @@ function hareketHtml(sess, h, ikili) {
   const setler = ex.sets.map((s, i) => s.done
     ? `<button type="button" class="chip active-green" onclick="odakDuzelt(${h.bIdx},${h.iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</button>`
     : `<span class="chip ${i === h.sIdx ? "active" : ""}">${i + 1}</span>`).join("");
+  const isinma = getIsinma(sess, h).map((x, i) => {
+    const bitti = i < (ex.isinma || 0);
+    return `<button type="button" class="chip isinma ${bitti ? "active-green" : ""}" onclick="odakIsinma(${i})">${bitti ? "✓" : "🔥"} ${x.kg || "hafif"}×${x.reps}</button>`;
+  }).join("");
   const kgSatir = satir(h.iIdx, isAssisted(ex.name) ? "kg yardım" : "kg", "kg", t.kg, isBodyweight(ex.name) ? "vücut" : "kg?");
   const tekrarSatir = satir(h.iIdx, "tekrar", "reps", t.reps, "0");
   return `
@@ -96,7 +100,7 @@ function hareketHtml(sess, h, ikili) {
           </div>
           <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄${ikili ? "" : " Değiştir"}</button>
         </div>
-        <div class="chip-wrap" style="margin:${ikili ? "6px 0 0" : "12px 0 4px"};">${setler}</div>
+        <div class="chip-wrap" style="margin:${ikili ? "6px 0 0" : "12px 0 4px"};">${isinma}${setler}</div>
         ${ikili ? `<div class="odak-ikili">${kgSatir}${tekrarSatir}</div>` : kgSatir + tekrarSatir}`;
 }
 
@@ -121,10 +125,46 @@ export function renderOdakHtml(sess) {
         <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
           ${superset ? "" : `<button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},0)">+ Set</button>
           ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},0)">− Set</button>` : ""}`}
-          <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki hareket ›</button>
+          <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki${superset ? "" : " hareket"} ›</button>
+          ${tur.filter(h => !(isBodyweight(h.ex.name) && !getTaslak(sess, h).kg)).map(h => `<button class="btn btn-xs btn-ghost" onclick="odakAdimAc(${h.iIdx})">⚙️ ${superset ? escapeHtml(h.ex.code) + " " : ""}±${kgStep(getTaslak(sess, h).kg, h.ex.name)} kg</button>`).join("")}
           ${superset ? `<span class="muted" style="font-size:12px;">⚡ Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}
         </div>
+        ${adimHtml(sess, tur)}
       </div>${liste}`;
+}
+
+// Makinenin gerçek kg adımı: bir kez seçilir, +/- düğmeleri ve koçun önerileri buna uyar.
+const ADIMLAR = [1, 1.25, 2, 2.5, 4, 5, 7, 10];
+let adimAcik = null; // iIdx
+function adimHtml(sess, tur) {
+  const h = tur.find(x => x.iIdx === adimAcik);
+  if (!h) return "";
+  const secili = parseFloat(state.spor.coach?.adim?.[exerciseKey(h.ex.name)]) || 0;
+  return `
+        <div class="section-box" style="margin-top:8px;">
+          <div class="muted" style="font-size:12px;margin-bottom:6px;">${escapeHtml(h.ex.name)}: ağırlık kaçar kg artıyor?</div>
+          <div class="chip-wrap">${[0, ...ADIMLAR].map(a => `<div class="chip ${a === secili ? "active" : ""}" onclick="odakAdimSec(${h.iIdx},${a})">${a || "Otomatik"}</div>`).join("")}</div>
+        </div>`;
+}
+export function odakAdimAc(iIdx) { adimAcik = adimAcik === iIdx ? null : iIdx; hooks.render(); }
+export function odakAdimSec(iIdx, adim) {
+  const h = getTur(getSess()).find(x => x.iIdx === iIdx);
+  if (!h) return;
+  const c = ensureCoach();
+  const key = exerciseKey(h.ex.name);
+  c.adim = { ...(c.adim || {}) };
+  if (adim) c.adim[key] = adim; else delete c.adim[key];
+  adimAcik = null;
+  taslak = {};
+  hooks.save();
+}
+export function odakIsinma(i) {
+  const h = getTur(getSess())[0];
+  if (!h) return;
+  const geri = i < (h.ex.isinma || 0);
+  h.ex.isinma = geri ? i : i + 1;
+  if (!geri) hooks.dinlen(45);
+  hooks.save();
 }
 
 function renderListe(sess) {
@@ -146,10 +186,11 @@ export function odakAdim(iIdx, field, yon) {
   const t = turdaki(iIdx);
   if (!t) return;
   const v = t[field];
+  const ad = getTur(getSess()).find(x => x.iIdx === iIdx).ex.name;
   if (field === "reps") t.reps = Math.max(1, v + yon);
   else {
     // Aşağı inerken bir alt basamağın adımı kullanılır ki 25 → 23 → 25 aynı yoldan dönsün.
-    const step = yon > 0 ? (v ? kgStep(v) : 2.5) : (v <= 2.5 ? v : kgStep(v - 0.1));
+    const step = yon > 0 ? (v ? kgStep(v, ad) : kgStep(25, ad)) : Math.min(v, v <= 2.5 ? v : kgStep(v - 0.1, ad));
     t.kg = Math.max(0, Math.round((v + yon * step) * 10) / 10);
   }
   const el = document.querySelector(`#odak [data-odak="${iIdx}-${field}"]`);

@@ -1,10 +1,10 @@
 // ================= GEBELİKTE HAREKET: GÜNE GÖRE PROGRAM VE ADIM ADIM EKRAN =================
 // Kurallar NHS ve POGP gebelik egzersizi önerilerine dayanır: sırtüstü uzun yatış, nefes tutma, karın sıkıştırma
 // ve ağır kaldırma yok; ağrıda dur. Yeni hareket eklerken bu sınırların dışına çıkma.
-import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=8.11.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.11.0";
-import { ensureCoach } from "./antrenor.js?v=8.11.0";
-import { soyle } from "./koc.js?v=8.11.0";
+import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=8.12.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.12.0";
+import { ensureCoach } from "./antrenor.js?v=8.12.0";
+import { soyle } from "./koc.js?v=8.12.0";
 
 export const HAFTA_DK = 150;
 const HAFTA_GUC = 2;

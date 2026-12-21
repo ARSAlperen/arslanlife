@@ -1,6 +1,6 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=8.11.0";
+import { state, todayISO } from "./state.js?v=8.12.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -255,7 +255,10 @@ export function isBodyweight(name) {
   return !isAssisted(n) && !/machine|makine/.test(n) && /pull-up|pullup|chin-up|barfiks|dips|şınav|push-up|mekik|plank/.test(n);
 }
 
-export function kgStep(kg) {
+// name verilirse o hareketin makinesine girilen adım (coach.adim) kullanılır.
+export function kgStep(kg, name = "") {
+  const ozel = name && parseFloat(state.spor.coach?.adim?.[exerciseKey(name)]);
+  if (ozel > 0) return ozel;
   return kg >= 25 ? 2.5 : (kg >= 10 ? 2 : 1);
 }
 
@@ -469,7 +472,7 @@ export function getOverloadSuggestion(ex, sore = false) {
   if (logged.length < 2) return null;
   const reps = logged.map(x => num(x.reps));
   const topKg = Math.max(...logged.map(x => num(x.kg)));
-  const step = kgStep(topKg);
+  const step = kgStep(topKg, ex.name);
   const result = (kg, why) => {
     const nextKg = Math.round(kg * 10) / 10;
     const inc = Math.round((nextKg - topKg) * 10) / 10;
@@ -502,7 +505,7 @@ export function getLiveAdvice(ex, sore = false) {
   if (isAssisted(ex.name)) {
     return { idx: i + 1, kg: kg || null, text: reps < min ? `Yardımı biraz artır, ${min} tekrarı hedefle.` : (reps > max ? "Yardımı biraz azalt." : `${unit} ile devam.`) };
   }
-  const step = kgStep(kg);
+  const step = kgStep(kg, ex.name);
   const round = (v) => Math.round(v * 10) / 10;
   if (reps < min) {
     if (!kg) return { idx: i + 1, kg: null, text: "Yorgunluk normal, tekrar düşebilir. Biraz uzun dinlen." };

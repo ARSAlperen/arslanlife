@@ -1,13 +1,13 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.11.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.11.0";
-import { warmGemini } from "./gemini.js?v=8.11.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.12.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.12.0";
+import { warmGemini } from "./gemini.js?v=8.12.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
-  getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=8.11.0";
+  getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
+} from "./antrenor.js?v=8.12.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -115,11 +115,24 @@ const RIR = {
 };
 export const rirText = () => RIR[getPhase()?.kind] || RIR.temel;
 
-function warmupText(kg) {
-  if (kg < 20) return "Önce bu harekette 1-2 hafif ısınma seti yap.";
-  const step = kgStep(kg);
-  const at = (r) => Math.max(step, Math.round(kg * r / step) * step);
-  return `Isınma: ${at(0.5)} kg × 8, ${at(0.75)} kg × 4. Sonra ${kg} kg.`;
+// Isınma setleri: günün ilk ana hareketinde tam merdiven, yeni bir bölgenin ana hareketinde tek set.
+export function getIsinma(sess, h) {
+  const { block, ex } = h;
+  if (block.type === "superset" || (block.rest || 0) < 90 || h.sIdx > 0 || isAssisted(ex.name) || isBodyweight(ex.name)) return [];
+  const kas = muscleOf(ex);
+  const yapilan = sess.blocks.flatMap(b => b.items).filter(it => it.sets.some(s => s.done));
+  if (yapilan.some(it => muscleOf(it) === kas)) return [];
+  const kg = setKg(sess, h);
+  if (kg < 10) return yapilan.length ? [] : [{ kg: 0, reps: 10 }];
+  const step = kgStep(kg, ex.name);
+  const oran = yapilan.length ? [[0.6, 5]] : (kg >= 60 ? [[0.4, 8], [0.6, 5], [0.8, 3]] : [[0.5, 8], [0.75, 4]]);
+  return oran.map(([r, reps]) => ({ kg: Math.max(step, Math.round(kg * r / step) * step), reps }))
+    .filter((x, i, l) => x.kg < kg && (!i || x.kg > l[i - 1].kg));
+}
+function warmupText(sess, h) {
+  const l = getIsinma(sess, h).slice(h.ex.isinma || 0);
+  if (!l.length) return h.ex.isinma ? "Isındın, ilk sete geç." : "Önce 1-2 hafif ısınma seti yap.";
+  return l[0].kg ? `Isınma: ${l.map(x => `${x.kg} kg × ${x.reps}`).join(", ")}.` : "Önce bu harekette hafif bir ısınma seti yap.";
 }
 
 // Bu hareketteki en iyi tahmini 1RM (geçmiş + bu antrenmanda `skip` dışındaki setler).
@@ -214,9 +227,8 @@ function mesaj(sess) {
 
   if (!done) {
     const ph = getPhase();
-    const kg = setKg(sess, h);
     const intro = ph?.kind === "hafif" ? "Hafif hafta, bugün rahat." : (ph?.kind === "donus" ? "Dönüş dönemi, acele yok." : "Hadi başlayalım.");
-    return { baslik, text: `${intro} ${warmupText(kg)}`, btn: ["git", "sor"] };
+    return { baslik, text: `${intro} ${warmupText(sess, h)}`, btn: ["git", "sor"] };
   }
   if (taze && !(kalan > 0 && kalan <= 10)) return { baslik, text: tepki.text, btn: puanla || (kalan > 0 ? ["ekle", "gec", "sor"] : ["git", "sor"]) };
 

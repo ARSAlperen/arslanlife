@@ -1,8 +1,8 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.11.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.11.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.11.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.11.0";
-import { logOlay } from "./olaylar.js?v=8.11.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.12.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.12.0";
+import { logOlay } from "./olaylar.js?v=8.12.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
@@ -24,18 +24,11 @@ export function getProfileGoal() {
     targetWeightKg: saved.targetWeightKg ? Number(saved.targetWeightKg) : null,
     goalType,
     pregnant,
-    pregnancyStartDate: saved.pregnancyStartDate || (isZeynep ? DEFAULT_PREGNANCY_START_ZEYNEP : ""),
+    // Haftanın tek kaynağı ortak gebelik kaydıdır; Gebelik modülünden bir kez girilir.
+    pregnancyStartDate: state.shared?.pregnancy?.startDate || saved.pregnancyStartDate || (isZeynep ? DEFAULT_PREGNANCY_START_ZEYNEP : ""),
     prePregnancyKg: saved.prePregnancyKg ? Number(saved.prePregnancyKg) : null,
     autoUpdateOnWeight: saved.autoUpdateOnWeight !== undefined ? !!saved.autoUpdateOnWeight : true
   };
-}
-
-export function pregnancyStartDateFromWeeks(weeks) {
-  const w = Math.max(1, Math.min(42, Math.round(Number(weeks) || 21)));
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() - w * 7);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export function getPregnancyInfo(pgInput) {
@@ -43,7 +36,7 @@ export function getPregnancyInfo(pgInput) {
   if (!pg.pregnant) {
     return { active: false, weeks: 0, trimester: 0, extraKcal: 0, label: "" };
   }
-  let weeks = 21;
+  let weeks = 21, days = 0;
   if (pg.pregnancyStartDate) {
     const start = new Date(`${pg.pregnancyStartDate}T12:00:00`);
     const now = new Date();
@@ -51,12 +44,13 @@ export function getPregnancyInfo(pgInput) {
     if (!Number.isNaN(start.getTime())) {
       const diffDays = Math.floor((now - start) / 86400000);
       weeks = Math.max(1, Math.min(42, Math.floor(diffDays / 7)));
+      days = Math.max(0, diffDays) % 7;
     }
   }
   const trimester = weeks <= 13 ? 1 : (weeks <= 27 ? 2 : 3);
   const extraKcal = trimester === 1 ? 0 : (trimester === 2 ? 340 : 450);
   const label = `🤰 ${weeks}. Hafta • ${trimester}. Trimester${extraKcal ? ` (+${extraKcal} kcal)` : ""}`;
-  return { active: true, weeks, trimester, extraKcal, label };
+  return { active: true, weeks, days, trimester, extraKcal, label };
 }
 
 export function getLatestWeightRecord() {

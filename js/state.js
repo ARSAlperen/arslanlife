@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.11.0 (21 Ara 21:11 — Gebelikte güne göre hareket programı, adım adım ekran, Fzt. Dre veri düzeltmesi)";
+export const APP_VERSION = "8.12.0 (21 Ara 21:16 — Gebelik haftası bir kez girilir, ısınma setleri, makine kg adımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

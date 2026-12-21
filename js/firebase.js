@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.11.0";
+} from "./state.js?v=8.12.0";
 
 let db = null;
 let authUid = "";
@@ -171,8 +171,12 @@ function mergePregnancyPayload(localP, cloudP) {
   };
 
   const base = localNewer ? { ...cloudP, ...localP } : { ...localP, ...cloudP };
+  // Haftayı en son kim girdiyse o geçerli; başka bir kaydı yeni olan telefon eski haftayı geri getirmesin.
+  const hafta = (Number(localP.haftaTs) || 0) > (Number(cloudP.haftaTs) || 0) ? localP : ((Number(cloudP.haftaTs) || 0) ? cloudP : base);
   return {
     ...base,
+    ...(hafta.startDate ? { startDate: hafta.startDate } : {}),
+    ...(hafta.haftaTs ? { haftaTs: hafta.haftaTs } : {}),
     supplements: mergeArr(localP.supplements, cloudP.supplements),
     appointments: mergeArr(localP.appointments, cloudP.appointments).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))),
     questions: mergeArr(localP.questions, cloudP.questions).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
