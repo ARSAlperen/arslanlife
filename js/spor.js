@@ -1,15 +1,15 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.3.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.3.1";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.3.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.3.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.3.0";
-import { logOlay } from "./olaylar.js?v=8.3.0";
+} from "./state.js?v=8.3.1";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.1";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.3.1";
+import { logOlay } from "./olaylar.js?v=8.3.1";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.3.0";
+} from "./beslenme.js?v=8.3.1";
 
 export { getDayNutrition, setNutritionDateToday };
 

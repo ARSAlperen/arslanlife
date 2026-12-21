@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.3.0";
+} from "./state.js?v=8.3.1";
 
 let db = null;
 let authUid = "";
@@ -659,9 +659,11 @@ export async function diagnoseCloudConnection() {
     const roomRef = sdk.doc(db, "rooms", room);
     const snap = await fbSdk.getDoc(roomRef);
     await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
+    const boyut = estimateCloudDocSizes();
+    const boyutNotu = ` • Veri boyutu: ortak ${boyut.ortak} KB, kişisel ${boyut.kisisel} KB (sınır ~${boyut.sinir} KB)${Math.max(boyut.ortak, boyut.kisisel) > 600 ? " ⚠️ sınıra yaklaşıyor" : ""}`;
     return {
       ok: true,
-      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authEmail ? "E-posta " + authEmail : (authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")")}${authEmail || !authError ? "" : " [" + authError + "]"}.`
+      message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authEmail ? "E-posta " + authEmail : (authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")")}${authEmail || !authError ? "" : " [" + authError + "]"}${boyutNotu}.`
     };
   } catch (e) {
     const hint = (e.code === "permission-denied")
@@ -670,6 +672,22 @@ export async function diagnoseCloudConnection() {
     const kimlik = authEmail ? `E-posta ${authEmail}` : (authUid ? `Anonim UID ${authUid}` : `Yok (${authError || "giriş yapılmadı"})`);
     return { ok: false, message: `❌ Bulut erişim hatası: ${hint} • Kimlik: ${kimlik}` };
   }
+}
+
+// Firestore belge sınırı 1 MiB'dir. Bu fonksiyon cihazdaki ortak ve kişisel verinin yaklaşık
+// boyutunu (KB) döndürür; sınıra yaklaşınca veri bölme aciliyet kazanır.
+export function estimateCloudDocSizes() {
+  const kb = (obj) => {
+    try { return Math.round(new TextEncoder().encode(JSON.stringify(obj)).length / 1024); } catch { return 0; }
+  };
+  const ortak = kb({ places: state.places, shared: state.shared });
+  const kisisel = kb({
+    spor: state.spor, films: state.films, music: state.music, weather: state.weather, ps5: state.ps5,
+    personalNotes: state.personalNotes, personalTasks: state.personalTasks, bloodTests: state.bloodTests,
+    curiosity: state.curiosity, akis: state.akis, jarvis: state.jarvis
+  });
+  const enBuyuk = Object.entries(state.spor || {}).map(([k, v]) => [k, kb(v)]).sort((a, b) => b[1] - a[1])[0];
+  return { ortak, kisisel, sinir: 1024, enBuyukSpor: enBuyuk ? `${enBuyuk[0]} ${enBuyuk[1]} KB` : "" };
 }
 
 export function getScaleBackgroundRestUrl() {
