@@ -1,10 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=8.5.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.5.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.0";
-import { showToast } from "./ui.js?v=8.5.0";
-import { sendNtfy } from "./notify.js?v=8.5.0";
+} from "./state.js?v=8.5.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.5.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.1";
+import { showToast } from "./ui.js?v=8.5.1";
+import { sendNtfy } from "./notify.js?v=8.5.1";
+import { logOlay } from "./olaylar.js?v=8.5.1";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -622,6 +623,7 @@ export function setBookStatus(id, st) {
   if (st === "read") {
     p.finishedYear = new Date().getFullYear();
     if (b.pages > 0) p.page = b.pages;
+    logOlay("kitap", "bitirdi", b.title || "Kitap", "Okundu olarak işaretlendi");
   }
   b.updatedAt = Date.now();
   saveLocal();
