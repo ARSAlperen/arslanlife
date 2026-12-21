@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.7.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.12.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -110,7 +110,7 @@
         <!-- ZEYNEP'TE ÜSTTE, ALPEREN'DE ALTTA KONUMLANAN ORTAK GEBELİK BANDI -->
         <div id="homePregnancyStrip" style="margin-bottom:10px;padding:9px 11px;border-radius:12px;background:rgba(244,63,94,0.11);border:1px solid rgba(244,63,94,0.26);cursor:pointer;" onclick="openApp('gebelik')">
           <div class="row" style="gap:6px;">
-            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🥕 21+0 Hafta • Havuç (26.7 cm) • 112 gün</span>
+            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🤰 Gebelik</span>
             <span class="badge" id="homePregnancyBadge" style="background:rgba(244,63,94,0.22);color:#fda4af;font-size:10px;">2. Trim.</span>
           </div>
         </div>
@@ -119,7 +119,7 @@
         <div id="homeWorkoutSection" style="margin-bottom:10px;">
           <div class="row" style="margin-bottom:5px;">
             <div>
-              <div style="font-size:15px;font-weight:700;" id="homeNextTitle">Sıradaki: Üst Vücut A</div>
+              <div style="font-size:15px;font-weight:700;" id="homeNextTitle">Günün programı</div>
               <div class="muted" style="font-size:11.5px;" id="homeQuotaSummary">Bu hafta: 0/5 hedef</div>
             </div>
             <button class="btn btn-xs btn-green" onclick="openApp('spor')">Spor →</button>
@@ -181,6 +181,10 @@
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
           <div class="tile-title">Spor</div>
         </div>
+        <div id="hubTile-beslenme" class="hub-tile-compact" onclick="openApp('beslenme')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🥗</div>
+          <div class="tile-title">Beslenme</div>
+        </div>
         <div id="hubTile-vucut" class="hub-tile-compact" onclick="openApp('vucut')" style="border-color:rgba(16,185,129,0.34);">
           <div class="tile-icon" style="background:rgba(16,185,129,0.2);">⚖️</div>
           <div class="tile-title">Vücut</div>
@@ -239,12 +243,9 @@
     <!-- SPOR APP -->
     <div id="view-spor" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
-        <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
-        <button class="tab-btn" id="sporTab-beslenme" onclick="setSporTab('beslenme')">Beslenme</button>
-        <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">Analitik</button>
-        <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
-        <button class="tab-btn" id="sporTab-hoca" onclick="setSporTab('hoca')">🏋️‍♂️ Koç Jr</button>
+        <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">🏋️ Bugün</button>
+        <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">📈 Gelişim</button>
+        <button class="tab-btn" id="sporTab-hoca" onclick="setSporTab('hoca')">🏆 Koç</button>
       </div>
       <div id="spor-content"></div>
       <div id="timerBar" class="timer-bar hidden">
@@ -270,6 +271,10 @@
 
     <div id="view-akis" class="hidden">
       <div id="akis-content"></div>
+    </div>
+
+    <div id="view-beslenme" class="hidden">
+      <div id="beslenme-content"></div>
     </div>
 
     <div id="view-vucut" class="hidden">
@@ -396,6 +401,7 @@
 
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
+  <div id="kocDock" class="koc-dock hidden" aria-label="Koç Jr"></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
 
   <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
@@ -454,7 +460,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.7.0 (21 Ara 19:53 — Akıllı antrenör: canlı koç, dönem ve plato takibi, süre ve ağrıya göre program)</span>
+          <span id="appVersionBadge" class="badge">v8.12.0 (21 Ara 21:16 — Gebelik haftası bir kez girilir, ısınma setleri, makine kg adımı)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -633,7 +639,7 @@
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('sleepWake')">📋 ☀️ Uyanış Kaydı</button>
           <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('musicGece')">📋 🚗 Gece Sürüşü</button>
           <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('musicPr')">📋 🏋️ PR Müziği</button>
-          <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('korelasyon')">📋 🧬 Korelasyon</button>
+          <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('beslenme')">📋 🥗 Beslenme</button>
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('filmTonight')">📋 🎰 Bu Akşam Film</button>
         </div>
 
@@ -682,6 +688,21 @@
   </div>
 
   <!-- ALTERNATIVE EXERCISE MODAL -->
+  <div id="kocModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeKoc()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <div style="font-size:17px;font-weight:700;">🏆 Koç Jr</div>
+        <button class="icon-btn" onclick="closeKoc()">Kapat</button>
+      </div>
+      <div id="kocCevap" class="section-box" style="font-size:14px;line-height:1.5;margin-bottom:12px;"></div>
+      <div id="kocHizli" class="chip-wrap"></div>
+      <div class="row" style="gap:8px;">
+        <input id="kocInput" placeholder="Koça sor..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter')kocSor()" />
+        <button class="btn btn-sm btn-purple" onclick="kocSor()">Sor</button>
+      </div>
+    </div>
+  </div>
+
   <div id="altModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeAltModal()">
     <div class="modal">
       <div class="row" style="margin-bottom:12px;">
@@ -757,7 +778,7 @@
           <div class="grid-2" style="gap:8px;">
             <div>
               <div class="muted">Gebelik Haftası</div>
-              <input id="tPregWeeks" type="number" min="1" max="42" placeholder="21" style="margin:0;" oninput="onTargetProfileFormChange()" />
+              <div style="font-weight:700;padding:6px 0;"><span id="tPregWeeks"></span> <span class="muted" style="font-weight:400;font-size:11px;">Gebelik'ten değişir</span></div>
             </div>
             <div>
               <div class="muted">Gebelik Öncesi Kilo</div>
@@ -793,7 +814,7 @@
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Haftalık Spor Kotası</div>
         <div class="grid-2" style="gap:8px;">
-          <div style="grid-column:1 / -1;"><div class="muted">Salon • Üst Vücut (Esnek A/B/C Toplam)</div><input id="tQuotaGym" type="number" min="0" max="7" /></div>
+          <div style="grid-column:1 / -1;"><div class="muted">Salon (haftada kaç gün)</div><input id="tQuotaGym" type="number" min="0" max="7" /></div>
           <div><div class="muted">Pilates</div><input id="tQuotaPilates" type="number" min="0" max="7" /></div>
           <div><div class="muted">Voleybol</div><input id="tQuotaVolley" type="number" min="0" max="7" /></div>
         </div>
@@ -850,8 +871,9 @@
   </div>
 
   <div id="workoutSummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWorkoutSummaryModal()">
-    <div class="modal-sheet">
+    <div class="modal">
       <div id="workoutSummaryBody"></div>
+      <button class="btn btn-green" onclick="closeWorkoutSummaryModal()">Tamam</button>
     </div>
   </div>
 
@@ -1062,7 +1084,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.7.0" : "./js/app.js?v=8.7.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.12.0" : "./js/app.js?v=8.12.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1073,7 +1095,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.7.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.12.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

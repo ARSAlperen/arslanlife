@@ -1,75 +1,39 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.7.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.12.0";
+import {
+  registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
+} from "./hareket.js?v=8.12.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.12.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.7.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.7.0";
-import { logOlay } from "./olaylar.js?v=8.7.0";
+} from "./state.js?v=8.12.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.12.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.12.0";
+import { logOlay } from "./olaylar.js?v=8.12.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
-  getStrengthAdvice, getNextRecommendedStrength, getPhase, getPlateau, getDeloadReason, ensureCoach,
+  getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
-  applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps
-} from "./antrenor.js?v=8.7.0";
+  applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
+} from "./antrenor.js?v=8.12.0";
 import {
-  renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
-  getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.7.0";
+  registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
+} from "./koc.js?v=8.12.0";
+import {
+  getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
+} from "./program.js?v=8.12.0";
+import {
+  renderBeslenme, getDayNutrition, setNutritionDateToday,
+  getProfileGoal, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
+} from "./beslenme.js?v=8.12.0";
 
-export { getDayNutrition, setNutritionDateToday, getStrengthAdvice };
+export { getDayNutrition, setNutritionDateToday };
 
 function isPregnancySportsMode() {
   try { return !!getProfileGoal()?.pregnant; }
   catch { return (state.config?.profile || "alperen") === "zeynep"; }
 }
-
-const PREGNANCY_ROUTINES = [
-  {
-    id: "bel_sirt",
-    icon: "💆‍♀️",
-    type: "Esneme",
-    title: "Bel & Sırt Rahatlatma",
-    durationMin: 10,
-    sub: "Omurga yumuşatma, omuz ve bel gerginliğini azaltma",
-    steps: [
-      { name: "Kedi – Deve Esnetmesi", sec: 60, tip: "Dört ayak üzerinde nefes alırken sırtı hafifçe çukurlaştır, verirken yuvarla." },
-      { name: "Göğüs & Omuz Açma", sec: 60, tip: "Dik oturarak elleri arkada birleştirip omuzları geriye nazikçe aç." },
-      { name: "Yan Gövde Esnetmesi", sec: 60, tip: "Bağdaşta bir kolu baş üstünden yana uzat; sağ ve sol 30'ar sn." },
-      { name: "Dizler Açık Çocuk Pozu", sec: 90, tip: "Karnına rahat alan açmak için dizleri iki yana arala, kolları öne uzat." },
-      { name: "Boyun & Omuz Gevşetme", sec: 60, tip: "Yavaş yarım dairelerle boynu rahatlat, omuzları kulaklardan uzaklaştır." }
-    ]
-  },
-  {
-    id: "bacak_dolasim",
-    icon: "🦵",
-    type: "Esneme",
-    title: "Bacak & Şişlik Azaltma",
-    durationMin: 10,
-    sub: "Dolaşımı destekleyen hafif kalça ve bacak esnemeleri",
-    steps: [
-      { name: "Ayak Bileği Pompalama & Daire", sec: 90, tip: "Oturarak parmak uçlarını kendine çekip it, her iki yöne 15'er daire çiz." },
-      { name: "Duvar Destekli Baldır Esnetmesi", sec: 60, tip: "Eller duvarda, arka topuk yerde olacak şekilde her bacak 30 sn." },
-      { name: "Oturarak Kelebek (Kalça Açıcı)", sec: 90, tip: "Ayak tabanları birleşik, sırt dik; dizleri zorlamadan nefesle gevşet." },
-      { name: "Yan Yatışta Bacak Açma", sec: 60, tip: "Yan yatarak üst bacağı yavaşça kaldırıp indir; sağ ve sol 30'ar sn." },
-      { name: "Yüksek Yastıkta Bacak Dinlendirme", sec: 120, tip: "Sırtını yastıkla yarı dik destekleyip ayak bileklerini hafifçe yükselt." }
-    ]
-  },
-  {
-    id: "nefes_kegel",
-    icon: "🫁",
-    type: "Nefes",
-    title: "Nefes & Pelvik Taban (Kegel)",
-    durationMin: 6,
-    sub: "Diyafram nefesi, pelvik taban farkındalığı ve gevşeme",
-    steps: [
-      { name: "4-6 Diyafram Nefesi", sec: 120, tip: "4 sn burundan kaburgalara nefes al, 6 sn dudaklardan yavaşça ver." },
-      { name: "Yavaş Kegel Tutma", sec: 90, tip: "Pelvik tabanı 5 sn nazikçe yukarı topla, 5 sn tamamen serbest bırak (×8)." },
-      { name: "Kısa Kegel Nabızları", sec: 60, tip: "1 sn nazikçe topla, 1 sn tamamen gevşet (×10), ardından derin nefes al." },
-      { name: "Çene & Omuz Gevşetme Nefesi", sec: 90, tip: "Gözler kapalı; her nefes verişte çeneni, omuzlarını ve ellerini serbest bırak." }
-    ]
-  }
-];
 
 let onHomeRefresh = () => {};
 let onOpenSettings = () => {};
@@ -138,6 +102,7 @@ let currentSporTab = "ozet";
 let timerInterval = null;
 let timerSeconds = 0;
 let timerEndAt = 0;
+let timerExtended = false; // bu dinlenmeye zor set payı eklendi mi
 let altTarget = null;
 let selectedAnalyticsEx = "";
 
@@ -182,7 +147,7 @@ function getAllExerciseRecords(excludeSessionId = null) {
 export function getWeeklyStats() {
   const start = getStartOfWeekISO();
   const thisWeek = state.spor.history.filter(h => h.date >= start);
-  const counts = { A: 0, B: 0, C: 0, Pilates: 0, Voleybol: 0, Serbest: 0, Yuruyus: 0, Esneme: 0, Nefes: 0 };
+  const counts = { A: 0, B: 0, C: 0, G: 0, Pilates: 0, Voleybol: 0, Serbest: 0, Yuruyus: 0, Esneme: 0, Nefes: 0 };
   let totalMinutes = 0;
   thisWeek.forEach(h => {
     if (counts[h.type] !== undefined) counts[h.type]++;
@@ -208,7 +173,7 @@ export function getWeeklyStats() {
   }
   const t = state.spor.targets;
   const gymGoal = Number(t.Gym ?? ((Number(t.A) || 0) + (Number(t.B) || 0))) || 2;
-  const gymDone = counts.A + counts.B + counts.C;
+  const gymDone = counts.A + counts.B + counts.C + counts.G;
   const doneTotal = Math.min(gymDone, gymGoal) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
   const goalTotal = gymGoal + t.Pilates + t.Voleybol;
   return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, totalMinutes, isPregnancy: false, start };
@@ -398,7 +363,7 @@ export function getWeeklyStreak() {
     const items = (state.spor.history || []).filter(h => h.date >= sIso && h.date <= eIso);
     let gym = 0, pil = 0, vol = 0;
     items.forEach(h => {
-      if (h.type === "A" || h.type === "B" || h.type === "C") gym++;
+      if (["A", "B", "C", "G"].includes(h.type)) gym++;
       else if (h.type === "Pilates") pil++;
       else if (h.type === "Voleybol") vol++;
     });
@@ -439,11 +404,6 @@ function readProfileGoalFromModal() {
   let goalType = document.getElementById("tGoalType")?.value || cur.goalType;
   if (pregnant) goalType = "pregnancy";
   else if (goalType === "pregnancy") goalType = "maintain";
-  const weeksVal = Number(document.getElementById("tPregWeeks")?.value);
-  const prevPreg = getPregnancyInfo(cur);
-  const pregnancyStartDate = pregnant
-    ? (weeksVal && weeksVal !== prevPreg.weeks ? pregnancyStartDateFromWeeks(weeksVal) : (cur.pregnancyStartDate || pregnancyStartDateFromWeeks(weeksVal || 21)))
-    : cur.pregnancyStartDate;
   const targetW = parseFloat(document.getElementById("tTargetWeight")?.value);
   const prePregKg = parseFloat(document.getElementById("tPrePregKg")?.value);
   return {
@@ -454,7 +414,6 @@ function readProfileGoalFromModal() {
     targetWeightKg: !pregnant && !Number.isNaN(targetW) && targetW >= 35 && targetW <= 200 ? targetW : null,
     heightCm: Number(document.getElementById("tHeightCm")?.value) || cur.heightCm,
     age: Number(document.getElementById("tAge")?.value) || cur.age,
-    pregnancyStartDate,
     prePregnancyKg: !Number.isNaN(prePregKg) && prePregKg >= 35 && prePregKg <= 200 ? prePregKg : null,
     autoUpdateOnWeight: !!document.getElementById("tAutoWeight")?.checked
   };
@@ -537,7 +496,8 @@ export function openTargetsModal(initialTab = "body") {
   setVal("tTargetWeight", pg.targetWeightKg ?? "");
   setVal("tHeightCm", pg.heightCm);
   setVal("tAge", pg.age);
-  setVal("tPregWeeks", preg.active ? preg.weeks : 21);
+  const haftaEl = document.getElementById("tPregWeeks");
+  if (haftaEl) { const g = getPregnancyProgress(); haftaEl.textContent = `${g.weeks}+${g.days}`; }
   setVal("tPrePregKg", pg.prePregnancyKg ?? "");
   const pregChk = document.getElementById("tPregnant");
   if (pregChk) pregChk.checked = !!pg.pregnant;
@@ -607,11 +567,8 @@ export function selectAnalyticsExercise(name) {
   renderSpor();
 }
 
-let analitikSubTab = "spor"; // "spor" | "vucut" | "korelasyon" | "enabiz"
-let corrRangeDays = 30;
-let corrAiBusy = false;
-let corrAiText = "";
-let corrAiRange = 30;
+let analitikSubTab = "spor"; // "spor" | "gecmis"
+let vucutSubTab = "vucut"; // "vucut" | "tahlil"
 let bodyChartMetric = "kg"; // "kg" | "fatPct" | "lbmKg" | "muscleKg" | "waterPct"
 let bodyChartOverlay = "none"; // "none" | "fatPct" | "lbmKg"
 let bodyChartRangeDays = 30; // 7 | 30 | 90 | 0 (all)
@@ -625,8 +582,13 @@ let bodyBriefingBusy = false;
 let bodyBriefingText = "";
 
 export function setAnalitikSubTab(sub) {
-  analitikSubTab = (sub === "enabiz" || sub === "korelasyon" || sub === "vucut") ? sub : "spor";
+  analitikSubTab = sub === "gecmis" ? "gecmis" : "spor";
   renderSpor();
+}
+
+export function setVucutSubTab(sub) {
+  vucutSubTab = sub === "tahlil" ? "tahlil" : "vucut";
+  renderVucut();
 }
 
 export function setBodyChartMetric(m) {
@@ -1564,7 +1526,13 @@ function refreshBodyUi() {
 }
 
 function renderVucutHtml() {
-  return renderSleepCardHtml() + renderBodyCompositionHtml();
+  const tab = (id, label) => `<button class="tab-btn ${vucutSubTab === id ? "active" : ""}" onclick="setVucutSubTab('${id}')">${label}</button>`;
+  const tabs = `<div class="tabs">${tab("vucut", "⚖️ Vücut & Uyku")}${tab("tahlil", "🩸 Tahliller")}</div>`;
+  if (vucutSubTab === "tahlil") {
+    registerEnabizHooks({ onChange: renderVucut });
+    return tabs + renderEnabizHtml();
+  }
+  return tabs + renderSleepCardHtml() + renderBodyCompositionHtml();
 }
 
 let sleepCardOpen = false;
@@ -1876,11 +1844,6 @@ function renderBodyCompositionHtml() {
   `;
 }
 
-export function setCorrelationRange(days) {
-  corrRangeDays = Number(days) === 14 ? 14 : 30;
-  renderSpor();
-}
-
 export function recordWeightFromShortcut(kgRaw) {
   const cleaned = String(kgRaw || "").replace(",", ".").replace(/[^0-9.]/g, "");
   const val = Math.round(parseFloat(cleaned) * 10) / 10;
@@ -2087,215 +2050,15 @@ function buildCorrelationData(daysCount = 30) {
   };
 }
 
-function renderCorrelationSvg(data) {
-  const { series, nutTargets } = data;
-  const W = 320, H = 138, padL = 10, padR = 10, padT = 14, padB = 26;
-  const innerW = W - padL - padR;
-  const innerH = H - padT - padB;
-  const n = series.length;
-  const xAt = (i) => padL + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
-
-  const wVals = series.map(s => s.weight).filter(v => v !== null);
-  const sVals = series.map(s => s.sleep).filter(v => v !== null);
-  const kVals = series.map(s => s.kcal).filter(v => v !== null);
-  const hasAny = wVals.length || sVals.length || kVals.length || data.workoutDays > 0;
-
-  if (!hasAny) {
-    return `<div class="muted" style="text-align:center;padding:24px 8px;font-size:12px;">Henüz bu dönem için kilo, uyku, beslenme veya antrenman kaydı yok.</div>`;
-  }
-
-  const normY = (val, minV, maxV) => {
-    if (maxV - minV < 0.01) return padT + innerH * 0.5;
-    const t = (val - minV) / (maxV - minV);
-    return padT + innerH - t * innerH;
-  };
-
-  // Calorie soft bars
-  const maxK = Math.max(Number(nutTargets.kcal) || 2300, ...(kVals.length ? kVals : [2300])) * 1.1;
-  const barW = Math.max(4, Math.floor(innerW / Math.max(n, 1)) - 2);
-  const kcalBars = series.map((s, i) => {
-    if (s.kcal === null) return "";
-    const h = Math.max(3, (s.kcal / maxK) * innerH);
-    const x = xAt(i) - barW / 2;
-    const y = padT + innerH - h;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="2" fill="rgba(16,185,129,0.28)" />`;
-  }).join("");
-
-  // Sleep polyline (range 4..10 or actual min/max)
-  const sMin = sVals.length ? Math.min(5, Math.min(...sVals) - 0.5) : 5;
-  const sMax = sVals.length ? Math.max(9, Math.max(...sVals) + 0.5) : 9;
-  const sleepPts = series.map((s, i) => s.sleep !== null ? `${xAt(i).toFixed(1)},${normY(s.sleep, sMin, sMax).toFixed(1)}` : null).filter(Boolean);
-  const sleepLine = sleepPts.length >= 2
-    ? `<polyline fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${sleepPts.join(" ")}" />`
-    : "";
-  const sleepDots = series.map((s, i) => s.sleep !== null
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.sleep, sMin, sMax).toFixed(1)}" r="2.6" fill="#a78bfa" />`
-    : "").join("");
-
-  // Weight polyline
-  const wMin = wVals.length ? Math.min(...wVals) - 0.5 : 70;
-  const wMax = wVals.length ? Math.max(...wVals) + 0.5 : 80;
-  const weightPts = series.map((s, i) => s.weight !== null ? `${xAt(i).toFixed(1)},${normY(s.weight, wMin, wMax).toFixed(1)}` : null).filter(Boolean);
-  const weightLine = weightPts.length >= 2
-    ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${weightPts.join(" ")}" />`
-    : "";
-  const weightDots = series.map((s, i) => s.weight !== null
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.weight, wMin, wMax).toFixed(1)}" r="3.2" fill="#f59e0b" stroke="#0f172a" stroke-width="1" />`
-    : "").join("");
-
-  // Workout markers along bottom strip
-  const wkMarkers = series.map((s, i) => s.workoutCount > 0
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${(H - 12).toFixed(1)}" r="3.2" fill="#38bdf8" />`
-    : "").join("");
-
-  const firstLbl = series[0]?.label || "";
-  const midLbl = series[Math.floor(n / 2)]?.label || "";
-  const lastLbl = series[n - 1]?.label || "";
-
-  return `
-    <div class="corr-svg-wrap">
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
-        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-        <line x1="${padL}" y1="${padT + innerH * 0.5}" x2="${W - padR}" y2="${padT + innerH * 0.5}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-        <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="rgba(255,255,255,0.12)" />
-        ${kcalBars}
-        ${sleepLine}${sleepDots}
-        ${weightLine}${weightDots}
-        ${wkMarkers}
-        <text x="${padL}" y="${H - 2}" fill="#64748b" font-size="9">${firstLbl}</text>
-        <text x="${W / 2}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="middle">${midLbl}</text>
-        <text x="${W - padR}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="end">${lastLbl}</text>
-      </svg>
-    </div>
-    <div class="row muted" style="margin-top:6px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
-      <span><b style="color:#f59e0b;">●</b> Kilo${wVals.length ? ` (${Math.min(...wVals)}–${Math.max(...wVals)} kg)` : ""}</span>
-      <span><b style="color:#a78bfa;">●</b> Uyku${sVals.length ? ` (${Math.min(...sVals)}–${Math.max(...sVals)} sa)` : ""}</span>
-      <span><b style="color:#10b981;">■</b> Kalori</span>
-      <span><b style="color:#38bdf8;">●</b> Antrenman</span>
-    </div>
-  `;
-}
-
-export async function analyzeCorrelationWithAI() {
-  if (corrAiBusy) return;
-  const data = buildCorrelationData(corrRangeDays);
-  const totalPoints = data.weightCount + data.sleepCount + data.kcalCount + data.workoutDays;
-  if (totalPoints < 3) {
-    showToast("AI yorumu için en az 3 gün veri kaydı gerekiyor.", { type: "info" });
-    return;
-  }
-  corrAiBusy = true;
-  corrAiRange = corrRangeDays;
-  renderSpor();
-  try {
-    const compactSummary = {
-      donemGun: data.daysCount,
-      kilo: { ilk: data.weightStart, son: data.weightEnd, degisimKg: data.weightDelta, olcumSayisi: data.weightCount },
-      uyku: { ortalamaSaat: data.avgSleep, hedefSaat: data.sleepTarget, kayitGun: data.sleepCount },
-      beslenme: { ortKcal: data.avgKcal, hedefKcal: data.nutTargets.kcal, ortProteinG: data.avgProtein, hedefProteinG: data.nutTargets.protein, kayitGun: data.kcalCount },
-      antrenman: { gunSayisi: data.workoutDays, toplamHacimKg: data.totalVolume },
-      bulgular: data.insights.map(i => `${i.title}: ${i.text}`)
-    };
-    const prompt = `Sen bir spor ve beslenme analistisin. Aşağıdaki son ${data.daysCount} günlük kişisel özet veriyi incele ve Türkçe olarak TAM 3 kısa, somut, uygulanabilir madde yaz (her madde max 1-2 cümle, başında uygun emoji olsun, tıbbi tanı koyma, klişe cümle kurma). Veri:
-${JSON.stringify(compactSummary)}`;
-    const reply = await callGemini(prompt, { preferLite: true, fast: true, maxOutputTokens: 320 });
-    corrAiText = String(reply || "").trim();
-  } catch (err) {
-    showToast("AI yorumu alınamadı: " + (err?.message || "Hata"), { type: "error" });
-  } finally {
-    corrAiBusy = false;
-    renderSpor();
-  }
-}
-
-function renderKorelasyonHtml() {
-  const data = buildCorrelationData(corrRangeDays);
-  const wDeltaStr = data.weightDelta !== null
-    ? `${data.weightDelta > 0 ? "+" : ""}${data.weightDelta} kg`
-    : (data.weightEnd ? `${data.weightEnd} kg` : "—");
-  const slDiff = data.avgSleep !== null ? Math.round((data.avgSleep - data.sleepTarget) * 10) / 10 : null;
-  const slSub = slDiff !== null ? `Hedef ${data.sleepTarget}s (${slDiff >= 0 ? "+" : ""}${slDiff}s)` : "Uyku kaydı yok";
-
-  return `
-    <div class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-weight:700;">🧬 Kilo • Uyku • Spor • Kalori</div>
-        <div class="row" style="gap:4px;">
-          <button class="btn btn-xs ${corrRangeDays === 14 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(14)">14 Gün</button>
-          <button class="btn btn-xs ${corrRangeDays === 30 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(30)">30 Gün</button>
-        </div>
-      </div>
-
-      <div class="corr-kpi-grid">
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">⚖️ Kilo Değişimi</div>
-          <div class="corr-kpi-val" style="color:#f59e0b;">${escapeHtml(wDeltaStr)}</div>
-          <div class="corr-kpi-sub">${data.weightEnd ? `Son: ${data.weightEnd} kg (${data.weightCount} ölçüm)` : "Tartı ekle"}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">😴 Uyku Ort.</div>
-          <div class="corr-kpi-val" style="color:#a78bfa;">${data.avgSleep !== null ? `${data.avgSleep} sa` : "—"}</div>
-          <div class="corr-kpi-sub">${escapeHtml(slSub)}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">🔥 Kalori / Protein</div>
-          <div class="corr-kpi-val" style="color:#10b981;">${data.avgKcal !== null ? `${data.avgKcal}` : "—"}</div>
-          <div class="corr-kpi-sub">${data.avgProtein !== null ? `Ort. ${data.avgProtein}g protein (${data.kcalCount}g)` : "Öğün kaydı yok"}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">🏋️ Antrenman</div>
-          <div class="corr-kpi-val" style="color:#38bdf8;">${data.workoutDays} gün</div>
-          <div class="corr-kpi-sub">${data.totalVolume > 0 ? `${(data.totalVolume / 1000).toFixed(1)} ton hacim` : "Aktivite takibi"}</div>
-        </div>
-      </div>
-
-      ${renderCorrelationSvg(data)}
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">🔍 Çapraz Korelasyon Bulguları</div>
-        <span class="badge cyan">Anlık • 0 ₺</span>
-      </div>
-      ${data.insights.length ? data.insights.map(ins => `
-        <div class="corr-insight">
-          <div class="corr-insight-title">${ins.icon} ${escapeHtml(ins.title)}</div>
-          <div class="muted" style="font-size:12px;line-height:1.45;">${escapeHtml(ins.text)}</div>
-        </div>
-      `).join("") : `
-        <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:10px;">
-          Korelasyon çıkarımı için son ${data.daysCount} günde en az birkaç tartı, uyku ve öğün kaydı gerekiyor. Siri kestirmeleriyle 2 saniyede kaydedebilirsin.
-        </div>
-        <div class="row" style="gap:6px;">
-          <button class="btn btn-xs btn-green" style="flex:1;" onclick="setSporTab('beslenme')">🍽️ Beslenme Ekle</button>
-          <button class="btn btn-xs btn-purple" style="flex:1;" onclick="openSettings()">⚡ Kestirme Kur</button>
-        </div>
-      `}
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">✨ AI Kişisel Performans Yorumu</div>
-        <button class="btn btn-xs btn-purple" onclick="analyzeCorrelationWithAI()" ${corrAiBusy ? "disabled" : ""}>
-          ${corrAiBusy ? "⏳ Analiz..." : (corrAiText && corrAiRange === corrRangeDays ? "🔄 Yenile" : "✨ Yorumla")}
-        </button>
-      </div>
-      ${corrAiText && corrAiRange === corrRangeDays ? `
-        <div style="font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--text);">${escapeHtml(corrAiText)}</div>
-      ` : `
-        <div class="muted" style="font-size:12px;line-height:1.45;">
-          Son ${corrRangeDays} günün kilo, uyku, kalori ve antrenman özetini tek tıkla Gemini'ye yorumlat.
-        </div>
-      `}
-    </div>
-  `;
-}
-
+// Üç sekme var: ozet (Bugün), analitik (Gelişim), hoca (Koç). Eski adlar kısayollarda yaşadığı için çevrilir.
 export function setSporTab(tab) {
-  currentSporTab = tab;
-  ["ozet","aktif","vucut","beslenme","analitik","gecmis","hoca"].forEach(t => {
+  if (tab === "beslenme" || tab === "vucut") { window.openApp(tab); return; }
+  if (tab === "gecmis") { analitikSubTab = "gecmis"; tab = "analitik"; }
+  if (tab === "aktif") tab = "ozet";
+  currentSporTab = ["ozet", "analitik", "hoca"].includes(tab) ? tab : "ozet";
+  ["ozet", "analitik", "hoca"].forEach(t => {
     const el = document.getElementById("sporTab-" + t);
-    if (el) el.classList.toggle("active", t === tab);
+    if (el) el.classList.toggle("active", t === currentSporTab);
   });
   renderSpor();
 }
@@ -2306,16 +2069,24 @@ export function startWorkoutSession(type) {
   }
   let blocks = [];
   let title = "Serbest Antrenman";
+  let dusuk = false;
+  if (type === "G") {
+    const p = getGunProgrami();
+    ({ blocks, dusuk } = p);
+    title = `Bugün • ${p.title}`;
+  }
   if (WORKOUT_TEMPLATES[type]) {
     title = WORKOUT_META[type]?.title || `Üst Vücut ${type}`;
     blocks = buildWorkoutBlocks(type);
   }
   state.spor.activeSession = { id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title, blocks };
   if (getPhase()?.kind === "hafif") state.spor.activeSession.hafif = true;
+  if (dusuk) state.spor.activeSession.dusuk = true;
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
   setSporTab("aktif");
+  kocBasla();
 }
 
 export function quickLogActivity(type) {
@@ -2352,65 +2123,34 @@ export function quickLogPregnancyActivity(type, mins = 20) {
   showToast(`✅ ${title} kaydedildi!`, { type: "success" });
 }
 
-export function startPregnancyRoutine(routineId) {
-  const r = PREGNANCY_ROUTINES.find(x => x.id === routineId) || PREGNANCY_ROUTINES[0];
-  if (!r) return;
+// id "gun" günün programıdır, diğerleri hazır rutinlerdir.
+export function startPregnancyRoutine(id) {
   if (state.spor.activeSession && !confirm("Devam eden bir rutin var. Yenisini başlatmak istiyor musun?")) return;
-  state.spor.activeSession = {
-    id: Date.now(),
-    date: todayISO(),
-    startedAt: Date.now(),
-    type: r.type,
-    routineId: r.id,
-    icon: r.icon,
-    title: `${r.icon} ${r.title}`,
-    durationMin: r.durationMin,
-    isPregnancyRoutine: true,
-    steps: r.steps.map(st => ({ ...st, done: false })),
-    blocks: []
-  };
+  if (!(id === "gun" ? programSeansi() : hazirSeans(id))) return;
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
-  setSporTab("aktif");
-}
-
-export function togglePregnancyStep(idx) {
-  const sess = state.spor.activeSession;
-  if (!sess || !sess.isPregnancyRoutine || !Array.isArray(sess.steps) || !sess.steps[idx]) return;
-  sess.steps[idx].done = !sess.steps[idx].done;
-  saveLocal();
-  renderSpor();
+  setSporTab("ozet");
+  window.scrollTo(0, 0);
 }
 
 export function finishPregnancyRoutine() {
-  const sess = state.spor.activeSession;
-  if (!sess || !sess.isPregnancyRoutine) return;
-  const doneSteps = (sess.steps || []).filter(s => s.done).length;
-  const totalSteps = (sess.steps || []).length;
-  const elapsedMin = Math.max(sess.durationMin || 5, Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000));
-  state.spor.history.unshift({
-    id: sess.id || Date.now(),
-    date: sess.date || todayISO(),
-    type: sess.type || "Esneme",
-    title: `${sess.title} (${doneSteps}/${totalSteps} hareket)`,
-    durationMin: sess.durationMin || elapsedMin,
-    pregnancySafe: true,
-    blocks: []
-  });
+  const kayit = seansKaydi();
+  if (kayit) state.spor.history.unshift(kayit);
   state.spor.activeSession = null;
-  stopTimer();
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
-  showToast(`🌸 ${sess.title} tamamlandı! Harikasın.`, { type: "success" });
+  showToast(kayit ? `🌸 ${kayit.durationMin} dk kaydedildi, eline sağlık.` : "Yapılan hareket yok, kayıt açılmadı.", { type: kayit ? "success" : "info" });
   setSporTab("ozet");
 }
 
 export function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
   const sess = state.spor.activeSession;
   if (!sess) return;
-  sess.blocks[bIdx].items[iIdx].sets[sIdx][field] = val;
+  const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
+  setObj[field] = val;
+  if (setObj.done) kocSet(bIdx, iIdx, sIdx, false);
   saveLocal();
   pushPersonalToCloud();
 }
@@ -2426,16 +2166,25 @@ export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec, btnEl) {
     const shown = parseFloat(row?.querySelector("input")?.placeholder);
     if (shown > 0) setObj.kg = String(shown);
   }
+  if (setObj.done) {
+    if (restSec) startTimer(restSec); else stopTimer();
+  }
+  kocSet(bIdx, iIdx, sIdx);
   saveLocal();
   pushPersonalToCloud();
   refreshActiveExercise(bIdx, iIdx, restSec);
-  if (setObj.done && restSec) startTimer(restSec);
 }
 
 export function rateActiveSet(bIdx, iIdx, sIdx, his, restSec) {
   const setObj = state.spor.activeSession?.blocks[bIdx]?.items[iIdx]?.sets[sIdx];
   if (!setObj) return;
   if (setObj.his === his) delete setObj.his; else setObj.his = his;
+  kocSet(bIdx, iIdx, sIdx);
+  if (setObj.his === "zor" && timerEndAt && !timerExtended) {
+    timerExtended = true;
+    addTimer(30);
+    showToast("Zor geçti, dinlenmeye 30 sn ekledim.", { type: "info" });
+  }
   saveLocal();
   pushPersonalToCloud();
   refreshActiveExercise(bIdx, iIdx, restSec);
@@ -2453,6 +2202,7 @@ export function setSessionMinutes(minutes) {
   const sess = state.spor.activeSession;
   if (!sess) return;
   sess.adapt = { minutes, pain: sess.adapt?.pain || [] };
+  delete sess.hedefDk;
   adaptAndRender(sess);
 }
 
@@ -2524,6 +2274,110 @@ function renderPhaseCard() {
             <button class="btn btn-sm btn-ghost" onclick="snoozeDeloadWeek()">1 hafta sonra</button>
           </div>`
           : (stalled.length ? `<div style="font-size:12px;margin-top:6px;">⏸️ İlerlemeyen: ${escapeHtml(stalled.join(", "))}</div>` : "")}
+      </div>`;
+}
+
+export function setProgramSure(dk) {
+  ensureCoach().sure = dk;
+  saveCoach();
+}
+
+export function setGunHissi(his) {
+  hisKaydet(his);
+  saveCoach();
+}
+
+function renderHazirlikCard() {
+  const h = getHazirlik();
+  const renk = { yuksek: "#10b981", normal: "#38bdf8", dusuk: "#f59e0b", dinlen: "#f43f5e", eksik: "#94a3b8" }[h.seviye];
+  const yazi = {
+    yuksek: "Bomba gibisin, rekor denenecek gün.", normal: "Normal bir gün, plana sadık kal.",
+    dusuk: "Düşük. Setleri azalttım, kg artırma yok.", dinlen: "Bugün dinlen veya hafif yürü.",
+    eksik: "Nasılsın? Dokun, programı ona göre kurayım."
+  }[h.seviye];
+  return `
+      <div class="card">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div style="width:54px;height:54px;border-radius:50%;border:4px solid ${renk};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0;">${h.seviye === "eksik" ? "?" : h.puan}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;">Hazırlık</div>
+            <div style="font-size:13px;">${yazi}</div>
+            ${h.seviye === "eksik" ? "" : `<div class="muted" style="font-size:11.5px;">${h.parca.map(x => `${x.ad}: ${escapeHtml(x.not)}`).join(" • ")}</div>`}
+          </div>
+        </div>
+        <div class="row" style="gap:6px;margin-top:10px;">
+          ${[["iyi", "😄 İyi"], ["orta", "😐 Orta"], ["yorgun", "😩 Yorgun"]].map(([k, l]) => `<button class="btn btn-sm ${h.his === k ? "btn-purple" : "btn-ghost"}" onclick="setGunHissi('${k}')">${l}</button>`).join("")}
+        </div>
+      </div>`;
+}
+
+let hedefSecili = "";
+export function hedefSec(ad) { hedefSecili = ad; renderSpor(); }
+
+export function hedefKaydet() {
+  const val = (f) => parseFloat(String(document.querySelector(`[data-hedef="${f}"]`)?.value || "").replace(",", ".")) || 0;
+  const hata = hedefKoy(document.querySelector('[data-hedef="ad"]')?.value || "", val("kg"), Math.round(val("reps")));
+  if (hata) { showToast(hata, { type: "error" }); return; }
+  saveCoach();
+  showToast("🎯 Hedef kondu. Program bu harekete öncelik verecek.", { type: "success" });
+}
+
+export function hedefSil() {
+  if (!confirm("12 haftalık hedefi kaldırmak istiyor musun?")) return;
+  delete ensureCoach().hedef;
+  saveCoach();
+}
+
+function renderHedefCard() {
+  const d = getHedefDurumu();
+  if (d) {
+    return `
+      <div class="card">
+        <div class="row">
+          <div style="font-weight:700;">🎯 ${escapeHtml(d.ad)}</div>
+          <button class="btn btn-xs btn-ghost" onclick="hedefSil()">${d.bitti || d.doldu ? "Yeni hedef" : "Kaldır"}</button>
+        </div>
+        <div style="font-size:13px;margin-top:2px;"><b>${d.kg} kg × ${d.reps}</b> <span class="muted">• ${d.hafta}/12. hafta • şu an ~${d.simdiKg} kg × ${d.reps}</span></div>
+        <div class="progress-track" style="position:relative;overflow:visible;"><div class="progress-fill" style="width:${d.yuzde}%"></div><div title="Bugün olman gereken yer" style="position:absolute;top:-3px;bottom:-3px;left:${d.beklenenYuzde}%;width:2px;background:#fbbf24;"></div></div>
+        <div style="font-size:12.5px;margin-top:6px;">${escapeHtml(hedefMesaji(d))}</div>
+        ${d.zorlu && !d.bitti ? `<div class="muted" style="font-size:11.5px;">12 haftaya göre iddialı bir hedef; tam tutmazsa moralini bozma.</div>` : ""}
+      </div>`;
+  }
+  const adaylar = hedefAdaylari();
+  if (!adaylar.length) return "";
+  const ad = adaylar.includes(hedefSecili) ? hedefSecili : adaylar[0];
+  const o = hedefOneri(ad);
+  return `
+      <details class="card" ${hedefSecili ? "open" : ""}>
+        <summary style="cursor:pointer;font-weight:700;">🎯 12 haftalık hedef koy</summary>
+        <div class="muted" style="font-size:12px;margin:6px 0 8px;">Gücüne göre bir hedef önerdim, istersen değiştir.</div>
+        <select data-hedef="ad" onchange="hedefSec(this.value)">${adaylar.map(n => `<option value="${escapeHtml(n)}" ${n === ad ? "selected" : ""}>${escapeHtml(n)}</option>`).join("")}</select>
+        <div class="row" style="gap:8px;">
+          <input data-hedef="kg" type="number" inputmode="decimal" step="any" value="${o.kg}" placeholder="kg" style="margin:0;" /><span class="muted">kg ×</span>
+          <input data-hedef="reps" type="number" inputmode="numeric" value="${o.reps}" placeholder="tekrar" style="margin:0;" />
+          <button class="btn btn-sm btn-green" style="width:auto;" onclick="hedefKaydet()">Koy</button>
+        </div>
+      </details>`;
+}
+
+function renderHaftaRaporuCard(geri) {
+  const r = getHaftaRaporu(geri);
+  if (r.bos && geri) return "";
+  const kutu = (ad, deger, alt) => `<div class="macro-box"><div class="macro-lbl">${ad}</div><div class="macro-val">${deger}</div><div class="muted" style="font-size:10.5px;">${alt}</div></div>`;
+  const bulgu = buildCorrelationData(30).insights[0];
+  return `
+      <div class="card" style="border-color:rgba(139,92,246,0.4);">
+        <div style="font-weight:700;">📊 ${geri ? "Geçen Haftanın" : "Bu Haftanın"} Raporu <span class="muted" style="font-weight:500;font-size:12px;">${formatShortDate(r.start)} - ${formatShortDate(r.end)}</span></div>
+        <div class="grid-4" style="gap:6px;margin-top:8px;">
+          ${kutu("Salon", `${r.salon}/${r.salonHedef}`, `${r.pilates} pilates`)}
+          ${kutu("Hacim", r.hacim ? `${(r.hacim / 1000).toFixed(1)} t` : "-", r.hacimFark === null ? "" : `${r.hacimFark > 0 ? "+" : ""}${r.hacimFark}%`)}
+          ${kutu("Uyku", r.uyku === null ? "-" : `${r.uyku.toFixed(1)} sa`, `hedef ${r.uykuHedef}`)}
+          ${kutu("Protein", r.protein === null ? "-" : `${r.protein} g`, `hedef ${r.proteinHedef}`)}
+        </div>
+        ${r.rekorlar.length ? `<div style="font-size:12.5px;margin-top:8px;">🏆 ${r.rekorlar.length} rekor: ${escapeHtml(r.rekorlar.slice(0, 3).join(", "))}</div>` : ""}
+        ${r.eksik.length && r.salon ? `<div style="font-size:12.5px;margin-top:4px;">Eksik kalan: ${escapeHtml(r.eksik.slice(0, 3).map(x => `${x.m} ${x.n}/${x.min} set`).join(", "))}</div>` : ""}
+        ${bulgu ? `<div class="muted" style="font-size:12px;margin-top:4px;">${bulgu.icon} ${escapeHtml(bulgu.text)}</div>` : ""}
+        <div class="section-box" style="margin-top:8px;font-size:13px;"><b>${geri ? "Bu hafta" : "Gelecek hafta"} tek şey:</b> ${escapeHtml(r.tekSey)}</div>
       </div>`;
 }
 
@@ -2605,11 +2459,9 @@ export function selectAltEncoded(encodedName) { selectAlt(decodeURIComponent(enc
 
 function selectAlt(newName) {
   if (!altTarget || !state.spor.activeSession) return;
-  const ex = state.spor.activeSession.blocks[altTarget.bIdx].items[altTarget.iIdx];
-  if (newName !== ex.name) ex.setsNote = "";
-  ex.name = newName;
-  delete ex.uyarlandi;
-  if (!ex.alts.includes(newName)) ex.alts.push(newName);
+  const sess = state.spor.activeSession;
+  const block = sess.blocks[altTarget.bIdx];
+  adiDegistir(sess, block.items[altTarget.iIdx].id, block.id, newName);
   saveLocal();
   pushPersonalToCloud();
   closeAltModal();
@@ -2681,6 +2533,10 @@ export function finishWorkoutSession() {
   (sess.blocks || []).forEach(b => (b.items || []).forEach(it => {
     (it.sets || []).forEach(s => { if (s.done || (s.kg && s.reps)) completedSets++; });
   }));
+  const kocNotes = kapanisNotlari(sess);
+  const proteinTarget = Number(state.spor.nutrition?.targets?.protein) || 0;
+  const proteinLeft = Math.round(proteinTarget - getDayNutrition(todayISO()).totals.protein);
+  if (proteinTarget && proteinLeft >= 20) kocNotes.push(`Bugün ${proteinLeft} g protein açığın var, sıradaki öğünde başla.`);
   const bodyEl = document.getElementById("workoutSummaryBody");
   const modalEl = document.getElementById("workoutSummaryModal");
   if (bodyEl && modalEl) {
@@ -2700,6 +2556,10 @@ export function finishWorkoutSession() {
       ${prs.length ? `<div class="section-box" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.1);margin-bottom:10px;">
         <div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">🏆 Yeni Rekorlar (PR):</div>
         ${prs.map(p => `<div style="font-size:13px;">• ${escapeHtml(p)}</div>`).join("")}
+      </div>` : ""}
+      ${kocNotes.length ? `<div class="section-box" style="margin-bottom:10px;">
+        <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">🏆 Koç Jr'ın notu</div>
+        ${kocNotes.map(n => `<div style="font-size:13px;margin-bottom:3px;">• ${escapeHtml(n)}</div>`).join("")}
       </div>` : ""}`;
     modalEl.classList.remove("hidden");
   } else {
@@ -2747,9 +2607,12 @@ function tickTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
     timerEndAt = 0;
+    kocZaman.endAt = 0;
+    kocZaman.bitti = Date.now();
     const disp = document.getElementById("timerDisplay");
     if (disp) disp.textContent = "Süre Doldu!";
     playTimerChime();
+    kocTick();
   }
 }
 
@@ -2762,20 +2625,43 @@ export function startTimer(sec) {
   clearInterval(timerInterval);
   timerSeconds = sec;
   timerEndAt = Date.now() + sec * 1000;
+  timerExtended = false;
+  kocZaman.endAt = timerEndAt;
+  kocZaman.bitti = 0;
   const bar = document.getElementById("timerBar");
   const muteBtn = document.getElementById("timerMuteBtn");
-  if (bar) bar.classList.remove("hidden");
+  // Antrenmanda sayaç koç şeridindedir, ikisi üst üste binmesin.
+  if (bar) bar.classList.toggle("hidden", isKocActive());
   if (muteBtn) muteBtn.textContent = state.spor.timerMuted ? "🔇" : "🔊";
   updateTimerText();
   timerInterval = setInterval(tickTimer, 500);
+}
+
+function addTimer(sec) {
+  if (!timerEndAt) { startTimer(sec); return; }
+  timerEndAt += sec * 1000;
+  kocZaman.endAt = timerEndAt;
+  tickTimer();
+  kocTick();
+}
+
+// Koç şeridindeki düğmeler: saniye ekler, 0 ise dinlenmeyi bitirir.
+export function kocDinlen(sec) {
+  if (sec) { addTimer(sec); return; }
+  stopTimer();
+  kocZaman.bitti = Date.now();
+  kocTick();
 }
 
 export function stopTimer() {
   clearInterval(timerInterval);
   timerInterval = null;
   timerEndAt = 0;
+  kocZaman.endAt = 0;
+  kocZaman.bitti = 0;
   const bar = document.getElementById("timerBar");
   if (bar) bar.classList.add("hidden");
+  kocTick();
 }
 
 function updateTimerText() {
@@ -2800,14 +2686,14 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const last = getExerciseLogs(ex.name)[0] || null;
   const lastText = last ? last.sets.map(x => `${x.kg || "-"}×${x.reps || "-"}`).join(", ") : "";
   const target = `${ex.setsTarget ? ex.setsTarget + " set × " : ""}${ex.repsTarget} tekrar`;
-  const sore = !!state.spor.activeSession?.adapt?.pain?.length;
+  const sore = isTemkinli(state.spor.activeSession);
   const overload = getOverloadSuggestion(ex, sore);
   const live = getLiveAdvice(ex, sore);
   const bodyweight = isBodyweight(ex.name);
   const stuck = getPhase()?.kind !== "hafif" && (state.spor.coach?.stuck || []).some(n => exerciseKey(n) === exerciseKey(ex.name));
   let lastDone = -1;
   ex.sets.forEach((x, i) => { if (x.done) lastDone = i; });
-  const kgHint = (i) => (live?.kg && i > lastDone ? live.kg : last?.sets[Math.min(i, last.sets.length - 1)]?.kg) || "";
+  const kgHint = (i) => (live?.kg && i > lastDone ? live.kg : (lastDone < 0 && overload?.nextKg) || last?.sets[Math.min(i, last.sets.length - 1)]?.kg) || "";
   const oldBest = prevRecords[ex.name]?.best1RM || 0;
   let currentBest1RM = 0;
   ex.sets.forEach(s => { const e1 = calcEpley1RM(s.kg, s.reps); if (e1 > currentBest1RM) currentBest1RM = e1; });
@@ -2966,6 +2852,8 @@ function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
 }
 
 export function renderSpor() {
+  const beslenmeView = document.getElementById("view-beslenme");
+  if (beslenmeView && !beslenmeView.classList.contains("hidden")) renderBeslenme();
   const box = document.getElementById("spor-content");
   if (!box) return;
   preserveInputsDuring(box, () => renderSporInner(box));
@@ -2974,231 +2862,72 @@ export function renderSpor() {
 function renderSporInner(box) {
   const pregMode = isPregnancySportsMode();
   const hocaTabBtn = document.getElementById("sporTab-hoca");
-  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏋️‍♂️ Koç Jr";
+  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏆 Koç";
+  // Antrenman sürerken Bugün sekmesi antrenman ekranıdır.
+  const tab = currentSporTab === "ozet" && state.spor.activeSession ? "aktif" : currentSporTab;
 
-  if (currentSporTab === "ozet") {
+  if (tab === "ozet") {
     const ws = getWeeklyStats();
     if (pregMode) {
-      const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 5)) * 100));
-      const pregInfo = getPregnancyInfo();
-      const wkBadge = pregInfo ? `${pregInfo.weeks}. Hafta` : "Gebelik Modu";
-      const dayIdx = new Date().getDay() % PREGNANCY_ROUTINES.length;
-      const suggested = PREGNANCY_ROUTINES[dayIdx];
-      const sess = state.spor.activeSession;
-      const activeBanner = sess ? `
-        <div class="card" style="border-color:rgba(244,114,182,0.55);background:rgba(244,114,182,0.1);">
-          <div class="row">
-            <div>
-              <div class="badge rose">Devam Eden Rutin</div>
-              <div style="font-weight:700;margin-top:4px;">${escapeHtml(sess.title)}</div>
-            </div>
-            <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
-          </div>
-        </div>` : "";
-      const todayActs = state.spor.history.filter(h => h.date === todayISO());
-
-      box.innerHTML = `
-        ${activeBanner}
-        <div class="card" style="background:linear-gradient(135deg,rgba(244,114,182,0.14),rgba(139,92,246,0.10));border-color:rgba(244,114,182,0.32);">
-          <div class="row">
-            <div>
-              <div class="badge rose">🤰 ${wkBadge} • Hareket</div>
-              <div style="font-size:17px;font-weight:800;margin-top:5px;">Haftada ${ws.doneTotal} / ${ws.goalTotal} Aktif Gün</div>
-              <div class="muted" style="font-size:12px;margin-top:2px;">Bu hafta toplam <b>${ws.totalMinutes || 0} dk</b> hafif hareket • ${ws.sessionCount || 0} kayıt</div>
-            </div>
-            <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedefler</button>
-          </div>
-          <div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#a78bfa);"></div></div>
-          ${todayActs.length ? `<div style="margin-top:8px;font-size:11.5px;color:#86efac;">✨ Bugün: ${todayActs.map(a => escapeHtml(a.title)).join(" • ")}</div>` : `<div class="muted" style="margin-top:8px;font-size:11.5px;">Bugün kendine iyi gelecek kısa bir yürüyüş veya esneme seçebilirsin.</div>`}
-        </div>
-
-        <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">⚡ Tek Dokunuşla Hızlı Kayıt</div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">🚶‍♀️ Yürüyüş</div>
-          <div class="row" style="gap:6px;margin-bottom:10px;">
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 15)">+ 15 dk</button>
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 30)">+ 30 dk</button>
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="quickLogPregnancyActivity('Yuruyus', 45)">+ 45 dk</button>
-          </div>
-          <div class="grid-2" style="gap:8px;">
-            <button class="btn btn-sm btn-purple" onclick="quickLogPregnancyActivity('Pilates', 30)">🧘‍♀️ Pilates / Yoga<br><span style="font-size:10.5px;opacity:.85;">30 dk</span></button>
-            <button class="btn btn-sm btn-ghost" onclick="quickLogPregnancyActivity('Esneme', 10)">💆‍♀️ Bel-Sırt Esneme<br><span style="font-size:10.5px;opacity:.85;">10 dk</span></button>
-          </div>
-          <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:8px;" onclick="quickLogPregnancyActivity('Nefes', 5)">🫁 Nefes & Pelvik Taban (Kegel • 5 dk)</button>
-        </div>
-
-        <div class="card">
-          <div class="row" style="margin-bottom:8px;">
-            <div style="font-weight:700;">🌸 Rehberli Kısa Rutinler</div>
-            <span class="badge purple">Bugün: ${suggested.icon}</span>
-          </div>
-          ${PREGNANCY_ROUTINES.map(r => `
-            <div class="list-item" style="gap:8px;align-items:center;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:13.5px;">${r.icon} ${escapeHtml(r.title)} <span class="muted" style="font-weight:500;font-size:11.5px;">• ${r.durationMin} dk</span></div>
-                <div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(r.sub)}</div>
-              </div>
-              <button class="btn btn-xs ${r.id === suggested.id ? "btn-purple" : "btn-ghost"}" onclick="startPregnancyRoutine('${r.id}')">Başla</button>
-            </div>
-          `).join("")}
-        </div>
-
-      `;
+      box.innerHTML = renderHareketOzet();
       return;
     }
-    const advice = getStrengthAdvice();
-    const next = advice.type;
+    const plan = getGunProgrami();
     const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
-    const activeBanner = state.spor.activeSession ? `
-      <div class="card" style="border-color:var(--green);background:rgba(16,185,129,0.1);">
-        <div class="row">
-          <div>
-            <div class="badge green">Devam Eden Antrenman</div>
-            <div style="font-weight:700;margin-top:4px;">${escapeHtml(state.spor.activeSession.title)}</div>
-          </div>
-          <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
-        </div>
-      </div>` : "";
-
     box.innerHTML = `
-      ${activeBanner}
+      ${renderHazirlikCard()}
+      ${[0, 1].includes(new Date().getDay()) ? renderHaftaRaporuCard(new Date().getDay() === 1 ? 1 : 0) : ""}
+      <div class="card" style="border-color:rgba(16,185,129,0.4);">
+        <span class="badge ${plan.rest ? "amber" : "green"}">${plan.rest ? "Bugün Dinlen" : "Günün Programı"}</span>
+        <div style="font-weight:800;font-size:17px;margin-top:6px;">${escapeHtml(plan.title)} <span class="muted" style="font-size:12px;font-weight:500;">~${plan.dk} dk</span></div>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(plan.reason)}</div>
+        <div class="muted" style="font-size:12px;margin:10px 0 5px;">Ne kadar vaktin var?</div>
+        <div class="chip-wrap" style="margin-bottom:4px;">${[30, 45, 60, 75].map(m => `<div class="chip ${(state.spor.coach?.sure || 60) === m ? "active" : ""}" onclick="setProgramSure(${m})">${m} dk</div>`).join("")}</div>
+        <details>
+          <summary class="muted" style="cursor:pointer;font-size:12px;">${plan.blocks.reduce((t, b) => t + b.items.length, 0)} hareketi gör</summary>
+          ${plan.blocks.map(b => `<div class="list-item" style="font-size:13px;"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
+        </details>
+        <button class="btn ${plan.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('G')">▶ ${plan.rest ? "Yine de başla" : "Antrenmana Başla"}</button>
+        <details style="margin-top:8px;">
+          <summary class="muted" style="cursor:pointer;font-size:12px;">Sabit program veya serbest</summary>
+          <div class="grid-2" style="gap:6px;margin-top:8px;">
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
+          </div>
+        </details>
+      </div>
+
+      ${getHedefDurumu() ? renderHedefCard() : ""}
       ${renderPhaseCard()}
+
       <div class="card">
         <div class="row">
-          <div style="font-weight:700;font-size:15px;">Bu Haftanın Esnek Kotası</div>
+          <div style="font-weight:700;font-size:15px;">Bu Hafta</div>
           <div style="display:flex;gap:6px;align-items:center;">
             ${(() => { const st = getWeeklyStreak(); return st.streak > 0 ? `<span class="badge amber">🔥 ${st.streak} Hf</span>` : ""; })()}
             <span class="badge ${ws.doneTotal >= ws.goalTotal ? 'green' : ''}">${ws.doneTotal} / ${ws.goalTotal}</span>
             <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedef</button>
           </div>
         </div>
-        <div class="muted" style="margin-top:2px;">Hangi gün gittiğin önemli değil — yaptıkça halkalar dolar.</div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="quota-grid">
-          <div class="quota-pill ${ws.gymDone >= ws.gymGoal ? 'done' : ''}" style="grid-column:1 / -1;">
-            <div class="row">
-              <span style="font-weight:700;">🏋️ Salon • Üst Vücut (Esnek A/B/C)</span>
-              <span>${ws.gymDone}/${ws.gymGoal}</span>
-            </div>
-            <div class="muted" style="margin-top:2px;">A (İtiş): ${ws.counts.A} • B (Çekiş): ${ws.counts.B} • C (Kol/Omuz): ${ws.counts.C}</div>
-          </div>
-          <div class="quota-pill ${ws.counts.Pilates >= ws.targets.Pilates ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates}</span></div>
-            <div class="muted">Karın & Bacak (Esnek)</div>
-          </div>
-          <div class="quota-pill ${ws.counts.Voleybol >= ws.targets.Voleybol ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol}</span></div>
-            <div class="muted">2 Saat (Esnek)</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div>
-            <span class="badge amber">${advice.rest ? "Bugün Dinlen" : "Sıradaki Öneri"}</span>
-            <div style="font-weight:700;font-size:15px;margin-top:4px;">${WORKOUT_META[next]?.title || ("Üst Vücut " + next)}</div>
-            <div class="muted" style="font-size:11px;">${escapeHtml(advice.reason)}</div>
-          </div>
-          <button class="btn btn-sm btn-green" onclick="startWorkoutSession('${next}')">▶ Başlat</button>
-        </div>
-        <div class="grid-2" style="gap:6px;margin-top:8px;">
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">Hızlı Aktivite İşle (Esnek Gün)</div>
-        <div class="grid-2" style="gap:8px;">
-          <button class="btn btn-purple" onclick="quickLogActivity('Pilates')">🧘 Pilates Yaptım</button>
-          <button class="btn btn-amber" onclick="quickLogActivity('Voleybol')">🏐 Voleybol Oynadım</button>
-        </div>
-      </div>
-
-      <details class="card">
-        <summary style="cursor:pointer;font-weight:700;">🎵 Müzik kısayolları</summary>
-        <div class="grid-2" style="gap:8px;margin-top:8px;">
-          <button class="btn btn-music" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
-          <button class="btn btn-music" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
-        </div>
-        <button class="btn btn-xs btn-ghost" style="margin-top:8px;" onclick="openApp('muzik')">✨ AI Müzik'i aç</button>
-      </details>`;
-  } else if (currentSporTab === "aktif") {
+        <div class="list-item"><span>🏋️ Salon</span><span>${ws.gymDone}/${ws.gymGoal}</span></div>
+        <div class="list-item"><span>🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates} <button class="btn btn-xs btn-purple" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Pilates')">+ Yaptım</button></span></div>
+        ${ws.targets.Voleybol > 0 ? `<div class="list-item"><span>🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol} <button class="btn btn-xs btn-amber" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Voleybol')">+ Oynadım</button></span></div>` : ""}
+      </div>`;
+  } else if (tab === "aktif") {
     const sess = state.spor.activeSession;
     if (pregMode) {
-      if (!sess || !sess.isPregnancyRoutine) {
-        box.innerHTML = `
-          <div class="card" style="text-align:center;padding:18px 14px;">
-            <div style="font-size:30px;margin-bottom:6px;">🌸</div>
-            <div style="font-weight:800;font-size:16px;margin-bottom:4px;">Gebelik Dostu Rehberli Rutinler</div>
-            <div class="muted" style="font-size:12.5px;">Sırtüstü uzun yatış, karın sıkıştırma ve yüksek darbe içermez. İstediğini seçip adımları sayaçla takip edebilirsin.</div>
-          </div>
-          ${PREGNANCY_ROUTINES.map(r => `
-            <div class="card">
-              <div class="row" style="margin-bottom:6px;">
-                <div style="font-weight:800;font-size:15px;">${r.icon} ${escapeHtml(r.title)}</div>
-                <span class="badge purple">${r.durationMin} dk • ${r.steps.length} hareket</span>
-              </div>
-              <div class="muted" style="font-size:12px;margin-bottom:10px;">${escapeHtml(r.sub)}</div>
-              <button class="btn btn-sm btn-purple" style="width:100%;" onclick="startPregnancyRoutine('${r.id}')">▶ Rutine Başla</button>
-            </div>
-          `).join("")}`;
-        return;
-      }
-      const doneCnt = (sess.steps || []).filter(s => s.done).length;
-      const totCnt = (sess.steps || []).length || 1;
-      const pct = Math.round((doneCnt / totCnt) * 100);
-      box.innerHTML = `
-        <div class="card" style="border-color:rgba(244,114,182,0.45);">
-          <div class="row">
-            <div>
-              <div style="font-weight:800;font-size:16px;">${escapeHtml(sess.title)}</div>
-              <div class="muted" style="font-size:12px;margin-top:2px;">${doneCnt} / ${totCnt} hareket tamamlandı</div>
-            </div>
-            <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
-          </div>
-          <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#10b981);"></div></div>
-        </div>
-        ${(sess.steps || []).map((st, idx) => `
-          <div class="card" style="${st.done ? "border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.08);" : ""}">
-            <div class="row" style="gap:8px;align-items:flex-start;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:14px;">${idx + 1}. ${escapeHtml(st.name)} <span class="badge cyan" style="margin-left:4px;">${st.sec} sn</span></div>
-                <div class="muted" style="font-size:12px;margin-top:4px;line-height:1.45;">${escapeHtml(st.tip)}</div>
-              </div>
-            </div>
-            <div class="row" style="gap:8px;margin-top:10px;">
-              <button class="btn btn-xs btn-ghost" onclick="startTimer(${st.sec})">⏱️ ${st.sec} sn Sayaç</button>
-              <button class="btn btn-xs ${st.done ? "btn-green" : "btn-purple"}" style="margin-left:auto;" onclick="togglePregnancyStep(${idx})">${st.done ? "✅ Tamamlandı" : "○ Yaptım"}</button>
-            </div>
-          </div>
-        `).join("")}
-        <button class="btn btn-green" style="width:100%;padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishPregnancyRoutine()">✅ Rutini Bitir & Kaydet</button>`;
-      return;
-    }
-    if (!sess) {
-      const next = getNextRecommendedStrength();
-      box.innerHTML = `
-        <div class="card" style="text-align:center;padding:24px 16px;">
-          <div style="font-size:32px;margin-bottom:8px;">🏋️‍♂️</div>
-          <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Aktif antrenman yok</div>
-          <div class="muted" style="margin-bottom:14px;">Sıradaki önerilen program: <b>${WORKOUT_META[next]?.short || ("Üst Vücut " + next)}</b></div>
-          <button class="btn btn-green" style="margin-bottom:8px;" onclick="startWorkoutSession('${next}')">▶ ${WORKOUT_META[next]?.short || ("Üst Vücut " + next)} Başlat</button>
-          <div class="grid-2" style="gap:6px;">
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
-          </div>
-        </div>`;
+      box.innerHTML = sess?.isPregnancyRoutine ? renderHareketSeans(sess) : renderHareketOzet();
       return;
     }
     const prevRecords = getAllExerciseRecords();
     const liveVol = calcSessionVolume(sess.blocks);
-    const blocksHtml = sess.blocks.map((block, bIdx) => {
+    const allSets = sess.blocks.flatMap(b => b.items.flatMap(it => it.sets));
+    const doneSetCount = allSets.filter(s => s.done).length;
+    const blocksHtml = !isListeAcik() ? renderOdakHtml(sess) : `
+      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Tek hareket ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
       if (block.type === "single") {
         return `
           <div class="card">
@@ -3218,52 +2947,35 @@ function renderSporInner(box) {
     box.innerHTML = `
       <div class="card">
         <div class="row">
-          <div>
-            <span class="badge green">Aktif • ${formatShortDate(sess.date)}</span>
-            ${sess.hafif ? `<span class="badge amber" style="margin-left:4px;">🌙 Hafif hafta</span>` : ""}
-            ${liveVol > 0 ? `<span class="badge" style="margin-left:4px;">${liveVol.toLocaleString("tr-TR")} kg hacim</span>` : ""}
-            <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(sess.title)}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sess.title)}</div>
+            <div class="muted" style="font-size:11.5px;">${sess.hafif ? "🌙 Hafif hafta • " : ""}${doneSetCount}/${allSets.length} set${liveVol > 0 ? ` • ${liveVol.toLocaleString("tr-TR")} kg` : ""}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-xs btn-music" onclick="openAppleMusic('gym')" title="Apple Music">🎵</button>
             <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
           </div>
         </div>
+        <div class="plan-serit">${renderPlanHtml(sess)}</div>
       </div>
-      ${renderAdaptCard(sess)}
       ${blocksHtml}
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">➕ Ekstra Hareket Ekle</div>
-        <div class="row">
+      ${renderAdaptCard(sess)}
+      <details class="card" ${sess.blocks.length ? "" : "open"}>
+        <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">➕ Ekstra hareket ekle</summary>
+        <div class="row" style="margin-top:8px;">
           <input id="extraExName" placeholder="Örn: Hammer Curl, Barfiks..." style="margin:0;" onkeydown="if(event.key==='Enter')addExtraExercise()" />
           <button class="btn btn-sm" onclick="addExtraExercise()">Ekle</button>
         </div>
-      </div>
+      </details>
       <button class="btn btn-green" style="padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishWorkoutSession()">✅ Antrenmanı Bitir & Geçmişe Kaydet</button>`;
-  } else if (currentSporTab === "vucut") {
-    box.innerHTML = renderVucutHtml();
-    return;
-  } else if (currentSporTab === "beslenme") {
-    box.innerHTML = renderBeslenmeHtml();
-  } else if (currentSporTab === "analitik") {
-    registerEnabizHooks({ onChange: renderSpor });
+  } else if (tab === "analitik") {
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
-        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="openApp('vucut')">⚖️ Vücut</div>
-        <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korel.</div>
-        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
+        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📈 Gidişat</div>
+        <div class="chip ${analitikSubTab === "gecmis" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('gecmis')">📋 Geçmiş</div>
       </div>`;
-    if (analitikSubTab === "vucut") {
-      box.innerHTML = subBar + renderVucutHtml();
-      return;
-    }
-    if (analitikSubTab === "korelasyon") {
-      box.innerHTML = subBar + renderKorelasyonHtml();
-      return;
-    }
-    if (analitikSubTab === "enabiz") {
-      box.innerHTML = subBar + renderEnabizHtml();
+    if (analitikSubTab === "gecmis") {
+      box.innerHTML = subBar + renderHistoryHtml();
       return;
     }
     if (pregMode) {
@@ -3287,10 +2999,10 @@ function renderSporInner(box) {
         </div>
 
         <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">📊 Bu Haftanın Hareket Özeti</div>
+          <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">📊 Bu Hafta</div><span class="muted" style="font-size:12px;">Geçen hafta ${getHareketHafta(1).dk} dk</span></div>
           <div class="grid-4" style="gap:6px;">
             <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}/5</div></div>
-            <div class="macro-box"><div class="macro-lbl">Toplam</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0} dk</div></div>
+            <div class="macro-box"><div class="macro-lbl">Dakika</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0}/${HAFTA_DK}</div></div>
             <div class="macro-box"><div class="macro-lbl">Yürüyüş</div><div class="macro-val" style="color:#38bdf8;">${ws.counts.Yuruyus || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Pilates/Esn.</div><div class="macro-val" style="color:#c4b5fd;">${(ws.counts.Pilates || 0) + (ws.counts.Esneme || 0) + (ws.counts.Nefes || 0)}</div></div>
           </div>
@@ -3311,7 +3023,7 @@ function renderSporInner(box) {
     const hm = renderHeatmap84();
 
     const volPoints = state.spor.history
-      .filter(h => (h.type === "A" || h.type === "B" || h.type === "C" || h.type === "Serbest") && (h.volumeKg || calcSessionVolume(h.blocks)) > 0)
+      .filter(h => isStrengthEntry(h) && (h.volumeKg || calcSessionVolume(h.blocks)) > 0)
       .slice().reverse()
       .map(h => ({ date: h.date, val: h.volumeKg || calcSessionVolume(h.blocks) }));
 
@@ -3330,7 +3042,7 @@ function renderSporInner(box) {
     const meas = state.spor.measurements || [];
 
     const repRecords = Object.values(getRepRecords());
-    box.innerHTML = subBar + renderMuscleMapCard() + `
+    box.innerHTML = subBar + renderHedefCard() + renderHaftaRaporuCard(0) + renderMuscleMapCard() + `
       <div class="card">
         <div class="row">
           <div style="font-weight:700;">🔥 12 Haftalık Aktivite Isı Haritası</div>
@@ -3340,7 +3052,7 @@ function renderSporInner(box) {
         <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
           <span><b style="color:#3b82f6;">■</b> Ağırlık</span>
           <span><b style="color:#8b5cf6;">■</b> Pilates</span>
-          <span><b style="color:#f59e0b;">■</b> Voleybol</span>
+          ${state.spor.targets.Voleybol > 0 ? `<span><b style="color:#f59e0b;">■</b> Voleybol</span>` : ""}
           <span><b style="color:#10b981;">■</b> Çift Antrenman</span>
         </div>
       </div>
@@ -3398,48 +3110,47 @@ function renderSporInner(box) {
             <button class="btn btn-xs btn-ghost" onclick="deleteMeasurement(${m.id})">✕</button>
           </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
       </div>`;
-  } else if (currentSporTab === "hoca") {
-    box.innerHTML = renderSporCoachTabHtml(pregMode);
   } else {
-    if (!state.spor.history.length) {
-      box.innerHTML = `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
-      return;
-    }
-    box.innerHTML = state.spor.history.map(h => {
-      let details = "";
-      if (h.blocks && h.blocks.length) {
-        const lines = [];
-        h.blocks.forEach(b => b.items.forEach(it => {
-          const setsTxt = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}×${s.reps || 0}`).join(", ");
-          if (setsTxt) lines.push(`<div class="muted" style="margin-top:3px;">• <b>${escapeHtml(it.name)}:</b> ${escapeHtml(setsTxt)}</div>`);
-        }));
-        details = lines.join("");
-      }
-      const vol = h.volumeKg || calcSessionVolume(h.blocks);
-      const icon = h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
-      return `
-        <div class="card">
-          <div class="row">
-            <div>
-              <span class="badge">${formatShortDate(h.date)}</span>
-              ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
-              ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
-              ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
-              <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
-            </div>
-            <button class="btn btn-xs btn-ghost" onclick="deleteHistoryItem(${h.id})">✕</button>
-          </div>
-          ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
-        </div>`;
-    }).join("");
+    box.innerHTML = renderSporCoachTabHtml(pregMode);
   }
 }
 
+function renderHistoryHtml() {
+  if (!state.spor.history.length) return `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
+  return state.spor.history.map(h => {
+    let details = "";
+    if (h.blocks && h.blocks.length) {
+      const lines = [];
+      h.blocks.forEach(b => b.items.forEach(it => {
+        const setsTxt = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}×${s.reps || 0}`).join(", ");
+        if (setsTxt) lines.push(`<div class="muted" style="margin-top:3px;">• <b>${escapeHtml(it.name)}:</b> ${escapeHtml(setsTxt)}</div>`);
+      }));
+      details = lines.join("");
+    }
+    const vol = h.volumeKg || calcSessionVolume(h.blocks);
+    const icon = h.pregnancySafe ? "" : h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
+    return `
+      <div class="card">
+        <div class="row">
+          <div>
+            <span class="badge">${formatShortDate(h.date)}</span>
+            ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
+            ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
+            ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
+            <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="deleteHistoryItem(${h.id})">✕</button>
+        </div>
+        ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
+      </div>`;
+  }).join("");
+}
 
 // ============================================================================
 // UZMAN BODYBUILDING / HAREKET HOCASI (ÇOK TURLU CANLI SOHBET)
 // ============================================================================
 let sporCoachBusy = false;
+let sporCoachDraft = ""; // cevap gelirken o ana kadarki metin
 
 function ensureCoachChatArray() {
   if (!state.spor) state.spor = {};
@@ -3459,13 +3170,7 @@ function buildSporCoachContext(pregMode) {
   const ws = getWeeklyStats();
   const nut = getDayNutrition(today);
   const targets = state.spor?.nutrition?.targets || { kcal: 2300, protein: 160, carbs: 230, fat: 70, waterMl: 3000 };
-  const nutTotals = (nut?.meals || []).reduce((acc, m) => {
-    acc.kcal += Number(m.kcal) || 0;
-    acc.protein += Number(m.protein) || 0;
-    acc.carbs += Number(m.carbs) || 0;
-    acc.fat += Number(m.fat) || 0;
-    return acc;
-  }, { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+  const nutTotals = nut.totals;
   const sleep = getWeeklySleepStats();
   const latestBody = getBodyNormalizedLogs().slice(-1)[0];
   const latestWeight = latestBody?.effKg || (state.spor?.weights || []).slice(-1)[0]?.kg || null;
@@ -3480,31 +3185,27 @@ function buildSporCoachContext(pregMode) {
 
   const active = state.spor?.activeSession;
   const activeTxt = active
-    ? `ŞU AN SALONDA AKTİF ANTRENMAN: ${active.title} (${(active.blocks || []).flatMap(b => b.items || []).map(i => i.name).join(", ")})`
-    : `Sıradaki önerilen antrenman: Üst ${getNextRecommendedStrength()} (${WORKOUT_META[getNextRecommendedStrength()]?.title || ""})`;
+    ? canliOzet()
+    : "Şu an antrenmanda değil.";
 
   const phase = getPhase();
   const stalled = getPlateau().stalled;
-  const progSummary = ["A", "B", "C"].map(k => {
-    const exs = WORKOUT_TEMPLATES[k].flatMap(b => b.items.map(i => `${i.name} ${i.sets}×${i.reps}`)).join(", ");
-    return `Üst ${k}: ${exs}`;
-  }).join("\n");
-
   if (pregMode) {
-    const pInfo = getPregnancyInfo();
+    const pInfo = getPregnancyProgress();
     const pregData = state.shared?.pregnancy || {};
-    const todaySymp = (pregData.symptoms?.[today] || []).join(", ");
+    const belirtiler = (x) => [(x?.tags || []).join(", "), x?.note].filter(Boolean).join(" - ");
+    const todaySymp = belirtiler(pregData.symptoms?.[today]);
     const recentSymps = Object.entries(pregData.symptoms || {})
       .sort((a, b) => b[0].localeCompare(a[0]))
       .slice(0, 5)
-      .map(([d, arr]) => Array.isArray(arr) && arr.length ? `${d}: ${arr.join(", ")}` : "")
+      .map(([d, x]) => belirtiler(x) ? `${d}: ${belirtiler(x)}` : "")
       .filter(Boolean).join(" | ");
     return [
-      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.daysLeft} gün)` : ""}`,
+      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.remainingDays} gün)` : ""}`,
       `KESİN KISITLAR: Yüzme YOK (yapmıyor). Sadece güvenli yürüyüş, hamile pilatesi/yoga, gebelik fizyoterapisi (bel/sakroiliak/pubis rahatlatma, postür, diastasis recti koruması, ödem/dolaşım, pelvik taban Kegel & gevşeme, diyafram nefesi).`,
-      `BU HAFTA HAREKET: ${ws.doneTotal}/${ws.goalTotal || 5} aktif gün, toplam ${ws.totalMinutes || 0} dk.`,
+      hareketBaglami(),
       latestWeight ? `SON KİLO: ${latestWeight} kg.` : "",
-      `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Su ${nut?.waterMl || 0}/${targets.waterMl} ml.`,
+      `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Su ${nutTotals.waterMl}/${targets.waterMl} ml.`,
       sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
       todaySymp ? `BUGÜNKÜ BELİRTİLER: ${todaySymp}` : "",
       recentSymps ? `SON BELİRTİ GEÇMİŞİ: ${recentSymps}` : "",
@@ -3513,24 +3214,23 @@ function buildSporCoachContext(pregMode) {
   }
 
   return [
-    `PROFİL: Alperen — 60 dk 3 günlük Üst Vücut Hipertrofi (A/B/C), tüm üst vücut bölgelerine dengeli saldırı.`,
+    `PROFİL: Alperen — üst vücut hipertrofi, bacak pilatesle. Program sabit değil, her gün kurulur.`,
     `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`,
-    `MEVCUT PROGRAM:\n${progSummary}`,
+    programOzeti(),
     phase ? `DÖNEM: ${PHASES[phase.kind].label}, ${phase.week}. hafta (spora dönüş/dönem başlangıcı ${phase.start}). ${PHASES[phase.kind].tip}` : "",
     stalled.length ? `İLERLEMEYEN HAREKETLER: ${stalled.join(", ")}.` : "",
     `SON 7 GÜN SET: ${getMuscleMap().map(m => `${m.muscle} ${m.sets} (hedef ${m.min}-${m.max})`).join(", ")}.`,
     activeTxt,
     `BU HAFTA: Gym ${ws.gymDone || 0}/${ws.gymGoal || 3}, Pilates ${ws.counts?.Pilates || 0}/${ws.targets?.Pilates || 0}.`,
     latestWeight ? `SON VÜCUT: ${latestWeight} kg${latestBody?.fatPct ? `, Yağ %${latestBody.fatPct}` : ""}${latestBody?.effLbm ? `, Yağsız Kütle ${latestBody.effLbm} kg` : ""}.` : "",
-    `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Karb ${Math.round(nutTotals.carbs)}g, Yağ ${Math.round(nutTotals.fat)}g, Su ${nut?.waterMl || 0}/${targets.waterMl} ml.`,
+    `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Karb ${Math.round(nutTotals.carbs)}g, Yağ ${Math.round(nutTotals.fat)}g, Su ${nutTotals.waterMl}/${targets.waterMl} ml.`,
     sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
     `SON ANTRENMANLAR:\n${recentWorkouts}`
   ].filter(Boolean).join("\n");
 }
 
-function renderSporCoachTabHtml(pregMode) {
-  const chat = ensureCoachChatArray();
-  const quicks = pregMode ? [
+function getCoachQuicks(pregMode) {
+  return pregMode ? [
     { label: "💆‍♀️ Bel / Kalça / Pubis", q: "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?" },
     { label: "🦵 Şişlik & Kramp", q: "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?" },
     { label: "🫁 Pelvik Taban & Nefes", q: "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?" },
@@ -3538,11 +3238,18 @@ function renderSporCoachTabHtml(pregMode) {
     { label: "🚶‍♀️ Bugün kaç dk yürüyeyim?", q: "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?" },
     { label: "🥗 Beslenme & Su", q: "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?" }
   ] : [
+    { label: "📋 Bugün ne yapayım?", q: "Son antrenmanlarıma, uykuma ve kas yorgunluğuma göre bugün ne yapmalıyım? Dinlenmeli miyim?" },
+    { label: "📊 Haftamı değerlendir", q: "Bu haftaki antrenman, set, protein ve uyku verime bak: en iyi giden şey ne, düzeltmem gereken tek şey ne?" },
     { label: "⏱️ 40 dk'ya sıkıştır", q: "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?" },
     { label: "📈 Kilo artış & plato", q: "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?" },
     { label: "🔄 Makine dolu alternatif", q: "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?" },
     { label: "🍗 Toparlanma & makro", q: "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?" }
   ];
+}
+
+function renderSporCoachTabHtml(pregMode) {
+  const chat = ensureCoachChatArray();
+  const quicks = getCoachQuicks(pregMode);
 
   const msgsHtml = chat.length ? chat.map(m => {
     const isUser = m.role === "user";
@@ -3584,7 +3291,7 @@ function renderSporCoachTabHtml(pregMode) {
 
     <div class="card" id="sporCoachMessages" style="max-height:52vh;overflow-y:auto;padding:12px;">
       ${msgsHtml}
-      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;">⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...</div>` : ""}
+      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;"><span id="sporCoachStream">${sporCoachDraft ? formatCoachHtml(sporCoachDraft) : `⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...`}</span></div>` : ""}
     </div>
 
     <div class="card" style="padding:10px;">
@@ -3597,21 +3304,7 @@ function renderSporCoachTabHtml(pregMode) {
 }
 
 export function askSporCoachQuick(idx) {
-  const pregMode = isPregnancySportsMode();
-  const qs = pregMode ? [
-    "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?",
-    "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?",
-    "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?",
-    "Karın kası ayrılmasını (diastasis recti) önlemek için yataktan kalkma, oturma postürü ve uyku yastığı yerleşimi nasıl olmalı?",
-    "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?",
-    "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?"
-  ] : [
-    "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?",
-    "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?",
-    "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?",
-    "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?"
-  ];
-  const q = qs[idx];
+  const q = getCoachQuicks(isPregnancySportsMode())[idx]?.q;
   if (q) sendSporCoachMessage(q);
 }
 
@@ -3633,39 +3326,121 @@ export async function sendSporCoachMessage(prefillText) {
 
   const pregMode = isPregnancySportsMode();
   const chat = ensureCoachChatArray();
-  chat.push({ id: Date.now(), role: "user", text, ts: Date.now() });
-  if (chat.length > 30) state.spor.coachChat = chat.slice(-30);
+  const question = { id: Date.now(), role: "user", text, ts: Date.now() };
+  const recentTurns = chat.slice(-6).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
+  chat.push(question);
   sporCoachBusy = true;
+  sporCoachDraft = "";
   saveLocal();
+  pushPersonalToCloud();
   renderSpor();
-  setTimeout(() => {
+  kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>⏳ Bakıyorum...`);
+  const scrollChat = () => {
     const sc = document.getElementById("sporCoachMessages");
     if (sc) sc.scrollTop = sc.scrollHeight;
-  }, 30);
+  };
+  setTimeout(scrollChat, 30);
+  // Beklerken buluttan gelen kayıt listeyi yenilemiş olabilir; soru kaybolmasın.
+  const addReply = (replyText) => {
+    const list = ensureCoachChatArray();
+    if (!list.some(m => m.id === question.id)) list.push(question);
+    list.push({ id: Date.now() + 1, role: "coach", text: replyText, ts: Date.now() });
+    if (list.length > 30) state.spor.coachChat = list.slice(-30);
+    kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>${formatCoachHtml(replyText)}`);
+  };
+  const live = !pregMode && isKocActive();
 
   try {
     const ctx = buildSporCoachContext(pregMode);
-    const recentTurns = state.spor.coachChat.slice(-8).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
     const systemRole = pregMode
       ? `Sen Fzt. Dre — kadın sağlığı ve gebelik fizyoterapisi (pelvik taban rehabilitasyonu, bel/sakroiliak/pubis ağrısı yönetimi, postür, diyafram nefesi, diastasis recti koruması, ödem/dolaşım egzersizleri, 37. hafta planlı sezaryen öncesi/sonrası güvenli mobilizasyon) ile hamilelikte güvenli hareket konusunda uzman bir fizyoterapist ve koçsun. Zeynep ile sıcak, güven veren, net ve adım adım uygulanabilir Türkçe konuş. Yüzme ASLA önerme; sırtüstü uzun yatış, karın içi basıncı artıran crunch/mekik ve nefes tutma (Valsalva) gibi riskli hareketlerden kaçın. Kırmızı bayrak belirtilerinde (kanama, su gelmesi, şiddetli/ani ağrı, baş dönmesi, düzenli kasılma) veya yeni bir ağrıda mutlaka kadın doğum doktoruna / fizyoterapistine danışmasını kısaca hatırlat.`
-      : `Sen Koç Jr — ödüllü, bilim tabanlı ve salon pratiği çok güçlü bir profesyonel bodybuilding & hipertrofi hocasısın. Alperen ile doğrudan, samimi, net ve uygulanabilir Türkçe konuş. Boş laf yapma; set/tekrar/RIR/dinlenme/biyomekanik gerekçesiyle nokta atışı cevap ver. ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over Row önerme. Gerektiğinde kullanıcının gerçek kayıtlı rakamlarına atıf yap.`;
+      : `Sen Koç Jr, bilim tabanlı ve salon pratiği güçlü bir hipertrofi hocasısın. Alperen ile samimi, doğrudan ve net Türkçe konuş.
+KURALLAR:
+- İlk cümle karardır: ne yapacağını kg, set, tekrar veya dakika olarak söyle. Sonra tek cümlelik neden. Giriş, övgü ve soru tekrarı yok.
+- Yalnızca verideki rakamları kullan. Veride yoksa "kaydın yok" de, uydurma.
+- Uygulama kg'ı çift ilerleme ile önerir: tüm setler üst sınıra ulaşınca bir adım artar, alt sınırın altında kalınca bir adım düşer. Buna uy, farklı diyeceksen nedenini söyle.
+- Zorluk ölçüsü: dönüş döneminde 2-3, diğer dönemlerde 1-2, hafif haftada 3-4 tekrar cepte kalır. Tükenişe her sette gidilmez.
+- Plato: 3 kayıttır ilerleme yoksa önce uyku ve proteine bak, sonra varyasyon veya tekrar aralığı değiştir, gerekirse hafif hafta öner.
+- Kas başına haftalık set hedefleri verilerde yazıyor; eksik kası öne al, fazlaysa set ekleme.
+- Bacak gününü bilerek yapmıyor (pilates yapıyor), önerme. Aynı bölgeyi çalıştıran iki ana hareketi arka arkaya koyma.
+- ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over / serbest barbell Row önerme.
+- Keskin ağrı, uyuşma, göğüs ağrısı veya baş dönmesinde seti bıraktır ve doktora yönlendir; teşhis koyma.`;
 
-    const prompt = `${systemRole}\n\n--- CANLI KULLANICI VERİLERİ ---\n${ctx}\n\n--- SON SOHBET ---\n${recentTurns}\n\nHOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):`;
-    const reply = await callGemini(prompt, { preferLite: true, fast: true });
-    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: String(reply || "Yanıt alınamadı.").trim(), ts: Date.now() });
-    if (state.spor.coachChat.length > 30) state.spor.coachChat = state.spor.coachChat.slice(-30);
-    saveLocal();
-    pushPersonalToCloud();
+    const length = pregMode
+      ? "HOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):"
+      : (live ? "Şu an iki set arasında, telefona bakıp dönecek. EN FAZLA 40 KELİME, 2-3 kısa cümle. Kararı ** ile kalın yaz:"
+        : "HOCA OLARAK YANITLA (en fazla 110 kelime, en çok 4 kısa madde, kararı ** ile kalın yaz):");
+    const prompt = `${systemRole}\n\n--- CANLI KULLANICI VERİLERİ ---\n${ctx}\n\n${recentTurns ? `--- ÖNCEKİ SOHBET ---\n${recentTurns}\n\n` : ""}--- SORU ---\n${text}\n\n${length}`;
+    // Salonda en hızlı model, dışarıda daha bilgili model.
+    const reply = await callGemini(prompt, false, {
+      preferLite: live, fast: true, quick: true, maxOutputTokens: live ? 400 : 1200, temperature: 0.5,
+      onText: (partial) => {
+        sporCoachDraft = partial;
+        const el = document.getElementById("sporCoachStream");
+        if (el) { el.innerHTML = formatCoachHtml(partial); scrollChat(); }
+        kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>${formatCoachHtml(partial)}`);
+      }
+    });
+    addReply(String(reply || "Yanıt alınamadı.").trim());
   } catch (err) {
     const msg = (err && err.message) ? err.message : "Bağlantı hatası";
-    state.spor.coachChat.push({ id: Date.now() + 1, role: "coach", text: `⚠️ Şu an yanıt veremedim: ${msg}. (Ayarlar'da Gemini API anahtarının girili olduğundan emin ol.)`, ts: Date.now() });
+    addReply(msg === "NO_KEY"
+      ? "⚠️ Serbest sorular için Ayarlar'a Gemini API anahtarını girmen gerekiyor."
+      : `⚠️ Şu an yanıt veremedim: ${msg}${live ? " Üstteki hızlı düğmeler internetsiz de çalışır." : ""}`);
     showToast("Hoca yanıt veremedi: " + msg);
   } finally {
     sporCoachBusy = false;
+    sporCoachDraft = "";
+    saveLocal();
+    pushPersonalToCloud();
     renderSpor();
-    setTimeout(() => {
-      const sc = document.getElementById("sporCoachMessages");
-      if (sc) sc.scrollTop = sc.scrollHeight;
-    }, 30);
+    setTimeout(scrollChat, 30);
   }
 }
+
+registerKocHooks({
+  render: renderSpor,
+  show: () => {
+    if (document.getElementById("view-spor")?.classList.contains("hidden")) window.openApp("spor");
+    if (currentSporTab !== "ozet") setSporTab("ozet");
+  },
+  rate: rateActiveSet,
+  ask: (text) => {
+    if (sporCoachBusy) showToast("Koç hâlâ önceki soruna bakıyor.");
+    else sendSporCoachMessage(text);
+  },
+  isPassive: isPregnancySportsMode
+});
+
+registerHareketHooks({
+  save: saveCoach,
+  saveLocal,
+  render: renderSpor,
+  chime: (yalnizAc) => (yalnizAc ? unlockAudio() : playTimerChime())
+});
+
+registerOdakHooks({
+  render: () => { renderSpor(); kocTick(); },
+  dinlen: startTimer,
+  save: () => { saveCoach(); kocTick(); },
+  finishSets: (list, rest) => {
+    const sess = state.spor.activeSession;
+    list.forEach(([b, i, s]) => { sess.blocks[b].items[i].sets[s].done = true; });
+    startTimer(rest || 60);
+    list.forEach(([b, i, s], n) => kocSet(b, i, s, n === list.length - 1));
+    saveLocal();
+    pushPersonalToCloud();
+    renderSpor();
+  },
+  undoSet: (b, i, s) => {
+    const sess = state.spor.activeSession;
+    sess.blocks[b].items[i].sets[s].done = false;
+    delete sess.blocks[b].items[i].sets[s].his;
+    sess.sonSet = { bid: sess.blocks[b].id, i: -1, s: 0 };
+    stopTimer();
+    kocSet(b, i, s);
+    saveLocal();
+    pushPersonalToCloud();
+    renderSpor();
+  }
+});

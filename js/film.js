@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.7.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.7.0";
+} from "./state.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.12.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.12.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -1001,11 +1001,10 @@ Sadece şu JSON formatında yanıt ver:
 {"recs":[{"title":"Orijinal veya yaygın adı","year":"2021","type":"Film veya Dizi","runtime":108,"genres":["Gerilim","Dram"],"imdbEst":"7.8","rtEst":"88%","teaser":"İsmi vermeden 1 cümlelik merak uyandıran sürpriz ipucu","reason":"Neden tam size göre (1 kısa cümle)"}]}`;
 
   try {
-    const raw = await callGemini(prompt, {
+    const raw = await callGemini(prompt, true, {
       preferLite: true,
       fast: true,
-      json: true,
-      maxOutputTokens: count === 1 ? 260 : 950,
+      maxOutputTokens: count === 1 ? 500 : 1800,
       temperature: filmHiddenGem ? 1.05 : 0.78
     });
     const parsed = extractJsonObject(raw);

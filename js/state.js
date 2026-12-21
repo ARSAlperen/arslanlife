@@ -1,10 +1,11 @@
-export const APP_VERSION = "8.7.0 (21 Ara 19:53 — Akıllı antrenör: canlı koç, dönem ve plato takibi, süre ve ağrıya göre program)";
+export const APP_VERSION = "8.12.0 (21 Ara 21:16 — Gebelik haftası bir kez girilir, ısınma setleri, makine kg adımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "jarvis", icon: "🤖", label: "Jarvis" },
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
+  { id: "beslenme", icon: "🥗", label: "Beslenme" },
   { id: "vucut", icon: "⚖️", label: "Vücut" },
   { id: "akis", icon: "⚡", label: "Akış" },
   { id: "gebelik", icon: "🤰", label: "Gebelik" },

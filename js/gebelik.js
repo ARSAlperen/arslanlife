@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.7.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.7.0";
-import { callGemini } from "./gemini.js?v=8.7.0";
-import { showToast } from "./ui.js?v=8.7.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.12.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.12.0";
+import { callGemini } from "./gemini.js?v=8.12.0";
+import { showToast } from "./ui.js?v=8.12.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 
@@ -278,19 +278,40 @@ export function setGebelikTab(tab) {
   renderGebelik();
 }
 
-export function updatePregnancyStartFromWeeks() {
-  const val = Number(prompt("Şu anki gebelik haftasını gir (örn: 21):", String(getPregnancyProgress().weeks)));
-  if (!val || val < 4 || val > 42) return;
+// Hafta bir kez girilir (haftaTs), sonrası takvimden kendisi ilerler.
+let haftaAcik = false;
+export function haftaDuzenle() { haftaAcik = !haftaAcik; renderGebelik(); }
+
+export function haftaKaydet() {
+  const w = parseInt(document.getElementById("gebHafta")?.value, 10);
+  const g = parseInt(document.getElementById("gebGun")?.value, 10) || 0;
+  if (!(w >= 4 && w <= 41) || g < 0 || g > 6) { showToast("Hafta 4-41, gün 0-6 arasında olmalı."); return; }
   const d = new Date();
   d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() - Math.round(val) * 7);
+  d.setDate(d.getDate() - (w * 7 + g));
   const p = ensurePregnancyState();
   p.startDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  p.haftaTs = Date.now();
+  haftaAcik = false;
   touchPregnancy(p);
   saveLocal();
   pushSharedToCloud(true);
-  showToast(`🤰 Gebelik haftası ${Math.round(val)}. hafta olarak güncellendi!`, { type: "success" });
+  showToast(`🤰 ${w}+${g} kaydedildi, bundan sonra kendisi ilerler.`, { type: "success" });
   renderGebelik();
+}
+
+function haftaFormu(p, info) {
+  if (p.haftaTs && !haftaAcik) return "";
+  return `
+      <div class="card" style="border-color:rgba(244,63,94,0.5);">
+        <div style="font-weight:700;">Bugün kaç haftalık?</div>
+        <div class="muted" style="font-size:12px;margin:3px 0 8px;">Doktorun söylediği haftayı bir kez gir. Her gün kendisi ilerler, iki telefonda da aynı olur.</div>
+        <div class="row" style="gap:8px;align-items:flex-end;">
+          <label style="flex:1;"><span class="muted">Hafta</span><input id="gebHafta" type="number" inputmode="numeric" min="4" max="41" value="${p.haftaTs ? info.weeks : ""}" placeholder="20" style="margin:0;" /></label>
+          <label style="flex:1;"><span class="muted">Gün (0-6)</span><input id="gebGun" type="number" inputmode="numeric" min="0" max="6" value="${p.haftaTs ? info.days : ""}" placeholder="0" style="margin:0;" /></label>
+          <button class="btn btn-green" style="flex:1;" onclick="haftaKaydet()">Kaydet</button>
+        </div>
+      </div>`;
 }
 
 export function toggleSupplementToday(supId) {
@@ -625,14 +646,14 @@ export function renderGebelik() {
     const todaySupps = Array.isArray(p.suppLogs[iso]) ? p.suppLogs[iso] : [];
     const todaySyms = Array.isArray(p.symptoms[iso]?.tags) ? p.symptoms[iso].tags : [];
 
-    box.innerHTML = `
+    box.innerHTML = `${haftaFormu(p, info)}
       <div class="card" style="background:linear-gradient(135deg,rgba(244,63,94,0.16),rgba(139,92,246,0.14));border-color:rgba(244,63,94,0.34);padding:13px 14px;">
         <div class="row" style="align-items:center;gap:12px;">
           <div style="font-size:46px;line-height:1;">${info.fruit.emoji}</div>
           <div style="flex:1;min-width:0;">
             <div class="row" style="margin-bottom:2px;">
               <span style="font-size:16.5px;font-weight:800;">${info.weeks}+${info.days} Hafta</span>
-              <button class="btn btn-xs btn-ghost" style="padding:3px 7px;" onclick="updatePregnancyStartFromWeeks()" title="Haftayı Düzenle">✏️</button>
+              <button class="btn btn-xs btn-ghost" style="padding:3px 7px;" onclick="haftaDuzenle()" title="Haftayı Düzenle">✏️</button>
             </div>
             <div style="font-size:12.5px;font-weight:600;color:#fda4af;">Bebeğimiz bir <b>${escapeHtml(info.fruit.name)}</b> boyutunda • ${info.fruit.cm}</div>
             <div class="muted" style="font-size:11px;margin-top:2px;">🏥 Planlı Sezaryen (${info.targetWeeks}. Hf) • ⏳ <b>${info.remainingDays} gün</b></div>

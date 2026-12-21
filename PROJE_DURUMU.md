@@ -102,7 +102,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ## Spor modülü kuralları (v8.6.0)
 - Bacak günü bilerek yok: ALPEREN bacağı pilatesle çalıştırıyor. Önerme.
 - Hareket geçmişi, rekor ve kg önerisi hareketin **adına** göre eşleşir (`exerciseKey`), kimliğe göre değil. Şablondaki adları değiştirmek geçmişi koparır.
-- Sıradaki antrenman `getStrengthAdvice()`: son yapılma günü ve kas yorgunluğu. Yeni şablon hareketi eklenince `EXERCISE_MUSCLE` tablosuna da ekle.
+- Sıradaki antrenmanı `getGunProgrami()` kurar (`js/program.js`, bkz. Yaşayan program). Yeni şablon hareketi eklenince `EXERCISE_MUSCLE` tablosuna da ekle.
 - Set sayısı `getPlannedSets()` ile tabandan en fazla 1 oynar ve nedeni ekranda yazar.
 - Set girişinde silik tekrar yazısı her zaman hedeftir, önceki tekrar değildir. Aynı bölgeyi çalıştıran iki ana hareket arka arkaya konmaz.
 - Uyku kartı Vücut modülündedir.
@@ -114,3 +114,37 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `state.spor` altına yeni alan eklenince `firebase.js` içindeki profil okuma listesine de eklenmeli, yoksa buluttan okurken silinir.
 - Hafif hafta kayıtları (`hafif: true`) ilerleme ve kg önerisi hesabına girmez.
 - Set üzerindeki zorluk işareti: `his` = kolay | tam | zor.
+
+## Koç Jr (v8.8.0, `js/koc.js`)
+- Antrenman sürerken her ekranda alt menünün üstünde koç şeridi durur (`#kocDock`): sıradaki set, dinlenme sayacı, tek cümlelik mesaj. Gebelik modunda çıkmaz; Fzt. Dre ayrı kalır.
+- Uyarı, öneri ve hızlı cevaplar (kaç kg, makine dolu, ağrı, form, ne kaldı, vaktim az) kurala dayanır, internet ve Gemini gerekmez. Yeni bir uyarı `mesaj()` ya da `setYorumu()` içine eklenir.
+- Kg ve dönem mantığı `antrenor.js` içindedir; koç oradan okur, ikinci bir hesap yazma.
+- Serbest sorular `sendSporCoachMessage` ile Gemini'ye gider: antrenmanda hızlı model ve 40 kelime, dışarıda daha bilgili model ve 110 kelime. Cevap akarak yazılır (`onText`).
+- `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
+- Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
+
+## Gebelik haftası, ısınma, kg adımı (v8.12.0)
+- Gebelik haftasının tek kaynağı `shared.pregnancy.startDate`. Gebelik modülünde bir kez girilir (`haftaTs`), takvimle ilerler; `profileGoal.pregnancyStartDate` yalnız yedektir. Birleştirmede `haftaTs` değeri yeni olan kazanır.
+- Isınma setleri `koc.js` `getIsinma()`: günün ilk ana hareketinde merdiven, yeni bölgede tek set. Yapılanlar `ex.isinma` sayısıdır, hacme ve set sayısına girmez.
+- Kg adımı `kgStep(kg, hareketAdı)`: `coach.adim[exerciseKey(ad)]` varsa o kullanılır. Yeni kg hesabında adı da ver.
+
+## Gebelikte hareket (v8.11.0, `js/hareket.js`)
+- Gebelik modunda Bugün sekmesi: günlük hâl, güne göre kurulan 10/15/20 dakikalık program, haftalık 150 dk, hızlı kayıt. Sınırlar NHS ve POGP önerilerinden gelir; sırtüstü uzun yatış, nefes tutma ve karın sıkıştırma eklenmez.
+- Hafif güç hareketleri "Doktorum uygun gördü" işaretlenmeden programa girmez (`coach.hareketOnay`). Uyarı belirtisi seçilirse o gün program kapanır.
+- Hareketlerin `iyi` ve `kac` alanları şikâyete göre öne alma ve çıkarmadır. 30. haftadan sonra sezaryene hazırlık eklenir; planlanan doğum gününden sonra yalnız nefes ve hafif hareket kalır. Doğum sonrası programı ayrı ve doktor onayıyla yapılacak.
+- Belirtiler `shared.pregnancy.symptoms[gün] = { tags, note }` biçimindedir, dizi değildir.
+
+## Yaşayan program (v8.10.0, `js/program.js`)
+- `getGunProgrami()` her gün programı yeniden kurar: son 7 günün set açığı, kas yorgunluğu, seçilen süre (`coach.sure`) ve hazırlık puanı. A/B/C şablonları hareket havuzudur, elle de başlatılabilir.
+- Sıralama `kur()` içindedir: aynı bölgenin iki ana hareketi arka arkaya gelmez, küçük hareketler süpersettir. Çok az kas uygunsa (30-45 dk) istisna olabilir.
+- Hazırlık puanı (`getHazirlik`): his (`coach.gun`), uyku ve son yük. Düşükse süre %25 kısalır.
+- 12 haftalık hedef (`coach.hedef`): yalnız ana harekete konur, program o hareketi öne alır.
+- Hafta raporu (`getHaftaRaporu(geri)`): Bugün'de pazar ve pazartesi, Gelişim'de her zaman; `tekSey` tek öneridir.
+- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Üstteki plan şeridi (`renderPlanHtml`) günün özetidir.
+
+## Spor ekranı (v8.9.0)
+- Üç sekme: Bugün (`ozet`), Gelişim (`analitik`, içinde Gidişat ve Geçmiş), Koç (`hoca`). Eski sekme adları kısayollarda yaşadığı için `setSporTab` onları çevirir.
+- Antrenman sürerken Bugün sekmesi tek hareketlik ekrandır (`js/odak.js`): yalnız sıradaki set, büyük +/− düğmeleri. Hangi setin sırada olduğunu `koc.js` `getHedef` belirler. "Tüm setler" eski listeyi açar.
+- Beslenme ayrı modüldür (`view-beslenme`, `renderBeslenme`). Verisi hâlâ `state.spor.nutrition` altındadır.
+- e-Nabız tahlilleri Vücut modülünün "Tahliller" sekmesindedir. Voleybol yalnız haftalık hedefi 0'dan büyükse görünür.
+- Korelasyon ekranı kaldırıldı; `buildCorrelationData` hafta raporu için duruyor.

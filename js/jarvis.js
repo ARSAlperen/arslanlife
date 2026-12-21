@@ -1,11 +1,11 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.7.0";
-import { showToast } from "./ui.js?v=8.7.0";
-import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.7.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.7.0";
-import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.7.0";
-import { detectAisle } from "./liste.js?v=8.7.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.12.0";
+import { showToast } from "./ui.js?v=8.12.0";
+import { getDayNutrition, calcProfileNutritionPlan, getPregnancyInfo, addWater, adjustMealQty } from "./beslenme.js?v=8.12.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.12.0";
+import { loadSmartHomeData, sendSmartHomeCommand } from "./ev.js?v=8.12.0";
+import { detectAisle } from "./liste.js?v=8.12.0";
 
 let jarvisBusy = false;
 let jarvisDraft = "";
@@ -455,7 +455,7 @@ YAPABİLECEĞİN GERÇEK AKSİYONLAR ("actions" dizisine SADECE kullanıcı aç�
 4. {"type":"log_meal","name":"Haşlanmış Yumurta","kcal":155,"protein":13,"carbs":1,"fat":11,"qty":2,"unit":"adet","note":"2 adet × ~78 kcal"}
 5. {"type":"adjust_meal_qty","mealName":"Havuç Topu","delta":1}
 6. {"type":"add_event","title":"Doktor Kontrolü","date":"YYYY-MM-DD","time":"10:00","cat":"Sağlık","venue":""}
-7. {"type":"open_module","moduleId":"akis|spor|vucut|ev|akilliev|liste|gebelik|hava|etkinlik"}
+7. {"type":"open_module","moduleId":"akis|spor|beslenme|vucut|ev|akilliev|liste|gebelik|hava|etkinlik"}
 8. {"type":"smarthome_command","device":"roborock|xiaomi|petzero|neakasa","action":"start|pause|dock|power_toggle|mode_auto|mode_sleep|feed_1|feed_2|clean","label":"Roborock • Temizliği Başlat"}
 
 KURALLAR:

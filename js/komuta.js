@@ -1,14 +1,15 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.7.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.7.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.7.0";
-import { getWeeklyStats } from "./spor.js?v=8.7.0";
-import { getDayNutrition } from "./beslenme.js?v=8.7.0";
-import { showToast } from "./ui.js?v=8.7.0";
-import { detectAisle, getPendingTasks } from "./liste.js?v=8.7.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.7.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.7.0";
+} from "./state.js?v=8.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.12.0";
+import { getWeeklyStats } from "./spor.js?v=8.12.0";
+import { getHaftaRaporu } from "./program.js?v=8.12.0";
+import { getDayNutrition } from "./beslenme.js?v=8.12.0";
+import { showToast } from "./ui.js?v=8.12.0";
+import { detectAisle, getPendingTasks } from "./liste.js?v=8.12.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.12.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.12.0";
 
 let pendingActions = [];
 let onRefreshAll = () => {};
@@ -353,7 +354,8 @@ export async function generateWeeklySummary() {
     try {
       const prompt = `${userName} için sıcak, motive edici, kısa ve aksiyon odaklı bir "Pazar Akşamı Haftalık Özeti" yaz (Türkçe, emojili, 3 kısa bölüm: Bu Haftanın Özeti, Dikkat Edilecekler, Gelecek Hafta İçin 3 Mini Hedef).
 Veriler:
-- Haftalık spor kotası: ${ws.doneTotal}/${ws.goalTotal} (Üst A: ${ws.counts.A}, Üst B: ${ws.counts.B}, Pilates: ${ws.counts.Pilates}, Voleybol: ${ws.counts.Voleybol})
+- Haftalık spor kotası: ${ws.doneTotal}/${ws.goalTotal} (Salon: ${ws.gymDone}, Pilates: ${ws.counts.Pilates})
+- Sporda gelecek haftanın tek önceliği: ${getHaftaRaporu().tekSey}
 - Toplam antrenman tonajı: ${totalVol} kg
 - Beslenme (${nutDays.length} gün kayıtlı): Ort. ${avgKcal} kcal, ${avgProt}g protein, ${avgWater}L su (Hedef: ${state.spor.nutrition.targets.kcal} kcal, ${state.spor.nutrition.targets.protein}g P)
 - Bekleyen görev sayısı: ${pendingTasks.length} (${pendingTasks.slice(0, 4).map(t => t.text).join(", ") || "Yok"})
