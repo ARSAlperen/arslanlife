@@ -89,3 +89,4 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ## Veri bölme (Faz 0)
 - v8.4.0 aşama 1: veri ayrıca `rooms/{room}/bolumler/{sahip}__{bölüm}` belgelerine çift yazılır (okuma hâlâ eski belgeden). Test Et mesajı 'Bölümler: X eşit, Y farklı, Z eksik' gösterir.
 - Aşama 2 (okumayı bölümlere geçirmek) yalnızca iki telefonda da 'farklı 0, eksik 0' görülünce yapılır.
+- v8.5.0 aşama 2: okuma bölüm belgelerinden (`birlestir`); bölümler ana belgeden eskiyse veya yoksa eski belgeye düşer. Eski belge hâlâ çift yazılıyor. Aşama 3 (eski belgeye büyük alanları yazmayı bırak) iki telefon bir süre sorunsuz çalışınca.

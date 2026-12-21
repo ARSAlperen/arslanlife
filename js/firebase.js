@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.4.1";
+} from "./state.js?v=8.5.0";
 
 let db = null;
 let authUid = "";
@@ -291,7 +291,7 @@ function kanonik(v) {
   return v === undefined ? null : v;
 }
 function bolumId(sahip, anahtar) { return `${sahip}__${anahtar}`; }
-function writeSections(room, sahip, bolumler) {
+function writeSections(room, sahip, bolumler, ts) {
   // Bölüm yazımı asla ana kaydı bozmamalı: hata yutulur, sadece teşhiste görünür.
   return (async () => {
     try {
@@ -300,7 +300,7 @@ function writeSections(room, sahip, bolumler) {
         const json = JSON.stringify(deger === undefined ? null : deger);
         const id = bolumId(sahip, anahtar);
         if (bolumSon[room + "/" + id] === json) continue;
-        await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "bolumler", id), { v: deger, sahip, bolum: anahtar, updatedAt: Date.now() });
+        await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "bolumler", id), { v: deger, sahip, bolum: anahtar, updatedAt: ts || Date.now() });
         bolumSon[room + "/" + id] = json;
       }
       bolumHata = "";
@@ -367,7 +367,7 @@ async function flushSharedNow() {
       updatedAt: now
     };
     await fbSdk.setDoc(roomRef, sharedPayload, { merge: true });
-    writeSections(room, "ortak", { places: sharedPayload.places, ...sharedPayload.shared });
+    writeSections(room, "ortak", { places: sharedPayload.places, ...sharedPayload.shared }, now);
     state.meta.dirtyShared = false;
     saveLocal();
     updateSyncBadge("online", "Bulut");
@@ -424,7 +424,7 @@ async function flushPersonalNow() {
     };
     await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), personalPayload, { merge: true });
     const { updatedAt: _u, ...personalSections } = personalPayload;
-    writeSections(room, profileId, personalSections);
+    writeSections(room, profileId, personalSections, now);
     state.meta.dirtyPersonal = false;
     saveLocal();
     return { ok: true };
@@ -535,7 +535,7 @@ export async function initFirebase() {
 
     updateSyncBadge("offline", "Bulut");
 
-    unsubRoom = sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => {
+    const roomCb = (snap) => {
       updateSyncBadge("online", "Bulut");
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
@@ -556,12 +556,13 @@ export async function initFirebase() {
           state.shared.events.length;
         if (hasShared) flushSharedNow();
       }
-    }, (err) => {
+    };
+    const roomErr = (err) => {
       console.error("Room snapshot error:", err);
       updateSyncBadge("error", `Bulut Hatası (${err.code || "izin"})`);
-    });
+    };
 
-    unsubProfile = sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => {
+    const profileCb = (snap) => {
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
       if (snap.exists()) {
         const data = snap.data();
@@ -681,11 +682,12 @@ export async function initFirebase() {
 
       }
       if (state.meta.dirtyPersonal) flushPersonalNow();
-    }, (err) => {
+    };
+    const profileErr = (err) => {
       console.warn("Profile subcollection error:", err);
-    });
+    };
 
-    unsubPartner = sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => {
+    const partnerCb = (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
@@ -694,9 +696,53 @@ export async function initFirebase() {
       }
       saveLocal();
       uiCallbacks.onPartnerUpdate();
-    }, (err) => {
+    };
+    const partnerErr = (err) => {
       console.warn("Partner profile read warning:", err);
-    });
+    };
+
+    // Aşama 2: veri bölüm belgelerinden okunur; bölüm yoksa eski belge aynen kullanılır (geri dönüş).
+    const bolumler = {};
+    const bolumVeri = (sahip) => {
+      const veri = {}; let ts = 0; let var_ = false;
+      for (const [id, b] of Object.entries(bolumler)) {
+        if (b.sahip !== sahip) continue;
+        veri[b.bolum] = b.v; var_ = true; ts = Math.max(ts, b.updatedAt || 0);
+      }
+      return { veri, ts, var: var_ };
+    };
+    const birlestir = (docSnap, sahip) => {
+      const bv = bolumVeri(sahip);
+      if (!bv.var) return docSnap;
+      const base = docSnap && docSnap.exists() ? docSnap.data() : {};
+      // Bölümler ana belgeden eskiyse (ör. bölüm yazımı başarısız oldu) eski belge kullanılır: veri kaybı olmaz.
+      if (bv.ts < (base.updatedAt || 0)) return docSnap;
+      let merged;
+      if (sahip === "ortak") {
+        const { places, ...rest } = bv.veri;
+        merged = { ...base, places: places !== undefined ? places : base.places, shared: { ...(base.shared || {}), ...rest } };
+      } else {
+        merged = { ...base, ...bv.veri };
+      }
+      merged.updatedAt = Math.max(base.updatedAt || 0, bv.ts);
+      return { exists: () => true, data: () => merged, metadata: (docSnap && docSnap.metadata) || {} };
+    };
+    let sonRoom = null, sonProfile = null, sonPartner = null;
+    const unsubs = [];
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => { sonRoom = snap; roomCb(birlestir(snap, "ortak")); }, roomErr));
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => { sonProfile = snap; profileCb(birlestir(snap, profileId)); }, profileErr));
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => { sonPartner = snap; partnerCb(birlestir(snap, partnerId)); }, partnerErr));
+    unsubs.push(sdk.onSnapshot(sdk.collection(db, "rooms", room, "bolumler"), (qs) => {
+      // Önbellek her zaman güncellenir (kendi yazımlarımız dahil); sadece geri çağırmalar bekleyen yazımda atlanır.
+      qs.docChanges().forEach((ch) => {
+        if (ch.type === "removed") delete bolumler[ch.doc.id]; else bolumler[ch.doc.id] = ch.doc.data();
+      });
+      if (qs.metadata && qs.metadata.hasPendingWrites) return;
+      if (sonRoom) roomCb(birlestir(sonRoom, "ortak"));
+      if (sonProfile) profileCb(birlestir(sonProfile, profileId));
+      if (sonPartner) partnerCb(birlestir(sonPartner, partnerId));
+    }, (err) => { console.warn("Bölüm okuma uyarısı:", err); }));
+    unsubRoom = () => { unsubs.forEach((u) => { try { u(); } catch {} }); };
 
     // Scale inbox fields (w, f, l) are read directly from rooms/{room}/profiles/{profileId} above.
 
