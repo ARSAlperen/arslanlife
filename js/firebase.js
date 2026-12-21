@@ -19,6 +19,11 @@ async function ensureFirebaseSdk() {
           setDoc: fsMod.setDoc,
           getDoc: fsMod.getDoc,
           onSnapshot: fsMod.onSnapshot,
+          collection: fsMod.collection,
+          query: fsMod.query,
+          orderBy: fsMod.orderBy,
+          limit: fsMod.limit,
+          getDocs: fsMod.getDocs,
           getAuth: authMod.getAuth,
           signInAnonymously: authMod.signInAnonymously,
           signInWithEmailAndPassword: authMod.signInWithEmailAndPassword
@@ -36,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.2.5";
+} from "./state.js?v=8.3.0";
 
 let db = null;
 let authUid = "";
@@ -61,6 +66,12 @@ let uiCallbacks = {
 
 export function registerFirebaseCallbacks(cbs) {
   uiCallbacks = { ...uiCallbacks, ...cbs };
+}
+
+// Olay günlüğü gibi modüller için: bağlantı hazırsa { db, sdk, room }, değilse null.
+export function getCloudHandles() {
+  if (!db || !fbSdk) return null;
+  return { db, sdk: fbSdk, room: getRoomCode() };
 }
 
 export function getRoomCode() {

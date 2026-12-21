@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.2.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.5";
-import { pushSharedToCloud } from "./firebase.js?v=8.2.5";
-import { showToast } from "./ui.js?v=8.2.5";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.3.0";
+import { showToast } from "./ui.js?v=8.3.0";
 
 let bobBusy = false;
 let bobDraftText = "";

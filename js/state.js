@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.2.5 (21 Ara 18:18 — Yaklaşanlar aciliyete göre sıralı)";
+export const APP_VERSION = "8.3.0 (21 Ara 18:22 — Zaman çizgisi: olay günlüğü)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -35,6 +35,7 @@ export const DEFAULT_FREQUENT_ITEMS = [
 ];
 
 export const DEFAULT_STATE = {
+  olaylar: [],
   config: {
     profile: "alperen",
     room: "ARSLAN",
@@ -163,6 +164,7 @@ export function normalizeState(saved) {
   const merged = {
     ...base,
     ...saved,
+    olaylar: Array.isArray(saved.olaylar) ? saved.olaylar : [],
     config: { ...base.config, ...(saved.config || {}) },
     security: { ...base.security, ...(saved.security || {}) },
     spor: {

@@ -1,7 +1,8 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.2.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.2.5";
-import { showToast } from "./ui.js?v=8.2.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.3.0";
+import { showToast } from "./ui.js?v=8.3.0";
+import { logOlay } from "./olaylar.js?v=8.3.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
@@ -786,6 +787,7 @@ export function addManualMeal() {
   day.meals.unshift({ id: Date.now(), name, kcal, protein, carbs, fat, time: new Date().toTimeString().slice(0, 5), source: "manual" });
   saveLocal();
   pushPersonalToCloud();
+  logOlay("beslenme", "ogun", name, `${kcal} kcal • ${protein} g protein`);
   showToast("Manuel öğün kaydedildi", { type: "success" });
   onAfterNutritionChange();
 }

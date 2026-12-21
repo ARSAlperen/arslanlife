@@ -1,12 +1,12 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.2.5";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.2.5";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.3.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.3.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.2.5";
-import { pushSharedToCloud } from "./firebase.js?v=8.2.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.5";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.2.5";
-import { sendNtfy } from "./notify.js?v=8.2.5";
+} from "./state.js?v=8.3.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.3.0";
+import { sendNtfy } from "./notify.js?v=8.3.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
