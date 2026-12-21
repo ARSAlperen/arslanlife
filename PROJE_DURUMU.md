@@ -25,13 +25,14 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 | PR | Konu | Dokunduğu yerler |
 |---|---|---|
 | #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
-| Faz 0 araçları | Güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
+| #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
+| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
 ## Devam eden işler (kim neyi yapıyor)
 
 | İş | Kim | Dosyalar | Durum |
 |---|---|---|---|
-| Faz 0: Firestore kurallarını yayına hazırlama, şifreli yedek | Claude | `scripts/`, `.github/workflows/`, `firestore.rules` | PR hazırlanıyor |
+| Faz 0: veri bölme + `olaylar` + Bugün v1 | Claude | `firebase.js`, `state.js`, `app.js`, `index.html` | #1 ve #3 birleşince başlayacak |
 | Yol haritasının "her işlev" vizyonuna göre yeniden yazılması | Claude | (belge, depo dışı) | sürüyor |
 
 ## Faz 0 — sağlam temel (Ocak 2027 hedefi)
@@ -42,9 +43,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Otomatik kalite/duman testi (her push ve PR'da, gerçek tarayıcıda açılış dahil)
 - [x] Tek komutla sürüm yükseltme (`tools/surum_ver.py`)
 - [ ] Güvenlik PR'ı (#1) birleşir, eski token iptal edilir, Anonymous giriş açılır
-- [ ] Actions betikleri servis hesabıyla okur, Mi Scale kestirmesi için dar kural istisnası
+- [x] Actions betikleri servis hesabıyla okur, Mi Scale kestirmesi için dar kural istisnası (#3)
 - [ ] Firestore kuralları yayında (yalnız iki telefon)
-- [ ] Gecelik şifreli Firestore yedeği (GitHub Actions)
+- [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
 - [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
 - [ ] `olaylar` koleksiyonu: her modülün önemli kayıtlarını tek zaman çizgisine yazan olay günlüğü
 - [ ] "Bugün" ekranı v1: görevler, ilaçlar, etkinlikler, hava, akıllı ev uyarıları tek kartta
