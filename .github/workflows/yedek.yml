@@ -1,0 +1,56 @@
+name: Firestore Gecelik Yedek
+
+on:
+  schedule:
+    - cron: "15 0 * * *" # Her gece 03:15 TR
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yedek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Kütüphaneleri kur
+        run: pip install --quiet google-auth requests
+
+      - name: Firestore yedeğini al
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: python3 scripts/firestore_yedek.py
+
+      # Depo herkese açık olduğu için yedek, YEDEK_SIFRE ile AES-256 şifreli 7z olarak saklanır.
+      - name: Şifrele
+        id: sifrele
+        env:
+          YEDEK_SIFRE: ${{ secrets.YEDEK_SIFRE }}
+        run: |
+          if [ ! -f yedek/arslanlife-yedek.json ]; then echo "Yedek dosyası yok, atlanıyor."; exit 0; fi
+          if [ -z "$YEDEK_SIFRE" ]; then
+            echo "::error::YEDEK_SIFRE secret'ı tanımlı değil; şifresiz yedek yüklenmez."
+            rm -f yedek/arslanlife-yedek.json
+            exit 1
+          fi
+          ad="arslanlife-yedek-$(date -u +%Y%m%d).7z"
+          7z a -t7z -mhe=on -p"$YEDEK_SIFRE" "$ad" yedek/arslanlife-yedek.json > /dev/null
+          rm -f yedek/arslanlife-yedek.json
+          echo "dosya=$ad" >> "$GITHUB_OUTPUT"
+
+      - name: Yükle (30 gün saklanır)
+        if: steps.sifrele.outputs.dosya != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-yedek-${{ github.run_number }}
+          path: ${{ steps.sifrele.outputs.dosya }}
+          retention-days: 30
+          if-no-files-found: error

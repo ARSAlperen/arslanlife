@@ -16,11 +16,12 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
+import firestore_erisim
+
 OUTPUT_PATH = os.path.join("data", "price-watch.json")
 TARGETS_PATH = os.path.join("data", "price-watch-targets.json")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
-FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
-ROOM_CODE = os.environ.get("ROOM_CODE", "ARSLAN").strip().upper()
+ROOM_CODE = firestore_erisim.oda_kodu()
 
 
 def send_ntfy(title: str, message: str, click_url: str = "", priority: int = 4):
@@ -94,12 +95,9 @@ def load_targets():
         except Exception as e:
             print(f"Targets file warning: {e}")
 
-    if FIREBASE_PROJECT_ID:
+    if firestore_erisim.proje_id():
         try:
-            url = f"https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT_ID}/databases/(default)/documents/rooms/{ROOM_CODE}"
-            req = urllib.request.Request(url, headers={"User-Agent": "ArslanLifeBot/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                doc = json.loads(resp.read().decode("utf-8"))
+            doc = firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}") or {}
             fields = doc.get("fields", {})
             shared_map = decode_firestore_value(fields.get("shared", {})) or {}
             pw = (shared_map.get("priceWatch") if isinstance(shared_map, dict) else None) or decode_firestore_value(fields.get("priceWatch", {})) or []
