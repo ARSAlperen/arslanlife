@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.12.0";
+} from "./state.js?v=8.13.0";
 
 let db = null;
 let authUid = "";
@@ -121,17 +121,39 @@ export function updateSyncBadge(status, text) {
 }
 
 
-function mergeDatedRecords(localArr, cloudArr) {
+// Tarihli kayıtlarda yeni olan kazanır. silinen = { tarih: { ts, kg } }: silinen tartı diğer cihazdan geri gelmesin.
+function mergeDatedRecords(localArr, cloudArr, silinen = {}) {
   const map = new Map();
+  const zaman = (x) => Number(x.updatedAt || x.ts) || 0;
   (Array.isArray(cloudArr) ? cloudArr : []).forEach(x => {
     if (x && x.date) map.set(x.date, x);
   });
   (Array.isArray(localArr) ? localArr : []).forEach(x => {
     if (!x || !x.date) return;
     const prev = map.get(x.date);
-    if (!prev || (x.ts || 0) >= (prev.ts || 0)) map.set(x.date, x);
+    if (!prev || zaman(x) >= zaman(prev)) map.set(x.date, x);
   });
-  return Array.from(map.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  return Array.from(map.values())
+    .filter(x => !silinen[x.date] || zaman(x) > (Number(silinen[x.date].ts) || 0))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+function mergeSilinenTarti(a, b) {
+  const out = { ...(a || {}) };
+  Object.entries(b || {}).forEach(([k, v]) => { if (!out[k] || (Number(v?.ts) || 0) > (Number(out[k].ts) || 0)) out[k] = v; });
+  return out;
+}
+
+// Çevrimdışı girilen öğün, uygulama yeniden açılınca buluttaki eski günle ezilmesin.
+function mergeNutritionDays(localDays, cloudDays) {
+  const out = { ...(cloudDays || {}) };
+  Object.entries(localDays || {}).forEach(([iso, g]) => {
+    const c = out[iso];
+    if (!c) { out[iso] = g; return; }
+    const ids = new Set((g.meals || []).map(m => m.id));
+    out[iso] = { ...c, ...g, waterMl: Math.max(Number(c.waterMl) || 0, Number(g.waterMl) || 0), meals: [...(g.meals || []), ...(c.meals || []).filter(m => !ids.has(m.id))] };
+  });
+  return out;
 }
 
 function mergePregnancyPayload(localP, cloudP) {
@@ -242,6 +264,7 @@ function mergeSharedPayload(cloudData) {
     }
     state.shared.customBarcodes = mergedBc;
   }
+  state.shared.ogunKutusu = mergeById(state.shared.ogunKutusu || [], cs.ogunKutusu || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
   state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);
@@ -337,6 +360,11 @@ export async function verifySections() {
     }
   } catch (e) { return { ok: false, mesaj: e.code || e.message }; }
   return { ok: true, esit, farkli, yok, mesaj: `Bölümler: ${esit} eşit, ${farkli} farklı, ${yok} eksik${farkAdlari.length ? " (" + farkAdlari.join(", ") + ")" : ""}${bolumHata ? " • yazma hatası: " + bolumHata : ""}` };
+}
+
+// Buluttaki kişisel veri ilk kez okunmadan arka plan işleri kişisel kayda yazmasın (eski yerel veri buluta gitmesin).
+export function profilHazir() {
+  return !(state.config.firebaseRaw || "").trim() || profileSyncReady;
 }
 
 async function flushSharedNow() {
@@ -575,12 +603,16 @@ export async function initFirebase() {
         if (cloudTs > localTs || !profileSyncReady) {
           if (data.spor) {
             const cloudNut = data.spor.nutrition || {};
+            const yerelNut = state.spor?.nutrition || {};
+            const bekleyen = !!state.meta.dirtyPersonal;
+            const silinen = mergeSilinenTarti(state.spor?.silinenTarti, data.spor.silinenTarti);
             state.spor = {
               targets: { ...DEFAULT_STATE.spor.targets, ...(data.spor.targets || {}) },
               history: Array.isArray(data.spor.history) ? data.spor.history : [],
               activeSession: data.spor.activeSession || null,
-              weights: mergeDatedRecords(state.spor?.weights, data.spor.weights),
-              bodyLogs: mergeDatedRecords(state.spor?.bodyLogs, data.spor.bodyLogs),
+              weights: mergeDatedRecords(state.spor?.weights, data.spor.weights, silinen),
+              bodyLogs: mergeDatedRecords(state.spor?.bodyLogs, data.spor.bodyLogs, silinen),
+              silinenTarti: silinen,
               profileGoal: data.spor.profileGoal && typeof data.spor.profileGoal === "object" ? data.spor.profileGoal : (state.spor?.profileGoal || null),
               sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
@@ -589,8 +621,9 @@ export async function initFirebase() {
               coachChat: Array.isArray(data.spor.coachChat) ? data.spor.coachChat : (state.spor?.coachChat || []),
               nutrition: {
                 targets: { ...DEFAULT_STATE.spor.nutrition.targets, ...(cloudNut.targets || {}) },
-                days: cloudNut.days && typeof cloudNut.days === "object" ? cloudNut.days : {},
-                favorites: Array.isArray(cloudNut.favorites) ? cloudNut.favorites : []
+                days: bekleyen ? mergeNutritionDays(yerelNut.days, cloudNut.days) : (cloudNut.days && typeof cloudNut.days === "object" ? cloudNut.days : {}),
+                favorites: Array.isArray(cloudNut.favorites) ? cloudNut.favorites : [],
+                miaChat: Array.isArray(cloudNut.miaChat) ? cloudNut.miaChat : (yerelNut.miaChat || [])
               }
             };
           }
@@ -681,6 +714,7 @@ export async function initFirebase() {
       const hadPendingLocal = !!state.meta.dirtyPersonal;
 
       profileSyncReady = true;
+      uiCallbacks.onProfileReady?.();
 
       if (hadPendingLocal) {
 

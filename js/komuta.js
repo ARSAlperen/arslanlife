@@ -1,15 +1,16 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.12.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.12.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.12.0";
-import { getWeeklyStats } from "./spor.js?v=8.12.0";
-import { getHaftaRaporu } from "./program.js?v=8.12.0";
-import { getDayNutrition } from "./beslenme.js?v=8.12.0";
-import { showToast } from "./ui.js?v=8.12.0";
-import { detectAisle, getPendingTasks } from "./liste.js?v=8.12.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.12.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.12.0";
+} from "./state.js?v=8.13.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.13.0";
+import { getWeeklyStats } from "./spor.js?v=8.13.0";
+import { getHaftaRaporu } from "./program.js?v=8.13.0";
+import { getDayNutrition, ogunEkle } from "./beslenme.js?v=8.13.0";
+import { yerelTahmin } from "./mikro.js?v=8.13.0";
+import { showToast } from "./ui.js?v=8.13.0";
+import { detectAisle, getPendingTasks } from "./liste.js?v=8.13.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.13.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.13.0";
 
 let pendingActions = [];
 let onRefreshAll = () => {};
@@ -25,6 +26,8 @@ function addDaysISO(baseIso, delta) {
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
 }
 
+const makrolar = (t) => (t ? { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat } : { kcal: 350, protein: 15, carbs: 35, fat: 12 });
+
 // Local rule-based fallback when Gemini key is absent
 function parseCommandLocally(text) {
   const today = todayISO();
@@ -36,7 +39,7 @@ function parseCommandLocally(text) {
     const date = l.includes("yarın") || l.includes("yarin") ? tomorrow : today;
     const assignee = l.includes("zeynep") ? "Zeynep" : l.includes("alperen") ? "Alperen" : "İkimiz";
     if (/(yedim|içtim|kahvaltı|öğle|akşam yemeği|tavuk|pilav|yumurta|salata|somon|protein)/i.test(l)) {
-      actions.push({ type: "yemek", text: p, kcal: 380, protein: 25, carbs: 35, fat: 12, date: today });
+      actions.push({ type: "yemek", text: p, ...makrolar(yerelTahmin(p)), date: today });
     } else if (/(market|alalım|alınacak|süt|ekmek|domates|yoğurt|peynir|muz|yumurta|deterjan|al\b)/i.test(l)) {
       const clean = p.replace(/(marketten|alalım|alınacak|al\b|yarın)/gi, "").trim() || p;
       actions.push({ type: "alisveris", text: clean, date });
@@ -229,16 +232,14 @@ export async function confirmAiCommands() {
       state.shared.backlog.unshift({ id, updatedAt: id, text: a.text, assignee: a.assignee || "İkimiz", done: false });
       touchedShared = true;
     } else if (a.type === "yemek") {
-      const { day } = getDayNutrition(todayISO());
-      day.meals.unshift({
-        id, name: a.text,
-        kcal: Math.round(Number(a.kcal) || 350),
-        protein: Math.round(Number(a.protein) || 20),
-        carbs: Math.round(Number(a.carbs) || 35),
-        fat: Math.round(Number(a.fat) || 12),
-        time: new Date().toTimeString().slice(0, 5),
+      // Kalori gelmediyse uydurma sabit sayı yerine yerel besin tablosu kullanılır.
+      const yerel = Number(a.kcal) > 0 ? null : yerelTahmin(a.text);
+      const deger = (k, v) => Math.round(Number(yerel ? yerel[k] : a[k]) || v);
+      ogunEkle({
+        name: a.text, kcal: deger("kcal", 350), protein: deger("protein", 15), carbs: deger("carbs", 35), fat: deger("fat", 12),
+        ...(Number(a.kcal) > 0 || yerel ? {} : { note: "Kaba tahmin, ✏️ ile düzeltebilirsin" }),
         source: "ai-cmd"
-      });
+      }, todayISO(), { sessiz: true });
       touchedPersonal = true;
     } else if (a.type === "kisisel_not") {
       if (!Array.isArray(state.personalNotes)) state.personalNotes = [];

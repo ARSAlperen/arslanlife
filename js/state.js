@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.12.0 (21 Ara 21:16 — Gebelik haftası bir kez girilir, ısınma setleri, makine kg adımı)";
+export const APP_VERSION = "8.13.0 (21 Ara 21:37 — Vitamin bilançosu, ikimiz de yedik, kilo hızı, beslenme düzeltmeleri)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -180,10 +180,12 @@ export function normalizeState(saved) {
       nutrition: {
         targets: { ...base.spor.nutrition.targets, ...(savedNut.targets || {}) },
         days: savedNut.days && typeof savedNut.days === "object" ? savedNut.days : {},
-        favorites: Array.isArray(savedNut.favorites) ? savedNut.favorites : []
+        favorites: Array.isArray(savedNut.favorites) ? savedNut.favorites : [],
+        miaChat: Array.isArray(savedNut.miaChat) ? savedNut.miaChat : []
       }
     },
     music: {
+      ...savedMusic,
       favorites: Array.isArray(savedMusic.favorites) ? savedMusic.favorites : [],
       lastRecs: Array.isArray(savedMusic.lastRecs) ? savedMusic.lastRecs : [],
       lastPlaylistTitle: String(savedMusic.lastPlaylistTitle || "")
@@ -200,6 +202,9 @@ export function normalizeState(saved) {
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
     shared: {
+      // Önce kayıttaki her şey: listede adı geçmeyen alanlar (gebelik, barkod hafızası, öğün kutusu...) yeniden açılışta kaybolmasın.
+      ...savedShared,
+      ghControlPat: "",
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
       gorev: savedShared.gorev && typeof savedShared.gorev === "object" ? savedShared.gorev : {},
       backlog: Array.isArray(savedShared.backlog) ? savedShared.backlog : [],
