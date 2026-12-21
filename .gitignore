@@ -1,0 +1,11 @@
+# Yerel güncelleyici dosyaları (depoya girmez)
+_yedek/
+GEMINI_PAKETI*.md
+.arslanlife_taban.json
+.arslanlife_ayar.json
+yama*.txt
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

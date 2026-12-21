@@ -1,0 +1,35 @@
+name: Kalite Kontrolü (duman testi)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kalite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Playwright ve Chromium kur
+        run: |
+          pip install --quiet playwright
+          playwright install --with-deps chromium
+
+      - name: Kalite kontrolü + tarayıcıda açılış testi
+        run: python3 tools/kalite_kontrol.py --tarayici
