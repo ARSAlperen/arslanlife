@@ -3,21 +3,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Üyelik iki yoldan: (1) kalıcı e-posta girişi (önerilen; telefon/önbellek/uygulama silinse de değişmez),
-    // (2) geçiş dönemi için eski anonim UID'ler. Geçiş bitince (2) silinir.
-    // E-posta hesapları Firebase konsolunda elle açılır; konsolda "Enable create (sign-up)" kapatılır,
-    // böylece kimse bu adreslerle ya da başka bir adresle yeni hesap açamaz.
+    // Üyelik: kalıcı e-posta girişi. Hesaplar Firebase konsolunda elle açılmıştır ve
+    // "Enable create (sign-up)" kapalıdır, bu yüzden bu adreslerle başka kimse giriş yapamaz.
     function isMember() {
-      return request.auth != null && (
-        request.auth.token.email in [
-          "alperen@arslanlife.invalid",
-          "zeynep@arslanlife.invalid"
-        ] ||
-        request.auth.uid in [
-          "HXUM78Sq4bbLPxNHSVikN3D48Yq1",
-          "SGjjmRADjnQnWCv5wIqfF5kAeay1"
-        ]
-      );
+      return request.auth != null && request.auth.token.email in [
+        "alperen@arslanlife.invalid",
+        "zeynep@arslanlife.invalid"
+      ];
     }
 
     // Mi Scale kestirmesi (iOS Kestirmeler) giriş yapamaz; profil belgesine kimliksiz REST PATCH ile
