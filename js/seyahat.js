@@ -1,9 +1,9 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.5.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.5.2";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.5.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.2";
+} from "./state.js?v=8.5.3";
+import { pushSharedToCloud } from "./firebase.js?v=8.5.3";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.5.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.3";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;

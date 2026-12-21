@@ -1,15 +1,15 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.5.2";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.5.3";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.5.2";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.5.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.2";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.5.2";
-import { logOlay } from "./olaylar.js?v=8.5.2";
+} from "./state.js?v=8.5.3";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.5.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.5.3";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.5.3";
+import { logOlay } from "./olaylar.js?v=8.5.3";
 import {
   renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.5.2";
+} from "./beslenme.js?v=8.5.3";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -3161,8 +3161,9 @@ function renderSporInner(box) {
           ? (sl.debtHours > 0 ? `-${sl.debtHours} sa borç` : `+${Math.abs(sl.debtHours)} sa fazla`)
           : "İlk gece bekleniyor";
         return `
-          <div class="card" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
-            <div class="row" style="margin-bottom:6px;">
+          <details class="card" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
+            <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">😴 Uyku • <span style="color:${debtColor};">${debtTxt}</span></summary>
+            <div class="row" style="margin:8px 0 6px;">
               <div>
                 <div style="font-weight:700;font-size:13.5px;">😴 Otomatik Uyku & Borç Sayacı</div>
                 <div class="muted" style="font-size:11px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
@@ -3183,19 +3184,17 @@ function renderSporInner(box) {
               }).join("")}
             </div>
             ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
-          </div>`;
+          </details>`;
       })()}
 
-      <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;">🎵 Apple Music Kısayolları</div>
-          <button class="btn btn-xs btn-ghost" onclick="openApp('muzik')">✨ AI Müzik</button>
-        </div>
-        <div class="grid-2" style="gap:8px;">
+      <details class="card">
+        <summary style="cursor:pointer;font-weight:700;">🎵 Müzik kısayolları</summary>
+        <div class="grid-2" style="gap:8px;margin-top:8px;">
           <button class="btn btn-music" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
           <button class="btn btn-music" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
         </div>
-      </div>`;
+        <button class="btn btn-xs btn-ghost" style="margin-top:8px;" onclick="openApp('muzik')">✨ AI Müzik'i aç</button>
+      </details>`;
   } else if (currentSporTab === "aktif") {
     const sess = state.spor.activeSession;
     if (pregMode) {
