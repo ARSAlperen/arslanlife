@@ -38,7 +38,6 @@ YAMA DOSYASI BİÇİMİ (Gemini ve Claude değişiklikleri böyle teslim eder):
 import argparse
 import base64
 import datetime
-import getpass
 import hashlib
 import json
 import os
@@ -106,7 +105,12 @@ def token_iste(ayar):
     print("GitHub'a göndermek için token gerekiyor (bir kez sorulur, kullanıcı klasörüne kaydedilir).")
     print("Oluşturma: GitHub > Settings > Developer settings > Fine-grained tokens >")
     print("  Repository access: Only select > arslanlife; Permissions: Contents = Read and write")
-    tok = getpass.getpass("Token (yazdıkça görünmez): ").strip()
+    print("Token'ı kopyalayıp buraya yapıştır (sağ tık veya Ctrl+V; yapıştırırken görünür, sonra ekran temizlenir).")
+    tok = input("Token: ").strip()
+    if os.name == "nt":
+        os.system("cls")
+    else:
+        print("\033[2J\033[H", end="")
     if not tok:
         raise Hata("Token girilmedi.")
     ayar["token"] = tok
