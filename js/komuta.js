@@ -1,14 +1,14 @@
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.4";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.2.4";
-import { getWeeklyStats } from "./spor.js?v=8.2.4";
-import { getDayNutrition } from "./beslenme.js?v=8.2.4";
-import { showToast } from "./ui.js?v=8.2.4";
-import { detectAisle, getPendingTasks } from "./liste.js?v=8.2.4";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.2.4";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.2.4";
+} from "./state.js?v=8.2.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.2.5";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.2.5";
+import { getWeeklyStats } from "./spor.js?v=8.2.5";
+import { getDayNutrition } from "./beslenme.js?v=8.2.5";
+import { showToast } from "./ui.js?v=8.2.5";
+import { detectAisle, getPendingTasks } from "./liste.js?v=8.2.5";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.2.5";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.2.5";
 
 let pendingActions = [];
 let onRefreshAll = () => {};
