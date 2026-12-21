@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.3.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.3.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.0";
-import { showToast } from "./ui.js?v=8.3.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.3.1";
+import { pushPersonalToCloud } from "./firebase.js?v=8.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.3.1";
+import { showToast } from "./ui.js?v=8.3.1";
 
 const MAX_DAILY_CARDS = 20;
 const TOPICS = ["Karışık", "Bilim", "Tarih", "Psikoloji", "Uzay", "Sinema", "Felsefe", "Teknoloji", "Doğa", "Ekonomi"];

@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.3.0 (21 Ara 18:22 — Zaman çizgisi: olay günlüğü)";
+export const APP_VERSION = "8.3.1 (21 Ara 18:30 — Veri boyutu göstergesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
