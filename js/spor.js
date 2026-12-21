@@ -1,24 +1,25 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.8.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.9.0";
+import { renderOdakHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.9.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.8.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.8.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.8.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.8.0";
-import { logOlay } from "./olaylar.js?v=8.8.0";
+} from "./state.js?v=8.9.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.9.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.9.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.9.0";
+import { logOlay } from "./olaylar.js?v=8.9.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getStrengthAdvice, getNextRecommendedStrength, getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps
-} from "./antrenor.js?v=8.8.0";
+} from "./antrenor.js?v=8.9.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.8.0";
+} from "./koc.js?v=8.9.0";
 import {
-  renderBeslenmeHtml, getDayNutrition, setNutritionDateToday,
+  renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, pregnancyStartDateFromWeeks, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.8.0";
+} from "./beslenme.js?v=8.9.0";
 
 export { getDayNutrition, setNutritionDateToday, getStrengthAdvice };
 
@@ -611,11 +612,8 @@ export function selectAnalyticsExercise(name) {
   renderSpor();
 }
 
-let analitikSubTab = "spor"; // "spor" | "vucut" | "korelasyon" | "enabiz"
-let corrRangeDays = 30;
-let corrAiBusy = false;
-let corrAiText = "";
-let corrAiRange = 30;
+let analitikSubTab = "spor"; // "spor" | "gecmis"
+let vucutSubTab = "vucut"; // "vucut" | "tahlil"
 let bodyChartMetric = "kg"; // "kg" | "fatPct" | "lbmKg" | "muscleKg" | "waterPct"
 let bodyChartOverlay = "none"; // "none" | "fatPct" | "lbmKg"
 let bodyChartRangeDays = 30; // 7 | 30 | 90 | 0 (all)
@@ -629,8 +627,13 @@ let bodyBriefingBusy = false;
 let bodyBriefingText = "";
 
 export function setAnalitikSubTab(sub) {
-  analitikSubTab = (sub === "enabiz" || sub === "korelasyon" || sub === "vucut") ? sub : "spor";
+  analitikSubTab = sub === "gecmis" ? "gecmis" : "spor";
   renderSpor();
+}
+
+export function setVucutSubTab(sub) {
+  vucutSubTab = sub === "tahlil" ? "tahlil" : "vucut";
+  renderVucut();
 }
 
 export function setBodyChartMetric(m) {
@@ -1568,7 +1571,13 @@ function refreshBodyUi() {
 }
 
 function renderVucutHtml() {
-  return renderSleepCardHtml() + renderBodyCompositionHtml();
+  const tab = (id, label) => `<button class="tab-btn ${vucutSubTab === id ? "active" : ""}" onclick="setVucutSubTab('${id}')">${label}</button>`;
+  const tabs = `<div class="tabs">${tab("vucut", "⚖️ Vücut & Uyku")}${tab("tahlil", "🩸 Tahliller")}</div>`;
+  if (vucutSubTab === "tahlil") {
+    registerEnabizHooks({ onChange: renderVucut });
+    return tabs + renderEnabizHtml();
+  }
+  return tabs + renderSleepCardHtml() + renderBodyCompositionHtml();
 }
 
 let sleepCardOpen = false;
@@ -1880,11 +1889,6 @@ function renderBodyCompositionHtml() {
   `;
 }
 
-export function setCorrelationRange(days) {
-  corrRangeDays = Number(days) === 14 ? 14 : 30;
-  renderSpor();
-}
-
 export function recordWeightFromShortcut(kgRaw) {
   const cleaned = String(kgRaw || "").replace(",", ".").replace(/[^0-9.]/g, "");
   const val = Math.round(parseFloat(cleaned) * 10) / 10;
@@ -2091,215 +2095,15 @@ function buildCorrelationData(daysCount = 30) {
   };
 }
 
-function renderCorrelationSvg(data) {
-  const { series, nutTargets } = data;
-  const W = 320, H = 138, padL = 10, padR = 10, padT = 14, padB = 26;
-  const innerW = W - padL - padR;
-  const innerH = H - padT - padB;
-  const n = series.length;
-  const xAt = (i) => padL + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
-
-  const wVals = series.map(s => s.weight).filter(v => v !== null);
-  const sVals = series.map(s => s.sleep).filter(v => v !== null);
-  const kVals = series.map(s => s.kcal).filter(v => v !== null);
-  const hasAny = wVals.length || sVals.length || kVals.length || data.workoutDays > 0;
-
-  if (!hasAny) {
-    return `<div class="muted" style="text-align:center;padding:24px 8px;font-size:12px;">Henüz bu dönem için kilo, uyku, beslenme veya antrenman kaydı yok.</div>`;
-  }
-
-  const normY = (val, minV, maxV) => {
-    if (maxV - minV < 0.01) return padT + innerH * 0.5;
-    const t = (val - minV) / (maxV - minV);
-    return padT + innerH - t * innerH;
-  };
-
-  // Calorie soft bars
-  const maxK = Math.max(Number(nutTargets.kcal) || 2300, ...(kVals.length ? kVals : [2300])) * 1.1;
-  const barW = Math.max(4, Math.floor(innerW / Math.max(n, 1)) - 2);
-  const kcalBars = series.map((s, i) => {
-    if (s.kcal === null) return "";
-    const h = Math.max(3, (s.kcal / maxK) * innerH);
-    const x = xAt(i) - barW / 2;
-    const y = padT + innerH - h;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="2" fill="rgba(16,185,129,0.28)" />`;
-  }).join("");
-
-  // Sleep polyline (range 4..10 or actual min/max)
-  const sMin = sVals.length ? Math.min(5, Math.min(...sVals) - 0.5) : 5;
-  const sMax = sVals.length ? Math.max(9, Math.max(...sVals) + 0.5) : 9;
-  const sleepPts = series.map((s, i) => s.sleep !== null ? `${xAt(i).toFixed(1)},${normY(s.sleep, sMin, sMax).toFixed(1)}` : null).filter(Boolean);
-  const sleepLine = sleepPts.length >= 2
-    ? `<polyline fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${sleepPts.join(" ")}" />`
-    : "";
-  const sleepDots = series.map((s, i) => s.sleep !== null
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.sleep, sMin, sMax).toFixed(1)}" r="2.6" fill="#a78bfa" />`
-    : "").join("");
-
-  // Weight polyline
-  const wMin = wVals.length ? Math.min(...wVals) - 0.5 : 70;
-  const wMax = wVals.length ? Math.max(...wVals) + 0.5 : 80;
-  const weightPts = series.map((s, i) => s.weight !== null ? `${xAt(i).toFixed(1)},${normY(s.weight, wMin, wMax).toFixed(1)}` : null).filter(Boolean);
-  const weightLine = weightPts.length >= 2
-    ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${weightPts.join(" ")}" />`
-    : "";
-  const weightDots = series.map((s, i) => s.weight !== null
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${normY(s.weight, wMin, wMax).toFixed(1)}" r="3.2" fill="#f59e0b" stroke="#0f172a" stroke-width="1" />`
-    : "").join("");
-
-  // Workout markers along bottom strip
-  const wkMarkers = series.map((s, i) => s.workoutCount > 0
-    ? `<circle cx="${xAt(i).toFixed(1)}" cy="${(H - 12).toFixed(1)}" r="3.2" fill="#38bdf8" />`
-    : "").join("");
-
-  const firstLbl = series[0]?.label || "";
-  const midLbl = series[Math.floor(n / 2)]?.label || "";
-  const lastLbl = series[n - 1]?.label || "";
-
-  return `
-    <div class="corr-svg-wrap">
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
-        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-        <line x1="${padL}" y1="${padT + innerH * 0.5}" x2="${W - padR}" y2="${padT + innerH * 0.5}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-        <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="rgba(255,255,255,0.12)" />
-        ${kcalBars}
-        ${sleepLine}${sleepDots}
-        ${weightLine}${weightDots}
-        ${wkMarkers}
-        <text x="${padL}" y="${H - 2}" fill="#64748b" font-size="9">${firstLbl}</text>
-        <text x="${W / 2}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="middle">${midLbl}</text>
-        <text x="${W - padR}" y="${H - 2}" fill="#64748b" font-size="9" text-anchor="end">${lastLbl}</text>
-      </svg>
-    </div>
-    <div class="row muted" style="margin-top:6px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
-      <span><b style="color:#f59e0b;">●</b> Kilo${wVals.length ? ` (${Math.min(...wVals)}–${Math.max(...wVals)} kg)` : ""}</span>
-      <span><b style="color:#a78bfa;">●</b> Uyku${sVals.length ? ` (${Math.min(...sVals)}–${Math.max(...sVals)} sa)` : ""}</span>
-      <span><b style="color:#10b981;">■</b> Kalori</span>
-      <span><b style="color:#38bdf8;">●</b> Antrenman</span>
-    </div>
-  `;
-}
-
-export async function analyzeCorrelationWithAI() {
-  if (corrAiBusy) return;
-  const data = buildCorrelationData(corrRangeDays);
-  const totalPoints = data.weightCount + data.sleepCount + data.kcalCount + data.workoutDays;
-  if (totalPoints < 3) {
-    showToast("AI yorumu için en az 3 gün veri kaydı gerekiyor.", { type: "info" });
-    return;
-  }
-  corrAiBusy = true;
-  corrAiRange = corrRangeDays;
-  renderSpor();
-  try {
-    const compactSummary = {
-      donemGun: data.daysCount,
-      kilo: { ilk: data.weightStart, son: data.weightEnd, degisimKg: data.weightDelta, olcumSayisi: data.weightCount },
-      uyku: { ortalamaSaat: data.avgSleep, hedefSaat: data.sleepTarget, kayitGun: data.sleepCount },
-      beslenme: { ortKcal: data.avgKcal, hedefKcal: data.nutTargets.kcal, ortProteinG: data.avgProtein, hedefProteinG: data.nutTargets.protein, kayitGun: data.kcalCount },
-      antrenman: { gunSayisi: data.workoutDays, toplamHacimKg: data.totalVolume },
-      bulgular: data.insights.map(i => `${i.title}: ${i.text}`)
-    };
-    const prompt = `Sen bir spor ve beslenme analistisin. Aşağıdaki son ${data.daysCount} günlük kişisel özet veriyi incele ve Türkçe olarak TAM 3 kısa, somut, uygulanabilir madde yaz (her madde max 1-2 cümle, başında uygun emoji olsun, tıbbi tanı koyma, klişe cümle kurma). Veri:
-${JSON.stringify(compactSummary)}`;
-    const reply = await callGemini(prompt, false, { preferLite: true, fast: true, maxOutputTokens: 500 });
-    corrAiText = String(reply || "").trim();
-  } catch (err) {
-    showToast("AI yorumu alınamadı: " + (err?.message || "Hata"), { type: "error" });
-  } finally {
-    corrAiBusy = false;
-    renderSpor();
-  }
-}
-
-function renderKorelasyonHtml() {
-  const data = buildCorrelationData(corrRangeDays);
-  const wDeltaStr = data.weightDelta !== null
-    ? `${data.weightDelta > 0 ? "+" : ""}${data.weightDelta} kg`
-    : (data.weightEnd ? `${data.weightEnd} kg` : "—");
-  const slDiff = data.avgSleep !== null ? Math.round((data.avgSleep - data.sleepTarget) * 10) / 10 : null;
-  const slSub = slDiff !== null ? `Hedef ${data.sleepTarget}s (${slDiff >= 0 ? "+" : ""}${slDiff}s)` : "Uyku kaydı yok";
-
-  return `
-    <div class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-weight:700;">🧬 Kilo • Uyku • Spor • Kalori</div>
-        <div class="row" style="gap:4px;">
-          <button class="btn btn-xs ${corrRangeDays === 14 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(14)">14 Gün</button>
-          <button class="btn btn-xs ${corrRangeDays === 30 ? "btn-purple" : "btn-ghost"}" onclick="setCorrelationRange(30)">30 Gün</button>
-        </div>
-      </div>
-
-      <div class="corr-kpi-grid">
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">⚖️ Kilo Değişimi</div>
-          <div class="corr-kpi-val" style="color:#f59e0b;">${escapeHtml(wDeltaStr)}</div>
-          <div class="corr-kpi-sub">${data.weightEnd ? `Son: ${data.weightEnd} kg (${data.weightCount} ölçüm)` : "Tartı ekle"}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">😴 Uyku Ort.</div>
-          <div class="corr-kpi-val" style="color:#a78bfa;">${data.avgSleep !== null ? `${data.avgSleep} sa` : "—"}</div>
-          <div class="corr-kpi-sub">${escapeHtml(slSub)}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">🔥 Kalori / Protein</div>
-          <div class="corr-kpi-val" style="color:#10b981;">${data.avgKcal !== null ? `${data.avgKcal}` : "—"}</div>
-          <div class="corr-kpi-sub">${data.avgProtein !== null ? `Ort. ${data.avgProtein}g protein (${data.kcalCount}g)` : "Öğün kaydı yok"}</div>
-        </div>
-        <div class="corr-kpi">
-          <div class="corr-kpi-lbl">🏋️ Antrenman</div>
-          <div class="corr-kpi-val" style="color:#38bdf8;">${data.workoutDays} gün</div>
-          <div class="corr-kpi-sub">${data.totalVolume > 0 ? `${(data.totalVolume / 1000).toFixed(1)} ton hacim` : "Aktivite takibi"}</div>
-        </div>
-      </div>
-
-      ${renderCorrelationSvg(data)}
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">🔍 Çapraz Korelasyon Bulguları</div>
-        <span class="badge cyan">Anlık • 0 ₺</span>
-      </div>
-      ${data.insights.length ? data.insights.map(ins => `
-        <div class="corr-insight">
-          <div class="corr-insight-title">${ins.icon} ${escapeHtml(ins.title)}</div>
-          <div class="muted" style="font-size:12px;line-height:1.45;">${escapeHtml(ins.text)}</div>
-        </div>
-      `).join("") : `
-        <div class="muted" style="font-size:12px;line-height:1.5;margin-bottom:10px;">
-          Korelasyon çıkarımı için son ${data.daysCount} günde en az birkaç tartı, uyku ve öğün kaydı gerekiyor. Siri kestirmeleriyle 2 saniyede kaydedebilirsin.
-        </div>
-        <div class="row" style="gap:6px;">
-          <button class="btn btn-xs btn-green" style="flex:1;" onclick="setSporTab('beslenme')">🍽️ Beslenme Ekle</button>
-          <button class="btn btn-xs btn-purple" style="flex:1;" onclick="openSettings()">⚡ Kestirme Kur</button>
-        </div>
-      `}
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">✨ AI Kişisel Performans Yorumu</div>
-        <button class="btn btn-xs btn-purple" onclick="analyzeCorrelationWithAI()" ${corrAiBusy ? "disabled" : ""}>
-          ${corrAiBusy ? "⏳ Analiz..." : (corrAiText && corrAiRange === corrRangeDays ? "🔄 Yenile" : "✨ Yorumla")}
-        </button>
-      </div>
-      ${corrAiText && corrAiRange === corrRangeDays ? `
-        <div style="font-size:12.5px;line-height:1.55;white-space:pre-line;color:var(--text);">${escapeHtml(corrAiText)}</div>
-      ` : `
-        <div class="muted" style="font-size:12px;line-height:1.45;">
-          Son ${corrRangeDays} günün kilo, uyku, kalori ve antrenman özetini tek tıkla Gemini'ye yorumlat.
-        </div>
-      `}
-    </div>
-  `;
-}
-
+// Üç sekme var: ozet (Bugün), analitik (Gelişim), hoca (Koç). Eski adlar kısayollarda yaşadığı için çevrilir.
 export function setSporTab(tab) {
-  currentSporTab = tab;
-  ["ozet","aktif","vucut","beslenme","analitik","gecmis","hoca"].forEach(t => {
+  if (tab === "beslenme" || tab === "vucut") { window.openApp(tab); return; }
+  if (tab === "gecmis") { analitikSubTab = "gecmis"; tab = "analitik"; }
+  if (tab === "aktif") tab = "ozet";
+  currentSporTab = ["ozet", "analitik", "hoca"].includes(tab) ? tab : "ozet";
+  ["ozet", "analitik", "hoca"].forEach(t => {
     const el = document.getElementById("sporTab-" + t);
-    if (el) el.classList.toggle("active", t === tab);
+    if (el) el.classList.toggle("active", t === currentSporTab);
   });
   renderSpor();
 }
@@ -3015,6 +2819,8 @@ function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
 }
 
 export function renderSpor() {
+  const beslenmeView = document.getElementById("view-beslenme");
+  if (beslenmeView && !beslenmeView.classList.contains("hidden")) renderBeslenme();
   const box = document.getElementById("spor-content");
   if (!box) return;
   preserveInputsDuring(box, () => renderSporInner(box));
@@ -3023,9 +2829,11 @@ export function renderSpor() {
 function renderSporInner(box) {
   const pregMode = isPregnancySportsMode();
   const hocaTabBtn = document.getElementById("sporTab-hoca");
-  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏋️‍♂️ Koç Jr";
+  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏆 Koç";
+  // Antrenman sürerken Bugün sekmesi antrenman ekranıdır.
+  const tab = currentSporTab === "ozet" && state.spor.activeSession ? "aktif" : currentSporTab;
 
-  if (currentSporTab === "ozet") {
+  if (tab === "ozet") {
     const ws = getWeeklyStats();
     if (pregMode) {
       const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 5)) * 100));
@@ -3033,21 +2841,9 @@ function renderSporInner(box) {
       const wkBadge = pregInfo ? `${pregInfo.weeks}. Hafta` : "Gebelik Modu";
       const dayIdx = new Date().getDay() % PREGNANCY_ROUTINES.length;
       const suggested = PREGNANCY_ROUTINES[dayIdx];
-      const sess = state.spor.activeSession;
-      const activeBanner = sess ? `
-        <div class="card" style="border-color:rgba(244,114,182,0.55);background:rgba(244,114,182,0.1);">
-          <div class="row">
-            <div>
-              <div class="badge rose">Devam Eden Rutin</div>
-              <div style="font-weight:700;margin-top:4px;">${escapeHtml(sess.title)}</div>
-            </div>
-            <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
-          </div>
-        </div>` : "";
       const todayActs = state.spor.history.filter(h => h.date === todayISO());
 
       box.innerHTML = `
-        ${activeBanner}
         <div class="card" style="background:linear-gradient(135deg,rgba(244,114,182,0.14),rgba(139,92,246,0.10));border-color:rgba(244,114,182,0.32);">
           <div class="row">
             <div>
@@ -3098,84 +2894,40 @@ function renderSporInner(box) {
     const advice = getStrengthAdvice();
     const next = advice.type;
     const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
-    const activeBanner = state.spor.activeSession ? `
-      <div class="card" style="border-color:var(--green);background:rgba(16,185,129,0.1);">
-        <div class="row">
-          <div>
-            <div class="badge green">Devam Eden Antrenman</div>
-            <div style="font-weight:700;margin-top:4px;">${escapeHtml(state.spor.activeSession.title)}</div>
-          </div>
-          <button class="btn btn-sm btn-green" onclick="setSporTab('aktif')">Devam Et</button>
-        </div>
-      </div>` : "";
-
     box.innerHTML = `
-      ${activeBanner}
+      <div class="card" style="border-color:rgba(16,185,129,0.4);">
+        <span class="badge ${advice.rest ? "amber" : "green"}">${advice.rest ? "Bugün Dinlen" : "Sıradaki Antrenman"}</span>
+        <div style="font-weight:800;font-size:17px;margin-top:6px;">${WORKOUT_META[next]?.title || ("Üst Vücut " + next)}</div>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(advice.reason)}</div>
+        <button class="btn ${advice.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('${next}')">▶ Antrenmana Başla</button>
+        <details style="margin-top:8px;">
+          <summary class="muted" style="cursor:pointer;font-size:12px;">Başka antrenman seç</summary>
+          <div class="grid-2" style="gap:6px;margin-top:8px;">
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
+          </div>
+        </details>
+      </div>
+
       ${renderPhaseCard()}
+
       <div class="card">
         <div class="row">
-          <div style="font-weight:700;font-size:15px;">Bu Haftanın Esnek Kotası</div>
+          <div style="font-weight:700;font-size:15px;">Bu Hafta</div>
           <div style="display:flex;gap:6px;align-items:center;">
             ${(() => { const st = getWeeklyStreak(); return st.streak > 0 ? `<span class="badge amber">🔥 ${st.streak} Hf</span>` : ""; })()}
             <span class="badge ${ws.doneTotal >= ws.goalTotal ? 'green' : ''}">${ws.doneTotal} / ${ws.goalTotal}</span>
             <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Hedef</button>
           </div>
         </div>
-        <div class="muted" style="margin-top:2px;">Hangi gün gittiğin önemli değil — yaptıkça halkalar dolar.</div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="quota-grid">
-          <div class="quota-pill ${ws.gymDone >= ws.gymGoal ? 'done' : ''}" style="grid-column:1 / -1;">
-            <div class="row">
-              <span style="font-weight:700;">🏋️ Salon • Üst Vücut (Esnek A/B/C)</span>
-              <span>${ws.gymDone}/${ws.gymGoal}</span>
-            </div>
-            <div class="muted" style="margin-top:2px;">A (İtiş): ${ws.counts.A} • B (Çekiş): ${ws.counts.B} • C (Kol/Omuz): ${ws.counts.C}</div>
-          </div>
-          <div class="quota-pill ${ws.counts.Pilates >= ws.targets.Pilates ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates}</span></div>
-            <div class="muted">Karın & Bacak (Esnek)</div>
-          </div>
-          <div class="quota-pill ${ws.counts.Voleybol >= ws.targets.Voleybol ? 'done' : ''}">
-            <div class="row"><span style="font-weight:700;">🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol}</span></div>
-            <div class="muted">2 Saat (Esnek)</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div>
-            <span class="badge amber">${advice.rest ? "Bugün Dinlen" : "Sıradaki Öneri"}</span>
-            <div style="font-weight:700;font-size:15px;margin-top:4px;">${WORKOUT_META[next]?.title || ("Üst Vücut " + next)}</div>
-            <div class="muted" style="font-size:11px;">${escapeHtml(advice.reason)}</div>
-          </div>
-          <button class="btn btn-sm btn-green" onclick="startWorkoutSession('${next}')">▶ Başlat</button>
-        </div>
-        <div class="grid-2" style="gap:6px;margin-top:8px;">
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
-          <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">Hızlı Aktivite İşle (Esnek Gün)</div>
-        <div class="grid-2" style="gap:8px;">
-          <button class="btn btn-purple" onclick="quickLogActivity('Pilates')">🧘 Pilates Yaptım</button>
-          <button class="btn btn-amber" onclick="quickLogActivity('Voleybol')">🏐 Voleybol Oynadım</button>
-        </div>
-      </div>
-
-      <details class="card">
-        <summary style="cursor:pointer;font-weight:700;">🎵 Müzik kısayolları</summary>
-        <div class="grid-2" style="gap:8px;margin-top:8px;">
-          <button class="btn btn-music" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
-          <button class="btn btn-music" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
-        </div>
-        <button class="btn btn-xs btn-ghost" style="margin-top:8px;" onclick="openApp('muzik')">✨ AI Müzik'i aç</button>
-      </details>`;
-  } else if (currentSporTab === "aktif") {
+        <div class="list-item"><span>🏋️ Salon</span><span>${ws.gymDone}/${ws.gymGoal}</span></div>
+        <div class="list-item"><span>🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates} <button class="btn btn-xs btn-purple" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Pilates')">+ Yaptım</button></span></div>
+        ${ws.targets.Voleybol > 0 ? `<div class="list-item"><span>🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol} <button class="btn btn-xs btn-amber" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Voleybol')">+ Oynadım</button></span></div>` : ""}
+      </div>`;
+  } else if (tab === "aktif") {
     const sess = state.spor.activeSession;
     if (pregMode) {
       if (!sess || !sess.isPregnancyRoutine) {
@@ -3228,26 +2980,10 @@ function renderSporInner(box) {
         <button class="btn btn-green" style="width:100%;padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishPregnancyRoutine()">✅ Rutini Bitir & Kaydet</button>`;
       return;
     }
-    if (!sess) {
-      const next = getNextRecommendedStrength();
-      box.innerHTML = `
-        <div class="card" style="text-align:center;padding:24px 16px;">
-          <div style="font-size:32px;margin-bottom:8px;">🏋️‍♂️</div>
-          <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Aktif antrenman yok</div>
-          <div class="muted" style="margin-bottom:14px;">Sıradaki önerilen program: <b>${WORKOUT_META[next]?.short || ("Üst Vücut " + next)}</b></div>
-          <button class="btn btn-green" style="margin-bottom:8px;" onclick="startWorkoutSession('${next}')">▶ ${WORKOUT_META[next]?.short || ("Üst Vücut " + next)} Başlat</button>
-          <div class="grid-2" style="gap:6px;">
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
-          </div>
-        </div>`;
-      return;
-    }
     const prevRecords = getAllExerciseRecords();
     const liveVol = calcSessionVolume(sess.blocks);
-    const blocksHtml = sess.blocks.map((block, bIdx) => {
+    const blocksHtml = !isListeAcik() ? renderOdakHtml(sess) : `
+      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Tek hareket ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
       if (block.type === "single") {
         return `
           <div class="card">
@@ -3267,11 +3003,9 @@ function renderSporInner(box) {
     box.innerHTML = `
       <div class="card">
         <div class="row">
-          <div>
-            <span class="badge green">Aktif • ${formatShortDate(sess.date)}</span>
-            ${sess.hafif ? `<span class="badge amber" style="margin-left:4px;">🌙 Hafif hafta</span>` : ""}
-            ${liveVol > 0 ? `<span class="badge" style="margin-left:4px;">${liveVol.toLocaleString("tr-TR")} kg hacim</span>` : ""}
-            <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(sess.title)}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sess.title)}</div>
+            <div class="muted" style="font-size:11.5px;">${sess.hafif ? "🌙 Hafif hafta • " : ""}${liveVol > 0 ? `${liveVol.toLocaleString("tr-TR")} kg hacim` : formatShortDate(sess.date)}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-xs btn-music" onclick="openAppleMusic('gym')" title="Apple Music">🎵</button>
@@ -3279,40 +3013,24 @@ function renderSporInner(box) {
           </div>
         </div>
       </div>
-      ${renderAdaptCard(sess)}
       ${blocksHtml}
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">➕ Ekstra Hareket Ekle</div>
-        <div class="row">
+      ${renderAdaptCard(sess)}
+      <details class="card" ${sess.blocks.length ? "" : "open"}>
+        <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">➕ Ekstra hareket ekle</summary>
+        <div class="row" style="margin-top:8px;">
           <input id="extraExName" placeholder="Örn: Hammer Curl, Barfiks..." style="margin:0;" onkeydown="if(event.key==='Enter')addExtraExercise()" />
           <button class="btn btn-sm" onclick="addExtraExercise()">Ekle</button>
         </div>
-      </div>
+      </details>
       <button class="btn btn-green" style="padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishWorkoutSession()">✅ Antrenmanı Bitir & Geçmişe Kaydet</button>`;
-  } else if (currentSporTab === "vucut") {
-    box.innerHTML = renderVucutHtml();
-    return;
-  } else if (currentSporTab === "beslenme") {
-    box.innerHTML = renderBeslenmeHtml();
-  } else if (currentSporTab === "analitik") {
-    registerEnabizHooks({ onChange: renderSpor });
+  } else if (tab === "analitik") {
     const subBar = `
       <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('spor')">📊 Spor</div>
-        <div class="chip ${analitikSubTab === "vucut" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="openApp('vucut')">⚖️ Vücut</div>
-        <div class="chip ${analitikSubTab === "korelasyon" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('korelasyon')">🧬 Korel.</div>
-        <div class="chip ${analitikSubTab === "enabiz" ? "active" : ""}" style="flex:1;text-align:center;font-size:11.5px;padding:6px 4px;" onclick="setAnalitikSubTab('enabiz')">🩸 e-Nabız</div>
+        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📈 Gidişat</div>
+        <div class="chip ${analitikSubTab === "gecmis" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('gecmis')">📋 Geçmiş</div>
       </div>`;
-    if (analitikSubTab === "vucut") {
-      box.innerHTML = subBar + renderVucutHtml();
-      return;
-    }
-    if (analitikSubTab === "korelasyon") {
-      box.innerHTML = subBar + renderKorelasyonHtml();
-      return;
-    }
-    if (analitikSubTab === "enabiz") {
-      box.innerHTML = subBar + renderEnabizHtml();
+    if (analitikSubTab === "gecmis") {
+      box.innerHTML = subBar + renderHistoryHtml();
       return;
     }
     if (pregMode) {
@@ -3389,7 +3107,7 @@ function renderSporInner(box) {
         <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
           <span><b style="color:#3b82f6;">■</b> Ağırlık</span>
           <span><b style="color:#8b5cf6;">■</b> Pilates</span>
-          <span><b style="color:#f59e0b;">■</b> Voleybol</span>
+          ${state.spor.targets.Voleybol > 0 ? `<span><b style="color:#f59e0b;">■</b> Voleybol</span>` : ""}
           <span><b style="color:#10b981;">■</b> Çift Antrenman</span>
         </div>
       </div>
@@ -3447,43 +3165,41 @@ function renderSporInner(box) {
             <button class="btn btn-xs btn-ghost" onclick="deleteMeasurement(${m.id})">✕</button>
           </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
       </div>`;
-  } else if (currentSporTab === "hoca") {
-    box.innerHTML = renderSporCoachTabHtml(pregMode);
   } else {
-    if (!state.spor.history.length) {
-      box.innerHTML = `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
-      return;
-    }
-    box.innerHTML = state.spor.history.map(h => {
-      let details = "";
-      if (h.blocks && h.blocks.length) {
-        const lines = [];
-        h.blocks.forEach(b => b.items.forEach(it => {
-          const setsTxt = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}×${s.reps || 0}`).join(", ");
-          if (setsTxt) lines.push(`<div class="muted" style="margin-top:3px;">• <b>${escapeHtml(it.name)}:</b> ${escapeHtml(setsTxt)}</div>`);
-        }));
-        details = lines.join("");
-      }
-      const vol = h.volumeKg || calcSessionVolume(h.blocks);
-      const icon = h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
-      return `
-        <div class="card">
-          <div class="row">
-            <div>
-              <span class="badge">${formatShortDate(h.date)}</span>
-              ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
-              ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
-              ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
-              <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
-            </div>
-            <button class="btn btn-xs btn-ghost" onclick="deleteHistoryItem(${h.id})">✕</button>
-          </div>
-          ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
-        </div>`;
-    }).join("");
+    box.innerHTML = renderSporCoachTabHtml(pregMode);
   }
 }
 
+function renderHistoryHtml() {
+  if (!state.spor.history.length) return `<div class="card muted">Henüz tamamlanmış antrenman veya aktivite kaydı yok.</div>`;
+  return state.spor.history.map(h => {
+    let details = "";
+    if (h.blocks && h.blocks.length) {
+      const lines = [];
+      h.blocks.forEach(b => b.items.forEach(it => {
+        const setsTxt = (it.sets || []).filter(s => s.kg || s.reps).map(s => `${s.kg || 0}×${s.reps || 0}`).join(", ");
+        if (setsTxt) lines.push(`<div class="muted" style="margin-top:3px;">• <b>${escapeHtml(it.name)}:</b> ${escapeHtml(setsTxt)}</div>`);
+      }));
+      details = lines.join("");
+    }
+    const vol = h.volumeKg || calcSessionVolume(h.blocks);
+    const icon = h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
+    return `
+      <div class="card">
+        <div class="row">
+          <div>
+            <span class="badge">${formatShortDate(h.date)}</span>
+            ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
+            ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
+            ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
+            <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="deleteHistoryItem(${h.id})">✕</button>
+        </div>
+        ${details ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">${details}</div>` : ""}
+      </div>`;
+  }).join("");
+}
 
 // ============================================================================
 // UZMAN BODYBUILDING / HAREKET HOCASI (ÇOK TURLU CANLI SOHBET)
@@ -3751,7 +3467,7 @@ registerKocHooks({
   render: renderSpor,
   show: () => {
     if (document.getElementById("view-spor")?.classList.contains("hidden")) window.openApp("spor");
-    if (currentSporTab !== "aktif") setSporTab("aktif");
+    if (currentSporTab !== "ozet") setSporTab("ozet");
   },
   rate: rateActiveSet,
   ask: (text) => {
@@ -3759,4 +3475,20 @@ registerKocHooks({
     else sendSporCoachMessage(text);
   },
   isPassive: isPregnancySportsMode
+});
+
+registerOdakHooks({
+  render: () => { renderSpor(); kocTick(); },
+  finishSet: (b, i, s, rest) => toggleActiveSetDone(b, i, s, rest),
+  undoSet: (b, i, s) => {
+    const sess = state.spor.activeSession;
+    sess.blocks[b].items[i].sets[s].done = false;
+    delete sess.blocks[b].items[i].sets[s].his;
+    sess.sonSet = { bid: sess.blocks[b].id, i: -1, s: 0 };
+    stopTimer();
+    kocSet(b, i, s);
+    saveLocal();
+    pushPersonalToCloud();
+    renderSpor();
+  }
 });

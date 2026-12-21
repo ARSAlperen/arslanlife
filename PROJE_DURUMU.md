@@ -122,3 +122,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Serbest sorular `sendSporCoachMessage` ile Gemini'ye gider: antrenmanda hızlı model ve 40 kelime, dışarıda daha bilgili model ve 110 kelime. Cevap akarak yazılır (`onText`).
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
+
+## Spor ekranı (v8.9.0)
+- Üç sekme: Bugün (`ozet`), Gelişim (`analitik`, içinde Gidişat ve Geçmiş), Koç (`hoca`). Eski sekme adları kısayollarda yaşadığı için `setSporTab` onları çevirir.
+- Antrenman sürerken Bugün sekmesi tek hareketlik ekrandır (`js/odak.js`): yalnız sıradaki set, büyük +/− düğmeleri. Hangi setin sırada olduğunu `koc.js` `getHedef` belirler. "Tüm setler" eski listeyi açar.
+- Beslenme ayrı modüldür (`view-beslenme`, `renderBeslenme`). Verisi hâlâ `state.spor.nutrition` altındadır.
+- e-Nabız tahlilleri Vücut modülünün "Tahliller" sekmesindedir. Voleybol yalnız haftalık hedefi 0'dan büyükse görünür.
+- Korelasyon ekranı kaldırıldı; `buildCorrelationData` hafta raporu için duruyor.

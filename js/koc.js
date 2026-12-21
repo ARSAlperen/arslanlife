@@ -1,13 +1,13 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.8.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.8.0";
-import { warmGemini } from "./gemini.js?v=8.8.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.9.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.9.0";
+import { warmGemini } from "./gemini.js?v=8.9.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, itemTouched
-} from "./antrenor.js?v=8.8.0";
+} from "./antrenor.js?v=8.9.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -61,9 +61,9 @@ function getSonSet(sess) {
 
 const isSore = (sess) => !!sess.adapt?.pain?.length;
 const doneSets = (sess) => sess.blocks.flatMap(b => b.items.flatMap(it => it.sets.filter(s => s.done)));
-const restFor = (h) => h.iIdx === h.block.items.length - 1 ? h.block.rest : 0;
+export const restFor = (h) => h.iIdx === h.block.items.length - 1 ? h.block.rest : 0;
 
-function setKg(sess, h) {
+export function setKg(sess, h) {
   const own = num(h.ex.sets[h.sIdx].kg);
   if (own) return own;
   const live = getLiveAdvice(h.ex, isSore(sess));
@@ -114,7 +114,7 @@ const RIR = {
   donus: "2-3 tekrar cebinde kalsın", temel: "1-2 tekrar cebinde kalsın", hacim: "1-2 tekrar cebinde kalsın",
   guc: "1-2 tekrar cebinde kalsın", hafif: "3-4 tekrar cebinde kalsın, zorlamak yok"
 };
-const rirText = () => RIR[getPhase()?.kind] || RIR.temel;
+export const rirText = () => RIR[getPhase()?.kind] || RIR.temel;
 
 function warmupText(kg) {
   if (kg < 20) return "Önce bu harekette 1-2 hafif ısınma seti yap.";
@@ -312,7 +312,7 @@ export function kocGit() {
   closeKoc();
   hooks.show();
   setTimeout(() => {
-    const el = document.getElementById(`ex-${h.bIdx}-${h.iIdx}`);
+    const el = document.getElementById("odak") || document.getElementById(`ex-${h.bIdx}-${h.iIdx}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, 60);
 }

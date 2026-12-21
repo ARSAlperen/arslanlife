@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.8.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.9.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -181,6 +181,10 @@
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
           <div class="tile-title">Spor</div>
         </div>
+        <div id="hubTile-beslenme" class="hub-tile-compact" onclick="openApp('beslenme')">
+          <div class="tile-icon" style="background:rgba(245,158,11,0.2);">🥗</div>
+          <div class="tile-title">Beslenme</div>
+        </div>
         <div id="hubTile-vucut" class="hub-tile-compact" onclick="openApp('vucut')" style="border-color:rgba(16,185,129,0.34);">
           <div class="tile-icon" style="background:rgba(16,185,129,0.2);">⚖️</div>
           <div class="tile-title">Vücut</div>
@@ -239,12 +243,9 @@
     <!-- SPOR APP -->
     <div id="view-spor" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">Özet</button>
-        <button class="tab-btn" id="sporTab-aktif" onclick="setSporTab('aktif')">Antrenman</button>
-        <button class="tab-btn" id="sporTab-beslenme" onclick="setSporTab('beslenme')">Beslenme</button>
-        <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">Analitik</button>
-        <button class="tab-btn" id="sporTab-gecmis" onclick="setSporTab('gecmis')">Geçmiş</button>
-        <button class="tab-btn" id="sporTab-hoca" onclick="setSporTab('hoca')">🏋️‍♂️ Koç Jr</button>
+        <button class="tab-btn active" id="sporTab-ozet" onclick="setSporTab('ozet')">🏋️ Bugün</button>
+        <button class="tab-btn" id="sporTab-analitik" onclick="setSporTab('analitik')">📈 Gelişim</button>
+        <button class="tab-btn" id="sporTab-hoca" onclick="setSporTab('hoca')">🏆 Koç</button>
       </div>
       <div id="spor-content"></div>
       <div id="timerBar" class="timer-bar hidden">
@@ -270,6 +271,10 @@
 
     <div id="view-akis" class="hidden">
       <div id="akis-content"></div>
+    </div>
+
+    <div id="view-beslenme" class="hidden">
+      <div id="beslenme-content"></div>
     </div>
 
     <div id="view-vucut" class="hidden">
@@ -455,7 +460,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.8.0 (21 Ara 20:12 — Koç Jr yenilendi: antrenman boyunca ekranda, hızlı ve kısa cevap, anlık uyarılar)</span>
+          <span id="appVersionBadge" class="badge">v8.9.0 (21 Ara 20:56 — Spor sadeleşti: tek hareketlik antrenman ekranı, 3 sekme, Beslenme ayrı modül)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -634,7 +639,7 @@
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('sleepWake')">📋 ☀️ Uyanış Kaydı</button>
           <button class="btn btn-xs btn-purple" onclick="copyShortcutUrl('musicGece')">📋 🚗 Gece Sürüşü</button>
           <button class="btn btn-xs btn-cyan" onclick="copyShortcutUrl('musicPr')">📋 🏋️ PR Müziği</button>
-          <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('korelasyon')">📋 🧬 Korelasyon</button>
+          <button class="btn btn-xs btn-ghost" onclick="copyShortcutUrl('beslenme')">📋 🥗 Beslenme</button>
           <button class="btn btn-xs btn-amber" onclick="copyShortcutUrl('filmTonight')">📋 🎰 Bu Akşam Film</button>
         </div>
 
@@ -1079,7 +1084,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.8.0" : "./js/app.js?v=8.8.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.9.0" : "./js/app.js?v=8.9.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1090,7 +1095,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.8.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.9.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

@@ -1,10 +1,11 @@
-export const APP_VERSION = "8.8.0 (21 Ara 20:12 — Koç Jr yenilendi: antrenman boyunca ekranda, hızlı ve kısa cevap, anlık uyarılar)";
+export const APP_VERSION = "8.9.0 (21 Ara 20:56 — Spor sadeleşti: tek hareketlik antrenman ekranı, 3 sekme, Beslenme ayrı modül)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
 export const NAV_MODULES = [
   { id: "jarvis", icon: "🤖", label: "Jarvis" },
   { id: "spor", icon: "🏋️‍♂️", label: "Spor" },
+  { id: "beslenme", icon: "🥗", label: "Beslenme" },
   { id: "vucut", icon: "⚖️", label: "Vücut" },
   { id: "akis", icon: "⚡", label: "Akış" },
   { id: "gebelik", icon: "🤰", label: "Gebelik" },
