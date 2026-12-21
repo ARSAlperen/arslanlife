@@ -14,7 +14,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 | | |
 |---|---|
-| Canlı sürüm (`main`) | **8.2.3**; 8.2.4 (kalıcı e-posta girişi) PR bekliyor |
+| Canlı sürüm (`main`) | **8.2.4** — kalıcı e-posta girişi |
 | Canlı adres | https://arsalperen.github.io/arslanlife/ |
 | Altyapı | GitHub Pages, GitHub Actions (7 iş akışı), Firebase Firestore (Spark), Gemini API, ntfy |
 | Veri | Firestore `rooms/{oda}` (ortak, `shared` alanı) + `rooms/{oda}/profiles/{alperen,zeynep}` (kişisel) |
@@ -44,7 +44,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Tek komutla sürüm yükseltme (`tools/surum_ver.py`)
 - [ ] Güvenlik PR'ı (#1) birleşir, eski token iptal edilir, Anonymous giriş açılır
 - [x] Actions betikleri servis hesabıyla okur, Mi Scale kestirmesi için dar kural istisnası (#3)
-- [ ] Firestore kuralları yayında (yalnız iki telefon). UID'ler `firestore.rules` içinde; yayınlama Firebase konsolundan elle yapılır, önce FIREBASE_SERVICE_ACCOUNT secret'ı olmalı
+- [x] Firestore kuralları yayında: üyelik kalıcı e-posta girişiyle (UID'ye bağlı değil), kayıt olma kapalı
 - [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
 - [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
 - [ ] `olaylar` koleksiyonu: her modülün önemli kayıtlarını tek zaman çizgisine yazan olay günlüğü
@@ -52,7 +52,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 ## Bilinen sorunlar
 
-- Anonim UID depolamaya bağlı olduğu için telefon/tarayıcı değişince kurallar kimliği tanımıyor; v8.2.4 e-posta + parola girişiyle kalıcı kimlik getiriyor (GUVENLIK.md).
 
 - `js/app.js` içinde ikinci, eski bir `APP_VERSION` (8.1.0) var; Ayarlar'daki rozet yanlış sürüm gösteriyor. `surum_ver.py` ikisini de günceller, kalıcı çözüm app.js'in state.js'ten import etmesi.
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
