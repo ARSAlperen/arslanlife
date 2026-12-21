@@ -154,8 +154,9 @@ class Ag:
         self.curl = curl if (mod == "yes" or (mod == "auto" and os.name == "nt")) and curl else None
 
     def _basliklar(self, ek):
-        b = {"Accept": "application/vnd.github+json", "User-Agent": "ArslanLife-Guncelleyici/" + SURUM,
-             "X-GitHub-Api-Version": "2022-11-28"}
+        b = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if not self.curl:
+            b["User-Agent"] = "ArslanLife-Guncelleyici/" + SURUM
         if self.token:
             b["Authorization"] = "Bearer " + self.token
         b.update(ek or {})
@@ -216,8 +217,14 @@ class Ag:
                 kod, cevap = (self._curl if self.curl else self._urllib)(yontem, url, veri, b)
             except ConnectionError as e:
                 kod, cevap = -1, str(e).encode()
-            if kod == 407 or kod == -1:
-                print(f"\nAğ/proxy hatası ({'407 proxy kimlik' if kod == 407 else cevap.decode('utf-8', 'replace')[:200]}).")
+            proxy_sayfasi = kod in (401, 403, 502, 503) and cevap.lstrip()[:15].lower().startswith((b"<html", b"<!doctype"))
+            if kod == 407 or kod == -1 or proxy_sayfasi:
+                if proxy_sayfasi:
+                    metin = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", cevap.decode("utf-8", "replace"), flags=re.S | re.I)
+                    metin = " ".join(re.sub(r"<[^>]+>", " ", metin).split())[:400]
+                    print(f"\nGitHub'a değil, kurumsal proxy/güvenlik duvarına ulaşıldı (HTTP {kod}): {metin}")
+                else:
+                    print(f"\nAğ/proxy hatası ({'407 proxy kimlik' if kod == 407 else cevap.decode('utf-8', 'replace')[:200]}).")
                 if deneme < 2:
                     print("Kurumsal proxy oturumu düşmüş olabilir. Tarayıcı açılıyor; sayfa yüklenince buraya dön.")
                     try:
