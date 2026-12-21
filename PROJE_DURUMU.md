@@ -44,7 +44,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Tek komutla sürüm yükseltme (`tools/surum_ver.py`)
 - [ ] Güvenlik PR'ı (#1) birleşir, eski token iptal edilir, Anonymous giriş açılır
 - [x] Actions betikleri servis hesabıyla okur, Mi Scale kestirmesi için dar kural istisnası (#3)
-- [ ] Firestore kuralları yayında (yalnız iki telefon)
+- [ ] Firestore kuralları yayında (yalnız iki telefon). UID'ler `firestore.rules` içinde; yayınlama Firebase konsolundan elle yapılır, önce FIREBASE_SERVICE_ACCOUNT secret'ı olmalı
 - [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
 - [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
 - [ ] `olaylar` koleksiyonu: her modülün önemli kayıtlarını tek zaman çizgisine yazan olay günlüğü

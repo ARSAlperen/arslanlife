@@ -6,8 +6,8 @@ service cloud.firestore {
     // Her cihazın anonim UID'si: Ayarlar > Bulut Tanılama ekranında "Kimlik: Anonim UID ..." olarak görünür.
     function isMember() {
       return request.auth != null && request.auth.uid in [
-        "ALPEREN_IPHONE_UID",
-        "ZEYNEP_IPHONE_UID"
+        "HXUM78Sq4bbLPxNHSVikN3D48Yq1",
+        "SGjjmRADjnQnWCv5wlqfF5kAeay1"
       ];
     }
 
