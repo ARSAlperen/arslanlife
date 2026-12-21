@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.3.1 (21 Ara 18:30 — Veri boyutu göstergesi)";
+export const APP_VERSION = "8.4.0 (21 Ara 18:39 — Veri bölme aşama 1: bölümlü belgelere çift yazma)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

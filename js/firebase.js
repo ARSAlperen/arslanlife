@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.3.1";
+} from "./state.js?v=8.4.0";
 
 let db = null;
 let authUid = "";
@@ -273,6 +273,56 @@ function mergeSharedPayload(cloudData) {
   if (cloudData.updatedAt) state.meta.sharedUpdatedAt = Math.max(state.meta.sharedUpdatedAt || 0, cloudData.updatedAt);
 }
 
+
+// ---- Bölümlü veri (Faz 0, aşama 1) ----
+// Aynı veri, eski büyük belgeye ek olarak rooms/{room}/bolumler/{sahip}__{bolum} belgelerine de yazılır.
+// Okuma henüz eski belgeden yapılır; bölümler aşama 2'de okumaya geçirilmeden önce doğrulanır.
+const bolumSon = {};
+let bolumHata = "";
+function bolumId(sahip, anahtar) { return `${sahip}__${anahtar}`; }
+function writeSections(room, sahip, bolumler) {
+  // Bölüm yazımı asla ana kaydı bozmamalı: hata yutulur, sadece teşhiste görünür.
+  return (async () => {
+    try {
+      for (const [anahtar, deger] of Object.entries(bolumler)) {
+        if (deger === undefined) continue;
+        const json = JSON.stringify(deger === undefined ? null : deger);
+        const id = bolumId(sahip, anahtar);
+        if (bolumSon[room + "/" + id] === json) continue;
+        await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "bolumler", id), { v: deger, sahip, bolum: anahtar, updatedAt: Date.now() });
+        bolumSon[room + "/" + id] = json;
+      }
+      bolumHata = "";
+    } catch (e) {
+      bolumHata = e.code || e.message || "hata";
+      console.warn("Bölüm yazma hatası:", e);
+    }
+  })();
+}
+
+// Bölüm belgeleri ile cihazdaki veriyi karşılaştırır (aşama 2 öncesi güvenlik kontrolü).
+export async function verifySections() {
+  if (!db || !fbSdk) return { ok: false, mesaj: "Bulut bağlı değil" };
+  const room = getRoomCode();
+  const profileId = state.config.profile || "alperen";
+  const kontrol = [
+    [profileId, { spor: state.spor, films: state.films, music: state.music, ps5: state.ps5, personalNotes: state.personalNotes || [], personalTasks: state.personalTasks || [], bloodTests: state.bloodTests || [], akis: state.akis || null, jarvis: state.jarvis || null }],
+    ["ortak", { places: state.places, ...state.shared, ghControlPat: "" }]
+  ];
+  let esit = 0, farkli = 0, yok = 0;
+  try {
+    for (const [sahip, bolumler] of kontrol) await writeSections(room, sahip, bolumler);
+    for (const [sahip, bolumler] of kontrol) {
+      for (const [anahtar, deger] of Object.entries(bolumler)) {
+        const snap = await fbSdk.getDoc(fbSdk.doc(db, "rooms", room, "bolumler", bolumId(sahip, anahtar)));
+        if (!snap.exists()) { yok++; continue; }
+        if (JSON.stringify(snap.data().v) === JSON.stringify(deger)) esit++; else farkli++;
+      }
+    }
+  } catch (e) { return { ok: false, mesaj: e.code || e.message }; }
+  return { ok: true, esit, farkli, yok, mesaj: `Bölümler: ${esit} eşit, ${farkli} farklı, ${yok} eksik${bolumHata ? " • yazma hatası: " + bolumHata : ""}` };
+}
+
 async function flushSharedNow() {
   if (!db) return { ok: false, error: "Bulut bağlı değil (Yerel Mod)." };
   if (navigator.onLine === false) {
@@ -299,11 +349,13 @@ async function flushSharedNow() {
     } catch {}
 
     // GitHub token'ı asla buluta yazılmaz; eski sürümlerden kalan değer boşaltılarak silinir.
-    await fbSdk.setDoc(roomRef, {
+    const sharedPayload = {
       places: state.places,
       shared: { ...state.shared, ghControlPat: "" },
       updatedAt: now
-    }, { merge: true });
+    };
+    await fbSdk.setDoc(roomRef, sharedPayload, { merge: true });
+    writeSections(room, "ortak", { places: sharedPayload.places, ...sharedPayload.shared });
     state.meta.dirtyShared = false;
     saveLocal();
     updateSyncBadge("online", "Bulut");
@@ -337,7 +389,7 @@ async function flushPersonalNow() {
   saveLocal();
   try {
     if (!fbSdk) return;
-    await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), {
+    const personalPayload = {
       spor: state.spor,
       films: state.films,
           filmSkipped: state.filmSkipped || [],
@@ -357,7 +409,10 @@ async function flushPersonalNow() {
       ntfyTopic: state.config.ntfyTopic || "",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
-    }, { merge: true });
+    };
+    await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), personalPayload, { merge: true });
+    const { updatedAt: _u, ...personalSections } = personalPayload;
+    writeSections(room, profileId, personalSections);
     state.meta.dirtyPersonal = false;
     saveLocal();
     return { ok: true };
@@ -660,7 +715,8 @@ export async function diagnoseCloudConnection() {
     const snap = await fbSdk.getDoc(roomRef);
     await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     const boyut = estimateCloudDocSizes();
-    const boyutNotu = ` • Veri boyutu: ortak ${boyut.ortak} KB, kişisel ${boyut.kisisel} KB (sınır ~${boyut.sinir} KB)${Math.max(boyut.ortak, boyut.kisisel) > 600 ? " ⚠️ sınıra yaklaşıyor" : ""}`;
+    const bol = await verifySections();
+    const boyutNotu = ` • ${bol.mesaj}` + ` • Veri boyutu: ortak ${boyut.ortak} KB, kişisel ${boyut.kisisel} KB (sınır ~${boyut.sinir} KB)${Math.max(boyut.ortak, boyut.kisisel) > 600 ? " ⚠️ sınıra yaklaşıyor" : ""}`;
     return {
       ok: true,
       message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authEmail ? "E-posta " + authEmail : (authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")")}${authEmail || !authError ? "" : " [" + authError + "]"}${boyutNotu}.`

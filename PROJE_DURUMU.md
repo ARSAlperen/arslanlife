@@ -84,3 +84,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hızlı komut, tamirat asistanı, bitkiler |
 | `jarvis.js`, `gemini.js`, `notify.js` | JARVIS asistanı, Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
+
+
+## Veri bölme (Faz 0)
+- v8.4.0 aşama 1: veri ayrıca `rooms/{room}/bolumler/{sahip}__{bölüm}` belgelerine çift yazılır (okuma hâlâ eski belgeden). Test Et mesajı 'Bölümler: X eşit, Y farklı, Z eksik' gösterir.
+- Aşama 2 (okumayı bölümlere geçirmek) yalnızca iki telefonda da 'farklı 0, eksik 0' görülünce yapılır.
