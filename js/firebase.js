@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.14.1";
+} from "./state.js?v=8.15.0";
 
 let db = null;
 let authUid = "";
@@ -272,6 +272,15 @@ function mergeSharedPayload(cloudData) {
   const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));
   const yeniOnce = (alan) => (a, b) => (Number(b[alan]) || Date.parse(b[alan]) || 0) - (Number(a[alan]) || Date.parse(a[alan]) || 0);
   state.shared.couplePlaylist = birlestirYeni("couplePlaylist").sort(yeniOnce("addedAt"));
+  // Eşleşme oyunu: aynı turda iki kişinin oyları kişi kişi birleşir, biri diğerininkini silmez.
+  const turlar = [state.shared.eslesme, cs.eslesme].map(l => (Array.isArray(l) ? l : []));
+  state.shared.eslesme = mergeById(...turlar).map(o => {
+    if (o.deleted) return o;
+    const ayni = turlar.map(l => l.find(x => x?.id === o.id)).filter(Boolean);
+    const oy = {};
+    ayni.forEach(x => Object.entries(x.oy || {}).forEach(([kisi, v]) => { oy[kisi] = { ...(oy[kisi] || {}), ...v }; }));
+    return { ...o, oy, ...(ayni.some(x => x.islendi) ? { islendi: true } : {}) };
+  });
   state.shared.musicShares = birlestirYeni("musicShares").sort(yeniOnce("ts")).slice(0, 40);
   state.shared.filmShares = birlestirYeni("filmShares").sort(yeniOnce("createdAt")).slice(0, 40);
   state.shared.smartHomeActionLogs = birlestirYeni("smartHomeActionLogs").sort(yeniOnce("ts")).slice(0, 60);

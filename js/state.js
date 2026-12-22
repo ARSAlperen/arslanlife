@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.14.1 (22 Ara 05:16 — Müzik düzeltmeleri: ortak liste ve şarkı gönderme iki telefonda çalışıyor)";
+export const APP_VERSION = "8.15.0 (22 Ara 06:07 — Müzik: sade ekran, antrenman listesi, zevk öğrenen DJ, ekran görüntüsünden aktarma, eşleşme oyunu, yeni çıkanlar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

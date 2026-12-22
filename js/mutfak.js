@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.14.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.14.1";
-import { showToast } from "./ui.js?v=8.14.1";
-import { getProfileGoal, getPregnancyInfo, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.14.1";
-import { haftaMikro, mikroEksikleri, gidaUyari, katla } from "./mikro.js?v=8.14.1";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.14.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.15.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.15.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.15.0";
+import { getProfileGoal, getPregnancyInfo, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.15.0";
+import { haftaMikro, mikroEksikleri, gidaUyari, katla } from "./mikro.js?v=8.15.0";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.15.0";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -277,29 +277,13 @@ export function dolapEksikEkle(id) {
 }
 
 // ================= FOTOĞRAF =================
-function kucult(file, enBuyuk = 1280) {
-  return new Promise((ok, no) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Fotoğraf açılamadı.")); };
-    img.onload = () => {
-      const o = Math.min(1, enBuyuk / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * o);
-      c.height = Math.round(img.height * o);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
-    };
-    img.src = url;
-  });
-}
 const resim = (data) => ({ inlineData: { mimeType: "image/jpeg", data } });
 
 export async function dolapFotoEkle(e) {
   const files = [...(e?.target?.files || [])];
   if (e?.target) e.target.value = "";
   for (const f of files.slice(0, 3 - dolapFoto.length)) {
-    try { dolapFoto.push(await kucult(f)); } catch (err) { showToast(err.message, { type: "error" }); }
+    try { dolapFoto.push(await fotoKucult(f)); } catch (err) { showToast(err.message, { type: "error" }); }
   }
   yenile();
 }
@@ -342,7 +326,7 @@ export function menuFoto(e) {
   if (!files.length) return;
   return calistir("menu", "Menü okunuyor...", async () => {
     const foto = [];
-    for (const f of files) foto.push(await kucult(f, 1600));
+    for (const f of files) foto.push(await fotoKucult(f, 1600));
     const ham = await callGemini([{ text: `Fotoğraflar bir restoran menüsü. YALNIZ menüde yazan yemeklerden seç, menüde olmayanı yazma. Her kişi için en iyi 2 seçim ve uzak durması gereken en çok 2 yemek söyle.
 ${kisiMetni()}
 "soyle" alanına garsona söylenecek küçük değişikliği yaz (örn. "sos ayrı gelsin", "iyi pişmiş olsun"), yoksa boş bırak.

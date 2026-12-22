@@ -1,6 +1,6 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=8.14.1";
+import { state, todayISO } from "./state.js?v=8.15.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },

@@ -1,33 +1,33 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.14.1";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.15.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
-} from "./hareket.js?v=8.14.1";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.14.1";
+} from "./hareket.js?v=8.15.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.15.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.14.1";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.14.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.14.1";
-import { getPregnancyProgress } from "./gebelik.js?v=8.14.1";
-import { logOlay } from "./olaylar.js?v=8.14.1";
+} from "./state.js?v=8.15.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.15.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.15.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.15.0";
+import { logOlay } from "./olaylar.js?v=8.15.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.14.1";
+} from "./antrenor.js?v=8.15.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.14.1";
+} from "./koc.js?v=8.15.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.14.1";
+} from "./program.js?v=8.15.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.14.1";
-import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.14.1";
+} from "./beslenme.js?v=8.15.0";
+import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.15.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -2925,6 +2925,7 @@ function renderSporInner(box) {
           ${plan.blocks.map(b => `<div class="list-item" style="font-size:13px;"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
         </details>
         <button class="btn ${plan.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('G')">▶ ${plan.rest ? "Yine de başla" : "Antrenmana Başla"}</button>
+        <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="antrenmanMuzigi()">🎵 Bu antrenmana liste kur</button>
         <details style="margin-top:8px;">
           <summary class="muted" style="cursor:pointer;font-size:12px;">Sabit program veya serbest</summary>
           <div class="grid-2" style="gap:6px;margin-top:8px;">
@@ -2989,7 +2990,7 @@ function renderSporInner(box) {
             <div class="muted" style="font-size:11.5px;">${sess.hafif ? "🌙 Hafif hafta • " : ""}${doneSetCount}/${allSets.length} set${liveVol > 0 ? ` • ${liveVol.toLocaleString("tr-TR")} kg` : ""}</div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-xs btn-music" onclick="openAppleMusic('gym')" title="Apple Music">🎵</button>
+            <button class="btn btn-xs btn-music" onclick="${(state.config.appleMusicGym || "").trim() ? "openAppleMusic('gym')" : "antrenmanMuzigi()"}" title="Müzik">🎵</button>
             <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
           </div>
         </div>
