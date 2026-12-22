@@ -1,12 +1,12 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.15.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.15.0";
-import { sendNtfy } from "./notify.js?v=8.15.0";
-import { getGunProgrami } from "./program.js?v=8.15.0";
-import { getHareketProgrami } from "./hareket.js?v=8.15.0";
-import { getProfileGoal } from "./beslenme.js?v=8.15.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml } from "./dj.js?v=8.15.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.15.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.1";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.15.1";
+import { sendNtfy } from "./notify.js?v=8.15.1";
+import { getGunProgrami } from "./program.js?v=8.15.1";
+import { getHareketProgrami } from "./hareket.js?v=8.15.1";
+import { getProfileGoal } from "./beslenme.js?v=8.15.1";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml } from "./dj.js?v=8.15.1";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -543,8 +543,12 @@ function sonrakineGec(delta) {
 // ================= APPLE MUSIC TR VERIFICATION + RANK-1 GUARANTEE =================
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
+// Kiril adlar Latin yazımıyla da eşleşsin ("В экстазе" = "V ekstaze").
+const KIRIL = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
+
 function foldAsciiMusic(str) {
   return String(str || "")
+    .replace(/[а-яё]/gi, h => KIRIL[h.toLowerCase()] ?? h)
     .replace(/[øö]/g, "o").replace(/[ØÖ]/g, "O")
     .replace(/[ðđ]/g, "d").replace(/[ÐĐ]/g, "D")
     .replace(/þ/g, "th").replace(/Þ/g, "Th")
@@ -573,7 +577,7 @@ function normMusicStr(str) {
   return foldAsciiMusic(str)
     .toLowerCase()
     .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -835,6 +839,7 @@ async function verifyTrackInAppleMusicTR(title, artist) {
       title: officialTitle,
       artist: officialArtist,
       album: officialAlbum,
+      genre: hit.primaryGenreName || "",
       artwork: art,
       appleUrl: directUrl,
       directMatch: true,
@@ -912,6 +917,8 @@ async function enrichTrackWithAppleMusic(title, artist) {
   return { verified: false, artwork: "", appleUrl: fallbackUrl, directMatch: false, album: "", previewUrl: "", durationMs: 210000 };
 }
 
+export const sarkiBilgi = verifyTrackInAppleMusicTR;
+export const listeKuruluyor = () => musicLoading;
 export const sarkiDogrula = (aday, adet, onProgress, ayar) => verifyCandidatePool(aday, adet, new Set(), new Set(), onProgress, ayar);
 
 // ayar: { sesli: yalnız önizlemesi olanlar, bolum: antrenman bölümü }
@@ -1938,7 +1945,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                 <div style="width:18px;text-align:center;font-size:11.5px;font-weight:700;color:${isNow ? "#f472b6" : "#94a3b8"};flex-shrink:0;">
                   ${isNow && isPlayingAudio ? "🔊" : idx + 1}
                 </div>
-                <div onclick="playTrackPreview(${idx},'${m}')" style="position:relative;width:42px;height:42px;border-radius:8px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
+                <div ${isHiddenBlind ? "" : `data-kapak="${escapeHtml(t.id)}"`} onclick="playTrackPreview(${idx},'${m}')" style="position:relative;width:42px;height:42px;border-radius:8px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
                   ${isHiddenBlind ? `<span style="font-size:18px;">🙈</span>` : (t.artwork ? `<img src="${escapeHtml(t.artwork)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />` : "🎵")}
                   ${t.previewUrl ? `<span style="position:absolute;inset:0;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;">${isNow && isPlayingAudio ? "⏸" : "▶"}</span>` : ""}
                 </div>
@@ -1987,7 +1994,9 @@ export function renderMuzik() {
   ensureMusicState();
   calaniBul();
   const kaydir = [...box.querySelectorAll(".chip-row")].map(x => x.scrollLeft);
+  const dikey = new Map([...box.querySelectorAll("[data-kaydir]")].map(x => [x.dataset.kaydir, x.scrollTop]));
   preserveInputsDuring(box, () => muzikCiz(box));
+  box.querySelectorAll("[data-kaydir]").forEach(x => { x.scrollTop = dikey.get(x.dataset.kaydir) || 0; });
   // Yatay sıra yerinde kalsın, seçili düğme görünür olsun.
   box.querySelectorAll(".chip-row").forEach((sira, i) => {
     sira.scrollLeft = kaydir[i] || 0;
