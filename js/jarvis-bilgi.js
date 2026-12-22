@@ -1,26 +1,28 @@
 // JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
 // Gemini'ye ham sağlık ve para kaydı değil, özet gider.
-import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.24.0";
-import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.24.0";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.24.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.24.0";
-import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.24.0";
-import { getYemekPlani } from "./mutfak.js?v=8.24.0";
-import { loadSmartHomeData, getUpcomingEvAlerts, getSmartHomeAlerts } from "./ev.js?v=8.24.0";
-import { getPendingTasks } from "./liste.js?v=8.24.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.24.0";
-import { getPregnancyProgress, getUpcomingPregnancyAlerts } from "./gebelik.js?v=8.24.0";
-import { getForecastForDate } from "./hava.js?v=8.24.0";
-import { getPlantAlerts } from "./bitki.js?v=8.24.0";
-import { getExpiringMedicineAlerts } from "./ilac.js?v=8.24.0";
-import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.24.0";
-import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.24.0";
-import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.24.0";
-import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.24.0";
-import { randevular, randevuSozu } from "./randevu.js?v=8.24.0";
-import { akisSozu } from "./gun-akisi.js?v=8.24.0";
-import { surprizOzeti } from "./jarvis-huy.js?v=8.24.0";
-import { EKRANLAR } from "./jarvis-is.js?v=8.24.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.25.0";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.25.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.25.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.25.0";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.25.0";
+import { getYemekPlani } from "./mutfak.js?v=8.25.0";
+import { loadSmartHomeData, getUpcomingEvAlerts, getSmartHomeAlerts } from "./ev.js?v=8.25.0";
+import { getPendingTasks } from "./liste.js?v=8.25.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.25.0";
+import { getPregnancyProgress, getUpcomingPregnancyAlerts } from "./gebelik.js?v=8.25.0";
+import { getForecastForDate } from "./hava.js?v=8.25.0";
+import { getPlantAlerts } from "./bitki.js?v=8.25.0";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=8.25.0";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.25.0";
+import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.25.0";
+import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.25.0";
+import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.25.0";
+import { randevular, randevuSozu } from "./randevu.js?v=8.25.0";
+import { akisSozu } from "./gun-akisi.js?v=8.25.0";
+import { deneyDurumu } from "./dedektif.js?v=8.25.0";
+import { maceraBu, maceraSeri } from "./macera.js?v=8.25.0";
+import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.25.0";
+import { EKRANLAR } from "./jarvis-is.js?v=8.25.0";
 
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 const say = (l, n, oku = (x) => x) => `${l.slice(0, n).map(oku).join(", ")}${l.length > n ? ` (+${l.length - n})` : ""}`;
@@ -52,6 +54,9 @@ const BOLUM = {
   "BUGÜNÜN KALAN AKIŞI": () => akisSozu(),
   "GİZLİ SÜRPRİZLER (yalnız kişi sürprizden söz ederse an)": () => surprizOzeti(),
   "TARİF DEFTERİ": () => say((state.shared.tarifler || []).filter(t => t && !t.deleted), 15, t => kisa(t.ad, 40)),
+  "SÜREN DENEME": () => { const d = deneyDurumu(); return d ? `${d.ad}, ${d.bitti ? `bitti${d.fark ? ` (${d.fark})` : ""}, kişiye nasıl geçtiğini sor` : `${d.gun}. gün / 3`}` : ""; },
+  "HAFTANIN GÖREVİ": () => { const m = maceraBu(); return m ? `${kisa(m.ad, 110)} (${m.durum === "bitti" ? "yapıldı" : "yapılmadı"}, ${maceraSeri()} hafta üst üste)` : ""; },
+  "ÖNCEKİ KARARLARIN VE KİŞİNİN TEPKİSİ": () => kararGecmisi(),
   "PROJELER": () => projeler().map(projeSozu).join("; "),
   "ALIŞKANLIKLAR": () => aliskanliklar().map(x => x.metin).join(" "),
   "HEDEFLER": () => (state.jarvis.hedefler || []).map(hedefSozu).join("; "),

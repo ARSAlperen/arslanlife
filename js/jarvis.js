@@ -1,14 +1,14 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.24.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.24.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.24.0";
-import { showToast } from "./ui.js?v=8.24.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.24.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.24.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.24.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.24.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.24.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.24.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.24.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.25.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.25.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.25.0";
+import { showToast } from "./ui.js?v=8.25.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.25.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.25.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.25.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.25.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.25.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.25.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.25.0";
 
 let mesgul = false;
 let taslak = "";
@@ -117,6 +117,9 @@ KURALLAR:
 - Randevu söylenirse kimin olduğunu, günü, saati ve yeri bil. Bunlardan söylenmeyen varsa kaydetmeden önce hepsini TEK soruda sor, sonraki cevapla birleştirip randevu_ekle yaz. "Bilmiyorum" derse boş bırakıp kaydet. "Benim" derse konuşan kişidir.
 - Geçen randevuyu anlatırsa randevu_sonuc yaz; yeni kontrol günü, ilaç ya da yapılacak iş söylediyse onları da ekle.
 - "Toplantı uzadı", "gecikiyorum", "yorgunum", "bugün spor yok" gibi bugünü bozan sözlerde gun_degisti yaz. "Bugün ne yapmalıyım" derse bugünün kalan akışından cevapla.
+- "Neden yorgunum", "neden güçlenemiyorum" gibi sorularda dedektif işini yaz, sebep uydurma; "yanit" boş kalsın.
+- "Benim yerime karar ver", "ne yesem", "ne izlesem", "hangi işten başlasam" derse seçenek sayma: karar işiyle TEK cevap ver. Bugünkü bilgiye, hafızana ve önceki kararlara verdiği tepkilere dayan; istemediğini aynı nedenle tekrar önerme. "yanit" boş kalsın. Sağlık, para yatırımı ve ilişki gibi büyük kararları onun yerine verme.
+- Süren deneme hakkında nasıl hissettiğini söylerse deney_bitir yaz.
 - "Bu akşam ne yapalım" derse bu_aksam işini yaz.
 - Eşinden gizli bir hediye ya da plan konuşulursa surpriz_ işlerini kullan; ortak listeye, ajandaya, harcamaya yazma. Sürprizden kişi söz etmedikçe sen söz açma.
 - Birkaç haftalık büyük iş anlatılırsa "proje_kur" ile adımlara böl; dolu günleri ve kimin yapacağını gözet.
@@ -158,7 +161,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
   saveLocal();
   ciz();
   const basEkran = ekranOku();
-  let cevap = null, sonuc = { sonuc: [], onaylar: [], uzmanlar: [] }, hata = false;
+  let cevap = null, sonuc = { sonuc: [], onaylar: [], uzmanlar: [], kararlar: [] }, hata = false;
   try {
     if (!state.config.geminiKey) throw new Error("NO_KEY");
     let icerik = metin;
@@ -185,8 +188,8 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     // Cevap beklenirken buluttan yeni kayıt gelmiş olabilir: soru da yeniden yerine konur.
     mesajEkle(soru);
     mesajEkle({
-      role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length || sonuc.uzmanlar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
-      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin, ...(paylasim ? { paylasim: true } : {}) } : {}), ...(gizli ? { gizli: true } : {})
+      role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length || sonuc.uzmanlar.length || sonuc.kararlar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
+      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.kararlar.length ? { kararlar: sonuc.kararlar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin, ...(paylasim ? { paylasim: true } : {}) } : {}), ...(gizli ? { gizli: true } : {})
     });
     mesgul = false;
     durum = "";
@@ -196,7 +199,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     if (sonuc.sonuc.some(s => s.ok)) onMutateCb();
     ciz();
     const olmayan = sonuc.sonuc.filter(s => !s.ok).length;
-    if (ensureJarvisState().autoSpeak && !gizli) speakJarvisText([cevap.yanit, ...sonuc.uzmanlar.map(u => `${u.ad} diyor ki: ${u.cevap}`), ...sonuc.sonuc.filter(s => s.ok).map(s => s.metin), olmayan ? `${olmayan} iş olmadı.` : ""].filter(Boolean).join(". "));
+    if (ensureJarvisState().autoSpeak && !gizli) speakJarvisText([cevap.yanit, ...sonuc.kararlar.map(k => { const x = kararBul(k); return x ? `${x.cevap}. ${x.neden}` : ""; }), ...sonuc.uzmanlar.map(u => `${u.ad} diyor ki: ${u.cevap}`), ...sonuc.sonuc.filter(s => s.ok).map(s => s.metin), olmayan ? `${olmayan} iş olmadı.` : ""].filter(Boolean).join(". "));
   }
 }
 
@@ -384,6 +387,7 @@ export const jarvisUzmanAc = (ekran) => { jarvisPencereKapat(); onOpenModuleCb(e
 function islerHtml(m) {
   const l = m.isler || [], bekleyen = (m.pendingCmds || []).filter(c => c.istek);
   return `${(m.receipts || []).map(r => `<div class="jv-is">${escapeHtml(r)}</div>`).join("")}
+    ${(m.kararlar || []).map(kararHtml).join("")}
     ${(m.uzmanlar || []).map(u => `<div class="jv-uzman"><b>${u.ikon} ${escapeHtml(u.ad)}</b><div class="jv-yazi">${escapeHtml(u.cevap)}</div><button class="btn btn-xs btn-ghost" onclick="jarvisUzmanAc('${escapeHtml(u.ekran)}')">Onunla devam et</button></div>`).join("")}
     ${l.map(i => `<div class="jv-is ${i.ok ? "" : "olmadi"} ${geriAlindi(i) ? "geri" : ""}"><span>${i.ok ? "" : "✕ "}${escapeHtml(i.metin)}</span>${geriVar(i) ? `<button class="btn btn-xs btn-ghost" onclick="jarvisGeriAl(${m.ts}, '${i.id}')">Geri al</button>` : geriAlindi(i) ? `<small>geri alındı</small>` : ""}</div>`).join("")}
     ${l.filter(geriVar).length > 1 ? `<button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="jarvisGeriAl(${m.ts})">↩️ Hepsini geri al</button>` : ""}
@@ -391,6 +395,15 @@ function islerHtml(m) {
     ${bekleyen.length > 1 ? `<button class="btn btn-sm btn-green" style="margin-top:8px;" onclick="jarvisOnayla(${m.ts})">Hepsini yap (${bekleyen.length})</button>` : ""}
     ${(m.pendingCmds || []).filter(c => c.device).map(c => c.executed ? `<div class="jv-is">📡 Komut gönderildi: ${escapeHtml(c.label)}</div>` : `<button class="btn btn-sm btn-amber" style="margin-top:6px;" onclick="confirmJarvisSmartHomeCmd(${m.ts}, '${c.id}')">⚡ Onayla: ${escapeHtml(c.label)}</button>`).join("")}
     ${m.tekrar ? `<button class="btn btn-xs btn-cyan" style="margin-top:6px;" onclick="jarvisTekrar(${m.ts})">↻ Tekrar dene</button>` : ""}`;
+}
+// Kararın tepkisi saklanır; beğenilmediyse neden öğrenilip hemen yeni karar istenir.
+export function jarvisKarar(id, tamam, red = "") {
+  const k = kararBul(id);
+  if (!k || k.durum || mesgul) return;
+  k.durum = tamam ? "tamam" : "olmaz";
+  k.red = tamam ? "" : String(red).slice(0, 60);
+  kaydet();
+  if (tamam) ciz(); else jarvisSor(`"${k.cevap}" olmaz: ${k.red}. Yerine başka bir karar ver.`, sonYer || "jarvis");
 }
 export function jarvisTekrar(ts) {
   const m = ensureJarvisState().messages.find(x => x.ts === ts);
@@ -469,7 +482,7 @@ export function renderJarvis() {
       <button class="btn btn-xs ${panelAcik() ? "btn-cyan" : "btn-ghost"}" title="Yönet" onclick="jarvisPanel()">⚙️ Yönet</button>
     </div>
     ${panelHtml()}
-    <div class="chip-row">${[...rutinler().map(r => escapeHtml(r.ad)), "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı planla", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
+    <div class="chip-row">${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı planla", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
     <div id="jarvisChatScroll" class="jv-akis jv-uzun">${l.map(mesajHtml).join("") || `<div class="muted" style="text-align:center;padding:26px 10px;">Emrindeyim ${escapeHtml(profileDisplayName())}.<br />Birkaç işi tek cümlede söyleyebilirsin: “Süt ve yumurta al, yarına kargoyu yaz, 500 ml su içtim.”</div>`}${bekleHtml()}</div>
     ${girisHtml("jarvis", "Yaz ya da konuş")}
   </div>`;

@@ -1510,7 +1510,7 @@ body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
 .jv-form > * { min-width: 0; margin: 0; }
 .jv-form .genis { grid-column: 1 / -1; }
 .jv-ayrac { height: 1px; margin: 16px 0; background: rgba(255, 255, 255, 0.12); }
-.jv-sirada { display: flex; align-items: center; gap: 7px; width: 100%; margin: 8px 0 0; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.jv-sirada { display: flex; align-items: center; gap: 7px; width: 100%; margin: 8px 0; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .jv-sirada span:nth-child(3) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jv-akissatir { display: flex; gap: 10px; padding: 7px 0 7px 10px; border-left: 2px solid rgba(255, 255, 255, 0.15); }
 .jv-akissatir > small { width: 40px; flex-shrink: 0; font-variant-numeric: tabular-nums; line-height: 1.6; }
@@ -1522,3 +1522,8 @@ body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
 #aksamEkran .kart .muted { color: rgba(255, 255, 255, 0.82); }
 #aksamEkran [data-evet], #aksamEkran [data-hayir] { position: absolute; top: 16px; font-size: 48px; opacity: 0; }
 #aksamEkran [data-evet] { left: 18px; } #aksamEkran [data-hayir] { right: 18px; }
+.jv-karar { margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(139, 92, 246, 0.55); background: rgba(139, 92, 246, 0.14); }
+.jv-karar > b { display: block; margin: 2px 0 4px; font-size: 17px; line-height: 1.3; }
+.jv-macera { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 16px; border-radius: 16px; text-align: center; background: linear-gradient(135deg, rgba(67, 56, 202, 0.4), rgba(190, 24, 93, 0.35)); }
+.jv-macera > b { font-size: 16px; line-height: 1.3; }
+.jv-gelecek { margin: 8px 0 6px; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; background: rgba(255, 255, 255, 0.05); white-space: pre-line; line-height: 1.5; }

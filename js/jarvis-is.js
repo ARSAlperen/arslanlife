@@ -1,28 +1,30 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.24.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.24.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.24.0";
-import { yerelTahmin } from "./mikro.js?v=8.24.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.24.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.24.0";
-import { filmAra } from "./film.js?v=8.24.0";
-import { addOrMergeBook } from "./kitap.js?v=8.24.0";
-import { geocodeNominatim } from "./mekan.js?v=8.24.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.24.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.24.0";
-import { logOlay } from "./olaylar.js?v=8.24.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.24.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.24.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.24.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.25.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.25.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.25.0";
+import { yerelTahmin } from "./mikro.js?v=8.25.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.25.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.25.0";
+import { filmAra } from "./film.js?v=8.25.0";
+import { addOrMergeBook } from "./kitap.js?v=8.25.0";
+import { geocodeNominatim } from "./mekan.js?v=8.25.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.25.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.25.0";
+import { logOlay } from "./olaylar.js?v=8.25.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.25.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.25.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.25.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.24.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.24.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.24.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.24.0";
-import { aksamAc } from "./aksam.js?v=8.24.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.24.0";
-import { planOlustur } from "./mutfak.js?v=8.24.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.25.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.25.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.25.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.25.0";
+import { aksamAc } from "./aksam.js?v=8.25.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.25.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.25.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.25.0";
+import { planOlustur } from "./mutfak.js?v=8.25.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -415,6 +417,30 @@ export const ISLER = {
     const d = duzenOku();
     return { metin: `☀️ Düzenin: uyanma ${d.uyan}, iş ${d.isBas}-${d.isBit}, yatma ${d.yat}`, geri: [degerAdimi("duzen", eski)] };
   } },
+  dedektif: { tarif: `{"is":"dedektif","konu":"yorgun|guc|genel"}  ("neden yorgunum", "neden güçlenemiyorum", "bana ne oluyor": kayıtları tarar, şüphelileri kanıtıyla sıralar)`, sessiz: true, yap(a) {
+    const r = inceleSozu(["yorgun", "guc"].includes(a.konu) ? a.konu : "genel");
+    return { metin: r.metin, ...(r.deney && !state.jarvis.deney ? { oneri: { is: "deney_baslat", deney: r.deney } } : {}) };
+  } },
+  deney_baslat: { tarif: `{"is":"deney_baslat","deney":"${Object.keys(DENEY).join("|")}"}  (dedektifin önerdiği üç günlük deneme)`, yap(a) {
+    const d = Object.hasOwn(DENEY, String(a.deney)) ? deneyKur(a.deney) : hata("Hangi denemeyi başlatayım?"), eski = state.jarvis.deney;
+    state.jarvis.deney = d;
+    return { metin: `🧪 Başladı: ${DENEY[a.deney].ad}. Üç gün sonra sonucu birlikte bakarız`, geri: [degerAdimi("deney", eski)] };
+  } },
+  deney_bitir: { tarif: `{"is":"deney_bitir","sonuc":"kişinin nasıl hissettiği"}  (süren üç günlük deneme anlatılınca ya da bırakılınca)`, yap(a) {
+    const eski = state.jarvis.deney || hata("Süren bir deneme yok"), ad = DENEY[eski.k]?.ad || "Deneme", sonuc = yazi(a.sonuc, 150), geri = [degerAdimi("deney", eski)];
+    delete state.jarvis.deney;
+    if (sonuc) geri.push(diziEkle("jarvis/notlar", { id: yeniId(), metin: `Deneme "${ad}": ${sonuc}` }));
+    return { metin: `🧪 Deneme kapandı${sonuc ? `, sonucu aklımda: ${sonuc}` : ""}`, geri };
+  } },
+  karar: { tarif: `{"is":"karar","konu":"yemek|izle|is|genel","cevap":"TEK seçim, en çok 8 kelime","neden":"bu kişiye ve bugüne özel neden, en çok 18 kelime"}  ("benim yerime karar ver", "ne yesem", "ne izlesem", "hangisinden başlasam")`, sessiz: true, yap(a) {
+    const cevap = yazi(a.cevap, 100) || hata("Karar veremedim, biraz daha anlatır mısın?"), id = yeniId();
+    state.jarvis.kararlar = [{ id, konu: ["yemek", "izle", "is"].includes(a.konu) ? a.konu : "genel", cevap, neden: yazi(a.neden, 200), durum: "", red: "" }, ...(state.jarvis.kararlar || [])].slice(0, 40);
+    return { karar: id };
+  } },
+  yer_kaydet: { tarif: `{"is":"yer_kaydet","tur":"${Object.keys(YER_TUR).join("|")}","ad":"Migros"}  ("burası benim marketim": kişinin ŞU AN bulunduğu yeri bu telefona kaydeder)`, sessiz: true, async yap(a) {
+    const y = await yerKaydet(a.tur, yazi(a.ad, 40));
+    return { metin: `📍 ${y.ad} kaydedildi. Oradayken uygulamayı açarsan ${YER_TUR[y.tur].ad === "Market" ? "liste" : y.tur === "salon" ? "antrenman" : "doktor soruları"} öne gelir` };
+  } },
   bu_aksam: { tarif: `{"is":"bu_aksam"}  ("bu akşam ne yapalım": eşiyle kaydırarak seçecekleri 5 öneriyi açar)`, sessiz: true, yap() { aksamAc(); return { metin: "🌙 Akşam önerileri açıldı" }; } },
   karakter_ayar: { tarif: `{"is":"karakter_ayar","mizah":0,"itme":2,"soz":1,"aksamSakin":true}  (senin karakterin; mizah 0 yok 2 bol, itme 0 nazik 2 sert, soz 0 çok kısa 2 ayrıntılı; yalnız istenen alanı yaz)`, yap(a) {
     const eski = state.jarvis.karakter, yeni = { ...(eski || {}) };
@@ -627,6 +653,7 @@ export function yetkiOku(k) {
 const isAlani = (is) => Object.keys(ALAN).find(k => ALAN[k].isler.includes(is));
 const IS_ADI = { gun_degisti: "☀️ Günü yeniden diz", duzen_ayar: "☀️ Günlük düzen", karakter_ayar: "🎭 Karakter", tarif_kaydet: "📒 Tarif defterine", randevu_ekle: "📅 Randevu", randevu_sonuc: "📝 Randevu sonucu", proje_kur: "🏗️ Proje", proje_adim: "🏗️ Projeye ekle", proje_sil: "🗑️ Projeyi sil", tekrarlayan_is: "🔁 Tekrarla", kisi_not: "👤 Kişi", kisi_unut: "👤 Unut", harcama_ekle: "💳 Harcama", fatura_odendi: "💡 Ödendi", esine_yaz: "💬 Eşine yaz", gorev_ekle: "✅ Görev", gorev_tasi: "📆 Taşı", gorev_sil: "🗑️ Görevi sil", gorev_bitti: "✅ Bitti", alisveris_ekle: "🛒 Al", etkinlik_ekle: "📅 Etkinlik", etkinlik_tasi: "📅 Taşı", etkinlik_sil: "🗑️ Etkinliği sil", hatirlat: "⏰ Hatırlat", yemek_ekle: "🍽️ Öğün", yemek_plani: "🍲 Haftanın yemek planını hazırla", su_ekle: "💧 Su", kilo_kaydet: "⚖️ Kilo", uyku_kaydet: "😴 Uyku", spor_kaydet: "🏋️ Spor", ilac_ekle: "💊 İlaç dolabı" };
 export function isSozu(a) {
+  if (a.is === "deney_baslat") return `🧪 Dene: ${DENEY[a.deney]?.ad || a.deney}`;
   const ne = yazi(a.metin || a.baslik || a.ad || a.yer || a.tur || (Array.isArray(a.urunler) ? a.urunler.map(u => u?.ad || u).join(", ") : a.urunler) || "", 120);
   let ne_zaman = "";
   try { if (a.tarih) ne_zaman = gunSozu(tarihOku(a.tarih)); } catch { ne_zaman = yazi(a.tarih, 12); }
@@ -650,7 +677,7 @@ export const gunlukBul = (id) => (state.jarvis?.gunluk || []).find(x => x.id ===
 // İşleri sırayla yapar. Biri olmazsa diğerleri sürer; her birinin gerçek sonucu döner.
 // onayli: kişi tek tek onayladı. hepsiSor: plan taslağı, hiçbir iş onaysız yapılmaz.
 export async function isleriYap(liste, { onayli = false, hepsiSor = false, gizli = false } = {}) {
-  const sonuc = [], onaylar = [], uzmanlar = [];
+  const sonuc = [], onaylar = [], uzmanlar = [], kararlar = [];
   // Sürpriz konuşması: eşin göreceği yere kendiliğinden bir şey yazılmaz, bildirim metni de içeriği söylemez.
   const l = (Array.isArray(liste) ? liste : []).slice(0, 25), sir = gizli || l.some(a => String(a?.is).startsWith("surpriz_"));
   for (let a of l) {
@@ -667,13 +694,15 @@ export async function isleriYap(liste, { onayli = false, hepsiSor = false, gizli
     try {
       const r = await is.yap(a);
       if (r.onay) { onaylar.push({ id, ...r.onay, executed: false }); continue; }
+      if (r.karar) { kararlar.push(r.karar); continue; }
       if (r.uzman) { uzmanlar.push(r.uzman); continue; }
       if (r.geri?.length) kaydet(Boolean(is.ortak));
       sonuc.push({ id, ok: true, metin: r.metin });
+      if (r.oneri) onaylar.push({ id: `${id}o`, label: isSozu(r.oneri), istek: JSON.stringify(r.oneri), executed: false });
       if (!is.sessiz) gunlugeYaz({ id, ts: Date.now(), metin: sir ? "🤫 Sürprizle ilgili bir iş" : r.metin, ...(r.geri?.length ? { geri: r.geri } : {}) });
     } catch (e) {
       sonuc.push({ id, ok: false, metin: e?.message || "Yapılamadı" });
     }
   }
-  return { sonuc, onaylar, uzmanlar, gizli: sir };
+  return { sonuc, onaylar, uzmanlar, kararlar, gizli: sir };
 }

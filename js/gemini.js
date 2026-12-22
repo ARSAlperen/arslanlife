@@ -1,5 +1,5 @@
-import { state } from "./state.js?v=8.24.0";
-import { fetchWithTimeout } from "./ui.js?v=8.24.0";
+import { state } from "./state.js?v=8.25.0";
+import { fetchWithTimeout } from "./ui.js?v=8.25.0";
 
 let cachedKey = "";
 let discoveredModels = [];

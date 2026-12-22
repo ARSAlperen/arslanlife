@@ -1,5 +1,5 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.24.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.25.0";
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {
@@ -22,7 +22,7 @@ export function huyHtml() {
 // Yalnız kişisel kayıtta durur; eşin telefonundaki uygulama bu alanı okumaz ve göstermez.
 export const SURPRIZ_SOZ = /sürpriz|gizlice|gizli|çaktırma|belli etme|haberi olma/i;
 // Bu işler eşin görebileceği hiçbir yere yazmaz. Listede olmayan iş sürpriz konuşmasında onaya düşer.
-export const GIZLI_GUVENLI = ["surpriz_ekle", "surpriz_not", "surpriz_adim", "surpriz_sil", "hatirla", "unut", "ozel_gorev_ekle", "not_ekle", "ara", "ya_olursa", "yapamadim", "ekran_ac"];
+export const GIZLI_GUVENLI = ["surpriz_ekle", "surpriz_not", "surpriz_adim", "surpriz_sil", "hatirla", "unut", "ozel_gorev_ekle", "not_ekle", "ara", "ya_olursa", "yapamadim", "ekran_ac", "dedektif", "karar", "yer_kaydet"];
 export const surprizler = () => (Array.isArray(state.jarvis?.surpriz) ? state.jarvis.surpriz : []);
 const gunAdi = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
 export const surprizSozu = (s) => `${s.ad}${s.tarih ? ` (${gunAdi(s.tarih)})` : ""}${s.butce ? `, bütçe ${Number(s.butce).toLocaleString("tr-TR")} ₺` : ""}${s.adimlar.length ? `, ${s.adimlar.filter(a => a.bitti).length}/${s.adimlar.length} adım` : ""}`;
@@ -33,4 +33,16 @@ export function surprizHtml() {
     ${surprizler().map(s => `<div style="margin-top:12px;"><div class="row"><b style="flex:1;">${escapeHtml(surprizSozu(s))}</b><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisSurprizSil(${s.id})">🗑️</button></div>
       ${s.adimlar.map(a => `<label class="jv-not ${a.bitti ? "geri" : ""}"><input type="checkbox" style="width:auto;margin:0;" ${a.bitti ? "checked" : ""} onchange="jarvisSurprizAdim(${s.id}, ${a.id})" /><span>${escapeHtml(a.metin)}</span></label>`).join("")}
       ${s.notlar.map(n => `<div class="muted" style="margin-top:4px;">• ${escapeHtml(n.metin)}</div>`).join("")}</div>`).join("") || `<div class="muted" style="margin-top:8px;">“${es} için gizlice doğum günü planlayalım” de, gerisini birlikte kuralım.</div>`}`;
+}
+
+// ---- karar: jarvis.kararlar [{ id, konu, cevap, neden, durum: ""|"tamam"|"olmaz", red }] ----
+export const KARAR_RED = { yemek: ["Canım istemiyor", "Uğraştırır", "Yeni yedim"], izle: ["Havamda değilim", "Çok uzun", "İzledim"], is: ["Gücüm yok", "Acil değil", "Vakit yetmez"], genel: ["Canım istemiyor", "Vakit yok", "Pahalı"] };
+export const kararBul = (id) => (state.jarvis?.kararlar || []).find(k => k.id === id);
+export const kararGecmisi = () => (state.jarvis?.kararlar || []).slice(0, 15).map(k => `${k.konu}: ${k.cevap} → ${k.durum === "olmaz" ? `istemedi${k.red ? ` (${k.red})` : ""}` : k.durum === "tamam" ? "beğendi" : "yanıtsız"}`).join("; ");
+export function kararHtml(id) {
+  const k = kararBul(id);
+  if (!k) return "";
+  const r = KARAR_RED[k.konu] || KARAR_RED.genel;
+  return `<div class="jv-karar"><small class="muted">Kararım</small><b>${escapeHtml(k.cevap)}</b><div>${escapeHtml(k.neden)}</div>${k.durum === "tamam" ? "<small>✓ Anlaştık</small>" : k.durum === "olmaz" ? `<small class="muted">Olmadı${k.red ? `: ${escapeHtml(k.red)}` : ""}</small>`
+    : `<div class="chip-wrap" style="margin:8px 0 0;"><button class="chip active-cyan" onclick="jarvisKarar(${k.id}, true)">Tamam, öyle olsun</button>${r.map(s => `<button class="chip" onclick="jarvisKarar(${k.id}, false, this.textContent)">${s}</button>`).join("")}</div>`}</div>`;
 }
