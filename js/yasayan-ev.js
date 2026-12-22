@@ -45,9 +45,10 @@ const olur = (x) => { const n = veri.kisiler.filter(k => k.oda === x.oda).length
 function olaySec(kim) { const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
 function kedilerCiz() { return an.iki ? olayCiz(an.iki) : [an.luna, an.ra].filter(Boolean).map(olayCiz).join(""); }
 function sahneDegis() {
+  const kalan = soz?.sahne ? soz.kim : ""; // yerinden söz eden kedi, sözü ekrandayken yerinden kalkmaz
   if (an.iki) { an.iki = null; olaySec("luna"); olaySec("ra"); }
-  else if (Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
-  else olaySec(sira++ % 2 ? "ra" : "luna");
+  else if (!kalan && Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
+  else olaySec(kalan ? (kalan === "ra" ? "luna" : "ra") : sira++ % 2 ? "ra" : "luna");
   olaySn = 0;
   olayBekle = an.iki ? 7 : 50 + Math.random() * 20;
   // Işık kedinin gittiği odada da yanar; gündüz yalnız kedi katmanı yenilenir.
@@ -56,16 +57,17 @@ function sahneDegis() {
 
 // ---- konuşma ----
 let soz = null, kuyruk = [], sozSn = 0, tur = 0, son = [], ilk = "";
-// Kendiliğinden söz yaklaşık dakikada birdir ve yeni sahnenin başında gelir; arada balon sabit durur. Atışmanın devamı okuma hızında akar.
-const SESSIZ = 45;
-const vakti = () => (kuyruk.length ? sozSn >= surec(soz.soz) + 1 : sozSn >= SESSIZ && olaySn >= 4 && olaySn < 20);
+// Kendiliğinden söz beş dakikada birdir (ekrandan ayrı geçen süre de sayılır); arada son söz balonda kalır. Atışmanın devamı okuma hızında akar.
+const SESSIZ = 5 * 60000;
+let sozAn = 0;
+const vakti = () => (kuyruk.length ? sozSn >= surec(soz.soz) + 1 : Date.now() - sozAn >= SESSIZ && olaySn >= 4 && olaySn < 20);
 const surec = (s) => Math.min(11, 4.5 + s.length * 0.055);
 function taze() { const t = oku(TAZE); return t.gun === todayISO() ? t : { l: [], at: [] }; }
 const yeni = (l, f) => l.filter(x => !son.includes(f(x)));
 function sonrakiSoz(kim = "") {
   if (kuyruk.length && !kim) return kuyruk.shift();
   kuyruk = [];
-  const t = taze(), yardim = yeni(yardimSozleri(veri.olgu), x => x.soz), olay = (k) => { const o = an.iki || an[k]; return o ? yeni((OLAY_SOZ[o.id] || []).map(s => ({ kim: k, soz: s })), x => x.soz) : []; };
+  const t = taze(), yardim = yeni(yardimSozleri(veri.olgu), x => x.soz), olay = (k) => { const o = an.iki || an[k]; return o ? yeni((OLAY_SOZ[o.id] || []).map(s => ({ kim: k, soz: s, sahne: 1 })), x => x.soz) : []; };
   if (kim) return rast([...olay(kim), ...yeni(t.l || [], x => x.soz).filter(x => x.kim === kim), ...yardim.filter(x => x.kim === kim)]) || rast(OLAY_SOZ[kim === "luna" ? "minder" : "otur"].map(s => ({ kim, soz: s })));
   const adim = tur++ % 5;
   if (adim % 2 === 0 && yardim.length) return yardim[0];
@@ -79,6 +81,7 @@ function sonrakiSoz(kim = "") {
 function konus(s) {
   soz = s;
   sozSn = 0;
+  sozAn = Date.now();
   son = [...son, s.soz].slice(-45);
   const b = el("yuBalon");
   if (!b) return;
@@ -160,7 +163,7 @@ export function yasayanCiz(v) {
   imza = yeniImza;
   ["luna", "ra"].forEach(k => { if (!an[k] || !olur(an[k])) olaySec(k); });
   // Önemli olan önce: açılışta ve o anın cümlesi değişince ilk söz odur.
-  if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; son.push(soz.soz); kuyruk = []; }
+  if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; sozAn = Date.now(); son.push(soz.soz); kuyruk = []; }
   const ikinci = v.s.d2 ? [v.s.d2, v.s.i2] : v.s.i === "jarvisGunAc()" ? ["🎲 Ne yapsam?", "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')"] : ["☀️ Günüm", "jarvisGunAc()"];
   kutu.innerHTML = `<div class="yu-ust"><span class="kk-tarih">${escapeHtml(v.tarih)}${v.kilik ? ` <button class="kl-rozet" onclick="kilikGor()">${v.kilik.ikon} ${escapeHtml(v.kilik.ad)}</button>` : ""}</span><span class="yu-sec">${mod === "roman" ? `<button title="Baştan çiz" onclick="yuBastan()">🎲</button>` : ""}<button class="${mod === "ev" ? "acik" : ""}" title="Ev" onclick="yuMod('ev')">🏠</button><button class="${mod === "roman" ? "acik" : ""}" title="Çizgi roman" onclick="yuMod('roman')">💥</button><button class="${sabit ? "acik" : ""}" title="${sabit ? "Sabitlemeyi kaldır" : "Bunu sabitle"}" onclick="yuSabitle()">📌</button></span></div>
     <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div></div>
