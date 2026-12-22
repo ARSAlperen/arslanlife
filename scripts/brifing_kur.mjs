@@ -16,7 +16,7 @@ for (const p of g.kisiler) {
     const kimlik = B.brifingKimlik(p.profil, b.tarih, b.dilim);
     if (sira[kimlik] === b.an) continue; // Telefon bunu daha taze bilgiyle hazırlamış.
     const m = B.brifingMetni({
-      dilim: b.dilim, tarih: b.tarih, ad: p.ad, shared: g.shared, ev: g.ev, bugun: null,
+      dilim: b.dilim, tarih: b.tarih, ad: p.ad, shared: g.shared, ev: g.ev, bugun: null, takvim: jarvis.takvim,
       hava: g.hava[b.tarih] || null, havaYarin: g.hava[B.gunEkle(b.tarih, 1)] || null, spor: p.spor ? B.sporSozu(p.spor, b.tarih) : ""
     });
     cikti.push({ kanal: p.kanal, kimlik, an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...m });

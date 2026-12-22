@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.21.0";
-import { getNtfyTopic } from "./notify.js?v=8.21.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.21.0";
-import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.21.0";
-import { loadSmartHomeData } from "./ev.js?v=8.21.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.21.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.22.0";
+import { getNtfyTopic } from "./notify.js?v=8.22.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.22.0";
+import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.22.0";
+import { loadSmartHomeData } from "./ev.js?v=8.22.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.22.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -24,7 +24,7 @@ export function brifingHazirla(dilim, tarih) {
     gun = { biten, protein: gebe ? 0 : Math.round(getDayNutrition(bugun).totals.protein), proteinHedef: Math.round(Number(gunHedefi().protein) || 0) };
   }
   return brifingMetni({
-    dilim, tarih, ad: profileDisplayName(), shared: state.shared, ev, bugun: gun,
+    dilim, tarih, ad: profileDisplayName(), shared: state.shared, ev, bugun: gun, takvim: state.jarvis?.takvim,
     hava: getForecastForDate(tarih), havaYarin: getForecastForDate(yarin), spor: gebe ? "" : sporSozu(state.spor, tarih)
   });
 }
