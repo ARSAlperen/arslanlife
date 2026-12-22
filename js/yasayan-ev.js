@@ -1,10 +1,10 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.34.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.34.0";
-import { showToast } from "./ui.js?v=8.34.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.34.0";
-import { OLAY, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.34.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.34.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.34.1";
+import { showToast } from "./ui.js?v=8.34.1";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.34.1";
+import { OLAY, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.34.1";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -32,7 +32,7 @@ export function yuSabitle() {
 
 // ---- kediler ne yapıyor ----
 const YAN = new Set(["klavye", "bardak", "koltuk", "hakem"]);
-let veri = null, imza = "", an = { luna: null, ra: null, iki: null }, olaySn = 0, olayBekle = 26, sira = 0;
+let veri = null, imza = "", an = { luna: null, ra: null, iki: null }, olaySn = 0, olayBekle = 50, sira = 0;
 function uygunlar(kim) {
   const s = new Date().getHours(), gece = s >= 23 || s < 7, diger = an[kim === "luna" ? "ra" : "luna"], dolu = (o) => veri.kisiler.some(k => k.oda === o);
   let l = OLAY.filter(x => x.kim === kim && x.id !== an[kim]?.id && x.oda !== diger?.oda && olur(x));
@@ -49,13 +49,16 @@ function sahneDegis() {
   else if (Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
   else olaySec(sira++ % 2 ? "ra" : "luna");
   olaySn = 0;
-  olayBekle = an.iki ? 7 : 22 + Math.random() * 12;
+  olayBekle = an.iki ? 7 : 50 + Math.random() * 20;
   // Işık kedinin gittiği odada da yanar; gündüz yalnız kedi katmanı yenilenir.
   if (veri.gece) evYaz(); else { const g = el("yuKediler"); if (g) g.innerHTML = kedilerCiz(); }
 }
 
 // ---- konuşma ----
 let soz = null, kuyruk = [], sozSn = 0, tur = 0, son = [], ilk = "";
+// Kendiliğinden söz yaklaşık dakikada birdir ve yeni sahnenin başında gelir; arada balon sabit durur. Atışmanın devamı okuma hızında akar.
+const SESSIZ = 45;
+const vakti = () => (kuyruk.length ? sozSn >= surec(soz.soz) + 1 : sozSn >= SESSIZ && olaySn >= 4 && olaySn < 20);
 const surec = (s) => Math.min(11, 4.5 + s.length * 0.055);
 function taze() { const t = oku(TAZE); return t.gun === todayISO() ? t : { l: [], at: [] }; }
 const yeni = (l, f) => l.filter(x => !son.includes(f(x)));
@@ -68,7 +71,7 @@ function sonrakiSoz(kim = "") {
   if (adim % 2 === 0 && yardim.length) return yardim[0];
   if (adim === 3) {
     const a = rast(yeni([...KEDI_ATISMA, ...(t.at || [])], x => x[0][1]));
-    if (a) { kuyruk = a.slice(1).map(([k, s]) => ({ kim: k, soz: s, kisa: 1 })); return { kim: a[0][0], soz: a[0][1], kisa: 1 }; }
+    if (a) { kuyruk = a.slice(1).map(([k, s]) => ({ kim: k, soz: s })); return { kim: a[0][0], soz: a[0][1] }; }
   }
   const k = tur % 2 ? "ra" : "luna";
   return rast([...olay(k), ...yeni(t.l || [], x => x.soz)]) || yardim[0] || rast(olay(k === "ra" ? "luna" : "ra")) || { kim: k, soz: rast(OLAY_SOZ[k === "ra" ? "otur" : "minder"]) };
@@ -181,7 +184,8 @@ function baslat() {
     if (++ekranSn === 25) tazeSozAl();
     if (ustMod() !== (el("yuBalon") ? "ev" : "roman")) { window.kkCiz?.(); return; }
     if (!el("yuBalon")) return;
-    if (++sozSn >= (soz.kisa ? surec(soz.soz) - 1.5 : surec(soz.soz))) konus(sonrakiSoz());
+    sozSn++;
+    if (vakti()) konus(sonrakiSoz());
     if (++olaySn >= olayBekle && !kuyruk.length) sahneDegis();
   }, 1000);
   const k = el("kkUst");

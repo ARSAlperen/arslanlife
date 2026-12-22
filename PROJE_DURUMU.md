@@ -173,6 +173,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Gerçek veriler `anaekran.js` `ustVeri()` içinde toplanır. Hava `simdikiHava()`, çatıdaki kar `karBirikimi()` (son 18 saat). Odadaki insanlar plandan tahmindir, konum değildir.
 - Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.** Gebelikte ağırlık ve efekt karesi çıkmaz (`nazik`).
 - Görünüm: 07-10 ve 18-21 çizgi roman, kalan saatlerde ev. Seçim `arslanlife_ust` anahtarında, telefona özel.
+- Kediler kendiliğinden dakikada bir konuşur (`vakti()`); kişi 8 saniyede biri çok sık buldu, sıklaştırma. Dokununca hemen konuşurlar.
 - Günlük taze sözler tek Gemini isteğidir (`arslanlife_kedi_soz`); isteğe yalnız gün ve hava girer.
 - Kediler üç boyutlu oyuncak görünümlü çizimdir (kişi on taslaktan seçti, fotoğraf kesiği istemedi). `kedi/*.webp` ve `js/kedi-poz.js` dosyalarını `tools/kedi_ciz.mjs` üretir; elle değiştirme, çizimi değiştirip betiği yeniden çalıştır. Işık önceden işlenir, çünkü canlı SVG süzgeci telefonu yorar. Pozlar: otur, tostum, kivrik, kos, pati, bakan, sarkan; kuyruk, bacak, pati ve göz kapağı ayrı katmandır.
 
