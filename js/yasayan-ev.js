@@ -1,10 +1,13 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.34.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.34.0";
-import { showToast } from "./ui.js?v=8.34.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.34.0";
-import { OLAY, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.34.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.37.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.37.0";
+import { showToast } from "./ui.js?v=8.37.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.37.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.37.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.37.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.37.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.37.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -32,43 +35,51 @@ export function yuSabitle() {
 
 // ---- kediler ne yapıyor ----
 const YAN = new Set(["klavye", "bardak", "koltuk", "hakem"]);
-let veri = null, imza = "", an = { luna: null, ra: null, iki: null }, olaySn = 0, olayBekle = 26, sira = 0;
+let veri = null, imza = "", an = { luna: null, ra: null, iki: null }, olaySn = 0, olayBekle = 50, sira = 0;
 function uygunlar(kim) {
   const s = new Date().getHours(), gece = s >= 23 || s < 7, diger = an[kim === "luna" ? "ra" : "luna"], dolu = (o) => veri.kisiler.some(k => k.oda === o);
-  let l = OLAY.filter(x => x.kim === kim && x.id !== an[kim]?.id && x.oda !== diger?.oda && olur(x));
+  let l = OLAY.filter(x => x.kim === kim && x.id !== an[kim]?.id && (x.oda !== diger?.oda) && !(x.oda === "cati" && zorunlu(kim === "luna" ? "ra" : "luna")) && olur(x));
   if (kim === "ra" && veri.olgu.supurge && !dolu("salon") && diger?.oda !== "salon") l = l.filter(x => x.id === "supurge");
   else if (gece) { const u = l.filter(x => ["yatak", "yayil", "minder", "otur", "besik", "dolap"].includes(x.id)); if (u.length) l = u; }
   else if (veri.kar && Math.random() < 0.3) { const u = l.filter(x => x.id === "kar"); if (u.length) l = u; }
   return l;
 }
 const olur = (x) => { const n = veri.kisiler.filter(k => k.oda === x.oda).length; return !(x.ne && !x.ne(veri)) && !(x.bos && n) && (!n || (YAN.has(x.id) && n === 1)); };
-function olaySec(kim) { const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
+// Sebebi olan sahne (küs, zarf, çalınan iş) rastgele sahnenin önüne geçer.
+const zorunlu = (kim) => { const h = veri.hayat || {}; return kim === "luna" ? (h.kus ? HAYAT.kus : h.tuvalet ? HAYAT.tuvalet : h.posta ? HAYAT.posta : null) : h.calinti ? HAYAT.calinti : null; };
+function olaySec(kim) { const z = zorunlu(kim); if (z) { an[kim] = z; return; } const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
 function kedilerCiz() { return an.iki ? olayCiz(an.iki) : [an.luna, an.ra].filter(Boolean).map(olayCiz).join(""); }
 function sahneDegis() {
+  if (an.luna?.id === "tuvalet" && !an.iki) { lunaTuvaletBitti(veri.hayat.tuvalet); veri.hayat.tuvalet = 0; }
+  const kalan = soz?.sahne ? soz.kim : ""; // yerinden söz eden kedi, sözü ekrandayken yerinden kalkmaz
   if (an.iki) { an.iki = null; olaySec("luna"); olaySec("ra"); }
-  else if (Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
-  else olaySec(sira++ % 2 ? "ra" : "luna");
+  else if (!kalan && !zorunlu("luna") && !zorunlu("ra") && Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
+  else olaySec(kalan ? (kalan === "ra" ? "luna" : "ra") : sira++ % 2 ? "ra" : "luna");
   olaySn = 0;
-  olayBekle = an.iki ? 7 : 22 + Math.random() * 12;
+  olayBekle = an.iki ? 7 : 50 + Math.random() * 20;
   // Işık kedinin gittiği odada da yanar; gündüz yalnız kedi katmanı yenilenir.
   if (veri.gece) evYaz(); else { const g = el("yuKediler"); if (g) g.innerHTML = kedilerCiz(); }
 }
 
 // ---- konuşma ----
 let soz = null, kuyruk = [], sozSn = 0, tur = 0, son = [], ilk = "";
+// Kendiliğinden söz beş dakikada birdir (ekrandan ayrı geçen süre de sayılır); arada son söz balonda kalır. Atışmanın devamı okuma hızında akar.
+const SESSIZ = 5 * 60000;
+let sozAn = 0;
+const vakti = () => (kuyruk.length ? sozSn >= surec(soz.soz) + 1 : Date.now() - sozAn >= SESSIZ && olaySn >= 4 && olaySn < 20);
 const surec = (s) => Math.min(11, 4.5 + s.length * 0.055);
 function taze() { const t = oku(TAZE); return t.gun === todayISO() ? t : { l: [], at: [] }; }
 const yeni = (l, f) => l.filter(x => !son.includes(f(x)));
 function sonrakiSoz(kim = "") {
   if (kuyruk.length && !kim) return kuyruk.shift();
   kuyruk = [];
-  const t = taze(), yardim = yeni(yardimSozleri(veri.olgu), x => x.soz), olay = (k) => { const o = an.iki || an[k]; return o ? yeni((OLAY_SOZ[o.id] || []).map(s => ({ kim: k, soz: s })), x => x.soz) : []; };
+  const t = taze(), yardim = yeni(yardimSozleri(veri.olgu), x => x.soz), olay = (k) => { const o = an.iki || an[k]; return o ? yeni((OLAY_SOZ[o.id] || []).map(s => ({ kim: k, soz: s, sahne: 1 })), x => x.soz) : []; };
   if (kim) return rast([...olay(kim), ...yeni(t.l || [], x => x.soz).filter(x => x.kim === kim), ...yardim.filter(x => x.kim === kim)]) || rast(OLAY_SOZ[kim === "luna" ? "minder" : "otur"].map(s => ({ kim, soz: s })));
   const adim = tur++ % 5;
   if (adim % 2 === 0 && yardim.length) return yardim[0];
   if (adim === 3) {
     const a = rast(yeni([...KEDI_ATISMA, ...(t.at || [])], x => x[0][1]));
-    if (a) { kuyruk = a.slice(1).map(([k, s]) => ({ kim: k, soz: s, kisa: 1 })); return { kim: a[0][0], soz: a[0][1], kisa: 1 }; }
+    if (a) { kuyruk = a.slice(1).map(([k, s]) => ({ kim: k, soz: s })); return { kim: a[0][0], soz: a[0][1] }; }
   }
   const k = tur % 2 ? "ra" : "luna";
   return rast([...olay(k), ...yeni(t.l || [], x => x.soz)]) || yardim[0] || rast(olay(k === "ra" ? "luna" : "ra")) || { kim: k, soz: rast(OLAY_SOZ[k === "ra" ? "otur" : "minder"]) };
@@ -76,6 +87,7 @@ function sonrakiSoz(kim = "") {
 function konus(s) {
   soz = s;
   sozSn = 0;
+  sozAn = Date.now();
   son = [...son, s.soz].slice(-45);
   const b = el("yuBalon");
   if (!b) return;
@@ -127,8 +139,9 @@ function hikaye() {
     : n.tur === "yemek" ? { kim: "cift", ust, soz: sec(["Geciken bulaşığı yıkar!", "Kediler masaya bakmasın!", "Sofrayı kuran tatlıyı seçer!"]) }
     : n.tur === "etkinlik" ? { kim: sec(["cift", "luna"]), ust, soz: sec(["Hazır mıyız? Beş dakikaya çıkıyoruz.", "Anahtar, telefon, atkı. Tamam!", "Bunu kaçırmak yok."]) }
     : { kim: sec(["luna", "ra"], 2), ust, soz: sec(["Git, kazan, gel. Mama pahalı.", "Sen çalış, ben denetlerim.", "Akşama kadar ev bizde. Merak etme. Biraz et."]) };
-  return { kareler: [bir, iki, uc], t };
+  return { kareler: [bir, iki, sonKare(n, veri.nazik) || uc], t };
 }
+export const yuCizYeniden = () => ustYenile();
 export function yuBastan() { bastan++; ustYenile(); }
 
 // ---- çizim ----
@@ -141,7 +154,7 @@ function evYaz() {
   if (veri.kisiler.some(x => x.oda === "yatak")) lamba.yatak = 0;
   ["calisma", "mutfak", "salon", "spor", "bebek"].forEach(o => {
     const l = veri.kisiler.filter(x => x.oda === o);
-    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !x.hamile ? "halter" : "", x.hamile)).join("") };
+    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : o === "salon" ? 42 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !x.hamile ? "halter" : "", x.hamile)).join("") };
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };
@@ -152,21 +165,33 @@ const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
-  ["luna", "ra"].forEach(k => { if (!an[k] || !olur(an[k])) olaySec(k); });
+  ["luna", "ra"].forEach(k => { const z = zorunlu(k); if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });
+  if (an.iki && (zorunlu("luna") || zorunlu("ra"))) an.iki = null;
   // Önemli olan önce: açılışta ve o anın cümlesi değişince ilk söz odur.
-  if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; son.push(soz.soz); kuyruk = []; }
+  if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; sozAn = Date.now(); son.push(soz.soz); kuyruk = []; }
   const ikinci = v.s.d2 ? [v.s.d2, v.s.i2] : v.s.i === "jarvisGunAc()" ? ["🎲 Ne yapsam?", "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')"] : ["☀️ Günüm", "jarvisGunAc()"];
   kutu.innerHTML = `<div class="yu-ust"><span class="kk-tarih">${escapeHtml(v.tarih)}${v.kilik ? ` <button class="kl-rozet" onclick="kilikGor()">${v.kilik.ikon} ${escapeHtml(v.kilik.ad)}</button>` : ""}</span><span class="yu-sec">${mod === "roman" ? `<button title="Baştan çiz" onclick="yuBastan()">🎲</button>` : ""}<button class="${mod === "ev" ? "acik" : ""}" title="Ev" onclick="yuMod('ev')">🏠</button><button class="${mod === "roman" ? "acik" : ""}" title="Çizgi roman" onclick="yuMod('roman')">💥</button><button class="${sabit ? "acik" : ""}" title="${sabit ? "Sabitlemeyi kaldır" : "Bunu sabitle"}" onclick="yuSabitle()">📌</button></span></div>
-    <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div></div>
+    <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div>${mod === "roman" ? romanAlt(v.sirada, v.nazik) : ""}</div>
     <div class="kk-an"><button onclick="${v.s.i}">${escapeHtml(v.s.d)}</button><button class="ikinci" onclick="${ikinci[1]}">${ikinci[0]}</button></div>`;
   if (mod === "ev") evYaz();
   else { const h = hikaye(); el("yuSahne").innerHTML = romanCiz(h.kareler, h.t); }
   baslat();
 }
 export function yuUyku() { const s = new Date().getHours(); if (s >= 21 || s < 4) window.askJarvisQuick("İyi geceler", "ev"); else window.openApp("vucut"); }
+
+// ---- kutlama: ekran görünürken bir kez, dokununca ya da dokuz saniyede kapanır ----
+function kutla() {
+  const k = document.querySelector("#kkUst .yu");
+  if (!k || k.querySelector(".yu-kutla")) return;
+  const x = kutlamaAl();
+  if (!x) return;
+  k.insertAdjacentHTML("beforeend", kutlamaCiz(x));
+  const p = k.lastElementChild;
+  setTimeout(() => p.remove(), 9000);
+}
 
 // ---- saat: yalnız ana ekran görünürken çalışır ----
 let kuruldu = false;
@@ -179,9 +204,11 @@ function baslat() {
   setInterval(() => {
     if (!gorunur()) return;
     if (++ekranSn === 25) tazeSozAl();
+    if (ekranSn > 1) kutla();
     if (ustMod() !== (el("yuBalon") ? "ev" : "roman")) { window.kkCiz?.(); return; }
     if (!el("yuBalon")) return;
-    if (++sozSn >= (soz.kisa ? surec(soz.soz) - 1.5 : surec(soz.soz))) konus(sonrakiSoz());
+    sozSn++;
+    if (vakti()) konus(sonrakiSoz());
     if (++olaySn >= olayBekle && !kuyruk.length) sahneDegis();
   }, 1000);
   const k = el("kkUst");
@@ -189,6 +216,15 @@ function baslat() {
     const g = e.target.closest?.("[data-kedi]");
     if (!g || !el("yuBalon")) return;
     e.stopPropagation();
+    const s = an[g.dataset.kedi];
+    if (s?.panel) { window.kkPanel(s.panel); return; }
+    if (s?.id === "kus") {
+      const kalan = kusDokun();
+      window.kkCiz();
+      hareket("luna", "yu-zipla");
+      konus({ kim: "luna", soz: kalan ? "Yumuşamadım. Biraz yumuşadım. Bir kere daha dokun." : "Tamam, barıştık. Ama bunu hatırlayacağım. Mama ile unutabilirim." });
+      return;
+    }
     hareket(g.dataset.kedi, "yu-zipla");
     konus(sonrakiSoz(g.dataset.kedi));
   }, true);

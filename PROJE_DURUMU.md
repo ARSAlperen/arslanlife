@@ -167,12 +167,37 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
 
+### Çizgi roman, paket 3 (v8.37.0)
+- `js/roman.js` işler ve paneller, `js/roman-cizim.js` kapak, yarım kare ve kitap sayfaları. Günlük üç karelik sayfa hâlâ `ev-cizim.js` `romanCiz()`.
+- Pazar sayısı: `sayiHazirla()` pazar 08:00'den sonra ilk açılışta o haftayı basar, kaçarsa sonraki gün tamamlar. Dizin `shared.romanSayi`, sayfalar `radar/sayi_<pazar>` belgesinde. Yapay zekâya yalnız sayılar, yemek ve film adı gider; bozuk sayfanın yerine hazır sayfa basılır.
+- Yarım kare: günün sahnesi tarihten seçilir (iki telefonda aynı). Eşin balonu ikisi de yazana kadar gösterilmez.
+- Kitap: `shared.bebekSesi` her hafta bir sayfa, `shared.kitapNot` anne babanın satırı. Doğum tarihi gelince kapak ve son sayfa değişir.
+- Paylaşma: `resimYap()` SVG'yi resme çevirir, kedi görselleri gömülür, `.yu-kirp` katmanı atılır. Safari süre aşımında paylaşmayı reddederse ikinci dokunuş paneli açılır.
+- Aynı ekranda iki sayfa varsa `romanCiz(..., on)` öneki farklı olmalı, yoksa kareler birbirinin kırpmasını kullanır.
+
+### Dolan ev, paket 2 (v8.36.0)
+- `js/ev-esya.js` `esyaVeri()` sayıları verir, `ev-cizim.js` çizer. Yeni kayıt istemez: spor eşyası iki kişinin antrenman toplamından (`sehirOku()`, 10'da bir), sırtlar okunan kitaptan, afişler son izlenen üç filmden gelir.
+- Bebek odası `BEBEK_PARCA`: `[hafta, ad, çizim]`, 13. haftadan 37. haftaya her hafta bir parça. Gebelik kaydı yoksa ya da tarih geçtiyse oda tamdır. Dizi sırası çizim sırasıdır (arkadan öne).
+- Çerçeve: `shared.cerceve` yalnız dizindir, görüntü `rooms/{oda}/radar/foto_<id>` belgesinde (`v` 1000 px, `k` 170 px). Depoya fotoğraf koyma. Silerken önce görüntü boşaltılır, sonra dizin kapanır.
+- Saksı en susuz bitkiyi gösterir, dokununca `evSula()` sulandı yazar (geri alınır). Hava yalnız üç saatten taze PM2.5 ile: 35 üstü toz, 12 ve altı ışıltı.
+- `lunaTuvalet()`: gerçek kum kabı kaydı 90 dakikadan yeniyse sahne bir kez oynar. Ra için böyle bir veri yok.
+- Odaların içindeki dokunma alanları `dokunus()` ile konur; gece örtüsü ve ışık `pointer-events="none"` kalmalı.
+
+### Evin hayatı, paket 1 (v8.35.0)
+- `js/ev-hayat.js` kararları verir: `ozelGun()` (yılbaşı, ulusal günler, dini bayramlar, kişisel `specialDays`), `simdikiYer()`/`esinYeri()`, `calinti()`, `kusMu()`, `kutlamaBak()`/`kutlamaAl()`. Süslerin çizimi `ev-cizim.js` `susler()`.
+- **Dini bayram tarihleri `BAYRAM` dizisinde elle durur (2027 var). Her yıl Diyanet takviminden ekle.** 10 Kasım'da bayrak yarıdadır, süs ve şaka yok.
+- Kişiler önce gerçekte bilinen anla (süren antrenman, mutfak kipi, sahne, yatış saati) yerleşir, yoksa plandan tahmin edilir. Eşin yeri `shared.gunDurum` `yer` ve `yerAn` alanlarından okunur, süresi dolunca tahmine döner.
+- `HAYAT` sahneleri (çalınan iş, zarf, küs) rastgele sahnenin önüne geçer (`zorunlu()`); `panel` alanı olan sahnede kediye dokununca panel açılır. Görevlerde `ertele` sayacı tutulur; 3 olunca Ra getirir, günde bir iş, sürpriz sözleri hariç.
+- `shared.kutlama` profil ve tür başına tek kayıttır (id sabit), birikmez.
+- SVG'de `transform` özniteliği olan gruba canlandırma sınıfı koyma: dışarıda `yu-yer` grubu, içeride hareketli grup olsun.
+
 ### Yaşayan ev: Luna, Ra ve çizgi roman (v8.34.0)
 - Ana ekranda JARVIS kutusunun **üstü** `js/yasayan-ev.js` ile çizilir; altı değişmedi. Gün şeridi (`yay`) kaldırıldı, sıradaki durak evde parlayan odanın etiketindedir.
 - `js/ev-cizim.js` yalnız çizim (odalar, hava, `OLAY` yaramazlıkları, çizgi roman kareleri), `js/kedi-soz.js` yalnız söz. Yeni yaramazlık: `OLAY` satırı ekle, aynı kimlikle `OLAY_SOZ` yaz.
 - Gerçek veriler `anaekran.js` `ustVeri()` içinde toplanır. Hava `simdikiHava()`, çatıdaki kar `karBirikimi()` (son 18 saat). Odadaki insanlar plandan tahmindir, konum değildir.
 - Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.** Gebelikte ağırlık ve efekt karesi çıkmaz (`nazik`).
 - Görünüm: 07-10 ve 18-21 çizgi roman, kalan saatlerde ev. Seçim `arslanlife_ust` anahtarında, telefona özel.
+- Kediler kendiliğinden beş dakikada bir konuşur (`SESSIZ`); söz sonrakine kadar ekranda kalır. Kişi 8 saniyeyi de bir dakikayı da sık buldu, sıklaştırma. Dokununca hemen konuşurlar.
 - Günlük taze sözler tek Gemini isteğidir (`arslanlife_kedi_soz`); isteğe yalnız gün ve hava girer.
 - Kediler üç boyutlu oyuncak görünümlü çizimdir (kişi on taslaktan seçti, fotoğraf kesiği istemedi). `kedi/*.webp` ve `js/kedi-poz.js` dosyalarını `tools/kedi_ciz.mjs` üretir; elle değiştirme, çizimi değiştirip betiği yeniden çalıştır. Işık önceden işlenir, çünkü canlı SVG süzgeci telefonu yorar. Pozlar: otur, tostum, kivrik, kos, pati, bakan, sarkan; kuyruk, bacak, pati ve göz kapağı ayrı katmandır.
 

@@ -1,18 +1,19 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.34.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.34.0";
-import { showToast } from "./ui.js?v=8.34.0";
-import { panelEkle } from "./panel.js?v=8.34.0";
-import { ruhKur } from "./yolculuk.js?v=8.34.0";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.34.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.34.0";
-import { getPendingTasks } from "./liste.js?v=8.34.0";
-import { ensurePregnancyState } from "./gebelik.js?v=8.34.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.34.0";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.34.0";
-import { gunEkle } from "./brifing.js?v=8.34.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.34.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.37.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.37.0";
+import { showToast } from "./ui.js?v=8.37.0";
+import { panelEkle } from "./panel.js?v=8.37.0";
+import { ruhKur } from "./yolculuk.js?v=8.37.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.37.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.37.0";
+import { getPendingTasks } from "./liste.js?v=8.37.0";
+import { ensurePregnancyState } from "./gebelik.js?v=8.37.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.37.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.37.0";
+import { gunEkle } from "./brifing.js?v=8.37.0";
+import { simdikiYer } from "./ev-hayat.js?v=8.37.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.37.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -140,11 +141,12 @@ export function suruklemeKur() {
 }
 
 // ---- eşinin gözünden ----
-// Her telefon günün kısa durumunu paylaşır (öğün sayısı, su, hareket); kilo, kalori ve notlar paylaşılmaz.
+// Her telefon günün kısa durumunu paylaşır (öğün sayısı, su, hareket, antrenman/mutfak/uyku gibi o anki hâl); kilo, kalori ve notlar paylaşılmaz.
 export function gunDurumuYaz() {
   const n = getDayNutrition(todayISO()), l = Array.isArray(state.shared.gunDurum) ? state.shared.gunDurum : [], eski = l.find(x => x.id === ben());
-  const y = { tarih: todayISO(), ogun: canli(n.day.meals).length, su: Math.round(n.totals.waterMl || 0), suHedef: Math.round(gunHedefi().waterMl || 0), spor: canli(state.spor.history).some(h => h.date === todayISO()) };
-  if (eski ? Object.keys(y).every(k => eski[k] === y[k]) : !y.ogun && !y.su && !y.spor) return;
+  const y = { tarih: todayISO(), ogun: canli(n.day.meals).length, su: Math.round(n.totals.waterMl || 0), suHedef: Math.round(gunHedefi().waterMl || 0), spor: canli(state.spor.history).some(h => h.date === todayISO()), yer: simdikiYer() };
+  y.yerAn = eski?.yer === y.yer ? eski.yerAn || 0 : Date.now();
+  if (eski ? Object.keys(y).every(k => eski[k] === y[k]) : !y.ogun && !y.su && !y.spor && !y.yer) return;
   state.shared.gunDurum = [...l.filter(x => x.id !== ben()), { id: ben(), updatedAt: Date.now(), ...y }];
   saveLocal();
   pushSharedToCloud();

@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.34.0 (22 Ara 19:03 — Yaşayan ev: Luna ve Ra, gerçek hava, çizgi roman)";
+export const APP_VERSION = "8.37.0 (22 Ara 20:03 — Çizgi roman: pazar sayısı ve arşiv, sonunu seç, yarım kare, oğlunuzun kitabı, resim olarak paylaş)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
