@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.38.0";
+} from "./state.js?v=8.39.0";
 
 let db = null;
 let authUid = "";
@@ -214,6 +214,26 @@ function mergePregnancyPayload(localP, cloudP) {
   };
 }
 
+// Akış'ın ortak kayıtları (tahmin, sofra konusu, oğlumuza gazete): iki telefon aynı günü kurarsa ilk yazılan soru geçerlidir,
+// oylar ve notlar kişi kişi birleşir, kimse diğerininkini silmez.
+export function akisOrtakBirlestir(a, b) {
+  const m = new Map();
+  [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(x => {
+    if (!x?.id) return;
+    const e = m.get(x.id);
+    if (!e) { m.set(x.id, x); return; }
+    const [ilk, son] = (x.createdAt || 0) < (e.createdAt || 0) ? [x, e] : [e, x], kisi = (alan) => {
+      const o = { ...son[alan] };
+      Object.entries(ilk[alan] || {}).forEach(([k, v]) => { if (!o[k] || (v?.ts || 0) >= (o[k].ts || 0)) o[k] = v; });
+      return o;
+    };
+    const sonuc = [ilk.sonuc, son.sonuc].filter(Boolean).sort((p, q) => p.ts - q.ts)[0];
+    m.set(x.id, { ...ilk, updatedAt: Math.max(ilk.updatedAt || 0, son.updatedAt || 0), ...(ilk.oy || son.oy ? { oy: kisi("oy") } : {}), ...(ilk.notlar || son.notlar ? { notlar: kisi("notlar") } : {}), ...(sonuc ? { sonuc } : {}) });
+  });
+  const l = [...m.values()].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0) || String(p.id).localeCompare(q.id));
+  return [...l.filter(x => x.tur === "gazete").slice(0, 60), ...l.filter(x => x.tur !== "gazete").slice(0, 60)];
+}
+
 function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
@@ -282,6 +302,7 @@ function mergeSharedPayload(cloudData) {
     ayni.forEach(x => Object.entries(x.oy || {}).forEach(([kisi, v]) => { oy[kisi] = { ...(oy[kisi] || {}), ...v }; }));
     return { ...o, oy, ...(ayni.some(x => x.islendi) ? { islendi: true } : {}) };
   });
+  state.shared.akisOrtak = akisOrtakBirlestir(state.shared.akisOrtak, cs.akisOrtak);
   state.shared.musicShares = birlestirYeni("musicShares").sort(yeniOnce("ts")).slice(0, 40);
   state.shared.filmShares = birlestirYeni("filmShares").sort(yeniOnce("createdAt")).slice(0, 40);
   state.shared.smartHomeActionLogs = birlestirYeni("smartHomeActionLogs").sort(yeniOnce("ts")).slice(0, 60);

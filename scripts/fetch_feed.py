@@ -3,7 +3,7 @@
 """
 ArslanLife 0 TL Limitsiz Akış & Haber Derleyici (GitHub Actions)
 - Türkiye & Dünya güvenilir RSS kaynaklarından göstermeye layık TÜM güncel haberleri çeker.
-- Çapraz doğrulama (sourceCount): Aynı haberi veren farklı kaynakları sayar.
+- Aynı olayı anlatan haberleri tek kartta toplar (parcalar), kaynakları sayar (sourceCount).
 - Gerçek yayın tarihini (<pubDate>) okur (Son 6 saat filtresi için).
 - GEMINI_API_KEY tanımlıysa: 2-5 vurucu madde (highlights), tam okuma özeti (deep),
   gerektiğinde İki Açı (bothSides), Zaman Çizelgesi (timeline), Bana Etkisi (personalImpact)
@@ -14,8 +14,10 @@ import email.utils
 import hashlib
 import html
 import json
+import math
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -35,7 +37,9 @@ RSS_SOURCES = [
     ("ekonomi", "NTV Ekonomi", "https://www.ntv.com.tr/ekonomi.rss"),
     ("ekonomi", "Bloomberg HT", "https://www.bloomberght.com/rss"),
     ("teknoloji", "NTV Teknoloji", "https://www.ntv.com.tr/teknoloji.rss"),
-    ("spor", "NTV Spor", "https://www.ntv.com.tr/spor.rss"),
+    ("spor", "TRT Haber", "https://www.trthaber.com/spor_articles.rss"),
+    ("teknoloji", "TRT Haber", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
+    ("teknoloji", "Webrazzi", "https://webrazzi.com/feed/"),
     ("bilim", "ScienceDaily", "https://www.sciencedaily.com/rss/top/science.xml"),
 ]
 
@@ -55,6 +59,23 @@ def http_get(url, timeout=11):
         return r.read().decode("utf-8", errors="replace")
 
 
+# Bazı kaynaklar RSS yerine Atom verir (<entry>): ikisi de aynı alanlara çevrilir.
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def oge_oku(root):
+    for it in root.findall(".//item"):
+        yield {"el": it, "title": it.findtext("title") or "", "desc": it.findtext("description") or "",
+               "link": (it.findtext("link") or "").strip(), "pub": it.findtext("pubDate") or ""}
+    for it in root.findall(f".//{ATOM}entry"):
+        baglar = it.findall(f"{ATOM}link")
+        bag = next((b for b in baglar if b.attrib.get("rel", "alternate") == "alternate"), baglar[0] if baglar else None)
+        yield {"el": it, "title": it.findtext(f"{ATOM}title") or "",
+               "desc": it.findtext(f"{ATOM}summary") or it.findtext(f"{ATOM}content") or "",
+               "link": (bag.attrib.get("href", "") if bag is not None else "").strip(),
+               "pub": it.findtext(f"{ATOM}published") or it.findtext(f"{ATOM}updated") or ""}
+
+
 def strip_html(text):
     if not text:
         return ""
@@ -68,7 +89,11 @@ def parse_pubdate_ms(pub_str, fallback_ms):
     if not pub_str:
         return fallback_ms
     try:
-        dt = email.utils.parsedate_to_datetime(pub_str.strip())
+        pub_str = pub_str.strip()
+        if re.match(r"\d{4}-\d\d-\d\dT", pub_str):
+            dt = datetime.fromisoformat(pub_str.replace("Z", "+00:00"))
+        else:
+            dt = email.utils.parsedate_to_datetime(pub_str)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
         return int(dt.timestamp() * 1000)
@@ -76,20 +101,68 @@ def parse_pubdate_ms(pub_str, fallback_ms):
         return fallback_ms
 
 
-def title_tokens(title):
-    words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9]{4,}", title.lower())
-    return set(words)
+DUR = set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir ve bu da de ilk son yıl gün ayı aralık ocak kasım 2026 2027 can kaybı çıktı kişi hayatını kaybetti sayısı yükseldi ölü yaralı scientists scientist discover discovered researchers study found could may new have has about more than the and for with that this from".split())
 
 
-def find_similar_index(title, seen_token_sets):
-    toks = title_tokens(title)
-    if len(toks) < 2:
-        return -1
-    for idx, prev in enumerate(seen_token_sets):
-        inter = len(toks & prev)
-        if inter >= 3 and inter / min(len(toks), len(prev)) >= 0.62:
-            return idx
-    return -1
+def kok(metin):
+    """Türkçe ekleri atmak için sözcüğün ilk beş harfi yeter: 'davası', 'davasının' aynı köke düşer."""
+    metin = metin.replace("İ", "i").replace("I", "ı").lower()
+    return [w[:5] for w in re.findall(r"[a-zçğıöşü0-9]{3,}", metin) if w not in DUR]
+
+
+def kumele(haberler, esik=0.27):
+    """Aynı olayı anlatan haberleri toplar. Başlık iki kat ağırlıklı; az geçen sözcük daha belirleyicidir."""
+    torbalar = []
+    for h in haberler:
+        t = {}
+        for w in kok(h["title"]):
+            t[w] = t.get(w, 0) + 2
+        for w in kok(h["desc"][:260]):
+            t[w] = min(3, t.get(w, 0) + 1)
+        torbalar.append(t)
+    gecen = {}
+    for t in torbalar:
+        for w in t:
+            gecen[w] = gecen.get(w, 0) + 1
+    n = max(1, len(torbalar))
+    vek = []
+    for t in torbalar:
+        v = {w: k * math.log(1 + n / gecen[w]) for w, k in t.items()}
+        boy = math.sqrt(sum(x * x for x in v.values())) or 1
+        vek.append({w: x / boy for w, x in v.items()})
+    kumeler = []
+    for i, h in enumerate(haberler):
+        en, yer = 0, None
+        for k in kumeler:
+            for j in k:
+                ortak = set(vek[i]) & set(vek[j])
+                puan = sum(vek[i][w] * vek[j][w] for w in ortak)
+                baslik_ortak = len(set(kok(h["title"])) & set(kok(haberler[j]["title"])))
+                # Aynı kaynak iki ayrı haber için aynı kalıbı kullanabilir; ondan üç ortak sözcük istenir.
+                yeter = baslik_ortak >= (3 if h["source"] == haberler[j]["source"] else 2) and puan >= (0.14 if baslik_ortak >= 3 else esik)
+                if puan > en and yeter and abs(h["publishedAt"] - haberler[j]["publishedAt"]) < 4 * 86400000:
+                    en, yer = puan, k
+        if yer is not None:
+            yer.append(i)
+        else:
+            kumeler.append([i])
+    return kumeler
+
+
+ADRES_TUR = {"dunya": "dunya", "ekonomi": "ekonomi", "spor": "spor", "bilim-teknoloji": "teknoloji", "turkiye": "turkiye", "gundem": "turkiye"}
+
+
+def tur_bul(tur, adres):
+    m = re.search(r"/haber/([a-z-]+)/", adres or "")
+    return ADRES_TUR.get(m.group(1), tur) if m else tur
+
+
+def metin_temizle(t):
+    """Fotoğraf künyesi ve abonelik çağrısı habere ait değildir."""
+    t = re.sub(r"^\s*Kaynak,\s*[^\n]{0,60}(?:Getty Images|Shutterstock|Reuters|AFP|EPA|Anadolu|Bakanlığı)\s*", "", t or "")
+    t = re.sub(r"\[?Foto[gğ]raf\s*:[^\]\n]{0,40}\]", "", t, flags=re.I)
+    t = re.sub(r"[^.\n]*(?:WhatsApp'ta|uygulamasını indirin|Haberlerimizi takip etmek)[^.\n]*\.?", "", t)
+    return re.sub(r"[ \t]+", " ", t).strip()
 
 
 def is_worthy_news(title, desc):
@@ -158,7 +231,7 @@ def fetch_article_body_and_og(url):
         if sum(len(x) for x in paras) >= 2400 or len(paras) >= 10:
             break
 
-    body_text = "\n".join(paras)[:2600]
+    body_text = metin_temizle("\n".join(paras))[:2600]
     return og_img, body_text
 
 
@@ -166,12 +239,12 @@ def fallback_highlights_from_text(title, desc, body):
     source_txt = (body or "").replace("\n", " ").strip() or (desc or "").strip()
     if not source_txt:
         return [title]
-    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", source_txt) if len(s.strip()) >= 28]
+    sents = [s.strip() for s in re.split(r"(?<=[^\d\s][.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9\"“'])", source_txt) if len(s.strip()) >= 28]
     picks = []
     for s in sents:
         if s.lower() == title.lower():
             continue
-        clean = s[:175].rsplit(" ", 1)[0] + "." if len(s) > 175 else s
+        clean = s[:230].rsplit(" ", 1)[0] + "…" if len(s) > 230 else s
         if clean not in picks:
             picks.append(clean)
         if len(picks) >= 4:
@@ -202,7 +275,7 @@ def enrich_single_candidate(raw_item):
         "timeline": [],
         "personalImpact": None,
         "glossary": [],
-        "icebreaker": f"“Gündemde dikkat çeken bir gelişme: {title[:78]}”",
+        "icebreaker": "",
         "source": raw_item["source"],
         "sources": sources,
         "sourceCount": len(sources),
@@ -210,65 +283,56 @@ def enrich_single_candidate(raw_item):
         "url": raw_item["url"],
         "image": img,
         "publishedAt": raw_item["publishedAt"],
+        "dil": "en" if raw_item["source"] == "ScienceDaily" else "tr",
         "_rawBody": body_text or desc,
     }
 
 
 def fetch_rss_cards(max_per_source=22):
-    raw_candidates = []
-    seen_titles = {}
-    seen_token_sets = []
+    ham = []
+    gorulen = set()
     now_ms = int(time.time() * 1000)
 
     for s_idx, (cat, source_name, url) in enumerate(RSS_SOURCES):
         try:
-            xml_txt = http_get(url, timeout=13)
-            root = ET.fromstring(xml_txt)
-            items = root.findall(".//item")[:max_per_source]
+            root = ET.fromstring(http_get(url, timeout=13).lstrip("\ufeff \r\n"))
             added = 0
-            for it in items:
-                title = strip_html(it.findtext("title") or "")
-                desc = strip_html(it.findtext("description") or "")
-                link = (it.findtext("link") or "").strip()
-                pub_raw = it.findtext("pubDate") or ""
-                if not is_worthy_news(title, desc):
+            for it in list(oge_oku(root))[:max_per_source]:
+                title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
+                if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
                     continue
-                tlow = title.lower()
-                dup_idx = seen_titles.get(tlow, -1)
-                if dup_idx < 0:
-                    dup_idx = find_similar_index(title, seen_token_sets)
-                if dup_idx >= 0:
-                    # Çapraz doğrulama: farklı kaynaktan aynı haber!
-                    if source_name not in raw_candidates[dup_idx]["sources"]:
-                        raw_candidates[dup_idx]["sources"].append(source_name)
-                    continue
-
-                pub_ms = parse_pubdate_ms(pub_raw, now_ms - (added * 60000) - (s_idx * 5000))
-                cid = "news-" + hashlib.md5(f"{source_name}:{title}".encode("utf-8")).hexdigest()[:10]
-                idx = len(raw_candidates)
-                seen_titles[tlow] = idx
-                seen_token_sets.append(title_tokens(title))
-                raw_candidates.append({
-                    "id": cid,
-                    "category": cat,
+                gorulen.update((title.lower(), it["link"] or title.lower()))
+                ham.append({
+                    "id": "news-" + hashlib.md5(f"{source_name}:{title}".encode("utf-8")).hexdigest()[:10],
+                    "category": tur_bul(cat, it["link"]),
                     "source": source_name,
-                    "sources": [source_name],
                     "title": title,
                     "desc": desc,
-                    "url": link,
-                    "rss_img": extract_item_image(it),
-                    "publishedAt": pub_ms,
+                    "url": it["link"],
+                    "rss_img": extract_item_image(it["el"]),
+                    "publishedAt": min(now_ms, parse_pubdate_ms(it["pub"], now_ms - (added * 60000) - (s_idx * 5000))),
                 })
                 added += 1
+            print(f"{source_name} ({cat}): {added} haber")
         except Exception as e:
-            print(f"[WARN] RSS failed ({source_name}): {e}")
+            print(f"[WARN] RSS failed ({source_name}, {cat}): {e}")
 
-    print(f"Collected {len(raw_candidates)} worthy unique news items across {len(RSS_SOURCES)} sources.")
+    ham = [h for h in ham if now_ms - h["publishedAt"] < 5 * 86400000]
+    ham.sort(key=lambda h: h["publishedAt"], reverse=True)
+    raw_candidates = []
+    for kume in kumele(ham):
+        uyeler = [ham[i] for i in kume]
+        bas = max(uyeler, key=lambda h: (len(h["desc"]) > 80, h["publishedAt"]))
+        kaynaklar = list(dict.fromkeys(h["source"] for h in uyeler))
+        parcalar = [{"source": h["source"], "title": h["title"][:140], "ozet": h["desc"][:320], "url": h["url"], "publishedAt": h["publishedAt"]} for h in uyeler]
+        raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else []})
+
+    print(f"Collected {len(ham)} news, {len(raw_candidates)} separate events across {len(RSS_SOURCES)} sources.")
     cards = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
-        for card in ex.map(enrich_single_candidate, raw_candidates):
-            if card:
-                cards.append(card)
+        for card, ham_kart in zip(ex.map(enrich_single_candidate, raw_candidates), raw_candidates):
+            card["parcalar"] = ham_kart["parcalar"]
+            cards.append(card)
     cards.sort(key=lambda c: c.get("publishedAt", 0), reverse=True)
     return cards
 
@@ -280,6 +344,7 @@ def polish_batch_with_gemini(batch, api_key):
             "cat": c["category"],
             "title": c["title"],
             "body": (c.get("_rawBody") or c.get("deep") or c.get("summary") or "")[:1500],
+            **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
         }
         for c in batch
     ]
@@ -295,21 +360,23 @@ def polish_batch_with_gemini(batch, api_key):
         "- timeline: SADECE süregelen büyük bir olay ise son 2-3 kısa kronolojik dönüm noktası dizisi, değilse []\n"
         "- personalImpact: SADECE Türkiye/Ankara günlük hayatı veya aile bütçesini etkiliyorsa 1 net cümle, değilse \"\"\n"
         "- glossary: Metinde geçen 1-2 teknik/ekonomik/bilimsel terim varsa [{\"term\":\"...\",\"def\":\"1 cümle sade açıklama\"}], yoksa []\n"
+        "- category: turkiye, dunya, ekonomi, teknoloji, bilim, spor, tarih, ilginc içinden konuya en uyanı\n"
+        "- fark: SADECE 'kaynaklar' verilmişse ve kaynaklar rakamda, vurguda veya iddiada gerçekten ayrışıyorsa 1 cümle, değilse \"\"\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     body = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.35, "maxOutputTokens": 4800, "responseMimeType": "application/json"},
+        "generationConfig": {"temperature": 0.35, "maxOutputTokens": 8000, "responseMimeType": "application/json"},
     }).encode("utf-8")
 
-    for model in ("gemini-2.5-flash-lite", "gemini-2.5-flash"):
+    for model in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
         try:
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=35) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode("utf-8"))
             txt = res["candidates"][0]["content"]["parts"][0]["text"]
             parsed = json.loads(txt)
@@ -317,7 +384,7 @@ def polish_batch_with_gemini(batch, api_key):
             if isinstance(items, list) and items:
                 return {it["id"]: it for it in items if isinstance(it, dict) and it.get("id")}
         except Exception as e:
-            print(f"[WARN] Gemini ({model}) batch failed: {e}")
+            print(f"[WARN] Gemini ({model}) batch failed: {type(e).__name__} {getattr(e, 'code', '')}")
     return {}
 
 
@@ -325,14 +392,21 @@ def polish_with_gemini(cards, api_key):
     if not api_key or not cards:
         return cards
     polished_total = 0
-    for i in range(0, min(len(cards), 64), 8):
-        batch = cards[i : i + 8]
+    sira = [c for c in cards if not c.get("ai")][:64]
+    for i in range(0, len(sira), 8):
+        batch = sira[i : i + 8]
         by_id = polish_batch_with_gemini(batch, api_key)
         for c in batch:
             p = by_id.get(c["id"])
             if not p:
                 continue
             polished_total += 1
+            c["ai"] = True
+            c["dil"] = "tr"
+            if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
+                c["category"] = p["category"]
+            if p.get("fark") and c.get("parcalar"):
+                c["fark"] = str(p["fark"]).strip()[:240]
             if p.get("title"):
                 c["title"] = str(p["title"]).strip()[:120]
             if isinstance(p.get("highlights"), list):
@@ -367,22 +441,38 @@ def polish_with_gemini(cards, api_key):
 
 
 def main():
+    deneme = "--deneme" in sys.argv  # dosyayı yazmadan kaynakları ve anahtarı sınar
     existing_seeds = []
+    islenmis = {}
     if OUT_FILE.exists():
         try:
             prev = json.loads(OUT_FILE.read_text(encoding="utf-8"))
+            islenmis = {c["id"]: c for c in prev.get("cards", []) if c.get("ai")}
             existing_seeds = [c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("seed-")]
         except Exception:
             existing_seeds = []
 
     news = fetch_rss_cards(max_per_source=22)
+    # Önceki turda işlenen haber yeniden sorulmaz; olaya yeni parça eklendiyse sorulur.
+    for i, c in enumerate(news):
+        e = islenmis.get(c["id"])
+        if e and len(e.get("parcalar") or []) == len(c["parcalar"]):
+            news[i] = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", "")}
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if api_key and news:
         news = polish_with_gemini(news, api_key)
+    elif not api_key:
+        print("[WARN] GEMINI_API_KEY boş: haberler yapay zekadan geçmedi. Uygulama bu işi telefonda yapar.")
 
     for c in news:
         c.pop("_rawBody", None)
 
+    if deneme:
+        print("Deneme: dosya yazılmadı.", {k: sum(c["category"] == k for c in news) for k in sorted({c["category"] for c in news})})
+        return
+    if not news:
+        print("[WARN] Hiç haber gelmedi, eski dosya korunuyor.")
+        return
     merged = news + existing_seeds
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(

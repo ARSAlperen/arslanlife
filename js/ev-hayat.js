@@ -1,16 +1,16 @@
 // Evin yaşayan yanı: özel günler, kim gerçekte ne yapıyor, Ra'nın çaldığı iş, Luna'nın getirdiği not, küsme ve iki telefonda kutlama.
 // Çizim js/ev-cizim.js, sahne ve söz js/yasayan-ev.js içindedir; burada yalnız kararlar ve paneller durur.
 // shared.kutlama [{ id: "<profil>-<tür>", updatedAt, tarih, kim, tur }], shared.gunDurum içinde yer ve yerAn (js/birlestir.js yazar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.38.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.38.0";
-import { showToast } from "./ui.js?v=8.38.0";
-import { panelEkle } from "./panel.js?v=8.38.0";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.38.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.38.0";
-import { canliKipi } from "./canli.js?v=8.38.0";
-import { sahneAcik } from "./sahne.js?v=8.38.0";
-import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.38.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.38.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.39.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.39.0";
+import { showToast } from "./ui.js?v=8.39.0";
+import { panelEkle } from "./panel.js?v=8.39.0";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.39.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.39.0";
+import { canliKipi } from "./canli.js?v=8.39.0";
+import { sahneAcik } from "./sahne.js?v=8.39.0";
+import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.39.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.39.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
