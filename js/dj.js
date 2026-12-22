@@ -1,35 +1,46 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.15.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.1";
-import { showToast, fotoKucult } from "./ui.js?v=8.15.1";
-import { sendNtfy } from "./notify.js?v=8.15.1";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.16.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.16.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.16.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.16.0";
+import { sendNtfy } from "./notify.js?v=8.16.0";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=8.15.1";
+} from "./muzik.js?v=8.16.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 
 // ================= ZEVK =================
 // Favori, engel ve "önerme" listeleri zaten kayıtlı; burada yalnız dinleme sırasındaki işaretler sayılır.
-function zevk() {
+export function zevk() {
   if (!state.music.zevk || typeof state.music.zevk !== "object") state.music.zevk = {};
   const z = state.music.zevk;
   if (!z.sanatci || typeof z.sanatci !== "object") z.sanatci = {};
   if (!z.tur || typeof z.tur !== "object") z.tur = {};
   if (!Array.isArray(z.ornek)) z.ornek = [];
   if (!Array.isArray(z.engelli)) z.engelli = [];
+  if (!Array.isArray(z.kurallar)) z.kurallar = []; // DJ'e söylenen kalıcı istekler
+  if (!z.spor || typeof z.spor !== "object") z.spor = { iyi: [], kotu: [] }; // ağır set bölümündeki tepkiler
   return z;
 }
 const turAnahtar = (g) => metin(g, 40).toLocaleLowerCase("tr-TR");
 
 const ISARET = { dinledi: 1, gecti: -1, benzer: 2, gonderdi: 2, degistirdi: -1 };
 export function zevkIsaret(track, olay) {
-  const p = ISARET[olay];
-  if (!p || !track?.artist) return;
+  if (!track?.artist) return;
   const z = zevk();
+  const k0 = sarkiAnahtar(track), hafta = state.music.haftalik;
+  if (hafta?.sarkilar?.some(t => sarkiAnahtar(t) === k0)) hafta.tepki = { ...(hafta.tepki || {}), [k0]: olay };
+  if (track.bolum === "agir") {
+    const iyi = ["dinledi", "benzer", "gonderdi", "tuttu"].includes(olay), ad = `${metin(track.artist, 60)} - ${metin(track.title, 80)}`;
+    z.spor = { iyi: z.spor.iyi.filter(x => x !== ad), kotu: z.spor.kotu.filter(x => x !== ad) };
+    z.spor[iyi ? "iyi" : "kotu"] = [ad, ...z.spor[iyi ? "iyi" : "kotu"]].slice(0, 20);
+  }
+  // Favori ve "önerme" zaten kendi listesinden puan alır, burada ikinci kez sayılmaz.
+  const p = ISARET[olay] || 0;
+  if (!p) { saveLocal(); pushPersonalToCloud(); return; }
   const ekle = (kume, k, ad, ust) => {
     if (!k) return;
     const o = kume[k] || { ad, p: 0 };
@@ -72,8 +83,16 @@ export function zevkIstemi() {
     z.sanatci.length ? `Dinleyicinin en sevdiği sanatçılar (hepsini koyma; en çok 2'sini kullan, kalanında bu zevke yakın isimler bul): ${ad(z.sanatci)}.` : "",
     z.tur.length ? `Sevdiği türler: ${ad(z.tur)}.` : "",
     z.azSanatci.length || z.azTur.length ? `Genelde geçtiği sanatçı ve türler, mümkünse kullanma: ${ad([...z.azSanatci, ...z.azTur])}.` : "",
-    z.engelli.length ? `YASAK SANATÇILAR, tek şarkı bile koyma: ${ad(z.engelli)}.` : ""
+    z.engelli.length ? `YASAK SANATÇILAR, tek şarkı bile koyma: ${ad(z.engelli)}.` : "",
+    zevk().kurallar.length ? `Kalıcı istekleri: ${zevk().kurallar.join("; ")}.` : ""
   ].filter(Boolean).join("\n");
+}
+
+// Ağır setlerde tuttuğu ve geçtiği şarkılar: tempo ve sertlik buna göre ayarlanır.
+export function sporIstemi() {
+  const { iyi, kotu } = zevk().spor;
+  return [iyi.length ? `Ağır setlerde tuttuğu şarkılar, tempoyu ve sertliği bunlara yaklaştır: ${iyi.slice(0, 10).join(", ")}.` : "",
+    kotu.length ? `Ağır setlerde geçtikleri, bu tempo ve tarzdan uzak dur: ${kotu.slice(0, 10).join(", ")}.` : ""].filter(Boolean).join(" ");
 }
 
 // "A & B" ya da "A feat. B" kayıtlarında da engelli sanatçı yakalanır.
@@ -227,6 +246,7 @@ export function zevkHtml() {
     ${z.sanatci.length ? `<div class="chip-wrap" style="margin-bottom:6px;">${cip(z.sanatci.slice(0, 8))}</div>${z.tur.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">Türler: ${escapeHtml(z.tur.map(x => x.ad).join(", "))}</div>` : ""}`
       : `<div class="muted" style="font-size:12px;margin-bottom:8px;">Henüz az şey biliyorum. Beğendiğin şarkılara ⭐ ver ya da müzik uygulamandaki listenin ekran görüntüsünü at.</div>`}
     ${z.engelli.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${z.engelli.map(e => `<span class="chip" onclick="sanatciAc(decodeURIComponent('${encodeURIComponent(e.k).replace(/'/g, "%27")}'))">🚫 ${escapeHtml(e.ad)} ✕</span>`).join("")}</div>` : ""}
+    ${zevk().kurallar.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${zevk().kurallar.map((x, i) => `<span class="chip" onclick="djKuralSil(${i})">📌 ${escapeHtml(x)} ✕</span>`).join("")}</div>` : ""}
     ${aktarilan.length ? `
       <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">${aktarilan.length} kayıt okudum. İstemediğine dokun:</div>
       <div data-kaydir="aktar" style="max-height:260px;overflow-y:auto;">${aktarilan.map((t, i) => `<div onclick="muzikEkranSec(${i})" style="padding:5px 0;font-size:12.5px;cursor:pointer;opacity:${atilan.has(i) ? 0.45 : 1};">${atilan.has(i) ? "⬜" : "☑️"} ${escapeHtml(t.title ? `${t.title} • ${t.artist}` : t.artist)}</div>`).join("")}</div>

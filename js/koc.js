@@ -1,13 +1,13 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.15.1";
-import { pushPersonalToCloud } from "./firebase.js?v=8.15.1";
-import { warmGemini } from "./gemini.js?v=8.15.1";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.16.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.16.0";
+import { warmGemini } from "./gemini.js?v=8.16.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=8.15.1";
+} from "./antrenor.js?v=8.16.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
