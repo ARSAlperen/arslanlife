@@ -1688,3 +1688,28 @@ body.kk-panel-acik .edge-dock-zone, body:has(#canliEkran, #sahneEkran) .edge-doc
 .sn-adim .gecti { opacity: 0.35; }
 .sn-adim small, .sn-adim b { display: block; line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .sh-araba, .sh-balon, .sh-yuk, .sn-mum { animation: none; } }
+/* Eller serbest: mutfak, salon ve küçük konuşma çubuğu */
+.cn-ust { align-items: center; gap: 10px; }
+.cn-ust span { flex: 1; text-align: right; }
+.cn-orta.ufak { flex: 0 0 74px; min-height: 0; }
+.cn-orta.ufak #canliTop { width: 56px; height: 56px; }
+.cn-kip { flex: 1; min-height: 0; overflow-y: auto; }
+.cn-kip small, .cn-kip summary { color: #a5b4fc; font-size: 14px; }
+.cn-kip details { margin-top: 14px; line-height: 1.6; }
+.el-adim { margin: 10px 0 14px; font-size: 27px; line-height: 1.32; font-weight: 600; }
+.el-sayac { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 16px; }
+.el-sayac span { flex: 1; }
+.el-sayac b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.el-git { display: flex; gap: 10px; margin-top: 16px; }
+.el-git .kk-d { min-height: 58px; font-size: 17px; }
+.el-git .dolu { flex: 1; }
+.cn-alt .devam { width: auto; padding: 0 22px; border-radius: 30px; background: #0ea5e9; font-size: 16px; }
+#canliEkran.kucuk { inset: auto 0 0; gap: 6px; padding: 12px 16px calc(var(--safe-bottom) + 10px); border-radius: 22px 22px 0 0; background: #101a3f; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5); }
+#canliEkran.kucuk .cn-orta, #canliEkran.kucuk .cn-is, #canliEkran.kucuk .kk-ekle, #canliEkran.kucuk #canliVideo { display: none; }
+#canliEkran.kucuk #canliSoz { max-height: 48px; font-size: 14px; }
+#canliEkran.kucuk .cn-kip { max-height: 30dvh; }
+#canliEkran.kucuk .cn-kip p { margin: 3px 0 0; font-size: 16px; }
+#canliEkran.kucuk .cn-kip .el-git, #canliEkran.kucuk .cn-kip details { display: none; }
+#canliEkran.kucuk .cn-alt button { width: 46px; height: 46px; font-size: 19px; }
+#canliEkran.kucuk .cn-alt .bitir, #canliEkran.kucuk .cn-alt .devam { width: auto; font-size: 15px; }
+body:has(#canliEkran) .koc-dock { display: none; }

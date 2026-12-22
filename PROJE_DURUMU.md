@@ -153,6 +153,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
+### Karışık konuşma, eller serbest, dürten koç (v8.30.0)
+- `KARISIK_KURAL` (jarvis.js) hem yazılı hem sesli konuşmanın isteminde geçer: konudan konuya atlama, kendini düzeltme, vazgeçme. Uzun sözde (`uzunMu`) güçlü model kullanılır ve işe çevrilemeyen parçalar `kalan` ile cevapta görünür; sessizce atlanmaz.
+- `canliKip(ad, kip)` (canli.js) canlı konuşmaya yeni bir eller serbest kip ekler: kendi talimatı, araçları ve ekranı olur. Kipler `eller.js` içinde: `mutfak` (tarif adımı, sayaçlar; yarım kalan yemek 4 saat saklanır) ve `spor` (set yazma, dinlenme). Ses kopunca kip ekranı düğmelerle çalışır, `canliDevam` sesi geri açar. Başka ekranda JARVIS düğmesi küçük çubukla açılır; `ekran` aracı ekranı okur ve kaydırır.
+- Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
+- `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
+
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
 

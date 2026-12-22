@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.29.0 (22 Ara 15:18 — Arslan Şehri, hayalet, günlük, bebeğin sesi, yönetmen, pazarlık)";
+export const APP_VERSION = "8.30.0 (22 Ara 15:30 — Karışık konuşmayı anlama, eller serbest mutfak ve koç, dürten koç)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,13 +1,16 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.29.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.29.0";
-import { warmGemini } from "./gemini.js?v=8.29.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.30.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.30.0";
+import { warmGemini } from "./gemini.js?v=8.30.0";
+import { huyOku } from "./jarvis-huy.js?v=8.30.0";
+import { gecHaberEkle } from "./notify.js?v=8.30.0";
+import { showToast } from "./ui.js?v=8.30.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=8.29.0";
+} from "./antrenor.js?v=8.30.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -15,7 +18,7 @@ const REACTION_MS = 12000;       // set yorumu bu kadar süre ekranda kalır
 const RATE_MS = 40000;           // set sonrası "nasıldı" düğmeleri bu kadar kalır
 const num = (v) => parseFloat(v) || 0;
 
-let hooks = { render() {}, show() {}, rate() {}, ask() {}, isPassive: () => false };
+let hooks = { render() {}, show() {}, rate() {}, ask() {}, isPassive: () => false, haber: () => false };
 export function registerKocHooks(h) { hooks = { ...hooks, ...h }; }
 
 // Dinlenme sayacı spor.js içindedir, durumunu buraya yazar.
@@ -189,6 +192,24 @@ function setYorumu(sess, x) {
   return `${reps > max ? "Hedefi geçtin." : (reps >= min ? "Temiz set." : "Olur öyle.")} ${then}`;
 }
 
+// Dinlenme, önceki setin saatinden setin yaklaşık süresi çıkarılarak hesaplanır.
+let azNot = null;
+function azDinlenme(sess, set) {
+  const once = getSonSet(sess), hedef = once ? Number(restFor(once)) || 0 : 0;
+  if (hedef < 45) return;
+  const ara = (Date.now() - (once.set.ts || 0)) / 1000, dinlendi = Math.round((ara - 10 - (num(set.reps) || 10) * 3.5) / 5) * 5;
+  // Setler sonradan topluca yazılıyorsa dinlenme ölçülemez.
+  if (ara < 35 || dinlendi >= hedef * 0.6) return;
+  const s = Math.max(10, dinlendi);
+  azNot = { ts: Date.now(), text: ["Dinlenmen kısa kaldı, bu sefer süreyi doldur.", `Az dinlendin, yaklaşık ${s} saniye. Bu sefer süreyi doldur.`, `${s} saniyeyle güç gelmez. Az dinlendin, bu sefer ${hedef} saniyeyi bekle.`][huyOku().itme] };
+}
+// Süre dolduktan sonra oyalandıkça sertleşen sözler: [kaç saniye geçti, [nazik, dengeli, sert]]
+const DURT = [
+  [150, ["Hazır olunca sıradaki set burada.", "İki dakikayı geçti, kasların soğuyor. Hadi.", "Kaslar soğudu, sohbet bitti. Hemen sete!"]],
+  [90, ["Kasların soğumadan devam edelim mi?", "Uzadı. Sıradaki set seni bekliyor.", "Telefonu bırak, barı tut. Hadi!"]],
+  [40, ["Hazırsan başlayabilirsin.", "Dinlenmen bitti, sıra sende.", "Dinlenmen bitti! Kalk, başla."]]
+];
+
 // Set işaretlenince, tekrarı değişince ya da zorluğu seçilince çağrılır.
 export function kocSet(bIdx, iIdx, sIdx, sesli = true) {
   const sess = getSession();
@@ -196,8 +217,9 @@ export function kocSet(bIdx, iIdx, sIdx, sesli = true) {
   const set = block?.items[iIdx]?.sets[sIdx];
   if (!set) return;
   if (set.done) {
-    if (!set.ts) { set.ts = Date.now(); sess.sonSet = { bid: block.id, i: iIdx, s: sIdx }; }
+    if (!set.ts) { azDinlenme(sess, set); set.ts = Date.now(); sess.sonSet = { bid: block.id, i: iIdx, s: sIdx }; }
     tepki = { text: setYorumu(sess, { bIdx, iIdx, sIdx, ex: block.items[iIdx], set, block }), ts: Date.now() };
+    if (azNot && Date.now() - azNot.ts < 3000) tepki.text = `${azNot.text} ${tepki.text}`;
     if (sesli) soyle(tepki.text);
   } else {
     delete set.ts;
@@ -250,7 +272,8 @@ function mesaj(sess) {
   }
   const gecen = kocZaman.bitti ? Math.round((now - kocZaman.bitti) / 1000) : 0;
   if (gecen > 360) return { baslik, text: `${Math.floor(gecen / 60)} dakikadır bekliyoruz. ${leftMin(sess)} dk işin kaldı, devam mı?`, btn: ["git", "kisalt", "bitir"] };
-  if (gecen > 90) return { baslik, text: "Set bittiyse işaretle, bitmediyse hadi başla!", btn: ["git", "sor"], ses: "Hadi, sıradaki set seni bekliyor." };
+  const durt = DURT.find(([sn]) => gecen > sn)?.[1][huyOku().itme];
+  if (durt) return { baslik, text: `${durt} Set bittiyse işaretle.`, btn: ["git", "sor"], ses: durt };
   if (gecen) return { baslik, text: `Süre doldu, başla! ${ogut}`, btn: ["git", "sor"], ses: "Süre doldu, başla!" };
   return { baslik, text: ogut, btn: ["git", "sor"] };
 }
@@ -273,6 +296,16 @@ function saatText() {
   return `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 }
 
+export const kocDurum = () => { const m = mesaj(getSession()); return { baslik: m.baslik, text: m.text, saat: saatText() }; };
+// Telefon cepteyken dinlenme biterse bildirim gelir, oyalanırsa bir tane daha.
+gecHaberEkle("koc", () => {
+  const sess = getSession(), h = sess && kocZaman.endAt ? getHedef(sess) : null;
+  if (!h) return [];
+  const itme = huyOku().itme, l = [{ kimlik: "bitti", an: kocZaman.endAt, baslik: "🏋️ Dinlenmen bitti", metin: `${planText(sess, h)}, ${h.ex.name}` }];
+  if (itme) l.push({ kimlik: "hadi", an: kocZaman.endAt + 120000, baslik: DURT[0][1][itme], metin: `${h.ex.name} seni bekliyor` });
+  return l;
+});
+
 export function kocTick() {
   const dock = document.getElementById("kocDock");
   if (!dock) return;
@@ -294,6 +327,7 @@ export function kocTick() {
     </div>
     <div class="koc-btns">
       ${m.btn.map(b => `<button type="button" class="btn btn-xs btn-ghost" onclick="${BTN[b][1]}">${BTN[b][0]}</button>`).join("")}
+      <button type="button" class="btn btn-xs btn-ghost koc-ikon" onclick="kocCanli()" aria-label="Koçla konuş">🎙️</button>
       <button type="button" class="btn btn-xs btn-ghost koc-ikon" onclick="kocSes()" aria-label="Sesli koç">${coach.ses ? "🔊" : "🔇"}</button>
       <button type="button" class="btn btn-xs btn-ghost koc-ikon" onclick="kocKucult()" aria-label="Küçült">▾</button>
     </div>`;
@@ -309,6 +343,9 @@ export function kocBasla() {
   tepki = null;
   kucuk = false;
   soylenen = "";
+  const c = ensureCoach();
+  if (c.ses === undefined && getSession()) { c.ses = true; saveLocal(); showToast("🔊 Koç sesli başladı. Alttaki 🔊 ile susturabilirsin.", { duration: 5000 }); }
+  if (getSession()) soyle("Hadi başlayalım. Yanındayım.");
   warmGemini();
   kocTick();
 }
@@ -374,6 +411,7 @@ export function kocSes() {
 }
 
 export function soyle(text) {
+  if (text !== soylenen && hooks.haber(text)) { soylenen = text; return; }
   if (!state.spor.coach?.ses || text === soylenen || !("speechSynthesis" in window)) return;
   soylenen = text;
   try {

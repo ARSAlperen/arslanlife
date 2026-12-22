@@ -1,5 +1,5 @@
-import { state, saveLocal, todayISO } from "./state.js?v=8.29.0";
-import { showToast } from "./ui.js?v=8.29.0";
+import { state, saveLocal, todayISO } from "./state.js?v=8.30.0";
+import { showToast } from "./ui.js?v=8.30.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -27,6 +27,29 @@ export async function sendNtfy({ title = "ArslanLife", message = "", priority = 
     return false;
   }
 }
+
+// Telefon kilitlenince sayfa durur: süren sayaçların haberi o an ntfy'da sıraya konur, geri dönünce sıradan çıkar.
+// oku() → [{ kimlik, an (ms), baslik, metin }]
+const gecHaberler = {};
+let siradaki = [];
+export function gecHaberEkle(ad, oku) { gecHaberler[ad] = oku; }
+document.addEventListener("visibilitychange", () => {
+  const topic = getNtfyTopic(), simdi = Date.now();
+  if (!document.hidden) {
+    siradaki.filter(b => b.an > simdi + 1000).forEach(b => fetch(`https://ntfy.sh/${encodeURIComponent(b.topic)}/${encodeURIComponent(b.id)}/delete`).catch(() => {}));
+    siradaki = [];
+    return;
+  }
+  if (!topic || state.config?.ntfyEnabled === false) return;
+  Object.entries(gecHaberler).forEach(([ad, oku]) => {
+    // ntfy 10 saniyeden kısa gecikmeyi kabul etmez.
+    oku().filter(b => b.an > simdi + 12000).slice(0, 4).forEach(b => {
+      const id = `${ad}-${state.config.profile || "alperen"}-${b.kimlik}`;
+      siradaki.push({ id, an: b.an, topic });
+      fetch("https://ntfy.sh/", { method: "POST", keepalive: true, body: JSON.stringify({ topic, sequence_id: id, delay: String(Math.round(b.an / 1000)), title: b.baslik, message: b.metin, priority: 4, tags: ["alarm_clock"], click: `${window.location.origin}${window.location.pathname}` }) }).catch(() => {});
+    });
+  });
+});
 
 export async function testNtfyNotification() {
   const inp = document.getElementById("cfgNtfyTopic");

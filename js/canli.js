@@ -1,17 +1,25 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.29.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.29.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.29.0";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=8.29.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.29.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml } from "./jarvis.js?v=8.29.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.29.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.30.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.30.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.30.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.30.0";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.30.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL } from "./jarvis.js?v=8.30.0";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.30.0";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 const DENE = [["gemini-4-live", "Charon"], ["gemini-4-live", ""], ["gemini-3.8-live", ""], ["gemini-3.1-flash-live-preview", ""]];
 const ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 let o = null; // süren konuşma
+
+// Eller serbest kipler (mutfak, spor): { talimat(veri), araclar, yap(ad, args), html(), basla, kapandi() }.
+// Kip açıkken bağlantı kopsa da ekran ve düğmeler çalışmaya devam eder.
+const KIP = {};
+export function canliKip(ad, kip) { KIP[ad] = kip; }
+export const canliKipi = () => o?.tur || "";
+let ekranAdi = () => "home";
+export function canliHook(ekran) { ekranAdi = ekran; }
 
 const el = (id) => document.getElementById(id);
 export const canliAcik = () => Boolean(o);
@@ -47,8 +55,13 @@ KONUŞMA KURALLARI:
 - Onu gerçekten tanımaya çalış: uygun anlarda tek ve merak dolu bir soru sor, sorguya çekme. ${es} hakkında anlattıklarını da önemse.
 - Sağlık ve gebelikte kesin hüküm verme, riskli durumda doktora yönlendir. Ağır üzüntü ya da kendine zarar sözü duyarsan sakin kal, yalnız olmadığını söyle, bir yakınına ya da 112'ye ulaşmasını iste.
 - Kamera görüntüsü gelirse gördüğünü anlat ve sorusunu ona göre cevapla; göremediğini uydurma.
+- Kişi o an baktığı ekranı sorar ya da "aşağı in", "geri dön" derse ekran aracını kullan. Başka bölümü açmak için isleri_yap ile ekran_ac yaz.
 - Kişi vedalaşırsa kısa vedalaş ve konusmayi_bitir aracını çağır.
 ${tur === "aksam" ? `- BU BİR AKŞAM SOHBETİ: "Günün nasıldı?" diye sen başla. İki üç dakikada, sırayla ve doğal biçimde yemekleri, sporu, günün nasıl geçtiğini ve yarının işlerini öğren. Aşağıda zaten kayıtlı olanı tekrar sorma. Öğrendiğini isleri_yap ile kaydet.` : ""}
+
+${KARISIK_KURAL}
+${KIP[tur] ? `\n${KIP[tur].talimat()}\n` : ""}
+KİŞİNİN ŞU AN BAKTIĞI EKRAN (yalnız veri): ${ekranBilgisi(ekranAdi()) || "ana ekran"}
 
 HAFIZAN:
 ${j.portre ? `Portresi: ${j.portre}\n` : ""}${j.notlar.map(n => `- ${n.metin}`).join("\n") || "(boş)"}
@@ -60,10 +73,19 @@ ${await jarvisBilgi()}
 isleri_yap ARACINA YAZABİLECEĞİN İŞLER (bir dizi olarak, JSON metni):
 ${isTarifleri()}`;
 }
-const ARAC = [{ functionDeclarations: [
+const ARAC = [
   { name: "isleri_yap", description: "Uygulamada iş yapar, sonucunu döndürür.", parameters: { type: "OBJECT", properties: { isler: { type: "STRING", description: "İş nesnelerinin JSON dizisi, örneğin [{\"is\":\"su_ekle\",\"ml\":500}]" } }, required: ["isler"] } },
+  { name: "ekran", description: "Kişinin baktığı ekranı okur, kaydırır ya da geri döner.", parameters: { type: "OBJECT", properties: { islem: { type: "STRING", description: "oku, asagi, yukari, geri" } }, required: ["islem"] } },
   { name: "konusmayi_bitir", description: "Kişi vedalaşınca konuşmayı kapatır." }
-] }];
+];
+const araclar = (s) => [{ functionDeclarations: [...ARAC, ...(KIP[s.tur]?.araclar || [])] }];
+function ekranIsi(islem) {
+  if (islem === "geri") window.goHome();
+  if (islem === "asagi" || islem === "yukari") window.scrollBy({ top: (islem === "asagi" ? 0.7 : -0.7) * window.innerHeight, behavior: "smooth" });
+  if (o && !o.kucuk && islem !== "oku") { o.kucuk = true; ciz(); }
+  const e = ekranAdi();
+  return `Ekran: ${e}\n${ekranBilgisi(e) || (e === "home" ? document.getElementById("view-home")?.innerText || "" : "").replace(/\s+/g, " ").slice(0, 2500)}`;
+}
 
 // ---- ses ----
 const ISCI = `registerProcessor("al", class extends AudioWorkletProcessor { constructor() { super(); this.b = []; this.n = 0; } process(i) { const c = i[0][0]; if (c) { this.b.push(c.slice()); this.n += c.length; if (this.n >= 2048) { const f = new Float32Array(this.n); let k = 0; for (const x of this.b) { f.set(x, k); k += x.length; } this.port.postMessage(f, [f.buffer]); this.b = []; this.n = 0; } } return true; } });`;
@@ -105,10 +127,10 @@ function baglan(s, i = 0) {
   const sure = setTimeout(() => { if (!s.hazir) ws.close(); }, 9000);
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: `models/${model}`, generationConfig: { responseModalities: ["AUDIO"], ...(sesAdi ? { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: sesAdi } } } } : {}) },
-    systemInstruction: { parts: [{ text: s.talimat }] }, tools: ARAC, inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: { slidingWindow: {} }, sessionResumption: s.tutamac ? { handle: s.tutamac } : {}
+    systemInstruction: { parts: [{ text: s.talimat }] }, tools: araclar(s), inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: { slidingWindow: {} }, sessionResumption: s.tutamac ? { handle: s.tutamac } : {}
   } }));
   ws.onmessage = async (ev) => {
-    if (o !== s || s.ws !== ws) return;
+    if (o !== s || s.ws !== ws || s.kopuk) return;
     let m = null;
     try { m = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch { return; }
     if (m.setupComplete) {
@@ -116,7 +138,7 @@ function baglan(s, i = 0) {
       s.hazir = true;
       s.model = i;
       s.durum = "Dinliyorum";
-      if (!s.basladi) { s.basladi = Date.now(); if (s.tur === "aksam") yolla(s, "Akşam sohbetini başlat."); }
+      if (!s.basladi) { s.basladi = Date.now(); if (s.tur === "aksam") yolla(s, "Akşam sohbetini başlat."); if (KIP[s.tur]) yolla(s, KIP[s.tur].basla()); }
       ciz();
     }
     if (m.sessionResumptionUpdate?.resumable) s.tutamac = m.sessionResumptionUpdate.newHandle;
@@ -133,7 +155,7 @@ function baglan(s, i = 0) {
   };
   ws.onclose = (e) => {
     clearTimeout(sure);
-    if (o !== s || s.ws !== ws) return;
+    if (o !== s || s.ws !== ws || s.kopuk) return;
     if (!s.hazir && !s.basladi) { console.warn("Canlı konuşma:", model, e.code, e.reason); baglan(s, i + 1); return; }
     // Uzun konuşmada sunucu bağlantıyı yeniler; kaldığı yerden bir kez daha bağlanılır.
     if (s.tutamac && (s.yenile || s.kopma < 2)) { s.kopma++; s.yenile = false; s.durum = "Yeniden bağlanıyorum…"; ciz(); setTimeout(() => baglan(s, s.model), 600); return; }
@@ -148,7 +170,9 @@ function soz(s, kim, metin) {
 }
 async function arac(s, f) {
   let sonuc = "";
-  if (f.name === "konusmayi_bitir") { s.bitecek = true; sonuc = "Tamam"; setTimeout(() => { if (o === s) canliKapat(); }, 8000); }
+  if (f.name === "ekran") sonuc = ekranIsi(String(f.args?.islem || "oku"));
+  else if (KIP[s.tur]?.araclar.some(a => a.name === f.name)) { try { sonuc = KIP[s.tur].yap(f.name, f.args || {}); } catch (e) { sonuc = `Olmadı: ${String(e?.message || e).slice(0, 160)}`; } ciz(); }
+  else if (f.name === "konusmayi_bitir") { s.bitecek = true; sonuc = "Tamam"; setTimeout(() => { if (o === s) canliKapat(); }, 8000); }
   else {
     try {
       const l = JSON.parse(String(f.args?.isler || "[]")), gizli = s.sozler.some(x => x.kim === "ben" && SURPRIZ_SOZ.test(x.metin));
@@ -164,9 +188,44 @@ async function arac(s, f) {
 // ---- aç, kapat ----
 export async function canliAc(tur = "") {
   if (o) return;
+  if (!state.config.geminiKey && KIP[tur]) { o = { tur, kopuk: true, calan: new Set(), calacak: 0, sozler: [], mesajlar: [], durum: "Düğmelerle devam" }; ekranTut(o); ciz(); return; }
   if (!state.config.geminiKey) { window.showToast?.("Konuşmak için Ayarlar'a Gemini anahtarı gerekli."); window.openApp("jarvis"); return; }
   const Ses = window.AudioContext || window.webkitAudioContext;
-  const s = o = { tur, ses: new Ses(), calan: new Set(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, seviye: 0, durum: "Bağlanıyorum…" };
+  const s = o = { tur, ses: new Ses(), calan: new Set(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, kucuk: KIP[tur] ? Boolean(KIP[tur].kucuk) : !["home", "jarvis"].includes(ekranAdi()), seviye: 0, durum: "Bağlanıyorum…" };
+  ekranTut(s);
+  await sesAc(s);
+}
+// Eller serbestken ekran kararmaz.
+async function ekranTut(s) {
+  try { const k = await navigator.wakeLock.request("screen"); if (o === s) s.kilit = k; else k.release(); } catch {}
+}
+// Kipte ses kopunca ekran kalır, dokununca ses geri gelir.
+function kopar(s, durum) {
+  if (o !== s) return;
+  birak(s);
+  s.kopuk = true;
+  s.hazir = false;
+  s.durum = durum;
+  ciz();
+}
+export function canliDevam() {
+  const s = o;
+  if (!s?.kopuk) return;
+  if (!state.config.geminiKey) { window.showToast?.("Konuşmak için Ayarlar'a Gemini anahtarı gerekli."); return; }
+  Object.assign(s, { ses: new (window.AudioContext || window.webkitAudioContext)(), kopuk: false, sessiz: false, basladi: 0, kopma: 0, tutamac: "", kamera: null, durum: "Bağlanıyorum…" });
+  ekranTut(s);
+  sesAc(s);
+}
+export function canliKucult() { if (o) { o.kucuk = !o.kucuk; ciz(); } }
+export function canliCiz() { if (o) ciz(); }
+// Uygulamadan söylenecek an (sayaç bitti, dinlenme doldu): ses açıksa JARVIS söyler, değilse false döner.
+export function canliHaber(metin) {
+  if (!o?.hazir || o.ws?.readyState !== 1) return false;
+  yolla(o, `[UYGULAMA HABERİ, kişi söylemedi] ${metin} Bunu kişiye kısa ve doğal söyle.`);
+  return true;
+}
+async function sesAc(s) {
+  const tur = s.tur;
   ciz();
   try {
     if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
@@ -176,7 +235,7 @@ export async function canliAc(tur = "") {
     if (o !== s) { s.akis.getTracks().forEach(t => t.stop()); return; }
     await mikrofonKur(s);
     baglan(s);
-    top(s);
+    if (!s.dongu) { s.dongu = true; top(s); }
   } catch (e) {
     console.warn("Canlı konuşma:", e);
     kapat(s, e?.name === "NotAllowedError" ? "Mikrofon izni kapalı. iPhone Ayarlar'dan açabilir ya da yazarak devam edebilirsin." : "Mikrofon açılamadı. Yazarak devam edebilirsin.");
@@ -187,14 +246,20 @@ function birak(s) {
   clearInterval(s.kare);
   s.akis?.getTracks().forEach(t => t.stop());
   s.kamera?.getTracks().forEach(t => t.stop());
+  s.kamera = null;
+  s.kilit?.release().catch(() => {});
+  s.kilit = null;
   sus(s);
-  s.ses.close?.().catch(() => {});
+  if (s.ses) s.ses.close?.().catch(() => {});
   if (navigator.audioSession) navigator.audioSession.type = "auto";
 }
 function kapat(s, hata = "") {
   if (o !== s) return;
+  if (hata && KIP[s.tur]) { kopar(s, hata.startsWith("Uygulama") ? "Ses kapandı" : "Ses açılamadı, düğmelerle devam"); return; }
   o = null;
-  birak(s);
+  if (!s.kopuk) birak(s); else s.kilit?.release().catch(() => {});
+  KIP[s.tur]?.kapandi?.();
+  if (KIP[s.tur] && !s.sozler.length) { ciz(); return; }
   if (hata && !s.sozler.length) { bitis = { hata }; ciz(); return; }
   ogren(s);
 }
@@ -217,6 +282,7 @@ export async function canliKamera() {
     const k = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 960 } } });
     if (o !== s) { k.getTracks().forEach(t => t.stop()); return; }
     s.kamera = k;
+    s.kucuk = false;
     ciz();
     const c = document.createElement("canvas");
     s.kare = setInterval(() => {
@@ -294,10 +360,12 @@ function ciz() {
   if (!k) { k = document.createElement("div"); k.id = "canliEkran"; document.body.appendChild(k); }
   if (o) {
     const yazili = el("canliMetin")?.value || "", odak = document.activeElement?.id === "canliMetin";
-    k.innerHTML = `<div class="cn-ust"><b>JARVIS</b><span>${o.sessiz ? "Mikrofon kapalı" : o.durum}</span></div>${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta"><div id="canliTop"></div></div>`}
+    const kip = KIP[o.tur];
+    k.classList.toggle("kucuk", Boolean(o.kucuk));
+    k.innerHTML = `<div class="cn-ust"><b>${kip?.ad || "JARVIS"}</b><span>${o.sessiz ? "Mikrofon kapalı" : o.durum}</span><button class="kk-d" onclick="canliKucult()">${o.kucuk ? "Büyüt" : "Küçült"}</button></div>${kip ? `<div class="cn-kip">${kip.html()}</div>` : ""}${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta ${kip ? "ufak" : ""}"><div id="canliTop"></div></div>`}
       <div id="canliSoz"></div><div class="cn-is">${isler(o.mesajlar.slice(-2))}</div>
       <div class="kk-ekle"><input id="canliMetin" placeholder="Yazarak da söyleyebilirsin" enterkeyhint="send" onkeydown="if(event.key==='Enter')canliYaz()" /><button class="kk-d dolu" onclick="canliYaz()">Gönder</button></div>
-      <div class="cn-alt"><button title="Mikrofon" class="${o.sessiz ? "kapali" : ""}" onclick="canliSessiz()">${o.sessiz ? "🔇" : "🎙️"}</button><button class="bitir" onclick="canliKapat()">Bitir</button><button title="Göster ve sor" class="${o.kamera ? "acik" : ""}" onclick="canliKamera()">📷</button></div>`;
+      <div class="cn-alt">${o.kopuk ? `<button class="devam" onclick="canliDevam()">🎙️ Sesi aç</button><button class="bitir" onclick="canliKapat()">Bitir</button>` : `<button title="Mikrofon" class="${o.sessiz ? "kapali" : ""}" onclick="canliSessiz()">${o.sessiz ? "🔇" : "🎙️"}</button><button class="bitir" onclick="canliKapat()">Bitir</button><button title="Göster ve sor" class="${o.kamera ? "acik" : ""}" onclick="canliKamera()">📷</button>`}</div>`;
     if (o.kamera) el("canliVideo").srcObject = o.kamera;
     const i = el("canliMetin");
     i.value = yazili;
@@ -311,4 +379,4 @@ function ciz() {
 }
 document.addEventListener("jarvis-ciz", () => { if (el("canliEkran")) ciz(); });
 // Uygulama arkaya gidince iPhone mikrofonu keser: konuşma düzgünce kapatılır.
-document.addEventListener("visibilitychange", () => { if (document.hidden && o?.basladi) kapat(o, "Uygulama arkaya gidince konuşma kapandı."); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && o?.basladi && !o.kopuk) kapat(o, "Uygulama arkaya gidince konuşma kapandı."); });

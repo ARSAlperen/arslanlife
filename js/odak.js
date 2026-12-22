@@ -1,9 +1,9 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.29.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.29.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.29.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.30.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.30.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.30.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -197,6 +197,7 @@ export function odakAdim(iIdx, field, yon) {
   if (el) el.value = t[field] || "";
 }
 
+export const siradakiSetler = () => { const s = getSess(); return s ? getTur(s).map(h => { const t = getTaslak(s, h); return { iIdx: h.iIdx, ad: h.ex.name, kg: t.kg, tekrar: t.reps }; }) : []; };
 export function odakBitti() {
   const sess = getSess();
   const tur = sess ? getTur(sess) : [];
