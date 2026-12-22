@@ -1527,3 +1527,111 @@ body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
 .jv-macera { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 16px; border-radius: 16px; text-align: center; background: linear-gradient(135deg, rgba(67, 56, 202, 0.4), rgba(190, 24, 93, 0.35)); }
 .jv-macera > b { font-size: 16px; line-height: 1.3; }
 .jv-gelecek { margin: 8px 0 6px; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; background: rgba(255, 255, 255, 0.05); white-space: pre-line; line-height: 1.5; }
+
+/* ===== Kokpit ana ekran ===== */
+#kkGok { display: none; }
+body.kokpit[data-ekran="home"] #kkGok, body.kokpit:not([data-ekran]) #kkGok { display: block; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 372px); overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+#kkGok i { position: absolute; inset: 0; }
+.kk-bulut { background: linear-gradient(rgba(90, 100, 118, 0.55), rgba(90, 100, 118, 0.25)); }
+.kk-yildiz { background-image: radial-gradient(1px 1px at 20px 40px, #fff, transparent), radial-gradient(1.4px 1.4px at 90px 110px, #fff, transparent), radial-gradient(1px 1px at 150px 30px, #dbeafe, transparent), radial-gradient(1px 1px at 60px 160px, #fff, transparent); background-size: 170px 180px; opacity: 0.75; }
+.kk-yagmur { background-image: linear-gradient(100deg, transparent 48%, rgba(200, 225, 255, 0.45) 50%, transparent 52%); background-size: 26px 74px; animation: kkYag 0.7s linear infinite; opacity: 0.4; }
+.kk-kar { background-image: radial-gradient(2px 2px at 15px 20px, #fff, transparent), radial-gradient(2.6px 2.6px at 60px 70px, #fff, transparent); background-size: 90px 100px; animation: kkYag 6s linear infinite; opacity: 0.75; }
+@keyframes kkYag { to { background-position: -14px 74px; } }
+.kk-kar { animation-name: kkKar; }
+@keyframes kkKar { to { background-position: 0 100px; } }
+body.kokpit #syncLabel { max-width: 56px !important; }
+.kk-tarih { font-size: 13px; opacity: 0.9; }
+#kkUst h1 { margin: 5px 0 12px; font-size: 22px; line-height: 1.27; font-weight: 700; letter-spacing: -0.3px; text-wrap: balance; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.kk-an { display: flex; gap: 8px; }
+.kk-an button { flex: 1.5; min-height: 46px; padding: 10px 12px; border: 0; border-radius: 15px; background: #fff; color: #0f172a; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.kk-an .ikinci { flex: 1; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 13px; }
+.kk-yay { display: block; width: 100%; margin: 8px 0 4px; cursor: pointer; }
+.kk-yay path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; }
+.kk-yay .y0 { stroke-opacity: 0.35; stroke-width: 2; stroke-dasharray: 2 6; }
+.kk-yay circle { fill: #0b1430; stroke: rgba(255, 255, 255, 0.55); }
+.kk-yay circle.es { fill: #db2777; }
+.kk-yay circle.gunes { fill: #fde047; stroke: rgba(253, 224, 71, 0.35); stroke-width: 8; }
+.kk-yay text { fill: #fff; text-anchor: middle; }
+.kk-kart { margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.12); }
+.kk-bas { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.kk-bas > b { font-size: 15.5px; }
+.kk-bas small { flex: 1; color: var(--muted); font-size: 12px; }
+.kk-d { min-height: 34px; padding: 6px 12px; border: 0; border-radius: 11px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.kk-d.dolu { background: #2563eb; }
+.kk-d.tam { width: 100%; min-height: 44px; margin-top: 14px; }
+.kk-is { display: flex; align-items: center; gap: 11px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.kk-is > div { flex: 1; min-width: 0; }
+.kk-is b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.kk-is small, .kk-is em { color: var(--muted); font-size: 12px; font-style: normal; }
+.kk-is .gecti { color: #fda4af; }
+.kk-is.bitti { opacity: 0.6; }
+.kk-kut { flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.42); border-radius: 9px; background: transparent; color: #6ee7b7; font-size: 15px; font-weight: 700; cursor: pointer; }
+.kk-ik { width: 28px; text-align: center; font-size: 17px; }
+.kk-gec { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); color: #fda4af; font-size: 13px; }
+.kk-gec.es { color: #f9a8d4; }
+.kk-gec span { flex: 1; cursor: pointer; }
+.kk-ekle { display: flex; align-items: center; gap: 7px; margin-top: 7px; }
+.kk-ekle input { flex: 1; min-width: 0; margin: 0; }
+.kk-alt { margin: 12px 0 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.kk-tamam { padding: 12px 0; font-size: 14px; color: #a7f3d0; }
+.kk-dahasi { width: 100%; padding: 9px 0 0; border: 0; background: none; color: #93c5fd; font: inherit; font-size: 12.5px; cursor: pointer; }
+.kk-halkalar { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.kk-hal { cursor: pointer; }
+.kk-hal small { display: block; font-size: 11.5px; line-height: 1.35; }
+.kk-kure { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 5px; border-radius: 50%; }
+.kk-kure b { font-size: 13px; }
+.kk-dugmeler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+.kk-dugmeler .kk-d { padding: 6px 4px; }
+.kk-dugmeler .iki, #kkPanel .kk-dugmeler .kk-d, #canliEkran .kk-dugmeler .kk-d { grid-column: span 2; }
+.kk-es { display: flex; align-items: center; gap: 9px; }
+.kk-es b { display: block; font-size: 14px; line-height: 1.3; }
+.kk-es small { color: var(--muted); font-size: 12px; }
+.kk-av { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #db2777; font-weight: 700; }
+.kk-kalpkart { display: flex; align-items: center; gap: 10px; }
+.kk-kalpkart b { flex: 1; }
+.kk-kalpkart > span { font-size: 30px; animation: kkKalp 1.1s ease-in-out infinite; }
+@keyframes kkKalp { 0%, 60%, 100% { transform: scale(1); } 15%, 40% { transform: scale(1.25); } 28% { transform: scale(1.05); } }
+.kk-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+.kk-izgara.uc { grid-template-columns: repeat(3, 1fr); }
+.kk-kutu { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 108px; padding: 11px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; }
+.kk-kutu > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 1px; font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.kk-kutu > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.kk-kutu .kk-d { margin-top: auto; align-self: flex-end; }
+.kk-kutu.genis { grid-column: 1 / -1; min-height: 92px; position: relative; padding-right: 128px; }
+.kk-kutu.genis > b { font-size: 16.5px; }
+.kk-kutu.genis .kk-d { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); min-height: 44px; background: #fff; color: #0f172a; font-size: 14px; }
+.kk-minik { min-width: 0; padding: 9px 6px; border-radius: 15px; background: rgba(255, 255, 255, 0.065); text-align: center; cursor: pointer; }
+.kk-minik span { font-size: 19px; }
+.kk-minik b, .kk-minik small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.kk-minik small { font-size: 11.5px; }
+#kkPanel { position: fixed; inset: 0; z-index: 48; }
+.kk-perde { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+.kk-cek { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 86dvh; margin: 0 auto; padding: 8px 16px calc(var(--safe-bottom) + 14px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: #17203f; animation: kkCek 0.24s ease-out; }
+@keyframes kkCek { from { transform: translateY(40%); opacity: 0; } }
+.kk-cek .card { margin: 10px 0; }
+.kk-tut { width: 40px; height: 4px; margin: 2px auto 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
+body.kk-panel-acik { overflow: hidden; }
+body.kk-panel-acik .edge-dock-zone, body:has(#canliEkran) .edge-dock-zone { display: none; }
+.kk-jarvis .bnav-icon { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -26px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #7c3aed); font-size: 24px; box-shadow: 0 6px 20px rgba(76, 80, 220, 0.5); }
+.kk-jarvis { color: #fff; padding-top: 0; }
+.kk-jarvis.soyle .bnav-icon { background: linear-gradient(135deg, #f59e0b, #db2777); }
+.kk-jarvis.acil .bnav-icon { background: linear-gradient(135deg, #f43f5e, #be123c); animation: kkKalp 1.6s ease-in-out infinite; }
+#canliEkran { position: fixed; inset: 0; z-index: 140; display: flex; flex-direction: column; gap: 12px; max-width: 480px; margin: 0 auto; padding: calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 16px); background: radial-gradient(circle at 50% 32%, #1e2a63, #070b1f 68%); }
+.cn-ust { display: flex; justify-content: space-between; font-size: 14px; }
+.cn-ust span { color: #a5b4fc; }
+.cn-orta { flex: 1; min-height: 170px; display: grid; place-items: center; }
+#canliTop { width: 138px; height: 138px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #bae6fd, #0ea5e9 38%, #6d28d9 80%); box-shadow: 0 0 70px rgba(56, 130, 248, 0.55); transition: transform 0.09s linear; }
+#canliTop.konusuyor { background: radial-gradient(circle at 34% 28%, #fde68a, #f472b6 40%, #6d28d9 82%); box-shadow: 0 0 90px rgba(236, 72, 153, 0.55); }
+#canliVideo { flex: 1; min-height: 0; width: 100%; border-radius: 20px; object-fit: cover; background: #000; }
+#canliSoz { max-height: 25dvh; overflow-y: auto; font-size: 16px; line-height: 1.4; }
+#canliSoz div { margin-top: 7px; }
+#canliSoz .ben { color: #a5b4fc; }
+.cn-is { max-height: 24dvh; overflow-y: auto; }
+.cn-alt { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.cn-alt button { width: 58px; height: 58px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 23px; cursor: pointer; }
+.cn-alt .bitir { width: auto; padding: 0 30px; border-radius: 30px; background: #e11d48; font-size: 16px; font-weight: 700; }
+.cn-alt .kapali { background: #9f1239; }
+.cn-alt .acik { background: #0ea5e9; }
+.cn-son { flex: 1; overflow-y: auto; }
+.cn-son p { font-size: 16px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .kk-yagmur, .kk-kar, .kk-kalpkart > span, .kk-jarvis.acil .bnav-icon, .kk-cek { animation: none; } }

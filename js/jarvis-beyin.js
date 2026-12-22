@@ -1,9 +1,9 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.26.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.26.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.26.0";
-import { loadSmartHomeData } from "./ev.js?v=8.26.0";
-import { gunEkle } from "./brifing.js?v=8.26.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.27.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.27.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.27.0";
+import { loadSmartHomeData } from "./ev.js?v=8.27.0";
+import { gunEkle } from "./brifing.js?v=8.27.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -124,7 +124,7 @@ export function postaCiz() {
   if (!el) return;
   const es = escapeHtml(profileDisplayName(partnerProfileId()));
   el.innerHTML = [
-    ...postaBana().slice(0, 3).map(p => `<div class="card jv-posta"><b>💬 ${es}</b><div class="jv-yazi">${escapeHtml(p.metin)}</div>
+    ...postaBana().slice(0, 3).map(p => p.metin === "💗" ? `<div class="card jv-posta kk-kalpkart"><span>💗</span><b>${es} seni düşünüyor</b><button class="btn btn-sm btn-ghost" onclick="postaCevapla(${p.id}, '💗')">💗 Karşılık ver</button></div>` : `<div class="card jv-posta"><b>💬 ${es}</b><div class="jv-yazi">${escapeHtml(p.metin)}</div>
       <div class="chip-wrap" style="margin:8px 0 0;">${["Tamam 👍", "Şu an olmaz"].map(c => `<button class="chip" onclick="postaCevapla(${p.id}, '${c}')">${c}</button>`).join("")}<button class="chip" onclick="postaCevapla(${p.id})">Yaz…</button></div></div>`),
     ...postaCevap().slice(0, 3).map(p => `<div class="card jv-posta"><div class="row"><div style="flex:1;min-width:0;"><b>💬 ${es}: ${escapeHtml(p.cevap)}</b><div class="muted">${escapeHtml(p.metin)}</div></div><button class="btn btn-xs btn-ghost" onclick="postaGoruldu(${p.id})">Gördüm</button></div></div>`)
   ].join("");

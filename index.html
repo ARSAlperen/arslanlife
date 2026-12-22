@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.26.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.27.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -71,6 +71,8 @@
 
     <!-- HOME HUB (v7.1 Home 2.0) -->
     <div id="view-home">
+      <div id="kkGok" aria-hidden="true"></div>
+      <div id="kkUst"></div>
       <!-- JARVIS: ana ekrandaki tek satır -->
       <div class="cmd-bar-slim">
         <input id="aiCommandInput" placeholder="🤖 JARVIS'e söyle: süt al, 500 ml su içtim…" onkeydown="if(event.key==='Enter')jarvisGonder('ev')" />
@@ -81,6 +83,9 @@
       <div id="aiCommandPreview"></div>
       <div id="yerKart"></div>
       <div id="jarvisGun"></div>
+      <div id="kkBugun"></div>
+      <div id="kkBeden"></div>
+      <div id="kkEs"></div>
       <div id="maceraKart"></div>
       <div id="jarvisPosta"></div>
       <div id="aksamKart"></div>
@@ -106,6 +111,10 @@
         </div>
       </div>
 
+      <div id="kkKutular"></div>
+
+      <!-- KLASİK ANA EKRAN: Ayarlar'dan seçilir -->
+      <div id="klasikEv" class="hidden">
       <!-- PROFİL BAZLI GÜNLÜK ÖZET KARTI -->
       <div class="card" style="padding:13px 14px;">
         <div class="row" style="margin-bottom:8px;">
@@ -244,6 +253,7 @@
           <div class="tile-icon" style="background:rgba(59,130,246,0.24);">🎮</div>
           <div class="tile-title">PS5 Radar</div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -469,7 +479,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.26.0 (22 Ara 14:28 — JARVIS: gizli görev, yalnız birinize düşen küçük sürpriz fısıltısı)</span>
+          <span id="appVersionBadge" class="badge">v8.27.0 (22 Ara 15:02 — Kokpit ana ekran ve JARVIS'le canlı konuşma)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -521,6 +531,7 @@
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🏠 Ana Ekran Modülleri (Gizle / Göster)</div>
         <div class="muted" style="margin-bottom:8px;">Az kullandığın kartları dokunarak ana ekrandan gizleyebilirsin (kişiye özel):</div>
         <div id="cfgHomeModuleToggles" class="chip-row" style="margin-bottom:0;"></div>
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="closeSettings();klasikDegistir()">🏠 Yeni / klasik ana ekran</button>
       </div>
 
       <div class="section-box">
@@ -1093,7 +1104,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.26.0" : "./js/app.js?v=8.26.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.27.0" : "./js/app.js?v=8.27.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1104,7 +1115,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.26.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.27.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }
