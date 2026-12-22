@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.18.0 (22 Ara 10:13 — Müzik: tek dokunuşla ruh hali, çoğu yeni şarkı, saate göre öğrenme)";
+export const APP_VERSION = "8.19.0 (22 Ara 10:56 — Müzik: hızlı tadım, şarkı özellikleri, kendi ruh halin, geçiş, keşif yolculuğu, sürpriz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

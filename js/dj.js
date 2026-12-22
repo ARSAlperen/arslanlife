@@ -1,13 +1,14 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.18.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.18.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.18.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.18.0";
-import { sendNtfy } from "./notify.js?v=8.18.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.19.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.19.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.19.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.19.0";
+import { sendNtfy } from "./notify.js?v=8.19.0";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=8.18.0";
+} from "./muzik.js?v=8.19.0";
+import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=8.19.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -91,6 +92,7 @@ export function zevkIstemi() {
     z.sanatci.length ? `Dinleyicinin en sevdiği sanatçılar (hepsini koyma; en çok 2'sini kullan, kalanında bu zevke yakın isimler bul): ${ad(z.sanatci)}.` : "",
     z.tur.length ? `Sevdiği türler: ${ad(z.tur)}.` : "",
     z.azSanatci.length || z.azTur.length ? `Genelde geçtiği sanatçı ve türler, mümkünse kullanma: ${ad([...z.azSanatci, ...z.azTur])}.` : "",
+    ozIstemi(),
     z.engelli.length ? `YASAK SANATÇILAR, tek şarkı bile koyma: ${ad(z.engelli)}.` : "",
     zevk().kurallar.length ? `Kalıcı istekleri: ${zevk().kurallar.join("; ")}.` : ""
   ].filter(Boolean).join("\n");
@@ -106,7 +108,7 @@ export function sporIstemi() {
 // "A & B" ya da "A feat. B" kayıtlarında da engelli sanatçı yakalanır.
 export function engelliMi(track) {
   const tam = ` ${sanatciAnahtar(track)} `;
-  return zevk().engelli.some(e => e.k && tam.includes(` ${e.k} `));
+  return zevk().engelli.some(e => e.k && tam.includes(` ${e.k} `)) || tadimRed(track);
 }
 export function sanatciEngelle(track) {
   const z = zevk(), k = sanatciAnahtar(track);
@@ -255,6 +257,7 @@ export function zevkHtml() {
       : `<div class="muted" style="font-size:12px;margin-bottom:8px;">Henüz az şey biliyorum. Beğendiğin şarkılara ⭐ ver ya da müzik uygulamandaki listenin ekran görüntüsünü at.</div>`}
     ${z.engelli.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${z.engelli.map(e => `<span class="chip" onclick="sanatciAc(decodeURIComponent('${encodeURIComponent(e.k).replace(/'/g, "%27")}'))">🚫 ${escapeHtml(e.ad)} ✕</span>`).join("")}</div>` : ""}
     ${zevk().kurallar.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${zevk().kurallar.map((x, i) => `<span class="chip" onclick="djKuralSil(${i})">📌 ${escapeHtml(x)} ✕</span>`).join("")}</div>` : ""}
+    ${ozellikHtml()}
     ${aktarilan.length ? `
       <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">${aktarilan.length} kayıt okudum. İstemediğine dokun:</div>
       <div data-kaydir="aktar" style="max-height:260px;overflow-y:auto;">${aktarilan.map((t, i) => `<div onclick="muzikEkranSec(${i})" style="padding:5px 0;font-size:12.5px;cursor:pointer;opacity:${atilan.has(i) ? 0.45 : 1};">${atilan.has(i) ? "⬜" : "☑️"} ${escapeHtml(t.title ? `${t.title} • ${t.artist}` : t.artist)}</div>`).join("")}</div>
