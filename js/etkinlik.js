@@ -1,11 +1,11 @@
-import { sendNtfy } from "./notify.js?v=8.31.0";
+import { sendNtfy } from "./notify.js?v=8.34.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.31.0";
-import { getForecastForDate } from "./hava.js?v=8.31.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.31.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.31.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.31.0";
+} from "./state.js?v=8.34.0";
+import { getForecastForDate } from "./hava.js?v=8.34.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.34.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.34.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.34.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -519,6 +519,7 @@ export function getUpcomingEventAlerts() {
       const wxWarn = wx && wx.rainy ? ` • ${wx.icon} %${wx.rainProb} yağış` : "";
       return {
         kind: "etkinlik",
+        git: ["etkinlik", "ajanda", `etkinlik-${ev.id}`],
         icon: RANDEVU_TUR[ev.randevu?.tur] || catIcon(ev.cat),
         title: `${ev.title}${ev.venue ? ` • ${ev.venue}` : ""}${wxWarn}`,
         badge: d === 0 ? `Bugün ${ev.time || ""}` : `${d} gün`,
@@ -537,6 +538,7 @@ export function getUpcomingEventAlerts() {
       const spIso = `${spD.getFullYear()}-${String(spD.getMonth() + 1).padStart(2, "0")}-${String(spD.getDate()).padStart(2, "0")}`;
       return {
       kind: "etkinlik",
+      git: ["etkinlik", "ozel", `ozel-${sp.id}`],
       icon: specialDayIcon(sp.kind),
       title: `${sp.name} (${sp.kind})${sp.giftIdea ? ` • 🎁 ${sp.giftIdea}` : ""}`,
       badge: d === 0 ? "Bugün 🎉" : `${d} gün`,
@@ -549,6 +551,7 @@ export function getUpcomingEventAlerts() {
     .filter(c => !c.openedAt && c.unlockDate && c.unlockDate <= today)
     .map(c => ({
       kind: "etkinlik",
+      git: ["etkinlik", "kapsul", `kapsul-${c.id}`],
       icon: "💌",
       title: `Zaman Kapsülü Açıldı: ${c.title} (${c.from} → ${c.to})`,
       badge: "Açılmaya Hazır",
@@ -635,7 +638,7 @@ function renderAjandaTab() {
         ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11.5px;color:#fde68a;">🌦️ Bu gün için ${escapeHtml(String(wx.label || wx.text || "yağış").toLowerCase())} (%${wx.rainProb} yağış) bekleniyor — şemsiye veya kapalı alan planla.</div>`
         : "";
       return `
-        <div class="card">
+        <div class="card" data-kayit="etkinlik-${ev.id}">
           <div class="row" style="align-items:flex-start;">
             <div style="flex:1;min-width:0;">
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -780,7 +783,7 @@ function renderOzelGunlerTab() {
         })();
         const ageTxt = sp.year ? (sp.kind === "Doğum Günü" ? ` • ${nextYear - sp.year}. yaş` : ` • ${nextYear - sp.year}. yıl`) : "";
         return `
-          <div class="list-item" style="align-items:flex-start;">
+          <div class="list-item" data-kayit="ozel-${sp.id}" style="align-items:flex-start;">
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
               <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
@@ -1230,7 +1233,7 @@ function renderKapsulTab() {
       <div class="card" style="border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.12);">
         <div style="font-weight:700;color:#6ee7b7;margin-bottom:8px;">🎉 Açılmaya Hazır Kapsüller (${ready.length})</div>
         ${ready.map(c => `
-          <div class="list-item">
+          <div class="list-item" data-kayit="kapsul-${c.id}">
             <div style="flex:1;">
               <div style="font-weight:700;font-size:14px;">💌 ${escapeHtml(c.title)}</div>
               <div class="muted" style="font-size:11px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • ${formatShortDate(c.unlockDate)}</div>

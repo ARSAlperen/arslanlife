@@ -1,33 +1,34 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.31.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.31.0";
-import { yerelTahmin } from "./mikro.js?v=8.31.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.31.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.31.0";
-import { filmAra } from "./film.js?v=8.31.0";
-import { addOrMergeBook } from "./kitap.js?v=8.31.0";
-import { geocodeNominatim } from "./mekan.js?v=8.31.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.31.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.31.0";
-import { logOlay } from "./olaylar.js?v=8.31.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.31.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.31.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.31.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.34.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.34.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.34.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.34.0";
+import { yerelTahmin } from "./mikro.js?v=8.34.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.34.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.34.0";
+import { filmAra } from "./film.js?v=8.34.0";
+import { addOrMergeBook } from "./kitap.js?v=8.34.0";
+import { geocodeNominatim } from "./mekan.js?v=8.34.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.34.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.34.0";
+import { logOlay } from "./olaylar.js?v=8.34.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.34.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.34.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.34.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.31.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.31.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.31.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.31.0";
-import { aksamAc } from "./aksam.js?v=8.31.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.31.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.31.0";
-import { fisiltiAl } from "./fisilti.js?v=8.31.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.31.0";
-import { sahneUret } from "./sahne.js?v=8.31.0";
-import { planOlustur } from "./mutfak.js?v=8.31.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.31.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.34.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.34.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.34.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.34.0";
+import { aksamAc } from "./aksam.js?v=8.34.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.34.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.34.0";
+import { fisiltiAl } from "./fisilti.js?v=8.34.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.34.0";
+import { sahneUret } from "./sahne.js?v=8.34.0";
+import { planOlustur } from "./mutfak.js?v=8.34.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.34.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -37,7 +38,7 @@ export const EKRANLAR = {
   film: "Film ve dizi", kitap: "Kitap", mekan: "Mekan", seyahat: "Seyahat", hava: "Hava", gebelik: "Gebelik", akis: "Akış", ps5: "PS5"
 };
 const CIHAZ = {
-  roborock: ["start", "pause", "dock"], xiaomi: ["power_toggle", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2"], neakasa: ["clean"]
+  roborock: ["start", "pause", "dock"], xiaomi: ["power_toggle", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2"], neakasa: ["clean"], sahne: ["evden", "uyku", "misafir"]
 };
 const HARCAMA = ["Market", "Yeme-İçme", "Fatura & Abonelik", "Ulaşım & Yakıt", "Alışveriş", "Sağlık & Spor", "Eğlence", "Diğer"];
 const HAREKET = { salon: "Serbest", pilates: "Pilates", voleybol: "Voleybol", yuruyus: "Yuruyus", esneme: "Esneme", nefes: "Nefes" };
@@ -582,7 +583,11 @@ export const ISLER = {
     ekranAc(k);
     return { metin: `🧭 ${EKRANLAR[k]} açıldı` };
   } },
-  cihaz: { tarif: `{"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa","komut":"roborock: start|pause|dock; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean","ad":"Süpürgeyi başlat"}`, yap(a) {
+  cihaz: { tarif: `{"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa|sahne","komut":"roborock: start|pause|dock|oda; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean; sahne: evden (evden çıkıyoruz)|uyku|misafir","odalar":["yalnız komut oda ise: Salon"],"ad":"Süpürgeyi başlat"}`, yap(a) {
+    if (a.cihaz === "roborock" && a.komut === "oda") {
+      const k = odaKomutu(a.odalar) || hata(odaAdlari().length ? `O odayı bulamadım. Bildiklerim: ${odaAdlari().join(", ")}` : "Süpürgenin oda listesi henüz gelmedi");
+      return { onay: { device: "roborock", action: k, label: `Süpürülecek: ${odaAdlari(k).join(", ")}` } };
+    }
     if (!CIHAZ[a.cihaz]?.includes(a.komut)) hata("Bu cihaz komutunu bilmiyorum");
     return { onay: { device: a.cihaz, action: a.komut, label: yazi(a.ad, 60) || `${a.cihaz} ${a.komut}` } };
   } },

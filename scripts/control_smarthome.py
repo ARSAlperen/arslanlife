@@ -4,15 +4,21 @@ ArslanLife Akıllı Ev Uzaktan Kontrol Scripti (0 ₺ — GitHub Actions workflo
 Desteklenen cihaz & aksiyonlar:
   neakasa : clean | level | silent_toggle
   petkit  : mode_continuous | mode_intermittent | mode_battery | pause
-  roborock: start | pause | dock | find
-  xiaomi  : power_toggle | mode_auto | mode_sleep | mode_manual
+  roborock: start | pause | dock | find | oda_16_17
+  xiaomi  : power_on | power_off | power_toggle | mode_auto | mode_sleep | mode_manual
   petzero : feed_1 | privacy_toggle
+
+Uygulama komutu Firestore'a bırakır (radar/evkomut) ve burayı yalnız komutun rastgele kimliğiyle çağırır
+(TARGET_DEVICE=komut, TARGET_ACTION=kimlik). Çalıştırma kayıtları herkese açıktır; "Evden çıkıyoruz" gibi bir
+bilgi orada görünmemeli. Bu yüzden günlüğe komut adı, cihaz cevabı ve hata metni de yazılmaz.
 """
 
 import asyncio
 import json
 import os
+import re
 import sys
+import time
 
 
 async def cmd_neakasa(action):
@@ -58,9 +64,8 @@ async def cmd_neakasa(action):
                 r = m(dev_name)
             if asyncio.iscoroutine(r):
                 await r
-            print(f"Neakasa action OK: {action} via {fn}")
             return
-    raise RuntimeError(f"Neakasa SDK desteklenen metod bulamadı ({action}): {[x for x in dir(client) if not x.startswith('_')]}")
+    raise RuntimeError("Kum kabı bu komutu desteklemiyor")
 
 
 async def cmd_petkit(action):
@@ -82,22 +87,18 @@ async def cmd_petkit(action):
             raise RuntimeError("Petkit cihazı bulunamadı")
         fountain = next((e for e in entities if "water" in type(e).__name__.lower() or "fountain" in type(e).__name__.lower()), entities[0])
         dev_id = getattr(fountain, "id", None) or getattr(fountain, "device_id", None)
-        dev_type = type(fountain).__name__
-        print(f"Petkit target: {dev_type}")
 
         mode_map = {"mode_continuous": 1, "mode_intermittent": 2, "mode_battery": 3}
         if action in mode_map:
             res = await client.send_api_request(dev_id, DeviceCommand.UPDATE_SETTING, {"mode": mode_map[action]})
-            print(f"Petkit updateSettings response: {res}")
             if res is False or (isinstance(res, dict) and res.get("error")):
-                raise RuntimeError(f"Petkit mod komutu reddedildi: {res}")
+                raise RuntimeError("Su pınarı komutu reddetti")
             return
 
         if action == "pause":
             res = await client.send_api_request(dev_id, DeviceCommand.CONTROL_DEVICE, {DeviceAction.POWER: 0})
-            print(f"Petkit controlDevice response: {res}")
             if res is False or (isinstance(res, dict) and res.get("error")):
-                raise RuntimeError(f"Petkit duraklatma komutu reddedildi (BLE-only modelde ev içi BLE relay gerekir): {res}")
+                raise RuntimeError("Su pınarı komutu reddetti")
             return
 
         raise RuntimeError(f"Petkit aksiyonu desteklenmedi: {action}")
@@ -134,16 +135,17 @@ async def cmd_roborock(action):
             "dock": "app_charge",
             "find": "find_me",
         }
-        raw_cmd = rr_cmd_map.get(action)
+        odalar = [int(n) for n in re.findall(r"\d+", action)] if action.startswith("oda_") else []
+        raw_cmd = "app_segment_clean" if odalar else rr_cmd_map.get(action)
+        params = [{"segments": odalar, "repeat": 1}] if odalar else None
         if not raw_cmd:
             raise RuntimeError(f"Bilinmeyen Roborock komutu: {action}")
         if cmd_api and hasattr(cmd_api, "send"):
-            await asyncio.wait_for(cmd_api.send(raw_cmd), timeout=15)
+            await asyncio.wait_for(cmd_api.send(raw_cmd, params), timeout=15)
         elif hasattr(dev, "send_command"):
-            await asyncio.wait_for(dev.send_command(raw_cmd), timeout=15)
+            await asyncio.wait_for(dev.send_command(raw_cmd, params), timeout=15)
         else:
             raise RuntimeError("Roborock command API bulunamadı")
-        print(f"Roborock command OK: {action} ({raw_cmd})")
     finally:
         try:
             await dm.close()
@@ -182,7 +184,10 @@ def cmd_xiaomi(action):
     def _miot_set(siid, piid, value):
         payload = {"data": json.dumps({"params": [{"did": did, "siid": siid, "piid": piid, "value": value}]})}
         res = mc.request_country("/miotspec/prop/set", country, payload)
-        print(f"Xiaomi MiOT set ({siid},{piid}={value}):", res)
+        if isinstance(res, (bytes, str)):
+            res = json.loads(res)
+        if any(isinstance(x, dict) and x.get("code") not in (0, 1) for x in (res or {}).get("result") or [{"code": -1}]):
+            raise RuntimeError("Hava temizleyici komutu kabul etmedi")
 
     if action == "power_toggle":
         gp = {"data": json.dumps({"params": [{"did": did, "siid": 2, "piid": 1}]})}
@@ -228,18 +233,14 @@ def cmd_petzero(action):
             fn_res = c.cloudrequest(f"/v1.0/iot-03/devices/{device_id}/functions") or {}
             fn_list = (fn_res.get("result") or {}).get("functions") or []
             fn_codes = [str(f.get("code", "")).strip() for f in fn_list if isinstance(f, dict) and f.get("code")]
-            print("PetZero supported functions:", fn_codes)
             feed_like = [fc for fc in fn_codes if "feed" in fc.lower() and "voice" not in fc.lower() and "record" not in fc.lower()]
             if feed_like:
                 candidate_codes = list(dict.fromkeys(candidate_codes + feed_like))
         except Exception as fe:
-            print("PetZero functions probe note:", fe)
+            print("PetZero functions probe note:", type(fe).__name__)
 
-        last_res = None
         for code in candidate_codes:
             res = c.sendcommand(device_id, {"commands": [{"code": code, "value": portions}]}) or {}
-            print(f"PetZero v1 sendcommand ({code}={portions}):", res)
-            last_res = res
             if res.get("success"):
                 return
             # Also try Tuya v2.0 shadow property issue for camera feeders
@@ -249,34 +250,38 @@ def cmd_petzero(action):
                     action="POST",
                     post={"properties": {code: portions}},
                 ) or {}
-                print(f"PetZero v2 shadow issue ({code}={portions}):", res2)
                 if res2.get("success"):
                     return
-                last_res = res2
             except Exception as e2:
-                print(f"PetZero v2 shadow note ({code}):", e2)
+                print("PetZero v2 shadow note:", type(e2).__name__)
 
-        raise RuntimeError(f"PetZero mama komutu Tuya tarafından reddedildi: {last_res}")
+        raise RuntimeError("Mama kabı komutu reddetti")
 
     elif action == "privacy_toggle":
         st = c.getstatus(device_id) or {}
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in (st.get("result") or []) if isinstance(x, dict)}
         cur = bool(kv.get("basic_private", False))
         res = c.sendcommand(device_id, {"commands": [{"code": "basic_private", "value": not cur}]}) or {}
-        print("PetZero privacy_toggle result:", res)
         if not res.get("success"):
-            raise RuntimeError(f"PetZero gizlilik komutu reddedildi: {res}")
+            raise RuntimeError("Mama kabı komutu reddetti")
     else:
         raise RuntimeError(f"Bilinmeyen PetZero komutu: {action}")
 
 
-async def main():
-    device = (os.environ.get("TARGET_DEVICE") or "").strip().lower()
-    action = (os.environ.get("TARGET_ACTION") or "").strip().lower()
-    if not device or not action:
-        print("TARGET_DEVICE ve TARGET_ACTION gerekli")
-        sys.exit(1)
-    print(f"Running command: {device} -> {action}")
+# Uygulamanın gönderebileceği komutlar; bunun dışında hiçbir şey çalışmaz.
+IZINLI = {
+    "neakasa": r"clean|level|silent_toggle",
+    "petkit": r"mode_continuous|mode_intermittent|mode_battery|pause",
+    "roborock": r"start|pause|dock|find|oda(_\d{1,3}){1,12}",
+    "xiaomi": r"power_on|power_off|power_toggle|mode_auto|mode_sleep|mode_manual",
+    "petzero": r"feed_([1-9]|10)|privacy_toggle",
+}
+KOMUT_OMRU = 15 * 60  # saniye; sırada beklemiş eski bir komut sonradan çalışmasın
+
+
+async def calistir(device, action):
+    if not re.fullmatch(IZINLI.get(device, r"(?!)"), action):
+        raise RuntimeError("Bu komut tanınmıyor")
     if device == "neakasa":
         await cmd_neakasa(action)
     elif device == "petkit":
@@ -284,12 +289,60 @@ async def main():
     elif device == "roborock":
         await cmd_roborock(action)
     elif device == "xiaomi":
-        cmd_xiaomi(action)
-    elif device == "petzero":
-        cmd_petzero(action)
+        await asyncio.to_thread(cmd_xiaomi, action)
     else:
-        raise RuntimeError(f"Bilinmeyen cihaz: {device}")
+        await asyncio.to_thread(cmd_petzero, action)
+
+
+async def cihaz_sirasi(device, komutlar):
+    """Aynı cihazın komutları sırayla gider; biri olmazsa o cihazın kalanı denenmez."""
+    sonuc = []
+    for action in komutlar:
+        try:
+            await asyncio.wait_for(calistir(device, action), timeout=70)
+            sonuc.append({"cihaz": device, "komut": action, "tamam": True, "neden": ""})
+        except Exception as e:
+            print(f"Adım tamamlanamadı: {type(e).__name__}")
+            neden = str(e) if type(e) is RuntimeError else "Cihazın bulutu cevap vermedi"
+            sonuc.append({"cihaz": device, "komut": action, "tamam": False, "neden": neden})
+            break
+    return sonuc
+
+
+def bekleyen_komut(kimlik):
+    import ev_veri
+    k = next((x for x in ev_veri.oku("evkomut").get("l") or [] if x.get("id") == kimlik), None)
+    if not k:
+        raise RuntimeError("Komut bulunamadı")
+    if time.time() - float(k.get("ts") or 0) / 1000 > KOMUT_OMRU:
+        raise RuntimeError("Komutun süresi geçmiş")
+    if ev_veri.oku("evsonuc").get("id") == kimlik:
+        raise RuntimeError("Komut zaten çalışmış")
+    return [str(a).split(":", 1) for a in (k.get("adimlar") or [])[:8] if ":" in str(a)]
+
+
+async def main():
+    device = (os.environ.get("TARGET_DEVICE") or "").strip().lower()
+    action = (os.environ.get("TARGET_ACTION") or "").strip().lower()
+    if not device or not action:
+        print("TARGET_DEVICE ve TARGET_ACTION gerekli")
+        return 1
+    try:
+        adimlar = bekleyen_komut(action) if device == "komut" else [[device, action]]
+    except RuntimeError as e:
+        print(e)
+        return 1
+    sira = {}
+    for c, a in adimlar:
+        sira.setdefault(c, []).append(a)
+    sonuc = [x for l in await asyncio.gather(*(cihaz_sirasi(c, l) for c, l in sira.items())) for x in l]
+    if device == "komut":
+        import ev_veri
+        ev_veri.yaz("evsonuc", {"id": action, "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "adimlar": sonuc})
+    olan = sum(x["tamam"] for x in sonuc)
+    print(f"{olan}/{len(adimlar)} adım tamam")
+    return 0 if olan == len(adimlar) else 1
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(asyncio.run(main()))

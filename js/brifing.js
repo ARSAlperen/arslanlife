@@ -53,11 +53,11 @@ function yaklasan(shared, iso) {
 }
 
 export function evUyarilari(ev) {
-  const c = ev?.devices || {}, out = [];
-  if (c.neakasa?.bucket_full) out.push("kedi atık kutusu dolu");
-  if (c.neakasa?.sand_percent != null && c.neakasa.sand_percent < 40) out.push(`kedi kumu %${c.neakasa.sand_percent}`);
-  if (["less", "empty", "low"].includes(String(c.petzero?.food_storage_status || "").toLowerCase())) out.push("mama haznesi azalmış");
-  if (c.petkit?.lack_warning) out.push("kedi suyu az");
+  const o = (k) => ev?.devices?.[k]?.olcum || {}, n = o("neakasa"), out = [];
+  if (n.bucket_full) out.push("kedi atık kutusu dolu");
+  if (n.sand_percent != null && n.sand_percent < 40) out.push(`kedi kumu %${n.sand_percent}`);
+  if (o("petzero").food_low) out.push("mama haznesi azalmış");
+  if (o("petkit").lack_water && !ev.devices.petkit.donuk) out.push("kedi suyu az");
   return out;
 }
 

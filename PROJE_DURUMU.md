@@ -57,7 +57,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
 - `scripts/fetch_smarthome (1).py` eski bir kopya; kullanılmıyor, silinebilir.
 - Ortak verinin tamamı tek belgede ve her değişiklikte baştan yazılıyor (Faz 0 veri bölme).
-- Akıllı ev verisi her saat herkese açık depoya (`data/`) yazılıyor.
+- Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar duruyor.
 - `spor.js` 3.700+ satır; bölünmesi bakım kolaylığı sağlar.
 
 ## Sürüm geçmişi (son)
@@ -75,7 +75,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 |---|---|
 | `spor.js` | Antrenman, set/dinlenme sayacı, Vücut (Mi Scale 2) |
 | `beslenme.js` | Öğün/makro, barkod, Dyt. Mia |
-| `ev.js` | Akıllı ev sensör/komut, ev ve araç yönetimi |
+| `ev.js` | Ev ve araç yönetimi, bütçe |
+| `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
 | `akis.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
@@ -165,6 +166,24 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `canliKip(ad, kip)` (canli.js) canlı konuşmaya yeni bir eller serbest kip ekler: kendi talimatı, araçları ve ekranı olur. Kipler `eller.js` içinde: `mutfak` (tarif adımı, sayaçlar; yarım kalan yemek 4 saat saklanır) ve `spor` (set yazma, dinlenme). Ses kopunca kip ekranı düğmelerle çalışır, `canliDevam` sesi geri açar. Başka ekranda JARVIS düğmesi küçük çubukla açılır; `ekran` aracı ekranı okur ve kaydırır.
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
+
+### Yaşayan ev: Luna, Ra ve çizgi roman (v8.34.0)
+- Ana ekranda JARVIS kutusunun **üstü** `js/yasayan-ev.js` ile çizilir; altı değişmedi. Gün şeridi (`yay`) kaldırıldı, sıradaki durak evde parlayan odanın etiketindedir.
+- `js/ev-cizim.js` yalnız çizim (odalar, hava, `OLAY` yaramazlıkları, çizgi roman kareleri), `js/kedi-soz.js` yalnız söz. Yeni yaramazlık: `OLAY` satırı ekle, aynı kimlikle `OLAY_SOZ` yaz.
+- Gerçek veriler `anaekran.js` `ustVeri()` içinde toplanır. Hava `simdikiHava()`, çatıdaki kar `karBirikimi()` (son 18 saat). Odadaki insanlar plandan tahmindir, konum değildir.
+- Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.** Gebelikte ağırlık ve efekt karesi çıkmaz (`nazik`).
+- Görünüm: 07-10 ve 18-21 çizgi roman, kalan saatlerde ev. Seçim `arslanlife_ust` anahtarında, telefona özel.
+- Günlük taze sözler tek Gemini isteğidir (`arslanlife_kedi_soz`); isteğe yalnız gün ve hava girer.
+- Kediler üç boyutlu oyuncak görünümlü çizimdir (kişi on taslaktan seçti, fotoğraf kesiği istemedi). `kedi/*.webp` ve `js/kedi-poz.js` dosyalarını `tools/kedi_ciz.mjs` üretir; elle değiştirme, çizimi değiştirip betiği yeniden çalıştır. Işık önceden işlenir, çünkü canlı SVG süzgeci telefonu yorar. Pozlar: otur, tostum, kivrik, kos, pati, bakan, sarkan; kuyruk, bacak, pati ve göz kapağı ayrı katmandır.
+
+## Akıllı ev ve gün şeridi (v8.33.0)
+- Veri `rooms/{oda}/radar` içinde (`scripts/ev_veri.py`): `evdurum`, `evgecmis`, `evkayit` (yalnız betik), `evkomut`, `evsonuc`. Depoya ve günlüğe ev verisi yazma. İlk ana dal taraması `data/smarthome*.json` dosyalarını siler; geçmiş önce Firestore'a taşınır.
+- Komut akışı: uygulama adımları `evkomut` içine bırakır, `smarthome-control.yml` yalnız rastgele kimliği alır (çalıştırma kayıtları herkese açık, "Evden çıkıyoruz" görünmesin), betik `IZINLI` listesinden geçirir, sonucu `evsonuc` içine yazar. 15 dakikadan eski komut çalışmaz.
+- `donuk`: PetKit pınarı yalnız Bluetooth'la konuşur. Bütün ölçümler 24 saatten uzun aynı kalırsa değerler güncel sayılmaz; ekran, JARVIS ve ev grubu "bilinmiyor" der.
+- `evOzeti()` tek cümleyi verir (uyarı, Luna, eski veri, bakım, pınar, yolunda sırasıyla); ana ekran kutusu ve JARVIS de bunu kullanır.
+- Sahne adımları, oda adları, bakım tarihleri ve listeye eklenme günü `shared.smartHomeCare` içinde (`sahne_`, `oda_`, `liste_` önekleri).
+- Süpürge parçaları birlikte aşınır: `supurgeHizi()` 30 saatlik sensör sayacından günlük kullanımı bulur, diğerleri ondan hesaplanır.
+- `anaekran.js` `yay()` artık gerçek gün doğumu ve batımına göre renklenen şerittir. Gökyüzü (`#kkGok`) `body.kokpit { isolation: isolate }` olmadan görünmez.
 
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
@@ -284,3 +303,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Kedi uyarısı yarım günü ortalamayla kıyaslamaz: son 24 saat ile önceki tam günler, son 3 gün ile öncesi karşılaştırılır.
 - Depo herkese açık: tarama betikleri kayıtlara cihaz durumu, ağ adı, adres, kamera bilgisi veya ham hata metni yazmaz. Yalnız sayı ve hata türü yazılır.
 - Petkit su pınarı verisi 18-22 Aralık arasında hiç değişmedi; buluttaki değer canlı kabul edilmemeli.
+
+### Yaklaşan satırları (v8.32.0)
+- Her uyarı `git: [ekran, sekme, kayıt]` taşır; `uyariyaGit(i)` (js/app.js) sekmeyi açar, `data-kayit` eşleşen kartı ekrana getirip parlatır. Yeni uyarı türü eklerken `git` ver ve kartına `data-kayit` yaz.
+- Kedi tartımı: olağan kilonun %75'inden az tartan kayıt yarım giriş sayılır, ziyarete ve kiloya katılmaz. RA kum kabını kullanmıyor; ekranda yalnız Luna var.

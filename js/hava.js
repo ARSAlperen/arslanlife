@@ -1,6 +1,6 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.31.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.31.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.31.0";
+import { todayISO, state, saveLocal, escapeHtml } from "./state.js?v=8.34.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.34.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.34.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -431,6 +431,21 @@ export function simdikiHava() {
   if (!currentWeatherData) hydrateWeatherFromCache();
   const c = currentWeatherData?.main?.current;
   return c?.temperature_2m == null ? null : { kod: c.weather_code, derece: Math.round(c.temperature_2m), ikon: wmoInfo(c.weather_code).icon };
+}
+// Bugünün gün doğumu ve batımı, dakika olarak; veri yoksa Ankara'nın mevsim ortalaması.
+export function gunesSaati() {
+  const g = currentWeatherData?.main?.daily, dk = (t) => (t ? Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16)) : null), i = (g?.time || []).indexOf(todayISO());
+  const d = i >= 0 ? dk(g.sunrise?.[i]) : null, b = i >= 0 ? dk(g.sunset?.[i]) : null;
+  if (d && b) return [d, b];
+  const yil = (Date.now() - new Date(new Date().getFullYear(), 5, 21)) / 86400000, k = Math.cos(yil / 365 * 2 * Math.PI);
+  return [Math.round(406 - 84 * k), Math.round(1128 + 90 * k)];
+}
+// Son 18 saatte kaç saat kar yağdığına ve sıcaklığa göre çatıdaki kar: 0 yok, 1 ince, 2 kalın.
+export function karBirikimi() {
+  const h = currentWeatherData?.main?.hourly, d = simdikiHava(), kar = (k) => [71, 73, 75, 77, 85, 86].includes(k);
+  if (!d) return 0;
+  const simdi = Date.now(), n = (h?.time || []).filter((t, i) => { const f = simdi - new Date(t).getTime(); return f >= 0 && f < 18 * 3600000 && kar(h.weather_code?.[i]); }).length;
+  return kar(d.kod) ? (n >= 3 ? 2 : 1) : n && d.derece <= 2 ? (n >= 5 ? 2 : 1) : 0;
 }
 // Bir günün saat saat yağış olasılığı (24 değer), veri yoksa boş dizi.
 export function saatlikYagis(isoDate) {

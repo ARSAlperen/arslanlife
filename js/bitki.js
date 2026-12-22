@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { showToast } from "./ui.js?v=8.31.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.34.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.34.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.34.0";
+import { showToast } from "./ui.js?v=8.34.0";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -263,7 +263,7 @@ export function getPlantAlerts() {
       targetD.setHours(12, 0, 0, 0);
       targetD.setDate(targetD.getDate() + rem);
       const targetIso = `${targetD.getFullYear()}-${String(targetD.getMonth() + 1).padStart(2, "0")}-${String(targetD.getDate()).padStart(2, "0")}`;
-      alerts.push({ kind: "ev", icon: "🪴", title: `${p.name} sulama zamanı`, badge: rem === 0 ? "Bugün" : `${Math.abs(rem)}g gecikti`, date: targetIso, urgent: rem < 0, view: "ev" });
+      alerts.push({ kind: "akilliev", git: ["akilliev", "bitkiler", `bitki-${p.id}`], icon: "🪴", title: `${p.name} sulama zamanı`, badge: rem === 0 ? "Bugün" : `${Math.abs(rem)}g gecikti`, date: targetIso, urgent: rem < 0 });
     }
   });
   return alerts;
@@ -316,7 +316,7 @@ export function renderBitkiPanelHtml() {
           : `<span class="pill" style="background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${waterRem} gün sonra</span>`;
         const isBusy = plantBusyId === p.id;
         return `
-          <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${waterRem <= 0 ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:10px;">
+          <div data-kayit="bitki-${p.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${waterRem <= 0 ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:10px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
                 <div style="font-weight:700;font-size:14px;">🌿 ${escapeHtml(p.name)}</div>

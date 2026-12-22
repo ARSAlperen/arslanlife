@@ -1,29 +1,31 @@
-// Kokpit ana ekran: gökyüzü ve o anın cümlesi, gün yayı, tek iş listesi, beden halkaları, eş satırı, canlı kutular.
+// Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.31.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.31.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.31.0";
-import { getWeeklyStats } from "./spor.js?v=8.31.0";
-import { getGunProgrami } from "./program.js?v=8.31.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.31.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.31.0";
-import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.31.0";
-import { smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.31.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.31.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.31.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.31.0";
-import { saatlikYagis, simdikiHava } from "./hava.js?v=8.31.0";
-import { gunEkle } from "./brifing.js?v=8.31.0";
-import { maceraBu } from "./macera.js?v=8.31.0";
-import { bugunKonusuldu } from "./canli.js?v=8.31.0";
-import { fisiltiVar } from "./fisilti.js?v=8.31.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.31.0";
-import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.31.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.31.0";
-import { sehirCiz } from "./sehir.js?v=8.31.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.31.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.34.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.34.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.34.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.34.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.34.0";
+import { getWeeklyStats } from "./spor.js?v=8.34.0";
+import { getGunProgrami } from "./program.js?v=8.34.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.34.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.34.0";
+import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.34.0";
+import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.34.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.34.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.34.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.34.0";
+import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.34.0";
+import { gunEkle } from "./brifing.js?v=8.34.0";
+import { maceraBu } from "./macera.js?v=8.34.0";
+import { bugunKonusuldu } from "./canli.js?v=8.34.0";
+import { fisiltiVar } from "./fisilti.js?v=8.34.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.34.0";
+import { yasayanCiz } from "./yasayan-ev.js?v=8.34.0";
+import { yagis } from "./ev-cizim.js?v=8.34.0";
+import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.34.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.34.0";
+import { sehirCiz } from "./sehir.js?v=8.34.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.34.0";
 
 const SAKLA = "arslanlife_klasik_ev";
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, kime = 0, uyarilar = [];
@@ -53,7 +55,7 @@ function gokCiz() {
   if (kutu.dataset.imza === imza) return;
   kutu.dataset.imza = imza;
   kutu.style.background = `linear-gradient(180deg, ${renk(a[1], b[1], t)}, ${renk(a[2], b[2], t)} 78%)`;
-  kutu.innerHTML = `${bulut ? `<i class="kk-bulut"></i>` : gece ? `<i class="kk-yildiz"></i>` : ""}${yagmur ? `<i class="kk-yagmur"></i>` : kar ? `<i class="kk-kar"></i>` : ""}`;
+  kutu.innerHTML = `${bulut ? `<i class="kk-bulut"></i>` : gece ? `<i class="kk-yildiz"></i>` : ""}${yagmur || kar ? `<svg viewBox="0 0 390 352" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${yagis(kar ? "kar" : "yagmur", havaDurumu().siddet)}</svg>` : ""}`;
 }
 
 // ---- o an: tek cümle, tek düğme. Kural tabanlıdır, internet beklemez. ----
@@ -88,15 +90,38 @@ function an() {
   return sirada ? { soz: `Sırada ${sirada.ad}, saat ${saatYaz(sirada.b)}. ${yagmur}`, d: "☀️ Günümü göster", i: "jarvisGunAc()" } : { soz: `Önün açık ${ad}. ${yagmur || "Bugün için başka durak yok."}`, d: "🎲 Benim yerime karar ver", i: "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')" };
 }
 
-// ---- gün yayı ----
-function yay() {
-  const m = simdiDk(), d = duzenOku(), bas = Math.min(360, dk(d.uyan)), son = 1440, X = (t) => 20 + (Math.max(bas, Math.min(son, t)) - bas) / (son - bas) * 350, Y = (t) => 62 - Math.sin((Math.max(bas, t) - bas) / (son - bas) * Math.PI) * 42;
-  const gecen = akisKur(bas).akis.filter(x => x.b < m && ["is", "etkinlik", "mesgul"].includes(x.tur)), bugunSpor = (state.spor.history || []).find(h => h && !h.deleted && h.date === todayISO());
-  const l = [...gecen, ...(bugunSpor ? [{ b: Number.isNaN(new Date(Number(bugunSpor.id)).getTime()) || !bugunSpor.id ? m - 1 : dk(new Date(Number(bugunSpor.id)).toTimeString().slice(0, 5)), ikon: "🏋️", ad: "Spor" }] : []), ...akisKur().akis.filter(x => x.b >= m && x.tur !== "gorev")].sort((a, b) => a.b - b.b);
-  const esin = new Set((state.shared.events || []).filter(e => e?.randevu?.kime === es() && e.date === todayISO()).map(e => e.time)), konan = [];
-  l.forEach(x => { if (konan.length < 6 && konan.every(k => Math.abs(X(k.b) - X(x.b)) >= 34)) konan.push(x); });
-  const yol = (s) => Array.from({ length: 60 }, (_, i) => bas + (s - bas) * i / 59).map((t, i) => `${i ? "L" : "M"}${X(t).toFixed(1)} ${Y(t).toFixed(1)}`).join("");
-  return `<svg class="kk-yay" viewBox="0 0 390 96" role="img" aria-label="Günün akışı" onclick="jarvisGunAc()"><path d="${yol(son)}" class="y0" /><path d="${yol(Math.max(bas, m))}" class="y1" />${konan.map(x => `<g ${x.b < m ? `opacity=".6"` : ""}><circle cx="${X(x.b)}" cy="${Y(x.b)}" r="14" class="${x.tur === "etkinlik" && esin.has(saatYaz(x.b)) ? "es" : ""}" /><text x="${X(x.b)}" y="${Y(x.b) + 5}" font-size="13">${x.ikon}</text><text x="${X(x.b)}" y="${Y(x.b) + 28}" font-size="11">${saatYaz(x.b)}</text></g>`).join("")}<circle cx="${X(m)}" cy="${Y(m)}" r="7" class="gunes" /></svg>`;
+// ---- üst bölüm: yaşayan ev ve çizgi roman (js/yasayan-ev.js) için gerçek veriler ----
+const ODASI = { is: "calisma", mesgul: "calisma", takvim: "calisma", gorev: "calisma", spor: "spor", yemek: "mutfak", etkinlik: "salon" };
+const gebelikIsi = (x) => x.tur === "etkinlik" && /doğum|gebelik|bebek|ultrason|kadın doğum/i.test(x.ad);
+function havaDurumu() {
+  const h = simdikiHava(), kod = h?.kod ?? -1, kar = [71, 73, 75, 77, 85, 86].includes(kod), yagmur = !kar && kod >= 51, sis = kod === 45 || kod === 48;
+  return { h, kar, yagmur, sis, simsek: kod >= 95, bulut: kar || yagmur || sis || kod === 3 ? 3 : kod === 2 ? 1 : 0, siddet: [51, 56, 61, 66, 71, 80, 85].includes(kod) ? 0.4 : [53, 63, 73, 77, 81].includes(kod) ? 0.7 : 1, havaSoz: !h ? "" : kar ? "kar yağıyor" : kod >= 95 ? "gök gürlüyor" : yagmur ? "yağmur var" : sis ? "sis var" : kod === 3 ? "hava kapalı" : kod >= 1 ? "hava parçalı bulutlu" : "hava açık" };
+}
+// Kim hangi odada: kendi planından, eşinki ortak randevulardan ve saatten; yalnız çizim içindir, konum bilgisi değildir.
+function kisilerNerede(a) {
+  const m = simdiDk(), d = duzenOku(), uyku = m >= Math.min(1439, a.yat) || m < Math.max(300, (dk(d.uyan) || 420) - 20), b = ben(), e = partnerProfileId(), hamile = Boolean(state.shared.pregnancy?.startDate);
+  const saatli = m < 600 ? "mutfak" : m >= 1110 && m < 1170 ? "mutfak" : "salon", l = a.akis.filter(x => x.b <= m && x.e > m), o = l.find(x => x.tur === "etkinlik") || l[0];
+  const benim = state.spor.activeSession ? "spor" : uyku ? "yatak" : o ? (o.tur === "etkinlik" ? "disari" : ODASI[o.tur] || saatli) : saatli;
+  const esin = (state.shared.events || []).some(x => x && !x.deleted && x.date === todayISO() && x.randevu?.kime === es() && dk(x.time) != null && m >= dk(x.time) && m < dk(x.time) + 60);
+  return [[b, benim], [e, esin ? "disari" : uyku ? "yatak" : m >= 750 && m < 810 ? "mutfak" : saatli]].map(([kim, oda]) => ({ kim, oda, hamile: hamile && kim === "zeynep" }));
+}
+function ustVeri(s) {
+  const m = simdiDk(), a = akisKur(), hv = havaDurumu(), [dogum, batim] = gunesSaati(), gece = m < dogum - 10 || m > batim + 15, b = todayISO();
+  const n = a.akis.find(x => x.b > m && x.tur !== "gorev"), f = guvenli(() => faturalar()[0], null), kalan = f ? f.dueDay - new Date().getDate() : 9, e = guvenli(sonrakiEtkinlik, null), eg = e ? gunFark(e.date) : 9;
+  const { totals: t, day } = getDayNutrition(b), hd = gunHedefi(), ev = evVerisi().devices || {}, lu = guvenli(lunaDurumu, { o: {}, uyari: [] }), ur = acikUrun(), pr = state.shared.pregnancy?.startDate ? guvenli(getPregnancyProgress, null) : null, p = guvenli(getGunProgrami, {}), w = getWeeklyStats();
+  const isler = getPendingTasks().filter(benimMi), taze = (smartHomeYasi() ?? 9999) < 360, film = guvenli(() => getCoupleFilmMatches()[0], null), kitap = (state.shared.books || []).find(x => x && !x.deleted && x[ben()]?.status === "reading"), kl = kilik();
+  const parlak = state.spor.activeSession ? "spor" : n ? (gebelikIsi(n) ? "bebek" : ODASI[n.tur] || "salon") : "";
+  return {
+    s, tarih: new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), kilik: kl ? { ikon: kl.ikon, ad: kl.ad } : null, kilikSoz: kilikSoz(s.soz), ben: ben(),
+    ...hv, h: undefined, gece, birikim: karBirikimi(), camGok: gece ? "#1b2550" : hv.bulut > 2 ? "#b9c8d8" : "#8fd0f5", baca: hv.h ? hv.h.derece <= 12 : false, kisiler: kisilerNerede(a), mamaAz: taze && Boolean(ev.petzero?.olcum?.food_low),
+    nazik: w.isPregnancy, parlak, etiket: state.spor.activeSession ? "Antrenman sürüyor" : n ? `${saatYaz(n.b)} ${n.ad.replace(/ \(.*/, "").slice(0, 18)}` : "", sirada: n ? { saat: saatYaz(n.b), ad: n.ad.replace(/ \(.*/, "").slice(0, 24), tur: n.tur } : null,
+    olgu: {
+      saat: new Date().getHours(), gunAd: new Date().toLocaleDateString("tr-TR", { weekday: "long" }), es: es(), hava: hv.h ? { derece: hv.h.derece, kar: hv.kar } : null, yagmur: yagmurSozu(),
+      lunaUyari: lu.uyari[0] || "", lunaKilo: lu.taze ? lu.o.weight_now : null, evAcil: guvenli(() => getSmartHomeAlerts().find(x => x.urgent)?.title.replace(/[!.]+$/, ""), ""), mamaAz: taze && Boolean(ev.petzero?.olcum?.food_low), supurge: (smartHomeYasi() ?? 9999) < 45 && [5, 11, 16, 17, 18].includes(ev.roborock?.olcum?.state_code),
+      not: postaBana().length, fatura: f && kalan <= 3 ? { ad: f.name, kalan } : null, geciken: isler.filter(x => x.isOverdue).length, isSayi: isler.filter(x => x.date === b).length, su: t.waterMl, suHedef: hd.waterMl || 0, ogun: (day.meals || []).filter(x => x && !x.deleted).length, proteinAcik: Math.round((hd.protein || 0) - t.protein),
+      urun: ur.length, urunAd: ur[0]?.x.text || "", etkinlik: e && eg > 0 && eg <= 7 ? { ad: e.title, ne: eg === 1 ? "Yarın" : `${eg} gün sonra` } : null, sporBitti: (state.spor.history || []).some(h => h && !h.deleted && h.date === b), sporAd: !w.isPregnancy && !p.rest ? p.title || "" : "", hafta: pr?.weeks || 0, film: film?.title || "", kitap: kitap?.title || ""
+    }
+  };
 }
 
 // ---- bugün: işler ve yaklaşanlar tek listede ----
@@ -119,7 +144,7 @@ function bugunHtml() {
     ${esIsleri ? esin.map(isSatiri).join("") : ""}
     ${esin.length ? `<div class="kk-gec es"><span onclick="kkAc('es')">${escapeHtml(es())} için ${esin.length} iş ${esIsleri ? "▴" : "▾"}</span></div>` : ""}
     <div class="kk-ekle"><input id="kkIsYaz" placeholder="+ Yeni iş yaz" enterkeyhint="done" onkeydown="if(event.key==='Enter')kkIsEkle()" /><button class="kk-d" title="Kimin işi" onclick="kkKime()">${escapeHtml(KIME()[kime][0])}</button><button class="kk-d dolu" onclick="kkIsEkle()">Ekle</button></div>
-    ${y.length ? `<div class="kk-alt">Yaklaşan</div>${y.map(a => `<div class="kk-is" onclick="openApp('${a.kind || "home"}')"><span class="kk-ik">${a.icon}</span><div><b>${escapeHtml(a.title || "")}</b></div><em class="${a.urgent ? "gecti" : ""}">${escapeHtml(a.badge || "")}</em></div>`).join("")}` : ""}
+    ${y.length ? `<div class="kk-alt">Yaklaşan</div>${y.map((a, i) => `<div class="kk-is" role="button" onclick="uyariyaGit(${i})"><span class="kk-ik">${a.icon}</span><div><b>${escapeHtml(a.title || "")}</b></div><em class="${a.urgent ? "gecti" : ""}">${escapeHtml(a.badge || "")} ›</em></div>`).join("")}` : ""}
     ${acik.length > 5 || uyarilar.length > 3 || biten.length || tumIsler ? `<button class="kk-dahasi" onclick="kkAc('tum')">${tumIsler ? "Daha az göster" : "Hepsini göster"}</button>` : ""}</div>`;
 }
 
@@ -171,7 +196,7 @@ const KUTU = {
   beslenme: () => { const y = planYemegi()[0], n = getDayNutrition(todayISO()).day.meals?.length || 0; return { ikon: "🥗", ad: "Beslenme", a: y ? y.ad : n ? `${n} öğün yazıldı` : "Bugün öğün yok", b: y ? `Planda, ${y.ogun}` : "", d: "+ Öğün", i: "kkPanel('beslenme')", p: "beslenme" }; },
   gebelik: () => { const g = getPregnancyProgress(), p = ensurePregnancyState(), n = (p.suppLogs[todayISO()] || []).length; return { ikon: "🤰", ad: "Gebelik", a: `${g.weeks}. hafta ${g.fruit.emoji}`, b: `Takviye ${n} / ${p.supplements.length}`, d: "Takviye", i: "kkPanel('gebelik')", p: "gebelik", renk: "#be123c" }; },
   ev: () => { const f = faturalar()[0], u = getUpcomingEvAlerts()[0], n = f ? f.dueDay - new Date().getDate() : 0; return { ikon: "🏠", ad: "Ev ve araç", a: f ? f.name : u?.title || "Bekleyen yok", b: f ? (n < 0 ? `${-n} gün geçti` : n === 0 ? "Son gün bugün" : `${n} gün kaldı`) : u?.badge || "", d: f ? "Faturalar" : "Aç", i: f ? "kkPanel('ev')" : "openApp('ev')", p: f ? "ev" : "", renk: f && n <= 2 ? "#b45309" : "" }; },
-  akilliev: () => { const a = getSmartHomeAlerts(), y = smartHomeYasi(), yas = y == null ? "" : y < 90 ? `${y} dk önce` : `${Math.round(y / 60)} saat önce`; return { ikon: "🔌", ad: "Akıllı ev", a: a[0]?.title || "Cihazlarım", b: smartHomeAnahtarBozuk() ? "Anahtar geçersiz, yenile" : [a.length > 1 ? `${a.length} konu` : "", yas].filter(Boolean).join(" • "), d: "Yönet", i: "openApp('akilliev')", renk: a.some(x => x.urgent) ? "#be123c" : "" }; },
+  akilliev: () => { const o = evOzeti(), a = getSmartHomeAlerts(), y = smartHomeYasi(); return { ikon: "🔌", ad: "Akıllı ev", a: o.soz, b: smartHomeAnahtarBozuk() ? "Anahtar geçersiz, yenile" : y == null ? "" : y < 90 ? `${y} dk önce` : `${Math.round(y / 60)} saat önce`, d: "Yönet", i: "openApp('akilliev')", renk: a.some(x => x.urgent) ? "#be123c" : "" }; },
   etkinlik: () => { const e = sonrakiEtkinlik(); return { ikon: "🎟️", ad: "Etkinlik", a: e ? e.title : "Yakında bir şey yok", b: e ? `${gunSozu(gunFark(e.date))}${e.time ? `, ${e.time}` : ""}` : "", d: "Aç", i: "openApp('etkinlik')" }; },
   film: () => { const o = getCoupleFilmMatches(), f = o[0] || (state.films || []).find(x => x.status === "izleyecegim"); return { ikon: "🎬", ad: "Film ve dizi", a: f ? f.title : "Listen boş", b: o.length ? "İkiniz de istiyorsunuz" : f ? "Listende" : "", d: "Bu akşam", i: "aksamAc()" }; }
 };
@@ -337,7 +362,6 @@ export function kokpitCiz(uyari = uyarilar) {
   el("jarvisGun").classList.toggle("hidden", !k);
   if (k) { ["kkUst", "kkBugun", "kkBeden", "kkEs", "kkKutular", "kkSehir"].forEach(i => { el(i).innerHTML = ""; }); return; }
   gokCiz();
-  const s = an(), kl = kilik();
-  el("kkUst").innerHTML = `<div class="kk-tarih">${new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</div>${kl ? `<button class="kl-rozet" onclick="kilikGor()">${kl.ikon} ${escapeHtml(kl.ad)}</button>` : ""}<h1>${escapeHtml(kilikSoz(s.soz.trim()))}</h1><div class="kk-an"><button onclick="${s.i}">${escapeHtml(s.d)}</button>${s.d2 ? `<button class="ikinci" onclick="${s.i2}">${s.d2}</button>` : ""}</div>${yay()}`;
+  yasayanCiz(ustVeri(an()));
   govdeCiz();
 }

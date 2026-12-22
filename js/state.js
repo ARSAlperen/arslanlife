@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.31.0 (22 Ara 15:41 — Günün gizemi, dünya sofrası, isim turnuvası, kılık değiştiren JARVIS, ev grubu)";
+export const APP_VERSION = "8.34.0 (22 Ara 19:03 — Yaşayan ev: Luna ve Ra, gerçek hava, çizgi roman)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

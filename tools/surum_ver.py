@@ -57,6 +57,7 @@ def main():
                                                lambda m: f'{m.group(1)}arslanlife-netfirst-v{surum}"', v_etiketleri(s)))
     sayi += degistir("index.html", lambda s: re.sub(r'(id="appVersionBadge"[^>]*>)[^<]*', lambda m: f"{m.group(1)}v{etiket}",
                                                     v_etiketleri(s)))
+    sayi += degistir("css/style.css", v_etiketleri)
     js = os.path.join(KOK, "js")
     for f in sorted(os.listdir(js)):
         if f.endswith(".js") and f not in ("state.js", "app.js"):

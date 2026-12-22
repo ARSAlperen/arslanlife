@@ -1,13 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.31.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.31.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.34.0";
+import { evKancasi } from "./akilliev.js?v=8.34.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.31.0";
-import { sendNtfy } from "./notify.js?v=8.31.0";
-import { logOlay } from "./olaylar.js?v=8.31.0";
+} from "./state.js?v=8.34.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.34.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.34.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.34.0";
+import { sendNtfy } from "./notify.js?v=8.34.0";
+import { logOlay } from "./olaylar.js?v=8.34.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -461,6 +461,7 @@ export function getUpcomingEvAlerts() {
         const dueIso = `${mk}-${String(dueD).padStart(2, "0")}`;
         alerts.push({
           kind: "ev",
+          git: ["ev", "fatura", `fatura-${b.id}`],
           icon: b.kind === "Abonelik" ? "🔄" : "💡",
           title: `${b.name}${b.amount ? ` (${b.amount.toLocaleString("tr-TR")} ₺)` : ""}`,
           badge: diff < 0 ? `${Math.abs(diff)}g geçti` : diff === 0 ? "Bugün" : `${diff}g kaldı`,
@@ -476,6 +477,7 @@ export function getUpcomingEvAlerts() {
     if (d != null && d <= 45) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "arac", `arac-${v.id}`],
         icon: "🚗",
         title: `${v.type}${v.note ? ` (${v.note})` : ""}`,
         badge: d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "Bugün!" : `${d} gün`,
@@ -545,7 +547,7 @@ export function renderEv() {
         ${bills.length ? bills.map(b => {
           const isPaid = (b.paidMonths || []).includes(mk);
           return `
-            <div class="list-item">
+            <div class="list-item" data-kayit="fatura-${b.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleBillPaid(${b.id})">
                 <button class="check-btn ${isPaid ? 'done' : ''}">✓</button>
                 <div style="min-width:0;">
@@ -691,7 +693,7 @@ export function renderEv() {
           const cls = d != null && d <= 10 ? "urgent" : d != null && d <= 30 ? "soon" : "";
           const dayLabel = d == null ? "-" : d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "BUGÜN" : `${d} gün`;
           return `
-            <div class="countdown-card ${cls}">
+            <div class="countdown-card ${cls}" data-kayit="arac-${v.id}">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;font-size:14px;">${escapeHtml(v.type)}</div>
                 <div class="muted">${formatShortDate(v.dueDate)}${v.note ? ` • ${escapeHtml(v.note)}` : ""}</div>
@@ -711,10 +713,9 @@ export function renderEv() {
 
 // ================= MARKET RECEIPT SCANNER (EXPENSE + SHOPPING AUTO-CHECK) =================
 let onAfterReceiptHook = () => {};
-let evHomeHook = () => {};
 export function registerEvHooks({ onReceiptSynced, onSmartHomeUpdate } = {}) {
   if (onReceiptSynced) onAfterReceiptHook = onReceiptSynced;
-  if (onSmartHomeUpdate) evHomeHook = onSmartHomeUpdate;
+  if (onSmartHomeUpdate) evKancasi(onSmartHomeUpdate);
 }
 
 function normTrMatch(s) {
@@ -874,6 +875,7 @@ export function getPriceWatchAlerts() {
     if (target > 0 && cur <= target) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "radar", `radar-${item.id}`],
         icon: "🏷️",
         title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
         badge: "🎯 Hedef Altı!",
@@ -882,6 +884,7 @@ export function getPriceWatchAlerts() {
     } else if (live.isAllTimeLow && Array.isArray(live.points) && live.points.length >= 2) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "radar", `radar-${item.id}`],
         icon: "📉",
         title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
         badge: "🏆 Tarihi Dip",
@@ -1200,7 +1203,7 @@ function renderPriceRadarTab() {
           : `<div style="width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${escapeHtml(item.categoryIcon || "🏷️")}</div>`;
 
         return `
-          <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid ${hitTarget ? "rgba(16,185,129,0.55)" : "rgba(255,255,255,0.08)"};margin-bottom:10px;">
+          <div data-kayit="radar-${item.id}" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid ${hitTarget ? "rgba(16,185,129,0.55)" : "rgba(255,255,255,0.08)"};margin-bottom:10px;">
             <div style="display:flex;gap:10px;align-items:center;">
               ${thumb}
               <div style="flex:1;min-width:0;">
@@ -1261,474 +1264,6 @@ function renderPriceRadarTab() {
     </div>`;
 }
 
-
-// ================= 🏡 AKILLI EV ÖZETİ & BAKIM RADARI (v5.0) =================
-const SMART_HOME_DEVICES = [
-  { key: "neakasa", icon: "🐱", name: "Neakasa Kedi Kumu", careLabel: "Derin temizlik / torba", defaultDays: 14, secrets: "NEAKASA_EMAIL, NEAKASA_PASSWORD" },
-  { key: "petkit", icon: "💧", name: "Petkit Su Pınarı", careLabel: "Su filtresi değişimi", defaultDays: 30, secrets: "PETKIT_EMAIL, PETKIT_PASSWORD" },
-  { key: "roborock", icon: "🤖", name: "Roborock Süpürge", careLabel: "Filtre / toz haznesi", defaultDays: 45, secrets: "ROBOROCK_EMAIL, ROBOROCK_USER_DATA_JSON" },
-  { key: "xiaomi", icon: "🌬️", name: "Xiaomi Hava Temizleyici", careLabel: "HEPA filtre ömrü", defaultDays: 180, secrets: "XIAOMI_EMAIL, XIAOMI_PASSWORD" },
-  { key: "petzero", icon: "🍽️", name: "PetZero Mama Aleti", careLabel: "Mama haznesi / nem alıcı", defaultDays: 14, secrets: "TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID" }
-];
-
-let smartHomeCache = { updatedAt: null, devices: {}, catHistory: [], catAnomalies: [], historyStats: null };
-let smartHomeHistoryCache = { updatedAt: null, daily: {}, snapshots: [] };
-let smartHomeTrendMetric = "drinks"; // "drinks" | "weight" | "pm25"
-let smartHomeSelectedCat = "LUNA";
-const GH_REPO = "arsalperen/arslanlife";
-const GH_PAT_KEY = "arslanlife_gh_pat";
-
-let _lastSmartHomeFetchAt = 0;
-
-export async function loadSmartHomeData(force = false) {
-  if (!force && Date.now() - _lastSmartHomeFetchAt < 30000 && smartHomeCache.updatedAt) {
-    return smartHomeCache;
-  }
-  _lastSmartHomeFetchAt = Date.now();
-  const pat = (() => { try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch { return ""; } })();
-  const apiHeaders = { Accept: "application/vnd.github.raw+json" };
-  if (pat) apiHeaders.Authorization = `Bearer ${pat}`;
-  const sources = [
-    { url: `https://api.github.com/repos/${GH_REPO}/contents/data/smarthome.json?ref=main`, headers: apiHeaders },
-    { url: `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome.json?t=${Date.now()}` },
-    { url: `./data/smarthome.json?t=${Date.now()}` },
-  ];
-  let loaded = false;
-  for (const src of sources) {
-    try {
-      const res = await fetch(src.url, { cache: "no-store", headers: src.headers || undefined });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (data && typeof data === "object" && data.devices) {
-        smartHomeCache = {
-          updatedAt: data.updatedAt || null,
-          devices: data.devices && typeof data.devices === "object" ? data.devices : {},
-          catHistory: Array.isArray(data.catHistory) ? data.catHistory : [],
-          catAnomalies: Array.isArray(data.catAnomalies) ? data.catAnomalies : [],
-          historyStats: data.historyStats || null,
-        };
-        loaded = true;
-        break;
-      }
-    } catch (_) {}
-  }
-  // Also fetch 7-day daily rollup history (non-blocking)
-  for (const hUrl of [
-    `https://raw.githubusercontent.com/${GH_REPO}/main/data/smarthome-history.json?t=${Date.now()}`,
-    `./data/smarthome-history.json?t=${Date.now()}`,
-  ]) {
-    try {
-      const hr = await fetch(hUrl, { cache: "no-store" });
-      if (!hr.ok) continue;
-      const hData = await hr.json();
-      if (hData && typeof hData === "object" && hData.daily) {
-        smartHomeHistoryCache = {
-          updatedAt: hData.updatedAt || null,
-          daily: hData.daily || {},
-          snapshots: Array.isArray(hData.snapshots) ? hData.snapshots : [],
-        };
-        break;
-      }
-    } catch (_) {}
-  }
-  if (loaded) {
-    canliTazele();
-    renderSmartHomeView();
-    if (typeof evHomeHook === "function") evHomeHook();
-    if (force) {
-      const ts = smartHomeCache.updatedAt
-        ? new Date(smartHomeCache.updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-        : "";
-      showToast(ts ? `🏡 Güncel veri yüklendi (son tarama: ${ts})` : "🏡 Akıllı ev verileri güncellendi!", { type: "success" });
-    }
-  } else if (force) {
-    showToast("Akıllı ev verisi henüz oluşturulmamış.", { type: "info" });
-  }
-  return smartHomeCache;
-}
-
-// Verinin yaşı, dakika. GitHub'ın saatlik zamanlaması saatlerce gecikebilir.
-export const evVerisi = () => smartHomeCache;
-export const smartHomeYasi = () => { const t = Date.parse(smartHomeCache?.updatedAt || ""); return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null; };
-// Uygulama açıkken veri 40 dakikadan eskiyse tarama kendiliğinden başlatılır; en çok 20 dakikada bir, anahtar varsa.
-const TAZELE_KEY = "arslanlife_ev_tazele";
-let anahtarBozuk = false;
-export const smartHomeAnahtarBozuk = () => anahtarBozuk;
-async function canliTazele() {
-  const pat = getSmartHomePat(), yas = smartHomeYasi(), once = smartHomeCache?.updatedAt;
-  let son = 0;
-  try { son = Number(localStorage.getItem(TAZELE_KEY)) || 0; } catch {}
-  if (!pat || document.hidden || (yas != null && yas < 40) || Date.now() - son < 20 * 60000) return;
-  try { localStorage.setItem(TAZELE_KEY, String(Date.now())); } catch {}
-  try {
-    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome.yml/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
-    anahtarBozuk = r.status === 401 || r.status === 403;
-    if (!r.ok) { console.warn("Akıllı ev taraması başlatılamadı:", r.status); renderSmartHomeView(); if (typeof evHomeHook === "function") evHomeHook(); return; }
-    [55000, 90000, 150000].forEach(ms => setTimeout(() => { if (smartHomeCache?.updatedAt === once) { _lastSmartHomeFetchAt = 0; loadSmartHomeData(false); } }, ms));
-  } catch (e) { console.warn("Akıllı ev taraması:", e); }
-}
-
-function getSmartHomePat() {
-  // Token yalnızca bu cihazda tutulur; ortak odaya (Firestore) yazılmaz.
-  try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch (_) { return ""; }
-}
-
-export function saveSmartHomePat() {
-  const inp = document.getElementById("smarthomePatInput");
-  const val = (inp?.value || "").trim();
-  if (!val) { showToast("Önce GitHub Token (PAT) yapıştır", { type: "info" }); return; }
-  try { localStorage.setItem(GH_PAT_KEY, val); } catch (_) {}
-  if (inp) inp.value = "";
-  showToast("✅ Kontrol Anahtarı bu cihaza kaydedildi (diğer telefona ayrıca girilmeli)", { type: "success" });
-  renderSmartHomeView();
-}
-
-export function clearSmartHomePat() {
-  try { localStorage.removeItem(GH_PAT_KEY); } catch (_) {}
-  if (state.shared && "ghControlPat" in state.shared) {
-    state.shared.ghControlPat = "";
-    saveLocal();
-    pushSharedToCloud();
-  }
-  showToast("GitHub Kontrol Anahtarı bu cihazdan silindi", { type: "info" });
-  renderSmartHomeView();
-}
-
-function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
-  let notified = false;
-  const basla = Date.now() - 15000; // önceki komutun sonucu bu komutun sanılmasın
-  [25000, 45000, 75000, 110000, 150000].forEach(ms => {
-    setTimeout(async () => {
-      if (notified) return;
-      if (workflowFile) {
-        const pat = getSmartHomePat();
-        if (pat) {
-          try {
-            const wr = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${workflowFile}/runs?per_page=1`, {
-              headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json" }
-            });
-            if (wr.ok) {
-              const wd = await wr.json();
-              const run = (wd.workflow_runs || [])[0];
-              if (run && Date.parse(run.created_at) >= basla && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
-                notified = true;
-                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast(workflowFile === "smarthome.yml" ? "⚠️ Tarama tamamlanamadı, son bilinen durum gösteriliyor" : "⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
-                return;
-              }
-            }
-          } catch {}
-        }
-      }
-      const res = await loadSmartHomeData(false);
-      if (res?.updatedAt && res.updatedAt !== prevUpdatedAt) {
-        notified = true;
-        showToast("✅ Cihazlardan canlı veri güncellendi!", { type: "success" });
-      }
-    }, ms);
-  });
-}
-
-export async function triggerLiveSmartHomeFetch() {
-  const pat = getSmartHomePat();
-  if (!pat) {
-    showToast("Canlı çekim için aşağıdan GitHub Token (PAT) kaydet", { type: "info" });
-    const det = document.getElementById("smarthomeControlSettings");
-    if (det) det.open = true;
-    return;
-  }
-  const prevTs = smartHomeCache?.updatedAt || null;
-  try {
-    showToast("⚡ Cihazlardan canlı veri çekiliyor (~25 sn)...", { type: "info" });
-    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome.yml/dispatches`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${pat}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ref: "main" }),
-    });
-    if (r.status === 204 || r.ok) {
-      showToast("🚀 Canlı tarama başladı — ~25 sn içinde ekran otomatik yenilenecek", { type: "success" });
-      scheduleRefreshAfterDispatch(prevTs, "smarthome.yml");
-    } else {
-      showToast(`GitHub tetikleme hatası (${r.status}) — Token Actions:Read&Write yetkisini kontrol et`, { type: "error" });
-    }
-  } catch (e) {
-    showToast("Bağlantı hatası: GitHub tetiklenemedi", { type: "error" });
-  }
-}
-
-let pendingShCmd = null;
-
-function logSmartHomeAction(device, title, type = "command") {
-  if (!Array.isArray(state.shared.smartHomeActionLogs)) state.shared.smartHomeActionLogs = [];
-  state.shared.smartHomeActionLogs.unshift({
-    id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    ts: new Date().toISOString(),
-    by: profileDisplayName(),
-    device,
-    title,
-    type,
-  });
-  state.shared.smartHomeActionLogs = state.shared.smartHomeActionLogs.slice(0, 60);
-  saveLocal();
-  pushSharedToCloud();
-}
-
-function renderSmartHomeConfirmSheet() {
-  const el = document.getElementById("shConfirmModal");
-  if (!el || !pendingShCmd) return;
-  const { device, action, label, icon, portion } = pendingShCmd;
-  const isFeed = device === "petzero" && action === "feed_pick";
-  const curPortion = portion || 1;
-  const displayLabel = isFeed ? `PetZero • 🍽️ ${curPortion} Porsiyon Mama Ver` : label;
-
-  el.innerHTML = `
-    <div class="sh-confirm-backdrop" onclick="if(event.target===this)closeSmartHomeConfirmModal()">
-      <div class="sh-confirm-sheet">
-        <div class="sh-confirm-icon">${icon}</div>
-        <div class="sh-confirm-title">${isFeed ? "Kaç Porsiyon Mama Verilsin?" : "Komutu Onayla"}</div>
-        ${isFeed ? `
-          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 12px;">
-            ${[1, 2, 3, 4, 5, 6].map(n => `
-              <button type="button" onclick="selectPetZeroPortion(${n})"
-                style="padding:10px 0;border-radius:11px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid ${curPortion === n ? "#10b981" : "rgba(255,255,255,0.12)"};background:${curPortion === n ? "rgba(16,185,129,0.25)" : "rgba(255,255,255,0.05)"};color:${curPortion === n ? "#6ee7b7" : "#e2e8f0"};">
-                ${n}
-              </button>`).join("")}
-          </div>` : ""}
-        <div class="sh-confirm-desc">
-          <b style="color:#f8fafc;">${escapeHtml(displayLabel)}</b><br/>
-          Bu işlem cihaza gönderilsin mi? Komut bulut üzerinden ~20 sn içinde uygulanır.
-        </div>
-        <div class="sh-confirm-actions">
-          <button type="button" class="sh-confirm-cancel" onclick="closeSmartHomeConfirmModal()">İptal</button>
-          <button type="button" class="sh-confirm-ok" onclick="confirmSmartHomeAction()">${isFeed ? `Evet, ${curPortion} Porsiyon Ver` : "Evet, Gönder"}</button>
-        </div>
-      </div>
-    </div>`;
-}
-
-export function selectPetZeroPortion(n) {
-  if (!pendingShCmd) return;
-  pendingShCmd.portion = Math.max(1, Math.min(6, Number(n) || 1));
-  renderSmartHomeConfirmSheet();
-}
-
-export function openSmartHomeConfirmModal(device, action, label, icon = "⚡") {
-  const pat = getSmartHomePat();
-  if (!pat) {
-    showToast("Komut göndermek için aşağıdan GitHub Kontrol Anahtarı kaydet", { type: "info" });
-    const det = document.getElementById("smarthomeControlSettings");
-    if (det) det.open = true;
-    return;
-  }
-  pendingShCmd = { device, action, label, icon, portion: 1 };
-  let el = document.getElementById("shConfirmModal");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "shConfirmModal";
-    document.body.appendChild(el);
-  }
-  renderSmartHomeConfirmSheet();
-}
-
-export function closeSmartHomeConfirmModal() {
-  pendingShCmd = null;
-  const el = document.getElementById("shConfirmModal");
-  if (el) el.innerHTML = "";
-}
-
-export async function confirmSmartHomeAction() {
-  if (!pendingShCmd) return;
-  const { device, action, label, portion } = pendingShCmd;
-  closeSmartHomeConfirmModal();
-  if (device === "petzero" && action === "feed_pick") {
-    const p = Math.max(1, Math.min(6, Number(portion) || 1));
-    await sendSmartHomeCommand(device, `feed_${p}`, `PetZero • 🍽️ ${p} Porsiyon Mama`);
-  } else {
-    await sendSmartHomeCommand(device, action, label);
-  }
-}
-
-export async function sendSmartHomeCommand(device, action, label) {
-  const pat = getSmartHomePat();
-  if (!pat) {
-    showToast("Komut göndermek için aşağıdan GitHub Kontrol Anahtarı kaydet", { type: "info" });
-    return;
-  }
-  const prevTs = smartHomeCache?.updatedAt || null;
-  try {
-    window._lastShCmdFailUrl = ""; showToast(`📡 "${label}" gönderiliyor (~20 sn)...`, { type: "info" });
-    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome-control.yml/dispatches`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${pat}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ref: "main", inputs: { device, action } }),
-    });
-    if (r.status === 204 || r.ok) {
-      logSmartHomeAction(device, label, "command");
-      showToast(`✅ "${label}" kuyruğa alındı (~20-30 sn içinde uygulanır)`, { type: "success" });
-      renderSmartHomeView();
-      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
-    } else {
-      showToast(`Komut hatası (${r.status}) — Token yetkisini kontrol et`, { type: "error" });
-    }
-  } catch (e) {
-    showToast("Komut gönderilemedi (bağlantı hatası)", { type: "error" });
-  }
-}
-
-const SMART_HOME_COMMANDS = {
-  neakasa: [
-    { action: "clean", label: "🧹 Temizle" },
-    { action: "level", label: "⚖️ Düzleştir" },
-  ],
-  roborock: [
-    { action: "start", label: "🧹 Süpür" },
-    { action: "pause", label: "⏸️ Duraklat" },
-    { action: "dock", label: "🏠 İstasyon" },
-  ],
-  xiaomi: [
-    { action: "power_toggle", label: "⚡ Aç/Kapa" },
-    { action: "mode_auto", label: "🌀 Oto" },
-    { action: "mode_sleep", label: "🌙 Uyku" },
-  ],
-  petzero: [
-    { action: "feed_pick", label: "🍽️ Mama Ver (1-6 Porsiyon)" },
-  ],
-};
-
-function getCareInfo(dev) {
-  const care = (state.shared.smartHomeCare && state.shared.smartHomeCare[dev.key]) || null;
-  const cycleDays = Number(care?.cycleDays) || dev.defaultDays;
-  const lastDate = care?.lastDate || "";
-  if (!lastDate) return { cycleDays, lastDate: "", daysLeft: null, nextDate: "" };
-  const dt = new Date(lastDate + "T00:00:00");
-  dt.setDate(dt.getDate() + cycleDays);
-  const nextDate = dt.toISOString().slice(0, 10);
-  const daysLeft = daysUntil(nextDate);
-  return { cycleDays, lastDate, daysLeft, nextDate };
-}
-
-export function resetDeviceCare(key) {
-  const dev = SMART_HOME_DEVICES.find(d => d.key === key);
-  if (!dev) return;
-  if (!state.shared.smartHomeCare || typeof state.shared.smartHomeCare !== "object") state.shared.smartHomeCare = {};
-  const prev = state.shared.smartHomeCare[key] || {};
-  state.shared.smartHomeCare[key] = {
-    lastDate: todayISO(),
-    cycleDays: Number(prev.cycleDays) || dev.defaultDays,
-    by: profileDisplayName(),
-    updatedAt: Date.now()
-  };
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`✅ ${dev.name}: ${dev.careLabel} bugün sıfırlandı!`, { type: "success" });
-}
-
-export function editDeviceCareCycle(key) {
-  const dev = SMART_HOME_DEVICES.find(d => d.key === key);
-  if (!dev) return;
-  const info = getCareInfo(dev);
-  const val = prompt(`${dev.name} (${dev.careLabel}) için hatırlatma periyodu (gün):`, String(info.cycleDays));
-  if (val === null) return;
-  const days = Math.max(1, Math.min(365, Math.round(Number(val) || dev.defaultDays)));
-  if (!state.shared.smartHomeCare || typeof state.shared.smartHomeCare !== "object") state.shared.smartHomeCare = {};
-  const prev = state.shared.smartHomeCare[key] || {};
-  state.shared.smartHomeCare[key] = {
-    lastDate: prev.lastDate || todayISO(),
-    cycleDays: days,
-    by: profileDisplayName(),
-    updatedAt: Date.now()
-  };
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`⏱️ ${dev.name} periyodu ${days} gün oldu.`, { type: "success" });
-}
-
-export function completeSmartHomeTask(taskKey, deviceKey, title) {
-  if (!state.shared.smartHomeTaskAcks || typeof state.shared.smartHomeTaskAcks !== "object") {
-    state.shared.smartHomeTaskAcks = {};
-  }
-  state.shared.smartHomeTaskAcks[taskKey] = {
-    doneAt: new Date().toISOString(),
-    by: profileDisplayName(),
-  };
-  logSmartHomeAction(deviceKey, title, "care");
-  showToast(`✅ "${title}" tamamlandı ve loglandı!`, { type: "success" });
-  if (typeof evHomeHook === "function") evHomeHook();
-  renderSmartHomeView();
-}
-
-export function getSmartHomeAlerts() {
-  const alerts = [];
-  const acks = state.shared?.smartHomeTaskAcks || {};
-  SMART_HOME_DEVICES.forEach(dev => {
-    const live = smartHomeCache?.devices?.[dev.key];
-    if (!live || !live.connected) return;
-    if ((live.status === "alert" || live.status === "warn") && live.alertText) {
-      const cleanTitle = live.alertText.replace(/^[^\wğüşıöçĞÜŞİÖÇ]+/, "").trim();
-      const taskKey = `${dev.key}:${cleanTitle.slice(0, 48)}`;
-      const ack = acks[taskKey];
-      // Hide acknowledged task for 18 hours (or until alertText changes to a different issue)
-      if (ack && ack.doneAt && (Date.now() - new Date(ack.doneAt).getTime()) < 18 * 3600 * 1000) {
-        return;
-      }
-      alerts.push({
-        kind: "akilliev",
-        icon: dev.icon,
-        title: cleanTitle,
-        badge: live.status === "alert" ? "🔴 Acil" : "🟡 Görev",
-        urgent: live.status === "alert",
-        actionTaskKey: taskKey,
-        deviceKey: dev.key,
-      });
-    }
-  });
-  return alerts;
-}
-
-let smartHomeSubTab = "cihazlar"; // "cihazlar" | "bitkiler"
-export function setSmartHomeTrendMetric(metric) {
-  smartHomeTrendMetric = ["drinks", "weight", "pm25"].includes(metric) ? metric : "drinks";
-  renderSmartHomeView();
-}
-
-export function setSmartHomeCat(catName) {
-  smartHomeSelectedCat = String(catName || "LUNA");
-  renderSmartHomeView();
-}
-
-export function setSmartHomeSubTab(sub) {
-  smartHomeSubTab = sub === "bitkiler" ? "bitkiler" : "cihazlar";
-  renderSmartHomeView();
-}
-
-export async function sendCatSummaryNtfy() {
-  const nk = smartHomeCache?.devices?.neakasa || {};
-  const pk = smartHomeCache?.devices?.petkit || {};
-  const pz = smartHomeCache?.devices?.petzero || {};
-  const anoms = Array.isArray(smartHomeCache?.catAnomalies) ? smartHomeCache.catAnomalies : [];
-  const lines = [
-    `🐱 Neakasa: ${nk.summary || "Veri bekleniyor"}`,
-    `💧 Petkit Su: ${pk.summary || "Veri bekleniyor"}`,
-    `🍖 PetZero Mama: ${pz.summary || "Veri bekleniyor"}`
-  ];
-  if (anoms.length) lines.push("⚠️ " + anoms.join(" | "));
-  const ok = await sendNtfy({
-    title: "🐾 ArslanLife Kedi & Akıllı Ev Özeti",
-    message: lines.join("\n"),
-    priority: anoms.length ? 4 : 3,
-    tags: ["cat", "house"]
-  });
-  showToast(ok ? "📲 Kedi özeti iPhone'a gönderildi!" : "Bildirim gönderilemedi (Ayarlar → ntfy kanalını kontrol et).", { type: ok ? "success" : "error" });
-}
 
 function renderSixMonthCashflowCard() {
   const bills = activeBills();
@@ -1797,345 +1332,5 @@ function renderSixMonthCashflowCard() {
     </div>`;
 }
 
-function _extractMetricVal(metrics, prefix) {
-  const m = (metrics || []).find(x => String(x).toLowerCase().includes(prefix.toLowerCase()));
-  if (!m) return null;
-  const idx = String(m).indexOf(":");
-  return idx >= 0 ? String(m).slice(idx + 1).trim() : String(m).trim();
-}
-
-function _parsePct(str) {
-  if (!str) return null;
-  const m = String(str).match(/%(\d+)/);
-  return m ? Math.max(0, Math.min(100, Number(m[1]))) : null;
-}
-
-function _barColor(pct, invert = false) {
-  if (pct === null) return "#38bdf8";
-  const v = invert ? (100 - pct) : pct;
-  if (v <= 20) return "#f43f5e";
-  if (v <= 40) return "#f59e0b";
-  return "#10b981";
-}
-
-function renderLunaBentoCard() {
-  const nk = smartHomeCache?.devices?.neakasa || { metrics: [] };
-  const pk = smartHomeCache?.devices?.petkit || { metrics: [] };
-  const pz = smartHomeCache?.devices?.petzero || { metrics: [] };
-  const anoms = Array.isArray(smartHomeCache?.catAnomalies) ? smartHomeCache.catAnomalies : [];
-
-  const lunaWeight = String((nk.metrics || []).find(m => /kg/i.test(String(m || ""))) || "—");
-  const sandVal = _extractMetricVal(nk.metrics, "Kum") || "—";
-  const drinkVal = _extractMetricVal(pk.metrics, "Bugün") || _extractMetricVal(pk.metrics, "Su") || "—";
-  const pkBat = _extractMetricVal(pk.metrics, "Şarj") || "";
-  const foodVal = _extractMetricVal(pz.metrics, "Mama Haznesi") || _extractMetricVal(pz.metrics, "Mama") || "—";
-
-  return `
-    <div class="sh-luna-card">
-      <div class="row" style="align-items:center;">
-        <div style="font-weight:800;font-size:15px;color:#f8fafc;">🐾 Luna Günlük Özeti</div>
-        <button class="btn btn-xs btn-ghost" onclick="sendCatSummaryNtfy()">📲 Özet At</button>
-      </div>
-      <div class="sh-luna-grid">
-        <div class="sh-luna-pill">
-          <div class="sh-lv">${escapeHtml(lunaWeight.replace(/^[^:]+:\s*/, ""))}</div>
-          <div class="sh-ll">⚖️ Kilo • Kum ${escapeHtml(sandVal)}</div>
-        </div>
-        <div class="sh-luna-pill">
-          <div class="sh-lv">${escapeHtml(drinkVal)}</div>
-          <div class="sh-ll">💧 Su ${pkBat ? `• ${escapeHtml(pkBat)}` : ""}</div>
-        </div>
-        <div class="sh-luna-pill">
-          <div class="sh-lv">${escapeHtml(foodVal)}</div>
-          <div class="sh-ll">🍽️ Mama Haznesi</div>
-        </div>
-      </div>
-      ${anoms.length ? `
-        <div style="margin-top:9px;padding:8px 10px;border-radius:11px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.35);font-size:11.5px;color:#fecdd3;line-height:1.45;">
-          ${anoms.map(a => `<div>• ${escapeHtml(a)}</div>`).join("")}
-        </div>` : ""}
-    </div>`;
-}
-
-function buildDeviceBentoKpis(devKey, metrics) {
-  const kpis = [];
-  const used = new Set();
-  const pick = (needle, label, isPct = false) => {
-    const idx = (metrics || []).findIndex((m, i) => !used.has(i) && String(m).toLowerCase().includes(needle.toLowerCase()));
-    if (idx < 0) return null;
-    used.add(idx);
-    const raw = String(metrics[idx]);
-    const val = raw.includes(":") ? raw.slice(raw.indexOf(":") + 1).trim() : raw.trim();
-    const pct = isPct ? _parsePct(val) : null;
-    kpis.push({ label, val, pct });
-    return val;
-  };
-
-  if (devKey === "neakasa") {
-    pick("Kum:", "Kum", true);
-    pick("Çöp:", "Çöp Haznesi");
-    pick("kg", "Luna Kilo");
-  } else if (devKey === "petkit") {
-    pick("Şarj:", "Pil", true);
-    pick("Filtre:", "Su Filtresi", true);
-    pick("Bugün:", "Bugün İçim");
-  } else if (devKey === "roborock") {
-    pick("Şarj:", "Pil", true);
-    pick("Son:", "Son Temizlik");
-    pick("Filtre:", "Filtre", true);
-    pick("Ana Fırça:", "Ana Fırça", true);
-  } else if (devKey === "xiaomi") {
-    pick("PM2.5:", "Hava (PM2.5)");
-    pick("HEPA Filtre:", "HEPA Filtre", true);
-    pick("Mod:", "Mod");
-  } else if (devKey === "petzero") {
-    pick("Mama Haznesi:", "Mama Haznesi");
-    pick("Pil:", "Pil");
-    pick("Mama Ağırlığı:", "Ağırlık") || pick("Porsiyon:", "Porsiyon");
-  }
-
-  const rest = (metrics || []).filter((_, i) => !used.has(i));
-  return { kpis, rest };
-}
-
-function renderPet7DayTrendCard() {
-  const daily = smartHomeHistoryCache?.daily || {};
-  const today = new Date();
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const lbl = d.toLocaleDateString("tr-TR", { weekday: "short" }).replace(".", "");
-    days.push({ iso, lbl, row: daily[iso] || null });
-  }
-
-  // Discover all cats dynamically across history + live Neakasa metrics (LUNA, RA, etc.)
-  const catSet = new Set(["LUNA"]);
-  const nkMetrics = smartHomeCache?.devices?.neakasa?.metrics || [];
-  nkMetrics.forEach(m => {
-    const mm = String(m).match(/^([A-Za-zÇĞİÖŞÜçğıöşü0-9 _-]+):\s*([\d.]+)\s*kg/i);
-    if (mm && mm[1]) catSet.add(mm[1].trim());
-  });
-  Object.values(daily).forEach(r => {
-    const dc = r?.neakasa?.cats;
-    if (dc && typeof dc === "object") {
-      Object.keys(dc).forEach(k => catSet.add(k));
-    }
-  });
-  const cats = [...catSet];
-  if (!cats.includes(smartHomeSelectedCat)) smartHomeSelectedCat = cats[0] || "LUNA";
-
-  const hasRaData = cats.some(c => c.toUpperCase() === "RA");
-
-  const series = days.map(({ iso, lbl, row }) => {
-    let val = null;
-    if (smartHomeTrendMetric === "drinks") {
-      const v = row?.petkit?.drinksMax;
-      if (typeof v === "number") val = v;
-    } else if (smartHomeTrendMetric === "weight") {
-      const catWeight = row?.neakasa?.cats?.[smartHomeSelectedCat];
-      const fallbackW = smartHomeSelectedCat === "LUNA" ? row?.neakasa?.weightLast : null;
-      const v = typeof catWeight === "number" ? catWeight : fallbackW;
-      if (typeof v === "number") val = v;
-    } else if (smartHomeTrendMetric === "pm25") {
-      const v = row?.xiaomi?.pm25Avg;
-      if (typeof v === "number") val = v;
-    }
-    return { iso, lbl, val };
-  });
-
-  const validVals = series.map(s => s.val).filter(v => typeof v === "number");
-  const maxVal = validVals.length ? Math.max(...validVals) : 1;
-  const minVal = validVals.length ? Math.min(...validVals) : 0;
-  const avgVal = validVals.length ? (validVals.reduce((a, b) => a + b, 0) / validVals.length) : null;
-
-  const barColor = smartHomeTrendMetric === "drinks"
-    ? "linear-gradient(180deg, #38bdf8, #0284c7)"
-    : smartHomeTrendMetric === "weight"
-      ? "linear-gradient(180deg, #34d399, #059669)"
-      : "linear-gradient(180deg, #a78bfa, #7c3aed)";
-
-  const unit = smartHomeTrendMetric === "drinks" ? "içim" : smartHomeTrendMetric === "weight" ? "kg" : "µg";
-  const avgText = avgVal !== null
-    ? `7g ort: ${smartHomeTrendMetric === "weight" ? avgVal.toFixed(2) : Math.round(avgVal)} ${unit}`
-    : "Günlük loglar biriktikçe burada grafik oluşur";
-
-  return `
-    <div class="sh-trend-card">
-      <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;">
-        <div style="font-weight:800;font-size:14.5px;color:#f8fafc;">📊 7 Günlük Kedi & Ev Trendi</div>
-        <span class="muted" style="font-size:11px;">${escapeHtml(avgText)}</span>
-      </div>
-
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-        <div class="chip ${smartHomeTrendMetric === "drinks" ? "active-cyan" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('drinks')">💧 Su İçimi</div>
-        <div class="chip ${smartHomeTrendMetric === "weight" ? "active" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('weight')">⚖️ Kedi Kilosu</div>
-        <div class="chip ${smartHomeTrendMetric === "pm25" ? "active-purple" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setSmartHomeTrendMetric('pm25')">💨 Hava PM2.5</div>
-      </div>
-
-      ${smartHomeTrendMetric === "weight" ? `
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
-          ${cats.map(c => `<div class="chip ${smartHomeSelectedCat === c ? "active-rose" : ""}" style="font-size:11px;padding:3px 9px;" onclick="setSmartHomeCat('${escapeHtml(c)}')">🐱 ${escapeHtml(c)}</div>`).join("")}
-          ${!hasRaData ? `<span class="muted" style="font-size:10.5px;">🐾 RA tartıya çıkınca otomatik eklenecek</span>` : ""}
-        </div>` : ""}
-
-      <div class="sh-trend-bars">
-        ${series.map(s => {
-          let pct = 0;
-          if (typeof s.val === "number") {
-            if (smartHomeTrendMetric === "weight") {
-              const span = Math.max(0.4, maxVal - minVal);
-              pct = Math.max(25, Math.min(100, 30 + ((s.val - minVal) / span) * 65));
-            } else {
-              pct = maxVal > 0 ? Math.max(14, Math.round((s.val / maxVal) * 100)) : 0;
-            }
-          }
-          const valStr = typeof s.val === "number"
-            ? (smartHomeTrendMetric === "weight" ? s.val.toFixed(1) : String(Math.round(s.val)))
-            : "—";
-          return `
-            <div class="sh-tbar-col">
-              <div class="sh-tbar-val">${valStr}</div>
-              <div class="sh-tbar-track">
-                ${typeof s.val === "number" ? `<div class="sh-tbar-fill" style="height:${pct}%;background:${barColor};"></div>` : ""}
-              </div>
-              <div class="sh-tbar-day">${escapeHtml(s.lbl)}</div>
-            </div>`;
-        }).join("")}
-      </div>
-    </div>`;
-}
-
-function renderSmartHomeTab() {
-  const subBar = `
-    <div style="display:flex;gap:6px;margin-bottom:12px;">
-      <div class="chip ${smartHomeSubTab === "cihazlar" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setSmartHomeSubTab('cihazlar')">🔌 Cihazlar & Luna</div>
-      <div class="chip ${smartHomeSubTab === "bitkiler" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setSmartHomeSubTab('bitkiler')">🪴 Bitki Doktoru</div>
-    </div>`;
-
-  if (smartHomeSubTab === "bitkiler") {
-    return subBar + renderBitkiPanelHtml();
-  }
-
-  const updatedStr = smartHomeCache?.updatedAt
-    ? new Date(smartHomeCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-    : "Bekleniyor";
-  const connectedCount = SMART_HOME_DEVICES.filter(d => smartHomeCache?.devices?.[d.key]?.connected).length;
-  const hs = smartHomeCache?.historyStats;
-  const hasPat = !!getSmartHomePat();
-  const logs = Array.isArray(state.shared?.smartHomeActionLogs) ? state.shared.smartHomeActionLogs : [];
-
-  return subBar + (window.evGrubuKarti?.() || "") + `
-    <div class="sh-header-card">
-      <div class="row" style="margin-bottom:6px;gap:6px;align-items:center;">
-        <div style="font-weight:800;font-size:16px;color:#f8fafc;">🔌 Akıllı Ev</div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-xs ${hasPat ? "btn-primary" : "btn-ghost"}" onclick="triggerLiveSmartHomeFetch()">⚡ Canlı Çek</button>
-          <button class="btn btn-xs btn-ghost" onclick="loadSmartHomeData(true)">🔄 Yenile</button>
-        </div>
-      </div>
-      <div class="row" style="font-size:11.5px;">
-        <span class="muted"><b>${connectedCount}/5</b> canlı${hs ? ` • 📊 ${hs.totalSnapshots} log (${hs.totalDays}g)` : ""}</span>
-        <span class="muted">Son: ${escapeHtml(updatedStr)}</span>
-      </div>
-    </div>
-
-    ${renderLunaBentoCard()}
-
-    ${renderPet7DayTrendCard()}
-
-    ${SMART_HOME_DEVICES.map(dev => {
-      const live = smartHomeCache?.devices?.[dev.key] || { connected: false, status: "unconfigured", summary: "Bulut bağlantısı bekleniyor", metrics: [] };
-      const statusBadge = live.status === "alert"
-        ? `<span class="badge rose">🔴 Acil</span>`
-        : live.status === "warn"
-          ? `<span class="badge amber">🟡 Dikkat</span>`
-          : live.connected
-            ? `<span class="badge green">🟢 Canlı</span>`
-            : `<span class="badge">⚪ Bekliyor</span>`;
-      const cardCls = live.status === "alert" ? "sh-card sh-alert" : (live.status === "warn" ? "sh-card sh-warn" : "sh-card");
-      const { kpis, rest } = buildDeviceBentoKpis(dev.key, live.metrics || []);
-
-      return `
-        <div class="${cardCls}">
-          <div class="sh-card-head">
-            <div class="sh-card-title-wrap">
-              <div class="sh-icon-box">${dev.icon}</div>
-              <div style="min-width:0;">
-                <div class="sh-card-name">${escapeHtml(dev.name)}</div>
-                <div class="sh-card-sub">${escapeHtml(live.summary || "")}</div>
-              </div>
-            </div>
-            ${statusBadge}
-          </div>
-
-          ${kpis.length ? `
-            <div class="sh-kpi-grid">
-              ${kpis.map(k => `
-                <div class="sh-kpi">
-                  <div class="sh-kpi-lbl">${escapeHtml(k.label)}</div>
-                  <div class="sh-kpi-val">${escapeHtml(k.val)}</div>
-                  ${k.pct !== null ? `
-                    <div class="sh-bar-track">
-                      <div class="sh-bar-fill" style="width:${k.pct}%;background:${_barColor(k.pct)};"></div>
-                    </div>` : ""}
-                </div>`).join("")}
-            </div>` : ""}
-
-          ${rest.length ? `<div class="sh-meta-strip">${rest.map(r => escapeHtml(r)).join(" &nbsp;•&nbsp; ")}</div>` : ""}
-
-          ${live.connected && (SMART_HOME_COMMANDS[dev.key] || dev.key === "petkit") ? `
-            <div class="sh-cmd-bar">
-              ${(SMART_HOME_COMMANDS[dev.key] || []).map(c => `<button type="button" class="sh-cmd-btn" onclick="openSmartHomeConfirmModal('${dev.key}','${c.action}','${escapeHtml(dev.name + " • " + c.label)}','${dev.icon}')">${c.label}</button>`).join("")}
-              ${dev.key === "petzero" ? `<a href="smartlife://" class="sh-cmd-btn" style="text-decoration:none;text-align:center;">📹 Canlı Kamera</a>` : ""}
-              ${dev.key === "petkit" ? `<a href="petkit://" class="sh-cmd-btn" style="text-decoration:none;text-align:center;">📱 PetKit'i Aç (Bluetooth)</a>` : ""}
-            </div>` : ""}
-        </div>`;
-    }).join("")}
-
-    <div class="card">
-      <details>
-        <summary style="font-weight:700;font-size:13px;cursor:pointer;">📋 Son İşlem & Bakım Logu (${logs.length})</summary>
-        <div style="margin-top:8px;font-size:11.5px;">
-          ${logs.length ? logs.slice(0, 12).map(l => {
-            const dt = l.ts ? new Date(l.ts).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-            return `<div class="row" style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06);gap:8px;">
-              <span>${l.type === "care" ? "✅" : "📡"} <b>${escapeHtml(l.by || "")}</b>: ${escapeHtml(l.title || "")}</span>
-              <span class="muted" style="white-space:nowrap;">${escapeHtml(dt)}</span>
-            </div>`;
-          }).join("") : `<div class="muted">Henüz kaydedilmiş komut veya tamamlanan bakım yok.</div>`}
-        </div>
-      </details>
-    </div>
-
-    <div class="card">
-      <details id="smarthomeControlSettings">
-        <summary style="font-weight:700;font-size:13px;cursor:pointer;">🎮 Uzaktan Kontrol & Canlı Yenileme Ayarı ${hasPat ? "✅" : ""}</summary>
-        <div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
-          Token yalnızca bu telefonda saklanır, buluta gönderilmez. Her telefona ayrı girilmeli. Sadece bu depo için ve sadece Actions (Read &amp; Write) yetkili, süreli bir fine-grained token kullan.
-        </div>
-        <div class="row" style="gap:6px;margin-top:8px;">
-          <input id="smarthomePatInput" type="password" placeholder="${hasPat ? "Kayıtlı (değiştirmek için yenisini gir)" : "github_pat_..."}" style="flex:1;" />
-          <button class="btn btn-xs btn-primary" onclick="saveSmartHomePat()">Kaydet</button>
-          ${hasPat ? `<button class="btn btn-xs btn-ghost" onclick="clearSmartHomePat()">Sil</button>` : ""}
-        </div>
-      </details>
-    </div>`;
-}
-
-export function renderSmartHomeView() {
-  let box = document.getElementById("akilliev-content");
-  if (!box) {
-    const view = document.getElementById("view-akilliev");
-    if (!view) return;
-    box = document.createElement("div");
-    box.id = "akilliev-content";
-    view.appendChild(box);
-  }
-  try {
-    box.innerHTML = renderSmartHomeTab();
-  } catch (err) {
-    box.innerHTML = `<div class="card"><div style="font-weight:700;color:#fda4af;">⚠️ Akıllı Ev ekranı yüklenemedi</div><div class="muted" style="font-size:12px;margin-top:6px;">${escapeHtml(err?.message || String(err))}</div></div>`;
-  }
-}
+// Akıllı ev kendi dosyasında.
+export * from "./akilliev.js?v=8.34.0";

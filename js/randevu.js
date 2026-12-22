@@ -1,7 +1,7 @@
 // Randevular: doktordan kuaföre her tür. Kayıt shared.events içindedir (cat "Randevu"), böylece ajanda, brifing,
 // Yaklaşanlar ve 2 saat önceki uyarı kendiliğinden çalışır. Ek bilgi: ev.randevu = { tur, kime, kisi, hazirlik, aralikAy, sonuc }.
-import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=8.31.0";
-import { gunEkle } from "./brifing.js?v=8.31.0";
+import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=8.34.0";
+import { gunEkle } from "./brifing.js?v=8.34.0";
 
 export const RANDEVU_TUR = { Doktor: "🩺", Gebelik: "🤰", Diş: "🦷", Tahlil: "🧪", Veteriner: "🐈", Kuaför: "💇", Araç: "🚗", "Resmî işlem": "🏛️", Usta: "🔧", Diğer: "📅" };
 export const randevular = () => (state.shared.events || []).filter(e => e && !e.deleted && e.randevu);
@@ -34,12 +34,12 @@ export function ayEkle(iso, ay) {
 export function randevuUyarilari() {
   const b = todayISO(), l = randevular(), out = [];
   // Soru yalnız randevunun sahibine sorulur.
-  l.filter(e => e.randevu.kime !== profileDisplayName(partnerProfileId()) && e.date < b && gunFark(e.date, b) <= 2 && !e.randevu.sonuc).forEach(e => out.push({ kind: "jarvis", icon: "📝", title: `${e.title} nasıl geçti? JARVIS'e anlat`, badge: "Anlat", urgent: false }));
+  l.filter(e => e.randevu.kime !== profileDisplayName(partnerProfileId()) && e.date < b && gunFark(e.date, b) <= 2 && !e.randevu.sonuc).forEach(e => out.push({ kind: "jarvis", git: ["jarvis", "", "", `${e.title} randevusu: `], icon: "📝", title: `${e.title} nasıl geçti? JARVIS'e anlat`, badge: "Anlat", urgent: false }));
   l.filter(e => e.randevu.aralikAy && e.date <= b).forEach(e => {
     const ayni = (x) => x.randevu.tur === e.randevu.tur && x.randevu.kime === e.randevu.kime;
     if (l.some(x => x.id !== e.id && ayni(x) && x.date > e.date)) return;
     const vakit = ayEkle(e.date, e.randevu.aralikAy);
-    if (gunEkle(b, 14) >= vakit) out.push({ kind: "jarvis", icon: RANDEVU_TUR[e.randevu.tur], title: `Yeni randevu zamanı: ${e.title}`, badge: "Al", date: vakit, urgent: false });
+    if (gunEkle(b, 14) >= vakit) out.push({ kind: "jarvis", git: ["jarvis", "randevu"], icon: RANDEVU_TUR[e.randevu.tur], title: `Yeni randevu zamanı: ${e.title}`, badge: "Al", date: vakit, urgent: false });
   });
   return out;
 }
