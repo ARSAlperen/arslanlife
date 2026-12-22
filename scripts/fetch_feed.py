@@ -453,6 +453,8 @@ def polish_with_gemini(cards, api_key):
             if not p:
                 continue
             polished_total += 1
+            if c.get("dil") == "en":  # Akış'ta EN seçilince haberin aslı gösterilir
+                c["en"] = {k: c.get(k) for k in ("title", "summary", "deep", "highlights") if c.get(k)}
             c["ai"] = True
             c["dil"] = "tr"
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):

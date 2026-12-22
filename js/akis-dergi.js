@@ -20,7 +20,7 @@ const ust = (ad, sag = "") => `<header class="ak-ust"><button class="ak-geri" on
 
 // ---- sesli okuma ----
 let okunuyor = false;
-export function dinle(metinler) {
+export function dinle(metinler, lang = "tr-TR") {
   if (!("speechSynthesis" in window)) return showToast("Bu telefonda sesli okuma yok.");
   speechSynthesis.cancel();
   if (okunuyor) { okunuyor = false; return; }
@@ -28,7 +28,7 @@ export function dinle(metinler) {
   const l = metinler.filter(Boolean);
   l.forEach((m, i) => {
     const u = new SpeechSynthesisUtterance(String(m).replace(/[\p{Extended_Pictographic}\uFE0F\u200D*#_`•“”]/gu, ""));
-    u.lang = "tr-TR"; u.rate = 1.02;
+    u.lang = lang; u.rate = lang === "tr-TR" ? 1.02 : 0.95;
     if (i === l.length - 1) u.onend = () => { okunuyor = false; };
     speechSynthesis.speak(u);
   });

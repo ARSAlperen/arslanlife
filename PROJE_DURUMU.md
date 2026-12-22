@@ -75,6 +75,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `akis-bilgi.js`: günde 15 kart, Türkçe Vikipedi'den TELEFONDA alınır. Derleyici alamaz: Vikipedi GitHub Actions adreslerine 429 veriyor, bunu aşmaya çalışma. Gemini yalnız konu seçer ve maddeyi kısaltır. `yeniBul` okunan olayın yalnız yeni kısmını yazar.
 - Derleyici: dünya basını (`YABANCI`, `dil: "en"`, telefon ya da secret çevirir), `KANALLAR` ile kısa videolar (`feed.json` içinde `videolar`). Kanal eklemek için `KANALLAR` listesine kanal kimliği yaz.
 - Okundu sayılmak için kartta en az 2,5 saniye gerekir. Hafıza testi, sayaç ve "Ortamda Sat" etiketi kaldırıldı.
+- TR/EN düğmesi (`akis-dil.js`): yalnız kart metni değişir. Dünya basını aslıyla (`en` alanı ya da ham kart), Türkçe kartlar Gemini çevirisiyle gelir. Sıralama ve öğrenme Türkçe karttan yürür; arayüz ve Dergi Türkçe kalır.
 - `?open=akis&dk=5` beş dakikalık turu açar. Kestirmeler'den `webapp://` ile açılması gerçek iPhone'da denenmedi.
 
 ## Akış: iki tasarım yan yana (v8.40.0)
