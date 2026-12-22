@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `macera.js`, `yer.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,42 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Gizem, dünya sofrası, isim turnuvası, kılık, ev grubu (v8.31.0)
+- `gizem.js`: günün bulmacası tarihten hesaplanır (`bulmaca(iso)`), iki telefonda aynıdır; her telefonda iki ipucu, dördü birlikte tek suçlu bırakır. Gemini yalnız hikâyeyi yazar, mantığa karışmaz. Kayıt: `shared.gizem`, `shared.gizemOy`.
+- `dunya.js` + `dunya-harita.js` (Natural Earth, panel açılınca yüklenir): haftanın dört yemeği de tarihten hesaplanır. Haritada 1 yemek turuncu, 2 ve üstü yeşil. Havuza çiğ, az pişmiş ve alkollü yemek eklenmez. JARVIS işi `dunya_yemek`. Kayıt: `shared.dunya`.
+- `isim.js` + `isim-havuz.js` (385 isim): 32'lik eleme, seçimler hane dizisi olarak durur, ağaç `agac()` ile yeniden kurulur. Eşin seçimi ikisi de bitmeden gösterilmez. Üç turnuvadan sonra büyük final. Kayıt: `shared.isimTur`, `shared.isimOy`.
+- `kostum.js`: kılık rastgele gelir (uygulama açıkken beş dakikada bir %3,5, arası en az 30 saat), 1-2,5 saat sürer, yalnız o telefonda. Antrenmanda, gebelik ekranında, 23-09 arası gelmez; sağlık, üzüntü ve acil konuda rol bırakılır. Kişiye sürprizdir, ayarlara yazma.
+- `konusan-ev.js`: ev grubu. Sözler `evSozleri()` ile gerçek veriden; cihaz komutu her zaman onay ister. Günde bir dedikodu yalnız veri 6 saatten tazeyse. Kayıt: `shared.evSohbet` (son 60).
+
+### Karışık konuşma, eller serbest, dürten koç (v8.30.0)
+- `KARISIK_KURAL` (jarvis.js) hem yazılı hem sesli konuşmanın isteminde geçer: konudan konuya atlama, kendini düzeltme, vazgeçme. Uzun sözde (`uzunMu`) güçlü model kullanılır ve işe çevrilemeyen parçalar `kalan` ile cevapta görünür; sessizce atlanmaz.
+- `canliKip(ad, kip)` (canli.js) canlı konuşmaya yeni bir eller serbest kip ekler: kendi talimatı, araçları ve ekranı olur. Kipler `eller.js` içinde: `mutfak` (tarif adımı, sayaçlar; yarım kalan yemek 4 saat saklanır) ve `spor` (set yazma, dinlenme). Ses kopunca kip ekranı düğmelerle çalışır, `canliDevam` sesi geri açar. Başka ekranda JARVIS düğmesi küçük çubukla açılır; `ekran` aracı ekranı okur ve kaydırır.
+- Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
+- `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
+
+### Akıllı ev verisi (v8.29.0)
+- Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
+- `fetch_smarthome.py` cihazları aynı anda, her biri en çok 80 saniyede sorar. Süresi dolan cihaz `eski: true` ile son bilinen hâlinde kalır; eskiden tek takılan bulut (Xiaomi) bütün taramayı iptal ettiriyordu.
+
+### Arslan Şehri, anlatanlar, yönetmen, pazarlık (v8.29.0)
+- `panel.js`: içe aktarması olmayan kayıt defteri. Yeni alt panel `panelEkle`, yeni küçük kutu `kutuEkle` ile eklenir; `anaekran.js` içine yazılmaz (döngüsel yüklemede patlar).
+- `sehir.js`: şehir kayıtlardan çizilir, elle veri girilmez. `shared.sehir` profil başına yalnız toplamları tutar, sayılar azalmaz. İhmal edilen mahallenin ışığı söner.
+- `anlatan.js`: hayalet (25-31 gün öncesinin ortalaması; gebede kilo ve ağırlık yarışı yok), pazar günlüğü (`jarvis.seyir`, kişisel; sürpriz, randevu, para ve kilo isteme girmez), bebeğin haftalık sözü (`shared.bebekSesi`, buluttan okunmadan yazılmaz, `kapali` kaydı kapatır).
+- `sahne.js`: yönetmen (`shared.sahne`, JARVIS işi `sahne_kur`) ve iki JARVIS pazarlığı (`shared.pazarlik`, `shared.pazarlikIstek`). Pazarlığa yalnız ortak bilgi girer. Sahne müziği `ruhKur()` ile tek bir "ozsahne" düğmesi olur. Evde akıllı lamba olmadığı için ışık bir öneri ve ekranın rengidir.
+
+### Sürükle birleştir, eşinin gözünden (v8.28.0)
+- `birlestir.js`: kutuya basılı tut, başka kutuya ya da alttaki "eşin için" şeridine bırak. Bırakmak iş yapmaz, `birlesim` paneli açılır. Hazır çiftler `IKILI`, eşe gidecek sözler `ESE` içinde; tanımsız çiftte JARVIS önerir. Taşırken kutular yeniden çizilmez (`kkSuruklemeAyar`).
+- Eşin fotoğrafına dokununca `goz` paneli açılır. Yalnız ortak veriyi okur; sürpriz sözü geçen iş ve etkinlik gösterilmez. `shared.gunDurum` her telefonun günlük kısa durumudur (öğün sayısı, su, hareket); kilo, kalori ve not yazılmaz.
+
+### Kokpit ana ekran ve canlı konuşma (v8.27.0)
+- `anaekran.js`: gökyüzü, tek cümle + düğme (`an()`, kural tabanlı), gün yayı, tek "Bugün" listesi (geciken ve eşin işi kapalı satır), beden halkaları, eş satırı, canlı kutular ve alttan açılan panel. Çizim `renderHomeAlerts()` içinden gelir. Klasik ekran `#klasikEv` içinde durur, Ayarlar'dan seçilir (`arslanlife_klasik_ev`, telefona özel). İlke: ana ekrandan işlev eksiltilmez.
+- Yaşayan kutular: kullanım `arslanlife_kutu` (localStorage) içinde; boyut günde bir hesaplanır. 21 gün dokunulmayan büyük kutu küçülür, 7 gün açılan küçük kutu büyür.
+- Öğün paneli Beslenme'nin formunu (barkod dahil) kullanır; panel açıkken `renderBeslenme()` paneli çizer (`registerOgunPaneli`), aynı id iki yerde olmaz.
+- `canli.js`: ortadaki JARVIS düğmesi. Gemini Live WebSocket (`gemini-4-live`, olmazsa `DENE` sırası). İşler `isleri_yap` aracıyla `jarvisCanliIs()` üstünden yapılır; onay ve geri al kuralları sohbetle aynıdır, onay yalnız ekrandan verilir. Yazı dökümü saklanmaz: `jarvis.portre`, `jarvis.sohbetler` (20) ve notlar kalır. Eşin de bilmesinde sakınca olmayan bilgi `shared.kisiler`'e gider; duygu, sağlık, para ve sürpriz gitmez.
+
+### Gizli görev (v8.26.0)
+- `fisilti.js`: iki haftada bir kişi başına bir fısıltı. Sıra ve gün tarihten hesaplanır, telefonlar birbirine sormaz. `jarvis.fisilti` yalnız kişiseldir: ortak veriye, ntfy'a, iş günlüğüne ve sohbet bilgisine yazılmaz. Ana ekran satırı görevi yazmaz; metin yalnız Yönet > Sürpriz'de, ekrandan çıkınca kapanır. Eşin tepkisi sonraki görevin türünü belirler.
 
 ### Dedektif, karar, haftanın görevi, yer, gelecekteki sen (v8.25.0)
 - **Dedektif** (`dedektif.js`): hesabı uygulama yapar, Gemini yalnız çağırır. Son 7 gün, önceki 28 günle ve hedefle karşılaştırılır; 3 günden az kayıt varsa "bakamadım" denir, sebep iddia edilmez. Gebede kalori ve yük denemesi önerilmez. Öneri `oneri` alanıyla onay kartına düşer; süren deneme `jarvis.deney`.
@@ -242,3 +278,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Beslenme ayrı modüldür (`view-beslenme`, `renderBeslenme`). Verisi hâlâ `state.spor.nutrition` altındadır.
 - e-Nabız tahlilleri Vücut modülünün "Tahliller" sekmesindedir. Voleybol yalnız haftalık hedefi 0'dan büyükse görünür.
 - Korelasyon ekranı kaldırıldı; `buildCorrelationData` hafta raporu için duruyor.
+
+### Akıllı ev: kedi kayıtları ve kayıt gizliliği (v8.31.0 ile)
+- Neakasa ziyaretleri `get_toilet_records(cihaz, başlangıç, bitiş)` ile okunur; tarih aralığı zorunludur. Eski kod aralıksız çağırıp hatayı yutuyordu, bu yüzden ziyaret hep boştu ve kilo sabitti.
+- Kedi uyarısı yarım günü ortalamayla kıyaslamaz: son 24 saat ile önceki tam günler, son 3 gün ile öncesi karşılaştırılır.
+- Depo herkese açık: tarama betikleri kayıtlara cihaz durumu, ağ adı, adres, kamera bilgisi veya ham hata metni yazmaz. Yalnız sayı ve hata türü yazılır.
+- Petkit su pınarı verisi 18-22 Aralık arasında hiç değişmedi; buluttaki değer canlı kabul edilmemeli.

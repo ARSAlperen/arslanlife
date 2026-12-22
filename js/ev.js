@@ -1,13 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.25.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.25.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.31.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.31.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.25.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.25.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.25.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.25.0";
-import { sendNtfy } from "./notify.js?v=8.25.0";
-import { logOlay } from "./olaylar.js?v=8.25.0";
+} from "./state.js?v=8.31.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.31.0";
+import { sendNtfy } from "./notify.js?v=8.31.0";
+import { logOlay } from "./olaylar.js?v=8.31.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -1332,6 +1332,7 @@ export async function loadSmartHomeData(force = false) {
     } catch (_) {}
   }
   if (loaded) {
+    canliTazele();
     renderSmartHomeView();
     if (typeof evHomeHook === "function") evHomeHook();
     if (force) {
@@ -1344,6 +1345,27 @@ export async function loadSmartHomeData(force = false) {
     showToast("Akıllı ev verisi henüz oluşturulmamış.", { type: "info" });
   }
   return smartHomeCache;
+}
+
+// Verinin yaşı, dakika. GitHub'ın saatlik zamanlaması saatlerce gecikebilir.
+export const evVerisi = () => smartHomeCache;
+export const smartHomeYasi = () => { const t = Date.parse(smartHomeCache?.updatedAt || ""); return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null; };
+// Uygulama açıkken veri 40 dakikadan eskiyse tarama kendiliğinden başlatılır; en çok 20 dakikada bir, anahtar varsa.
+const TAZELE_KEY = "arslanlife_ev_tazele";
+let anahtarBozuk = false;
+export const smartHomeAnahtarBozuk = () => anahtarBozuk;
+async function canliTazele() {
+  const pat = getSmartHomePat(), yas = smartHomeYasi(), once = smartHomeCache?.updatedAt;
+  let son = 0;
+  try { son = Number(localStorage.getItem(TAZELE_KEY)) || 0; } catch {}
+  if (!pat || document.hidden || (yas != null && yas < 40) || Date.now() - son < 20 * 60000) return;
+  try { localStorage.setItem(TAZELE_KEY, String(Date.now())); } catch {}
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/smarthome.yml/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+    anahtarBozuk = r.status === 401 || r.status === 403;
+    if (!r.ok) { console.warn("Akıllı ev taraması başlatılamadı:", r.status); renderSmartHomeView(); if (typeof evHomeHook === "function") evHomeHook(); return; }
+    [55000, 90000, 150000].forEach(ms => setTimeout(() => { if (smartHomeCache?.updatedAt === once) { _lastSmartHomeFetchAt = 0; loadSmartHomeData(false); } }, ms));
+  } catch (e) { console.warn("Akıllı ev taraması:", e); }
 }
 
 function getSmartHomePat() {
@@ -1374,6 +1396,7 @@ export function clearSmartHomePat() {
 
 function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
   let notified = false;
+  const basla = Date.now() - 15000; // önceki komutun sonucu bu komutun sanılmasın
   [25000, 45000, 75000, 110000, 150000].forEach(ms => {
     setTimeout(async () => {
       if (notified) return;
@@ -1387,9 +1410,9 @@ function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
             if (wr.ok) {
               const wd = await wr.json();
               const run = (wd.workflow_runs || [])[0];
-              if (run && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
+              if (run && Date.parse(run.created_at) >= basla && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
                 notified = true;
-                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast("⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
+                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast(workflowFile === "smarthome.yml" ? "⚠️ Tarama tamamlanamadı, son bilinen durum gösteriliyor" : "⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
                 return;
               }
             }
@@ -1427,7 +1450,7 @@ export async function triggerLiveSmartHomeFetch() {
     });
     if (r.status === 204 || r.ok) {
       showToast("🚀 Canlı tarama başladı — ~25 sn içinde ekran otomatik yenilenecek", { type: "success" });
-      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
+      scheduleRefreshAfterDispatch(prevTs, "smarthome.yml");
     } else {
       showToast(`GitHub tetikleme hatası (${r.status}) — Token Actions:Read&Write yetkisini kontrol et`, { type: "error" });
     }
@@ -1550,7 +1573,7 @@ export async function sendSmartHomeCommand(device, action, label) {
       logSmartHomeAction(device, label, "command");
       showToast(`✅ "${label}" kuyruğa alındı (~20-30 sn içinde uygulanır)`, { type: "success" });
       renderSmartHomeView();
-      scheduleRefreshAfterDispatch(prevTs);
+      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
     } else {
       showToast(`Komut hatası (${r.status}) — Token yetkisini kontrol et`, { type: "error" });
     }
@@ -2003,7 +2026,7 @@ function renderSmartHomeTab() {
   const hasPat = !!getSmartHomePat();
   const logs = Array.isArray(state.shared?.smartHomeActionLogs) ? state.shared.smartHomeActionLogs : [];
 
-  return subBar + `
+  return subBar + (window.evGrubuKarti?.() || "") + `
     <div class="sh-header-card">
       <div class="row" style="margin-bottom:6px;gap:6px;align-items:center;">
         <div style="font-weight:800;font-size:16px;color:#f8fafc;">🔌 Akıllı Ev</div>

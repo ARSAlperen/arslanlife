@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.25.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.25.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.25.0";
-import { showToast } from "./ui.js?v=8.25.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.31.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
+import { showToast } from "./ui.js?v=8.31.0";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -15,7 +15,7 @@ function triggerRender() {
   if (onPlantChangeCb) onPlantChangeCb();
 }
 
-function activePlants() {
+export function activePlants() {
   return (state.shared.plants || []).filter(p => p && !p.deleted);
 }
 

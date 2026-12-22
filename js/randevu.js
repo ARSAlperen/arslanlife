@@ -1,7 +1,7 @@
 // Randevular: doktordan kuaföre her tür. Kayıt shared.events içindedir (cat "Randevu"), böylece ajanda, brifing,
 // Yaklaşanlar ve 2 saat önceki uyarı kendiliğinden çalışır. Ek bilgi: ev.randevu = { tur, kime, kisi, hazirlik, aralikAy, sonuc }.
-import { state, todayISO, escapeHtml, ASSIGNEES } from "./state.js?v=8.25.0";
-import { gunEkle } from "./brifing.js?v=8.25.0";
+import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=8.31.0";
+import { gunEkle } from "./brifing.js?v=8.31.0";
 
 export const RANDEVU_TUR = { Doktor: "🩺", Gebelik: "🤰", Diş: "🦷", Tahlil: "🧪", Veteriner: "🐈", Kuaför: "💇", Araç: "🚗", "Resmî işlem": "🏛️", Usta: "🔧", Diğer: "📅" };
 export const randevular = () => (state.shared.events || []).filter(e => e && !e.deleted && e.randevu);
@@ -33,7 +33,8 @@ export function ayEkle(iso, ay) {
 // Geçen randevunun sonucu iki gün sorulur; düzenli randevunun zamanı iki hafta kala hatırlatılır.
 export function randevuUyarilari() {
   const b = todayISO(), l = randevular(), out = [];
-  l.filter(e => e.date < b && gunFark(e.date, b) <= 2 && !e.randevu.sonuc).forEach(e => out.push({ kind: "jarvis", icon: "📝", title: `${e.title} nasıl geçti? JARVIS'e anlat`, badge: "Anlat", urgent: false }));
+  // Soru yalnız randevunun sahibine sorulur.
+  l.filter(e => e.randevu.kime !== profileDisplayName(partnerProfileId()) && e.date < b && gunFark(e.date, b) <= 2 && !e.randevu.sonuc).forEach(e => out.push({ kind: "jarvis", icon: "📝", title: `${e.title} nasıl geçti? JARVIS'e anlat`, badge: "Anlat", urgent: false }));
   l.filter(e => e.randevu.aralikAy && e.date <= b).forEach(e => {
     const ayni = (x) => x.randevu.tur === e.randevu.tur && x.randevu.kime === e.randevu.kime;
     if (l.some(x => x.id !== e.id && ayni(x) && x.date > e.date)) return;

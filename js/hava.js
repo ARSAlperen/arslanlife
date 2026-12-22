@@ -1,6 +1,6 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.25.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.25.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.25.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.31.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.31.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.31.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -427,6 +427,11 @@ export async function initHomeWeatherSilent(force = false) {
   return silentFetchPromise;
 }
 
+export function simdikiHava() {
+  if (!currentWeatherData) hydrateWeatherFromCache();
+  const c = currentWeatherData?.main?.current;
+  return c?.temperature_2m == null ? null : { kod: c.weather_code, derece: Math.round(c.temperature_2m), ikon: wmoInfo(c.weather_code).icon };
+}
 // Bir günün saat saat yağış olasılığı (24 değer), veri yoksa boş dizi.
 export function saatlikYagis(isoDate) {
   let h = currentWeatherData?.main?.hourly;
