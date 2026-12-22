@@ -99,7 +99,7 @@ function yay() {
   const esin = new Set((state.shared.events || []).filter(e => e?.randevu?.kime === es() && e.date === todayISO()).map(e => e.time)), sinif = (x) => (x.tur === "etkinlik" && esin.has(saatYaz(x.b)) ? "es" : RENK[x.tur] || "is");
   // Dar bloklarda yalnız simge durur, üst üste binen simge gizlenir; bloğun kendisi hep çizilir.
   const orta = (x) => X(x.b) + Math.max(X(x.e) - X(x.b), 1.6) / 2, simgeli = [];
-  [...l].sort((a, b) => (a.tur === "is") - (b.tur === "is") || a.b - b.b).forEach(x => { if (Math.abs(orta(x) - X(m)) >= 5.5 && simgeli.every(y => Math.abs(orta(x) - orta(y)) >= 5.6)) simgeli.push(x); });
+  [...l].sort((a, b) => (a.tur === "is") - (b.tur === "is") || a.b - b.b).forEach(x => { if (Math.abs(orta(x) - X(m)) >= 5.5 && simgeli.every(y => Math.abs(orta(x) - orta(y)) >= 4.6)) simgeli.push(x); });
   const blok = l.map(x => {
     const w = Math.max(X(x.e) - X(x.b), 1.6), sigar = simgeli.includes(x);
     return `<i class="gs-blok ${sinif(x)}${x.e <= m ? " bitti" : ""}" style="left:${X(x.b).toFixed(1)}%;width:${w.toFixed(1)}%">${sigar ? `<span>${x.ikon}</span>` : ""}</i>`;
