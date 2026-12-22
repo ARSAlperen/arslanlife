@@ -14,7 +14,7 @@ import { smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPai
 import { getCoupleFilmMatches } from "./film.js?v=8.32.0";
 import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.32.0";
 import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.32.0";
-import { saatlikYagis, simdikiHava } from "./hava.js?v=8.32.0";
+import { saatlikYagis, simdikiHava, gunesSaati } from "./hava.js?v=8.32.0";
 import { gunEkle } from "./brifing.js?v=8.32.0";
 import { maceraBu } from "./macera.js?v=8.32.0";
 import { bugunKonusuldu } from "./canli.js?v=8.32.0";
@@ -88,15 +88,27 @@ function an() {
   return sirada ? { soz: `Sırada ${sirada.ad}, saat ${saatYaz(sirada.b)}. ${yagmur}`, d: "☀️ Günümü göster", i: "jarvisGunAc()" } : { soz: `Önün açık ${ad}. ${yagmur || "Bugün için başka durak yok."}`, d: "🎲 Benim yerime karar ver", i: "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')" };
 }
 
-// ---- gün yayı ----
+// ---- gün şeridi: gerçek gün ışığı, süresi kadar yer tutan bloklar, şu an ve sıradaki duraklar ----
+const RENK = { is: "is", takvim: "is", etkinlik: "etk", spor: "spor", yemek: "yem", mesgul: "is", hatirlatma: "hat" };
+const kalanSozu = (n) => (n < 60 ? `${n} dk` : n < 180 && n % 60 ? `${Math.floor(n / 60)} sa ${n % 60} dk` : `${Math.round(n / 60)} sa`);
 function yay() {
-  const m = simdiDk(), d = duzenOku(), bas = Math.min(360, dk(d.uyan)), son = 1440, X = (t) => 20 + (Math.max(bas, Math.min(son, t)) - bas) / (son - bas) * 350, Y = (t) => 62 - Math.sin((Math.max(bas, t) - bas) / (son - bas) * Math.PI) * 42;
-  const gecen = akisKur(bas).akis.filter(x => x.b < m && ["is", "etkinlik", "mesgul"].includes(x.tur)), bugunSpor = (state.spor.history || []).find(h => h && !h.deleted && h.date === todayISO());
-  const l = [...gecen, ...(bugunSpor ? [{ b: Number.isNaN(new Date(Number(bugunSpor.id)).getTime()) || !bugunSpor.id ? m - 1 : dk(new Date(Number(bugunSpor.id)).toTimeString().slice(0, 5)), ikon: "🏋️", ad: "Spor" }] : []), ...akisKur().akis.filter(x => x.b >= m && x.tur !== "gorev")].sort((a, b) => a.b - b.b);
-  const esin = new Set((state.shared.events || []).filter(e => e?.randevu?.kime === es() && e.date === todayISO()).map(e => e.time)), konan = [];
-  l.forEach(x => { if (konan.length < 6 && konan.every(k => Math.abs(X(k.b) - X(x.b)) >= 34)) konan.push(x); });
-  const yol = (s) => Array.from({ length: 60 }, (_, i) => bas + (s - bas) * i / 59).map((t, i) => `${i ? "L" : "M"}${X(t).toFixed(1)} ${Y(t).toFixed(1)}`).join("");
-  return `<svg class="kk-yay" viewBox="0 0 390 96" role="img" aria-label="Günün akışı" onclick="jarvisGunAc()"><path d="${yol(son)}" class="y0" /><path d="${yol(Math.max(bas, m))}" class="y1" />${konan.map(x => `<g ${x.b < m ? `opacity=".6"` : ""}><circle cx="${X(x.b)}" cy="${Y(x.b)}" r="14" class="${x.tur === "etkinlik" && esin.has(saatYaz(x.b)) ? "es" : ""}" /><text x="${X(x.b)}" y="${Y(x.b) + 5}" font-size="13">${x.ikon}</text><text x="${X(x.b)}" y="${Y(x.b) + 28}" font-size="11">${saatYaz(x.b)}</text></g>`).join("")}<circle cx="${X(m)}" cy="${Y(m)}" r="7" class="gunes" /></svg>`;
+  const m = simdiDk(), d = duzenOku(), bas = Math.min(420, Math.floor(dk(d.uyan) / 60) * 60), son = 1440, X = (t) => (Math.max(bas, Math.min(son, t)) - bas) / (son - bas) * 100, [dogum, batim] = gunesSaati();
+  const gecen = akisKur(bas).akis.filter(x => x.b < m && ["is", "etkinlik", "takvim", "mesgul"].includes(x.tur)), bugunSpor = (state.spor.history || []).find(h => h && !h.deleted && h.date === todayISO());
+  const gelen = akisKur().akis.filter(x => x.b >= m && x.tur !== "gorev"), an_ = bugunSpor ? new Date(Number(bugunSpor.id)) : null, sporDk = an_ && Number(bugunSpor.id) && !Number.isNaN(an_.getTime()) ? an_.getHours() * 60 + an_.getMinutes() : m;
+  const l = [...gecen, ...(bugunSpor ? [{ b: Math.max(bas, sporDk - 60), e: sporDk, ikon: "🏋️", ad: "Spor", tur: "spor" }] : []), ...gelen].sort((a, b) => a.b - b.b);
+  const esin = new Set((state.shared.events || []).filter(e => e?.randevu?.kime === es() && e.date === todayISO()).map(e => e.time)), sinif = (x) => (x.tur === "etkinlik" && esin.has(saatYaz(x.b)) ? "es" : RENK[x.tur] || "is");
+  // Dar bloklarda yalnız simge durur, üst üste binen simge gizlenir; bloğun kendisi hep çizilir.
+  const orta = (x) => X(x.b) + Math.max(X(x.e) - X(x.b), 1.6) / 2, simgeli = [];
+  [...l].sort((a, b) => (a.tur === "is") - (b.tur === "is") || a.b - b.b).forEach(x => { if (Math.abs(orta(x) - X(m)) >= 5.5 && simgeli.every(y => Math.abs(orta(x) - orta(y)) >= 5.6)) simgeli.push(x); });
+  const blok = l.map(x => {
+    const w = Math.max(X(x.e) - X(x.b), 1.6), sigar = simgeli.includes(x);
+    return `<i class="gs-blok ${sinif(x)}${x.e <= m ? " bitti" : ""}" style="left:${X(x.b).toFixed(1)}%;width:${w.toFixed(1)}%">${sigar ? `<span>${x.ikon}</span>` : ""}</i>`;
+  }).join("");
+  const surecek = l.find(x => x.b <= m && x.e > m && x.tur !== "spor"), cip = gelen.filter(x => x.b > m).slice(0, 2), gece = m < dogum || m >= batim;
+  const isik = `linear-gradient(90deg,#1e2a5c ${X(dogum - 70).toFixed(0)}%,#f0915f ${X(dogum).toFixed(0)}%,#5bb8ea ${X(dogum + 100).toFixed(0)}%,#3f9fe0 ${X((dogum + batim) / 2).toFixed(0)}%,#6fb6e0 ${X(batim - 100).toFixed(0)}%,#f0785a ${X(batim).toFixed(0)}%,#4a3b86 ${X(batim + 80).toFixed(0)}%,#141b45 100%)`;
+  return `<div class="gs" role="button" aria-label="Günün akışı" onclick="jarvisGunAc()"><div class="gs-serit"><div class="gs-isik" style="background:${isik}"></div><div class="gs-gecen" style="width:${X(m).toFixed(1)}%"></div>${blok}<b class="gs-simdi ${gece ? "ay" : ""}" style="left:clamp(15px, ${X(m).toFixed(1)}%, calc(100% - 15px))"></b></div>
+    <div class="gs-saat">${[9, 12, 15, 18, 21].map(s => `<small style="left:${X(s * 60).toFixed(1)}%">${s}</small>`).join("")}</div>
+    <div class="gs-sira">${surecek ? `<span class="${sinif(surecek)}"><b>${surecek.ikon} ${escapeHtml(surecek.ad)}</b><small>${kalanSozu(surecek.e - m)} kaldı</small></span>` : ""}${cip.slice(0, surecek ? 1 : 2).map(x => `<span class="${sinif(x)}"><b>${x.ikon} ${escapeHtml(x.ad.replace(/ \(.*/, ""))}</b><small>${saatYaz(x.b)}, ${kalanSozu(x.b - m)} sonra</small></span>`).join("")}${!surecek && !cip.length ? `<span class="bos"><b>${m >= 1290 || m < 300 ? "🌙 Günün durakları bitti" : "🍃 Önün açık"}</b><small>${m < 1290 && m >= 300 ? `${d.yat} yatış saatine ${kalanSozu(Math.max(0, akisKur().yat - m))} var` : "Dinlenme vakti"}</small></span>` : ""}</div></div>`;
 }
 
 // ---- bugün: işler ve yaklaşanlar tek listede ----

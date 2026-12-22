@@ -1,4 +1,4 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.32.0";
+import { todayISO, state, saveLocal, escapeHtml } from "./state.js?v=8.32.0";
 import { pushPersonalToCloud } from "./firebase.js?v=8.32.0";
 import { showToast, fetchWithTimeout } from "./ui.js?v=8.32.0";
 
@@ -431,6 +431,14 @@ export function simdikiHava() {
   if (!currentWeatherData) hydrateWeatherFromCache();
   const c = currentWeatherData?.main?.current;
   return c?.temperature_2m == null ? null : { kod: c.weather_code, derece: Math.round(c.temperature_2m), ikon: wmoInfo(c.weather_code).icon };
+}
+// Bugünün gün doğumu ve batımı, dakika olarak; veri yoksa Ankara'nın mevsim ortalaması.
+export function gunesSaati() {
+  const g = currentWeatherData?.main?.daily, dk = (t) => (t ? Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16)) : null), i = (g?.time || []).indexOf(todayISO());
+  const d = i >= 0 ? dk(g.sunrise?.[i]) : null, b = i >= 0 ? dk(g.sunset?.[i]) : null;
+  if (d && b) return [d, b];
+  const yil = (Date.now() - new Date(new Date().getFullYear(), 5, 21)) / 86400000, k = Math.cos(yil / 365 * 2 * Math.PI);
+  return [Math.round(406 - 84 * k), Math.round(1128 + 90 * k)];
 }
 // Bir günün saat saat yağış olasılığı (24 değer), veri yoksa boş dizi.
 export function saatlikYagis(isoDate) {

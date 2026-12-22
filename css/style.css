@@ -1529,6 +1529,8 @@ body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
 .jv-gelecek { margin: 8px 0 6px; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; background: rgba(255, 255, 255, 0.05); white-space: pre-line; line-height: 1.5; }
 
 /* ===== Kokpit ana ekran ===== */
+/* html zemini olduğu için gövde kendi katmanını açar; yoksa gökyüzü gövde zemininin arkasında kalır. */
+body.kokpit { isolation: isolate; }
 #kkGok { display: none; }
 body.kokpit[data-ekran="home"] #kkGok, body.kokpit:not([data-ekran]) #kkGok { display: block; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + 372px); overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
 #kkGok i { position: absolute; inset: 0; }
@@ -1545,13 +1547,30 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .kk-an { display: flex; gap: 8px; }
 .kk-an button { flex: 1.5; min-height: 46px; padding: 10px 12px; border: 0; border-radius: 15px; background: #fff; color: #0f172a; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .kk-an .ikinci { flex: 1; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 13px; }
-.kk-yay { display: block; width: 100%; margin: 8px 0 4px; cursor: pointer; }
-.kk-yay path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; }
-.kk-yay .y0 { stroke-opacity: 0.35; stroke-width: 2; stroke-dasharray: 2 6; }
-.kk-yay circle { fill: #0b1430; stroke: rgba(255, 255, 255, 0.55); }
-.kk-yay circle.es { fill: #db2777; }
-.kk-yay circle.gunes { fill: #fde047; stroke: rgba(253, 224, 71, 0.35); stroke-width: 8; }
-.kk-yay text { fill: #fff; text-anchor: middle; }
+.gs { margin: 16px 0 6px; cursor: pointer; }
+.gs-serit { position: relative; height: 44px; border-radius: 22px; overflow: hidden; background: rgba(8, 12, 34, 0.5); box-shadow: 0 10px 28px rgba(4, 8, 28, 0.35); }
+.gs-serit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 8px rgba(255, 255, 255, 0.14); pointer-events: none; }
+.gs-isik, .gs-gecen { position: absolute; inset: 0; }
+.gs-isik { opacity: 0.88; }
+.gs-gecen { right: auto; background: linear-gradient(90deg, rgba(6, 9, 28, 0.62) calc(100% - 26px), transparent); }
+.gs-blok { position: absolute; top: 8px; bottom: 8px; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, 0.2); font-style: normal; }
+.gs-blok.bitti { opacity: 0.5; }
+.gs-blok span { font-size: 15px; line-height: 1; white-space: nowrap; }
+.gs-blok.is { background: rgba(8, 14, 44, 0.42); }
+.gs-blok.spor { background: #10b981; }
+.gs-blok.etk { background: #8b5cf6; }
+.gs-blok.es { background: #ec4899; }
+.gs-blok.yem { background: #f59e0b; }
+.gs-blok.hat { background: #94a3b8; }
+.gs-simdi { position: absolute; z-index: 1; top: 9px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fffdf0, #fde047 52%, #f59e0b); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 0 26px 9px rgba(253, 224, 71, 0.6); }
+.gs-simdi.ay { background: radial-gradient(circle at 70% 34%, #1b2150 0 36%, #eef2ff 40%); box-shadow: 0 0 22px 6px rgba(199, 210, 254, 0.35); }
+.gs-saat { position: relative; height: 17px; margin-top: 5px; }
+.gs-saat small { position: absolute; transform: translateX(-50%); color: rgba(255, 255, 255, 0.72); font-size: 11px; }
+.gs-sira { display: flex; gap: 8px; margin-top: 6px; }
+.gs-sira span { flex: 1 1 0; min-width: 0; padding: 8px 10px; border-radius: 13px; background: rgba(8, 12, 34, 0.42); }
+.gs-sira b, .gs-sira small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gs-sira b { font-size: 13px; font-weight: 650; }
+.gs-sira small { margin-top: 2px; color: rgba(255, 255, 255, 0.78); font-size: 11.5px; }
 .kk-kart { margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.12); }
 .kk-bas { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .kk-bas > b { font-size: 15.5px; }
