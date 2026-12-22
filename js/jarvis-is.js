@@ -1,0 +1,413 @@
+// JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
+// { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
+import { state, saveLocal, todayISO, profileDisplayName, ASSIGNEES, currentMonthKey } from "./state.js?v=8.20.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.20.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.20.0";
+import { yerelTahmin } from "./mikro.js?v=8.20.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.20.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.20.0";
+import { filmAra } from "./film.js?v=8.20.0";
+import { addOrMergeBook } from "./kitap.js?v=8.20.0";
+import { geocodeNominatim } from "./mekan.js?v=8.20.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.20.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.20.0";
+import { logOlay } from "./olaylar.js?v=8.20.0";
+import { gunEkle } from "./brifing.js?v=8.20.0";
+
+let ekranAc = () => {};
+export const jarvisIsHook = (cb) => { ekranAc = cb; };
+
+export const EKRANLAR = {
+  spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", liste: "Liste", ev: "Bütçe ve ev", akilliev: "Akıllı ev", etkinlik: "Etkinlik", muzik: "Müzik",
+  film: "Film ve dizi", kitap: "Kitap", mekan: "Mekan", seyahat: "Seyahat", hava: "Hava", gebelik: "Gebelik", akis: "Akış", ps5: "PS5"
+};
+const CIHAZ = {
+  roborock: ["start", "pause", "dock"], xiaomi: ["power_toggle", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2"], neakasa: ["clean"]
+};
+const HARCAMA = ["Market", "Yeme-İçme", "Fatura & Abonelik", "Ulaşım & Yakıt", "Alışveriş", "Sağlık & Spor", "Eğlence", "Diğer"];
+const HAREKET = { salon: "Serbest", pilates: "Pilates", voleybol: "Voleybol", yuruyus: "Yuruyus", esneme: "Esneme", nefes: "Nefes" };
+const HAREKET_AD = { Serbest: "Antrenman", Pilates: "Pilates", Voleybol: "Voleybol", Yuruyus: "Yürüyüş", Esneme: "Esneme", Nefes: "Nefes" };
+
+// ---- yardımcılar ----
+let sonId = 0;
+export const yeniId = () => (sonId = Math.max(Date.now(), sonId + 1));
+const yazi = (v, n = 160) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const sayi = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+const hata = (metin) => { throw new Error(metin); };
+export const sade = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
+
+function tarihOku(v, varsayilan = todayISO()) {
+  const s = sade(v);
+  if (!s) return varsayilan;
+  if (s === "bugun") return todayISO();
+  if (s === "yarin") return gunEkle(todayISO(), 1);
+  const t = String(v).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || gunEkle(t, 0) !== t) hata(`"${yazi(v, 30)}" tarihini anlayamadım`);
+  return t;
+}
+const saatOku = (v) => { const m = String(v || "").match(/^(\d{1,2})[:.](\d{2})/); return m && m[1] < 24 && m[2] < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : ""; };
+export function gunSozu(iso) {
+  const b = todayISO();
+  if (iso === b) return "bugün";
+  if (iso === gunEkle(b, 1)) return "yarın";
+  if (iso === gunEkle(b, -1)) return "dün";
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+}
+
+const kelimeUyar = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
+// Kayıt adla bulunur: önce tam ad, sonra içinde geçen, sonra bütün kelimeleri uyan. İki aday kalırsa tahmin edilmez, sorulur.
+export function bul(liste, ad, oku, ne) {
+  const q = sade(ad);
+  if (!q) hata(`Hangi ${ne} olduğunu söylemedin`);
+  const puan = (x) => {
+    const t = sade(oku(x));
+    if (!t) return 0;
+    if (t === q) return 3;
+    if (` ${t} `.includes(` ${q} `) || ` ${q} `.includes(` ${t} `)) return 2;
+    const tk = t.split(" ");
+    return q.split(" ").every(k => tk.some(w => kelimeUyar(w, k))) ? 1 : 0;
+  };
+  const p = liste.map(x => ({ x, p: puan(x) })).filter(y => y.p), en = Math.max(0, ...p.map(y => y.p));
+  const a = p.filter(y => y.p === en).map(y => y.x);
+  if (!a.length) hata(`"${yazi(ad, 50)}" adında ${ne} bulamadım`);
+  if (new Set(a.map(x => sade(oku(x)))).size > 1) hata(`Birden fazla ${ne} uyuyor: ${a.slice(0, 4).map(x => oku(x)).join(", ")}. Hangisi?`);
+  return a[0];
+}
+
+// ---- kayıt ve geri alma ----
+// Yolda "#kimlik" dizideki kaydı bulur; sıra numarası eşitlemede değişebildiği için kullanılmaz.
+const parca = (o, k) => (k.startsWith("#") ? (Array.isArray(o) ? o.find(x => String(x?.id) === k.slice(1)) : undefined) : o?.[k]);
+const yolOku = (yol) => yol.split("/").reduce(parca, state);
+function kaydet(ortak) {
+  saveLocal();
+  if (ortak) pushSharedToCloud(); else pushPersonalToCloud();
+}
+function diziEkle(yol, kayit, { sona = false } = {}) {
+  const k = yol.split("/"), son = k.pop(), ust = k.reduce((o, a) => { const v = parca(o, a); return v && typeof v === "object" ? v : (o[a] = {}); }, state);
+  if (!Array.isArray(ust[son])) ust[son] = [];
+  ust[son][sona ? "push" : "unshift"](kayit);
+  return { t: "ekle", yol, id: kayit.id };
+}
+// Alanları değiştirir; eski hâli geri alma adımı olarak döner.
+function degistir(yol, kayit, yeni) {
+  const eski = {}, yok = [];
+  Object.keys(yeni).forEach(k => { if (kayit[k] === undefined) yok.push(k); else eski[k] = JSON.parse(JSON.stringify(kayit[k])); });
+  Object.assign(kayit, yeni, { updatedAt: Date.now() });
+  return { t: "eski", yol, id: kayit.id, eski, yok };
+}
+const ortakMi = (yol) => yol.startsWith("shared/") || yol === "places";
+
+function adimGeriAl(a) {
+  if (a.t === "su") {
+    const { day } = getDayNutrition(a.gun);
+    day.waterMl = Math.max(0, (day.waterMl || 0) - a.ml);
+    return false;
+  }
+  if (a.t === "deger") {
+    const ust = yolOku(a.yol);
+    if (ust) { if (a.yok) delete ust[a.k]; else ust[a.k] = a.eski; }
+    return ortakMi(a.yol);
+  }
+  if (a.t === "tarti") {
+    ["bodyLogs", "weights"].forEach(k => {
+      const l = (state.spor[k] || []).filter(x => x.date !== a.gun);
+      state.spor[k] = [...l, ...(a[k] || [])].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+    });
+    if (a.hedef) state.spor.nutrition.targets = a.hedef;
+    return false;
+  }
+  if (a.t === "takviye") {
+    const p = ensurePregnancyState();
+    p.suppLogs[a.gun] = (p.suppLogs[a.gun] || []).filter(x => x !== a.id);
+    touchPregnancy(p);
+    return true;
+  }
+  const arr = yolOku(a.yol), i = Array.isArray(arr) ? arr.findIndex(x => x && x.id === a.id) : -1;
+  if (a.t === "koy") { if (Array.isArray(arr) && i < 0) arr.unshift(a.kayit); return ortakMi(a.yol); }
+  if (i < 0) return ortakMi(a.yol);
+  if (a.t === "eski") {
+    Object.assign(arr[i], a.eski, { updatedAt: Date.now() });
+    (a.yok || []).forEach(k => { delete arr[i][k]; });
+  } else if (a.yol.startsWith("shared/pregnancy/")) {
+    arr.splice(i, 1);
+    touchPregnancy(ensurePregnancyState(), a.id);
+  } else if (a.yol.startsWith("shared/trips/")) {
+    arr.splice(i, 1);
+  } else if (ortakMi(a.yol)) {
+    // Ortak dizide kayıt silinmez, işaretlenir; yoksa eşin telefonu geri getirir.
+    arr[i].deleted = true;
+    arr[i].updatedAt = Date.now();
+  } else arr.splice(i, 1);
+  if (a.yol.startsWith("shared/trips/")) { const g = yolOku(a.yol.split("/").slice(0, 3).join("/")); if (g) g.updatedAt = Date.now(); }
+  return ortakMi(a.yol);
+}
+export function isGeriAl(adimlar) {
+  const nereler = [...(adimlar || [])].reverse().map(adimGeriAl);
+  if (nereler.includes(true)) kaydet(true);
+  if (nereler.includes(false)) kaydet(false);
+}
+
+// ---- işler ----
+const kime = (v) => ASSIGNEES.find(a => sade(a) === sade(v)) || "İkimiz";
+const tumAlisveris = () => Object.entries(state.shared.alisveris || {}).flatMap(([g, l]) => (l || []).filter(x => x && !x.deleted && !x.done).map(x => ({ x, g })));
+const acikIsler = () => [
+  ...getPendingTasks().map(x => ({ x, ad: x.text })),
+  ...(state.personalTasks || []).filter(t => t && !t.done && !t.deleted).map(x => ({ x, ad: x.text, ozel: true }))
+];
+function gorevYaz(metin, tarih, kim) {
+  const id = yeniId();
+  return diziEkle(`shared/gorev/${tarih}`, { id, updatedAt: id, text: metin, assignee: kim, done: false }, { sona: true });
+}
+const etkinlikler = () => (state.shared.events || []).filter(e => e && !e.deleted && e.date >= todayISO());
+const gunOgun = (a) => { const gun = tarihOku(a.tarih); return { gun, yol: `spor/nutrition/days/${gun}/meals`, l: getDayNutrition(gun).day.meals || [] }; };
+
+export const ISLER = {
+  alisveris_ekle: { tarif: `{"is":"alisveris_ekle","urunler":["Süt","2 ekmek"]}`, yap(a) {
+    const l = (Array.isArray(a.urunler) ? a.urunler : [a.urunler]).map(u => ({ text: yazi(u?.ad || u?.text || (typeof u === "string" ? u : ""), 80) })).filter(u => u.text);
+    if (!l.length) hata("Ne alınacağını anlayamadım");
+    const once = new Set(tumAlisveris().map(k => k.x.id)), n = alisveriseEkle(l), gun = todayISO();
+    if (!n) return { metin: `🛒 Zaten listede: ${l.map(u => u.text).join(", ")}` };
+    const yeni = tumAlisveris().filter(k => k.g === gun && !once.has(k.x.id) && l.some(u => u.text === k.x.text));
+    return { metin: `🛒 Listeye eklendi: ${yeni.map(k => k.x.text).join(", ")}`, geri: yeni.map(k => ({ t: "ekle", yol: `shared/alisveris/${gun}`, id: k.x.id })) };
+  } },
+  alisveris_alindi: { tarif: `{"is":"alisveris_alindi","ad":"Süt"}`, ortak: true, yap(a) {
+    const k = bul(tumAlisveris(), a.ad, y => y.x.text, "alışveriş ürünü");
+    return { metin: `🛒 Alındı: ${k.x.text}`, geri: [degistir(`shared/alisveris/${k.g}`, k.x, { done: true })] };
+  } },
+  alisveris_sil: { tarif: `{"is":"alisveris_sil","ad":"Süt"}`, ortak: true, yap(a) {
+    const k = bul(tumAlisveris(), a.ad, y => y.x.text, "alışveriş ürünü");
+    return { metin: `🛒 Listeden çıktı: ${k.x.text}`, geri: [degistir(`shared/alisveris/${k.g}`, k.x, { deleted: true })] };
+  } },
+  gorev_ekle: { tarif: `{"is":"gorev_ekle","metin":"Kargoyu ver","tarih":"YYYY-MM-DD","kime":"Alperen|Zeynep|İkimiz"}`, ortak: true, yap(a) {
+    const metin = yazi(a.metin) || hata("Görevin ne olduğunu anlayamadım"), gun = tarihOku(a.tarih), k = kime(a.kime);
+    return { metin: `✅ Görev (${gunSozu(gun)}, ${k}): ${metin}`, geri: [gorevYaz(metin, gun, k)] };
+  } },
+  ozel_gorev_ekle: { tarif: `{"is":"ozel_gorev_ekle","metin":"yalnız kendine özel iş"}`, yap(a) {
+    const metin = yazi(a.metin) || hata("Görevin ne olduğunu anlayamadım"), id = yeniId();
+    return { metin: `🔒 Sana özel görev: ${metin}`, geri: [diziEkle("personalTasks", { id, updatedAt: id, text: metin, tag: "Kişisel", done: false, date: todayISO() })] };
+  } },
+  gorev_bitti: { tarif: `{"is":"gorev_bitti","metin":"Kargoyu ver"}`, yap(a) {
+    const k = bul(acikIsler(), a.metin, y => y.ad, "görev"), x = k.x;
+    if (k.ozel) return { metin: `✅ Bitti: ${k.ad}`, geri: [degistir("personalTasks", x, { done: true })] };
+    let geri;
+    if (x.isVirtualRoutine) { const id = yeniId(); geri = diziEkle(`shared/gorev/${x.date}`, { id, updatedAt: id, routineId: x.routineId, text: x.text, assignee: x.assignee, done: true }, { sona: true }); }
+    else geri = degistir(`shared/gorev/${x.date}`, state.shared.gorev[x.date].find(y => y.id === x.id), { done: true });
+    kaydet(true);
+    logOlay("liste", "gorev", x.text, "Görev tamamlandı");
+    return { metin: `✅ Bitti: ${k.ad}`, geri: [geri] };
+  } },
+  gorev_tasi: { tarif: `{"is":"gorev_tasi","metin":"Kargoyu ver","tarih":"YYYY-MM-DD"}`, ortak: true, yap(a) {
+    const gun = tarihOku(a.tarih, gunEkle(todayISO(), 1)), k = bul(acikIsler().filter(y => !y.ozel), a.metin, y => y.ad, "görev"), x = k.x;
+    if (x.isVirtualRoutine) hata(`"${k.ad}" tekrarlayan bir iş, tek günü taşınmıyor`);
+    if (x.date === gun) return { metin: `📆 "${k.ad}" zaten ${gunSozu(gun)}` };
+    const eski = degistir(`shared/gorev/${x.date}`, state.shared.gorev[x.date].find(y => y.id === x.id), { deleted: true });
+    return { metin: `📆 "${k.ad}" artık ${gunSozu(gun)}`, geri: [eski, gorevYaz(x.text, gun, x.assignee || "İkimiz")] };
+  } },
+  gorev_sil: { tarif: `{"is":"gorev_sil","metin":"Kargoyu ver"}`, yap(a) {
+    const k = bul(acikIsler(), a.metin, y => y.ad, "görev"), x = k.x;
+    if (k.ozel) { state.personalTasks = state.personalTasks.filter(y => y.id !== x.id); return { metin: `🗑️ Görev silindi: ${k.ad}`, geri: [{ t: "koy", yol: "personalTasks", id: x.id, kayit: x }] }; }
+    if (x.isVirtualRoutine) hata(`"${k.ad}" tekrarlayan bir iş, Liste ekranından kapatılır`);
+    const geri = degistir(`shared/gorev/${x.date}`, state.shared.gorev[x.date].find(y => y.id === x.id), { deleted: true });
+    kaydet(true);
+    return { metin: `🗑️ Görev silindi: ${k.ad}`, geri: [geri] };
+  } },
+  fikir_ekle: { tarif: `{"is":"fikir_ekle","metin":"tarihsiz ortak iş ya da fikir"}`, ortak: true, yap(a) {
+    const metin = yazi(a.metin) || hata("Fikri anlayamadım"), id = yeniId();
+    return { metin: `📋 Tarihsiz işlere eklendi: ${metin}`, geri: [diziEkle("shared/backlog", { id, updatedAt: id, text: metin, assignee: kime(a.kime), done: false })] };
+  } },
+  not_ekle: { tarif: `{"is":"not_ekle","metin":"kendine özel not"}`, yap(a) {
+    const metin = yazi(a.metin, 600) || hata("Notu anlayamadım"), id = yeniId();
+    return { metin: `📝 Not alındı: ${yazi(metin, 80)}`, geri: [diziEkle("personalNotes", { id, updatedAt: id, text: metin, tag: "Kişisel", date: todayISO() })] };
+  } },
+  etkinlik_ekle: { tarif: `{"is":"etkinlik_ekle","baslik":"Konser","tarih":"YYYY-MM-DD","saat":"20:00","yer":"","tur":"Konser|Tiyatro|Yemek|Randevu|Etkinlik"}`, ortak: true, yap(a) {
+    const baslik = yazi(a.baslik, 100) || hata("Etkinliğin adını anlayamadım"), gun = tarihOku(a.tarih, "") || hata(`"${baslik}" hangi gün?`), id = yeniId(), saat = saatOku(a.saat);
+    return { metin: `📅 ${baslik}, ${gunSozu(gun)}${saat ? ` ${saat}` : ""}`, geri: [diziEkle("shared/events", { id, updatedAt: id, title: baslik, date: gun, time: saat, venue: yazi(a.yer, 80), cat: yazi(a.tur, 30) || "Etkinlik", note: "" })] };
+  } },
+  etkinlik_tasi: { tarif: `{"is":"etkinlik_tasi","baslik":"Konser","tarih":"YYYY-MM-DD","saat":"21:00"}`, ortak: true, yap(a) {
+    const e = bul(etkinlikler(), a.baslik, x => x.title, "etkinlik"), gun = tarihOku(a.tarih, e.date), saat = saatOku(a.saat) || e.time || "";
+    return { metin: `📅 ${e.title} artık ${gunSozu(gun)}${saat ? ` ${saat}` : ""}`, geri: [degistir("shared/events", e, { date: gun, time: saat })] };
+  } },
+  etkinlik_sil: { tarif: `{"is":"etkinlik_sil","baslik":"Konser"}`, ortak: true, yap(a) {
+    const e = bul(etkinlikler(), a.baslik, x => x.title, "etkinlik");
+    return { metin: `🗑️ Etkinlik silindi: ${e.title}`, geri: [degistir("shared/events", e, { deleted: true })] };
+  } },
+  ozel_gun_ekle: { tarif: `{"is":"ozel_gun_ekle","ad":"Ayşe","tur":"Doğum Günü|Yıldönümü|Özel Gün","tarih":"YYYY-MM-DD"}`, ortak: true, yap(a) {
+    const ad = yazi(a.ad, 80) || hata("Kimin özel günü olduğunu anlayamadım"), gun = tarihOku(a.tarih, "") || hata(`${ad} için tarih gerekli`), id = yeniId(), tur = yazi(a.tur, 30) || "Doğum Günü";
+    return { metin: `🎁 ${ad} (${tur}), ${new Date(`${gun}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}`, geri: [diziEkle("shared/specialDays", { id, updatedAt: id, name: ad, kind: tur, monthDay: gun.slice(5), year: null, giftIdea: "", deleted: false })] };
+  } },
+  yemek_ekle: { tarif: `{"is":"yemek_ekle","ad":"2 haşlanmış yumurta","kcal":155,"protein":13,"carbs":1,"fat":11,"adet":2,"birim":"adet","tarih":"YYYY-MM-DD"}`, yap(a) {
+    const ad = yazi(a.ad, 100) || hata("Ne yediğini anlayamadım"), gun = tarihOku(a.tarih);
+    const t = sayi(a.kcal) > 0 ? a : yerelTahmin(ad) || hata(`"${ad}" için kalori tahmini yapamadım`), d = (k) => Math.max(0, Math.round(sayi(t[k])));
+    const m = { name: ad, kcal: d("kcal"), protein: d("protein"), carbs: d("carbs"), fat: d("fat"), note: "JARVIS tahmini", source: "jarvis" };
+    const adet = Math.round(sayi(a.adet) * 10) / 10, birim = yazi(a.birim, 16).toLocaleLowerCase("tr-TR");
+    if (adet > 0 && birim) Object.assign(m, { qty: adet, unit: birim, unitBase: { kcal: m.kcal / adet, protein: m.protein / adet, carbs: m.carbs / adet, fat: m.fat / adet } });
+    const k = ogunEkle(m, gun, { sessiz: true });
+    return { metin: `🍽️ ${k.name}: ${k.kcal} kcal, ${k.protein} g protein${gun === todayISO() ? "" : ` (${gunSozu(gun)})`}`, geri: [{ t: "ekle", yol: `spor/nutrition/days/${gun}/meals`, id: k.id }] };
+  } },
+  yemek_porsiyon: { tarif: `{"is":"yemek_porsiyon","ad":"Pilav","oran":0.5}`, yap(a) {
+    const g = gunOgun(a), m = bul(g.l, a.ad, x => x.name, "öğün"), o = sayi(a.oran);
+    if (!(o > 0 && o <= 10)) hata("Porsiyon oranını anlayamadım");
+    const yeni = Object.fromEntries(["kcal", "protein", "carbs", "fat"].map(k => [k, Math.round(sayi(m[k]) * o)]));
+    if (m.qty > 0) yeni.qty = Math.round(m.qty * o * 10) / 10;
+    if (m.mikro) yeni.mikro = Object.fromEntries(Object.entries(m.mikro).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * o * 100) / 100 : v]));
+    return { metin: `🍽️ ${m.name} porsiyonu ×${String(o).replace(".", ",")}: ${yeni.kcal} kcal`, geri: [degistir(g.yol, m, yeni)] };
+  } },
+  yemek_sil: { tarif: `{"is":"yemek_sil","ad":"Pilav"}`, yap(a) {
+    const g = gunOgun(a), m = bul(g.l, a.ad, x => x.name, "öğün"), { day } = getDayNutrition(g.gun);
+    day.meals = day.meals.filter(x => x.id !== m.id);
+    return { metin: `🗑️ Öğün silindi: ${m.name}`, geri: [{ t: "koy", yol: g.yol, id: m.id, kayit: m }] };
+  } },
+  su_ekle: { tarif: `{"is":"su_ekle","ml":500}`, yap(a) {
+    const ml = Math.round(sayi(a.ml)), gun = todayISO(), { day } = getDayNutrition(gun);
+    if (!ml || Math.abs(ml) > 5000) hata("Ne kadar su olduğunu anlayamadım");
+    const once = day.waterMl || 0;
+    day.waterMl = Math.max(0, once + ml);
+    return { metin: `💧 ${ml > 0 ? "+" : ""}${ml} ml su, bugün toplam ${(day.waterMl / 1000).toFixed(1).replace(".", ",")} L`, geri: [{ t: "su", gun, ml: day.waterMl - once }] };
+  } },
+  spor_kaydet: { tarif: `{"is":"spor_kaydet","tur":"pilates|yuruyus|voleybol|esneme|nefes|salon","dakika":60,"tarih":"YYYY-MM-DD"}`, yap(a) {
+    const tur = HAREKET[sade(a.tur)] || hata("Hangi spor olduğunu anlayamadım"), gun = tarihOku(a.tarih), dk = Math.min(600, Math.round(sayi(a.dakika))), id = yeniId();
+    return { metin: `🏋️ ${HAREKET_AD[tur]}${dk ? ` ${dk} dk` : ""} kaydedildi (${gunSozu(gun)})`, geri: [diziEkle("spor/history", { id, date: gun, type: tur, title: `${HAREKET_AD[tur]}${dk ? ` (${dk} dk)` : ""}`, blocks: [], ...(dk ? { durationMin: dk } : {}) })] };
+  } },
+  antrenman_baslat: { tarif: `{"is":"antrenman_baslat"}  (günün programını açar)`, yap() {
+    const p = state.spor.activeSession;
+    ekranAc("spor");
+    if (p) return { metin: `🏋️ Süren antrenman açıldı: ${p.title}` };
+    if (state.config.profile === "zeynep") return { metin: "🤸 Bugünün hareketleri açıldı" };
+    startWorkoutSession("G");
+    return { metin: `🏋️ Başladı: ${state.spor.activeSession?.title || "Günün programı"}` };
+  } },
+  uyku_kaydet: { tarif: `{"is":"uyku_kaydet","saat":7.5,"tarih":"YYYY-MM-DD"}`, yap(a) {
+    const h = Math.round(sayi(a.saat) * 10) / 10, gun = tarihOku(a.tarih);
+    if (!(h > 0 && h <= 16)) hata("Uyku süresini anlayamadım");
+    if (!state.spor.sleep || typeof state.spor.sleep !== "object") state.spor.sleep = { targetHours: 7.5, lastActiveAt: null, logs: {} };
+    const l = state.spor.sleep.logs || (state.spor.sleep.logs = {}), eski = l[gun];
+    l[gun] = { ...(eski || {}), hours: h, auto: false };
+    return { metin: `😴 Uyku ${String(h).replace(".", ",")} saat (${gunSozu(gun)})`, geri: [{ t: "deger", yol: "spor/sleep/logs", k: gun, ...(eski ? { eski } : { yok: true }) }] };
+  } },
+  kilo_kaydet: { tarif: `{"is":"kilo_kaydet","kg":82.4}`, yap(a) {
+    const gun = todayISO(), once = (k) => (state.spor[k] || []).filter(x => x.date === gun).map(x => ({ ...x })), eski = { bodyLogs: once("bodyLogs"), weights: once("weights"), hedef: { ...(state.spor.nutrition.targets || {}) } }; // Tartı günlük hedefi de değiştirir.
+    const r = recordBodyComposition({ kg: sayi(a.kg), source: "JARVIS" });
+    if (!r.ok) hata("Kiloyu anlayamadım");
+    return { metin: `⚖️ ${String(sayi(a.kg)).replace(".", ",")} kg kaydedildi`, geri: [{ t: "tarti", gun, ...eski }] };
+  } },
+  harcama_ekle: { tarif: `{"is":"harcama_ekle","yer":"Kahve","tutar":250,"kategori":"${HARCAMA.join("|")}","tarih":"YYYY-MM-DD"}`, ortak: true, yap(a) {
+    const tutar = Math.round(sayi(a.tutar) * 100) / 100, yer = yazi(a.yer, 80) || "Harcama", id = yeniId(), kat = HARCAMA.includes(a.kategori) ? a.kategori : "Diğer";
+    if (!(tutar > 0)) hata(`${yer} için tutar gerekli`);
+    return { metin: `💳 ${yer}: ${tutar.toLocaleString("tr-TR")} ₺ (${kat})`, geri: [diziEkle("shared/expenses", { id, updatedAt: id, date: tarihOku(a.tarih), merchant: yer, amount: tutar, cat: kat, who: profileDisplayName(), source: "jarvis" })] };
+  } },
+  fatura_odendi: { tarif: `{"is":"fatura_odendi","ad":"Elektrik"}`, ortak: true, yap(a) {
+    const b = bul((state.shared.bills || []).filter(x => x && !x.deleted), a.ad, x => x.name, "fatura"), ay = currentMonthKey(), l = b.paidMonths || [];
+    if (l.includes(ay)) return { metin: `💡 ${b.name} bu ay zaten ödenmiş` };
+    return { metin: `💡 ${b.name} bu ay ödendi`, geri: [degistir("shared/bills", b, { paidMonths: [...l, ay] })] };
+  } },
+  bitki_sulandi: { tarif: `{"is":"bitki_sulandi","ad":"Monstera"}  (hepsi için "ad":"hepsi")`, ortak: true, yap(a) {
+    const l = (state.shared.plants || []).filter(p => p && !p.deleted);
+    if (!l.length) hata("Kayıtlı bitki yok");
+    const s = ["hepsi", "tumu", "bitkiler"].includes(sade(a.ad)) ? l : [bul(l, a.ad, p => p.name, "bitki")];
+    return { metin: `🪴 Sulandı: ${s.map(p => p.name).join(", ")}`, geri: s.map(p => degistir("shared/plants", p, { lastWatered: todayISO() })) };
+  } },
+  film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4}`, async yap(a) {
+    const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan))));
+    const soz = (f) => `🎬 ${f.title}${f.year ? ` (${f.year})` : ""}: ${durum === "izledim" ? "izlendi" : "izlenecekler listesinde"}${p ? `, ${p} yıldız` : ""}`;
+    const yeni = { status: durum, ...(p ? { myRate: p } : {}) };
+    let f = state.films.find(x => sade(x.title) === sade(ad));
+    if (!f) {
+      const b = await filmAra(ad);
+      f = b && state.films.find(x => x.id === b.id);
+      if (!f) {
+        const kayit = { id: yeniId(), title: ad, year: "", media_type: "movie", poster: "", vote: "-", ...(b || {}), status: durum, myRate: p, favorite: false, addedAt: Date.now() };
+        return { metin: soz(kayit), geri: [diziEkle("films", kayit)] };
+      }
+    }
+    return { metin: soz(f), geri: [degistir("films", f, yeni)] };
+  } },
+  kitap_ekle: { tarif: `{"is":"kitap_ekle","ad":"Kitap adı","yazar":""}`, ortak: true, yap(a) {
+    const ad = yazi(a.ad, 120) || hata("Kitabın adını anlayamadım"), { book, existed } = addOrMergeBook({ title: ad, author: yazi(a.yazar, 80) });
+    return existed ? { metin: `📚 "${book.title}" zaten kitaplıkta` } : { metin: `📚 Kitaplığa eklendi: ${book.title}`, geri: [{ t: "ekle", yol: "shared/books", id: book.id }] };
+  } },
+  mekan_ekle: { tarif: `{"is":"mekan_ekle","ad":"Mekan adı","sehir":"Ankara","durum":"wishlist|visited","tur":"Restoran|Kafe / Tatlı|Bar / Pub|Sokak Lezzeti|Turistik / Tarihi|Doğa / Gezi"}`, ortak: true, async yap(a) {
+    const ad = yazi(a.ad, 100) || hata("Mekanın adını anlayamadım"), sehir = yazi(a.sehir, 60), gidildi = a.durum === "visited", id = yeniId();
+    const k = await geocodeNominatim([ad, sehir, "Türkiye"].filter(Boolean).join(", "));
+    const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([ad, sehir].filter(Boolean).join(" "))}`;
+    return { metin: `📍 ${ad}${sehir ? `, ${sehir}` : ""}: ${gidildi ? "gidildi" : "gidilecek"}`, geri: [diziEkle("places", { id, updatedAt: id, name: ad, country: "Türkiye", city: sehir, cat: yazi(a.tur, 30) || "Restoran", status: gidildi ? "visited" : "wishlist", rate: 5, note: "", map, lat: k ? k.lat : null, lng: k ? k.lng : null })] };
+  } },
+  valiz_ekle: { tarif: `{"is":"valiz_ekle","gezi":"","urunler":["Şarj aleti"]}`, ortak: true, yap(a) {
+    const l = (state.shared.trips || []).filter(t => t && !t.deleted && (t.endDate || t.startDate) >= todayISO());
+    if (!l.length) hata("Önünde kayıtlı bir gezi yok");
+    const g = sade(a.gezi) ? bul(l, a.gezi, t => t.title, "gezi") : [...l].sort((x, y) => String(x.startDate).localeCompare(String(y.startDate)))[0];
+    const u = (Array.isArray(a.urunler) ? a.urunler : [a.urunler]).map(x => yazi(x, 60)).filter(Boolean);
+    if (!u.length) hata("Valize ne ekleneceğini anlayamadım");
+    const yol = `shared/trips/#${g.id}/packing`;
+    const geri = u.map(text => diziEkle(yol, { id: yeniId(), text, who: "İkimiz", cat: "Diğer", done: false }));
+    g.updatedAt = Date.now();
+    return { metin: `🧳 ${g.title} valizine: ${u.join(", ")}`, geri };
+  } },
+  doktor_sorusu: { tarif: `{"is":"doktor_sorusu","metin":"Doktora sorulacak soru"}`, ortak: true, yap(a) {
+    const metin = yazi(a.metin, 300) || hata("Soruyu anlayamadım"), p = ensurePregnancyState(), id = yeniId();
+    p.questions.unshift({ id, text: metin, by: profileDisplayName(), done: false });
+    touchPregnancy(p);
+    return { metin: `🩺 Doktora sorulacak: ${metin}`, geri: [{ t: "ekle", yol: "shared/pregnancy/questions", id }] };
+  } },
+  doktor_randevusu: { tarif: `{"is":"doktor_randevusu","baslik":"Doktor kontrolü","tarih":"YYYY-MM-DD"}  (yalnız gebelik kontrolü)`, ortak: true, yap(a) {
+    const gun = tarihOku(a.tarih, "") || hata("Kontrol hangi gün?"), p = ensurePregnancyState(), id = yeniId(), baslik = yazi(a.baslik, 80) || "Doktor kontrolü";
+    p.appointments.push({ id, date: gun, title: baslik, babyGr: null, note: "" });
+    p.appointments.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    touchPregnancy(p);
+    return { metin: `🩺 ${baslik}, ${gunSozu(gun)}`, geri: [{ t: "ekle", yol: "shared/pregnancy/appointments", id }] };
+  } },
+  takviye_alindi: { tarif: `{"is":"takviye_alindi","ad":"Demir"}  (gebelik takviyesi)`, ortak: true, yap(a) {
+    const p = ensurePregnancyState(), s = bul(p.supplements, a.ad, x => x.name || x.label || x.ad || "", "takviye"), gun = todayISO(), ad = s.name || s.label || s.ad;
+    if (!Array.isArray(p.suppLogs[gun])) p.suppLogs[gun] = [];
+    if (p.suppLogs[gun].includes(s.id)) return { metin: `💊 ${ad} bugün zaten işaretli` };
+    p.suppLogs[gun].push(s.id);
+    touchPregnancy(p);
+    return { metin: `💊 ${ad} alındı`, geri: [{ t: "takviye", gun, id: s.id }] };
+  } },
+  muzik_hazirla: { tarif: () => `{"is":"muzik_hazirla","ruh":"${ruhlar().map(k => ruhTanim(k).ad).join("|")}"}`, yap(a) {
+    const k = bul(ruhlar(), a.ruh, x => ruhTanim(x).ad, "ruh hali");
+    ekranAc("muzik");
+    ruhSec(k);
+    return { metin: `🎧 ${ruhTanim(k).ad} listesi hazırlandı, Başlat'a bas` };
+  } },
+  ekran_ac: { tarif: `{"is":"ekran_ac","ekran":"${Object.keys(EKRANLAR).join("|")}"}`, yap(a) {
+    const k = sade(a.ekran);
+    if (!EKRANLAR[k]) hata("Hangi ekranı açacağımı anlayamadım");
+    ekranAc(k);
+    return { metin: `🧭 ${EKRANLAR[k]} açıldı` };
+  } },
+  cihaz: { tarif: `{"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa","komut":"roborock: start|pause|dock; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean","ad":"Süpürgeyi başlat"}`, yap(a) {
+    if (!CIHAZ[a.cihaz]?.includes(a.komut)) hata("Bu cihaz komutunu bilmiyorum");
+    return { onay: { device: a.cihaz, action: a.komut, label: yazi(a.ad, 60) || `${a.cihaz} ${a.komut}` } };
+  } },
+  hatirla: { tarif: `{"is":"hatirla","metin":"kişi hakkında kalıcı, kısa bilgi"}`, yap(a) {
+    const metin = yazi(a.metin, 200) || hata("Neyi hatırlayacağımı anlayamadım"), l = Array.isArray(state.jarvis.notlar) ? state.jarvis.notlar : [];
+    if (l.some(n => sade(n.metin) === sade(metin))) return { metin: `🧠 Zaten aklımda: ${metin}` };
+    if (l.length >= 80) hata("Hafızam dolu (80 not), önce birkaçını sil");
+    return { metin: `🧠 Aklımda: ${metin}`, geri: [diziEkle("jarvis/notlar", { id: yeniId(), metin })] };
+  } },
+  unut: { tarif: `{"is":"unut","metin":"hafızadaki notun metni"}`, yap(a) {
+    const n = bul(state.jarvis.notlar || [], a.metin, x => x.metin, "hafıza notu");
+    state.jarvis.notlar = state.jarvis.notlar.filter(x => x.id !== n.id);
+    return { metin: `🧠 Unuttum: ${n.metin}`, geri: [{ t: "koy", yol: "jarvis/notlar", id: n.id, kayit: n }] };
+  } }
+};
+
+export const isTarifleri = () => Object.values(ISLER).map(i => `- ${typeof i.tarif === "function" ? i.tarif() : i.tarif}`).join("\n");
+
+// İşleri sırayla yapar. Biri olmazsa diğerleri sürer; her birinin gerçek sonucu döner.
+export async function isleriYap(liste) {
+  const sonuc = [], onaylar = [];
+  for (const a of (Array.isArray(liste) ? liste : []).slice(0, 20)) {
+    const is = Object.hasOwn(ISLER, String(a?.is)) ? ISLER[a.is] : null, id = `i${yeniId()}`;
+    if (!is) { sonuc.push({ id, ok: false, metin: "Bu işi henüz yapamıyorum" }); continue; }
+    try {
+      const r = await is.yap(a);
+      if (r.onay) { onaylar.push({ id, ...r.onay, executed: false }); continue; }
+      if (r.geri?.length) kaydet(Boolean(is.ortak));
+      sonuc.push({ id, ok: true, metin: r.metin, ...(r.geri?.length ? { geri: r.geri } : {}) });
+    } catch (e) {
+      sonuc.push({ id, ok: false, metin: e?.message || "Yapılamadı" });
+    }
+  }
+  return { sonuc, onaylar };
+}

@@ -1,11 +1,12 @@
+import { rutinGunuMu } from "./brifing.js?v=8.20.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.19.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.19.0";
-import { sendNtfy } from "./notify.js?v=8.19.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.19.0";
-import { logOlay } from "./olaylar.js?v=8.19.0";
-import { callGemini } from "./gemini.js?v=8.19.0";
+} from "./state.js?v=8.20.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.20.0";
+import { sendNtfy } from "./notify.js?v=8.20.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.20.0";
+import { logOlay } from "./olaylar.js?v=8.20.0";
+import { callGemini } from "./gemini.js?v=8.20.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -90,20 +91,10 @@ function assigneeIcon(who) {
   return "👫";
 }
 
-function isRoutineDueOnDate(r, isoDate) {
-  if (!r || r.deleted || r.active === false) return false;
-  const d = new Date(isoDate + "T12:00:00");
-  if (Number.isNaN(d.getTime())) return false;
-  if (r.freq === "daily") return true;
-  if (r.freq === "weekly") return d.getDay() === Number(r.weekday ?? 1);
-  if (r.freq === "monthly") return d.getDate() === Number(r.dayOfMonth ?? 1);
-  return false;
-}
-
 // Materialize due routines for a given date without duplicating
 function getTasksForDateWithRoutines(isoDate) {
   const existing = ((state.shared.gorev && state.shared.gorev[isoDate]) || []).filter(x => !x.deleted);
-  const routines = (state.shared.routines || []).filter(r => isRoutineDueOnDate(r, isoDate));
+  const routines = (state.shared.routines || []).filter(r => rutinGunuMu(r, isoDate));
   const virtuals = [];
   routines.forEach(r => {
     const already = existing.some(t => t.routineId === r.id);

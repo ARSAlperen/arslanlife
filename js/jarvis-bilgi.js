@@ -1,0 +1,103 @@
+// JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
+// Gemini'ye ham sağlık ve para kaydı değil, özet gider.
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.20.0";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.20.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.20.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.20.0";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.20.0";
+import { getYemekPlani } from "./mutfak.js?v=8.20.0";
+import { loadSmartHomeData, getUpcomingEvAlerts, getSmartHomeAlerts } from "./ev.js?v=8.20.0";
+import { getPendingTasks } from "./liste.js?v=8.20.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.20.0";
+import { getPregnancyProgress, getUpcomingPregnancyAlerts } from "./gebelik.js?v=8.20.0";
+import { getForecastForDate } from "./hava.js?v=8.20.0";
+import { getPlantAlerts } from "./bitki.js?v=8.20.0";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=8.20.0";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.20.0";
+import { gunEkle } from "./brifing.js?v=8.20.0";
+import { EKRANLAR } from "./jarvis-is.js?v=8.20.0";
+
+const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+const say = (l, n, oku = (x) => x) => `${l.slice(0, n).map(oku).join(", ")}${l.length > n ? ` (+${l.length - n})` : ""}`;
+
+let basliklar = [];
+async function gundem() {
+  if (!basliklar.length) {
+    const r = await fetch("./data/feed.json", { cache: "no-store" });
+    basliklar = ((await r.json()).cards || []).slice(0, 8).map(c => `[${c.category}] ${kisa(c.title, 90)}: ${kisa(c.summary, 160)}`);
+  }
+  return basliklar.join(" || ");
+}
+
+const BOLUM = {
+  "VÜCUT": () => { const w = getPlanWeightRecord(); return w?.kg ? `${w.kg} kg` : ""; },
+  "BESLENME BUGÜN": () => {
+    const { day, totals: t } = getDayNutrition(todayISO()), h = gunHedefi(), pg = getProfileGoal(), m = mikroOzet(todayISO(), kisiTuru(pg));
+    return `${t.kcal}/${h.kcal} kcal, protein ${t.protein}/${h.protein} g, karb ${t.carbs}/${h.carbs} g, yağ ${t.fat}/${h.fat} g, su ${t.waterMl}/${h.waterMl || 0} ml. Öğünler: ${say(day.meals || [], 10, x => `${kisa(x.name, 50)} (${x.kcal} kcal, ${x.protein} g P)`) || "yok"}.${m.eksik.length && (day.meals || []).length ? ` Düşük kalan: ${m.eksik.slice(0, 4).join(", ")}.` : ""}`;
+  },
+  "BUGÜNKÜ YEMEK PLANI": () => say((getYemekPlani()?.ogunler || []).filter(o => o.iso === todayISO()), 6, o => `${o.ogun}: ${o.ad}`),
+  "SPOR": () => {
+    if (state.spor.activeSession) return `ŞU AN ANTRENMANDA: ${state.spor.activeSession.title}`;
+    const w = getWeeklyStats();
+    if (w.isPregnancy) return `Gebelikte hareket: bu hafta ${w.activeDays} gün, ${w.totalMinutes} dk`;
+    const p = getGunProgrami(), h = getHazirlik(), g = getHedefDurumu();
+    return `Bu hafta salon ${w.gymDone}/${w.gymGoal}, pilates ${w.counts.Pilates}/${w.targets.Pilates}. Bugünün programı: ${p.rest ? "dinlenme" : `${p.title}, ~${p.dk} dk`}.${h.seviye !== "eksik" ? ` Hazırlık ${h.puan}/100.` : ""}${g ? ` 12 haftalık hedef: ${g.ad} ${g.kg} kg, %${g.yuzde}${g.geride ? ", geride" : ""}.` : ""}`;
+  },
+  "UYKU": () => { const s = getWeeklySleepStats(); return s.avgHours ? `7 gün ortalaması ${s.avgHours} saat, hedef ${s.target}` : ""; },
+  "HAVA": () => [0, 1, 2].map(n => { const g = gunEkle(todayISO(), n), h = getForecastForDate(g); return h ? `${["bugün", "yarın", "öbür gün"][n]} ${h.min}/${h.max}°, ${h.label}, yağış %${h.rainProb}` : ""; }).filter(Boolean).join("; "),
+  "ALIŞVERİŞ LİSTESİ": () => say(Object.values(state.shared.alisveris || {}).flat().filter(x => x && !x.deleted && !x.done), 25, x => kisa(x.text, 40)) || "boş",
+  "AÇIK GÖREVLER": () => say(getPendingTasks(), 20, x => `${kisa(x.text)} [${x.date}, ${x.assignee || "İkimiz"}${x.isVirtualRoutine ? ", tekrarlayan" : ""}]`) || "yok",
+  "ÖZEL GÖREVLER": () => say((state.personalTasks || []).filter(t => t && !t.done && !t.deleted), 8, t => kisa(t.text)),
+  "ETKİNLİKLER": () => say((state.shared.events || []).filter(e => e && !e.deleted && e.date >= todayISO()).sort((a, b) => a.date.localeCompare(b.date)), 8, e => `${e.date} ${e.time || ""} ${kisa(e.title)}`),
+  "YAKLAŞANLAR": () => say([...getUpcomingPregnancyAlerts(), ...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts(), ...getSmartHomeAlerts()], 12, a => `${kisa((a.title || a.text || "").replace(/\s*\([\d.,]+ ₺\)/, ""), 70)} (${a.badge || ""})`),
+  "BU AYIN HARCAMASI": () => { const t = (state.shared.expenses || []).filter(e => e && !e.deleted && String(e.date || "").startsWith(currentMonthKey())).reduce((s, e) => s + (Number(e.amount) || 0), 0); return t ? `yaklaşık ${Math.round(t / 100) * 100} ₺` : ""; },
+  "GEBELİK": () => { if (!state.shared.pregnancy?.startDate) return ""; const p = getPregnancyProgress(); return `Zeynep ${p.weeks}+${p.days} hafta, planlanan tarihe ${p.remainingDays} gün`; },
+  "EŞİN GÜNÜ": () => {
+    const g = state.partnerBeslenme, m = g?.days?.[todayISO()]?.meals || [];
+    return m.length ? `${profileDisplayName(partnerProfileId())}: ${m.reduce((t, x) => t + (Number(x.kcal) || 0), 0)} kcal, ${m.reduce((t, x) => t + (Number(x.protein) || 0), 0)} g protein (${say(m, 5, x => kisa(x.name, 30))})` : "";
+  },
+  "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => kisa(f.title, 40)),
+  "KİTAPLAR": () => say((state.shared.books || []).filter(b => b && !b.deleted), 6, b => kisa(b.title, 40)),
+  "GİDİLECEK MEKANLAR": () => say((state.places || []).filter(p => p && !p.deleted && p.status === "wishlist"), 8, p => `${kisa(p.name, 40)}${p.city ? ` (${p.city})` : ""}`),
+  "GEZİLER": () => say((state.shared.trips || []).filter(t => t && !t.deleted && (t.endDate || t.startDate) >= todayISO()), 4, t => `${kisa(t.title, 40)} ${t.startDate}`),
+  "MÜZİK": () => `şu an: ${simdiNe().ad}; ruh halleri: ${ruhlar().map(k => ruhTanim(k).ad).join(", ")}`,
+  "TADİLAT": () => say(state.shared.ustaBob?.projects || [], 3, p => kisa(p.title, 40)),
+  "EV CİHAZLARI": async () => {
+    const d = (await loadSmartHomeData(false))?.devices || {}, l = [];
+    if (d.neakasa) l.push(`kedi tuvaleti: kum %${d.neakasa.sand_percent ?? "?"}, atık ${d.neakasa.bucket_full ? "DOLU" : "normal"}`);
+    if (d.petzero) l.push(`mama: ${d.petzero.food_status_label || d.petzero.food_storage_status || "?"}`);
+    if (d.petkit) l.push(`kedi suyu: ${d.petkit.lack_warning ? "AZ" : "normal"}, filtre %${d.petkit.filter_percent ?? "?"}`);
+    if (d.roborock) l.push(`süpürge: ${d.roborock.state_label || d.roborock.state || "?"}, pil %${d.roborock.battery ?? "?"}`);
+    if (d.xiaomi) l.push(`hava temizleyici: ${d.xiaomi.online ? "açık" : "çevrimdışı"}${d.xiaomi.pm25 != null ? `, PM2.5 ${d.xiaomi.pm25}` : ""}`);
+    return l.join("; ");
+  }
+};
+
+export async function jarvisBilgi(soru = "") {
+  const satirlar = await Promise.all(Object.entries(BOLUM).map(async ([ad, oku]) => {
+    try { const v = await oku(); return v ? `${ad}: ${v}` : ""; } catch (e) { console.warn("JARVIS bilgi:", ad, e); return ""; }
+  }));
+  if (/gündem|haber|akış|dünyada|ülkede/i.test(soru)) try { satirlar.push(`GÜNDEM: ${await gundem()}`); } catch {}
+  const d = new Date();
+  satirlar.unshift(`ŞU AN: ${d.toLocaleString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (${todayISO()})`,
+    `GELECEK GÜNLER: ${[1, 2, 3, 4, 5, 6, 7].map(n => { const g = gunEkle(todayISO(), n); return `${new Date(`${g}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "long" })}=${g}`; }).join(", ")}`,
+    `KONUŞAN: ${profileDisplayName()} (eşi ${profileDisplayName(partnerProfileId())})`);
+  return satirlar.filter(Boolean).join("\n");
+}
+
+// "Bunu yarına al" gibi sözler için açık ekrandaki yazı. Sağlık ve para ekranlarının yazısı gönderilmez.
+const GIZLI_EKRAN = ["vucut", "gebelik", "ev"];
+export function ekranBilgisi(ekran) {
+  if (!EKRANLAR[ekran]) return "";
+  if (GIZLI_EKRAN.includes(ekran)) return EKRANLAR[ekran];
+  const v = document.getElementById(`view-${ekran}`), ust = window.innerHeight, l = [];
+  let n = 0;
+  v?.querySelectorAll("*").forEach(e => {
+    if (n > 900 || !e.childNodes.length || ["SCRIPT", "STYLE", "BUTTON", "SELECT", "OPTION"].includes(e.tagName)) return;
+    const t = [...e.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent.trim()).filter(Boolean).join(" ");
+    if (!t) return;
+    const r = e.getBoundingClientRect();
+    if (r.height && r.bottom > 0 && r.top < ust) { l.push(t); n += t.length; }
+  });
+  return `${EKRANLAR[ekran]}. Ekranda görünen: ${l.join(" | ").slice(0, 900)}`;
+}

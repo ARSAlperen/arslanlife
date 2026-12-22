@@ -1,0 +1,119 @@
+// JARVIS brifing metni. Bu dosya hiçbir şey import etmez: telefon ve GitHub Actions
+// (scripts/jarvis_briefing.py, Node ile) aynı metni bu işlevlerle kurar.
+export const BRIFING_SAAT = { sabah: "07:30", aksam: "21:00" };
+
+const iki = (n) => String(n).padStart(2, "0");
+export function gunEkle(iso, n) {
+  const [y, a, g] = iso.split("-").map(Number);
+  const d = new Date(Date.UTC(y, a - 1, g + n, 12));
+  return `${d.getUTCFullYear()}-${iki(d.getUTCMonth() + 1)}-${iki(d.getUTCDate())}`;
+}
+const gunFarki = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+const kisalt = (s, n) => { const t = String(s || "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+
+export function rutinGunuMu(r, iso) {
+  if (!r || r.deleted || r.active === false) return false;
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return false;
+  if (r.freq === "daily") return true;
+  if (r.freq === "weekly") return d.getUTCDay() === Number(r.weekday ?? 1);
+  if (r.freq === "monthly") return d.getUTCDate() === Number(r.dayOfMonth ?? 1);
+  return false;
+}
+
+const benim = (x, ad) => !x.assignee || x.assignee === "İkimiz" || x.assignee === ad;
+
+// Bir günün açık işleri; "gecmis" açıksa önceki günlerden kalanlar da girer.
+export function acikGorevler(shared, iso, ad, gecmis = false) {
+  const harita = shared?.gorev || {}, bugun = harita[iso] || [];
+  const l = bugun.filter(x => x && !x.deleted && !x.done && benim(x, ad)).map(x => x.text);
+  (shared?.routines || []).filter(r => rutinGunuMu(r, iso) && benim(r, ad) && !bugun.some(t => t && !t.deleted && t.routineId === r.id)).forEach(r => l.push(r.text));
+  if (gecmis) Object.keys(harita).filter(g => g < iso && g >= gunEkle(iso, -14)).sort().forEach(g => (harita[g] || []).forEach(x => { if (x && !x.deleted && !x.done && benim(x, ad)) l.push(x.text); }));
+  return l.filter(Boolean);
+}
+
+export function gununEtkinlikleri(shared, iso) {
+  const l = (shared?.events || []).filter(e => e && !e.deleted && e.date === iso).map(e => ({ saat: e.time || "", ad: e.title, yer: e.venue || "" }));
+  (shared?.pregnancy?.appointments || []).filter(a => a && a.date === iso).forEach(a => l.push({ saat: a.time || "", ad: a.title || "Doktor kontrolü", yer: "" }));
+  return l.sort((a, b) => a.saat.localeCompare(b.saat));
+}
+
+function yaklasan(shared, iso) {
+  const out = [], [y, a, g] = iso.split("-").map(Number), sonGun = new Date(Date.UTC(y, a, 0)).getUTCDate();
+  (shared?.bills || []).filter(b => b && !b.deleted && !(b.paidMonths || []).includes(iso.slice(0, 7))).forEach(b => {
+    const d = Math.min(Number(b.dueDay) || 1, sonGun) - g;
+    if (d >= 0 && d <= 2) out.push(`${b.name} ödemesi ${d === 0 ? "bugün" : d === 1 ? "yarın" : "2 gün sonra"}`);
+  });
+  (shared?.specialDays || []).filter(s => s && !s.deleted && s.monthDay).forEach(s => {
+    let d = gunFarki(iso, `${y}-${s.monthDay}`);
+    if (d < 0) d = gunFarki(iso, `${y + 1}-${s.monthDay}`);
+    if (d >= 0 && d <= 3) out.push(`${s.name} ${s.kind || "özel gün"} ${d === 0 ? "bugün" : `${d} gün sonra`}`);
+  });
+  return out;
+}
+
+export function evUyarilari(ev) {
+  const c = ev?.devices || {}, out = [];
+  if (c.neakasa?.bucket_full) out.push("kedi atık kutusu dolu");
+  if (c.neakasa?.sand_percent != null && c.neakasa.sand_percent < 40) out.push(`kedi kumu %${c.neakasa.sand_percent}`);
+  if (["less", "empty", "low"].includes(String(c.petzero?.food_storage_status || "").toLowerCase())) out.push("mama haznesi azalmış");
+  if (c.petkit?.lack_warning) out.push("kedi suyu az");
+  return out;
+}
+
+// Haftalık salon hedefinin o günkü durumu.
+export function sporSozu(spor, iso) {
+  const t = spor?.targets || {}, hedef = Number(t.Gym ?? 0);
+  if (!(hedef > 0) || spor?.profileGoal?.pregnant) return "";
+  const gun = (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7, bas = gunEkle(iso, -gun);
+  const n = (spor.history || []).filter(h => h && h.date >= bas && h.date <= iso && ["A", "B", "C", "G"].includes(h.type)).length;
+  if (n >= hedef) return "";
+  return n === 0 && gun === 0 ? `Yeni hafta, hedef ${hedef} salon` : `Bu hafta salon ${n}/${hedef}`;
+}
+
+const etkinlikSozu = (e) => `${e.saat ? `${e.saat} ` : ""}${kisalt(e.ad, 40)}${e.yer ? ` (${kisalt(e.yer, 24)})` : ""}`;
+const havaSozu = (h) => `${h.icon || "🌤️"} ${[h.min != null && h.max != null ? `${h.min}° ile ${h.max}° arası` : "", h.label || "", h.rainProb >= 40 ? `yağış ihtimali %${h.rainProb}` : ""].filter(Boolean).join(", ")}`;
+const isSozu = (l) => `${l.slice(0, 3).map(t => kisalt(t, 34)).join(", ")}${l.length > 3 ? ` ve ${l.length - 3} iş daha` : ""}`;
+
+// v: { dilim: "sabah"|"aksam", tarih, ad, shared, hava (o gün), havaYarin, ev, spor, bugun: { biten, protein, proteinHedef } }
+// "bugun" yalnız telefondan gelir; sunucu gün bitmeden çalıştığı için o satırları yazmaz.
+export function brifingMetni(v) {
+  const { dilim, tarih, ad, shared } = v, s = [];
+  if (dilim === "sabah") {
+    const isler = acikGorevler(shared, tarih, ad, true), et = gununEtkinlikleri(shared, tarih), uyari = evUyarilari(v.ev), yak = yaklasan(shared, tarih);
+    if (uyari.length) s.push(`⚠️ ${uyari.join(", ")}`);
+    if (v.hava) s.push(havaSozu(v.hava));
+    if (et.length) s.push(`📅 ${et.slice(0, 3).map(etkinlikSozu).join(", ")}`);
+    s.push(isler.length ? `✅ ${isler.length} iş: ${isSozu(isler)}` : "✅ Listende bugüne iş yok.");
+    if (v.spor) s.push(`🏋️ ${v.spor}`);
+    if (yak.length) s.push(`🔔 ${yak.slice(0, 2).join(", ")}`);
+    return { baslik: `Günaydın ${ad}`, metin: s.join("\n") };
+  }
+  const yarin = gunEkle(tarih, 1), kalan = acikGorevler(shared, tarih, ad), et = gununEtkinlikleri(shared, yarin), yIs = acikGorevler(shared, yarin, ad);
+  if (v.bugun) {
+    const b = [];
+    if (v.bugun.biten) b.push(`${v.bugun.biten} iş bitti`);
+    if (v.bugun.protein > 0 && v.bugun.proteinHedef > 0) b.push(v.bugun.protein >= v.bugun.proteinHedef ? "protein hedefi tamam" : `protein ${v.bugun.proteinHedef - v.bugun.protein} g eksik`);
+    if (b.length) s.push(`📋 Bugün: ${b.join(", ")}`);
+  }
+  if (kalan.length) s.push(`⏳ Kalan ${kalan.length} iş: ${isSozu(kalan)}`);
+  s.push(et.length || yIs.length ? `📅 Yarın: ${[...et.slice(0, 3).map(etkinlikSozu), ...(yIs.length ? [isSozu(yIs)] : [])].join(", ")}` : "📅 Yarın için kayıtlı bir şey yok.");
+  if (v.havaYarin) s.push(havaSozu(v.havaYarin));
+  return { baslik: `Yarına hazırlık, ${ad}`, metin: s.join("\n") };
+}
+
+// Türkiye saatiyle (UTC+3, yaz saati yok) verilen anın Unix saniyesi.
+export const brifingAni = (iso, saat) => Math.floor(Date.parse(`${iso}T${saat}:00+03:00`) / 1000);
+export const brifingKimlik = (profil, iso, dilim) => `jarvis-${profil}-${iso}-${dilim}`;
+export const saatGecerli = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+// Şu andan sonraki "saat" kadar sürede sırası gelen brifingler.
+export function siradakiler(simdiMs, bugun, ayar = {}, saat = 40) {
+  const out = [];
+  if (ayar.kapali) return out;
+  for (const n of [0, 1, 2]) for (const dilim of ["sabah", "aksam"]) {
+    if (ayar[`${dilim}Kapali`]) continue;
+    const tarih = gunEkle(bugun, n), an = brifingAni(tarih, saatGecerli(ayar[dilim]) ? ayar[dilim] : BRIFING_SAAT[dilim]);
+    if (an * 1000 > simdiMs + 60000 && an * 1000 < simdiMs + saat * 3600000) out.push({ dilim, tarih, an });
+  }
+  return out;
+}

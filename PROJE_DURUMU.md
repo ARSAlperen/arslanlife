@@ -81,8 +81,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
-| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hızlı komut, tamirat asistanı, bitkiler |
-| `jarvis.js`, `gemini.js`, `notify.js` | JARVIS asistanı, Gemini istemcisi, ntfy |
+| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
 
@@ -142,6 +143,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Konser taraması**: takip edilen sanatçılar `music.konserTakip`; `fetch_ankara_events.py` sonucu yalnız Firestore `rooms/{oda}/radar/konser` belgesine yazar. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
 - Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
 - Kullanıcı "anı şarkıları" fikrini istemedi.
+
+## JARVIS (v8.20.0)
+- Hedef: bütün sistemi yöneten tek asistan. Ana ekrandaki kutu, her ekrandaki 🤖 düğmesi ve JARVIS ekranı aynı `jarvisSor(metin, yer)` işlevini kullanır; eski "Dağıt" kutusu kalktı.
+- **Yeni iş eklemek**: `js/jarvis-is.js` içindeki `ISLER` sözlüğüne bir kayıt. `tarif` Gemini'ye gider, `yap()` `{ metin, geri }` döndürür ya da anlaşılır bir hata atar. Başarı sözünü asistan değil uygulama söyler.
+- **Geri alma** adımları düz veridir ve mesajla saklanır; yolda dizi sırası yerine `#kimlik` kullanılır. Yeni işin geri alması kaydı birebir eski hâline getirmeli.
+- Kayıt adla bulunur (`bul()`); iki aday varsa tahmin edilmez, sorulur. Ev cihazı komutları her zaman tek dokunuş onay ister.
+- **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
+- **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
+- **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
 ## Ortak dizilerin birleşmesi (v8.14.1)
 - **`state.shared` altına yeni alan eklenince `firebase.js mergeSharedPayload` içinde de birleştir.** Birleşmeyen alan karşı telefona hiç ulaşmaz ve telefonlar birbirinin kaydını siler. Ortak şarkı listesi, şarkı/film gönderme, Usta Bob ve akıllı ev onaylarında bu hata vardı.

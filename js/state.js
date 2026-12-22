@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.19.0 (22 Ara 10:56 — Müzik: hızlı tadım, şarkı özellikleri, kendi ruh halin, geçiş, keşif yolculuğu, sürpriz)";
+export const APP_VERSION = "8.20.0 (22 Ara 13:09 — JARVIS: tek asistan, bütün modüllerde iş yapar, geri alır, hatırlar, brifingi saatinde yollar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -104,7 +104,7 @@ export const DEFAULT_STATE = {
   bloodTests: [],
   curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
-  jarvis: { memory: "", messages: [], autoSpeak: false },
+  jarvis: { memory: "", messages: [], notlar: [], autoSpeak: false },
   akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0, bebek: 1.1 }, tagWeights: {}, seenIds: [], saved: [], likedIds: [], aiCards: [], pinnedTopics: [], mutedWords: [], dismissedShareIds: [], nightMode: true, weeklyStats: { weekKey: "", readCount: 0, byCat: {}, countedIds: [] }, panelOpacity: 28, interactions: 0 },
   shared: {
     alisveris: {},
