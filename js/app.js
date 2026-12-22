@@ -1848,7 +1848,8 @@ function initEdgeDock() {
     if (e.touches.length !== 1 || isOverlayOpen() || document.body.classList.contains("edge-dock-open")) return;
     const tx = e.touches[0].clientX;
     const ty = e.touches[0].clientY;
-    if (tx >= window.innerWidth - 52 && ty > 54 && ty < window.innerHeight - 62) {
+    // Yalnız renkli çizginin hizasından, kenardan çekince: sağdaki düğmelere basmak ya da sayfa kaydırmak menüyü açmaz.
+    if (tx >= window.innerWidth - 24 && Math.abs(ty - window.innerHeight / 2) < 95) {
       edgeStartX = tx;
       edgeStartY = ty;
       edgeHoriz = false;
@@ -1864,7 +1865,7 @@ function initEdgeDock() {
       if (dy > 20 && dy > Math.abs(dx)) { edgeStartX = null; return; }
       if (dx < -14 && Math.abs(dx) > dy * 1.15) edgeHoriz = true;
     }
-    if (edgeHoriz && dx < -18) {
+    if (edgeHoriz && dx < -40) {
       openEdgeDock();
       edgeStartX = null;
       edgeHoriz = false;
@@ -1872,7 +1873,6 @@ function initEdgeDock() {
   }, { passive: true });
   document.addEventListener("touchend", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
   document.addEventListener("touchcancel", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
-  zone.addEventListener("click", (e) => { e.stopPropagation(); openEdgeDock(); });
 
   let pillStartX = null;
   pill.addEventListener("touchstart", (e) => {
