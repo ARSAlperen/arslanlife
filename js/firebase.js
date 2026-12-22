@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.23.0";
+} from "./state.js?v=8.24.0";
 
 let db = null;
 let authUid = "";
@@ -308,6 +308,9 @@ function mergeSharedPayload(cloudData) {
   state.shared.jarvisPosta = mergeById(state.shared.jarvisPosta || [], cs.jarvisPosta || []);
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
+  state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
+  state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
+  state.shared.tarifler = mergeById(state.shared.tarifler || [], cs.tarifler || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
   state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);

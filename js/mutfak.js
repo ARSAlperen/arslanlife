@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.23.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.23.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.23.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.23.0";
-import { getProfileGoal, getPregnancyInfo, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.23.0";
-import { haftaMikro, mikroEksikleri, gidaUyari, katla } from "./mikro.js?v=8.23.0";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.23.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.24.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.24.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.24.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.24.0";
+import { getProfileGoal, getPregnancyInfo, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.24.0";
+import { haftaMikro, mikroEksikleri, gidaUyari, katla } from "./mikro.js?v=8.24.0";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.24.0";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -445,13 +445,32 @@ function menuHtml() {
     </div>`).join("") : ""}`;
 }
 
+// Tarif defteri: shared.tarifler, JARVIS'e paylaşılan tariflerden dolar.
+const tarifler = () => (state.shared.tarifler || []).filter(t => t && !t.deleted);
+const tarifHtml = () => tarifler().map(t => `<details style="margin-top:8px;"><summary><b>${escapeHtml(t.ad)}</b>${t.porsiyon ? ` <span class="muted">${t.porsiyon} kişilik</span>` : ""}</summary>
+  <ul style="padding-left:18px;margin:8px 0;">${t.malzeme.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>${t.yapilis.length ? `<ol style="padding-left:18px;margin:8px 0;line-height:1.5;">${t.yapilis.map(y => `<li>${escapeHtml(y)}</li>`).join("")}</ol>` : ""}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-xs btn-cyan" onclick="tarifListeye(${t.id})">🛒 Malzemeleri listeye ekle</button>${t.link ? `<a class="btn btn-xs btn-ghost" target="_blank" rel="noopener" href="${escapeHtml(t.link)}">Kaynağı aç</a>` : ""}<button class="btn btn-xs btn-ghost" title="Sil" onclick="tarifSil(${t.id})">🗑️</button></div></details>`).join("");
+export function tarifListeye(id) {
+  const t = tarifler().find(x => x.id === id), n = t ? alisveriseEkle(t.malzeme.map(text => ({ text }))) : 0;
+  saveLocal();
+  pushSharedToCloud();
+  showToast(n ? `🛒 ${n} malzeme listeye eklendi.` : "Hepsi zaten listede.", { type: "success" });
+}
+export function tarifSil(id) {
+  const t = tarifler().find(x => x.id === id);
+  if (!t) return;
+  const yaz = (sil) => { t.deleted = sil; t.updatedAt = Date.now(); if (!tarifler().length) panel = ""; saveLocal(); pushSharedToCloud(); yenile(); };
+  yaz(true);
+  showToast(`"${t.ad}" silindi.`, { undoLabel: "Geri Al", onUndo: () => yaz(false) });
+}
+
 export function mutfakHtml() {
   const bugun = (getYemekPlani()?.ogunler || []).filter(o => o.iso === todayISO() && !o.yendi?.[ben()]);
   const dugme = (p, ad) => `<button class="btn btn-sm ${panel === p ? "btn-cyan" : "btn-ghost"}" style="flex:1;padding-left:4px;padding-right:4px;" onclick="mutfakPanel('${p}')">${ad}</button>`;
   return `<div class="card">
     <div style="font-weight:700;margin-bottom:8px;">👩‍🍳 Mutfak</div>
-    <div style="display:flex;gap:6px;">${dugme("plan", "📅 Yemek planı")}${dugme("dolap", "🧊 Dolap")}${dugme("menu", "📖 Menü")}</div>
-    ${panel ? `<div style="margin-top:10px;">${panel === "plan" ? planHtml() : (panel === "dolap" ? dolapHtml() : menuHtml())}</div>`
+    <div style="display:flex;gap:6px;">${dugme("plan", "📅 Yemek planı")}${dugme("dolap", "🧊 Dolap")}${dugme("menu", "📖 Menü")}${tarifler().length ? dugme("tarif", "📒 Tarifler") : ""}</div>
+    ${panel ? `<div style="margin-top:10px;">${panel === "plan" ? planHtml() : (panel === "dolap" ? dolapHtml() : panel === "tarif" ? tarifHtml() : menuHtml())}</div>`
     : `${bugun.length ? `<div style="margin-top:6px;">${bugun.map(o => yemekSatir(o, "plan")).join("")}</div>` : ""}${durumHtml("*")}`}
   </div>`;
 }

@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.23.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.23.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.23.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.23.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.24.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.24.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.24.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.24.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
