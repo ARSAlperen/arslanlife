@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.40.0 (22 Ara 21:01 — Akış: ilk tasarım ve dergi yan yana)";
+export const APP_VERSION = "8.41.0 (22 Ara 21:11 — Akış: sade ekran, yana kaydırınca derini)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,10 +1,10 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.40.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.40.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.40.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.40.0";
-import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor } from "./akis-sayi.js?v=8.40.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.40.0";
-import { ilkCiz, ilkModCiz, panelCam } from "./akis-ilk.js?v=8.40.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.41.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.41.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.41.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.41.0";
+import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.41.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.41.0";
+import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.41.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -356,8 +356,6 @@ export function setAkisPanelOpacity(val) {
   });
 
   document.getElementById("akisShell")?.style.setProperty("--ak-koyu", (0.5 + op / 170).toFixed(2));
-  const cam = panelCam(op), bulanik = cam.blur ? `blur(${cam.blur}px)` : "none";
-  document.querySelectorAll(".akis-glass-panel").forEach(el => Object.assign(el.style, { background: `rgba(8,12,24,${cam.alpha})`, backdropFilter: bulanik, webkitBackdropFilter: bulanik, borderColor: `rgba(255,255,255,${cam.border})` }));
 }
 
 export function toggleAkisNightMode(checked) {
@@ -597,6 +595,26 @@ export function akisOku(id) {
   currentVisibleCardId = null; ensureAkisState().lastCardId = id;
   gorunum = "sinema";
   renderAkis();
+}
+// Yan sayfa değişince fotoğraf kararır; "Nasıl başladı?" sayfası ilk açıldığında geçmiş sorulur ve telefonda saklanır.
+const gecmisDurum = {}; // kart kimliği -> "bekle" | "hata" | "yok"
+export function akisYan(yan) {
+  const i = Math.round(yan.scrollLeft / (yan.clientWidth || 1)), kart = yan.closest("[data-akis-card-id]"), id = kart?.dataset.akisCardId;
+  if (!kart || kart.dataset.sayfa === String(i)) return;
+  kart.dataset.sayfa = String(i);
+  kart.classList.toggle("derin", i > 0);
+  if (!i) return;
+  try { localStorage.setItem(YAN_IPUCU, "1"); } catch {}
+  document.querySelectorAll(".ai-ipucu").forEach(x => x.remove());
+  if (yan.children[i]?.dataset.aiAd === "gecmis") akisGecmis(id);
+}
+export async function akisGecmis(id) {
+  const c = findCardById(id);
+  if (!c || (c.timeline || []).length || gecmisOku(id) || ["bekle", "yok"].includes(gecmisDurum[id])) return;
+  const yaz = () => document.querySelectorAll("[data-ai-gecmis]").forEach(x => { if (x.dataset.aiGecmis === id) x.innerHTML = gecmisHtml(c, gecmisDurum[id]); });
+  gecmisDurum[id] = "bekle"; yaz();
+  try { gecmisDurum[id] = (await gecmisSor(c)).length ? "" : "yok"; } catch (e) { gecmisDurum[id] = "hata"; console.warn("Akış geçmişi:", e); }
+  yaz();
 }
 export function akisTumu() { activeFilter = "ozel"; activeCustomTopic = ""; currentVisibleCardId = null; ensureAkisState().lastCardId = ""; gorunum = "ilk"; inSavedView = false; renderAkis(); }
 export function akisDinleKart(id) { const c = findCardById(id); if (c) dinle([c.title, c.summary, ...(openDetailCardId ? [c.deep] : []), c.bizeNe]); }
@@ -995,7 +1013,7 @@ export function toggleAkisLikeCard(cardId, forceLike = false) {
     showToast("❤️ Beğenildi! Benzer içerikler artırılacak.", { type: "success" });
   }
   const badge = document.querySelector(`[data-akis-liked-badge="${cardId}"]`);
-  if (badge && gorunum === "ilk") badge.style.display = nowLiked ? "inline-flex" : "none";
+  if (badge && gorunum === "ilk") badge.classList.toggle("acik", nowLiked);
   else if (badge) { badge.classList.toggle("acik", nowLiked); badge.textContent = nowLiked ? "Beğendin" : "Beğen"; }
 }
 
@@ -1033,13 +1051,8 @@ export function toggleAkisSaveCard(cardId) {
     if (openDetailCardId) renderAkisDetailOverlay();
     const isSaved = a.saved.some(x => x.id === cardId);
     const btn = document.querySelector(`[data-akis-save="${cardId}"]`);
-    if (btn && gorunum === "ilk") {
-      btn.style.background = isSaved ? "rgba(245,158,11,0.28)" : "rgba(15,23,42,0.68)";
-      btn.style.borderColor = isSaved ? "rgba(251,191,36,0.7)" : "rgba(255,255,255,0.2)";
-      if (btn.nextElementSibling) btn.nextElementSibling.textContent = isSaved ? "Kayıtlı" : "Kaydet";
-      const sayac = document.getElementById("akisSavedCountBadge");
-      if (sayac) sayac.textContent = String(a.saved.length);
-    } else if (btn) { btn.classList.toggle("acik", isSaved); btn.textContent = isSaved ? "Saklı" : "Sakla"; }
+    if (btn && gorunum === "ilk") btn.classList.toggle("acik", isSaved);
+    else if (btn) { btn.classList.toggle("acik", isSaved); btn.textContent = isSaved ? "Saklı" : "Sakla"; }
   }
 }
 
@@ -1242,9 +1255,8 @@ function renderAkisModeOverlay() {
     host.innerHTML = "";
     return;
   }
-  if (gorunum === "ilk") { host.innerHTML = ilkModCiz(AKIS_MODES, activeMode); return; }
   const a = ensureAkisState(), sec = (acik) => (acik ? ' class="acik"' : "");
-  host.innerHTML = `<div class="ak-ortu" onclick="if(event.target===this)akisSuz()"><div class="ak-sayfa">
+  host.innerHTML = `<div class="ak-ortu${gorunum === "ilk" ? " koyu" : ""}" onclick="if(event.target===this)akisSuz()"><div class="ak-sayfa">
     <h3>Ne okuyalım?</h3>
     <div class="ak-cipler">${AKIS_CATS.filter(f => f.id !== "ozel").map(f => `<button${sec(!activeCustomTopic && activeFilter === f.id)} onclick="setAkisFilter('${f.id}')">${f.label}</button>`).join("")}</div>
     ${a.pinnedTopics.length ? `<h4>Sabit konuların</h4><div class="ak-cipler">${a.pinnedTopics.map(p => `<button${sec(activeCustomTopic.toLowerCase() === p.toLowerCase())} onclick="selectPinnedAkisTopic('${escapeHtml(p).replace(/&#0?39;|'/g, "\\'")}')">${escapeHtml(p)}</button>`).join("")}</div>` : ""}
@@ -1537,8 +1549,8 @@ export async function repairAkisCardImage(cardId) {
     imgEl.referrerPolicy = "no-referrer";
     art.insertBefore(imgEl, art.firstChild);
   }
-  imgEl.src = freshImg;
-  imgEl.style.display = "block";
+  if (art.classList.contains("ai-kart") && !art.querySelector(".ai-renk")) imgEl.insertAdjacentHTML("afterend", '<div class="ai-renk"><img alt="" referrerpolicy="no-referrer" /></div>');
+  [imgEl, art.querySelector(".ai-renk img")].forEach(x => { if (x) { x.src = freshImg; x.style.display = "block"; } });
 }
 
 function attachAkisObservers() {
@@ -1705,7 +1717,7 @@ export function renderAkis() {
   const [ciz, kur] = EKRAN[gorunum] || [], ekran = inSavedView ? "saklanan" : gorunum, y = ekran === sonEkran ? document.getElementById("akKaydir")?.scrollTop || 0 : 0;
   sonEkran = ekran;
   root.innerHTML = `<div id="akisShell" class="ak-kabuk${gece ? " gece" : ""}" style="--ak-koyu:${(0.5 + getAkisPanelOpacity() / 170).toFixed(2)}">
-    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, nightOn: gece, panelOp: getAkisPanelOpacity(), cats: AKIS_CATS, meta: CAT_META, activeModeObj: AKIS_MODES.find(m => m.id === activeMode) || AKIS_MODES[0], activeFilter, activeCustomTopic, last6hOnly, aiGenBusy, quizHtml, getCardHighlights, decorateWithGlossary }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
+    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, modAdi: activeMode === "ozel" ? "" : AKIS_MODES.find(m => m.id === activeMode)?.label.replace(/^[^\p{L}]+/u, ""), activeFilter, activeCustomTopic, last6hOnly, aiGenBusy, aiVar: Boolean(state.config.geminiKey), quizHtml, sozluk: decorateWithGlossary, gecmisDurum }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
     <div id="akisModeOverlay"></div><div id="akisDetailOverlay"></div><div id="akisTopicOverlay"></div><div id="akisAuxOverlay"></div>
   </div>`;
   if (y) { const k = document.getElementById("akKaydir"); if (k) k.scrollTop = y; }

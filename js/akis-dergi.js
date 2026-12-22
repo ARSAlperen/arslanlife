@@ -1,8 +1,8 @@
 // Akış'ın ekranları: dergi kapağı, deste, sohbet, tavşan deliği, merak haritası, oğlumuza gazete. Kaydırmalı okuma (sinema) akis.js içindedir.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.40.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.40.0";
-import { kedi } from "./ev-cizim.js?v=8.40.0";
-import * as S from "./akis-sayi.js?v=8.40.0";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.41.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.41.0";
+import { kedi } from "./ev-cizim.js?v=8.41.0";
+import * as S from "./akis-sayi.js?v=8.41.0";
 
 // akis.js doldurur: kart(id), liste(), tat(kart, puan), gordum(id), sakla(id), sakliMi(id), paylas(id), detay(id), konu(metin), git(ekran), ciz(), eslesen()
 let api = {};

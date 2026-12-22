@@ -1,8 +1,8 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon, oğlumuza gazete. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.40.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.40.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.40.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.41.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.41.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.41.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -224,6 +224,20 @@ export async function bizeNeSor(c) {
 export async function farkSor(c) {
   const r = await sor(`Aynı olayı farklı kaynaklar böyle yazmış: ${JSON.stringify(c.parcalar.map(p => ({ kaynak: p.source, baslik: p.title, ozet: p.ozet })))}\nRakamda, vurguda ya da kullanılan sözlerde nerede ayrışıyorlar? En çok 2 cümle, kaynak adı vererek, taraf tutmadan. Ayrışma yoksa bunu söyle.\nSADECE JSON: {"m":""}`, 500);
   return kisa(r.m, 420);
+}
+// "Nasıl başladı?" yan sayfası: haberin arka planı. Son 60 cevap telefonda durur.
+const GECMIS = "arslanlife_akis_gecmis";
+let gecmisler = null;
+const gecmisTum = () => (gecmisler ||= oku(GECMIS, {}));
+export const gecmisOku = (id) => gecmisTum()[id] || null;
+export async function gecmisSor(c) {
+  const r = await sor(`HABER: ${c.title}. ${kisa(c.deep || c.summary, 1200)}
+Bu haberi ilk kez duyan birine konunun nasıl bu noktaya geldiğini anlat: eskiden yeniye 2-3 adım. Her adım: z (yıl ya da dönem, en çok 4 kelime), m (tek kısa cümle).
+Yalnız çok iyi bilinen, emin olduğun gerçekleri yaz; emin olmadığın tarihi, rakamı, adı yazma ve kimse hakkında suçlama ekleme. Güvenle anlatılacak geçmiş yoksa boş liste ver.
+SADECE JSON: {"l":[{"z":"","m":""}]}`, 700);
+  const l = (Array.isArray(r.l) ? r.l : []).filter(x => x?.z && x.m).slice(0, 3).map(x => ({ z: kisa(x.z, 40), m: kisa(x.m, 200) }));
+  if (l.length) { gecmisler = Object.fromEntries([...Object.entries(gecmisTum()), [c.id, l]].slice(-60)); yaz(GECMIS, gecmisler); }
+  return l;
 }
 export async function tavsanSor(c) {
   const r = await sor(`"Tavşan deliği" oyunu: şu haberden başla ve beş adımda bambaşka, şaşırtıcı bir konuya in. Her adım bir öncekine gerçek bir bağla bağlansın ve bilinen, doğrulanabilir bir gerçek olsun; emin olmadığın rakamı yazma.

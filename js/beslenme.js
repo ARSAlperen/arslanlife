@@ -1,13 +1,13 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.40.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.40.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.40.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.40.0";
-import { logOlay } from "./olaylar.js?v=8.40.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.41.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.41.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.41.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.41.0";
+import { logOlay } from "./olaylar.js?v=8.41.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gidaUyari, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.40.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.40.0";
-import { mutfakHtml } from "./mutfak.js?v=8.40.0";
+} from "./mikro.js?v=8.41.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.41.0";
+import { mutfakHtml } from "./mutfak.js?v=8.41.0";
 
 
 const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17

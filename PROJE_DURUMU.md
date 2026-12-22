@@ -70,7 +70,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
 ## Akış: iki tasarım yan yana (v8.40.0)
-- Alperen dergiyi "çok oyun gibi" buldu, ilk tasarımı geri istedi ama ikisi de kalsın dedi. Akış ilk haliyle açılır (`akis-ilk.js`: tam ekran fotoğraf, cam panel, sağda dört düğme), üstteki "Dergi" düğmesi günün sayısına geçer. `akisSec("ilk" | "dergi")` seçimi telefonda hatırlar.
+- Alperen dergiyi "çok oyun gibi" buldu, ilk tasarımı geri istedi ama ikisi de kalsın dedi. Akış ilk haliyle açılır (`akis-ilk.js`: tam ekran fotoğraf, altta yazı, sağda dört düğme), üstteki "Dergi" düğmesi günün sayısına geçer. `akisSec("ilk" | "dergi")` seçimi telefonda hatırlar.
+- v8.41.0: ilk tasarım sadeleşti (sekmeler, büyük yazı, ince simgeler, fotoğrafın kendi rengi; sayaç, +5 ve cam kutu üst çubuktan gitti, hepsi arama simgesindeki sayfada). Yana kaydırınca aynı haberin derini: Devamı, Nasıl başladı? (`timeline` yoksa `gecmisSor`, `arslanlife_akis_gecmis`), Kim ne yazdı? (`parcalar`).
+- Amaç (Alperen): ülke ve dünya haberini takip etmek, yeni bilgi öğrenmek, Instagram yerine burada kaydırmak, ilgi alanını öğrenip ona göre içerik getirmek.
 - İlk tasarımı sade tut: oyun, tahmin, kedi ve tavşan deliği orada görünmez. Konu, linkten kart ve "Bütün akış" ilk tasarımda açılır; `sinema` yalnız sayıyı okur.
 
 ## Akış: günün sayısı (v8.39.0)
