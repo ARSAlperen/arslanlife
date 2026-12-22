@@ -1,18 +1,20 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { state, saveLocal, todayISO, profileDisplayName, ASSIGNEES, currentMonthKey } from "./state.js?v=8.20.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.20.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.20.0";
-import { yerelTahmin } from "./mikro.js?v=8.20.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.20.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.20.0";
-import { filmAra } from "./film.js?v=8.20.0";
-import { addOrMergeBook } from "./kitap.js?v=8.20.0";
-import { geocodeNominatim } from "./mekan.js?v=8.20.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.20.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.20.0";
-import { logOlay } from "./olaylar.js?v=8.20.0";
-import { gunEkle } from "./brifing.js?v=8.20.0";
+import { state, saveLocal, todayISO, profileDisplayName, ASSIGNEES, currentMonthKey } from "./state.js?v=8.21.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.21.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.21.0";
+import { yerelTahmin } from "./mikro.js?v=8.21.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.21.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.21.0";
+import { filmAra } from "./film.js?v=8.21.0";
+import { addOrMergeBook } from "./kitap.js?v=8.21.0";
+import { geocodeNominatim } from "./mekan.js?v=8.21.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.21.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.21.0";
+import { logOlay } from "./olaylar.js?v=8.21.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.21.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.21.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.21.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -145,6 +147,7 @@ export function isGeriAl(adimlar) {
   const nereler = [...(adimlar || [])].reverse().map(adimGeriAl);
   if (nereler.includes(true)) kaydet(true);
   if (nereler.includes(false)) kaydet(false);
+  if ((adimlar || []).some(a => a.yol === "jarvis/hatirlatma" || a.yol === "jarvis")) brifingSirala(true).catch(() => {});
 }
 
 // ---- işler ----
@@ -379,6 +382,55 @@ export const ISLER = {
     if (!CIHAZ[a.cihaz]?.includes(a.komut)) hata("Bu cihaz komutunu bilmiyorum");
     return { onay: { device: a.cihaz, action: a.komut, label: yazi(a.ad, 60) || `${a.cihaz} ${a.komut}` } };
   } },
+  hatirlat: { tarif: `{"is":"hatirlat","metin":"Zeynep'i ara","tarih":"YYYY-MM-DD","saat":"18:00","tekrar":"|${Object.keys(TEKRAR).join("|")}"}  (telefona bildirim; "yarım saat sonra" için saat yerine "dakika":30)`, async yap(a) {
+    const metin = yazi(a.metin, 200) || hata("Neyi hatırlatacağımı anlayamadım");
+    if (!brifingOlur()) hata("Bildirim gönderemiyorum: Ayarlar'da ntfy kanalı yazılı ve bildirimler açık olmalı");
+    let gun, saat;
+    const dk = sayi(a.dakika), tekrar = TEKRAR[a.tekrar] ? a.tekrar : "";
+    if (dk > 0) {
+      const d = new Date(Math.ceil((Date.now() + dk * 60000) / 60000) * 60000 + 3 * 3600000).toISOString(); // Türkiye saati
+      gun = d.slice(0, 10); saat = d.slice(11, 16);
+    } else {
+      saat = saatOku(a.saat) || hata("Saat kaçta hatırlatayım?");
+      gun = tarihOku(a.tarih);
+      if (!tekrar && brifingAni(gun, saat) * 1000 < Date.now()) { if (a.tarih && gun !== todayISO()) hata("O zaman geçmiş"); gun = gunEkle(gun, 1); }
+    }
+    const h = { id: yeniId(), metin, tarih: gun, saat, ...(tekrar ? { tekrar } : {}) };
+    const adim = diziEkle("jarvis/hatirlatma", h);
+    await brifingSirala(true);
+    // Üç günden yakınsa bildirimin gerçekten sıraya girdiği görülmeden "tamam" denmez.
+    const an = brifingAni(gun, saat) * 1000;
+    if (an > Date.now() && an < Date.now() + 69 * 3600000 && !tekrar && !siradaMi(`-${h.id}-`)) { isGeriAl([adim]); hata("Hatırlatmayı kuramadım, internetini kontrol edip tekrar söyle"); }
+    return { metin: `⏰ ${tekrar ? TEKRAR[tekrar] : gunSozu(gun)} ${saat}: ${metin}`, geri: [adim] };
+  } },
+  hatirlatma_sil: { tarif: `{"is":"hatirlatma_sil","metin":"Zeynep'i ara"}`, yap(a) {
+    const h = bul(state.jarvis.hatirlatma || [], a.metin, x => x.metin, "hatırlatma");
+    state.jarvis.hatirlatma = state.jarvis.hatirlatma.filter(x => x.id !== h.id);
+    brifingSirala(true).catch(() => {});
+    return { metin: `⏰ Hatırlatma silindi: ${h.metin}`, geri: [{ t: "koy", yol: "jarvis/hatirlatma", id: h.id, kayit: h }] };
+  } },
+  uyari_ayar: { tarif: `{"is":"uyari_ayar","tur":"${Object.keys(UYARI_TUR).join("|")}","acik":false}  (kendiliğinden gelen bir uyarı türünü susturur ya da açar)`, yap(a) {
+    if (!Object.hasOwn(UYARI_TUR, String(a.tur))) hata("Hangi uyarı olduğunu anlayamadım");
+    const eski = state.jarvis.uyariKapali, acik = a.acik === true;
+    state.jarvis.uyariKapali = { ...(eski || {}), [a.tur]: !acik };
+    brifingSirala(true).catch(() => {});
+    return { metin: `${UYARI_TUR[a.tur]} uyarısı ${acik ? "açıldı" : "susturuldu"}`, geri: [{ t: "deger", yol: "jarvis", k: "uyariKapali", ...(eski ? { eski } : { yok: true }) }] };
+  } },
+  rutin_ekle: { tarif: `{"is":"rutin_ekle","ad":"Pazar sabahı","yapilacak":"rutin söylenince yapılacakların açık tarifi"}  (aynı ad varsa değiştirir)`, yap(a) {
+    const ad = yazi(a.ad, 40) || hata("Rutinin adı ne olsun?"), yap = yazi(a.yapilacak, 500) || hata("Bu rutinde ne yapayım?"), eski = state.jarvis.rutinler, l = rutinler();
+    if (l.length >= 20 && !l.some(r => sade(r.ad) === sade(ad))) hata("20 rutin var, önce birini sil");
+    state.jarvis.rutinler = [...l.filter(r => sade(r.ad) !== sade(ad)), { id: yeniId(), ad, yap }];
+    return { metin: `⚡ Rutin hazır: ${ad}`, geri: [{ t: "deger", yol: "jarvis", k: "rutinler", ...(eski ? { eski } : { yok: true }) }] };
+  } },
+  rutin_sil: { tarif: `{"is":"rutin_sil","ad":"Pazar sabahı"}`, yap(a) {
+    const eski = state.jarvis.rutinler, r = bul(rutinler(), a.ad, x => x.ad, "rutin");
+    state.jarvis.rutinler = rutinler().filter(x => x !== r);
+    return { metin: `⚡ Rutin silindi: ${r.ad}`, geri: [{ t: "deger", yol: "jarvis", k: "rutinler", ...(eski ? { eski } : { yok: true }) }] };
+  } },
+  uzmana_sor: { tarif: () => `{"is":"uzmana_sor","uzman":"koc|mia|bob|dj","soru":"uzmana iletilecek tam soru"}  (${Object.entries(UZMAN).map(([k, u]) => `${k}: ${u().alan}`).join("; ")})`, async yap(a) {
+    if (!Object.hasOwn(UZMAN, String(a.uzman))) hata("Hangi uzmana soracağımı anlayamadım");
+    return { uzman: await uzmanaSor(a.uzman, yazi(a.soru, 400) || hata("Uzmana ne soracağımı anlayamadım")) };
+  } },
   hatirla: { tarif: `{"is":"hatirla","metin":"kişi hakkında kalıcı, kısa bilgi"}`, yap(a) {
     const metin = yazi(a.metin, 200) || hata("Neyi hatırlayacağımı anlayamadım"), l = Array.isArray(state.jarvis.notlar) ? state.jarvis.notlar : [];
     if (l.some(n => sade(n.metin) === sade(metin))) return { metin: `🧠 Zaten aklımda: ${metin}` };
@@ -396,18 +448,19 @@ export const isTarifleri = () => Object.values(ISLER).map(i => `- ${typeof i.tar
 
 // İşleri sırayla yapar. Biri olmazsa diğerleri sürer; her birinin gerçek sonucu döner.
 export async function isleriYap(liste) {
-  const sonuc = [], onaylar = [];
+  const sonuc = [], onaylar = [], uzmanlar = [];
   for (const a of (Array.isArray(liste) ? liste : []).slice(0, 20)) {
     const is = Object.hasOwn(ISLER, String(a?.is)) ? ISLER[a.is] : null, id = `i${yeniId()}`;
     if (!is) { sonuc.push({ id, ok: false, metin: "Bu işi henüz yapamıyorum" }); continue; }
     try {
       const r = await is.yap(a);
       if (r.onay) { onaylar.push({ id, ...r.onay, executed: false }); continue; }
+      if (r.uzman) { uzmanlar.push(r.uzman); continue; }
       if (r.geri?.length) kaydet(Boolean(is.ortak));
       sonuc.push({ id, ok: true, metin: r.metin, ...(r.geri?.length ? { geri: r.geri } : {}) });
     } catch (e) {
       sonuc.push({ id, ok: false, metin: e?.message || "Yapılamadı" });
     }
   }
-  return { sonuc, onaylar };
+  return { sonuc, onaylar, uzmanlar };
 }

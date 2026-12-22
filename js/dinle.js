@@ -1,18 +1,18 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste ve bebeğin ninnisi. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.20.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.20.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.20.0";
-import { showToast } from "./ui.js?v=8.20.0";
-import { getProfileGoal } from "./beslenme.js?v=8.20.0";
-import { addDaysISO } from "./antrenor.js?v=8.20.0";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.20.0";
-import { unutulanHtml } from "./kayit.js?v=8.20.0";
-import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=8.20.0";
-import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=8.20.0";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.21.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.21.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.21.0";
+import { showToast } from "./ui.js?v=8.21.0";
+import { getProfileGoal } from "./beslenme.js?v=8.21.0";
+import { addDaysISO } from "./antrenor.js?v=8.21.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.21.0";
+import { unutulanHtml } from "./kayit.js?v=8.21.0";
+import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=8.21.0";
+import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=8.21.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=8.20.0";
+} from "./muzik.js?v=8.21.0";
 
 export const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 export const satir = (t) => `${t.artist} - ${t.title}`;
@@ -431,8 +431,8 @@ export function hazirHtml() {
 
 // ================= DJ İLE KONUŞMA =================
 let sozBusy = false, sozCevap = "";
-export async function djSoyle() {
-  const el = document.getElementById("djSoz"), soz = metin(el?.value, 300);
+export async function djSoyle(istek = "") {
+  const el = document.getElementById("djSoz"), soz = metin(istek || el?.value, 300);
   const liste = state.music.lastRecs;
   if (!soz || sozBusy || listeKuruluyor() || !liste.length) return;
   if (!state.config.geminiKey) { showToast("Ayarlar'dan Gemini anahtarı eklenmeli.", { type: "error" }); return; }
@@ -495,6 +495,7 @@ SADECE şu JSON'u dön: {"cikar":[0],"ekleAdet":0,"ekle":[{"title":"","artist":"
     sozBusy = false;
     renderMuzik();
   }
+  return sozCevap;
 }
 function listeYaz(l) {
   state.music.lastRecs = l;

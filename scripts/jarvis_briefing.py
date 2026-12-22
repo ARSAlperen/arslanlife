@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JARVIS sabah ve akşam brifingi, sunucu yedeği.
+"""JARVIS bildirimleri (brifing, uyarı, hatırlatma), sunucu yedeği.
 
 GitHub'ın zamanlayıcısı saatlerce gecikebildiği için bu betik bildirimi saatinde göndermeye
 çalışmaz: önündeki brifingleri ntfy sırasına önceden koyar, ntfy tam saatinde teslim eder.
@@ -46,16 +46,19 @@ def hava_oku():
     try:
         g = json_al("https://api.open-meteo.com/v1/forecast?latitude=39.95&longitude=32.67"
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                    "&timezone=Europe%2FIstanbul&forecast_days=4")["daily"]
-        out = {}
+                    "&hourly=precipitation_probability&timezone=Europe%2FIstanbul&forecast_days=4")
+        s, g = g["hourly"], g["daily"]
+        out, yagis = {}, {}
+        for t, y in zip(s["time"], s["precipitation_probability"]):
+            yagis.setdefault(t[:10], []).append(int(y or 0))
         for i, gun in enumerate(g["time"]):
             ikon, soz = hava_sozu(int(g["weather_code"][i] or 0))
             out[gun] = {"icon": ikon, "label": soz, "min": round(g["temperature_2m_min"][i]), "max": round(g["temperature_2m_max"][i]),
                         "rainProb": int(g["precipitation_probability_max"][i] or 0)}
-        return out
+        return out, yagis
     except Exception as e:  # Hava yoksa brifing havasız gider.
         print("Hava alınamadı:", type(e).__name__)
-        return {}
+        return {}, {}
 
 
 def bolum_oku(oda, sahip, bolum, eski):
@@ -80,7 +83,7 @@ def veri_oku():
 
 def gonder(b):
     govde = {"topic": b["kanal"], "sequence_id": b["kimlik"], "delay": str(b["an"]), "title": b["baslik"], "message": b["metin"][:900],
-             "priority": 3, "tags": ["sunrise" if b["dilim"] == "sabah" else "crescent_moon"], "click": APP_URL}
+             "priority": 4 if b["etiket"] == "bell" else 3, "tags": [b["etiket"]], "click": APP_URL}
     req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(govde).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", "User-Agent": "ArslanLifeBot/1.0"})
     with urllib.request.urlopen(req, timeout=15) as r:
@@ -101,7 +104,8 @@ def main():
         ev = json.loads((ROOT / "data" / "smarthome.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         ev = {}
-    girdi = {"simdi": int(simdi.timestamp() * 1000), "bugun": simdi.date().isoformat(), "saat": 26, "shared": ortak, "kisiler": kisiler, "ev": ev, "hava": hava_oku()}
+    hava, yagis = hava_oku()
+    girdi = {"simdi": int(simdi.timestamp() * 1000), "bugun": simdi.date().isoformat(), "saat": 26, "shared": ortak, "kisiler": kisiler, "ev": ev, "hava": hava, "yagis": yagis}
     c = subprocess.run(["node", str(ROOT / "scripts" / "brifing_kur.mjs")], input=json.dumps(girdi), capture_output=True, text=True, timeout=60)
     if c.returncode:
         print("Metin kurulamadı, çıkış kodu", c.returncode)
@@ -110,7 +114,7 @@ def main():
     for b in json.loads(c.stdout):
         try:
             gonder(b)
-            print("Sıraya kondu:", b["dilim"])
+            print("Sıraya kondu:", b["kimlik"].split("-")[0])
         except Exception as e:
             hata += 1
             print("Gönderilemedi:", type(e).__name__)

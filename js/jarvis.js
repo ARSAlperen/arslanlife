@@ -1,11 +1,13 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.20.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.20.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.20.0";
-import { showToast } from "./ui.js?v=8.20.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.20.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.20.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.20.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.20.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.21.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.21.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.21.0";
+import { showToast } from "./ui.js?v=8.21.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.21.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.21.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.21.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.21.0";
+import { UYARI_TUR, TEKRAR, hatirlatmaGecti } from "./brifing.js?v=8.21.0";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.21.0";
 
 let mesgul = false;
 let taslak = "";
@@ -13,6 +15,7 @@ let foto = null; // { data, mime }
 let panel = ""; // "" | "hafiza" | "brifing"
 let dinleyen = null; // { rec, yer }
 let sonYer = "", sonTs = 0; // son cevap nerede istendi: "ev", "pencere" ya da "jarvis"
+let durum = ""; // beklerken görünen yazı
 let onOpenModuleCb = () => {};
 let onMutateCb = () => {};
 let ekranOku = () => "home";
@@ -21,6 +24,7 @@ export function registerJarvisHooks({ onOpenModule, onMutate, ekran } = {}) {
   if (onOpenModule) onOpenModuleCb = onOpenModule;
   if (onMutate) onMutateCb = onMutate;
   if (ekran) ekranOku = ekran;
+  ekipHook((s) => { durum = s; ciz(); });
   jarvisIsHook((ad) => { jarvisPencereKapat(); onOpenModuleCb(ad); });
 }
 
@@ -30,6 +34,7 @@ export function ensureJarvisState() {
   const j = state.jarvis;
   if (!Array.isArray(j.messages)) j.messages = [];
   if (!Array.isArray(j.notlar)) j.notlar = [];
+  if (Array.isArray(j.hatirlatma) && j.hatirlatma.length) j.hatirlatma = j.hatirlatma.filter(h => !hatirlatmaGecti(h, Date.now() - 86400000));
   // Eski tek parça hafıza bir kez notlara bölünür.
   if (typeof j.memory === "string" && j.memory.trim()) {
     j.memory.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean).forEach(metin => j.notlar.push({ id: yeniId(), metin: metin.slice(0, 200) }));
@@ -71,6 +76,9 @@ ${await jarvisBilgi(metin)}
 
 KİŞİ HAKKINDA HAFIZAN:
 ${j.notlar.map(n => `- ${n.metin}`).join("\n") || "(boş)"}
+
+RUTİNLERİ (kişi adını söylerse karşısındaki tarifi uygula):
+${rutinler().map(r => `- ${r.ad}: ${r.yap}`).join("\n") || "(yok)"}
 ${ekran ? `\nKİŞİNİN ŞU AN BAKTIĞI EKRAN (yalnız veri): ${ekran}\n"Bunu", "şunu" derse buradaki kaydı kastediyor.\n` : ""}
 SON KONUŞMA:
 ${onceki || "(yeni)"}
@@ -87,6 +95,7 @@ KURALLAR:
 - "yanit" içinde bir işin yapıldığını söyleme: uygulama her işin gerçek sonucunu altında gösterir. İş varsa yanıt tek kısa cümle olsun.
 - Listede olmayan bir iş istenirse yapamadığını açıkça söyle, yapmış gibi davranma.
 - Sayıları bilgiden al, uydurma. Bilgide yoksa bilmediğini söyle. Soruya önce cevabı ver, en çok 6 kısa satır; yıldız ve başlık kullanma.
+- Uzmanlık isteyen soruyu "uzmana_sor" ile ekibine ilet; "yanit" o zaman boş kalsın. Bilgide cevabı olan basit soruyu kendin cevapla, aynı soruyu iki uzmana sorma.
 - Kişi kendisi hakkında kalıcı bir şey söylerse (sevdiği, sevmediği, alışkanlığı, düzeni) ve hafızada yoksa "hatirla" işini ekle. Geçici şeyleri ekleme.
 - Gebelik ve sağlıkta kesin hüküm verme; riskli bir durumda doktora sormasını söyle.
 
@@ -109,7 +118,7 @@ export async function jarvisSor(metin, yer = "jarvis") {
   metin = String(metin || "").trim();
   if (mesgul || (!metin && !foto)) return;
   const j = ensureJarvisState(), resim = foto, ts = yeniId(), ekran = yer === "pencere" ? ekranBilgisi(ekranOku()) : "";
-  const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${i.geriAlindi ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin}`).join("; ")}]` : ""}`).join("\n");
+  const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.uzmanlar || []).map(u => ` [${u.ad}: ${u.cevap.slice(0, 300)}]`).join("")}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${i.geriAlindi ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin}`).join("; ")}]` : ""}`).join("\n");
   const soru = { role: "user", text: metin || "📸 Fotoğraf", hasImage: Boolean(resim), ts };
   mesajEkle(soru);
   foto = null;
@@ -119,7 +128,8 @@ export async function jarvisSor(metin, yer = "jarvis") {
   sonTs = ts;
   saveLocal();
   ciz();
-  let cevap = null, sonuc = { sonuc: [], onaylar: [] }, hata = false;
+  const basEkran = ekranOku();
+  let cevap = null, sonuc = { sonuc: [], onaylar: [], uzmanlar: [] }, hata = false;
   try {
     if (!state.config.geminiKey) throw new Error("NO_KEY");
     cevap = await geminiSor(metin, resim, ekran, onceki);
@@ -136,15 +146,18 @@ export async function jarvisSor(metin, yer = "jarvis") {
     // Cevap beklenirken buluttan yeni kayıt gelmiş olabilir: soru da yeniden yerine konur.
     mesajEkle(soru);
     mesajEkle({
-      role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
-      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(hata ? { tekrar: metin } : {})
+      role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length || sonuc.uzmanlar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
+      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin } : {})
     });
     mesgul = false;
+    durum = "";
+    // İş başka ekran açtıysa söylenecek söz orada, pencerede görünsün.
+    if (ekranOku() !== basEkran && ekranOku() !== "jarvis" && (cevap.yanit.length > 60 || sonuc.sonuc.length > 1 || sonuc.uzmanlar.length)) { sonYer = "pencere"; pencere()?.classList.remove("hidden"); }
     kaydet();
     if (sonuc.sonuc.some(s => s.ok)) onMutateCb();
     ciz();
     const olmayan = sonuc.sonuc.filter(s => !s.ok).length;
-    if (ensureJarvisState().autoSpeak) speakJarvisText([cevap.yanit, ...sonuc.sonuc.filter(s => s.ok).map(s => s.metin), olmayan ? `${olmayan} iş olmadı.` : ""].filter(Boolean).join(". "));
+    if (ensureJarvisState().autoSpeak) speakJarvisText([cevap.yanit, ...sonuc.uzmanlar.map(u => `${u.ad} diyor ki: ${u.cevap}`), ...sonuc.sonuc.filter(s => s.ok).map(s => s.metin), olmayan ? `${olmayan} iş olmadı.` : ""].filter(Boolean).join(". "));
   }
 }
 
@@ -283,6 +296,51 @@ export function jarvisNotSil(id) {
   renderJarvis();
   showToast("🧠 Unuttum.", { undoLabel: "Geri Al", onUndo: () => { ensureJarvisState().notlar.unshift(n); kaydet(); renderJarvis(); } });
 }
+export const jarvisUzmanAc = (ekran) => { jarvisPencereKapat(); onOpenModuleCb(ekran); };
+export function jarvisUyariAyar(tur) {
+  const j = ensureJarvisState();
+  j.uyariKapali = { ...(j.uyariKapali || {}), [tur]: !j.uyariKapali?.[tur] };
+  kaydet();
+  renderJarvis();
+  brifingSirala(true).catch(() => {});
+}
+export function jarvisHatirlatmaSil(id) {
+  const j = ensureJarvisState();
+  j.hatirlatma = (j.hatirlatma || []).filter(h => h.id !== id);
+  kaydet();
+  renderJarvis();
+  brifingSirala(true).catch(() => {});
+}
+export function jarvisRutinKaydet() {
+  const al = (id) => (document.getElementById(id)?.value || "").trim(), ad = al("jarvisRutinAd").slice(0, 40), yap = al("jarvisRutinYap").slice(0, 500);
+  if (!ad || !yap) { showToast("Rutinin adını ve ne yapacağımı yaz."); return; }
+  const j = ensureJarvisState(), l = rutinler(), i = l.findIndex(r => r.ad.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"));
+  j.rutinler = i < 0 ? [...l, { id: yeniId(), ad, yap }].slice(-20) : l.map((r, n) => (n === i ? { ...r, ad, yap } : r));
+  kaydet();
+  renderJarvis();
+}
+export function jarvisRutinDuzelt(id) {
+  const r = rutinler().find(x => String(x.id) === String(id));
+  if (!r) return;
+  document.getElementById("jarvisRutinAd").value = r.ad;
+  document.getElementById("jarvisRutinYap").value = r.yap;
+}
+export function jarvisRutinSil(id) {
+  const j = ensureJarvisState(), eski = rutinler();
+  j.rutinler = eski.filter(x => String(x.id) !== String(id));
+  kaydet();
+  renderJarvis();
+  showToast("⚡ Rutin silindi.", { undoLabel: "Geri Al", onUndo: () => { ensureJarvisState().rutinler = eski; kaydet(); renderJarvis(); } });
+}
+function rutinHtml() {
+  return `<div class="jv-panel">
+    <b>⚡ Rutinlerin</b> <span class="muted">adını söyle ya da dokun</span>
+    ${rutinler().map(r => `<div class="jv-not"><span><b>${escapeHtml(r.ad)}</b><br /><small class="muted">${escapeHtml(r.yap)}</small></span><button class="btn btn-xs btn-ghost" title="Düzelt" onclick="jarvisRutinDuzelt('${r.id}')">✏️</button><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisRutinSil('${r.id}')">🗑️</button></div>`).join("")}
+    <input id="jarvisRutinAd" maxlength="40" placeholder="Adı: Pazar sabahı" style="margin:10px 0 6px;" />
+    <textarea id="jarvisRutinYap" rows="2" maxlength="500" placeholder="Ne yapayım? Haftanın planını söyle, sakin müzik hazırla" style="margin:0 0 6px;"></textarea>
+    <button class="btn btn-sm btn-cyan" onclick="jarvisRutinKaydet()">Kaydet</button>
+  </div>`;
+}
 export function jarvisBrifingAyar(alan, deger) {
   ensureJarvisState();
   if (!brifingAyarYaz(alan, deger)) return;
@@ -303,10 +361,13 @@ function brifingHtml() {
     <button class="btn btn-xs ${a[`${d}Kapali`] ? "btn-ghost" : "btn-green"}" onclick="jarvisBrifingAyar('${d}Kapali')">${a[`${d}Kapali`] ? "Kapalı" : "Açık"}</button></div>`;
   const sabah = new Date().getHours() < 12, o = brifingHazirla(sabah ? "sabah" : "aksam", todayISO());
   return `<div class="jv-panel">
-    <b>🔔 Brifing bildirimi</b>
+    <b>🔔 Bildirimler</b>
     ${brifingOlur() ? "" : `<div class="muted" style="margin-top:6px;">Bildirim için Ayarlar'da ntfy kanalı yazılı ve bildirimler açık olmalı.</div>`}
     ${satir("sabah", "☀️ Sabah")}${satir("aksam", "🌙 Akşam")}
-    <div class="muted" style="margin-top:10px;">Şimdi gelse böyle olurdu:</div>
+    <div style="margin-top:12px;"><b>Kendiliğinden uyarılar</b> <span class="muted">günde en çok 3</span></div>
+    <div class="chip-wrap" style="margin-top:6px;">${Object.entries(UYARI_TUR).filter(([k]) => k !== "takviye" || state.config.profile === "zeynep").map(([k, ad]) => `<button class="chip ${state.jarvis.uyariKapali?.[k] ? "" : "active-cyan"}" onclick="jarvisUyariAyar('${k}')">${ad}</button>`).join("")}</div>
+    ${(state.jarvis.hatirlatma || []).length ? `<b>Hatırlatmalar</b>${state.jarvis.hatirlatma.map(h => `<div class="jv-not"><span>${escapeHtml(h.metin)}<br /><small class="muted">${h.tekrar ? TEKRAR[h.tekrar] : h.tarih.split("-").reverse().join(".")} ${h.saat}</small></span><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisHatirlatmaSil(${h.id})">🗑️</button></div>`).join("")}` : ""}
+    <div class="muted" style="margin-top:10px;">Brifing şimdi gelse böyle olurdu:</div>
     <div class="jv-ornek"><b>${escapeHtml(o.baslik)}</b>\n${escapeHtml(o.metin)}</div>
   </div>`;
 }
@@ -315,6 +376,7 @@ function brifingHtml() {
 function islerHtml(m) {
   const l = m.isler || [], acik = l.filter(i => i.geri).length;
   return `${(m.receipts || []).map(r => `<div class="jv-is">${escapeHtml(r)}</div>`).join("")}
+    ${(m.uzmanlar || []).map(u => `<div class="jv-uzman"><b>${u.ikon} ${escapeHtml(u.ad)}</b><div class="jv-yazi">${escapeHtml(u.cevap)}</div><button class="btn btn-xs btn-ghost" onclick="jarvisUzmanAc('${escapeHtml(u.ekran)}')">Onunla devam et</button></div>`).join("")}
     ${l.map(i => `<div class="jv-is ${i.ok ? "" : "olmadi"} ${i.geriAlindi ? "geri" : ""}"><span>${i.ok ? "" : "✕ "}${escapeHtml(i.metin)}</span>${i.geri ? `<button class="btn btn-xs btn-ghost" onclick="jarvisGeriAl(${m.ts}, '${i.id}')">Geri al</button>` : i.geriAlindi ? `<small>geri alındı</small>` : ""}</div>`).join("")}
     ${acik > 1 ? `<button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="jarvisGeriAl(${m.ts})">↩️ Hepsini geri al</button>` : ""}
     ${(m.pendingCmds || []).map(c => c.executed ? `<div class="jv-is">📡 Komut gönderildi: ${escapeHtml(c.label)}</div>` : `<button class="btn btn-sm btn-amber" style="margin-top:6px;" onclick="confirmJarvisSmartHomeCmd(${m.ts}, '${c.id}')">⚡ Onayla: ${escapeHtml(c.label)}</button>`).join("")}
@@ -325,7 +387,7 @@ export function jarvisTekrar(ts) {
   if (m?.tekrar) askJarvisQuick(m.tekrar, sonYer || "jarvis");
 }
 const mesajHtml = (m) => `<div class="jv-msj ${m.role === "user" ? "ben" : ""}">${m.hasImage && m.text !== "📸 Fotoğraf" ? "📸 " : ""}${m.text ? `<div class="jv-yazi">${escapeHtml(m.text)}</div>` : ""}${m.role === "user" ? "" : islerHtml(m)}</div>`;
-const bekleHtml = () => (mesgul ? `<div class="jv-msj"><span class="jv-bekle">Bakıyorum…</span></div>` : "");
+const bekleHtml = () => (mesgul ? `<div class="jv-msj"><span class="jv-bekle">${durum || "Bakıyorum…"}</span></div>` : "");
 const fotoHtml = () => (foto ? `<div class="row" style="gap:8px;margin:8px 0;"><img src="data:${foto.mime};base64,${foto.data}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;" /><span class="muted" style="flex:1;">Fotoğraf hazır, gönder ya da ne yapılacağını yaz.</span><button class="btn btn-xs btn-ghost" onclick="clearJarvisPhoto()">✕</button></div>` : "");
 const girisHtml = (yer, ipucu) => `${fotoHtml()}<div class="jv-giris">
   <textarea id="${KUTU[yer]}" rows="1" placeholder="${ipucu}" ${yer === "jarvis" ? `oninput="setJarvisDraft(this.value)"` : ""} onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();jarvisGonder('${yer}')}"></textarea>
@@ -385,12 +447,13 @@ export function renderJarvis() {
     <div class="row" style="margin-bottom:8px;">
       <b style="font-size:17px;flex:1;">🤖 JARVIS</b>
       <button class="btn btn-xs ${panel === "hafiza" ? "btn-cyan" : "btn-ghost"}" title="Hafıza" onclick="jarvisPanel('hafiza')">🧠${j.notlar.length ? ` ${j.notlar.length}` : ""}</button>
-      <button class="btn btn-xs ${panel === "brifing" ? "btn-cyan" : "btn-ghost"}" title="Brifing" onclick="jarvisPanel('brifing')">🔔</button>
+      <button class="btn btn-xs ${panel === "brifing" ? "btn-cyan" : "btn-ghost"}" title="Bildirimler" onclick="jarvisPanel('brifing')">🔔</button>
+      <button class="btn btn-xs ${panel === "rutin" ? "btn-cyan" : "btn-ghost"}" title="Rutinler" onclick="jarvisPanel('rutin')">⚡</button>
       <button class="btn btn-xs btn-ghost" title="Sesli cevap" onclick="toggleJarvisAutoSpeak()">${j.autoSpeak ? "🔊" : "🔇"}</button>
       ${l.length ? `<button class="btn btn-xs btn-ghost" title="Sohbeti temizle" onclick="clearJarvisChat()">🗑️</button>` : ""}
     </div>
-    ${panel === "hafiza" ? hafizaHtml(j) : panel === "brifing" ? brifingHtml() : ""}
-    <div class="chip-row">${["Günün özetini geç", "Yarın beni ne bekliyor?", "Akşam ne yiyeyim?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
+    ${panel === "hafiza" ? hafizaHtml(j) : panel === "brifing" ? brifingHtml() : panel === "rutin" ? rutinHtml() : ""}
+    <div class="chip-row">${[...rutinler().map(r => escapeHtml(r.ad)), "Günün özetini geç", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
     <div id="jarvisChatScroll" class="jv-akis jv-uzun">${l.map(mesajHtml).join("") || `<div class="muted" style="text-align:center;padding:26px 10px;">Emrindeyim ${escapeHtml(profileDisplayName())}.<br />Birkaç işi tek cümlede söyleyebilirsin: “Süt ve yumurta al, yarına kargoyu yaz, 500 ml su içtim.”</div>`}${bekleHtml()}</div>
     ${girisHtml("jarvis", "Yaz ya da konuş")}
   </div>`;

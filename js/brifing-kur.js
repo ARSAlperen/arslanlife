@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.20.0";
-import { getNtfyTopic } from "./notify.js?v=8.20.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.20.0";
-import { getForecastForDate } from "./hava.js?v=8.20.0";
-import { loadSmartHomeData } from "./ev.js?v=8.20.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli } from "./brifing.js?v=8.20.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.21.0";
+import { getNtfyTopic } from "./notify.js?v=8.21.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.21.0";
+import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.21.0";
+import { loadSmartHomeData } from "./ev.js?v=8.21.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.21.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -29,38 +29,56 @@ export function brifingHazirla(dilim, tarih) {
   });
 }
 
-const gonder = (b, m, kimlik) => fetch("https://ntfy.sh/", {
+const gonder = (b) => fetch("https://ntfy.sh/", {
   method: "POST", keepalive: true, // Uygulama kapanırken de yola çıksın.
   body: JSON.stringify({
-    topic: getNtfyTopic(), sequence_id: kimlik, delay: String(b.an), title: m.baslik, message: m.metin.slice(0, 900), priority: 3,
-    tags: [b.dilim === "sabah" ? "sunrise" : "crescent_moon"], click: `${window.location.origin}${window.location.pathname}?open=jarvis`
+    topic: getNtfyTopic(), sequence_id: b.kimlik, delay: String(b.an), title: b.baslik, message: b.metin.slice(0, 900), priority: b.etiket === "bell" ? 4 : 3,
+    tags: [b.etiket], click: `${window.location.origin}${window.location.pathname}?open=jarvis`
   })
 }).then(r => r.ok, () => false);
 
+// Şu an sırada olması gereken her şey: brifingler, uyarılar, hatırlatmalar.
+function siraKur(simdi, kayit) {
+  const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), gebe = Boolean(getProfileGoal().pregnant);
+  const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...brifingHazirla(b.dilim, b.tarih) }));
+  [bugun, gunEkle(bugun, 1)].forEach(tarih => {
+    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, gebe, kapali: j.uyariKapali });
+    l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
+  });
+  return [...l, ...hatirlatmaSirasi(j.hatirlatma, profil, bugun, simdi)];
+}
+
+let sira = Promise.resolve();
 // Aynı kimlikle gönderilen mesaj sıradakinin yerine geçer; metin değişmediyse yeniden gönderilmez.
-export async function brifingSirala(zorla = false) {
+export function brifingSirala(zorla = false) {
   const simdi = Date.now();
-  if (!brifingOlur() || (!zorla && simdi - sonDeneme < ARALIK)) return;
+  if (!brifingOlur() || (!zorla && simdi - sonDeneme < ARALIK)) return Promise.resolve();
   sonDeneme = simdi;
-  const profil = state.config.profile || "alperen", kayit = oku(), istek = siradakiler(simdi, todayISO(), brifingAyar());
-  Object.keys(kayit).forEach(k => { if (kayit[k].an * 1000 < simdi) delete kayit[k]; });
-  const kalan = new Set(istek.map(b => brifingKimlik(profil, b.tarih, b.dilim)));
-  let degisti = false;
-  // Kapatılan brifing sıradan da çıkar.
-  await Promise.all(Object.keys(kayit).filter(k => !kalan.has(k)).map(async k => {
-    if (await fetch(`https://ntfy.sh/${encodeURIComponent(kayit[k].kanal)}/${encodeURIComponent(k)}/delete`).then(r => r.ok, () => false)) { delete kayit[k]; degisti = true; }
+  sira = sira.catch(() => {}).then(sirala);
+  return sira;
+}
+async function sirala() {
+  const simdi = Date.now(), kayit = oku(), istek = siraKur(simdi, kayit), kanal = getNtfyTopic();
+  // Teslim edilen uyarılar gün bitene kadar tutulur, günlük sınır onlardan sayılır.
+  Object.keys(kayit).forEach(k => { if (kayit[k].an * 1000 < simdi - (k.startsWith("uyari-") ? 24 * 3600000 : 0)) delete kayit[k]; });
+  const kalan = new Set(istek.map(b => b.kimlik));
+  // Kapatılan ya da gereği kalmayan bildirim sıradan da çıkar.
+  await Promise.all(Object.keys(kayit).filter(k => !kalan.has(k) && kayit[k].an * 1000 > simdi).map(async k => {
+    if (await fetch(`https://ntfy.sh/${encodeURIComponent(kayit[k].kanal)}/${encodeURIComponent(k)}/delete`).then(r => r.ok, () => false)) delete kayit[k];
   }));
   await Promise.all(istek.map(async b => {
-    const kimlik = brifingKimlik(profil, b.tarih, b.dilim), m = brifingHazirla(b.dilim, b.tarih), iz = `${b.an}|${m.baslik}|${m.metin}`;
-    if (kayit[kimlik]?.iz === iz) return;
-    if (await gonder(b, m, kimlik)) { kayit[kimlik] = { an: b.an, iz, kanal: getNtfyTopic() }; degisti = true; }
+    const iz = `${b.an}|${kanal}|${b.baslik}|${b.metin}`;
+    if (kayit[b.kimlik]?.iz !== iz && await gonder(b)) kayit[b.kimlik] = { an: b.an, iz, kanal };
   }));
-  if (!degisti) return;
   yaz(kayit);
-  // Sunucu buradan telefonun hangi brifingi hazırladığını görür ve üstüne yazmaz.
-  state.jarvis.brifingSira = Object.fromEntries(Object.entries(kayit).map(([k, v]) => [k, v.an]));
+  // Sunucu buradan telefonun neyi hazırladığını görür ve üstüne yazmaz.
+  const ozet = Object.fromEntries(Object.entries(kayit).map(([k, v]) => [k, v.an])), gunler = [todayISO(), gunEkle(todayISO(), 1)];
+  if (JSON.stringify([state.jarvis.brifingSira, state.jarvis.uyariGun]) === JSON.stringify([ozet, gunler])) return;
+  state.jarvis.brifingSira = ozet;
+  state.jarvis.uyariGun = gunler;
   saveLocal();
 }
+export const siradaMi = (parca) => Object.keys(oku()).some(k => k.includes(parca));
 
 export function brifingAyarYaz(alan, deger) {
   const b = { ...(state.jarvis.brifing || {}) };
