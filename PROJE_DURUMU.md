@@ -161,6 +161,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
+- `fetch_smarthome.py` cihazları aynı anda, her biri en çok 80 saniyede sorar. Süresi dolan cihaz `eski: true` ile son bilinen hâlinde kalır; eskiden tek takılan bulut (Xiaomi) bütün taramayı iptal ettiriyordu.
 
 ### Arslan Şehri, anlatanlar, yönetmen, pazarlık (v8.29.0)
 - `panel.js`: içe aktarması olmayan kayıt defteri. Yeni alt panel `panelEkle`, yeni küçük kutu `kutuEkle` ile eklenir; `anaekran.js` içine yazılmaz (döngüsel yüklemede patlar).

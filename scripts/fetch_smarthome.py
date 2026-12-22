@@ -13,6 +13,7 @@ eksik olanları sessizce "unconfigured" bırakır. Kritik durum değiştiğinde 
 """
 
 import asyncio
+import threading
 import datetime
 import json
 import re
@@ -221,7 +222,7 @@ async def fetch_neakasa():
         print("Neakasa status fields:", {k: v for k, v in raw_s.items() if not isinstance(v, (dict, list))})
         cat_dicts = [_to_dict(c) for c in (cats or [])]
         if cat_dicts:
-            print("Neakasa cats:", cat_dicts[:3])
+            print("Neakasa cats count:", len(cat_dicts))
 
         def _pick(*keys):
             for k in keys:
@@ -242,7 +243,7 @@ async def fetch_neakasa():
         if records:
             rec_dicts = [_to_dict(r) for r in records]
             if rec_dicts:
-                print("Neakasa sample record:", {k: _clean_val(v) for k, v in rec_dicts[0].items() if not isinstance(v, (dict, list))})
+                print("Neakasa sample record fields:", sorted(rec_dicts[0].keys()))
             today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
             today_recs = [rd for rd in rec_dicts if today_prefix in str(rd)]
             if visits is None:
@@ -711,6 +712,18 @@ def fetch_xiaomi():
         return {"connected": False, "status": "unconfigured", "summary": "Secret bekleniyor", "metrics": [], "alertText": ""}
     try:
         from micloud import MiCloud
+        import requests
+        # micloud isteklere süre sınırı koymaz; cevap gelmeyince bütün tarama asılı kalıyordu.
+        if not getattr(requests.Session.request, "_sureli", False):
+            asil = requests.Session.request
+
+            def sureli(self, method, url, **kw):
+                if kw.get("timeout") is None:
+                    kw["timeout"] = 12
+                return asil(self, method, url, **kw)
+
+            sureli._sureli = True
+            requests.Session.request = sureli
 
         print(f"Xiaomi auth mode: {'XIAOMI_SESSION_JSON' if session_raw else 'EMAIL/PASSWORD'} (country={country})")
         mc = MiCloud(email or "user", password or "pass")
@@ -1169,6 +1182,44 @@ def update_history_log(devices, now_tr_iso, today_str):
     }
 
 
+# Bir cihazın bulutu cevap vermezse diğerlerinin verisi kaybolmaz: süresi dolan cihaz son bilinen hâliyle kalır.
+CIHAZ_SINIRI = 80
+
+
+def ayri_is(fn):
+    """Bekleten (senkron) sorguyu ayrı iş parçacığında yürütür; takılı kalan parçacık çıkışı engellemez."""
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+
+    def bitir(sonuc):
+        if not fut.done():
+            fut.set_result(sonuc)
+
+    def calis():
+        try:
+            sonuc = fn()
+        except Exception as e:
+            sonuc = {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
+        try:
+            loop.call_soon_threadsafe(bitir, sonuc)
+        except RuntimeError:
+            pass
+
+    threading.Thread(target=calis, daemon=True).start()
+    return fut
+
+
+async def sinirli(ad, is_, onceki):
+    try:
+        return ad, await asyncio.wait_for(is_, timeout=CIHAZ_SINIRI)
+    except asyncio.TimeoutError:
+        print(f"{ad}: {CIHAZ_SINIRI} saniyede cevap vermedi, son bilinen durum korunuyor")
+        eski = onceki.get(ad)
+        if eski:
+            return ad, {**eski, "eski": True}
+        return ad, {"connected": False, "status": "warn", "summary": "Zamanında cevap vermedi", "metrics": [], "alertText": ""}
+
+
 async def main():
     prev = {}
     if os.path.exists(OUTPUT_PATH):
@@ -1180,13 +1231,15 @@ async def main():
 
     prev_alerts = prev.get("lastAlerts") or {}
 
-    devices = {
-        "neakasa": await fetch_neakasa(),
-        "petkit": await fetch_petkit(),
-        "roborock": await fetch_roborock(),
-        "xiaomi": fetch_xiaomi(),
-        "petzero": fetch_petzero(),
-    }
+    prev_devices = prev.get("devices") or {}
+    results = await asyncio.gather(
+        sinirli("neakasa", fetch_neakasa(), prev_devices),
+        sinirli("petkit", fetch_petkit(), prev_devices),
+        sinirli("roborock", fetch_roborock(), prev_devices),
+        sinirli("xiaomi", ayri_is(fetch_xiaomi), prev_devices),
+        sinirli("petzero", ayri_is(fetch_petzero), prev_devices),
+    )
+    devices = dict(results)
 
     new_alerts = {}
     notify_lines = []
