@@ -69,6 +69,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
+## Akış: 20 öneri (v8.42.0)
+- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz; araya video), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
+- Sana özel sırası oturumda sabittir (`ozelSira`): geçilen kartlar yerinde kalır, yeni kart gelince yalnız ilerisi yeniden dizilir.
+- `akis-bilgi.js`: günde 15 kart, Türkçe Vikipedi'den TELEFONDA alınır. Derleyici alamaz: Vikipedi GitHub Actions adreslerine 429 veriyor, bunu aşmaya çalışma. Gemini yalnız konu seçer ve maddeyi kısaltır. `yeniBul` okunan olayın yalnız yeni kısmını yazar.
+- Derleyici: dünya basını (`YABANCI`, `dil: "en"`, telefon ya da secret çevirir), `KANALLAR` ile kısa videolar (`feed.json` içinde `videolar`). Kanal eklemek için `KANALLAR` listesine kanal kimliği yaz.
+- Okundu sayılmak için kartta en az 2,5 saniye gerekir. Hafıza testi, sayaç ve "Ortamda Sat" etiketi kaldırıldı.
+- `?open=akis&dk=5` beş dakikalık turu açar. Kestirmeler'den `webapp://` ile açılması gerçek iPhone'da denenmedi.
+
 ## Akış: iki tasarım yan yana (v8.40.0)
 - Alperen dergiyi "çok oyun gibi" buldu, ilk tasarımı geri istedi ama ikisi de kalsın dedi. Akış ilk haliyle açılır (`akis-ilk.js`: tam ekran fotoğraf, altta yazı, sağda dört düğme), üstteki "Dergi" düğmesi günün sayısına geçer. `akisSec("ilk" | "dergi")` seçimi telefonda hatırlar.
 - v8.41.0: ilk tasarım sadeleşti (sekmeler, büyük yazı, ince simgeler, fotoğrafın kendi rengi; sayaç, +5 ve cam kutu üst çubuktan gitti, hepsi arama simgesindeki sayfada). Yana kaydırınca aynı haberin derini: Devamı, Nasıl başladı? (`timeline` yoksa `gecmisSor`, `arslanlife_akis_gecmis`), Kim ne yazdı? (`parcalar`).

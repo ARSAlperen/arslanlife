@@ -2,18 +2,18 @@
 // İki JARVIS pazarlığı: ikinizin asistanı hafta sonu için tartışır, sonunda ikinize uyan plan çıkar.
 // shared.sahne [{ id, updatedAt, ad, ikon, tarih, saat, renk, yemek, malzeme, film, muzik, isik, adimlar }]
 // shared.pazarlik [{ id: cumartesi, updatedAt, diyalog, plan }], shared.pazarlikIstek [{ id: "<cumartesi>-<profil>", metin }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.41.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.41.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.41.0";
-import { showToast } from "./ui.js?v=8.41.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.41.0";
-import { gunEkle } from "./brifing.js?v=8.41.0";
-import { getForecastForDate } from "./hava.js?v=8.41.0";
-import { alisveriseEkle } from "./liste.js?v=8.41.0";
-import { ruhKur } from "./yolculuk.js?v=8.41.0";
-import { kisiler } from "./jarvis-zihin.js?v=8.41.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.41.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.41.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.42.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.42.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.42.0";
+import { showToast } from "./ui.js?v=8.42.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.42.0";
+import { gunEkle } from "./brifing.js?v=8.42.0";
+import { getForecastForDate } from "./hava.js?v=8.42.0";
+import { alisveriseEkle } from "./liste.js?v=8.42.0";
+import { ruhKur } from "./yolculuk.js?v=8.42.0";
+import { kisiler } from "./jarvis-zihin.js?v=8.42.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.42.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.42.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());

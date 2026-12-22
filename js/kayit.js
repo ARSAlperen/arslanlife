@@ -1,12 +1,12 @@
 // Müziğin telefonla bağı: Apple Music dinleme kaydı, unutulan sevilenler,
 // kendiliğinden başlayan listeler (Kestirmeler) ve Ankara konserleri.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.41.0";
-import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=8.41.0";
-import { showToast } from "./ui.js?v=8.41.0";
-import { konserAjandaya } from "./etkinlik.js?v=8.41.0";
-import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=8.41.0";
-import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=8.41.0";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=8.41.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.42.0";
+import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=8.42.0";
+import { showToast } from "./ui.js?v=8.42.0";
+import { konserAjandaya } from "./etkinlik.js?v=8.42.0";
+import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=8.42.0";
+import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=8.42.0";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=8.42.0";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const GUN = 86400000;

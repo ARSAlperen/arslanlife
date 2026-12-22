@@ -5,7 +5,7 @@ ArslanLife 0 TL Limitsiz Akış & Haber Derleyici (GitHub Actions)
 - Türkiye & Dünya güvenilir RSS kaynaklarından göstermeye layık TÜM güncel haberleri çeker.
 - Aynı olayı anlatan haberleri tek kartta toplar (parcalar), kaynakları sayar (sourceCount).
 - Gerçek yayın tarihini (<pubDate>) okur (Son 6 saat filtresi için).
-- Her gün Vikipedi'den 15 kaynaklı bilgi kartı (bugunun_bilgisi) ve seçili kanalların kısa videolarını (kisa_videolar) ekler.
+- Seçili kanalların kısa videolarını (kisa_videolar) ekler. Günlük bilgi kartlarını telefon Vikipedi'den alır (js/akis-bilgi.js); Vikipedi sunucudan gelen isteği geri çeviriyor.
 - GEMINI_API_KEY tanımlıysa: 2-5 vurucu madde (highlights), tam okuma özeti (deep),
   gerektiğinde İki Açı (bothSides), Zaman Çizelgesi (timeline), Bana Etkisi (personalImpact)
   ve Teknik Terim Sözlüğü (glossary) üretir.
@@ -17,12 +17,10 @@ import html
 import json
 import math
 import os
-import random
 import re
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -70,7 +68,6 @@ KANALLAR = [
     ("evrimagaci", "Evrim Ağacı", "bilim"),
     ("barisozcan", "Barış Özcan", "teknoloji"),
     ("BBCNewsTurkce", "BBC News Türkçe", "dunya"),
-    ("trthaber", "TRT Haber", "turkiye"),
     ("NASA", "NASA", "bilim"),
     ("TEDEd", "TED-Ed", "ilginc"),
     ("kurzgesagt", "Kurzgesagt", "bilim"),
@@ -200,17 +197,20 @@ def is_worthy_news(title, desc):
     return True
 
 
+def buyuk_gorsel(u):
+    """BBC beslemesi 240 piksellik görsel verir; aynı adresin geniş hali tam ekranda net durur."""
+    return re.sub(r"(ichef\.bbci\.co\.uk/(?:ace/(?:ws|standard)|news))/\d+/", r"\1/800/", u)
+
+
 def extract_item_image(item):
-    for tag in [
-        "{http://search.yahoo.com/mrss/}content",
-        "{http://search.yahoo.com/mrss/}thumbnail",
-        "enclosure",
-    ]:
-        el = item.find(tag)
-        if el is not None and el.attrib.get("url"):
-            u = el.attrib["url"].strip()
-            if u.startswith("http"):
-                return u
+    adaylar = []
+    for tag in ("{http://search.yahoo.com/mrss/}content", "{http://search.yahoo.com/mrss/}thumbnail", "enclosure"):
+        for el in item.iter(tag):
+            u = (el.attrib.get("url") or "").strip()
+            if u.startswith("http") and not el.attrib.get("type", "image").startswith(("video", "audio")):
+                adaylar.append((int(el.attrib["width"]) if el.attrib.get("width", "").isdigit() else 0, u))
+    if adaylar:
+        return buyuk_gorsel(max(adaylar, key=lambda a: a[0])[1])
     desc = item.findtext("description") or ""
     m = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', desc, re.I)
     if m:
@@ -363,83 +363,6 @@ def fetch_rss_cards(max_per_source=22):
     return cards
 
 
-AGIR = re.compile(r"öldü|ölüm|katliam|idam|suikast|savaş|deprem|kaza|çöktü|düştü|yangın|patla|saldır|bomba|terör|infaz|cinayet|facia", re.I)
-
-
-def ilk_cumleler(metin, sinir=280):
-    c, out = re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])", re.sub(r"\s+", " ", metin or "").strip()), ""
-    for x in c:
-        if out and len(out) + len(x) > sinir:
-            break
-        out = f"{out} {x}".strip()
-    return out[:sinir + 120]
-
-
-def bilgi_karti(kimlik, tur, baslik, metin, ozet, sayfa, adres, gorsel, etiket, gun):
-    return {
-        "id": f"bilgi-{hashlib.md5(kimlik.encode('utf-8')).hexdigest()[:10]}", "isBilgi": True, "gun": gun, "category": tur, "tags": [etiket],
-        "title": baslik[:120], "highlights": [], "summary": ozet, "deep": re.sub(r"\s+", " ", metin)[:1300], "why": None, "bothSides": None, "timeline": [],
-        "personalImpact": None, "glossary": [], "icebreaker": "", "source": f"Vikipedi, {sayfa}"[:80], "sourceCount": 1, "timeLabel": "Bilgi",
-        "url": adres, "image": gorsel, "dil": "tr",
-    }
-
-
-def bugunun_bilgisi(gun):
-    """Her gün 15 kaynaklı bilgi: tarihte bugün ve Vikipedi'nin seçkin, kaliteli maddeleri."""
-    cards = []
-    ay, g = gun[5:7], gun[8:10]
-    try:
-        d = json.loads(http_get(f"https://api.wikimedia.org/feed/v1/wikipedia/tr/onthisday/all/{ay}/{g}", timeout=20))
-        olay = [*(d.get("selected") or []), *(d.get("events") or [])]
-        gorulen = set()
-        for o in olay:
-            sayfalar = [p for p in o.get("pages") or [] if len(p.get("extract") or "") > 180]
-            p = next((p for p in sayfalar if p.get("thumbnail")), None)
-            metin = strip_html(o.get("text") or "")
-            if not p or p["title"] in gorulen or AGIR.search(metin) or len(metin) < 25:
-                continue
-            gorulen.add(p["title"])
-            ad = p.get("normalizedtitle") or p["title"].replace("_", " ")
-            gorsel = (p.get("originalimage") or p["thumbnail"])["source"] if (p.get("originalimage") or {}).get("width", 9999) < 2600 else p["thumbnail"]["source"]
-            cards.append(bilgi_karti(f"{gun}{o.get('year')}{p['title']}", "tarih", f"{o.get('year')}: {metin}" if len(metin) < 95 else f"{o.get('year')} yılında bugün: {ad}", f"{metin} {p['extract']}", f"{o.get('year')} yılında bugün: {metin}", ad, p["content_urls"]["mobile"]["page"], gorsel, "tarihte bugün", gun))
-        random.Random(gun).shuffle(cards)
-        cards = cards[:5]
-        print(f"Tarihte bugün: {len(gorulen)} uygun olay, {len(cards)} kart")
-    except Exception as e:
-        print(f"[WARN] Tarihte bugün: {type(e).__name__} {e}")
-    api = "https://tr.wikipedia.org/w/api.php?format=json&formatversion=2&action=query&"
-    adlar = []
-    for k in ("Kategori:Seçkin maddeler", "Kategori:Kaliteli maddeler"):
-        devam = ""
-        try:
-            for _ in range(4):
-                d = json.loads(http_get(api + urllib.parse.urlencode({"list": "categorymembers", "cmtitle": k, "cmnamespace": 0, "cmlimit": 500, **({"cmcontinue": devam} if devam else {})}), timeout=20))
-                adlar += [x["title"] for x in d["query"]["categorymembers"]]
-                devam = (d.get("continue") or {}).get("cmcontinue")
-                if not devam:
-                    break
-        except Exception as e:
-            print(f"[WARN] {k}: {type(e).__name__} {e}")
-    adlar = sorted(set(adlar))
-    print(f"Seçkin ve kaliteli madde: {len(adlar)}")
-    random.Random(gun).shuffle(adlar)
-    for i in range(0, min(len(adlar), 60), 20):
-        if len(cards) >= 15:
-            break
-        try:
-            d = json.loads(http_get(api + urllib.parse.urlencode({"prop": "extracts|pageimages|info", "exintro": 1, "explaintext": 1, "exlimit": 20, "piprop": "thumbnail", "pithumbsize": 1000, "inprop": "url", "titles": "|".join(adlar[i:i + 20])}), timeout=20))
-            for p in d["query"]["pages"]:
-                metin = (p.get("extract") or "").strip()
-                if len(cards) < 15 and len(metin) > 260 and p.get("thumbnail"):
-                    cards.append(bilgi_karti(f"{gun}{p['title']}", "ilginc", p["title"], metin, ilk_cumleler(metin), p["title"], p["fullurl"], p["thumbnail"]["source"], "ansiklopedi", gun))
-        except Exception as e:
-            print(f"[WARN] Vikipedi maddeleri: {type(e).__name__} {e}")
-    simdi = int(time.time() * 1000)
-    for i, c in enumerate(cards):
-        c["publishedAt"] = simdi - i * 1000
-    return cards
-
-
 def kisa_videolar(eski):
     """Seçili kanalların son kısa videoları. YouTube beslemesi ara sıra susar; o zaman kanalın eski videoları kalır."""
     kimlikler = {v["kanal"]: v["kanalId"] for v in eski if v.get("kanalId")}
@@ -454,10 +377,10 @@ def kisa_videolar(eski):
             if not kid:
                 raise ValueError("kanal kimliği bulunamadı")
             kok_el = ET.fromstring(http_get(f"https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH{kid[2:]}", timeout=15))
-            for e in kok_el.findall(f"{ATOM}entry")[:4]:
+            for e in kok_el.findall(f"{ATOM}entry")[:6]:
                 vid = e.findtext("{http://www.youtube.com/xml/schemas/2015}videoId")
                 baslik = strip_html(e.findtext(f"{ATOM}title") or "")
-                if vid and baslik:
+                if vid and baslik and not re.search(r"paid content|#ad\b|sponsor", baslik, re.I):
                     bulunan.append({"id": f"vid-{vid}", "video": vid, "kanal": ad, "kanalId": kid, "category": tur, "title": re.sub(r"\s*#\w+", "", baslik).strip()[:120] or baslik[:120], "publishedAt": parse_pubdate_ms(e.findtext(f"{ATOM}published") or "", int(time.time() * 1000))})
         except Exception as e:
             print(f"[WARN] Video {ad}: {type(e).__name__} {e}")
@@ -597,15 +520,9 @@ def main():
     for c in news:
         c.pop("_rawBody", None)
 
-    gun = datetime.fromtimestamp(time.time() + 3 * 3600, timezone.utc).strftime("%Y-%m-%d")
-    bilgi = [c for c in prev.get("cards", []) if c.get("isBilgi") and c.get("gun") == gun]
-    if len(bilgi) < 8 or deneme:
-        bilgi = bugunun_bilgisi(gun) or [c for c in prev.get("cards", []) if c.get("isBilgi")]
     videolar = kisa_videolar(prev.get("videolar") or [])
 
     if deneme:
-        for c in bilgi:
-            print("BİLGİ", c["category"], "|", c["title"], "|", c["summary"][:140], "|", c["image"][:70])
         for v in videolar:
             print("VİDEO", v["kanal"], v["video"], v["title"])
         for c in [c for c in news if len(c["parcalar"]) > 1][:25]:
@@ -615,7 +532,7 @@ def main():
     if not news:
         print("[WARN] Hiç haber gelmedi, eski dosya korunuyor.")
         return
-    merged = news + bilgi + existing_seeds
+    merged = news + existing_seeds
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(
         json.dumps(

@@ -1,8 +1,8 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon, oğlumuza gazete. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.41.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.41.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.41.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.42.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.42.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.42.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -39,11 +39,12 @@ const yabanci = (c) => (c.dil === "en" || (!c.dil && c.source === "ScienceDaily"
 let ceviri = null;
 const ceviriler = () => (ceviri ||= oku(CEVIRI, {}));
 export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return t || d ? { ...c, ...t, ...d, dil: "tr" } : c; }
-export const okunurMu = (c) => !yabanci(c) || Boolean(ceviriler()[c.id]);
+// Çevirisi yoldaki kart hazır olunca akışa girer; anahtar yoksa İngilizce hali görünür.
+export const okunurMu = (c) => !yabanci(c) || !aiVar() || Boolean(ceviriler()[c.id]);
 async function cevir(kartlar) {
-  const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).slice(0, 12);
+  const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || y.publishedAt - x.publishedAt).slice(0, 12);
   if (!l.length || !aiVar()) return false;
-  const r = await sor(`Bu bilim haberlerini akıcı, sade Türkçeye çevirip kısalt. Metinde olmayan bilgi ekleme, "olabilir" gibi ihtimal sözlerini koru.
+  const r = await sor(`Bu haberleri akıcı, sade Türkçeye çevirip kısalt. Metinde olmayan bilgi ekleme, "olabilir" gibi ihtimal sözlerini koru.
 Her biri için: i, title (en çok 10 kelime), summary (1-2 cümle), highlights (2-3 kısa madde), deep (4-5 cümle), tags (2-3 Türkçe etiket).
 SADECE JSON: {"l":[{"i":0,"title":"","summary":"","highlights":[""],"deep":"","tags":[""]}]}
 ${JSON.stringify(l.map((c, i) => ({ i, t: c.title, m: kisa(c.deep || c.summary, 900) })))}`, 7000);
@@ -263,13 +264,13 @@ SADECE JSON: {"m":"","konu":""}`, 900);
 let hazirlaniyor = false;
 export const hazirlaniyorMu = () => hazirlaniyor;
 // aday(): puan sırasındaki kartlar, hepsi(): tüm kartlar. degisti() her adımda ekranı tazeler.
-export async function akisHazirla({ aday, hepsi, degisti }) {
+export async function akisHazirla({ aday, hepsi, degisti, ek = [] }) {
   if (hazirlaniyor || !navigator.onLine) return;
   const k = hepsi();
   if (k.length < 8) return;
   hazirlaniyor = true;
   try {
-    for (const is of [() => cevir(k), () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday()), gazeteKur]) {
+    for (const is of [() => cevir(k), () => cevir(k), ...ek, () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday()), gazeteKur]) {
       try { if (await is()) degisti(); } catch (e) { console.warn("Akış hazırlığı:", e); }
     }
   } finally { hazirlaniyor = false; degisti(); }
