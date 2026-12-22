@@ -131,6 +131,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Eşleşme oyunu** `shared.eslesme`: oylar `oy.{kişi}.{sıra}`; birleştirme kişi kişidir. İkisi bitince eşleşenler ortak listeye girer.
 - **Yeni çıkanlar**: iTunes `lookup` (sort=recent), son 60 gün, üç günde bir, sonuç yalnız telefonda saklanır.
 - **Eksik kapaklar** `kapakTamamla()`: kapağı olmayan favorilere kapak, önizleme, tür ve Apple bağlantısını arkadan, Apple sınırına uygun aralıkla getirir. Müzik açılınca ve ekran görüntüsünden ekleyince çalışır; bulunamayan `kapakDeneme` ile bir hafta bekler.
+- **`js/dinle.js`** (v8.16.0): `simdiNe()` saate ve günün programına göre açılış önerisi; `hazirListe()` yapay zekâ beklemeden favorilerden kurar. `favoriTani()` her favoriye bir kez `enerji` (1-5) ve `grup` yazar, süzgeçler bunlardan gelir. `djSoyle()` listeyi yerinde düzeltir, kalıcı istekler `zevk.kurallar` içindedir. `haftalikKur()` haftada bir `music.haftalik` kurar, `tepki` sonraki haftayı yönlendirir.
+- Ağır set bölümündeki tepkiler `zevk.spor` içinde tutulur ve antrenman isteğine `sporIstemi()` ile girer.
+- **Bebeğin ninnisi** `shared.ninni`: en çok 5 kayıt, silinen `deleted` işaretiyle kalır.
+- Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 
 ## Ortak dizilerin birleşmesi (v8.14.1)

@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.15.1";
+} from "./state.js?v=8.16.0";
 
 let db = null;
 let authUid = "";
@@ -272,6 +272,7 @@ function mergeSharedPayload(cloudData) {
   const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));
   const yeniOnce = (alan) => (a, b) => (Number(b[alan]) || Date.parse(b[alan]) || 0) - (Number(a[alan]) || Date.parse(a[alan]) || 0);
   state.shared.couplePlaylist = birlestirYeni("couplePlaylist").sort(yeniOnce("addedAt"));
+  state.shared.ninni = birlestirYeni("ninni");
   // Eşleşme oyunu: aynı turda iki kişinin oyları kişi kişi birleşir, biri diğerininkini silmez.
   const turlar = [state.shared.eslesme, cs.eslesme].map(l => (Array.isArray(l) ? l : []));
   state.shared.eslesme = mergeById(...turlar).map(o => {
