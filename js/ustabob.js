@@ -1,7 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.13.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.13.0";
-import { showToast } from "./ui.js?v=8.13.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.14.0";
+import { showToast } from "./ui.js?v=8.14.0";
+import { alisveriseEkle } from "./liste.js?v=8.14.0";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -202,26 +203,8 @@ export function addBobMaterialsToShopping(msgIndex) {
   const prj = getActiveProject();
   const msg = (prj.messages || [])[msgIndex];
   if (!msg || !Array.isArray(msg.materials) || !msg.materials.length) return;
-  if (!state.shared.alisveris || typeof state.shared.alisveris !== "object") state.shared.alisveris = {};
-  const cat = "Nalbur & Ev";
-  if (!Array.isArray(state.shared.alisveris[cat])) state.shared.alisveris[cat] = [];
-  const existing = new Set(state.shared.alisveris[cat].map(x => String(x.text || "").toLowerCase()));
-  let added = 0;
-  for (const item of msg.materials) {
-    const txt = String(item || "").trim();
-    if (!txt || existing.has(txt.toLowerCase())) continue;
-    state.shared.alisveris[cat].unshift({
-      id: Date.now() + Math.floor(Math.random() * 10000),
-      text: txt,
-      done: false,
-      addedBy: profileDisplayName()
-    });
-    existing.add(txt.toLowerCase());
-    added++;
-  }
-  saveLocal();
-  pushSharedToCloud();
-  showToast(added ? `🛒 ${added} malzeme Alışveriş Listesi'ne (Nalbur & Ev) eklendi!` : "Malzemeler zaten listede mevcut.", { type: "success" });
+  const added = alisveriseEkle(msg.materials.map(m => ({ text: String(m || ""), aisle: "Diğer" })));
+  showToast(added ? `🛒 ${added} malzeme alışveriş listesine eklendi!` : "Malzemeler zaten listede mevcut.", { type: "success" });
 }
 
 export function askBobQuick(promptText) {

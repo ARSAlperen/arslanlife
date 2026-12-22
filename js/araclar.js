@@ -1,16 +1,16 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.13.0";
-import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.13.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.14.0";
+import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.14.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.13.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.13.0";
-import { callGemini } from "./gemini.js?v=8.13.0";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.13.0";
-import { getDayNutrition } from "./beslenme.js?v=8.13.0";
-import { getPendingTasks } from "./liste.js?v=8.13.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.13.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.13.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.13.0";
+} from "./state.js?v=8.14.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.14.0";
+import { callGemini } from "./gemini.js?v=8.14.0";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.14.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.14.0";
+import { getPendingTasks } from "./liste.js?v=8.14.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.14.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.14.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.14.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -59,7 +59,7 @@ const DEFAULT_ACTIVITIES = [
   { text: "Birlikte 15 dk evin en dağınık köşesini müzik açarak toplayıp ferahlayın", cat: "Evde" },
   { text: "Arabaya atlayıp 20 dk'lık gece sürüşü + manzara molası yapın", cat: "Dışarıda" }
 ];
-let scannerMode = "dolap"; // "dolap" | "urun" | "sozlesme"
+let scannerMode = "urun"; // "urun" | "secondhand" | "sozlesme"
 let scannerImageBase64 = null;
 let scannerImageMime = "image/jpeg";
 let scannerBusy = false;
@@ -252,9 +252,9 @@ export function clearParkingPin() {
   showToast("🚗 Park kaydı temizlendi.", { type: "success" });
 }
 
-// --- 3'lü Akıllı AI Tarayıcı (Dolap Tarifi / Ürün Danışmanı / Sözleşme Riski) ---
+// --- Akıllı AI Tarayıcı (Ürün Danışmanı / 2. El İlan / Sözleşme Riski); dolap tarifi js/mutfak.js içinde ---
 export function setScannerMode(m) {
-  scannerMode = ["dolap", "urun", "sozlesme", "secondhand"].includes(m) ? m : "dolap";
+  scannerMode = ["urun", "sozlesme", "secondhand"].includes(m) ? m : "urun";
   scannerResult = "";
   renderToolsModal();
 }
@@ -296,12 +296,7 @@ export async function runSmartScanner() {
 
   try {
     let promptText = "";
-    if (scannerMode === "dolap") {
-      const { totals } = getDayNutrition(todayISO());
-      const remKcal = Math.max(0, (state.spor?.nutrition?.targets?.kcal || 2200) - (totals?.kcal || 0));
-      const remProt = Math.max(0, (state.spor?.nutrition?.targets?.protein || 150) - (totals?.protein || 0));
-      promptText = `Türkçe, pratik ve net yanıt ver. Fotoğraftaki buzdolabı/tezgah malzemelerine${textNote ? ` ve şu nota ("${textNote}")` : ""} bakarak 15-20 dakikada yapılabilecek 2 pratik yemek tarifi öner. Kullanıcının bugün kalan tahmini hedefi: ~${remKcal} kcal ve ~${remProt}g protein. Her tarif için: Adı, tahmini kcal/protein, kısa yapılış (3-4 adım).`;
-    } else if (scannerMode === "urun") {
+    if (scannerMode === "urun") {
       promptText = `Türkçe, objektif ve tüketici dostu bir satın alma danışmanı gibi yanıt ver. ${textNote ? `Ürün / fiyat notu: "${textNote}". ` : ""}Fotoğraftaki veya yazılan ürünü değerlendir: 1) Bu fiyata değer mi? (Kısa karar), 2) Bilinen kronik sorunları veya dikkat edilecek noktalar, 3) Aynı/yakın bütçede daha iyi olabilecek 2 güçlü alternatif. Kısa ve net maddeler kullan.`;
     } else if (scannerMode === "secondhand") {
       promptText = `Türkçe, yüksek satış potansiyelli bir 2. el ilan asistanı gibi yanıt ver (Sahibinden / Dolap / Gardrops için). ${textNote ? `Kullanıcı notu/durum: "${textNote}". ` : ""}Fotoğraftaki ürünü tanı ve doğrudan kopyalanıp yapıştırılacak formatta şunu üret:
@@ -600,23 +595,19 @@ function renderToolsModal() {
       <input id="parkNoteInput" placeholder="Kat / Sütun / Yakın yer (örn: -2. Kat, Mavi C4)" style="font-size:13px;margin-bottom:8px;" />
       <button class="btn btn-green" style="width:100%;" onclick="saveParkingPinGPS()">📍 Şu Anki Park Konumunu Kaydet</button>`;
   } else if (currentToolsTab === "tarayici") {
-    const modeDesc = scannerMode === "dolap"
-      ? "Buzdolabının fotoğrafını çek; bugünkü kalan kalori/protein hedefine göre 15 dk'lık 2 tarif al."
-      : scannerMode === "urun"
+    const modeDesc = scannerMode === "urun"
         ? "Ürün fotoğrafı veya adı + fiyatını yaz; kronik sorunu var mı, daha iyi 2 alternatif ne hemen öğren."
         : scannerMode === "secondhand"
           ? "Satacağın eşyanın fotoğrafını çek; Sahibinden/Dolap için başlık, açıklama ve TR 2. el fiyat bandını anında yazsın."
           : "Kira, otel iptal politikası veya sözleşme fotoğrafı/metni at; gizli 3 riskli maddeyi yakalasın.";
-    const placeholder = scannerMode === "dolap"
-      ? "Opsiyonel not (örn: airfryer var, acı sevmiyorum)..."
-      : scannerMode === "urun"
+    const placeholder = scannerMode === "urun"
         ? "Örn: Dyson V15 24.000 TL değer mi? (veya foto çek)"
         : scannerMode === "secondhand"
           ? "Opsiyonel durum notu (örn: kutusu var, 6 ay kullanıldı, çiziksiz)..."
           : "Sözleşme maddesini yapıştır veya fotoğrafını çek...";
     box.innerHTML = tabsHtml + `
       <div class="chip-row" style="margin-bottom:8px;">
-        <div class="chip ${scannerMode === "dolap" ? "active" : ""}" onclick="setScannerMode('dolap')">🥗 Dolap Tarifi</div>
+        <div class="chip" onclick="dolapAc()">🥗 Dolap Tarifi</div>
         <div class="chip ${scannerMode === "urun" ? "active" : ""}" onclick="setScannerMode('urun')">⚖️ Ürün Danışmanı</div>
         <div class="chip ${scannerMode === "secondhand" ? "active" : ""}" onclick="setScannerMode('secondhand')">🏷️ 2. El İlan</div>
         <div class="chip ${scannerMode === "sozlesme" ? "active" : ""}" onclick="setScannerMode('sozlesme')">📄 Sözleşme Riski</div>
@@ -750,9 +741,9 @@ function buildLiveCoachContext() {
     gymStreakWeeks: st.streak,
     nutritionToday: {
       kcal: Math.round(totals?.kcal || 0),
-      targetKcal: state.spor?.nutrition?.targets?.kcal || 2200,
+      targetKcal: gunHedefi().kcal || 2200,
       protein: Math.round(totals?.protein || 0),
-      targetProtein: state.spor?.nutrition?.targets?.protein || 150,
+      targetProtein: gunHedefi().protein || 150,
       waterMl: totals?.waterMl || 0
     },
     monthSpendTL: Math.round(monthSpend),

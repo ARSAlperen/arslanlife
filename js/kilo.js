@@ -1,9 +1,9 @@
 // Kilo hızı: tek tartıma değil eğilime bakar. Alperen için hedefe göre haftalık hız ve kalori düzeltmesi,
 // gebelikte haftaya göre alışılmış kilo aralığı (IOM/ACOG tablosu). Teşhis değildir; doktorun hedefi önceliklidir.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.13.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.13.0";
-import { showToast } from "./ui.js?v=8.13.0";
-import { getProfileGoal, getPregnancyInfo, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=8.13.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.14.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.14.0";
+import { showToast } from "./ui.js?v=8.14.0";
+import { getProfileGoal, getPregnancyInfo, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=8.14.0";
 
 let yenile = () => {};
 export function registerKiloHook(cb) { yenile = cb; }
