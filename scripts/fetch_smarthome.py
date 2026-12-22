@@ -75,10 +75,11 @@ def kedi_ziyaretleri(kayitlar, isimler):
         z.append((datetime.datetime.fromtimestamp(bas / 1000 if bas > 1e11 else bas, tz=TR), kg, isimler.get(k.get("cat_id")) or ""))
     z.sort(key=lambda x: x[0])
     gunler = {}
-    for t, kg, _ in z:
+    taninan = any(ad for _, _, ad in z)
+    for t, kg, ad in z:
         g = gunler.setdefault(t.strftime("%Y-%m-%d"), {"ziyaret": 0, "kilolar": []})
         g["ziyaret"] += 1
-        if kg:
+        if kg and (ad or not taninan):  # tanınmayan ikinci kedinin tartımı ilkininkine karışmasın
             g["kilolar"].append(kg)
     gunler = {g: {"ziyaret": v["ziyaret"], "kilo": round(statistics.median(v["kilolar"]), 2) if v["kilolar"] else None} for g, v in gunler.items()}
 
