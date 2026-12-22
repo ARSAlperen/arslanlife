@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.33.0 (22 Ara 17:06 — Gün döngüsü yenilendi; akıllı ev: tek cümle durum, Luna'nın sağlığı, sahneler, oda oda süpürme, bakım tahmini, veri kendi veritabanımızda)";
+export const APP_VERSION = "8.34.0 (22 Ara 19:03 — Yaşayan ev: Luna ve Ra, gerçek hava, çizgi roman)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

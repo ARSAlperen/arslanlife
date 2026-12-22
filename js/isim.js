@@ -1,14 +1,14 @@
 // Oğluma isim: 32 isimlik eleme turnuvası. İkiniz kendi telefonunda ayrı oynar, sonuç ikiniz de bitirince açılır.
 // shared.isimTur [{ id, updatedAt, no, final, isimler }], shared.isimOy [{ id: "<tur>-<profil>", updatedAt, secim }] ve { id: "karar-<profil>", ad }
 // secim her eşleşme için bir hane: 0 ilk isim, 1 ikinci isim, 2 ikisi de değil. Ağaç bundan yeniden hesaplanır.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.33.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.33.0";
-import { callGemini } from "./gemini.js?v=8.33.0";
-import { showToast } from "./ui.js?v=8.33.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.33.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.33.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.33.0";
-import { HAVUZ, BICEM } from "./isim-havuz.js?v=8.33.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.34.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.34.0";
+import { callGemini } from "./gemini.js?v=8.34.0";
+import { showToast } from "./ui.js?v=8.34.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.34.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.34.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.34.0";
+import { HAVUZ, BICEM } from "./isim-havuz.js?v=8.34.0";
 
 const SOYAD = "Arslan";
 const ben = () => state.config.profile || "alperen";

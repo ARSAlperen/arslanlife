@@ -1,12 +1,12 @@
 // ================= YAŞAYAN PROGRAM, HAZIRLIK, HEDEF, HAFTA RAPORU =================
 // Günün antrenmanını sabit A/B/C yerine kas açığı, yorgunluk, süre ve hazırlığa göre kurar.
 // Kg ve set kuralları antrenor.js içindedir. Ekran çizmez.
-import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.33.0";
+import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.34.0";
 import {
   WORKOUT_TEMPLATES, WEEKLY_SETS, PHASES, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
   emptySets, estimateMinutes, exerciseKey, getExerciseLogs, getPhase, getPlateau, getDeloadReason, ensureCoach, isAssisted, isStrengthEntry,
   calcEpley1RM, parseRepRange, kgStep
-} from "./antrenor.js?v=8.33.0";
+} from "./antrenor.js?v=8.34.0";
 
 const num = (v) => parseFloat(v) || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

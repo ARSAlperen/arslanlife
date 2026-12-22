@@ -1,0 +1,100 @@
+// Luna ve Ra'nın ağzı: hazır sözler, atışmalar ve gerçek veriden kurulan yardımcı sözler. Hiçbir modülü içe aktarmaz.
+// Luna gerçek veriyle konuşur. Ra'nın cihazlarda kaydı yoktur, kendisi hakkında ölçüm uydurmaz; yalnız yorum yapar.
+export const KEDI = {
+  luna: { ad: "Luna", yuz: "luna-tostum", huy: "siyah beyaz, mağrur, düzen sever, ev işlerini takip eden, mama düşkünü" },
+  ra: { ad: "Ra", yuz: "ra-otur", huy: "dumanlı gri, yeşil gözlü, huysuz yorumcu, yaramaz, her şeye burun kıvıran ama evdekileri seven" }
+};
+
+// Yaramazlık anlarının sözleri; anahtar, js/ev-cizim.js içindeki OLAY kimliğidir.
+export const OLAY_SOZ = {
+  pervaz: ["Buradan bütün ev görünüyor. Hepiniz denetim altındasınız.", "En yüksek yer benim. Tapusu yok ama kimse itiraz etmedi.", "Aşağıdakilere bakıyorum. Beğenmedim."],
+  minder: ["Bu minder benim şeklimi aldı. Artık geri vermem.", "Meşgulüm. Duruyorum.", "Beş dakika dinleneyim, akşama kadar sürer."],
+  besik: ["Yatağı denedim, tam benlik olmuş. Bebeğe de yer açarım belki.", "Beşik nöbetindeyim. Uyuyarak bekliyorum.", "Oğlan gelene kadar burayı ısıtıyorum, hizmet bedava."],
+  tezgah: ["Tadına baktım, tuzu eksik.", "Tezgâha çıkmadım. Tezgâh altıma geldi.", "Kapağı ben açmadım. Rüzgâr. Evin içinde. Olur öyle."],
+  koltuk: ["Koltuğun ortası benim, kenarları sizin. Anlaştık.", "Kumandanın üstünde oturuyorum. Kanalı ben seçiyorum.", "Yer açmam. Yanıma sığın."],
+  klavye: ["Senin yerine bir mail attım: ggggggghjk. Gayet net oldu.", "Klavye sıcak. Toplantı bekleyebilir.", "Üç iş kapattım, ikisi bilgisayarın kendisi."],
+  yatak: ["Yatağın tam ortası. Hesapladım.", "Beş dakika daha. Sonra beş dakika daha.", "Yastık senin sanıyorsun. Ne tatlı."],
+  kutu: ["İçindeki pahalı şeyi boş verin, kutusu harika.", "Burada değilim. Kutuyu boş sayın.", "Kargoyu teslim aldım. Kutu bende kalıyor."],
+  yumak: ["Bu ip bana baktı. O başlattı.", "Yumağı açtım. Kimse bana nasıl toplanır demedi.", "Spor yapıyorum. Ağırlık yerine ip çalışıyorum."],
+  otur: ["Bakıyorum. Yargılamıyorum demiyorum.", "Beni mi çağırdın? Duymadım. Duydum da duymadım.", "Bugün kimseye tırmık atmadım. Gün daha bitmedi."],
+  bardak: ["Bardak kendi düştü. Ben sadece ittim.", "Yer çekimini kontrol ettim. Çalışıyor.", "O kupayı sevmiyordun zaten. Ben anlarım."],
+  supurge: ["Şoför yok, fren yok. En sevdiğim araç.", "Süpürgeye bindim. Salon turu beş mama.", "Trafik yoğun. Koltuğun oradan dolanıyorum."],
+  pusu: ["Şşş. Ayak bileğini bekliyorum.", "Beni görmedin. Ben seni gördüm.", "Pusudayım. Belli etme."],
+  dolap: ["Işığı yanıyor mu diye bakıyordum. Bir de peynire.", "Buzdolabını dinledim. Beni çağırıyor.", "Gece atıştırması yapan tek ben değilim, isim vermeyeyim."],
+  yayil: ["Uyumuyorum. Gözlerimi dinlendiriyorum, içten.", "Alarmı ben kapattım. Gürültü yapıyordu.", "Dünya dönmeye devam etsin, ben buradayım."],
+  hakem: ["Duruşun bozuk. Benimki doğuştan.", "Ağırlığı kaldırıp yine yerine koyuyorsun. Neden?", "Bir tekrar daha. Ben sayıyorum: üç, üç, üç."],
+  donence: ["Yıldızı yakaladım. Ay kaldı.", "Bu oyuncağın bana alındığı çok belli.", "Test ettim, sağlam. Bir kere daha test edeyim."],
+  saksi: ["Bitkiyi biraz eğdim. Işığı böyle daha iyi alıyor.", "Toprak halıya yakışmış.", "Yaprağından bir tattım. Salata işte."],
+  tuvaletkagidi: ["Kâğıdı saydım. Yetmiş iki yaprakmış.", "Evi süsledim. Teşekküre gerek yok.", "Ucunu buldum, gerisi kendi geldi."],
+  kovala: ["Koş koş koş! Neden koştuğumu bilmiyorum!", "Önümden çekilin, acil bir işim yok ama acil!", "Gece antrenmanı başladı!"],
+  mamabekle: ["Kaba bakıyorum. Yine bakıyorum. Hâlâ bakıyorum.", "Saate gerek yok. Karnım kuruyor saati.", "Dibi görünüyor. Dibi görünen kap boştur."],
+  kar: ["Beyaz şeyler düşüyor. Hepsini yakalayamam ama deneyeceğim.", "Dışarısı soğuk, ben pencerenin doğru tarafındayım.", "Kar tanelerini saydım. Çok."]
+};
+export const KEDI_ATISMA = [
+  [["luna", "Ra, sen bu evde ne iş yapıyorsun?"], ["ra", "Yönetim kurulu üyesiyim. Toplantılara katılmam."]],
+  [["ra", "Mamamı sen mi yedin?"], ["luna", "Kapta isim yazmıyordu."], ["ra", "Benim suratım yazıyordu."]],
+  [["luna", "Bugün yaramazlık yok, söz ver."], ["ra", "Söz. Bugün derken hangi günü kastediyoruz?"]],
+  [["ra", "Koltuk benim."], ["luna", "Gündüz benim, gece senin, güneş geldiğinde yine benim."]],
+  [["luna", "Kum kabını hiç kullanmıyorsun."], ["ra", "O makine bana bakıyor. Ben de ona bakıyorum. Mesafeliyiz."]],
+  [["ra", "Süpürge bana yan baktı."], ["luna", "Gözü yok onun."], ["ra", "İşte bu yüzden güvenmiyorum."]],
+  [["luna", "Bebek gelince uslu olacağız."], ["ra", "Ben zaten usluyum. Eşyalar huysuz."]],
+  [["ra", "Bebek mama yiyor mu?"], ["luna", "Önce süt içecek."], ["ra", "Güzel. Ortak zevkler."]],
+  [["luna", "Sence bebeğe tırmanmayı kim öğretecek?"], ["ra", "Ben. İnmeyi sen öğretirsin."]],
+  [["ra", "Dün gece saat üçte koştum."], ["luna", "Neden?"], ["ra", "Saat üçtü."]],
+  [["luna", "Bıyıkların eğri."], ["ra", "Bıyıklarım sanat."]],
+  [["ra", "Bu ikisi neden sürekli o küçük ekrana bakıyor?"], ["luna", "Biz oradayız da ondan."], ["ra", "O zaman haklılar."]],
+  [["luna", "JARVIS mi daha akıllı, biz mi?"], ["ra", "O gece uyumuyor. Akıllı olan uyur."]],
+  [["ra", "Pencereden bir kuş gördüm."], ["luna", "Yakaladın mı?"], ["ra", "Cam beni durdurdu. Şanslıydı."]],
+  [["luna", "Yıkandın mı bugün?"], ["ra", "İki kere. Birincisini beğenmedim."]],
+  [["ra", "Ben bu evin huzuruyum."], ["luna", "Az önce perdeden sarkıyordun."], ["ra", "Huzurla sarkıyordum."]],
+  [["luna", "Kapı kapalıysa ne yaparız?"], ["ra", "Açtırırız."], ["luna", "Açılınca?"], ["ra", "Girmeyiz."]],
+  [["ra", "Bugün moralim bozuk."], ["luna", "Neyin var?"], ["ra", "Hiçbir şeyim. Kapta."]],
+  [["luna", "Alarm çaldı, kimse kalkmadı."], ["ra", "Yüzlerine oturayım mı?"], ["luna", "Nazikçe."]],
+  [["ra", "Kim daha çok seviliyor?"], ["luna", "Eşitiz."], ["ra", "Yani ben."]],
+  [["luna", "Ev temiz, herkes sakin."], ["ra", "Saklıyorlar bir şey."]],
+  [["ra", "Kargo geldi mi?"], ["luna", "Sana bir şey yok."], ["ra", "Kutu var ya."]]
+];
+
+const sayiTr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
+// Gerçek olgulardan yardımcı sözler: { kim, soz, d?, i?, onem }. Önemi yüksek olan daha önce ve daha sık söylenir.
+export function yardimSozleri(o) {
+  const l = [], ek = (onem, kim, soz, d, i) => l.push({ onem, kim, soz, d, i }), s = o.saat, gunduz = s >= 9 && s < 22;
+  if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
+  if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
+  if (o.mamaAz) ek(8, "luna", "Mama azalıyor. Bunu gülerek söylemiyorum.", "🛒 Listeme bak", "kkPanel('liste')");
+  if (o.not) ek(8, "ra", `${o.es} sana not bırakmış. Okumadım. Yani, bir kere okudum.`, "Notu oku", "openApp('jarvis')");
+  if (o.fatura) ek(7, "luna", `${o.fatura.ad}: ${o.fatura.kalan < 0 ? `${-o.fatura.kalan} gün geçti` : o.fatura.kalan === 0 ? "son gün bugün" : `${o.fatura.kalan} gün kaldı`}. Mama parasından kısmayın.`, "Faturayı aç", "kkPanel('ev')");
+  if (o.geciken) ek(6, "ra", `${o.geciken} işin gecikmiş. Ben de hep erteliyorum ama ben kediyim.`, "İşleri göster", "openTasksFromHome()");
+  if (gunduz && o.suHedef && o.su < o.suHedef * Math.min(1, (s - 7) / 14) - 300) ek(6, "luna", `Su ${sayiTr(o.su / 1000, 1)} litrede kalmış. Ben kabıma üç kere gittim bugün, sen?`, "💧 500 ml içtim", "kkSu(500)");
+  if (s >= 13 && s < 23 && !o.ogun) ek(6, "ra", "Bugün hiç öğün yazmamışsın. Ya aç kaldın ya sakladın.", "🍽️ Öğün ekle", "kkPanel('beslenme')");
+  if (s >= 17 && s < 22 && o.ogun && o.proteinAcik > 25) ek(5, "ra", `Proteinde ${sayiTr(o.proteinAcik)} gram açığın var. Tavuk derim. Paylaşırız.`, "🍽️ Öğün ekle", "kkPanel('beslenme')");
+  if (o.urun) ek(4, "luna", `Alışverişte ${o.urun} ürün var${o.urunAd ? `, başta ${o.urunAd}` : ""}. Mama yoksa o liste eksiktir.`, "🛒 Listeyi aç", "kkPanel('liste')");
+  if (o.isSayi) ek(4, "luna", `Bugün ${o.isSayi} işin var. Ben birini sahipleneyim: uyumak.`, "İşlerimi göster", "openTasksFromHome()");
+  if (o.etkinlik) ek(4, "ra", `${o.etkinlik.ne}: ${o.etkinlik.ad}. Beni de götürün. Ya da götürmeyin, taşıma kutusunu sevmem.`, "Aç", "openApp('etkinlik')");
+  if (o.yagmur) ek(5, "luna", `${o.yagmur} Şemsiye al, ıslak kucak istemem.`, "Havaya bak", "openApp('hava')");
+  if (o.hava?.kar) ek(5, "ra", `Kar yağıyor, ${o.hava.derece} derece. Ben çıkmam, sen çıkacaksan atkını al.`, "Havaya bak", "openApp('hava')");
+  else if (o.hava?.derece <= 3) ek(3, "luna", `Dışarısı ${o.hava.derece} derece. Kaloriferin üstü dolu, sıraya gir.`);
+  else if (o.hava?.derece >= 31) ek(3, "ra", `Dışarısı ${o.hava.derece} derece. Fayansın üstünde yer var, gel uzan.`);
+  if (o.sporBitti) ek(3, "ra", "Bugünkü sporu yapmışsın. Ben de esnedim, ödeştik.");
+  else if (o.sporAd && s < 21) ek(4, "luna", `Bugün ${o.sporAd} var. Sen kaldır, ben sayarım.`, "🏋️ Spora bak", "openApp('spor')");
+  if (o.supurge) ek(6, "ra", "Süpürge işe çıktı. Ben de üstüne çıktım.", "Evi gör", "openApp('akilliev')");
+  if (o.lunaKilo) ek(2, "luna", `${sayiTr(o.lunaKilo, 1)} kiloyum. Bu kilo değil, karizma.`);
+  if (o.hafta) ek(3, "luna", `Bebek ${o.hafta} haftalık oldu. Odasını her gün kontrol ediyorum, en çok da yatağını.`, "👶 Odaya bak", "openApp('gebelik')");
+  if (o.film && s >= 18) ek(3, "ra", `Bu akşam ${o.film} izleyelim. Kucak dolu olacak, haberiniz olsun.`, "🎬 Bu akşam", "aksamAc()");
+  if (o.kitap && s >= 20) ek(2, "luna", `${o.kitap} yarım kalmış. Aç, ben tam sayfanın üstüne otururum.`, "📚 Kitaplık", "openApp('kitap')");
+  if (s >= 23 || s < 5) ek(5, "luna", "Saat geç oldu. Işığı kapat, yatağın ortası zaten dolu.");
+  if (s >= 5 && s < 9) ek(3, "ra", "Günaydın. Bir saattir uyanık olduğumu yüzüne bakarak belli ediyordum.");
+  return l.sort((a, b) => b.onem - a.onem);
+}
+
+// Günde bir kez taze sözler: isteğe yalnız hava, gün ve evdeki genel durum girer; sağlık, para ve isim girmez.
+export const kediIstem = (o) => `İki ev kedisi bir çiftin telefonundaki ana ekranda yaşıyor ve konuşuyor. Luna: ${KEDI.luna.huy}. Ra: ${KEDI.ra.huy}. Evde bir bebek bekleniyor.
+BUGÜN: ${o.gunAd}, hava ${o.havaSoz || "bilinmiyor"}.
+Türkçe, sıcak, komik, kedi gözünden ve kısa sözler yaz. Kelime oyunu doğal olsun, aynı kalıbı tekrarlama. Sayı, olay ve haber uydurma; sağlık, gebelik riski, para ve kilo hakkında şaka yapma; kimseyi kırma, isim kullanma.
+SADECE JSON: {"luna":["en çok 14 kelimelik 9 söz"],"ra":["9 söz"],"atisma":[[["luna","..."],["ra","..."]], "6 kısa karşılıklı konuşma, 2-3 satır"]}`;
+export function kediCevap(r) {
+  const temiz = (s) => String(s || "").replace(/\s+/g, " ").trim(), uygun = (s) => s.length > 4 && s.length <= 130;
+  const l = ["luna", "ra"].flatMap(kim => (Array.isArray(r?.[kim]) ? r[kim] : []).map(temiz).filter(uygun).slice(0, 12).map(soz => ({ kim, soz })));
+  const at = (Array.isArray(r?.atisma) ? r.atisma : []).filter(Array.isArray).map(a => a.filter(x => Array.isArray(x) && KEDI[x[0]] && uygun(temiz(x[1]))).map(x => [x[0], temiz(x[1])])).filter(a => a.length > 1 && a.length < 5).slice(0, 8);
+  return l.length + at.length ? { l, at } : null;
+}

@@ -167,7 +167,16 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
 
-### Akıllı ev ve gün şeridi (v8.33.0)
+### Yaşayan ev: Luna, Ra ve çizgi roman (v8.34.0)
+- Ana ekranda JARVIS kutusunun **üstü** `js/yasayan-ev.js` ile çizilir; altı değişmedi. Gün şeridi (`yay`) kaldırıldı, sıradaki durak evde parlayan odanın etiketindedir.
+- `js/ev-cizim.js` yalnız çizim (odalar, hava, `OLAY` yaramazlıkları, çizgi roman kareleri), `js/kedi-soz.js` yalnız söz. Yeni yaramazlık: `OLAY` satırı ekle, aynı kimlikle `OLAY_SOZ` yaz.
+- Gerçek veriler `anaekran.js` `ustVeri()` içinde toplanır. Hava `simdikiHava()`, çatıdaki kar `karBirikimi()` (son 18 saat). Odadaki insanlar plandan tahmindir, konum değildir.
+- Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.** Gebelikte ağırlık ve efekt karesi çıkmaz (`nazik`).
+- Görünüm: 07-10 ve 18-21 çizgi roman, kalan saatlerde ev. Seçim `arslanlife_ust` anahtarında, telefona özel.
+- Günlük taze sözler tek Gemini isteğidir (`arslanlife_kedi_soz`); isteğe yalnız gün ve hava girer.
+- Kediler üç boyutlu oyuncak görünümlü çizimdir (kişi on taslaktan seçti, fotoğraf kesiği istemedi). `kedi/*.webp` ve `js/kedi-poz.js` dosyalarını `tools/kedi_ciz.mjs` üretir; elle değiştirme, çizimi değiştirip betiği yeniden çalıştır. Işık önceden işlenir, çünkü canlı SVG süzgeci telefonu yorar. Pozlar: otur, tostum, kivrik, kos, pati, bakan, sarkan; kuyruk, bacak, pati ve göz kapağı ayrı katmandır.
+
+## Akıllı ev ve gün şeridi (v8.33.0)
 - Veri `rooms/{oda}/radar` içinde (`scripts/ev_veri.py`): `evdurum`, `evgecmis`, `evkayit` (yalnız betik), `evkomut`, `evsonuc`. Depoya ve günlüğe ev verisi yazma. İlk ana dal taraması `data/smarthome*.json` dosyalarını siler; geçmiş önce Firestore'a taşınır.
 - Komut akışı: uygulama adımları `evkomut` içine bırakır, `smarthome-control.yml` yalnız rastgele kimliği alır (çalıştırma kayıtları herkese açık, "Evden çıkıyoruz" görünmesin), betik `IZINLI` listesinden geçirir, sonucu `evsonuc` içine yazar. 15 dakikadan eski komut çalışmaz.
 - `donuk`: PetKit pınarı yalnız Bluetooth'la konuşur. Bütün ölçümler 24 saatten uzun aynı kalırsa değerler güncel sayılmaz; ekran, JARVIS ve ev grubu "bilinmiyor" der.
