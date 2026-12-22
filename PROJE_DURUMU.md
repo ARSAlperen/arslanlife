@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Sürükle birleştir, eşinin gözünden (v8.28.0)
+- `birlestir.js`: kutuya basılı tut, başka kutuya ya da alttaki "eşin için" şeridine bırak. Bırakmak iş yapmaz, `birlesim` paneli açılır. Hazır çiftler `IKILI`, eşe gidecek sözler `ESE` içinde; tanımsız çiftte JARVIS önerir. Taşırken kutular yeniden çizilmez (`kkSuruklemeAyar`).
+- Eşin fotoğrafına dokununca `goz` paneli açılır. Yalnız ortak veriyi okur; sürpriz sözü geçen iş ve etkinlik gösterilmez. `shared.gunDurum` her telefonun günlük kısa durumudur (öğün sayısı, su, hareket); kilo, kalori ve not yazılmaz.
 
 ### Kokpit ana ekran ve canlı konuşma (v8.27.0)
 - `anaekran.js`: gökyüzü, tek cümle + düğme (`an()`, kural tabanlı), gün yayı, tek "Bugün" listesi (geciken ve eşin işi kapalı satır), beden halkaları, eş satırı, canlı kutular ve alttan açılan panel. Çizim `renderHomeAlerts()` içinden gelir. Klasik ekran `#klasikEv` içinde durur, Ayarlar'dan seçilir (`arslanlife_klasik_ev`, telefona özel). İlke: ana ekrandan işlev eksiltilmez.

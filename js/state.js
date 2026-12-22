@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.27.0 (22 Ara 15:02 — Kokpit ana ekran ve JARVIS'le canlı konuşma)";
+export const APP_VERSION = "8.28.0 (22 Ara 15:10 — Sürükle birleştir ve eşinin gözünden)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

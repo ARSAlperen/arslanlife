@@ -1635,3 +1635,15 @@ body.kk-panel-acik .edge-dock-zone, body:has(#canliEkran) .edge-dock-zone { disp
 .cn-son { flex: 1; overflow-y: auto; }
 .cn-son p { font-size: 16px; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { .kk-yagmur, .kk-kar, .kk-kalpkart > span, .kk-jarvis.acil .bnav-icon, .kk-cek { animation: none; } }
+/* Sürükle birleştir, eşinin gözünden */
+#kkKutular [data-kutu], .kk-av { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.kk-av { cursor: pointer; }
+.kk-kalkti { opacity: 0.3; }
+.kk-hayalet { position: fixed; left: 0; top: 0; z-index: 60; margin: 0; pointer-events: none; background: #26315c; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
+.kk-hedef { outline: 3px solid #f472b6; outline-offset: 2px; }
+#kkEseBirak { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 100px); z-index: 55; max-width: 448px; margin: 0 auto; padding: 17px; border-radius: 18px; background: #be185d; text-align: center; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
+.kk-goz { margin: 8px 0 12px; font-size: 16px; line-height: 1.4; }
+.kk-ucdurum { display: flex; gap: 8px; margin-bottom: 8px; }
+.kk-ucdurum div { flex: 1; padding: 10px 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); text-align: center; }
+.kk-ucdurum span, .kk-ucdurum b { display: block; font-size: 13px; }
+.kk-ucdurum span { font-size: 19px; }
