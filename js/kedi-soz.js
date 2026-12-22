@@ -8,6 +8,7 @@ export const KEDI = {
 // Yaramazlık anlarının sözleri; anahtar, js/ev-cizim.js içindeki OLAY kimliğidir.
 export const OLAY_SOZ = {
   pervaz: ["Buradan bütün ev görünüyor. Hepiniz denetim altındasınız.", "En yüksek yer benim. Tapusu yok ama kimse itiraz etmedi.", "Aşağıdakilere bakıyorum. Beğenmedim."],
+  tuvalet: ["Meşgul. Kapıyı kapatın.", "Bu evin tek kapısız banyosu bana denk geldi.", "Az önce gerçekten buradaydım. Makine beni ihbar etmiş."],
   minder: ["Bu minder benim şeklimi aldı. Artık geri vermem.", "Meşgulüm. Duruyorum.", "Beş dakika dinleneyim, akşama kadar sürer."],
   besik: ["Yatağı denedim, tam benlik olmuş. Bebeğe de yer açarım belki.", "Beşik nöbetindeyim. Uyuyarak bekliyorum.", "Oğlan gelene kadar burayı ısıtıyorum, hizmet bedava."],
   tezgah: ["Tadına baktım, tuzu eksik.", "Tezgâha çıkmadım. Tezgâh altıma geldi.", "Kapağı ben açmadım. Rüzgâr. Evin içinde. Olur öyle."],
@@ -73,6 +74,9 @@ export function yardimSozleri(o) {
   (GUN_SOZ[o.gun] || []).forEach(([kim, soz]) => ek(7, kim, soz));
   if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
   if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
+  if (o.toz) ek(7, "luna", `Evin havası tozlu, ölçü ${sayiTr(o.toz)}. İki kere hapşırdım, üçüncüsü sana.`, "🌬️ Havaya bak", "openApp('akilliev')");
+  if (o.bitki) ek(o.bitkiGec ? 6 : 5, "ra", `${o.bitki} ${o.bitkiGec ? "susuz kalmış, boynunu büktü. Yapraklarını ben ısırmadım" : "bugün su bekliyor. Ben saksıya bakarım, içmem"}.`, "💧 Suladım", "evSula()");
+  if (o.parca) ek(5, "luna", `Bebek odasına bu hafta ${o.parca} geldi. Önce ben denedim. ${o.kalanParca ? `${o.kalanParca} parça kaldı.` : "Oda tamam."}`, "👶 Odaya bak", "openApp('gebelik')");
   if (o.mamaAz) ek(8, "luna", "Mama azalıyor. Bunu gülerek söylemiyorum.", "🛒 Listeme bak", "kkPanel('liste')");
   if (o.not) ek(8, "luna", `${o.es} sana not bırakmış. Zarfı ben taşıdım, içini Ra okudu.`, "✉️ Zarfı aç", "kkPanel('evposta')");
   if (o.fatura) ek(7, "luna", `${o.fatura.ad}: ${o.fatura.kalan < 0 ? `${-o.fatura.kalan} gün geçti` : o.fatura.kalan === 0 ? "son gün bugün" : `${o.fatura.kalan} gün kaldı`}. Mama parasından kısmayın.`, "Faturayı aç", "kkPanel('ev')");
@@ -91,7 +95,7 @@ export function yardimSozleri(o) {
   else if (o.sporAd && s < 21) ek(4, "luna", `Bugün ${o.sporAd} var. Sen kaldır, ben sayarım.`, "🏋️ Spora bak", "openApp('spor')");
   if (o.supurge) ek(6, "ra", "Süpürge işe çıktı. Ben de üstüne çıktım.", "Evi gör", "openApp('akilliev')");
   if (o.lunaKilo) ek(2, "luna", `${sayiTr(o.lunaKilo, 1)} kiloyum. Bu kilo değil, karizma.`);
-  if (o.hafta) ek(3, "luna", `Bebek ${o.hafta} haftalık oldu. Odasını her gün kontrol ediyorum, en çok da yatağını.`, "👶 Odaya bak", "openApp('gebelik')");
+  if (o.hafta && !o.parca) ek(3, "luna", `Bebek ${o.hafta} haftalık oldu. Odasını her gün kontrol ediyorum, en çok da yatağını.`, "👶 Odaya bak", "openApp('gebelik')");
   if (o.film && s >= 18) ek(3, "ra", `Bu akşam ${o.film} izleyelim. Kucak dolu olacak, haberiniz olsun.`, "🎬 Bu akşam", "aksamAc()");
   if (o.kitap && s >= 20) ek(2, "luna", `${o.kitap} yarım kalmış. Aç, ben tam sayfanın üstüne otururum.`, "📚 Kitaplık", "openApp('kitap')");
   if (s >= 23 || s < 5) ek(5, "luna", "Saat geç oldu. Işığı kapat, yatağın ortası zaten dolu.");

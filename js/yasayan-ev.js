@@ -1,11 +1,12 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.35.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.35.0";
-import { showToast } from "./ui.js?v=8.35.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.35.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.35.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.35.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.36.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.36.0";
+import { showToast } from "./ui.js?v=8.36.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.36.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.36.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.36.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.36.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -44,10 +45,11 @@ function uygunlar(kim) {
 }
 const olur = (x) => { const n = veri.kisiler.filter(k => k.oda === x.oda).length; return !(x.ne && !x.ne(veri)) && !(x.bos && n) && (!n || (YAN.has(x.id) && n === 1)); };
 // Sebebi olan sahne (küs, zarf, çalınan iş) rastgele sahnenin önüne geçer.
-const zorunlu = (kim) => { const h = veri.hayat || {}; return kim === "luna" ? (h.kus ? HAYAT.kus : h.posta ? HAYAT.posta : null) : h.calinti ? HAYAT.calinti : null; };
+const zorunlu = (kim) => { const h = veri.hayat || {}; return kim === "luna" ? (h.kus ? HAYAT.kus : h.tuvalet ? HAYAT.tuvalet : h.posta ? HAYAT.posta : null) : h.calinti ? HAYAT.calinti : null; };
 function olaySec(kim) { const z = zorunlu(kim); if (z) { an[kim] = z; return; } const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
 function kedilerCiz() { return an.iki ? olayCiz(an.iki) : [an.luna, an.ra].filter(Boolean).map(olayCiz).join(""); }
 function sahneDegis() {
+  if (an.luna?.id === "tuvalet" && !an.iki) { lunaTuvaletBitti(veri.hayat.tuvalet); veri.hayat.tuvalet = 0; }
   const kalan = soz?.sahne ? soz.kim : ""; // yerinden söz eden kedi, sözü ekrandayken yerinden kalkmaz
   if (an.iki) { an.iki = null; olaySec("luna"); olaySec("ra"); }
   else if (!kalan && !zorunlu("luna") && !zorunlu("ra") && Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
@@ -150,7 +152,7 @@ function evYaz() {
   if (veri.kisiler.some(x => x.oda === "yatak")) lamba.yatak = 0;
   ["calisma", "mutfak", "salon", "spor", "bebek"].forEach(o => {
     const l = veri.kisiler.filter(x => x.oda === o);
-    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !x.hamile ? "halter" : "", x.hamile)).join("") };
+    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : o === "salon" ? 42 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !x.hamile ? "halter" : "", x.hamile)).join("") };
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };
@@ -161,7 +163,7 @@ const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
   ["luna", "ra"].forEach(k => { const z = zorunlu(k); if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });

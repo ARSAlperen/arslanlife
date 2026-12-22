@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.35.0 (22 Ara 19:48 — Yaşayan ev paket 1)";
+export const APP_VERSION = "8.36.0 (22 Ara 19:56 — Yaşayan ev: dolan odalar, haftalık bebek odası, buzdolabı kapısı, fotoğraf çerçevesi, saksı ve evin havası)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
