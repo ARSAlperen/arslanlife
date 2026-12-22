@@ -58,6 +58,6 @@ jobs:
             echo "Akıllı ev verisinde değişiklik yok."
           else
             git commit -m "chore: Akıllı ev özeti ve log güncellendi"
-            git pull --rebase origin main || true
+            git pull --rebase origin "${{ github.ref_name }}" || true
             git push
           fi
