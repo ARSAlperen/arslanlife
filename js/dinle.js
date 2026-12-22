@@ -83,27 +83,30 @@ export function enerjiUyar(t, mood) {
 // Ruh hali: kişi tek dokunuşla seçer, seçimi saat dilimine göre öğrenilir.
 export const RUH = {
   hareketli: { ikon: "⚡", ad: "Hareketli", mood: "Enerjik", enerji: [4, 5], tarif: "uyandıran, neşeli, enerjisi yüksek; 115-135 BPM" },
-  ritim: { ikon: "🚶", ad: "Rahat ritim", mood: "Yolculuk", enerji: [2, 4], tarif: "yürüyüş temposunda, kafa sallatan rahat groove: reggae, funk, soul, indie pop; 85-110 BPM, ne uyutan ne yoran" },
+  viking: { ikon: "⚔️", ad: "Viking", mood: "Yolculuk", enerji: [2, 5], kisi: "alperen", grup: "Epik / Folk", dil: "İskandinav dilleri ve İngilizce; Türkçe koyma. Bir sanatçıdan en çok 2.", tarif: "epik İskandinav: savaş davulları, boğaz şarkısı, dark Nordic folk, Viking metal, destansı koro (SKÁLD, Heilung, Wardruna, Danheim çizgisi); güç ve yol hissi versin" },
+  ritim: { ikon: "🚶", kisi: "zeynep", ad: "Rahat ritim", mood: "Yolculuk", enerji: [2, 4], tarif: "yürüyüş temposunda, kafa sallatan rahat groove: reggae, funk, soul, indie pop; 85-110 BPM, ne uyutan ne yoran" },
   sakin: { ikon: "🌙", ad: "Sakin", mood: "Sakin", enerji: [1, 2], tarif: "yumuşak, sıcak, dingin; 60-90 BPM, kasvetsiz" },
   odak: { ikon: "🎯", ad: "Odak", mood: "Odaklanma", enerji: [1, 3], tarif: "çalışırken dikkat dağıtmayan, sözsüz ya da az sözlü, akışta tutan" },
   tempolu: { ikon: "🔥", ad: "Tempolu", mood: "Antrenman", enerji: [4, 5], tarif: "ağırlık antrenmanı için güçlü vuruşlu, 125-165 BPM; dinleyicinin hareketli favorilerine tarzca yakın" }
 };
-export const ruhlar = () => Object.keys(RUH).filter(k => k !== "tempolu" || !getProfileGoal().pregnant);
+export const ruhlar = () => Object.keys(RUH).filter(k => (k !== "tempolu" || !getProfileGoal().pregnant) && (!RUH[k].kisi || RUH[k].kisi === (state.config.profile || "alperen")));
+// Favori bu ruh haline uyuyor mu? Viking gibi türe bağlı olanlarda enerji değil tür belirler.
+export const ruhaUyar = (t, k) => { const r = RUH[k]; return r.grup ? grupOku(t) === r.grup : t.enerji ? t.enerji >= r.enerji[0] && t.enerji <= r.enerji[1] : t.mood === r.mood; };
 
 // Saat ve günün programına göre neredeyiz; ruh = ilk öneri, öğrenilen seçim onun yerine geçer.
 export function simdiNe(d = new Date()) {
-  const h = d.getHours() + d.getMinutes() / 60, haftaSonu = [0, 6].includes(d.getDay());
+  const h = d.getHours() + d.getMinutes() / 60, haftaSonu = [0, 6].includes(d.getDay()), ara = state.config.profile === "zeynep" ? "ritim" : "sakin";
   if (state.spor.activeSession) return { k: "spor", ikon: "🏋️", ad: "Antrenman", ruh: "tempolu" };
   if (h < 5 || h >= 23) return { k: "gece", ikon: "🌙", ad: "Gece", ruh: "sakin" };
-  if (haftaSonu && h < 17) return h < 11 ? { k: "haftasonu_sabah", ikon: "☕", ad: "Hafta sonu sabahı", ruh: "ritim" } : { k: "haftasonu", ikon: "🌤️", ad: "Hafta sonu", ruh: "hareketli" };
+  if (haftaSonu && h < 17) return h < 11 ? { k: "haftasonu_sabah", ikon: "☕", ad: "Hafta sonu sabahı", ruh: ara } : { k: "haftasonu", ikon: "🌤️", ad: "Hafta sonu", ruh: "hareketli" };
   if (h < 9.5) return state.config.profile !== "zeynep" && h >= 7.5 ? { k: "yol", ikon: "🚗", ad: "İşe giderken", ruh: "hareketli" } : { k: "sabah", ikon: "☀️", ad: "Güne başlarken", ruh: "hareketli" };
   if (h < 17) return { k: "is", ikon: "💻", ad: "Çalışırken", ruh: "odak" };
   if (h < 21) {
     const p = antrenmanPlani();
     if (!p.gebe && p.ad !== "Antrenman" && !state.spor.history.some(x => x.date === todayISO())) return { k: "spor", ikon: "🏋️", ad: `Spor: ${p.ad}`, ruh: "tempolu" };
-    if (h < 19) return { k: "donus", ikon: "🚗", ad: "Eve dönüş", ruh: "ritim" };
+    if (h < 19) return { k: "donus", ikon: "🚗", ad: "Eve dönüş", ruh: "hareketli" };
   }
-  return { k: "aksam", ikon: "🍷", ad: "Akşam", ruh: "ritim" };
+  return { k: "aksam", ikon: "🍷", ad: "Akşam", ruh: ara };
 }
 
 // music.ruh: { say: {dilim: {ruh: puan}}, not: {ruh: {iyi, kotu}}, son }
@@ -179,16 +182,16 @@ export async function havuzDoldur(ruh, zorla = false) {
   const kisi = state.config.profile;
   try {
     const m = state.music, not = ruhKayit().not[ruh] || {}, b = bilinenler();
-    const ornek = m.favorites.filter(t => t.enerji >= RUH[ruh].enerji[0] && t.enerji <= RUH[ruh].enerji[1]).slice(0, 12);
+    const ornek = m.favorites.filter(t => ruhaUyar(t, ruh)).slice(0, 12);
     const ham = await callGemini([{ text: `Sen DJ YK'sın. Dinleyicinin DAHA ÖNCE DUYMADIĞI 30 şarkı bul. Ruh hali: ${RUH[ruh].ad} (${RUH[ruh].tarif}).
 Amaç yeni şeyler keşfettirmek: favorilerini geri verme. Zevkini yalnız yön olarak kullan; aynı sahneden, dönemden ya da prodüksiyondan ona yeni gelecek isimlere git. En çok 4 şarkı tanıdığı sanatçılardan olabilir, onlar da az bilinen parçaları.
-${zevkIstemi()}
+${RUH[ruh].grup ? "Ruh halinin türü, aşağıdaki genel zevkten önce gelir; bu türün dışına çıkma.\n" : ""}${zevkIstemi()}
 ${ornek.length ? `Bu ruh halindeki favorileri (YAZMA, yön için): ${ornek.map(satir).join(", ")}.` : ""}
 ${not.iyi?.length ? `Bu ruh halinde beğendiği listelerden: ${not.iyi.slice(0, 12).join(", ")}. Bu yönü sürdür.` : ""}
 ${not.kotu?.length ? `Bu ruh halinde beğenmediği listelerden: ${not.kotu.slice(0, 12).join(", ")}. Bu yönden uzaklaş.` : ""}
 ${eldeki.length ? `Bunları yazma: ${eldeki.map(satir).join(", ")}.` : ""}
 ${getProfileGoal().pregnant ? "Dinleyici hamile: sert ve agresif şarkı koyma." : ""}
-Türkçe ve yabancı karışık. Her sanatçıdan en çok 1. Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. enerji 1-5.
+${RUH[ruh].dil || "Türkçe ve yabancı karışık. Her sanatçıdan en çok 1."} Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. enerji 1-5.
 SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","enerji":3}]}` }], true, { preferLite: true, fast: true, maxOutputTokens: 3000, temperature: 0.95 });
     const aday = adaylar(extractJsonObject(ham)?.tracks).filter(t => !b.has(iz(t)));
     const { accepted } = await sarkiDogrula(aday, 20);
@@ -239,8 +242,7 @@ export function hazirListe(an = simdiNe(), ruh = ruhSimdi(an)) {
   const m = state.music;
   if (an.k === "spor" && ruh === "tempolu" && m.antrenmanGunu === todayISO() && m.lastRecs.some(t => t.bolum)) return m.lastRecs;
   const havuzdan = havuzYeni(ruh);
-  const [a, b] = RUH[ruh].enerji;
-  const fav = m.favorites.filter(t => (t.enerji ? t.enerji >= a && t.enerji <= b : t.mood === RUH[ruh].mood) && !engelliMi(t))
+  const fav = m.favorites.filter(t => ruhaUyar(t, ruh) && !engelliMi(t))
     .map(t => [karma(`${todayISO()}${ruh}${kaydir}${sarkiAnahtar(t)}`), t]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   // Sporda sevdiği tempoya yakın kalmak ister, orada iki tanıdık fazla girer.
   let bildik = YENILIK[yenilikSimdi()].bildik + (ruh === "tempolu" && yenilikSimdi() === "yeni" ? 2 : 0);
