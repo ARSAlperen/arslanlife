@@ -1396,6 +1396,7 @@ export function clearSmartHomePat() {
 
 function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
   let notified = false;
+  const basla = Date.now() - 15000; // önceki komutun sonucu bu komutun sanılmasın
   [25000, 45000, 75000, 110000, 150000].forEach(ms => {
     setTimeout(async () => {
       if (notified) return;
@@ -1409,9 +1410,9 @@ function scheduleRefreshAfterDispatch(prevUpdatedAt, workflowFile = "") {
             if (wr.ok) {
               const wd = await wr.json();
               const run = (wd.workflow_runs || [])[0];
-              if (run && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
+              if (run && Date.parse(run.created_at) >= basla && run.status === "completed" && run.conclusion && run.conclusion !== "success") {
                 notified = true;
-                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast("⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
+                window._lastShCmdFailUrl = run.html_url || `https://github.com/${GH_REPO}/actions/workflows/smarthome-control.yml`; renderSmartHomeView(); showToast(workflowFile === "smarthome.yml" ? "⚠️ Tarama tamamlanamadı, son bilinen durum gösteriliyor" : "⚠️ Komut cihaz tarafından reddedildi — log linki ekrana eklendi", { type: "error", duration: 6000 });
                 return;
               }
             }
@@ -1449,7 +1450,7 @@ export async function triggerLiveSmartHomeFetch() {
     });
     if (r.status === 204 || r.ok) {
       showToast("🚀 Canlı tarama başladı — ~25 sn içinde ekran otomatik yenilenecek", { type: "success" });
-      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
+      scheduleRefreshAfterDispatch(prevTs, "smarthome.yml");
     } else {
       showToast(`GitHub tetikleme hatası (${r.status}) — Token Actions:Read&Write yetkisini kontrol et`, { type: "error" });
     }
@@ -1572,7 +1573,7 @@ export async function sendSmartHomeCommand(device, action, label) {
       logSmartHomeAction(device, label, "command");
       showToast(`✅ "${label}" kuyruğa alındı (~20-30 sn içinde uygulanır)`, { type: "success" });
       renderSmartHomeView();
-      scheduleRefreshAfterDispatch(prevTs);
+      scheduleRefreshAfterDispatch(prevTs, "smarthome-control.yml");
     } else {
       showToast(`Komut hatası (${r.status}) — Token yetkisini kontrol et`, { type: "error" });
     }

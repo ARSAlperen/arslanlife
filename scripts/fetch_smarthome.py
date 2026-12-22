@@ -18,6 +18,7 @@ import datetime
 import json
 import re
 import os
+import statistics
 import urllib.request
 
 OUTPUT_PATH = os.path.join("data", "smarthome.json")
@@ -49,7 +50,55 @@ def send_ntfy(title: str, message: str, priority: int = 4, tags=None):
         with urllib.request.urlopen(req, timeout=12) as resp:
             print(f"ntfy sent ({resp.status}): {title}")
     except Exception as e:
-        print(f"ntfy warning: {e}")
+        print(f"ntfy warning: {type(e).__name__}")
+
+
+TR = datetime.timezone(datetime.timedelta(hours=3))
+KEDI_GUN = 14
+
+
+def kedi_ziyaretleri(kayitlar, isimler):
+    """Kum kabı kayıtlarından günlük ziyaret sayısı ve gerçek tartım çıkarır (yalnız kedi ziyaretleri, tür 1)."""
+    simdi = datetime.datetime.now(TR)
+    z = []
+    for k in kayitlar:
+        try:
+            if int(k.get("record_type") or 0) != 1:
+                continue
+            bas = float(k.get("start_time") or 0)
+        except (TypeError, ValueError):
+            continue
+        if bas <= 0:
+            continue
+        kg = k.get("weight")
+        kg = float(kg) if isinstance(kg, (int, float)) and 1 <= kg <= 15 else None
+        z.append((datetime.datetime.fromtimestamp(bas / 1000 if bas > 1e11 else bas, tz=TR), kg, isimler.get(k.get("cat_id")) or ""))
+    z.sort(key=lambda x: x[0])
+    gunler = {}
+    for t, kg, _ in z:
+        g = gunler.setdefault(t.strftime("%Y-%m-%d"), {"ziyaret": 0, "kilolar": []})
+        g["ziyaret"] += 1
+        if kg:
+            g["kilolar"].append(kg)
+    gunler = {g: {"ziyaret": v["ziyaret"], "kilo": round(statistics.median(v["kilolar"]), 2) if v["kilolar"] else None} for g, v in gunler.items()}
+
+    def orta(degerler):
+        return round(statistics.median(degerler), 2) if len(degerler) >= 3 else None
+
+    uc_gun = simdi - datetime.timedelta(days=3)
+    bugun = simdi.strftime("%Y-%m-%d")
+    tam = [v["ziyaret"] for g, v in gunler.items() if g != bugun]
+    son = [x for x in z if x[0].strftime("%Y-%m-%d") == bugun]
+    return {
+        "gunler": gunler,
+        "bugun": gunler.get(bugun, {}).get("ziyaret", 0),
+        "son": son[-1][0].strftime("%H:%M") if son else "",
+        "son24": sum(1 for t, _, _ in z if t >= simdi - datetime.timedelta(hours=24)) if z else None,
+        "ortalama": round(sum(tam) / len(tam), 1) if len(tam) >= 5 else None,
+        "kilo": orta([kg for t, kg, _ in z if kg and t >= uc_gun]),
+        "onceki_kilo": orta([kg for t, kg, _ in z if kg and t < uc_gun]),
+        "kediler": {ad: orta([kg for t, kg, a in z if kg and a == ad and t >= uc_gun]) for ad in {a for _, _, a in z if a}},
+    }
 
 
 # 1) NEAKASA (Kedi Kumu)
@@ -157,7 +206,7 @@ async def fetch_neakasa():
                 try:
                     status_obj = await _call_maybe(client.get_status, dev_name)
                 except Exception as se:
-                    print(f"Neakasa status warning: {se}")
+                    print(f"Neakasa status warning: {type(se).__name__}")
 
             cats = []
             for cname in ("list_cats", "get_cats"):
@@ -165,38 +214,17 @@ async def fetch_neakasa():
                     try:
                         cats = await _call_maybe(getattr(client, cname), dev_name) or []
                     except Exception as ce:
-                        print(f"Neakasa cats warning: {ce}")
+                        print(f"Neakasa cats warning: {type(ce).__name__}")
                     break
 
             records = []
-            rec_candidates = [
-                m for m in dir(client)
-                if not m.startswith("_")
-                and m.lower() != "get_status"
-                and any(k in m.lower() for k in ("record", "toilet", "daily", "visit", "history"))
-            ]
-            for rname in rec_candidates:
-                fn = getattr(client, rname, None)
-                if not callable(fn):
-                    continue
+            if hasattr(client, "get_toilet_records"):
                 try:
-                    res_r = await _call_maybe(fn, dev_name)
-                    if res_r:
-                        records = res_r if isinstance(res_r, list) else [res_r]
-                        print(f"Neakasa {rname} count:", len(records))
-                        break
-                except TypeError:
-                    try:
-                        today_d = datetime.date.today()
-                        res_r = await _call_maybe(fn, dev_name, today_d)
-                        if res_r:
-                            records = res_r if isinstance(res_r, list) else [res_r]
-                            print(f"Neakasa {rname}(today) count:", len(records))
-                            break
-                    except Exception:
-                        pass
-                except Exception:
-                    pass
+                    simdi = datetime.datetime.now(TR)
+                    bas = (simdi - datetime.timedelta(days=KEDI_GUN)).replace(hour=0, minute=0, second=0, microsecond=0)
+                    records = await _call_maybe(client.get_toilet_records, dev_name, int(bas.timestamp()), int(simdi.timestamp())) or []
+                except Exception as re_err:
+                    print(f"Neakasa records warning: {type(re_err).__name__}")
 
             return d, status_obj, cats, records
 
@@ -219,7 +247,6 @@ async def fetch_neakasa():
                 for sk, sv in sub.items():
                     raw.setdefault(sk, _clean_val(sv))
 
-        print("Neakasa status fields:", {k: v for k, v in raw_s.items() if not isinstance(v, (dict, list))})
         cat_dicts = [_to_dict(c) for c in (cats or [])]
         if cat_dicts:
             print("Neakasa cats count:", len(cat_dicts))
@@ -238,37 +265,16 @@ async def fetch_neakasa():
         sand_pct = _pick("sand_percent", "sand_level_percent", "litter_level_percent", "litter_percent", "sand_level", "litter_level")
         sand_state = _pick("sand_level_state", "litter_level_state", "sand_state")
         visits = _pick("visits_today", "today_visits", "toilet_count", "today_toilet_count", "clean_count", "use_times")
-        rec_weight = None
-        last_visit_str = ""
-        if records:
-            rec_dicts = [_to_dict(r) for r in records]
-            if rec_dicts:
-                print("Neakasa sample record fields:", sorted(rec_dicts[0].keys()))
-            today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-            today_recs = [rd for rd in rec_dicts if today_prefix in str(rd)]
-            if visits is None:
-                visits = len(today_recs) if today_recs else len(rec_dicts)
-            for rd in rec_dicts:
-                for wk in ("weight", "cat_weight", "weight_kg", "weight_g", "cat_weight_g", "weight_grams", "pet_weight", "avg_weight", "catWeight"):
-                    w_cand = rd.get(wk)
-                    if isinstance(w_cand, (int, float)) and w_cand > 0:
-                        rec_weight = round(w_cand / 1000.0, 2) if w_cand > 25 else round(float(w_cand), 2)
-                        break
-                if rec_weight:
-                    break
-            # Extract last visit HH:MM if timestamp exists
-            r0 = rec_dicts[0]
-            for tk in ("start_time", "end_time", "timestamp", "created_at", "time", "record_time"):
-                tv = r0.get(tk)
-                if isinstance(tv, (int, float)) and tv > 1000000000:
-                    ts_sec = tv / 1000.0 if tv > 100000000000 else tv
-                    dt_tr = datetime.datetime.fromtimestamp(ts_sec, tz=datetime.timezone(datetime.timedelta(hours=3)))
-                    last_visit_str = dt_tr.strftime("%H:%M")
-                    break
-                elif isinstance(tv, datetime.datetime):
-                    dt_tr = tv.astimezone(datetime.timezone(datetime.timedelta(hours=3))) if tv.tzinfo else tv
-                    last_visit_str = dt_tr.strftime("%H:%M")
-                    break
+        ziyaret = kedi_ziyaretleri([_to_dict(r) for r in records], {c.get("id"): str(c.get("name") or "").strip() for c in cat_dicts})
+        rec_weight = ziyaret["kilo"]
+        last_visit_str = ziyaret["son"]
+        if ziyaret["gunler"]:
+            visits = ziyaret["bugun"]
+        for c in cat_dicts:
+            olculen = ziyaret["kediler"].get(str(c.get("name") or "").strip())
+            if olculen:
+                c["weight"] = olculen
+        print(f"Neakasa: {len(records)} kayıt, {len(ziyaret['gunler'])} günde kedi ziyareti")
 
         # Cat weights from list_cats(), records, or status
         cat_metrics = []
@@ -350,19 +356,24 @@ async def fetch_neakasa():
             "summary": summary,
             "metrics": metrics,
             "alertText": alert_text,
+            "_gunler": ziyaret["gunler"],
             "_telemetry": {
                 "sand_percent": sand_pct if isinstance(sand_pct, (int, float)) else None,
                 "bucket_full": bool(bin_full),
                 "needs_cleaning": bool(needs_cleaning),
                 "visits_today": int(visits) if isinstance(visits, (int, float)) else None,
                 "cat_weight_kg": cat_w,
+                "visits_24h": ziyaret["son24"],
+                "visits_avg": ziyaret["ortalama"],
+                "weight_before": ziyaret["onceki_kilo"],
+                "weight_now": rec_weight,
                 "cats": {k: v for k, v in cats_map.items() if v is not None} if cats_map else None,
                 "state": op_raw or None,
             },
         }
     except Exception as e:
-        print(f"Neakasa error: {e}")
-        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+        print(f"Neakasa error: {type(e).__name__}")
+        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
 
 
 # 2) PETKIT (Kedi Su Pınarı)
@@ -398,17 +409,13 @@ async def fetch_petkit():
                 f_raw = dict(fountain.__dict__)
             # Flatten ALL nested dicts (e.g. electricity, status, state, settings)
             flat = dict(f_raw)
-            nested_keys = []
             for k1, v1 in f_raw.items():
                 if isinstance(v1, dict):
-                    nested_keys.append(k1)
                     for k2, v2 in v1.items():
                         flat.setdefault(k2, v2)
                         if isinstance(v2, dict):
                             for k3, v3 in v2.items():
                                 flat.setdefault(k3, v3)
-            print("Petkit nested sections:", nested_keys)
-            print("Petkit battery/drink keys:", {k: v for k, v in flat.items() if any(w in k.lower() for w in ("bat", "elec", "drink", "record", "filter", "lack", "mode")) and not isinstance(v, (dict, list))})
 
             lack_water = bool(flat.get("lack_warning") or flat.get("water_lack") or flat.get("lack_warning_state"))
             breakdown = bool(flat.get("breakdown_warning") or flat.get("error_code"))
@@ -498,8 +505,8 @@ async def fetch_petkit():
                 },
             }
     except Exception as e:
-        print(f"Petkit error: {e}")
-        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+        print(f"Petkit error: {type(e).__name__}")
+        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
 
 
 # 3) ROBOROCK (Akıllı Süpürge)
@@ -548,17 +555,15 @@ async def fetch_roborock():
                             st = v1.status
                             await asyncio.wait_for(st.refresh(), timeout=12)
                             status_dict = dataclasses.asdict(st) if dataclasses.is_dataclass(st) else getattr(st, "__dict__", {})
-                            print("Roborock status fields:", {k: v for k, v in status_dict.items() if v is not None and not isinstance(v, (dict, list))})
                         except Exception as se:
-                            print(f"Roborock live status warning: {se}")
+                            print(f"Roborock live status warning: {type(se).__name__}")
                     if v1 and getattr(v1, "consumables", None):
                         try:
                             cs = v1.consumables
                             await asyncio.wait_for(cs.refresh(), timeout=10)
                             cons_dict = dataclasses.asdict(cs) if dataclasses.is_dataclass(cs) else getattr(cs, "__dict__", {})
-                            print("Roborock consumables:", {k: v for k, v in cons_dict.items() if v is not None})
                         except Exception as ce:
-                            print(f"Roborock consumables warning: {ce}")
+                            print(f"Roborock consumables warning: {type(ce).__name__}")
 
                     bat = status_dict.get("battery")
                     raw_err = status_dict.get("error_code")
@@ -671,7 +676,7 @@ async def fetch_roborock():
                 except Exception:
                     pass
         except Exception as dm_err:
-            print(f"Roborock DeviceManager fallback: {dm_err}")
+            print(f"Roborock DeviceManager fallback: {type(dm_err).__name__}")
 
         # Fallback to cloud home_data (works even without MQTT)
         home_data = None
@@ -698,8 +703,8 @@ async def fetch_roborock():
             "alertText": "" if online else f"🤖 {name} çevrimdışı!",
         }
     except Exception as e:
-        print(f"Roborock error: {e}")
-        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+        print(f"Roborock error: {type(e).__name__}")
+        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
 
 
 # 4) XIAOMI (Hava Temizleyici)
@@ -754,10 +759,10 @@ def fetch_xiaomi():
                 if found:
                     devices = found
                     country = r_code
-                    print(f"Xiaomi devices found in region={r_code}:", [(d.get("name"), d.get("model"), d.get("isOnline")) for d in devices])
+                    print(f"Xiaomi: {len(devices)} cihaz bulundu")
                     break
             except Exception as re_err:
-                print(f"Xiaomi region {r_code} check warning: {re_err}")
+                print(f"Xiaomi region {r_code} check warning: {type(re_err).__name__}")
         purifier = next(
             (d for d in devices if any(k in str(d.get("model", "")).lower() for k in ("airpurifier", "airp", "zhimi.air", "xiaomi.air"))),
             devices[0] if devices else None,
@@ -769,7 +774,6 @@ def fetch_xiaomi():
         name = purifier.get("name") or "Xiaomi Hava Temizleyici"
         did = str(purifier.get("did") or "")
         extra = purifier.get("extra") or {}
-        print("Xiaomi purifier info:", {"name": name, "model": purifier.get("model"), "online": online})
 
         model_l = str(purifier.get("model") or "").lower()
         is_cpa4 = "cpa4" in model_l
@@ -816,7 +820,6 @@ def fetch_xiaomi():
                 if isinstance(raw_resp, (bytes, str)):
                     raw_resp = json.loads(raw_resp)
                 res_list = (raw_resp or {}).get("result") or []
-                print("Xiaomi MiOT props:", [(r.get("siid"), r.get("piid"), r.get("value"), r.get("code")) for r in res_list if isinstance(r, dict)])
                 for r in res_list:
                     if not isinstance(r, dict) or r.get("code") != 0:
                         continue
@@ -854,7 +857,7 @@ def fetch_xiaomi():
                     elif si == 9 and pi == 1 and isinstance(val, (int, float)):
                         motor_rpm = int(val)
             except Exception as pe:
-                print(f"Xiaomi MiOT props warning: {pe}")
+                print(f"Xiaomi MiOT props warning: {type(pe).__name__}")
 
         metrics = [f"Durum: {'Açık' if power_on else ('Kapalı' if power_on is False else ('Çevrimiçi' if online else 'Çevrimdışı'))}"]
         if mode_label:
@@ -898,8 +901,8 @@ def fetch_xiaomi():
             },
         }
     except Exception as e:
-        print(f"Xiaomi error: {e}")
-        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+        print(f"Xiaomi error: {type(e).__name__}")
+        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
 
 
 # 5) PETZERO (Kedi Mama Aleti — Tuya / Smart Life Cloud)
@@ -917,19 +920,17 @@ def fetch_petzero():
         res = c.getstatus(device_id) or {}
         items = res.get("result") or []
         kv = {str(x.get("code", "")).lower(): x.get("value") for x in items if isinstance(x, dict)}
-        print("PetZero/Tuya status fields:", kv)
         # Also probe Tuya v2.0 shadow properties (camera feeders often expose food/portion DPs here)
         try:
             sh = c.cloudrequest(f"/v2.0/cloud/thing/{device_id}/shadow/properties") or {}
             sh_props = ((sh.get("result") or {}).get("properties")) or []
             if sh_props:
                 sh_kv = {str(p.get("code", "")).lower(): p.get("value") for p in sh_props if isinstance(p, dict)}
-                print("PetZero/Tuya v2 shadow props:", sh_kv)
                 for sk, sv in sh_kv.items():
                     if sk not in kv and sv is not None and sv != "":
                         kv[sk] = sv
         except Exception as sh_e:
-            print(f"PetZero/Tuya v2 shadow probe note: {sh_e}")
+            print(f"PetZero/Tuya v2 shadow probe note: {type(sh_e).__name__}")
         fault = kv.get("fault", 0)
         storage_st = str(kv.get("food_storage_status") or "").strip().lower()
         blocked = bool(kv.get("feed_block_status") or kv.get("feed_stuck_status"))
@@ -1042,8 +1043,8 @@ def fetch_petzero():
             },
         }
     except Exception as e:
-        print(f"PetZero/Tuya error: {e}")
-        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {str(e)[:80]}", "metrics": [], "alertText": ""}
+        print(f"PetZero/Tuya error: {type(e).__name__}")
+        return {"connected": False, "status": "warn", "summary": f"Bağlantı hatası: {type(e).__name__}", "metrics": [], "alertText": ""}
 
 
 
@@ -1164,6 +1165,11 @@ def update_history_log(devices, now_tr_iso, today_str):
         day["petzero"] = pzd
 
     hist["daily"][today_str] = day
+    for g, v in ((devices.get("neakasa") or {}).get("_gunler") or {}).items():
+        nd = hist["daily"].setdefault(g, {"runs": 0}).setdefault("neakasa", {})
+        nd["visitsMax"] = v["ziyaret"]
+        if v["kilo"]:
+            nd["weightLast"] = v["kilo"]
     if len(hist["daily"]) > 365:
         for old_k in sorted(hist["daily"].keys())[:-365]:
             del hist["daily"][old_k]
@@ -1252,7 +1258,7 @@ async def main():
 
     # Build 14-day rolling catHistory (Neakasa visits/weight + Petkit water + PetZero food)
     cat_history = list(prev.get("catHistory") or [])
-    today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    today_str = datetime.datetime.now(TR).strftime("%Y-%m-%d")
     nk = devices.get("neakasa") or {}
     pk = devices.get("petkit") or {}
     pz = devices.get("petzero") or {}
@@ -1283,21 +1289,21 @@ async def main():
         cat_history = [h for h in cat_history if h.get("date") != today_str]
         cat_history.append(entry)
         cat_history = cat_history[-14:]
+        for h in cat_history:
+            g = (nk.get("_gunler") or {}).get(h.get("date"))
+            if g:
+                h["visits"] = g["ziyaret"]
+                h["weightKg"] = g["kilo"] or h.get("weightKg")
 
     # Unified Cat Anomaly Analysis (14-day baseline)
     cat_anomalies = []
-    hist_visits = [h["visits"] for h in cat_history[:-1] if isinstance(h.get("visits"), (int, float))]
-    if visits_today is not None and len(hist_visits) >= 3:
-        avg_v = sum(hist_visits) / len(hist_visits)
-        if avg_v > 0 and abs(visits_today - avg_v) / avg_v >= 0.40:
-            direction = "arttı" if visits_today > avg_v else "azaldı"
-            cat_anomalies.append(f"🐾 Neakasa tuvalet sıklığı 14g ortalamaya ({avg_v:.1f}) göre {direction}: {visits_today:.0f} kez")
-    hist_weights = [h["weightKg"] for h in cat_history[:-1] if isinstance(h.get("weightKg"), (int, float))]
-    if weight_today is not None and len(hist_weights) >= 3:
-        avg_w = sum(hist_weights) / len(hist_weights)
-        if abs(weight_today - avg_w) >= 0.35:
-            diff_w = weight_today - avg_w
-            cat_anomalies.append(f"⚖️ Kedi kilosu 14g ortalamadan ({avg_w:.2f} kg) saptı: {weight_today:.2f} kg ({diff_w:+.2f} kg)")
+    kt = nk.get("_telemetry") or {}
+    v24, vort = kt.get("visits_24h"), kt.get("visits_avg")
+    if v24 is not None and vort and abs(v24 - vort) >= 2 and abs(v24 - vort) / vort >= 0.40:
+        cat_anomalies.append(f"🐾 Kedi son 24 saatte {v24} kez tuvalete gitti, olağan günü {vort:.0f} kez")
+    w_yeni, w_eski = kt.get("weight_now"), kt.get("weight_before")
+    if w_yeni and w_eski and abs(w_yeni - w_eski) >= 0.35:
+        cat_anomalies.append(f"⚖️ Kedinin kilosu {w_eski:.1f} kg'dan {w_yeni:.1f} kg'a geldi ({w_yeni - w_eski:+.1f} kg)")
     if water_issue and pk.get("alertText"):
         cat_anomalies.append(f"💧 Petkit Su Pınarı: {pk.get('alertText')}")
     if food_issue and pz.get("alertText"):
@@ -1319,7 +1325,7 @@ async def main():
 
     now_tr = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
     history_stats = update_history_log(devices, now_tr.isoformat(), now_tr.strftime("%Y-%m-%d"))
-    clean_devices = {k: {dk: dv for dk, dv in d.items() if dk != "_telemetry"} for k, d in devices.items()}
+    clean_devices = {k: {dk: dv for dk, dv in d.items() if not dk.startswith("_")} for k, d in devices.items()}
     out = {
         "updatedAt": now_iso(),
         "devices": clean_devices,

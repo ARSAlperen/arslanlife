@@ -83,8 +83,7 @@ async def cmd_petkit(action):
         fountain = next((e for e in entities if "water" in type(e).__name__.lower() or "fountain" in type(e).__name__.lower()), entities[0])
         dev_id = getattr(fountain, "id", None) or getattr(fountain, "device_id", None)
         dev_type = type(fountain).__name__
-        dev_nfo = getattr(fountain, "device_nfo", None)
-        print(f"Petkit target: {dev_type} (id={dev_id}, nfo={dev_nfo})")
+        print(f"Petkit target: {dev_type}")
 
         mode_map = {"mode_continuous": 1, "mode_intermittent": 2, "mode_battery": 3}
         if action in mode_map:
