@@ -278,3 +278,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Beslenme ayrı modüldür (`view-beslenme`, `renderBeslenme`). Verisi hâlâ `state.spor.nutrition` altındadır.
 - e-Nabız tahlilleri Vücut modülünün "Tahliller" sekmesindedir. Voleybol yalnız haftalık hedefi 0'dan büyükse görünür.
 - Korelasyon ekranı kaldırıldı; `buildCorrelationData` hafta raporu için duruyor.
+
+### Akıllı ev: kedi kayıtları ve kayıt gizliliği (v8.31.0 ile)
+- Neakasa ziyaretleri `get_toilet_records(cihaz, başlangıç, bitiş)` ile okunur; tarih aralığı zorunludur. Eski kod aralıksız çağırıp hatayı yutuyordu, bu yüzden ziyaret hep boştu ve kilo sabitti.
+- Kedi uyarısı yarım günü ortalamayla kıyaslamaz: son 24 saat ile önceki tam günler, son 3 gün ile öncesi karşılaştırılır.
+- Depo herkese açık: tarama betikleri kayıtlara cihaz durumu, ağ adı, adres, kamera bilgisi veya ham hata metni yazmaz. Yalnız sayı ve hata türü yazılır.
+- Petkit su pınarı verisi 18-22 Aralık arasında hiç değişmedi; buluttaki değer canlı kabul edilmemeli.
