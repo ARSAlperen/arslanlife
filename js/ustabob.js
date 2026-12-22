@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.20.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.20.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.20.0";
-import { showToast } from "./ui.js?v=8.20.0";
-import { alisveriseEkle } from "./liste.js?v=8.20.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.23.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.23.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.23.0";
+import { showToast } from "./ui.js?v=8.23.0";
+import { alisveriseEkle } from "./liste.js?v=8.23.0";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -45,7 +45,7 @@ export function ensureUstaBobState() {
   return ub;
 }
 
-function getActiveProject() {
+export function getActiveProject() {
   const ub = ensureUstaBobState();
   return ub.projects.find(p => p.id === ub.activeProjectId) || ub.projects[0];
 }
@@ -215,10 +215,10 @@ export function askBobQuick(promptText) {
   sendBobMessage();
 }
 
-export async function sendBobMessage() {
+export async function sendBobMessage(soru = "") {
   if (bobBusy) return;
   const inp = document.getElementById("bobInput");
-  const text = (inp ? inp.value : bobDraftText || "").trim();
+  const text = String(soru || (inp ? inp.value : bobDraftText) || "").trim();
   const imgB64 = bobPendingImgB64;
   const imgMime = bobPendingImgMime;
   if (!text && !imgB64) {

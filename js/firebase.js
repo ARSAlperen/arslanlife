@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.20.0";
+} from "./state.js?v=8.23.0";
 
 let db = null;
 let authUid = "";
@@ -305,6 +305,9 @@ function mergeSharedPayload(cloudData) {
     state.shared.smartHomeTaskAcks = onay;
   }
   state.shared.ogunKutusu = mergeById(state.shared.ogunKutusu || [], cs.ogunKutusu || []);
+  state.shared.jarvisPosta = mergeById(state.shared.jarvisPosta || [], cs.jarvisPosta || []);
+  state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
+  state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
   state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);
@@ -406,6 +409,8 @@ export async function verifySections() {
 export function profilHazir() {
   return !(state.config.firebaseRaw || "").trim() || profileSyncReady;
 }
+
+export const bolumYazmaHatasi = () => bolumHata;
 
 // Ortak kayıt buluttan en az bir kez okundu mu? Eski yerel kopya üzerinden toplu taşıma yapılmasın.
 export function ortakHazir() {
@@ -788,6 +793,7 @@ export async function initFirebase() {
       if (snap.exists()) {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
+        state.partnerNtfy = String(data.ntfyTopic || "");
         state.partnerFavoriler = (Array.isArray(data.music?.favorites) ? data.music.favorites : []).slice(0, 40).map(t => ({ title: t.title || "", artist: t.artist || "" }));
         // Ortak yemek planı eşin hedefine ve son günlerine de bakar (js/mutfak.js).
         const nb = data.spor?.nutrition || {};

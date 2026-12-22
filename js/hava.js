@@ -1,6 +1,6 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.20.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.20.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.20.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.23.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.23.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.23.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -425,6 +425,20 @@ export async function initHomeWeatherSilent(force = false) {
     }
   })();
   return silentFetchPromise;
+}
+
+// Bir günün saat saat yağış olasılığı (24 değer), veri yoksa boş dizi.
+export function saatlikYagis(isoDate) {
+  let h = currentWeatherData?.main?.hourly;
+  if (!h) {
+    try {
+      const all = getCache(), loc = getActiveLocationObj(), e = (loc && all[`${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`]) || Object.values(all)[0];
+      h = e?.main?.hourly || e?.data?.main?.hourly;
+    } catch {}
+  }
+  const out = [];
+  (h?.time || []).forEach((t, i) => { if (t.startsWith(isoDate)) out[Number(t.slice(11, 13))] = Math.round(h.precipitation_probability?.[i] ?? 0); });
+  return out;
 }
 
 export function getForecastForDate(isoDate) {

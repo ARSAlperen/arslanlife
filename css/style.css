@@ -1497,3 +1497,16 @@ body:not([data-ekran]) .jv-fab, body[data-ekran="home"] .jv-fab, body[data-ekran
 body.kb-open .jv-fab, body.akis-fullscreen .jv-fab, body.koc-acik .jv-fab { display: none; }
 /* Sağ kenardaki hızlı menü tutamacı açık pencerelerin düğmelerini örtmesin. */
 body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
+.jv-uzman { margin-top: 6px; padding: 9px 11px; border-radius: 11px; background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.35); }
+.jv-uzman .btn { margin-top: 7px; }
+.jv-is.sor { background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.45); }
+.jv-not.geri { opacity: 0.55; }
+.jv-posta { margin-top: 8px; border-color: rgba(236, 72, 153, 0.5); }
+.jv-cubuk { height: 6px; border-radius: 4px; margin-top: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.jv-cubuk i { display: block; height: 100%; background: var(--green); }
+.jv-is span { white-space: pre-line; }
+.jv-proje { margin-top: 10px; }
+.jv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.jv-form > * { min-width: 0; margin: 0; }
+.jv-form .genis { grid-column: 1 / -1; }
+.jv-ayrac { height: 1px; margin: 16px 0; background: rgba(255, 255, 255, 0.12); }

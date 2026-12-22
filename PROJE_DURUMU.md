@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,32 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Randevu, arama, proje, alışkanlık, kişiler (v8.23.0)
+- **Randevu** (`randevu.js`): her tür randevu `shared.events` içinde tek kayıttır (`cat: "Randevu"`, ek bilgi `ev.randevu`). Ajanda, brifing, Yaklaşanlar, 2 saat önceki uyarı ve Gebelik ekranındaki "Sıradaki" aynı kayıttan okur; başka yere kopya yazma. Yeni tür `RANDEVU_TUR` tablosuna eklenir. `aralikAy` doluysa zamanı gelince yenisi önerilir.
+- **Arama** (`jarvis-zihin.js` `kayitlar()`): bütün modüller tek satır biçimine çevrilir. Yeni modül eklenince buraya bir satır ekle.
+- **Proje** `shared.projeler`; adımlar `proje` alanı taşıyan sıradan görevlerdir. Görevi taşıyan ya da kopyalayan kod bu alanı korumalı.
+- **Ya olursa** `yaOlursa()`: hesabı uygulama yapar. "Ya ...sa" sorusunda Gemini'nin yazdığı diğer işler onaya düşer.
+- **Kişiler** `shared.kisiler`: her bilgi ayrı kayıt. **Alışkanlıklar** kayıttan hesaplanır, saklanmaz; kapatılanlar `jarvis.aliskanlikKapali`.
+- **Yapamadıkları** `jarvis.istekler`: kişisel kayıtta kalır, depoya yazılmaz; kişi panelden kopyalayıp geliştiriciye verir.
+- `ISLER` alanları: `sorarak` her zaman onay ister, `sessiz` günlüğe yazılmaz.
+
+### JARVIS yetki, plan, hedef, eş, takvim, günlük, bekçi (v8.22.0)
+- **Yetki** `jarvis.yetki[alan]` = `yap | sor | karisma`; alanlar `jarvis-is.js` `ALAN` tablosunda. Yeni iş eklerken bir alana yaz. Para ilk başta `sor`; ev cihazları hiçbir zaman `yap` olamaz. `sor` olan iş mesajda `pendingCmds[].istek` (JSON metni) olarak bekler, `jarvisOnayla` çalıştırır.
+- **Haftalık plan**: "Haftamı planla" sözü `PLAN` ile tanınır, dönen bütün işler yetkiden bağımsız onaya düşer (`hepsiSor`). Pazar 18:30 uyarısı `UYARI_TUR.hafta`.
+- **Günlük** `jarvis.gunluk`: son 150 iş, geri alma adımları yalnız son 40 işte. Mesajın içinde artık `geri` tutulmaz.
+- **Hedefler** `jarvis.hedefler`: kilo, yağ ve kitap kendi kaydından ölçülür, `elle` olan söylenerek ilerler. `hedefDenetle` haftada %1'den hızlı kilo vermeyi ve gebelikte kilo hedefini reddeder.
+- **Bağlantılar** `baglantilar()`: iki grupta da en az 6 gün ve belirgin fark yoksa susar; sebep iddia edilmez.
+- **Eşe not** `shared.jarvisPosta` (id ile birleşir). Bildirim, eşin profilindeki `ntfyTopic` ile gider (`state.partnerNtfy`).
+- **iPhone takvimi** `jarvis.takvim`: kestirme `başlangıç|bitiş|ad` satırlarını panoya koyar. Kayıt adları yalnız kişi açarsa saklanır (`takvimAd`).
+- **Sistem bekçisi** `sistemDurumu()`: betiklerin son çalışması GitHub'ın herkese açık API'sinden 12 saatte bir okunur. Yeni betikte `BETIK` tablosuna satır ekle.
+
+### JARVIS bildirimleri, rutinler, ekip (v8.21.0)
+- **Bildirim sırası** `brifing-kur.js` `siraKur()`: brifing, uyarı ve hatırlatma aynı düzenle ntfy'ye önceden konur. Listede artık olmayan bildirim sıradan silinir (örneğin protein tamamlanınca). Metin ve kural yalnız `brifing.js` içinde.
+- **Uyarılar** `uyarilar()`: günde en çok 3, dizideki sıra önceliktir. Susturulan tür `jarvis.uyariKapali`. Telefonun baktığı günler `jarvis.uyariGun`, sunucu o günlere uyarı eklemez.
+- **Hatırlatmalar** `jarvis.hatirlatma` (`tarih`, `saat`, `tekrar`), Türkiye saatiyle. ntfy en çok 3 gün ilerisini alır; uzak olanlar yaklaşınca sıraya girer. Sıraya girdiği görülmeden "tamam" denmez.
+- **Rutinler** `jarvis.rutinler`: ad ve düz yazı tarif; tarifi Gemini işlere çevirir. Alan yoksa hazır liste kullanılır.
+- **Ekip** `jarvis-ekip.js` `UZMAN`: soru uzmanın kendi sohbetine yazılır, cevap JARVIS'e döner.
 
 ## Ortak dizilerin birleşmesi (v8.14.1)
 - **`state.shared` altına yeni alan eklenince `firebase.js mergeSharedPayload` içinde de birleştir.** Birleşmeyen alan karşı telefona hiç ulaşmaz ve telefonlar birbirinin kaydını siler. Ortak şarkı listesi, şarkı/film gönderme, Usta Bob ve akıllı ev onaylarında bu hata vardı.
