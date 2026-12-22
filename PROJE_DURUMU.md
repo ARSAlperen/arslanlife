@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Randevu, arama, proje, alışkanlık, kişiler (v8.23.0)
+- **Randevu** (`randevu.js`): her tür randevu `shared.events` içinde tek kayıttır (`cat: "Randevu"`, ek bilgi `ev.randevu`). Ajanda, brifing, Yaklaşanlar, 2 saat önceki uyarı ve Gebelik ekranındaki "Sıradaki" aynı kayıttan okur; başka yere kopya yazma. Yeni tür `RANDEVU_TUR` tablosuna eklenir. `aralikAy` doluysa zamanı gelince yenisi önerilir.
+- **Arama** (`jarvis-zihin.js` `kayitlar()`): bütün modüller tek satır biçimine çevrilir. Yeni modül eklenince buraya bir satır ekle.
+- **Proje** `shared.projeler`; adımlar `proje` alanı taşıyan sıradan görevlerdir. Görevi taşıyan ya da kopyalayan kod bu alanı korumalı.
+- **Ya olursa** `yaOlursa()`: hesabı uygulama yapar. "Ya ...sa" sorusunda Gemini'nin yazdığı diğer işler onaya düşer.
+- **Kişiler** `shared.kisiler`: her bilgi ayrı kayıt. **Alışkanlıklar** kayıttan hesaplanır, saklanmaz; kapatılanlar `jarvis.aliskanlikKapali`.
+- **Yapamadıkları** `jarvis.istekler`: kişisel kayıtta kalır, depoya yazılmaz; kişi panelden kopyalayıp geliştiriciye verir.
+- `ISLER` alanları: `sorarak` her zaman onay ister, `sessiz` günlüğe yazılmaz.
 
 ### JARVIS yetki, plan, hedef, eş, takvim, günlük, bekçi (v8.22.0)
 - **Yetki** `jarvis.yetki[alan]` = `yap | sor | karisma`; alanlar `jarvis-is.js` `ALAN` tablosunda. Yeni iş eklerken bir alana yaz. Para ilk başta `sor`; ev cihazları hiçbir zaman `yap` olamaz. `sor` olan iş mesajda `pendingCmds[].istek` (JSON metni) olarak bekler, `jarvisOnayla` çalıştırır.

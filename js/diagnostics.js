@@ -1,9 +1,9 @@
 import {
   APP_VERSION, state, saveLocal, profileDisplayName, escapeHtml
-} from "./state.js?v=8.22.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.22.0";
-import { showToast } from "./ui.js?v=8.22.0";
-import { sendNtfy } from "./notify.js?v=8.22.0";
+} from "./state.js?v=8.23.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.23.0";
+import { showToast } from "./ui.js?v=8.23.0";
+import { sendNtfy } from "./notify.js?v=8.23.0";
 
 const LOCAL_ERR_KEY = "arslanlife_error_log";
 const MAX_SHARED_ERRORS = 40;

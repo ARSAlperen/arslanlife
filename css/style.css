@@ -1504,3 +1504,9 @@ body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }
 .jv-posta { margin-top: 8px; border-color: rgba(236, 72, 153, 0.5); }
 .jv-cubuk { height: 6px; border-radius: 4px; margin-top: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .jv-cubuk i { display: block; height: 100%; background: var(--green); }
+.jv-is span { white-space: pre-line; }
+.jv-proje { margin-top: 10px; }
+.jv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.jv-form > * { min-width: 0; margin: 0; }
+.jv-form .genis { grid-column: 1 / -1; }
+.jv-ayrac { height: 1px; margin: 16px 0; background: rgba(255, 255, 255, 0.12); }

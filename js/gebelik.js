@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.22.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.22.0";
-import { callGemini } from "./gemini.js?v=8.22.0";
-import { showToast } from "./ui.js?v=8.22.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.23.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.23.0";
+import { callGemini } from "./gemini.js?v=8.23.0";
+import { showToast } from "./ui.js?v=8.23.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 
@@ -715,7 +715,7 @@ export function renderGebelik() {
       : MILESTONES.filter(m => m.maxW >= info.weeks).slice(0, 2);
     const openQsCount = (p.questions || []).filter(q => !q.done).length;
     const weightSvg = buildBabyWeightChartSvg(p.appointments);
-    const nextAppt = (p.appointments || [])
+    const nextAppt = [...(p.appointments || []), ...(state.shared.events || []).filter(e => e && !e.deleted && e.randevu?.tur === "Gebelik")]
       .filter(a => a && a.date && a.date >= iso)
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
 

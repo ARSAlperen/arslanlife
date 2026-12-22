@@ -1,13 +1,13 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.22.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.22.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.22.0";
-import { showToast } from "./ui.js?v=8.22.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.22.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.22.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.22.0";
-import { panelHtml, panelAcik } from "./jarvis-panel.js?v=8.22.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.22.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.22.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.23.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.23.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.23.0";
+import { showToast } from "./ui.js?v=8.23.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.23.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.23.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.23.0";
+import { panelHtml, panelAcik } from "./jarvis-panel.js?v=8.23.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.23.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.23.0";
 
 let mesgul = false;
 let taslak = "";
@@ -67,6 +67,8 @@ function yerelCoz(metin) {
 
 // "Haftamı planla": cevap taslaktır, kişi onaylamadan hiçbir şey yazılmaz.
 const PLAN = /haftamı.*plan|haftayı.*plan|hafta(lık)? plan[ıi]? (yap|hazırla)/i;
+// "Ya şöyle olursa" sorusu: hesap yapılır, kayıt değişmez.
+const SENARYO = /^\s*ya\s.*(sa|se|sak|sek|sam|sem)(\s|\?|$)|ne olur(du)?\s*\??\s*$/i;
 const PLAN_KURAL = `
 BU İSTEK HAFTALIK PLAN. Önümüzdeki 7 gün için taslak kur; hepsi kişiye onay için gösterilecek:
 - Haftalık salon ve pilates hedefini boş akşamlara dağıt (gorev_ekle, kişinin kendisine). Takvimde dolu saat ya da akşam etkinliği olan güne koyma, art arda üç gün salon koyma.
@@ -101,7 +103,13 @@ KURALLAR:
 - Yalnız soru soruyorsa ya da fikir istiyorsa "isler" boş kalsın.
 - Var olan bir kaydı değiştirirken adını bilgideki gibi yaz. Tarihleri yukarıdaki takvimden al.
 - "yanit" içinde bir işin yapıldığını söyleme: uygulama her işin gerçek sonucunu altında gösterir. İş varsa yanıt tek kısa cümle olsun.
-- Listede olmayan bir iş istenirse yapamadığını açıkça söyle, yapmış gibi davranma.
+- Listede olmayan bir iş istenirse yapamadığını açıkça söyle, yapmış gibi davranma ve "yapamadim" işini ekle.
+- "En son ne zaman", "kaç kez", "ne kadar harcadım" gibi geçmiş sorularında cevap yukarıda yoksa "ara" işini kullan; sonucu uygulama gösterir, "yanit" boş kalsın.
+- "Ya şöyle olursa" sorusunda hiçbir kaydı değiştirme. Kilo, birikim, harcama ve hedef hesabını "ya_olursa" ile yaptır; diğerlerinde bilgideki plana göre neyin etkileneceğini söyle.
+- Randevu söylenirse kimin olduğunu, günü, saati ve yeri bil. Bunlardan söylenmeyen varsa kaydetmeden önce hepsini TEK soruda sor, sonraki cevapla birleştirip randevu_ekle yaz. "Bilmiyorum" derse boş bırakıp kaydet. "Benim" derse konuşan kişidir.
+- Geçen randevuyu anlatırsa randevu_sonuc yaz; yeni kontrol günü, ilaç ya da yapılacak iş söylediyse onları da ekle.
+- Birkaç haftalık büyük iş anlatılırsa "proje_kur" ile adımlara böl; dolu günleri ve kimin yapacağını gözet.
+- Arkadaş ya da akraba hakkında kalıcı bilgi söylenirse "kisi_not" ekle (eşi ve kendisi için "hatirla"). Hediye önerirken bu bilgileri kullan.
 - Sayıları bilgiden al, uydurma. Bilgide yoksa bilmediğini söyle. Soruya önce cevabı ver, en çok 6 kısa satır; yıldız ve başlık kullanma.
 - Uzmanlık isteyen soruyu "uzmana_sor" ile ekibine ilet; "yanit" o zaman boş kalsın. Bilgide cevabı olan basit soruyu kendin cevapla, aynı soruyu iki uzmana sorma.
 - Kişi kendisi hakkında kalıcı bir şey söylerse (sevdiği, sevmediği, alışkanlığı, düzeni) ve hafızada yoksa "hatirla" işini ekle. Geçici şeyleri ekleme.
@@ -128,7 +136,7 @@ export async function jarvisSor(metin, yer = "jarvis") {
   metin = String(metin || "").trim();
   if (mesgul || (!metin && !foto)) return;
   const j = ensureJarvisState(), resim = foto, ts = yeniId(), ekran = yer === "pencere" ? ekranBilgisi(ekranOku()) : "";
-  const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.uzmanlar || []).map(u => ` [${u.ad}: ${u.cevap.slice(0, 300)}]`).join("")}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${geriAlindi(i) ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin}`).join("; ")}]` : ""}`).join("\n");
+  const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.uzmanlar || []).map(u => ` [${u.ad}: ${u.cevap.slice(0, 300)}]`).join("")}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${geriAlindi(i) ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin.slice(0, 300)}`).join("; ")}]` : ""}`).join("\n");
   const soru = { role: "user", text: metin || "📸 Fotoğraf", hasImage: Boolean(resim), ts };
   mesajEkle(soru);
   foto = null;
@@ -151,7 +159,7 @@ export async function jarvisSor(metin, yer = "jarvis") {
       : anahtar ? "Bunu anlayabilmem için Ayarlar'a Gemini anahtarı eklenmeli." : `Şu an cevap alamadım, hiçbir şey değiştirmedim.${/429/.test(e?.message) ? " Günlük ücretsiz sınır dolmuş olabilir." : ""}` };
   }
   try {
-    sonuc = await isleriYap(cevap.isler, { hepsiSor: PLAN.test(metin) });
+    sonuc = await isleriYap(cevap.isler, { hepsiSor: PLAN.test(metin) || SENARYO.test(metin) });
   } finally {
     // Cevap beklenirken buluttan yeni kayıt gelmiş olabilir: soru da yeniden yerine konur.
     mesajEkle(soru);
@@ -187,6 +195,16 @@ export function jarvisGeriAl(ts, id = "") {
   onMutateCb();
   ciz();
   showToast(l.length > 1 ? `↩️ ${l.length} iş geri alındı` : "↩️ Geri alındı", { type: "success" });
+}
+
+// Panelden tek dokunuşla iş: sonucu sohbete düşer, yetki ve geri alma aynıdır.
+export async function jarvisYaptir(is, neden) {
+  const r = await isleriYap([is]);
+  mesajEkle({ role: "assistant", ts: yeniId(), text: neden, ...(r.sonuc.length ? { isler: r.sonuc } : {}), ...(r.onaylar.length ? { pendingCmds: r.onaylar } : {}) });
+  kaydet();
+  onMutateCb();
+  ciz();
+  showToast(r.sonuc[0]?.metin || "Sohbette onayını bekliyor.");
 }
 
 // Onay bekleyen işler: tek tek, ya da id verilmezse hepsi birden.

@@ -33,7 +33,7 @@ export function acikGorevler(shared, iso, ad, gecmis = false) {
 }
 
 export function gununEtkinlikleri(shared, iso) {
-  const l = (shared?.events || []).filter(e => e && !e.deleted && e.date === iso).map(e => ({ saat: e.time || "", ad: e.title, yer: e.venue || "" }));
+  const l = (shared?.events || []).filter(e => e && !e.deleted && e.date === iso).map(e => ({ saat: e.time || "", ad: e.title, yer: e.venue || "", hazirlik: e.randevu?.hazirlik || "" }));
   (shared?.pregnancy?.appointments || []).filter(a => a && a.date === iso).forEach(a => l.push({ saat: a.time || "", ad: a.title || "Doktor kontrolü", yer: "" }));
   return l.sort((a, b) => a.saat.localeCompare(b.saat));
 }
@@ -107,6 +107,7 @@ export function brifingMetni(v) {
   }
   if (kalan.length) s.push(`⏳ Kalan ${kalan.length} iş: ${isSozu(kalan)}`);
   s.push(et.length || yIs.length ? `📅 Yarın: ${[...et.slice(0, 3).map(etkinlikSozu), ...(yIs.length ? [isSozu(yIs)] : [])].join(", ")}` : "📅 Yarın için kayıtlı bir şey yok.");
+  et.filter(e => e.hazirlik).forEach(e => s.push(`📌 ${kisalt(e.ad, 40)} için: ${kisalt(e.hazirlik, 80)}`));
   if (takvimSozu(v.takvim, yarin)) s.push(takvimSozu(v.takvim, yarin));
   if (v.havaYarin) s.push(havaSozu(v.havaYarin));
   return { baslik: `Yarına hazırlık, ${ad}`, metin: s.join("\n") };
