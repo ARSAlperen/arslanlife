@@ -167,6 +167,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
 
+### Evin hayatı, paket 1 (v8.35.0)
+- `js/ev-hayat.js` kararları verir: `ozelGun()` (yılbaşı, ulusal günler, dini bayramlar, kişisel `specialDays`), `simdikiYer()`/`esinYeri()`, `calinti()`, `kusMu()`, `kutlamaBak()`/`kutlamaAl()`. Süslerin çizimi `ev-cizim.js` `susler()`.
+- **Dini bayram tarihleri `BAYRAM` dizisinde elle durur (2027 var). Her yıl Diyanet takviminden ekle.** 10 Kasım'da bayrak yarıdadır, süs ve şaka yok.
+- Kişiler önce gerçekte bilinen anla (süren antrenman, mutfak kipi, sahne, yatış saati) yerleşir, yoksa plandan tahmin edilir. Eşin yeri `shared.gunDurum` `yer` ve `yerAn` alanlarından okunur, süresi dolunca tahmine döner.
+- `HAYAT` sahneleri (çalınan iş, zarf, küs) rastgele sahnenin önüne geçer (`zorunlu()`); `panel` alanı olan sahnede kediye dokununca panel açılır. Görevlerde `ertele` sayacı tutulur; 3 olunca Ra getirir, günde bir iş, sürpriz sözleri hariç.
+- `shared.kutlama` profil ve tür başına tek kayıttır (id sabit), birikmez.
+- SVG'de `transform` özniteliği olan gruba canlandırma sınıfı koyma: dışarıda `yu-yer` grubu, içeride hareketli grup olsun.
+
 ### Yaşayan ev: Luna, Ra ve çizgi roman (v8.34.0)
 - Ana ekranda JARVIS kutusunun **üstü** `js/yasayan-ev.js` ile çizilir; altı değişmedi. Gün şeridi (`yay`) kaldırıldı, sıradaki durak evde parlayan odanın etiketindedir.
 - `js/ev-cizim.js` yalnız çizim (odalar, hava, `OLAY` yaramazlıkları, çizgi roman kareleri), `js/kedi-soz.js` yalnız söz. Yeni yaramazlık: `OLAY` satırı ekle, aynı kimlikle `OLAY_SOZ` yaz.

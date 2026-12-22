@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=8.34.1";
-import { KEDI_POZ } from "./kedi-poz.js?v=8.34.1";
+import { escapeHtml } from "./state.js?v=8.35.0";
+import { KEDI_POZ } from "./kedi-poz.js?v=8.35.0";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.34.1`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.35.0`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 export function kedi(p, cx, alt, h, { ters = 0, uyku = 0, sinif = "" } = {}) {
   const { h: boy, l } = KEDI_POZ[p], k = h / boy;
@@ -26,7 +26,7 @@ export function kisi(kim, x, y, poz = "", hamile = 0) {
   return `<g transform="translate(${x} ${y})"><g class="yu-salin"><path d="M-5 0V-14H5V0H1V-10H-1V0Z" fill="#26304f"/><path d="M-8 -12 Q-9 -31 0 -31 Q9 -31 8 -12Z" fill="${g}"/>${bas(kim)}${hamile ? `<path d="M1 -14 Q15 -15 9 -25 Q6 -28 2 -27Z" fill="${g}" stroke="#d97ba7" stroke-width=".7"/>` : ""}${kol}</g></g>`;
 }
 // Yatakta: yalnız baş, gövde yorganın altında
-const yatan = (kim, x, y) => `<g transform="translate(${x} ${y}) rotate(-78) translate(0 39) scale(.9)">${bas(kim)}</g>`;
+const yatan = (kim, x, y) => `<g class="yu-yer" transform="translate(${x} ${y}) rotate(-78) translate(0 39) scale(.9)">${bas(kim)}</g>`;
 
 // ---- odalar: 98 x 72 yerel ölçü ----
 export const ODA = { bebek: [41, 178], yatak: [146, 178], calisma: [251, 178], mutfak: [41, 260], salon: [146, 260], spor: [251, 260], cati: [60, 82, 270, 84] };
@@ -78,6 +78,12 @@ export const OLAY = [
   { id: "kar", kim: "ra", oda: "cati", ne: (o) => o.kar, ciz: () => kedi("ra-otur", 176, 82, 66, { sinif: "yu-bakin" }) },
   { id: "kovala", kim: "iki", oda: "kat", ciz: () => `<g class="yu-kos">${kedi("ra-kos", -44, 332, 42)}<path d="M-92 322h-14M-90 312h-18M-94 302h-10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g><g class="yu-kos bir">${kedi("luna-kos", -44, 332, 40)}<path d="M-92 322h-14M-90 312h-18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>` }
 ];
+// Hayattan gelen sahneler: rastgele seçilmez, ortada bir sebep varken görünür. Dokununca panel açılır.
+export const HAYAT = {
+  calinti: { id: "calinti", kim: "ra", oda: "cati", panel: "calinti", ciz: () => `${kedi("ra-otur", 168, 82, 68)}<g class="yu-yer" transform="translate(168 46)"><g class="yu-kagit"><path d="M-13 -5L12 -8L15 10L-10 13Z" fill="#fffdf2" stroke="#c9bd98" stroke-width=".8"/><path d="M-8 0L9 -2M-7 4L10 2M-6 8L4 7" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/><path d="M-13 -5L12 -8L11 -11L-12 -8Z" fill="#f43f5e"/></g></g>` },
+  posta: { id: "posta", kim: "luna", oda: "cati", panel: "evposta", ciz: () => `<ellipse cx="98" cy="81" rx="28" ry="4" fill="#b5475a"/>${kedi("luna-otur", 98, 81, 64)}<g class="yu-yer" transform="translate(98 52)"><g class="yu-kagit"><rect x="-15" y="-8" width="30" height="19" rx="2" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/><path d="M-15 -7L0 4L15 -7" fill="none" stroke="#94a3b8" stroke-width="1.2"/><path d="M0 7.5C-6 2 -4 -2 0 1C4 -2 6 2 0 7.5Z" fill="#f43f5e"/></g></g>` },
+  kus: { id: "kus", kim: "luna", oda: "cati", ciz: () => `<ellipse cx="98" cy="81" rx="30" ry="4.5" fill="#b5475a"/>${kedi("luna-arka", 98, 81, 66)}<path class="yu-parla" d="M124 22l5 -5M129 28h7M124 34l5 4" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>` }
+};
 export function olayCiz(x) {
   if (x.oda === "kat") return `<svg x="36" y="256" width="318" height="80" viewBox="36 256 318 80" overflow="hidden">${x.ciz()}</svg>`;
   const [ox, oy, w = 98, h = 72] = ODA[x.oda];
@@ -92,6 +98,23 @@ export function yagis(tur, siddet = 1) {
   return `<g class="yu-yagis ${tur}">${[0, -340].map(k => `<g transform="translate(0 ${k})">${l.map(([x, y, s]) => (tur === "kar" ? `<circle cx="${x}" cy="${y}" r="${1.1 + s * 0.4}" fill="#fff" opacity="${0.6 + s * 0.08}"/>` : `<path d="M${x} ${y}l-3 ${11 + s * 2}" stroke="#cfe6ff" stroke-width="1.2" opacity=".6"/>`)).join("")}</g>`).join("")}</g>`;
 }
 const bulut = (x, y, k, r, o, c) => `<g class="yu-bulut ${c}"><g transform="translate(${x} ${y}) scale(${k})" fill="${r}" opacity="${o}"><ellipse rx="34" ry="11"/><circle cx="-13" cy="-7" r="12"/><circle cx="7" cy="-11" r="16"/><circle cx="22" cy="-3" r="9"/></g></g>`;
+// ---- özel gün süsleri (js/ev-hayat.js ozelGun): evin önüne ve içine çizilir ----
+const AMPUL = ["#f43f5e", "#fbbf24", "#34d399", "#38bdf8", "#e879f9"];
+const dizi = (x1, y1, x2, y2, n, k = 0) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; return `<circle class="yu-ampul" style="animation-delay:${(i % 4) * 0.4}s" cx="${(x1 + (x2 - x1) * t).toFixed(1)}" cy="${(y1 + (y2 - y1) * t + (i % 2 ? 3 : 1)).toFixed(1)}" r="2.7" fill="${AMPUL[(i + k) % 5]}"/>`; }).join("");
+const cam = `<g transform="translate(224 326)"><path d="M-3 0V-6H3V0Z" fill="#7a4a2c"/><path d="M0 -50L13 -31H8L17 -17H11L20 -5H-20L-11 -17H-17L-8 -31H-13Z" fill="#1f7a4d"/><path d="M-10 -31Q0 -26 11 -33M-14 -17Q0 -11 15 -19" stroke="#fde68a" stroke-width="1.3" fill="none"/><path d="M0 -57l1.8 4 4.3 .5-3.2 2.9.9 4.3L0 -47.5l-3.8 2.2.9-4.3-3.2-2.9 4.3-.5Z" fill="#fde047" class="yu-parla"/>${[[-5, -34], [5, -26], [-9, -20], [2, -15], [10, -9], [-12, -8], [-1, -40]].map(([x, y], i) => `<circle class="yu-ampul" style="animation-delay:${i * 0.3}s" cx="${x}" cy="${y}" r="2" fill="${AMPUL[i % 5]}"/>`).join("")}<g stroke="#fff" stroke-width="1.2"><rect x="-19" y="-7" width="11" height="8" fill="#e11d48"/><path d="M-13.5 -7V1"/><rect x="9" y="-9" width="10" height="10" fill="#2563eb"/><path d="M14 -9V1"/></g></g>`;
+const kardanAdam = `<g transform="translate(372 346)"><ellipse cy="0" rx="14" ry="2.5" fill="#000" opacity=".12"/><circle cy="-9" r="10" fill="#fff"/><circle cy="-24" r="7.5" fill="#fff"/><circle cy="-35" r="5.5" fill="#fff"/><path d="M-6 -39H6M-4 -39V-46H4V-39Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.8"/><path d="M0 -35L8 -33.5L0 -32.5Z" fill="#f97316"/><circle cx="-2" cy="-36.5" r=".9" fill="#111"/><circle cx="2.5" cy="-36.5" r=".9" fill="#111"/><path d="M-6 -30Q0 -27 6 -30L7 -27Q0 -24 -6 -27Z" fill="#dc2626"/><path d="M-7 -25L-15 -31M7 -25L14 -32" stroke="#7a4a2c" stroke-width="1.5" stroke-linecap="round"/><circle cy="-22" r=".9"/><circle cy="-17" r=".9"/></g>`;
+// Türk bayrağı 30x20; ölçüler resmî oranlardan (hilal ve yıldız)
+const bayrak = (yarim) => `<path d="M20 172V84" stroke="#e5e7eb" stroke-width="2.2"/><circle cx="20" cy="83" r="2" fill="#fbbf24"/><g class="yu-yer" transform="translate(21 ${yarim ? 104 : 86}) scale(1.15)"><g class="yu-bayrak"><rect width="30" height="20" fill="#e30a17"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="11.25" cy="10" r="4" fill="#e30a17"/><path d="M0 -2.5L.59 -.81 2.38 -.77 .95 .31 1.47 2.02 0 1 -1.47 2.02 -.95 .31 -2.38 -.77 -.59 -.81Z" transform="translate(16.9 10) rotate(-90)" fill="#fff"/></g></g>`;
+const balonlar = [[46, 120, "#f43f5e"], [60, 106, "#fbbf24"], [340, 118, "#38bdf8"], [326, 104, "#a78bfa"]].map(([x, y, r], i) => `<g class="yu-bulut ${i % 2 ? "b" : ""}" style="animation-duration:${7 + i}s"><path d="M${x} ${y + 13}Q${x + 4} ${y + 30} ${x} ${y + 46}" stroke="#fff" stroke-width=".8" fill="none" opacity=".8"/><ellipse cx="${x}" cy="${y}" rx="10" ry="12.5" fill="${r}"/><path d="M${x - 2.5} ${y + 14.5}h5l-2.5 -3.5Z" fill="${r}"/><ellipse cx="${x - 3.5}" cy="${y - 4.5}" rx="2.2" ry="3.5" fill="#fff" opacity=".6"/></g>`).join("");
+const kalpler = Array.from({ length: 7 }, (_, i) => `<g class="yu-yer" transform="translate(${66 + i * 43} ${i % 2 ? 58 : 46}) scale(1.3)"><path class="yu-buharkalp" style="animation-delay:${i * 0.6}s" d="M0 6C-9 -2 -6 -9 0 -4C6 -9 9 -2 0 6Z" fill="${i % 2 ? "#fb7185" : "#f43f5e"}"/></g>`).join("");
+const cicekler = [44, 66, 330, 350].map((x, i) => `<g transform="translate(${x} 336)"><path d="M0 0V-13" stroke="#3f9d6a" stroke-width="2"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-4.5" rx="2.8" ry="4" transform="translate(0 -15) rotate(${a})" fill="${["#f472b6", "#fbbf24", "#fb7185", "#c084fc"][i]}"/>`).join("")}<circle cy="-15" r="2.3" fill="#fff7d6"/></g>`).join("");
+const fisekler = [[80, 34, "#fde047"], [210, 22, "#fb7185"], [320, 40, "#38bdf8"], [150, 46, "#a3e635"]].map(([x, y, r], i) => `<g class="yu-fisek" style="animation-delay:${i * 0.7}s" stroke="${r}" stroke-width="2" stroke-linecap="round">${Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6; return `<path d="M${(x + Math.cos(a) * 7).toFixed(1)} ${(y + Math.sin(a) * 7).toFixed(1)}L${(x + Math.cos(a) * 22).toFixed(1)} ${(y + Math.sin(a) * 22).toFixed(1)}"/>`; }).join("")}</g>`).join("");
+const serit = (yazi) => { const w = Math.min(300, yazi.length * 7.6 + 30); return `<g transform="translate(195 72)"><path d="M${-w / 2 - 12} -7L${-w / 2 - 4} 2L${-w / 2 - 12} 11H${-w / 2 + 8}V-7ZM${w / 2 + 12} -7L${w / 2 + 4} 2L${w / 2 + 12} 11H${w / 2 - 8}V-7Z" fill="#9f1239"/><rect x="${-w / 2}" y="-12" width="${w}" height="22" rx="3" fill="#e11d48"/><text y="4" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${escapeHtml(yazi)}</text></g>`; };
+export function susler(g, d) {
+  return `${g?.fisek ? fisekler : ""}${g?.bayrak ? bayrak(g.bayrak === "yarim") : ""}${g?.agac ? `${dizi(84, 70, 306, 70, 15)}${dizi(24, 172, 82, 74, 8, 2)}${dizi(366, 172, 308, 74, 8, 3)}${cam}${[[0, -28], [-5, -14], [5, -8], [3, -20]].map(([x, y], i) => `<circle class="yu-ampul" style="animation-delay:${i * 0.4}s" cx="${17 + x}" cy="${326 + y}" r="2.2" fill="${AMPUL[i]}"/>`).join("")}` : ""}${g?.balon ? balonlar : ""}${g?.kalp ? kalpler : ""}${g?.cicek ? cicekler : ""}${d.birikim && !d.disari ? kardanAdam : ""}${g?.yazi ? serit(g.yazi) : ""}`;
+}
+// Kutlama perdesi: iki kedi oynar, konfeti yağar
+export const kutlamaCiz = (k) => `<div class="yu-kutla" onclick="this.remove()"><svg viewBox="0 0 390 300" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<rect class="yu-konfeti" style="animation-delay:${-(i * 37 % 40) / 10}s;animation-duration:${2.4 + i % 5 * 0.4}s" x="${(i * 83 + 11) % 390}" y="-14" width="${5 + i % 3 * 2}" height="${9 - i % 3 * 2}" rx="1" fill="${AMPUL[i % 5]}"/>`).join("")}<g class="yu-dans">${kedi("luna-pati", 128, 292, 158)}</g><g class="yu-dans iki">${kedi("ra-pati", 262, 292, 158, { ters: 1 })}</g></svg><b>${escapeHtml(k.soz)}</b><span>${escapeHtml(k.alt)}</span></div>`;
 // d: { gok, gece, kar, yagmur, bulut (0-3), sis, simsek, birikim (0-2), siddet, lamba{}, parlak, etiket, kisiler[], olaylar }
 export function evCiz(d) {
   const oda = (ad) => {
@@ -114,12 +137,12 @@ ${d.bulut ? [bulut(38, 108, 1, d.gece ? "#8792b5" : "#fff", 0.85, "a"), bulut(34
 ${kar ? `<path d="M80 76 L84 66 Q195 ${kar > 1 ? 56 : 62} 306 66 L311 76 Q292 ${kar > 1 ? 86 : 79} 280 74 Q262 ${kar > 1 ? 87 : 79} 244 75 Q220 ${kar > 1 ? 88 : 80} 200 75 Q176 ${kar > 1 ? 87 : 79} 156 75 Q134 ${kar > 1 ? 87 : 79} 116 75 Q100 ${kar > 1 ? 88 : 80} 80 76Z" fill="#fff"/><path d="M22 174 L58 114 Q66 118 60 130 Q58 140 50 142 Q50 156 40 160 Q36 172 22 174Z M368 174 L332 114 Q324 118 330 130 Q332 140 340 142 Q340 156 350 160 Q354 172 368 174Z" fill="#fff"/>` : ""}
 <rect x="34" y="172" width="322" height="164" fill="${d.gece ? "#d9c8b2" : "#f6e9d5"}"/>${["bebek", "yatak", "calisma", "mutfak", "salon", "spor"].map(oda).join("")}
 <path d="M20 174H370" stroke="${kar ? "#fff" : "#7a4a2c"}" stroke-width="${kar > 1 ? 6 : 4}" stroke-linecap="round"/>
-<g id="yuKediler">${d.kediler}</g>
+${susler(d.hayat?.gun, d)}<g id="yuKediler">${d.kediler}</g>
 ${d.disari || ""}${d.parlak && ODA[d.parlak] ? `<g onclick="${ODA_IS[d.parlak]}" role="button"><rect class="yu-parlak" x="${px - 1.5}" y="${py - 1.5}" width="101" height="75" fill="none" stroke="#fde047" stroke-width="3"/><g transform="translate(${eX} ${py - 3})"><rect x="${-eW / 2}" y="-11" width="${eW}" height="21" rx="10.5" fill="#fde047"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1f2937" font-family="Inter,sans-serif">${escapeHtml(d.etiket)}</text></g></g>` : ""}
 ${d.sis ? `<g class="yu-sis" fill="#e5ebf3"><ellipse cx="90" cy="300" rx="190" ry="26" opacity=".35"/><ellipse cx="300" cy="190" rx="180" ry="20" opacity=".28"/><ellipse cx="140" cy="110" rx="170" ry="18" opacity=".28"/></g>` : ""}${d.simsek ? `<rect class="yu-simsek" width="390" height="352" fill="#fff"/>` : ""}</svg>`;
 }
 export const kisiYeri = { bebek: 14, calisma: 34, mutfak: 60, salon: 34, spor: 46 };
-export const yatakta = (l) => l.map((k, i) => yatan(k, 27, 50 - i * 5)).join("");
+export const yatakta = (l) => l.map((k, i) => yatan(k, 27 - i * 2, 50 - i * 9)).reverse().join("");
 export const disarida = (kim, sira) => kisi(kim, 372 - sira * 17, 345);
 
 // ---- çizgi roman ----

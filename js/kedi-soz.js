@@ -55,14 +55,26 @@ export const KEDI_ATISMA = [
   [["ra", "Kargo geldi mi?"], ["luna", "Sana bir şey yok."], ["ra", "Kutu var ya."]]
 ];
 
+// Özel günlerin sözleri; anahtar ozelGun() içindeki süsün adıdır.
+const GUN_SOZ = {
+  agac: [["ra", "Bu ağacı benim için kurmuşsunuz. Topları tek tek deneyeceğim."], ["luna", "Hediyelerin kutuları benim, içleri sizin. Her yıl böyle."]],
+  fisek: [["ra", "Dışarısı patlıyor. Ben koltuğun altından kutluyorum."]],
+  bayrak: [["luna", "Bayrağı astık. Bugün pencereye iki kere çıktım, özel gün."]],
+  balon: [["ra", "Balonlara dokunmadım. Henüz."], ["luna", "Bugün herkes güler yüzlü. Mama da ona göre olsun."]],
+  kalp: [["luna", "Bugün aşk günüymüş. Kucak sırası bende başlıyor."]],
+  cicek: [["ra", "Çiçekler gelmiş. Tadına bakmayacağım. Söz vermedim."]]
+};
 const sayiTr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 // Gerçek olgulardan yardımcı sözler: { kim, soz, d?, i?, onem }. Önemi yüksek olan daha önce ve daha sık söylenir.
 export function yardimSozleri(o) {
   const l = [], ek = (onem, kim, soz, d, i) => l.push({ onem, kim, soz, d, i }), s = o.saat, gunduz = s >= 9 && s < 22;
+  if (o.kus) ek(10, "luna", `${o.kus > 1 ? "İki gündür yoksun. Sana sırtımı dönüyorum, bunu bil." : "Yumuşamadım. Biraz yumuşadım. Bir kere daha dokun."}`);
+  if (o.calinti) ek(8, "ra", "Yerde sürünen bir iş buldum, ağzımda duruyor. Dokun da bakalım.", "🐾 Ne getirmişsin?", "kkPanel('calinti')");
+  (GUN_SOZ[o.gun] || []).forEach(([kim, soz]) => ek(7, kim, soz));
   if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
   if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
   if (o.mamaAz) ek(8, "luna", "Mama azalıyor. Bunu gülerek söylemiyorum.", "🛒 Listeme bak", "kkPanel('liste')");
-  if (o.not) ek(8, "ra", `${o.es} sana not bırakmış. Okumadım. Yani, bir kere okudum.`, "Notu oku", "openApp('jarvis')");
+  if (o.not) ek(8, "luna", `${o.es} sana not bırakmış. Zarfı ben taşıdım, içini Ra okudu.`, "✉️ Zarfı aç", "kkPanel('evposta')");
   if (o.fatura) ek(7, "luna", `${o.fatura.ad}: ${o.fatura.kalan < 0 ? `${-o.fatura.kalan} gün geçti` : o.fatura.kalan === 0 ? "son gün bugün" : `${o.fatura.kalan} gün kaldı`}. Mama parasından kısmayın.`, "Faturayı aç", "kkPanel('ev')");
   if (o.geciken) ek(6, "ra", `${o.geciken} işin gecikmiş. Ben de hep erteliyorum ama ben kediyim.`, "İşleri göster", "openTasksFromHome()");
   if (gunduz && o.suHedef && o.su < o.suHedef * Math.min(1, (s - 7) / 14) - 300) ek(6, "luna", `Su ${sayiTr(o.su / 1000, 1)} litrede kalmış. Ben kabıma üç kere gittim bugün, sen?`, "💧 500 ml içtim", "kkSu(500)");

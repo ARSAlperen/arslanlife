@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.34.1";
+import { rutinGunuMu } from "./brifing.js?v=8.35.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.34.1";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.34.1";
-import { sendNtfy } from "./notify.js?v=8.34.1";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.34.1";
-import { logOlay } from "./olaylar.js?v=8.34.1";
-import { callGemini } from "./gemini.js?v=8.34.1";
+} from "./state.js?v=8.35.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.35.0";
+import { sendNtfy } from "./notify.js?v=8.35.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.35.0";
+import { logOlay } from "./olaylar.js?v=8.35.0";
+import { callGemini } from "./gemini.js?v=8.35.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -808,7 +808,7 @@ export function moveOverdueTasksToToday() {
   const today = todayISO();
   const now = Date.now();
   if (!state.shared.gorev[today]) state.shared.gorev[today] = [];
-  overdue.forEach(({ item }, idx) => {
+  overdue.forEach(({ date, item }, idx) => {
     item.deleted = true;
     item.updatedAt = now;
     state.shared.gorev[today].push({
@@ -817,6 +817,7 @@ export function moveOverdueTasksToToday() {
       done: false,
       assignee: item.assignee || "İkimiz",
       ...(item.proje ? { proje: item.proje } : {}),
+      ertele: (Number(item.ertele) || 0) + Math.max(1, Math.round((Date.parse(today) - Date.parse(date)) / 86400000)),
       updatedAt: now
     });
   });
