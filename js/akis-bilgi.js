@@ -1,9 +1,9 @@
 // Akış'ın öğreten tarafı: her gün 15 kaynaklı bilgi kartı (Vikipedi), haberin arkasındaki bilgi, derinleşen konu; ayrıca okunan olayın yalnız yeni kısmı.
 // Metin her zaman Vikipedi maddesinden gelir; Gemini yalnız konu seçer ve o metni kısaltır. Gemini yoksa kartlar maddenin girişiyle çıkar.
-import { state } from "./state.js?v=8.42.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.42.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.42.0";
-import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.42.0";
+import { state } from "./state.js?v=8.43.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.43.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.43.0";
+import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.43.0";
 
 const DEPO = "arslanlife_akis_bilgi", YENI = "arslanlife_akis_yeni", GUNLUK = 15, GUN = 86400000;
 const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "bebek", "ilginc"];
@@ -23,7 +23,7 @@ const MADDE = ("bilim:Kara delik|Kuantum dolanıklığı|DNA|Ahtapot|Bal arısı
   "ilginc:Kahve|Çikolata|Satranç|Mona Lisa|Vincent van Gogh|Ludwig van Beethoven|Stanley Kubrick|Bermuda Şeytan Üçgeni|Voynich el yazması|Zeigarnik etkisi|Dunning-Kruger etkisi|Sinestezi|Placebo etkisi|Altın oran|Esperanto|" +
   "spor:Formula 1|Ayrton Senna|Maraton|Olimpiyat Oyunları|Naim Süleymanoğlu|dunya:İzlanda|Japonya|Antarktika|Singapur|Venedik|turkiye:Kapadokya|Pamukkale|Van Gölü|Tuz Gölü|Sümela Manastırı|Safranbolu|Ankara Kalesi").split("|").reduce((l, x) => { const m = x.match(/^([a-z]+):(.+)$/); l.push({ tur: m ? m[1] : l.at(-1).tur, ad: m ? m[2] : x }); return l; }, []);
 
-export const bilgiKartlari = () => { const d = oku(DEPO, null); return d?.kim === ben() ? d.kartlar : []; };
+export const bilgiKartlari = () => { const d = oku(DEPO, null); return [...diziKartlari(), ...(d?.kim === ben() ? d.kartlar : [])]; };
 
 // ---- Vikipedi ----
 const resimMi = (u) => u && !/\.svg/i.test(u);
@@ -53,6 +53,13 @@ async function tarihteBugun() {
     .filter(x => x.p && x.o.text?.length > 25 && !agirMi({ title: x.o.text, summary: "" })).sort((x, y) => y.p.extract.length - x.p.extract.length).slice(0, 12)
     .sort((x, y) => (x.o.year * 7) % 13 - (y.o.year * 7) % 13).slice(0, 3)
     .map(({ o, p }) => ({ tur: "tarih", bas: o.text.length < 80 ? `${o.year}: ${o.text}` : `${o.year} yılında bugün`, on: `${o.year} yılında bugün: ${o.text}`, m: { ad: p.titles?.normalized || p.title, metin: `${o.year} yılında bugün: ${o.text} ${p.extract}`, gorsel: p.originalimage?.width < 2400 ? p.originalimage.source : p.thumbnail.source, url: p.content_urls?.mobile?.page || "" } }));
+}
+// Zaman makinesi için: bugünün tarihinde, istenen yıla en yakın (1950 öncesi) beş olay, eskiden yeniye.
+export async function eskiOlaylar(hedef) {
+  const d = new Date(), r = await fetch(`https://tr.wikipedia.org/api/rest_v1/feed/onthisday/events/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`);
+  if (!r.ok) throw new Error(`Vikipedi ${r.status}`);
+  return ((await r.json()).events || []).filter(o => o.year > 1850 && o.year < 1950 && o.text?.length > 20).sort((x, y) => Math.abs(x.year - hedef) - Math.abs(y.year - hedef)).slice(0, 5).sort((x, y) => x.year - y.year)
+    .map(o => { const p = (o.pages || []).find(q => String(q.extract || "").length > 80); return { yil: o.year, t: o.text, d: `${o.text} ${p?.extract || ""}`, url: p?.content_urls?.mobile?.page || "" }; });
 }
 const cumle = (m, n = 260) => { let o = ""; for (const c of m.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])/)) { if (o && o.length + c.length > n) break; o = `${o} ${c}`.trim(); } return kisa(o, n + 90); };
 
@@ -95,6 +102,27 @@ export async function bilgiHazirla(haberler) {
   });
   const kalan = eski.gun === gun ? [] : eski.kartlar.filter(c => t - c.publishedAt < 3 * GUN);
   yaz(DEPO, { gun, kim: ben(), ai: y.size ? 1 : 0, deneme: (eski.gun === gun ? eski.deneme || 0 : 0) + 1, kartlar: [...yeni, ...kalan].slice(0, 45), anlatilan: [...l.map(x => x.m.ad), ...(eski.anlatilan || [])].slice(0, 120) });
+  return true;
+}
+
+// ---- beş günlük merak dizisi: en sevilen konuda, her gün bir öncekinin üstüne kurulan bir bölüm ----
+const DIZI = "arslanlife_akis_dizi";
+const gunFarki = (a) => Math.round((new Date(`${gunAdi()}T12:00:00`) - new Date(`${a}T12:00:00`)) / GUN);
+export function diziKartlari() { const d = oku(DIZI, null); return d?.kim === ben() ? d.kartlar.slice(0, gunFarki(d.bas) + 1).map((c, i) => ({ ...c, publishedAt: new Date(`${d.bas}T07:00:00`).getTime() + i * GUN })) : []; }
+export async function diziHazirla() {
+  const d = oku(DIZI, null), eski = d?.kim === ben() ? d : null;
+  if (!aiVar() || (eski && gunFarki(eski.bas) < 5) || oku(`${DIZI}_deneme`, "") === gunAdi()) return false;
+  const gecmis = eski?.konular || [], konu = sevdikleri(8).map(k => k.ad).find(k => !gecmis.slice(0, 4).includes(k));
+  if (!konu) return false;
+  yaz(`${DIZI}_deneme`, gunAdi()); // günde bir deneme
+  const r = await sor(`"${konu}" konusunu beş günde öğreten bir dizi planla. Her gün bir bölüm; her bölüm öncekinin üstüne kurulsun, son bölüm şaşırtıcı bir yere varsın.
+ad: dizinin adı (en çok 5 kelime). Her bölüm: ara (Türkçe Vikipedi'de kendi maddesi OLAN gerçek başlık), soru (merak uyandıran başlık, en çok 9 kelime). Yedi bölüm yaz, ikisi yedek kalacak.
+SADECE JSON: {"ad":"","l":[{"ara":"","soru":""}]}`, 900);
+  const plan = (Array.isArray(r?.l) ? r.l : []).filter(x => kisa(x?.ara, 80)).map(x => ({ ara: kisa(x.ara, 80), soru: kisa(x.soru, 100) })), madde = await maddeAl([...new Set(plan.map(x => x.ara))]), gordu = new Set();
+  const l = plan.map(x => ({ ...x, seviye: "", m: madde.get(x.ara) })).filter(x => x.m && !gordu.has(x.m.ad) && gordu.add(x.m.ad)).slice(0, 5);
+  if (l.length < 5) return false;
+  const y = await yazdir(l), bas = gunAdi(), ad = kisa(r.ad, 50) || konu;
+  yaz(DIZI, { kim: ben(), bas, konu, konular: [konu, ...gecmis].slice(0, 12), kartlar: l.map((x, i) => ({ id: `dizi-${bas}-${i}`, category: "ilginc", tags: [], konu, dizi: { ad, n: i + 1 }, title: kisa(y.get(i)?.title || x.soru || x.m.ad, 120), summary: kisa(y.get(i)?.summary || cumle(x.m.metin), 340), deep: kisa(y.get(i)?.deep || x.m.metin, 1300), highlights: [], source: `Vikipedi, ${x.m.ad}`, url: x.m.url, image: x.m.gorsel })) });
   return true;
 }
 

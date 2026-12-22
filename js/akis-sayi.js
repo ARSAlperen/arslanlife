@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon, oğlumuza gazete. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=8.42.0";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.42.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.42.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.42.0";
+import { dil } from "./akis-dil.js?v=8.43.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.43.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.43.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.43.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -136,7 +136,7 @@ export function sayiCevap(r, l) {
 // ---- ortak kayıtlar ----
 export const ortak = (tur) => (Array.isArray(state.shared.akisOrtak) ? state.shared.akisOrtak : []).filter(x => x && !x.deleted && x.tur === tur).sort((a, b) => b.createdAt - a.createdAt);
 export const ortakBul = (id) => (state.shared.akisOrtak || []).find(x => x?.id === id);
-function ortakYaz(l) {
+export function ortakYaz(l) {
   const t = Date.now(), m = new Map((state.shared.akisOrtak || []).map(x => [x.id, x]));
   l.forEach(x => m.set(x.id, { ...x, createdAt: x.createdAt || t, updatedAt: t }));
   state.shared.akisOrtak = [...m.values()];

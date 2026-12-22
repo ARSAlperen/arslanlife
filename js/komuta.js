@@ -1,14 +1,14 @@
 // Pazar akşamı haftalık özet. Eski "Dağıt" kutusu JARVIS ile birleşti (js/jarvis.js).
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.42.0";
-import { callGemini } from "./gemini.js?v=8.42.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.42.0";
-import { getWeeklyStats } from "./spor.js?v=8.42.0";
-import { getHaftaRaporu } from "./program.js?v=8.42.0";
-import { getPendingTasks } from "./liste.js?v=8.42.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.42.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.42.0";
+} from "./state.js?v=8.43.0";
+import { callGemini } from "./gemini.js?v=8.43.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.43.0";
+import { getWeeklyStats } from "./spor.js?v=8.43.0";
+import { getHaftaRaporu } from "./program.js?v=8.43.0";
+import { getPendingTasks } from "./liste.js?v=8.43.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.43.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.43.0";
 
 export function checkSundaySummaryBanner() {
   const el = document.getElementById("sundaySummaryBanner");

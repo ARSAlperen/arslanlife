@@ -2,8 +2,8 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.42.0";
-import { getCloudHandles } from "./firebase.js?v=8.42.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.43.0";
+import { getCloudHandles } from "./firebase.js?v=8.43.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
@@ -69,7 +69,7 @@ export async function flushOlaylar() {
   }
 }
 
-async function olaylariGetir(adet = 150) {
+export async function olaylariGetir(adet = 150) {
   const yerel = (state.olaylar || []).map(o => ({ ...o }));
   const h = getCloudHandles();
   if (!h) return yerel;

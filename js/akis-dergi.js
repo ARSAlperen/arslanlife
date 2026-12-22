@@ -1,8 +1,9 @@
 // Akış'ın ekranları: dergi kapağı, deste, sohbet, tavşan deliği, merak haritası, oğlumuza gazete. Kaydırmalı okuma (sinema) akis.js içindedir.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.42.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.42.0";
-import { kedi } from "./ev-cizim.js?v=8.42.0";
-import * as S from "./akis-sayi.js?v=8.42.0";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.43.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.43.0";
+import { kedi } from "./ev-cizim.js?v=8.43.0";
+import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=8.43.0";
+import * as S from "./akis-sayi.js?v=8.43.0";
 
 // akis.js doldurur: kart(id), liste(), tat(kart, puan), gordum(id), sakla(id), sakliMi(id), paylas(id), detay(id), konu(metin), git(ekran), ciz(), eslesen()
 let api = {};
@@ -47,9 +48,11 @@ export function dergiCiz() {
     <div class="ak-secim"><button onclick="akisSec('ilk')">Akış</button><button class="acik">Dergi</button></div><header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi(s.id)}</h1><p>${gunSozu(`${s.id.slice(0, 10)}T12:00:00`)}<br>${n} yazı, ${S.sayiDakika()} dakika</p></header>
     ${bekle && !s.ai ? `<p class="ak-durum">JARVIS bu sayıyı düzenliyor, birazdan tazelenecek.</p>` : ""}
     ${gelen.map(c => `<button class="ak-gelen" onclick="akisOku('${c.id}')"><b>${e(c._sharedMeta.fromName)}${c._sharedMeta.note ? `: “${e(c._sharedMeta.note)}”` : " sana bunu gönderdi"}</b><span>${e(c.title)}</span></button>`).join("")}
+    ${ekUst()}
     ${dv.map(t => { const p = t.parca.at(-1); return `<button class="ak-devam" onclick="akisDevam('${t.id}')"><b>Devamı geldi</b><span>${e(p.y || p.t)}</span><small>${e(t.t)}</small></button>`; }).join("")}
     <article class="ak-kapak" onclick="akisOku('${k.id}')">${gorsel(k, "ak-kapakres")}<h3>${e(k.title)}</h3><p>${e(k.summary)}</p>${bizeNe(k)}</article>
     ${kalan.map(c => `<article class="ak-satir" onclick="akisOku('${c.id}')">${gorsel(c, "ak-kucukres")}<div><h4>${e(c.title)}</h4>${c.bizeNe ? bizeNe(c) : `<small>${turAdi(c.category)}${(c.parcalar || []).length > 1 ? `, ${c.sourceCount > 1 ? `${c.sourceCount} kaynak` : `${c.parcalar.length} haber bir arada`}` : ""}</small>`}</div></article>`).join("")}
+    ${ekOrta()}
     ${tahminCiz()}
     ${s.tuhaf ? muhabirCiz(s.tuhaf) : ""}
     ${sf ? `<section class="ak-sofra"><h5>Bu akşam sofrada</h5><p>${e(sf.soru)}</p></section>` : ""}
@@ -60,6 +63,7 @@ export function dergiCiz() {
       <button onclick="akisGit('sohbet')"><b>Sohbet</b><span>JARVIS anlatsın, sen araya gir</span></button>
       <button onclick="akisGit('harita')"><b>Merak zinciri</b><span>${S.akisAlan().okunan.length} okumanın haritası</span></button>
       <button onclick="akisGit('gazete')"><b>Oğlumuza gazete</b><span>${S.gazeteler().length ? `${S.gazeteler().length} sayı saklandı` : "İlk sayı pazar akşamı"}</span></button>
+      ${ekKapilar()}
       <button class="genis" onclick="akisTumu()"><b>Bütün akış</b><span>${api.liste().length} haber ve bilgi kartı</span></button>
     </nav>
   </div>
@@ -262,7 +266,7 @@ export function gazeteCiz() {
 export function akisGazete(n) { gz = Math.max(0, gz + n); api.ciz(); }
 export function akisGazeteNot(id) { const m = (el("akGazeteNot")?.value || "").trim(); if (m) { S.gazeteNot(id, m); showToast("Notun gazeteye eklendi."); api.ciz(); } }
 
-export const EKRAN = { dergi: [dergiCiz], deste: [desteCiz, desteKur], sohbet: [sohbetCiz, sohbetKur], tavsan: [tavsanCiz], harita: [haritaCiz], gazete: [gazeteCiz] };
+export const EKRAN = { dergi: [dergiCiz], deste: [desteCiz, desteKur], sohbet: [sohbetCiz, sohbetKur], tavsan: [tavsanCiz], harita: [haritaCiz], gazete: [gazeteCiz], ...EK_EKRAN };
 export function ekranSifirla(ad) { if (ad === "deste") deste = null; if (ad === "sohbet") sohbet = null; if (ad === "gazete") gz = 0; }
 // Ana ekrandaki kutunun alt yazısı
 export function akisKutuSozu() {
