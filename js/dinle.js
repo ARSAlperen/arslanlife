@@ -1,15 +1,16 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste ve bebeğin ninnisi. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.16.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.16.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.16.0";
-import { showToast } from "./ui.js?v=8.16.0";
-import { getProfileGoal } from "./beslenme.js?v=8.16.0";
-import { addDaysISO } from "./antrenor.js?v=8.16.0";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.16.0";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.17.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.17.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.17.0";
+import { showToast } from "./ui.js?v=8.17.0";
+import { getProfileGoal } from "./beslenme.js?v=8.17.0";
+import { addDaysISO } from "./antrenor.js?v=8.17.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.17.0";
+import { unutulanHtml } from "./kayit.js?v=8.17.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=8.16.0";
+} from "./muzik.js?v=8.17.0";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const satir = (t) => `${t.artist} - ${t.title}`;
@@ -145,6 +146,7 @@ export function hazirHtml() {
     : `<button class="btn btn-music" style="margin-top:12px;font-size:16px;" onclick="hazirKur()">✨ Bana liste kur</button>`}
     ${h ? `<div onclick="haftalikAc()" class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);cursor:pointer;">
       <div style="font-size:13px;font-weight:600;">📅 Haftanın ${h.sarkilar.length} şarkısı hazır</div><span class="muted" style="font-size:12px;">Aç ›</span></div>` : ""}
+    ${unutulanHtml()}
   </div>`;
 }
 
@@ -253,8 +255,8 @@ export async function haftalikKur() {
   try {
     const onceki = m.haftalik, fav = new Set(m.favorites.map(sarkiAnahtar));
     const durum = (t) => (fav.has(sarkiAnahtar(t)) ? "tuttu" : onceki?.tepki?.[sarkiAnahtar(t)]);
-    const iyi = (onceki?.sarkilar || []).filter(t => ["tuttu", "dinledi", "benzer", "gonderdi"].includes(durum(t)));
-    const kotu = (onceki?.sarkilar || []).filter(t => ["gecti", "degistirdi", "istemedi"].includes(durum(t)));
+    const iyi = (onceki?.sarkilar || []).filter(t => ["tuttu", "dinledi", "dinlediGercek", "benzer", "gonderdi"].includes(durum(t)));
+    const kotu = (onceki?.sarkilar || []).filter(t => ["gecti", "gectiGercek", "degistirdi", "istemedi"].includes(durum(t)));
     const var_ = new Set([...m.favorites, ...m.disliked, ...(onceki?.sarkilar || [])].map(sarkiAnahtar));
     const ham = await callGemini([{ text: `Sen DJ YK'sın. Dinleyiciye bu haftanın 20 şarkılık kişisel listesini kuruyorsun. 28 aday ver: yarısı sevdiklerine çok yakın (tur: "yakin"), yarısı aynı ruhta ama muhtemelen hiç duymadığı isimler (tur: "kesif"). İkisini karışık sırala.
 ${zevkIstemi()}

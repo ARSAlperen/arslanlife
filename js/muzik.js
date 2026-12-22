@@ -1,13 +1,14 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.16.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.16.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.16.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.16.0";
-import { sendNtfy } from "./notify.js?v=8.16.0";
-import { getGunProgrami } from "./program.js?v=8.16.0";
-import { getHareketProgrami } from "./hareket.js?v=8.16.0";
-import { getProfileGoal } from "./beslenme.js?v=8.16.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.16.0";
-import { hazirHtml, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.16.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.17.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.17.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.17.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.17.0";
+import { sendNtfy } from "./notify.js?v=8.17.0";
+import { getGunProgrami } from "./program.js?v=8.17.0";
+import { getHareketProgrami } from "./hareket.js?v=8.17.0";
+import { getProfileGoal } from "./beslenme.js?v=8.17.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.17.0";
+import { hazirHtml, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.17.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.17.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -333,7 +334,7 @@ export function exportToAppleMusicShortcut(mode = "kesfet") {
 }
 
 // Listeyi panoya yazar ve Apple Music'e aktaran kısayolu açar. İlk satır liste adıdır.
-export function listeAktar(ad, sarkilar) {
+export function listeAktar(ad, sarkilar, kestirme = "ArslanLife Playlist") {
   const tek = (x) => String(x).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
   const plTitle = tek(ad || "ArslanLife Playlist");
   const payload = [plTitle, ...sarkilar.map(t => tek(t.exportQuery || `${t.artist || ""} ${t.title || ""}`)).filter(Boolean)].join("\n");
@@ -342,7 +343,7 @@ export function listeAktar(ad, sarkilar) {
     clipPromise = navigator.clipboard.writeText(payload).catch(() => {});
   }
   showToast(`🍎 "${plTitle}" panoya kopyalandı, Kestirme açılıyor...`, { type: "success", duration: 3500 });
-  const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("ArslanLife Playlist")}`;
+  const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent(kestirme)}`;
   Promise.resolve(clipPromise).finally(() => {
     setTimeout(() => { window.location.href = shortcutUrl; }, 180);
   });
@@ -2087,6 +2088,7 @@ function muzikCiz(box) {
 
       <div id="muzikListe" style="scroll-margin-top:12px;">${recs.length ? renderPlaylistView(recs, "kesfet") : ""}</div>
 
+      ${konserHtml()}
       ${yeniCikanHtml()}
 
       ${hist.length ? `
@@ -2124,6 +2126,8 @@ function muzikCiz(box) {
             </div>
           </details>
         </div>` : ""}
+
+      ${telefonHtml()}
 
       <div class="card">
         <div class="row" style="margin-bottom:8px;">

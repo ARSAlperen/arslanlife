@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.16.0";
+} from "./state.js?v=8.17.0";
 
 let db = null;
 let authUid = "";
@@ -410,6 +410,15 @@ export function profilHazir() {
 // Ortak kayıt buluttan en az bir kez okundu mu? Eski yerel kopya üzerinden toplu taşıma yapılmasın.
 export function ortakHazir() {
   return !(state.config.firebaseRaw || "").trim() || sharedSyncReady;
+}
+
+// GitHub betiklerinin yazdığı, herkese açık depoya konmayan tarama sonuçları (rooms/{oda}/radar/{ad}).
+export async function radarOku(ad) {
+  if (!db || !fbSdk) return null;
+  try {
+    const s = await fbSdk.getDoc(fbSdk.doc(db, "rooms", getRoomCode(), "radar", ad));
+    return s.exists() ? s.data() : null;
+  } catch { return null; }
 }
 
 async function flushSharedNow() {

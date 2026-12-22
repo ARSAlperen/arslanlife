@@ -94,6 +94,35 @@ def belge_oku(yol):
         raise
 
 
+def belge_yaz(yol, veri):
+    """Belgeyi verilen sade sözlükle değiştirir. Servis hesabı ister."""
+    tok = _token()
+    if not tok:
+        raise RuntimeError("Yazmak için FIREBASE_SERVICE_ACCOUNT gerekir.")
+    req = urllib.request.Request(
+        _taban() + urllib.parse.quote(yol), data=json.dumps({"fields": {k: kodla(v) for k, v in veri.items()}}).encode(),
+        method="PATCH", headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def kodla(v):
+    """Sade Python değerini Firestore REST biçimine çevirir (coz işlevinin tersi)."""
+    if v is None:
+        return {"nullValue": None}
+    if isinstance(v, bool):
+        return {"booleanValue": v}
+    if isinstance(v, int):
+        return {"integerValue": str(v)}
+    if isinstance(v, float):
+        return {"doubleValue": v}
+    if isinstance(v, dict):
+        return {"mapValue": {"fields": {k: kodla(x) for k, x in v.items()}}}
+    if isinstance(v, (list, tuple)):
+        return {"arrayValue": {"values": [kodla(x) for x in v]}}
+    return {"stringValue": str(v)}
+
+
 def koleksiyon_listele(yol, sayfa=300):
     """'rooms/ARSLAN/profiles' gibi bir koleksiyondaki tüm belgeleri (ham) döndürür."""
     belgeler, jeton = [], ""
