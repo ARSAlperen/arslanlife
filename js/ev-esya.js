@@ -1,17 +1,17 @@
 // Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, haftalık bebek odası, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
 // Çizim js/ev-cizim.js içindedir; burada yalnız sayılar, paneller ve kayıtlar durur.
 // Fotoğraf: shared.cerceve [{ id, updatedAt, kim }] yalnız dizin; görüntü rooms/{oda}/radar/foto_<id> { v, k } belgesindedir (k: evdeki küçük boy).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.37.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.37.0";
-import { showToast } from "./ui.js?v=8.37.0";
-import { panelEkle } from "./panel.js?v=8.37.0";
-import { sehirOku } from "./sehir.js?v=8.37.0";
-import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.37.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.37.0";
-import { activePlants, getPlantAlerts } from "./bitki.js?v=8.37.0";
-import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.37.0";
-import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.37.0";
-import { BEBEK_PARCA } from "./ev-cizim.js?v=8.37.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.38.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.38.0";
+import { showToast } from "./ui.js?v=8.38.0";
+import { panelEkle } from "./panel.js?v=8.38.0";
+import { sehirOku } from "./sehir.js?v=8.38.0";
+import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.38.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.38.0";
+import { activePlants, getPlantAlerts } from "./bitki.js?v=8.38.0";
+import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.38.0";
+import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.38.0";
+import { BEBEK_PARCA } from "./ev-cizim.js?v=8.38.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -104,13 +104,14 @@ function duvarFotosu() {
   fotoGetir(f.id);
   return { foto: "", fotoId: 0 };
 }
+const DEFTER = `<div class="kk-alt">Evin defterleri</div><div class="eh-dugme"><button class="kk-d" onclick="filmAc()">🎞️ Evin filmi</button><button class="kk-d" onclick="kkPanel('ziyaretalbumu')">📒 Ziyaretçiler</button></div>`;
 panelEkle("cerceve", () => {
   const l = fotolar(), f = l.find(x => x.id === bakilan) || gununFotosu();
   if (f) { bakilan = f.id; fotoGetir(f.id); }
   const ekle = `<label class="kk-d dolu tam cf-ekle">📷 ${l.length ? "Yeni fotoğraf as" : "Fotoğraf seç"}<input type="file" accept="image/*" multiple hidden onchange="cerceveEkle(this)" /></label>`;
   return { ad: "🖼️ Duvardaki çerçeve", ic: f ? `<div class="cf" id="cfFoto" data-id="${f.id}">${tam.has(f.id) ? `<img src="${tam.get(f.id)}" alt="Fotoğrafınız" />` : `<span>Fotoğraf geliyor…</span>`}</div>
-    <div class="eh-dugme">${l.length > 1 ? `<button class="kk-d" onclick="cerceveBak(-1)">‹ Önceki</button><button class="kk-d" onclick="cerceveBak(1)">Sonraki ›</button>` : ""}</div>${ekle}<button class="kk-d tam" onclick="cerceveSil()">🗑️ Bunu duvardan kaldır</button><p class="eh-soz">${l.length} fotoğraf var. Her gün başka biri asılır, ikiniz de görürsünüz.</p>`
-    : `<p class="eh-soz">Birkaç fotoğraf seç, duvarda her gün başka biri dursun. Yalnız ikiniz görürsünüz.</p>${ekle}` };
+    <div class="eh-dugme">${l.length > 1 ? `<button class="kk-d" onclick="cerceveBak(-1)">‹ Önceki</button><button class="kk-d" onclick="cerceveBak(1)">Sonraki ›</button>` : ""}</div>${ekle}<button class="kk-d tam" onclick="cerceveSil()">🗑️ Bunu duvardan kaldır</button><p class="eh-soz">${l.length} fotoğraf var. Her gün başka biri asılır, ikiniz de görürsünüz.</p>${DEFTER}`
+    : `<p class="eh-soz">Birkaç fotoğraf seç, duvarda her gün başka biri dursun. Yalnız ikiniz görürsünüz.</p>${ekle}${DEFTER}` };
 });
 export function cerceveBak(yon) {
   const l = fotolar(), i = l.findIndex(x => x.id === bakilan);

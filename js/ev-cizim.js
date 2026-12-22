@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=8.37.0";
-import { KEDI_POZ } from "./kedi-poz.js?v=8.37.0";
+import { escapeHtml } from "./state.js?v=8.38.0";
+import { KEDI_POZ } from "./kedi-poz.js?v=8.38.0";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.37.0`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.38.0`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 export function kedi(p, cx, alt, h, { ters = 0, uyku = 0, sinif = "" } = {}) {
   const { h: boy, l } = KEDI_POZ[p], k = h / boy;
@@ -203,7 +203,7 @@ ${d.bulut ? [bulut(38, 108, 1, d.gece ? "#8792b5" : "#fff", 0.85, "a"), bulut(34
 ${kar ? `<path d="M80 76 L84 66 Q195 ${kar > 1 ? 56 : 62} 306 66 L311 76 Q292 ${kar > 1 ? 86 : 79} 280 74 Q262 ${kar > 1 ? 87 : 79} 244 75 Q220 ${kar > 1 ? 88 : 80} 200 75 Q176 ${kar > 1 ? 87 : 79} 156 75 Q134 ${kar > 1 ? 87 : 79} 116 75 Q100 ${kar > 1 ? 88 : 80} 80 76Z" fill="#fff"/><path d="M22 174 L58 114 Q66 118 60 130 Q58 140 50 142 Q50 156 40 160 Q36 172 22 174Z M368 174 L332 114 Q324 118 330 130 Q332 140 340 142 Q340 156 350 160 Q354 172 368 174Z" fill="#fff"/>` : ""}
 <rect x="34" y="172" width="322" height="164" fill="${d.gece ? "#d9c8b2" : "#f6e9d5"}"/>${["bebek", "yatak", "calisma", "mutfak", "salon", "spor"].map(oda).join("")}
 <path d="M20 174H370" stroke="${kar ? "#fff" : "#7a4a2c"}" stroke-width="${kar > 1 ? 6 : 4}" stroke-linecap="round"/>
-${susler(d.hayat?.gun, d)}<g pointer-events="none">${havaKati(d.esya?.hava)}</g><g id="yuKediler">${d.kediler}</g>
+${d.sir || ""}${susler(d.hayat?.gun, d)}<g pointer-events="none">${havaKati(d.esya?.hava)}</g><g id="yuKediler">${d.kediler}</g>
 ${d.disari || ""}${d.parlak && ODA[d.parlak] ? `<g onclick="${ODA_IS[d.parlak]}" role="button"><rect class="yu-parlak" x="${px - 1.5}" y="${py - 1.5}" width="101" height="75" fill="none" stroke="#fde047" stroke-width="3"/><g transform="translate(${eX} ${py - 3})"><rect x="${-eW / 2}" y="-11" width="${eW}" height="21" rx="10.5" fill="#fde047"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1f2937" font-family="Inter,sans-serif">${escapeHtml(d.etiket)}</text></g></g>` : ""}
 ${d.sis ? `<g class="yu-sis" fill="#e5ebf3"><ellipse cx="90" cy="300" rx="190" ry="26" opacity=".35"/><ellipse cx="300" cy="190" rx="180" ry="20" opacity=".28"/><ellipse cx="140" cy="110" rx="170" ry="18" opacity=".28"/></g>` : ""}${d.simsek ? `<rect class="yu-simsek" width="390" height="352" fill="#fff"/>` : ""}</svg>`;
 }

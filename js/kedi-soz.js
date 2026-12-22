@@ -74,6 +74,10 @@ export function yardimSozleri(o) {
   (GUN_SOZ[o.gun] || []).forEach(([kim, soz]) => ek(7, kim, soz));
   if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
   if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
+  if (o.kapakYeni) ek(9, "ra", "Bahçedeki kapaktan bir klik sesi geldi. Ben açmadım. Yani… git bak.", "🔓 Kapağa bak", "bodrumDokun()");
+  else if (o.kapak === 1 || o.kapak === 2) ek(3, "luna", o.kapak === 1 ? "Bahçedeki kapağın altından tıkırtı geliyor. Bilmiyorum. Bakma bana öyle." : "Kapağın aralığından ışık sızıyor. Çok az kaldı. Neye mi? Hiç.");
+  if (o.ziyaretci) ek(6, "luna", "Evin çevresinde biri var. Tanımıyorum. Bir bakıp dokunur musun?");
+  if (o.ani) ek(o.aniOnemli ? 9 : 3, "ra", o.ani);
   if (o.sayi) ek(7, "ra", `Yeni sayı çıktı: ${o.sayi}. Kapakta ben varım, gerisi ayrıntı.`, "🗞️ Oku", "sayiAc()");
   if (o.yarimSira) ek(6, "luna", `${o.es} bir balon yazdı, yarısı boş. İçeriğini biliyorum ama söylemem.`, "✍️ Tamamla", "kkPanel('yarimkare')");
   if (o.toz) ek(7, "luna", `Evin havası tozlu, ölçü ${sayiTr(o.toz)}. İki kere hapşırdım, üçüncüsü sana.`, "🌬️ Havaya bak", "openApp('akilliev')");

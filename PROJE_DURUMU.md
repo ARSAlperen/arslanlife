@@ -167,6 +167,13 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
 
+### Oyunlar ve sürprizler, paket 4 (v8.38.0)
+- `js/ev-oyun.js`: lazer (30 sn, `requestAnimationFrame`) ve odak nöbeti. Nöbet süresi kalan milisaniye olarak `arslanlife_odak` içinde durur; saat 8 saniyeden uzun durursa uygulamadan çıkılmış sayılır, Luna uyanır ve süre durur. Perde açıkken kediler konuşmaz.
+- `js/ev-sir.js`: kedi hafızası (`kediAnisi()`, yalnız telefondaki JARVIS konuşmasından, buluta ya da yapay zekâya gitmez), ziyaretçiler (`gelen()`, tarihten hesaplanır, iki telefonda aynı), bahçedeki kapak, evin filmi.
+- **Kapağın neyle açıldığını ve içinde ne olduğunu kişiye önceden söyleme; sürpriz istedi.** Sayaç `shared.sir` içindeki başlangıçtan sayılır.
+- Film: `kareSakla()` günde bir kez `radar/film_<yıl-ay>` belgesine o günün sayılarını yazar (resim değil), `kareCiz()` aynı evi yeniden çizer. Kimlikler `yu` yerine `fl` önekli olur.
+- Çerçeve panelinin altındaki "Evin defterleri" film ve albüme gider.
+
 ### Çizgi roman, paket 3 (v8.37.0)
 - `js/roman.js` işler ve paneller, `js/roman-cizim.js` kapak, yarım kare ve kitap sayfaları. Günlük üç karelik sayfa hâlâ `ev-cizim.js` `romanCiz()`.
 - Pazar sayısı: `sayiHazirla()` pazar 08:00'den sonra ilk açılışta o haftayı basar, kaçarsa sonraki gün tamamlar. Dizin `shared.romanSayi`, sayfalar `radar/sayi_<pazar>` belgesinde. Yapay zekâya yalnız sayılar, yemek ve film adı gider; bozuk sayfanın yerine hazır sayfa basılır.
