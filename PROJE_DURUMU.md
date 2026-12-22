@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `macera.js`, `yer.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Dedektif, karar, haftanın görevi, yer, gelecekteki sen (v8.25.0)
+- **Dedektif** (`dedektif.js`): hesabı uygulama yapar, Gemini yalnız çağırır. Son 7 gün, önceki 28 günle ve hedefle karşılaştırılır; 3 günden az kayıt varsa "bakamadım" denir, sebep iddia edilmez. Gebede kalori ve yük denemesi önerilmez. Öneri `oneri` alanıyla onay kartına düşer; süren deneme `jarvis.deney`.
+- **Karar** (`karar` işi): tek cevap, seçenek yok. `jarvis.kararlar` tepkileri tutar ve isteme girer; "olmaz" nedeni yeni kararı doğurur.
+- **Haftanın görevi** (`macera.js`): `shared.macera`, haftada tek kayıt (`m-<pazartesi>`), buluttan okunmadan üretilmez. Seviye üst üste yapılan hafta kadar artar (en çok 5). Ana ekrana yalnız cuma, cumartesi, pazar düşer.
+- **Yer** (`yer.js`): koordinatlar YALNIZ localStorage'da; `state`'e, buluta, Gemini'ye yazılmaz. Kayıtlı yer yoksa konum istenmez. PWA kapalıyken çalışamaz.
+- **Gelecekteki sen**: sayılar uygulamadan (`gelecekVeri`), metin Gemini'den; `imza` değişince kendiliğinden yenilenir. Gebede kilo ve bebek geçmez.
+
+### Paylaş, yaşayan gün, bu akşam, sürpriz, karakter (v8.24.0)
+- **Paylaş**: 📥 düğmesi panoyu okur (`jarvisPanodan`), kestirme yalnız "Copy to Clipboard" yapar. Paylaşılan yazı başkasınındır: istemde veri olarak verilir ve çıkan bütün işler onaya düşer. Doğrulama kodu içeren yazı Gemini'ye gönderilmez. Bağlantıyı `geminiLinkOku` (`url_context`) okur; okunamazsa içerik uydurulmaz.
+- **Tarif defteri** `shared.tarifler`, Mutfak'ta "Tarifler" sekmesi (kayıt yoksa görünmez).
+- **Yaşayan gün** (`gun-akisi.js`): akış saklanmaz, `akisKur()` her seferinde kurar. Saklanan: `jarvis.duzen` (kişinin saatleri) ve `jarvis.gun` (yalnız o günün değişiklikleri). `gun.sporDk` ve `gun.yorgun` antrenman programını da kısaltır (`program.js`).
+- **Bu akşam** (`aksam.js`): `shared.aksam` (gün başına numaralı set) ve `shared.aksamOy` (her oy ayrı kayıt). Ana ekrandaki kart yalnız eş seçim yaptıysa ya da eşleşme varsa görünür.
+- **Sürpriz** `jarvis.surpriz` yalnız kişisel kayıttadır. Sürpriz konuşmasında `GIZLI_GUVENLI` dışındaki işler "bunu eşin de görür" uyarısıyla onaya düşer, bildirim metni içeriği söylemez, günlük ve sohbet örtülür. Eşin göreceği yere yazan yeni bir işi bu listeye ekleme. `partnerCb` bu alanı okumamalı.
+- **Karakter** `jarvis.karakter`, metni `huyMetni()`; gebelik profilinde "sert" itme uygulanmaz.
 
 ### Randevu, arama, proje, alışkanlık, kişiler (v8.23.0)
 - **Randevu** (`randevu.js`): her tür randevu `shared.events` içinde tek kayıttır (`cat: "Randevu"`, ek bilgi `ev.randevu`). Ajanda, brifing, Yaklaşanlar, 2 saat önceki uyarı ve Gebelik ekranındaki "Sıradaki" aynı kayıttan okur; başka yere kopya yazma. Yeni tür `RANDEVU_TUR` tablosuna eklenir. `aralikAy` doluysa zamanı gelince yenisi önerilir.

@@ -1,12 +1,12 @@
 // ================= YAŞAYAN PROGRAM, HAZIRLIK, HEDEF, HAFTA RAPORU =================
 // Günün antrenmanını sabit A/B/C yerine kas açığı, yorgunluk, süre ve hazırlığa göre kurar.
 // Kg ve set kuralları antrenor.js içindedir. Ekran çizmez.
-import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.23.0";
+import { state, todayISO, getStartOfWeekISO } from "./state.js?v=8.25.0";
 import {
   WORKOUT_TEMPLATES, WEEKLY_SETS, PHASES, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
   emptySets, estimateMinutes, exerciseKey, getExerciseLogs, getPhase, getPlateau, getDeloadReason, ensureCoach, isAssisted, isStrengthEntry,
   calcEpley1RM, parseRepRange, kgStep
-} from "./antrenor.js?v=8.23.0";
+} from "./antrenor.js?v=8.25.0";
 
 const num = (v) => parseFloat(v) || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -122,8 +122,10 @@ function kur(secilen, phase, dusuk) {
 export function getGunProgrami() {
   const phase = getPhase();
   const hazir = getHazirlik();
-  const dusuk = hazir.seviye === "dusuk";
-  const butce = Math.round((state.spor.coach?.sure || 60) * (dusuk ? 0.75 : 1));
+  // JARVIS'e "yorgunum" ya da "gecikiyorum" dendiyse o günün programı da kısalır.
+  const gun = state.jarvis?.gun?.tarih === todayISO() ? state.jarvis.gun : null;
+  const dusuk = hazir.seviye === "dusuk" || Boolean(gun?.yorgun);
+  const butce = Math.min(gun?.sporDk || 999, Math.round((state.spor.coach?.sure || 60) * (dusuk ? 0.75 : 1)));
   const need = getIhtiyac();
   const uygun = need.filter(n => !n.tired);
   const yorgun = need.filter(n => n.tired).map(n => n.muscle);

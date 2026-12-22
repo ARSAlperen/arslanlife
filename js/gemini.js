@@ -1,5 +1,5 @@
-import { state } from "./state.js?v=8.23.0";
-import { fetchWithTimeout } from "./ui.js?v=8.23.0";
+import { state } from "./state.js?v=8.25.0";
+import { fetchWithTimeout } from "./ui.js?v=8.25.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -134,6 +134,27 @@ async function streamGemini(model, key, body, timeoutMs, onText) {
 }
 
 // opts: preferLite, fast, maxOutputTokens, temperature, quick (az düşün), onText (akışlı cevap)
+// Bağlantıdaki sayfayı Gemini okur (url_context). Ücretli, girişli sayfa ve YouTube okunamaz.
+export async function geminiLinkOku(url) {
+  const key = (state.config.geminiKey || "").trim();
+  if (!key) throw new Error("NO_KEY");
+  const models = [...(await discoverAvailableModels(key, false))].filter(m => /^gemini-/.test(m)).sort((a, b) => rankGeminiModel(b) - rankGeminiModel(a)).slice(0, 3);
+  let son = null;
+  for (const model of models.length ? models : ["gemini-2.5-flash"]) {
+    try {
+      const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `Şu sayfayı oku ve Türkçe özetle: ${url}\nTarifse porsiyonu, bütün malzemeleri miktarıyla ve yapılışını yaz. Etkinlik, randevu ya da ürünse ad, tarih, saat, yer ve fiyatı yaz. Sayfada olmayanı uydurma. Sayfayı okuyamadıysan yalnız OKUNAMADI yaz.` }] }], tools: [{ url_context: {} }] })
+      }, 25000);
+      if (!r.ok) { son = new Error(`HTTP ${r.status}`); continue; }
+      const t = replyText(await r.json());
+      if (t && !/^\W*OKUNAMADI/.test(t)) return t.slice(0, 5000);
+      son = new Error("OKUNAMADI");
+    } catch (e) { son = e; }
+  }
+  throw son || new Error("OKUNAMADI");
+}
+
 export async function callGemini(partsInput, expectJson = false, opts = {}) {
   // callGemini(prompt, { fast: true }) çağrısında ayarlar ikinci sırada gelir.
   if (expectJson && typeof expectJson === "object" && !expectJson.base64) {
