@@ -1,28 +1,29 @@
 // Kokpit ana ekran: gökyüzü ve o anın cümlesi, gün yayı, tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.30.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.30.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.30.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.30.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.30.0";
-import { getWeeklyStats } from "./spor.js?v=8.30.0";
-import { getGunProgrami } from "./program.js?v=8.30.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.30.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.30.0";
-import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.30.0";
-import { smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.30.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.30.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.30.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.30.0";
-import { saatlikYagis, simdikiHava } from "./hava.js?v=8.30.0";
-import { gunEkle } from "./brifing.js?v=8.30.0";
-import { maceraBu } from "./macera.js?v=8.30.0";
-import { bugunKonusuldu } from "./canli.js?v=8.30.0";
-import { fisiltiVar } from "./fisilti.js?v=8.30.0";
-import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.30.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.30.0";
-import { sehirCiz } from "./sehir.js?v=8.30.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.30.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.31.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.31.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.31.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.31.0";
+import { getWeeklyStats } from "./spor.js?v=8.31.0";
+import { getGunProgrami } from "./program.js?v=8.31.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.31.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.31.0";
+import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.31.0";
+import { smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.31.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.31.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.31.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.31.0";
+import { saatlikYagis, simdikiHava } from "./hava.js?v=8.31.0";
+import { gunEkle } from "./brifing.js?v=8.31.0";
+import { maceraBu } from "./macera.js?v=8.31.0";
+import { bugunKonusuldu } from "./canli.js?v=8.31.0";
+import { fisiltiVar } from "./fisilti.js?v=8.31.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.31.0";
+import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.31.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.31.0";
+import { sehirCiz } from "./sehir.js?v=8.31.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.31.0";
 
 const SAKLA = "arslanlife_klasik_ev";
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, kime = 0, uyarilar = [];
@@ -336,7 +337,7 @@ export function kokpitCiz(uyari = uyarilar) {
   el("jarvisGun").classList.toggle("hidden", !k);
   if (k) { ["kkUst", "kkBugun", "kkBeden", "kkEs", "kkKutular", "kkSehir"].forEach(i => { el(i).innerHTML = ""; }); return; }
   gokCiz();
-  const s = an();
-  el("kkUst").innerHTML = `<div class="kk-tarih">${new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</div><h1>${escapeHtml(s.soz.trim())}</h1><div class="kk-an"><button onclick="${s.i}">${escapeHtml(s.d)}</button>${s.d2 ? `<button class="ikinci" onclick="${s.i2}">${s.d2}</button>` : ""}</div>${yay()}`;
+  const s = an(), kl = kilik();
+  el("kkUst").innerHTML = `<div class="kk-tarih">${new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</div>${kl ? `<button class="kl-rozet" onclick="kilikGor()">${kl.ikon} ${escapeHtml(kl.ad)}</button>` : ""}<h1>${escapeHtml(kilikSoz(s.soz.trim()))}</h1><div class="kk-an"><button onclick="${s.i}">${escapeHtml(s.d)}</button>${s.d2 ? `<button class="ikinci" onclick="${s.i2}">${s.d2}</button>` : ""}</div>${yay()}`;
   govdeCiz();
 }

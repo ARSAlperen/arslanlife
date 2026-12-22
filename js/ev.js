@@ -1,13 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.30.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.30.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.31.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.31.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.30.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.30.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.30.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.30.0";
-import { sendNtfy } from "./notify.js?v=8.30.0";
-import { logOlay } from "./olaylar.js?v=8.30.0";
+} from "./state.js?v=8.31.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.31.0";
+import { sendNtfy } from "./notify.js?v=8.31.0";
+import { logOlay } from "./olaylar.js?v=8.31.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -1348,6 +1348,7 @@ export async function loadSmartHomeData(force = false) {
 }
 
 // Verinin yaşı, dakika. GitHub'ın saatlik zamanlaması saatlerce gecikebilir.
+export const evVerisi = () => smartHomeCache;
 export const smartHomeYasi = () => { const t = Date.parse(smartHomeCache?.updatedAt || ""); return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null; };
 // Uygulama açıkken veri 40 dakikadan eskiyse tarama kendiliğinden başlatılır; en çok 20 dakikada bir, anahtar varsa.
 const TAZELE_KEY = "arslanlife_ev_tazele";
@@ -2024,7 +2025,7 @@ function renderSmartHomeTab() {
   const hasPat = !!getSmartHomePat();
   const logs = Array.isArray(state.shared?.smartHomeActionLogs) ? state.shared.smartHomeActionLogs : [];
 
-  return subBar + `
+  return subBar + (window.evGrubuKarti?.() || "") + `
     <div class="sh-header-card">
       <div class="row" style="margin-bottom:6px;gap:6px;align-items:center;">
         <div style="font-weight:800;font-size:16px;color:#f8fafc;">🔌 Akıllı Ev</div>

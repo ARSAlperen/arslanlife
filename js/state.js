@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.30.0 (22 Ara 15:30 — Karışık konuşmayı anlama, eller serbest mutfak ve koç, dürten koç)";
+export const APP_VERSION = "8.31.0 (22 Ara 15:41 — Günün gizemi, dünya sofrası, isim turnuvası, kılık değiştiren JARVIS, ev grubu)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

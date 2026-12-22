@@ -153,6 +153,13 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
+### Gizem, dünya sofrası, isim turnuvası, kılık, ev grubu (v8.31.0)
+- `gizem.js`: günün bulmacası tarihten hesaplanır (`bulmaca(iso)`), iki telefonda aynıdır; her telefonda iki ipucu, dördü birlikte tek suçlu bırakır. Gemini yalnız hikâyeyi yazar, mantığa karışmaz. Kayıt: `shared.gizem`, `shared.gizemOy`.
+- `dunya.js` + `dunya-harita.js` (Natural Earth, panel açılınca yüklenir): haftanın dört yemeği de tarihten hesaplanır. Haritada 1 yemek turuncu, 2 ve üstü yeşil. Havuza çiğ, az pişmiş ve alkollü yemek eklenmez. JARVIS işi `dunya_yemek`. Kayıt: `shared.dunya`.
+- `isim.js` + `isim-havuz.js` (385 isim): 32'lik eleme, seçimler hane dizisi olarak durur, ağaç `agac()` ile yeniden kurulur. Eşin seçimi ikisi de bitmeden gösterilmez. Üç turnuvadan sonra büyük final. Kayıt: `shared.isimTur`, `shared.isimOy`.
+- `kostum.js`: kılık rastgele gelir (uygulama açıkken beş dakikada bir %3,5, arası en az 30 saat), 1-2,5 saat sürer, yalnız o telefonda. Antrenmanda, gebelik ekranında, 23-09 arası gelmez; sağlık, üzüntü ve acil konuda rol bırakılır. Kişiye sürprizdir, ayarlara yazma.
+- `konusan-ev.js`: ev grubu. Sözler `evSozleri()` ile gerçek veriden; cihaz komutu her zaman onay ister. Günde bir dedikodu yalnız veri 6 saatten tazeyse. Kayıt: `shared.evSohbet` (son 60).
+
 ### Karışık konuşma, eller serbest, dürten koç (v8.30.0)
 - `KARISIK_KURAL` (jarvis.js) hem yazılı hem sesli konuşmanın isteminde geçer: konudan konuya atlama, kendini düzeltme, vazgeçme. Uzun sözde (`uzunMu`) güçlü model kullanılır ve işe çevrilemeyen parçalar `kalan` ile cevapta görünür; sessizce atlanmaz.
 - `canliKip(ad, kip)` (canli.js) canlı konuşmaya yeni bir eller serbest kip ekler: kendi talimatı, araçları ve ekranı olur. Kipler `eller.js` içinde: `mutfak` (tarif adımı, sayaçlar; yarım kalan yemek 4 saat saklanır) ve `spor` (set yazma, dinlenme). Ses kopunca kip ekranı düğmelerle çalışır, `canliDevam` sesi geri açar. Başka ekranda JARVIS düğmesi küçük çubukla açılır; `ekran` aracı ekranı okur ve kaydırır.

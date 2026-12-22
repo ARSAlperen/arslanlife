@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.30.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.30.0";
-import { callGemini } from "./gemini.js?v=8.30.0";
-import { showToast } from "./ui.js?v=8.30.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.31.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
+import { callGemini } from "./gemini.js?v=8.31.0";
+import { showToast } from "./ui.js?v=8.31.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 
@@ -858,6 +858,7 @@ export function renderGebelik() {
         <div style="font-weight:700;font-size:14px;">🍼 Bebek İsimleri</div>
         <button class="btn btn-xs btn-ghost" onclick="toggleGebelikUiFlag('name')">${showNameForm ? "Kapat" : "+ Ekle"}</button>
       </div>
+      <button class="btn btn-sm btn-purple" style="width:100%;margin-bottom:8px;" onclick="kkPanel('isim')">🏆 İsim turnuvası</button>
       ${showNameForm ? `
         <div class="row" style="gap:6px;margin-bottom:8px;">
           <input id="pregNameInput" placeholder="İsim öner..." style="margin:0;font-size:12.5px;" onkeydown="if(event.key==='Enter')addBabyName()" />

@@ -1,5 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.30.0";
+import { kilikRol } from "./kostum.js?v=8.31.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.31.0";
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {
@@ -10,7 +11,7 @@ export const HUY = {
 export const huyOku = () => { const k = state.jarvis?.karakter || {}; return { aksamSakin: Boolean(k.aksamSakin), ...Object.fromEntries(Object.keys(HUY).map(a => [a, [0, 1, 2].includes(k[a]) ? k[a] : 1])) }; };
 export function huyMetni(saat = new Date().getHours()) {
   const h = huyOku(), sakin = h.aksamSakin && (saat >= 20 || saat < 5), itme = sakin || state.spor?.profileGoal?.pregnant ? Math.min(h.itme, sakin ? 0 : 1) : h.itme;
-  return `${HUY.mizah.soz[h.mizah]} ${HUY.itme.soz[itme]} ${HUY.soz.soz[h.soz]}${sakin ? " Akşam vakti: sakin ve yumuşak konuş, yeni iş çıkarma." : ""}`;
+  return `${HUY.mizah.soz[h.mizah]} ${HUY.itme.soz[itme]} ${HUY.soz.soz[h.soz]}${sakin ? " Akşam vakti: sakin ve yumuşak konuş, yeni iş çıkarma." : ""}${kilikRol()}`;
 }
 export function huyHtml() {
   const h = huyOku();
