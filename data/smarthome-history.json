@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T19:07:46.782170+03:00",
+  "updatedAt": "2026-12-22T19:50:33.136386+03:00",
   "snapshots": [
     {
       "ts": "2026-12-15T10:34:28.206990+03:00",
@@ -8455,6 +8455,60 @@
         "volume": 72,
         "dp_count": 28
       }
+    },
+    {
+      "ts": "2026-12-22T19:50:33.136386+03:00",
+      "date": "2026-12-22",
+      "neakasa": {
+        "sand_percent": 100,
+        "bucket_full": false,
+        "needs_cleaning": true,
+        "visits_today": 2,
+        "cat_weight_kg": 5.9,
+        "visits_24h": 2,
+        "visits_avg": 2.8,
+        "weight_before": 5.8,
+        "weight_now": 5.9,
+        "cats": {
+          "LUNA": 5.9
+        },
+        "state": "IDLE"
+      },
+      "petkit": {
+        "battery_percent": 25,
+        "filter_percent": 80,
+        "pump_run_min": 130,
+        "lack_water": false,
+        "charging": false,
+        "mode": 3
+      },
+      "roborock": {
+        "battery": 100,
+        "state_code": 8,
+        "clean_time_min": 0,
+        "filter_pct": 96,
+        "main_brush_pct": 98,
+        "side_brush_pct": 97,
+        "sensor_pct": 79,
+        "avoid_count": 0
+      },
+      "xiaomi": {
+        "online": true,
+        "power_on": true,
+        "mode": "Otomatik",
+        "pm25": 35,
+        "filter_pct": 41,
+        "filter_days": 119,
+        "filter_hours": 4130,
+        "motor_rpm": 400
+      },
+      "petzero": {
+        "food_low": false,
+        "feed_report": 3,
+        "motion_switch": true,
+        "volume": 72,
+        "dp_count": 28
+      }
     }
   ],
   "daily": {
@@ -8638,7 +8692,7 @@
       }
     },
     "2026-12-22": {
-      "runs": 4,
+      "runs": 5,
       "neakasa": {
         "sandMin": 100,
         "sandMax": 100,
@@ -8667,16 +8721,16 @@
         "sensor_pct": 79
       },
       "xiaomi": {
-        "pm25Samples": 4,
-        "pm25Sum": 90.0,
-        "pm25Avg": 22.5,
-        "pm25Max": 32,
+        "pm25Samples": 5,
+        "pm25Sum": 125.0,
+        "pm25Avg": 25.0,
+        "pm25Max": 35,
         "pm25Min": 7,
         "filterPct": 41,
         "filterDays": 119
       },
       "petzero": {
-        "samples": 4,
+        "samples": 5,
         "feedReportLast": 3
       }
     },
