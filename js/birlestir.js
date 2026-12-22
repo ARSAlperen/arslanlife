@@ -1,16 +1,18 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.28.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.28.0";
-import { showToast } from "./ui.js?v=8.28.0";
-import { panelEkle, kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.28.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.28.0";
-import { getPendingTasks } from "./liste.js?v=8.28.0";
-import { ensurePregnancyState } from "./gebelik.js?v=8.28.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.28.0";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.28.0";
-import { gunEkle } from "./brifing.js?v=8.28.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.28.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.29.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.29.0";
+import { showToast } from "./ui.js?v=8.29.0";
+import { panelEkle } from "./panel.js?v=8.29.0";
+import { ruhKur } from "./yolculuk.js?v=8.29.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.29.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.29.0";
+import { getPendingTasks } from "./liste.js?v=8.29.0";
+import { ensurePregnancyState } from "./gebelik.js?v=8.29.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.29.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.29.0";
+import { gunEkle } from "./brifing.js?v=8.29.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.29.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -30,7 +32,7 @@ const IKILI = {
   "beslenme+film": () => [gece(film() ? `Film gecesi, ${film()}` : "Film gecesi"), { ikon: "🍝", ad: "Filme yakışan bir yemek bul", yap: sor(`Bu akşam ${film() || "bir film"} izleyeceğiz. Yanına yakışan, evde yapılacak tek bir yemek öner.`) }],
   "film+liste": () => [{ ikon: "🍿", ad: "Atıştırmalık ekle", alt: "Patlamış mısır, çerez, içecek", yap: is({ is: "alisveris_ekle", urunler: ["Patlamış mısır", "Çerez", "İçecek"] }) }, gece(film() ? `Film gecesi, ${film()}` : "Film gecesi")],
   "film+mekan": () => [gece(mekan() ? `Yemek ve film: ${mekan()}` : "Dışarıda yemek ve film", mekan(), "19:30")],
-  "film+muzik": () => [{ ikon: "🎼", ad: "Filmin havasında liste kur", alt: film(), yap: () => { window.openApp("muzik"); window.djSoyle(`${film() || "Epik bir film"} filminin müzikleri havasında bir liste`); } }],
+  "film+muzik": () => [{ ikon: "🎼", ad: "Filmin havasında liste kur", alt: film(), yap: () => { window.openApp("muzik"); ruhKur({ ikon: "🎼", ad: film() || "Film havası", tarif: `${film() ? `"${film()}" filminin` : "Epik filmlerin"} müzikleri havasında: aynı çalgılar, aynı duygu, sözsüz ya da az sözlü`, enerji: [2, 4] }); } }],
   "beslenme+liste": () => [getYemekPlani() ? { ikon: "🛒", ad: "Planın eksiklerini listeye at", alt: "Haftanın yemek planından", yap: () => planListeyeEkle() } : { ikon: "🍲", ad: "Haftanın yemek planını kur", alt: "Sonra malzemesi listeye geçer", yap: is({ is: "yemek_plani" }) }, { ikon: "🥘", ad: "Listedekilerle ne pişer?", yap: sor(`Alışveriş listemde şunlar var: ${urunler().slice(0, 15).join(", ") || "henüz bir şey yok"}. Bunlarla ne pişirebiliriz?`) }],
   "beslenme+spor": () => [{ ikon: "💪", ad: "Bugünkü hareketime göre ne yiyeyim?", yap: sor("Bugünkü spor durumuma ve kalan hedefime göre ne yiyeyim? Tek öneri ver.") }],
   "muzik+spor": () => [{ ikon: "🔥", ad: "Spor listesi hazırla", yap: is({ is: "muzik_hazirla", ruh: "tempolu" }) }],

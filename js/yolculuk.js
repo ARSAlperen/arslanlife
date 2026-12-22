@@ -1,14 +1,14 @@
 // Kişinin kendi yazdığı ruh halleri, bir ruh halinden diğerine geçiş ve durak durak keşif yolculuğu.
 // Şarkı havuzu ve açılış listesi dinle.js içindedir; buradaki tanımları ruhTanim() ile okur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.28.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.28.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.28.0";
-import { showToast } from "./ui.js?v=8.28.0";
-import { getProfileGoal } from "./beslenme.js?v=8.28.0";
-import { zevkIstemi } from "./dj.js?v=8.28.0";
-import { OZ_ISTEM, ozOku } from "./tanima.js?v=8.28.0";
-import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=8.28.0";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=8.28.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.29.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.29.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.29.0";
+import { showToast } from "./ui.js?v=8.29.0";
+import { getProfileGoal } from "./beslenme.js?v=8.29.0";
+import { zevkIstemi } from "./dj.js?v=8.29.0";
+import { OZ_ISTEM, ozOku } from "./tanima.js?v=8.29.0";
+import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=8.29.0";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=8.29.0";
 
 const kaydet = () => { saveLocal(); pushPersonalToCloud(); renderMuzik(); };
 const aralik = (v) => { const a = enerjiOku(v?.[0]), b = enerjiOku(v?.[1]); return [Math.min(a, b), Math.max(a, b)]; };
@@ -82,6 +82,13 @@ function ozelEkle(tanim, id = "") {
   const kayit = { ...tanim, id: k, son: Date.now() };
   state.music.ruhOzel = id ? ozelRuhlar().map(x => (x.id === id ? kayit : x)) : [kayit, ...ozelRuhlar()];
   return k;
+}
+// Yönetmen ve film kutusu: hazır tariften tek bir düğme kurar; her yenisi öncekinin yerine geçer, düğmeler birikmez.
+export function ruhKur({ ikon, ad, tarif, enerji }) {
+  const k = ozelEkle({ ikon: metin(ikon, 4) || "🎧", ad: metin(ad, 28), soz: metin(ad, 60), anladim: "", tarif: metin(tarif, 500), enerji: aralik(enerji), mood: "Yolculuk" }, ozelRuh("ozsahne") ? "ozsahne" : "");
+  if (k !== "ozsahne") ozelRuh(k).id = "ozsahne";
+  kaydet();
+  ruhSec("ozsahne");
 }
 export function ruhOzelKaydet() {
   if (!yaz.taslak) return;

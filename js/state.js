@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.28.0 (22 Ara 15:10 — Sürükle birleştir ve eşinin gözünden)";
+export const APP_VERSION = "8.29.0 (22 Ara 15:18 — Arslan Şehri, hayalet, günlük, bebeğin sesi, yönetmen, pazarlık)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

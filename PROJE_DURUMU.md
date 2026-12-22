@@ -82,7 +82,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
-| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
+| `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
 
@@ -152,6 +152,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
+
+### Akıllı ev verisi (v8.29.0)
+- Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
+
+### Arslan Şehri, anlatanlar, yönetmen, pazarlık (v8.29.0)
+- `panel.js`: içe aktarması olmayan kayıt defteri. Yeni alt panel `panelEkle`, yeni küçük kutu `kutuEkle` ile eklenir; `anaekran.js` içine yazılmaz (döngüsel yüklemede patlar).
+- `sehir.js`: şehir kayıtlardan çizilir, elle veri girilmez. `shared.sehir` profil başına yalnız toplamları tutar, sayılar azalmaz. İhmal edilen mahallenin ışığı söner.
+- `anlatan.js`: hayalet (25-31 gün öncesinin ortalaması; gebede kilo ve ağırlık yarışı yok), pazar günlüğü (`jarvis.seyir`, kişisel; sürpriz, randevu, para ve kilo isteme girmez), bebeğin haftalık sözü (`shared.bebekSesi`, buluttan okunmadan yazılmaz, `kapali` kaydı kapatır).
+- `sahne.js`: yönetmen (`shared.sahne`, JARVIS işi `sahne_kur`) ve iki JARVIS pazarlığı (`shared.pazarlik`, `shared.pazarlikIstek`). Pazarlığa yalnız ortak bilgi girer. Sahne müziği `ruhKur()` ile tek bir "ozsahne" düğmesi olur. Evde akıllı lamba olmadığı için ışık bir öneri ve ekranın rengidir.
 
 ### Sürükle birleştir, eşinin gözünden (v8.28.0)
 - `birlestir.js`: kutuya basılı tut, başka kutuya ya da alttaki "eşin için" şeridine bırak. Bırakmak iş yapmaz, `birlesim` paneli açılır. Hazır çiftler `IKILI`, eşe gidecek sözler `ESE` içinde; tanımsız çiftte JARVIS önerir. Taşırken kutular yeniden çizilmez (`kkSuruklemeAyar`).
