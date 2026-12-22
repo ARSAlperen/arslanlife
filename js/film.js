@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.14.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.14.0";
+} from "./state.js?v=8.14.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.14.1";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -823,9 +823,10 @@ export function sendFilmToPartner(encoded) {
       providers: item.providers || []
     },
     reply: "",
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    updatedAt: Date.now()
   });
-  state.shared.filmShares = state.shared.filmShares.slice(0, 20);
+  state.shared.filmShares = state.shared.filmShares.slice(0, 40);
   saveLocal();
   pushSharedToCloud(true);
   showToast(`💌 "${item.title}" ${partnerName}'e gönderildi!`, { type: "success" });
@@ -841,8 +842,9 @@ export function respondFilmShare(shareId, action) {
     sh.reply = action === "tonight" ? "👍 Bu Akşam İzleyelim!" : "📌 Listeye Aldım";
     showToast(action === "tonight" ? `🎬 "${sh.item.title}" bu akşam için onaylandı!` : `📌 "${sh.item.title}" listene eklendi.`, { type: "success" });
   } else {
-    state.shared.filmShares = state.shared.filmShares.filter(x => x.id !== shareId);
+    sh.deleted = true;
   }
+  sh.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud(true);
   renderFilm();
@@ -1461,7 +1463,7 @@ export function renderFilm() {
   if (currentFilmTab === "listem") {
     const prefs = ensureFilmPrefs();
     const myProfile = state.config.profile || "alperen";
-    const incomingShares = (state.shared.filmShares || []).filter(s => s.to === myProfile && !s.reply);
+    const incomingShares = (state.shared.filmShares || []).filter(s => s.to === myProfile && !s.reply && !s.deleted);
 
     const watchingTvs = state.films
       .map((f, idx) => ({ f, idx }))

@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.14.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
-import { showToast } from "./ui.js?v=8.14.0";
-import { sendNtfy } from "./notify.js?v=8.14.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.14.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.14.1";
+import { sendNtfy } from "./notify.js?v=8.14.1";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -31,6 +31,8 @@ let manualSearchResults = [];
 // Sequential 30s Apple/Deezer audio preview player
 let previewAudio = null;
 let playingIdx = -1;
+let playingId = ""; // liste değişince sıra kayar; çalan şarkı kimliğiyle bulunur
+let musicNote = "";
 let playingMode = "kesfet"; // "kesfet" | "favori" | "ortak" | "search"
 let isPlayingAudio = false;
 let _itunesJsonpSeq = 0;
@@ -112,6 +114,35 @@ function ensureMusicState() {
   if (!Array.isArray(state.shared.musicShares)) state.shared.musicShares = [];
 }
 
+// Aynı şarkı arama, öneri ve Deezer'dan farklı kimlikle gelebilir: sanatçı ve ad da karşılaştırılır.
+function sarkiAnahtar(t) {
+  const sade = (x) => normMusicStr(x) || String(x || "").trim().toLowerCase();
+  return `${sade(t?.artist)}__${sade(stripTrackNoise(t?.title) || t?.title)}`;
+}
+const ayniSarki = (a, b) => a.id === b.id || sarkiAnahtar(a) === sarkiAnahtar(b);
+
+// Ortak liste iki telefonda birleştirilir; silinen kayıt, işaretiyle kalır (firebase.js mergeById).
+function ortakListe() {
+  const gorulen = new Set();
+  return (state.shared.couplePlaylist || []).filter(t => {
+    if (!t || t.deleted) return false;
+    const k = sarkiAnahtar(t);
+    return gorulen.has(k) ? false : gorulen.add(k);
+  });
+}
+function ortagaEkle(track, ekleyen) {
+  const { savedAt: _s, ...t } = track;
+  state.shared.couplePlaylist = [
+    { ...t, addedBy: ekleyen, addedAt: Date.now(), updatedAt: Date.now(), deleted: false },
+    ...state.shared.couplePlaylist.filter(c => c.id !== track.id)
+  ];
+}
+function ortaktanSil(track) {
+  state.shared.couplePlaylist = state.shared.couplePlaylist.map(c =>
+    !c.deleted && ayniSarki(c, track) ? { id: c.id, title: c.title, artist: c.artist, deleted: true, updatedAt: Date.now() } : c);
+}
+const gelenSarkilar = () => state.shared.musicShares.filter(s => s && !s.deleted && s.track && s.to === profileDisplayName());
+
 function getTracksForMode(mode) {
   ensureMusicState();
   if (mode === "favori" || mode === true) {
@@ -120,7 +151,7 @@ function getTracksForMode(mode) {
     }
     return state.music.favorites;
   }
-  if (mode === "ortak") return state.shared.couplePlaylist;
+  if (mode === "ortak") return ortakListe();
   if (mode === "search") return manualSearchResults;
   return state.music.lastRecs;
 }
@@ -184,8 +215,6 @@ export function runMusicQuickScenario(idx) {
   if (!sc || musicLoading) return;
   selectedMood = sc.mood;
   if (sc.gymSubtype) selectedGymSubtype = sc.gymSubtype;
-  const inp = document.getElementById("musicExtraNote");
-  if (inp) inp.value = sc.text;
   generateMusicRecommendations(sc.text);
 }
 
@@ -324,6 +353,18 @@ function ensurePreviewAudio() {
   return previewAudio;
 }
 
+// Çalan şarkının listedeki yerini tazeler; listeden çıktıysa çalmayı bitirir.
+function calaniBul() {
+  if (playingIdx < 0) return;
+  const list = getTracksForMode(playingMode);
+  if (list[playingIdx]?.id === playingId) return;
+  playingIdx = list.findIndex(t => t.id === playingId);
+  if (playingIdx < 0) {
+    isPlayingAudio = false;
+    if (previewAudio && !previewAudio.paused) previewAudio.pause();
+  }
+}
+
 export function stopPlaylistPreview() {
   if (previewAudio) {
     try { previewAudio.pause(); previewAudio.currentTime = 0; } catch {}
@@ -347,6 +388,7 @@ export function playTrackPreview(idx, mode = "kesfet") {
   }
 
   playingIdx = idx;
+  playingId = track.id;
   playingMode = m;
   _previewRetryKey = "";
 
@@ -407,6 +449,7 @@ export function togglePlaylistPreview(mode = "kesfet") {
 }
 
 export function stepPlaylistPreview(delta) {
+  calaniBul();
   const list = getTracksForMode(playingMode);
   if (!list.length) { stopPlaylistPreview(); return; }
   let next = playingIdx + delta;
@@ -861,7 +904,7 @@ export async function searchManualTrack(mode = "favori") {
         const artist = hit.artistName || "";
         const rawTerm = `${artist} ${title}`.trim();
         return {
-          id: `${title}_${artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+          id: hit.trackId ? `am_${hit.trackId}` : sarkiAnahtar({ title, artist }),
           title,
           artist,
           genre: hit.primaryGenreName || "",
@@ -880,7 +923,7 @@ export async function searchManualTrack(mode = "favori") {
         const artist = dz.artist?.name || "";
         const rawTerm = `${artist} ${title}`.trim();
         return {
-          id: `${title}_${artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+          id: dz.id ? `am_dz_${dz.id}` : sarkiAnahtar({ title, artist }),
           title,
           artist,
           genre: "",
@@ -904,6 +947,7 @@ export async function searchManualTrack(mode = "favori") {
 
 export function clearManualSearch() {
   manualSearchQuery = "";
+  document.querySelectorAll('[id^="manualSearchInput-"]').forEach(el => { el.value = ""; });
   manualSearchResults = [];
   if (playingMode === "search") stopPlaylistPreview();
   renderMuzik();
@@ -914,16 +958,16 @@ export function addManualSearchResult(idx, target = "favori") {
   const track = manualSearchResults[idx];
   if (!track) return;
   if (target === "ortak") {
-    if (state.shared.couplePlaylist.some(c => c.id === track.id)) {
+    if (ortakListe().some(c => ayniSarki(c, track))) {
       showToast(`💑 "${track.title}" zaten ortak listede.`, { type: "info" });
       return;
     }
-    state.shared.couplePlaylist.unshift({ ...track, addedBy: profileDisplayName(), addedAt: Date.now() });
+    ortagaEkle(track, profileDisplayName());
     saveLocal();
     pushSharedToCloud();
     showToast(`💑 "${track.title}" ortak listeye eklendi!`, { type: "success" });
   } else {
-    if (state.music.favorites.some(f => f.id === track.id)) {
+    if (state.music.favorites.some(f => ayniSarki(f, track))) {
       showToast(`⭐ "${track.title}" zaten kayıtlılarda.`, { type: "info" });
       return;
     }
@@ -980,8 +1024,7 @@ export async function generateMusicRecommendations(customScenario = "") {
     return;
   }
   ensureMusicState();
-  const inputEl = document.getElementById("musicExtraNote");
-  const note = (customScenario || inputEl?.value || "").trim();
+  const note = (customScenario || musicNote).trim();
   stopPlaylistPreview();
   musicError = "";
   musicLoading = true;
@@ -1029,7 +1072,7 @@ export async function generateMusicRecommendations(customScenario = "") {
 
     const commitProgress = (isFirstCommit) => {
       state.music.lastPlaylistTitle = plTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`;
-      state.music.lastRecs = verifiedTracks;
+      state.music.lastRecs = [...verifiedTracks];
       if (isFirstCommit) {
         filtersExpanded = false;
         blindRevealed = new Set();
@@ -1041,11 +1084,11 @@ export async function generateMusicRecommendations(customScenario = "") {
           lang: selectedLang,
           era: selectedEra,
           createdAt: new Date().toISOString(),
-          tracks: verifiedTracks
+          tracks: [...verifiedTracks]
         });
         if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
       } else if (state.music.history[0]?.id === histId) {
-        state.music.history[0].tracks = verifiedTracks;
+        state.music.history[0].tracks = [...verifiedTracks];
       }
       saveLocal();
       renderMuzik();
@@ -1298,7 +1341,8 @@ export async function generateCoupleBlend() {
   ensureMusicState();
   const me = profileDisplayName();
   const myFavs = state.music.favorites.slice(0, 6).map(t => `${t.artist} - ${t.title}`);
-  const coupleSample = state.shared.couplePlaylist.slice(0, 8).map(t => `${t.artist} - ${t.title}`);
+  const coupleSample = ortakListe().slice(0, 8).map(t => `${t.artist} - ${t.title}`);
+  const esFav = (state.partnerFavoriler || []).slice(0, 6).map(t => `${t.artist} - ${t.title}`);
   const partnerShares = state.shared.musicShares
     .filter(s => s.from !== me && s.track)
     .slice(0, 6)
@@ -1307,6 +1351,7 @@ export async function generateCoupleBlend() {
   const dnaLines = [
     myFavs.length ? `${me}'in sevdikleri: ${myFavs.join(", ")}` : "",
     coupleSample.length ? `Ortak listeden: ${coupleSample.join(", ")}` : "",
+    esFav.length ? `${profileDisplayName(partnerProfileId())}'in sevdikleri: ${esFav.join(", ")}` : "",
     partnerShares.length ? `Partnerin gönderdikleri: ${partnerShares.join(", ")}` : ""
   ].filter(Boolean).join("\n");
 
@@ -1327,8 +1372,6 @@ export function generateSmartContextPlaylist() {
   const wTemp = curW?.lastData?.current?.temp;
   const weatherHint = wDesc ? `Hava şu an ${wDesc}${wTemp !== undefined ? ` (${wTemp}°C)` : ""}.` : "";
   const scenario = `${timeMood}. ${weatherHint} Bu atmosfere tam oturan bir akış kur.`.trim();
-  const inp = document.getElementById("musicExtraNote");
-  if (inp) inp.value = scenario;
   generateMusicRecommendations(scenario);
 }
 
@@ -1411,8 +1454,10 @@ export function loadHistoryPlaylist(histId) {
   if (!item) return;
   stopPlaylistPreview();
   state.music.lastPlaylistTitle = item.title;
-  state.music.lastRecs = Array.isArray(item.tracks) ? item.tracks : [];
+  state.music.lastRecs = Array.isArray(item.tracks) ? [...item.tracks] : [];
+  state.music.lastCuratorNote = "";
   saveLocal();
+  pushPersonalToCloud();
   renderMuzik();
   showToast(`🕘 "${item.title}" yüklendi`, { type: "success" });
 }
@@ -1492,6 +1537,7 @@ export function loadSavedPlaylist(spId) {
   stopPlaylistPreview();
   state.music.lastPlaylistTitle = sp.title;
   state.music.lastRecs = JSON.parse(JSON.stringify(sp.tracks || []));
+  state.music.lastCuratorNote = "";
   if (sp.mood) selectedMood = sp.mood;
   blindRevealed = new Set();
   saveLocal();
@@ -1518,14 +1564,17 @@ export function deleteSavedPlaylist(spId) {
   ensureMusicState();
   const sp = state.music.savedPlaylists.find(x => x.id === spId);
   if (!sp) return;
+  const sira = state.music.savedPlaylists.indexOf(sp);
   state.music.savedPlaylists = state.music.savedPlaylists.filter(x => x.id !== spId);
   saveLocal();
   pushPersonalToCloud(true);
   renderMuzik();
   showToast(`🗑️ "${sp.title}" kayıtlı listelerden silindi`, {
     type: "info",
-    undo: () => {
-      state.music.savedPlaylists.unshift(sp);
+    duration: 4500,
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      state.music.savedPlaylists.splice(sira, 0, sp);
       saveLocal();
       pushPersonalToCloud(true);
       renderMuzik();
@@ -1558,7 +1607,7 @@ export function toggleFavoriteTrack(idx, mode = "kesfet") {
   const track = list[idx];
   if (!track) return;
   if (blindMode && m === "kesfet") blindRevealed.add(track.id);
-  const existsIdx = state.music.favorites.findIndex(f => f.id === track.id);
+  const existsIdx = state.music.favorites.findIndex(f => ayniSarki(f, track));
   if (existsIdx >= 0) state.music.favorites.splice(existsIdx, 1);
   else state.music.favorites.unshift({ ...track, savedAt: Date.now() });
   saveLocal();
@@ -1572,12 +1621,11 @@ export function toggleCoupleTrack(idx, mode = "kesfet") {
   const list = getTracksForMode(m);
   const track = list[idx];
   if (!track) return;
-  const existsIdx = state.shared.couplePlaylist.findIndex(c => c.id === track.id);
-  if (existsIdx >= 0) {
-    state.shared.couplePlaylist.splice(existsIdx, 1);
+  if (ortakListe().some(c => ayniSarki(c, track))) {
+    ortaktanSil(track);
     showToast(`💑 "${track.title}" ortak listeden çıkarıldı.`, { type: "info" });
   } else {
-    state.shared.couplePlaylist.unshift({ ...track, addedBy: profileDisplayName(), addedAt: Date.now() });
+    ortagaEkle(track, profileDisplayName());
     showToast(`💑 "${track.title}" ortak listeye eklendi!`, { type: "success" });
   }
   saveLocal();
@@ -1589,7 +1637,7 @@ export function saveShareToFavorites(shareId) {
   ensureMusicState();
   const share = state.shared.musicShares.find(s => s.id === shareId);
   if (!share?.track) return;
-  if (!state.music.favorites.some(f => f.id === share.track.id)) {
+  if (!state.music.favorites.some(f => ayniSarki(f, share.track))) {
     state.music.favorites.unshift({ ...share.track, savedAt: Date.now() });
     saveLocal();
     pushPersonalToCloud();
@@ -1604,8 +1652,8 @@ export function addShareToCouple(shareId) {
   ensureMusicState();
   const share = state.shared.musicShares.find(s => s.id === shareId);
   if (!share?.track) return;
-  if (!state.shared.couplePlaylist.some(c => c.id === share.track.id)) {
-    state.shared.couplePlaylist.unshift({ ...share.track, addedBy: share.from || profileDisplayName(), addedAt: Date.now() });
+  if (!ortakListe().some(c => ayniSarki(c, share.track))) {
+    ortagaEkle(share.track, share.from || profileDisplayName());
     saveLocal();
     pushSharedToCloud();
     showToast(`💑 "${share.track.title}" ortak listeye eklendi!`, { type: "success" });
@@ -1628,34 +1676,35 @@ export async function sendTrackToPartner(idx, mode = "kesfet") {
     from: me,
     to: partner,
     ts: Date.now(),
+    updatedAt: Date.now(),
     seen: false
   });
-  if (state.shared.musicShares.length > 20) state.shared.musicShares = state.shared.musicShares.slice(0, 20);
+  state.shared.musicShares = state.shared.musicShares.slice(0, 40);
   saveLocal();
   pushSharedToCloud();
   renderMuzik();
+  showToast(`💌 "${track.title}" ${partner}'e gönderildi!`, { type: "success" });
   await sendNtfy({
     title: `🎵 ${me} sana bir şarkı gönderdi!`,
     message: `${track.artist} - ${track.title}`,
     priority: 3,
     tags: ["musical_note"]
   }).catch(() => {});
-  showToast(`💌 "${track.title}" ${partner}'e gönderildi!`, { type: "success" });
 }
 
 function markIncomingSharesSeen() {
   ensureMusicState();
-  const me = profileDisplayName();
   let changed = false;
-  state.shared.musicShares.forEach(s => {
-    if (s.to === me && !s.seen) { s.seen = true; changed = true; }
+  gelenSarkilar().forEach(s => {
+    if (!s.seen) { s.seen = true; s.updatedAt = Date.now(); changed = true; }
   });
   if (changed) { saveLocal(); pushSharedToCloud(); }
 }
 
 export function dismissMusicShare(shareId) {
   ensureMusicState();
-  state.shared.musicShares = state.shared.musicShares.filter(s => s.id !== shareId);
+  state.shared.musicShares = state.shared.musicShares.map(s =>
+    s.id === shareId ? { id: s.id, from: s.from, to: s.to, ts: s.ts, seen: true, deleted: true, updatedAt: Date.now() } : s);
   saveLocal();
   pushSharedToCloud();
   renderMuzik();
@@ -1666,7 +1715,7 @@ function renderManualSearchCard(mode) {
     <div class="card">
       <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🔍 Şarkı Ara & Listeye Ekle</div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <input id="manualSearchInput-${mode}" value="${escapeHtml(manualSearchQuery)}" placeholder="Şarkı veya sanatçı adı yaz..." style="margin-bottom:0;flex:1;" onkeydown="if(event.key==='Enter')searchManualTrack('${mode}')" />
+        <input id="manualSearchInput-${mode}" value="${escapeHtml(manualSearchQuery)}" placeholder="Şarkı veya sanatçı adı yaz..." style="margin-bottom:0;flex:1;" oninput="setManualSearchQuery(this.value)" onkeydown="if(event.key==='Enter')searchManualTrack('${mode}')" />
         <button class="btn btn-sm btn-music" style="flex-shrink:0;" onclick="searchManualTrack('${mode}')" ${manualSearchLoading ? "disabled" : ""}>${manualSearchLoading ? "⏳" : "Ara"}</button>
         ${manualSearchResults.length ? `<button class="btn btn-sm btn-ghost" style="flex-shrink:0;" onclick="clearManualSearch()">✕</button>` : ""}
       </div>
@@ -1700,8 +1749,12 @@ function renderPlaylistView(tracks, mode = "kesfet") {
       ? "💑 Alperen & Zeynep Mix"
       : (state.music.lastPlaylistTitle || `🎧 ${selectedMood} Playlist`);
   const approxMin = Math.max(3, Math.round(tracks.reduce((s, t) => s + (t.durationMs || 210000), 0) / 60000));
-  const coverMosaic = tracks.map(t => t.artwork).filter(Boolean).slice(0, 4);
+  const coverMosaic = blindMode && m === "kesfet" ? [] : tracks.map(t => t.artwork).filter(Boolean).slice(0, 4);
   const activeTrack = playingIdx >= 0 && playingMode === m ? tracks[playingIdx] : null;
+
+  const favKimlik = new Set(state.music.favorites.flatMap(f => [f.id, sarkiAnahtar(f)]));
+  const ortakKimlik = new Set(ortakListe().flatMap(c => [c.id, sarkiAnahtar(c)]));
+  const varMi = (kume, t) => kume.has(t.id) || kume.has(sarkiAnahtar(t));
 
   return `
     <div class="card">
@@ -1751,8 +1804,8 @@ function renderPlaylistView(tracks, mode = "kesfet") {
 
       <div style="display:flex;flex-direction:column;">
         ${tracks.map((t, idx) => {
-          const isFav = state.music.favorites.some(f => f.id === t.id);
-          const isCouple = state.shared.couplePlaylist.some(c => c.id === t.id);
+          const isFav = varMi(favKimlik, t);
+          const isCouple = varMi(ortakKimlik, t);
           const isNow = playingIdx === idx && playingMode === m;
           const isReplacing = m === "kesfet" && replacingIdx === idx;
           const isHiddenBlind = blindMode && m === "kesfet" && !blindRevealed.has(t.id);
@@ -1799,13 +1852,20 @@ function renderPlaylistView(tracks, mode = "kesfet") {
     </div>`;
 }
 
+export function setMusicNote(v) { musicNote = String(v || ""); }
+export function setManualSearchQuery(v) { manualSearchQuery = String(v || ""); }
+
 export function renderMuzik() {
   const box = document.getElementById("muzik-content");
   if (!box) return;
   ensureMusicState();
+  calaniBul();
+  preserveInputsDuring(box, () => muzikCiz(box));
+}
 
-  const me = profileDisplayName();
-  const unreadShares = state.shared.musicShares.filter(s => s.to === me && !s.seen).length;
+function muzikCiz(box) {
+
+  const unreadShares = gelenSarkilar().filter(s => !s.seen).length;
   const ortakBtn = document.getElementById("muzikTab-ortak");
   if (ortakBtn) ortakBtn.textContent = unreadShares ? `💑 İkimiz (${unreadShares})` : "💑 İkimiz";
 
@@ -1867,7 +1927,7 @@ export function renderMuzik() {
         <div class="chip-wrap" style="margin-bottom:8px;">
           ${QUICK_SCENARIOS.map((sc, i) => `<div class="chip" onclick="runMusicQuickScenario(${i})">${sc.icon} ${sc.label}</div>`).join("")}
         </div>
-        <input id="musicExtraNote" placeholder="Tek kelime bile yeter: 'rakı', 'tarantino', 'yağmurda sürüş', 'ağır bench'..." onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
+        <input id="musicExtraNote" value="${escapeHtml(musicNote)}" oninput="setMusicNote(this.value)" placeholder="Tek kelime bile yeter: 'rakı', 'tarantino', 'yağmurda sürüş', 'ağır bench'..." onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
           ${musicLoading ? (musicLoadingNote || "🎧 DJ YK seti kuruyor...") : (selectedHours > 0 ? `🎧 DJ YK • ${selectedHours} Saatlik (~${selectedHours * 17} Şarkı) Set Hazırla` : `🎧 DJ YK • ${selectedCount} Şarkılık Set Hazırla`)}
         </button>
@@ -1984,14 +2044,14 @@ export function renderMuzik() {
         ? renderPlaylistView(shownFavs, "favori")
         : `<div class="card muted">Henüz tekil favori şarkı kaydetmedin. Beğendiğin şarkıları ⭐ ile veya beğendiğin tüm listeyi 💾 Kaydet ile saklayabilirsin.</div>`}`;
   } else {
-    const incoming = state.shared.musicShares.filter(s => s.to === me);
-    const couple = state.shared.couplePlaylist || [];
+    const incoming = gelenSarkilar();
+    const couple = ortakListe();
     box.innerHTML = `
       <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.12),rgba(139,92,246,0.12));border-color:rgba(236,72,153,0.28);">
         <div class="row" style="gap:10px;">
           <div style="flex:1;min-width:0;">
             <div style="font-weight:700;font-size:14px;">💑 İkimizin Blend'i</div>
-            <div class="muted" style="font-size:11.5px;margin-top:2px;">Senin favorilerinle Zeynep'in seçtiklerini harmanlar</div>
+            <div class="muted" style="font-size:11.5px;margin-top:2px;">Senin favorilerinle ${profileDisplayName(partnerProfileId())}'in favorilerini harmanlar</div>
           </div>
           <button class="btn btn-sm btn-music" style="flex-shrink:0;" onclick="generateCoupleBlend()" ${musicLoading ? "disabled" : ""}>✨ Hazırla</button>
         </div>

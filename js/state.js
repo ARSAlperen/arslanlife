@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.14.0 (21 Ara 21:48 — Mutfak: ortak yemek planı ve alışveriş listesi, dolap ve menü fotoğrafı; antrenman gününe göre hedef)";
+export const APP_VERSION = "8.14.1 (22 Ara 05:16 — Müzik düzeltmeleri: ortak liste ve şarkı gönderme iki telefonda çalışıyor)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
