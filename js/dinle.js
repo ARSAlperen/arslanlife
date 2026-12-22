@@ -1,16 +1,16 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste ve bebeğin ninnisi. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.17.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.17.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.17.0";
-import { showToast } from "./ui.js?v=8.17.0";
-import { getProfileGoal } from "./beslenme.js?v=8.17.0";
-import { addDaysISO } from "./antrenor.js?v=8.17.0";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.17.0";
-import { unutulanHtml } from "./kayit.js?v=8.17.0";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.18.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.18.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.18.0";
+import { showToast } from "./ui.js?v=8.18.0";
+import { getProfileGoal } from "./beslenme.js?v=8.18.0";
+import { addDaysISO } from "./antrenor.js?v=8.18.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.18.0";
+import { unutulanHtml } from "./kayit.js?v=8.18.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=8.17.0";
+} from "./muzik.js?v=8.18.0";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const satir = (t) => `${t.artist} - ${t.title}`;
@@ -80,70 +80,258 @@ export function enerjiUyar(t, mood) {
   return t.enerji >= a && t.enerji <= b;
 }
 
-// Saat ve günün programına göre şu an için tek öneri.
+// Ruh hali: kişi tek dokunuşla seçer, seçimi saat dilimine göre öğrenilir.
+export const RUH = {
+  hareketli: { ikon: "⚡", ad: "Hareketli", mood: "Enerjik", enerji: [4, 5], tarif: "uyandıran, neşeli, enerjisi yüksek; 115-135 BPM" },
+  viking: { ikon: "⚔️", ad: "Viking", mood: "Yolculuk", enerji: [2, 5], kisi: "alperen", grup: "Epik / Folk", dil: "İskandinav dilleri ve İngilizce; Türkçe koyma. Bir sanatçıdan en çok 2.", tarif: "epik İskandinav: savaş davulları, boğaz şarkısı, dark Nordic folk, Viking metal, destansı koro (SKÁLD, Heilung, Wardruna, Danheim çizgisi); güç ve yol hissi versin" },
+  ritim: { ikon: "🚶", kisi: "zeynep", ad: "Rahat ritim", mood: "Yolculuk", enerji: [2, 4], tarif: "yürüyüş temposunda, kafa sallatan rahat groove: reggae, funk, soul, indie pop; 85-110 BPM, ne uyutan ne yoran" },
+  sakin: { ikon: "🌙", ad: "Sakin", mood: "Sakin", enerji: [1, 2], tarif: "yumuşak, sıcak, dingin; 60-90 BPM, kasvetsiz" },
+  odak: { ikon: "🎯", ad: "Odak", mood: "Odaklanma", enerji: [1, 3], tarif: "çalışırken dikkat dağıtmayan, sözsüz ya da az sözlü, akışta tutan" },
+  tempolu: { ikon: "🔥", ad: "Tempolu", mood: "Antrenman", enerji: [4, 5], tarif: "ağırlık antrenmanı için güçlü vuruşlu, 125-165 BPM; dinleyicinin hareketli favorilerine tarzca yakın" }
+};
+export const ruhlar = () => Object.keys(RUH).filter(k => (k !== "tempolu" || !getProfileGoal().pregnant) && (!RUH[k].kisi || RUH[k].kisi === (state.config.profile || "alperen")));
+// Favori bu ruh haline uyuyor mu? Viking gibi türe bağlı olanlarda enerji değil tür belirler.
+export const ruhaUyar = (t, k) => { const r = RUH[k]; return r.grup ? grupOku(t) === r.grup : t.enerji ? t.enerji >= r.enerji[0] && t.enerji <= r.enerji[1] : t.mood === r.mood; };
+
+// Saat ve günün programına göre neredeyiz; ruh = ilk öneri, öğrenilen seçim onun yerine geçer.
 export function simdiNe(d = new Date()) {
-  const h = d.getHours(), haftaSonu = [0, 6].includes(d.getDay());
-  if (state.spor.activeSession) return { mood: "Antrenman", ikon: "🏋️", ad: "Antrenman" };
-  if (h < 5 || h >= 23) return { mood: "Sakin", ikon: "🌙", ad: "Gece" };
-  if (h < 11) return haftaSonu ? { mood: "Sakin", ikon: "☕", ad: "Hafta sonu kahvaltısı" } : { mood: "Enerjik", ikon: "☀️", ad: "Güne başlarken" };
-  if (h < 17) return haftaSonu ? { mood: "Enerjik", ikon: "🌤️", ad: "Hafta sonu" } : { mood: "Odaklanma", ikon: "🎯", ad: "Çalışırken" };
-  if (h < 20) {
+  const h = d.getHours() + d.getMinutes() / 60, haftaSonu = [0, 6].includes(d.getDay()), ara = state.config.profile === "zeynep" ? "ritim" : "sakin";
+  if (state.spor.activeSession) return { k: "spor", ikon: "🏋️", ad: "Antrenman", ruh: "tempolu" };
+  if (h < 5 || h >= 23) return { k: "gece", ikon: "🌙", ad: "Gece", ruh: "sakin" };
+  if (haftaSonu && h < 17) return h < 11 ? { k: "haftasonu_sabah", ikon: "☕", ad: "Hafta sonu sabahı", ruh: ara } : { k: "haftasonu", ikon: "🌤️", ad: "Hafta sonu", ruh: "hareketli" };
+  if (h < 9.5) return state.config.profile !== "zeynep" && h >= 7.5 ? { k: "yol", ikon: "🚗", ad: "İşe giderken", ruh: "hareketli" } : { k: "sabah", ikon: "☀️", ad: "Güne başlarken", ruh: "hareketli" };
+  if (h < 17) return { k: "is", ikon: "💻", ad: "Çalışırken", ruh: "odak" };
+  if (h < 21) {
     const p = antrenmanPlani();
-    if (!p.gebe && p.ad !== "Antrenman" && !state.spor.history.some(x => x.date === todayISO())) return { mood: "Antrenman", ikon: "🏋️", ad: `Bugün ${p.ad}` };
-    return { mood: "Yolculuk", ikon: "🚗", ad: "Eve dönüş" };
+    if (!p.gebe && p.ad !== "Antrenman" && !state.spor.history.some(x => x.date === todayISO())) return { k: "spor", ikon: "🏋️", ad: `Spor: ${p.ad}`, ruh: "tempolu" };
+    if (h < 19) return { k: "donus", ikon: "🚗", ad: "Eve dönüş", ruh: "hareketli" };
   }
-  return { mood: "Akşam", ikon: "🍷", ad: "Akşam" };
+  return { k: "aksam", ikon: "🍷", ad: "Akşam", ruh: ara };
 }
 
-const karma = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-let karistir = 0;
-// Yapay zekâ beklemeden, eldeki sevilen şarkılardan kurulur.
-export function hazirListe(an = simdiNe()) {
-  const m = state.music;
-  if (an.mood === "Antrenman" && m.antrenmanGunu === todayISO() && m.lastRecs.some(t => t.bolum)) return m.lastRecs;
-  const kotu = new Set(m.disliked.map(sarkiAnahtar)), gorulen = new Set();
-  const uygun = (t) => { const k = sarkiAnahtar(t); return !kotu.has(k) && !gorulen.has(k) && !engelliMi(t) && gorulen.add(k); };
-  const sira = (l) => l.filter(uygun).map(t => [karma(`${todayISO()}${an.mood}${karistir}${sarkiAnahtar(t)}`), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const fav = sira(m.favorites.filter(t => enerjiUyar(t, an.mood)));
-  const diger = sira([...(m.haftalik?.sarkilar || []).filter(t => enerjiUyar(t, an.mood)), ...[...m.savedPlaylists, ...m.history].filter(x => x.mood === an.mood).flatMap(x => x.tracks || [])]).map(({ bolum: _b, ...t }) => t);
-  // Üçte ikisi favori, kalanı daha önce kurulan uygun listelerden.
-  const l = [...fav.slice(0, Math.max(10, 15 - diger.length)), ...diger].slice(0, 15);
-  return l.length >= 6 ? l : [];
+// music.ruh: { say: {dilim: {ruh: puan}}, not: {ruh: {iyi, kotu}}, son }
+function ruhKayit() {
+  if (!state.music.ruh || typeof state.music.ruh !== "object") state.music.ruh = {};
+  const r = state.music.ruh;
+  if (!r.say) r.say = {};
+  if (!r.not) r.not = {};
+  return r;
 }
-export function hazirKaristir() { karistir++; renderMuzik(); }
+let secili = null; // { dilim, ruh }: bu açılışta elle seçilen
+export function ruhSimdi(an = simdiNe()) {
+  if (secili?.dilim === an.k && RUH[secili.ruh]) return secili.ruh;
+  const enCok = Object.entries(ruhKayit().say[an.k] || {}).filter(([k]) => ruhlar().includes(k)).sort((a, b) => b[1] - a[1])[0];
+  const ruh = enCok && enCok[1] >= 1.5 ? enCok[0] : an.ruh;
+  return ruhlar().includes(ruh) ? ruh : "hareketli";
+}
+export function ruhSec(k) {
+  if (!RUH[k]) return;
+  secili = { dilim: simdiNe().k, ruh: k };
+  renderMuzik();
+  havuzDoldur(k);
+}
+// Son seçimler ağır basar: her başlatmada eski puanlar biraz söner.
+function ruhOgren(dilim, ruh) {
+  const r = ruhKayit(), s = { ...(r.say[dilim] || {}) };
+  Object.keys(s).forEach(k => { s[k] = Math.round(s[k] * 85) / 100; });
+  s[ruh] = (s[ruh] || 0) + 1;
+  r.say[dilim] = s;
+}
+
+// ================= YENİ ŞARKI HAVUZU =================
+// Her ruh hali için önceden doğrulanmış, kişinin duymadığı şarkılar. Yeniden üretilebildiği için yalnız telefonda durur.
+const karma = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const iz = (t) => karma(sarkiAnahtar(t)).toString(36);
+const HAVUZ = "arslanlife_muzik_havuz";
+const HAVUZ_AZ = 16;
+let havuzBellek = null;
+function havuz() {
+  const kisi = state.config.profile || "alperen";
+  if (havuzBellek?.kisi !== kisi) {
+    let l = {};
+    try { l = JSON.parse(localStorage.getItem(`${HAVUZ}_${kisi}`) || "{}") || {}; } catch {}
+    havuzBellek = { kisi, l };
+  }
+  return havuzBellek.l;
+}
+function havuzYaz() { try { localStorage.setItem(`${HAVUZ}_${havuzBellek.kisi}`, JSON.stringify(havuzBellek.l)); } catch {} }
+
+// Favori, kitaplık, önerilmeyen ve daha önce listesine girmiş şarkılar "yeni" sayılmaz.
+export function bilinenler() {
+  const m = state.music;
+  return new Set([...m.favorites, ...m.disliked, ...(m.haftalik?.sarkilar || []), ...m.history.flatMap(h => h.tracks || []), ...(m.kayit?.l || []).map(x => ({ title: x.t, artist: x.a }))].map(iz).concat(m.duyulan || []));
+}
+// muzik.js doğrulamasında kullanılan açık anahtarlar (duyulan izleri kısaltılmış olduğundan burada yoktur).
+export const bilinenAnahtarlar = () => [...state.music.favorites, ...state.music.history.flatMap(h => h.tracks || []), ...(state.music.kayit?.l || []).map(x => ({ title: x.t, artist: x.a }))].map(sarkiAnahtar);
+export function duyulduYaz(l) {
+  state.music.duyulan = [...new Set([...l.map(iz), ...(state.music.duyulan || [])])].slice(0, 1200);
+}
+export function havuzYeni(ruh) {
+  const b = bilinenler();
+  return (havuz()[ruh] || []).filter(t => !b.has(iz(t)) && !engelliMi(t));
+}
+
+let dolan = "", havuzHata = "";
+export async function havuzDoldur(ruh, zorla = false) {
+  if (dolan || !state.config.geminiKey || !profilHazir() || navigator.onLine === false) return;
+  const eldeki = havuzYeni(ruh);
+  if (eldeki.length >= HAVUZ_AZ && !zorla) return;
+  dolan = ruh;
+  havuzHata = "";
+  renderMuzik();
+  const kisi = state.config.profile;
+  try {
+    const m = state.music, not = ruhKayit().not[ruh] || {}, b = bilinenler();
+    const ornek = m.favorites.filter(t => ruhaUyar(t, ruh)).slice(0, 12);
+    const ham = await callGemini([{ text: `Sen DJ YK'sın. Dinleyicinin DAHA ÖNCE DUYMADIĞI 30 şarkı bul. Ruh hali: ${RUH[ruh].ad} (${RUH[ruh].tarif}).
+Amaç yeni şeyler keşfettirmek: favorilerini geri verme. Zevkini yalnız yön olarak kullan; aynı sahneden, dönemden ya da prodüksiyondan ona yeni gelecek isimlere git. En çok 4 şarkı tanıdığı sanatçılardan olabilir, onlar da az bilinen parçaları.
+${RUH[ruh].grup ? "Ruh halinin türü, aşağıdaki genel zevkten önce gelir; bu türün dışına çıkma.\n" : ""}${zevkIstemi()}
+${ornek.length ? `Bu ruh halindeki favorileri (YAZMA, yön için): ${ornek.map(satir).join(", ")}.` : ""}
+${not.iyi?.length ? `Bu ruh halinde beğendiği listelerden: ${not.iyi.slice(0, 12).join(", ")}. Bu yönü sürdür.` : ""}
+${not.kotu?.length ? `Bu ruh halinde beğenmediği listelerden: ${not.kotu.slice(0, 12).join(", ")}. Bu yönden uzaklaş.` : ""}
+${eldeki.length ? `Bunları yazma: ${eldeki.map(satir).join(", ")}.` : ""}
+${getProfileGoal().pregnant ? "Dinleyici hamile: sert ve agresif şarkı koyma." : ""}
+${RUH[ruh].dil || "Türkçe ve yabancı karışık. Her sanatçıdan en çok 1."} Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. enerji 1-5.
+SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","enerji":3}]}` }], true, { preferLite: true, fast: true, maxOutputTokens: 3000, temperature: 0.95 });
+    const aday = adaylar(extractJsonObject(ham)?.tracks).filter(t => !b.has(iz(t)));
+    const { accepted } = await sarkiDogrula(aday, 20);
+    if (state.config.profile !== kisi) return;
+    const var_ = new Set([...b, ...eldeki.map(iz)]);
+    const gelen = accepted.filter(t => !var_.has(iz(t)) && var_.add(iz(t))).map(t => {
+      const { mood: _m, reason: _r, ...k } = t;
+      return { ...k, enerji: enerjiOku(aday.find(a => sarkiAnahtar(a) === sarkiAnahtar(t))?.enerji), reason: "🧭 Yeni" };
+    });
+    if (!gelen.length) throw new Error("Yeni şarkı bulunamadı, birazdan tekrar dene.");
+    havuz()[ruh] = [...eldeki.filter(t => !gecilen.has(iz(t))), ...gelen, ...eldeki.filter(t => gecilen.has(iz(t)))].slice(0, 45);
+    havuzYaz();
+  } catch (e) {
+    havuzHata = e?.message || "Yeni şarkılar alınamadı.";
+    console.warn("Şarkı havuzu:", e);
+  } finally {
+    dolan = "";
+    renderMuzik();
+    // Beklerken başka ruh hali seçildiyse sıra onda.
+    if (secili && secili.ruh !== ruh && !havuzYeni(secili.ruh).length) havuzDoldur(secili.ruh);
+  }
+}
+// Müzik açılınca: önce şu anki ruh hali, sonra bu saatte en çok seçilen diğerleri hazırlanır (açılış başına en çok 2 istek).
+export async function havuzHazirla() {
+  const an = simdiNe(), ilk = ruhSimdi(an), say = ruhKayit().say[an.k] || {};
+  const sira = [ilk, ...ruhlar().filter(k => k !== ilk).sort((a, b) => (say[b] || 0) - (say[a] || 0))].filter(k => havuzYeni(k).length < HAVUZ_AZ).slice(0, 2);
+  for (const k of sira) {
+    while (listeKuruluyor()) await bekle(2000);
+    await havuzDoldur(k);
+    await bekle(4000);
+  }
+}
+
+// ================= AÇILIŞ LİSTESİ =================
+const LISTE = 15;
+const YENILIK = { yeni: { ad: "🧭 Çoğu yeni", bildik: 2 }, denge: { ad: "⚖️ Yarı yarıya", bildik: 7 }, bildik: { ad: "⭐ Bildiklerim", bildik: 12 } };
+export const yenilikSimdi = () => (YENILIK[state.music.yenilik] ? state.music.yenilik : "yeni");
+export function yenilikDegistir() {
+  const k = Object.keys(YENILIK);
+  state.music.yenilik = k[(k.indexOf(yenilikSimdi()) + 1) % k.length];
+  saveLocal();
+  pushPersonalToCloud();
+  renderMuzik();
+}
+let kaydir = 0;
+const gecilen = new Set();
+export function hazirListe(an = simdiNe(), ruh = ruhSimdi(an)) {
+  const m = state.music;
+  if (an.k === "spor" && ruh === "tempolu" && m.antrenmanGunu === todayISO() && m.lastRecs.some(t => t.bolum)) return m.lastRecs;
+  const havuzdan = havuzYeni(ruh);
+  const fav = m.favorites.filter(t => ruhaUyar(t, ruh) && !engelliMi(t))
+    .map(t => [karma(`${todayISO()}${ruh}${kaydir}${sarkiAnahtar(t)}`), t]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  // Sporda sevdiği tempoya yakın kalmak ister, orada iki tanıdık fazla girer.
+  let bildik = YENILIK[yenilikSimdi()].bildik + (ruh === "tempolu" && yenilikSimdi() === "yeni" ? 2 : 0);
+  // Yeni şarkı alınamıyorsa (anahtar yok, çevrimdışı) boş ekran yerine favoriler.
+  if (!havuzdan.length && (!state.config.geminiKey || navigator.onLine === false || havuzHata)) bildik = LISTE;
+  const nFav = Math.min(bildik, fav.length), nYeni = Math.min(LISTE - nFav, havuzdan.length);
+  if (nYeni + nFav < 6 || (nYeni < 4 && bildik < LISTE && yenilikSimdi() !== "bildik")) return [];
+  // "Başka şarkılar" ile geçilenler ancak başka yeni kalmayınca geri gelir.
+  const l = [...havuzdan.filter(t => !gecilen.has(iz(t))), ...havuzdan.filter(t => gecilen.has(iz(t)))].slice(0, nYeni);
+  // Tanıdıklar aralara dağılır, liste yeni bir şarkıyla açılır.
+  fav.slice(0, nFav).forEach((t, i) => l.splice(Math.min(l.length, Math.round((i + 1) * LISTE / (nFav + 1))), 0, t));
+  return l;
+}
+export function hazirDegistir() {
+  const ruh = ruhSimdi();
+  hazirListe().forEach(t => gecilen.add(iz(t)));
+  kaydir++;
+  renderMuzik();
+  if (havuzYeni(ruh).filter(t => !gecilen.has(iz(t))).length < LISTE) havuzDoldur(ruh, true);
+}
 export function hazirBaslat(aktar) {
-  const an = simdiNe(), l = hazirListe(an);
-  if (!l.length) { hazirKur(); return; }
-  const ad = l === state.music.lastRecs ? state.music.lastPlaylistTitle : `${an.ikon} ${an.ad}`;
-  if (l !== state.music.lastRecs) listeAc(ad, l);
-  if (aktar) listeAktar(ad, l);
+  const an = simdiNe(), ruh = ruhSimdi(an), l = hazirListe(an, ruh);
+  if (!l.length) { havuzDoldur(ruh); return; }
+  const hazirSpor = l === state.music.lastRecs;
+  const ad = hazirSpor ? state.music.lastPlaylistTitle : `${RUH[ruh].ikon} ${RUH[ruh].ad} • ${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}`;
+  const fav = new Set(state.music.favorites.map(sarkiAnahtar)), yeniler = l.filter(t => !fav.has(sarkiAnahtar(t)));
+  if (!hazirSpor) listeAc(ad, l);
+  if (!aktar) return;
+  ruhOgren(an.k, ruh);
+  ruhKayit().son = { ts: Date.now(), ruh, yer: an.ad, sarkilar: yeniler.slice(0, 12).map(satir) };
+  if (!hazirSpor) {
+    // Sabah çalan şarkıyı sonra bulabilsin diye geçmişe de girer.
+    state.music.history = [{ id: `pl_${Date.now()}`, title: ad, mood: RUH[ruh].mood, style: "", createdAt: new Date().toISOString(), tracks: [...l] }, ...state.music.history].slice(0, 10);
+    duyulduYaz(yeniler);
+    kaydir = 0;
+  }
+  saveLocal();
+  pushPersonalToCloud();
+  listeAktar(ad, l);
 }
 export function hazirKur() {
   if (listeKuruluyor()) return;
-  secMuzik(simdiNe().mood);
+  secMuzik("Antrenman");
   generateMusicRecommendations();
 }
 
+// Başlatılan listeden bir süre sonra tek soru sorulur; cevap o ruh halinin sonraki şarkılarını yönlendirir.
+function sorulacak() {
+  const s = ruhKayit().son;
+  return s && !s.cevap && RUH[s.ruh] && s.sarkilar?.length && Date.now() - s.ts > 15 * 60000 && Date.now() - s.ts < 36 * 3600000 ? s : null;
+}
+export function ruhCevap(iyi) {
+  const s = sorulacak(), r = ruhKayit();
+  if (!s) return;
+  const n = r.not[s.ruh] || { iyi: [], kotu: [] }, k = iyi ? "iyi" : "kotu";
+  r.not[s.ruh] = { ...n, [k]: [...new Set([...s.sarkilar, ...(n[k] || [])])].slice(0, 30) };
+  s.cevap = iyi ? "iyi" : "kotu";
+  if (!iyi) { havuz()[s.ruh] = []; havuzYaz(); } // aynı yönde seçilmiş şarkılar da gitsin
+  saveLocal();
+  pushPersonalToCloud();
+  showToast(iyi ? "👍 Bu yönde devam ediyorum." : "👎 Yön değiştiriyorum, yeni şarkılar arıyorum.", { type: "success" });
+  renderMuzik();
+  if (!iyi) havuzDoldur(s.ruh);
+}
+
 export function hazirHtml() {
-  const an = simdiNe(), l = hazirListe(an), h = haftalikGuncel();
+  const an = simdiNe(), ruh = ruhSimdi(an), l = hazirListe(an, ruh), h = haftalikGuncel(), s = sorulacak();
+  const fav = new Set(state.music.favorites.map(sarkiAnahtar));
+  const yeni = l.filter(t => !fav.has(sarkiAnahtar(t))).length, doluyor = dolan === ruh;
   const kapak = l.map(t => t.artwork).filter(Boolean).slice(0, 4);
-  return `<div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.16),rgba(139,92,246,0.16));border-color:rgba(236,72,153,0.3);">
-    <div style="display:flex;gap:12px;align-items:center;">
-      ${kapak.length === 4 ? `<div style="width:60px;height:60px;border-radius:12px;overflow:hidden;flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;">${kapak.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")}</div>` : `<div style="font-size:34px;">${an.ikon}</div>`}
-      <div style="flex:1;min-width:0;">
-        <div class="muted" style="font-size:11.5px;">Şu an için</div>
-        <div style="font-weight:800;font-size:17px;">${kapak.length === 4 ? `${an.ikon} ` : ""}${escapeHtml(an.ad)}</div>
-        <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.length ? `${l.length} şarkı • ${escapeHtml([...new Set(l.map(t => t.artist))].slice(0, 3).join(", "))}` : "Bu saate uygun kayıtlı şarkın az"}</div>
-      </div>
-      ${l.length && !l.some(t => t.bolum) ? `<button class="btn btn-xs btn-ghost" style="font-size:15px;padding:8px 10px;" onclick="hazirKaristir()" title="Karıştır">🔀</button>` : ""}
-    </div>
+  return `${s ? `<div class="card" style="padding:10px 14px;"><div class="row" style="gap:8px;"><div style="flex:1;font-size:13px;">${RUH[s.ruh].ikon} ${escapeHtml(s.yer)} çalan liste nasıldı?</div>
+      <button class="btn btn-sm btn-ghost" onclick="ruhCevap(true)">👍</button><button class="btn btn-sm btn-ghost" onclick="ruhCevap(false)">👎</button></div></div>` : ""}
+  <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.16),rgba(139,92,246,0.16));border-color:rgba(236,72,153,0.3);">
+    <div class="row" style="margin-bottom:10px;"><div style="font-weight:800;font-size:16px;">${an.ikon} ${escapeHtml(an.ad)}</div>
+      <button class="btn btn-xs btn-ghost" onclick="yenilikDegistir()" title="Yeni ve bildik şarkı oranı">${YENILIK[yenilikSimdi()].ad}</button></div>
+    <div class="chip-wrap" style="margin-bottom:12px;">${ruhlar().map(k => `<div class="chip ${k === ruh ? "active-rose" : ""}" onclick="ruhSec('${k}')">${RUH[k].ikon} ${RUH[k].ad}</div>`).join("")}</div>
+    ${l.length ? `<div style="display:flex;gap:12px;align-items:center;">
+      ${kapak.length === 4 ? `<div style="width:54px;height:54px;border-radius:12px;overflow:hidden;flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;">${kapak.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")}</div>` : ""}
+      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:13px;">${yeni ? `${yeni} yeni` : ""}${yeni && l.length - yeni ? ", " : ""}${l.length - yeni ? `${l.length - yeni} bildik` : ""} şarkı</div>
+        <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml([...new Set(l.map(t => t.artist))].slice(0, 4).join(", "))}</div></div></div>` : ""}
     ${listeKuruluyor() ? `<button class="btn btn-music" style="margin-top:12px;" disabled>${escapeHtml(kurulumNotu())}</button>`
     : l.length ? `<button class="btn btn-music" style="margin-top:12px;font-size:16px;" onclick="hazirBaslat(true)">▶️ Başlat</button>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirBaslat(false)">📃 Listeyi gör</button>
-        <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirKur()">✨ Yeni şarkılarla</button>
-      </div>`
-    : `<button class="btn btn-music" style="margin-top:12px;font-size:16px;" onclick="hazirKur()">✨ Bana liste kur</button>`}
+        ${an.k === "spor" && ruh === "tempolu" ? `<button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirKur()">🏋️ Programa göre kur</button>`
+          : `<button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirDegistir()">🔄 Başka şarkılar</button>`}
+      </div>${doluyor ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">🧭 Arkadan yeni şarkılar ekleniyor...</div>` : ""}`
+    : `<button class="btn btn-music" style="font-size:15px;" onclick="havuzDoldur('${ruh}')" ${dolan ? "disabled" : ""}>${doluyor ? "🧭 Sana yeni şarkılar arıyorum..." : dolan ? "⏳ Birazdan sıra bunda..." : "🧭 Yeni şarkılar bul"}</button>
+      ${havuzHata && !dolan ? `<div style="font-size:12px;color:#fda4af;margin-top:6px;">⚠️ ${escapeHtml(havuzHata)}</div>` : ""}`}
     ${h ? `<div onclick="haftalikAc()" class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);cursor:pointer;">
       <div style="font-size:13px;font-weight:600;">📅 Haftanın ${h.sarkilar.length} şarkısı hazır</div><span class="muted" style="font-size:12px;">Aç ›</span></div>` : ""}
     ${unutulanHtml()}
