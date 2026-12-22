@@ -37,7 +37,6 @@ RSS_SOURCES = [
     ("ekonomi", "NTV Ekonomi", "https://www.ntv.com.tr/ekonomi.rss"),
     ("ekonomi", "Bloomberg HT", "https://www.bloomberght.com/rss"),
     ("teknoloji", "NTV Teknoloji", "https://www.ntv.com.tr/teknoloji.rss"),
-    ("spor", "NTV Spor", "https://www.ntv.com.tr/spor.rss"),
     ("spor", "TRT Haber", "https://www.trthaber.com/spor_articles.rss"),
     ("teknoloji", "TRT Haber", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
     ("teknoloji", "Webrazzi", "https://webrazzi.com/feed/"),
@@ -102,7 +101,7 @@ def parse_pubdate_ms(pub_str, fallback_ms):
         return fallback_ms
 
 
-DUR = set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir ve bu da de ilk son yıl gün ayı aralık ocak kasım 2026 2027 the and for with that this from".split())
+DUR = set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir ve bu da de ilk son yıl gün ayı aralık ocak kasım 2026 2027 can kaybı çıktı kişi hayatını kaybetti sayısı yükseldi ölü yaralı scientists scientist discover discovered researchers study found could may new have has about more than the and for with that this from".split())
 
 
 def kok(metin):
@@ -160,7 +159,7 @@ def tur_bul(tur, adres):
 
 def metin_temizle(t):
     """Fotoğraf künyesi ve abonelik çağrısı habere ait değildir."""
-    t = re.sub(r"^\s*Kaynak,\s*[^\n]{0,90}?(?:Getty Images|Shutterstock|Reuters|AFP|EPA|Anadolu|Bakanlığı)\s*", "", t or "")
+    t = re.sub(r"^\s*Kaynak,\s*[^\n]{0,60}(?:Getty Images|Shutterstock|Reuters|AFP|EPA|Anadolu|Bakanlığı)\s*", "", t or "")
     t = re.sub(r"\[?Foto[gğ]raf\s*:[^\]\n]{0,40}\]", "", t, flags=re.I)
     t = re.sub(r"[^.\n]*(?:WhatsApp'ta|uygulamasını indirin|Haberlerimizi takip etmek)[^.\n]*\.?", "", t)
     return re.sub(r"[ \t]+", " ", t).strip()
@@ -245,7 +244,7 @@ def fallback_highlights_from_text(title, desc, body):
     for s in sents:
         if s.lower() == title.lower():
             continue
-        clean = s[:175].rsplit(" ", 1)[0] + "." if len(s) > 175 else s
+        clean = s[:230].rsplit(" ", 1)[0] + "…" if len(s) > 230 else s
         if clean not in picks:
             picks.append(clean)
         if len(picks) >= 4:
@@ -276,7 +275,7 @@ def enrich_single_candidate(raw_item):
         "timeline": [],
         "personalImpact": None,
         "glossary": [],
-        "icebreaker": f"“Gündemde dikkat çeken bir gelişme: {title[:78]}”",
+        "icebreaker": "",
         "source": raw_item["source"],
         "sources": sources,
         "sourceCount": len(sources),
