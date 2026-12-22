@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T15:54:31.451676+00:00",
+  "updatedAt": "2026-12-22T08:58:00.562118+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -10,8 +10,7 @@
         "Kum: %100",
         "Durum: Beklemede",
         "🧹 Temizlik bekliyor",
-        "Bugün: 2 kez (son 00:43)",
-        "LUNA: 5.9 kg",
+        "LUNA: 5.8 kg",
         "Oto Temizlik: Açık",
         "Oto Düzleştirme: Açık"
       ],
@@ -38,6 +37,7 @@
       "metrics": [
         "🔋 Şarj: %100",
         "Durum: ⚡ Şarjda",
+        "🧹 Son: 41.6 m² (64 dk)",
         "Filtre: %96",
         "Ana Fırça: %98",
         "Yan Fırça: %97",
@@ -45,7 +45,8 @@
         "Emiş: Max",
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
-        "Su Tankı: Yok"
+        "Su Tankı: Yok",
+        "Engel Kaçınma: 254"
       ],
       "alertText": ""
     },
@@ -56,7 +57,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 29 µg/m³ (İyi)",
+        "PM2.5: 21 µg/m³ (İyi)",
         "HEPA Filtre: %41 (119g)"
       ],
       "alertText": ""
@@ -79,22 +80,22 @@
   "catHistory": [
     {
       "date": "2026-12-18",
-      "visits": 1,
-      "weightKg": 5.9,
+      "visits": null,
+      "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
     },
     {
       "date": "2026-12-19",
-      "visits": 3,
-      "weightKg": 6.0,
+      "visits": null,
+      "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
     },
     {
       "date": "2026-12-20",
-      "visits": 2,
-      "weightKg": 5.85,
+      "visits": null,
+      "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
     },
@@ -107,8 +108,8 @@
     },
     {
       "date": "2026-12-22",
-      "visits": 2,
-      "weightKg": 3.8,
+      "visits": null,
+      "weightKg": 5.8,
       "waterAlert": false,
       "foodAlert": false
     }
@@ -116,8 +117,8 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 171,
-    "totalDays": 8,
+    "totalSnapshots": 170,
+    "totalDays": 6,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-22"
   }
