@@ -480,7 +480,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.40.0 (22 Ara 20:59 — Akış: ilk tasarım)</span>
+          <span id="appVersionBadge" class="badge">v8.40.0 (22 Ara 21:01 — Akış: ilk tasarım ve dergi yan yana)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -537,15 +537,15 @@
 
       <div class="section-box">
         <div class="row" style="margin-bottom:4px;">
-          <div style="font-weight:700;font-size:13px;">⚡ Akış Kart Paneli Saydamlığı</div>
-          <span id="cfgAkisPanelOpacityVal" class="badge" style="font-size:10.5px;">%28 • Hafif Cam</span>
+          <div style="font-weight:700;font-size:13px;">⚡ Akış fotoğraflarında yazının arkası</div>
+          <span id="cfgAkisPanelOpacityVal" class="badge" style="font-size:10.5px;">%28 • Hafif</span>
         </div>
         <div class="muted" style="margin-bottom:8px;">%0 yaparsan cam panel tamamen kaybolur ve fotoğraf tam net görünür (kişiye özel):</div>
         <input id="cfgAkisPanelOpacity" type="range" min="0" max="85" step="1" value="28" style="width:100%;margin:0 0 8px;accent-color:#38bdf8;" oninput="setAkisPanelOpacity(this.value)" />
         <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(0)">%0 Tam Şeffaf</button>
-          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(25)">%25 Hafif Cam</button>
-          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(55)">%55 Koyu Cam</button>
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(0)">En açık</button>
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(25)">Hafif</button>
+          <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="setAkisPanelOpacity(55)">Koyu</button>
         </div>
         <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <div>

@@ -77,8 +77,9 @@ import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.j
 import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.40.0";
 import { brifingBasla } from "./brifing-kur.js?v=8.40.0";
 import {
-  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, answerAkisQuiz, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack
+  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, answerAkisQuiz, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack, akisGit, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek
 } from "./akis.js?v=8.40.0";
+import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum, akisGazete, akisGazeteNot } from "./akis-dergi.js?v=8.40.0";
 import {
   selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage
 } from "./ustabob.js?v=8.40.0";
@@ -139,7 +140,7 @@ import {
 } from "./merak.js?v=8.40.0";
 
 
-const APP_VERSION = "8.40.0 (22 Ara 20:59 — Akış: ilk tasarım)"
+const APP_VERSION = "8.40.0 (22 Ara 21:01 — Akış: ilk tasarım ve dergi yan yana)"
 let currentView = "home";
 let navHistory = [];
 
@@ -1656,6 +1657,7 @@ registerJarvisHooks({ onOpenModule: (mod) => openApp(mod), ekran: () => currentV
 brifingBasla();
 fisiltiHook(() => { renderHomeAlerts(); if (currentView === "jarvis") renderJarvis(); });
 maceraHook(() => { renderHomeAlerts(); if (currentView === "jarvis") renderJarvis(); });
+setTimeout(() => loadAkisFeed(false).catch(() => {}), 50000);
 setTimeout(() => maceraHazirla().catch(() => {}), 30000);
 anlatanHook(() => { if (currentView === "home") renderHomeAlerts(); });
 setTimeout(() => bebekHazirla().then(seyirHazirla).then(sayiHazirla).catch(() => {}), 45000);
@@ -1918,6 +1920,8 @@ Object.assign(window, {
   yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku,
   openZamanCizgisi, closeZamanCizgisi, setOlayFilter,
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, quickAddWaterFromHome, openQuickHubModal, closeQuickHubModal, nextZeynepLoveNote,
+  // Akış
+  akisGit, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek, akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum, akisGazete, akisGazeteNot,
   // Gebelik
   setGebelikTab, haftaDuzenle, haftaKaydet, toggleSupplementToday, addCustomSupplement, removeSupplement, toggleSymptomToday, askPregnancySafetyAI,
   addPregnancyAppointment, deletePregnancyAppointment, addDoctorQuestion, toggleDoctorQuestion, deleteDoctorQuestion,

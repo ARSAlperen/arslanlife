@@ -69,10 +69,16 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
-## Akış: ilk tasarım geri geldi (v8.40.0)
-- v8.39.0'daki dergi kapağı, deste, sohbet, tavşan deliği, merak zinciri, tahmin, sofra konusu, kedili haber ve oğlumuza gazete ekranları **kaldırıldı**. Alperen: "çok oyun gibi olmuş", ilk konsept (tam ekran foto, cam panel, sağda dört düğme) geri gelsin. Yeniden önerme.
-- v8.39.0'dan kalanlar: derleyici `kumele()` aynı olayı tek kartta toplar (`parcalar`), Atom okunur (NTV), `--deneme` dosya yazmadan kaynakları sınar (iş akışında `deneme` kutusu); `akis-ceviri.js` İngilizce kartları telefonda Türkçeleştirir.
-- `GEMINI_API_KEY` secret'ı 22 Aralık'ta boştu; boşken derleyici kartları yapay zeka düzenlemesi olmadan yazar.
+## Akış: iki tasarım yan yana (v8.40.0)
+- Alperen dergiyi "çok oyun gibi" buldu, ilk tasarımı geri istedi ama ikisi de kalsın dedi. Akış ilk haliyle açılır (`akis-ilk.js`: tam ekran fotoğraf, cam panel, sağda dört düğme), üstteki "Dergi" düğmesi günün sayısına geçer. `akisSec("ilk" | "dergi")` seçimi telefonda hatırlar.
+- İlk tasarımı sade tut: oyun, tahmin, kedi ve tavşan deliği orada görünmez. Konu, linkten kart ve "Bütün akış" ilk tasarımda açılır; `sinema` yalnız sayıyı okur.
+
+## Akış: günün sayısı (v8.39.0)
+- `akis-sayi.js` veri ve yapay zeka, `akis-dergi.js` ekranlar (kapak, deste, sohbet, tavşan deliği, merak zinciri, gazete), `akis.js` kaydırmalı okuma, detay, saklananlar. Kapağa `gorunum = "dergi"` ile girilir; `akisGit(ad)` ekran değiştirir.
+- Sayı kişiye özeldir, telefonda durur (`arslanlife_akis_sayi`), günde iki kez kurulur (15:00 öncesi sabah). Önce puanla kurulur, Gemini cevabı gelince `sayiCevap` düzenler. Gemini yoksa kapak yine çalışır.
+- Kişisel: `akis.takip`, `akis.okunan` (120), `akis.balon`. Ortak: `shared.akisOrtak` (`tur`: tahmin, sofra, gazete). Birleştirme `akisOrtakBirlestir`: aynı kimlikte ilk yazılan soru kalır, oy ve notlar kişi kişi birleşir.
+- `baglam()` Gemini'ye tutar, sağlık ayrıntısı veya kişi adı göndermez. Haber metni dışında bilgi uydurulmaması istemlerde yazılıdır.
+- Derleyici: `kumele()` aynı olayı tek kartta toplar (`parcalar`), Atom okunur (NTV), `--deneme` dosya yazmadan kaynakları sınar (iş akışında `deneme` kutusu). `GEMINI_API_KEY` secret'ı 22 Aralık'ta boştu; boşken çeviri ve düzenleme telefonda yapılır.
 
 ## Modüller
 
@@ -83,7 +89,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
-| `akis.js`, `akis-ceviri.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
+| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |

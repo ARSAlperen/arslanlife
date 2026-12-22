@@ -1,5 +1,6 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
+import { akisKutuSozu } from "./akis-dergi.js?v=8.40.0";
 import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.40.0";
 import { isPs5EnabledForProfile } from "./ps5.js?v=8.40.0";
 import { pushSharedToCloud } from "./firebase.js?v=8.40.0";
@@ -214,7 +215,7 @@ const KUCUK = {
   vucut: () => ["⚖️", "Vücut", sonTarti() ? `${tr(sonTarti().kg, 1)} kg` : "Ölçüm yok"], mekan: () => ["🍽️", "Mekanlar", `${(state.places || []).filter(p => p && !p.deleted && p.status === "wishlist").length} yer`],
   kitap: () => { const b = (state.shared.books || []).filter(x => x && !x.deleted).find(x => x[ben()]?.status === "reading"); return ["📚", "Kitaplık", b ? b.title : "Raflarım"]; },
   seyahat: () => { const s = (state.shared.trips || []).filter(x => x && !x.deleted && (x.endDate || x.startDate || "") >= todayISO()).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0]; return ["✈️", "Seyahat", s ? s.title : "Plan yok"]; },
-  akis: () => ["⚡", "Akış", "Haberler"], hava: () => { const h = simdikiHava(); return [h?.ikon || "⛅", "Hava", h ? `${h.derece}°` : "Bak"]; }, ps5: () => ["🎮", "PS5", "Radar"], jarvis: () => ["🤖", "JARVIS", "Sohbet"]
+  akis: () => ["⚡", "Akış", akisKutuSozu()], hava: () => { const h = simdikiHava(); return [h?.ikon || "⛅", "Hava", h ? `${h.derece}°` : "Bak"]; }, ps5: () => ["🎮", "PS5", "Radar"], jarvis: () => ["🤖", "JARVIS", "Sohbet"]
 };
 // Yaşayan kutular: üç hafta dokunulmayan küçülür, küçüklerden sık açılan büyür. Boyut günde bir hesaplanır, gün içinde oynamaz.
 const KULLANIM = "arslanlife_kutu";
