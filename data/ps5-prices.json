@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T14:51:21.874944+00:00",
+  "updatedAt": "2026-12-22T21:51:12.842006+00:00",
   "source": "PlayStation Store TR",
   "count": 66,
   "deals": [
@@ -20,7 +20,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 34.9,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -43,7 +43,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 314.9,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -67,7 +67,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 146.25,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -90,7 +90,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 262.35,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -114,7 +114,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 279.8,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -138,7 +138,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 279.8,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -190,7 +190,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -219,7 +219,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -242,7 +242,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 399.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -265,7 +265,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 725.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -289,7 +289,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 899.7,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -313,7 +313,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 692.67,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -337,7 +337,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 279.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -360,7 +360,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 616.4,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -384,7 +384,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 699.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -407,7 +407,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 859.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -431,7 +431,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 859.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -454,7 +454,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1028.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -477,7 +477,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1119.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -501,7 +501,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1199.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -549,7 +549,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1599.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -572,7 +572,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1599.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -596,7 +596,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1259.58,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -620,7 +620,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 524.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -643,7 +643,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 874.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -667,7 +667,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1399.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -690,7 +690,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1399.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -713,7 +713,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1499.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -737,7 +737,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1599.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -815,7 +815,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1049.4,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -863,7 +863,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1080.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -886,7 +886,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1799.4,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -909,7 +909,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2939.4,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -933,7 +933,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 974.35,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -956,7 +956,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1624.35,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -979,7 +979,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1702.14,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1005,7 +1005,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1224.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1028,7 +1028,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1749.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1051,7 +1051,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1959.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1098,7 +1098,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2414.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1127,7 +1127,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2414.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1150,7 +1150,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 3009.3,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1173,7 +1173,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 171.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1196,7 +1196,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 515.25,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1219,7 +1219,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 636.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1243,7 +1243,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 636.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1266,7 +1266,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1934.25,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1289,7 +1289,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1934.25,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1312,7 +1312,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2586.75,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1359,7 +1359,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2963.73,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1382,7 +1382,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 343.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1405,7 +1405,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 759.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1428,7 +1428,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1237.6,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1451,7 +1451,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1600.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1474,7 +1474,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1719.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1497,7 +1497,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1999.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1520,7 +1520,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2399.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1543,7 +1543,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2399.2,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1566,7 +1566,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2759.2,
       "isAllTimeLow": true,
       "priceHistory": [
