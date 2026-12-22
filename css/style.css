@@ -1456,8 +1456,8 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.37.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.37.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.38.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.38.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -1539,6 +1539,36 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-konfeti { transform-box: fill-box; transform-origin: 50% 50%; animation: yuKonfeti 3s linear infinite; }
 .yu-dans { transform-box: fill-box; transform-origin: 50% 100%; animation: yuDans 0.9s ease-in-out infinite; }
 .yu-dans.iki { animation-delay: 0.45s; }
+.lz, .od { position: absolute; z-index: 4; inset: 0; overflow: hidden; touch-action: none; }
+.yu:has(.lz) .yu-balon { visibility: hidden; }
+.lz { background: rgba(6, 8, 24, 0.62); }
+.lz > svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.lz .kos .lz-pati, .lz .pati .lz-kos { display: none; }
+.lz-ust { position: absolute; top: 8px; left: 14px; right: 8px; display: flex; align-items: center; gap: 12px; color: #fff; font-size: 17px; pointer-events: none; }
+.lz-ust span { margin-left: auto; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lz-ust button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 16px; pointer-events: auto; }
+.lz > p { position: absolute; left: 0; right: 0; top: 70px; margin: 0; text-align: center; color: #fff; font-size: 17px; font-weight: 700; pointer-events: none; }
+.lz-son { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; color: #fff; }
+.lz-son b { font-size: 30px; font-weight: 900; color: #fde047; }
+.lz-son div, .od-dugme { display: flex; gap: 9px; margin-top: 10px; }
+.lz-son button, .od-dugme button { min-height: 46px; padding: 8px 20px; border: 0; border-radius: 14px; background: #fff; color: #0f172a; font: inherit; font-size: 15px; font-weight: 750; }
+.od { background: linear-gradient(#141a3c, #3b2a63); }
+.od > svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; }
+.od-yazi { position: absolute; top: 14px; left: 20px; right: 20px; text-align: center; color: #fff; }
+.od-yazi b { display: block; font-size: 46px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.od-yazi span { font-size: 15px; font-weight: 650; color: #d8d6f5; }
+.od-dugme { position: absolute; left: 0; right: 0; bottom: 12px; justify-content: center; }
+.od-dugme .ikinci { background: rgba(10, 14, 36, 0.62); color: #fff; }
+.zy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.zy > div { padding: 10px 6px; border-radius: 14px; background: #22304f; text-align: center; }
+.zy svg { display: block; width: 100%; height: 58px; }
+.zy b { display: block; font-size: 14px; }
+.zy small { color: #94a3b8; font-size: 12px; }
+.zy .gizli b { color: #64748b; }
+.fl { background: linear-gradient(#5fb0e0, #cfeafa); }
+.fl .yu-giris, .fl .yu-kare { animation: none; }
+.fl-alt { display: flex; justify-content: space-between; margin: 0 2px 8px; color: #cbd5e1; }
+.fl-alt b { color: #fff; font-size: 17px; }
 .ro-son, .ro-yol { display: flex; align-items: center; gap: 7px; padding: 8px 12px 0; background: #111; }
 .ro-yol { gap: 5px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
 .ro-son small { flex: none; max-width: 76px; color: #fde047; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
