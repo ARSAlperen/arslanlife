@@ -1,10 +1,10 @@
-import { sendNtfy } from "./notify.js?v=8.16.0";
+import { sendNtfy } from "./notify.js?v=8.17.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.16.0";
-import { getForecastForDate } from "./hava.js?v=8.16.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.16.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.16.0";
+} from "./state.js?v=8.17.0";
+import { getForecastForDate } from "./hava.js?v=8.17.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.17.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.17.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -1131,6 +1131,14 @@ export function addAnkaraEventToAgenda(idx) {
   pendingPrefill = { title: ev.title, cat: "Konser / Tiyatro", note: `${ev.keyword} • ${ev.url || ""}` };
   setEtkinlikTab("ajanda");
   showToast("🎟️ Etkinlik Ajanda formuna aktarıldı — tarih seçip kaydet!", { type: "success" });
+}
+
+// Müzik ekranındaki konser kartından gelir.
+export function konserAjandaya(baslik, url) {
+  pendingPrefill = { title: baslik.slice(0, 120), cat: "Konser / Tiyatro", note: url || "" };
+  window.openApp("etkinlik");
+  setEtkinlikTab("ajanda");
+  showToast("🎟️ Ajanda formu dolduruldu, tarihi seçip kaydet.", { type: "success" });
 }
 
 function renderAnkaraRadarTab() {

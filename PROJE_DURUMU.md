@@ -134,6 +134,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **`js/dinle.js`** (v8.16.0): `simdiNe()` saate ve günün programına göre açılış önerisi; `hazirListe()` yapay zekâ beklemeden favorilerden kurar. `favoriTani()` her favoriye bir kez `enerji` (1-5) ve `grup` yazar, süzgeçler bunlardan gelir. `djSoyle()` listeyi yerinde düzeltir, kalıcı istekler `zevk.kurallar` içindedir. `haftalikKur()` haftada bir `music.haftalik` kurar, `tepki` sonraki haftayı yönlendirir.
 - Ağır set bölümündeki tepkiler `zevk.spor` içinde tutulur ve antrenman isteğine `sporIstemi()` ile girer.
 - **Bebeğin ninnisi** `shared.ninni`: en çok 5 kayıt, silinen `deleted` işaretiyle kalır.
+- **`js/kayit.js`** (v8.17.0): "ArslanLife Dinleme" kestirmesi `ad|sanatçı|çalınma|atlanma|son çalınma` satırlarını panoya koyar, `kayitIsle()` `music.kayit`'e yazar; `zevkProfili()` ve "Unuttuğun sevdiklerin" bunu okur. `KANAL`: Arslan Yol / Spor / Akşam listelerine yalnız yeni şarkılar "ArslanLife Ekle" ile gider (Kestirmeler liste boşaltamaz).
+- **Konser taraması**: takip edilen sanatçılar `music.konserTakip`; `fetch_ankara_events.py` sonucu yalnız Firestore `rooms/{oda}/radar/konser` belgesine yazar. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
 - Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 

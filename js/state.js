@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.16.0 (22 Ara 07:49 — Müzik: şu ana göre hazır liste, DJ ile konuşma, haftalık liste, kendiliğinden gruplar, ninni)";
+export const APP_VERSION = "8.17.0 (22 Ara 07:53 — Müzik: gerçek dinleme kaydı, unutulan sevilenler, otomatik listeler, sanatçı konser radarı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

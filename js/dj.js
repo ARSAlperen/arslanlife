@@ -1,13 +1,13 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.16.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.16.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.16.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.16.0";
-import { sendNtfy } from "./notify.js?v=8.16.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.17.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.17.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.17.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.17.0";
+import { sendNtfy } from "./notify.js?v=8.17.0";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=8.16.0";
+} from "./muzik.js?v=8.17.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -34,7 +34,7 @@ export function zevkIsaret(track, olay) {
   const k0 = sarkiAnahtar(track), hafta = state.music.haftalik;
   if (hafta?.sarkilar?.some(t => sarkiAnahtar(t) === k0)) hafta.tepki = { ...(hafta.tepki || {}), [k0]: olay };
   if (track.bolum === "agir") {
-    const iyi = ["dinledi", "benzer", "gonderdi", "tuttu"].includes(olay), ad = `${metin(track.artist, 60)} - ${metin(track.title, 80)}`;
+    const iyi = ["dinledi", "dinlediGercek", "benzer", "gonderdi", "tuttu"].includes(olay), ad = `${metin(track.artist, 60)} - ${metin(track.title, 80)}`;
     z.spor = { iyi: z.spor.iyi.filter(x => x !== ad), kotu: z.spor.kotu.filter(x => x !== ad) };
     z.spor[iyi ? "iyi" : "kotu"] = [ad, ...z.spor[iyi ? "iyi" : "kotu"]].slice(0, 20);
   }
@@ -65,6 +65,14 @@ export function zevkProfili() {
   (state.music.disliked || []).forEach(t => sarki(t, -3));
   ortakListe().filter(t => t.addedBy === profileDisplayName()).forEach(t => sarki(t, 2));
   z.ornek.forEach(t => sarki(t, 2));
+  // Apple Music'teki gerçek dinleme (kayit.js): çok çalınan artı, çalındığından çok geçilen eksi.
+  const gercek = new Map();
+  (state.music.kayit?.l || []).forEach(x => {
+    const t = { artist: x.a }, k = sanatciAnahtar(t), o = gercek.get(k) || { t, p: 0 };
+    o.p += x.s > x.c ? -2 : Math.min(3, Math.log10(1 + x.c) * 1.5);
+    gercek.set(k, o);
+  });
+  gercek.forEach(o => ekle(sanatci, sanatciAnahtar(o.t), metin(o.t.artist, 60), Math.max(-6, Math.min(12, Math.round(o.p)))));
   Object.entries(z.sanatci).forEach(([k, o]) => ekle(sanatci, k, o.ad, o.p));
   Object.entries(z.tur).forEach(([k, o]) => ekle(tur, k, o.ad, o.p));
   const engel = new Set(z.engelli.map(e => e.k));

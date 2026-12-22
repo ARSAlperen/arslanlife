@@ -12,7 +12,8 @@ import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 import firestore_erisim
 
@@ -56,7 +57,7 @@ def fetch_firestore_keywords():
         return []
 
 
-def fetch_google_news_rss(keyword):
+def fetch_google_news_rss(keyword, sessiz=False):
     q = f'"{keyword}" Ankara (konser OR tiyatro OR sergi OR bilet OR etkinlik)'
     url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=tr&gl=TR&ceid=TR:tr"
     items = []
@@ -81,7 +82,7 @@ def fetch_google_news_rss(keyword):
                 "pubDate": pub,
             })
     except Exception as e:
-        print(f"RSS error for {keyword}:", e)
+        print("RSS hatası (konser taraması):" if sessiz else f"RSS error for {keyword}:", type(e).__name__ if sessiz else e)
     return items
 
 
@@ -109,7 +110,68 @@ def send_ntfy(title, message, click=""):
         print("ntfy failed:", e)
 
 
+# ---- Sevilen sanatçıların Ankara konserleri ----
+# Sanatçı adları kişisel zevktir: herkese açık data/ klasörüne ve iş akışı günlüğüne YAZILMAZ.
+# Sonuç yalnız Firestore'a (rooms/{oda}/radar/konser) ve bildirime gider.
+KONSER_SOZ = re.compile(r"konser|sahne|bilet|festival|turne|canlı|concert|tour|live", re.I)
+
+
+def sade(s):
+    s = (s or "").replace("İ", "i").replace("I", "ı").lower()
+    return " " + " ".join(re.sub(r"[^\w]+", " ", s.translate(str.maketrans("ıçğöşü", "icgosu"))).split()) + " "
+
+
+def takip_edilen_sanatcilar():
+    adlar = []
+    for kisi in ("alperen", "zeynep"):
+        muzik = (firestore_erisim.belge_coz(firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}/bolumler/{kisi}__music")).get("v")
+                 or firestore_erisim.belge_coz(firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}/profiles/{kisi}")).get("music") or {})
+        adlar += [str(a).strip() for a in (muzik.get("konserTakip") or [])[:12]]
+    tekil = {}
+    for a in adlar:
+        if len(sade(a).strip()) >= 3:
+            tekil.setdefault(sade(a), a)
+    return list(tekil.values())
+
+
+def konser_uygun(sanatci, baslik):
+    b = sade(baslik)
+    return sade(sanatci) in b and "ankara" in b and bool(KONSER_SOZ.search(baslik))
+
+
+def konser_tara():
+    if not firestore_erisim.kimlikli_mi():
+        print("Konser taraması atlandı: servis hesabı yok.")
+        return
+    yol = f"rooms/{ROOM_CODE}/radar/konser"
+    eski = firestore_erisim.belge_coz(firestore_erisim.belge_oku(yol))
+    gorulen = list(eski.get("gorulen") or [])
+    sinir = datetime.now(timezone.utc) - timedelta(days=60)
+    bulunan, kimlik = [], set()
+    for sanatci in takip_edilen_sanatcilar():
+        for ev in fetch_google_news_rss(sanatci, sessiz=True):
+            try:
+                tarih = parsedate_to_datetime(ev["pubDate"])
+            except (TypeError, ValueError):
+                continue
+            if tarih < sinir or ev["id"] in kimlik or not konser_uygun(sanatci, ev["title"]):
+                continue
+            kimlik.add(ev["id"])
+            bulunan.append({"id": ev["id"], "sanatci": sanatci, "baslik": ev["title"], "kaynak": ev["source"], "url": ev["url"], "tarih": tarih.isoformat()})
+    bulunan.sort(key=lambda x: x["tarih"], reverse=True)
+    yeni = [x for x in bulunan if x["id"] not in gorulen]
+    firestore_erisim.belge_yaz(yol, {"updatedAt": now_iso(), "konserler": bulunan[:20], "gorulen": (gorulen + [x["id"] for x in yeni])[-300:]})
+    if yeni:
+        send_ntfy(title="🎫 Sevdiğin sanatçı Ankara'da", message="\n".join(f"{x['sanatci']}: {x['baslik']}" for x in yeni[:4]), click=yeni[0]["url"])
+    print(f"Konser taraması: {len(bulunan)} haber, {len(yeni)} yeni.")
+
+
 def main():
+    try:
+        konser_tara()
+    except Exception as e:
+        # Ayrıntı yazılmaz: günlük herkese açık, hata metninde adres ve sanatçı adı geçebilir.
+        print("Konser taraması başarısız:", type(e).__name__)
     prev = load_prev()
     prev_ids = set(prev.get("seenIds") or [])
 
