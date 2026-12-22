@@ -57,7 +57,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
 - `scripts/fetch_smarthome (1).py` eski bir kopya; kullanılmıyor, silinebilir.
 - Ortak verinin tamamı tek belgede ve her değişiklikte baştan yazılıyor (Faz 0 veri bölme).
-- Akıllı ev verisi her saat herkese açık depoya (`data/`) yazılıyor.
+- Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar duruyor.
 - `spor.js` 3.700+ satır; bölünmesi bakım kolaylığı sağlar.
 
 ## Sürüm geçmişi (son)
@@ -75,7 +75,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 |---|---|
 | `spor.js` | Antrenman, set/dinlenme sayacı, Vücut (Mi Scale 2) |
 | `beslenme.js` | Öğün/makro, barkod, Dyt. Mia |
-| `ev.js` | Akıllı ev sensör/komut, ev ve araç yönetimi |
+| `ev.js` | Ev ve araç yönetimi, bütçe |
+| `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
 | `akis.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
@@ -165,6 +166,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `canliKip(ad, kip)` (canli.js) canlı konuşmaya yeni bir eller serbest kip ekler: kendi talimatı, araçları ve ekranı olur. Kipler `eller.js` içinde: `mutfak` (tarif adımı, sayaçlar; yarım kalan yemek 4 saat saklanır) ve `spor` (set yazma, dinlenme). Ses kopunca kip ekranı düğmelerle çalışır, `canliDevam` sesi geri açar. Başka ekranda JARVIS düğmesi küçük çubukla açılır; `ekran` aracı ekranı okur ve kaydırır.
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
+
+### Akıllı ev ve gün şeridi (v8.33.0)
+- Veri `rooms/{oda}/radar` içinde (`scripts/ev_veri.py`): `evdurum`, `evgecmis`, `evkayit` (yalnız betik), `evkomut`, `evsonuc`. Depoya ve günlüğe ev verisi yazma. İlk ana dal taraması `data/smarthome*.json` dosyalarını siler; geçmiş önce Firestore'a taşınır.
+- Komut akışı: uygulama adımları `evkomut` içine bırakır, `smarthome-control.yml` yalnız rastgele kimliği alır (çalıştırma kayıtları herkese açık, "Evden çıkıyoruz" görünmesin), betik `IZINLI` listesinden geçirir, sonucu `evsonuc` içine yazar. 15 dakikadan eski komut çalışmaz.
+- `donuk`: PetKit pınarı yalnız Bluetooth'la konuşur. Bütün ölçümler 24 saatten uzun aynı kalırsa değerler güncel sayılmaz; ekran, JARVIS ve ev grubu "bilinmiyor" der.
+- `evOzeti()` tek cümleyi verir (uyarı, Luna, eski veri, bakım, pınar, yolunda sırasıyla); ana ekran kutusu ve JARVIS de bunu kullanır.
+- Sahne adımları, oda adları, bakım tarihleri ve listeye eklenme günü `shared.smartHomeCare` içinde (`sahne_`, `oda_`, `liste_` önekleri).
+- Süpürge parçaları birlikte aşınır: `supurgeHizi()` 30 saatlik sensör sayacından günlük kullanımı bulur, diğerleri ondan hesaplanır.
+- `anaekran.js` `yay()` artık gerçek gün doğumu ve batımına göre renklenen şerittir. Gökyüzü (`#kkGok`) `body.kokpit { isolation: isolate }` olmadan görünmez.
 
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).

@@ -1,29 +1,29 @@
 // Kokpit ana ekran: gökyüzü ve o anın cümlesi, gün yayı, tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.32.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.32.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.32.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.32.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.32.0";
-import { getWeeklyStats } from "./spor.js?v=8.32.0";
-import { getGunProgrami } from "./program.js?v=8.32.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.32.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.32.0";
-import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.32.0";
-import { smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.32.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.32.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.32.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.32.0";
-import { saatlikYagis, simdikiHava, gunesSaati } from "./hava.js?v=8.32.0";
-import { gunEkle } from "./brifing.js?v=8.32.0";
-import { maceraBu } from "./macera.js?v=8.32.0";
-import { bugunKonusuldu } from "./canli.js?v=8.32.0";
-import { fisiltiVar } from "./fisilti.js?v=8.32.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.32.0";
-import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.32.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.32.0";
-import { sehirCiz } from "./sehir.js?v=8.32.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.32.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.33.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.33.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.33.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.33.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.33.0";
+import { getWeeklyStats } from "./spor.js?v=8.33.0";
+import { getGunProgrami } from "./program.js?v=8.33.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.33.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.33.0";
+import { getPregnancyProgress, ensurePregnancyState, toggleSupplementToday } from "./gebelik.js?v=8.33.0";
+import { evOzeti, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.33.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.33.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.33.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.33.0";
+import { saatlikYagis, simdikiHava, gunesSaati } from "./hava.js?v=8.33.0";
+import { gunEkle } from "./brifing.js?v=8.33.0";
+import { maceraBu } from "./macera.js?v=8.33.0";
+import { bugunKonusuldu } from "./canli.js?v=8.33.0";
+import { fisiltiVar } from "./fisilti.js?v=8.33.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.33.0";
+import { EK_PANEL, EK_KUTU } from "./panel.js?v=8.33.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.33.0";
+import { sehirCiz } from "./sehir.js?v=8.33.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.33.0";
 
 const SAKLA = "arslanlife_klasik_ev";
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, kime = 0, uyarilar = [];
@@ -183,7 +183,7 @@ const KUTU = {
   beslenme: () => { const y = planYemegi()[0], n = getDayNutrition(todayISO()).day.meals?.length || 0; return { ikon: "🥗", ad: "Beslenme", a: y ? y.ad : n ? `${n} öğün yazıldı` : "Bugün öğün yok", b: y ? `Planda, ${y.ogun}` : "", d: "+ Öğün", i: "kkPanel('beslenme')", p: "beslenme" }; },
   gebelik: () => { const g = getPregnancyProgress(), p = ensurePregnancyState(), n = (p.suppLogs[todayISO()] || []).length; return { ikon: "🤰", ad: "Gebelik", a: `${g.weeks}. hafta ${g.fruit.emoji}`, b: `Takviye ${n} / ${p.supplements.length}`, d: "Takviye", i: "kkPanel('gebelik')", p: "gebelik", renk: "#be123c" }; },
   ev: () => { const f = faturalar()[0], u = getUpcomingEvAlerts()[0], n = f ? f.dueDay - new Date().getDate() : 0; return { ikon: "🏠", ad: "Ev ve araç", a: f ? f.name : u?.title || "Bekleyen yok", b: f ? (n < 0 ? `${-n} gün geçti` : n === 0 ? "Son gün bugün" : `${n} gün kaldı`) : u?.badge || "", d: f ? "Faturalar" : "Aç", i: f ? "kkPanel('ev')" : "openApp('ev')", p: f ? "ev" : "", renk: f && n <= 2 ? "#b45309" : "" }; },
-  akilliev: () => { const a = getSmartHomeAlerts(), y = smartHomeYasi(), yas = y == null ? "" : y < 90 ? `${y} dk önce` : `${Math.round(y / 60)} saat önce`; return { ikon: "🔌", ad: "Akıllı ev", a: a[0]?.title || "Cihazlarım", b: smartHomeAnahtarBozuk() ? "Anahtar geçersiz, yenile" : [a.length > 1 ? `${a.length} konu` : "", yas].filter(Boolean).join(" • "), d: "Yönet", i: "openApp('akilliev')", renk: a.some(x => x.urgent) ? "#be123c" : "" }; },
+  akilliev: () => { const o = evOzeti(), a = getSmartHomeAlerts(), y = smartHomeYasi(); return { ikon: "🔌", ad: "Akıllı ev", a: o.soz, b: smartHomeAnahtarBozuk() ? "Anahtar geçersiz, yenile" : y == null ? "" : y < 90 ? `${y} dk önce` : `${Math.round(y / 60)} saat önce`, d: "Yönet", i: "openApp('akilliev')", renk: a.some(x => x.urgent) ? "#be123c" : "" }; },
   etkinlik: () => { const e = sonrakiEtkinlik(); return { ikon: "🎟️", ad: "Etkinlik", a: e ? e.title : "Yakında bir şey yok", b: e ? `${gunSozu(gunFark(e.date))}${e.time ? `, ${e.time}` : ""}` : "", d: "Aç", i: "openApp('etkinlik')" }; },
   film: () => { const o = getCoupleFilmMatches(), f = o[0] || (state.films || []).find(x => x.status === "izleyecegim"); return { ikon: "🎬", ad: "Film ve dizi", a: f ? f.title : "Listen boş", b: o.length ? "İkiniz de istiyorsunuz" : f ? "Listende" : "", d: "Bu akşam", i: "aksamAc()" }; }
 };

@@ -16,6 +16,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import ev_veri
 import firestore_erisim as fs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,8 +102,9 @@ def main():
         kisiler[0]["kanal"] = yedek
     kisiler = [k for k in kisiler if k["kanal"]]
     try:
-        ev = json.loads((ROOT / "data" / "smarthome.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        ev = ev_veri.oku("evdurum")
+    except (OSError, ValueError) as e:
+        print("Ev verisi okunamadı:", type(e).__name__)
         ev = {}
     hava, yagis = hava_oku()
     girdi = {"simdi": int(simdi.timestamp() * 1000), "bugun": simdi.date().isoformat(), "saat": 26, "shared": ortak, "kisiler": kisiler, "ev": ev, "hava": hava, "yagis": yagis}

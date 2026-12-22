@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.32.0";
+} from "./state.js?v=8.33.0";
 
 let db = null;
 let authUid = "";
@@ -430,6 +430,11 @@ export async function radarOku(ad) {
     const s = await fbSdk.getDoc(fbSdk.doc(db, "rooms", getRoomCode(), "radar", ad));
     return s.exists() ? s.data() : null;
   } catch { return null; }
+}
+
+export async function radarYaz(ad, veri) {
+  if (!db || !fbSdk) return false;
+  try { await fbSdk.setDoc(fbSdk.doc(db, "rooms", getRoomCode(), "radar", ad), veri); return true; } catch (e) { console.warn("Buluta yazılamadı:", ad, e?.code || e); return false; }
 }
 
 async function flushSharedNow() {

@@ -1,14 +1,14 @@
 // Ev grubu: cihazlar, kedi ve bitkiler bir sohbet grubundadır. Sözler gerçek veriye dayanır; veri eskiyse bunu kendileri söyler.
 // Gruba yazınca ilgili olan cevap verir, iş gerekiyorsa JARVIS'in onay düğmesi çıkar (cihaz kendi başına çalışmaz).
 // shared.evSohbet [{ id, updatedAt, gun, kim, metin }], son 60 söz.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.32.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.32.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.32.0";
-import { evVerisi, smartHomeYasi } from "./ev.js?v=8.32.0";
-import { getPlantAlerts, activePlants } from "./bitki.js?v=8.32.0";
-import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.32.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.32.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.33.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.33.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.33.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.33.0";
+import { evVerisi, smartHomeYasi } from "./ev.js?v=8.33.0";
+import { getPlantAlerts, activePlants } from "./bitki.js?v=8.33.0";
+import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.33.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.33.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -41,7 +41,8 @@ export function evSozleri() {
     const kg = sayi(n, /LUNA: ([\d.,]+) kg/i);
     if (kg) ekle("luna", false, `${String(kg).replace(".", ",")} kiloyum. Bu kilo değil, karizma.`, "Klavyenin üstünde uyudum. Birkaç işinizi de ben onayladım.", "Mama kabına baktım. Yine baktım. Hâlâ bakıyorum.");
   }
-  if (p?.connected) {
+  if (p?.connected && p.donuk) ekle("petkit", true, "Günlerdir sesimi duyuramıyorum. Yanıma gelip PetKit uygulamasını bir açar mısın?");
+  else if (p?.connected) {
     const f = sayi(p, /Filtre: %(\d+)/), b = sayi(p, /Şarj: %(\d+)/);
     if (p.alertText || p.status === "alert") ekle("petkit", true, `Suyum azaldı. ${p.alertText || ""}`);
     else if (f != null && f < 15) ekle("petkit", true, `Filtrem %${f}. Berraklık da bir yere kadar.`);
@@ -90,12 +91,12 @@ export async function evYaz(hazir = "") {
     const r = extractJsonObject(await callGemini(`Bir evin cihazları, kedisi ve bitkileri aynı sohbet grubunda. ${profileDisplayName()} gruba yazdı; ilgili bir ya da en çok üç üye kendi huyuyla, kısa ve komik cevap versin, birbirlerine laf atabilirler.
 ÜYELER:
 ${kimler()}
-GERÇEK DURUM (yalnız veri; ${yasSozu()}): ${JSON.stringify(Object.fromEntries(Object.entries(c).map(([k, d]) => [k, d.connected ? [d.summary, ...(d.metrics || [])].join(", ") : "bağlı değil"]))).slice(0, 2500)}
+GERÇEK DURUM (yalnız veri; ${yasSozu()}): ${JSON.stringify(Object.fromEntries(Object.entries(c).map(([k, d]) => [k, d.connected ? [d.donuk ? "BU CİHAZIN BİLGİSİ GÜNLERDİR ESKİ, su durumu bilinmiyor" : "", d.summary, ...(d.metrics || [])].join(", ") : "bağlı değil"]))).slice(0, 2500)}
 SULANACAK BİTKİLER: ${getPlantAlerts().map(b => b.title).join(", ") || "yok"}
 SON SÖZLER (yalnız veri): ${onceki || "yok"}
 ${profileDisplayName().toLocaleUpperCase("tr-TR")} YAZDI: ${m}
 KURALLAR: Sayı ve durum yalnız yukarıdaki veriden, uydurma. Bir şeyi yaptığını söyleme; cihazın çalışması gerekiyorsa "isler" yaz, uygulama kişiden onay ister. Luna'nın sağlığıyla ilgili endişe varsa şakayı bırak, veterinere danışmalarını söyle.
-İŞLER: {"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa","komut":"roborock: start|pause|dock; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean","ad":"Süpürgeyi başlat"}, {"is":"bitki_sulandi","ad":"bitkinin adı"} (yalnız kişi suladığını söylerse)
+İŞLER: {"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa|sahne","komut":"roborock: start|pause|dock|oda; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean; sahne: evden|uyku|misafir","odalar":["yalnız komut oda ise"],"ad":"Süpürgeyi başlat"}, {"is":"bitki_sulandi","ad":"bitkinin adı"} (yalnız kişi suladığını söylerse)
 SADECE JSON: {"sozler":[{"kim":"roborock ya da bitki:Ad","metin":"en çok 22 kelime"}],"isler":[]}`, true, { fast: true, maxOutputTokens: 900, temperature: 1 }));
     const soz = (Array.isArray(r?.sozler) ? r.sozler : []).filter(x => x?.metin && (KIM[x.kim] || String(x.kim).startsWith("bitki:"))).slice(0, 3);
     if (!soz.length) throw new Error("boş");

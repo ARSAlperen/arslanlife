@@ -2,8 +2,8 @@ name: Akıllı Ev Özeti Güncelle
 
 on:
   schedule:
-    # Her saat başı (dakika 17) akıllı ev durumlarını ve analitik geçmişi güncelle
-    - cron: "17 * * * *"
+    # Yarım saatte bir. GitHub yoğunken geciktirir; uygulama açıkken veri eskiyse taramayı kendisi başlatır.
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,11 +24,15 @@ jobs:
 
       - name: Hafif cihaz kütüphanelerini kur
         run: |
+          pip install --quiet google-auth requests
           pip install --quiet aiohttp pypetkitapi python-roborock micloud tinytuya || true
           pip install --quiet neakasa-litterbox-sdk || true
 
-      - name: Akıllı ev durumlarını çek ve analitik logu kaydet
+      - name: Akıllı ev durumlarını çek, Firestore'a yaz
         env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NEAKASA_EMAIL: ${{ secrets.NEAKASA_EMAIL }}
           NEAKASA_PASSWORD: ${{ secrets.NEAKASA_PASSWORD }}
@@ -49,15 +53,13 @@ jobs:
           TUYA_REGION: ${{ secrets.TUYA_REGION }}
         run: python3 -u scripts/fetch_smarthome.py
 
-      - name: Değişiklik varsa kaydet
+      # Veri artık Firestore'da; herkese açık depodaki eski kopya ilk başarılı taramadan sonra silinir.
+      - name: Depodaki eski kopyayı kaldır
+        if: github.ref == 'refs/heads/main' && hashFiles('data/smarthome*.json') != ''
         run: |
           git config user.name "ArslanLife Bot"
           git config user.email "bot@arslanlife.local"
-          git add data/smarthome.json data/smarthome-history.json
-          if git diff --staged --quiet; then
-            echo "Akıllı ev verisinde değişiklik yok."
-          else
-            git commit -m "chore: Akıllı ev özeti ve log güncellendi"
-            git pull --rebase origin "${{ github.ref_name }}" || true
-            git push
-          fi
+          git rm --quiet --ignore-unmatch data/smarthome.json data/smarthome-history.json
+          git commit --quiet -m "chore: Akıllı ev verisi depodan kaldırıldı (Firestore'a taşındı)"
+          git pull --quiet --rebase origin main
+          git push --quiet

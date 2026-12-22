@@ -10,6 +10,7 @@ ArslanLife 🏡 Akıllı Ev Bulut Köprüsü (0 TL • GitHub Actions + ntfy)
 
 Her cihaz bağımsız çalışır: GitHub Secrets'ta hangisi tanımlıysa onu çeker,
 eksik olanları sessizce "unconfigured" bırakır. Kritik durum değiştiğinde ntfy bildirimi atar.
+Sonuç yalnız Firestore'a yazılır (ev_veri.py); günlüğe cihaz durumu yazılmaz, günlük herkese açıktır.
 """
 
 import asyncio
@@ -21,8 +22,8 @@ import os
 import statistics
 import urllib.request
 
-OUTPUT_PATH = os.path.join("data", "smarthome.json")
-HISTORY_PATH = os.path.join(os.path.dirname(OUTPUT_PATH), "smarthome-history.json")
+import ev_veri
+
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 
 
@@ -97,6 +98,7 @@ def kedi_ziyaretleri(kayitlar, isimler):
         "gunler": gunler,
         "bugun": gunler.get(bugun, {}).get("ziyaret", 0),
         "son": son[-1][0].strftime("%H:%M") if son else "",
+        "son_an": z[-1][0].isoformat() if z else None,
         "son24": sum(1 for t, _, _ in z if t >= simdi - datetime.timedelta(hours=24)) if z else None,
         "ortalama": round(sum(tam) / len(tam), 1) if len(tam) >= 5 else None,
         "kilo": orta([kg for t, kg, _ in z if kg and t >= uc_gun]),
@@ -252,9 +254,6 @@ async def fetch_neakasa():
                     raw.setdefault(sk, _clean_val(sv))
 
         cat_dicts = [_to_dict(c) for c in (cats or [])]
-        if cat_dicts:
-            print("Neakasa cats count:", len(cat_dicts))
-
         def _pick(*keys):
             for k in keys:
                 if k in raw and raw[k] is not None:
@@ -278,7 +277,6 @@ async def fetch_neakasa():
             olculen = ziyaret["kediler"].get(str(c.get("name") or "").strip())
             if olculen:
                 c["weight"] = olculen
-        print(f"Neakasa: {len(records)} kayıt, {len(ziyaret['gunler'])} günde kedi ziyareti")
 
         # Cat weights from list_cats(), records, or status
         cat_metrics = []
@@ -371,6 +369,7 @@ async def fetch_neakasa():
                 "visits_avg": ziyaret["ortalama"],
                 "weight_before": ziyaret["onceki_kilo"],
                 "weight_now": rec_weight,
+                "last_visit": ziyaret["son_an"],
                 "cats": {k: v for k, v in cats_map.items() if v is not None} if cats_map else None,
                 "state": op_raw or None,
             },
@@ -569,6 +568,14 @@ async def fetch_roborock():
                         except Exception as ce:
                             print(f"Roborock consumables warning: {type(ce).__name__}")
 
+                    odalar = []
+                    if v1 and getattr(v1, "rooms", None):
+                        try:
+                            await asyncio.wait_for(v1.rooms.refresh(), timeout=12)
+                            odalar = [{"id": int(o.segment_id), "ad": str(getattr(o, "raw_name", None) or "")} for o in (v1.rooms.rooms or [])]
+                        except Exception as oe:
+                            print(f"Roborock rooms warning: {type(oe).__name__}")
+
                     bat = status_dict.get("battery")
                     raw_err = status_dict.get("error_code")
                     err_val = int(raw_err.value) if hasattr(raw_err, "value") else (int(raw_err) if isinstance(raw_err, (int, float)) else 0)
@@ -662,6 +669,7 @@ async def fetch_roborock():
                         "summary": f"{name}: Hata kodu {err_val}" if has_err else (f"{name} • {state_label}"),
                         "metrics": metrics,
                         "alertText": " | ".join(alert_parts),
+                        "odalar": odalar,
                         "_telemetry": {
                             "battery": int(bat) if isinstance(bat, (int, float)) else None,
                             "state_code": state_num,
@@ -763,7 +771,6 @@ def fetch_xiaomi():
                 if found:
                     devices = found
                     country = r_code
-                    print(f"Xiaomi: {len(devices)} cihaz bulundu")
                     break
             except Exception as re_err:
                 print(f"Xiaomi region {r_code} check warning: {type(re_err).__name__}")
@@ -1053,18 +1060,52 @@ def fetch_petzero():
 
 
 
+KAYIT_SINIRI = 800  # bir Firestore belgesi en çok 1 MB
+
+
+def gecmis_oku():
+    """Ham ölçümler ve günlük özetler. Depoda daha yeni eski dosya varsa (taşınma anı) onunla birleşir."""
+    snaps = ev_veri.oku("evkayit").get("snapshots") or []
+    daily = ev_veri.oku("evgecmis").get("daily") or {}
+    eski = ev_veri.depodan("evgecmis")
+    var_ = {x.get("ts") for x in snaps}
+    snaps = sorted(snaps + [x for x in eski.get("snapshots") or [] if x.get("ts") not in var_], key=lambda x: str(x.get("ts")))
+    for g, v in (eski.get("daily") or {}).items():
+        if int(v.get("runs", 0)) > int((daily.get(g) or {}).get("runs", -1)):
+            daily[g] = v
+    return {"snapshots": snaps, "daily": daily}
+
+
+def ayni_kalan(snaps, cihaz):
+    """Cihazın ölçümleri son kaç zamandır birebir aynı? İlk aynı ölçümün saati, veri yoksa None."""
+    son, ilk = None, None
+    for x in reversed(snaps):
+        o = x.get(cihaz)
+        if not o:
+            continue
+        if son is None:
+            son = o
+        elif o != son:
+            break
+        ilk = x.get("ts")
+    return ilk
+
+
+def donukluk_isle(devices, snaps, simdi):
+    """Pınar yalnız Bluetooth'la konuşur; PetKit uygulaması açılmadıkça bulut hep aynı değeri verir.
+    Bir günden uzun süre hiçbir ölçüm değişmediyse değerler bugüne ait sayılmaz."""
+    d = devices.get("petkit") or {}
+    ilk = ayni_kalan(snaps, "petkit") if d.get("connected") else None
+    if not ilk or simdi - datetime.datetime.fromisoformat(ilk) < datetime.timedelta(hours=24):
+        return
+    d["donuk"] = ilk
+    if not d.get("alertText"):
+        d["summary"] = "Pınar yeni bilgi göndermiyor"
+
+
 def update_history_log(devices, now_tr_iso, today_str):
-    """Append compact numeric telemetry snapshot + update daily rollups in data/smarthome-history.json."""
-    hist = {"updatedAt": now_tr_iso, "snapshots": [], "daily": {}}
-    if os.path.exists(HISTORY_PATH):
-        try:
-            with open(HISTORY_PATH, "r", encoding="utf-8") as f:
-                loaded = json.load(f)
-                if isinstance(loaded, dict):
-                    hist["snapshots"] = loaded.get("snapshots") if isinstance(loaded.get("snapshots"), list) else []
-                    hist["daily"] = loaded.get("daily") if isinstance(loaded.get("daily"), dict) else {}
-        except Exception:
-            pass
+    """Ham ölçümü ve günlük özeti Firestore'a ekler."""
+    hist = gecmis_oku()
 
     snap = {"ts": now_tr_iso, "date": today_str}
     for k, d in devices.items():
@@ -1072,7 +1113,7 @@ def update_history_log(devices, now_tr_iso, today_str):
         if isinstance(tel, dict):
             snap[k] = {tk: tv for tk, tv in tel.items() if tv is not None}
     hist["snapshots"].append(snap)
-    hist["snapshots"] = hist["snapshots"][-1500:]
+    hist["snapshots"] = hist["snapshots"][-KAYIT_SINIRI:]
 
     day = hist["daily"].get(today_str) or {"runs": 0}
     day["runs"] = int(day.get("runs", 0)) + 1
@@ -1178,10 +1219,9 @@ def update_history_log(devices, now_tr_iso, today_str):
         for old_k in sorted(hist["daily"].keys())[:-365]:
             del hist["daily"][old_k]
 
-    hist["updatedAt"] = now_tr_iso
-    os.makedirs(os.path.dirname(HISTORY_PATH), exist_ok=True)
-    with open(HISTORY_PATH, "w", encoding="utf-8") as f:
-        json.dump(hist, f, ensure_ascii=False, indent=2)
+    donukluk_isle(devices, hist["snapshots"], datetime.datetime.fromisoformat(now_tr_iso))
+    ev_veri.yaz("evkayit", {"updatedAt": now_tr_iso, "snapshots": hist["snapshots"]})
+    ev_veri.yaz("evgecmis", {"updatedAt": now_tr_iso, "daily": hist["daily"]})
 
     days_sorted = sorted(hist["daily"].keys())
     return {
@@ -1221,24 +1261,19 @@ def ayri_is(fn):
 
 async def sinirli(ad, is_, onceki):
     try:
-        return ad, await asyncio.wait_for(is_, timeout=CIHAZ_SINIRI)
+        d = await asyncio.wait_for(is_, timeout=CIHAZ_SINIRI)
     except asyncio.TimeoutError:
         print(f"{ad}: {CIHAZ_SINIRI} saniyede cevap vermedi, son bilinen durum korunuyor")
-        eski = onceki.get(ad)
-        if eski:
-            return ad, {**eski, "eski": True}
-        return ad, {"connected": False, "status": "warn", "summary": "Zamanında cevap vermedi", "metrics": [], "alertText": ""}
+        d = {"connected": False, "status": "warn", "summary": "Zamanında cevap vermedi", "metrics": [], "alertText": ""}
+    if d.get("connected"):
+        return ad, {**d, "olculdu": now_iso()}
+    eski = onceki.get(ad) or {}
+    # Cevap gelmezse son bilinen hâl, ölçüldüğü saatle birlikte kalır; uygulama "eski" diye gösterir.
+    return ad, ({**eski, "eski": True} if eski.get("connected") and d.get("status") != "unconfigured" else d)
 
 
 async def main():
-    prev = {}
-    if os.path.exists(OUTPUT_PATH):
-        try:
-            with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
-                prev = json.load(f) or {}
-        except Exception:
-            prev = {}
-
+    prev = ev_veri.oku("evdurum") or ev_veri.depodan("evdurum")
     prev_alerts = prev.get("lastAlerts") or {}
 
     prev_devices = prev.get("devices") or {}
@@ -1329,7 +1364,7 @@ async def main():
 
     now_tr = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
     history_stats = update_history_log(devices, now_tr.isoformat(), now_tr.strftime("%Y-%m-%d"))
-    clean_devices = {k: {dk: dv for dk, dv in d.items() if not dk.startswith("_")} for k, d in devices.items()}
+    clean_devices = {k: {**{dk: dv for dk, dv in d.items() if not dk.startswith("_")}, **({"olcum": d["_telemetry"]} if d.get("_telemetry") else {})} for k, d in devices.items()}
     out = {
         "updatedAt": now_iso(),
         "devices": clean_devices,
@@ -1338,10 +1373,8 @@ async def main():
         "lastAlerts": new_alerts,
         "historyStats": history_stats,
     }
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
-    print("Saved smart home status:", {k: v["status"] for k, v in devices.items()})
+    ev_veri.yaz("evdurum", out)
+    print(f"Tarama kaydedildi, {sum(1 for d in devices.values() if d.get('connected') and not d.get('eski'))}/5 cihaz cevap verdi")
 
 
 if __name__ == "__main__":
