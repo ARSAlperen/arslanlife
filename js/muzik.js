@@ -1,14 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.18.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.18.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.18.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.18.0";
-import { sendNtfy } from "./notify.js?v=8.18.0";
-import { getGunProgrami } from "./program.js?v=8.18.0";
-import { getHareketProgrami } from "./hareket.js?v=8.18.0";
-import { getProfileGoal } from "./beslenme.js?v=8.18.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.18.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.18.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.18.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.19.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.19.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.19.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.19.0";
+import { sendNtfy } from "./notify.js?v=8.19.0";
+import { getGunProgrami } from "./program.js?v=8.19.0";
+import { getHareketProgrami } from "./hareket.js?v=8.19.0";
+import { getProfileGoal } from "./beslenme.js?v=8.19.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.19.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.19.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.19.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.19.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -228,6 +229,7 @@ function getTracksForMode(mode) {
   if (mode === "ortak") return ortakListe();
   if (mode === "search") return manualSearchResults;
   if (mode === "oyun") return sonTur()?.sarkilar || [];
+  if (mode === "tadim") return tadimListesi();
   if (mode === "ninni") return ninniListe();
   if (mode === "ninniOneri") return ninniOneriListe();
   return state.music.lastRecs;
@@ -236,7 +238,7 @@ function getTracksForMode(mode) {
 function normalizeMode(m) {
   if (m === true || m === "favori") return "favori";
   if (m === "ortak") return "ortak";
-  if (["search", "oyun", "ninni", "ninniOneri"].includes(m)) return m;
+  if (["search", "oyun", "tadim", "ninni", "ninniOneri"].includes(m)) return m;
   return "kesfet";
 }
 
@@ -400,8 +402,9 @@ function ensurePreviewAudio() {
   previewAudio.volume = 1.0;
   previewAudio.muted = false;
   previewAudio.addEventListener("ended", () => {
-    zevkIsaret(getTracksForMode(playingMode)[playingIdx], "dinledi");
-    if (playingMode === "oyun") stopPlaylistPreview();
+    // Tadımda kararı kaydırma verir, dinlemek ayrıca sayılmaz.
+    if (playingMode !== "tadim") zevkIsaret(getTracksForMode(playingMode)[playingIdx], "dinledi");
+    if (playingMode === "oyun" || playingMode === "tadim") stopPlaylistPreview();
     else sonrakineGec(1);
   });
   previewAudio.addEventListener("pause", () => {
@@ -2001,6 +2004,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                 ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" onclick="replaceMusicTrack(${idx})" ${isReplacing ? "disabled" : ""}>🔄 Değiştir</button>
                 <button class="btn btn-xs btn-ghost" onclick="dislikeMusicTrack(${idx})">👎 Önerme</button>` : ""}
                 <button class="btn btn-xs btn-ghost" onclick="sanatciOnerme(${idx},'${m}')">🚫 Sanatçıyı önerme</button>
+                ${ozSatir(t) ? `<div class="muted" style="width:100%;font-size:11.5px;">${escapeHtml(ozSatir(t))}</div>` : ""}
               </div>` : ""}
             </div>`;
         }).join("")}
@@ -2024,6 +2028,7 @@ export function renderMuzik() {
   const kaydir = [...box.querySelectorAll(".chip-row")].map(x => x.scrollLeft);
   const dikey = new Map([...box.querySelectorAll("[data-kaydir]")].map(x => [x.dataset.kaydir, x.scrollTop]));
   preserveInputsDuring(box, () => muzikCiz(box));
+  tadimTazele();
   box.querySelectorAll("[data-kaydir]").forEach(x => { x.scrollTop = dikey.get(x.dataset.kaydir) || 0; });
   // Yatay sıra yerinde kalsın, seçili düğme görünür olsun.
   box.querySelectorAll(".chip-row").forEach((sira, i) => {
