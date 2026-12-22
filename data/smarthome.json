@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T15:37:40.633292+00:00",
+  "updatedAt": "2026-12-22T16:07:46.788325+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -10,7 +10,8 @@
         "Kum: %100",
         "Durum: Beklemede",
         "🧹 Temizlik bekliyor",
-        "LUNA: 5.8 kg",
+        "Bugün: 2 kez (son 00:43)",
+        "LUNA: 5.9 kg",
         "Oto Temizlik: Açık",
         "Oto Düzleştirme: Açık"
       ],
@@ -55,7 +56,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 32 µg/m³ (İyi)",
+        "PM2.5: 30 µg/m³ (İyi)",
         "HEPA Filtre: %41 (119g)"
       ],
       "alertText": ""
@@ -78,22 +79,22 @@
   "catHistory": [
     {
       "date": "2026-12-18",
-      "visits": null,
-      "weightKg": 5.8,
+      "visits": 1,
+      "weightKg": 5.9,
       "waterAlert": false,
       "foodAlert": false
     },
     {
       "date": "2026-12-19",
-      "visits": null,
-      "weightKg": 5.8,
+      "visits": 3,
+      "weightKg": 6.0,
       "waterAlert": false,
       "foodAlert": false
     },
     {
       "date": "2026-12-20",
-      "visits": null,
-      "weightKg": 5.8,
+      "visits": 2,
+      "weightKg": 5.85,
       "waterAlert": false,
       "foodAlert": false
     },
@@ -106,8 +107,8 @@
     },
     {
       "date": "2026-12-22",
-      "visits": null,
-      "weightKg": 5.8,
+      "visits": 2,
+      "weightKg": 5.9,
       "waterAlert": false,
       "foodAlert": false
     }
@@ -115,8 +116,8 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 171,
-    "totalDays": 6,
+    "totalSnapshots": 172,
+    "totalDays": 8,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-22"
   }
