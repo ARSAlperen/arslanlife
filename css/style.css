@@ -937,8 +937,7 @@ body.theme-night {
   right: 0;
   width: 34px;
   z-index: 9970;
-  touch-action: pan-y;
-  cursor: pointer;
+  pointer-events: none; /* dokunuş alttaki düğmeye geçer; menü yalnız çekilince açılır */
 }
 .edge-dock-handle {
   position: absolute;
