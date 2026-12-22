@@ -1,0 +1,30 @@
+// Akış'ın iki ayar sayfası: ilgi panosu (öğrendiği konular ve video kanalları) ve Instagram kapısı. Yalnız çizer.
+import { escapeHtml as e } from "./state.js?v=8.42.0";
+import { pano, KONULAR, kazancSozu } from "./akis-ilgi.js?v=8.42.0";
+
+const yol = (ad) => e(ad).replace(/&#0?39;|'/g, "\\'");
+const sayfa = (ic) => `<div class="ak-ortu koyu" onclick="if(event.target===this)akisPano('')"><div class="ak-sayfa">${ic}</div></div>`;
+
+export function panoCiz({ kanallar, kapaliKanal }) {
+  const l = pano(), acik = l.filter(k => !k.kapali), kapali = l.filter(k => k.kapali), var1 = new Set(l.map(k => k.ad)), kazanc = kazancSozu();
+  const satir = (k) => `<div class="ai-konu"><div><b>${e(k.ad)}</b><span>${k.neden ? `${e(k.neden)} tahmin ettim` : k.n ? `${k.n} kez okudun, ${k.seviye}` : "sen ekledin"}</span><i><u style="width:${Math.round(Math.max(4, Math.min(100, (k.p + 1) * 11)))}%"></u></i></div>
+      <button onclick="akisKonu('${yol(k.ad)}',-1.5)" aria-label="${e(k.ad)} azalt">−</button><button onclick="akisKonu('${yol(k.ad)}',1.5)" aria-label="${e(k.ad)} artır">+</button><button onclick="akisKonu('${yol(k.ad)}','kapat')" aria-label="${e(k.ad)} gösterme">✕</button></div>`;
+  return sayfa(`<h3>İlgi panon</h3><p class="ai-aciklama">Okudukça öğreniyorum. Yanlış bildiğim varsa buradan düzelt.${kazanc ? ` ${kazanc}` : ""}</p>
+    ${acik.map(satir).join("") || `<p class="ai-aciklama">Henüz konu öğrenmedim. Birkaç haber oku ya da aşağıdan ekle.</p>`}
+    <h4>Konu ekle</h4><form class="ai-ekle" onsubmit="event.preventDefault();akisKonuEkle()"><input id="akKonuYeni" list="akKonuListe" maxlength="40" placeholder="Örneğin satranç" /><button>Ekle</button></form>
+    <datalist id="akKonuListe">${KONULAR.filter(k => !var1.has(k)).map(k => `<option value="${e(k)}"></option>`).join("")}</datalist>
+    ${kapali.length ? `<h4>Göstermediklerim</h4><div class="ak-cipler">${kapali.map(k => `<button onclick="akisKonu('${yol(k.ad)}','sil')">${e(k.ad)}, geri al</button>`).join("")}</div>` : ""}
+    ${kanallar.length ? `<h4>Video kanalları</h4><div class="ak-cipler">${kanallar.map(k => `<button${kapaliKanal.includes(k) ? "" : ' class="acik"'} aria-pressed="${!kapaliKanal.includes(k)}" onclick="akisKanal('${yol(k)}')">${e(k)}</button>`).join("")}</div>` : ""}
+    <h4>Baştan başla</h4><div class="ak-cipler"><button onclick="resetAkisTasteProfile()">Öğrendiklerini sıfırla</button></div>`);
+}
+
+const ADRES = "arsalperen.github.io/arslanlife/?open=akis";
+export function kapiCiz() {
+  return sayfa(`<h3>Instagram kapısı</h3><p class="ai-aciklama">Instagram'a dokununca iPhone önce sana sorar: Akış mı, Instagram mı?</p>
+    <ol class="ai-adim"><li>Kestirmeler uygulamasında <b>Otomasyon</b> bölümüne gir, <b>+</b> ile yeni otomasyon aç.</li>
+      <li><b>Uygulama</b>yı seç, Instagram'ı işaretle, <b>Açıldığında</b> ve <b>Hemen Çalıştır</b> açık olsun.</li>
+      <li>Boş otomasyona <b>Menüden Seç</b> ekle. Seçenekler: "5 dakika Akış" ve "Instagram'da kal".</li>
+      <li>"5 dakika Akış" altına <b>URL Aç</b> ekle ve bu adresi yapıştır:</li></ol>
+    <div class="ak-cipler"><button onclick="akisKopyala('webapp://${ADRES}&dk=5')">Adresi kopyala</button></div>
+    <p class="ai-aciklama">Bazı iOS sürümleri bu adresi açmıyor. "Adres geçersiz" derse <b>URL Aç</b> yerine <b>Ana Ekrana Git</b> koy: Instagram kapanır, ArslanLife simgesine sen dokunursun. Bu kurulum gerçek telefonda henüz denenmedi.</p>`);
+}

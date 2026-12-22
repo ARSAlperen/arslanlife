@@ -1,11 +1,11 @@
-import { sendNtfy } from "./notify.js?v=8.39.0";
+import { sendNtfy } from "./notify.js?v=8.42.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.39.0";
-import { getForecastForDate } from "./hava.js?v=8.39.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.39.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.39.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.39.0";
+} from "./state.js?v=8.42.0";
+import { getForecastForDate } from "./hava.js?v=8.42.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.42.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.42.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.42.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek

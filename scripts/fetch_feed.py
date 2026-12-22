@@ -5,6 +5,7 @@ ArslanLife 0 TL Limitsiz Akış & Haber Derleyici (GitHub Actions)
 - Türkiye & Dünya güvenilir RSS kaynaklarından göstermeye layık TÜM güncel haberleri çeker.
 - Aynı olayı anlatan haberleri tek kartta toplar (parcalar), kaynakları sayar (sourceCount).
 - Gerçek yayın tarihini (<pubDate>) okur (Son 6 saat filtresi için).
+- Seçili kanalların kısa videolarını (kisa_videolar) ekler. Günlük bilgi kartlarını telefon Vikipedi'den alır (js/akis-bilgi.js); Vikipedi sunucudan gelen isteği geri çeviriyor.
 - GEMINI_API_KEY tanımlıysa: 2-5 vurucu madde (highlights), tam okuma özeti (deep),
   gerektiğinde İki Açı (bothSides), Zaman Çizelgesi (timeline), Bana Etkisi (personalImpact)
   ve Teknik Terim Sözlüğü (glossary) üretir.
@@ -41,6 +42,12 @@ RSS_SOURCES = [
     ("teknoloji", "TRT Haber", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
     ("teknoloji", "Webrazzi", "https://webrazzi.com/feed/"),
     ("bilim", "ScienceDaily", "https://www.sciencedaily.com/rss/top/science.xml"),
+    # Dünya basını: İngilizce gelir, derleyici ya da telefon Türkçeye çevirir.
+    ("dunya", "BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("dunya", "The Guardian", "https://www.theguardian.com/world/rss"),
+    ("dunya", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    ("dunya", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
+    ("dunya", "France 24", "https://www.france24.com/en/rss"),
 ]
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -51,6 +58,22 @@ LOW_VALUE_PATTERNS = (
     "kimdir?", "kaç yaşında?", "nereli?", "saat kaçta, hangi kanalda",
     "canlı izle", "şifresiz izle", "ne zaman yayınlanacak", "fragmanı yayınlandı",
 )
+
+
+# Yabancı kaynaktan alınacak en çok haber; hepsi çevrilmesi gereken metin olduğu için sınırlı.
+YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7}
+
+# Kısa video kanalları: (kanal adresi, görünen ad, tür)
+KANALLAR = [
+    ("evrimagaci", "Evrim Ağacı", "bilim"),
+    ("barisozcan", "Barış Özcan", "teknoloji"),
+    ("BBCNewsTurkce", "BBC News Türkçe", "dunya"),
+    ("NASA", "NASA", "bilim"),
+    ("TEDEd", "TED-Ed", "ilginc"),
+    ("kurzgesagt", "Kurzgesagt", "bilim"),
+    ("Formula1", "Formula 1", "spor"),
+    ("NatGeo", "National Geographic", "ilginc"),
+]
 
 
 def http_get(url, timeout=11):
@@ -101,7 +124,7 @@ def parse_pubdate_ms(pub_str, fallback_ms):
         return fallback_ms
 
 
-DUR = set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir ve bu da de ilk son yıl gün ayı aralık ocak kasım 2026 2027 can kaybı çıktı kişi hayatını kaybetti sayısı yükseldi ölü yaralı scientists scientist discover discovered researchers study found could may new have has about more than the and for with that this from".split())
+DUR = set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir ve bu da de ilk son yıl gün ayı aralık ocak kasım 2026 2027 can kaybı çıktı kişi hayatını kaybetti sayısı yükseldi ölü yaralı says said after over into their will who what his her was were not but are how why when out up amid against killed people world year years first two scientists scientist discover discovered researchers study found could may new have has about more than the and for with that this from".split())
 
 
 def kok(metin):
@@ -174,17 +197,20 @@ def is_worthy_news(title, desc):
     return True
 
 
+def buyuk_gorsel(u):
+    """BBC beslemesi 240 piksellik görsel verir; aynı adresin geniş hali tam ekranda net durur."""
+    return re.sub(r"(ichef\.bbci\.co\.uk/(?:ace/(?:ws|standard)|news))/\d+/", r"\1/800/", u)
+
+
 def extract_item_image(item):
-    for tag in [
-        "{http://search.yahoo.com/mrss/}content",
-        "{http://search.yahoo.com/mrss/}thumbnail",
-        "enclosure",
-    ]:
-        el = item.find(tag)
-        if el is not None and el.attrib.get("url"):
-            u = el.attrib["url"].strip()
-            if u.startswith("http"):
-                return u
+    adaylar = []
+    for tag in ("{http://search.yahoo.com/mrss/}content", "{http://search.yahoo.com/mrss/}thumbnail", "enclosure"):
+        for el in item.iter(tag):
+            u = (el.attrib.get("url") or "").strip()
+            if u.startswith("http") and not el.attrib.get("type", "image").startswith(("video", "audio")):
+                adaylar.append((int(el.attrib["width"]) if el.attrib.get("width", "").isdigit() else 0, u))
+    if adaylar:
+        return buyuk_gorsel(max(adaylar, key=lambda a: a[0])[1])
     desc = item.findtext("description") or ""
     m = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', desc, re.I)
     if m:
@@ -283,7 +309,7 @@ def enrich_single_candidate(raw_item):
         "url": raw_item["url"],
         "image": img,
         "publishedAt": raw_item["publishedAt"],
-        "dil": "en" if raw_item["source"] == "ScienceDaily" else "tr",
+        "dil": "en" if raw_item["source"] in YABANCI else "tr",
         "_rawBody": body_text or desc,
     }
 
@@ -297,7 +323,7 @@ def fetch_rss_cards(max_per_source=22):
         try:
             root = ET.fromstring(http_get(url, timeout=13).lstrip("\ufeff \r\n"))
             added = 0
-            for it in list(oge_oku(root))[:max_per_source]:
+            for it in list(oge_oku(root))[:YABANCI.get(source_name, max_per_source)]:
                 title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
                 if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
                     continue
@@ -324,7 +350,7 @@ def fetch_rss_cards(max_per_source=22):
         uyeler = [ham[i] for i in kume]
         bas = max(uyeler, key=lambda h: (len(h["desc"]) > 80, h["publishedAt"]))
         kaynaklar = list(dict.fromkeys(h["source"] for h in uyeler))
-        parcalar = [{"source": h["source"], "title": h["title"][:140], "ozet": h["desc"][:320], "url": h["url"], "publishedAt": h["publishedAt"]} for h in uyeler]
+        parcalar = [{"source": h["source"], "title": h["title"][:140], "ozet": h["desc"][:320], "url": h["url"], "img": h["rss_img"], "publishedAt": h["publishedAt"]} for h in uyeler]
         raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else []})
 
     print(f"Collected {len(ham)} news, {len(raw_candidates)} separate events across {len(RSS_SOURCES)} sources.")
@@ -335,6 +361,32 @@ def fetch_rss_cards(max_per_source=22):
             cards.append(card)
     cards.sort(key=lambda c: c.get("publishedAt", 0), reverse=True)
     return cards
+
+
+def kisa_videolar(eski):
+    """Seçili kanalların son kısa videoları. YouTube beslemesi ara sıra susar; o zaman kanalın eski videoları kalır."""
+    kimlikler = {v["kanal"]: v["kanalId"] for v in eski if v.get("kanalId")}
+    out = []
+    for adres, ad, tur in KANALLAR:
+        bulunan = []
+        try:
+            kid = kimlikler.get(ad)
+            if not kid:
+                m = re.search(r'(?:"externalId":"|channel_id=|/channel/)(UC[\w-]{22})', http_get(f"https://www.youtube.com/@{adres}", timeout=15))
+                kid = m.group(1) if m else None
+            if not kid:
+                raise ValueError("kanal kimliği bulunamadı")
+            kok_el = ET.fromstring(http_get(f"https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH{kid[2:]}", timeout=15))
+            for e in kok_el.findall(f"{ATOM}entry")[:6]:
+                vid = e.findtext("{http://www.youtube.com/xml/schemas/2015}videoId")
+                baslik = strip_html(e.findtext(f"{ATOM}title") or "")
+                if vid and baslik and not re.search(r"paid content|#ad\b|sponsor", baslik, re.I):
+                    bulunan.append({"id": f"vid-{vid}", "video": vid, "kanal": ad, "kanalId": kid, "category": tur, "title": re.sub(r"\s*#\w+", "", baslik).strip()[:120] or baslik[:120], "publishedAt": parse_pubdate_ms(e.findtext(f"{ATOM}published") or "", int(time.time() * 1000))})
+        except Exception as e:
+            print(f"[WARN] Video {ad}: {type(e).__name__} {e}")
+        out += bulunan or [v for v in eski if v["kanal"] == ad]
+        print(f"Video {ad}: {len(bulunan)}")
+    return sorted((v for v in out if time.time() * 1000 - v["publishedAt"] < 45 * 86400000), key=lambda v: -v["publishedAt"])
 
 
 def polish_batch_with_gemini(batch, api_key):
@@ -401,6 +453,8 @@ def polish_with_gemini(cards, api_key):
             if not p:
                 continue
             polished_total += 1
+            if c.get("dil") == "en":  # Akış'ta EN seçilince haberin aslı gösterilir
+                c["en"] = {k: c.get(k) for k in ("title", "summary", "deep", "highlights") if c.get(k)}
             c["ai"] = True
             c["dil"] = "tr"
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
@@ -444,6 +498,7 @@ def main():
     deneme = "--deneme" in sys.argv  # dosyayı yazmadan kaynakları ve anahtarı sınar
     existing_seeds = []
     islenmis = {}
+    prev = {}
     if OUT_FILE.exists():
         try:
             prev = json.loads(OUT_FILE.read_text(encoding="utf-8"))
@@ -467,7 +522,13 @@ def main():
     for c in news:
         c.pop("_rawBody", None)
 
+    videolar = kisa_videolar(prev.get("videolar") or [])
+
     if deneme:
+        for v in videolar:
+            print("VİDEO", v["kanal"], v["video"], v["title"])
+        for c in [c for c in news if len(c["parcalar"]) > 1][:25]:
+            print("OLAY", c["sourceCount"], len(c["parcalar"]), c["title"][:80], c["sources"])
         print("Deneme: dosya yazılmadı.", {k: sum(c["category"] == k for c in news) for k in sorted({c["category"] for c in news})})
         return
     if not news:
@@ -482,6 +543,7 @@ def main():
                 "newsCount": len(news),
                 "count": len(merged),
                 "cards": merged,
+                "videolar": videolar,
             },
             ensure_ascii=False,
             indent=2,

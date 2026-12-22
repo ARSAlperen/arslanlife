@@ -1,8 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon, oğlumuza gazete. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.39.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.39.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.39.0";
+import { dil } from "./akis-dil.js?v=8.42.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.42.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.42.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.42.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -38,12 +39,13 @@ export function okunduYaz(c) {
 const yabanci = (c) => (c.dil === "en" || (!c.dil && c.source === "ScienceDaily")) && !c.ai;
 let ceviri = null;
 const ceviriler = () => (ceviri ||= oku(CEVIRI, {}));
-export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return t || d ? { ...c, ...t, ...d, dil: "tr" } : c; }
-export const okunurMu = (c) => !yabanci(c) || Boolean(ceviriler()[c.id]);
+export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return t || d ? { ...c, ...(yabanci(c) ? { en: { title: c.title, summary: c.summary, deep: c.deep, highlights: c.highlights } } : {}), ...t, ...d, dil: "tr" } : c; }
+// Çevirisi yoldaki kart hazır olunca akışa girer; anahtar yoksa İngilizce hali görünür.
+export const okunurMu = (c) => !yabanci(c) || !aiVar() || dil() === "en" || Boolean(ceviriler()[c.id]);
 async function cevir(kartlar) {
-  const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).slice(0, 12);
+  const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || y.publishedAt - x.publishedAt).slice(0, 12);
   if (!l.length || !aiVar()) return false;
-  const r = await sor(`Bu bilim haberlerini akıcı, sade Türkçeye çevirip kısalt. Metinde olmayan bilgi ekleme, "olabilir" gibi ihtimal sözlerini koru.
+  const r = await sor(`Bu haberleri akıcı, sade Türkçeye çevirip kısalt. Metinde olmayan bilgi ekleme, "olabilir" gibi ihtimal sözlerini koru.
 Her biri için: i, title (en çok 10 kelime), summary (1-2 cümle), highlights (2-3 kısa madde), deep (4-5 cümle), tags (2-3 Türkçe etiket).
 SADECE JSON: {"l":[{"i":0,"title":"","summary":"","highlights":[""],"deep":"","tags":[""]}]}
 ${JSON.stringify(l.map((c, i) => ({ i, t: c.title, m: kisa(c.deep || c.summary, 900) })))}`, 7000);
@@ -225,6 +227,22 @@ export async function farkSor(c) {
   const r = await sor(`Aynı olayı farklı kaynaklar böyle yazmış: ${JSON.stringify(c.parcalar.map(p => ({ kaynak: p.source, baslik: p.title, ozet: p.ozet })))}\nRakamda, vurguda ya da kullanılan sözlerde nerede ayrışıyorlar? En çok 2 cümle, kaynak adı vererek, taraf tutmadan. Ayrışma yoksa bunu söyle.\nSADECE JSON: {"m":""}`, 500);
   return kisa(r.m, 420);
 }
+// "Nasıl başladı?" yan sayfası: haberin arka planı. Son 60 cevap telefonda durur.
+const GECMIS = "arslanlife_akis_gecmis";
+let gecmisler = null;
+const gecmisTum = () => (gecmisler ||= oku(GECMIS, {}));
+const gecmisAdi = (id) => (dil() === "en" ? `${id}|en` : id);
+export const gecmisOku = (id) => gecmisTum()[gecmisAdi(id)] || null;
+export async function gecmisSor(c) {
+  const ad = gecmisAdi(c.id);
+  const r = await sor(`HABER: ${c.title}. ${kisa(c.deep || c.summary, 1200)}
+Bu haberi ilk kez duyan birine konunun nasıl bu noktaya geldiğini anlat: eskiden yeniye 2-3 adım. Her adım: z (yıl ya da dönem, en çok 4 kelime), m (tek kısa cümle).
+Yalnız çok iyi bilinen, emin olduğun gerçekleri yaz; emin olmadığın tarihi, rakamı, adı yazma ve kimse hakkında suçlama ekleme. Güvenle anlatılacak geçmiş yoksa boş liste ver.${dil() === "en" ? " z ve m alanlarını sade İngilizce yaz." : ""}
+SADECE JSON: {"l":[{"z":"","m":""}]}`, 700);
+  const l = (Array.isArray(r.l) ? r.l : []).filter(x => x?.z && x.m).slice(0, 3).map(x => ({ z: kisa(x.z, 40), m: kisa(x.m, 200) }));
+  if (l.length) { gecmisler = Object.fromEntries([...Object.entries(gecmisTum()), [ad, l]].slice(-60)); yaz(GECMIS, gecmisler); }
+  return l;
+}
 export async function tavsanSor(c) {
   const r = await sor(`"Tavşan deliği" oyunu: şu haberden başla ve beş adımda bambaşka, şaşırtıcı bir konuya in. Her adım bir öncekine gerçek bir bağla bağlansın ve bilinen, doğrulanabilir bir gerçek olsun; emin olmadığın rakamı yazma.
 BAŞLANGIÇ: ${c.title}. ${kisa(c.summary, 300)}
@@ -249,13 +267,13 @@ SADECE JSON: {"m":"","konu":""}`, 900);
 let hazirlaniyor = false;
 export const hazirlaniyorMu = () => hazirlaniyor;
 // aday(): puan sırasındaki kartlar, hepsi(): tüm kartlar. degisti() her adımda ekranı tazeler.
-export async function akisHazirla({ aday, hepsi, degisti }) {
+export async function akisHazirla({ aday, hepsi, degisti, ek = [] }) {
   if (hazirlaniyor || !navigator.onLine) return;
   const k = hepsi();
   if (k.length < 8) return;
   hazirlaniyor = true;
   try {
-    for (const is of [() => cevir(k), () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday()), gazeteKur]) {
+    for (const is of [() => cevir(k), () => cevir(k), ...ek, () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday()), gazeteKur]) {
       try { if (await is()) degisti(); } catch (e) { console.warn("Akış hazırlığı:", e); }
     }
   } finally { hazirlaniyor = false; degisti(); }

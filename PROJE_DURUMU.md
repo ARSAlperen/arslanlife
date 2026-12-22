@@ -69,6 +69,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
+## Akış: 20 öneri (v8.42.0)
+- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz; araya video), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
+- Sana özel sırası oturumda sabittir (`ozelSira`): geçilen kartlar yerinde kalır, yeni kart gelince yalnız ilerisi yeniden dizilir.
+- `akis-bilgi.js`: günde 15 kart, Türkçe Vikipedi'den TELEFONDA alınır. Derleyici alamaz: Vikipedi GitHub Actions adreslerine 429 veriyor, bunu aşmaya çalışma. Gemini yalnız konu seçer ve maddeyi kısaltır. `yeniBul` okunan olayın yalnız yeni kısmını yazar.
+- Derleyici: dünya basını (`YABANCI`, `dil: "en"`, telefon ya da secret çevirir), `KANALLAR` ile kısa videolar (`feed.json` içinde `videolar`). Kanal eklemek için `KANALLAR` listesine kanal kimliği yaz.
+- Okundu sayılmak için kartta en az 2,5 saniye gerekir. Hafıza testi, sayaç ve "Ortamda Sat" etiketi kaldırıldı.
+- TR/EN düğmesi (`akis-dil.js`): yalnız kart metni değişir. Dünya basını aslıyla (`en` alanı ya da ham kart), Türkçe kartlar Gemini çevirisiyle gelir. Sıralama ve öğrenme Türkçe karttan yürür; arayüz ve Dergi Türkçe kalır.
+- `?open=akis&dk=5` beş dakikalık turu açar. Kestirmeler'den `webapp://` ile açılması gerçek iPhone'da denenmedi.
+
+## Akış: iki tasarım yan yana (v8.40.0)
+- Alperen dergiyi "çok oyun gibi" buldu, ilk tasarımı geri istedi ama ikisi de kalsın dedi. Akış ilk haliyle açılır (`akis-ilk.js`: tam ekran fotoğraf, altta yazı, sağda dört düğme), üstteki "Dergi" düğmesi günün sayısına geçer. `akisSec("ilk" | "dergi")` seçimi telefonda hatırlar.
+- v8.41.0: ilk tasarım sadeleşti (sekmeler, büyük yazı, ince simgeler, fotoğrafın kendi rengi; sayaç, +5 ve cam kutu üst çubuktan gitti, hepsi arama simgesindeki sayfada). Yana kaydırınca aynı haberin derini: Devamı, Nasıl başladı? (`timeline` yoksa `gecmisSor`, `arslanlife_akis_gecmis`), Kim ne yazdı? (`parcalar`).
+- Amaç (Alperen): ülke ve dünya haberini takip etmek, yeni bilgi öğrenmek, Instagram yerine burada kaydırmak, ilgi alanını öğrenip ona göre içerik getirmek.
+- İlk tasarımı sade tut: oyun, tahmin, kedi ve tavşan deliği orada görünmez. Konu, linkten kart ve "Bütün akış" ilk tasarımda açılır; `sinema` yalnız sayıyı okur.
+
 ## Akış: günün sayısı (v8.39.0)
 - `akis-sayi.js` veri ve yapay zeka, `akis-dergi.js` ekranlar (kapak, deste, sohbet, tavşan deliği, merak zinciri, gazete), `akis.js` kaydırmalı okuma, detay, saklananlar. Kapağa `gorunum = "dergi"` ile girilir; `akisGit(ad)` ekran değiştirir.
 - Sayı kişiye özeldir, telefonda durur (`arslanlife_akis_sayi`), günde iki kez kurulur (15:00 öncesi sabah). Önce puanla kurulur, Gemini cevabı gelince `sayiCevap` düzenler. Gemini yoksa kapak yine çalışır.
@@ -85,7 +100,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
-| `akis.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
+| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
