@@ -1,13 +1,13 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.15.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.15.0";
-import { sendNtfy } from "./notify.js?v=8.15.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.15.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.1";
+import { showToast, fotoKucult } from "./ui.js?v=8.15.1";
+import { sendNtfy } from "./notify.js?v=8.15.1";
 import {
-  renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=8.15.0";
+  renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
+} from "./muzik.js?v=8.15.1";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -100,6 +100,8 @@ export function sanatciAc(k) {
 
 // ================= EKRAN GÖRÜNTÜSÜNDEN AKTARMA =================
 let aktarBusy = false, aktarHata = "", aktarilan = [];
+// İki düğme de ayrı ayrı kullanılabilsin diye okunan liste, ikisi de bitince ya da ✕ ile kapanır.
+let aktarildi = { favori: false, zevk: false };
 const atilan = new Set();
 
 export async function muzikEkranOku(e) {
@@ -118,6 +120,7 @@ SADECE şu JSON'u dön, en çok 60 kayıt: {"sarkilar":[{"title":"Şarkı","arti
     aktarilan = (extractJsonObject(ham)?.sarkilar || []).map(t => ({ title: metin(t?.title, 90), artist: metin(t?.artist, 70) }))
       .filter(t => t.artist && !gorulen.has(sarkiAnahtar(t)) && gorulen.add(sarkiAnahtar(t))).slice(0, 60);
     atilan.clear();
+    aktarildi = { favori: false, zevk: false };
     if (!aktarilan.length) throw new Error("Görüntüde şarkı okuyamadım. Şarkı ve sanatçı adları görünen bir ekran dene.");
   } catch (err) {
     aktarHata = err?.message === "NO_KEY" ? "Ayarlar'dan Gemini anahtarı eklenmeli." : (err?.message || "Okunamadı.");
@@ -126,7 +129,11 @@ SADECE şu JSON'u dön, en çok 60 kayıt: {"sarkilar":[{"title":"Şarkı","arti
     renderMuzik();
   }
 }
-export function muzikEkranSec(i) { if (atilan.has(i)) atilan.delete(i); else atilan.add(i); renderMuzik(); }
+export function muzikEkranSec(i) {
+  if (atilan.has(i)) atilan.delete(i); else atilan.add(i);
+  aktarildi = { favori: false, zevk: false };
+  renderMuzik();
+}
 export function muzikEkranKapat() { aktarilan = []; aktarHata = ""; renderMuzik(); }
 export function muzikEkranKaydet(favori) {
   const secili = aktarilan.filter((_, i) => !atilan.has(i));
@@ -136,7 +143,7 @@ export function muzikEkranKaydet(favori) {
   if (favori) {
     const var_ = new Set(state.music.favorites.map(sarkiAnahtar));
     const yeni = secili.filter(t => t.title && !var_.has(sarkiAnahtar(t)));
-    // Kapak ve önizleme çalınırken tamamlanır; toplu sorgu Apple'ın sınırına takılır.
+    // Kapak ve önizlemeyi kapakTamamla() arkadan sırayla getirir.
     state.music.favorites.unshift(...yeni.map((t, i) => {
       const q = `${t.artist} ${t.title}`;
       return { id: `ekran_${Date.now()}_${i}`, ...t, genre: "", reason: "", artwork: "", previewUrl: "", durationMs: 210000, exportQuery: q, appleUrl: `https://music.apple.com/tr/search?term=${encodeURIComponent(q)}`, savedAt: Date.now() };
@@ -146,11 +153,70 @@ export function muzikEkranKaydet(favori) {
     const var_ = new Set(z.ornek.map(sarkiAnahtar));
     z.ornek = [...secili.filter(t => !var_.has(sarkiAnahtar(t))), ...z.ornek].slice(0, 200);
   }
-  aktarilan = [];
+  aktarildi[favori ? "favori" : "zevk"] = true;
+  if (aktarildi.favori && aktarildi.zevk) aktarilan = [];
   saveLocal();
   pushPersonalToCloud();
-  showToast(favori ? `⭐ ${n} yeni şarkı favorilerine eklendi.` : `🧠 DJ ${n} şarkıdan zevkini öğrendi.`, { type: "success", duration: 3600 });
+  showToast(favori ? (n ? `⭐ ${n} yeni şarkı favorilerine eklendi, kapakları geliyor.` : "⭐ Hepsi zaten favorilerinde.") : `🧠 DJ ${n} şarkıdan zevkini öğrendi.`, { type: "success", duration: 3600 });
   renderMuzik();
+  if (favori) kapakTamamla();
+}
+
+// ================= EKSİK KAPAK VE ÖNİZLEME =================
+// Kapağı olmayan favorileri sırayla katalogdan tamamlar. Apple dakikada ~20 sorguya izin verir:
+// ilk birkaç şarkı hızlı, kalanı aralıklı sorulur. Bulunamayan şarkı bir hafta sonra yeniden denenir.
+const HAFTA = 7 * 864e5;
+const bekle = (ms) => new Promise(r => setTimeout(r, ms));
+const kapakEksik = (t) => t && t.title && t.artist && !t.artwork && !(Date.now() - (t.kapakDeneme || 0) < HAFTA);
+let kapakCalisiyor = false;
+
+export async function kapakTamamla() {
+  if (kapakCalisiyor || navigator.onLine === false) return;
+  kapakCalisiyor = true;
+  let bulunan = 0, bakilan = 0;
+  try {
+    for (;;) {
+      while (listeKuruluyor()) await bekle(2000);
+      const siradaki = (state.music?.favorites || []).find(kapakEksik);
+      if (!siradaki) break;
+      const { id } = siradaki, kisi = ben();
+      const bilgi = await sarkiBilgi(siradaki.title, siradaki.artist).catch(() => null);
+      if (!bilgi?.verified && !bilgi?.reachable) break; // bağlantı yok, sonraki açılışta sürer
+      if (ben() !== kisi) break;
+      // Beklerken bulut okuması diziyi yenilemiş olabilir; kayıt yeniden bulunur.
+      const t = state.music.favorites.find(x => x.id === id);
+      if (t) {
+        if (bilgi.verified && bilgi.artwork) {
+          Object.assign(t, {
+            artwork: bilgi.artwork, previewUrl: bilgi.previewUrl || t.previewUrl || "", appleUrl: bilgi.appleUrl || t.appleUrl,
+            directMatch: Boolean(bilgi.directMatch), verified: true, verifySource: bilgi.verifySource || "apple", album: bilgi.album || "",
+            genre: t.genre || bilgi.genre || "", durationMs: bilgi.durationMs || t.durationMs, exportQuery: bilgi.exportQuery || t.exportQuery || ""
+          });
+          delete t.kapakDeneme;
+          bulunan++;
+          kapakGoster(t);
+        } else t.kapakDeneme = Date.now();
+        saveLocal();
+        if (++bakilan % 8 === 0) pushPersonalToCloud();
+      }
+      await bekle(bakilan < 6 ? 300 : 3500);
+    }
+  } finally {
+    kapakCalisiyor = false;
+    if (bakilan) pushPersonalToCloud();
+    if (bulunan) renderMuzik();
+  }
+}
+
+// Bütün listeyi yeniden çizmeden yalnız gelen kapağı yerine koyar.
+function kapakGoster(t) {
+  document.querySelectorAll("#muzik-content [data-kapak]").forEach(el => {
+    if (el.dataset.kapak !== t.id) return;
+    const img = document.createElement("img");
+    img.src = t.artwork;
+    img.style.cssText = "width:100%;height:100%;object-fit:cover;";
+    el.replaceChildren(img);
+  });
 }
 
 export function zevkHtml() {
@@ -163,10 +229,10 @@ export function zevkHtml() {
     ${z.engelli.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${z.engelli.map(e => `<span class="chip" onclick="sanatciAc(decodeURIComponent('${encodeURIComponent(e.k).replace(/'/g, "%27")}'))">🚫 ${escapeHtml(e.ad)} ✕</span>`).join("")}</div>` : ""}
     ${aktarilan.length ? `
       <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">${aktarilan.length} kayıt okudum. İstemediğine dokun:</div>
-      <div style="max-height:260px;overflow-y:auto;">${aktarilan.map((t, i) => `<div onclick="muzikEkranSec(${i})" style="padding:5px 0;font-size:12.5px;cursor:pointer;opacity:${atilan.has(i) ? 0.45 : 1};">${atilan.has(i) ? "⬜" : "☑️"} ${escapeHtml(t.title ? `${t.title} • ${t.artist}` : t.artist)}</div>`).join("")}</div>
+      <div data-kaydir="aktar" style="max-height:260px;overflow-y:auto;">${aktarilan.map((t, i) => `<div onclick="muzikEkranSec(${i})" style="padding:5px 0;font-size:12.5px;cursor:pointer;opacity:${atilan.has(i) ? 0.45 : 1};">${atilan.has(i) ? "⬜" : "☑️"} ${escapeHtml(t.title ? `${t.title} • ${t.artist}` : t.artist)}</div>`).join("")}</div>
       <div style="display:flex;gap:6px;margin-top:8px;">
-        <button class="btn btn-sm btn-music" style="flex:1;" onclick="muzikEkranKaydet(false)">🧠 Zevkimi öğren</button>
-        <button class="btn btn-sm btn-amber" style="flex:1;" onclick="muzikEkranKaydet(true)">⭐ Favorilere ekle</button>
+        <button class="btn btn-sm btn-music" style="flex:1;" onclick="muzikEkranKaydet(false)" ${aktarildi.zevk ? "disabled" : ""}>${aktarildi.zevk ? "✅ Öğrendim" : "🧠 Zevkimi öğren"}</button>
+        <button class="btn btn-sm btn-amber" style="flex:1;" onclick="muzikEkranKaydet(true)" ${aktarildi.favori ? "disabled" : ""}>${aktarildi.favori ? "✅ Favorilerde" : "⭐ Favorilere ekle"}</button>
         <button class="btn btn-sm btn-ghost" onclick="muzikEkranKapat()">✕</button>
       </div>`
     : `<label class="btn btn-sm btn-ghost" style="width:100%;cursor:pointer;">${aktarBusy ? "⏳ Okuyorum..." : "📸 Ekran görüntüsünden öğren (en çok 5)"}

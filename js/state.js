@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.15.0 (22 Ara 06:07 — Müzik: sade ekran, antrenman listesi, zevk öğrenen DJ, ekran görüntüsünden aktarma, eşleşme oyunu, yeni çıkanlar)";
+export const APP_VERSION = "8.15.1 (22 Ara 07:36 — Müzik: ekran görüntüsünden eklenen şarkılara kapak, önizleme ve Apple bağlantısı; favori ve öğren düğmeleri art arda)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
