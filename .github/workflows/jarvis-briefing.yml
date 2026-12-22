@@ -1,19 +1,19 @@
 name: ArslanLife JARVIS Brifing
 
+# Bildirimleri göndermez, ntfy sırasına önceden koyar; bu yüzden saatler önce çalışır.
 on:
   schedule:
-    - cron: "30 5,16 * * *" # Her gün 08:30 ve 19:30 TR
+    - cron: "17 8 * * *" # 11:17 TR, akşam brifingi için
+    - cron: "17 17 * * *" # 20:17 TR, ertesi sabah için
   workflow_dispatch:
-    inputs:
-      mode:
-        description: "Brifing modu (auto / morning / evening)"
-        required: false
-        default: "auto"
+
+permissions:
+  contents: read
 
 jobs:
   jarvis-briefing:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -23,9 +23,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run JARVIS Proactive Briefing
+      - name: Firestore servis hesabı kütüphanesini kur
+        run: pip install --quiet google-auth requests
+
+      - name: Brifingleri sıraya koy
         env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          BRIEFING_MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: python3 -u scripts/jarvis_briefing.py

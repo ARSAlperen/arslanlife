@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.19.0";
+} from "./state.js?v=8.20.0";
 
 let db = null;
 let authUid = "";
@@ -701,7 +701,7 @@ export async function initFirebase() {
             state.akis = { ...state.akis, ...data.akis };
           }
           if (data.jarvis && typeof data.jarvis === "object") {
-            state.jarvis = { memory: "", messages: [], autoSpeak: false, ...data.jarvis };
+            state.jarvis = { memory: "", messages: [], notlar: [], autoSpeak: false, ...data.jarvis };
           }
           if (data.weather && typeof data.weather === "object") {
             state.weather = {

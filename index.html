@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.19.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.20.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -71,11 +71,11 @@
 
     <!-- HOME HUB (v7.1 Home 2.0) -->
     <div id="view-home">
-      <!-- TEK SATIR AI KOMUT ÇUBUĞU -->
+      <!-- JARVIS: ana ekrandaki tek satır -->
       <div class="cmd-bar-slim">
-        <input id="aiCommandInput" placeholder="✨ Yaz veya konuş: süt al, 250₺ kahve..." onkeydown="if(event.key==='Enter')runAiCommand()" />
-        <button id="aiVoiceBtn" class="btn btn-xs btn-cyan" style="padding:7px 9px;" title="Sesli Komut" onclick="toggleVoiceCommand()">🎙️</button>
-        <button id="aiCommandBtn" class="btn btn-xs btn-purple" style="padding:7px 11px;" onclick="runAiCommand()">Dağıt</button>
+        <input id="aiCommandInput" placeholder="🤖 JARVIS'e söyle: süt al, 500 ml su içtim…" onkeydown="if(event.key==='Enter')jarvisGonder('ev')" />
+        <button id="jarvisMic-ev" class="btn btn-xs btn-cyan" style="padding:7px 9px;" title="Konuş" onclick="jarvisDinle('ev')">🎙️</button>
+        <button class="btn btn-xs btn-purple" style="padding:7px 11px;" title="Gönder" onclick="jarvisGonder('ev')">➤</button>
       </div>
       <div id="aiCommandPreview"></div>
 
@@ -402,6 +402,8 @@
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
   <div id="kocDock" class="koc-dock hidden" aria-label="Koç Jr"></div>
+  <button id="jarvisFab" class="jv-fab" aria-label="JARVIS" onclick="jarvisPencereAc()">🤖</button>
+  <div id="jarvisPencere" class="modal-backdrop hidden" onclick="if(event.target===this)jarvisPencereKapat()"><div id="jarvisPencereGovde" class="modal"></div></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
 
   <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
@@ -460,7 +462,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.19.0 (22 Ara 10:56 — Müzik: hızlı tadım, şarkı özellikleri, kendi ruh halin, geçiş, keşif yolculuğu, sürpriz)</span>
+          <span id="appVersionBadge" class="badge">v8.20.0 (22 Ara 13:09 — JARVIS: tek asistan, bütün modüllerde iş yapar, geri alır, hatırlar, brifingi saatinde yollar)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -1044,7 +1046,7 @@
       "quickAddWater", "openQuickHubModal", "openSearchModal", "openToolsModal",
       "openCoachModal", "openMonthlyReportModal", "nextZeynepLoveNote",
       "goHome", "goBack", "setHubFilter", "openWeeklySummaryModal",
-      "runAiCommand", "toggleVoiceCommand", "openEdgeDock", "closeEdgeDock"
+      "jarvisGonder", "jarvisDinle", "openEdgeDock", "closeEdgeDock"
     ];
     earlyFns.forEach(function(fnName){
       if (typeof window[fnName] !== "function") {
@@ -1084,7 +1086,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.19.0" : "./js/app.js?v=8.19.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.20.0" : "./js/app.js?v=8.20.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1095,7 +1097,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.19.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.20.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

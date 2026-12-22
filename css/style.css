@@ -1464,3 +1464,36 @@ body.akis-fullscreen {
 /* Gebelik rutini: adım sayacı */
 .hareket-saat { font-size: 68px; font-weight: 800; line-height: 1.15; margin: 10px 0; font-variant-numeric: tabular-nums; color: #f9a8d4; }
 .hareket-saat.hazir { color: var(--muted); }
+
+/* ===== JARVIS (v8.20.0) ===== */
+.jv-kart { border-color: rgba(56, 189, 248, 0.42); }
+.jv-akis { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 52vh; }
+.jv-uzun { min-height: 200px; max-height: 58vh; }
+.jv-msj { align-self: flex-start; max-width: 94%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.28); }
+.jv-msj.ben { align-self: flex-end; background: rgba(124, 58, 237, 0.2); border-color: rgba(167, 139, 250, 0.34); }
+.jv-yazi { white-space: pre-line; overflow-wrap: anywhere; }
+.jv-bekle { color: var(--muted); }
+.jv-is { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 9px; border-radius: 10px; font-size: 12.5px; background: rgba(16, 185, 129, 0.13); border: 1px solid rgba(16, 185, 129, 0.32); }
+.jv-is span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jv-is .btn { flex-shrink: 0; }
+.jv-is.olmadi { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.4); }
+.jv-is.geri { opacity: 0.55; }
+.jv-is.geri span { text-decoration: line-through; }
+.jv-giris { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.jv-giris textarea { flex: 1; min-width: 0; margin: 0; font-size: 16px; resize: none; }
+.jv-giris .btn { flex-shrink: 0; }
+.jv-ev { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.jv-panel { padding: 11px 12px; border-radius: 12px; margin-bottom: 10px; font-size: 13px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.28); }
+.jv-not { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-top: 1px solid var(--card-border); }
+.jv-not span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jv-ornek { white-space: pre-line; margin-top: 6px; padding: 9px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); line-height: 1.5; }
+.jv-fab {
+  position: fixed; right: max(12px, calc(50vw - 228px)); bottom: calc(var(--safe-bottom) + 80px); z-index: 43;
+  width: 46px; height: 46px; border-radius: 50%; font-size: 21px; cursor: pointer; color: #fff;
+  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.6); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+/* Ana ekranda kutusu, kendi ekranında sohbeti var; antrenmanda yerini Koç şeridi alır. */
+body:not([data-ekran]) .jv-fab, body[data-ekran="home"] .jv-fab, body[data-ekran="jarvis"] .jv-fab,
+body.kb-open .jv-fab, body.akis-fullscreen .jv-fab, body.koc-acik .jv-fab { display: none; }
+/* Sağ kenardaki hızlı menü tutamacı açık pencerelerin düğmelerini örtmesin. */
+body:has(.modal-backdrop:not(.hidden)) .edge-dock-zone { display: none; }

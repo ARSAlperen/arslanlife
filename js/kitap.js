@@ -1,11 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=8.19.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.19.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.19.0";
-import { showToast } from "./ui.js?v=8.19.0";
-import { sendNtfy } from "./notify.js?v=8.19.0";
-import { logOlay } from "./olaylar.js?v=8.19.0";
+} from "./state.js?v=8.20.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.20.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.20.0";
+import { showToast } from "./ui.js?v=8.20.0";
+import { sendNtfy } from "./notify.js?v=8.20.0";
+import { logOlay } from "./olaylar.js?v=8.20.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -296,7 +296,7 @@ function fileToBase64ResizedBook(file, maxDim = 1280) {
   });
 }
 
-function addOrMergeBook({ title, author = "", cover = "", pages = 0, genre = "Roman", isbn = "", owned = false, myStatus = "none" }) {
+export function addOrMergeBook({ title, author = "", cover = "", pages = 0, genre = "Roman", isbn = "", owned = false, myStatus = "none" }) {
   if (!Array.isArray(state.shared.books)) state.shared.books = [];
   const norm = normTitle(title);
   const existing = state.shared.books.find(b => b && !b.deleted && normTitle(b.title) === norm);

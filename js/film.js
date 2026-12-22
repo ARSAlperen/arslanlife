@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.19.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.19.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.19.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.19.0";
+} from "./state.js?v=8.20.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.20.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.20.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.20.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -546,6 +546,17 @@ export function clearFilmSearch() {
   renderFilm();
 }
 
+// JARVIS için: addaki ilk film ya da diziyi kayda hazır döndürür, bulamazsa null.
+export async function filmAra(ad) {
+  if (!state.config.tmdbKey) return null;
+  try {
+    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR&query=${encodeURIComponent(ad)}`);
+    const it = ((await r.json()).results || []).find(x => x.media_type === "movie" || x.media_type === "tv");
+    if (!it) return null;
+    return aramaKaydi(it, await fetchFullTMDBDetails(it.media_type, it.id));
+  } catch { return null; }
+}
+
 export async function searchTMDB() {
   const inp = document.getElementById("filmQuery");
   const q = inp ? inp.value.trim() : "";
@@ -630,11 +641,11 @@ export async function searchTMDBPerson(personId, encodedName) {
   renderFilm();
 }
 
-function renderSearchResultCard(it, det) {
+function aramaKaydi(it, det) {
   const title = it.title || it.name || "";
   const year = (it.release_date || it.first_air_date || "").slice(0, 4);
   const poster = it.poster_path ? `https://image.tmdb.org/t/p/w200${it.poster_path}` : "";
-  const payloadObj = {
+  return {
     id: it.id, title, year, media_type: it.media_type || "movie", poster,
     vote: det?.vote || (it.vote_average || 0).toFixed(1),
     overview: det?.overview || it.overview || "",
@@ -651,6 +662,10 @@ function renderSearchResultCard(it, det) {
     director: det?.director || null,
     cast: det?.cast || []
   };
+}
+
+function renderSearchResultCard(it, det) {
+  const payloadObj = aramaKaydi(it, det), { title, year, poster } = payloadObj;
   const payload = encodeURIComponent(JSON.stringify(payloadObj));
   const metaBits = [
     year,
