@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T08:58:00.562118+00:00",
+  "updatedAt": "2026-12-22T15:37:40.633292+00:00",
   "devices": {
     "neakasa": {
       "connected": true,
@@ -37,7 +37,6 @@
       "metrics": [
         "🔋 Şarj: %100",
         "Durum: ⚡ Şarjda",
-        "🧹 Son: 41.6 m² (64 dk)",
         "Filtre: %96",
         "Ana Fırça: %98",
         "Yan Fırça: %97",
@@ -45,8 +44,7 @@
         "Emiş: Max",
         "Paspas Suyu: Yüksek",
         "Paspas Pedi: Takılı",
-        "Su Tankı: Yok",
-        "Engel Kaçınma: 254"
+        "Su Tankı: Yok"
       ],
       "alertText": ""
     },
@@ -57,7 +55,7 @@
       "metrics": [
         "Durum: Açık",
         "Mod: Otomatik",
-        "PM2.5: 21 µg/m³ (İyi)",
+        "PM2.5: 32 µg/m³ (İyi)",
         "HEPA Filtre: %41 (119g)"
       ],
       "alertText": ""
@@ -117,7 +115,7 @@
   "catAnomalies": [],
   "lastAlerts": {},
   "historyStats": {
-    "totalSnapshots": 170,
+    "totalSnapshots": 171,
     "totalDays": 6,
     "firstDate": "2026-12-15",
     "lastDate": "2026-12-22"
