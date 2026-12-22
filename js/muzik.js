@@ -1,14 +1,14 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.17.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.17.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.17.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.17.0";
-import { sendNtfy } from "./notify.js?v=8.17.0";
-import { getGunProgrami } from "./program.js?v=8.17.0";
-import { getHareketProgrami } from "./hareket.js?v=8.17.0";
-import { getProfileGoal } from "./beslenme.js?v=8.17.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.17.0";
-import { hazirHtml, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.17.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.17.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.18.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.18.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.18.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.18.0";
+import { sendNtfy } from "./notify.js?v=8.18.0";
+import { getGunProgrami } from "./program.js?v=8.18.0";
+import { getHareketProgrami } from "./hareket.js?v=8.18.0";
+import { getProfileGoal } from "./beslenme.js?v=8.18.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.18.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.18.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.18.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -330,6 +330,11 @@ export function exportToAppleMusicShortcut(mode = "kesfet") {
     : m === "ortak"
       ? "Alperen & Zeynep Mix"
       : (state.music.lastPlaylistTitle || "ArslanLife Playlist");
+  if (m === "kesfet") {
+    duyulduYaz(recs.filter(t => !state.music.favorites.some(f => ayniSarki(f, t))));
+    saveLocal();
+    pushPersonalToCloud();
+  }
   listeAktar(defaultTitle, recs);
 }
 
@@ -1189,7 +1194,8 @@ export async function generateMusicRecommendations(customScenario = "") {
     const verifiedTracks = [];
     const rawFallbackTracks = [];
     const seenTrackIds = new Set();
-    const seenNormKeys = new Set();
+    // Yeni Keşif'te favoriler ve son listelerde çıkanlar geri gelmez.
+    const seenNormKeys = new Set(isDiscovery ? bilinenAnahtarlar() : []);
     const rejectedList = [];
     let plTitle = "";
     const histId = `pl_${Date.now()}`;
