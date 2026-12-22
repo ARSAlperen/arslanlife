@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.25.0 (22 Ara 14:17 — JARVIS: dedektif, benim yerime karar ver, haftanın görevi, yer bilinci ve gelecekteki sen)";
+export const APP_VERSION = "8.26.0 (22 Ara 14:28 — JARVIS: gizli görev, yalnız birinize düşen küçük sürpriz fısıltısı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

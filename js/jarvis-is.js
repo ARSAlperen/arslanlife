@@ -1,30 +1,31 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.25.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.25.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.25.0";
-import { yerelTahmin } from "./mikro.js?v=8.25.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.25.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.25.0";
-import { filmAra } from "./film.js?v=8.25.0";
-import { addOrMergeBook } from "./kitap.js?v=8.25.0";
-import { geocodeNominatim } from "./mekan.js?v=8.25.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.25.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.25.0";
-import { logOlay } from "./olaylar.js?v=8.25.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.25.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.25.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.25.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.26.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.26.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.26.0";
+import { yerelTahmin } from "./mikro.js?v=8.26.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.26.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.26.0";
+import { filmAra } from "./film.js?v=8.26.0";
+import { addOrMergeBook } from "./kitap.js?v=8.26.0";
+import { geocodeNominatim } from "./mekan.js?v=8.26.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.26.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.26.0";
+import { logOlay } from "./olaylar.js?v=8.26.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.26.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.26.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.26.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.25.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.25.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.25.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.25.0";
-import { aksamAc } from "./aksam.js?v=8.25.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.25.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.25.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.25.0";
-import { planOlustur } from "./mutfak.js?v=8.25.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.26.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.26.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.26.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.26.0";
+import { aksamAc } from "./aksam.js?v=8.26.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.26.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.26.0";
+import { fisiltiAl } from "./fisilti.js?v=8.26.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.26.0";
+import { planOlustur } from "./mutfak.js?v=8.26.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -436,6 +437,11 @@ export const ISLER = {
     const cevap = yazi(a.cevap, 100) || hata("Karar veremedim, biraz daha anlatır mısın?"), id = yeniId();
     state.jarvis.kararlar = [{ id, konu: ["yemek", "izle", "is"].includes(a.konu) ? a.konu : "genel", cevap, neden: yazi(a.neden, 200), durum: "", red: "" }, ...(state.jarvis.kararlar || [])].slice(0, 40);
     return { karar: id };
+  } },
+  gizli_gorev: { tarif: `{"is":"gizli_gorev"}  ("bana gizli görev ver": eşi için küçük bir sürpriz fısıldar; görevi sen yazma)`, sessiz: true, yap() {
+    window.jarvisFisiltiAc?.();
+    fisiltiAl();
+    return { metin: "🤫 Yukarıya bak, yalnız sana" };
   } },
   yer_kaydet: { tarif: `{"is":"yer_kaydet","tur":"${Object.keys(YER_TUR).join("|")}","ad":"Migros"}  ("burası benim marketim": kişinin ŞU AN bulunduğu yeri bu telefona kaydeder)`, sessiz: true, async yap(a) {
     const y = await yerKaydet(a.tur, yazi(a.ad, 40));
