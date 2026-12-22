@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.14.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.14.0";
-import { showToast } from "./ui.js?v=8.14.0";
-import { alisveriseEkle } from "./liste.js?v=8.14.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.14.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.14.1";
+import { showToast } from "./ui.js?v=8.14.1";
+import { alisveriseEkle } from "./liste.js?v=8.14.1";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -28,7 +28,7 @@ export function ensureUstaBobState() {
           title: "Genel Ev & Tadilat",
           memory: "",
           messages: [],
-          updatedAt: Date.now()
+          updatedAt: 1 // boş başlangıç, buluttaki dolu sohbetin yerine geçmesin
         }
       ]
     };
@@ -36,7 +36,7 @@ export function ensureUstaBobState() {
   const ub = state.shared.ustaBob;
   if (!Array.isArray(ub.projects) || !ub.projects.length) {
     ub.projects = [
-      { id: "genel", title: "Genel Ev & Tadilat", memory: "", messages: [], updatedAt: Date.now() }
+      { id: "genel", title: "Genel Ev & Tadilat", memory: "", messages: [], updatedAt: 1 }
     ];
   }
   if (!ub.activeProjectId || !ub.projects.some(p => p.id === ub.activeProjectId)) {
@@ -87,6 +87,7 @@ export function deleteBobProject(id) {
   if (!prj) return;
   if (!confirm(`"${prj.title}" sohbetini silmek istediğine emin misin?`)) return;
   ub.projects = ub.projects.filter(p => p.id !== id);
+  ub.silinen = [...(ub.silinen || []), id].slice(-50);
   ub.activeProjectId = ub.projects[0].id;
   saveLocal();
   pushSharedToCloud();

@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.14.0";
+} from "./state.js?v=8.14.1";
 
 let db = null;
 let authUid = "";
@@ -267,6 +267,33 @@ function mergeSharedPayload(cloudData) {
   }
   // Yemek planı tek parça kayıttır: son değiştiren geçerlidir.
   if ((Number(cs.yemekPlani?.updatedAt) || 0) > (Number(state.shared.yemekPlani?.updatedAt) || 0)) state.shared.yemekPlani = cs.yemekPlani;
+  // Eski kayıtların bir kısmında updatedAt yok: zamanı diğer alanlardan okunur, yoksa en eski sayılır.
+  const zamanli = (arr) => (Array.isArray(arr) ? arr : []).map(x => (x && !x.updatedAt ? { ...x, updatedAt: Number(x.ts || x.addedAt || x.createdAt) || Date.parse(x.ts) || 1 } : x));
+  const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));
+  const yeniOnce = (alan) => (a, b) => (Number(b[alan]) || Date.parse(b[alan]) || 0) - (Number(a[alan]) || Date.parse(a[alan]) || 0);
+  state.shared.couplePlaylist = birlestirYeni("couplePlaylist").sort(yeniOnce("addedAt"));
+  state.shared.musicShares = birlestirYeni("musicShares").sort(yeniOnce("ts")).slice(0, 40);
+  state.shared.filmShares = birlestirYeni("filmShares").sort(yeniOnce("createdAt")).slice(0, 40);
+  state.shared.smartHomeActionLogs = birlestirYeni("smartHomeActionLogs").sort(yeniOnce("ts")).slice(0, 60);
+  if (cs.ustaBob && Array.isArray(cs.ustaBob.projects)) {
+    const ub = state.shared.ustaBob || {};
+    const silinen = [...new Set([...(ub.silinen || []), ...(cs.ustaBob.silinen || [])])].slice(-50);
+    const projects = mergeById(zamanli(ub.projects), zamanli(cs.ustaBob.projects)).filter(p => !silinen.includes(p.id)).map(p => {
+      // Aynı işe iki telefondan yazılan mesajlar tarih sırasıyla birleşir.
+      const m = new Map();
+      [ub.projects, cs.ustaBob.projects].forEach(l => (l || []).filter(x => x?.id === p.id).forEach(x => (x.messages || []).forEach(y => m.set(`${y.ts}|${y.role}`, y))));
+      return { ...p, messages: [...m.values()].sort((x, y) => (x.ts || 0) - (y.ts || 0)).slice(-60) };
+    });
+    // Açık sohbet seçimi bu telefona aittir.
+    if (projects.length) state.shared.ustaBob = { ...cs.ustaBob, ...ub, projects, silinen };
+  }
+  if (cs.smartHomeTaskAcks && typeof cs.smartHomeTaskAcks === "object") {
+    const onay = { ...(state.shared.smartHomeTaskAcks || {}) };
+    Object.entries(cs.smartHomeTaskAcks).forEach(([k, v]) => {
+      if (v && (Date.parse(v.doneAt) || 0) > (Date.parse(onay[k]?.doneAt) || 0)) onay[k] = v;
+    });
+    state.shared.smartHomeTaskAcks = onay;
+  }
   state.shared.ogunKutusu = mergeById(state.shared.ogunKutusu || [], cs.ogunKutusu || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
@@ -642,6 +669,7 @@ export async function initFirebase() {
           if (data.filmPrefs && typeof data.filmPrefs === "object") state.filmPrefs = { ownedPlatforms: [], lastRecs: [], lastRecTitle: "", recHistory: [], disliked: [], ...data.filmPrefs };
           if (data.music) {
             state.music = {
+              ...data.music,
               favorites: Array.isArray(data.music.favorites) ? data.music.favorites : [],
               disliked: Array.isArray(data.music.disliked) ? data.music.disliked : (state.music?.disliked || []),
               history: Array.isArray(data.music.history) ? data.music.history : (state.music?.history || []),
@@ -741,6 +769,7 @@ export async function initFirebase() {
       if (snap.exists()) {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
+        state.partnerFavoriler = (Array.isArray(data.music?.favorites) ? data.music.favorites : []).slice(0, 40).map(t => ({ title: t.title || "", artist: t.artist || "" }));
         // Ortak yemek planı eşin hedefine ve son günlerine de bakar (js/mutfak.js).
         const nb = data.spor?.nutrition || {};
         state.partnerBeslenme = {
@@ -750,6 +779,7 @@ export async function initFirebase() {
       } else {
         state.partnerFilms = [];
         state.partnerBeslenme = null;
+        state.partnerFavoriler = [];
       }
       saveLocal();
       uiCallbacks.onPartnerUpdate();

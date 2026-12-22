@@ -123,6 +123,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Ortak dizilerin birleşmesi (v8.14.1)
+- **`state.shared` altına yeni alan eklenince `firebase.js mergeSharedPayload` içinde de birleştir.** Birleşmeyen alan karşı telefona hiç ulaşmaz ve telefonlar birbirinin kaydını siler. Ortak şarkı listesi, şarkı/film gönderme, Usta Bob ve akıllı ev onaylarında bu hata vardı.
+- Ortak kayıttan silerken diziden çıkarma, `deleted: true` ve `updatedAt` yaz; okurken silinenleri ele.
+- Müzikte aynı şarkı farklı kimlikle gelebilir (Apple, Deezer): karşılaştırma `ayniSarki()` ile yapılır. Çalan şarkı sırayla değil `playingId` ile izlenir.
+
 ## Mutfak ve antrenman günü hedefi (v8.14.0, `js/mutfak.js`)
 - **Yemek planı** `shared.yemekPlani` içinde tek kayıttır; birleştirmede `updatedAt` değeri yeni olan bütünüyle kazanır. Tek yemek pişer, porsiyon `kisi.alperen` ve `kisi.zeynep` altında ayrıdır. "Yedik" kendi günlüğüne `ogunEkle()`, eşe `kutuyaKoy()` ile gider.
 - Eşin hedefi ve son öğünleri `state.partnerBeslenme` alanındadır (firebase.js `partnerCb` doldurur, yalnız okunur).
