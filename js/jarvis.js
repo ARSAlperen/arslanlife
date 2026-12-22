@@ -1,14 +1,14 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.39.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.39.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.39.0";
-import { showToast } from "./ui.js?v=8.39.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.39.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.39.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.39.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.39.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.39.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.39.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.39.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.40.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.40.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.40.0";
+import { showToast } from "./ui.js?v=8.40.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.40.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.40.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.40.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.40.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.40.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.40.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.40.0";
 
 let mesgul = false;
 let taslak = "";

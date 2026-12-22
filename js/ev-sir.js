@@ -2,13 +2,13 @@
 // Bahçedeki kapağın neyle açıldığını ve içinde ne olduğunu kişiye önceden söyleme; sürpriz olması istendi.
 // shared.ziyaret [{ id: tür, updatedAt, ilk, kez, son }], shared.sir [{ id: "bodrum", updatedAt, bas, acildi }]
 // Film kareleri radar/film_<yıl-ay> { g: { "22": {…} } } belgelerindedir, günde bir kare.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.39.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.39.0";
-import { showToast } from "./ui.js?v=8.39.0";
-import { panelEkle } from "./panel.js?v=8.39.0";
-import { sehirOku } from "./sehir.js?v=8.39.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.39.0";
-import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=8.39.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.40.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.40.0";
+import { showToast } from "./ui.js?v=8.40.0";
+import { panelEkle } from "./panel.js?v=8.40.0";
+import { sehirOku } from "./sehir.js?v=8.40.0";
+import { getPregnancyProgress } from "./gebelik.js?v=8.40.0";
+import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=8.40.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted), el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };

@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.39.0";
+import { rutinGunuMu } from "./brifing.js?v=8.40.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.39.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.39.0";
-import { sendNtfy } from "./notify.js?v=8.39.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.39.0";
-import { logOlay } from "./olaylar.js?v=8.39.0";
-import { callGemini } from "./gemini.js?v=8.39.0";
+} from "./state.js?v=8.40.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.40.0";
+import { sendNtfy } from "./notify.js?v=8.40.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.40.0";
+import { logOlay } from "./olaylar.js?v=8.40.0";
+import { callGemini } from "./gemini.js?v=8.40.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
