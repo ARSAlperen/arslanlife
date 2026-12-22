@@ -1,12 +1,13 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.36.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.36.0";
-import { showToast } from "./ui.js?v=8.36.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.36.0";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.36.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.36.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.36.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.37.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.37.0";
+import { showToast } from "./ui.js?v=8.37.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.37.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.37.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.37.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.37.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.37.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -138,8 +139,9 @@ function hikaye() {
     : n.tur === "yemek" ? { kim: "cift", ust, soz: sec(["Geciken bulaşığı yıkar!", "Kediler masaya bakmasın!", "Sofrayı kuran tatlıyı seçer!"]) }
     : n.tur === "etkinlik" ? { kim: sec(["cift", "luna"]), ust, soz: sec(["Hazır mıyız? Beş dakikaya çıkıyoruz.", "Anahtar, telefon, atkı. Tamam!", "Bunu kaçırmak yok."]) }
     : { kim: sec(["luna", "ra"], 2), ust, soz: sec(["Git, kazan, gel. Mama pahalı.", "Sen çalış, ben denetlerim.", "Akşama kadar ev bizde. Merak etme. Biraz et."]) };
-  return { kareler: [bir, iki, uc], t };
+  return { kareler: [bir, iki, sonKare(n, veri.nazik) || uc], t };
 }
+export const yuCizYeniden = () => ustYenile();
 export function yuBastan() { bastan++; ustYenile(); }
 
 // ---- çizim ----
@@ -163,7 +165,7 @@ const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
   ["luna", "ra"].forEach(k => { const z = zorunlu(k); if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });
@@ -172,7 +174,7 @@ export function yasayanCiz(v) {
   if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; sozAn = Date.now(); son.push(soz.soz); kuyruk = []; }
   const ikinci = v.s.d2 ? [v.s.d2, v.s.i2] : v.s.i === "jarvisGunAc()" ? ["🎲 Ne yapsam?", "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')"] : ["☀️ Günüm", "jarvisGunAc()"];
   kutu.innerHTML = `<div class="yu-ust"><span class="kk-tarih">${escapeHtml(v.tarih)}${v.kilik ? ` <button class="kl-rozet" onclick="kilikGor()">${v.kilik.ikon} ${escapeHtml(v.kilik.ad)}</button>` : ""}</span><span class="yu-sec">${mod === "roman" ? `<button title="Baştan çiz" onclick="yuBastan()">🎲</button>` : ""}<button class="${mod === "ev" ? "acik" : ""}" title="Ev" onclick="yuMod('ev')">🏠</button><button class="${mod === "roman" ? "acik" : ""}" title="Çizgi roman" onclick="yuMod('roman')">💥</button><button class="${sabit ? "acik" : ""}" title="${sabit ? "Sabitlemeyi kaldır" : "Bunu sabitle"}" onclick="yuSabitle()">📌</button></span></div>
-    <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div></div>
+    <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div>${mod === "roman" ? romanAlt(v.sirada, v.nazik) : ""}</div>
     <div class="kk-an"><button onclick="${v.s.i}">${escapeHtml(v.s.d)}</button><button class="ikinci" onclick="${ikinci[1]}">${ikinci[0]}</button></div>`;
   if (mod === "ev") evYaz();
   else { const h = hikaye(); el("yuSahne").innerHTML = romanCiz(h.kareler, h.t); }

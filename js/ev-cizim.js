@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=8.36.0";
-import { KEDI_POZ } from "./kedi-poz.js?v=8.36.0";
+import { escapeHtml } from "./state.js?v=8.37.0";
+import { KEDI_POZ } from "./kedi-poz.js?v=8.37.0";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.36.0`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.37.0`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 export function kedi(p, cx, alt, h, { ters = 0, uyku = 0, sinif = "" } = {}) {
   const { h: boy, l } = KEDI_POZ[p], k = h / boy;
@@ -104,7 +104,7 @@ const saksi = (b) => `<g>${YAPRAK[b?.durum || 0]}<path d="M5 35H15L13.5 43H6.5Z"
 // Evin havası: temizleyici tozlu ölçerse toz, temizse ışıltı
 const havaKati = (h) => (h === "kirli" ? `<g class="yu-toz" fill="#8a6a3c">${Array.from({ length: 34 }, (_, i) => `<circle cx="${40 + (i * 97) % 306}" cy="${182 + (i * 61) % 146}" r="${1.2 + i % 3 * 0.7}" opacity="${0.35 + i % 3 * 0.12}"/>`).join("")}</g>` : h === "temiz" ? [[52, 196], [236, 190], [330, 200], [130, 274], [238, 286], [342, 270]].map(([x, y], i) => `<path class="yu-ampul" style="animation-delay:${i * 0.5}s" d="M${x} ${y - 4}L${x + 1} ${y - 1}L${x + 4} ${y}L${x + 1} ${y + 1}L${x} ${y + 4}L${x - 1} ${y + 1}L${x - 4} ${y}L${x - 1} ${y - 1}Z" fill="#fff"/>`).join("") : "");
 
-const ODALAR = {
+export const ODALAR = {
   bebek: (o) => `<rect width="98" height="72" fill="#a9cfee"/>${pencere(74, 8, o.gok)}${zemin("#c99c6b", 62)}${bebekOdasi(o.e.hafta ?? 99, o.e.yeniParca)}`,
   yatak: (o) => `<rect width="98" height="72" fill="#7d68b0"/><path d="M0 0H98V9H0Z" fill="#6b579b"/>${pencere(66, 12, o.gok)}<rect x="22" y="12" width="20" height="14" rx="1" fill="#efe7fb"/><path d="M27 23l5-6 3 3 3-4 3 7Z" fill="#a78bda"/>${zemin("#8f6b4a", 62)}<rect x="14" y="30" width="6" height="36" rx="2" fill="#4c3b78"/><rect x="18" y="50" width="72" height="13" rx="3" fill="#f3ecff"/><path d="M20 63v4M87 63v4" stroke="#4c3b78" stroke-width="3"/><rect x="20" y="43" width="18" height="9" rx="4" fill="#fff"/>${o.yatanlar || ""}${YORGAN}<rect x="1" y="50" width="11" height="17" fill="#5c4a86"/><path d="M3 50h7l-1.5-6h-4Z" fill="${o.lamba.yatak ? "#ffe9a8" : "#cbb8ef"}"/>`,
   calisma: (o) => `<rect width="98" height="72" fill="#eab06a"/><rect y="0" width="98" height="72" fill="url(#yuCizgi)" opacity=".25"/>${pencere(10, 10, o.gok)}<path d="M52 14H88M52 26H80" stroke="#8a5426" stroke-width="2.4"/>${kitaplar(o.e.kitap ?? 9)}<circle cx="74" cy="22" r="3" fill="#6fae6f"/>${zemin("#a9703f", 62)}${o.kisi || ""}${o.laptop === false ? "" : `<rect x="62" y="30" width="20" height="13" rx="1.5" fill="#334155"/><rect x="63.5" y="31.5" width="17" height="10" fill="${o.lamba.calisma ? "#9bd8ff" : "#5b7288"}"/><path d="M59 43.5H86" stroke="#94a3b8" stroke-width="2"/>`}${MASA_ON}`,
@@ -212,7 +212,7 @@ export const yatakta = (l) => l.map((k, i) => yatan(k, 27 - i * 2, 50 - i * 9)).
 export const disarida = (kim, sira) => kisi(kim, 372 - sira * 17, 345);
 
 // ---- çizgi roman ----
-const yuz = (kim, x, y, k) => (kim === "zeynep"
+export const yuz = (kim, x, y, k) => (kim === "zeynep"
   ? `<g transform="translate(${x} ${y}) scale(${k})" stroke="#111" stroke-width="2.2" stroke-linejoin="round"><path d="M-27 44 Q-36 -34 0 -36 Q36 -34 27 44Z" fill="#4a2a1a"/><path d="M-34 78 Q-30 32 0 32 Q30 32 34 78Z" fill="#f4a3c8"/><ellipse rx="22" ry="27" fill="#f1c4a0"/><path d="M-22 -4 Q-18 -30 4 -29 Q24 -27 22 -4 Q8 -18 -22 -4Z" fill="#4a2a1a"/><path d="M-20 -8H20V0Q14 7 4 0L0 -4L-4 0Q-14 7 -20 0Z" fill="#111"/><path d="M-8 15 Q0 23 8 15Z" fill="#fff"/></g>`
   : `<g transform="translate(${x} ${y}) scale(${k})" stroke="#111" stroke-width="2.2" stroke-linejoin="round"><path d="M-34 78 Q-30 32 0 32 Q30 32 34 78Z" fill="#8f1d2c"/><ellipse rx="22" ry="27" fill="#f1bd93"/><path d="M-23 -4 Q-28 -36 2 -36 Q28 -34 23 -4 Q18 -20 0 -19 Q-18 -20 -23 -4Z" fill="#2a1a14"/><path d="M-22 4 Q-20 32 0 32 Q20 32 22 4 Q12 12 0 10 Q-12 12 -22 4Z" fill="#2a1a14"/><path d="M-20 -8H20V0Q14 7 4 0L0 -4L-4 0Q-14 7 -20 0Z" fill="#111"/><path d="M-8 16 Q0 24 8 16Z" fill="#fff"/></g>`);
 export function satirla(s, n) {
@@ -220,26 +220,27 @@ export function satirla(s, n) {
   String(s).split(/\s+/).forEach(k => { if ((l.at(-1) + " " + k).trim().length > n && l.at(-1)) l.push(k); else l[l.length - 1] = (l.at(-1) + " " + k).trim(); });
   return l;
 }
-const ZEMIN = [["#fde047", "#fb923c"], ["#bae6fd", "#38bdf8"], ["#fbcfe8", "#f472b6"], ["#d9f99d", "#84cc16"], ["#ddd6fe", "#a78bfa"], ["#fed7aa", "#fb7185"]];
+export const ZEMIN = [["#fde047", "#fb923c"], ["#bae6fd", "#38bdf8"], ["#fbcfe8", "#f472b6"], ["#d9f99d", "#84cc16"], ["#ddd6fe", "#a78bfa"], ["#fed7aa", "#fb7185"]];
 // Konuşma kutusu: kare içinde üstte ya da altta durur, yazı sığacak kadar satıra bölünür.
-function kutuYazi(soz, x, y, w, altta, uc) {
+export function kutuYazi(soz, x, y, w, altta, uc) {
   const boy = 13.5, l = satirla(soz, Math.floor((w - 16) / 7)).slice(0, 4), h = l.length * 17 + 13, ty = altta ? y - h : y;
   return `${uc == null ? "" : `<path d="M${uc - 9} ${altta ? ty + 3 : ty + h - 3}L${uc} ${altta ? ty - 14 : ty + h + 14}L${uc + 9} ${altta ? ty + 3 : ty + h - 3}Z" fill="#fff" stroke="#111" stroke-width="2"/>`}<rect x="${x}" y="${ty}" width="${w}" height="${h}" rx="${uc == null ? 0 : 12}" fill="${uc == null ? "#fff7d6" : "#fff"}" stroke="#111" stroke-width="2.2"/>${uc == null ? "" : `<path d="M${uc - 7} ${altta ? ty + 2 : ty + h - 2}h14" stroke="#fff" stroke-width="4"/>`}${l.map((t, i) => `<text x="${x + w / 2}" y="${ty + 19 + i * 17}" text-anchor="middle" font-size="${boy}" font-weight="800" fill="#111">${escapeHtml(t)}</text>`).join("")}`;
 }
-const PATLAMA = "M0-62l13 34 38-26-11 40 54-6-42 30 44 24-54 2 20 42-41-22-11 48-23-43-40 27 12-43-54 7 41-32-44-24 54-3-18-41 41 24Z";
+export const PATLAMA = "M0-62l13 34 38-26-11 40 54-6-42 30 44 24-54 2 20 42-41-22-11 48-23-43-40 27 12-43-54 7 41-32-44-24 54-3-18-41 41 24Z";
 // Kare: { kim, soz, ust (saat/anlatım), efekt, uyku }. Yerleşimler üç karelik sayfalardır.
 const SAYFA = [
   [["M10 8H192L168 172H10Z", 10, 8, 160, 164], ["M204 8H380V172H180Z", 204, 8, 176, 164], ["M10 184H380V344H10Z", 10, 184, 370, 160]],
   [["M10 8H380V168H10Z", 10, 8, 370, 160], ["M10 180H176L200 344H10Z", 10, 180, 168, 164], ["M188 180H380V344H212Z", 212, 180, 168, 164]],
   [["M10 8H160L186 172H10Z", 10, 8, 152, 164], ["M172 8H380V172H198Z", 198, 8, 182, 164], ["M10 184H380V344H10Z", 10, 184, 370, 160]]
 ];
-export function romanCiz(kareler, tohum) {
+// on: aynı ekranda iki sayfa durursa kimlikler karışmasın diye önek.
+export function romanCiz(kareler, tohum, on = "yu") {
   const s = SAYFA[tohum % SAYFA.length];
-  return `<svg class="yu-svg" viewBox="0 0 390 352" role="group" aria-label="Günün çizgi romanı" font-family="Inter,sans-serif"><defs>${ZEMIN.map(([, b], i) => `<pattern id="yuN${i}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="${b}"/></pattern>`).join("")}${s.map(([p], i) => `<clipPath id="yuK${i}"><path d="${p}"/></clipPath>`).join("")}</defs><rect width="390" height="352" fill="#fffaf0"/>
+  return `<svg class="yu-svg" viewBox="0 0 390 352" role="group" aria-label="Günün çizgi romanı" font-family="Inter,sans-serif"><defs>${ZEMIN.map(([, b], i) => `<pattern id="${on}N${i}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="${b}"/></pattern>`).join("")}${s.map(([p], i) => `<clipPath id="${on}K${i}"><path d="${p}"/></clipPath>`).join("")}</defs><rect width="390" height="352" fill="#fffaf0"/>
 ${s.map(([p, x, y, w, h], i) => {
     const k = kareler[i], z = (tohum + i * 2 + i) % ZEMIN.length, genis = w > 300, cx = genis ? x + w - 82 : x + w / 2, yx = genis ? x + 10 : x + 7, yw = genis ? w - 178 : w - 14, alt = y + h;
     // Dar karede alt yazı varsa kedi yazının üstünde oturur, yüzü kapanmaz.
-    const kedim = !genis && k.ust && ["luna", "ra"].includes(k.kim) ? kedi(`${k.kim}-tostum`, cx, alt - 30, 82) : k.kim === "luna" ? (genis ? kedi("luna-tostum", cx - 2, alt + 4, 122, { uyku: k.uyku }) : kedi("luna-tostum", cx, alt + 26, 116, { uyku: k.uyku })) : k.kim === "ra" ? (genis ? kedi("ra-tostum", cx - 2, alt + 6, 118, { uyku: k.uyku }) : kedi("ra-otur", cx, alt + 88, 190)) : k.kim === "iki" ? `${kedi("ra-otur", cx + 34, alt + 30, 146)}${kedi("luna-tostum", cx - 34, alt + 6, 84)}` : k.kim === "cift" ? `${yuz("zeynep", cx + 34, alt - 52, 0.86)}${yuz("alperen", cx - 30, alt - 50, 0.9)}` : yuz(k.kim, cx, alt - (genis ? 58 : k.ust ? 70 : 44), genis ? 1.15 : k.ust ? 0.88 : 0.98);
-    return `<g clip-path="url(#yuK${i})" class="yu-kare" style="animation-delay:${i * 0.18}s"><rect x="${x - 40}" y="${y}" width="${w + 80}" height="${h}" fill="${ZEMIN[z][0]}"/><rect x="${x - 40}" y="${y}" width="${w + 80}" height="${h}" fill="url(#yuN${z})" opacity=".75"/>${k.efekt ? `<g transform="translate(${cx} ${y + h * 0.56}) scale(1.25)"><path d="${PATLAMA}" fill="#dc2626" stroke="#111" stroke-width="2.5"/></g>` : ""}${genis && k.anlatim ? kedi("luna-otur", x + 54, alt + 4, 82) + kedi("ra-otur", x + 128, alt + 4, 84) : ""}${kedim}${k.efekt && (genis || !k.ust) ? `<text transform="translate(${genis ? cx - 60 : cx} ${alt - 14}) rotate(-6)" text-anchor="middle" font-size="30" font-weight="900" fill="#fde047" stroke="#111" stroke-width="5" paint-order="stroke">${escapeHtml(k.efekt)}</text>` : ""}${kutuYazi(k.soz, yx, y + (genis ? (k.anlatim ? 12 : 40) : 7), yw, 0, k.anlatim ? null : genis ? yx + yw - 26 : cx)}${k.ust ? kutuYazi(k.ust, x + (genis ? 8 : 6), genis ? y + 6 : alt - 7, genis ? Math.min(yw, k.ust.length * 8.2 + 22) : w - 12, !genis, null) : ""}</g>`;
+    const kedim = !genis && k.ust && ["luna", "ra"].includes(k.kim) ? kedi(`${k.kim}-tostum`, cx, alt - 30, 82) : k.kim === "luna" ? (genis ? kedi("luna-tostum", cx - 2, alt + 4, 122, { uyku: k.uyku }) : kedi("luna-tostum", cx, alt + 26, 116, { uyku: k.uyku })) : k.kim === "ra" ? (genis ? kedi("ra-tostum", cx - 2, alt + 6, 118, { uyku: k.uyku }) : kedi("ra-otur", cx, alt + 88, 190)) : k.kim === "iki" ? `${kedi("ra-otur", cx + 34, alt + 30, 146)}${kedi("luna-tostum", cx - 34, alt + 6, 84)}` : k.kim === "cift" ? `${yuz("zeynep", cx + 34, alt - 52, 0.86)}${yuz("alperen", cx - 30, alt - 50, 0.9)}` : yuz(k.kim, cx, alt - (genis ? 58 : k.ust ? 70 : k.efekt ? 64 : 44), genis ? 1.15 : k.ust ? 0.88 : 0.98);
+    return `<g clip-path="url(#${on}K${i})" class="yu-kare" style="animation-delay:${i * 0.18}s"><rect x="${x - 40}" y="${y}" width="${w + 80}" height="${h}" fill="${ZEMIN[z][0]}"/><rect x="${x - 40}" y="${y}" width="${w + 80}" height="${h}" fill="url(#${on}N${z})" opacity=".75"/>${k.efekt ? `<g transform="translate(${cx} ${y + h * 0.56}) scale(1.25)"><path d="${PATLAMA}" fill="#dc2626" stroke="#111" stroke-width="2.5"/></g>` : ""}${genis && k.anlatim ? kedi("luna-otur", x + 54, alt + 4, 82) + kedi("ra-otur", x + 128, alt + 4, 84) : ""}${kedim}${k.efekt && (genis || !k.ust) ? `<text transform="translate(${genis ? cx - 60 : cx} ${alt - 14}) rotate(-6)" text-anchor="middle" font-size="30" font-weight="900" fill="#fde047" stroke="#111" stroke-width="5" paint-order="stroke">${escapeHtml(k.efekt)}</text>` : ""}${kutuYazi(k.soz, yx, y + (genis ? (k.anlatim ? 12 : 40) : 7), yw, 0, k.anlatim ? null : genis ? yx + yw - 26 : cx)}${k.ust ? kutuYazi(k.ust, x + (genis ? 8 : 6), genis ? y + 6 : alt - 7, genis ? Math.min(yw, k.ust.length * 8.2 + 22) : w - 12, !genis, null) : ""}</g>`;
   }).join("")}<g fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round">${s.map(([p]) => `<path d="${p}"/>`).join("")}</g></svg>`;
 }

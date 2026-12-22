@@ -1456,8 +1456,8 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.36.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.36.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.37.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.37.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -1539,6 +1539,21 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-konfeti { transform-box: fill-box; transform-origin: 50% 50%; animation: yuKonfeti 3s linear infinite; }
 .yu-dans { transform-box: fill-box; transform-origin: 50% 100%; animation: yuDans 0.9s ease-in-out infinite; }
 .yu-dans.iki { animation-delay: 0.45s; }
+.ro-son, .ro-yol { display: flex; align-items: center; gap: 7px; padding: 8px 12px 0; background: #111; }
+.ro-yol { gap: 5px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.ro-son small { flex: none; max-width: 76px; color: #fde047; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+.ro-son button { flex: 1; min-height: 44px; padding: 6px 8px; border: 2.5px solid #111; border-radius: 12px; background: #fff7d6; color: #111; font: inherit; font-size: 14px; font-weight: 800; }
+.ro-son button.acik { background: #fde047; box-shadow: 0 0 0 2px #fff; }
+.ro-yol button { flex: 1 0 auto; min-height: 42px; padding: 6px 7px; border: 0; border-radius: 999px; background: #2b2b33; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ro-yol button.yeni { background: #dc2626; }
+.ro-sayfa { margin: 4px 0 10px; border-radius: 6px; overflow: hidden; }
+.ro-sayfa svg, .ro-sayfa img { display: block; width: 100%; height: auto; }
+.ro-sayfa.kucuk { margin-bottom: 14px; }
+.ro-sayfa small { display: block; padding: 5px 2px; color: #94a3b8; font-size: 12.5px; }
+.ro-cevir { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ro-cevir button { width: 64px; min-height: 44px; font-size: 22px; }
+.ro-cevir button:disabled { opacity: 0.3; }
+.ro-cevir span { color: #cbd5e1; font-weight: 700; }
 .yu-toz circle { animation: yuToz 9s ease-in-out infinite alternate; }
 .yu-toz circle:nth-child(2n) { animation-duration: 13s; animation-direction: alternate-reverse; }
 .yu-yeni { animation: yuYeni 2.6s ease-in-out infinite; transform-origin: 50% 100%; }

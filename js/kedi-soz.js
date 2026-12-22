@@ -74,6 +74,8 @@ export function yardimSozleri(o) {
   (GUN_SOZ[o.gun] || []).forEach(([kim, soz]) => ek(7, kim, soz));
   if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
   if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
+  if (o.sayi) ek(7, "ra", `Yeni sayı çıktı: ${o.sayi}. Kapakta ben varım, gerisi ayrıntı.`, "🗞️ Oku", "sayiAc()");
+  if (o.yarimSira) ek(6, "luna", `${o.es} bir balon yazdı, yarısı boş. İçeriğini biliyorum ama söylemem.`, "✍️ Tamamla", "kkPanel('yarimkare')");
   if (o.toz) ek(7, "luna", `Evin havası tozlu, ölçü ${sayiTr(o.toz)}. İki kere hapşırdım, üçüncüsü sana.`, "🌬️ Havaya bak", "openApp('akilliev')");
   if (o.bitki) ek(o.bitkiGec ? 6 : 5, "ra", `${o.bitki} ${o.bitkiGec ? "susuz kalmış, boynunu büktü. Yapraklarını ben ısırmadım" : "bugün su bekliyor. Ben saksıya bakarım, içmem"}.`, "💧 Suladım", "evSula()");
   if (o.parca) ek(5, "luna", `Bebek odasına bu hafta ${o.parca} geldi. Önce ben denedim. ${o.kalanParca ? `${o.kalanParca} parça kaldı.` : "Oda tamam."}`, "👶 Odaya bak", "openApp('gebelik')");

@@ -167,6 +167,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Koç: `azDinlenme` (setin saatinden ölçer), `DURT` (40, 90, 150. saniye) sözleri; tonu JARVIS'in İtme ayarından gelir. Sesli koç hiç ayarlanmadıysa ilk antrenmanda açılır. Canlı kipte aynı sözleri canlı ses söyler (`haber`).
 - `gecHaberEkle` (notify.js): telefon kilitlenince süren sayaçların haberi ntfy'da sıraya konur, dönünce silinir.
 
+### Çizgi roman, paket 3 (v8.37.0)
+- `js/roman.js` işler ve paneller, `js/roman-cizim.js` kapak, yarım kare ve kitap sayfaları. Günlük üç karelik sayfa hâlâ `ev-cizim.js` `romanCiz()`.
+- Pazar sayısı: `sayiHazirla()` pazar 08:00'den sonra ilk açılışta o haftayı basar, kaçarsa sonraki gün tamamlar. Dizin `shared.romanSayi`, sayfalar `radar/sayi_<pazar>` belgesinde. Yapay zekâya yalnız sayılar, yemek ve film adı gider; bozuk sayfanın yerine hazır sayfa basılır.
+- Yarım kare: günün sahnesi tarihten seçilir (iki telefonda aynı). Eşin balonu ikisi de yazana kadar gösterilmez.
+- Kitap: `shared.bebekSesi` her hafta bir sayfa, `shared.kitapNot` anne babanın satırı. Doğum tarihi gelince kapak ve son sayfa değişir.
+- Paylaşma: `resimYap()` SVG'yi resme çevirir, kedi görselleri gömülür, `.yu-kirp` katmanı atılır. Safari süre aşımında paylaşmayı reddederse ikinci dokunuş paneli açılır.
+- Aynı ekranda iki sayfa varsa `romanCiz(..., on)` öneki farklı olmalı, yoksa kareler birbirinin kırpmasını kullanır.
+
 ### Dolan ev, paket 2 (v8.36.0)
 - `js/ev-esya.js` `esyaVeri()` sayıları verir, `ev-cizim.js` çizer. Yeni kayıt istemez: spor eşyası iki kişinin antrenman toplamından (`sehirOku()`, 10'da bir), sırtlar okunan kitaptan, afişler son izlenen üç filmden gelir.
 - Bebek odası `BEBEK_PARCA`: `[hafta, ad, çizim]`, 13. haftadan 37. haftaya her hafta bir parça. Gebelik kaydı yoksa ya da tarih geçtiyse oda tamdır. Dizi sırası çizim sırasıdır (arkadan öne).

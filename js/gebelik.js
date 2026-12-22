@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.36.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.36.0";
-import { callGemini } from "./gemini.js?v=8.36.0";
-import { showToast } from "./ui.js?v=8.36.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.37.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.37.0";
+import { callGemini } from "./gemini.js?v=8.37.0";
+import { showToast } from "./ui.js?v=8.37.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 
@@ -237,6 +237,7 @@ export function touchPregnancy(p, deletedId = null) {
   }
 }
 
+export const haftaMeyvesi = (h) => WEEK_GUIDE[Math.max(12, Math.min(40, h))] || WEEK_GUIDE[21];
 export function getPregnancyProgress() {
   const p = ensurePregnancyState();
   const start = new Date(`${p.startDate}T12:00:00`);
