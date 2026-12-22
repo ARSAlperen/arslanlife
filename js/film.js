@@ -1,9 +1,9 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.31.0";
+} from "./state.js?v=8.32.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.32.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.32.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -524,6 +524,7 @@ export function getUpcomingTvAlerts() {
       const when = diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün sonra`);
       alerts.push({
         kind: "film",
+        git: ["film", "listem", `film-${f.id}`],
         icon: "📺",
         title: `${f.title} ${f.progress.nextEpisodeCode || "yeni bölüm"}`,
         badge: diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün`),
@@ -1626,7 +1627,7 @@ export function renderFilm() {
           : (f.status === "biraktim" ? `<span class="badge rose">🚫 Bıraktım</span>` : `<span class="badge cyan">📌 İzlenecek</span>`);
 
         return `
-          <div class="card">
+          <div class="card" data-kayit="film-${f.id}">
             <div class="movie-card">
               ${f.poster ? `<img class="poster" src="${escapeHtml(f.poster)}" alt="" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
               <div style="flex:1;min-width:0;">

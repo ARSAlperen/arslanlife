@@ -1,12 +1,12 @@
 // Günün gizemi: her gün bir dakikalık olay. İpuçları iki telefona bölünür, ikiniz konuşmadan çözülmez.
 // Bulmaca tarihten hesaplanır: iki telefonda aynıdır ve tek çözümü olduğu denetlenir. Yapay zekâ yalnız hikâyeyi yazar, mantığa karışmaz.
 // shared.gizem [{ id: tarih, updatedAt, ikon, baslik, olay, kisiler: [6 ad], son }], shared.gizemOy [{ id: "<tarih>-<profil>", updatedAt, secim }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.31.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.31.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.31.0";
-import { gunEkle } from "./brifing.js?v=8.31.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.32.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.32.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.32.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.32.0";
+import { gunEkle } from "./brifing.js?v=8.32.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());

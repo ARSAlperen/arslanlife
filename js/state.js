@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.31.0 (22 Ara 15:41 — Günün gizemi, dünya sofrası, isim turnuvası, kılık değiştiren JARVIS, ev grubu)";
+export const APP_VERSION = "8.32.0 (22 Ara 16:47 — Yaklaşan satırı doğrudan kayda götürür, Luna'nın yarım tartımı sayılmaz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

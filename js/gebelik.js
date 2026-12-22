@@ -1,7 +1,7 @@
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini } from "./gemini.js?v=8.31.0";
-import { showToast } from "./ui.js?v=8.31.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.32.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.32.0";
+import { callGemini } from "./gemini.js?v=8.32.0";
+import { showToast } from "./ui.js?v=8.32.0";
 
 const DEFAULT_START_DATE = "2026-07-23"; // 21+0 @ 2026-12-17
 
@@ -121,6 +121,7 @@ export function getUpcomingPregnancyAlerts() {
     if (diff >= 0 && diff <= 14) {
       alerts.push({
         kind: "gebelik",
+        git: ["gebelik", "kontrol", `kontrol-${a.id}`],
         icon: "🤰",
         title: a.title || "Doktor Kontrolü",
         badge: diff === 0 ? "Bugün" : (diff === 1 ? "Yarın" : `${diff} gün`),
@@ -761,7 +762,7 @@ export function renderGebelik() {
         ${p.appointments.length ? `
           <div style="margin-top:6px;">
             ${p.appointments.map(a => `
-              <div class="list-item" style="align-items:flex-start;">
+              <div class="list-item" data-kayit="kontrol-${a.id}" style="align-items:flex-start;">
                 <div style="flex:1;">
                   <div style="font-weight:600;font-size:12.5px;">${escapeHtml(a.title)} <span class="muted" style="font-size:11px;">(${escapeHtml(a.date)})</span></div>
                   <div class="muted" style="font-size:11px;">${a.babyGr ? `👶 ${a.babyGr} g • ` : ""}${escapeHtml(a.note || "")}</div>

@@ -74,6 +74,9 @@ def kedi_ziyaretleri(kayitlar, isimler):
         kg = float(kg) if isinstance(kg, (int, float)) and 1 <= kg <= 15 else None
         z.append((datetime.datetime.fromtimestamp(bas / 1000 if bas > 1e11 else bas, tz=TR), kg, isimler.get(k.get("cat_id")) or ""))
     z.sort(key=lambda x: x[0])
+    # Kedi tam girmeden yazılan kayıt eksik tartar; ziyaret ve kilo sayılmaz.
+    olagan = statistics.median([kg for _, kg, _ in z if kg] or [0])
+    z = [x for x in z if not x[1] or x[1] >= olagan * 0.75]
     gunler = {}
     taninan = any(ad for _, _, ad in z)
     for t, kg, ad in z:

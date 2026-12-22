@@ -284,3 +284,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Kedi uyarısı yarım günü ortalamayla kıyaslamaz: son 24 saat ile önceki tam günler, son 3 gün ile öncesi karşılaştırılır.
 - Depo herkese açık: tarama betikleri kayıtlara cihaz durumu, ağ adı, adres, kamera bilgisi veya ham hata metni yazmaz. Yalnız sayı ve hata türü yazılır.
 - Petkit su pınarı verisi 18-22 Aralık arasında hiç değişmedi; buluttaki değer canlı kabul edilmemeli.
+
+### Yaklaşan satırları (v8.32.0)
+- Her uyarı `git: [ekran, sekme, kayıt]` taşır; `uyariyaGit(i)` (js/app.js) sekmeyi açar, `data-kayit` eşleşen kartı ekrana getirip parlatır. Yeni uyarı türü eklerken `git` ver ve kartına `data-kayit` yaz.
+- Kedi tartımı: olağan kilonun %75'inden az tartan kayıt yarım giriş sayılır, ziyarete ve kiloya katılmaz. RA kum kabını kullanmıyor; ekranda yalnız Luna var.

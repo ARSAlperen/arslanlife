@@ -1,13 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.31.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.31.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.32.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.32.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.31.0";
-import { sendNtfy } from "./notify.js?v=8.31.0";
-import { logOlay } from "./olaylar.js?v=8.31.0";
+} from "./state.js?v=8.32.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.32.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.32.0";
+import { sendNtfy } from "./notify.js?v=8.32.0";
+import { logOlay } from "./olaylar.js?v=8.32.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -461,6 +461,7 @@ export function getUpcomingEvAlerts() {
         const dueIso = `${mk}-${String(dueD).padStart(2, "0")}`;
         alerts.push({
           kind: "ev",
+          git: ["ev", "fatura", `fatura-${b.id}`],
           icon: b.kind === "Abonelik" ? "🔄" : "💡",
           title: `${b.name}${b.amount ? ` (${b.amount.toLocaleString("tr-TR")} ₺)` : ""}`,
           badge: diff < 0 ? `${Math.abs(diff)}g geçti` : diff === 0 ? "Bugün" : `${diff}g kaldı`,
@@ -476,6 +477,7 @@ export function getUpcomingEvAlerts() {
     if (d != null && d <= 45) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "arac", `arac-${v.id}`],
         icon: "🚗",
         title: `${v.type}${v.note ? ` (${v.note})` : ""}`,
         badge: d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "Bugün!" : `${d} gün`,
@@ -545,7 +547,7 @@ export function renderEv() {
         ${bills.length ? bills.map(b => {
           const isPaid = (b.paidMonths || []).includes(mk);
           return `
-            <div class="list-item">
+            <div class="list-item" data-kayit="fatura-${b.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleBillPaid(${b.id})">
                 <button class="check-btn ${isPaid ? 'done' : ''}">✓</button>
                 <div style="min-width:0;">
@@ -691,7 +693,7 @@ export function renderEv() {
           const cls = d != null && d <= 10 ? "urgent" : d != null && d <= 30 ? "soon" : "";
           const dayLabel = d == null ? "-" : d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "BUGÜN" : `${d} gün`;
           return `
-            <div class="countdown-card ${cls}">
+            <div class="countdown-card ${cls}" data-kayit="arac-${v.id}">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;font-size:14px;">${escapeHtml(v.type)}</div>
                 <div class="muted">${formatShortDate(v.dueDate)}${v.note ? ` • ${escapeHtml(v.note)}` : ""}</div>
@@ -874,6 +876,7 @@ export function getPriceWatchAlerts() {
     if (target > 0 && cur <= target) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "radar", `radar-${item.id}`],
         icon: "🏷️",
         title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
         badge: "🎯 Hedef Altı!",
@@ -882,6 +885,7 @@ export function getPriceWatchAlerts() {
     } else if (live.isAllTimeLow && Array.isArray(live.points) && live.points.length >= 2) {
       alerts.push({
         kind: "ev",
+        git: ["ev", "radar", `radar-${item.id}`],
         icon: "📉",
         title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
         badge: "🏆 Tarihi Dip",
@@ -1200,7 +1204,7 @@ function renderPriceRadarTab() {
           : `<div style="width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${escapeHtml(item.categoryIcon || "🏷️")}</div>`;
 
         return `
-          <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid ${hitTarget ? "rgba(16,185,129,0.55)" : "rgba(255,255,255,0.08)"};margin-bottom:10px;">
+          <div data-kayit="radar-${item.id}" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid ${hitTarget ? "rgba(16,185,129,0.55)" : "rgba(255,255,255,0.08)"};margin-bottom:10px;">
             <div style="display:flex;gap:10px;align-items:center;">
               ${thumb}
               <div style="flex:1;min-width:0;">
@@ -1910,7 +1914,7 @@ function renderPet7DayTrendCard() {
     days.push({ iso, lbl, row: daily[iso] || null });
   }
 
-  // Discover all cats dynamically across history + live Neakasa metrics (LUNA, RA, etc.)
+  // Discover all cats dynamically across history + live Neakasa metrics
   const catSet = new Set(["LUNA"]);
   const nkMetrics = smartHomeCache?.devices?.neakasa?.metrics || [];
   nkMetrics.forEach(m => {
@@ -1925,8 +1929,6 @@ function renderPet7DayTrendCard() {
   });
   const cats = [...catSet];
   if (!cats.includes(smartHomeSelectedCat)) smartHomeSelectedCat = cats[0] || "LUNA";
-
-  const hasRaData = cats.some(c => c.toUpperCase() === "RA");
 
   const series = days.map(({ iso, lbl, row }) => {
     let val = null;
@@ -1977,7 +1979,6 @@ function renderPet7DayTrendCard() {
       ${smartHomeTrendMetric === "weight" ? `
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
           ${cats.map(c => `<div class="chip ${smartHomeSelectedCat === c ? "active-rose" : ""}" style="font-size:11px;padding:3px 9px;" onclick="setSmartHomeCat('${escapeHtml(c)}')">🐱 ${escapeHtml(c)}</div>`).join("")}
-          ${!hasRaData ? `<span class="muted" style="font-size:10.5px;">🐾 RA tartıya çıkınca otomatik eklenecek</span>` : ""}
         </div>` : ""}
 
       <div class="sh-trend-bars">

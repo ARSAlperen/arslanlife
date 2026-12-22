@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.31.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.31.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.32.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.32.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.32.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -446,6 +446,7 @@ export function getPs5DealAlerts() {
     if (hitTarget || d.discountPct >= 40) {
       alerts.push({
         kind: "ps5",
+        git: ["ps5", "takip"],
         icon: "🎮",
         title: `${g.name} • ${d.discountedPriceText || (d.discountedPrice + " ₺")}`,
         badge: hitTarget ? `🔥 Hedef! -%${d.discountPct}` : `-%${d.discountPct}`,
@@ -463,6 +464,7 @@ export function getPs5DealAlerts() {
     if (diff >= 0 && diff <= 7) {
       alerts.push({
         kind: "ps5",
+        git: ["ps5", "takvim"],
         icon: "🎮",
         title: `PS5 Çıkış: ${rel.name}`,
         badge: diff === 0 ? "BUGÜN ÇIKTI! 🎉" : `${diff} gün kaldı`,

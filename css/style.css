@@ -532,7 +532,7 @@ body.kb-open .koc-dock { display: none; }
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 8px 10px calc(var(--safe-bottom) + 6px);
-  background: rgba(11, 15, 25, 0.96);
+  background: #0b0f19;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 body.kb-open .bottom-nav {
@@ -1772,3 +1772,10 @@ body:has(#canliEkran) .koc-dock { display: none; }
 .eg-soz.ben > div { border-radius: 16px 4px 16px 16px; background: #1d4ed8; }
 .eg-kart { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { #kilikEkran > i, .kl-yuz { animation: none; } #kilikEkran > i { display: none; } }
+
+/* Yaklaşan satırından gelinen kayıt */
+.kayit-parla { animation: kayitParla 1.2s ease-in-out 2; }
+@keyframes kayitParla { 50% { box-shadow: 0 0 0 3px #38bdf8, 0 0 24px rgba(56, 189, 248, 0.5); } }
+@media (prefers-reduced-motion: reduce) { .kayit-parla { animation: none; outline: 3px solid #38bdf8; } }
+/* Kayarken yazılar saat ve pil göstergesinin altına karışmasın */
+body::before { content: ""; position: fixed; z-index: 44; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: rgba(11, 15, 25, 0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }

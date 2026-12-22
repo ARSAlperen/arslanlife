@@ -1,8 +1,8 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.31.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.31.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.31.0";
-import { showToast } from "./ui.js?v=8.31.0";
-import { logOlay } from "./olaylar.js?v=8.31.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.32.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.32.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.32.0";
+import { showToast } from "./ui.js?v=8.32.0";
+import { logOlay } from "./olaylar.js?v=8.32.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -219,9 +219,9 @@ export function getExpiringMedicineAlerts() {
     const d = daysUntil(m.expiryDate);
     if (d === null || isNaN(d)) return;
     if (d < 0) {
-      alerts.push({ kind: "home", icon: "💊", title: `${m.name} (SKT geçti)`, badge: "Süresi doldu", date: m.expiryDate, urgent: true, view: "home" });
+      alerts.push({ kind: "home", git: ["araclar", "ilac", `ilac-${m.id}`], icon: "💊", title: `${m.name} (SKT geçti)`, badge: "Süresi doldu", date: m.expiryDate, urgent: true });
     } else if (d <= 30) {
-      alerts.push({ kind: "home", icon: "💊", title: `${m.name} SKT yaklaşıyor`, badge: `${d} gün`, date: m.expiryDate, urgent: d <= 7, view: "home" });
+      alerts.push({ kind: "home", git: ["araclar", "ilac", `ilac-${m.id}`], icon: "💊", title: `${m.name} SKT yaklaşıyor`, badge: `${d} gün`, date: m.expiryDate, urgent: d <= 7 });
     }
   });
   return alerts;
@@ -306,7 +306,7 @@ export function renderIlacDolabiHtml() {
         const badgeBg = isExpired ? "rgba(239,68,68,0.18)" : (isSoon ? "rgba(245,158,11,0.18)" : "rgba(16,185,129,0.14)");
         const sktText = !m.expiryDate ? "SKT girilmedi" : (isExpired ? `SKT Geçti (${m.expiryDate})` : `SKT: ${m.expiryDate} (${d}g)`);
         return `
-          <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${isExpired ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:8px;">
+          <div data-kayit="ilac-${m.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${isExpired ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:700;font-size:13.5px;${isExpired ? "text-decoration:line-through;opacity:0.75;" : ""}">${escapeHtml(m.name)}</div>
