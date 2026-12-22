@@ -106,3 +106,21 @@ export function preserveInputsDuring(containerEl, renderFn) {
     }
   }
 }
+
+// Seçilen fotoğrafı küçültüp yapay zekâya gidecek JPEG (base64) hâline getirir.
+export function fotoKucult(file, enBuyuk = 1280) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Fotoğraf açılamadı.")); };
+    img.onload = () => {
+      const o = Math.min(1, enBuyuk / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * o);
+      c.height = Math.round(img.height * o);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+    };
+    img.src = url;
+  });
+}

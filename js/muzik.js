@@ -1,8 +1,12 @@
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.14.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.14.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.14.1";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.14.1";
-import { sendNtfy } from "./notify.js?v=8.14.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.15.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.15.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.15.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.15.0";
+import { sendNtfy } from "./notify.js?v=8.15.0";
+import { getGunProgrami } from "./program.js?v=8.15.0";
+import { getHareketProgrami } from "./hareket.js?v=8.15.0";
+import { getProfileGoal } from "./beslenme.js?v=8.15.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml } from "./dj.js?v=8.15.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -16,7 +20,6 @@ let selectedHours = 0; // 0 = şarkı sayısı modu, 1 | 2 | 4 | 6 = saat modu (
 let selectedFavMood = "Tümü";
 let blindMode = false;
 let blindRevealed = new Set();
-let filtersExpanded = null; // null = auto (open when empty, collapsed when playlist exists)
 let musicLoading = false;
 let musicLoadingNote = "";
 let musicError = "";
@@ -100,6 +103,74 @@ const QUICK_SCENARIOS = [
   { icon: "🌧️", label: "Yağmurlu Ankara", mood: "Sakin", text: "Yağmurlu bir Ankara akşamında camdan dışarı bakarken dinlenecek derin ve atmosferik seçki" }
 ];
 
+// Modlar ve hazır sahneler tek sırada. text varsa isteğe sahne olarak eklenir.
+const SECENEKLER = [
+  { k: "simdi", icon: "✨", label: "Şu ana göre" },
+  ...MOODS.map(m => ({ k: m.id, icon: m.icon, label: m.id === "Akşam" ? "Akşam" : m.label, mood: m.id })),
+  ...["Gece Sürüşü", "Pazar Kahvaltısı", "Yağmurlu Ankara"].map(ad => { const q = QUICK_SCENARIOS.find(x => x.label === ad); return { k: ad, icon: q.icon, label: ad, mood: q.mood, text: q.text }; })
+];
+let secenek = "Enerjik";
+let acikSarki = "";      // ⋯ menüsü açık şarkı
+let listeMenu = false;   // liste başlığındaki ⋯ menüsü
+
+const AYAR = "arslanlife_muzik_ayar";
+(() => {
+  try {
+    const a = JSON.parse(localStorage.getItem(AYAR) || "{}");
+    if (SECENEKLER.some(x => x.k === a.secenek)) { secenek = a.secenek; selectedMood = SECENEKLER.find(x => x.k === secenek).mood || selectedMood; }
+    if (STYLES.includes(a.stil)) selectedStyle = a.stil;
+    if (LANGS.includes(a.dil)) selectedLang = a.dil;
+    if (ERAS.includes(a.donem)) selectedEra = a.donem;
+    if (ARCS.includes(a.akis)) selectedArc = a.akis;
+    if (GYM_SUBTYPES.some(x => x.id === a.gym)) selectedGymSubtype = a.gym;
+    if ([8, 12, 15].includes(a.adet)) selectedCount = a.adet;
+    if ([0, 1, 2, 4, 6].includes(a.saat)) selectedHours = a.saat;
+  } catch {}
+})();
+function ayarYaz() {
+  try { localStorage.setItem(AYAR, JSON.stringify({ secenek, stil: selectedStyle, dil: selectedLang, donem: selectedEra, akis: selectedArc, gym: selectedGymSubtype, adet: selectedCount, saat: selectedHours })); } catch {}
+  renderMuzik();
+}
+export function secMuzik(k) {
+  const x = SECENEKLER.find(y => y.k === k);
+  if (!x) return;
+  secenek = k;
+  if (x.mood) selectedMood = x.mood;
+  ayarYaz();
+}
+export function muzikSarkiMenu(anahtar) { acikSarki = acikSarki === anahtar ? "" : anahtar; renderMuzik(); }
+export function muzikListeMenu() { listeMenu = !listeMenu; renderMuzik(); }
+
+// ================= ANTRENMAN LİSTESİ =================
+const BOLUM = {
+  isinma: { ad: "🔥 Isınma", tarif: "ısınma: 105-125 BPM, giderek hızlanan, motive edici" },
+  agir: { ad: "🏋️ Ağır setler", tarif: "ağır setler: 128-165 BPM ya da çok sert vuruşlu, enerji 9/10 ve üstü" },
+  sakin: { ad: "🌙 Soğuma", tarif: "soğuma: 80-100 BPM, nabzı indiren, sakin ama kasvetsiz" }
+};
+const HAREKET_BOLUM = {
+  isinma: { ad: "🌸 Hazırlık", tarif: "hazırlık: 70-90 BPM, yumuşak ve sıcak" },
+  agir: { ad: "🧘‍♀️ Hareket", tarif: "hareket: 95-115 BPM, neşeli ve düzenli ritimli, sert olmayan" },
+  sakin: { ad: "🌙 Gevşeme", tarif: "gevşeme: 60-75 BPM, dingin, akustik ya da piyano" }
+};
+export function antrenmanPlani() {
+  const gebe = getProfileGoal().pregnant;
+  const p = gebe ? getHareketProgrami() : getGunProgrami();
+  const dk = Math.max(10, Number(p.dk) || (gebe ? 15 : Number(state.spor.coach?.sure) || 60));
+  const adet = Math.max(5, Math.min(25, Math.ceil(dk / 3.6)));
+  const isinma = Math.max(1, Math.round(adet * 0.15)), sakin = Math.max(1, Math.round(adet * 0.1));
+  const ad = gebe ? "Hareket" : (state.spor.activeSession?.title || (p.title && p.title !== "Dinlenme" ? p.title : "Antrenman"));
+  return { gebe, dk, adet, ad, dusuk: Boolean(p.dusuk), bolum: gebe ? HAREKET_BOLUM : BOLUM, sayi: { isinma, agir: adet - isinma - sakin, sakin } };
+}
+// Spor ekranındaki düğme: bugünün listesi hazırsa onu açar, değilse kurar.
+export function antrenmanListesi() {
+  ensureMusicState();
+  setMuzikTab("kesfet");
+  secMuzik("Antrenman");
+  if (state.music.antrenmanGunu === todayISO() && state.music.lastRecs.some(t => t.bolum)) return;
+  selectedHours = 0;
+  if (!musicLoading) generateMusicRecommendations();
+}
+
 function ensureMusicState() {
   if (!state.music || typeof state.music !== "object") {
     state.music = { favorites: [], disliked: [], history: [], lastRecs: [], lastPlaylistTitle: "" };
@@ -115,14 +186,15 @@ function ensureMusicState() {
 }
 
 // Aynı şarkı arama, öneri ve Deezer'dan farklı kimlikle gelebilir: sanatçı ve ad da karşılaştırılır.
-function sarkiAnahtar(t) {
-  const sade = (x) => normMusicStr(x) || String(x || "").trim().toLowerCase();
+const sade = (x) => normMusicStr(x) || String(x || "").trim().toLowerCase();
+export const sanatciAnahtar = (t) => sade(t?.artist);
+export function sarkiAnahtar(t) {
   return `${sade(t?.artist)}__${sade(stripTrackNoise(t?.title) || t?.title)}`;
 }
 const ayniSarki = (a, b) => a.id === b.id || sarkiAnahtar(a) === sarkiAnahtar(b);
 
 // Ortak liste iki telefonda birleştirilir; silinen kayıt, işaretiyle kalır (firebase.js mergeById).
-function ortakListe() {
+export function ortakListe() {
   const gorulen = new Set();
   return (state.shared.couplePlaylist || []).filter(t => {
     if (!t || t.deleted) return false;
@@ -130,7 +202,7 @@ function ortakListe() {
     return gorulen.has(k) ? false : gorulen.add(k);
   });
 }
-function ortagaEkle(track, ekleyen) {
+export function ortagaEkle(track, ekleyen) {
   const { savedAt: _s, ...t } = track;
   state.shared.couplePlaylist = [
     { ...t, addedBy: ekleyen, addedAt: Date.now(), updatedAt: Date.now(), deleted: false },
@@ -153,13 +225,14 @@ function getTracksForMode(mode) {
   }
   if (mode === "ortak") return ortakListe();
   if (mode === "search") return manualSearchResults;
+  if (mode === "oyun") return sonTur()?.sarkilar || [];
   return state.music.lastRecs;
 }
 
 function normalizeMode(m) {
   if (m === true || m === "favori") return "favori";
   if (m === "ortak") return "ortak";
-  if (m === "search") return "search";
+  if (m === "search" || m === "oyun") return m;
   return "kesfet";
 }
 
@@ -172,24 +245,16 @@ export function setMuzikTab(tab) {
   renderMuzik();
 }
 
-export function setMusicMood(m) { selectedMood = m; renderMuzik(); }
-export function setMusicStyle(s) { selectedStyle = s; renderMuzik(); }
-export function setMusicLang(l) { selectedLang = l; renderMuzik(); }
-export function setMusicEra(e) { selectedEra = e; renderMuzik(); }
-export function setMusicArc(a) { selectedArc = a; renderMuzik(); }
-export function setGymSubtype(g) { selectedGymSubtype = g; renderMuzik(); }
-export function setMusicCount(c) { selectedCount = Number(c) || 12; selectedHours = 0; renderMuzik(); }
-export function setMusicHours(h) { selectedHours = Number(h) || 0; renderMuzik(); }
+export function setMusicStyle(s) { selectedStyle = s; ayarYaz(); }
+export function setMusicLang(l) { selectedLang = l; ayarYaz(); }
+export function setMusicEra(e) { selectedEra = e; ayarYaz(); }
+export function setMusicArc(a) { selectedArc = a; ayarYaz(); }
+export function setGymSubtype(g) { selectedGymSubtype = g; ayarYaz(); }
+export function setMusicCount(c) { selectedCount = Number(c) || 12; selectedHours = 0; ayarYaz(); }
+export function setMusicHours(h) { selectedHours = Number(h) || 0; ayarYaz(); }
 export function setFavMoodFilter(m) {
   selectedFavMood = m || "Tümü";
   if (playingMode === "favori") stopPlaylistPreview();
-  renderMuzik();
-}
-
-export function toggleMusicFilters() {
-  const hasRecs = (state.music?.lastRecs || []).length > 0;
-  const currentlyOpen = filtersExpanded === null ? !hasRecs : filtersExpanded;
-  filtersExpanded = !currentlyOpen;
   renderMuzik();
 }
 
@@ -214,6 +279,7 @@ export function runMusicQuickScenario(idx) {
   const sc = QUICK_SCENARIOS[idx];
   if (!sc || musicLoading) return;
   selectedMood = sc.mood;
+  secenek = SECENEKLER.some(x => x.k === sc.label) ? sc.label : sc.mood;
   if (sc.gymSubtype) selectedGymSubtype = sc.gymSubtype;
   generateMusicRecommendations(sc.text);
 }
@@ -306,7 +372,9 @@ function ensurePreviewAudio() {
   previewAudio.volume = 1.0;
   previewAudio.muted = false;
   previewAudio.addEventListener("ended", () => {
-    stepPlaylistPreview(1);
+    zevkIsaret(getTracksForMode(playingMode)[playingIdx], "dinledi");
+    if (playingMode === "oyun") stopPlaylistPreview();
+    else sonrakineGec(1);
   });
   previewAudio.addEventListener("pause", () => {
     isPlayingAudio = false;
@@ -450,6 +518,15 @@ export function togglePlaylistPreview(mode = "kesfet") {
 
 export function stepPlaylistPreview(delta) {
   calaniBul();
+  // İlk saniyelerde geçilen şarkı "pek sevmedi" işaretidir.
+  const sn = previewAudio?.currentTime || 0;
+  if (delta > 0 && playingIdx >= 0 && sn > 1 && sn < 12) zevkIsaret(getTracksForMode(playingMode)[playingIdx], "gecti");
+  sonrakineGec(delta);
+}
+
+export const calmaDurumu = (mode, idx) => isPlayingAudio && playingMode === mode && playingIdx === idx;
+
+function sonrakineGec(delta) {
   const list = getTracksForMode(playingMode);
   if (!list.length) { stopPlaylistPreview(); return; }
   let next = playingIdx + delta;
@@ -601,7 +678,7 @@ function buildCleanShortcutQuery(artist, title, album = "") {
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
-function queryItunesJsonpList(term, country, limit = 6, timeoutMs = 3200) {
+function itunesJsonp(url, timeoutMs = 3200) {
   return new Promise((resolve) => {
     const cbName = `arslanItunesCb${Date.now()}${++_itunesJsonpSeq}`;
     const script = document.createElement("script");
@@ -621,15 +698,16 @@ function queryItunesJsonpList(term, country, limit = 6, timeoutMs = 3200) {
       cleanup({ ok: true, results });
     };
     script.onerror = () => cleanup({ ok: false, results: [] });
-    const q = encodeURIComponent(term).replace(/%20/g, "+");
-    script.src = `https://itunes.apple.com/search?term=${q}&country=${country}&media=music&entity=song&limit=${limit}&callback=${cbName}`;
+    script.src = `${url}&callback=${cbName}`;
     (document.body || document.head).appendChild(script);
   });
 }
 
-async function queryItunesFetchList(term, country, limit = 6, timeoutMs = 3200) {
-  const q = encodeURIComponent(term).replace(/%20/g, "+");
-  const url = `https://itunes.apple.com/search?term=${q}&country=${country}&media=music&entity=song&limit=${limit}`;
+const itunesAramaUrl = (term, country, limit) =>
+  `https://itunes.apple.com/search?term=${encodeURIComponent(term).replace(/%20/g, "+")}&country=${country}&media=music&entity=song&limit=${limit}`;
+export const itunesBekliyor = () => Date.now() < _itunesCooldownUntil;
+
+async function itunesFetch(url, timeoutMs = 3200) {
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
@@ -649,15 +727,17 @@ async function queryItunesFetchList(term, country, limit = 6, timeoutMs = 3200) 
   }
 }
 
-async function queryItunesTrWithRetry(term, limit = 6) {
+const queryItunesTrWithRetry = (term, limit = 6) => itunesGetir(itunesAramaUrl(term, "tr", limit));
+
+export async function itunesGetir(url) {
   if (Date.now() < _itunesCooldownUntil) {
     return { ok: false, rateLimited: true, results: [] };
   }
   // Prefer CORS fetch (avoids iOS Safari ORB/nosniff JSONP blocks on itunes.apple.com)
-  let res = await queryItunesFetchList(term, "tr", limit, 3200);
+  let res = await itunesFetch(url, 3200);
   if (res.ok || res.rateLimited) return res;
   // Fallback once to JSONP in case fetch CORS is blocked by browser
-  res = await queryItunesJsonpList(term, "tr", limit, 3000);
+  res = await itunesJsonp(url, 3000);
   if (!res.ok) {
     _itunesCooldownUntil = Date.now() + 45000;
   }
@@ -832,7 +912,11 @@ async function enrichTrackWithAppleMusic(title, artist) {
   return { verified: false, artwork: "", appleUrl: fallbackUrl, directMatch: false, album: "", previewUrl: "", durationMs: 210000 };
 }
 
-async function verifyCandidatePool(candidates, neededCount, seenTrackIds, seenNormKeys, onProgress) {
+export const sarkiDogrula = (aday, adet, onProgress, ayar) => verifyCandidatePool(aday, adet, new Set(), new Set(), onProgress, ayar);
+
+// ayar: { sesli: yalnız önizlemesi olanlar, bolum: antrenman bölümü }
+async function verifyCandidatePool(adaylar, neededCount, seenTrackIds, seenNormKeys, onProgress, ayar = {}) {
+  const candidates = adaylar.filter(c => !engelliMi(c));
   const accepted = [];
   const rejected = [];
   let reachableCount = 0;
@@ -854,6 +938,7 @@ async function verifyCandidatePool(candidates, neededCount, seenTrackIds, seenNo
         rejected.push(`${cand.artist} - ${cand.title}`);
         continue;
       }
+      if (engelliMi(res) || (ayar.sesli && !res.previewUrl)) continue;
       const tid = res.trackId ? String(res.trackId) : "";
       const normKey = `${normMusicStr(res.artist)}__${normMusicStr(stripTrackNoise(res.title))}`;
       if ((tid && seenTrackIds.has(tid)) || seenNormKeys.has(normKey)) continue;
@@ -876,7 +961,8 @@ async function verifyCandidatePool(candidates, neededCount, seenTrackIds, seenNo
         album: res.album,
         previewUrl: res.previewUrl,
         durationMs: res.durationMs,
-        exportQuery: res.exportQuery
+        exportQuery: res.exportQuery,
+        ...(ayar.bolum ? { bolum: ayar.bolum } : {})
       });
     }
     if (typeof onProgress === "function") onProgress(accepted.length);
@@ -994,6 +1080,7 @@ function buildTasteMemoryContext(isDiscovery = false, mood = "") {
     ? [...new Set(recentTracks.slice(0, 24).map(r => r.artist).filter(Boolean))].slice(0, 16)
     : [];
   return {
+    zevkHint: zevkIstemi(),
     favHint: favSample.length ? `Kullanıcının sevdiği referans tatlar (aynı şarkıları değil, bu zevke yakın yeni isimleri bul): ${favSample.join(", ")}.` : "",
     avoidHint: avoidAll.length ? `Şu şarkıları KESİNLİKLE tekrar önerme: ${avoidAll.join(", ")}.` : "",
     artistAvoidHint: recentArtists.length ? `Son listelerde çok çıktığı için bu sanatçıları BU SEFER KULLANMA: ${recentArtists.join(", ")}.` : ""
@@ -1024,7 +1111,9 @@ export async function generateMusicRecommendations(customScenario = "") {
     return;
   }
   ensureMusicState();
-  const note = (customScenario || musicNote).trim();
+  const sahne = customScenario ? "" : (secenek === "simdi" ? simdiSenaryo() : (SECENEKLER.find(x => x.k === secenek)?.text || ""));
+  const note = customScenario || [musicNote.trim(), sahne].filter(Boolean).join(". Sahne: ");
+  const plan = !customScenario && selectedMood === "Antrenman" && secenek === "Antrenman" && !selectedHours ? antrenmanPlani() : null;
   stopPlaylistPreview();
   musicError = "";
   musicLoading = true;
@@ -1033,32 +1122,35 @@ export async function generateMusicRecommendations(customScenario = "") {
 
   try {
     const isHourMode = selectedHours > 0;
-    const targetCount = isHourMode
+    const targetCount = plan ? plan.adet : isHourMode
       ? Math.min(108, Math.max(16, selectedHours * 17))
       : Math.min(15, Math.max(8, Number(selectedCount) || 12));
-    const BATCH_SIZE = 18;
+    const BATCH_SIZE = plan ? 25 : 18;
     const totalBatches = Math.ceil(targetCount / BATCH_SIZE);
     const isDiscovery = selectedStyle === "Yeni Keşif";
-    const { favHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery, selectedMood);
+    const { favHint, zevkHint, avoidHint, artistAvoidHint } = buildTasteMemoryContext(isDiscovery, selectedMood);
     const styleDirective = getStyleDirective(selectedStyle);
-    const moodDirective = MOOD_DIRECTIVES[selectedMood] || "";
-    const gymObj = selectedMood === "Antrenman" ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
+    const bolumSira = ["isinma", "agir", "sakin"];
+    const moodDirective = plan
+      ? `BÖLÜMLÜ LİSTE (${plan.ad}, ${plan.dk} dakika). Her şarkıya "bolum" alanı yaz; sıra isinma, agir, sakin. En az şu kadar aday ver: ${bolumSira.map(k => `${k} ${plan.sayi[k] + (k === "agir" ? 5 : 2)} (${plan.bolum[k].tarif})`).join("; ")}.${plan.dusuk ? " Bugün enerjisi düşük: ağır bölüm güçlü ama yormayan bir tonda olsun." : ""}${plan.gebe ? " Dinleyici hamile ve hafif egzersiz yapıyor: sert, agresif ve küfürlü şarkı koyma." : ""}`
+      : (selectedMood === "Antrenman" && getProfileGoal().pregnant ? "Hamilelikte hafif egzersiz: neşeli, düzenli ritimli, sert olmayan şarkılar." : (MOOD_DIRECTIVES[selectedMood] || ""));
+    const gymObj = selectedMood === "Antrenman" && !getProfileGoal().pregnant ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
     const gymLine = gymObj ? `ANTRENMAN TARZ ODAĞI (${gymObj.label}): ${gymObj.desc}` : "";
     const eraLine = selectedEra && selectedEra !== "Karışık"
       ? `Dönem / Tempo (${selectedEra}): ${ERA_DIRECTIVES[selectedEra] || selectedEra}`
       : "";
     const arcLine = `Akış eğrisi (${selectedArc}): ${ARC_DIRECTIVES[selectedArc] || selectedArc}`;
-    const isNordic = selectedMood === "Antrenman" && selectedGymSubtype === "Nordic / Viking";
+    const isNordic = Boolean(gymObj) && selectedGymSubtype === "Nordic / Viking";
     const langRule = isNordic
       ? "İskandinav (Eski Norsça, Norveççe, İzlandaca, İngilizce) Nordic/Viking parçaları seç; Türkçe pop karıştırma."
       : (selectedLang === "Türkçe"
           ? "SADECE Türkçe şarkılar seç."
           : selectedLang === "Yabancı"
             ? "SADECE yabancı (Türkçe olmayan) şarkılar seç."
-            : (selectedMood === "Antrenman"
+            : (gymObj
                 ? "Yüksek tempolu sert yabancı ve sert Türkçe (rap/rock) parçaları harmanla; yumuşak Türkçe pop KOYMA."
                 : "Türkçe ve yabancı şarkıları dengeli harmanla."));
-    const flowRule = selectedMood === "Antrenman" && selectedArc === "Akıcı"
+    const flowRule = plan ? "Bölümlerin temposuna uy; bölüm içinde geçişler akıcı olsun." : selectedMood === "Antrenman" && selectedArc === "Akıcı"
       ? "İlk şarkıdan son şarkıya kadar yüksek enerji ve sert ritmi koru; ısınma/soğuma diye yavaş şarkı koyma."
       : "Playlist akışı (açılış, gelişme, zirve, kapanış) seçilen eğriye ve moda tam otursun; arka arkaya aynı alt-türden sıkıcı tekrar yapma.";
 
@@ -1071,10 +1163,11 @@ export async function generateMusicRecommendations(customScenario = "") {
     const histId = `pl_${Date.now()}`;
 
     const commitProgress = (isFirstCommit) => {
+      if (plan) verifiedTracks.sort((a, b) => bolumSira.indexOf(a.bolum) - bolumSira.indexOf(b.bolum));
+      state.music.antrenmanGunu = plan ? todayISO() : "";
       state.music.lastPlaylistTitle = plTitle || `${selectedMood}${isHourMode ? ` (${selectedHours} Saat)` : ""} Mix`;
       state.music.lastRecs = [...verifiedTracks];
       if (isFirstCommit) {
-        filtersExpanded = false;
         blindRevealed = new Set();
         state.music.history.unshift({
           id: histId,
@@ -1101,7 +1194,7 @@ export async function generateMusicRecommendations(customScenario = "") {
       if (remaining <= 0) break;
       const batchNeed = Math.min(BATCH_SIZE, remaining);
       // Over-fetch ~45% buffer so Apple Music TR verification yields 100% lossless target count
-      const askCount = Math.min(25, Math.max(batchNeed + 4, Math.ceil(batchNeed * 1.45)));
+      const askCount = plan ? Math.min(33, targetCount + 9) : Math.min(25, Math.max(batchNeed + 4, Math.ceil(batchNeed * 1.45)));
 
       musicLoadingNote = totalBatches > 1
         ? `🎧 DJ YK • Bölüm ${b + 1}/${totalBatches} adayları seçiyor (${verifiedTracks.length}/${targetCount})...`
@@ -1140,6 +1233,7 @@ ${eraLine ? `- ${eraLine}` : ""}
 ${arcLine ? `- ${arcLine}` : ""}
 ${durationContext ? `- ${durationContext}` : ""}
 - Stil: ${styleDirective}
+${zevkHint}
 ${favHint}
 ${avoidHint}
 ${artistAvoidHint}
@@ -1155,14 +1249,14 @@ USTA KÜRATÖR KURALLARI:
 ${b === 0 ? `6. playlistTitle klişe olmasın; atmosferi yakalayan yaratıcı Türkçe ad bul (en fazla 4-5 kelime).${state.music.lastPlaylistTitle ? ` Önceki adı ("${state.music.lastPlaylistTitle}") tekrarlama.` : ""}
 7. curatorNote: Niyeti nasıl okuduğunu ve kurduğun BPM/atmosfer akışını anlatan tek kısa Türkçe cümle (en fazla 12 kelime).` : ""}
 SADECE şu JSON formatında yanıt ver:
-{"playlistTitle":"${b === 0 ? "Özgün Türkçe playlist adı" : (plTitle || `${selectedMood} Mix`)}","curatorNote":"${b === 0 ? "Kısa küratör vizyon notu" : ""}","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"}]}`;
+{"playlistTitle":"${b === 0 ? "Özgün Türkçe playlist adı" : (plTitle || `${selectedMood} Mix`)}","curatorNote":"${b === 0 ? "Kısa küratör vizyon notu" : ""}","tracks":[{"title":"Şarkı Adı","artist":"Sanatçı","genre":"Alt Tür","reason":"Kısa neden"${plan ? ',"bolum":"isinma"' : ""}}]}`;
 
       let parsed;
       try {
         const raw = await callGemini([{ text: prompt }], true, {
           preferLite: true,
           fast: true,
-          maxOutputTokens: askCount > 18 ? 2700 : 2100,
+          maxOutputTokens: askCount > 25 ? 3600 : (askCount > 18 ? 2700 : 2100),
           temperature: isDiscovery ? 0.82 : 0.72
         });
         parsed = extractJsonObject(raw);
@@ -1184,18 +1278,19 @@ SADECE şu JSON formatında yanıt ver:
       musicLoadingNote = `🍎 Apple Music TR doğrulaması (${verifiedTracks.length}/${targetCount})...`;
       renderMuzik();
 
-      const { accepted, rejected } = await verifyCandidatePool(
-        cleanCandidates,
-        batchNeed,
-        seenTrackIds,
-        seenNormKeys,
-        (doneInBatch) => {
-          musicLoadingNote = `🍎 Apple Music TR doğrulaması (${Math.min(targetCount, verifiedTracks.length + doneInBatch)}/${targetCount})...`;
-          renderMuzik();
-        }
-      );
-      verifiedTracks.push(...accepted);
-      rejectedList.push(...rejected);
+      const ilerleme = (doneInBatch) => {
+        musicLoadingNote = `🍎 Apple Music TR doğrulaması (${Math.min(targetCount, verifiedTracks.length + doneInBatch)}/${targetCount})...`;
+        renderMuzik();
+      };
+      // Bölümlü listede her bölüm kendi sayısı kadar şarkı alır; soğuma en sonda diye düşmesin.
+      const parcalar = plan
+        ? bolumSira.map(k => ({ aday: cleanCandidates.filter(t => (bolumSira.includes(t.bolum) ? t.bolum : "agir") === k), adet: plan.sayi[k], ayar: { bolum: k } }))
+        : [{ aday: cleanCandidates, adet: batchNeed, ayar: {} }];
+      for (const pr of parcalar) {
+        const { accepted, rejected } = await verifyCandidatePool(pr.aday, pr.adet, seenTrackIds, seenNormKeys, ilerleme, pr.ayar);
+        verifiedTracks.push(...accepted);
+        rejectedList.push(...rejected);
+      }
 
       if (verifiedTracks.length) {
         commitProgress(!committedFirst);
@@ -1215,7 +1310,8 @@ SADECE şu JSON formatında yanıt ver:
           ...rejectedList.slice(-25)
         ].join(", ");
         const topupPrompt = `Sen DJ YK. "${plTitle}" playlisti için Apple Music Türkiye'de %100 kesin var olan ${topupAsk} YENİ telafi şarkısı seç.
-Tema/Niyet: ${note || `${selectedMood} / ${gymObj ? gymObj.label : selectedStyle} / ${selectedLang}`}
+${zevkHint}
+Tema/Niyet: ${plan ? `${plan.ad}, ${plan.bolum.agir.tarif}. ` : ""}${note || `${selectedMood} / ${gymObj ? gymObj.label : selectedStyle} / ${selectedLang}`}
 Küratör notu: ${state.music.lastCuratorNote || selectedMood}
 Şu şarkıları ve katalogda bulunamayanları ASLA yazma: ${excludeAll}.
 SADECE şu JSON formatında yanıt ver:
@@ -1231,7 +1327,7 @@ SADECE şu JSON formatında yanıt ver:
         const { accepted: extra } = await verifyCandidatePool(topList, missing, seenTrackIds, seenNormKeys, (doneExtra) => {
           musicLoadingNote = `🍎 Telafi doğrulaması (${Math.min(targetCount, verifiedTracks.length + doneExtra)}/${targetCount})...`;
           renderMuzik();
-        });
+        }, plan ? { bolum: "agir" } : {});
         if (extra.length) {
           verifiedTracks.push(...extra);
           commitProgress(!committedFirst);
@@ -1243,7 +1339,7 @@ SADECE şu JSON formatında yanıt ver:
     let usedUnverifiedFallback = false;
     if (!verifiedTracks.length && rawFallbackTracks.length) {
       usedUnverifiedFallback = true;
-      for (const t of rawFallbackTracks.slice(0, targetCount)) {
+      for (const t of rawFallbackTracks.filter(x => !engelliMi(x)).slice(0, targetCount)) {
         const rawTerm = buildCleanShortcutQuery(t.artist, t.title);
         verifiedTracks.push({
           id: `${t.title}_${t.artist}`.toLowerCase().replace(/[^a-z0-9]/g, "_"),
@@ -1259,7 +1355,8 @@ SADECE şu JSON formatında yanıt ver:
           album: "",
           previewUrl: "",
           durationMs: 210000,
-          exportQuery: rawTerm
+          exportQuery: rawTerm,
+          ...(plan ? { bolum: bolumSira.includes(t.bolum) ? t.bolum : "agir" } : {})
         });
       }
       commitProgress(!committedFirst);
@@ -1318,7 +1415,10 @@ SADECE şu JSON formatında yanıt ver:
     const { accepted: added } = await verifyCandidatePool(list, 5, seenTids, seenKeys);
     if (!added.length) throw new Error("Apple Music TR'de doğrulanabilen ek şarkı bulunamadı");
 
-    state.music.lastRecs.push(...added);
+    // Bölümlü antrenman listesinde yeni şarkılar ağır bölümün sonuna girer.
+    const sonAgir = state.music.lastRecs.map(t => t.bolum).lastIndexOf("agir");
+    if (sonAgir >= 0) state.music.lastRecs.splice(sonAgir + 1, 0, ...added.map(t => ({ ...t, bolum: "agir" })));
+    else state.music.lastRecs.push(...added);
     if (state.music.history.length && state.music.history[0].title === state.music.lastPlaylistTitle) {
       state.music.history[0].tracks = [...state.music.lastRecs];
     }
@@ -1363,7 +1463,7 @@ export async function generateCoupleBlend() {
   await generateMusicRecommendations(scenario);
 }
 
-export function generateSmartContextPlaylist() {
+function simdiSenaryo() {
   const h = new Date().getHours();
   const timeMood = h < 11 ? "Sabah kahvesi ve güne taze başlangıç" : h < 17 ? "Öğleden sonra akıcı odak & enerji" : h < 22 ? "Akşamüstü rahatlama ve keyif" : "Gece geç saat dingin veya derin elektronik";
   const locs = state.weather?.locations || [];
@@ -1371,14 +1471,14 @@ export function generateSmartContextPlaylist() {
   const wDesc = curW?.lastData?.current?.desc || "";
   const wTemp = curW?.lastData?.current?.temp;
   const weatherHint = wDesc ? `Hava şu an ${wDesc}${wTemp !== undefined ? ` (${wTemp}°C)` : ""}.` : "";
-  const scenario = `${timeMood}. ${weatherHint} Bu atmosfere tam oturan bir akış kur.`.trim();
-  generateMusicRecommendations(scenario);
+  return `${timeMood}. ${weatherHint} Bu atmosfere tam oturan bir akış kur.`.trim();
 }
 
 export function generateSimilarPlaylist(idx, mode = "kesfet") {
   const m = normalizeMode(mode);
   const track = getTracksForMode(m)[idx];
   if (!track) return;
+  zevkIsaret(track, "benzer");
   setMuzikTab("kesfet");
   const scenario = `"${track.artist} - ${track.title}" şarkısının tam havasında, aynı DNA'da ve benzer tempoda şarkılar`;
   generateMusicRecommendations(scenario);
@@ -1407,7 +1507,8 @@ SADECE şu JSON ile yanıt ver: {"tracks":[{"title":"Şarkı Adı","artist":"San
     const seenKeys = new Set(state.music.lastRecs.map(x => `${normMusicStr(x.artist)}__${normMusicStr(stripTrackNoise(x.title))}`));
     const { accepted } = await verifyCandidatePool(cands, 1, seenTids, seenKeys);
     if (!accepted.length) throw new Error("Apple Music TR'de eşleşen yeni şarkı bulunamadı, tekrar dene");
-    state.music.lastRecs[idx] = accepted[0];
+    zevkIsaret(cur, "degistirdi");
+    state.music.lastRecs[idx] = { ...accepted[0], ...(cur.bolum ? { bolum: cur.bolum } : {}) };
     if (state.music.history.length && state.music.history[0].title === state.music.lastPlaylistTitle) {
       state.music.history[0].tracks = [...state.music.lastRecs];
     }
@@ -1434,7 +1535,23 @@ export function dislikeMusicTrack(idx) {
   if (playingIdx === idx && playingMode === "kesfet") stopPlaylistPreview();
   saveLocal();
   pushPersonalToCloud();
-  showToast(`👎 "${track.title}" bir daha önerilmeyecek.`, { type: "info" });
+  showToast(`👎 "${track.title}" bir daha önerilmeyecek.`, { duration: 4000, undoLabel: "Geri Al", onUndo: () => {
+    state.music.disliked = state.music.disliked.filter(d => d.id !== track.id);
+    state.music.lastRecs.splice(Math.min(idx, state.music.lastRecs.length), 0, track);
+    saveLocal();
+    pushPersonalToCloud();
+    renderMuzik();
+  } });
+  renderMuzik();
+}
+
+export function sanatciOnerme(idx, mode = "kesfet") {
+  const m = normalizeMode(mode), track = getTracksForMode(m)[idx];
+  if (!track) return;
+  sanatciEngelle(track);
+  if (m === "kesfet") state.music.lastRecs = state.music.lastRecs.filter(t => !engelliMi(t));
+  saveLocal();
+  pushPersonalToCloud();
   renderMuzik();
 }
 
@@ -1668,6 +1785,7 @@ export async function sendTrackToPartner(idx, mode = "kesfet") {
   const m = normalizeMode(mode);
   const track = getTracksForMode(m)[idx];
   if (!track) return;
+  zevkIsaret(track, "gonderdi");
   const me = profileDisplayName();
   const partner = me === "Alperen" ? "Zeynep" : "Alperen";
   state.shared.musicShares.unshift({
@@ -1769,18 +1887,20 @@ function renderPlaylistView(tracks, mode = "kesfet") {
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:6px;">
             <div style="font-weight:800;font-size:15px;line-height:1.25;flex:1;min-width:0;">${escapeHtml(title)}</div>
-            ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" style="padding:4px 7px;flex-shrink:0;" onclick="renameMusicPlaylist()" title="Başlığı düzenle">✏️</button>` : ""}
           </div>
           <div class="muted" style="font-size:11.5px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk${tracks.length && tracks.every(t => t.verified) ? ' • <span style="color:#4ade80;font-weight:600;">✅ Apple Music TR</span>' : ""}</div>
           ${m === "kesfet" && state.music.lastCuratorNote ? `<div style="font-size:11.5px;color:#c4b5fd;margin-top:4px;line-height:1.35;">🎛️ DJ YK: ${escapeHtml(state.music.lastCuratorNote)}</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">
-              ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Sırayla Dinle"}
+              ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Dinle"}
             </button>
             ${m === "kesfet" ? `<button class="btn btn-xs ${isCurrentPlaylistSaved() ? "btn-green" : "btn-amber"}" onclick="saveCurrentPlaylist()">${isCurrentPlaylistSaved() ? "✅ Kayıtlı" : "💾 Kaydet"}</button>` : ""}
-            <button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut('${m}')">🍎 Apple Music'e Aktar</button>
-            ${m === "kesfet" ? `<button class="btn btn-xs ${blindMode ? "btn-amber" : "btn-ghost"}" onclick="toggleBlindMode()">${blindMode ? "👁️ Tümünü Aç" : "🙈 Kör Tadım"}</button>` : ""}
-            <button class="btn btn-xs btn-ghost" onclick="copyMusicPlaylist('${m}')">📋</button>
+            <button class="btn btn-xs btn-purple" onclick="exportToAppleMusicShortcut('${m}')">🍎 Aktar</button>
+            <button class="btn btn-xs ${listeMenu ? "btn-cyan" : "btn-ghost"}" onclick="muzikListeMenu()" title="Diğer">⋯</button>
+            ${listeMenu ? `<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%;">
+              ${m === "kesfet" ? `<button class="btn btn-xs ${blindMode ? "btn-amber" : "btn-ghost"}" onclick="toggleBlindMode()">${blindMode ? "👁️ Tümünü aç" : "🙈 Kör tadım"}</button>
+              <button class="btn btn-xs btn-ghost" onclick="renameMusicPlaylist()">✏️ Ad</button>` : ""}
+              <button class="btn btn-xs btn-ghost" onclick="copyMusicPlaylist('${m}')">📋 Metin</button></div>` : ""}
           </div>
         </div>
       </div>
@@ -1809,7 +1929,10 @@ function renderPlaylistView(tracks, mode = "kesfet") {
           const isNow = playingIdx === idx && playingMode === m;
           const isReplacing = m === "kesfet" && replacingIdx === idx;
           const isHiddenBlind = blindMode && m === "kesfet" && !blindRevealed.has(t.id);
-          return `
+          const anahtar = `${m}:${t.id}`, acik = acikSarki === anahtar;
+          const bolumler = getProfileGoal().pregnant ? HAREKET_BOLUM : BOLUM;
+          const baslik = m === "kesfet" && t.bolum && t.bolum !== tracks[idx - 1]?.bolum ? bolumler[t.bolum]?.ad || "" : "";
+          return `${baslik ? `<div style="font-size:11.5px;font-weight:700;color:#93c5fd;padding:10px 4px 4px;">${baslik}</div>` : ""}
             <div style="padding:9px 4px;border-top:1px solid rgba(255,255,255,0.06);${isNow ? "background:rgba(236,72,153,0.1);border-radius:10px;padding-left:6px;padding-right:6px;" : ""}">
               <div style="display:flex;align-items:center;gap:9px;">
                 <div style="width:18px;text-align:center;font-size:11.5px;font-weight:700;color:${isNow ? "#f472b6" : "#94a3b8"};flex-shrink:0;">
@@ -1831,16 +1954,19 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                 </div>
                 ${isHiddenBlind
                   ? `<button class="btn btn-xs btn-ghost" style="padding:6px 9px;font-size:13px;flex-shrink:0;" onclick="revealBlindTrack('${escapeHtml(t.id)}')" title="Şarkıyı Aç">👁️</button>`
-                  : `<a href="${escapeHtml(t.appleUrl || "#")}" target="_blank" rel="noopener" class="btn btn-xs btn-music" style="text-decoration:none;padding:6px 9px;font-size:13px;flex-shrink:0;" title="Apple Music'te Aç">🍎</a>`}
-                <button class="btn btn-xs ${isFav ? "btn-amber" : "btn-ghost"}" style="padding:6px 9px;font-size:13px;flex-shrink:0;" onclick="toggleFavoriteTrack(${idx},'${m}')" title="Favorile">${isFav ? "★" : "☆"}</button>
+                  : ""}
+                <button class="btn btn-xs ${isFav ? "btn-amber" : "btn-ghost"}" style="padding:7px 10px;font-size:14px;flex-shrink:0;" onclick="toggleFavoriteTrack(${idx},'${m}')" title="Favorile">${isFav ? "★" : "☆"}</button>
+                ${isHiddenBlind ? "" : `<button class="btn btn-xs ${acik ? "btn-cyan" : "btn-ghost"}" style="padding:7px 10px;font-size:14px;flex-shrink:0;" onclick="muzikSarkiMenu(decodeURIComponent('${encodeURIComponent(anahtar).replace(/'/g, "%27")}'))" title="Diğer">${isReplacing ? "⏳" : "⋯"}</button>`}
               </div>
-              <div style="display:flex;gap:8px;margin-top:7px;padding-left:27px;flex-wrap:wrap;">
-                <button class="btn btn-xs ${isCouple ? "btn-rose" : "btn-ghost"}" style="font-size:13px;padding:5px 10px;" onclick="toggleCoupleTrack(${idx},'${m}')" title="${isCouple ? "Ortak listeden çıkar" : "Ortak listeye ekle"}">💑</button>
-                <button class="btn btn-xs btn-ghost" style="font-size:13px;padding:5px 10px;" onclick="sendTrackToPartner(${idx},'${m}')" title="Partnere gönder">💌</button>
-                <button class="btn btn-xs btn-ghost" style="font-size:13px;padding:5px 10px;" onclick="generateSimilarPlaylist(${idx},'${m}')" title="Benzerinden liste yap">🎯</button>
-                ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" style="font-size:13px;padding:5px 10px;" onclick="replaceMusicTrack(${idx})" title="Bu şarkıyı değiştir" ${isReplacing ? "disabled" : ""}>${isReplacing ? "⏳" : "🔄"}</button>` : ""}
-                ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" style="font-size:13px;padding:5px 10px;" onclick="dislikeMusicTrack(${idx})" title="Bir daha önerme">👎</button>` : ""}
-              </div>
+              ${acik && !isHiddenBlind ? `<div style="display:flex;gap:6px;margin-top:8px;padding-left:27px;flex-wrap:wrap;">
+                <a href="${escapeHtml(t.appleUrl || "#")}" target="_blank" rel="noopener" class="btn btn-xs btn-music" style="text-decoration:none;">🍎 Apple Music</a>
+                <button class="btn btn-xs ${isCouple ? "btn-rose" : "btn-ghost"}" onclick="toggleCoupleTrack(${idx},'${m}')">💑 ${isCouple ? "Ortaktan çıkar" : "Ortak listeye"}</button>
+                <button class="btn btn-xs btn-ghost" onclick="sendTrackToPartner(${idx},'${m}')">💌 Gönder</button>
+                <button class="btn btn-xs btn-ghost" onclick="generateSimilarPlaylist(${idx},'${m}')">🎯 Benzerleri</button>
+                ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" onclick="replaceMusicTrack(${idx})" ${isReplacing ? "disabled" : ""}>🔄 Değiştir</button>
+                <button class="btn btn-xs btn-ghost" onclick="dislikeMusicTrack(${idx})">👎 Önerme</button>` : ""}
+                <button class="btn btn-xs btn-ghost" onclick="sanatciOnerme(${idx},'${m}')">🚫 Sanatçıyı önerme</button>
+              </div>` : ""}
             </div>`;
         }).join("")}
       </div>
@@ -1860,45 +1986,47 @@ export function renderMuzik() {
   if (!box) return;
   ensureMusicState();
   calaniBul();
+  const kaydir = [...box.querySelectorAll(".chip-row")].map(x => x.scrollLeft);
   preserveInputsDuring(box, () => muzikCiz(box));
+  // Yatay sıra yerinde kalsın, seçili düğme görünür olsun.
+  box.querySelectorAll(".chip-row").forEach((sira, i) => {
+    sira.scrollLeft = kaydir[i] || 0;
+    const sec = sira.querySelector('[class*="active-"]');
+    if (!sec) return;
+    const k = sec.getBoundingClientRect(), d = sira.getBoundingClientRect();
+    if (k.left < d.left || k.right > d.right) sira.scrollLeft += k.left - d.left - (d.width - k.width) / 2;
+  });
 }
 
 function muzikCiz(box) {
 
   const unreadShares = gelenSarkilar().filter(s => !s.seen).length;
   const ortakBtn = document.getElementById("muzikTab-ortak");
-  if (ortakBtn) ortakBtn.textContent = unreadShares ? `💑 İkimiz (${unreadShares})` : "💑 İkimiz";
+  if (ortakBtn) ortakBtn.textContent = unreadShares ? `💑 İkimiz (${unreadShares})` : (eslesmeSirada() ? "💑 İkimiz 🎯" : "💑 İkimiz");
 
   if (currentMuzikTab === "kesfet") {
     const recs = state.music.lastRecs || [];
     const hist = state.music.history || [];
     const disliked = state.music.disliked || [];
-    const showFilters = filtersExpanded === null ? !recs.length : filtersExpanded;
-    const lengthBadge = selectedHours > 0 ? `⏱️ ${selectedHours} sa (~${selectedHours * 17})` : `🎧 ${selectedCount}`; const filterSummary = `${selectedMood} • ${selectedStyle} • ${selectedLang} • ${lengthBadge}`;
+    const ayarlar = [selectedStyle, selectedLang, selectedEra !== "Karışık" ? selectedEra : "", selectedArc !== "Akıcı" ? selectedArc : ""].filter(Boolean).join(" • ");
+    const plan = secenek === "Antrenman" && !selectedHours ? antrenmanPlani() : null;
+    const uzunluk = plan ? `${plan.adet} şarkı` : (selectedHours > 0 ? `${selectedHours} saatlik liste` : `${selectedCount} şarkı`);
 
     box.innerHTML = `
       <div class="card">
-        <div class="row" style="margin-bottom:8px;gap:6px;">
-          <div style="font-weight:700;font-size:15px;">🎧 DJ YK • Müzik Küratörü</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-xs btn-ghost" onclick="toggleMusicFilters()">${showFilters ? "▲ Gizle" : "⚙️ Filtreler"}</button>
-            <button class="btn btn-xs btn-cyan" onclick="generateSmartContextPlaylist()" ${musicLoading ? "disabled" : ""}>✨ Hava & Saate Göre</button>
-          </div>
+        <div style="font-weight:700;font-size:15px;margin-bottom:8px;">🎧 Ne dinlemek istersin?</div>
+        <div class="chip-row">
+          ${SECENEKLER.map(x => `<div class="chip ${secenek === x.k ? "active-rose" : ""}" style="flex-shrink:0;" onclick="secMuzik('${x.k}')">${x.icon} ${x.k === "Antrenman" && getProfileGoal().pregnant ? "Hareket" : x.label}</div>`).join("")}
         </div>
-
-        ${showFilters ? `
-          <div class="muted" style="margin-bottom:6px;">Şu anki modun ne?</div>
-          <div class="chip-wrap">
-            ${MOODS.map(m => `<div class="chip ${selectedMood === m.id ? 'active-rose' : ''}" onclick="setMusicMood('${m.id}')">${m.icon} ${m.label}</div>`).join("")}
-          </div>
-          ${selectedMood === "Antrenman" ? `
-            <div class="muted" style="font-size:11px;margin:6px 0 4px;">🏋️‍♂️ Antrenman Sertlik / Tarzı</div>
-            <div class="chip-row" style="margin-bottom:8px;">
-              ${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? 'active-amber' : ''}" style="font-size:11.5px;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}
-            </div>` : ""}
-
-          <details style="margin:4px 0 8px;" ${window.__musicAdvOpen ? "open" : ""} ontoggle="window.__musicAdvOpen = this.open">
-          <summary style="font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 0;">🎛️ Daha fazla ayar <span class="muted" style="font-weight:400;">(stil, dönem, akış, dil, süre)</span></summary>
+        ${plan ? `<div style="font-size:12px;margin-bottom:8px;">${plan.gebe ? "🌸" : "🏋️"} <b>${escapeHtml(plan.ad)}</b> • ${plan.dk} dk • ısınmadan ${plan.gebe ? "gevşemeye" : "soğumaya"} ${plan.adet} şarkı</div>
+          ${plan.gebe ? "" : `<div class="chip-row">${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? "active-amber" : ""}" style="font-size:11.5px;flex-shrink:0;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}</div>`}` : ""}
+        <input id="musicExtraNote" value="${escapeHtml(musicNote)}" oninput="setMusicNote(this.value)" placeholder="İstersen yaz: rakı, tarantino, yağmurda sürüş" onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
+        <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
+          ${musicLoading ? escapeHtml(musicLoadingNote || "🎧 Liste kuruluyor...") : `🎧 Hazırla • ${uzunluk}`}
+        </button>
+        <details style="margin-top:8px;" ${window.__musicAdvOpen ? "open" : ""} ontoggle="window.__musicAdvOpen = this.open">
+          <summary class="muted" style="font-size:12px;cursor:pointer;">⚙️ ${escapeHtml(ayarlar)}</summary>
+          <div style="height:8px;"></div>
           <div class="muted" style="margin-bottom:6px;">Keşif Stili & Dönem / Tempo</div>
           <div class="chip-wrap">
             ${STYLES.map(s => `<div class="chip ${selectedStyle === s ? 'active-purple' : ''}" onclick="setMusicStyle('${s}')">${s}</div>`).join("")}
@@ -1922,19 +2050,12 @@ function muzikCiz(box) {
             ${[1, 2, 4, 6].map(h => `<div class="chip ${selectedHours === h ? 'active-amber' : ''}" onclick="setMusicHours(${h})">⏱️ ${h} Saat <span style="opacity:0.75;font-size:10.5px;">(~${h * 17})</span></div>`).join("")}
           </div>
           </details>
-        ` : `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⚙️ ${escapeHtml(filterSummary)}${selectedEra !== "Karışık" ? ` • ${escapeHtml(selectedEra)}` : ""}${selectedArc !== "Akıcı" ? ` • ${escapeHtml(selectedArc)}` : ""}</div>`}
-
-        <div class="chip-wrap" style="margin-bottom:8px;">
-          ${QUICK_SCENARIOS.map((sc, i) => `<div class="chip" onclick="runMusicQuickScenario(${i})">${sc.icon} ${sc.label}</div>`).join("")}
-        </div>
-        <input id="musicExtraNote" value="${escapeHtml(musicNote)}" oninput="setMusicNote(this.value)" placeholder="Tek kelime bile yeter: 'rakı', 'tarantino', 'yağmurda sürüş', 'ağır bench'..." onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
-        <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
-          ${musicLoading ? (musicLoadingNote || "🎧 DJ YK seti kuruyor...") : (selectedHours > 0 ? `🎧 DJ YK • ${selectedHours} Saatlik (~${selectedHours * 17} Şarkı) Set Hazırla` : `🎧 DJ YK • ${selectedCount} Şarkılık Set Hazırla`)}
-        </button>
         ${musicError ? `<div class="muted" style="color:#fda4af;margin-top:8px;">⚠️ ${escapeHtml(musicError)}</div>` : ""}
       </div>
 
-      ${recs.length ? renderPlaylistView(recs, "kesfet") : `<div class="card muted">Tek kelime yaz ya da filtrelerini seç — DJ YK sana özel, BPM ve atmosferi örülmüş gerçek bir set hazırlasın.</div>`}
+      ${recs.length ? renderPlaylistView(recs, "kesfet") : `<div class="card muted">Bir mod seç ya da aklındakini yaz, DJ YK sana özel liste kursun.</div>`}
+
+      ${yeniCikanHtml()}
 
       ${hist.length ? `
         <div class="card">
@@ -2038,6 +2159,7 @@ function muzikCiz(box) {
       </div>` : "";
     box.innerHTML = `
       ${savedPlaylistsHtml}
+      ${zevkHtml()}
       ${renderManualSearchCard("favori")}
       ${moodFilterHtml}
       ${shownFavs.length
@@ -2057,6 +2179,7 @@ function muzikCiz(box) {
         </div>
       </div>
 
+      ${eslesmeHtml()}
       ${renderManualSearchCard("ortak")}
 
       ${incoming.length ? `
@@ -2076,6 +2199,6 @@ function muzikCiz(box) {
         </div>` : ""}
       ${couple.length
         ? renderPlaylistView(couple, "ortak")
-        : `<div class="card muted">Ortak çalma listeniz henüz boş. Herhangi bir şarkının altındaki <b>💑</b> butonuna basarak veya yukarıdan arayarak ortak listenizi oluşturabilirsiniz.</div>`}`;
+        : `<div class="card muted">Ortak çalma listeniz henüz boş. Bir şarkının <b>⋯</b> menüsünden 💑 seç, yukarıdan ara ya da eşleşme oyunu oynayın.</div>`}`;
   }
 }

@@ -123,6 +123,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `callGemini(prompt, beklenenJson, ayarlar)`: ayarlar üçüncü sıradadır. `quick: true` modelin düşünme süresini kısar.
 - Ses (`state.spor.coach.ses`) varsayılan kapalıdır. Ekran, antrenman sürerken Wake Lock ile açık tutulur (4 saat sonra bırakılır).
 
+## Müzik ve DJ hafızası (v8.15.0, `js/muzik.js`, `js/dj.js`)
+- `muzik.js` liste üretimi, katalog doğrulama ve çalardır; `dj.js` zevk, engelleme, ekran görüntüsü, eşleşme oyunu ve yeni çıkanlardır.
+- Mod ve sahneler tek `SECENEKLER` dizisindedir; seçim ve ayarlar `localStorage arslanlife_muzik_ayar` içinde kalır. Şarkı satırında yalnız çal, ⭐ ve ⋯ durur, yeni işlem ⋯ menüsüne eklenir.
+- **Antrenman listesi** `antrenmanPlani()`: süre `getGunProgrami()`'dan, gebelikte `getHareketProgrami()`'dan gelir. Şarkıda `bolum` = isinma | agir | sakin. Gebelikte sert müzik istenmez.
+- **Zevk** `state.music.zevk`: `sanatci` ve `tur` puanları (dinledi, geçti, benzeri...), `ornek` (ekran görüntüsü), `engelli`. Favori ve "önerme" listeleri puana okurken katılır, ayrıca yazılmaz. Engel hem istekte hem `verifyCandidatePool` içinde uygulanır.
+- **Eşleşme oyunu** `shared.eslesme`: oylar `oy.{kişi}.{sıra}`; birleştirme kişi kişidir. İkisi bitince eşleşenler ortak listeye girer.
+- **Yeni çıkanlar**: iTunes `lookup` (sort=recent), son 60 gün, üç günde bir, sonuç yalnız telefonda saklanır.
+- Kullanıcı "anı şarkıları" fikrini istemedi.
+
 ## Ortak dizilerin birleşmesi (v8.14.1)
 - **`state.shared` altına yeni alan eklenince `firebase.js mergeSharedPayload` içinde de birleştir.** Birleşmeyen alan karşı telefona hiç ulaşmaz ve telefonlar birbirinin kaydını siler. Ortak şarkı listesi, şarkı/film gönderme, Usta Bob ve akıllı ev onaylarında bu hata vardı.
 - Ortak kayıttan silerken diziden çıkarma, `deleted: true` ve `updatedAt` yaz; okurken silinenleri ele.
