@@ -72,11 +72,18 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.49.0 | 23 Ara 2026 | Claude | Aynı işi yapan ekranlar birleşti: AI Koç, haftalık özet, Merak, model karşılaştırması, rozetler |
 | 8.48.0 | 23 Ara 2026 | Claude | Kart incelemesinden çıkan 18 hata; sağ kenar menüsü ve yüzen JARVIS düğmesi kalktı |
 | araçlar | 21 Ara 2026 | Claude | Güncelleyici v2, kalite kontrolü, sürüm aracı, AI kuralları (uygulama kodu değişmedi) |
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Birleşen ekranlar (v8.49.0)
+- 🧰 doğrudan Araçlar'ı açar. AI Koç, Aylık Karne, Haftalık Özet penceresi ve Kişisel'deki haftalık özet kalktı. "Haftamı özetle" JARVIS'in işi: `komuta.js` `haftaVerisi()` sayıları verir, `jarvis.js` `OZET` kuralı ile anlatır, önerdiği işler onaya düşer. Pazar 18:00'den sonra ana ekrandaki kutu sesli (`canliAc("hafta")`) ya da yazılı açar.
+- `merak.js` silindi. Kaydedilen bilgiler `merakTasi()` ile Akış'taki Cep Kütüphanem'e (`akis.saved`, kimlik `merak_*`) taşınır.
+- Hava tek kaynaktan gelir, model karşılaştırması yok. Mekan'da XP ve rozet yok. Fiyat Radarı'nda yapay zekâ fiyat tahmin etmez.
+- Vizyondakiler yalnız Etkinlik'te; Film oraya yönlendirir. Dolap tarifi yalnız Mutfak'ta.
 
 ## Hata paketi ve ortak yardımcılar (v8.48.0)
 - `ui.js`: `showToast` artık `undo: fn` kısayolunu da tanır. `sadeYazi` Türkçe harf farkını yok sayar (kategori, reyon, tekrar kontrolü bununla karşılaştırır). Arama kutusu olan ekran `odakKoruyarak(ciz)` ile yeniden çizilir, yoksa klavye kapanır.
@@ -125,11 +132,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
-| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
+| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js` | Bilgi ve haber akışı |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `enabiz.js`, `ilac.js` | Tahliller, ilaç hatırlatıcı |
-| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
+| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hafta verisi, tamirat asistanı, bitkiler |
 | `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |

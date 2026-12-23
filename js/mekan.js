@@ -1,9 +1,9 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=8.48.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.48.0";
+} from "./state.js?v=8.49.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.49.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.49.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.49.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -690,28 +690,13 @@ export function renderPlaces() {
     const uniqueRegions = [...new Set([...Object.keys(areaCounts), ...tripPlaces])];
     const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
     const maxCat = topCats[0]?.[1] || 1;
-    const score = visited.length * 10 + trips.length * 25 + uniqueRegions.length * 5;
-
-    const badges = [
-      { icon: "👣", name: "İlk Adım", desc: "En az 1 mekan keşfedildi", ok: visited.length >= 1 },
-      { icon: "🍽️", name: "Gurme Çift", desc: "5+ gidilen mekan", ok: visited.length >= 5 },
-      { icon: "🧭", name: "Şehir Kaşifi", desc: "15+ gidilen mekan", ok: visited.length >= 15 },
-      { icon: "👑", name: "Efsane Rehber", desc: "30+ gidilen mekan", ok: visited.length >= 30 },
-      { icon: "✈️", name: "Gezgin Ruhu", desc: "1+ seyahat planı", ok: trips.length >= 1 },
-      { icon: "🌍", name: "Dünya Turu", desc: "3+ seyahat rotası", ok: trips.length >= 3 },
-      { icon: "📍", name: "Bölge Avcısı", desc: "5+ farklı semt/şehir", ok: uniqueRegions.length >= 5 },
-      { icon: "⭐", name: "Yüksek Zevk", desc: "3+ favori (5★) mekan", ok: visited.filter(p => Number(p.rating) >= 5).length >= 3 }
-    ];
-    const unlockedCnt = badges.filter(b => b.ok).length;
-
     box.innerHTML = `
       <div class="card" style="border-color:rgba(34,211,238,0.4);background:linear-gradient(135deg,rgba(34,211,238,0.12),rgba(139,92,246,0.10));">
         <div class="row" style="margin-bottom:10px;">
           <div>
-            <div style="font-weight:800;font-size:16px;">🗺️ Kazı-Kazan Keşif Panomuz</div>
+            <div style="font-weight:800;font-size:16px;">🗺️ Gezdiğimiz yerler</div>
             <div class="muted" style="font-size:11.5px;">Gidilen mekanlar & seyahatlerden otomatik oluşur</div>
           </div>
-          <span class="badge cyan">✨ ${score} XP</span>
         </div>
         <div class="grid-3" style="gap:8px;text-align:center;">
           <div style="background:rgba(255,255,255,0.05);padding:10px 6px;border-radius:12px;">
@@ -731,20 +716,7 @@ export function renderPlaces() {
       </div>
 
       <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;">🏆 Keşif Rozetleri (${unlockedCnt}/${badges.length})</div>
-        </div>
-        <div class="grid-2" style="gap:8px;">
-          ${badges.map(b => `
-            <div style="padding:9px 10px;border-radius:12px;border:1px solid ${b.ok ? "rgba(16,185,129,0.45)" : "rgba(255,255,255,0.08)"};background:${b.ok ? "rgba(16,185,129,0.10)" : "rgba(255,255,255,0.02)"};opacity:${b.ok ? "1" : "0.52"};">
-              <div style="font-weight:700;font-size:13px;">${b.icon} ${b.name} ${b.ok ? "✓" : "🔒"}</div>
-              <div class="muted" style="font-size:11px;margin-top:2px;">${b.desc}</div>
-            </div>`).join("")}
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">📍 Kazınan Semtler & Rotalar (${uniqueRegions.length})</div>
+        <div style="font-weight:700;margin-bottom:8px;">📍 Semtler ve rotalar (${uniqueRegions.length})</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           ${uniqueRegions.map(r => `<span class="badge green" style="font-size:11px;">📍 ${escapeHtml(r)}${areaCounts[r] > 1 ? ` (${areaCounts[r]})` : ""}</span>`).join("") || `<div class="muted">Mekanlara semt/şehir ekledikçe veya seyahat oluşturdukça burada kazınan bölgeler açılır.</div>`}
         </div>

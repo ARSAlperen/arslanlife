@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.48.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.49.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -63,7 +63,7 @@
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
         <button id="homeWeatherPill" class="weather-pill-btn" title="Hava Durumu" onclick="openApp('hava')">⛅</button>
-        <button class="icon-btn" title="Araçlar, AI Koç & Raporlar" onclick="openQuickHubModal()">🧰</button>
+        <button class="icon-btn" title="Araçlar" onclick="openToolsModal('bilgi')">🧰</button>
         <button class="icon-btn" title="Hızlı Ara" onclick="openGlobalSearch()">🔍</button>
         <button class="icon-btn" onclick="openSettings()">⚙️</button>
       </div>
@@ -90,15 +90,14 @@
       <div id="jarvisPosta"></div>
       <div id="aksamKart"></div>
 
-      <!-- PAZAR AKŞAMI HAFTALIK AI ÖZET BANNER -->
+      <!-- PAZAR AKŞAMI: JARVIS İLE HAFTA SOHBETİ -->
       <div id="sundaySummaryBanner" class="card sunday-banner hidden">
-        <div class="row">
-          <div>
-            <div style="font-weight:700;font-size:13.5px;">🌅 Haftalık AI Özet Hazır</div>
-            <div class="muted" style="font-size:11.5px;">Spor, beslenme ve görevlerin haftalık analizi.</div>
-          </div>
-          <button class="btn btn-xs btn-amber" onclick="openWeeklySummaryModal(true)">Özet</button>
-          <button class="btn btn-xs btn-cyan" onclick="askJarvisQuick('Haftamı planla', 'ev')">🗓️ Planla</button>
+        <div style="font-weight:700;font-size:14.5px;">🌅 Haftayı konuşalım mı?</div>
+        <div class="muted" style="font-size:12.5px;margin:2px 0 10px;">Ne iyi gitti, gelecek haftanın tek önceliği ne?</div>
+        <div class="row" style="gap:8px;">
+          <button class="btn btn-sm btn-amber" style="flex:1;" onclick="haftaKonus(true)">🎙️ Konuş</button>
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="haftaKonus()">💬 Yaz</button>
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="askJarvisQuick('Haftamı planla', 'ev')">🗓️ Planla</button>
         </div>
       </div>
 
@@ -402,22 +401,6 @@
   <div id="jarvisPencere" class="modal-backdrop hidden" onclick="if(event.target===this)jarvisPencereKapat()"><div id="jarvisPencereGovde" class="modal"></div></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
 
-  <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
-  <div id="quickHubModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeQuickHubModal()">
-    <div class="modal">
-      <div class="row" style="margin-bottom:12px;">
-        <div style="font-size:16px;font-weight:700;">🧰 Araçlar & Raporlar</div>
-        <button class="icon-btn" onclick="closeQuickHubModal()">Kapat</button>
-      </div>
-      <div class="grid-2" style="gap:8px;">
-        <button class="btn btn-sm btn-cyan" style="padding:12px;" onclick="closeQuickHubModal();openToolsModal('bilgi')">🧰 Araçlar & Bilgi</button>
-        <button class="btn btn-sm btn-purple" style="padding:12px;" onclick="closeQuickHubModal();openCoachModal()">🤖 AI Koç</button>
-        <button class="btn btn-sm btn-amber" style="padding:12px;" onclick="closeQuickHubModal();openWeeklySummaryModal()">📊 Haftalık Özet</button>
-        <button class="btn btn-sm btn-green" style="padding:12px;" onclick="closeQuickHubModal();openMonthlyReportModal(0)">📈 Aylık Karne</button>
-      </div>
-    </div>
-  </div>
-
   <!-- GLOBAL SPOTLIGHT SEARCH MODAL -->
   <div id="searchModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGlobalSearch()">
     <div class="modal">
@@ -441,24 +424,12 @@
     </div>
   </div>
 
-  <!-- WEEKLY SUMMARY MODAL -->
-  <div id="weeklySummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWeeklySummaryModal()">
-    <div class="modal">
-      <div class="row" style="margin-bottom:12px;">
-        <div style="font-size:17px;font-weight:700;">📊 Haftalık AI Özet</div>
-        <button class="icon-btn" onclick="closeWeeklySummaryModal()">Kapat</button>
-      </div>
-      <div id="weeklySummaryBody"></div>
-    </div>
-  </div>
-
-  <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettings()">
     <div class="modal">
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.48.0 (23 Ara 16:49 — 18 hata düzeltmesi, kenar menü ve yüzen düğme kalktı)</span>
+          <span id="appVersionBadge" class="badge">v8.49.0 (23 Ara 16:54 — Aynı işi yapan ekranlar birleşti)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -822,28 +793,6 @@
     </div>
   </div>
 
-  <!-- ARSLANLIFE AI KOÇ MODAL -->
-  <div id="coachModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeCoachModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">🤖 ArslanLife Kişisel Koç</div>
-        <button class="icon-btn" onclick="closeCoachModal()">Kapat</button>
-      </div>
-      <div id="coachModalBody"></div>
-    </div>
-  </div>
-
-  <!-- AYLIK ARSLANLIFE KARNESİ MODAL -->
-  <div id="monthlyReportModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeMonthlyReportModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">📈 Aylık ArslanLife Karnesi</div>
-        <button class="icon-btn" onclick="closeMonthlyReportModal()">Kapat</button>
-      </div>
-      <div id="monthlyReportBody"></div>
-    </div>
-  </div>
-
   <div id="olayModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeZamanCizgisi()">
     <div class="modal-sheet">
       <div class="row" style="margin-bottom:8px;">
@@ -1026,9 +975,9 @@
     var bootQueue = [];
     var earlyFns = [
       "openSettings", "openNutritionFromHome", "openApp", "openBodyFromHome",
-      "quickAddWater", "openQuickHubModal", "openSearchModal", "openToolsModal",
-      "openCoachModal", "openMonthlyReportModal", "nextZeynepLoveNote",
-      "goHome", "goBack", "setHubFilter", "openWeeklySummaryModal",
+      "quickAddWater", "openSearchModal", "openToolsModal",
+      "nextZeynepLoveNote",
+      "goHome", "goBack", "setHubFilter",
       "jarvisGonder", "jarvisDinle"
     ];
     earlyFns.forEach(function(fnName){
@@ -1065,7 +1014,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.48.0" : "./js/app.js?v=8.48.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.49.0" : "./js/app.js?v=8.49.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1076,7 +1025,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.48.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.49.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

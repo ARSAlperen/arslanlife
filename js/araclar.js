@@ -1,16 +1,10 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.48.0";
-import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.48.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.49.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.48.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
-import { callGemini } from "./gemini.js?v=8.48.0";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.48.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.48.0";
-import { getPendingTasks } from "./liste.js?v=8.48.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.48.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.48.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.48.0";
+} from "./state.js?v=8.49.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.49.0";
+import { callGemini } from "./gemini.js?v=8.49.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.49.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -65,16 +59,10 @@ let scannerImageMime = "image/jpeg";
 let scannerBusy = false;
 let scannerResult = "";
 
-let coachMessages = []; // { role: "user" | "ai", text: string }
-let coachBusy = false;
-
-let reportMonthOffset = 0; // 0 = current month, -1 = previous month
-
 // ================= 1. HIZLI ARAÇLAR MODAL =================
 export function openToolsModal(tab = "bilgi") {
   registerIlacHooks({ onChange: renderToolsModal });
-  registerMerakHooks({ onChange: renderToolsModal });
-  currentToolsTab = ["bilgi", "ilac", "merak", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
+  currentToolsTab = ["bilgi", "ilac", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
   document.getElementById("toolsModal")?.classList.remove("hidden");
   renderToolsModal();
 }
@@ -84,7 +72,7 @@ export function closeToolsModal() {
 }
 
 export function setToolsTab(tab) {
-  currentToolsTab = ["bilgi", "ilac", "merak", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
+  currentToolsTab = ["bilgi", "ilac", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
   renderToolsModal();
 }
 
@@ -529,7 +517,6 @@ function renderToolsModal() {
     <div class="tab-bar" style="margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;">
       <button class="tab-btn ${currentToolsTab === "bilgi" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('bilgi')">⚡ Bilgi</button>
       <button class="tab-btn ${currentToolsTab === "ilac" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('ilac')">💊 İlaçlar</button>
-      <button class="tab-btn ${currentToolsTab === "merak" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('merak')">🧠 Merak</button>
       <button class="tab-btn ${currentToolsTab === "park" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('park')">🚗 Park</button>
       <button class="tab-btn ${currentToolsTab === "tarayici" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('tarayici')">✨ Tarayıcı</button>
       <button class="tab-btn ${currentToolsTab === "cark" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('cark')">🎲 Çark</button>
@@ -568,8 +555,6 @@ function renderToolsModal() {
       </div>`;
   } else if (currentToolsTab === "ilac") {
     box.innerHTML = tabsHtml + renderIlacDolabiHtml();
-  } else if (currentToolsTab === "merak") {
-    box.innerHTML = tabsHtml + renderMerakAkisiHtml();
   } else if (currentToolsTab === "park") {
     const pin = state.shared.parkingPin;
     const elapsedTxt = pin?.savedAt ? (() => {
@@ -607,7 +592,6 @@ function renderToolsModal() {
           : "Sözleşme maddesini yapıştır veya fotoğrafını çek...";
     box.innerHTML = tabsHtml + `
       <div class="chip-row" style="margin-bottom:8px;">
-        <div class="chip" onclick="dolapAc()">🥗 Dolap Tarifi</div>
         <div class="chip ${scannerMode === "urun" ? "active" : ""}" onclick="setScannerMode('urun')">⚖️ Ürün Danışmanı</div>
         <div class="chip ${scannerMode === "secondhand" ? "active" : ""}" onclick="setScannerMode('secondhand')">🏷️ 2. El İlan</div>
         <div class="chip ${scannerMode === "sozlesme" ? "active" : ""}" onclick="setScannerMode('sozlesme')">📄 Sözleşme Riski</div>
@@ -720,196 +704,4 @@ function renderToolsModal() {
         ${customCnt ? `<div class="muted" style="font-size:11px;margin-top:6px;">Havuzda kendi eklediğin ${customCnt} özel fikir de var.</div>` : ""}`;
     }
   }
-}
-
-// ================= 2. BAĞLAM BİLEN ARSLANLIFE KOÇ SOHBETİ =================
-function buildLiveCoachContext() {
-  const ws = getWeeklyStats();
-  const st = getWeeklyStreak();
-  const { totals } = getDayNutrition(todayISO());
-  const ym = todayISO().slice(0, 7);
-  const monthSpend = (state.shared.expenses || [])
-    .filter(e => !e.deleted && (e.date || "").startsWith(ym))
-    .reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const pendingShared = getPendingTasks().slice(0, 6).map(t => t.text);
-  const pendingPersonal = (state.personalTasks || []).filter(t => !t.done).slice(0, 6).map(t => t.text);
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()].slice(0, 5).map(a => `${a.title} (${a.badge})`);
-  return {
-    user: profileDisplayName(),
-    today: todayISO(),
-    gymThisWeek: `${ws.total}/${ws.targetTotal}`,
-    gymStreakWeeks: st.streak,
-    nutritionToday: {
-      kcal: Math.round(totals?.kcal || 0),
-      targetKcal: gunHedefi().kcal || 2200,
-      protein: Math.round(totals?.protein || 0),
-      targetProtein: gunHedefi().protein || 150,
-      waterMl: totals?.waterMl || 0
-    },
-    monthSpendTL: Math.round(monthSpend),
-    pendingSharedTasks: pendingShared,
-    pendingPersonalTasks: pendingPersonal,
-    upcomingAlerts: alerts
-  };
-}
-
-export function openCoachModal() {
-  document.getElementById("coachModal")?.classList.remove("hidden");
-  renderCoachModal();
-}
-
-export function closeCoachModal() {
-  document.getElementById("coachModal")?.classList.add("hidden");
-}
-
-export function clearCoachChat() {
-  coachMessages = [];
-  renderCoachModal();
-}
-
-export async function sendCoachMessage(presetText = "") {
-  if (coachBusy) return;
-  const inp = document.getElementById("coachInput");
-  const text = (presetText || inp?.value || "").trim();
-  if (!text) return;
-  if (!state.config?.geminiKey) {
-    showToast("AI Koç için Ayarlar'dan Gemini API anahtarını ekle.", { type: "error" });
-    return;
-  }
-  if (inp) inp.value = "";
-  coachMessages.push({ role: "user", text });
-  coachBusy = true;
-  renderCoachModal();
-
-  try {
-    const ctx = buildLiveCoachContext();
-    const recentHistory = coachMessages.slice(-6).map(m => `${m.role === "user" ? "Kullanıcı" : "Koç"}: ${m.text}`).join("\n");
-    const prompt = `Sen ArslanLife kişisel yaşam koçusun. Kullanıcıyla samimi, kısa, aksiyon odaklı ve yargılamayan bir Türkçe ile konuş (en fazla 6-8 satır).
-Kullanıcının CANLI güncel verileri: ${JSON.stringify(ctx)}
-Son sohbet akışı:
-${recentHistory}
-Koç olarak doğrudan, somut ve veriye dayalı yanıt ver.`;
-    const res = await callGemini([{ text: prompt }], false);
-    coachMessages.push({ role: "ai", text: (typeof res === "string" && res.trim()) ? res.trim() : "Şu an yanıt üretemedim." });
-  } catch (e) {
-    coachMessages.push({ role: "ai", text: "⚠️ Bağlantı hatası: " + (e.message || "tekrar dene") });
-  } finally {
-    coachBusy = false;
-    renderCoachModal();
-  }
-}
-
-function renderCoachModal() {
-  const box = document.getElementById("coachModalBody");
-  if (!box) return;
-  const starters = [
-    "Bu haftayı nasıl toparlayayım?",
-    "Kalan makroma göre akşam ne yiyeyim?",
-    "Bugün en kritik 2 adımım ne olsun?"
-  ];
-  box.innerHTML = `
-    <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Son 7 gün spor, beslenme, bütçe ve görev verilerini canlı okuyarak sana özel öneri verir.</div>
-    ${!coachMessages.length ? `
-      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
-        ${starters.map(s => `<button class="btn btn-sm btn-ghost" style="text-align:left;" data-q="${escapeHtml(s)}" onclick="sendCoachMessage(this.dataset.q)">💬 ${escapeHtml(s)}</button>`).join("")}
-      </div>` : `
-      <div style="max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:2px;">
-        ${coachMessages.map(m => `
-          <div style="align-self:${m.role === "user" ? "flex-end" : "flex-start"};max-width:90%;padding:8px 11px;border-radius:12px;font-size:12.5px;line-height:1.45;white-space:pre-wrap;background:${m.role === "user" ? "rgba(59,130,246,0.28)" : "rgba(255,255,255,0.06)"};border:1px solid ${m.role === "user" ? "rgba(59,130,246,0.45)" : "rgba(255,255,255,0.1)"};">
-            ${escapeHtml(m.text)}
-          </div>`).join("")}
-        ${coachBusy ? `<div class="muted" style="font-size:12px;">🤖 Düşünüyor...</div>` : ""}
-      </div>`}
-    <div class="row" style="gap:6px;">
-      <input id="coachInput" placeholder="Koça bir şey sor..." style="margin:0;flex:1;font-size:13px;" onkeydown="if(event.key==='Enter')sendCoachMessage()" />
-      <button class="btn btn-sm btn-purple" ${coachBusy ? "disabled" : ""} onclick="sendCoachMessage()">Gönder</button>
-    </div>
-    ${coachMessages.length ? `<button class="btn btn-xs btn-ghost" style="margin-top:8px;width:100%;" onclick="clearCoachChat()">Sohbeti Temizle</button>` : ""}`;
-}
-
-// ================= 3. AYLIK ARSLANLIFE KARNESİ =================
-function computeMonthlyReport(offset = 0) {
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() + offset);
-  const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  const label = d.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
-
-  const workouts = (state.spor?.history || []).filter(w => (w.date || "").startsWith(ym));
-  const totalVolKg = workouts.reduce((sum, w) => {
-    const sets = w.exercises ? w.exercises.flatMap(ex => ex.sets || []) : [];
-    return sum + sets.reduce((s2, st) => s2 + ((Number(st.kg) || 0) * (Number(st.reps) || 0)), 0);
-  }, 0);
-
-  const nutDays = Object.entries(state.spor?.nutrition?.days || {}).filter(([k]) => k.startsWith(ym));
-  const avgWaterL = nutDays.length
-    ? (nutDays.reduce((s, [, v]) => s + (Number(v.waterMl) || 0), 0) / nutDays.length / 1000).toFixed(1)
-    : "0.0";
-
-  const expenses = (state.shared.expenses || []).filter(e => !e.deleted && (e.date || "").startsWith(ym));
-  const totalSpend = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-
-  const watchedFilms = (state.films || []).filter(f => f && !f.deleted && f.status === "izledim").length;
-  const visitedPlaces = (state.places || []).filter(p => !p.deleted && p.status !== "wishlist").length;
-  const streak = getWeeklyStreak().streak;
-
-  return { ym, label, workoutCount: workouts.length, totalVolKg: Math.round(totalVolKg), avgWaterL, totalSpend: Math.round(totalSpend), expenseCount: expenses.length, watchedFilms, visitedPlaces, streak };
-}
-
-export function openMonthlyReportModal(offset = 0) {
-  reportMonthOffset = offset;
-  document.getElementById("monthlyReportModal")?.classList.remove("hidden");
-  renderMonthlyReportModal();
-}
-
-export function closeMonthlyReportModal() {
-  document.getElementById("monthlyReportModal")?.classList.add("hidden");
-}
-
-export function setMonthlyReportOffset(offset) {
-  reportMonthOffset = offset;
-  renderMonthlyReportModal();
-}
-
-export function shareMonthlyReportWhatsApp() {
-  const r = computeMonthlyReport(reportMonthOffset);
-  const txt = `📈 ArslanLife ${r.label} Karnesi\n\n🏋️ Spor: ${r.workoutCount} antrenman • ${r.totalVolKg.toLocaleString("tr-TR")} kg hacim (🔥 ${r.streak} hf seri)\n💧 Ortalama Su: ${r.avgWaterL} L/gün\n💸 Toplam Harcama: ${r.totalSpend.toLocaleString("tr-TR")} ₺ (${r.expenseCount} işlem)\n🎬 İzlenen Film: ${r.watchedFilms} • 📍 Toplam Keşfedilen Mekan: ${r.visitedPlaces}`;
-  shareViaWhatsApp(txt);
-}
-
-function renderMonthlyReportModal() {
-  const box = document.getElementById("monthlyReportBody");
-  if (!box) return;
-  const r = computeMonthlyReport(reportMonthOffset);
-  box.innerHTML = `
-    <div class="chip-row" style="margin-bottom:10px;">
-      <div class="chip ${reportMonthOffset === 0 ? "active" : ""}" onclick="setMonthlyReportOffset(0)">Bu Ay</div>
-      <div class="chip ${reportMonthOffset === -1 ? "active" : ""}" onclick="setMonthlyReportOffset(-1)">Geçen Ay</div>
-    </div>
-    <div style="text-align:center;margin-bottom:12px;">
-      <div style="font-size:17px;font-weight:800;text-transform:capitalize;">📈 ${escapeHtml(r.label)} Karnesi</div>
-      <div class="muted" style="font-size:11.5px;">${escapeHtml(profileDisplayName())} • ArslanLife Ay Özeti</div>
-    </div>
-    <div class="grid-2" style="gap:8px;margin-bottom:12px;">
-      <div class="card" style="margin:0;padding:10px;text-align:center;">
-        <div style="font-size:20px;font-weight:800;color:#6ee7b7;">${r.workoutCount}</div>
-        <div class="muted" style="font-size:11px;">🏋️ Antrenman${r.streak ? ` (🔥 ${r.streak} hf)` : ""}</div>
-      </div>
-      <div class="card" style="margin:0;padding:10px;text-align:center;">
-        <div style="font-size:20px;font-weight:800;color:#67e8f9;">${r.totalVolKg.toLocaleString("tr-TR")} kg</div>
-        <div class="muted" style="font-size:11px;">💪 Toplam Tonaj</div>
-      </div>
-      <div class="card" style="margin:0;padding:10px;text-align:center;">
-        <div style="font-size:20px;font-weight:800;color:#fda4af;">${r.totalSpend.toLocaleString("tr-TR")} ₺</div>
-        <div class="muted" style="font-size:11px;">💸 Harcama (${r.expenseCount} işlem)</div>
-      </div>
-      <div class="card" style="margin:0;padding:10px;text-align:center;">
-        <div style="font-size:20px;font-weight:800;color:#c4b5fd;">${r.avgWaterL} L</div>
-        <div class="muted" style="font-size:11px;">💧 Günlük Ort. Su</div>
-      </div>
-    </div>
-    <div class="card" style="margin:0 0 12px;padding:10px 12px;font-size:12.5px;">
-      🎬 İzlediğin film ve dizi: <b>${r.watchedFilms}</b> • 📍 Gittiğiniz mekan: <b>${r.visitedPlaces}</b>
-    </div>
-    <button class="btn btn-green" style="width:100%;" onclick="shareMonthlyReportWhatsApp()">💬 WhatsApp'tan Zeynep'le Paylaş</button>`;
 }

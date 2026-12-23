@@ -1,14 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.48.0";
-import { evKancasi } from "./akilliev.js?v=8.48.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.49.0";
+import { evKancasi } from "./akilliev.js?v=8.49.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.48.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.48.0";
-import { sendNtfy } from "./notify.js?v=8.48.0";
-import { faturaVadesi } from "./brifing.js?v=8.48.0";
-import { logOlay } from "./olaylar.js?v=8.48.0";
+} from "./state.js?v=8.49.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.49.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.49.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.49.0";
+import { sendNtfy } from "./notify.js?v=8.49.0";
+import { faturaVadesi } from "./brifing.js?v=8.49.0";
+import { logOlay } from "./olaylar.js?v=8.49.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -963,7 +963,6 @@ SADECE geçerli bir JSON nesnesi döndür (başka metin ekleme):
       "name": "Tam marka ve model adı (örn: Dyson V15 Detect Absolute)",
       "brand": "Marka",
       "specs": "Kısa ayırt edici teknik özellikler (örn: 240 AW • Lazer başlık • 60 dk)",
-      "estPriceTL": 28500,
       "wikiQuery": "İngilizce görsel arama terimi (örn: Dyson V15 vacuum cleaner)",
       "akakceQuery": "Akakçe arama terimi (örn: Dyson V15 Detect Absolute)",
       "categoryIcon": "🎧"
@@ -971,7 +970,6 @@ SADECE geçerli bir JSON nesnesi döndür (başka metin ekleme):
   ]
 }
 Kurallar:
-- estPriceTL: Türkiye tahmini güncel piyasa fiyatı (sadece tam sayı, TL).
 - wikiQuery: Wikimedia/Wikipedia'da ürünün fotoğrafını bulabilecek temiz İngilizce ürün adı.
 - En fazla 4 aday döndür.`;
 
@@ -986,7 +984,6 @@ Kurallar:
         name: String(c.name || query).trim(),
         brand: String(c.brand || "").trim(),
         specs: String(c.specs || "").trim(),
-        estPriceTL: Number(c.estPriceTL) || 0,
         akakceQuery: String(c.akakceQuery || c.name || query).trim(),
         categoryIcon: String(c.categoryIcon || "🏷️"),
         image: img
@@ -1035,7 +1032,7 @@ export function selectProductCandidate(idx) {
     name: c.name,
     specs: c.specs,
     targetPrice: targetNum,
-    estPrice: c.estPriceTL || 0,
+    estPrice: 0,
     image: c.image || "",
     categoryIcon: c.categoryIcon || "🏷️",
     akakceQuery: c.akakceQuery || c.name,
@@ -1174,7 +1171,6 @@ function renderPriceRadarTab() {
                      <div style="font-weight:700;font-size:13.5px;line-height:1.25;">${escapeHtml(c.name)}</div>
                      ${c.specs ? `<div class="muted" style="font-size:11.5px;margin-top:2px;line-height:1.3;">${escapeHtml(c.specs)}</div>` : ""}
                      <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;">
-                       ${c.estPriceTL ? `<span class="badge cyan" style="font-size:11px;">~${Number(c.estPriceTL).toLocaleString("tr-TR")} ₺</span>` : ""}
                        <a href="${akUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost" style="text-decoration:none;">🔗 Akakçe</a>
                        <button class="btn btn-xs btn-green" style="margin-left:auto;" onclick="selectProductCandidate(${idx})">🎯 Bunu Takip Et</button>
                      </div>
@@ -1218,7 +1214,7 @@ function renderPriceRadarTab() {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center;">
                   ${curPrice > 0
                     ? `<span class="badge ${hitTarget ? "green" : "cyan"}">${curPrice.toLocaleString("tr-TR")} ₺</span>`
-                    : (item.estPrice ? `<span class="badge">~${Number(item.estPrice).toLocaleString("tr-TR")} ₺ (tarama bekleniyor)</span>` : `<span class="badge">Tarama bekleniyor</span>`)}
+                    : `<span class="badge">Tarama bekleniyor</span>`}
                   ${target > 0 ? `<span class="badge amber">🎯 Hedef: ${target.toLocaleString("tr-TR")} ₺</span>` : ""}
                   ${hitTarget ? `<span class="badge green">🔥 Hedef Altı!</span>` : ""}
                   ${isDip ? `<span class="badge purple">🏆 Tarihi Dip</span>` : ""}
@@ -1339,4 +1335,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.48.0";
+export * from "./akilliev.js?v=8.49.0";

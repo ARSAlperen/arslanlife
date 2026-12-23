@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.48.0";
+import { rutinGunuMu } from "./brifing.js?v=8.49.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.48.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.48.0";
-import { sendNtfy } from "./notify.js?v=8.48.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.48.0";
-import { logOlay } from "./olaylar.js?v=8.48.0";
-import { callGemini } from "./gemini.js?v=8.48.0";
+} from "./state.js?v=8.49.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.49.0";
+import { sendNtfy } from "./notify.js?v=8.49.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.49.0";
+import { logOlay } from "./olaylar.js?v=8.49.0";
+import { callGemini } from "./gemini.js?v=8.49.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -296,7 +296,7 @@ export function copyPersonalAiBox() {
   }
 }
 
-export async function generatePersonalAiPlan(mode) {
+export async function generatePersonalAiPlan() {
   if (kisiselAiBusy) return;
   const notes = state.personalNotes || [];
   const tasks = state.personalTasks || [];
@@ -308,17 +308,11 @@ export async function generatePersonalAiPlan(mode) {
   }
 
   kisiselAiBusy = true;
-  kisiselAiTitle = mode === "weekly" ? "📊 Haftalık İş & Fikir Özeti" : "✨ Bugünün Odak Planı";
+  kisiselAiTitle = "✨ Bugünün Odak Planı";
   kisiselAiText = "⏳ Hazırlanıyor...";
   renderSharedList();
 
   const buildLocalFallback = () => {
-    if (mode === "weekly") {
-      const doneList = doneTasks.slice(0, 8).map(t => `• [${t.tag || "İş"}] ${t.text}`).join("\n");
-      const openList = openTasks.slice(0, 8).map(t => `• [${t.tag || "İş"}] ${t.text}`).join("\n");
-      const noteList = notes.slice(0, 6).map(n => `• [${n.tag || "Not"}] ${n.text}`).join("\n");
-      return `Tamamlananlar (${doneTasks.length}):\n${doneList || "• Henüz tamamlanan yok"}\n\nDevam Edenler (${openTasks.length}):\n${openList || "• Açık görev yok"}\n\nSon Notlar (${notes.length}):\n${noteList || "• Not yok"}`;
-    }
     const top3 = openTasks.slice(0, 3).map((t, i) => `${i + 1}. [${t.tag || "İş"}] ${t.text}`).join("\n");
     const ideas = notes.slice(0, 2).map(n => `• [${n.tag || "Not"}] ${n.text}`).join("\n");
     return `🎯 Bugün İlk 3 Odak:\n${top3 || "• Açık kişisel görev yok — harikasın!"}\n\n💡 Aklında Olsun:\n${ideas || "• Yeni not ekleyebilirsin."}`;
@@ -335,9 +329,7 @@ export async function generatePersonalAiPlan(mode) {
       doneTasks: doneTasks.slice(0, 20).map(t => ({ tag: t.tag, text: t.text })),
       recentNotes: notes.slice(0, 20).map(n => ({ tag: n.tag, text: n.text }))
     };
-    const promptText = mode === "weekly"
-      ? `Türkçe, net ve profesyonel bir haftalık özet yaz (en fazla 10 kısa madde). Kullanıcının kişisel iş/fikir notları ve görevleri: ${JSON.stringify(payload)}. Bölümler: 1) Tamamlananlar / İlerleme, 2) Önümüzdeki Odak, 3) Öne Çıkan Fikirler. Markdown tablosu kullanma, direkt düz metin ve madde işareti kullan.`
-      : `Türkçe, motive edici ve kısa bir günlük odak planı çıkar (en fazla 8 satır). Kullanıcının açık kişisel görevleri ve son notları: ${JSON.stringify(payload)}. Bugün en kritik 3 önceliği sırala (1-2-3) ve notlardan aksiyona dönebilecek 1 küçük öneri ekle. Düz metin kullan.`;
+    const promptText = `Türkçe, motive edici ve kısa bir günlük odak planı çıkar (en fazla 8 satır). Kullanıcının açık kişisel görevleri ve son notları: ${JSON.stringify(payload)}. Bugün en kritik 3 önceliği sırala (1-2-3) ve notlardan aksiyona dönebilecek 1 küçük öneri ekle. Düz metin kullan.`;
 
     const res = await callGemini([{ text: promptText }], false);
     const out = typeof res === "string" ? res.trim() : "";
@@ -1249,9 +1241,8 @@ function renderSharedListInner(box) {
           <button class="btn btn-sm ${kisiselSubTab === "notlar" ? "btn-purple" : "btn-ghost"}" onclick="setKisiselSubTab('notlar')">🗒️ Notlar (${notes.length})</button>
           <button class="btn btn-sm ${kisiselSubTab === "gorevler" ? "btn-green" : "btn-ghost"}" onclick="setKisiselSubTab('gorevler')">✅ Görevler (${openTasksCnt})</button>
         </div>
-        <div class="grid-2" style="gap:6px;">
-          <button class="btn btn-xs btn-cyan" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan('today')">✨ Günü Planla</button>
-          <button class="btn btn-xs btn-ghost" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan('weekly')">📊 Haftalık Özet</button>
+        <div>
+          <button class="btn btn-xs btn-cyan" style="width:100%;" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan()">✨ Günü Planla</button>
         </div>
       </div>
       ${kisiselAiText ? `

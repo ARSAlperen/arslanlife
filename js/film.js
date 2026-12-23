@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.48.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
-import { haberKonuMu } from "./suzgec.js?v=8.48.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.48.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.48.0";
+} from "./state.js?v=8.49.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.49.0";
+import { haberKonuMu } from "./suzgec.js?v=8.49.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.49.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.49.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -24,10 +24,8 @@ let filmListQuery = "";
 let filmListSort = "recent"; // recent | myRate | tmdb | runtime
 let filmBatchRefreshing = false;
 
-// Trending & Vizyon state
-let trendingTab = "trending"; // "trending" | "vizyon"
+// Haftanın trendleri
 let trendingItems = [];
-let vizyonItems = [];
 let trendingLoading = false;
 // Önerilen listeler ortak süzgeçten geçer; kişinin kendi aramasına dokunulmaz.
 const uygun = (x) => !haberKonuMu(`${x.title || x.name || ""}. ${x.original_title || x.original_name || ""}. ${x.overview || ""}`);
@@ -135,7 +133,7 @@ export function setFilmTab(tab) {
     loadTasteDeck();
   }
   if (currentFilmTab === "oner" && !trendingLoaded && state.config.tmdbKey) {
-    loadTrendingAndVizyon();
+    loadTrending();
   }
 }
 
@@ -1094,24 +1092,15 @@ export async function replaceFilmRec(idx, dislike = false) {
   });
 }
 
-// ================= TRENDING & TR VİZYON (#23) =================
-export function setTrendingTab(t) {
-  trendingTab = t === "vizyon" ? "vizyon" : "trending";
-  renderFilm();
-}
-
-export async function loadTrendingAndVizyon(force = false) {
+// ================= TRENDLER (#23) =================
+export async function loadTrending(force = false) {
   if (trendingLoading || (!force && trendingLoaded) || !state.config.tmdbKey) return;
   trendingLoading = true;
   renderFilm();
   const key = encodeURIComponent(state.config.tmdbKey);
   try {
-    const [rT, rV] = await Promise.all([
-      fetchWithTimeout(`https://api.themoviedb.org/3/trending/all/week?api_key=${key}&language=tr-TR`, {}, 6500),
-      fetchWithTimeout(`https://api.themoviedb.org/3/movie/now_playing?api_key=${key}&language=tr-TR&region=TR`, {}, 6500)
-    ]);
+    const rT = await fetchWithTimeout(`https://api.themoviedb.org/3/trending/all/week?api_key=${key}&language=tr-TR`, {}, 6500);
     const dT = await rT.json();
-    const dV = await rV.json();
     const mapItem = (x, fallbackType) => ({
       id: x.id,
       title: x.title || x.name || "",
@@ -1122,7 +1111,6 @@ export async function loadTrendingAndVizyon(force = false) {
       overview: x.overview || ""
     });
     trendingItems = (dT.results || []).filter(x => (x.media_type === "movie" || x.media_type === "tv") && uygun(x)).slice(0, 10).map(x => mapItem(x, "movie"));
-    vizyonItems = (dV.results || []).filter(uygun).slice(0, 10).map(x => mapItem(x, "movie"));
     trendingLoaded = true;
   } catch {}
   trendingLoading = false;
@@ -1748,7 +1736,7 @@ export function renderFilm() {
       }
     }
 
-    const activeFeed = trendingTab === "vizyon" ? vizyonItems : trendingItems;
+    const activeFeed = trendingItems;
 
     box.innerHTML = `
       <div class="card" style="border-color:rgba(245,158,11,0.35);">
@@ -1875,13 +1863,12 @@ export function renderFilm() {
 
       <div class="card" style="margin-top:10px;">
         <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;font-size:13.5px;">🔥 Haftanın Trendleri &amp; TR Vizyon</div>
+          <div style="font-weight:700;font-size:13.5px;">🔥 Haftanın Trendleri</div>
           <div class="row" style="gap:4px;">
-            <button class="btn btn-xs ${trendingTab === "trending" ? "btn-purple" : "btn-ghost"}" onclick="setTrendingTab('trending')">🔥 Trend</button>
-            <button class="btn btn-xs ${trendingTab === "vizyon" ? "btn-purple" : "btn-ghost"}" onclick="setTrendingTab('vizyon')">🎟️ Vizyon</button>
+            <button class="btn btn-xs btn-ghost" onclick="openApp('etkinlik');setEtkinlikTab('vizyon')">🎟️ Vizyondakiler</button>
           </div>
         </div>
-        ${!state.config.tmdbKey ? `<div class="muted" style="font-size:12px;">Trend ve vizyon akışı için Ayarlar'dan TMDB anahtarı ekle.</div>` : (
+        ${!state.config.tmdbKey ? `<div class="muted" style="font-size:12px;">Trendler için Ayarlar'dan TMDB anahtarı ekle.</div>` : (
           trendingLoading ? `<div class="muted" style="font-size:12px;">Yükleniyor...</div>` : (
             activeFeed.length ? `
               <div class="film-hscroll">
@@ -1898,7 +1885,7 @@ export function renderFilm() {
                       </div>
                     </div>`;
                 }).join("")}
-              </div>` : `<button class="btn btn-xs btn-ghost" style="width:100%;" onclick="loadTrendingAndVizyon(true)">🔄 Trendleri Yükle</button>`
+              </div>` : `<button class="btn btn-xs btn-ghost" style="width:100%;" onclick="loadTrending(true)">🔄 Trendleri Yükle</button>`
           )
         )}
       </div>

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.48.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.49.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.48.0 (23 Ara 16:49 — 18 hata düzeltmesi, kenar menü ve yüzen düğme kalktı)";
+export const APP_VERSION = "8.49.0 (23 Ara 16:54 — Aynı işi yapan ekranlar birleşti)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -303,6 +303,22 @@ export let state = (() => {
 export function replaceState(newState) {
   state = normalizeState(newState);
   saveLocal();
+}
+
+// Merak kartları kalktı: kaydedilen bilgiler Akış'taki Cep Kütüphanem'e taşınır. Taşınan varsa true döner.
+const MERAK_TUR = { Bilim: "bilim", Uzay: "bilim", Tarih: "tarih", Teknoloji: "teknoloji", Ekonomi: "ekonomi" };
+export function merakTasi() {
+  const l = state.curiosity?.favorites || [];
+  if (!l.length) return false;
+  const eski = (state.akis.saved ||= []);
+  l.forEach(k => {
+    const id = `merak_${k.id}`;
+    if (!k.title || eski.some(x => x.id === id)) return;
+    eski.push({ id, category: MERAK_TUR[k.topic] || "ilginc", title: k.title, summary: k.body || "", why: k.takeaway || "", tags: [k.topic].filter(Boolean), source: "Merak kartı", savedAt: Date.parse(k.savedAt || "") || 0 });
+  });
+  state.curiosity = { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" };
+  saveLocal();
+  return true;
 }
 
 export const kisiselVeriVar = () => [state.spor.history, state.spor.weights, state.spor.bodyLogs, state.films, state.music.favorites, state.ps5.games, state.personalNotes, state.personalTasks, state.bloodTests, state.jarvis?.messages, Object.keys(state.spor.nutrition.days || {})].some(l => l?.length);

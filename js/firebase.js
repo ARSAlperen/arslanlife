@@ -41,9 +41,9 @@ async function ensureFirebaseSdk() {
 }
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
-  mergeById, mergeDateMap, mekanDuzelt
-} from "./state.js?v=8.48.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.48.0";
+  mergeById, mergeDateMap, mekanDuzelt, merakTasi
+} from "./state.js?v=8.49.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.49.0";
 
 let db = null;
 let authUid = "";
@@ -732,6 +732,7 @@ export async function initFirebase() {
               topic: String(data.curiosity.topic || "Karışık")
             };
           }
+          if (merakTasi()) state.meta.dirtyPersonal = true;
           if (data.ntfyTopic && !state.config.ntfyTopic) state.config.ntfyTopic = data.ntfyTopic;
           if (data.appIcon === "japonya" || data.appIcon === "retro") {
             state.config.appIcon = data.appIcon;

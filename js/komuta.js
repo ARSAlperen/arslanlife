@@ -1,100 +1,40 @@
-// Pazar akşamı haftalık özet. Eski "Dağıt" kutusu JARVIS ile birleşti (js/jarvis.js).
-import {
-  state, saveLocal, todayISO, getStartOfWeekISO, profileDisplayName, escapeHtml
-} from "./state.js?v=8.48.0";
-import { callGemini } from "./gemini.js?v=8.48.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.48.0";
-import { getWeeklyStats } from "./spor.js?v=8.48.0";
-import { getHaftaRaporu } from "./program.js?v=8.48.0";
-import { getPendingTasks } from "./liste.js?v=8.48.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.48.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.48.0";
+// Hafta sohbeti: pazar akşamı kutusu ve JARVIS'in "Haftamı özetle" isteğine verdiği veri. Özeti JARVIS anlatır (yazılı ya da sesli).
+import { state, saveLocal, todayISO, getStartOfWeekISO } from "./state.js?v=8.49.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.49.0";
+import { getWeeklyStats } from "./spor.js?v=8.49.0";
+import { getHaftaRaporu } from "./program.js?v=8.49.0";
+import { getPendingTasks } from "./liste.js?v=8.49.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.49.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.49.0";
 
 export function checkSundaySummaryBanner() {
-  const el = document.getElementById("sundaySummaryBanner");
-  if (!el) return;
-  const now = new Date();
-  const isSundayEvening = now.getDay() === 0 && now.getHours() >= 18;
-  const alreadyDoneToday = state.meta.lastWeeklySummary?.date === todayISO();
-  el.classList.toggle("hidden", !(isSundayEvening && !alreadyDoneToday));
+  const simdi = new Date(), pazar = simdi.getDay() === 0 && simdi.getHours() >= 18;
+  document.getElementById("sundaySummaryBanner")?.classList.toggle("hidden", !(pazar && state.meta.lastWeeklySummary?.date !== todayISO()));
 }
 
-export function closeWeeklySummaryModal() {
-  document.getElementById("weeklySummaryModal")?.classList.add("hidden");
-}
-
-export async function openWeeklySummaryModal(autoGenerate = false) {
-  const modal = document.getElementById("weeklySummaryModal");
-  const body = document.getElementById("weeklySummaryBody");
-  if (!modal || !body) return;
-  modal.classList.remove("hidden");
-
-  if (!autoGenerate && state.meta.lastWeeklySummary?.text) {
-    body.innerHTML = `
-      <div class="muted" style="margin-bottom:8px;">Son özet: ${escapeHtml(state.meta.lastWeeklySummary.date)}</div>
-      <div class="section-box summary-prose">${escapeHtml(state.meta.lastWeeklySummary.text)}</div>
-      <button class="btn btn-purple" onclick="generateWeeklySummary()">✨ Güncel Haftalık Özet Üret</button>`;
-    return;
-  }
-  await generateWeeklySummary();
-}
-
-export async function generateWeeklySummary() {
-  const body = document.getElementById("weeklySummaryBody");
-  if (!body) return;
-  body.innerHTML = `<div class="muted">🤖 Haftalık spor, beslenme, görev ve yaklaşan kayıtlar analiz ediliyor...</div>`;
-
-  const start = getStartOfWeekISO();
-  const ws = getWeeklyStats();
-  const weekWorkouts = state.spor.history.filter(h => h.date >= start);
-  const totalVol = weekWorkouts.reduce((s, h) => s + (h.volumeKg || 0), 0);
-
-  // Average nutrition over days logged this week
-  const nutDays = Object.entries(state.spor.nutrition.days || {}).filter(([d]) => d >= start);
-  let sumKcal = 0, sumProt = 0, sumWater = 0;
-  nutDays.forEach(([, dayObj]) => {
-    sumWater += dayObj.waterMl || 0;
-    (dayObj.meals || []).forEach(m => { sumKcal += Number(m.kcal) || 0; sumProt += Number(m.protein) || 0; });
-  });
-  const avgKcal = nutDays.length ? Math.round(sumKcal / nutDays.length) : 0;
-  const avgProt = nutDays.length ? Math.round(sumProt / nutDays.length) : 0;
-  const avgWater = nutDays.length ? (sumWater / nutDays.length / 1000).toFixed(1) : "0.0";
-
-  const pendingTasks = getPendingTasks();
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()];
-  const userName = profileDisplayName();
-
-  let summaryText = "";
-  if (state.config.geminiKey) {
-    try {
-      const prompt = `${userName} için sıcak, motive edici, kısa ve aksiyon odaklı bir "Pazar Akşamı Haftalık Özeti" yaz (Türkçe, emojili, 3 kısa bölüm: Bu Haftanın Özeti, Dikkat Edilecekler, Gelecek Hafta İçin 3 Mini Hedef).
-Veriler:
-- Haftalık spor kotası: ${ws.doneTotal}/${ws.goalTotal} (Salon: ${ws.gymDone}, Pilates: ${ws.counts.Pilates})
-- Sporda gelecek haftanın tek önceliği: ${getHaftaRaporu().tekSey}
-- Toplam antrenman tonajı: ${totalVol} kg
-- Beslenme (${nutDays.length} gün kayıtlı): Ort. ${avgKcal} kcal, ${avgProt}g protein, ${avgWater}L su (Hedef: ${state.spor.nutrition.targets.kcal} kcal, ${state.spor.nutrition.targets.protein}g P)
-- Bekleyen görev sayısı: ${pendingTasks.length} (${pendingTasks.slice(0, 4).map(t => t.text).join(", ") || "Yok"})
-- Yaklaşan fatura/araç/etkinlik: ${alerts.map(a => `${a.title} (${a.badge})`).join(", ") || "Yok"}`;
-      summaryText = await callGemini([{ text: prompt }], false);
-    } catch (e) {
-      console.warn("Weekly summary fallback:", e);
-    }
-  }
-
-  if (!summaryText) {
-    summaryText = `📊 ${userName} — Haftalık Özet (${start} – ${todayISO()})\n\n` +
-      `🏋️ Spor: ${ws.doneTotal}/${ws.goalTotal} hedef tamamlandı (${totalVol.toLocaleString("tr-TR")} kg hacim).\n` +
-      `🥗 Beslenme (${nutDays.length} gün): Ortalama ${avgKcal} kcal • ${avgProt}g protein • ${avgWater}L su.\n` +
-      `📌 Bekleyen Görevler: ${pendingTasks.length} adet.\n` +
-      `🔔 Yaklaşanlar: ${alerts.length ? alerts.map(a => `${a.title} (${a.badge})`).join(", ") : "Yaklaşan acil ödeme veya etkinlik yok."}`;
-  }
-
-  state.meta.lastWeeklySummary = { date: todayISO(), text: summaryText };
+export function haftaKonusuldu() {
+  state.meta.lastWeeklySummary = { date: todayISO() };
   saveLocal();
   pushPersonalToCloud();
   checkSundaySummaryBanner();
+}
 
-  body.innerHTML = `
-    <div class="section-box summary-prose">${escapeHtml(summaryText)}</div>
-    <button class="btn btn-ghost" onclick="generateWeeklySummary()">↻ Yeniden Oluştur</button>`;
+// Yalnız sayılar ve başlıklar; yorum JARVIS'in işi.
+export function haftaVerisi() {
+  const bas = getStartOfWeekISO(), w = getWeeklyStats(), ort = (l, f) => Math.round(l.reduce((t, x) => t + f(x), 0) / l.length);
+  const antrenman = (state.spor.history || []).filter(h => h && !h.deleted && h.date >= bas);
+  const gunler = Object.entries(state.spor.nutrition.days || {}).filter(([g, d]) => g >= bas && d.meals?.length).map(([, d]) => d);
+  const ogun = (k) => ort(gunler, d => d.meals.reduce((t, m) => t + (Number(m[k]) || 0), 0));
+  const harcama = (state.shared.expenses || []).filter(e => e && !e.deleted && (e.date || "") >= bas).reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  const film = (state.films || []).filter(f => f && f.status === "izledim" && (f.updatedAt || 0) >= Date.parse(`${bas}T00:00:00`)).map(f => f.title);
+  const biten = Object.entries(state.shared.gorev || {}).filter(([g]) => g >= bas).flatMap(([, l]) => l || []).filter(x => x && !x.deleted && x.done).length;
+  const isler = getPendingTasks(), yaklasan = [...getUpcomingEvAlerts(), ...getUpcomingEventAlerts()];
+  return [
+    w.hafif ? `Hareket: ${antrenman.length} kez, kısa ve hafif düzen (hedef ya da eksik diye anlatma)` : `Spor: ${w.doneTotal}/${w.goalTotal} (salon ${w.gymDone}, pilates ${w.counts.Pilates}). Koçun gelecek hafta için tek önerisi: ${getHaftaRaporu().tekSey}`,
+    gunler.length ? `Beslenme: ${gunler.length} gün yazıldı${w.hafif ? "" : `, günde ortalama ${ogun("kcal")} kcal ve ${ogun("protein")} g protein`}` : "Beslenme: bu hafta kayıt yok",
+    `Ortak işler: ${biten} bitti, ${isler.length} bekliyor${isler.length ? ` (${isler.slice(0, 5).map(t => t.text).join(", ")})` : ""}`,
+    harcama ? `Harcama: ${Math.round(harcama).toLocaleString("tr-TR")} ₺` : "",
+    film.length ? `İzlenen: ${film.slice(0, 5).join(", ")}` : "",
+    `Yaklaşanlar: ${yaklasan.slice(0, 6).map(a => `${a.title} (${a.badge})`).join(", ") || "yok"}`
+  ].filter(Boolean).join("\n");
 }
