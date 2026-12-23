@@ -105,9 +105,10 @@ SAYFA_JS = r"""() => {
   const yazi = (e) => (e?.getAttribute?.('content') || e?.innerText || '').trim();
   const og = document.querySelector('meta[property="og:image"]')?.content || '';
   const baslik = (document.querySelector('h1')?.innerText || document.title || '').trim();
+  // Fiyat alanı biçemle gizli olabiliyor, innerText boş döner; textContent okunur.
   const kart = [...document.querySelectorAll('#APL > li, ul[class*="pl_v"] > li')].slice(0, 40).map(k => {
     const a = k.querySelector('a[href]'), img = k.querySelector('img');
-    return { priceText: yazi(k.querySelector('[class*="pt_v"], [class*="pb_v"]')), title: (k.querySelector('h3, [class*="pn_v"]')?.innerText || a?.title || '').trim(), image: img?.getAttribute('data-src') || img?.getAttribute('src') || '', url: a ? new URL(a.getAttribute('href'), location.origin).href : '' };
+    return { priceText: (k.querySelector('[class*="pt_v"]')?.textContent || '').trim(), title: (k.querySelector('h3, [class*="pn_v"]')?.innerText || a?.title || '').trim(), image: img?.getAttribute('data-src') || img?.getAttribute('src') || '', url: a ? new URL(a.getAttribute('href'), location.origin).href : '' };
   }).filter(k => k.priceText && k.title).slice(0, 12);
   // Mağaza sayfaları: önce schema.org verisi, sonra bilinen alanlar.
   let ld = '';
@@ -148,7 +149,6 @@ def tara_sayfa(page, item):
     durum = cevap.status if cevap else 0
     if DENEME:
         print(f"  durum {durum}, {len(d['kart'])} kart, sayfa: {d['sayfa'][:80]}")
-        print("  ", page.evaluate("""() => { const l = document.querySelector('#APL > li'), f = l?.querySelector('[class*="pt_v"], [class*="pb_v"]'); return [document.querySelectorAll('#APL').length, document.querySelectorAll('#APL li').length, document.querySelectorAll('ul[class*="pl_v"] > li').length, l?.outerHTML.slice(0, 500), f?.className, f?.innerText, l?.querySelector('h3')?.innerText]; }"""))
     engel = re.search(r"just a moment|bir dakika|captcha|robot|access denied|attention required", d["sayfa"], re.I)
     if link and not d["tek"]["priceText"] and not d["kart"]:
         return None, "engel" if durum in (403, 429, 503) or engel else "yok" if durum in (404, 410) else "fiyatsiz"
