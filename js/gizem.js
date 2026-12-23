@@ -1,13 +1,13 @@
 // Günün gizemi: her gün kısa bir olay. İpuçları iki telefona bölünür, ikiniz konuşmadan çözülmez.
 // Bulmaca tarihten hesaplanır (yenisi gizem-bulmaca.js, eskisi aşağıda). Yapay zekâ yalnız hikâyeyi yazar, mantığa karışmaz.
 // shared.gizem [{ id: tarih, updatedAt, v: 2, ikon, baslik, olay, kisiler: [10 ad], son }], shared.gizemOy [{ id: "<tarih>-<profil>", updatedAt, secim, joker }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.44.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.44.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.44.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.44.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.44.0";
-import { gunEkle } from "./brifing.js?v=8.44.0";
-import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.44.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
+import { panelEkle } from "./panel.js?v=8.45.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
+import { gunEkle } from "./brifing.js?v=8.45.0";
+import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.45.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -190,14 +190,16 @@ function eskiPanel(t) {
 panelEkle("gizem", () => {
   const t = todayISO(), h = hikaye(t), dun = gunEkle(t, -1);
   return { ad: `${h.ikon} ${escapeHtml(h.baslik)}`, ic: `${yeniMi(t) ? yeniPanel(t) : eskiPanel(t)}
-    ${oy(dun, "alperen") !== undefined || oy(dun, "zeynep") !== undefined ? `<details><summary>Dünkü gizemin sonu: ${escapeHtml(hikaye(dun).baslik)}</summary>${sonucHtml(dun)}</details>` : ""}` };
+    ${oy(dun, "alperen") !== undefined || oy(dun, "zeynep") !== undefined ? `<details><summary>Dünkü gizemin sonu: ${escapeHtml(hikaye(dun).baslik)}</summary>${sonucHtml(dun)}</details>` : ""}<button class="kk-d tam" onclick="kkPanel('oyunlar')">‹ Bütün oyunlar</button>` };
 }, { ortak: true });
 const kisaDurum = () => { const t = todayISO(), s = oy(t, ben()); return acildi(t) ? (cozuldu(t) ? "Çözdünüz ✓" : "Suçlu ortaya çıktı") : ayri(t) ? "Ayrı düştünüz, konuşun" : s === undefined ? hikaye(t).baslik : `${es()} bekleniyor`; };
-kutuEkle("gizem", () => ["🕵️", "Günün gizemi", kisaDurum()]);
+// Oyunlar sayfasındaki satır: { alt, sen: sıra bende mi }
+export const gizemDurumu = () => { const t = todayISO(); return { alt: kisaDurum(), sen: !acildi(t) && (oy(t, ben()) === undefined || ayri(t)) }; };
 const GORDU = "arslanlife_gizem";
 export function gizemSatiri() {
-  const t = todayISO(), s = oy(t, ben());
-  if (s !== undefined && !acildi(t) && !ayri(t)) return "";
+  const t = todayISO();
+  // Oynanacak gizem oyun satırında sayılır; burada yalnız ayrı düşme ve sonuç görünür.
+  if (!acildi(t) && !ayri(t)) return "";
   if (acildi(t)) { try { if (localStorage.getItem(GORDU) === t) return ""; } catch {} }
   return `<button class="jv-sirada" onclick="gizemGordum();kkPanel('gizem')"><span class="muted">Gizem</span> <b>${hikaye(t).ikon}</b> <span>${escapeHtml(kisaDurum())}</span><span class="muted">›</span></button>`;
 }

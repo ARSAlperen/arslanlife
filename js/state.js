@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.44.0 (23 Ara 07:05 — Günün gizemi yenilendi, JARVIS her soruya cevap verip internete bakıyor, canlı ses kesintisiz)";
+export const APP_VERSION = "8.45.0 (23 Ara 07:33 — Günün oyunları: her gün gizemin yanında dört oyun, haftalık puan)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
