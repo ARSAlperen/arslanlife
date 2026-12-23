@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.70.0 | 23 Ara 2026 | Claude | Alt çubuk yazı yazdıktan sonra ekranın dibine oturur (`altCubukOturt`, app.js); "işler bitti" yazısı eşin işi varken yalnız kişinin kendisini söyler |
 | 8.69.0 | 23 Ara 2026 | Claude | JARVIS her güncel soruya anında bakar: arama Gemini'den ayrıldı (Tavily), sonuç okuma hafif modelde, Ayarlar'da isteğe bağlı arama anahtarı |
 | 8.68.0 | 23 Ara 2026 | Claude | Geri dönünce ekran kaldığı yerde açılır |
 | 8.67.0 | 23 Ara 2026 | Claude | JARVIS: fikstür uygulamanın içinde, üçüncü arama yolu, arama açılmazsa neden ekranda |

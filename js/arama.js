@@ -1,8 +1,8 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { ozelKapali } from "./security.js?v=8.69.0";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.69.0";
-import { sadeYazi } from "./ui.js?v=8.69.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.69.0";
+import { ozelKapali } from "./security.js?v=8.70.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.70.0";
+import { sadeYazi } from "./ui.js?v=8.70.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.70.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
