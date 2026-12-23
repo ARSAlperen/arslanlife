@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.59.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.60.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.59.0 (23 Ara 18:28 — Hediye defteri, şu an oynadığım oyun, zaman çizgisinde kalp, tek cümle hava)";
+export const APP_VERSION = "8.60.0 (23 Ara 18:38 — Fiyat radarı gerçekten fiyat okuyor, Usta Bob adım adım)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

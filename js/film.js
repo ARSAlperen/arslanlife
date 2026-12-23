@@ -1,11 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
-import { haberKonuMu } from "./suzgec.js?v=8.59.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.59.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.59.0";
+} from "./state.js?v=8.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.60.0";
+import { haberKonuMu } from "./suzgec.js?v=8.60.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.60.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.60.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.60.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"

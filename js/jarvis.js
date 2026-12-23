@@ -1,16 +1,16 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.59.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.59.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.59.0";
-import { showToast } from "./ui.js?v=8.59.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.59.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.59.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.59.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.59.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.59.0";
-import { internetteAra } from "./internet.js?v=8.59.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.59.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.59.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.59.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.60.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.60.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.60.0";
+import { showToast } from "./ui.js?v=8.60.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.60.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.60.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.60.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.60.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.60.0";
+import { internetteAra } from "./internet.js?v=8.60.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.60.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.60.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.60.0";
 
 let mesgul = false;
 let taslak = "";
@@ -93,6 +93,7 @@ BU BİR PAYLAŞIM (SMS, mesaj, sayfa ya da ekran görüntüsü). Ne olduğunu an
 - Randevu ya da davet: randevu_ekle ya da etkinlik_ekle. Kimin olduğu yazmıyorsa paylaşan kişinindir. İçinde "aç gelin" gibi hazırlık varsa hazirlik alanına yaz.
 - Kargo, sipariş, teslim: gorev_ekle, teslim gününe. Fatura ya da ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
 - Yemek tarifi: tarif_kaydet, bütün malzemelerle. Film, kitap, mekan önerisi: film_ekle, kitap_ekle, mekan_ekle.
+- Mağazadaki ürün linki: fiyat_izle, linki url alanına aynen yaz.
 - Birinden gelen istek ("ekmek alır mısın"): alisveris_ekle ya da gorev_ekle.
 - "yanit": ne olduğunu ve ne önerdiğini tek cümlede söyle. İşe çevrilecek bir şey yoksa kısaca özetle.`;
 const PLAN_KURAL = `

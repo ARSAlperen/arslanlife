@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.60.0 | 23 Ara 2026 | Claude | Fiyat radarı güncel Akakçe sayfasını okuyor, neden yazıyor, linkten ekleme; Usta Bob adım adım, alet listesi, fotoğrafta işaret, öncesi ve sonrası |
 | 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
 | 8.57.0 | 23 Ara 2026 | Claude | Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı |
@@ -88,6 +89,13 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Fiyat radarı ve Usta Bob (v8.60.0)
+
+- `scripts/fetch_price_watch.py` sonucu `rooms/{oda}/radar/fiyat` belgesine yazar; ürün adı ve fiyat depoya ya da kayda yazılmaz. `data/price-watch.json` artık kullanılmaz.
+- Akakçe'de fiyat alanı biçemle gizlidir, `innerText` boş döner; `textContent` okunur. Mağaza engellerse (Hepsiburada 403 verir) ürün adıyla Akakçe'ye bakılır. Model numarası tutmayan sonuç kabul edilmez.
+- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (ev.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
+- Usta Bob: `messages[].adimlar` sabittir, bitenler işin `bitenAdim` haritasındadır. Fotoğraflar `radar/bob_<iş>` belgesindedir (öncesi, sonrası, son gönderilen). Evdeki aletler `shared.aletler`.
 
 ## Hediye defteri ve küçük işler (v8.59.0)
 

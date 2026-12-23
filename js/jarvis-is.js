@@ -1,35 +1,36 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.59.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.59.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.59.0";
-import { yerelTahmin } from "./mikro.js?v=8.59.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.59.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.59.0";
-import { filmAra } from "./film.js?v=8.59.0";
-import { addOrMergeBook } from "./kitap.js?v=8.59.0";
-import { geocodeNominatim } from "./mekan.js?v=8.59.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.59.0";
-import { logOlay } from "./olaylar.js?v=8.59.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.59.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.59.0";
-import { internetteAra } from "./internet.js?v=8.59.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.59.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.60.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.60.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.60.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.60.0";
+import { yerelTahmin } from "./mikro.js?v=8.60.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.60.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.60.0";
+import { filmAra } from "./film.js?v=8.60.0";
+import { addOrMergeBook } from "./kitap.js?v=8.60.0";
+import { geocodeNominatim } from "./mekan.js?v=8.60.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.60.0";
+import { logOlay } from "./olaylar.js?v=8.60.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.60.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.60.0";
+import { internetteAra } from "./internet.js?v=8.60.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.60.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.59.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.59.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.59.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.59.0";
-import { aksamAc } from "./aksam.js?v=8.59.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.59.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.59.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.59.0";
-import { fisiltiAl } from "./fisilti.js?v=8.59.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.59.0";
-import { sahneUret } from "./sahne.js?v=8.59.0";
-import { planOlustur } from "./mutfak.js?v=8.59.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.59.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.60.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.60.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.60.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.60.0";
+import { aksamAc } from "./aksam.js?v=8.60.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.60.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.60.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.60.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.60.0";
+import { fisiltiAl } from "./fisilti.js?v=8.60.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.60.0";
+import { sahneUret } from "./sahne.js?v=8.60.0";
+import { planOlustur } from "./mutfak.js?v=8.60.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.60.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -448,6 +449,11 @@ export const ISLER = {
     const h = huyOku();
     return { metin: `🎭 ${Object.entries(HUY).map(([k, x]) => `${x.ad}: ${x.secenek[h[k]].toLocaleLowerCase("tr-TR")}`).join(", ")}${h.aksamSakin ? ", akşam sakin" : ""}`, geri: [degerAdimi("karakter", eski)] };
   } },
+  fiyat_izle: { tarif: `{"is":"fiyat_izle","ad":"ürünün tam marka ve modeli","url":"varsa mağaza linki","hedef":5000}  (fiyatı düşünce haber verir; "fiyatını takip et", "ucuzlarsa söyle"; hedef isteğe bağlı)`, ortak: true, yap(a) {
+    const url = (String(a.url || "").match(/https?:\/\/\S+/) || [""])[0], ad = yazi(a.ad, 90) || linktenAd(url) || hata("Hangi ürünü izleyeyim?"), hedef = Math.max(0, Math.round(sayi(a.hedef) || 0));
+    if ((state.shared.priceWatch || []).some(p => p && !p.deleted && sade(p.name) === sade(ad))) return { metin: `🏷️ ${ad} zaten fiyat radarında` };
+    return { metin: `🏷️ ${ad} fiyat radarında${hedef ? `, hedef ${hedef.toLocaleString("tr-TR")} ₺` : ""}`, geri: [{ t: "ekle", yol: "shared/priceWatch", id: fiyatIzle(ad, { url, hedef }) }] };
+  } },
   kart_kopyala: { tarif: `{"is":"kart_kopyala","ad":"bilgi kartının başlığı"}  (IBAN, adres, plaka, abone no istenirse; içeriği sen yazma)`, sorarak: true, yap(a) {
     const k = bul((state.shared.quickCards || []).filter(c => c && !c.deleted), a.ad, x => x.label, "bilgi kartı");
     // Panoya yazma yalnız dokunuşun içinde çalışır, bu yüzden iş hep onay düğmesiyle gelir.
@@ -675,7 +681,7 @@ export function yetkiOku(k) {
   return YETKI[v] && !(a.kilitli && v === "yap") ? v : a.ilk || "yap";
 }
 const isAlani = (is) => Object.keys(ALAN).find(k => ALAN[k].isler.includes(is));
-const IS_ADI = { kart_kopyala: "📋 Kopyala", gun_degisti: "☀️ Günü yeniden diz", duzen_ayar: "☀️ Günlük düzen", karakter_ayar: "🎭 Karakter", tarif_kaydet: "📒 Tarif defterine", randevu_ekle: "📅 Randevu", randevu_sonuc: "📝 Randevu sonucu", proje_kur: "🏗️ Proje", proje_adim: "🏗️ Projeye ekle", proje_sil: "🗑️ Projeyi sil", tekrarlayan_is: "🔁 Tekrarla", kisi_not: "👤 Kişi", kisi_unut: "👤 Unut", harcama_ekle: "💳 Harcama", fatura_odendi: "💡 Ödendi", esine_yaz: "💬 Eşine yaz", gorev_ekle: "✅ Görev", gorev_tasi: "📆 Taşı", gorev_sil: "🗑️ Görevi sil", gorev_bitti: "✅ Bitti", alisveris_ekle: "🛒 Al", etkinlik_ekle: "📅 Etkinlik", etkinlik_tasi: "📅 Taşı", etkinlik_sil: "🗑️ Etkinliği sil", hatirlat: "⏰ Hatırlat", yemek_ekle: "🍽️ Öğün", yemek_plani: "🍲 Haftanın yemek planını hazırla", su_ekle: "💧 Su", kilo_kaydet: "⚖️ Kilo", uyku_kaydet: "😴 Uyku", spor_kaydet: "🏋️ Spor", ilac_ekle: "💊 İlaç dolabı" };
+const IS_ADI = { fiyat_izle: "🏷️ Fiyatını izle", kart_kopyala: "📋 Kopyala", gun_degisti: "☀️ Günü yeniden diz", duzen_ayar: "☀️ Günlük düzen", karakter_ayar: "🎭 Karakter", tarif_kaydet: "📒 Tarif defterine", randevu_ekle: "📅 Randevu", randevu_sonuc: "📝 Randevu sonucu", proje_kur: "🏗️ Proje", proje_adim: "🏗️ Projeye ekle", proje_sil: "🗑️ Projeyi sil", tekrarlayan_is: "🔁 Tekrarla", kisi_not: "👤 Kişi", kisi_unut: "👤 Unut", harcama_ekle: "💳 Harcama", fatura_odendi: "💡 Ödendi", esine_yaz: "💬 Eşine yaz", gorev_ekle: "✅ Görev", gorev_tasi: "📆 Taşı", gorev_sil: "🗑️ Görevi sil", gorev_bitti: "✅ Bitti", alisveris_ekle: "🛒 Al", etkinlik_ekle: "📅 Etkinlik", etkinlik_tasi: "📅 Taşı", etkinlik_sil: "🗑️ Etkinliği sil", hatirlat: "⏰ Hatırlat", yemek_ekle: "🍽️ Öğün", yemek_plani: "🍲 Haftanın yemek planını hazırla", su_ekle: "💧 Su", kilo_kaydet: "⚖️ Kilo", uyku_kaydet: "😴 Uyku", spor_kaydet: "🏋️ Spor", ilac_ekle: "💊 İlaç dolabı" };
 export function isSozu(a) {
   if (a.is === "deney_baslat") return `🧪 Dene: ${DENEY[a.deney]?.ad || a.deney}`;
   const ne = yazi(a.metin || a.baslik || a.ad || a.yer || a.tur || (Array.isArray(a.urunler) ? a.urunler.map(u => u?.ad || u).join(", ") : a.urunler) || "", 120);

@@ -1,12 +1,12 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.59.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.60.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.59.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { callGemini } from "./gemini.js?v=8.59.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.59.0";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.59.0";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.59.0";
+} from "./state.js?v=8.60.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.60.0";
+import { callGemini } from "./gemini.js?v=8.60.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.60.0";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.60.0";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.60.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {

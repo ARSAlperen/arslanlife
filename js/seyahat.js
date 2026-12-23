@@ -1,12 +1,12 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.59.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
-import { fileToBase64Resized } from "./ev.js?v=8.59.0";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.59.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.59.0";
+} from "./state.js?v=8.60.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.60.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.60.0";
+import { fileToBase64Resized } from "./ev.js?v=8.60.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.60.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.60.0";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş

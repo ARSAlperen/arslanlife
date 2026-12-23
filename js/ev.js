@@ -1,15 +1,15 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.59.0";
-import { evKancasi } from "./akilliev.js?v=8.59.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.60.0";
+import { evKancasi } from "./akilliev.js?v=8.60.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.59.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.59.0";
-import { sendNtfy } from "./notify.js?v=8.59.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.59.0";
-import { logOlay } from "./olaylar.js?v=8.59.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.59.0";
+} from "./state.js?v=8.60.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.60.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.60.0";
+import { sendNtfy } from "./notify.js?v=8.60.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.60.0";
+import { logOlay } from "./olaylar.js?v=8.60.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.60.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -64,6 +64,7 @@ export function setEvTab(tab) {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === tab);
   });
   renderEv();
+  if (tab === "radar") loadPriceWatchData();
 }
 
 export function setExpenseMonth(mk) {
@@ -887,29 +888,57 @@ function getLivePriceInfo(item) {
   return map[String(item.id)] || map[(item.name || "").toLowerCase()] || null;
 }
 
+// Sonuçlar rooms/{oda}/radar/fiyat belgesindedir (scripts/fetch_price_watch.py yazar); depo herkese açık olduğu için dosyada durmaz.
+const RADAR_KEY = "arslanlife_fiyat_radar";
+try { priceWatchCache = JSON.parse(localStorage.getItem(RADAR_KEY) || "null") || priceWatchCache; } catch {}
+let radarOkundu = 0;
 export async function loadPriceWatchData(force = false) {
+  if (!force && Date.now() - radarOkundu < 10 * 60000) return;
+  const b = await radarOku("fiyat");
+  if (!b) { if (force) showToast(ortakHazir() ? "Henüz tarama sonucu yok." : "Bulut bağlantısı yok, biraz sonra dene.", { type: "info" }); return; }
   try {
-    const res = await fetch(`./data/price-watch.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && typeof data === "object") {
-      priceWatchCache = {
-        updatedAt: data.updatedAt || null,
-        items: data.items && typeof data.items === "object" ? data.items : {}
-      };
-      if (currentEvTab === "radar") renderEv();
-      if (force) showToast("🏷️ Fiyat radarı güncellendi!", { type: "success" });
-    }
-  } catch {
-    if (force) showToast("Fiyat geçmişi henüz oluşturulmamış.", { type: "info" });
-  }
+    const v = JSON.parse(b.json);
+    priceWatchCache = { updatedAt: v.updatedAt || null, items: v.items && typeof v.items === "object" ? v.items : {} };
+    radarOkundu = Date.now();
+    localStorage.setItem(RADAR_KEY, JSON.stringify(priceWatchCache));
+  } catch { return; }
+  if (currentEvTab === "radar") renderEv();
+  if (force) showToast("🏷️ Son tarama getirildi.", { type: "success" });
+}
+const RADAR_NEDEN = {
+  engel: "Mağaza taramayı engelledi", bulunamadi: "Akakçe'de sonuç çıkmadı, adı kısaltmayı dene", eslesmedi: "Bulunan ürünler ada uymadı, adı düzelt ya da link ver",
+  fiyatsiz: "Sayfada fiyat bulunamadı, stokta olmayabilir", yok: "Link artık açılmıyor", acilmadi: "Sayfa zamanında açılmadı, yarın yeniden denenecek"
+};
+// Mağaza linkinden ürün adı: adresin son anlamlı parçası.
+export function linktenAd(url) {
+  try {
+    const p = decodeURIComponent(new URL(url).pathname).split("/").filter(Boolean), dp = p.indexOf("dp");
+    const ham = (dp > 0 ? p[dp - 1] : p.filter(x => x.includes("-")).sort((a, b) => b.length - a.length)[0]) || "";
+    const ad = ham.replace(/\.html?$/i, "").replace(/^en-ucuz-/i, "").replace(/(-fiyati?)?,\d+$/i, "").replace(/-pm?-[A-Z0-9]+$/i, "").replace(/-+/g, " ").trim();
+    return ad.split(" ").map(x => (/\d/.test(x) ? x.toLocaleUpperCase("tr-TR") : x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))).join(" ").slice(0, 90);
+  } catch { return ""; }
+}
+export function radarLinkYaz(url) {
+  const m = String(url || "").match(/https?:\/\/\S+/), n = document.getElementById("radarManualName");
+  if (m && n && !n.value.trim()) n.value = linktenAd(m[0]);
+}
+export async function radarYapistir() {
+  let t = "";
+  try { t = await navigator.clipboard.readText(); } catch {}
+  const u = (String(t).match(/https?:\/\/\S+/) || [])[0];
+  radarShowManual = true;
+  renderEv();
+  if (!u) { showToast("Panoda link yok. Safari'de ürünün linkini kopyala ya da kutuya yapıştır."); return; }
+  const l = document.getElementById("radarManualUrl"), n = document.getElementById("radarManualName");
+  if (l) l.value = u;
+  if (n) { n.value = linktenAd(u); if (!n.value) n.focus(); }
 }
 
 export function getPriceWatchAlerts() {
   const alerts = [];
   activePriceWatch().forEach(item => {
     const live = getLivePriceInfo(item);
-    if (!live || !live.currentPrice) return;
+    if (!live || !live.currentPrice || live.neden) return;
     const target = Number(item.targetPrice) || 0;
     const cur = Number(live.currentPrice);
     if (target > 0 && cur <= target) {
@@ -1054,12 +1083,13 @@ export function toggleManualRadarForm() {
 }
 
 // Başka ekranlardan (haber gibi) yalnız adıyla fiyat radarına ürün ekler; hedef fiyat sonradan yazılabilir.
-export function fiyatIzle(ad) {
+export function fiyatIzle(ad, { url = "", hedef = 0 } = {}) {
   if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
   const now = Date.now();
-  state.shared.priceWatch.unshift({ id: now, updatedAt: now, name: ad, specs: "", targetPrice: 0, estPrice: 0, image: "", categoryIcon: "🏷️", akakceQuery: ad, url: "", searchUrl: `https://www.akakce.com/arama/?q=${encodeURIComponent(ad)}`, addedBy: profileDisplayName() });
+  state.shared.priceWatch.unshift({ id: now, updatedAt: now, name: ad, specs: url ? "Direkt link takibi" : "", targetPrice: hedef, estPrice: 0, image: "", categoryIcon: "🏷️", akakceQuery: ad, url, searchUrl: url || `https://www.akakce.com/arama/?q=${encodeURIComponent(ad)}`, addedBy: profileDisplayName() });
   saveLocal();
   pushSharedToCloud();
+  return now;
 }
 
 export function selectProductCandidate(idx) {
@@ -1101,7 +1131,7 @@ export function selectProductCandidate(idx) {
 
 export function addManualPriceWatch() {
   const name = (document.getElementById("radarManualName")?.value || radarLastQuery || "").trim();
-  const url = (document.getElementById("radarManualUrl")?.value || "").trim();
+  const url = ((document.getElementById("radarManualUrl")?.value || "").match(/https?:\/\/\S+/) || [""])[0];
   const targetVal = document.getElementById("radarManualTarget")?.value || radarLastTarget || "";
   const targetNum = Math.max(0, Math.round(parseFloat(String(targetVal).replace(",", ".")) || 0));
   if (!name) {
@@ -1226,8 +1256,8 @@ function renderPriceRadarTab() {
 
   const manualHtml = radarShowManual
     ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:8px;">
+         <input id="radarManualUrl" placeholder="Ürün linki (Safari'den kopyala, yapıştır)" inputmode="url" oninput="radarLinkYaz(this.value)" />
          <input id="radarManualName" value="${escapeHtml(radarLastQuery)}" placeholder="Tam ürün adı (örn: Apple AirPods Pro 2 USB-C)" />
-         <input id="radarManualUrl" placeholder="Opsiyonel direkt Akakçe / mağaza linki (https://...)" />
          <input id="radarManualTarget" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺, opsiyonel)" />
          <button class="btn btn-sm btn-green" onclick="addManualPriceWatch()">+ Takibe Ekle</button>
        </div>`
@@ -1257,7 +1287,7 @@ function renderPriceRadarTab() {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center;">
                   ${curPrice > 0
                     ? `<span class="badge ${hitTarget ? "green" : "cyan"}">${curPrice.toLocaleString("tr-TR")} ₺</span>`
-                    : `<span class="badge">Tarama bekleniyor</span>`}
+                    : live?.neden ? "" : `<span class="badge">İlk tarama bekleniyor</span>`}
                   ${target > 0 ? `<span class="badge amber">🎯 Hedef: ${target.toLocaleString("tr-TR")} ₺</span>` : ""}
                   ${hitTarget ? `<span class="badge green">🔥 Hedef Altı!</span>` : ""}
                   ${isDip ? `<span class="badge purple">🏆 Tarihi Dip</span>` : ""}
@@ -1266,8 +1296,9 @@ function renderPriceRadarTab() {
               </div>
               ${renderPriceSparkline(live?.points)}
             </div>
+            ${live?.neden ? `<div style="font-size:12px;color:#fcd34d;">⚠️ ${escapeHtml(RADAR_NEDEN[live.neden] || "Son tarama olmadı")}${live.updatedAt && curPrice ? `. Fiyat ${new Date(live.updatedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} gününden` : ""}.</div>` : live?.matchedTitle && /akakce/.test(live.url || "") ? `<div class="muted" style="font-size:11.5px;">Bulunan: ${escapeHtml(String(live.matchedTitle).slice(0, 90))}</div>` : ""}
             <div class="row" style="gap:6px;">
-              <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan" style="text-decoration:none;">🔗 Akakçe'de Gör</a>
+              <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan" style="text-decoration:none;">🔗 ${/akakce\.com/.test(linkUrl) ? "Akakçe'de" : "Mağazada"} gör</a>
               <button class="btn btn-xs btn-ghost" onclick="editPriceWatchTarget(${item.id})">✏️ Hedef</button>
               <button class="btn btn-xs btn-ghost" style="margin-left:auto;" onclick="deletePriceWatch(${item.id})">🗑️</button>
             </div>
@@ -1289,8 +1320,9 @@ function renderPriceRadarTab() {
         <input id="radarTargetInput" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺)" style="flex:1;min-width:0;margin:0;" />
         <button class="btn btn-purple" style="width:auto;flex-shrink:0;white-space:nowrap;" onclick="searchProductCandidates()">🔍 Resimli Bul</button>
       </div>
-      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
-        <button class="btn btn-xs btn-ghost" onclick="toggleManualRadarForm()">${radarShowManual ? "▲ Manuel Formu Kapat" : "+ Direkt Link / Manuel Ekle"}</button>
+      <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:6px;">
+        <button class="btn btn-xs btn-cyan" onclick="radarYapistir()">📋 Linkten ekle</button>
+        <button class="btn btn-xs btn-ghost" onclick="toggleManualRadarForm()">${radarShowManual ? "▲ Manuel Formu Kapat" : "+ Elle ekle"}</button>
       </div>
       ${manualHtml}
     </div>
@@ -1375,4 +1407,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.59.0";
+export * from "./akilliev.js?v=8.60.0";
