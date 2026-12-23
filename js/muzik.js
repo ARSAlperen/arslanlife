@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.51.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.51.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.51.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.51.0";
-import { sendNtfy } from "./notify.js?v=8.51.0";
-import { getGunProgrami } from "./program.js?v=8.51.0";
-import { getHareketProgrami } from "./hareket.js?v=8.51.0";
-import { getProfileGoal } from "./beslenme.js?v=8.51.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.51.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.51.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.51.0";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.51.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.52.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.52.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.52.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.52.0";
+import { sendNtfy } from "./notify.js?v=8.52.0";
+import { getGunProgrami } from "./program.js?v=8.52.0";
+import { getHareketProgrami } from "./hareket.js?v=8.52.0";
+import { getProfileGoal } from "./beslenme.js?v=8.52.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.52.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.52.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.52.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.52.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";

@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.51.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.51.0";
-import { haberKonuMu } from "./suzgec.js?v=8.51.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.51.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.51.0";
+} from "./state.js?v=8.52.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.52.0";
+import { haberKonuMu } from "./suzgec.js?v=8.52.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.52.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.52.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -417,6 +417,30 @@ export async function refreshAllMissingFilmMeta() {
   pushPersonalToCloud();
   showToast(`✅ ${updated} içerik güncellendi!`, { type: "success" });
   renderFilm();
+}
+
+// Takipteki dizilerin sıradaki bölüm tarihi günde bir kendiliğinden yenilenir.
+export async function dizileriTazele() {
+  const key = state.config.tmdbKey, simdi = Date.now();
+  if (!key) return 0;
+  const l = (state.films || []).filter(f => f.media_type === "tv" && ["izleyecegim", "izliyorum"].includes(f.status) && f.id < 1e11 && simdi - (f.bolumBakildi || 0) > 20 * 3600000)
+    .sort((a, b) => (a.bolumBakildi || 0) - (b.bolumBakildi || 0)).slice(0, 12);
+  let n = 0;
+  for (const f of l) {
+    try {
+      const r = await fetchWithTimeout(`https://api.themoviedb.org/3/tv/${f.id}?api_key=${encodeURIComponent(key)}&language=tr-TR`, {}, 8000);
+      if (!r.ok) continue;
+      const v = await r.json(), s = v.next_episode_to_air, tarih = s?.air_date || "", kod = s ? `S${s.season_number}B${s.episode_number}` : "";
+      f.bolumBakildi = simdi;
+      if (f.progress?.nextEpisodeDate === tarih && f.progress?.nextEpisodeCode === kod) continue;
+      const sezonlar = (v.seasons || []).filter(x => x.season_number > 0).map(x => ({ number: x.season_number, episodes: x.episode_count || 1 }));
+      f.progress = { season: 1, episode: 0, ...(f.progress || {}), ...(sezonlar.length ? { seasons: sezonlar, totalSeasons: v.number_of_seasons || sezonlar.length, totalEpisodes: v.number_of_episodes || f.progress?.totalEpisodes || 1 } : {}), nextEpisodeDate: tarih, nextEpisodeCode: kod };
+      n++;
+    } catch {}
+  }
+  if (l.length) saveLocal();
+  if (n) pushPersonalToCloud();
+  return n;
 }
 
 export async function refreshFilmMeta(idx) {

@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.52.0 | 23 Ara 2026 | Claude | Saatli görev ve ilaç bildirimi, tahlil onayı ve laboratuvar aralığı, kitap tarihleri, dizi bölümleri, PS5 önerisi |
 | 8.51.0 | 23 Ara 2026 | Claude | Hızlı harcama ve öğrenen kategori, taksit ve aylık gerçek tutar, fatura fotoğrafı, düzenlenen bilgi kartları, ilaç uyarıları |
 | 8.50.0 | 23 Ara 2026 | Claude | Arama kayda gider ve JARVIS'e sorar; kilit beklemesi ve perdesi; gezi düzenleme, çok şehirli hava; bitki, araç, nabız düzeltmeleri |
 | 8.49.0 | 23 Ara 2026 | Claude | Aynı işi yapan ekranlar birleşti: AI Koç, haftalık özet, Merak, model karşılaştırması, rozetler |
@@ -80,6 +81,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Yıldızlı düzeltmeler 3: liste, film, kitap, PS5, tahlil (v8.52.0)
+- `gorevOku` görev cümlesinden gün ve saati ayırır (yalnız baştaki ya da sondaki gün adı sayılır), saat görevde `saat` alanında durur. `urunleriAyir` tek cümledeki ürünleri böler.
+- Saatli görevler ve ilaç saatleri mevcut ntfy sırasına `kayitHatirlatmalari` ile eklenir, kayıt değişince `arslan:sira` olayı sırayı yeniler. Bildirimde ilaç adı yazmaz. Sıra her telefonda uygulama açılınca kurulur.
+- Tahlil: okunan değerler `labTaslak` onayından geçmeden kaydedilmez. Kâğıttaki aralık `t.ref`, listede olmayan ya da birimi farklı değerler `t.diger` içinde. Aralık yoksa "genel aralık" yazılır.
+- Kitap: kişiye özel `basladi`, `bitti`, `left`; yılı bilinmeyen kitap yıllık hedefe sayılmaz. Film: `dizileriTazele` günde bir kez. PS5: `sanaGoreBes`, `tarihBul`.
 
 ## Yıldızlı düzeltmeler 2: para, kartlar, ilaç (v8.51.0)
 

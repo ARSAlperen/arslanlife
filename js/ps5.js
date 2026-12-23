@@ -1,7 +1,8 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.51.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.51.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.51.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.51.0";
+import { internetteAra } from "./internet.js?v=8.52.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.52.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.52.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.52.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.52.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -161,6 +162,17 @@ function getDealEndBadge(d) {
   }
 }
 
+// Sahip olunan oyunların serisinden olan, tarihi dipteki ve çok inen oyunlar öne gelir.
+const GENEL_SOZ = new Set(["game", "games", "world", "star", "super", "dead", "dark", "last", "legend", "legends", "marvel", "marvels", "tales", "shadow", "metal", "black", "great", "between"]);
+function sanaGoreBes(deals, sahip) {
+  const kok = (ad) => { const l = normTitle(ad).split(" ").filter(x => !/^(the|a|an|of|s|\d+)$/.test(x)); return GENEL_SOZ.has(l[0]) ? l.slice(0, 2).join(" ") : l[0] || ""; };
+  const seriler = new Map(sahip.map(o => [kok(o), o]).filter(([k]) => k.length > 3));
+  return deals.map(d => {
+    const seri = seriler.get(kok(d.name)), p = (seri ? 4 : 0) + (d.isAllTimeLow ? 1.5 : 0) + Math.min(1, (d.discountPct || 0) / 100);
+    return { d, p, neden: [seri ? `${seri} sende var` : "", d.isAllTimeLow ? "en düşük fiyatında" : `%${d.discountPct} indirimli`].filter(Boolean).join(", ") };
+  }).sort((a, b) => b.p - a.p).slice(0, 5);
+}
+
 export async function loadPs5Deals(force = false) {
   if (!isPs5EnabledForProfile()) return;
   if (ps5DealsLoading) return;
@@ -203,6 +215,34 @@ export function setPs5Tab(tab) {
   });
   renderPs5();
   if (!ps5DealsLoaded) loadPs5Deals(false);
+}
+
+let tarihAraniyor = false;
+// Çıkış tarihini internette arar ve kutuya yazar; kaydetmeden önce kişi görür.
+// Cevaptaki ilk kesin gün: "2027-03-19" ya da "19 Mart 2027". Yalnız ay ya da yıl varsa boş döner.
+const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
+export function tarihBul(metin) {
+  const s = String(metin || "").toLocaleLowerCase("tr-TR");
+  const m = s.match(new RegExp(`(20\\d{2})-(\\d{2})-(\\d{2})|(\\d{1,2})\\s+(${AYLAR.join("|")})\\s+(20\\d{2})`));
+  if (!m) return null;
+  return m[1] ? [m[1], m[2], m[3]] : [m[6], String(AYLAR.indexOf(m[5]) + 1).padStart(2, "0"), m[4].padStart(2, "0")];
+}
+
+export async function findPs5ReleaseDate() {
+  const ad = (document.getElementById("ps5RelName")?.value || "").trim();
+  if (!ad || tarihAraniyor) { if (!ad) showToast("Önce oyunun adını yaz.", { type: "error" }); return; }
+  const dugme = document.getElementById("ps5RelBul");
+  tarihAraniyor = true;
+  if (dugme) dugme.textContent = "⏳ Aranıyor...";
+  try {
+    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`);
+    const t = /^\W*yok\b/i.test(r.metin) ? null : tarihBul(r.metin);
+    if (!t) { showToast(`${ad} için kesin çıkış günü bulamadım.`, { duration: 4000 }); return; }
+    const kutu = document.getElementById("ps5RelDate");
+    if (kutu) kutu.value = t.join("-");
+    showToast(`${ad}: ${t[2]}.${t[1]}.${t[0]}${r.kaynak?.[0]?.ad ? ` (${r.kaynak[0].ad})` : ""}. Doğruysa ekle.`, { type: "success", duration: 6000 });
+  } catch (e) { showToast(e.message || "Tarih bulunamadı.", { type: "error" }); }
+  finally { tarihAraniyor = false; const b = document.getElementById("ps5RelBul"); if (b) b.textContent = "🔎 Tarihi bul"; }
 }
 
 export function addPs5Release() {
@@ -695,6 +735,10 @@ export function renderPs5() {
       return true;
     });
 
+    // Süzgeçsiz bakışta en uygun beşi başta, nedeniyle birlikte.
+    const bes = ps5DealFilter === "Tümü" && !q && filtered.length > 8 ? sanaGoreBes(filtered, allOwned) : [];
+    if (bes.length) filtered.splice(0, filtered.length, ...bes.map(x => x.d), ...filtered.filter(d => !bes.some(x => x.d === d)));
+
     const hideSummary = [];
     if (hiddenOwnedCount) hideSummary.push(`${hiddenOwnedCount} sahip olduğun`);
     if (hiddenIgnoredCount) hideSummary.push(`${hiddenIgnoredCount} gizlenen`);
@@ -738,11 +782,13 @@ export function renderPs5() {
           <div class="muted" style="line-height:1.5;">
             GitHub depona yükledikten sonra <b>GitHub → Actions → PS5 TR Fiyat Güncelle → Run workflow</b> butonuna bir kez basman yeterli. Sonrasında her gün 10:00 ve 20:00'de otomatik güncellenir.
           </div>
-        </div>` : filtered.slice(0, 50).map(d => {
+        </div>` : filtered.slice(0, 50).map((d, sira) => {
           const inList = ps.games.some(g => !g.owned && normTitle(g.name) === normTitle(d.name));
           const encName = encodeURIComponent(d.name);
           const endBadge = getDealEndBadge(d);
           return `
+            ${bes.length && sira === 0 ? `<div style="font-weight:700;font-size:13.5px;margin:4px 2px 8px;">🎯 Sana göre beş tanesi</div>` : bes.length && sira === bes.length ? `<div style="font-weight:700;font-size:13.5px;margin:14px 2px 8px;">Diğer indirimler</div>` : ""}
+            ${bes[sira] ? `<div class="muted" style="font-size:11.5px;margin:0 2px 4px;">${escapeHtml(bes[sira].neden)}</div>` : ""}
             <div class="card" style="padding:12px;">
               <div style="display:flex;gap:10px;align-items:center;">
                 <a href="${escapeHtml(d.url)}" target="_blank" style="flex-shrink:0;">
@@ -787,6 +833,7 @@ export function renderPs5() {
           <input id="ps5RelDate" type="date" style="margin:0;font-size:13px;" />
           <input id="ps5RelNote" placeholder="Not (örn: Day 1, İndirim bekle)" style="margin:0;font-size:13px;" />
         </div>
+        <button id="ps5RelBul" class="btn btn-sm btn-ghost" style="width:100%;margin-bottom:8px;" onclick="findPs5ReleaseDate()">🔎 Tarihi bul</button>
         <button class="btn btn-purple" style="width:100%;" onclick="addPs5Release()">+ Çıkış Takvimine Ekle</button>
       </div>
       <div class="card">

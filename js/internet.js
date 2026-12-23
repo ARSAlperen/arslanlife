@@ -1,7 +1,7 @@
 // JARVIS'in internet araması. Önce Gemini'nin Google araması denenir; ücretsiz katmanda o model yoksa canlı modelin araması yazıya çevrilir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=8.51.0";
-import { geminiAra } from "./gemini.js?v=8.51.0";
+import { state } from "./state.js?v=8.52.0";
+import { geminiAra } from "./gemini.js?v=8.52.0";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const istem = (soru) => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati. Google'da arayarak şu soruyu Türkçe cevapla: ${soru}

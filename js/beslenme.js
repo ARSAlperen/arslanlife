@@ -1,13 +1,13 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.51.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.51.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.51.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.51.0";
-import { logOlay } from "./olaylar.js?v=8.51.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.52.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.52.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.52.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.52.0";
+import { logOlay } from "./olaylar.js?v=8.52.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.51.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.51.0";
-import { mutfakHtml } from "./mutfak.js?v=8.51.0";
+} from "./mikro.js?v=8.52.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.52.0";
+import { mutfakHtml } from "./mutfak.js?v=8.52.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
