@@ -72,10 +72,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.48.0 | 23 Ara 2026 | Claude | Kart incelemesinden çıkan 18 hata; sağ kenar menüsü ve yüzen JARVIS düğmesi kalktı |
 | araçlar | 21 Ara 2026 | Claude | Güncelleyici v2, kalite kontrolü, sürüm aracı, AI kuralları (uygulama kodu değişmedi) |
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Hata paketi ve ortak yardımcılar (v8.48.0)
+- `ui.js`: `showToast` artık `undo: fn` kısayolunu da tanır. `sadeYazi` Türkçe harf farkını yok sayar (kategori, reyon, tekrar kontrolü bununla karşılaştırır). Arama kutusu olan ekran `odakKoruyarak(ciz)` ile yeniden çizilir, yoksa klavye kapanır.
+- Fatura günü her yerde `brifing.js` `faturaVadesi(b, iso)` ile bulunur: ödenmişse ya da fatura bu ayın gününden sonra eklendiyse gelecek aya bakar. `dueDay`'i doğrudan bugünle karşılaştırma.
+- Reyon kuralları `liste.js` `AISLE_RULES`, sıra önemlidir. Elle değiştirilen reyon `shared.reyonlar` içinde (`{r, t}`) iki telefonda da hatırlanır.
+- Profil değiştirme: seçim Kaydet'e kadar beklemede kalır. Önce eski profil buluta yazılır, `profileGec` kişisel alanları boşaltır; `meta.profilBekliyor` doluyken bulut okunmadan kişisel yazım yapılmaz (boş kayıt öbür kişinin verisini ezmesin).
+- Yedek dosyasına anahtar, parola ve kilit girmez (`GIZLI_AYAR`). Yükleme bu telefonun ayarını korur, önceki hâl `arslanlife_yedek_oncesi` içinde durur.
+- Hediye fikri `specialDays[].hediyeler[profil]` içinde, yalnız yazana gösterilir; `giftIdea` eski kayıtlar içindir.
+- Döviz: uydurma yedek kur yok. İnternet yoksa son alınan kur tarihiyle gösterilir.
+- Sağ kenar menüsü ve yüzen 🤖 düğmesi kaldırıldı. Alt çubuktaki JARVIS'e dokununca canlı konuşma, basılı tutunca yazışma penceresi açılır (klasik ana ekranda dokunmak yazışmayı açar).
 
 ## Akış: 10 fikir (v8.43.0)
 - `akis-ek.js`, Dergi'nin ekleri: evden haberler (`olaylar`'dan şablonla yazılır, Gemini'ye gitmez; görev metni gösterilmez), muhabir (foto `radar/foto_*`), eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi (`HARITA`'dan geri açılır), yılın kitabı, haberi işe çevirme (`isOner`). Oyunlar yalnız Dergi'de durur.
@@ -181,7 +192,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 
 ## JARVIS (v8.20.0)
-- Hedef: bütün sistemi yöneten tek asistan. Ana ekrandaki kutu, her ekrandaki 🤖 düğmesi ve JARVIS ekranı aynı `jarvisSor(metin, yer)` işlevini kullanır; eski "Dağıt" kutusu kalktı.
+- Hedef: bütün sistemi yöneten tek asistan. Ana ekrandaki kutu, alt çubuktaki JARVIS (basılı tut) ve JARVIS ekranı aynı `jarvisSor(metin, yer)` işlevini kullanır; eski "Dağıt" kutusu kalktı.
 - **Yeni iş eklemek**: `js/jarvis-is.js` içindeki `ISLER` sözlüğüne bir kayıt. `tarif` Gemini'ye gider, `yap()` `{ metin, geri }` döndürür ya da anlaşılır bir hata atar. Başarı sözünü asistan değil uygulama söyler.
 - **Geri alma** adımları düz veridir ve mesajla saklanır; yolda dizi sırası yerine `#kimlik` kullanılır. Yeni işin geri alması kaydı birebir eski hâline getirmeli.
 - Kayıt adla bulunur (`bul()`); iki aday varsa tahmin edilmez, sorulur. Ev cihazı komutları her zaman tek dokunuş onay ister.

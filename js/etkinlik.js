@@ -1,11 +1,11 @@
-import { sendNtfy } from "./notify.js?v=8.47.0";
+import { sendNtfy } from "./notify.js?v=8.48.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.47.0";
-import { getForecastForDate } from "./hava.js?v=8.47.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.47.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.47.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.47.0";
+} from "./state.js?v=8.48.0";
+import { getForecastForDate } from "./hava.js?v=8.48.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.48.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.48.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.48.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -68,6 +68,10 @@ function specialDayIcon(kind) {
   return "🎁";
 }
 
+const benKim = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
+// Hediye fikri yalnız yazana görünür. Yazarı belli olmayan eski notlar ikisinde de listede durur, hatırlatmada yazmaz.
+const hediyeNotu = (sp) => sp.hediyeler?.[benKim()] || (sp.giftIdea || "");
+
 export function addSpecialDay() {
   const name = (document.getElementById("spNameInput")?.value || "").trim();
   const kind = document.getElementById("spKindSelect")?.value || "Doğum Günü";
@@ -86,7 +90,7 @@ export function addSpecialDay() {
   state.shared.specialDays.unshift({
     id: now, updatedAt: now, name, kind, monthDay,
     year: year && year > 1900 && year <= new Date().getFullYear() ? year : null,
-    giftIdea, deleted: false
+    giftIdea: "", hediyeler: giftIdea ? { [benKim()]: giftIdea } : {}, deleted: false
   });
   ["spNameInput", "spDateInput", "spGiftInput"].forEach(id => {
     const el = document.getElementById(id);
@@ -101,9 +105,10 @@ export function addSpecialDay() {
 export function editSpecialDayGift(id) {
   const sp = activeSpecialDays().find(x => x.id === id);
   if (!sp) return;
-  const val = prompt(`"${sp.name}" için hediye fikri / not:`, sp.giftIdea || "");
+  const val = prompt(`"${sp.name}" için hediye fikrin (yalnız sen görürsün):`, hediyeNotu(sp));
   if (val === null) return;
-  sp.giftIdea = val.trim();
+  sp.hediyeler = { ...(sp.hediyeler || {}), [benKim()]: val.trim() };
+  sp.giftIdea = "";
   sp.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
@@ -206,7 +211,7 @@ export function setEventFilter(f) {
 
 export function setVizyonSearch(val) {
   vizyonSearch = val || "";
-  renderEtkinlik();
+  odakKoruyarak(renderEtkinlik);
 }
 
 function readVizyonCache() {
@@ -369,10 +374,11 @@ export function transferRestaurantEventToPlace(eventId) {
       id: now,
       updatedAt: now,
       name: placeName,
-      category: "Restoran",
+      cat: "Restoran",
+      country: "Türkiye",
       city: "",
       note: ev.note || `${formatShortDate(ev.date)} etkinliğinden aktarıldı`,
-      rating: 4,
+      rate: 4,
       status: "visited"
     });
   }
@@ -540,7 +546,7 @@ export function getUpcomingEventAlerts() {
       kind: "etkinlik",
       git: ["etkinlik", "ozel", `ozel-${sp.id}`],
       icon: specialDayIcon(sp.kind),
-      title: `${sp.name} (${sp.kind})${sp.giftIdea ? ` • 🎁 ${sp.giftIdea}` : ""}`,
+      title: `${sp.name} (${sp.kind})${sp.hediyeler?.[benKim()] ? " • 🎁 fikrin hazır" : ""}`,
       badge: d === 0 ? "Bugün 🎉" : `${d} gün`,
       date: spIso,
       urgent: d <= 2,
@@ -787,8 +793,8 @@ function renderOzelGunlerTab() {
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
               <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
-              <div style="font-size:12px;margin-top:5px;color:${sp.giftIdea ? "#fbcfe8" : "var(--muted)"};">
-                ${sp.giftIdea ? `🎁 ${escapeHtml(sp.giftIdea)}` : "🎁 Henüz hediye fikri yok"}
+              <div style="font-size:12px;margin-top:5px;color:${hediyeNotu(sp) ? "#fbcfe8" : "var(--muted)"};">
+                ${hediyeNotu(sp) ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : "🎁 Henüz hediye fikri yok"}
               </div>
             </div>
             <div style="display:flex;gap:4px;flex-shrink:0;">

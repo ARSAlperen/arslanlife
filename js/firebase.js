@@ -41,9 +41,9 @@ async function ensureFirebaseSdk() {
 }
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
-  mergeById, mergeDateMap
-} from "./state.js?v=8.47.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.47.0";
+  mergeById, mergeDateMap, mekanDuzelt
+} from "./state.js?v=8.48.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.48.0";
 
 let db = null;
 let authUid = "";
@@ -185,7 +185,7 @@ function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
     state.places = mergeById(state.places, cloudData.places).map(p => ({
-      ...p,
+      ...mekanDuzelt(p),
       status: p.status === "wishlist" ? "wishlist" : "visited"
     }));
   }
@@ -300,6 +300,11 @@ function mergeSharedPayload(cloudData) {
     if (cloudTs >= localTs) state.shared.parkingPin = cs.parkingPin;
   }
 
+  if (cs.reyonlar && typeof cs.reyonlar === "object") {
+    const l = { ...(state.shared.reyonlar || {}) };
+    Object.entries(cs.reyonlar).forEach(([k, v]) => { if (v?.r && (v.t || 0) >= (l[k]?.t || 0)) l[k] = v; });
+    state.shared.reyonlar = l;
+  }
   if (Array.isArray(cs.frequent)) {
     const freqMap = new Map();
     [...(state.shared.frequent || []), ...cs.frequent].forEach(f => {
@@ -457,6 +462,12 @@ async function flushPersonalNow() {
     state.meta.dirtyPersonal = true;
     saveLocal();
     return { ok: false, error: "Çevrimdışı" };
+  }
+  // Profil yeni değişti ve bulut kaydı daha okunmadı: boş kayıt öbür kişinin verisinin üstüne yazılmasın.
+  if (state.meta.profilBekliyor) {
+    state.meta.dirtyPersonal = true;
+    saveLocal();
+    return { ok: false, error: "Profil buluttan okunuyor, birazdan tekrar dene." };
   }
   const room = getRoomCode();
   const profileId = state.config.profile || "alperen";
@@ -641,11 +652,14 @@ export async function initFirebase() {
 
     const profileCb = (snap) => {
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (snap.metadata?.fromCache && !snap.exists() && state.meta.profilBekliyor) return;
+      const profilYeni = Boolean(state.meta.profilBekliyor);
+      state.meta.profilBekliyor = "";
       if (snap.exists()) {
         const data = snap.data();
         const cloudTs = data.updatedAt || 0;
         const localTs = state.meta.personalUpdatedAt || 0;
-        if (cloudTs > localTs || !profileSyncReady) {
+        if (cloudTs > localTs || !profileSyncReady || profilYeni) {
           if (data.spor) {
             const cloudNut = data.spor.nutrition || {};
             const yerelNut = state.spor?.nutrition || {};
@@ -702,7 +716,8 @@ export async function initFirebase() {
           if (data.ps5 && typeof data.ps5 === "object") {
             state.ps5 = {
               games: Array.isArray(data.ps5.games) ? data.ps5.games : [],
-              ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : []
+              ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : [],
+              releases: Array.isArray(data.ps5.releases) ? data.ps5.releases : (state.ps5?.releases || [])
             };
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;

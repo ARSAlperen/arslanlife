@@ -1,140 +1,141 @@
-import { openZamanCizgisi, closeZamanCizgisi, setOlayFilter, flushOlaylar } from "./olaylar.js?v=8.47.0";
+import { openZamanCizgisi, closeZamanCizgisi, setOlayFilter, flushOlaylar } from "./olaylar.js?v=8.48.0";
 import {
-  NAV_MODULES, state, replaceState, saveLocal, profileDisplayName, todayISO, escapeHtml
-} from "./state.js?v=8.47.0";
+  NAV_MODULES, state, saveLocal, profileDisplayName, todayISO, escapeHtml,
+  kisiselVeriVar, profileGec, yedekHazirla, yedekYukle
+} from "./state.js?v=8.48.0";
 import {
   showToast, triggerToastUndo
-} from "./ui.js?v=8.47.0";
+} from "./ui.js?v=8.48.0";
 import {
   testNtfyNotification, notifyDailyUrgentOnce
-} from "./notify.js?v=8.47.0";
+} from "./notify.js?v=8.48.0";
 import {
   syncLocalErrorsToShared, updateSettingsErrorBadge, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, clearSharedErrorLogs, copyErrorLogReport, renderErrorLogModal
-} from "./diagnostics.js?v=8.47.0";
+} from "./diagnostics.js?v=8.48.0";
 import {
   testGeminiKey, testTmdbKey
-} from "./gemini.js?v=8.47.0";
+} from "./gemini.js?v=8.48.0";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=8.47.0";
+} from "./firebase.js?v=8.48.0";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=8.47.0";
+} from "./security.js?v=8.48.0";
 import {
   openKoc, closeKoc, kocHizli, kocSor, kocGit, kocPuan, kocKisalt, kocSureKapat, kocVakit, kocDegistir, kocSonraya, kocKucult, kocSes
-} from "./koc.js?v=8.47.0";
-import { halSec, hareketSure, hareketOnay, hareketOynat, hareketGec, hareketGeri, hareketSes } from "./hareket.js?v=8.47.0";
-import { getGunProgrami } from "./program.js?v=8.47.0";
+} from "./koc.js?v=8.48.0";
+import { halSec, hareketSure, hareketOnay, hareketOynat, hareketGec, hareketGeri, hareketSes } from "./hareket.js?v=8.48.0";
+import { getGunProgrami } from "./program.js?v=8.48.0";
 import {
   odakYaz, odakAdim, odakBitti, odakDuzelt, odakSec, odakAdimAc, odakAdimSec, odakIsinma, odakListe, kocGitSonraki
-} from "./odak.js?v=8.47.0";
+} from "./odak.js?v=8.48.0";
 import {
   registerSporHooks, getWeeklyStats, getWeeklyStreak, trackPassiveSleepActivity, getWeeklySleepStats, recordSleepFromShortcut, adjustSleepForDate, setSleepCardOpen, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, hafifKaydet, hafifBasla, hafifBitir, updateActiveSet, toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, kocDinlen, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setVucutSubTab, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
-} from "./spor.js?v=8.47.0";
+} from "./spor.js?v=8.48.0";
 import {
   registerBeslenmeHook, gunHedefi, gunTurDegistir, gunAyarAc, renderBeslenme, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, setMealDraftText, getDayNutrition, setNutritionDateToday, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, adjustMealQty, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, setCesitAcik, togglePaylas, eseGonder, ogunKutusuAl, saveMealEdit, recalcMeal, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat
-} from "./beslenme.js?v=8.47.0";
-import { setMikroGorunum, toggleMikroHepsi, secMikro } from "./mikro.js?v=8.47.0";
-import { sanatciAc, muzikEkranOku, muzikEkranSec, muzikEkranKapat, muzikEkranKaydet, eslesmeBaslat, eslesmeOy, eslesmeIsle, yeniCikanTazele, kapakTamamla } from "./dj.js?v=8.47.0";
-import { favoriTani, hazirBaslat, hazirKur, hazirDegistir, ruhSec, ruhCevap, yenilikDegistir, havuzDoldur, havuzHazirla, havuzEk, djSoyle, djKuralSil, haftalikKur, haftalikAc } from "./dinle.js?v=8.47.0";
-import { tadimAc, tadimDevam, tadimKapat, tadimCal, tadimKarar, tadimGeri, tadimSevilenCal, ozDuzeltAc, ozDuzelt } from "./tanima.js?v=8.47.0";
-import { ruhPanel, ruhAnla, ruhOzelKaydet, ruhOzelDuzelt, ruhOzelSil, gecisAc, gecisAyarla, yolAc, yolCiz, yolKal, yolDur, yolCal, yolListe, yolRuhYap } from "./yolculuk.js?v=8.47.0";
-import { kayitIste, kayitYapistir, unutulanAc, kanalGonder, konserTazele, konserEkle } from "./kayit.js?v=8.47.0";
-import { registerMutfakHook, mutfakPanel, mutfakPlanAyar, mutfakYemekAc, mutfakListeAc, mutfakMalzemeSec, planOlustur, planDegistir, planCikar, tarifGetir, yemekYendi, planListeyeEkle, dolapEksikEkle, dolapFotoEkle, dolapTemizle, dolapOner, dolapPlanaKoy, menuFoto, menuYendi } from "./mutfak.js?v=8.47.0";
-import { registerKiloHook, kcalAyarUygula } from "./kilo.js?v=8.47.0";
+} from "./beslenme.js?v=8.48.0";
+import { setMikroGorunum, toggleMikroHepsi, secMikro } from "./mikro.js?v=8.48.0";
+import { sanatciAc, muzikEkranOku, muzikEkranSec, muzikEkranKapat, muzikEkranKaydet, eslesmeBaslat, eslesmeOy, eslesmeIsle, yeniCikanTazele, kapakTamamla } from "./dj.js?v=8.48.0";
+import { favoriTani, hazirBaslat, hazirKur, hazirDegistir, ruhSec, ruhCevap, yenilikDegistir, havuzDoldur, havuzHazirla, havuzEk, djSoyle, djKuralSil, haftalikKur, haftalikAc } from "./dinle.js?v=8.48.0";
+import { tadimAc, tadimDevam, tadimKapat, tadimCal, tadimKarar, tadimGeri, tadimSevilenCal, ozDuzeltAc, ozDuzelt } from "./tanima.js?v=8.48.0";
+import { ruhPanel, ruhAnla, ruhOzelKaydet, ruhOzelDuzelt, ruhOzelSil, gecisAc, gecisAyarla, yolAc, yolCiz, yolKal, yolDur, yolCal, yolListe, yolRuhYap } from "./yolculuk.js?v=8.48.0";
+import { kayitIste, kayitYapistir, unutulanAc, kanalGonder, konserTazele, konserEkle } from "./kayit.js?v=8.48.0";
+import { registerMutfakHook, mutfakPanel, mutfakPlanAyar, mutfakYemekAc, mutfakListeAc, mutfakMalzemeSec, planOlustur, planDegistir, planCikar, tarifGetir, yemekYendi, planListeyeEkle, dolapEksikEkle, dolapFotoEkle, dolapTemizle, dolapOner, dolapPlanaKoy, menuFoto, menuYendi } from "./mutfak.js?v=8.48.0";
+import { registerKiloHook, kcalAyarUygula } from "./kilo.js?v=8.48.0";
 import {
   registerJarvisHooks, renderJarvis, askJarvisQuick, setJarvisDraft, toggleJarvisAutoSpeak, clearJarvisChat, handleJarvisPhotoSelect, clearJarvisPhoto, confirmJarvisSmartHomeCmd, openJarvisWithCard,
   jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanodan, jarvisPaylas, jarvisSirOrt, jarvisKarar, jarvisOnayla, jarvisVazgec, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisPencereAcik,
   jarvisUzmanAc
-} from "./jarvis.js?v=8.47.0";
-import { jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.47.0";
-import { postaCiz, postaCevapla, postaGoruldu, sistemBak, sistemUyarilari } from "./jarvis-beyin.js?v=8.47.0";
-import { randevuUyarilari } from "./randevu.js?v=8.47.0";
-import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "./aksam.js?v=8.47.0";
-import { gunSatiri } from "./gun-akisi.js?v=8.47.0";
-import { tarifListeye, tarifSil } from "./mutfak.js?v=8.47.0";
-import { kokpitCiz, klasikDegistir, klasikMi, kutuKullan, jarvisHali, kkEseYaz, kalpGonder, kkCiz, ortakPanelCiz, kkPanel, kkPanelKapat, kkPanelAcik, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal } from "./anaekran.js?v=8.47.0";
-import { yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku } from "./yasayan-ev.js?v=8.47.0";
-import { sehirYaz } from "./sehir.js?v=8.47.0";
-import { anlatanHook, anlatanSatirlari, seyirHazirla } from "./anlatan.js?v=8.47.0";
-import { sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, sahneAcik, pazarlikIstek, pazarlikBaslat, pazarlikTakvim } from "./sahne.js?v=8.47.0";
-import { lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir } from "./ev-oyun.js?v=8.47.0";
-import { ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat } from "./ev-sir.js?v=8.47.0";
-import { sayiHazirla, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz } from "./roman.js?v=8.47.0";
-import { evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle } from "./ev-esya.js?v=8.47.0";
-import { kutlamaBak, calintiYap, evPostaCevap } from "./ev-hayat.js?v=8.47.0";
-import { suruklemeKur, gunDurumuYaz, birlesimYap, gozAc, gozYaz, gozUstlen } from "./birlestir.js?v=8.47.0";
-import { mutfakEller, mutfakAdim, mutfakSayac, mutfakSayacSil, mutfakBitir, mutfakYarim, kocCanli } from "./eller.js?v=8.47.0";
-import { dunyaDegis, dunyaYedik, dunyaEkle, dunyaSil, dunyaTarif, dunyaListe, dunyaBuyut, dunyaSec } from "./dunya.js?v=8.47.0";
-import { oyunSatiri, oyunTelepati, oyunEmoji, oyunHarf, oyunHizBasla, oyunHizDokun, oyunHizYeter, oyunCizSec, oyunKalem, oyunCizGeri, oyunCizGonder, oyunCizTahmin, oyunYuru, oyunHarita } from "./oyunlar.js?v=8.47.0";
-import { gizemHazirla, gizemSec, gizemEle, gizemJoker, gizemSatiri, gizemGordum } from "./gizem.js?v=8.47.0";
-import { kilik, kilikHook, kilikYokla, kilikBirak, kilikGor } from "./kostum.js?v=8.47.0";
-import { evYaz, evDedikodu, evGrubuKarti } from "./konusan-ev.js?v=8.47.0";
-import { canliAc, canliKapat, canliAcik, canliSessiz, canliKisik, canliYaz, canliKamera, canliUnut, canliDevam, canliKucult, canliHook } from "./canli.js?v=8.47.0";
-import { deneyUyarisi } from "./dedektif.js?v=8.47.0";
-import { maceraHook, maceraHazirla, maceraBitti, maceraDegistir, maceraIste, maceraSatiri } from "./macera.js?v=8.47.0";
-import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.js?v=8.47.0";
-import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.47.0";
-import { brifingBasla } from "./brifing-kur.js?v=8.47.0";
+} from "./jarvis.js?v=8.48.0";
+import { jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.48.0";
+import { postaCiz, postaCevapla, postaGoruldu, sistemBak, sistemUyarilari } from "./jarvis-beyin.js?v=8.48.0";
+import { randevuUyarilari } from "./randevu.js?v=8.48.0";
+import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "./aksam.js?v=8.48.0";
+import { gunSatiri } from "./gun-akisi.js?v=8.48.0";
+import { tarifListeye, tarifSil } from "./mutfak.js?v=8.48.0";
+import { kokpitCiz, klasikDegistir, klasikMi, kutuKullan, jarvisHali, kkEseYaz, kalpGonder, kkCiz, ortakPanelCiz, kkPanel, kkPanelKapat, kkPanelAcik, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal } from "./anaekran.js?v=8.48.0";
+import { yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku } from "./yasayan-ev.js?v=8.48.0";
+import { sehirYaz } from "./sehir.js?v=8.48.0";
+import { anlatanHook, anlatanSatirlari, seyirHazirla } from "./anlatan.js?v=8.48.0";
+import { sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, sahneAcik, pazarlikIstek, pazarlikBaslat, pazarlikTakvim } from "./sahne.js?v=8.48.0";
+import { lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir } from "./ev-oyun.js?v=8.48.0";
+import { ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat } from "./ev-sir.js?v=8.48.0";
+import { sayiHazirla, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz } from "./roman.js?v=8.48.0";
+import { evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle } from "./ev-esya.js?v=8.48.0";
+import { kutlamaBak, calintiYap, evPostaCevap } from "./ev-hayat.js?v=8.48.0";
+import { suruklemeKur, gunDurumuYaz, birlesimYap, gozAc, gozYaz, gozUstlen } from "./birlestir.js?v=8.48.0";
+import { mutfakEller, mutfakAdim, mutfakSayac, mutfakSayacSil, mutfakBitir, mutfakYarim, kocCanli } from "./eller.js?v=8.48.0";
+import { dunyaDegis, dunyaYedik, dunyaEkle, dunyaSil, dunyaTarif, dunyaListe, dunyaBuyut, dunyaSec } from "./dunya.js?v=8.48.0";
+import { oyunSatiri, oyunTelepati, oyunEmoji, oyunHarf, oyunHizBasla, oyunHizDokun, oyunHizYeter, oyunCizSec, oyunKalem, oyunCizGeri, oyunCizGonder, oyunCizTahmin, oyunYuru, oyunHarita } from "./oyunlar.js?v=8.48.0";
+import { gizemHazirla, gizemSec, gizemEle, gizemJoker, gizemSatiri, gizemGordum } from "./gizem.js?v=8.48.0";
+import { kilik, kilikHook, kilikYokla, kilikBirak, kilikGor } from "./kostum.js?v=8.48.0";
+import { evYaz, evDedikodu, evGrubuKarti } from "./konusan-ev.js?v=8.48.0";
+import { canliAc, canliKapat, canliAcik, canliSessiz, canliKisik, canliYaz, canliKamera, canliUnut, canliDevam, canliKucult, canliHook } from "./canli.js?v=8.48.0";
+import { deneyUyarisi } from "./dedektif.js?v=8.48.0";
+import { maceraHook, maceraHazirla, maceraBitti, maceraDegistir, maceraIste, maceraSatiri } from "./macera.js?v=8.48.0";
+import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.js?v=8.48.0";
+import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.48.0";
+import { brifingBasla } from "./brifing-kur.js?v=8.48.0";
 import {
   renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek
-} from "./akis.js?v=8.47.0";
-import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum } from "./akis-dergi.js?v=8.47.0";
-import { akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap } from "./akis-ek.js?v=8.47.0";
+} from "./akis.js?v=8.48.0";
+import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum } from "./akis-dergi.js?v=8.48.0";
+import { akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap } from "./akis-ek.js?v=8.48.0";
 import {
   selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage
-} from "./ustabob.js?v=8.47.0";
+} from "./ustabob.js?v=8.48.0";
 import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, setTrendingTab, loadTrendingAndVizyon, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
-} from "./film.js?v=8.47.0";
+} from "./film.js?v=8.48.0";
 import {
   renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=8.47.0";
+} from "./mekan.js?v=8.48.0";
 import {
   detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
-} from "./liste.js?v=8.47.0";
+} from "./liste.js?v=8.48.0";
 import {
   renderMuzik, setMusicNote, setManualSearchQuery, setMuzikTab, secMuzik, muzikSarkiMenu, muzikListeMenu, sanatciOnerme, antrenmanListesi, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=8.47.0";
+} from "./muzik.js?v=8.48.0";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto
-} from "./seyahat.js?v=8.47.0";
+} from "./seyahat.js?v=8.48.0";
 import {
   renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, evSahneAc, evSahneAdim, evSahneCalistir, evOdaSec, evOdaAdi, evOdaSupur, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion
-} from "./ev.js?v=8.47.0";
+} from "./ev.js?v=8.48.0";
 import {
   renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
-} from "./etkinlik.js?v=8.47.0";
+} from "./etkinlik.js?v=8.48.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, toggleWeatherModelCompare, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=8.47.0";
+} from "./hava.js?v=8.48.0";
 import {
   checkSundaySummaryBanner, openWeeklySummaryModal, closeWeeklySummaryModal, generateWeeklySummary
-} from "./komuta.js?v=8.47.0";
+} from "./komuta.js?v=8.48.0";
 import {
   registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, getPs5DealAlerts, generatePs5Recommendations, renderPs5
-} from "./ps5.js?v=8.47.0";
+} from "./ps5.js?v=8.48.0";
 import {
   openToolsModal, closeToolsModal, setToolsTab, setWheelCat, addCustomActivity, spinActivityWheel, suggestAiWheelIdea, addQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setScannerMode, handleScannerPhoto, clearScannerPhoto, runSmartScanner, openCoachModal, closeCoachModal, clearCoachChat, sendCoachMessage, openMonthlyReportModal, closeMonthlyReportModal, setMonthlyReportOffset, shareMonthlyReportWhatsApp, copyScannerResult, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, setBillWheelMode, addBillWheelPerson, removeBillWheelPerson, spinBillWheel
-} from "./araclar.js?v=8.47.0";
+} from "./araclar.js?v=8.48.0";
 import {
   renderKitap, setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline, addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks, startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail, toggleBookOwned, setBookStatus, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar, deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist, addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl, handleBookQuotePhoto, addBookQuoteManual, deleteBookQuote
-} from "./kitap.js?v=8.47.0";
+} from "./kitap.js?v=8.48.0";
 import {
   setMedSymptomFilter, setMedSearchQuery, toggleMedAddForm, addMedicineManual, handleMedPhotoScan, editMedicineExpiry, deleteMedicine, getExpiringMedicineAlerts
-} from "./ilac.js?v=8.47.0";
+} from "./ilac.js?v=8.48.0";
 import {
   registerBitkiHooks, togglePlantAddForm, addPlantManual, handleIdentifyPlantPhoto, handleLeafDoctorPhoto, logPlantAction, deletePlant, getPlantAlerts
-} from "./bitki.js?v=8.47.0";
+} from "./bitki.js?v=8.48.0";
 import {
   selectLabMarker, toggleLabManualForm, toggleLabTextImport, addLabTestManual, handleLabPhotoImport, handleLabTextImport, deleteLabTest
-} from "./enabiz.js?v=8.47.0";
+} from "./enabiz.js?v=8.48.0";
 import {
   setCuriositySubView, setCuriosityTopic, stepCuriosityCard, loadMoreCuriosityCards, toggleCuriosityFavorite
-} from "./merak.js?v=8.47.0";
+} from "./merak.js?v=8.48.0";
 
 
-const APP_VERSION = "8.47.0 (23 Ara 13:08 — Akıllı ev: yarım saatlik tarama zinciri, kolay anahtar yenileme)"
+const APP_VERSION = "8.48.0 (23 Ara 16:49 — 18 hata düzeltmesi, kenar menü ve yüzen düğme kalktı)"
 let currentView = "home";
 let navHistory = [];
 
@@ -181,6 +182,19 @@ function getNormalizedBottomTabs() {
   return [0, 1, 2].map(i => (validIds.has(raw[i]) ? raw[i] : defaults[i]));
 }
 
+let jarvisBasili = 0, jarvisUzun = false;
+function jarvisDugmesi() {
+  if (jarvisUzun) { jarvisUzun = false; return; }
+  if (klasikMi()) jarvisPencereAc(); else canliAc();
+}
+document.addEventListener("pointerdown", (e) => {
+  jarvisUzun = false;
+  if (!e.target.closest?.(".kk-jarvis")) return;
+  jarvisBasili = setTimeout(() => { jarvisUzun = true; jarvisPencereAc(); }, 450);
+});
+["pointerup", "pointercancel"].forEach(o => document.addEventListener(o, () => clearTimeout(jarvisBasili)));
+document.addEventListener("contextmenu", (e) => { if (e.target.closest?.(".kk-jarvis")) e.preventDefault(); });
+
 function renderBottomNav() {
   const nav = document.getElementById("bottomNav");
   if (!nav) return;
@@ -192,11 +206,12 @@ function renderBottomNav() {
     ...tabs.map(id => byId[id])
   ];
   // Ortadaki düğme JARVIS: dokununca canlı konuşma açılır.
-  if (!klasikMi()) items.splice(2, 0, { id: "canli", icon: kilik()?.ikon || "🎙️", label: "JARVIS" });
+  // Basılı tutunca bulunduğun ekranın üstünde yazışma penceresi gelir; klasik ana ekranda dokunmak da onu açar.
+  items.splice(2, 0, { id: "canli", icon: kilik()?.ikon || (klasikMi() ? "🤖" : "🎙️"), label: "JARVIS" });
   nav.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
 
   nav.innerHTML = items.map(item => `
-    <button type="button" class="bnav-btn ${item.id === "canli" ? `kk-jarvis ${jarvisHali()}` : currentView === item.id ? "active" : ""}" onclick="${item.id === "canli" ? "canliAc()" : item.id === "home" ? "goHome()" : `openApp('${item.id}')`}">
+    <button type="button" class="bnav-btn ${item.id === "canli" ? `kk-jarvis ${jarvisHali()}` : currentView === item.id ? "active" : ""}" onclick="${item.id === "canli" ? "jarvisDugmesi()" : item.id === "home" ? "goHome()" : `openApp('${item.id}')`}">
       <span class="bnav-icon">${item.icon}</span>
       <span class="bnav-label">${escapeHtml(item.label)}</span>
     </button>
@@ -1032,6 +1047,10 @@ function goBack() {
   if (coM && !coM.classList.contains("hidden")) { closeCoachModal(); return; }
   const mrM = document.getElementById("monthlyReportModal");
   if (mrM && !mrM.classList.contains("hidden")) { closeMonthlyReportModal(); return; }
+  const acik = (id) => { const m = document.getElementById(id); return m && !m.classList.contains("hidden"); };
+  if (acik("olayModal")) { closeZamanCizgisi(); return; }
+  if (acik("bookDetailModal")) { closeBookDetail(); return; }
+  if (acik("workoutSummaryModal")) { closeWorkoutSummaryModal(); return; }
   const erM = document.getElementById("errorLogModal");
   if (erM && !erM.classList.contains("hidden")) { closeErrorLogModal(); return; }
   if (currentView === "akis" && handleAkisBack()) return;
@@ -1230,8 +1249,10 @@ function renderSecurityStatusInSettings() {
   }
 }
 
+// Seçim yalnız ekranda durur, Kaydet'e basınca uygulanır.
+let secilenProfil = "";
 function selectProfile(p) {
-  state.config.profile = p;
+  secilenProfil = p;
   document.getElementById("prof-alperen").className = "pick-btn" + (p === "alperen" ? " active-alperen" : "");
   document.getElementById("prof-zeynep").className = "pick-btn" + (p === "zeynep" ? " active-zeynep" : "");
   populateBottomTabSelectors();
@@ -1264,6 +1285,7 @@ function openSettings() {
   document.getElementById("cfgPinInput").value = "";
   const diag = document.getElementById("cloudDiagBox");
   if (diag) diag.textContent = "";
+  document.getElementById("yedekGeriBtn")?.classList.toggle("hidden", !localStorage.getItem("arslanlife_yedek_oncesi"));
   renderSecurityStatusInSettings();
   renderApiStatusIndicators();
   document.getElementById("settingsModal").classList.remove("hidden");
@@ -1273,7 +1295,22 @@ function closeSettings() { document.getElementById("settingsModal").classList.ad
 
 async function saveSettings() {
   const prevProfile = state.config.profile;
-  const pickedTabs = [0, 1, 2].map(i => document.getElementById(`cfgBottomTab${i}`)?.value).filter(Boolean);
+  let profilDegisti = secilenProfil && secilenProfil !== prevProfile;
+  // Bulut hiç bağlanmamışsa ilk kurulumdur: girilenler seçilen kişinindir, taşınır.
+  if (profilDegisti && (!kisiselVeriVar() || !(state.config.firebaseRaw || "").trim())) {
+    state.config.profile = secilenProfil;
+    profilDegisti = false;
+  }
+  if (profilDegisti) {
+    const eski = profileDisplayName(prevProfile), yeni = profileDisplayName(secilenProfil);
+    if (!confirm(`Bu telefon ${yeni} profiline geçsin mi?\n\n${eski} adına olan kayıtlar buluta yazılır ve bu telefondan kalkar, yerine ${yeni} kayıtları gelir. Ortak listeler değişmez.`)) { selectProfile(prevProfile); return; }
+    const son = await pushPersonalToCloud(true);
+    if (!son?.ok) { showToast(`${eski} kayıtları buluta yazılamadı, profil değişmedi. İnternet gelince tekrar dene.`, { type: "error", duration: 5000 }); selectProfile(prevProfile); return; }
+    const kanal = document.getElementById("cfgNtfyTopic");
+    if (kanal && kanal.value.trim() === (state.config.ntfyTopic || "")) kanal.value = "";
+    profileGec(secilenProfil);
+  }
+  const pickedTabs = profilDegisti ? [] : [0, 1, 2].map(i => document.getElementById(`cfgBottomTab${i}`)?.value).filter(Boolean);
   if (pickedTabs.length === 3) state.config.bottomTabs = pickedTabs;
   state.config.appleMusicGym = document.getElementById("cfgMusicGym").value.trim();
   state.config.appleMusicVolleyball = document.getElementById("cfgMusicVolley").value.trim();
@@ -1296,6 +1333,8 @@ async function saveSettings() {
     return;
   }
   closeSettings();
+  // Yeni profil temiz açılsın; kayıtları açılışta buluttan gelir.
+  if (profilDegisti) { location.reload(); return; }
   updateHome();
   if (prevProfile !== state.config.profile) {
     renderSpor(); renderFilm(); renderMuzik();
@@ -1361,13 +1400,19 @@ async function syncAllNow() {
   }
 }
 
+function yedekGeriAl() {
+  if (!confirm("Telefondaki kayıtlar, yedeği yüklemeden önceki hâline dönsün mü?")) return;
+  yedekYukle(JSON.parse(localStorage.getItem("arslanlife_yedek_oncesi")));
+  location.reload();
+}
+
 function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(yedekHazirla(), null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `arslanlife-yedek-${todayISO()}.json`;
   a.click();
-  showToast("JSON yedeği indirildi.", { type: "success" });
+  showToast("Yedek indirildi. Anahtar ve parolalar içinde yok.", { type: "success" });
 }
 
 function importBackup(e) {
@@ -1376,11 +1421,18 @@ function importBackup(e) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      replaceState(JSON.parse(reader.result));
+      const y = JSON.parse(reader.result);
+      if (!y || typeof y !== "object" || (!y.shared && !y.spor && !y.films)) throw new Error("yedek değil");
+      const say = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted).length, sahip = y.config?.profile;
+      const icerik = [[y.spor?.history, "antrenman"], [y.films, "film ve dizi"], [y.places, "mekan"], [y.shared?.expenses, "harcama"], [y.shared?.events, "etkinlik"], [y.personalNotes, "kişisel not"]].map(([l, ad]) => `• ${say(l)} ${ad}`).join("\n");
+      const uyari = sahip && sahip !== state.config.profile ? `\n\nDikkat: bu yedek ${profileDisplayName(sahip)} profilinden. Kişisel kayıtlar da onunkiyle değişir.` : "";
+      if (!confirm(`Bu yedekte:\n${icerik}${uyari}\n\nTelefondaki kayıtların yerine geçsin mi? Anahtarların ve kilidin değişmez, şimdiki hâlin bir kopyası telefonda saklanır.`)) return;
+      yedekYukle(y);
       showToast("Yedek yüklendi, yenileniyor...", { type: "success" });
       setTimeout(() => location.reload(), 600);
-    } catch { showToast("Geçersiz yedek dosyası.", { type: "error" }); }
+    } catch { showToast("Bu dosya bir ArslanLife yedeği değil ya da yüklenemedi.", { type: "error" }); }
   };
+  e.target.value = "";
   reader.readAsText(file);
 }
 
@@ -1424,6 +1476,7 @@ function isOverlayOpen() {
       !document.getElementById("weeklySummaryModal").classList.contains("hidden") ||
       !document.getElementById("bookDetailModal")?.classList.contains("hidden") ||
       !document.getElementById("errorLogModal")?.classList.contains("hidden") ||
+      !document.getElementById("olayModal")?.classList.contains("hidden") ||
       !document.getElementById("lockScreen").classList.contains("hidden");
 }
 
@@ -1706,183 +1759,8 @@ registerFirebaseCallbacks({
 });
 
 
-// ================= RIGHT-EDGE FLOATING GLASS PILL DOCK =================
-let _edgeDockTipTimer = null;
-let _edgeDockHoldTimer = null;
-let _edgeDockSuppressClick = false;
-
-function getEdgeDockItems() {
-  const ps5On = isPs5EnabledForProfile();
-  const baseModules = [
-    { icon: "🤖", label: "JARVIS", id: "jarvis", act: () => openApp("jarvis") },
-    { icon: "📌", label: "Görevler", act: () => { const card = document.getElementById("homePendingTasksCard"); if (card && !card.classList.contains("hidden")) { if (currentView !== "home") goHome(); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 60); } else { openTasksFromHome(); } } },
-    { icon: "🏋️", label: "Spor", id: "spor", act: () => openApp("spor") },
-    { icon: "🥗", label: "Beslenme", id: "beslenme", act: () => openApp("beslenme") },
-    { icon: "⚖️", label: "Vücut", id: "vucut", act: () => openApp("vucut") },
-    { icon: "🎵", label: "Müzik", id: "muzik", act: () => openApp("muzik") },
-    { icon: "🔌", label: "Akıllı Ev", id: "akilliev", act: () => openApp("akilliev") },
-    { icon: "🛒", label: "Liste", id: "liste", act: () => openApp("liste") },
-    { icon: "✈️", label: "Seyahat", id: "seyahat", act: () => openApp("seyahat") },
-    { icon: "🎬", label: "Film", id: "film", act: () => openApp("film") },
-    { icon: "💰", label: "Ev & Araç", id: "ev", act: () => openApp("ev") }
-  ];
-  if (ps5On) baseModules.push({ icon: "🎮", label: "PS5", id: "ps5", act: () => openApp("ps5") });
-
-  const topBtn = { icon: "⬆️", label: "En Üste Çık", act: () => window.scrollTo({ top: 0, behavior: "smooth" }) };
-  if (currentView === "home") return [topBtn, ...baseModules];
-
-  const subMap = {
-    muzik: [
-      { icon: "✨", label: "Mod Keşfi", act: () => setMuzikTab("kesfet") },
-      { icon: "⭐", label: "Kayıtlılar", act: () => setMuzikTab("favori") },
-      { icon: "💑", label: "İkimiz", act: () => setMuzikTab("ortak") }
-    ],
-    akilliev: [
-      { icon: "🏠", label: "Ev", act: () => setSmartHomeSubTab("cihazlar") },
-      { icon: "📊", label: "Son 14 gün", act: () => document.querySelector(".sh-trend-card")?.scrollIntoView({ behavior: "smooth", block: "center" }) },
-      { icon: "🧹", label: "Bakım", act: () => { setSmartHomeSubTab("cihazlar"); document.getElementById("evBakim")?.scrollIntoView({ behavior: "smooth", block: "center" }); } }
-    ],
-    spor: [
-      { icon: "💪", label: "Antrenman", act: () => setSporTab("aktif") },
-      { icon: "😴", label: "Uyku", act: () => openApp("vucut") },
-      { icon: "📈", label: "Gelişim", act: () => setSporTab("analitik") }
-    ],
-    liste: [
-      { icon: "🛒", label: "Market", act: () => setListMode("market") },
-      { icon: "✅", label: "Görevler", act: () => setListMode("gorev") },
-      { icon: "📝", label: "Kişisel", act: () => setListMode("kisisel") }
-    ],
-    ev: [
-      { icon: "💳", label: "Giderler", act: () => setEvTab("gider") },
-      { icon: "🧾", label: "Faturalar", act: () => setEvTab("fatura") },
-      { icon: "🚗", label: "Araç", act: () => setEvTab("arac") }
-    ]
-  };
-  const subs = subMap[currentView] || [];
-  const quickSwitch = [
-    { icon: "🏠", label: "Ana Sayfa", act: () => goHome() },
-    { icon: "🤖", label: "JARVIS", id: "jarvis", act: () => openApp("jarvis") },
-    { icon: "🎵", label: "Müzik", id: "muzik", act: () => openApp("muzik") },
-    { icon: "🔌", label: "Akıllı Ev", id: "akilliev", act: () => openApp("akilliev") },
-    { icon: "🛒", label: "Liste", id: "liste", act: () => openApp("liste") },
-    { icon: "🏋️", label: "Spor", id: "spor", act: () => openApp("spor") }
-  ];
-  return [topBtn, ...subs, ...(subs.length ? [{ sep: true }] : []), ...quickSwitch];
-}
-
-function showEdgeDockTip(text, yPx) {
-  const tip = document.getElementById("edgeDockTip");
-  if (!tip) return;
-  tip.textContent = text;
-  if (typeof yPx === "number") tip.style.top = `${Math.max(70, Math.min(window.innerHeight - 80, yPx))}px`;
-  tip.classList.add("show");
-  clearTimeout(_edgeDockTipTimer);
-  _edgeDockTipTimer = setTimeout(() => tip.classList.remove("show"), 1100);
-}
-
-function renderEdgeDock() {
-  const pill = document.getElementById("edgeDockPill");
-  if (!pill) return;
-  const items = getEdgeDockItems();
-  window._edgeDockActions = items;
-  pill.innerHTML = items.map((it, idx) => {
-    if (it.sep) return `<div class="edge-dock-sep"></div>`;
-    const isActive = it.id && currentView === it.id;
-    return `<button type="button" class="edge-dock-btn ${isActive ? "active" : ""}" data-dock-idx="${idx}" aria-label="${escapeHtml(it.label)}">${it.icon}</button>`;
-  }).join("");
-}
-
-function openEdgeDock() {
-  renderEdgeDock();
-  document.body.classList.add("edge-dock-open");
-}
-
-function closeEdgeDock() {
-  document.body.classList.remove("edge-dock-open");
-  document.getElementById("edgeDockTip")?.classList.remove("show");
-}
-
-function initEdgeDock() {
-  const zone = document.getElementById("edgeDockZone");
-  const pill = document.getElementById("edgeDockPill");
-  if (!zone || !pill) return;
-
-  let edgeStartX = null;
-  let edgeStartY = null;
-  let edgeHoriz = false;
-  document.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1 || isOverlayOpen() || document.body.classList.contains("edge-dock-open")) return;
-    const tx = e.touches[0].clientX;
-    const ty = e.touches[0].clientY;
-    // Yalnız renkli çizginin hizasından, kenardan çekince: sağdaki düğmelere basmak ya da sayfa kaydırmak menüyü açmaz.
-    if (tx >= window.innerWidth - 24 && Math.abs(ty - window.innerHeight / 2) < 95) {
-      edgeStartX = tx;
-      edgeStartY = ty;
-      edgeHoriz = false;
-    } else {
-      edgeStartX = null;
-    }
-  }, { passive: true });
-  document.addEventListener("touchmove", (e) => {
-    if (edgeStartX === null || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - edgeStartX;
-    const dy = Math.abs(e.touches[0].clientY - edgeStartY);
-    if (!edgeHoriz) {
-      if (dy > 20 && dy > Math.abs(dx)) { edgeStartX = null; return; }
-      if (dx < -14 && Math.abs(dx) > dy * 1.15) edgeHoriz = true;
-    }
-    if (edgeHoriz && dx < -40) {
-      openEdgeDock();
-      edgeStartX = null;
-      edgeHoriz = false;
-    }
-  }, { passive: true });
-  document.addEventListener("touchend", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
-  document.addEventListener("touchcancel", () => { edgeStartX = null; edgeHoriz = false; }, { passive: true });
-
-  let pillStartX = null;
-  pill.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) pillStartX = e.touches[0].clientX;
-    const btn = e.target.closest(".edge-dock-btn");
-    if (btn) {
-      const idx = Number(btn.getAttribute("data-dock-idx"));
-      const item = (window._edgeDockActions || [])[idx];
-      if (item) {
-        _edgeDockSuppressClick = false;
-        clearTimeout(_edgeDockHoldTimer);
-        _edgeDockHoldTimer = setTimeout(() => {
-          _edgeDockSuppressClick = true;
-          const r = btn.getBoundingClientRect();
-          showEdgeDockTip(`${item.icon} ${item.label}`, r.top + r.height / 2);
-        }, 240);
-      }
-    }
-  }, { passive: true });
-  pill.addEventListener("touchmove", (e) => {
-    clearTimeout(_edgeDockHoldTimer);
-    if (pillStartX !== null && e.touches[0].clientX - pillStartX > 28) {
-      closeEdgeDock();
-      pillStartX = null;
-    }
-  }, { passive: true });
-  pill.addEventListener("touchend", () => {
-    clearTimeout(_edgeDockHoldTimer);
-    pillStartX = null;
-  }, { passive: true });
-  pill.addEventListener("click", (e) => {
-    if (_edgeDockSuppressClick) { _edgeDockSuppressClick = false; return; }
-    const btn = e.target.closest(".edge-dock-btn");
-    if (!btn) return;
-    const idx = Number(btn.getAttribute("data-dock-idx"));
-    const item = (window._edgeDockActions || [])[idx];
-    if (item && typeof item.act === "function") {
-      closeEdgeDock();
-      item.act();
-    }
-  });
-}
-
 Object.assign(window, {
+  jarvisDugmesi, yedekGeriAl,
   yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku,
   openZamanCizgisi, closeZamanCizgisi, setOlayFilter,
   goHome, goBack, openApp, openTasksFromHome, openNutritionFromHome, openBodyFromHome, quickAddWaterFromHome, openQuickHubModal, closeQuickHubModal, nextZeynepLoveNote,
@@ -1940,7 +1818,6 @@ Object.assign(window, {
   addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, copyPersonalNotes,
   addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
   generatePersonalAiPlan, copyPersonalAiBox, clearPersonalAiBox,
-  closeEdgeDock, openEdgeDock,
   // Müzik
   setMuzikTab, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist,
   kayitIste, kayitYapistir, unutulanAc, kanalGonder, konserEkle,
@@ -2006,7 +1883,6 @@ Object.assign(window, {
 });
 
 initGestures();
-initEdgeDock();
 initKeyboardGuard();
 initSecurityListeners();
 applyAppIcon();

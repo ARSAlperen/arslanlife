@@ -1,9 +1,9 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
+} from "./state.js?v=8.48.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.48.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
@@ -13,7 +13,6 @@ let smartPackBusy = false;
 let smartPackPreview = null; // { tripId, summary, items: [{text, who, cat}] }
 
 // Live currency state
-const FALLBACK_RATES_FROM_TRY = { TRY: 1, EUR: 0.026, USD: 0.028, GBP: 0.022, JPY: 4.3, CHF: 0.025 };
 let fxRates = null; // base: TRY
 let fxUpdatedAt = "";
 let fxAmount = 100;
@@ -358,13 +357,13 @@ export async function fetchLiveRates(force = false) {
       fxRates = data.rates;
       fxUpdatedAt = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
       localStorage.setItem("arslanlife_fx_cache", JSON.stringify({ ts: Date.now(), rates: fxRates, updatedAt: fxUpdatedAt }));
-    } else {
-      fxRates = FALLBACK_RATES_FROM_TRY;
-      fxUpdatedAt = "Çevrimdışı yedek";
-    }
+    } else throw new Error("kur yok");
   } catch {
-    fxRates = FALLBACK_RATES_FROM_TRY;
-    fxUpdatedAt = "Çevrimdışı yedek";
+    // Uydurma kur gösterme: telefonda kayıtlı son kur varsa tarihiyle kullan, yoksa boş bırak.
+    let son = null;
+    try { son = JSON.parse(localStorage.getItem("arslanlife_fx_cache") || "null"); } catch {}
+    fxRates = son?.rates || null;
+    fxUpdatedAt = fxRates ? `${new Date(son.ts).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} kuru, çevrimdışı` : "kur alınamadı";
   }
   renderSeyahat();
 }
@@ -372,10 +371,7 @@ export async function fetchLiveRates(force = false) {
 export function updateFxAmountLive(val) {
   fxAmount = parseFloat(val) || 0;
   const resEl = document.getElementById("fxResultBox");
-  if (resEl) {
-    const result = convertCurrency(fxAmount, fxFrom, fxTo);
-    resEl.textContent = `${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}`;
-  }
+  if (resEl) resEl.textContent = fxSonucSozu();
 }
 
 export function updateFxCalc() {
@@ -392,8 +388,15 @@ export function swapFxCurrencies() {
   renderSeyahat();
 }
 
+function fxSonucSozu() {
+  const sonuc = convertCurrency(fxAmount, fxFrom, fxTo);
+  return sonuc == null ? "Kur bilgisi yok. İnternet gelince Yenile'ye bas." : `${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${sonuc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}`;
+}
+
 function convertCurrency(amount, from, to) {
-  const rates = fxRates || FALLBACK_RATES_FROM_TRY;
+  if (from === to) return amount;
+  if (!fxRates) return null;
+  const rates = fxRates;
   const rFrom = rates[from] || 1;
   const rTo = rates[to] || 1;
   // base is TRY: 1 TRY = rFrom FROM -> amount FROM = amount / rFrom TRY -> * rTo TO
@@ -493,8 +496,9 @@ export async function handleMenuTranslatorPhoto(event) {
   try {
     const b64 = await resizeMenuPhoto(file, 1280);
     const rateToTry = convertCurrency(1, menuTransCurrency, "TRY");
+    const kurSatiri = rateToTry == null ? "Güncel kur bilinmiyor: TL karşılığı yazma, fiyatı kendi biriminde bırak." : `Güncel kur: 1 ${menuTransCurrency} = ${rateToTry.toFixed(2)} TL.`;
     const prompt = `Bu yurt dışı restoran menüsü veya tabela fotoğrafını Türkçe'ye çevir ve açıkla.
-Güncel kur: 1 ${menuTransCurrency} = ${rateToTry.toFixed(2)} TL.
+${kurSatiri}
 Her yemek/ürün için kısa ve okunaklı madde yaz:
 • Orijinal Adı → Türkçe Adı (~XX TL)
   İçerik/Ne olduğu: 1 kısa cümle
@@ -521,7 +525,7 @@ export function renderSeyahat() {
 
   if (currentSeyahatTab === "doviz") {
     const currs = ["TRY", "EUR", "USD", "GBP", "CHF", "JPY"];
-    const result = convertCurrency(fxAmount, fxFrom, fxTo);
+    const kur = (n) => (n == null ? "-" : `${n.toFixed(2)} ₺`);
     const eurTry = convertCurrency(1, "EUR", "TRY");
     const usdTry = convertCurrency(1, "USD", "TRY");
     const gbpTry = convertCurrency(1, "GBP", "TRY");
@@ -542,11 +546,11 @@ export function renderSeyahat() {
             ${currs.map(c => `<option value="${c}" ${fxTo === c ? 'selected' : ''}>${c}</option>`).join("")}
           </select>
         </div>
-        <div id="fxResultBox" class="currency-result">${fxAmount.toLocaleString("tr-TR")} ${fxFrom} = ${result.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fxTo}</div>
+        <div id="fxResultBox" class="currency-result">${fxSonucSozu()}</div>
         <div class="grid-3">
-          <div class="macro-box"><div class="macro-lbl">1 EUR</div><div class="macro-val">${eurTry.toFixed(2)} ₺</div></div>
-          <div class="macro-box"><div class="macro-lbl">1 USD</div><div class="macro-val">${usdTry.toFixed(2)} ₺</div></div>
-          <div class="macro-box"><div class="macro-lbl">1 GBP</div><div class="macro-val">${gbpTry.toFixed(2)} ₺</div></div>
+          <div class="macro-box"><div class="macro-lbl">1 EUR</div><div class="macro-val">${kur(eurTry)}</div></div>
+          <div class="macro-box"><div class="macro-lbl">1 USD</div><div class="macro-val">${kur(usdTry)}</div></div>
+          <div class="macro-box"><div class="macro-lbl">1 GBP</div><div class="macro-val">${kur(gbpTry)}</div></div>
         </div>
       </div>
 

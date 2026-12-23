@@ -37,10 +37,21 @@ export function gununEtkinlikleri(shared, iso) {
   return l.sort((a, b) => a.saat.localeCompare(b.saat));
 }
 
+// Faturanın sıradaki son ödeme günü. Bu ay ödendiyse ya da fatura bu ayın gününden sonra eklendiyse gelecek aya bakar.
+export function faturaVadesi(b, iso) {
+  const [y, a] = iso.split("-").map(Number), eklendi = Number(b?.id) > 1e12 ? gunEkle(new Date(Number(b.id)).toISOString().slice(0, 10), 0) : "";
+  for (let k = 0; k < 2; k++) {
+    const ay = new Date(Date.UTC(y, a - 1 + k, 1)).toISOString().slice(0, 7), son = new Date(Date.UTC(y, a + k, 0)).getUTCDate();
+    const gun = `${ay}-${iki(Math.min(Math.max(1, Number(b.dueDay) || 1), son))}`;
+    if (!(b.paidMonths || []).includes(ay) && !(gun < iso && gun < eklendi)) return { gun, ay, kalan: gunFarki(iso, gun) };
+  }
+  return null;
+}
+
 function yaklasan(shared, iso) {
-  const out = [], [y, a, g] = iso.split("-").map(Number), sonGun = new Date(Date.UTC(y, a, 0)).getUTCDate();
-  (shared?.bills || []).filter(b => b && !b.deleted && !(b.paidMonths || []).includes(iso.slice(0, 7))).forEach(b => {
-    const d = Math.min(Number(b.dueDay) || 1, sonGun) - g;
+  const out = [], y = Number(iso.slice(0, 4));
+  (shared?.bills || []).filter(b => b && !b.deleted).forEach(b => {
+    const d = faturaVadesi(b, iso)?.kalan;
     if (d >= 0 && d <= 2) out.push(`${b.name} ödemesi ${d === 0 ? "bugün" : d === 1 ? "yarın" : "2 gün sonra"}`);
   });
   (shared?.specialDays || []).filter(s => s && !s.deleted && s.monthDay).forEach(s => {

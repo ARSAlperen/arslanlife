@@ -1,16 +1,16 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.47.0";
-import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.47.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.48.0";
+import { renderMerakAkisiHtml, registerMerakHooks } from "./merak.js?v=8.48.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini } from "./gemini.js?v=8.47.0";
-import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.47.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.47.0";
-import { getPendingTasks } from "./liste.js?v=8.47.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.47.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.47.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.47.0";
+} from "./state.js?v=8.48.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
+import { callGemini } from "./gemini.js?v=8.48.0";
+import { getWeeklyStats, getWeeklyStreak } from "./spor.js?v=8.48.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.48.0";
+import { getPendingTasks } from "./liste.js?v=8.48.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.48.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.48.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.48.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -362,7 +362,7 @@ export function startCoupleBracket(preset = "film") {
   let pool = [];
   if (preset === "film") {
     const films = [...(state.films || []), ...(state.partnerFilms || [])]
-      .filter(f => f && !f.deleted && f.status !== "watched")
+      .filter(f => f && !f.deleted && f.status === "izleyecegim")
       .map(f => f.title).filter(Boolean);
     pool = [...new Set(films)];
     const fallback = ["Inception", "Interstellar", "Dune 2", "The Grand Budapest Hotel", "Parasite", "Knives Out", "La La Land", "Whiplash"];
@@ -849,8 +849,8 @@ function computeMonthlyReport(offset = 0) {
   const expenses = (state.shared.expenses || []).filter(e => !e.deleted && (e.date || "").startsWith(ym));
   const totalSpend = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
-  const watchedFilms = (state.film?.list || []).filter(f => f.status === "watched" && (f.updatedAt || 0) >= d.getTime()).length;
-  const visitedPlaces = (state.shared.places || []).filter(p => !p.deleted && p.status !== "wishlist").length;
+  const watchedFilms = (state.films || []).filter(f => f && !f.deleted && f.status === "izledim").length;
+  const visitedPlaces = (state.places || []).filter(p => !p.deleted && p.status !== "wishlist").length;
   const streak = getWeeklyStreak().streak;
 
   return { ym, label, workoutCount: workouts.length, totalVolKg: Math.round(totalVolKg), avgWaterL, totalSpend: Math.round(totalSpend), expenseCount: expenses.length, watchedFilms, visitedPlaces, streak };
@@ -909,7 +909,7 @@ function renderMonthlyReportModal() {
       </div>
     </div>
     <div class="card" style="margin:0 0 12px;padding:10px 12px;font-size:12.5px;">
-      🎬 Bu ay puanlanan/izlenen film: <b>${r.watchedFilms}</b> • 📍 Toplam keşfedilen mekan: <b>${r.visitedPlaces}</b>
+      🎬 İzlediğin film ve dizi: <b>${r.watchedFilms}</b> • 📍 Gittiğiniz mekan: <b>${r.visitedPlaces}</b>
     </div>
     <button class="btn btn-green" style="width:100%;" onclick="shareMonthlyReportWhatsApp()">💬 WhatsApp'tan Zeynep'le Paylaş</button>`;
 }

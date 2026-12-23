@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { haberKonuMu } from "./suzgec.js?v=8.47.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.47.0";
+} from "./state.js?v=8.48.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
+import { haberKonuMu } from "./suzgec.js?v=8.48.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.48.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.48.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -165,7 +165,7 @@ export function revealFilmBlindCard(key) {
 
 export function setFilmListFilter(f) { filmListFilter = f; renderFilm(); }
 export function setFilmPlatformFilter(p) { filmPlatformFilter = p; renderFilm(); }
-export function setFilmListQuery(q) { filmListQuery = String(q || ""); renderFilm(); }
+export function setFilmListQuery(q) { filmListQuery = String(q || ""); odakKoruyarak(renderFilm); }
 export function setFilmListSort(s) { filmListSort = s || "recent"; renderFilm(); }
 
 export function toggleOwnedPlatform(name) {
@@ -713,6 +713,12 @@ export async function saveFilm(encoded, status) {
   const item = JSON.parse(decodeURIComponent(encoded));
   const idx = state.films.findIndex(f => f.id === item.id || normTitle(f.title) === normTitle(item.title));
   let entry;
+  const eski = state.films[idx];
+  // İzlenmiş film "İzleyeceğim"e basınca izlenenlerden düşmesin; istenirse yeniden izleme listesine girer.
+  if (eski?.status === "izledim" && status === "izleyecegim") {
+    showToast(`"${eski.title}" izlediklerinde duruyor.`, { duration: 5000, undoLabel: "Yeniden izleyeceğim", onUndo: () => setFilmStatus(state.films.indexOf(eski), "izleyecegim") });
+    return;
+  }
   if (idx > -1) {
     state.films[idx] = { ...state.films[idx], ...item, status };
     entry = state.films[idx];
@@ -1944,8 +1950,8 @@ export function renderFilm() {
       box.innerHTML = headerHtml + `
         <div class="taste-stage">
           <div class="taste-card" id="tasteCardEl">
-            <div class="swipe-hint-right">👍 İZLERİM</div>
-            <div class="swipe-hint-left">👎 PAS</div>
+            <div class="taste-swipe-stamp right swipe-hint-right">👍 İZLERİM</div>
+            <div class="taste-swipe-stamp left swipe-hint-left">👎 PAS</div>
             ${card.poster
               ? `<img class="taste-poster" src="${escapeHtml(card.poster)}" alt="" />`
               : `<div class="taste-poster-empty">🎬<div style="font-size:13px;margin-top:6px;">${escapeHtml(card.title)}</div></div>`}

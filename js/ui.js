@@ -2,7 +2,9 @@ let toastTimer = null;
 let currentUndoFn = null;
 
 export function showToast(message, opts = {}) {
-  const { type = "info", duration = 2800, undoLabel = "", onUndo = null } = opts;
+  const onUndo = opts.onUndo || opts.undo || null;
+  const { type = "info", undoLabel = opts.undo ? "Geri al" : "" } = opts;
+  const duration = opts.duration || (onUndo ? 5000 : 2800);
   const el = document.getElementById("toastBar");
   if (!el) return;
 
@@ -69,6 +71,23 @@ export const WA_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill
 
 
 // ================= UNIVERSAL DOM INPUT PRESERVER =================
+// Türkçe büyük/küçük harf ve aksan farkını yok sayan karşılaştırma metni: "MİGROS" ve "migros" aynı olur.
+export function sadeYazi(s) {
+  return String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Arama kutusuna yazarken ekran yeniden çizilir: imleç yerinde, klavye açık kalsın.
+export function odakKoruyarak(ciz) {
+  const eski = document.activeElement, ara = eski?.tagName === "INPUT" ? eski.getAttribute("oninput") : "";
+  const bas = ara ? eski.selectionStart : null, son = ara ? eski.selectionEnd : null;
+  ciz();
+  if (!ara || eski.isConnected) return;
+  const yeni = [...document.querySelectorAll("input[oninput]")].find(x => x.getAttribute("oninput") === ara);
+  if (!yeni) return;
+  yeni.focus({ preventScroll: true });
+  try { yeni.setSelectionRange(bas ?? yeni.value.length, son ?? yeni.value.length); } catch {}
+}
+
 export function preserveInputsDuring(containerEl, renderFn) {
   if (!containerEl) { renderFn(); return; }
   const saved = [];

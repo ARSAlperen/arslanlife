@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.47.0";
+import { rutinGunuMu } from "./brifing.js?v=8.48.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.47.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.47.0";
-import { sendNtfy } from "./notify.js?v=8.47.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.47.0";
-import { logOlay } from "./olaylar.js?v=8.47.0";
-import { callGemini } from "./gemini.js?v=8.47.0";
+} from "./state.js?v=8.48.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.48.0";
+import { sendNtfy } from "./notify.js?v=8.48.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.48.0";
+import { logOlay } from "./olaylar.js?v=8.48.0";
+import { callGemini } from "./gemini.js?v=8.48.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -48,6 +48,7 @@ export const AISLES = [
   "Temel Gıda",
   "İçecek",
   "Temizlik & Bakım",
+  "Kedi",
   "Diğer"
 ];
 
@@ -58,25 +59,31 @@ const AISLE_ICONS = {
   "Temel Gıda": "🍞",
   "İçecek": "🥤",
   "Temizlik & Bakım": "🧼",
+  "Kedi": "🐈",
   "Diğer": "📦"
 };
 
 const WEEKDAYS_TR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 
+// Sıra önemlidir: "limon kolonyası" önce temizlikte, "portakal suyu" önce içecekte yakalanır.
+// Uzun sözcükler sözcük başında, 3 harf ve altı ya da "=" ile başlayanlar tam sözcük olarak aranır.
+const AISLE_RULES = [
+  ["Manav", "bal kabag,balkabag,tatli patates,taze sogan"],
+  ["Kedi", "kedi,=mama,whiskas,felix,royal canin,pro plan,proplan,kum topak"],
+  ["Süt & Kahvaltılık", "krem peynir,kahvaltilik"],
+  ["Temel Gıda", "krem santi,krem cikolata,tavuk suyu,et suyu,limon tuzu"],
+  ["Temizlik & Bakım", "kolonya,deterjan,sabun,sampuan,dis macun,dis fircas,dis ipi,pecete,tuvalet kag,kagit havlu,cop poset,cop torba,bulasik,camasir,yumusatici,temizlik,temizleyici,yag cozucu,sunger,deodorant,mendil,=krem,=kremi,pamuk,tiras,parfum,dus jeli,sac boya"],
+  ["Temel Gıda", "salca,zeytinyag,zeytin yag,aycicek yag,=yag,findik ez,fistik ez,tahin,pekmez,ekmek,makarna,eriste,pirinc,pilav,bulgur,yulaf,gevrek,=un,seker,=tuz,mercimek,nohut,fasulye,baharat,pul biber,karabiber,toz biber,kekik,kimyon,sirke,=sos,ketcap,mayonez,hardal,badem,ceviz,findik,fistik,biskuvi,kurabiye,cikolata,kraker,cips,corba,konserve,patlamis misir,pizza,borek,yufka,=maya,kabartma toz,vanilya,irmik,nisasta"],
+  ["İçecek", "=suyu,=su,=sulari,soda,kahve,=cay,ayran,=kola,kola zero,limonata,enerji icec,=bira,sarap,icecek,gazoz,salgam,meyve sulari"],
+  ["Et & Şarküteri", "tavuk,=et,kiyma,=dana,kofte,somon,balik,hamsi,levrek,cipura,karides,ton bal,sucuk,salam,sosis,hindi,pastirma,jambon,biftek,bonfile,antrikot,pirzola,kusbasi,=kuzu,ciger"],
+  ["Süt & Kahvaltılık", "=sut,=sutu,sutlac,yogurt,yumurta,peynir,kasar,=lor,tereyag,tere yag,kaymak,=bal,recel,zeytin,labne,krema,kefir"],
+  ["Manav", "domates,salata,=muz,elma,armut,portakal,mandalina,limon,patates,sogan,sarimsak,biber,marul,maydanoz,dereotu,=nane,roka,ispanak,avokado,cilek,uzum,havuc,kabak,patlican,brokoli,karnabahar,lahana,pirasa,kereviz,bezelye,mantar,misir,meyve,sebze,yesillik,kivi,ananas,karpuz,kavun,kiraz,visne,erik,kayisi,seftali,incir,=nar,greyfurt,zencefil,turp,pancar"]
+].map(([reyon, l]) => [reyon, l.split(",").map(k => (k[0] === "=" ? new RegExp(`(^| )${k.slice(1)}(lar|ler|lari|leri|i|u)?( |$)`) : new RegExp(`(^| )${k}`)))]);
+
 export function detectAisle(text) {
-  const l = (text || "").toLowerCase();
-  const rules = [
-    { aisle: "Manav", keys: ["domates", "salatalık", "salatalik", "muz", "elma", "portakal", "limon", "patates", "soğan", "sogan", "sarımsak", "biber", "marul", "maydanoz", "roka", "ıspanak", "avokado", "çilek", "üzüm", "havuç", "kabak", "patlıcan", "brokoli", "mantar", "meyve", "sebze", "yeşillik"] },
-    { aisle: "Süt & Kahvaltılık", keys: ["süt", "sut", "yoğurt", "yogurt", "yumurta", "peynir", "kaşar", "lor", "tereyağ", "tereyag", "kaymak", "bal", "reçel", "zeytin", "labne", "krema", "kefir"] },
-    { aisle: "Et & Şarküteri", keys: ["tavuk", "et ", "kıyma", "kiyma", "dana", "köfte", "kofte", "somon", "balık", "ton bal", "sucuk", "salam", "sosis", "hindi", "pastırma", "jambon", "biftek"] },
-    { aisle: "Temel Gıda", keys: ["ekmek", "makarna", "pirinç", "pilav", "bulgur", "yulaf", "un", "şeker", "tuz", "zeytinyağ", "yağ", "salça", "mercimek", "nohut", "fasulye", "baharat", "sos", "ketçap", "mayonez", "fıstık ez", "badem", "ceviz", "fındık", "bisküvi", "çikolata", "kraker"] },
-    { aisle: "İçecek", keys: ["su", "maden suyu", "soda", "kahve", "çay", "cay", "ayran", "kola", "meyve suyu", "limonata", "enerji", "bira", "şarap", "içecek"] },
-    { aisle: "Temizlik & Bakım", keys: ["deterjan", "sabun", "şampuan", "sampuan", "diş macun", "peçete", "tuvalet kağ", "kağıt havlu", "çöp poşet", "bulaşık", "çamaşır", "yumuşatıcı", "temizlik", "sünger", "deodorant", "krem", "ıslak mendil"] }
-  ];
-  for (const r of rules) {
-    if (r.keys.some(k => l.includes(k))) return r.aisle;
-  }
-  return "Diğer";
+  const s = sadeYazi(text), ogrenilen = state.shared.reyonlar?.[s]?.r;
+  if (AISLES.includes(ogrenilen)) return ogrenilen;
+  return AISLE_RULES.find(([, l]) => l.some(k => k.test(s)))?.[0] || "Diğer";
 }
 
 function assigneeClass(who) {
@@ -259,6 +266,7 @@ export function toggleTaskForDate(dateKey, id) {
 }
 
 export function setListMode(mode) {
+  if (!["alisveris", "gorev", "backlog", "kisisel"].includes(mode)) mode = "alisveris";
   currentListMode = mode;
   document.getElementById("tabAlisveris")?.classList.toggle("active", mode === "alisveris");
   document.getElementById("tabGorev")?.classList.toggle("active", mode === "gorev");
@@ -604,7 +612,7 @@ export function alisveriseEkle(urunler) {
 
 export function quickAddFrequentItem(encodedText, encodedAisle) {
   const text = decodeURIComponent(encodedText);
-  const aisle = decodeURIComponent(encodedAisle) || detectAisle(text);
+  const bulunan = detectAisle(text), aisle = bulunan === "Diğer" ? decodeURIComponent(encodedAisle) || bulunan : bulunan;
   const date = selectedDate || todayISO();
   if (!state.shared.alisveris[date]) state.shared.alisveris[date] = [];
   const now = Date.now();
@@ -656,6 +664,8 @@ export function cycleItemAisle(id) {
   const cur = item.aisle || detectAisle(item.text);
   item.aisle = AISLES[(AISLES.indexOf(cur) + 1) % AISLES.length];
   item.updatedAt = Date.now();
+  // Elle seçilen reyon bir dahaki sefere de hatırlansın (iki telefonda da).
+  state.shared.reyonlar = { ...(state.shared.reyonlar || {}), [sadeYazi(item.text)]: { r: item.aisle, t: Date.now() } };
   saveLocal();
   pushSharedToCloud();
   renderSharedList();

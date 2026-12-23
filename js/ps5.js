@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.47.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.47.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.48.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.48.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.48.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -236,7 +236,7 @@ export function setPs5DealFilter(f) {
 
 export function setPs5DealSearch(val) {
   ps5DealSearch = val || "";
-  renderPs5();
+  odakKoruyarak(renderPs5);
 }
 
 export function togglePs5HideAddOns() {
@@ -515,11 +515,11 @@ SADECE şu JSON formatında yanıt ver:
     const tasteSummary = (!Array.isArray(parsed) && parsed.tasteSummary) ? String(parsed.tasteSummary) : "";
 
     // Strict client-side exclusion so already-owned/played/ignored games NEVER appear
-    const wantedNorm = new Set(wanted.map(normalizeTitle));
+    const wantedNorm = new Set(wanted.map(normTitle));
     const filtered = rawList.filter(g => {
       if (!g || !g.name) return false;
-      if (isGameOwned(g.name) || isGameIgnored(g.name)) return false;
-      if (wantedNorm.has(normalizeTitle(g.name))) return false;
+      if (isDealOwned(g.name, ownedAll) || isDealIgnored(g.name, ignored)) return false;
+      if (wantedNorm.has(normTitle(g.name))) return false;
       return true;
     }).slice(0, 5);
 
@@ -527,9 +527,9 @@ SADECE şu JSON formatında yanıt ver:
 
     const deals = ps5DealsData.deals || [];
     const findLiveDeal = (name) => {
-      const n = normalizeTitle(name);
+      const n = normTitle(name);
       return deals.find(d => {
-        const dn = normalizeTitle(d.name);
+        const dn = normTitle(d.name);
         return dn === n || (n.length >= 6 && (dn.includes(n) || n.includes(dn)));
       });
     };

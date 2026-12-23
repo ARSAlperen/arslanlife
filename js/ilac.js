@@ -1,8 +1,8 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
-import { logOlay } from "./olaylar.js?v=8.47.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.48.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.48.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.48.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.48.0";
+import { logOlay } from "./olaylar.js?v=8.48.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -68,7 +68,7 @@ export function setMedSymptomFilter(sym) {
 
 export function setMedSearchQuery(val) {
   medSearch = String(val || "");
-  triggerRender();
+  odakKoruyarak(triggerRender);
 }
 
 export function toggleMedAddForm() {
