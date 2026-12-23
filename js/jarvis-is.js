@@ -22,6 +22,7 @@ import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "
 import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.58.0";
 import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.58.0";
 import { aksamAc } from "./aksam.js?v=8.58.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.58.0";
 import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.58.0";
 import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.58.0";
 import { fisiltiAl } from "./fisilti.js?v=8.58.0";
@@ -447,6 +448,20 @@ export const ISLER = {
     const h = huyOku();
     return { metin: `🎭 ${Object.entries(HUY).map(([k, x]) => `${x.ad}: ${x.secenek[h[k]].toLocaleLowerCase("tr-TR")}`).join(", ")}${h.aksamSakin ? ", akşam sakin" : ""}`, geri: [degerAdimi("karakter", eski)] };
   } },
+  hediye_ekle: { tarif: `{"is":"hediye_ekle","ad":"kime","metin":"mavi atkı","tutar":900}  (yalnız kişinin gördüğü hediye defteri; link varsa metne yaz, tutar isteğe bağlı)`, yap(a) {
+    const kim = yazi(a.ad, 50) || hata("Hediye kimin için?"), metin = yazi(a.metin, 300) || hata("Hediye fikri ne?"), id = yeniId();
+    if (hediyeler().some(h => sade(h.kim) === sade(kim) && sade(h.metin) === sade(metin))) return { metin: `📔 ${kim}: ${metin} zaten defterde` };
+    return { metin: `📔 Hediye defteri, ${kim}: ${metin}`, geri: [diziEkle("jarvis/hediye", { id, kim, metin, durum: "fikir", gun: todayISO(), ...(sayi(a.tutar) > 0 ? { tutar: sayi(a.tutar) } : {}) })] };
+  } },
+  hediye_durum: { tarif: `{"is":"hediye_durum","metin":"mavi atkı","durum":"alindi|verildi|fikir"}`, yap(a) {
+    const h = bul(hediyeler(), a.metin, x => x.metin, "hediye"), durum = HEDIYE_DURUM[a.durum] ? a.durum : "alindi";
+    return { metin: `📔 ${h.kim}, ${h.metin}: ${HEDIYE_DURUM[durum]}`, geri: [degistir("jarvis/hediye", h, { durum, verildi: durum === "verildi" ? todayISO() : "" })] };
+  } },
+  hediye_sil: { tarif: `{"is":"hediye_sil","metin":"mavi atkı"}`, yap(a) {
+    const h = bul(hediyeler(), a.metin, x => x.metin, "hediye");
+    state.jarvis.hediye = state.jarvis.hediye.filter(x => x.id !== h.id);
+    return { metin: `📔 Silindi: ${h.metin}`, geri: [{ t: "koy", yol: "jarvis/hediye", id: h.id, kayit: h }] };
+  } },
   surpriz_ekle: { tarif: `{"is":"surpriz_ekle","ad":"Doğum günü yemeği","tarih":"YYYY-MM-DD","butce":3000,"adimlar":["Masa ayırt","Hediyeyi al"]}  (eşinden GİZLİ plan)`, yap(a) {
     const ad = yazi(a.ad, 80) || hata("Sürprizin adı ne olsun?"), l = (Array.isArray(a.adimlar) ? a.adimlar : []).map(x => yazi(x?.metin || x, 120)).filter(Boolean).slice(0, 12);
     const s = { id: yeniId(), ad, tarih: tarihOku(a.tarih, ""), butce: Math.max(0, sayi(a.butce)), notlar: [], adimlar: l.map(metin => ({ id: yeniId(), metin, bitti: false })) };
@@ -683,7 +698,7 @@ export const gunlukBul = (id) => (state.jarvis?.gunluk || []).find(x => x.id ===
 export async function isleriYap(liste, { onayli = false, hepsiSor = false, gizli = false } = {}) {
   const sonuc = [], onaylar = [], uzmanlar = [], kararlar = [];
   // Sürpriz konuşması: eşin göreceği yere kendiliğinden bir şey yazılmaz, bildirim metni de içeriği söylemez.
-  const l = (Array.isArray(liste) ? liste : []).slice(0, 25), sir = gizli || l.some(a => String(a?.is).startsWith("surpriz_"));
+  const l = (Array.isArray(liste) ? liste : []).slice(0, 25), sir = gizli || l.some(a => String(a?.is).startsWith("surpriz_") || (String(a?.is).startsWith("hediye_") && hediyeGizliMi(a.ad || hediyeler().find(h => sade(h.metin).includes(sade(a.metin)))?.kim)));
   for (let a of l) {
     const is = Object.hasOwn(ISLER, String(a?.is)) ? ISLER[a.is] : null, id = `i${yeniId()}`;
     if (!is) { istekYaz(yazi(`${a?.is || "?"} ${a?.metin || a?.ad || ""}`)); sonuc.push({ id, ok: false, metin: "Bu işi henüz yapamıyorum" }); continue; }

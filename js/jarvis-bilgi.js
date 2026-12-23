@@ -22,6 +22,7 @@ import { akisSozu } from "./gun-akisi.js?v=8.58.0";
 import { okuduklari } from "./akis-ilgi.js?v=8.58.0";
 import { deneyDurumu } from "./dedektif.js?v=8.58.0";
 import { maceraBu, maceraSeri } from "./macera.js?v=8.58.0";
+import { hediyeOzeti } from "./hediye.js?v=8.58.0";
 import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.58.0";
 import { EKRANLAR } from "./jarvis-is.js?v=8.58.0";
 
@@ -54,6 +55,7 @@ const BOLUM = {
   "UYKU": () => { const s = getWeeklySleepStats(); return s.avgHours ? `7 gün ortalaması ${s.avgHours} saat, hedef ${s.target}` : ""; },
   "BUGÜNÜN KALAN AKIŞI": () => akisSozu(),
   "GİZLİ SÜRPRİZLER (yalnız kişi sürprizden söz ederse an)": () => surprizOzeti(),
+  "HEDİYE DEFTERİ (gizli; yalnız kişi hediyeden söz ederse an, verilmişi yeniden önerme)": () => hediyeOzeti(),
   "TARİF DEFTERİ": () => say((state.shared.tarifler || []).filter(t => t && !t.deleted), 15, t => kisa(t.ad, 40)),
   "SÜREN DENEME": () => { const d = deneyDurumu(); return d ? `${d.ad}, ${d.bitti ? `bitti${d.fark ? ` (${d.fark})` : ""}, kişiye nasıl geçtiğini sor` : `${d.gun}. gün / 3`}` : ""; },
   "HAFTANIN GÖREVİ": () => { const m = maceraBu(); return m ? `${kisa(m.ad, 110)} (${m.durum === "bitti" ? "yapıldı" : "yapılmadı"}, ${maceraSeri()} hafta üst üste)` : ""; },

@@ -154,7 +154,8 @@ KURALLAR:
 - "Benim yerime karar ver", "ne yesem", "ne izlesem", "hangi işten başlasam" derse seçenek sayma: karar işiyle TEK cevap ver. Bugünkü bilgiye, hafızana ve önceki kararlara verdiği tepkilere dayan; istemediğini aynı nedenle tekrar önerme. "yanit" boş kalsın. Sağlık, para yatırımı ve ilişki gibi büyük kararları onun yerine verme.
 - Süren deneme hakkında nasıl hissettiğini söylerse deney_bitir yaz.
 - "Bu akşam ne yapalım" derse bu_aksam işini yaz.
-- Eşinden gizli bir hediye ya da plan konuşulursa surpriz_ işlerini kullan; ortak listeye, ajandaya, harcamaya yazma. Sürprizden kişi söz etmedikçe sen söz açma.
+- Biri için hediye fikri söylenirse ya da "bunu beğendi, aklında olsun" derse hediye_ekle yaz.
+- Eşinden gizli bir plan konuşulursa surpriz_ işlerini kullan; ortak listeye, ajandaya, harcamaya yazma. Sürprizden kişi söz etmedikçe sen söz açma.
 - Birkaç haftalık büyük iş anlatılırsa "proje_kur" ile adımlara böl; dolu günleri ve kimin yapacağını gözet.
 - Arkadaş ya da akraba hakkında kalıcı bilgi söylenirse "kisi_not" ekle (eşi ve kendisi için "hatirla"). Hediye önerirken bu bilgileri kullan.
 - Kişiye ait sayıları bilgiden al, uydurma; orada yoksa kayıtlı olmadığını söyle. Soruya önce cevabı ver, en çok 6 kısa satır (genel bilgi sorusunda gerekirse 10); yıldız ve başlık kullanma.

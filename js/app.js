@@ -49,7 +49,8 @@ import {
   jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanodan, jarvisPaylas, jarvisSirOrt, jarvisKarar, jarvisOnayla, jarvisVazgec, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisPencereAcik,
   jarvisUzmanAc
 } from "./jarvis.js?v=8.58.0";
-import { jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.58.0";
+import { hediyeEkle, hediyeDurum, hediyeSil } from "./hediye.js?v=8.58.0";
+import { hediyeDefteriAc, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.58.0";
 import { postaCiz, postaCevapla, postaGoruldu, sistemBak, sistemUyarilari } from "./jarvis-beyin.js?v=8.58.0";
 import { randevuUyarilari } from "./randevu.js?v=8.58.0";
 import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "./aksam.js?v=8.58.0";
@@ -116,7 +117,7 @@ import {
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 } from "./ev.js?v=8.58.0";
 import {
-  renderEtkinlik, setEtkinlikTab, ikimizKancasi, etkinlikForm, etkinlikAc, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDay, handleEventPhoto, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
+  renderEtkinlik, setEtkinlikTab, ikimizKancasi, etkinlikForm, etkinlikAc, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDay, handleEventPhoto, editSpecialDayGift, dogumGunuEkle, dogumGunuGec, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
 } from "./etkinlik.js?v=8.58.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, initHomeWeatherSilent, renderHomeWeatherStrip
@@ -1840,6 +1841,7 @@ Object.assign(window, {
   aracSec, aracIsSec, aracKaydi, aracDuzenle, aracRenk, aracKaydet, aracEkle, aracSil, aracHatirlat, kararMod, kararIs, kararDuzen, kararYenile, kararEkle, kararCikar, kararFikir, kararCevir, kararTamam, parkAc, parkSec, parkFotoSec,
   okuBasla, okuBitir, okuSayfaAc, okuVazgec, okuKaydet, okuSec, kitapEkleAc, kitapKapakAc,
   ucIs, ucSec,
+  hediyeEkle, hediyeDurum, hediyeSil, hediyeDefteriAc, dogumGunuEkle, dogumGunuGec,
   toggleTripEdit, saveTripEdit, handleBookingPhoto, ikHal, ikSoz, planOlur, planBaska, sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni, setPlantWatered, waterAllPlants, editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged,
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 });

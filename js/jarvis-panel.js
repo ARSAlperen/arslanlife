@@ -9,6 +9,7 @@ import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu
 import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.58.0";
 import { randevuHtml } from "./randevu.js?v=8.58.0";
 import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.58.0";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.58.0";
 import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.58.0";
 import { fisiltiHtml } from "./fisilti.js?v=8.58.0";
 import { maceraHtml } from "./macera.js?v=8.58.0";
@@ -31,7 +32,7 @@ export function jarvisPanel(ad = "") {
 }
 export function panelHtml() {
   if (!panel) return "";
-  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => fisiltiHtml() + ayrac + surprizHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
+  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => fisiltiHtml() + ayrac + surprizHtml() + ayrac + hediyeHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
   return `<div class="chip-wrap">${Object.entries(SEKME).map(([k, ad]) => `<button class="chip ${panel === k ? "active-cyan" : ""}" onclick="jarvisPanel('${k}')">${ad}</button>`).join("")}</div><div class="jv-panel">${G[panel](j)}</div>`;
 }
 
@@ -114,6 +115,8 @@ export function jarvisSurprizSil(id) {
   showToast("🎁 Silindi.", { undoLabel: "Geri Al", onUndo: () => { const y = ensureJarvisState(); y.surpriz = [s, ...(y.surpriz || [])]; kaydet(); renderJarvis(); } });
 }
 
+hediyeCizimKur(() => renderJarvis());
+export function hediyeDefteriAc(kim) { window.openApp("jarvis"); panel = "surpriz"; sonSekme = "gun"; hediyeKim(kim); setTimeout(() => document.getElementById("hdMetin")?.scrollIntoView({ block: "center" }), 60); }
 const ikimizHtml = () => `${maceraHtml()}${ayrac}<b>🌙 Bu akşam ne yapalım?</b><div class="muted" style="margin:4px 0 8px;">Beş öneri, ikiniz de kaydırın, ortak seçiminiz akşamın planı olsun.</div><button class="btn btn-sm btn-cyan" onclick="aksamAc()">Önerilere bak</button>`;
 export function jarvisFisiltiAc() { window.openApp("jarvis"); panel = "surpriz"; sonSekme = "gun"; renderJarvis(); }
 export function jarvisMaceraAc() { panel = "ikimiz"; sonSekme = "ikimiz"; window.openApp("jarvis"); renderJarvis(); }

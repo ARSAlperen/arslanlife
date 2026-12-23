@@ -2305,3 +2305,15 @@ div.kt-kapak { padding: 10px; box-sizing: border-box; overflow: hidden; }
 .uc-yildiz.sec { color: #fcd34d; }
 .uc-kart { border-color: rgba(252, 211, 77, 0.4); }
 .uc-is { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+
+/* Hediye defteri */
+.hd-ekle { display: grid; grid-template-columns: 34% 1fr auto; gap: 6px; margin: 10px 0 4px; }
+.hd-ekle input { margin: 0; min-width: 0; }
+.hd-kisi { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.hd-kisi small, .hd-satir small { color: var(--muted); font-size: 12px; }
+.hd-satir { display: flex; align-items: center; gap: 6px; min-height: 48px; border-top: 1px solid var(--card-border); }
+.hd-satir > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hd-satir small { display: block; }
+.hd-satir a { color: #7dd3fc; }
+.hd-satir.verildi { opacity: 0.6; }
+.hd-link { display: block; min-height: 36px; padding: 0; border: 0; background: none; color: #f9a8d4; font-size: 13px; }

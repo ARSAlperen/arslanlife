@@ -7,6 +7,7 @@ import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.58.0";
 import { RANDEVU_TUR } from "./randevu.js?v=8.58.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.58.0";
 import { fileToBase64Resized } from "./ev.js?v=8.58.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.58.0";
 import { konuMu } from "./suzgec.js?v=8.58.0";
 import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.58.0";
 
@@ -121,6 +122,29 @@ export function addSpecialDay() {
   pushSharedToCloud();
   renderEtkinlik();
   showToast(`${specialDayIcon(kind)} "${name}" ${eski ? "güncellendi" : "özel günlere eklendi! Yaklaşınca haber veririm"}.`, { type: "success" });
+}
+
+// JARVIS'in tanıdığı kişinin doğum günü: gün biliniyorsa eklenir, bilinmiyorsa form adıyla açılır.
+export function dogumGunuEkle(ad) {
+  const x = dogumGunuEksik().find(k => k.ad === ad);
+  if (!x) return;
+  if (!x.gun) {
+    const n = document.getElementById("spNameInput"), t = document.getElementById("spDateInput");
+    if (n) { n.value = ad; n.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    t?.focus();
+    return;
+  }
+  const now = Date.now(), k = { id: now, updatedAt: now, name: ad, kind: "Doğum Günü", ...x.gun, giftIdea: "", hediyeler: {}, deleted: false };
+  if (!Array.isArray(state.shared.specialDays)) state.shared.specialDays = [];
+  state.shared.specialDays.unshift(k);
+  const bitir = () => { document.dispatchEvent(new Event("arslan:sira")); saveLocal(); pushSharedToCloud(); renderEtkinlik(); };
+  bitir();
+  showToast(`🎂 ${ad} eklendi, yaklaşınca haber veririm.`, { undoLabel: "Geri Al", onUndo: () => { k.deleted = true; k.updatedAt = Date.now(); bitir(); } });
+}
+export function dogumGunuGec(ad) {
+  const j = state.jarvis || (state.jarvis = {});
+  j.dogumGec = [...new Set([...(j.dogumGec || []), String(ad).toLocaleLowerCase("tr-TR").trim()])];
+  saveLocal(); pushPersonalToCloud(); renderEtkinlik();
 }
 
 export function editSpecialDayGift(id) {
@@ -812,6 +836,8 @@ function renderOzelGunlerTab() {
       <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">${duz ? "Değişikliği Kaydet" : "+ Özel Gün Kaydet"}</button>
     </div>
 
+    ${duz ? "" : dogumGunuKarti()}
+
     <div class="card">
       <div class="row" style="margin-bottom:10px;">
         <div style="font-weight:700;">🎂 Yaklaşan Özel Günler (${list.length})</div>
@@ -836,7 +862,8 @@ function renderOzelGunlerTab() {
               <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
               <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
               <div style="font-size:12px;margin-top:5px;color:${hediyeNotu(sp) ? "#fbcfe8" : "var(--muted)"};">
-                ${hediyeNotu(sp) ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : "🎁 Henüz hediye fikri yok"}
+                ${hediyeNotu(sp) ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : ""}
+                <button class="hd-link" onclick="hediyeDefteriAc(${escapeHtml(JSON.stringify(sp.name))})">📔 ${hediyeKisi(sp.name).length ? `Defterde ${hediyeKisi(sp.name).length} hediye` : "Hediye defteri"} ›</button>
               </div>
             </div>
             <div style="display:flex;gap:4px;flex-shrink:0;">
