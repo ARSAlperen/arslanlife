@@ -1,0 +1,33 @@
+name: Akıllı Ev Sonraki Tarama
+
+# Her taramadan sonra smarthome.yml bunu çalıştırır. "ev-bekleme" ortamındaki bekleme süresi (Wait timer, 30 dakika)
+# makine kullanmadan dolar, sonra yeni tarama başlar. Dış zamanlayıcı ve kişisel anahtar gerekmez.
+# Zincir koparsa smarthome.yml içindeki zamanlama ya da açık bir telefon yeniden başlatır.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  sonraki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment:
+      name: ev-bekleme
+      deployment: false
+    steps:
+      - name: Gerekiyorsa yeni taramayı başlat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Son 25 dakikada başlayan bir tarama varsa zinciri o sürdürür. Bekleme süresi ayarlanmamışsa da burada durur, art arda tarama olmaz.
+          son=$(gh api "repos/$GH_REPO/actions/workflows/smarthome.yml/runs?branch=main&per_page=10" --jq '[.workflow_runs[] | select(.conclusion != "cancelled") | .created_at | fromdateiso8601] | max // 0')
+          yas=$(( ($(date +%s) - son) / 60 ))
+          if [ "$yas" -lt 25 ]; then
+            echo "::notice::Son tarama $yas dakika önce başlamış, bu halka duruyor. Hep böyleyse ev-bekleme ortamında Wait timer 30 olmalı."
+            exit 0
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/workflows/smarthome.yml/dispatches" -f ref=main
+          echo "Yeni tarama başlatıldı."

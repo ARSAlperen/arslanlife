@@ -2,7 +2,7 @@ name: Akıllı Ev Özeti Güncelle
 
 on:
   schedule:
-    # Yarım saatte bir. GitHub yoğunken geciktirir; uygulama açıkken veri eskiyse taramayı kendisi başlatır.
+    # Asıl düzen ev-zincir.yml: her tarama yarım saat sonrakini hazırlar. GitHub bu zamanlamayı günde birkaç keze düşürüyor, zincir koparsa yeniden başlatmaya yarar.
     - cron: "17,47 * * * *"
   workflow_dispatch:
 
@@ -63,3 +63,17 @@ jobs:
           git commit --quiet -m "chore: Akıllı ev verisi depodan kaldırıldı (Firestore'a taşındı)"
           git pull --quiet --rebase origin main
           git push --quiet
+
+  # Ayrı iş: başlatma yetkisi cihaz kütüphanelerinin çalıştığı işe verilmez. Tarama hata verse de zincir sürer.
+  sonrakini-hazirla:
+    needs: update-smarthome
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Yarım saat sonraki taramayı sıraya koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/ev-zincir.yml/dispatches" -f ref=main
