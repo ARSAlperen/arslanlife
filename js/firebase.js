@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.54.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.54.0";
+} from "./state.js?v=8.55.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.55.0";
 
 let db = null;
 let authUid = "";
@@ -511,7 +511,8 @@ async function flushPersonalNow() {
       bottomTabs: state.config.bottomTabs,
       hiddenModules: state.config.hiddenModules || [],
       appIcon: state.config.appIcon || "japonya",
-      ntfyTopic: state.config.ntfyTopic || "",
+      // Bildirimi kapatan telefonun kanalı buluta boş gider: sunucu ve eş de göndermez.
+      ntfyTopic: state.config.ntfyEnabled === false ? "" : state.config.ntfyTopic || "",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     };

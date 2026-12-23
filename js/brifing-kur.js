@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.54.0";
-import { getNtfyTopic } from "./notify.js?v=8.54.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.54.0";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.54.0";
-import { loadSmartHomeData } from "./ev.js?v=8.54.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.54.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.55.0";
+import { getNtfyTopic } from "./notify.js?v=8.55.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.55.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.55.0";
+import { loadSmartHomeData } from "./ev.js?v=8.55.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.55.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -69,13 +69,13 @@ let sira = Promise.resolve();
 // Aynı kimlikle gönderilen mesaj sıradakinin yerine geçer; metin değişmediyse yeniden gönderilmez.
 export function brifingSirala(zorla = false) {
   const simdi = Date.now();
-  if (!brifingOlur() || (!zorla && simdi - sonDeneme < ARALIK)) return Promise.resolve();
+  if ((!brifingOlur() && !zorla) || (!zorla && simdi - sonDeneme < ARALIK)) return Promise.resolve();
   sonDeneme = simdi;
   sira = sira.catch(() => {}).then(sirala);
   return sira;
 }
 async function sirala() {
-  const simdi = Date.now(), kayit = oku(), istek = siraKur(simdi, kayit), kanal = getNtfyTopic();
+  const simdi = Date.now(), kayit = oku(), istek = brifingOlur() ? siraKur(simdi, kayit) : [], kanal = getNtfyTopic();
   // Teslim edilen uyarılar gün bitene kadar tutulur, günlük sınır onlardan sayılır.
   Object.keys(kayit).forEach(k => { if (kayit[k].an * 1000 < simdi - (k.startsWith("uyari-") ? 24 * 3600000 : 0)) delete kayit[k]; });
   const kalan = new Set(istek.map(b => b.kimlik));

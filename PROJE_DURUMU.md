@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.55.0 | 23 Ara 2026 | Claude | Ayarlar beş kapı ve sağlık durumu, alt çubukta Hepsi, kardeş ekranlar arasında yana kaydırma |
 | 8.54.0 | 23 Ara 2026 | Claude | Seyahatte şehir kapağı, yeni İkimiz ekranı, Mekan rehberi ve "Şimdi nereye?", gün gün Ajanda |
 | 8.53.0 | 23 Ara 2026 | Claude | Özel gün haberleri ve düzenleme, km'ye göre bakım, sabah buz uyarısı, hava kalitesi, biletten etkinlik, temiz radar, haritadan mekan |
 | 8.52.0 | 23 Ara 2026 | Claude | Saatli görev ve ilaç bildirimi, tahlil onayı ve laboratuvar aralığı, kitap tarihleri, dizi bölümleri, PS5 önerisi |
@@ -83,6 +84,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Seçilen ekranlar 2: Ayarlar ve Gezinme (v8.55.0)
+
+- **Ayarlar** (`js/ayarlar.js`): üstte beş durum satırı, altında beş kapı. Kapı içerikleri `index.html` içinde `data-kapi` bölümleridir; yeni ayar ilgili kapıya eklenir. Tek alanlar `AYAR_ALAN` ile yazınca kaydolur (`ayarKaydet`); oda, bulut girişi ve Firebase birlikte anlamlı olduğundan düğmeyle kaydedilir (`saveSettings`). Bildirim bölümü JARVIS panelindeki düzeni kullanır (`bildirimAyarHtml`).
+- **Bildirim kapatma**: `ntfyEnabled === false` iken buluta boş kanal yazılır ve sıradakiler silinir; sunucu ve eş de göndermez. `NTFY_TOPIC` gizli anahtarıyla giden taramalar bundan etkilenmez.
+- **Gezinme** (`js/gezinme.js`): `GRUPLAR` tek kaynak; Hepsi sayfası ve üst şerit ondan çizilir. Yalnız ekranı yazılı yerler (`["film"]`) şeritte görünür. Kardeşe geçmek geçmişe eklenmez. Yana kaydırma; yana kayan bir alanın, tuvalin, haritanın üstünde ve antrenman sürerken çalışmaz. Yeni kaydırmalı bileşene `data-kaymaz` ver.
+- Alt çubuk: Ana sayfa, seçim, JARVIS, seçim, Hepsi. `bottomTabs[2]` eski sürüm için saklanır.
+- Denenmeyen: gerçek iPhone'da kaydırma hissi.
 
 ## Seçilen ekranlar 1: Seyahat, İkimiz, Mekan, Ajanda (v8.54.0)
 
