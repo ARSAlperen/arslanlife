@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.57.0";
+import { rutinGunuMu } from "./brifing.js?v=8.58.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.57.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.57.0";
-import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.57.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.57.0";
-import { logOlay } from "./olaylar.js?v=8.57.0";
-import { callGemini } from "./gemini.js?v=8.57.0";
+} from "./state.js?v=8.58.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.58.0";
+import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.58.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.58.0";
+import { logOlay } from "./olaylar.js?v=8.58.0";
+import { callGemini } from "./gemini.js?v=8.58.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -34,6 +34,8 @@ function noteTagIcon(tag) {
   return (PERSONAL_NOTE_TAGS.find(t => t.id === tag)?.icon) || "📝";
 }
 let selectedDate = todayISO();
+// Alışveriş günlere bölünmez, tek liste hep bugünün altındadır; seçili gün yalnız görevler içindir.
+const gunu = () => (currentListMode === "alisveris" ? todayISO() : selectedDate || todayISO());
 let taskRangeMode = "gun"; // "gun" | "hafta" | "ay"
 let selectedTaskAssignee = "İkimiz";
 let currentTaskFilter = "Tümü";
@@ -141,7 +143,7 @@ export function getPendingTasks() {
     });
   });
 
-  pending.sort((a, b) => a.date.localeCompare(b.date));
+  pending.sort((a, b) => a.date.localeCompare(b.date) || ucMu(b) - ucMu(a));
   return pending;
 }
 
@@ -570,7 +572,7 @@ function bumpFrequentItem(text, aisle) {
   state.shared.frequent = state.shared.frequent.slice(0, 20);
 }
 
-// Alınmayan ürün eski günde kalıp gözden kaybolmasın: son 14 günün açık ürünleri bugünün listesine taşınır.
+// Alınmayan ürün eski günde kalıp gözden kaybolmasın: son 14 günün ve ileri tarihe yazılmışların açık ürünleri bugünün listesine taşınır.
 // Ürün kimliğini korur; iki telefon aynı anda taşısa da birleştirmede tek kayıt kalır.
 export function alisverisDevret() {
   const liste = state.shared.alisveris, bugun = todayISO();
@@ -582,7 +584,7 @@ export function alisverisDevret() {
   Object.keys(liste).forEach(gun => {
     // Tarih olmayan anahtar: eski Usta Bob malzemeleri, listede hiç görünmüyordu.
     const tarih = /^\d{4}-\d{2}-\d{2}$/.test(gun);
-    if (tarih && (gun >= bugun || gun < sinir)) return;
+    if (tarih && (gun === bugun || gun < sinir)) return;
     (liste[gun] || []).forEach(x => {
       if (!x || x.deleted || x.done || !x.text) return;
       if (!liste[bugun]) liste[bugun] = [];
@@ -641,7 +643,7 @@ export function bitmekUzere(liste = state.shared.alisveris, bugun = todayISO()) 
 export function quickAddFrequentItem(encodedText, encodedAisle) {
   const text = decodeURIComponent(encodedText);
   const bulunan = detectAisle(text), aisle = bulunan === "Diğer" ? decodeURIComponent(encodedAisle) || bulunan : bulunan;
-  const date = selectedDate || todayISO();
+  const date = gunu();
   if (!state.shared.alisveris[date]) state.shared.alisveris[date] = [];
   const now = Date.now();
   state.shared.alisveris[date].push({ id: now, updatedAt: now, text, aisle, done: false });
@@ -689,7 +691,7 @@ export function addSharedItem() {
   if (currentListMode === "backlog") {
     state.shared.backlog.unshift({ id: now, updatedAt: now, text, assignee: selectedTaskAssignee, done: false });
   } else {
-    const date = selectedDate || todayISO();
+    const date = gunu();
     if (!state.shared[currentListMode][date]) state.shared[currentListMode][date] = [];
     if (currentListMode === "alisveris") {
       const l = urunleriAyir(text);
@@ -722,7 +724,7 @@ export function addSharedItem() {
 }
 
 export function cycleItemAisle(id) {
-  const date = selectedDate || todayISO();
+  const date = gunu();
   const arr = state.shared.alisveris[date] || [];
   const item = arr.find(x => x.id === id);
   if (!item) return;
@@ -744,7 +746,7 @@ export function cycleTaskAssignee(id) {
     item.assignee = ASSIGNEES[(ASSIGNEES.indexOf(cur) + 1) % ASSIGNEES.length];
     item.updatedAt = Date.now();
   } else {
-    const date = selectedDate || todayISO();
+    const date = gunu();
     const arr = state.shared.gorev[date] || [];
     const item = arr.find(x => x.id === id);
     if (!item) return;
@@ -767,7 +769,7 @@ export function toggleSharedItem(id) {
     const parts = id.split("_");
     const routineId = Number(parts[1]);
     const r = (state.shared.routines || []).find(x => x.id === routineId);
-    const date = selectedDate || todayISO();
+    const date = gunu();
     if (r) {
       if (!state.shared.gorev[date]) state.shared.gorev[date] = [];
       state.shared.gorev[date].push({
@@ -775,7 +777,7 @@ export function toggleSharedItem(id) {
       });
     }
   } else {
-    const date = selectedDate || todayISO();
+    const date = gunu();
     const arr = state.shared[currentListMode][date] || [];
     const item = arr.find(x => x.id === id);
     if (item) {
@@ -796,7 +798,7 @@ export function editSharedItem(id) {
   if (currentListMode === "backlog") {
     item = (state.shared.backlog || []).find(x => x.id === id);
   } else {
-    const date = selectedDate || todayISO();
+    const date = gunu();
     item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
   }
   if (!item) return;
@@ -825,7 +827,7 @@ export function deleteSharedItem(id) {
   if (currentListMode === "backlog") {
     item = (state.shared.backlog || []).find(x => x.id === id);
   } else {
-    const date = selectedDate || todayISO();
+    const date = gunu();
     item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
   }
   if (!item) return;
@@ -851,7 +853,7 @@ export function deleteSharedItem(id) {
 }
 
 export function clearCompletedShopping() {
-  const date = selectedDate || todayISO();
+  const date = gunu();
   const arr = state.shared.alisveris[date] || [];
   const completed = arr.filter(x => !x.deleted && x.done);
   if (!completed.length) return;
@@ -870,6 +872,78 @@ export function clearCompletedShopping() {
       renderSharedList();
     }
   });
+}
+
+// ---- günün üç işi: işin kaydında kişi başına gün yazar, ertesi gün kendiliğinden boşalır ----
+export const ucMu = (it) => it?.uc?.[state.config.profile === "zeynep" ? "zeynep" : "alperen"] === todayISO();
+const benimIs = (it) => !it.assignee || it.assignee === "İkimiz" || it.assignee === profileDisplayName();
+const bugunkuIsler = () => Object.entries(state.shared.gorev || {}).filter(([g]) => g <= todayISO()).flatMap(([g, l]) => (l || []).filter(x => x && !x.deleted).map(x => ({ g, x })));
+function ucKoy(x, ac) { x.uc = { ...(x.uc || {}), [state.config.profile === "zeynep" ? "zeynep" : "alperen"]: ac ? todayISO() : "" }; x.updatedAt = Date.now(); }
+const kaydetCiz = () => { saveLocal(); pushSharedToCloud(); renderSharedList(); renderHomePendingTasks(); };
+export function ucIs(gun, id) {
+  const x = (state.shared.gorev?.[gun] || []).find(y => y.id === id);
+  if (!x) return;
+  if (!ucMu(x) && bugunkuIsler().filter(k => ucMu(k.x)).length >= 3) { showToast("Üç iş dolu. Önce birinin yıldızını kaldır."); return; }
+  ucKoy(x, !ucMu(x));
+  kaydetCiz();
+}
+// Önce saati olan, sonra en çok ertelenen, sonra en eski iş.
+export function ucSec() {
+  const bos = 3 - bugunkuIsler().filter(k => ucMu(k.x)).length;
+  bugunkuIsler().filter(k => !k.x.done && !ucMu(k.x) && benimIs(k.x)).sort((a, b) => !!b.x.saat - !!a.x.saat || (b.x.ertele || 0) - (a.x.ertele || 0) || a.g.localeCompare(b.g)).slice(0, bos).forEach(k => ucKoy(k.x, true));
+  kaydetCiz();
+}
+function ucHtml() {
+  const l = bugunkuIsler(), sec = l.filter(k => ucMu(k.x)), aday = l.filter(k => !k.x.done && !ucMu(k.x) && benimIs(k.x)).length;
+  if (!sec.length && aday < 4) return "";
+  const biten = sec.filter(k => k.x.done).length;
+  return `<div class="card uc-kart"><div class="row"><b>★ Günün üç işi</b>${sec.length ? `<span class="muted">${biten === sec.length ? "Hepsi bitti 🎉" : `${biten}/${sec.length}`}</span>` : ""}</div>
+    ${sec.map(k => `<div class="uc-is"><button type="button" class="check-btn ${k.x.done ? "done" : ""}" onclick="toggleTaskForDate('${k.g}', ${k.x.id})">✓</button><span class="${k.x.done ? "strike" : ""}">${escapeHtml(k.x.text)}</span></div>`).join("")}
+    ${sec.length < 3 && aday ? `<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:8px;" onclick="ucSec()">${sec.length ? "Kalanını sen seç" : "Benim için üç iş seç"}</button>` : ""}</div>`;
+}
+
+// ---- satırı kaydırma: sağa bitir ya da alındı, sola görevde yarına, alışverişte sil ----
+function gorevYarina(gun, id) {
+  const x = (state.shared.gorev?.[gun] || []).find(y => String(y.id) === id);
+  if (!x || x.done) { showToast(x ? "Bu iş zaten bitti." : "Rutin iş ertelenmez, yarın yine gelir."); return; }
+  const t = new Date(`${gun > todayISO() ? gun : todayISO()}T12:00:00Z`), now = Date.now();
+  t.setUTCDate(t.getUTCDate() + 1);
+  const yarin = t.toISOString().slice(0, 10), yeni = { ...x, id: now, updatedAt: now, ertele: (Number(x.ertele) || 0) + 1 };
+  delete yeni.uc;
+  Object.assign(x, { deleted: true, updatedAt: now });
+  (state.shared.gorev[yarin] ||= []).push(yeni);
+  if (x.saat) sirayiYenile();
+  kaydetCiz();
+  showToast(`"${x.text}" ${formatShortDate(yarin)} gününe geçti.`, { undoLabel: "Geri Al", onUndo: () => { const n = Date.now(); Object.assign(x, { deleted: false, updatedAt: n }); Object.assign(yeni, { deleted: true, updatedAt: n }); if (x.saat) sirayiYenile(); kaydetCiz(); } });
+}
+let kay = null;
+export function kaydirmaKur(kutu) {
+  if (!kutu || kutu.dataset.kayKur) return;
+  kutu.dataset.kayKur = "1";
+  const birak = () => { if (!kay) return; const k = kay; kay = null; k.el.style.transition = "transform .18s"; k.el.style.transform = ""; k.el.classList.remove("kay-sag", "kay-sol"); setTimeout(() => { k.el.style.transition = ""; }, 200); return k; };
+  kutu.addEventListener("touchstart", (e) => {
+    const el = e.target.closest("[data-kay]"), t = e.touches[0];
+    // Sol kenar, geri gitme hareketinindir.
+    kay = el && e.touches.length === 1 && t.clientX > 36 ? { el, x: t.clientX, y: t.clientY, dx: 0, yon: "" } : null;
+  }, { passive: true });
+  kutu.addEventListener("touchmove", (e) => {
+    if (!kay) return;
+    const t = e.touches[0], dx = t.clientX - kay.x, dy = t.clientY - kay.y;
+    if (!kay.yon) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.4) { kay = null; return; } kay.yon = "yan"; }
+    if (e.cancelable) e.preventDefault();
+    kay.dx = dx;
+    kay.el.style.transform = `translateX(${Math.max(-130, Math.min(130, dx))}px)`;
+    kay.el.classList.toggle("kay-sag", dx > 80);
+    kay.el.classList.toggle("kay-sol", dx < -80);
+  }, { passive: false });
+  kutu.addEventListener("touchcancel", birak, { passive: true });
+  kutu.addEventListener("touchend", () => {
+    const k = birak();
+    if (!k || Math.abs(k.dx) < 80) return;
+    const [gun, id] = k.el.dataset.kay.split("|"), no = id.startsWith("routine_") ? id : Number(id);
+    if (currentListMode === "gorev") { if (k.dx > 0) toggleTaskForDate(gun, no); else gorevYarina(gun, id); }
+    else if (k.dx > 0) toggleSharedItem(no); else deleteSharedItem(no);
+  }, { passive: true });
 }
 
 function getOverdueTasks() {
@@ -901,6 +975,7 @@ export function moveOverdueTasksToToday() {
       assignee: item.assignee || "İkimiz",
       ...(item.proje ? { proje: item.proje } : {}),
       ...(item.saat ? { saat: item.saat } : {}),
+      ...(item.uc ? { uc: item.uc } : {}),
       ertele: (Number(item.ertele) || 0) + Math.max(1, Math.round((Date.parse(today) - Date.parse(date)) / 86400000)),
       updatedAt: now
     });
@@ -993,7 +1068,7 @@ export async function toggleSupermarketMode() {
 }
 
 export function shareShoppingWhatsApp() {
-  const date = selectedDate || todayISO();
+  const date = gunu();
   const arr = ((state.shared.alisveris && state.shared.alisveris[date]) || []).filter(x => !x.deleted && !x.done);
   if (!arr.length) { showToast("Paylaşılacak kalan ürün yok."); return; }
   const lines = arr.map(x => `• ${x.text}`);
@@ -1003,26 +1078,37 @@ export function shareShoppingWhatsApp() {
 export function renderSharedList() {
   const box = document.getElementById("liste-content");
   if (!box) return;
+  kaydirmaKur(box);
   preserveInputsDuring(box, () => renderSharedListInner(box));
 }
 
 function renderSharedListInner(box) {
-  const date = selectedDate || todayISO();
+  const date = gunu();
 
   if (currentListMode === "alisveris") {
-    if (date === todayISO()) alisverisDevret();
+    alisverisDevret();
     const arr = ((state.shared.alisveris && state.shared.alisveris[date]) || []).filter(x => !x.deleted);
     // Combine learned frequent items with defaults
-    const learned = state.shared.frequent || [], biten = date === todayISO() ? bitmekUzere() : [];
+    const learned = state.shared.frequent || [], biten = bitmekUzere();
     const mergedFreq = [...learned];
     DEFAULT_FREQUENT_ITEMS.forEach(d => {
       if (!mergedFreq.some(x => x.text.toLowerCase() === d.text.toLowerCase())) mergedFreq.push(d);
     });
 
+    const urunSatiri = (it, a) => `
+        <div class="list-item" data-kayit="liste-${it.id}" data-kaymaz data-kay="${date}|${it.id}">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
+            <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
+            <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
+          </div>
+          <button class="aisle-tag" title="Reyonu değiştir" onclick="event.stopPropagation();cycleItemAisle(${it.id})">${AISLE_ICONS[a] || "📦"}</button>
+          <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button>
+          <button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
+        </div>`;
     // Group by aisle
     const groups = {};
     AISLES.forEach(a => { groups[a] = []; });
-    arr.forEach(it => {
+    arr.filter(x => !x.done).forEach(it => {
       const a = it.aisle || detectAisle(it.text);
       if (!groups[a]) groups[a] = [];
       groups[a].push(it);
@@ -1031,18 +1117,9 @@ function renderSharedListInner(box) {
     const groupedHtml = AISLES.filter(a => groups[a].length > 0).map(a => `
       <div class="aisle-header">
         <span>${AISLE_ICONS[a] || "📦"} ${a}</span>
-        <span class="muted">${groups[a].filter(x => x.done).length}/${groups[a].length}</span>
+        <span class="muted">${groups[a].length}</span>
       </div>
-      ${groups[a].map(it => `
-        <div class="list-item" data-kayit="liste-${it.id}">
-          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
-            <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
-            <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
-          </div>
-          <button class="aisle-tag" title="Reyonu değiştir" onclick="event.stopPropagation();cycleItemAisle(${it.id})">${AISLE_ICONS[a] || "📦"}</button>
-          <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editSharedItem(${it.id})">✏️</button>
-          <button class="btn btn-xs btn-ghost" onclick="deleteSharedItem(${it.id})">✕</button>
-        </div>`).join("")}
+      ${groups[a].map(it => urunSatiri(it, a)).join("")}
     `).join("");
 
     if (supermarketMode) {
@@ -1111,11 +1188,10 @@ function renderSharedListInner(box) {
               <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptPhotoImport(event)" />
             </label>
             <button class="btn btn-xs btn-ghost" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;border-color:rgba(37,211,102,0.4);background:rgba(37,211,102,0.14);" title="WhatsApp'ta Paylaş" onclick="shareShoppingWhatsApp()">${WA_ICON_SVG}</button>
-            <input type="date" value="${date}" style="width:auto;margin:0;padding:5px 6px;font-size:12px;" onchange="setListDate(this.value)" />
           </div>
         </div>
         <div class="row">
-          <input id="sharedItemInput" placeholder="Alınacak ürün yaz (reyon otomatik seçilir)..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <input id="sharedItemInput" placeholder="Süt, ekmek, 6 yumurta" style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
         ${biten.length ? `<div class="muted" style="margin:10px 0 6px;">⏳ Bitmek üzere olabilir</div>
@@ -1129,12 +1205,13 @@ function renderSharedListInner(box) {
       </div>
 
       <div class="card">
+        ${groupedHtml || `<div class="muted">${arr.length ? "🎉 Hepsi alındı." : "Alınacak bir şey yok."}</div>`}
         ${arr.some(x => x.done) ? `
-          <div class="row" style="margin-bottom:8px;">
-            <span class="muted">${arr.filter(x => x.done).length}/${arr.length} alındı</span>
-            <button class="btn btn-xs btn-ghost" onclick="clearCompletedShopping()">🧹 Alınanları Temizle</button>
-          </div>` : ""}
-        ${groupedHtml || `<div class="muted">${formatShortDate(date)} için alışveriş listesi boş.</div>`}
+          <div class="row" style="margin:14px 0 2px;">
+            <span class="muted">Alınanlar, ${arr.filter(x => x.done).length}</span>
+            <button class="btn btn-xs btn-ghost" onclick="clearCompletedShopping()">🧹 Temizle</button>
+          </div>
+          ${arr.filter(x => x.done).map(it => urunSatiri(it, it.aisle || detectAisle(it.text))).join("")}` : ""}
       </div>`;
   } else if (currentListMode === "gorev") {
     const filters = ["Tümü", "Alperen", "Zeynep", "İkimiz"];
@@ -1179,11 +1256,11 @@ function renderSharedListInner(box) {
       const idArg = typeof it.id === "string" ? `'${it.id}'` : it.id;
       const toggleCall = dk === date ? `toggleSharedItem(${idArg})` : `toggleTaskForDate('${dk}', ${idArg})`;
       return `
-        <div class="list-item" data-kayit="liste-${it.id}">
+        <div class="list-item" data-kayit="liste-${it.id}" data-kaymaz data-kay="${dk}|${it.id}">
           <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
             <button type="button" class="check-btn ${it.done ? 'done' : ''}" onclick="${toggleCall}">✓</button>
             <div style="min-width:0;">
-              <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${it.saat ? `<b>⏰ ${escapeHtml(it.saat)}</b> ` : ""}${escapeHtml(it.text)}</div>
+              <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${!it.isVirtualRoutine && !it.done && dk <= todayISO() ? `<button class="uc-yildiz ${ucMu(it) ? "sec" : ""}" aria-label="Günün üç işi" onclick="ucIs('${dk}', ${it.id})">${ucMu(it) ? "★" : "☆"}</button>` : ""}${it.saat ? `<b>⏰ ${escapeHtml(it.saat)}</b> ` : ""}${escapeHtml(it.text)}</div>
               ${it.routineId ? `<div class="muted" style="font-size:10px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
             </div>
           </div>
@@ -1275,7 +1352,9 @@ function renderSharedListInner(box) {
         }).join("")}
       </div>
 
+      ${taskRangeMode === "gun" && date === todayISO() ? ucHtml() : ""}
       ${listBodyHtml}
+      ${taskRangeMode === "gun" ? `<div class="muted" style="margin:-4px 4px 14px;font-size:12px;">Sağa kaydır biter, sola kaydır yarına geçer.</div>` : ""}
 
       <div class="card">
         <div class="row" style="margin-bottom:${showRoutineForm || activeRoutines.length ? '10px' : '0'};">

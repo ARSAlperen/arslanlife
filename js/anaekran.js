@@ -1,35 +1,35 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
-import { akisKutuSozu } from "./akis-dergi.js?v=8.57.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.57.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.57.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.57.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.57.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.57.0";
-import { getWeeklyStats } from "./spor.js?v=8.57.0";
-import { getGunProgrami } from "./program.js?v=8.57.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.57.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome } from "./liste.js?v=8.57.0";
-import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.57.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.57.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.57.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.57.0";
-import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.57.0";
-import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.57.0";
-import { maceraBu } from "./macera.js?v=8.57.0";
-import { bugunKonusuldu } from "./canli.js?v=8.57.0";
-import { fisiltiVar } from "./fisilti.js?v=8.57.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.57.0";
-import { yasayanCiz } from "./yasayan-ev.js?v=8.57.0";
-import { sirOlgu } from "./ev-sir.js?v=8.57.0";
-import { yarimDurum, yeniSayi } from "./roman.js?v=8.57.0";
-import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.57.0";
-import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.57.0";
-import { yagis } from "./ev-cizim.js?v=8.57.0";
-import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.57.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.57.0";
-import { sehirCiz } from "./sehir.js?v=8.57.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.57.0";
+import { akisKutuSozu } from "./akis-dergi.js?v=8.58.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.58.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.58.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.58.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.58.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.58.0";
+import { getWeeklyStats } from "./spor.js?v=8.58.0";
+import { getGunProgrami } from "./program.js?v=8.58.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.58.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.58.0";
+import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.58.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.58.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.58.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.58.0";
+import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.58.0";
+import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.58.0";
+import { maceraBu } from "./macera.js?v=8.58.0";
+import { bugunKonusuldu } from "./canli.js?v=8.58.0";
+import { fisiltiVar } from "./fisilti.js?v=8.58.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.58.0";
+import { yasayanCiz } from "./yasayan-ev.js?v=8.58.0";
+import { sirOlgu } from "./ev-sir.js?v=8.58.0";
+import { yarimDurum, yeniSayi } from "./roman.js?v=8.58.0";
+import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.58.0";
+import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.58.0";
+import { yagis } from "./ev-cizim.js?v=8.58.0";
+import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.58.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.58.0";
+import { sehirCiz } from "./sehir.js?v=8.58.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.58.0";
 
 const SAKLA = "arslanlife_klasik_ev";
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, kime = 0, uyarilar = [];
@@ -138,7 +138,7 @@ const benimMi = (t) => !t.assignee || t.assignee === "İkimiz" || t.assignee ===
 const KIME = () => [["Bana", profileDisplayName()], ["İkimize", "İkimiz"], [`${es()} için`, es()]];
 function isSatiri(t) {
   const id = typeof t.id === "string" ? `'${escapeHtml(t.id)}'` : t.id, alt = t.done ? "Bitti" : t.isOverdue ? `${-gunFark(t.date)} gün gecikti` : t.date === todayISO() ? (t.routineId ? "🔁 Rutin" : "") : gunSozu(gunFark(t.date));
-  return `<div class="kk-is ${t.done ? "bitti" : ""}"><button class="kk-kut" title="${t.done ? "Geri al" : "Tamamla"}" onclick="kkIsBitir('${t.date}', ${id})">${t.done ? "✓" : ""}</button><div><b>${escapeHtml(t.text)}</b>${alt ? `<small class="${t.isOverdue ? "gecti" : ""}">${alt}</small>` : ""}</div><em>${escapeHtml(t.assignee === profileDisplayName() ? "Sen" : t.assignee || "İkimiz")}</em></div>`;
+  return `<div class="kk-is ${t.done ? "bitti" : ""}"><button class="kk-kut" title="${t.done ? "Geri al" : "Tamamla"}" onclick="kkIsBitir('${t.date}', ${id})">${t.done ? "✓" : ""}</button><div><b>${ucMu(t) ? "★ " : ""}${escapeHtml(t.text)}</b>${alt ? `<small class="${t.isOverdue ? "gecti" : ""}">${alt}</small>` : ""}</div><em>${escapeHtml(t.assignee === profileDisplayName() ? "Sen" : t.assignee || "İkimiz")}</em></div>`;
 }
 function bugunHtml() {
   const b = todayISO(), hepsi = getPendingTasks(), benimkiler = hepsi.filter(benimMi), geciken = benimkiler.filter(t => t.isOverdue), acik = benimkiler.filter(t => !t.isOverdue && gunFark(t.date) <= 1), esin = hepsi.filter(t => !benimMi(t) && gunFark(t.date) <= 0);

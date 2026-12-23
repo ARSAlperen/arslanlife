@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.57.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.58.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.57.0 (23 Ara 18:19 — Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı)";
+export const APP_VERSION = "8.58.0 (23 Ara 18:23 — Alışveriş tek liste, görevde kaydırma ve günün üç işi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

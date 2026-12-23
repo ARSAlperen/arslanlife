@@ -1,7 +1,7 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.57.0";
-import { sadeYazi } from "./ui.js?v=8.57.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.57.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.58.0";
+import { sadeYazi } from "./ui.js?v=8.58.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.58.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -37,7 +37,7 @@ function* kayitlar() {
   for (const f of state.films || []) yield ["🎬", f.title, `${DURUM[f.status] || "Listede"}${f.status === "izledim" && f.myRate ? ` • ${f.myRate}⭐` : ""}`, `${f.originalTitle || ""} ${f.director?.name || ""}`, ["film", "listem", `film-${f.id}`, { film: f.title }]];
   for (const b of canli(s.books)) yield ["📚", b.title, b.author || "Kitap", b.author, ["kitap", "kutuphane", "", { kitap: b.id }]];
   for (const p of canli(state.places)) yield ["🍽️", p.name, `${p.status === "wishlist" ? "Gidilecek" : "Gidildi"}${p.city ? ` • ${p.city}` : ""}`, `${p.note || ""} ${p.city || ""} ${p.country || ""} ${p.cat || ""}`, ["mekan", "rehber", `mekan-${p.id}`]];
-  for (const [d, l] of Object.entries(s.alisveris || {})) for (const x of canli(l)) yield ["🛒", x.text, `Alışveriş • ${formatShortDate(d)}${x.done ? " • alındı" : ""}`, x.aisle, ["liste", "alisveris", `liste-${x.id}`, { tarih: d }]];
+  for (const [d, l] of Object.entries(s.alisveris || {})) for (const x of canli(l)) yield ["🛒", x.text, `Alışveriş • ${formatShortDate(d)}${x.done ? " • alındı" : ""}`, x.aisle, ["liste", "alisveris", `liste-${x.id}`]];
   for (const [d, l] of Object.entries(s.gorev || {})) for (const x of canli(l)) yield ["✅", x.text, `Görev • ${formatShortDate(d)}${x.done ? " • bitti" : ""}`, x.assignee, ["liste", "gorev", `liste-${x.id}`, { tarih: d }]];
   for (const x of canli(s.backlog)) yield ["📌", x.text, "Bir ara yapılacak", "", ["liste", "backlog", `liste-${x.id}`]];
   for (const n of canli(state.personalNotes)) yield ["📝", n.text, `Kişisel not • ${n.tag || "Kişisel"}`, n.tag, ["liste", "kisisel", `not-${n.id}`, { kisisel: "notlar" }]];
