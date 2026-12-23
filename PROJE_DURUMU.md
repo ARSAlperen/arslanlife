@@ -72,7 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır |
+| 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır; geri dönünce ekran kaldığı yerde açılır |
 | 8.65.0 | 23 Ara 2026 | Claude | Tarayıcı ne olduğunu kendisi anlar, çok sayfa, güncel fiyat, eşe gönderme; Apple Sağlık uyku kestirmesi; harcama kestirmesinde kuruş ve binlik ayracı düzeltildi |
 | 8.63.0 | 23 Ara 2026 | Claude | Kilit yalnız özel bölümleri kapatabilir; göreve 60 saniyelik sesli not |
 | 8.62.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |

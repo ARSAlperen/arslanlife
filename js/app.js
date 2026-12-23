@@ -151,7 +151,7 @@ import {
 
 const APP_VERSION = "8.66.0 (23 Ara 18:56 — Sessiz saatler, eşe giden haberler, tahlil ve harcama kilidi)"
 let currentView = "home";
-let navHistory = [];
+let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
 
 // ================= APP ICON & AVATAR SWITCHER =================
@@ -829,6 +829,7 @@ function goHome() {
     return;
   }
   navHistory = [];
+  yerBirak();
   showView("home");
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -848,7 +849,7 @@ function openApp(name) {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  navHistory.push(currentView);
+  navHistory.push({ ad: currentView, y: window.scrollY });
   kutuKullan(name);
   showView(name);
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -995,13 +996,31 @@ function goBack() {
   if (erM && !erM.classList.contains("hidden")) { closeErrorLogModal(); return; }
   if (currentView === "akis" && handleAkisBack()) return;
   if (currentView === "home") return;
-  const prev = navHistory.pop() || "home";
+  const { ad: prev, y } = navHistory.pop() || { ad: "home", y: 0 };
   showView(prev);
   ekranCiz(prev);
   if (prev === "ps5") {
     if (isPs5EnabledForProfile()) renderPs5();
     else showView("home");
   }
+  yereDon(y);
+}
+
+// Geri dönünce ekran kaldığı yerde açılır. İçerik sonradan uzuyorsa kısa süre beklenir; kişi dokunursa bırakılır.
+let yerBirak = () => {};
+function yereDon(y) {
+  yerBirak();
+  const ekran = currentView, son = Date.now() + 1500;
+  let bitti = false;
+  const birak = yerBirak = () => { bitti = true; ["touchstart", "wheel"].forEach(o => window.removeEventListener(o, birak)); };
+  ["touchstart", "wheel"].forEach(o => window.addEventListener(o, birak, { passive: true }));
+  const dene = () => {
+    if (bitti) return;
+    if (currentView !== ekran || Date.now() > son) { birak(); return; }
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+    requestAnimationFrame(dene);
+  };
+  dene();
 }
 
 // ================= DEVICE PAIRING (1-CODE SYNC) =================
