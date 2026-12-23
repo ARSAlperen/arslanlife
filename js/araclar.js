@@ -1,10 +1,10 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.50.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.51.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.50.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.50.0";
-import { callGemini } from "./gemini.js?v=8.50.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.50.0";
+} from "./state.js?v=8.51.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.51.0";
+import { callGemini } from "./gemini.js?v=8.51.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.51.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -140,6 +140,17 @@ function activeQuickCards() {
   return (state.shared.quickCards || []).filter(c => !c.deleted);
 }
 
+let duzenlenenKart = null;
+function kartSayaci() { try { return JSON.parse(localStorage.getItem("arslanlife_kart_sayac") || "{}"); } catch { return {}; } }
+export function editQuickCard(id) {
+  duzenlenenKart = id || null;
+  renderToolsModal();
+  if (id) document.getElementById("qcLabelInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+// Omuzdan bakan görmesin: IBAN'ın yalnız son dört hanesi yazar, kopyalayınca tamamı gider.
+const ibanMi = (c) => /^TR\d{24}$/i.test(String(c.value || "").replace(/\s/g, ""));
+const kartYazisi = (c) => ibanMi(c) ? `TR •••• ${c.value.replace(/\s/g, "").slice(-4)}` : c.value;
+
 export function addQuickCard() {
   const label = (document.getElementById("qcLabelInput")?.value || "").trim();
   const value = (document.getElementById("qcValueInput")?.value || "").trim();
@@ -149,20 +160,27 @@ export function addQuickCard() {
     return;
   }
   if (!Array.isArray(state.shared.quickCards)) state.shared.quickCards = [];
-  const now = Date.now();
-  state.shared.quickCards.unshift({ id: now, updatedAt: now, label, value, cat, deleted: false });
+  const now = Date.now(), eski = activeQuickCards().find(c => c.id === duzenlenenKart);
+  if (eski) Object.assign(eski, { label, value, cat, updatedAt: now });
+  else state.shared.quickCards.unshift({ id: now, updatedAt: now, label, value, cat, deleted: false });
+  duzenlenenKart = null;
   saveLocal();
   pushSharedToCloud();
   renderToolsModal();
-  showToast(`⚡ "${label}" hızlı bilgi kartına eklendi!`, { type: "success" });
+  showToast(eski ? `"${label}" güncellendi.` : `⚡ "${label}" hızlı bilgi kartına eklendi!`, { type: "success" });
 }
-
 export function copyQuickCard(id) {
   const card = activeQuickCards().find(c => c.id === id);
   if (!card) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(card.value)
-      .then(() => showToast(`📋 "${card.label}" kopyalandı!`, { type: "success" }))
+      .then(() => {
+        // Çok kopyalanan kart üste çıkar. Sıra bu telefona özeldir, liste dokunur dokunmaz yer değiştirmez.
+        const n = kartSayaci();
+        n[card.id] = (n[card.id] || 0) + 1;
+        localStorage.setItem("arslanlife_kart_sayac", JSON.stringify(n));
+        showToast(`📋 "${card.label}" kopyalandı!`, { type: "success" });
+      })
       .catch(() => showToast("Kopyalanamadı.", { type: "error" }));
   }
 }
@@ -523,7 +541,8 @@ function renderToolsModal() {
     </div>`;
 
   if (currentToolsTab === "bilgi") {
-    const cards = activeQuickCards();
+    const sayac = kartSayaci(), cards = activeQuickCards().sort((a, b) => (sayac[b.id] || 0) - (sayac[a.id] || 0));
+    const duz = cards.find(c => c.id === duzenlenenKart);
     const catIcon = (c) => c === "IBAN" ? "🏦" : c === "Adres" ? "🏠" : c === "Araç" ? "🚗" : c === "Sağlık" ? "🩺" : "⚡";
     box.innerHTML = tabsHtml + `
       <div class="muted" style="font-size:11.5px;margin-bottom:8px;">IBAN, kargo adresi, plaka, kan grubu gibi sık aranan bilgileri tek dokunuşla kopyala.</div>
@@ -531,26 +550,23 @@ function renderToolsModal() {
         <div class="list-item" data-kayit="kart-${c.id}" style="align-items:center;">
           <div style="flex:1;min-width:0;">
             <div style="font-weight:700;font-size:13px;">${catIcon(c.cat)} ${escapeHtml(c.label)}</div>
-            <div class="muted" style="font-size:12px;word-break:break-all;margin-top:2px;">${escapeHtml(c.value)}</div>
+            <div class="muted" style="font-size:12px;word-break:break-all;margin-top:2px;">${escapeHtml(kartYazisi(c))}</div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
             <button class="btn btn-xs btn-cyan" onclick="copyQuickCard(${c.id})">📋</button>
+            <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editQuickCard(${c.id})">✏️</button>
             <button class="btn btn-xs btn-danger" onclick="deleteQuickCard(${c.id})">✕</button>
           </div>
         </div>`).join("") || `<div class="muted" style="margin:10px 0;">Henüz hızlı bilgi kartı eklenmedi.</div>`}
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
-        <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">+ Yeni Bilgi Ekle</div>
+        <div class="row" style="margin-bottom:6px;"><div style="font-weight:700;font-size:12.5px;">${duz ? "✏️ Kartı düzenle" : "+ Yeni Bilgi Ekle"}</div>${duz ? `<button class="btn btn-xs btn-ghost" onclick="editQuickCard()">Vazgeç</button>` : ""}</div>
         <div class="grid-2" style="gap:6px;margin-bottom:6px;">
-          <input id="qcLabelInput" placeholder="Başlık (örn: Alperen IBAN)" style="margin:0;font-size:12.5px;" />
+          <input id="qcLabelInput" placeholder="Başlık (örn: Alperen IBAN)" value="${escapeHtml(duz?.label || "")}" style="margin:0;font-size:12.5px;" />
           <select id="qcCatSelect" style="margin:0;font-size:12.5px;">
-            <option value="IBAN">🏦 IBAN</option>
-            <option value="Adres">🏠 Adres</option>
-            <option value="Araç">🚗 Araç</option>
-            <option value="Sağlık">🩺 Sağlık / Kan</option>
-            <option value="Genel">⚡ Genel</option>
+            ${[["IBAN", "🏦 IBAN"], ["Adres", "🏠 Adres"], ["Araç", "🚗 Araç"], ["Sağlık", "🩺 Sağlık / Kan"], ["Genel", "⚡ Genel"]].map(([v, ad]) => `<option value="${v}" ${duz?.cat === v ? "selected" : ""}>${ad}</option>`).join("")}
           </select>
         </div>
-        <input id="qcValueInput" placeholder="Değer (TR..., plaka, tam adres...)" style="margin-bottom:6px;font-size:12.5px;" />
+        <input id="qcValueInput" placeholder="Değer (TR..., plaka, tam adres...)" value="${escapeHtml(duz?.value || "")}" style="margin-bottom:6px;font-size:12.5px;" />
         <button class="btn btn-sm btn-purple" style="width:100%;" onclick="addQuickCard()">Kaydet</button>
       </div>`;
   } else if (currentToolsTab === "ilac") {

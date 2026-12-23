@@ -43,10 +43,14 @@ export function faturaVadesi(b, iso) {
   for (let k = 0; k < 2; k++) {
     const ay = new Date(Date.UTC(y, a - 1 + k, 1)).toISOString().slice(0, 7), son = new Date(Date.UTC(y, a + k, 0)).getUTCDate();
     const gun = `${ay}-${iki(Math.min(Math.max(1, Number(b.dueDay) || 1), son))}`;
+    if (b.sonAy && ay > b.sonAy) return null; // taksit bitti
     if (!(b.paidMonths || []).includes(ay) && !(gun < iso && gun < eklendi)) return { gun, ay, kalan: gunFarki(iso, gun) };
   }
   return null;
 }
+
+// O ay gelen gerçek tutar yazıldıysa o, yazılmadıysa alışılmış aylık tutar.
+export const faturaTutari = (b, ay) => Number(b?.tutarlar?.[ay] ?? b?.amount) || 0;
 
 function yaklasan(shared, iso) {
   const out = [], y = Number(iso.slice(0, 4));

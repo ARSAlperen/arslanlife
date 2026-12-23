@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.51.0 | 23 Ara 2026 | Claude | Hızlı harcama ve öğrenen kategori, taksit ve aylık gerçek tutar, fatura fotoğrafı, düzenlenen bilgi kartları, ilaç uyarıları |
 | 8.50.0 | 23 Ara 2026 | Claude | Arama kayda gider ve JARVIS'e sorar; kilit beklemesi ve perdesi; gezi düzenleme, çok şehirli hava; bitki, araç, nabız düzeltmeleri |
 | 8.49.0 | 23 Ara 2026 | Claude | Aynı işi yapan ekranlar birleşti: AI Koç, haftalık özet, Merak, model karşılaştırması, rozetler |
 | 8.48.0 | 23 Ara 2026 | Claude | Kart incelemesinden çıkan 18 hata; sağ kenar menüsü ve yüzen JARVIS düğmesi kalktı |
@@ -79,6 +80,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Yıldızlı düzeltmeler 2: para, kartlar, ilaç (v8.51.0)
+
+- **Harcama** `js/ev.js`: `harcamaOku` tek satırı okur ("dün taksi 240,50"); `shared.harcamaTurleri` ({işyeri: {r, t}}, `firebase.js` içinde `reyonlar` gibi birleşir) düzeltilen kategoriyi hatırlar; `ayniAlisveris` fiş, el ve ekstre kaydını tutar + en çok 3 gün + işyeri ile eşleştirir.
+- **Fatura**: tek form ekler ve düzenler. `tutarlar[YYYY-MM]` o ayın gerçek tutarı, okumak için `faturaTutari(b, ay)`. Taksit `ilkAy` ve `sonAy` ile tutulur, `faturaVadesi` son aydan sonra boş döner. Fotoğraf formu doldurur, kaydı kişi yapar.
+- **Bilgi kartları**: düzenleme, IBAN'da son dört hane, çok kopyalanan üstte (sayaç yalnız telefonda: `arslanlife_kart_sayac`).
 
 ## Yıldızlı düzeltmeler 1 (v8.50.0)
 

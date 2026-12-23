@@ -1,8 +1,8 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.50.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.50.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.50.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.50.0";
-import { logOlay } from "./olaylar.js?v=8.50.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.51.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.51.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.51.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.51.0";
+import { logOlay } from "./olaylar.js?v=8.51.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -282,7 +282,7 @@ export function renderIlacDolabiHtml() {
       ${soonCount ? `<span class="pill" style="font-size:11px;background:rgba(245,158,11,0.18);color:#fcd34d;">⏰ ${soonCount} SKT ≤30 gün</span>` : ""}
     </div>
 
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">🩺 Şikayetin ne? Evde ne var hemen gör:</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">🩺 Şikayete göre dolapta kayıtlı olanlar:</div>
     <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;">
       ${SYMPTOM_CHIPS.map(c => `<div class="chip ${selectedSymptom === c.id ? "active" : ""}" style="white-space:nowrap;flex-shrink:0;" onclick="setMedSymptomFilter('${c.id}')">${c.label}</div>`).join("")}
     </div>
@@ -292,8 +292,8 @@ export function renderIlacDolabiHtml() {
     ${selectedSymptom !== "Tümü" ? `
       <div style="padding:8px 10px;border-radius:10px;margin-bottom:10px;background:${usableFiltered.length ? "rgba(16,185,129,0.10)" : "rgba(239,68,68,0.10)"};border:1px solid ${usableFiltered.length ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"};font-size:12.5px;">
         ${usableFiltered.length
-          ? `✅ <strong>${escapeHtml(selectedSymptom)}</strong> için evde SKT'si geçmemiş <strong>${usableFiltered.length} ilaç</strong> bulunuyor.`
-          : `❌ <strong>${escapeHtml(selectedSymptom)}</strong> için evde uygun/SKT'si geçmemiş kayıtlı ilaç bulunmuyor.`}
+          ? `📦 <strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş <strong>${usableFiltered.length} ilaç</strong> var. Sana uygun mu, doktoruna ya da eczacına sor.`
+          : `<strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş ilaç yok.`}
       </div>
     ` : ""}
 
@@ -319,6 +319,7 @@ export function renderIlacDolabiHtml() {
               ${(m.symptoms || []).map(s => `<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(139,92,246,0.14);color:#c4b5fd;">${escapeHtml(s)}</span>`).join("")}
             </div>
             ${m.notes ? `<div style="font-size:11.5px;color:var(--muted);margin-top:5px;">${escapeHtml(m.notes)}</div>` : ""}
+            <div style="font-size:11px;color:#fcd34d;margin-top:5px;">${isExpired ? "⛔ Tarihi geçmiş, kullanma. Eczaneye bırakabilirsin." : "⚠️ Kullanmadan önce prospektüsü oku, başka ilaç alıyorsan eczacına sor."}</div>
           </div>
         `;
       }).join("") : `

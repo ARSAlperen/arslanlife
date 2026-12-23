@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.50.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.50.0";
+} from "./state.js?v=8.51.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.51.0";
 
 let db = null;
 let authUid = "";
@@ -316,10 +316,11 @@ function mergeSharedPayload(cloudData) {
     if (cloudTs >= localTs) state.shared.parkingPin = cs.parkingPin;
   }
 
-  if (cs.reyonlar && typeof cs.reyonlar === "object") {
-    const l = { ...(state.shared.reyonlar || {}) };
-    Object.entries(cs.reyonlar).forEach(([k, v]) => { if (v?.r && (v.t || 0) >= (l[k]?.t || 0)) l[k] = v; });
-    state.shared.reyonlar = l;
+  for (const alan of ["reyonlar", "harcamaTurleri"]) {
+    if (!cs[alan] || typeof cs[alan] !== "object") continue;
+    const l = { ...(state.shared[alan] || {}) };
+    Object.entries(cs[alan]).forEach(([k, v]) => { if (v?.r && (v.t || 0) >= (l[k]?.t || 0)) l[k] = v; });
+    state.shared[alan] = l;
   }
   if (Array.isArray(cs.frequent)) {
     const freqMap = new Map();
