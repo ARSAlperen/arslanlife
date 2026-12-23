@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.54.0 | 23 Ara 2026 | Claude | Seyahatte şehir kapağı, yeni İkimiz ekranı, Mekan rehberi ve "Şimdi nereye?", gün gün Ajanda |
 | 8.53.0 | 23 Ara 2026 | Claude | Özel gün haberleri ve düzenleme, km'ye göre bakım, sabah buz uyarısı, hava kalitesi, biletten etkinlik, temiz radar, haritadan mekan |
 | 8.52.0 | 23 Ara 2026 | Claude | Saatli görev ve ilaç bildirimi, tahlil onayı ve laboratuvar aralığı, kitap tarihleri, dizi bölümleri, PS5 önerisi |
 | 8.51.0 | 23 Ara 2026 | Claude | Hızlı harcama ve öğrenen kategori, taksit ve aylık gerçek tutar, fatura fotoğrafı, düzenlenen bilgi kartları, ilaç uyarıları |
@@ -82,6 +83,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Seçilen ekranlar 1: Seyahat, İkimiz, Mekan, Ajanda (v8.54.0)
+
+- **Seyahat** (`js/gezi-kapak.js` + `js/seyahat.js`): kapak, şehrin yerel saatine ve havasına göre SVG olarak çizilir; bilet, otel, valiz ve rota karoların içinde açılır (`currentSeyahatTab`). Bilet ve otel görüntüden okunur, formu doldurur, kaydı kişi yapar. Gezi alanları: `tat` (tadılacaklar), `soz` (günün cümlesi), `puan`, `enYer`, `enLokma`. Şehir bilgisi `arslanlife_sehir` yerel önbelleğinde.
+- **İkimiz** (`js/ikimiz.js`): `shared.hal` içinde kişi başına tek kayıt, herkes yalnız kendininkini yazar, 18 saat sonra geçersiz sayılır. Plan kuralla seçilir (`planOnerileri`), yapay zekâ çağrılmaz; az enerjili olan belirler. "Olur" etkinliği `ikimiz: true` ile yazar. Nabız, hazine avı ve zaman kapsülü `etkinlik.js` içinde kalır, `ikimizAltHtml()` ile burada gösterilir; `setEtkinlikTab("kapsul")` bu ekrana yönlenir.
+- **Mekan**: puan artık kişi başına `puanlar.{alperen,zeynep}` (1-10); eski `rate` yalnız ayrıntıda görünür. `nereyeSec(saat, konum, hava)` saf işlevdir: konum varsa 60 km, yoksa en çok kayıtlı şehir. Ekle ve düzenle aynı form (`mekanForm`). Kayıt önce yazılır, konum sonradan gelir.
+- **Ajanda**: etkinlik, 120 gün içindeki özel gün ve seyahat tek listede (`gunGunHtml`), iki haftaya kadar gün gün, sonrası ay ay. "Size uyabilir" satırları `radarSuz` ile gelir, Ekle formu doldurur.
+- Eşe giden bildirim `eseBildir`, kişinin kendi telefonuna giden `sendNtfy`; karıştırma.
+- Denenmeyen: gerçek iPhone, iki telefon arası eşitleme, gerçek Gemini cevapları.
 
 ## Yıldızlı düzeltmeler 4: hatırlatma, hava, etkinlik, mekan (v8.53.0)
 - `ozelGunHaberi` (brifing.js) özel güne 30, 14, 7 ve 1 gün kala saat 10:00 için haber üretir; hediye fikri yazılmaz, kişiye kendi doğum günü gitmez.

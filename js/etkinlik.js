@@ -1,14 +1,14 @@
-import { sendNtfy } from "./notify.js?v=8.53.0";
+import { sendNtfy } from "./notify.js?v=8.54.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.53.0";
-import { getForecastForDate } from "./hava.js?v=8.53.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.53.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.53.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.53.0";
-import { fileToBase64Resized } from "./ev.js?v=8.53.0";
-import { konuMu } from "./suzgec.js?v=8.53.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.53.0";
+} from "./state.js?v=8.54.0";
+import { getForecastForDate } from "./hava.js?v=8.54.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.54.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.54.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.54.0";
+import { fileToBase64Resized } from "./ev.js?v=8.54.0";
+import { konuMu } from "./suzgec.js?v=8.54.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.54.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -20,6 +20,7 @@ let vizyonUpdatedAt = 0;
 let vizyonLoading = false;
 let vizyonError = "";
 let vizyonSearch = "";
+let etkinlikFormu = false, duzenlenenEtkinlik = null, acikEtkinlik = null, radarIstendi = false;
 let pendingPrefill = null; // { title, cat, note }
 
 function activeEvents() {
@@ -439,17 +440,21 @@ export function addEvent() {
   const venue = (document.getElementById("evVenueInput")?.value || "").trim();
   const cat = document.getElementById("evCatSelect")?.value || "Konser";
   const note = (document.getElementById("evNoteInput")?.value || "").trim();
-  if (!title) return;
-  const now = Date.now();
-  state.shared.events.unshift({
-    id: now, updatedAt: now, title, date, time, venue, cat, note
-  });
+  if (!title) { showToast("Etkinliğin adını yaz."); return; }
+  const now = Date.now(), alan = { title, date, time, venue, cat, note, updatedAt: now }, eski = activeEvents().find(e => e.id === duzenlenenEtkinlik);
+  if (eski) Object.assign(eski, alan); else state.shared.events.unshift({ id: now, ...alan });
   pendingPrefill = null;
+  etkinlikFormu = false; duzenlenenEtkinlik = null;
   saveLocal();
   pushSharedToCloud();
   renderEtkinlik();
-  showToast(`${catIcon(cat)} "${title}" ajandaya eklendi!`, { type: "success" });
+  showToast(eski ? "Etkinlik güncellendi." : `${catIcon(cat)} "${title}" ajandaya eklendi!`, { type: "success" });
 }
+export function etkinlikForm(ac = true) {
+  etkinlikFormu = ac; duzenlenenEtkinlik = null; pendingPrefill = null;
+  renderEtkinlik();
+}
+export function etkinlikAc(id) { acikEtkinlik = acikEtkinlik === id ? null : id; renderEtkinlik(); }
 
 const ETKINLIK_TUR = ["Sinema", "Konser", "Tiyatro", "Restoran", "Maç / Spor", "Randevu"];
 let biletOkunuyor = false;
@@ -484,27 +489,11 @@ Yıl yazmıyorsa bugünden sonraki ilk uygun yılı kullan. Okuyamadığın alan
 }
 
 export function editEvent(id) {
-  const ev = state.shared.events.find(x => x.id === id);
+  const ev = activeEvents().find(x => x.id === id);
   if (!ev) return;
-  const newTitle = prompt("Etkinlik adı:", ev.title || "");
-  if (newTitle === null) return;
-  const trimmed = newTitle.trim();
-  if (!trimmed) return;
-  const newDate = prompt("Tarih (YYYY-AA-GG):", ev.date || todayISO());
-  if (newDate === null) return;
-  const newTime = prompt("Saat (SS:DD):", ev.time || "20:00");
-  if (newTime === null) return;
-  const newVenue = prompt("Mekan / Salon:", ev.venue || "");
-  if (newVenue === null) return;
-  ev.title = trimmed;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) ev.date = newDate.trim();
-  if (newTime.trim()) ev.time = newTime.trim();
-  ev.venue = newVenue.trim();
-  ev.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
+  duzenlenenEtkinlik = id; etkinlikFormu = true; pendingPrefill = { ...ev };
   renderEtkinlik();
-  showToast("Etkinlik güncellendi.", { type: "success" });
+  document.getElementById("evTitleInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 export function deleteEvent(id) {
@@ -630,15 +619,14 @@ function getPendingTransferEvents() {
 }
 
 function renderAjandaTab() {
-  const today = todayISO();
-  const all = activeEvents();
-  const upcoming = all.filter(e => (e.date || "") >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const today = todayISO(), all = activeEvents();
   const past = all.filter(e => (e.date || "") < today).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  const shown = eventFilter === "yaklasan" ? upcoming : past;
   const pendingTransfers = getPendingTransferEvents();
 
   const pf = pendingPrefill || {};
-  const selCat = pf.cat || "Sinema";
+  const selCat = pf.cat || "Sinema", form = etkinlikFormu || pendingPrefill;
+  // Radar verisi ekran açıkken bir kez istenir.
+  if (!ankaraEventsLoaded && !radarIstendi) { radarIstendi = true; setTimeout(() => loadAnkaraRadarData(false), 0); }
 
   const transferHtml = pendingTransfers.length ? pendingTransfers.slice(0, 2).map(ev => {
     const isCinema = String(ev.cat || "").toLowerCase().includes("sinema");
@@ -659,9 +647,10 @@ function renderAjandaTab() {
   }).join("") : "";
 
   return `
+    <div class="mk-ust"><h2>Ajanda</h2><button class="mk-arti" onclick="etkinlikForm(${!form})" aria-label="${form ? "Formu kapat" : "Etkinlik ekle"}">${form ? "✕" : "+"}</button></div>
     ${transferHtml}
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">🎟️ Etkinlik & Sinema Ekle</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
+    ${form ? `<div class="card">
+      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${duzenlenenEtkinlik ? "Etkinliği düzenle" : "Yeni etkinlik"}</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
       <input id="evTitleInput" value="${escapeHtml(pf.title || "")}" placeholder="Etkinlik veya film adı (örn. Dune, Teoman Konseri)" />
       <div class="grid-3" style="gap:6px;">
         <input id="evDateInput" type="date" value="${pf.date || todayISO()}" />
@@ -677,50 +666,53 @@ function renderAjandaTab() {
       </div>
       <input id="evVenueInput" value="${escapeHtml(pf.venue || "")}" placeholder="Salon / Mekan (örn. Armada Paribu Cineverse, CSO Ada)" />
       <input id="evNoteInput" value="${escapeHtml(pf.note || "")}" placeholder="Koltuk / Bilet / Seans notu" />
-      <button class="btn btn-purple" onclick="addEvent()">Ajandaya Ekle</button>
-    </div>
+      <button class="btn btn-purple" onclick="addEvent()">${duzenlenenEtkinlik ? "Değişikliği kaydet" : "Ajandaya ekle"}</button>
+    </div>` : ""}
+    ${gunGunHtml(all, today)}
+    ${uyabilirHtml()}
+    ${past.length ? `<button class="aj-gecmis" onclick="setEventFilter('${eventFilter === "gecmis" ? "yaklasan" : "gecmis"}')">${eventFilter === "gecmis" ? "Geçmişi gizle" : `Geçmiş (${past.length})`}</button>${eventFilter === "gecmis" ? `<div class="card mk-liste">${past.map(e => etkinlikSatiri(e, true)).join("")}</div>` : ""}` : ""}`;
+}
 
-    <div class="chip-row">
-      <div class="chip ${eventFilter === 'yaklasan' ? 'active' : ''}" onclick="setEventFilter('yaklasan')">Yaklaşan (${upcoming.length})</div>
-      <div class="chip ${eventFilter === 'gecmis' ? 'active' : ''}" onclick="setEventFilter('gecmis')">Geçmiş (${past.length})</div>
-    </div>
-
-    ${shown.map(ev => {
-      const d = daysUntil(ev.date);
-      const badgeTxt = d == null ? "" : d < 0 ? "Geçti" : d === 0 ? "Bugün!" : `${d} gün kaldı`;
-      const wx = (d != null && d >= 0 && d <= 7) ? getForecastForDate(ev.date) : null;
-      const wxBadge = wx
-        ? `<span class="badge ${wx.rainy ? 'amber' : 'cyan'}" style="font-size:10px;">${wx.icon} ${wx.max ?? "-"}°/${wx.min ?? "-"}°${wx.rainProb >= 30 ? ` • %${wx.rainProb}` : ""}</span>`
-        : "";
-      const wxWarning = wx && wx.rainy
-        ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11.5px;color:#fde68a;">🌦️ Bu gün için ${escapeHtml(String(wx.label || wx.text || "yağış").toLowerCase())} (%${wx.rainProb} yağış) bekleniyor — şemsiye veya kapalı alan planla.</div>`
-        : "";
-      return `
-        <div class="card" data-kayit="etkinlik-${ev.id}">
-          <div class="row" style="align-items:flex-start;">
-            <div style="flex:1;min-width:0;">
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <span class="badge superset">${catIcon(ev.cat)} ${escapeHtml(ev.cat)}</span>
-                <span class="badge ${d === 0 ? 'green' : d > 0 && d <= 3 ? 'amber' : ''}">${formatShortDate(ev.date)} • ${escapeHtml(ev.time || "")}</span>
-                ${wxBadge}
-                ${badgeTxt ? `<span class="muted">${badgeTxt}</span>` : ""}
-              </div>
-              <div style="font-weight:700;font-size:15px;margin-top:6px;">${escapeHtml(ev.title)}</div>
-              ${ev.venue ? `<div class="muted" style="margin-top:2px;">📍 ${escapeHtml(ev.venue)}</div>` : ""}
-              ${ev.note ? `<div style="font-size:12px;color:#d1d5db;margin-top:6px;">📝 ${escapeHtml(ev.note)}</div>` : ""}
-              ${wxWarning}
-            </div>
-            <div style="display:flex;gap:4px;">
-              <button class="btn btn-xs btn-ghost" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;border-color:rgba(37,211,102,0.4);background:rgba(37,211,102,0.14);" title="WhatsApp'ta Paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button>
-              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editEvent(${ev.id})">✏️</button>
-              <button class="btn btn-xs btn-ghost" onclick="deleteEvent(${ev.id})">✕</button>
-            </div>
-          </div>
-          <div style="margin-top:10px;">
-            <button class="btn btn-sm btn-ghost" onclick="exportEventToICS(${ev.id})">📅 Apple Takvim'e Ekle (.ics)</button>
-          </div>
-        </div>`;
-    }).join("") || `<div class="card muted">Bu bölümde etkinlik yok.</div>`}`;
+const havaSozu = (gun) => {
+  const d = daysUntil(gun), w = d != null && d >= 0 && d <= 7 ? getForecastForDate(gun) : null;
+  return w ? `${w.icon || ""} ${w.max ?? "?"} derece${w.rainy ? ", şemsiye al" : (w.max ?? 20) < 6 ? ", kalın giyin" : ""}`.trim() : "";
+};
+const kisaGun = (iso) => { const [, a, g] = iso.split("-").map(Number); return `${g} ${AY_ADI[a - 1][0].toLocaleUpperCase("tr-TR")}${AY_ADI[a - 1].slice(1)}`; };
+function etkinlikSatiri(ev, tarihli) {
+  const alt = [ev.venue, havaSozu(ev.date)].filter(Boolean).join(", ") || ev.note || ev.cat || "";
+  return `<div class="mk-satir" data-kayit="etkinlik-${ev.id}">
+    <div class="mk-bas" onclick="etkinlikAc(${ev.id})"><span>${catIcon(ev.cat)}</span><div><b>${escapeHtml([tarihli ? kisaGun(ev.date) : "", ev.time, ev.title].filter(Boolean).join(" "))}</b><small>${escapeHtml(alt)}</small></div></div>
+    ${acikEtkinlik === ev.id ? `<div class="mk-detay"><p>${escapeHtml([ev.cat, `${kisaGun(ev.date)} ${ev.time || ""}`, ev.venue].filter(Boolean).join(", "))}</p>${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ""}
+      <div class="mk-dugme">${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div></div>` : ""}
+  </div>`;
+}
+// Etkinlik, özel gün ve seyahat tek sırada. Yakın iki hafta gün gün, sonrası ay ay başlık alır.
+function gunGunHtml(all, today) {
+  const kalan = (n) => (n === 0 ? "Bugün" : n === 1 ? "Yarın" : `${n} gün kaldı`), l = [];
+  all.filter(e => (e.date || "") >= today).forEach(e => l.push({ gun: e.date, saat: e.time || "", ciz: (t) => etkinlikSatiri(e, t) }));
+  ozelGunSirasi().filter(s => s.kalan <= 120).forEach(s => {
+    const x = new Date(`${today}T12:00:00`); x.setDate(x.getDate() + s.kalan);
+    const gun = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    l.push({ gun, saat: "", ciz: (t) => `<div class="mk-satir"><div class="mk-bas" onclick="setEtkinlikTab('ozel')"><span>🎁</span><div><b>${t ? `${kisaGun(gun)} ` : ""}${escapeHtml(s.name)}</b><small>${kalan(s.kalan)}</small></div></div></div>` });
+  });
+  (state.shared.trips || []).filter(t => t && !t.deleted && t.startDate && (t.endDate || t.startDate) >= today).forEach(t => {
+    const gun = t.startDate < today ? today : t.startDate, n = t.endDate ? Math.round((Date.parse(t.endDate) - Date.parse(t.startDate)) / 86400000) + 1 : 1;
+    l.push({ gun, saat: "", ciz: (tr) => `<div class="mk-satir"><div class="mk-bas" onclick="openApp('seyahat')"><span>✈️</span><div><b>${tr ? `${kisaGun(gun)} ` : ""}${escapeHtml(t.title || t.destination || "Seyahat")}</b><small>${t.startDate < today ? "Şu an oradasınız" : `${n} gün, ${kalan(daysUntil(gun)).toLocaleLowerCase("tr-TR")}`}</small></div></div></div>` });
+  });
+  if (!l.length) return `<div class="card muted">Ajanda boş. + ile ekle ya da Vizyon'dan bir film seç.</div>`;
+  l.sort((a, b) => (a.gun + a.saat).localeCompare(b.gun + b.saat));
+  const gruplar = new Map();
+  l.forEach(x => {
+    const n = daysUntil(x.gun), yakin = n <= 14, d = new Date(`${x.gun}T12:00:00`);
+    const ad = n === 0 ? "Bugün" : n === 1 ? "Yarın" : yakin ? d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }) : d.toLocaleDateString("tr-TR", { month: "long", ...(x.gun.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) });
+    if (!gruplar.has(ad)) gruplar.set(ad, []);
+    gruplar.get(ad).push(x.ciz(!yakin));
+  });
+  return [...gruplar].map(([ad, s]) => `<div class="aj-gun">${ad}</div><div class="card mk-liste">${s.join("")}</div>`).join("");
+}
+function uyabilirHtml() {
+  const var_ = new Set(activeEvents().map(e => (e.title || "").slice(0, 120))), l = radarSuz(ankaraEventsCache?.events).map((e, i) => ({ e, i })).filter(x => !var_.has(x.e.title.slice(0, 120))).sort((a, b) => !a.e.gun - !b.e.gun).slice(0, 3);
+  return l.length ? `<div class="aj-gun">Size uyabilir</div><div class="card mk-liste">${l.map(({ e, i }) => `<div class="mk-satir"><div class="mk-bas"><span>${/tiyatro|oyun/i.test(`${e.title} ${e.keyword}`) ? "🎭" : /sergi/i.test(e.title) ? "🖼️" : "🎵"}</span><div><b class="iki">${escapeHtml(e.title)}</b><small>${e.gun ? kisaGun(e.gun) : "Tarihi haberde"}${e.source ? `, ${escapeHtml(e.source)}` : ""}</small></div><button class="mk-yol dolu" onclick="addAnkaraEventToAgenda(${i})">Ekle</button></div></div>`).join("")}</div>` : "";
 }
 
 function renderVizyonTab() {

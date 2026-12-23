@@ -1,13 +1,15 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=8.53.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.53.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.53.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.53.0";
+} from "./state.js?v=8.54.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.54.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.54.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.54.0";
+import { simdikiHava } from "./hava.js?v=8.54.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
 let currentPlaceCountryFilter = "Tümü";
+let formAcik = false, duzenlenen = null, acikMekan = null, nereye = null, nereyeSira = 0, nereyeBekle = false;
 let pendingCoords = null; // { lat, lng } for new place form
 
 // Map state
@@ -174,36 +176,68 @@ export async function fillPlaceFormWithGPS() {
 }
 
 export async function addPlace() {
-  const name = document.getElementById("mName").value.trim();
-  if (!name) return;
-  const country = document.getElementById("mCountry").value.trim() || "Türkiye";
-  const city = document.getElementById("mCity").value.trim();
-  const cat = document.getElementById("mCat").value;
-  const status = document.getElementById("mStatus").value || "visited";
-  const rate = Number(document.getElementById("mRate").value) || 5;
-  const note = document.getElementById("mNote").value.trim();
-  const rawMap = document.getElementById("mMap").value.trim();
-
-  let coords = pendingCoords || extractCoordsFromMapUrl(rawMap);
-  if (!coords) {
-    coords = await geocodeNominatim([name, city, country].filter(Boolean).join(", "));
-  }
-  const map = rawMap || (coords
-    ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + " " + city + " " + country)}`);
-
-  const now = Date.now();
-  state.places.unshift({
-    id: now, updatedAt: now, name, country, city, cat, status, rate, note, map,
-    lat: coords ? coords.lat : null,
-    lng: coords ? coords.lng : null
-  });
+  const al = (id) => document.getElementById(id)?.value?.trim() || "", eski = activePlaces().find(p => p.id === duzenlenen), name = al("mName");
+  if (!name) { showToast("Yerin adını yaz."); return; }
+  const country = al("mCountry") || "Türkiye", city = al("mCity"), rawMap = al("mMap");
+  const alan = { name, country, city, cat: al("mCat"), status: al("mStatus") || "wishlist", note: al("mNote") };
+  const now = Date.now(), tasindi = !eski || rawMap !== (eski.map || "") || name !== eski.name || city !== (eski.city || "") || country !== eski.country;
+  const kayit = eski || { id: now, puanlar: {}, map: "", lat: null, lng: null }, hazir = pendingCoords || extractCoordsFromMapUrl(rawMap);
   pendingCoords = null;
   sonHaritaLinki = "";
-  saveLocal();
-  pushSharedToCloud();
+  formAcik = false; duzenlenen = null;
+  Object.assign(kayit, alan, { updatedAt: now });
+  if (!eski) state.places.unshift(kayit);
+  if (tasindi) Object.assign(kayit, { map: rawMap && rawMap !== eski?.map ? rawMap : aramaLinki(alan, hazir), lat: hazir?.lat ?? null, lng: hazir?.lng ?? null });
+  kaydet();
+  showToast(eski ? "Güncellendi." : `"${name}" kaydedildi.`, { type: "success" });
+  if (!tasindi || hazir) return;
+  // Konum sonradan gelir; kayıt internet yokken de hemen durur.
+  const bul = await geocodeNominatim([name, city, country].filter(Boolean).join(", ")), k = activePlaces().find(p => p.id === kayit.id);
+  if (bul && k && k.lat == null) { Object.assign(k, { lat: bul.lat, lng: bul.lng, updatedAt: Date.now() }); kaydet(); }
+}
+const aramaLinki = (p, k) => `https://www.google.com/maps/search/?api=1&query=${k ? `${k.lat},${k.lng}` : encodeURIComponent([p.name, p.city, p.country].filter(Boolean).join(" "))}`;
+function kaydet() { saveLocal(); pushSharedToCloud(); renderPlaces(); }
+export function mekanForm(ac = true, id = null) {
+  formAcik = ac; duzenlenen = ac ? id : null; pendingCoords = null; sonHaritaLinki = "";
+  renderPlaces();
+  if (ac) document.getElementById("mekanForm")?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+export function mekanAc(id) { acikMekan = acikMekan === id ? null : id; renderPlaces(); }
+export function mekanPuan(id, puan) {
+  const p = activePlaces().find(x => x.id === id);
+  if (!p) return;
+  const ben = state.config.profile === "zeynep" ? "zeynep" : "alperen";
+  p.puanlar = { ...(p.puanlar || {}), [ben]: p.puanlar?.[ben] === puan ? null : puan };
+  p.updatedAt = Date.now();
+  navigator.vibrate?.(8);
+  kaydet();
+}
+
+// "Şimdi nereye?": saat hangi tür yeri ister, hava dışarıya izin verir mi, yer ne kadar uzak.
+const tur = (p) => { const c = String(p.cat || "").toLocaleLowerCase("tr-TR"); return /kafe|tatlı|kahve|fırın/.test(c) ? "kafe" : /bar|pub/.test(c) ? "bar" : /doğa|gezi/.test(c) ? "doga" : /turist|tarih|müze/.test(c) ? "gezi" : "yemek"; };
+const SAAT_ISI = [[6, { kafe: 0 }, ""], [11, { kafe: 5, yemek: 2, doga: 2 }, "Kahvaltı saati"], [15, { yemek: 5, gezi: 3, doga: 3, kafe: 2 }, "Öğle vakti"], [18, { kafe: 5, gezi: 4, doga: 3, yemek: 1 }, "İkindi molası"], [22, { yemek: 5, kafe: 2, bar: 3 }, "Akşam yemeği"], [25, { bar: 5, kafe: 3, yemek: 1 }, "Gece uğrağı"]];
+export function nereyeSec(simdi = new Date(), konum = userCoords, hava = simdikiHava()) {
+  const [, is, ad] = SAAT_ISI.find(x => simdi.getHours() < x[0]), kotu = hava && (hava.kod >= 51 || hava.derece < 3);
+  let l = activePlaces().map(p => ({ p, t: tur(p), km: konum && p.lat != null && p.lng != null ? haversineKm(konum.lat, konum.lng, p.lat, p.lng) : null }));
+  // Konum varsa yalnız gidilebilecek uzaklık; yoksa en çok kayıt olan şehir ev sayılır.
+  if (konum) l = l.filter(x => x.km != null && x.km <= 60);
+  else { const say = {}; l.forEach(x => { if (x.p.city) say[x.p.city] = (say[x.p.city] || 0) + 1; }); const ev = Object.entries(say).sort((a, b) => b[1] - a[1])[0]?.[0]; if (ev) l = l.filter(x => x.p.city === ev); }
+  return l.map(x => {
+    const n = Object.values(x.p.puanlar || {}).filter(Boolean), ort = n.length ? n.reduce((a, b) => a + b, 0) / n.length : null, yeni = x.p.status === "wishlist";
+    if (ort != null && ort < 5) return null;
+    const puan = (is[x.t] || 0) * 2 + (yeni ? 3 : ort ? (ort - 6) : 0) - (kotu && x.t === "doga" ? 9 : 0) - (x.km == null ? 0 : Math.min(8, x.km / 3));
+    const neden = [(is[x.t] || 0) >= 4 ? ad : "", yeni ? "daha gitmediniz" : ort ? `ortalamanız ${ort.toFixed(ort % 1 ? 1 : 0)}` : "", x.km != null ? formatDistance(x.km) : ""].filter(Boolean).join(", ");
+    return { p: x.p, puan, neden: neden ? neden[0].toLocaleUpperCase("tr-TR") + neden.slice(1) : x.p.cat };
+  }).filter(Boolean).sort((a, b) => b.puan - a.puan);
+}
+export async function simdiNereye() {
+  if (nereye) { nereyeSira = (nereyeSira + 3) >= nereye.length ? 0 : nereyeSira + 3; renderPlaces(); return; }
+  nereyeBekle = true; renderPlaces();
+  if (!userCoords) try { userCoords = await getBrowserLocation(); } catch {}
+  nereyeBekle = false; nereyeSira = 0; nereye = nereyeSec();
   renderPlaces();
 }
+export function nereyeKapat() { nereye = null; renderPlaces(); }
 
 export function togglePlaceStatus(id) {
   const p = state.places.find(x => x.id === id);
@@ -215,27 +249,7 @@ export function togglePlaceStatus(id) {
   renderPlaces();
 }
 
-export function editPlace(id) {
-  const p = state.places.find(x => x.id === id);
-  if (!p) return;
-  const newName = prompt("Mekan adı:", p.name || "");
-  if (newName === null) return;
-  const trimmedName = newName.trim();
-  if (!trimmedName) return;
-  const newNote = prompt("Not:", p.note || "");
-  if (newNote === null) return;
-  const newRateRaw = prompt("Puan (1-5):", String(p.rate || 5));
-  if (newRateRaw === null) return;
-  const parsedRate = Math.min(5, Math.max(1, parseInt(newRateRaw, 10) || Number(p.rate) || 5));
-  p.name = trimmedName;
-  p.note = newNote.trim();
-  p.rate = parsedRate;
-  p.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderPlaces();
-  showToast("Mekan güncellendi.", { type: "success" });
-}
+export const editPlace = (id) => mekanForm(true, id);
 
 export function removePlace(id) {
   const p = state.places.find(x => x.id === id);
@@ -572,7 +586,6 @@ export function addDiscoveredToWishlist(idx) {
     city: item.area || discoverCenter?.city || "",
     cat: discoverCategory === "Kafe" ? "Kafe / Tatlı" : discoverCategory === "Bar" ? "Bar / Pub" : discoverCategory === "Turistik" ? "Turistik / Tarihi" : discoverCategory === "Doga" ? "Doğa / Gezi" : "Restoran",
     status: "wishlist",
-    rate: 5,
     note: [item.mustTry, item.why].filter(Boolean).join(" • "),
     map: item.mapUrl,
     lat: item.lat || null,
@@ -596,78 +609,42 @@ export function renderPlaces() {
       return true;
     });
 
+    const uz = (p) => (userCoords && p.lat != null && p.lng != null ? formatDistance(haversineKm(userCoords.lat, userCoords.lng, p.lat, p.lng)) : "");
+    const ikon = (p) => ({ kafe: "☕", bar: "🍸", doga: "🌳", gezi: "🏛️", yemek: "🍽️" }[tur(p)]), ben = state.config.profile === "zeynep" ? "zeynep" : "alperen", sayi = (d) => places.filter(p => p.status === d).length;
+    const yol = (p) => `<a class="mk-yol" href="${escapeHtml(p.map || aramaLinki(p))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Yol</a>`;
+    const puan = (p) => { const x = p.puanlar || {}; return x.alperen || x.zeynep ? `<span class="mk-puan">${x.alperen ? `<b class="a">A ${x.alperen}</b>` : ""}${x.zeynep ? `<b class="z">Z ${x.zeynep}</b>` : ""}</span>` : ""; };
+    const satir = (p) => `
+      <div class="mk-satir" data-kayit="mekan-${p.id}">
+        <div class="mk-bas" onclick="mekanAc(${p.id})"><span>${ikon(p)}</span><div><b>${escapeHtml(p.name)}</b><small>${escapeHtml([p.note || p.cat, uz(p) || p.city].filter(Boolean).join(", "))}</small></div>${p.status === "wishlist" ? yol(p) : puan(p) || `<small class="mk-sor">Puanla</small>`}</div>
+        ${acikMekan === p.id ? `<div class="mk-detay">
+          <p>${escapeHtml([p.city, p.country, p.cat].filter(Boolean).join(", "))}</p>${p.note ? `<p>${escapeHtml(p.note)}</p>` : ""}
+          ${p.status === "wishlist" ? "" : `<p>Senin puanın${p.rate && !p.puanlar ? `, eskiden 5 üzerinden ${Number(p.rate)}` : ""}</p><div class="mk-on">${[...Array(10)].map((_, i) => `<button class="${p.puanlar?.[ben] === i + 1 ? "sec" : ""}" onclick="mekanPuan(${p.id},${i + 1})">${i + 1}</button>`).join("")}</div>`}
+          <div class="mk-dugme"><button onclick="togglePlaceStatus(${p.id})">${p.status === "wishlist" ? "Gittik" : "Yine gideceğiz"}</button>${yol(p)}${p.lat != null && p.lng != null ? `<button onclick="showOnMap(${p.lat},${p.lng})">Haritada</button>` : ""}<button onclick="editPlace(${p.id})">Düzenle</button><button onclick="removePlace(${p.id})">Sil</button></div>
+        </div>` : ""}
+      </div>`;
+    const d = places.find(p => p.id === duzenlenen) || {}, sec = (l, v) => l.map(([k, ad]) => `<option value="${k}" ${k === v ? "selected" : ""}>${ad}</option>`).join(""), n3 = (nereye || []).slice(nereyeSira, nereyeSira + 3);
     box.innerHTML = `
-      <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <div style="font-weight:700;">Yeni Mekan Ekle</div>
-          <button class="btn btn-xs btn-ghost" onclick="fillPlaceFormWithGPS()">📍 GPS Al</button>
-        </div>
-        <input id="mName" placeholder="Mekan Adı (örn. Figlmüller)" />
-        <div class="grid-2" style="gap:8px;">
-          <input id="mCountry" placeholder="Ülke (örn. Avusturya)" />
-          <input id="mCity" placeholder="Şehir (örn. Viyana)" />
-        </div>
-        <div class="grid-3" style="gap:8px;">
-          <select id="mCat">
-            <option value="Restoran">Restoran</option>
-            <option value="Kafe / Tatlı">Kafe / Tatlı</option>
-            <option value="Bar / Pub">Bar / Pub</option>
-            <option value="Sokak Lezzeti">Sokak Lezzeti</option>
-            <option value="Turistik / Tarihi">Turistik</option>
-            <option value="Doğa / Gezi">Doğa</option>
-          </select>
-          <select id="mStatus">
-            <option value="wishlist">🧡 Gidilecek</option>
-            <option value="visited">✅ Gidildi</option>
-          </select>
-          <select id="mRate">
-            <option value="5">★★★★★</option>
-            <option value="4">★★★★☆</option>
-            <option value="3">★★★☆☆</option>
-          </select>
-        </div>
-        <input id="mNote" placeholder="Mutlaka dene / Not (örn. Schnitzel & patates salatası)" />
-        <input id="mMap" placeholder="Google Haritalar'dan paylaştığını yapıştır, gerisini doldurayım" onchange="fillPlaceFromMapLink()" onpaste="setTimeout(fillPlaceFromMapLink, 50)" />
+      <div class="mk-ust"><h2>Mekan</h2><button class="mk-arti" onclick="mekanForm(${!formAcik})" aria-label="${formAcik ? "Formu kapat" : "Yer ekle"}">${formAcik ? "✕" : "+"}</button></div>
+      ${formAcik ? `<div class="card" id="mekanForm">
+        <div class="row" style="margin-bottom:10px;"><div style="font-weight:700;">${d.id ? "Yeri düzenle" : "Yeni yer"}</div><button class="btn btn-xs btn-ghost" onclick="fillPlaceFormWithGPS()">📍 Buradayım</button></div>
+        <input id="mMap" value="${escapeHtml(d.map || "")}" placeholder="Google Haritalar'dan paylaştığını yapıştır" onchange="fillPlaceFromMapLink()" onpaste="setTimeout(fillPlaceFromMapLink, 50)" />
         <div id="mCoordStatus" class="muted" style="margin-bottom:8px;"></div>
-        <button class="btn btn-green" onclick="addPlace()">Mekanı Kaydet</button>
+        <input id="mName" value="${escapeHtml(d.name || "")}" placeholder="Yerin adı" />
+        <div class="grid-2" style="gap:8px;"><input id="mCity" value="${escapeHtml(d.city || "")}" placeholder="Şehir" /><input id="mCountry" value="${escapeHtml(d.country || "")}" placeholder="Ülke (boşsa Türkiye)" /></div>
+        <div class="grid-2" style="gap:8px;"><select id="mCat">${sec([["Restoran", "Restoran"], ["Kafe / Tatlı", "Kafe / Tatlı"], ["Bar / Pub", "Bar / Pub"], ["Sokak Lezzeti", "Sokak lezzeti"], ["Turistik / Tarihi", "Turistik"], ["Doğa / Gezi", "Doğa"]], d.cat)}</select>
+          <select id="mStatus">${sec([["wishlist", "Gideceğiz"], ["visited", "Gittik"]], d.status)}</select></div>
+        <input id="mNote" value="${escapeHtml(d.note || "")}" placeholder="Ne denemeli, ne bilmeli?" />
+        <button class="btn btn-green" onclick="addPlace()">${d.id ? "Değişikliği kaydet" : "Kaydet"}</button>
+      </div>` : ""}
+      <div class="mk-nereye">
+        <button onclick="simdiNereye()"><b>${nereyeBekle ? "Bakıyorum..." : nereye && n3.length ? "Başka üç yer" : "Şimdi nereye?"}</b><small>Saate, havaya ve uzaklığa göre üç yer</small></button>
+        ${nereye ? n3.length ? `<div>${n3.map(x => `<div class="mk-bas"><span>${ikon(x.p)}</span><div><b>${escapeHtml(x.p.name)}</b><small>${escapeHtml(x.neden)}</small></div>${yol(x.p)}</div>`).join("")}<button class="kapa" onclick="nereyeKapat()">Kapat</button></div>`
+        : `<div><p>${places.length ? "Yakınında kayıtlı bir yer yok." : "Rehberin henüz boş."} Keşfet yeni yer bulur.</p><button class="kapa" onclick="setMekanTab('kesfet')">Keşfet'i aç</button></div>` : ""}
       </div>
-
-      <div class="chip-row">
-        <div class="chip ${currentPlaceStatusFilter === 'Tümü' ? 'active' : ''}" onclick="setPlaceStatusFilter('Tümü')">Tümü (${places.length})</div>
-        <div class="chip ${currentPlaceStatusFilter === 'wishlist' ? 'active-rose' : ''}" onclick="setPlaceStatusFilter('wishlist')">🧡 Gidilecekler (${places.filter(p => p.status === 'wishlist').length})</div>
-        <div class="chip ${currentPlaceStatusFilter === 'visited' ? 'active-green' : ''}" onclick="setPlaceStatusFilter('visited')">✅ Gittiklerimiz (${places.filter(p => p.status === 'visited').length})</div>
-      </div>
-
-      <div class="chip-row">
-        ${countries.map(c => `<div class="chip ${currentPlaceCountryFilter === c ? 'active' : ''}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${escapeHtml(c)}</div>`).join("")}
-      </div>
-
-      ${filtered.map(p => {
-        const distTxt = (userCoords && p.lat && p.lng) ? ` • ${formatDistance(haversineKm(userCoords.lat, userCoords.lng, p.lat, p.lng))}` : "";
-        return `
-          <div class="card" data-kayit="mekan-${p.id}">
-            <div class="row" style="align-items:flex-start;">
-              <div style="flex:1;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-weight:700;font-size:15px;">${escapeHtml(p.name)}</span>
-                  <span class="badge ${p.status === 'wishlist' ? 'amber' : 'green'}" style="cursor:pointer;" onclick="togglePlaceStatus(${p.id})">
-                    ${p.status === 'wishlist' ? '🧡 Gidilecek' : '✅ Gidildi'}
-                  </span>
-                </div>
-                <div class="muted" style="margin-top:3px;">${p.city ? escapeHtml(p.city) + ", " : ""}${escapeHtml(p.country)} • ${escapeHtml(p.cat)} • ${"★".repeat(Number(p.rate) || 5)}${distTxt}</div>
-              </div>
-              <div style="display:flex;gap:4px;">
-                <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPlace(${p.id})">✏️</button>
-                <button class="btn btn-xs btn-ghost" onclick="removePlace(${p.id})">✕</button>
-              </div>
-            </div>
-            ${p.note ? `<div style="font-size:13px;margin-top:8px;color:#d1d5db;">📝 ${escapeHtml(p.note)}</div>` : ""}
-            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-              <a href="${escapeHtml(p.map)}" target="_blank" class="btn btn-sm">📍 Google Maps</a>
-              ${p.lat && p.lng ? `<button class="btn btn-sm btn-ghost" onclick="showOnMap(${p.lat},${p.lng})">🗺️ Haritada Gör</button>` : ""}
-            </div>
-          </div>`;
-      }).join("") || `<div class="card muted">Henüz mekan eklenmedi. 🧭 Keşfet sekmesinden yakınındaki yerleri bulup tek tıkla ekleyebilirsin.</div>`}`;
+      <div class="chip-row">${[["Tümü", "Hepsi", places.length], ["wishlist", "Gideceğiz", sayi("wishlist")], ["visited", "Gittik", sayi("visited")]].map(([k, ad, n]) => `<div class="chip ${currentPlaceStatusFilter === k ? "active" : ""}" onclick="setPlaceStatusFilter('${k}')">${ad} ${n}</div>`).join("")}</div>
+      ${countries.length > 2 ? `<div class="chip-row">${countries.map(c => `<div class="chip ${currentPlaceCountryFilter === c ? "active" : ""}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${c === "Tümü" ? "Bütün ülkeler" : escapeHtml(c)}</div>`).join("")}</div>` : ""}
+      ${filtered.length ? `<div class="card mk-liste">${filtered.map(satir).join("")}</div>` : `<div class="card muted">Burada kayıt yok. + ile ekle ya da Keşfet'te yakınındaki yerlere bak.</div>`}
+      ${formAcik ? "" : `<button class="mk-link" onclick="mekanForm(true);document.getElementById('mMap').focus()"><span>🔗</span><div><b>Google Haritalar linki yapıştır</b><small>Adı ve yeri kendi doldurur</small></div></button>`}`;
   } else if (currentMekanTab === "harita") {
     const places = activePlaces();
     const withCoords = places.filter(p => typeof p.lat === "number" && typeof p.lng === "number");

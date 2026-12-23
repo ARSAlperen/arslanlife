@@ -1,7 +1,7 @@
 // Yer bilinci: kayıtlı bir yerdeyken uygulama açılınca işe yarayan ekran öne gelir.
 // Koordinatlar yalnız bu telefonda (localStorage) durur: buluta, Gemini'ye ve depoya gitmez.
-import { state, todayISO, escapeHtml } from "./state.js?v=8.53.0";
-import { showToast } from "./ui.js?v=8.53.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.54.0";
+import { showToast } from "./ui.js?v=8.54.0";
 
 const SAKLA = "arslanlife_yerler", MENZIL = 150, SESSIZ = 3 * 3600000;
 export const YER_TUR = { market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" } };
