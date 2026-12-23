@@ -1,6 +1,6 @@
-import { state } from "./state.js?v=8.64.0";
-import { fetchWithTimeout } from "./ui.js?v=8.64.0";
-import { KONU_KURALI } from "./suzgec.js?v=8.64.0";
+import { state } from "./state.js?v=8.66.0";
+import { fetchWithTimeout } from "./ui.js?v=8.66.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.66.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -156,13 +156,43 @@ export async function geminiLinkOku(url) {
   throw son || new Error("OKUNAMADI");
 }
 
+// Arama aracı bu anahtarda kapalıysa üçüncü yol: Gemini'nin sayfa okuması (ücretsiz katmanda açık) herkese açık haber ve Vikipedi aramasını okur.
+export async function geminiSayfadanAra(soru, istem) {
+  const key = (state.config.geminiKey || "").trim(), q = encodeURIComponent(soru.slice(0, 150));
+  if (!key) throw new Error("NO_KEY");
+  const url = [`https://news.google.com/rss/search?q=${q}&hl=tr&gl=TR&ceid=TR:tr`, `https://tr.wikipedia.org/w/index.php?search=${q}`];
+  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)).slice(0, 2);
+  let son = null;
+  for (const model of l.length ? l : ["gemini-3.5-flash-lite"]) {
+    try {
+      const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `${istem}\nGoogle araman yok. Şu iki sayfayı oku ve yalnız orada yazana dayan: ${url.join(" ve ")}\nHaberin tarihine bak, eskiyse söyle. Sayfalarda cevap yoksa yalnız BULUNAMADI yaz.${KONU_KURALI}` }] }], tools: [{ url_context: {} }] })
+      }, 15000);
+      if (!r.ok) { son = new Error(`${model.replace("gemini-", "")}: ${await hataNedeni(r)}`); continue; }
+      const d = await r.json(), metin = replyText(d), k = d?.candidates?.[0]?.urlContextMetadata?.urlMetadata || [];
+      if (!k.some(x => /SUCCESS/.test(x?.urlRetrievalStatus || ""))) { son = new Error("sayfa açılmadı"); continue; }
+      if (!metin || /^\W*BULUNAMADI/.test(metin)) throw Object.assign(new Error("sayfalarda yok"), { bitti: true });
+      return { metin, kaynak: [{ ad: "Google Haberler", url: `https://news.google.com/search?q=${q}&hl=tr&gl=TR&ceid=TR:tr` }] };
+    } catch (e) { son = e; if (e?.bitti) break; }
+  }
+  throw son || new Error("sayfa okunamadı");
+}
+
 // Google araması yapan soru. Ücretsiz katmanda aramayı 2.5 modelleri yapar, o yüzden önce onlar denenir.
 // Aramadan yazılmış cevap kabul edilmez: künyesi (groundingMetadata) boşsa sıradaki modele geçilir.
-let aramaKapali = 0;
+let aramaKapali = 0, aramaNeden = "";
+// Hatanın kısa nedeni: ekran görüntüsünden anlaşılsın diye kod ve aşılan sınır yazılır. Google'ın tam metni ve anahtar gösterilmez.
+async function hataNedeni(r) {
+  let e = null;
+  try { e = (await r.json())?.error; } catch {}
+  const v = (e?.details || []).flatMap(d => d?.violations || [])[0], sinir = v?.quotaValue ?? String(e?.message || "").match(/limit: (\d+)/)?.[1];
+  return `${r.status}${e?.status ? ` ${String(e.status).slice(0, 30)}` : ""}${sinir != null ? `, sınır ${String(sinir).slice(0, 8)}` : ""}`;
+}
 export async function geminiAra(istem) {
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
-  if (Date.now() < aramaKapali) throw new Error("Arama kapalı");
+  if (Date.now() < aramaKapali) throw new Error(aramaNeden || "Arama kapalı");
   const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)), iki = l.filter(m => /^gemini-2\.5-flash(-lite)?$/.test(m)).sort((a, b) => b.length - a.length);
   let son = null, red = 0;
   const sira = [...(iki.length ? iki : ["gemini-2.5-flash-lite"]), ...l.filter(m => !iki.includes(m)).slice(0, 1)];
@@ -172,14 +202,14 @@ export async function geminiAra(istem) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: istem + KONU_KURALI }] }], tools: [{ google_search: {} }] })
       }, 15000);
-      if (!r.ok) { son = new Error(`HTTP ${r.status}`); red++; continue; }
+      if (!r.ok) { const n = await hataNedeni(r); if (!son || /2\.5/.test(model)) son = new Error(`${model.replace("gemini-", "")}: ${n}`); red++; continue; }
       const d = await r.json(), metin = replyText(d), kunye = d?.candidates?.[0]?.groundingMetadata;
       if (metin && (kunye?.webSearchQueries?.length || kunye?.groundingChunks?.length)) return { metin, kunye };
       son = new Error("Arama yapılmadı");
     } catch (e) { son = e; }
   }
   // Bu anahtarda arama açık değilse yarım saat boyunca doğrudan yedek yola gidilir, kişi beklemez.
-  if (red === sira.length) aramaKapali = Date.now() + 1800000;
+  if (red === sira.length) { aramaKapali = Date.now() + 1800000; aramaNeden = son?.message || ""; }
   throw son || new Error("Arama yapılamadı");
 }
 

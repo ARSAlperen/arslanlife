@@ -1,5 +1,7 @@
-// Takımların sıradaki futbol maçları. Kaynak ESPN'in herkese açık fikstürü; anahtar istemez, yalnız takım numarası gider.
-// JARVIS'in en sık güncel sorusu bu: Google araması kapalı ya da dolu olsa da cevap hazır olsun diye ayrı durur.
+// Takımların sıradaki futbol maçları. scripts/fikstur.py günde birkaç kez data/fikstur.json dosyasını yazar, telefon yalnız onu okur:
+// ESPN bazı tarayıcıları geri çeviriyor, Google araması da kapalı olabiliyor. Bu dosya uygulamanın kendi adresinden gelir.
+import { fetchWithTimeout } from "./ui.js?v=8.66.0";
+
 const TAKIM = [
   [436, "Fenerbahçe", "fenerbahce|fener(?!li|ler)"], [432, "Galatasaray", "galatasaray|cimbom"], [1895, "Beşiktaş", "besiktas"], [997, "Trabzonspor", "trabzonspor"],
   [7914, "Başakşehir", "basaksehir"], [9078, "Alanyaspor", "alanyaspor"], [132335, "Amedspor", "amed ?(?:spor|sk|sfk)"], [7656, "Çaykur Rizespor", "rizespor"], [19267, "Erzurumspor", "erzurumspor"],
@@ -7,58 +9,63 @@ const TAKIM = [
   [995, "Kocaelispor", "kocaelispor"], [7648, "Konyaspor", "konyaspor"], [11429, "Samsunspor", "samsunspor"], [132334, "Çorum FK", "corum ?(?:fk|spor)"], [465, "Türkiye Milli Takımı", "milli takim|milli mac|(?:turkiye|a milli)[a-z']* mac"]
 ].map(([id, ad, k]) => ({ id, ad, re: new RegExp(`(?:^|[^a-z])(?:${k})`) }));
 const LIG = [[/Turkish Super Lig/i, "Süper Lig"], [/Turkish Cup/i, "Türkiye Kupası"], [/Turkish Super Cup/i, "Süper Kupa"], [/Champions League/i, "Şampiyonlar Ligi"], [/Europa League/i, "Avrupa Ligi"], [/Conference League/i, "Konferans Ligi"], [/Friendly/i, "Hazırlık maçı"]];
-const SAKLA = "arslanlife_mac", TAZE = 6 * 3600000, ESKI = 3 * 86400000;
+const SAKLA = "arslanlife_mac", TAZE = 3600000, TAKIMIM = "arslanlife_takim";
 
 const duz = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/[çğıöşüâî]/g, c => "cgiosuai"["çğıöşüâî".indexOf(c)]);
-const oku = () => { try { return JSON.parse(localStorage.getItem(SAKLA)) || {}; } catch { return {}; } };
-const yaz = (v) => { try { localStorage.setItem(SAKLA, JSON.stringify(v)); } catch {} };
-
 export const takimBul = (s) => { const t = duz(s); return TAKIM.filter(x => x.re.test(t)); };
-// Sıradaki maç sorusu mu: biten maçın sonucu, başka dal ve kadro haberi buradan cevaplanmaz.
+// Sıradaki maç sorusu mu. JARVIS soruyu kendi sözüyle, bazen İngilizce yazar; takım adı geçiyorsa sorunun kalıbı aranmaz,
+// yalnız fikstürün cevaplayamayacağı konular ayrılır: biten maç, başka dal, kadro ve transfer.
 export function macSorusu(s) {
-  const t = duz(s);
-  return /(?:^|[^a-z])(?:mac|fikstur|derbi|rakib|rakip)|oynuyor|oynayacak/.test(t) && !/basket|voley|euroleague|kadin|skor|sonuc|kac kac|bitti|yendi|yenildi|kazandi|kaybetti|(?:^|[^a-z])dun(?:ku)?(?:[^a-z]|$)/.test(t);
+  const t = duz(s).replace(/\S+ (?:maci |mac )?degil/g, " "), ileri = /siradaki|sonraki|ilk mac|gelecek|yaklasan|ne zaman|hangi gun|saat kac|kacta|next|upcoming/.test(t);
+  if (/basket|voley|euroleague|kadin|women|u-?19|transfer|kadro|sakat|teknik direktor|puan durumu|kacinci/.test(t)) return false;
+  return /(?:^|[^a-z])mac|fikstur|derbi|raki[bp]|karsilas|musabaka|oyn[au]|program|takvim|match|fixture|(?:^|[^a-z])game|schedule/.test(t)
+    && (ileri || !/skor|sonuc|kac kac|bitti|yendi|yenil|kazan|kaybet|score|result|(?:^|[^a-z])dun(?:ku)?(?:[^a-z]|$)/.test(t));
 }
 
-// ESPN takım adlarını Türkçe harfsiz verir; bilinen takım kendi adıyla yazılır.
-const adi = (t) => TAKIM.find(x => String(x.id) === String(t?.id))?.ad || String(t?.displayName || "?").slice(0, 40);
-export function maclariCoz(d, simdi = Date.now()) {
-  return (Array.isArray(d?.events) ? d.events : []).map(e => {
-    const c = e?.competitions?.[0] || {}, taraf = (h) => adi((c.competitors || []).find(x => x.homeAway === h)?.team), an = Date.parse(e?.date || ""), lig = String(e?.league?.name || e?.season?.displayName || "");
-    return { an, saatli: e?.timeValid !== false, ev: taraf("home"), dep: taraf("away"), lig: LIG.find(l => l[0].test(lig))?.[1] || lig.slice(0, 40), yer: String(c.venue?.fullName || "").slice(0, 60) };
-  }).filter(m => m.an > simdi - 2 * 3600000).sort((a, b) => a.an - b.an).slice(0, 8);
-}
-async function getir(t) {
-  const v = oku(), k = v[t.id];
-  if (k && Date.now() - k.ts < TAZE) return k;
-  const ctrl = new AbortController(), sure = setTimeout(() => ctrl.abort(), 6000);
+// Dosyada takım adları Türkçe harfsizdir; bilinen takım kendi adıyla yazılır.
+const adi = ([id, ad]) => TAKIM.find(x => String(x.id) === String(id))?.ad || String(ad || "?");
+export const maclariCoz = (l, simdi = Date.now()) => (Array.isArray(l) ? l : [])
+  .map(m => ({ an: Date.parse(m.an), saatli: m.saatli !== false, ev: adi(m.ev), dep: adi(m.dep), lig: LIG.find(x => x[0].test(m.lig))?.[1] || m.lig, yer: m.yer || "" }))
+  .filter(m => m.an > simdi - 2 * 3600000).sort((a, b) => a.an - b.an).slice(0, 8);
+let dosya = null, dosyaTs = 0;
+async function fikstur() {
+  if (dosya && Date.now() - dosyaTs < TAZE) return dosya;
   try {
-    const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${t.id}/schedule?fixture=true`, { signal: ctrl.signal });
+    const r = await fetchWithTimeout(`./data/fikstur.json?ts=${Math.floor(Date.now() / TAZE)}`, {}, 8000);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const yeni = { ts: Date.now(), l: maclariCoz(await r.json()) };
-    yaz({ ...oku(), [t.id]: yeni });
-    return yeni;
+    const d = await r.json();
+    if (!d?.takim) throw new Error("boş dosya");
+    dosya = d;
+    dosyaTs = Date.now();
+    try { localStorage.setItem(SAKLA, JSON.stringify(d)); } catch {}
   } catch (e) {
     console.warn("Fikstür:", e?.message);
-    if (k && Date.now() - k.ts < ESKI) return k;
-    throw e;
-  } finally { clearTimeout(sure); }
+    // Şebeke yoksa son okunan: geçen maçlar zaten elenir.
+    if (!dosya) try { dosya = JSON.parse(localStorage.getItem(SAKLA) || "null"); } catch {}
+    if (!dosya?.takim) { dosya = null; throw e; }
+  }
+  return dosya;
 }
+// Sorulan takım bu telefonda hatırlanır; sonraki konuşmada maçları JARVIS'in önünde hazır durur.
+const takimim = () => { try { return JSON.parse(localStorage.getItem(TAKIMIM)) || []; } catch { return []; } };
 const gunu = (m) => new Date(m.an).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric", weekday: "long" });
 const saati = (m) => (m.saatli ? `saat ${new Date(m.an).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" })}` : "saati henüz açıklanmadı");
 const satir = (m) => `${gunu(m)}, ${saati(m)}: ${m.ev} - ${m.dep} (${m.lig}${m.yer ? `, ${m.yer}` : ""})`;
 
-// Soruda tanınan bir takım ve maç sözü varsa { metin, kaynak }, yoksa null.
-export async function macCevabi(soru) {
-  const l = macSorusu(soru) ? takimBul(soru).slice(0, 2) : [];
-  if (!l.length) return null;
-  const s = (await Promise.all(l.map(t => getir(t).then(v => ({ t, l: v.l.filter(m => m.an > Date.now() - 2 * 3600000) }), () => null)))).filter(x => x?.l.length);
+// Soruda tanınan bir takım varsa ve soru maçlarıyla ilgiliyse { metin, kaynak }, yoksa null.
+async function yazdir(l) {
+  const d = await fikstur(), s = l.map(t => ({ t, l: maclariCoz(d.takim[t.id]) })).filter(x => x.l.length);
   if (!s.length) return null;
   return { metin: s.map(x => `${x.t.ad} sıradaki maçlar, Türkiye saatiyle:\n${x.l.map(satir).join("\n")}`).join("\n\n"), kaynak: s.map(x => ({ ad: `${x.t.ad} fikstürü`, url: `https://www.espn.com/soccer/team/fixtures/_/id/${x.t.id}` })) };
 }
-// JARVIS'in bilgisine hazır konur: kişinin sözünde ya da hafızasında geçen ilk iki takım.
+export async function macCevabi(soru) {
+  const l = takimBul(soru).slice(0, 2);
+  if (!l.length || !macSorusu(soru)) return null;
+  try { localStorage.setItem(TAKIMIM, JSON.stringify([...new Set([l[0].id, ...takimim()])].slice(0, 2))); } catch {}
+  return yazdir(l);
+}
+// JARVIS'in bilgisine hazır konur: önce daha önce sorulan, sonra kişinin sözünde ya da hafızasında geçen takımlar.
 export async function takimBilgisi(metinler) {
-  const l = metinler.flatMap(takimBul).filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
-  const s = await Promise.all(l.map(t => macCevabi(`${t.ad} maç`).catch(() => null)));
-  return s.filter(Boolean).map(x => x.metin).join("\n");
+  const l = [...TAKIM.filter(t => takimim().includes(t.id)), ...metinler.flatMap(takimBul)].filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
+  return l.length ? (await yazdir(l))?.metin || "" : "";
 }

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.64.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.66.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.64.0 (23 Ara 18:48 — Haberler kendiliğinden tazelenir)";
+export const APP_VERSION = "8.66.0 (23 Ara 18:58 — JARVIS araması: fikstür uygulamanın içinde, üçüncü arama yolu, neden ekranda)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
