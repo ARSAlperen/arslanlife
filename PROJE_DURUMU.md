@@ -182,8 +182,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
+### Günün oyunları (v8.45.0)
+- `oyunlar.js` + `oyun-havuz.js`: gizemin yanında her gün altı oyundan dördü (`gununOyunlari(t)`): telepati, emoji, kelime, hız, çizim, labirent. Oyunlar ve sorular tarihten hesaplanır, iki telefonda aynıdır; havuza ekleme yapınca sıra değişir, bu yüzden iki telefon aynı sürümde olmalıdır.
+- Kayıt `shared.oyun`, halka kimlik: `<gün no % 14>-<oyun>-<profil>`, çizim `cizim-<gün no % 2>-<profil>`. Kayıt büyümez; okurken `t` tarihi denetlenir. Çizim en çok 2,6 KB yazıdır. Yarım kalan oyun yalnız telefonda (`arslanlife_oyun`).
+- Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Günde en çok iki oyun bildirimi, ayrıca çizim gelince bir tane.
+- Yeni oyun eklemek: `OYUN`, `HTML`, `oyunPuani`. Ana ekranda tek satır (`oyunSatiri`) ve "Günün oyunları" kutusu vardır; gizem kutusu buraya taşındı.
+
+### JARVIS internet ve her soru (v8.44.0)
+- `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
+- `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
+- `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
+- Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.
+
 ### Gizem, dünya sofrası, isim turnuvası, kılık, ev grubu (v8.31.0)
-- `gizem.js`: günün bulmacası tarihten hesaplanır (`bulmaca(iso)`), iki telefonda aynıdır; her telefonda iki ipucu, dördü birlikte tek suçlu bırakır. Gemini yalnız hikâyeyi yazar, mantığa karışmaz. Kayıt: `shared.gizem`, `shared.gizemOy`.
+- `gizem.js`: günün bulmacası tarihten hesaplanır, iki telefonda aynıdır. 24 Aralık 2026'dan beri `gizem-bulmaca.js` (`bulmaca2(iso)`): 8-10 şüpheli, dört özellik, kişi başı 3-4 tanık, haftanın gününe göre 0, 1 ya da 2 yalancı tanık. Suçlu, tam o kadar tanığı yalancı çıkaran tek kişidir. İkisi AYNI kişiyi seçince dosya açılır, ayrı düşerse açılmaz. Kişi başı günde bir joker, yıldız ve rütbe var. `v: 2` olmayan gün kaydı eski `bulmaca()` ile okunur (geçmiş sonuçlar değişmesin). Hikâyenin konusu ve yeri tarihten gelir (31 ve 11 günlük döngü), `benzer()` son 14 hikâyeye benzeyeni reddeder. Kayıt: `shared.gizem`, `shared.gizemOy`.
+- **Eşitleme (v8.44.0)**: `flushSharedNow` artık Firestore işlemi (`runTransaction`) kullanır; aynı anda yazan iki telefon birbirinin kaydını ezmez. Uygulama ekrana dönünce `ortakTazele()` ortak kaydı bir kez okur. `panelEkle(ad, ciz, { ortak: true })` paneli eşten kayıt gelince açıkken yeniden çizer.
 - `dunya.js` + `dunya-harita.js` (Natural Earth, panel açılınca yüklenir): haftanın dört yemeği de tarihten hesaplanır. Haritada 1 yemek turuncu, 2 ve üstü yeşil. Havuza çiğ, az pişmiş ve alkollü yemek eklenmez. JARVIS işi `dunya_yemek`. Kayıt: `shared.dunya`.
 - `isim.js` + `isim-havuz.js` (385 isim): 32'lik eleme, seçimler hane dizisi olarak durur, ağaç `agac()` ile yeniden kurulur. Eşin seçimi ikisi de bitmeden gösterilmez. Üç turnuvadan sonra büyük final. Kayıt: `shared.isimTur`, `shared.isimOy`.
 - `kostum.js`: kılık rastgele gelir (uygulama açıkken beş dakikada bir %3,5, arası en az 30 saat), 1-2,5 saat sürer, yalnız o telefonda. Antrenmanda, gebelik ekranında, 23-09 arası gelmez; sağlık, üzüntü ve acil konuda rol bırakılır. Kişiye sürprizdir, ayarlara yazma.

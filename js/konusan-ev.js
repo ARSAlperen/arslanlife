@@ -1,14 +1,14 @@
 // Ev grubu: cihazlar, kedi ve bitkiler bir sohbet grubundadır. Sözler gerçek veriye dayanır; veri eskiyse bunu kendileri söyler.
 // Gruba yazınca ilgili olan cevap verir, iş gerekiyorsa JARVIS'in onay düğmesi çıkar (cihaz kendi başına çalışmaz).
 // shared.evSohbet [{ id, updatedAt, gun, kim, metin }], son 60 söz.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.43.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.43.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.43.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.43.0";
-import { evVerisi, smartHomeYasi } from "./ev.js?v=8.43.0";
-import { getPlantAlerts, activePlants } from "./bitki.js?v=8.43.0";
-import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.43.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.43.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.45.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.45.0";
+import { evVerisi, smartHomeYasi } from "./ev.js?v=8.45.0";
+import { getPlantAlerts, activePlants } from "./bitki.js?v=8.45.0";
+import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.45.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -138,6 +138,6 @@ panelEkle("evgrubu", () => {
     ${l.length ? `<div class="kk-alt">Sohbet</div>${l.map(balon).join("")}` : ""}${mesgul ? `<div class="eg-soz"><i>…</i><div><p>yazıyor</p></div></div>` : ""}${is ? islerHtml(is) : ""}${hata ? `<div class="kk-tamam">${escapeHtml(hata)}</div>` : ""}
     <div class="chip-wrap" style="margin-top:10px;">${["Kim temizlenmek istiyor?", "Süpürge, işe koyul", "Luna'ya mama ver"].map(t => `<button class="chip" onclick="evYaz(this.textContent)">${t}</button>`).join("")}</div>
     <div class="kk-ekle"><input id="evSoz" placeholder="Eve bir şey yaz" enterkeyhint="send" onkeydown="if(event.key==='Enter')evYaz()" /><button class="kk-d dolu" ${mesgul ? "disabled" : ""} onclick="evYaz()">Gönder</button></div>` };
-});
+}, { ortak: true });
 kutuEkle("evgrubu", () => { const s = evSozleri(), d = s.filter(x => x.dert).length; return ["🏠", "Ev grubu", d ? `${d} dertli var` : s.length ? "Keyifler yerinde" : "Sessizler"]; });
 export const evGrubuKarti = () => { const s = evSozleri().slice(0, 3); return s.length ? `<div class="card eg-kart" onclick="kkPanel('evgrubu')"><div class="row"><b>🏠 Ev grubu</b><span class="muted">Yaz ›</span></div>${s.map(balon).join("")}</div>` : ""; };
