@@ -230,6 +230,10 @@
           <div class="tile-icon" style="background:rgba(139,92,246,0.22);">🎟️</div>
           <div class="tile-title">Etkinlik</div>
         </div>
+        <div id="hubTile-ikimiz" class="hub-tile-compact" onclick="openApp('ikimiz')">
+          <div class="tile-icon" style="background:rgba(236,72,153,0.22);">💞</div>
+          <div class="tile-title">İkimiz</div>
+        </div>
         <div id="hubTile-kitap" class="hub-tile-compact" onclick="openApp('kitap')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.22);">📚</div>
           <div class="tile-title">Kitaplık</div>
@@ -332,8 +336,7 @@
     <!-- SEYAHAT PLANLAYICI APP -->
     <div id="view-seyahat" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Plan & Rota</button>
-        <button class="tab-btn" id="seyahatTab-valiz" onclick="setSeyahatTab('valiz')">🧳 Ortak Valiz</button>
+        <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Gezi</button>
         <button class="tab-btn" id="seyahatTab-doviz" onclick="setSeyahatTab('doviz')">💱 Döviz & Menü</button>
       </div>
       <div id="seyahat-content"></div>
@@ -362,11 +365,13 @@
         <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
         <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyon (TR)</button>
         <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel Günler</button>
-        <button class="tab-btn" id="etkinlikTab-kapsul" onclick="setEtkinlikTab('kapsul')">💌 İkimiz</button>
         <button class="tab-btn" id="etkinlikTab-ankara" onclick="setEtkinlikTab('ankara')">🎫 Ankara</button>
       </div>
       <div id="etkinlik-content"></div>
     </div>
+
+    <!-- İKİMİZ -->
+    <div id="view-ikimiz" class="hidden"><div id="ikimiz-content"></div></div>
 
     <!-- HAVA DURUMU APP -->
     <div id="view-hava" class="hidden">

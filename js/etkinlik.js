@@ -38,8 +38,9 @@ function catIcon(cat) {
 }
 
 export function setEtkinlikTab(tab) {
-  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].includes(tab) ? tab : "ajanda";
-  ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].forEach(t => {
+  if (tab === "kapsul") { window.openApp("ikimiz"); return; }
+  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "ankara"].includes(tab) ? tab : "ajanda";
+  ["ajanda", "vizyon", "ozel", "ankara"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
   renderEtkinlik();
@@ -608,7 +609,7 @@ export function getUpcomingEventAlerts() {
     .filter(c => !c.openedAt && c.unlockDate && c.unlockDate <= today)
     .map(c => ({
       kind: "etkinlik",
-      git: ["etkinlik", "kapsul", `kapsul-${c.id}`],
+      git: ["ikimiz", "kapsul", `kapsul-${c.id}`],
       icon: "💌",
       title: `Zaman Kapsülü Açıldı: ${c.title} (${c.from} → ${c.to})`,
       badge: "Açılmaya Hazır",
@@ -1272,7 +1273,8 @@ function renderAnkaraRadarTab() {
     </div>`;
 }
 
-function renderKapsulTab() {
+// İkimiz ekranının alt bölümü: haftalık nabız, hazine avı, zaman kapsülü.
+export function ikimizAltHtml() {
   const subBar = `
     <div class="chip-row" style="margin-bottom:10px;">
       <div class="chip ${ikimizSubTab === "nabiz" ? "active" : ""}" onclick="setIkimizSubTab('nabiz')">💓 Haftalık Nabız</div>
@@ -1356,15 +1358,20 @@ function renderKapsulTab() {
       </div>` : ""}`;
 }
 
+let ikimizCiz = () => {};
+export function ikimizKancasi(cb) { ikimizCiz = cb; }
+export const ozelGunSirasi = () => activeSpecialDays().map(s => ({ ...s, kalan: daysUntilSpecialDay(s.monthDay) })).sort((a, b) => a.kalan - b.kalan);
+
 export function renderEtkinlik() {
+  // Nabız, av ve kapsül İkimiz ekranında durur; kayıtları değişince orası da tazelenir.
+  if (!document.getElementById("view-ikimiz")?.classList.contains("hidden")) ikimizCiz();
   const box = document.getElementById("etkinlik-content");
   if (!box) return;
-  ["ajanda", "vizyon", "ozel", "kapsul", "ankara"].forEach(t => {
+  ["ajanda", "vizyon", "ozel", "ankara"].forEach(t => {
     document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
   });
   if (currentEtkinlikTab === "vizyon") box.innerHTML = renderVizyonTab();
   else if (currentEtkinlikTab === "ozel") box.innerHTML = renderOzelGunlerTab();
-  else if (currentEtkinlikTab === "kapsul") box.innerHTML = renderKapsulTab();
   else if (currentEtkinlikTab === "ankara") box.innerHTML = renderAnkaraRadarTab();
   else box.innerHTML = renderAjandaTab();
 }

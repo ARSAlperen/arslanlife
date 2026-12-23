@@ -49,8 +49,8 @@ function* kayitlar() {
   for (const o of canli(s.specialDays)) yield ["🎂", o.name, o.kind || "Özel gün", o.kind, ["etkinlik", "ozel", `ozel-${o.id}`]];
   for (const t of canli(s.trips)) {
     yield ["✈️", t.title, `${formatShortDate(t.startDate)} – ${formatShortDate(t.endDate)}`, t.destination, ["seyahat", "plan", "", { gezi: t.id }]];
-    for (const b of t.bookings || []) yield [b.kind === "Otel" ? "🏨" : "🛫", b.title, [b.dateInfo, t.title].filter(Boolean).join(" • "), `${b.code || ""} ${b.note || ""}`, ["seyahat", "plan", `rez-${b.id}`, { gezi: t.id }]];
-    for (const i of t.itinerary || []) yield ["🗺️", i.text, `${t.title} • ${i.day}. gün`, "", ["seyahat", "plan", `rota-${i.id}`, { gezi: t.id }]];
+    for (const b of t.bookings || []) yield [b.kind === "Otel" ? "🏨" : "🛫", b.title, [b.dateInfo, t.title].filter(Boolean).join(" • "), `${b.code || ""} ${b.note || ""}`, ["seyahat", b.kind === "Otel" ? "otel" : "ucus", `rez-${b.id}`, { gezi: t.id }]];
+    for (const i of t.itinerary || []) yield ["🗺️", i.text, `${t.title} • ${i.day}. gün`, "", ["seyahat", "rota", `rota-${i.id}`, { gezi: t.id }]];
     for (const p of t.packing || []) yield ["🧳", p.text, `${t.title} valizi • ${p.who || "İkimiz"}`, "", ["seyahat", "valiz", `valiz-${p.id}`, { gezi: t.id }]];
   }
   for (const m of canli(s.medicines)) yield ["💊", m.name, m.expiryDate ? `Son kullanma ${formatShortDate(m.expiryDate)}` : "İlaç dolabı", `${(m.symptoms || []).join(" ")} ${m.activeIngredient || ""}`, ["araclar", "ilac", `ilac-${m.id}`]];

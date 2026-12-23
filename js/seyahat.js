@@ -4,8 +4,11 @@ import {
 import { pushSharedToCloud } from "./firebase.js?v=8.53.0";
 import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.53.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.53.0";
+import { fileToBase64Resized } from "./ev.js?v=8.53.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.53.0";
 
-let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
+let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "doviz"
+let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
 let selectedTripId = null;
 let showNewTripForm = false;
 let duzenlenenGezi = null;
@@ -35,20 +38,22 @@ function activeTrips() {
   return (state.shared.trips || []).filter(t => !t.deleted);
 }
 
+const geziSirasi = (l) => { const b = todayISO(), bitti = (t) => (t.endDate || t.startDate || "") < b; return [...l].sort((x, y) => bitti(x) - bitti(y) || (bitti(x) ? -1 : 1) * String(x.startDate).localeCompare(String(y.startDate))); };
+
 function getSelectedTrip() {
   const list = activeTrips();
   if (!list.length) { selectedTripId = null; return null; }
   const found = list.find(t => t.id === selectedTripId);
   if (found) return found;
-  selectedTripId = list[0].id;
-  return list[0];
+  const ilk = geziSirasi(list)[0]; // seçim yoksa süren ya da en yakın gezi
+  selectedTripId = ilk.id;
+  return ilk;
 }
 
 export function setSeyahatTab(tab) {
   currentSeyahatTab = tab;
-  ["plan", "valiz", "doviz"].forEach(t => {
-    document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === tab);
-  });
+  rezTaslak = null;
+  ["plan", "doviz"].forEach(t => document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === (tab === "doviz" ? tab : "plan")));
   renderSeyahat();
   if (tab === "doviz" && !fxRates) fetchLiveRates();
 }
@@ -116,7 +121,8 @@ export function deleteTrip(id) {
   if (!t) return;
   t.deleted = true;
   t.updatedAt = Date.now();
-  selectedTripId = null;
+  selectedTripId = duzenlenenGezi = null;
+  showNewTripForm = false;
   saveLocal();
   pushSharedToCloud();
   renderSeyahat();
@@ -140,14 +146,41 @@ export function addTripBooking() {
   const kind = document.getElementById("bkKind")?.value || "Uçuş";
   const title = (document.getElementById("bkTitle")?.value || "").trim();
   const code = (document.getElementById("bkCode")?.value || "").trim();
-  const dateInfo = (document.getElementById("bkDate")?.value || "").trim();
+  const tarih = document.getElementById("bkDate")?.value || "", saat = document.getElementById("bkTime")?.value || "", dateInfo = [tarih && formatShortDate(tarih), saat].filter(Boolean).join(" ");
   const note = (document.getElementById("bkNote")?.value || "").trim();
   if (!title) return;
   if (!Array.isArray(trip.bookings)) trip.bookings = [];
-  trip.bookings.push({ id: Date.now(), kind, title, code, dateInfo, note });
+  trip.bookings.push({ id: Date.now(), kind, title, code, dateInfo, tarih, saat, note });
+  rezTaslak = null;
+  document.activeElement?.blur?.();
   trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
+  renderSeyahat();
+}
+
+// Bilet ya da otel rezervasyonunun ekran görüntüsü formu doldurur; kaydı kişi yapar.
+export async function handleBookingPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file || rezMesgul) return;
+  if (!state.config.geminiKey) { showToast("Bilet okumak için Ayarlar'a Gemini anahtarı gerekli.", { type: "error" }); return; }
+  rezMesgul = true;
+  renderSeyahat();
+  let taslak = null;
+  try {
+    const p = extractJsonObject(await callGemini([
+      { text: `Bu bir uçak, tren bileti ya da otel rezervasyonu görüntüsü. Bugün ${todayISO()}. SADECE şu JSON'u döndür:
+{"tur":"Uçuş|Otel|Transfer / Tren","baslik":"uçuşta sefer no ve kalkış, varış şehri; otelde otelin adı","kod":"PNR ya da rezervasyon no","tarih":"kalkış ya da giriş günü YYYY-MM-DD","saat":"SS:DD","not":"otelde adres ve çıkış günü, uçuşta koltuk ve terminal"}
+Okuyamadığın alanı boş bırak, uydurma. Kimlik, pasaport ve kart numarası yazma.` },
+      { inlineData: { mimeType: "image/jpeg", data: await fileToBase64Resized(file) } }
+    ], true)) || {}, y = (x, n) => String(x || "").trim().slice(0, n);
+    if (!y(p.baslik, 5)) throw new Error("bilet bilgisi görünmüyor");
+    taslak = { kind: ["Uçuş", "Otel", "Transfer / Tren"].includes(p.tur) ? p.tur : "Uçuş", title: y(p.baslik, 90), code: y(p.kod, 30), note: y(p.not, 140), tarih: /^\d{4}-\d{2}-\d{2}$/.test(p.tarih || "") ? p.tarih : "", saat: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.saat || "") ? p.saat : "" };
+    showToast(taslak.tarih ? "Okudum. Kontrol edip kaydet." : "Okudum ama tarih görünmüyor, sen seç.", { type: "success", duration: 5000 });
+  } catch (e) { showToast(`Okunamadı: ${e.message || "bağlantı"}`, { type: "error", duration: 4000 }); }
+  rezMesgul = false;
+  if (taslak) { setSeyahatTab(taslak.kind === "Otel" ? "otel" : "ucus"); rezTaslak = taslak; }
   renderSeyahat();
 }
 
@@ -243,11 +276,6 @@ export function applySmartPackingSuggestions() {
   showToast(added ? `🧳 ${added} akıllı valiz maddesi eklendi!` : "Tüm önerilen maddeler zaten valizde.", { type: "success" });
 }
 
-// "Viyana & Prag" iki şehirdir. Şehir alanı boşsa gezinin adına bakılır; ad şehir değilse ("Bahar tatili") hava uydurulmaz.
-function geziSehirleri(trip) {
-  const yazili = (trip.destination || "").trim();
-  return { kesin: !!yazili, adlar: (yazili || trip.title || "").split(/\s*(?:[,&/+;]|\s-\s|\s–\s|→|\sve\s)\s*/i).map(x => x.trim()).filter(x => x.length > 1).slice(0, 5) };
-}
 const gunKaydir = (iso, yil) => `${Number(iso.slice(0, 4)) + yil}${iso.slice(4) === "-02-29" ? "-02-28" : iso.slice(4)}`;
 // Tahmin 16 gün ileriyi görür. Gezi daha uzaktaysa geçen yılın aynı günlerine bakılır.
 async function sehirHavasi(ad, kesin, bas, son) {
@@ -457,6 +485,7 @@ function renderTripSelectorHtml(trips, current) {
           <select id="tripCurrSelect">
             ${paralar.map(([k, ad]) => `<option value="${k}" ${(duz?.currency || "EUR") === k ? "selected" : ""}>Para Birimi: ${ad}</option>`).join("")}
           </select>
+          ${duz ? `<button class="btn btn-xs btn-danger" style="margin-bottom:8px;" onclick="deleteTrip(${duz.id})">Geziyi sil</button>` : ""}
           <button class="btn btn-sm btn-green" style="width:100%;" onclick="${duz ? "saveTripEdit()" : "createTrip()"}">${duz ? "Değişiklikleri Kaydet" : "Seyahati Oluştur"}</button>
         </div>` : ""}
       ${trips.length ? `
@@ -605,54 +634,38 @@ export function renderSeyahat() {
     return;
   }
 
-  let html = renderTripSelectorHtml(trips, trip);
-  if (!trip) { box.innerHTML = html; return; }
+  const bolum = currentSeyahatTab;
+  let html = trip && !showNewTripForm ? (trips.length > 1 ? `<div class="chip-row">${geziSirasi(trips).map(t => `<div class="chip ${t.id === trip.id ? "active" : ""}" onclick="selectTrip(${t.id})">${escapeHtml(t.title)}</div>`).join("")}</div>` : "") : renderTripSelectorHtml(trips, trip);
+  if (!trip || showNewTripForm) { box.innerHTML = html; return; }
 
-  const dLeft = daysUntil(trip.startDate);
-  const tripHeader = `
-    <div class="card" style="border-color:rgba(6,182,212,0.4);">
-      <div class="row">
-        <div>
-          <span class="badge cyan">${formatShortDate(trip.startDate)} – ${formatShortDate(trip.endDate)}</span>
-          ${dLeft != null && dLeft >= 0 ? `<span class="badge amber" style="margin-left:4px;">${dLeft === 0 ? "Bugün!" : dLeft + " gün kaldı"}</span>` : ""}
-          <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(trip.title)}</div>
-        </div>
-        <div style="display:flex;gap:4px;">
-          <button class="btn btn-xs btn-ghost" onclick="toggleTripEdit(${trip.id})">✏️ Düzenle</button>
-          <button class="btn btn-xs btn-ghost" onclick="deleteTrip(${trip.id})">✕</button>
-        </div>
-      </div>
-    </div>`;
+  const bookings = trip.bookings || [], itin = trip.itinerary || [], pack = trip.packing || [];
+  const ucuslar = bookings.filter(b => b.kind !== "Otel"), oteller = bookings.filter(b => b.kind === "Otel"), siradaki = ucuslar.filter(b => b.tarih >= todayISO()).sort((a, b) => (a.tarih + (a.saat || "")).localeCompare(b.tarih + (b.saat || "")))[0] || ucuslar[0];
+  const eksik = pack.filter(p => !p.done), gunNo = Math.min(Math.max(1, 1 - (daysUntil(trip.startDate) ?? 0)), 99), oGun = itin.filter(x => (x.day || 1) === gunNo);
+  const kutu = (ad, ikon, baslik, alt) => `<button class="gk-kutu ${bolum === ad ? "sec" : ""}" onclick="setSeyahatTab('${bolum === ad ? "plan" : ad}')"><span>${ikon}</span><b>${escapeHtml(baslik)}</b><small>${escapeHtml(alt)}</small></button>`;
+  html += kapakHtml(trip) + `<div class="gk-izgara">
+    ${kutu("ucus", "✈️", siradaki ? siradaki.dateInfo || siradaki.title : "Bilet yok", siradaki ? (siradaki.dateInfo ? siradaki.title : siradaki.kind) : "Fotoğrafından ekle")}
+    ${kutu("otel", "🏨", oteller.length ? `${oteller.length} otel` : "Otel yok", oteller[0]?.title || "Dokun, ekle")}
+    ${kutu("valiz", "🧳", pack.length ? `${pack.length - eksik.length} / ${pack.length} hazır` : "Valiz boş", eksik.length ? `${eksik[0].text} eksik` : pack.length ? "Hepsi tamam" : "Listeyi başlat")}
+    ${kutu("rota", "🗓️", itin.length ? `${new Set(itin.map(x => x.day || 1)).size} günlük plan` : "Plan yok", oGun.length ? `${gunNo}. gün ${oGun.length} durak` : itin.length ? "Dokun, bak" : "Gün gün yaz")}
+  </div>`;
 
-  if (currentSeyahatTab === "plan") {
-    const bookings = trip.bookings || [];
-    const itin = trip.itinerary || [];
-    const daysMap = {};
-    itin.forEach(it => {
-      const k = it.day || 1;
-      if (!daysMap[k]) daysMap[k] = [];
-      daysMap[k].push(it);
-    });
-    const dayKeys = Object.keys(daysMap).map(Number).sort((a, b) => a - b);
-
-    html += tripHeader + `
+  if (bolum === "ucus" || bolum === "otel") {
+    const otel = bolum === "otel", liste = otel ? oteller : ucuslar, t = rezTaslak || {};
+    html += `
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">🛫 Uçuş & Otel Kartları (${bookings.length})</div>
+        <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${otel ? "🏨 Oteller" : "✈️ Uçuş ve yol"}</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${rezMesgul ? "⏳ Okunuyor..." : "📸 Fotoğraftan oku"}<input type="file" accept="image/*" class="hidden" onchange="handleBookingPhoto(event)" /></label></div>
         <div class="grid-2" style="gap:8px;">
-          <select id="bkKind">
-            <option value="Uçuş">✈️ Uçuş</option>
-            <option value="Otel">🏨 Otel</option>
-            <option value="Transfer / Tren">🚆 Transfer / Tren</option>
-          </select>
-          <input id="bkCode" placeholder="PNR / Rezervasyon No" />
+          <select id="bkKind">${(otel ? ["Otel"] : ["Uçuş", "Transfer / Tren"]).map(k => `<option value="${k}" ${t.kind === k ? "selected" : ""}>${k}</option>`).join("")}</select>
+          <input id="bkCode" placeholder="PNR / Rezervasyon No" value="${escapeHtml(t.code || "")}" />
         </div>
-        <input id="bkTitle" placeholder="Başlık (örn. TK1885 IST→VIE veya Hotel Sacher)" />
+        <input id="bkTitle" placeholder="${otel ? "Otelin adı" : "Örn. TK1885 Ankara, Viyana"}" value="${escapeHtml(t.title || "")}" />
         <div class="grid-2" style="gap:8px;">
-          <input id="bkDate" placeholder="Tarih / Saat (örn. 14 Nis 08:30)" />
-          <input id="bkNote" placeholder="Kapı / Adres / Not" />
+          <input id="bkDate" type="date" style="min-width:0;" value="${t.tarih || trip.startDate}" />
+          <input id="bkTime" type="time" style="min-width:0;" value="${t.saat || ""}" />
         </div>
-        <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">Kart Ekle</button>
-        ${bookings.map(b => `
+        <input id="bkNote" placeholder="${otel ? "Adres / Not" : "Koltuk / Not"}" value="${escapeHtml(t.note || "")}" />
+        <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">Kaydet</button>
+        ${liste.map(b => `
           <div class="section-box" data-kayit="rez-${b.id}" style="margin-bottom:8px;">
             <div class="row">
               <div>
@@ -663,9 +676,13 @@ export function renderSeyahat() {
               </div>
               <button class="btn btn-xs btn-ghost" onclick="deleteTripBooking(${b.id})">✕</button>
             </div>
-          </div>`).join("") || `<div class="muted">Henüz uçuş veya otel kartı eklenmedi.</div>`}
-      </div>
-
+          </div>`).join("") || `<div class="muted">Henüz kayıt yok. Bilet ya da rezervasyonun ekran görüntüsünü okutabilirsin.</div>`}
+      </div>`;
+  } else if (bolum === "rota") {
+    const daysMap = {};
+    itin.forEach(it => (daysMap[it.day || 1] ||= []).push(it));
+    const dayKeys = Object.keys(daysMap).map(Number).sort((a, b) => a - b);
+    html += `
       <div class="card">
         <div style="font-weight:700;margin-bottom:8px;">🗺️ Gün Gün Gezi Rotası</div>
         <div class="grid-3" style="gap:6px;">
@@ -688,13 +705,11 @@ export function renderSeyahat() {
             </div>`).join("")}
         `).join("") || `<div class="muted">Henüz rota maddesi eklenmedi.</div>`}
       </div>`;
-  } else {
-    // ORTAK VALİZ LİSTESİ
-    const pack = trip.packing || [];
+  } else if (bolum === "valiz") {
     const doneCnt = pack.filter(p => p.done).length;
     const pct = pack.length ? Math.round((doneCnt / pack.length) * 100) : 0;
 
-    html += tripHeader + `
+    html += `
       <div class="card">
         <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
           <div style="font-weight:700;">🧳 Ortak Valiz Listesi (${doneCnt}/${pack.length})</div>
@@ -748,5 +763,11 @@ export function renderSeyahat() {
       </div>`;
   }
 
-  box.innerHTML = html;
+  box.innerHTML = html + kapakAltHtml(trip);
 }
+
+// Şehir bilgisi geç gelir; yalnız ekran açıkken ve kişi bir şey yazmıyorken yeniden çizilir.
+kapakKancasi(() => {
+  const g = document.getElementById("view-seyahat");
+  if (g && !g.classList.contains("hidden") && currentSeyahatTab !== "doviz" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat();
+});

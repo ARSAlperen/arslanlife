@@ -35,7 +35,7 @@ export const jarvisIsHook = (cb) => { ekranAc = cb; };
 
 export const EKRANLAR = {
   spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", liste: "Liste", ev: "Bütçe ve ev", akilliev: "Akıllı ev", etkinlik: "Etkinlik", muzik: "Müzik",
-  film: "Film ve dizi", kitap: "Kitap", mekan: "Mekan", seyahat: "Seyahat", hava: "Hava", akis: "Akış", ps5: "PS5"
+  film: "Film ve dizi", kitap: "Kitap", mekan: "Mekan", seyahat: "Seyahat", ikimiz: "İkimiz", hava: "Hava", akis: "Akış", ps5: "PS5"
 };
 const CIHAZ = {
   roborock: ["start", "pause", "dock"], xiaomi: ["power_toggle", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2"], neakasa: ["clean"], sahne: ["evden", "uyku", "misafir"]

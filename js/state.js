@@ -20,6 +20,7 @@ export const NAV_MODULES = [
   { id: "akilliev", icon: "🔌", label: "Akıllı Ev" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
   { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
+  { id: "ikimiz", icon: "💞", label: "İkimiz" },
   { id: "hava", icon: "⛅", label: "Hava" },
   { id: "kitap", icon: "📚", label: "Kitaplık" },
   { id: "ps5", icon: "🎮", label: "PS5" }

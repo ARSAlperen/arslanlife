@@ -100,15 +100,17 @@ import {
 } from "./muzik.js?v=8.53.0";
 import {
   renderSeyahat, setSeyahatTab, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp, setMenuTransCurrency, handleMenuTranslatorPhoto,
-  toggleTripEdit, saveTripEdit
+  toggleTripEdit, saveTripEdit, handleBookingPhoto
 } from "./seyahat.js?v=8.53.0";
+import { renderIkimiz, ikHal, ikSoz, planOlur, planBaska } from "./ikimiz.js?v=8.53.0";
+import { sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni } from "./gezi-kapak.js?v=8.53.0";
 import {
   renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, addVehicleItem, deleteVehicleItem, getUpcomingEvAlerts, loadPriceWatchData, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, evSahneAc, evSahneAdim, evSahneCalistir, evOdaSec, evOdaAdi, evOdaSupur, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion,
   editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged,
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 } from "./ev.js?v=8.53.0";
 import {
-  renderEtkinlik, setEtkinlikTab, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDay, handleEventPhoto, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
+  renderEtkinlik, setEtkinlikTab, ikimizKancasi, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDay, handleEventPhoto, editSpecialDayGift, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
 } from "./etkinlik.js?v=8.53.0";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, initHomeWeatherSilent, renderHomeWeatherStrip
@@ -327,7 +329,7 @@ function formatAlertDateTR(isoDate) {
 }
 
 let uyariListesi = [];
-const UYARI_SEKME = { ev: setEvTab, etkinlik: (t) => { setEventFilter("yaklasan"); if (t === "kapsul") setIkimizSubTab("kapsul"); setEtkinlikTab(t); }, akilliev: setSmartHomeSubTab, film: setFilmTab, ps5: setPs5Tab, liste: setListMode, seyahat: setSeyahatTab, mekan: setMekanTab, kitap: setKitapTab };
+const UYARI_SEKME = { ev: setEvTab, etkinlik: (t) => { setEventFilter("yaklasan"); setEtkinlikTab(t); }, ikimiz: setIkimizSubTab, akilliev: setSmartHomeSubTab, film: setFilmTab, ps5: setPs5Tab, liste: setListMode, seyahat: setSeyahatTab, mekan: setMekanTab, kitap: setKitapTab };
 // Yaklaşan satırına dokununca ilgili sayfanın doğru sekmesi açılır ve o kayıt ekrana getirilip parlatılır.
 function uyariyaGit(i) {
   const a = uyariListesi[i];
@@ -466,7 +468,7 @@ function updateHome() {
   const hiddenSet = new Set(state.config.hiddenModules || []);
   const focusAllowed = FOCUS_MODE_MAP[homeFocusMode] || null;
   const ps5Ok = isPs5EnabledForProfile() && !hiddenSet.has("ps5") && (!focusAllowed || focusAllowed.includes("ps5"));
-  ["jarvis", "akis", "spor", "beslenme", "vucut", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap"].forEach(id => {
+  ["jarvis", "akis", "spor", "beslenme", "vucut", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "ikimiz", "kitap"].forEach(id => {
     const hide = hiddenSet.has(id) || (focusAllowed && !focusAllowed.includes(id));
     document.getElementById("hubTile-" + id)?.classList.toggle("hidden", hide);
   });
@@ -500,7 +502,7 @@ const FOCUS_MODE_MAP = {
   all: null,
   is: ["jarvis", "liste", "akilliev", "ev", "hava", "muzik"],
   spor: ["jarvis", "spor", "beslenme", "vucut", "muzik", "hava", "liste"],
-  haftasonu: ["jarvis", "akis", "mekan", "film", "etkinlik", "ps5", "seyahat", "hava"]
+  haftasonu: ["jarvis", "ikimiz", "akis", "mekan", "film", "etkinlik", "ps5", "seyahat", "hava"]
 };
 
 function setHomeFocusMode(mode) {
@@ -631,7 +633,7 @@ function handleShortcutDeepLink() {
     const tab = (params.get("tab") || "").trim().toLowerCase();
     const scenario = (params.get("scenario") || "").trim().toLowerCase();
     clearUrl();
-    const validViews = ["jarvis", "akis", "spor", "beslenme", "vucut", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"];
+    const validViews = ["jarvis", "akis", "spor", "beslenme", "vucut", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "ikimiz", "kitap", "hava", "ps5"];
     if (validViews.includes(openTarget)) {
       openApp(openTarget);
       if (openTarget === "akis" && Number(params.get("dk")) > 0) akisSure(Math.min(30, Number(params.get("dk"))));
@@ -783,7 +785,7 @@ function showView(name) {
   if (kkPanelAcik()) kkPanelKapat();
   currentView = name;
   document.body.dataset.ekran = name;
-  ["home", "jarvis", "spor", "beslenme", "vucut", "akis", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "kitap", "hava", "ps5"].forEach(v => {
+  ["home", "jarvis", "spor", "beslenme", "vucut", "akis", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "ikimiz", "kitap", "hava", "ps5"].forEach(v => {
     document.getElementById("view-" + v)?.classList.add("hidden");
   });
   document.getElementById("view-" + name)?.classList.remove("hidden");
@@ -850,6 +852,7 @@ function openApp(name) {
   }
   if (name === "ev") renderEv();
   if (name === "etkinlik") renderEtkinlik();
+  if (name === "ikimiz") renderIkimiz();
   if (name === "hava") refreshWeather(false);
   if (name === "kitap") { renderKitap(); refreshMissingBookCovers(false); }
   if (name === "ps5") { renderPs5(); loadPs5Deals(false); }
@@ -935,6 +938,7 @@ function ekranCiz(ad) {
   if (ad === "akilliev") renderSmartHomeView();
   if (ad === "ev") renderEv();
   if (ad === "etkinlik") renderEtkinlik();
+  if (ad === "ikimiz") renderIkimiz();
   if (ad === "kitap") renderKitap();
   if (ad === "hava") renderHava();
 }
@@ -1606,6 +1610,7 @@ registerPs5Hook(renderHomeAlerts);
 registerBitkiHooks({ onChange: () => { renderEv(); renderSmartHomeView(); } });
 registerSmartHomeTaskProvider(() => getSmartHomeAlerts());
 registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); }, onSmartHomeUpdate: () => { renderHomePendingTasks(); renderHomeAlerts(); if (currentView === "liste") renderSharedList(); if (currentView === "akilliev") renderSmartHomeView(); } });
+ikimizKancasi(renderIkimiz);
 registerFirebaseCallbacks({
   onProfileReady: () => {
     try { ogunKutusuAl(); } catch (e) { console.warn("Öğün kutusu:", e); }
@@ -1622,6 +1627,7 @@ registerFirebaseCallbacks({
     if (currentView === "akilliev") renderSmartHomeView();
     if (currentView === "ev") renderEv();
     if (currentView === "etkinlik") renderEtkinlik();
+    if (currentView === "ikimiz") renderIkimiz();
     if (currentView === "beslenme") renderBeslenme();
     renderHomePendingTasks();
     renderHomeAlerts();
@@ -1786,7 +1792,7 @@ Object.assign(window, {
   uyariyaGit, gunDurumuYaz, calintiYap, evPostaCevap, lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir, ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz, evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle, jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisUzmanAc, jarvisOnayla, jarvisVazgec, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, klasikDegistir, kkCiz, sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, pazarlikIstek, pazarlikBaslat, pazarlikTakvim, birlesimYap, gozAc, gozYaz, gozUstlen, kkEseYaz, kalpGonder, kkPanel, kkPanelKapat, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal, canliAc, canliKapat, canliSessiz, canliKisik, canliYaz, canliKamera, canliUnut,
   jarvisMaceraAc, jarvisFisiltiAc, fisiltiAl, fisiltiBitir, jarvisYerEkle, jarvisGelecek, jarvisKarar, maceraBitti, maceraDegistir, maceraIste, yerAc, yerSil: (id) => { yerSil(id); renderJarvis(); }, jarvisPanodan, aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, tarifListeye, tarifSil, postaCevapla, postaGoruldu, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil,
   haftaKonus, aramadanSor, setLockDelay, renderSecurityStatusInSettings,
-  toggleTripEdit, saveTripEdit, setPlantWatered, waterAllPlants, editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged,
+  toggleTripEdit, saveTripEdit, handleBookingPhoto, ikHal, ikSoz, planOlur, planBaska, sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni, setPlantWatered, waterAllPlants, editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged,
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 });
 
