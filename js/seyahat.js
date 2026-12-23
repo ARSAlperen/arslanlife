@@ -1,13 +1,14 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.49.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.49.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.49.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.49.0";
+} from "./state.js?v=8.50.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.50.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.50.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.50.0";
 
 let currentSeyahatTab = "plan"; // "plan" | "valiz" | "doviz"
 let selectedTripId = null;
 let showNewTripForm = false;
+let duzenlenenGezi = null;
 let packingOwner = "İkimiz";
 let smartPackBusy = false;
 let smartPackPreview = null; // { tripId, summary, items: [{text, who, cat}] }
@@ -58,19 +59,25 @@ export function selectTrip(id) {
 }
 
 export function toggleNewTripForm() {
-  showNewTripForm = !showNewTripForm;
+  showNewTripForm = !showNewTripForm || !!duzenlenenGezi;
+  duzenlenenGezi = null;
   renderSeyahat();
 }
 
+function geziFormuOku() {
+  const oku = (id) => (document.getElementById(id)?.value || "").trim();
+  const title = oku("tripTitleInput"), startDate = oku("tripStartInput") || todayISO(), endDate = oku("tripEndInput") || startDate;
+  if (!title) { showToast("Seyahate bir ad ver.", { type: "error" }); return null; }
+  if (endDate < startDate) { showToast("Bitiş tarihi başlangıçtan önce olamaz.", { type: "error" }); return null; }
+  return { title, destination: oku("tripDestInput"), startDate, endDate, currency: oku("tripCurrSelect") || "EUR" };
+}
+
 export function createTrip() {
-  const title = (document.getElementById("tripTitleInput")?.value || "").trim();
-  const startDate = document.getElementById("tripStartInput")?.value || todayISO();
-  const endDate = document.getElementById("tripEndInput")?.value || startDate;
-  const currency = document.getElementById("tripCurrSelect")?.value || "EUR";
-  if (!title) return;
+  const alanlar = geziFormuOku();
+  if (!alanlar) return;
   const now = Date.now();
   const trip = {
-    id: now, updatedAt: now, title, startDate, endDate, currency,
+    id: now, updatedAt: now, ...alanlar,
     bookings: [], // flights & hotels
     itinerary: [], // { id, day, time, text, done }
     packing: [] // { id, text, who, cat, done }
@@ -81,6 +88,27 @@ export function createTrip() {
   saveLocal();
   pushSharedToCloud();
   renderSeyahat();
+}
+
+export function toggleTripEdit(id) {
+  duzenlenenGezi = duzenlenenGezi === id ? null : id;
+  showNewTripForm = !!duzenlenenGezi;
+  renderSeyahat();
+  if (showNewTripForm) document.getElementById("tripTitleInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+export function saveTripEdit() {
+  const trip = activeTrips().find(t => t.id === duzenlenenGezi);
+  const alanlar = trip && geziFormuOku();
+  if (!alanlar) return;
+  Object.assign(trip, alanlar, { updatedAt: Date.now() });
+  duzenlenenGezi = null;
+  showNewTripForm = false;
+  smartPackPreview = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderSeyahat();
+  showToast("Seyahat güncellendi.", { type: "success" });
 }
 
 export function deleteTrip(id) {
@@ -208,20 +236,43 @@ export function applySmartPackingSuggestions() {
     }
   });
   smartPackPreview = null;
+  trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderSeyahat();
   showToast(added ? `🧳 ${added} akıllı valiz maddesi eklendi!` : "Tüm önerilen maddeler zaten valizde.", { type: "success" });
 }
 
+// "Viyana & Prag" iki şehirdir. Şehir alanı boşsa gezinin adına bakılır; ad şehir değilse ("Bahar tatili") hava uydurulmaz.
+function geziSehirleri(trip) {
+  const yazili = (trip.destination || "").trim();
+  return { kesin: !!yazili, adlar: (yazili || trip.title || "").split(/\s*(?:[,&/+;]|\s-\s|\s–\s|→|\sve\s)\s*/i).map(x => x.trim()).filter(x => x.length > 1).slice(0, 5) };
+}
+const gunKaydir = (iso, yil) => `${Number(iso.slice(0, 4)) + yil}${iso.slice(4) === "-02-29" ? "-02-28" : iso.slice(4)}`;
+// Tahmin 16 gün ileriyi görür. Gezi daha uzaktaysa geçen yılın aynı günlerine bakılır.
+async function sehirHavasi(ad, kesin, bas, son) {
+  const al = async (u) => (await fetchWithTimeout(u, {}, 8000)).json();
+  const loc = (await al(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ad)}&count=1&language=tr&format=json`))?.results?.[0];
+  if (!loc || (!kesin && !sadeYazi(ad).split(" ").includes(sadeYazi(loc.name).split(" ")[0]))) return null;
+  const yer = `latitude=${loc.latitude}&longitude=${loc.longitude}&timezone=auto`;
+  const topla = (g, sec, yagmur) => sec.length ? {
+    ad: loc.name, min: Math.round(Math.min(...sec.map(i => g.temperature_2m_min[i]))), max: Math.round(Math.max(...sec.map(i => g.temperature_2m_max[i]))),
+    yagisli: sec.filter(yagmur).length
+  } : null;
+  const t = (await al(`https://api.open-meteo.com/v1/forecast?${yer}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16`))?.daily;
+  const sec = (t?.time || []).map((g, i) => (g >= bas && g <= son && t.temperature_2m_min[i] != null ? i : -1)).filter(i => i >= 0);
+  if (sec.length) return topla(t, sec, i => (t.precipitation_probability_max[i] || 0) >= 40);
+  let y = -1;
+  while (gunKaydir(son, y) >= todayISO()) y--;
+  const a = (await al(`https://archive-api.open-meteo.com/v1/archive?${yer}&start_date=${gunKaydir(bas, y)}&end_date=${gunKaydir(son, y)}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum`))?.daily;
+  const r = a && topla(a, a.time.map((_, i) => i).filter(i => a.temperature_2m_min[i] != null), i => (a.precipitation_sum[i] || 0) >= 1);
+  return r && { ...r, gecen: true };
+}
+
 export async function generateSmartPackingList() {
   const trip = getSelectedTrip();
   if (!trip || smartPackBusy) return;
-  const dest = (trip.destination || trip.title || "").trim();
-  if (!dest) {
-    showToast("Önce seyahate bir şehir/rota adı ekle.", { type: "error" });
-    return;
-  }
+  const { adlar, kesin } = geziSehirleri(trip);
   smartPackBusy = true;
   renderSeyahat();
 
@@ -233,32 +284,14 @@ export async function generateSmartPackingList() {
     if (diff >= 1 && diff <= 30) dayCount = diff;
   }
 
-  let wxSummary = `${dest} • ${dayCount} gün`;
-  let minT = null, maxT = null, rainyDays = 0;
-  try {
-    const geoRes = await fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(dest)}&count=1&language=tr&format=json`, {}, 8000);
-    const geo = await geoRes.json();
-    const loc = geo?.results?.[0];
-    if (loc) {
-      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=auto`;
-      const wxRes = await fetchWithTimeout(wxUrl, {}, 8000);
-      const wx = await wxRes.json();
-      const times = wx?.daily?.time || [];
-      let indices = [];
-      if (trip.startDate && times.includes(trip.startDate)) {
-        const sIdx = times.indexOf(trip.startDate);
-        for (let k = 0; k < dayCount && sIdx + k < times.length; k++) indices.push(sIdx + k);
-      } else {
-        for (let k = 0; k < Math.min(dayCount, times.length); k++) indices.push(k);
-      }
-      if (indices.length) {
-        minT = Math.round(Math.min(...indices.map(i => wx.daily.temperature_2m_min[i])));
-        maxT = Math.round(Math.max(...indices.map(i => wx.daily.temperature_2m_max[i])));
-        rainyDays = indices.filter(i => (wx.daily.precipitation_probability_max[i] || 0) >= 40).length;
-        wxSummary = `📍 ${loc.name} • ${dayCount} gün • ${minT}°–${maxT}°C${rainyDays ? ` • 🌧️ ${rainyDays} gün yağış ihtimali` : " • ☀️ Yağışsız"}`;
-      }
-    }
-  } catch {}
+  const bas = trip.startDate || todayISO(), son = trip.endDate && trip.endDate >= bas ? trip.endDate : bas;
+  const havalar = (await Promise.all(adlar.map(a => sehirHavasi(a, kesin, bas, son).catch(() => null)))).filter(Boolean);
+  const minT = havalar.length ? Math.min(...havalar.map(h => h.min)) : null;
+  const maxT = havalar.length ? Math.max(...havalar.map(h => h.max)) : null;
+  const rainyDays = havalar.length ? Math.max(...havalar.map(h => h.yagisli)) : 0;
+  const wxSummary = havalar.length
+    ? `${havalar.map(h => `📍 ${h.ad} ${h.min}°/${h.max}°${h.yagisli ? ` 🌧️ ${h.yagisli} gün` : ""}`).join(" • ")} • ${dayCount} gün${havalar.some(h => h.gecen) ? " (geçen yıl bu tarihlerde)" : ""}`
+    : `${trip.title} • ${dayCount} gün • ${kesin ? "hava bilgisi alınamadı" : "hava için ✏️ ile şehir ekle"}`;
 
   const items = [
     { text: `Tişört / Üst (${Math.min(dayCount + 1, 10)} adet)`, who: "Alperen", cat: "Kıyafet" },
@@ -404,6 +437,9 @@ function convertCurrency(amount, from, to) {
 }
 
 function renderTripSelectorHtml(trips, current) {
+  const duz = trips.find(t => t.id === duzenlenenGezi);
+  const paralar = [["EUR", "EUR (€)"], ["USD", "USD ($)"], ["GBP", "GBP (£)"], ["TRY", "TRY (₺)"], ["CHF", "CHF"], ["JPY", "JPY (¥)"], ["CZK", "CZK (Kč)"], ["HUF", "HUF (Ft)"], ["PLN", "PLN (zł)"]];
+  if (duz?.currency && !paralar.some(p => p[0] === duz.currency)) paralar.push([duz.currency, duz.currency]);
   return `
     <div class="card">
       <div class="row" style="margin-bottom:${trips.length || showNewTripForm ? '8px' : '0'};">
@@ -412,20 +448,16 @@ function renderTripSelectorHtml(trips, current) {
       </div>
       ${showNewTripForm ? `
         <div class="section-box" style="margin-bottom:8px;">
-          <input id="tripTitleInput" placeholder="Seyahat adı (örn. Viyana & Prag)" />
+          <input id="tripTitleInput" placeholder="Seyahat adı (örn. Viyana & Prag)" value="${escapeHtml(duz?.title || "")}" />
+          <input id="tripDestInput" placeholder="Şehirler (örn. Viyana, Prag), hava için" value="${escapeHtml(duz?.destination || "")}" />
           <div class="grid-2" style="gap:8px;">
-            <div><div class="muted">Başlangıç</div><input id="tripStartInput" type="date" value="${todayISO()}" /></div>
-            <div><div class="muted">Bitiş</div><input id="tripEndInput" type="date" value="${todayISO()}" /></div>
+            <div style="min-width:0;"><div class="muted">Başlangıç</div><input id="tripStartInput" style="min-width:0;padding-left:8px;padding-right:8px;" type="date" value="${duz?.startDate || todayISO()}" onchange="const b=document.getElementById('tripEndInput');if(b.value<this.value)b.value=this.value" /></div>
+            <div style="min-width:0;"><div class="muted">Bitiş</div><input id="tripEndInput" style="min-width:0;padding-left:8px;padding-right:8px;" type="date" value="${duz?.endDate || todayISO()}" /></div>
           </div>
           <select id="tripCurrSelect">
-            <option value="EUR">Para Birimi: EUR (€)</option>
-            <option value="USD">Para Birimi: USD ($)</option>
-            <option value="GBP">Para Birimi: GBP (£)</option>
-            <option value="TRY">Para Birimi: TRY (₺)</option>
-            <option value="CHF">Para Birimi: CHF</option>
-            <option value="JPY">Para Birimi: JPY (¥)</option>
+            ${paralar.map(([k, ad]) => `<option value="${k}" ${(duz?.currency || "EUR") === k ? "selected" : ""}>Para Birimi: ${ad}</option>`).join("")}
           </select>
-          <button class="btn btn-sm btn-green" style="width:100%;" onclick="createTrip()">Seyahati Oluştur</button>
+          <button class="btn btn-sm btn-green" style="width:100%;" onclick="${duz ? "saveTripEdit()" : "createTrip()"}">${duz ? "Değişiklikleri Kaydet" : "Seyahati Oluştur"}</button>
         </div>` : ""}
       ${trips.length ? `
         <div class="chip-row" style="margin-bottom:0;">
@@ -444,7 +476,7 @@ export function sharePackingWhatsApp() {
   if (!trip) return;
   const rem = (trip.packing || []).filter(p => !p.done);
   if (!rem.length) { showToast("Valizde kalan eşya yok!"); return; }
-  const lines = rem.map(p => `• ${p.text}${p.owner ? ` (${p.owner})` : ""}`);
+  const lines = rem.map(p => `• ${p.text}${p.who ? ` (${p.who})` : ""}`);
   shareViaWhatsApp(`🧳 ${trip.title} — Kalan Valiz Listesi\n\n${lines.join("\n")}`);
 }
 
@@ -585,7 +617,10 @@ export function renderSeyahat() {
           ${dLeft != null && dLeft >= 0 ? `<span class="badge amber" style="margin-left:4px;">${dLeft === 0 ? "Bugün!" : dLeft + " gün kaldı"}</span>` : ""}
           <div style="font-weight:700;font-size:16px;margin-top:4px;">${escapeHtml(trip.title)}</div>
         </div>
-        <button class="btn btn-xs btn-ghost" onclick="deleteTrip(${trip.id})">✕</button>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-xs btn-ghost" onclick="toggleTripEdit(${trip.id})">✏️ Düzenle</button>
+          <button class="btn btn-xs btn-ghost" onclick="deleteTrip(${trip.id})">✕</button>
+        </div>
       </div>
     </div>`;
 
@@ -618,7 +653,7 @@ export function renderSeyahat() {
         </div>
         <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">Kart Ekle</button>
         ${bookings.map(b => `
-          <div class="section-box" style="margin-bottom:8px;">
+          <div class="section-box" data-kayit="rez-${b.id}" style="margin-bottom:8px;">
             <div class="row">
               <div>
                 <span class="badge">${escapeHtml(b.kind)}</span>
@@ -642,7 +677,7 @@ export function renderSeyahat() {
         ${dayKeys.map(dayNum => `
           <div class="aisle-header"><span>📅 ${dayNum}. Gün</span><span class="muted">${daysMap[dayNum].length} plan</span></div>
           ${daysMap[dayNum].map(it => `
-            <div class="list-item">
+            <div class="list-item" data-kayit="rota-${it.id}">
               <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;" onclick="toggleItineraryItem(${it.id})">
                 <button class="check-btn check-btn-sm ${it.done ? 'done' : ''}">✓</button>
                 <div style="min-width:0;">
@@ -700,7 +735,7 @@ export function renderSeyahat() {
 
       <div class="card">
         ${pack.length ? pack.map(p => `
-          <div class="list-item">
+          <div class="list-item" data-kayit="valiz-${p.id}">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;" onclick="togglePackingItem(${p.id})">
               <button class="check-btn check-btn-sm ${p.done ? 'done' : ''}">✓</button>
               <div style="min-width:0;">

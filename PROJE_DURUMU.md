@@ -72,12 +72,22 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.50.0 | 23 Ara 2026 | Claude | Arama kayda gider ve JARVIS'e sorar; kilit beklemesi ve perdesi; gezi düzenleme, çok şehirli hava; bitki, araç, nabız düzeltmeleri |
 | 8.49.0 | 23 Ara 2026 | Claude | Aynı işi yapan ekranlar birleşti: AI Koç, haftalık özet, Merak, model karşılaştırması, rozetler |
 | 8.48.0 | 23 Ara 2026 | Claude | Kart incelemesinden çıkan 18 hata; sağ kenar menüsü ve yüzen JARVIS düğmesi kalktı |
 | araçlar | 21 Ara 2026 | Claude | Güncelleyici v2, kalite kontrolü, sürüm aracı, AI kuralları (uygulama kodu değişmedi) |
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Yıldızlı düzeltmeler 1 (v8.50.0)
+
+- **Arama** `js/arama.js`: `kayitlar()` her modülün kayıtlarını, `SEKMELER` ekran içi sekmeleri verir; karşılaştırma `sadeYazi` ile. Yer dizisi `[ekran, sekme, data-kayit, {önceden yapılacak iş}]`; `app.js` `aramadanGit` süzgeci, ayı, günü, geziyi seçip `kaydaGit` çağırır. Yeni modül eklenince `kayitlar()` içine bir satır, karta `data-kayit` eklenir.
+- **Kilit** `js/security.js`: beşinci yanlıştan sonra 30 sn, 1 dk, 5 dk, 15 dk bekleme (yeniden açılışta sürer), `security.lockDelay` (saniye), `kimlikDogrula()` kaldırmadan önce sorar, `#gizlilikPerdesi` arkaya geçerken iner.
+- **Seyahat**: `trip.destination` şehirler alanı; valiz havası her şehir için ayrı, 16 günden uzak gezide geçen yılın aynı günleri (`archive-api.open-meteo.com`).
+- **Bitki**: sulama arası mevsime göre; `KEDI_ZEHIRLI` / `KEDI_GUVENLI` (ASPCA); `sulamaSor` yeni bitkide son sulamayı sorar.
+- **Araç**: `ARAC_ISLERI` dönemleri (ay); "Yaptırdım" sonraki tarihi yazar, `sonYapilan` tutar; serbest tür.
+- **Nabız** `nabizBirlestir`: kayıt hafta anahtarıyla, cevaplar kişi kişi birleşir. Hazine avını yalnız hedef kişi çözer.
 
 ## Birleşen ekranlar (v8.49.0)
 - 🧰 doğrudan Araçlar'ı açar. AI Koç, Aylık Karne, Haftalık Özet penceresi ve Kişisel'deki haftalık özet kalktı. "Haftamı özetle" JARVIS'in işi: `komuta.js` `haftaVerisi()` sayıları verir, `jarvis.js` `OZET` kuralı ile anlatır, önerdiği işler onaya düşer. Pazar 18:00'den sonra ana ekrandaki kutu sesli (`canliAc("hafta")`) ya da yazılı açar.

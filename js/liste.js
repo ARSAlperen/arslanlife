@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.49.0";
+import { rutinGunuMu } from "./brifing.js?v=8.50.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.49.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.49.0";
-import { sendNtfy } from "./notify.js?v=8.49.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.49.0";
-import { logOlay } from "./olaylar.js?v=8.49.0";
-import { callGemini } from "./gemini.js?v=8.49.0";
+} from "./state.js?v=8.50.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.50.0";
+import { sendNtfy } from "./notify.js?v=8.50.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.50.0";
+import { logOlay } from "./olaylar.js?v=8.50.0";
+import { callGemini } from "./gemini.js?v=8.50.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -951,7 +951,7 @@ function renderSharedListInner(box) {
         <span class="muted">${groups[a].filter(x => x.done).length}/${groups[a].length}</span>
       </div>
       ${groups[a].map(it => `
-        <div class="list-item">
+        <div class="list-item" data-kayit="liste-${it.id}">
           <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
             <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
             <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
@@ -1094,7 +1094,7 @@ function renderSharedListInner(box) {
       const idArg = typeof it.id === "string" ? `'${it.id}'` : it.id;
       const toggleCall = dk === date ? `toggleSharedItem(${idArg})` : `toggleTaskForDate('${dk}', ${idArg})`;
       return `
-        <div class="list-item">
+        <div class="list-item" data-kayit="liste-${it.id}">
           <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
             <button type="button" class="check-btn ${it.done ? 'done' : ''}" onclick="${toggleCall}">✓</button>
             <div style="min-width:0;">
@@ -1286,7 +1286,7 @@ function renderSharedListInner(box) {
 
         <div class="card">
           ${visibleNotes.length ? visibleNotes.map(n => `
-            <div class="list-item">
+            <div class="list-item" data-kayit="not-${n.id}">
               <div style="flex:1;min-width:0;">
                 <div style="font-size:14px;font-weight:500;word-break:break-word;">${escapeHtml(n.text)}</div>
                 <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
@@ -1322,7 +1322,7 @@ function renderSharedListInner(box) {
               <button class="btn btn-xs btn-ghost" onclick="clearCompletedPersonalTasks()">🧹 Tamamlananları Temizle</button>
             </div>` : ""}
           ${ordered.length ? ordered.map(t => `
-            <div class="list-item">
+            <div class="list-item" data-kayit="kgorev-${t.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;" onclick="togglePersonalTask(${t.id})">
                 <button class="check-btn ${t.done ? "done" : ""}">✓</button>
                 <div style="min-width:0;">
@@ -1353,7 +1353,7 @@ function renderSharedListInner(box) {
         ${items.length ? items.map(it => {
           const who = it.assignee || "İkimiz";
           return `
-            <div class="list-item">
+            <div class="list-item" data-kayit="liste-${it.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
                 <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
                 <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>

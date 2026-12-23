@@ -1,11 +1,11 @@
-import { sendNtfy } from "./notify.js?v=8.49.0";
+import { sendNtfy } from "./notify.js?v=8.50.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.49.0";
-import { getForecastForDate } from "./hava.js?v=8.49.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.49.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.49.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.49.0";
+} from "./state.js?v=8.50.0";
+import { getForecastForDate } from "./hava.js?v=8.50.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.50.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.50.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.50.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -845,11 +845,11 @@ export function submitCouplePulse() {
   if (!Array.isArray(state.shared.couplePulses)) state.shared.couplePulses = [];
   let rec = state.shared.couplePulses.find(p => p.week === wk && !p.deleted);
   if (!rec) {
-    rec = { id: Date.now(), week: wk, createdAt: todayISO(), entries: {}, updatedAt: Date.now() };
+    rec = { id: `nabiz-${wk}`, week: wk, createdAt: todayISO(), entries: {}, updatedAt: Date.now() };
     state.shared.couplePulses.unshift(rec);
   }
   if (!rec.entries) rec.entries = {};
-  rec.entries[me] = { score: pulseScoreDraft, highlight, nextWish, at: todayISO() };
+  rec.entries[me] = { score: pulseScoreDraft, highlight, nextWish, at: todayISO(), ts: Date.now() };
   rec.updatedAt = Date.now();
   pushSharedToCloud();
 
@@ -926,6 +926,7 @@ export function createTreasureHunt() {
 export function submitHuntStageAnswer(huntId) {
   const h = (state.shared.treasureHunts || []).find(x => x.id === huntId && !x.deleted);
   if (!h || h.completed) return;
+  if (h.to !== profileDisplayName()) { showToast(`Bu avı ${h.to} çözecek.`); return; }
   const inp = document.getElementById("huntGuess_" + huntId);
   const guess = (inp?.value || "").trim().toLocaleLowerCase("tr-TR");
   const st = h.stages?.[h.currentStage || 0];
@@ -1048,8 +1049,7 @@ function renderHazinePanel() {
           <div class="grid-2" style="gap:6px;margin-bottom:6px;">
             <input id="huntTitleInput" placeholder="Oyun başlığı (örn: Cumartesi Sürprizi)" style="margin:0;font-size:12.5px;" />
             <select id="huntToSelect" style="margin:0;font-size:12.5px;">
-              <option value="Zeynep">💜 Zeynep için</option>
-              <option value="Alperen">💙 Alperen için</option>
+              ${(profileDisplayName() === "Zeynep" ? ["Alperen", "Zeynep"] : ["Zeynep", "Alperen"]).map(k => `<option value="${k}">${k === "Zeynep" ? "💜" : "💙"} ${k} için</option>`).join("")}
             </select>
           </div>
           <div style="font-size:11px;color:#fcd34d;margin:4px 0;">1. Aşama (Zorunlu)</div>
@@ -1089,10 +1089,10 @@ function renderHazinePanel() {
               <div style="font-size:11px;color:#fcd34d;font-weight:700;margin-bottom:3px;">İPUCU #${curIdx + 1}:</div>
               ${escapeHtml(curStage.clue)}
             </div>
-            <div class="row" style="gap:6px;">
+            ${h.to !== profileDisplayName() ? `<div class="muted" style="font-size:12px;">⏳ Şifreyi ${escapeHtml(h.to)} çözecek. Bu ipucunun cevabı: <b>${escapeHtml(curStage.answer)}</b></div>` : `<div class="row" style="gap:6px;">
               <input id="huntGuess_${h.id}" placeholder="Şifreyi yaz..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')submitHuntStageAnswer(${h.id})" />
               <button class="btn btn-sm btn-amber" onclick="submitHuntStageAnswer(${h.id})">🔓 Dene</button>
-            </div>
+            </div>`}
           ` : ""}
         </div>`;
     }).join("") : `<div class="card"><div class="muted">Henüz aktif bir hazine avı yok. "+ Yeni Av Kur" ile eğlenceli bir sürpriz hazırla!</div></div>`}`;

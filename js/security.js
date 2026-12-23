@@ -1,5 +1,5 @@
-import { state, saveLocal } from "./state.js?v=8.49.0";
-import { showToast } from "./ui.js?v=8.49.0";
+import { state, saveLocal } from "./state.js?v=8.50.0";
+import { showToast } from "./ui.js?v=8.50.0";
 
 let pinBuffer = "";
 let isUnlocked = false;
@@ -106,8 +106,50 @@ export function disableSecurityLock() {
   state.security.faceIdEnabled = false;
   state.security.credentialId = "";
   state.security.pinHash = "";
-  saveLocal();
+  yanlisSifirla();
   hideLockScreen();
+}
+
+// Kilit süresi: başka uygulamaya geçtikten kaç saniye sonra kilitlenir.
+export const KILIT_SURELERI = [[0, "Hemen"], [15, "15 sn"], [60, "1 dk"], [300, "5 dk"]];
+export function setLockDelay(sn) {
+  state.security.lockDelay = Number(sn) || 0;
+  saveLocal();
+}
+
+// Beşinci yanlıştan sonra bekleme başlar ve her yanlışta uzar. Uygulama kapatılıp açılsa da sürer.
+const BEKLEME_SN = [30, 60, 300, 900];
+const kalanBekleme = () => Math.max(0, Math.ceil(((state.security.kilitBitis || 0) - Date.now()) / 1000));
+const sureYaz = (sn) => sn >= 60 ? `${Math.ceil(sn / 60)} dakika` : `${sn} saniye`;
+function yanlisYaz() {
+  const n = state.security.yanlis = (state.security.yanlis || 0) + 1;
+  if (n >= 5) state.security.kilitBitis = Date.now() + BEKLEME_SN[Math.min(n - 5, BEKLEME_SN.length - 1)] * 1000;
+  saveLocal();
+}
+function yanlisSifirla() {
+  state.security.yanlis = 0;
+  state.security.kilitBitis = 0;
+  saveLocal();
+}
+async function pinDene(pin) {
+  if (kalanBekleme()) return false;
+  const ok = await hashPin(pin) === state.security.pinHash;
+  if (ok) yanlisSifirla(); else yanlisYaz();
+  return ok;
+}
+
+// Kilidi kaldırmadan önce sahibi olduğunu gösterir: önce Face ID, olmazsa PIN.
+export async function kimlikDogrula() {
+  if (!state.security.lockEnabled || !state.security.pinHash) return true;
+  if (state.security.faceIdEnabled && state.security.credentialId && isWebAuthnSupported()) {
+    try { if (await verifyFaceId()) return true; } catch {}
+  }
+  if (kalanBekleme()) { showToast(`Çok fazla yanlış deneme. ${sureYaz(kalanBekleme())} sonra tekrar dene.`, { type: "error", duration: 4000 }); return false; }
+  const pin = prompt("Kilidi kaldırmak için 4 haneli PIN'ini yaz:");
+  if (pin === null) return false;
+  if (await pinDene(pin.trim())) return true;
+  showToast("PIN yanlış, kilit yerinde kaldı.", { type: "error" });
+  return false;
 }
 
 function renderPinDots(isError = false) {
@@ -138,6 +180,7 @@ export function showLockScreen(autoFaceId = true) {
   if (faceBtn) faceBtn.classList.toggle("hidden", !canFace);
   renderPinDots();
   setLockStatus(canFace ? "Face ID ile doğrulayın veya PIN girin" : "4 haneli PIN kodunuzu girin");
+  beklemeSay();
   if (autoFaceId && canFace) setTimeout(() => { triggerFaceIdUnlock(); }, 250);
 }
 
@@ -159,17 +202,32 @@ export async function triggerFaceIdUnlock() {
   }
 }
 
+let beklemeSayaci = null;
+function beklemeSay() {
+  clearInterval(beklemeSayaci);
+  if (!kalanBekleme()) return false;
+  const yaz = () => {
+    const sn = kalanBekleme();
+    if (sn && !isUnlocked) { setLockStatus(`Çok fazla yanlış deneme. ${sureYaz(sn)} sonra tekrar dene.`, true); return; }
+    clearInterval(beklemeSayaci);
+    if (!isUnlocked) setLockStatus("4 haneli PIN kodunuzu girin");
+  };
+  yaz();
+  beklemeSayaci = setInterval(yaz, 1000);
+  return true;
+}
+
 export async function lockKeyPress(digit) {
+  if (kalanBekleme()) return;
   if (digit === "del") { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); return; }
   if (pinBuffer.length >= 4) return;
   pinBuffer += String(digit);
   renderPinDots();
   if (pinBuffer.length === 4) {
-    const h = await hashPin(pinBuffer);
-    if (h === state.security.pinHash) hideLockScreen();
+    if (await pinDene(pinBuffer)) hideLockScreen();
     else {
       renderPinDots(true);
-      setLockStatus("Hatalı PIN, tekrar deneyin.", true);
+      if (!beklemeSay()) setLockStatus("Hatalı PIN, tekrar deneyin.", true);
       setTimeout(() => { pinBuffer = ""; renderPinDots(false); }, 450);
     }
   }
@@ -178,9 +236,14 @@ export async function lockKeyPress(digit) {
 export function initSecurityListeners() {
   if (state.security.lockEnabled && state.security.pinHash) showLockScreen(true);
   else isUnlocked = true;
+  const perde = (ac) => document.getElementById("gizlilikPerdesi")?.classList.toggle("hidden", !ac);
   document.addEventListener("visibilitychange", () => {
-    if (!state.security.lockEnabled || !state.security.lockOnHide) return;
-    if (document.hidden) hiddenAt = Date.now();
-    else if (isUnlocked && hiddenAt && (Date.now() - hiddenAt > 15000)) showLockScreen(true);
+    if (!state.security.lockEnabled || !state.security.pinHash) return;
+    // Uygulama geçiş ekranında içerik görünmesin diye arkaya geçerken perde iner.
+    if (document.hidden) { hiddenAt = Date.now(); perde(true); return; }
+    if (state.security.lockOnHide && isUnlocked && hiddenAt && Date.now() - hiddenAt >= (state.security.lockDelay ?? 15) * 1000) showLockScreen(true);
+    perde(false);
   });
+  window.addEventListener("pagehide", () => { if (state.security.lockEnabled && state.security.pinHash) perde(true); });
+  window.addEventListener("pageshow", () => perde(false));
 }

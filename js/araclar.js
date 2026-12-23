@@ -1,10 +1,10 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.49.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.50.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.49.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.49.0";
-import { callGemini } from "./gemini.js?v=8.49.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.49.0";
+} from "./state.js?v=8.50.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.50.0";
+import { callGemini } from "./gemini.js?v=8.50.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.50.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -528,7 +528,7 @@ function renderToolsModal() {
     box.innerHTML = tabsHtml + `
       <div class="muted" style="font-size:11.5px;margin-bottom:8px;">IBAN, kargo adresi, plaka, kan grubu gibi sık aranan bilgileri tek dokunuşla kopyala.</div>
       ${cards.map(c => `
-        <div class="list-item" style="align-items:center;">
+        <div class="list-item" data-kayit="kart-${c.id}" style="align-items:center;">
           <div style="flex:1;min-width:0;">
             <div style="font-weight:700;font-size:13px;">${catIcon(c.cat)} ${escapeHtml(c.label)}</div>
             <div class="muted" style="font-size:12px;word-break:break-all;margin-top:2px;">${escapeHtml(c.value)}</div>

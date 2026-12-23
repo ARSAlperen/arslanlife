@@ -1,7 +1,7 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.49.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.49.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.49.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.49.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.50.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.50.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.50.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.50.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -593,7 +593,7 @@ export function renderPs5() {
       const hitTarget = deal && g.targetPrice > 0 && deal.discountedPrice != null && deal.discountedPrice <= g.targetPrice;
       const storeUrl = deal?.url || `https://store.playstation.com/tr-tr/search/${encodeURIComponent(g.name)}`;
       return `
-        <div class="card" style="${hitTarget ? "border-color:rgba(16,185,129,0.65);background:rgba(16,185,129,0.09);" : ""}">
+        <div class="card" data-kayit="oyun-${g.id}" style="${hitTarget ? "border-color:rgba(16,185,129,0.65);background:rgba(16,185,129,0.09);" : ""}">
           <div style="display:flex;gap:12px;align-items:flex-start;">
             ${deal?.cover ? `<a href="${escapeHtml(storeUrl)}" target="_blank"><img src="${escapeHtml(deal.cover)}" alt="" style="width:60px;height:60px;border-radius:12px;object-fit:cover;flex-shrink:0;" /></a>` : `<div style="width:60px;height:60px;border-radius:12px;background:rgba(59,130,246,0.18);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🎮</div>`}
             <div style="flex:1;min-width:0;">
@@ -653,7 +653,7 @@ export function renderPs5() {
           </div>
         </div>
         ${manualOwned.length ? manualOwned.map(g => `
-          <div class="list-item">
+          <div class="list-item" data-kayit="oyun-${g.id}">
             <span style="font-size:13px;">✅ ${escapeHtml(g.name)}</span>
             <div style="display:flex;gap:5px;">
               <button class="btn btn-xs btn-ghost" onclick="togglePs5Owned(${g.id})">Geri Al</button>

@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.49.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.49.0";
+} from "./state.js?v=8.50.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.50.0";
 
 let db = null;
 let authUid = "";
@@ -181,6 +181,22 @@ export function akisOrtakBirlestir(a, b) {
   return l.filter(x => { const k = kalici[x.tur] ? x.tur : "gunluk"; return (say[k] = (say[k] || 0) + 1) <= (kalici[k] || 90); });
 }
 
+// Haftalık nabız kişi kişi birleşir: iki telefon aynı anda yazsa da iki cevap da kalır.
+export function nabizBirlestir(yerel, bulut) {
+  const haftalar = new Map();
+  for (const r of [...(yerel || []), ...(bulut || [])]) {
+    if (!r?.week || r.deleted) continue;
+    const h = haftalar.get(r.week);
+    if (!h) { haftalar.set(r.week, { ...r, entries: { ...(r.entries || {}) } }); continue; }
+    for (const [kisi, e] of Object.entries(r.entries || {})) {
+      if (!h.entries[kisi] || (e.ts || 0) > (h.entries[kisi].ts || 0)) h.entries[kisi] = e;
+    }
+    if (String(r.id) < String(h.id)) h.id = r.id;
+    h.updatedAt = Math.max(Number(h.updatedAt) || 0, Number(r.updatedAt) || 0);
+  }
+  return [...haftalar.values()].sort((a, b) => (a.week < b.week ? 1 : -1));
+}
+
 function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
@@ -280,7 +296,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.tarifler = mergeById(state.shared.tarifler || [], cs.tarifler || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
-  state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);
+  state.shared.couplePulses = nabizBirlestir(state.shared.couplePulses, cs.couplePulses);
   state.shared.treasureHunts = mergeById(state.shared.treasureHunts || [], cs.treasureHunts || []);
   if (Array.isArray(cs.billWheelPeople) && cs.billWheelPeople.length) {
     state.shared.billWheelPeople = [...new Set([...(state.shared.billWheelPeople || []), ...cs.billWheelPeople])];
