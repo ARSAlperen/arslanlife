@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T14:43:05.752629+00:00",
+  "updatedAt": "2026-12-23T21:52:34.958357+00:00",
   "source": "PlayStation Store TR",
   "count": 67,
   "deals": [
@@ -250,7 +250,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 437.25,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -297,7 +297,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 699.72,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -320,7 +320,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 839.72,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -368,7 +368,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 944.7,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -737,7 +737,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 800.0,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -809,7 +809,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1399.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1060,7 +1060,7 @@
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 2849.4,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -1383,7 +1383,7 @@
       "dealEndsAt": null,
       "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": true,
+      "isNewDeal": false,
       "lowestPrice": 1199.25,
       "isAllTimeLow": true,
       "priceHistory": [
