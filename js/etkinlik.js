@@ -1,15 +1,16 @@
-import { sendNtfy } from "./notify.js?v=8.61.0";
+import { sendNtfy } from "./notify.js?v=8.62.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.61.0";
-import { getForecastForDate } from "./hava.js?v=8.61.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.61.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.61.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.61.0";
-import { fileToBase64Resized } from "./ev.js?v=8.61.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.61.0";
-import { konuMu } from "./suzgec.js?v=8.61.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.61.0";
+} from "./state.js?v=8.62.0";
+import { getForecastForDate } from "./hava.js?v=8.62.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.62.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.62.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.62.0";
+import { fileToBase64Resized } from "./ev.js?v=8.62.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.62.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.62.0";
+import { konuMu } from "./suzgec.js?v=8.62.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.62.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -104,7 +105,7 @@ export function addSpecialDay() {
   if (eski) {
     // Yıl bilinmiyorsa form bu yılı gösterir; tarihe dokunulmadıysa yıl uydurulmaz.
     Object.assign(eski, { name, kind, monthDay, year: !eski.year && yil === new Date().getFullYear() ? null : yil, updatedAt: now });
-    if (giftIdea !== hediyeNotu(eski)) { eski.hediyeler = { ...(eski.hediyeler || {}), [benKim()]: giftIdea }; eski.giftIdea = ""; }
+    if (giftIdea !== hediyeNotu(eski) && (giftIdea || !ozelKapali())) { eski.hediyeler = { ...(eski.hediyeler || {}), [benKim()]: giftIdea }; eski.giftIdea = ""; }
   } else {
     state.shared.specialDays.unshift({
       id: now, updatedAt: now, name, kind, monthDay, year: yil,
@@ -150,6 +151,7 @@ export function dogumGunuGec(ad) {
 export function editSpecialDayGift(id) {
   const sp = activeSpecialDays().find(x => x.id === id);
   if (!sp) return;
+  if (ozelKapali()) { showToast("Hediye fikirlerin kilitli.", { undoLabel: "Kilidi aç", onUndo: () => ozelAc() }); return; }
   const val = prompt(`"${sp.name}" için hediye fikrin (yalnız sen görürsün):`, hediyeNotu(sp));
   if (val === null) return;
   sp.hediyeler = { ...(sp.hediyeler || {}), [benKim()]: val.trim() };
@@ -831,7 +833,7 @@ function renderOzelGunlerTab() {
       </div>
       <div class="grid-2" style="gap:8px;margin-bottom:8px;">
         <input id="spDateInput" type="date" value="${duz?.monthDay ? `${duz.year || nowYear}-${duz.monthDay}` : ""}" style="margin:0;min-width:0;font-size:13px;" title="Doğum yılı girersen yaş otomatik hesaplanır" />
-        <input id="spGiftInput" placeholder="Hediye fikri / not (yalnız sen görürsün)" value="${escapeHtml(duz ? hediyeNotu(duz) : "")}" style="margin:0;font-size:13px;" />
+        <input id="spGiftInput" placeholder="Hediye fikri / not (yalnız sen görürsün)" value="${escapeHtml(duz && !ozelKapali() ? hediyeNotu(duz) : "")}" style="margin:0;font-size:13px;" />
       </div>
       <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">${duz ? "Değişikliği Kaydet" : "+ Özel Gün Kaydet"}</button>
     </div>
@@ -861,8 +863,8 @@ function renderOzelGunlerTab() {
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
               <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
-              <div style="font-size:12px;margin-top:5px;color:${hediyeNotu(sp) ? "#fbcfe8" : "var(--muted)"};">
-                ${hediyeNotu(sp) ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : ""}
+              <div style="font-size:12px;margin-top:5px;color:${hediyeNotu(sp) && !ozelKapali() ? "#fbcfe8" : "var(--muted)"};">
+                ${hediyeNotu(sp) && !ozelKapali() ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : ""}
                 <button class="hd-link" onclick="hediyeDefteriAc(${escapeHtml(JSON.stringify(sp.name))})">📔 ${hediyeKisi(sp.name).length ? `Defterde ${hediyeKisi(sp.name).length} hediye` : "Hediye defteri"} ›</button>
               </div>
             </div>

@@ -1332,8 +1332,8 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.61.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.61.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.62.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.62.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2348,3 +2348,8 @@ div.kt-kapak { padding: 10px; box-sizing: border-box; overflow: hidden; }
 .bob-isaret img { display: block; width: 100%; border-radius: 12px; }
 .bob-isaret b { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #fff; border-radius: 50%; background: #e11d48; color: #fff; line-height: 24px; text-align: center; }
 .bob-lejant { display: grid; gap: 2px; margin-top: 6px; }
+.oz-kilit { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ses-cal { display: inline-block; margin-top: 5px; padding: 6px 12px; border: 0; border-radius: 14px; background: rgba(34, 211, 238, 0.14); color: #67e8f9; font-size: 12px; font-weight: 600; }
+.ses-kutu { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.ses-kutu span { flex: 1; }
+.ses-kutu i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rose); }

@@ -1,8 +1,9 @@
 // JARVIS'in belleği ve hesabı: geçmişte arama, alışkanlıklar, projeler, "ya şöyle olursa" hesapları, kişiler.
-import { state, todayISO } from "./state.js?v=8.61.0";
-import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.61.0";
-import { hedefOlc } from "./jarvis-beyin.js?v=8.61.0";
-import { gunEkle } from "./brifing.js?v=8.61.0";
+import { ozelKapali } from "./security.js?v=8.62.0";
+import { state, todayISO } from "./state.js?v=8.62.0";
+import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.62.0";
+import { hedefOlc } from "./jarvis-beyin.js?v=8.62.0";
+import { gunEkle } from "./brifing.js?v=8.62.0";
 
 const sadeSoz = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
@@ -38,7 +39,7 @@ function* kayitlar() {
   for (const p of canli(s.plants)) yield { tur: "bitki", gun: p.lastWatered, ad: p.name, ek: "son sulama" };
   for (const m of canli(s.medicines)) yield { tur: "ilaç", gun: m.addedAt, ad: `${m.name || ""} ${m.activeIngredient || ""}`, ek: m.expiryDate ? `son kullanma ${uzun(m.expiryDate)}` : "" };
   for (const t of canli(s.tarifler)) yield { tur: "tarif", gun: tsGun(t.id), ad: `${t.ad} ${t.malzeme.join(" ")}`, ek: "tarif defterinde" };
-  for (const n of canli(state.personalNotes)) yield { tur: "not", gun: n.date, ad: n.text, ek: "" };
+  if (!ozelKapali()) for (const n of canli(state.personalNotes)) yield { tur: "not", gun: n.date, ad: n.text, ek: "" };
   for (const o of canli(state.olaylar)) if (!["spor", "beslenme"].includes(o.modul)) yield { tur: "olay", gun: tsGun(o.ts), ad: `${o.baslik || ""} ${o.ayrinti || ""}`, ek: "" };
 }
 // Türkçe ek alan kelime baştan eşleşir: "lahmacun" → "lahmacunu". Üç harften kısa kelime tam eşleşir.
