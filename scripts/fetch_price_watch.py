@@ -135,7 +135,12 @@ def tara_sayfa(page, item):
     adres = link or "https://www.akakce.com/arama/?q=" + urllib.parse.quote(str(item.get("akakceQuery") or name))
     try:
         cevap = page.goto(adres, wait_until="domcontentloaded", timeout=35000)
-        page.wait_for_timeout(3000)
+        if not link:
+            try:  # Liste sonradan çiziliyor.
+                page.wait_for_selector('#APL > li h3, ul[class*="pl_v"] > li h3', timeout=12000)
+            except Exception:
+                pass
+        page.wait_for_timeout(2000 if not link else 3000)
         d = page.evaluate(SAYFA_JS)
     except Exception as e:
         print(f"  açılmadı: {type(e).__name__}")
@@ -143,6 +148,7 @@ def tara_sayfa(page, item):
     durum = cevap.status if cevap else 0
     if DENEME:
         print(f"  durum {durum}, {len(d['kart'])} kart, sayfa: {d['sayfa'][:80]}")
+        print("  ", page.evaluate("""() => { const l = document.querySelector('#APL > li'), f = l?.querySelector('[class*="pt_v"], [class*="pb_v"]'); return [document.querySelectorAll('#APL').length, document.querySelectorAll('#APL li').length, document.querySelectorAll('ul[class*="pl_v"] > li').length, l?.outerHTML.slice(0, 500), f?.className, f?.innerText, l?.querySelector('h3')?.innerText]; }"""))
     engel = re.search(r"just a moment|bir dakika|captcha|robot|access denied|attention required", d["sayfa"], re.I)
     if link and not d["tek"]["priceText"] and not d["kart"]:
         return None, "engel" if durum in (403, 429, 503) or engel else "yok" if durum in (404, 410) else "fiyatsiz"
