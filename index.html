@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.47.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.59.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -42,6 +42,7 @@
     </div>
   </div>
 
+  <div id="gizlilikPerdesi" class="hidden"><img src="icon-japonya.png" alt="" /></div>
   <div id="pullRefreshIndicator">↓ Güncellemek için çek</div>
   <div id="swipeBackIndicator">‹</div>
 
@@ -63,11 +64,12 @@
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
         <button id="homeWeatherPill" class="weather-pill-btn" title="Hava Durumu" onclick="openApp('hava')">⛅</button>
-        <button class="icon-btn" title="Araçlar, AI Koç & Raporlar" onclick="openQuickHubModal()">🧰</button>
+        <button class="icon-btn" title="Araçlar" onclick="openToolsModal('bilgi')">🧰</button>
         <button class="icon-btn" title="Hızlı Ara" onclick="openGlobalSearch()">🔍</button>
         <button class="icon-btn" onclick="openSettings()">⚙️</button>
       </div>
     </div>
+    <nav id="kardesSerit" class="gz-serit hidden" aria-label="Aynı grubun ekranları"></nav>
 
     <!-- HOME HUB (v7.1 Home 2.0) -->
     <div id="view-home">
@@ -90,15 +92,14 @@
       <div id="jarvisPosta"></div>
       <div id="aksamKart"></div>
 
-      <!-- PAZAR AKŞAMI HAFTALIK AI ÖZET BANNER -->
+      <!-- PAZAR AKŞAMI: JARVIS İLE HAFTA SOHBETİ -->
       <div id="sundaySummaryBanner" class="card sunday-banner hidden">
-        <div class="row">
-          <div>
-            <div style="font-weight:700;font-size:13.5px;">🌅 Haftalık AI Özet Hazır</div>
-            <div class="muted" style="font-size:11.5px;">Spor, beslenme ve görevlerin haftalık analizi.</div>
-          </div>
-          <button class="btn btn-xs btn-amber" onclick="openWeeklySummaryModal(true)">Özet</button>
-          <button class="btn btn-xs btn-cyan" onclick="askJarvisQuick('Haftamı planla', 'ev')">🗓️ Planla</button>
+        <div style="font-weight:700;font-size:14.5px;">🌅 Haftayı konuşalım mı?</div>
+        <div class="muted" style="font-size:12.5px;margin:2px 0 10px;">Ne iyi gitti, gelecek haftanın tek önceliği ne?</div>
+        <div class="row" style="gap:8px;">
+          <button class="btn btn-sm btn-amber" style="flex:1;" onclick="haftaKonus(true)">🎙️ Konuş</button>
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="haftaKonus()">💬 Yaz</button>
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="askJarvisQuick('Haftamı planla', 'ev')">🗓️ Planla</button>
         </div>
       </div>
 
@@ -230,6 +231,10 @@
           <div class="tile-icon" style="background:rgba(139,92,246,0.22);">🎟️</div>
           <div class="tile-title">Etkinlik</div>
         </div>
+        <div id="hubTile-ikimiz" class="hub-tile-compact" onclick="openApp('ikimiz')">
+          <div class="tile-icon" style="background:rgba(236,72,153,0.22);">💞</div>
+          <div class="tile-title">İkimiz</div>
+        </div>
         <div id="hubTile-kitap" class="hub-tile-compact" onclick="openApp('kitap')">
           <div class="tile-icon" style="background:rgba(245,158,11,0.22);">📚</div>
           <div class="tile-title">Kitaplık</div>
@@ -313,7 +318,7 @@
       <div class="tabs" style="margin-bottom:12px;">
         <button class="tab-btn active" id="tabAlisveris" onclick="setListMode('alisveris')">🛒 Market</button>
         <button class="tab-btn" id="tabGorev" onclick="setListMode('gorev')">✅ Görev</button>
-        <button class="tab-btn" id="tabBacklog" onclick="setListMode('backlog')">📋 Backlog</button>
+        <button class="tab-btn" id="tabBacklog" onclick="setListMode('backlog')">📌 Bir ara</button>
         <button class="tab-btn" id="tabKisisel" onclick="setListMode('kisisel')">📝 Bana Özel</button>
       </div>
       <div id="liste-content"></div>
@@ -332,8 +337,8 @@
     <!-- SEYAHAT PLANLAYICI APP -->
     <div id="view-seyahat" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Plan & Rota</button>
-        <button class="tab-btn" id="seyahatTab-valiz" onclick="setSeyahatTab('valiz')">🧳 Ortak Valiz</button>
+        <button class="tab-btn active" id="seyahatTab-plan" onclick="setSeyahatTab('plan')">✈️ Gezi</button>
+        <button class="tab-btn" id="seyahatTab-dunyam" onclick="setSeyahatTab('dunyam')">🌍 Dünyam</button>
         <button class="tab-btn" id="seyahatTab-doviz" onclick="setSeyahatTab('doviz')">💱 Döviz & Menü</button>
       </div>
       <div id="seyahat-content"></div>
@@ -362,11 +367,15 @@
         <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
         <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyon (TR)</button>
         <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel Günler</button>
-        <button class="tab-btn" id="etkinlikTab-kapsul" onclick="setEtkinlikTab('kapsul')">💌 İkimiz</button>
         <button class="tab-btn" id="etkinlikTab-ankara" onclick="setEtkinlikTab('ankara')">🎫 Ankara</button>
       </div>
       <div id="etkinlik-content"></div>
     </div>
+
+    <div id="view-hepsi" class="hidden"><div id="hepsi-content"></div></div>
+
+    <!-- İKİMİZ -->
+    <div id="view-ikimiz" class="hidden"><div id="ikimiz-content"></div></div>
 
     <!-- HAVA DURUMU APP -->
     <div id="view-hava" class="hidden">
@@ -399,25 +408,8 @@
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
   <div id="kocDock" class="koc-dock hidden" aria-label="Koç Jr"></div>
-  <button id="jarvisFab" class="jv-fab" aria-label="JARVIS" onclick="jarvisPencereAc()">🤖</button>
   <div id="jarvisPencere" class="modal-backdrop hidden" onclick="if(event.target===this)jarvisPencereKapat()"><div id="jarvisPencereGovde" class="modal"></div></div>
   <nav id="bottomNav" class="bottom-nav" aria-label="Hızlı Geçiş"></nav>
-
-  <!-- HIZLI ARAÇLAR & RAPORLAR MENÜSÜ (🧰) -->
-  <div id="quickHubModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeQuickHubModal()">
-    <div class="modal">
-      <div class="row" style="margin-bottom:12px;">
-        <div style="font-size:16px;font-weight:700;">🧰 Araçlar & Raporlar</div>
-        <button class="icon-btn" onclick="closeQuickHubModal()">Kapat</button>
-      </div>
-      <div class="grid-2" style="gap:8px;">
-        <button class="btn btn-sm btn-cyan" style="padding:12px;" onclick="closeQuickHubModal();openToolsModal('bilgi')">🧰 Araçlar & Bilgi</button>
-        <button class="btn btn-sm btn-purple" style="padding:12px;" onclick="closeQuickHubModal();openCoachModal()">🤖 AI Koç</button>
-        <button class="btn btn-sm btn-amber" style="padding:12px;" onclick="closeQuickHubModal();openWeeklySummaryModal()">📊 Haftalık Özet</button>
-        <button class="btn btn-sm btn-green" style="padding:12px;" onclick="closeQuickHubModal();openMonthlyReportModal(0)">📈 Aylık Karne</button>
-      </div>
-    </div>
-  </div>
 
   <!-- GLOBAL SPOTLIGHT SEARCH MODAL -->
   <div id="searchModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeGlobalSearch()">
@@ -426,7 +418,7 @@
         <div style="font-size:16px;font-weight:700;">🔍 Hızlı Arama</div>
         <button class="icon-btn" onclick="closeGlobalSearch()">Kapat</button>
       </div>
-      <input id="globalSearchInput" placeholder="Film, mekan, görev, fatura, etkinlik, PS5 ara..." oninput="runGlobalSearch(this.value)" style="margin-bottom:10px;" />
+      <input id="globalSearchInput" placeholder="Kayıt, ekran ya da JARVIS'e iş yaz..." oninput="runGlobalSearch(this.value)" style="margin-bottom:10px;" />
       <div id="globalSearchResults" class="muted" style="font-size:13px;">Aramak istediğin kelimeyi yaz...</div>
     </div>
   </div>
@@ -442,39 +434,40 @@
     </div>
   </div>
 
-  <!-- WEEKLY SUMMARY MODAL -->
-  <div id="weeklySummaryModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeWeeklySummaryModal()">
-    <div class="modal">
-      <div class="row" style="margin-bottom:12px;">
-        <div style="font-size:17px;font-weight:700;">📊 Haftalık AI Özet</div>
-        <button class="icon-btn" onclick="closeWeeklySummaryModal()">Kapat</button>
-      </div>
-      <div id="weeklySummaryBody"></div>
-    </div>
-  </div>
-
-  <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettings()">
     <div class="modal">
       <div class="row" style="margin-bottom:14px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.47.0 (23 Ara 13:08 — Akıllı ev: yarım saatlik tarama zinciri, kolay anahtar yenileme)</span>
-        </div>
+        <div style="display:flex;align-items:center;gap:8px;"><button id="ayarGeri" class="icon-btn hidden" onclick="ayarKapi()">← Geri</button><span id="ayarBaslik" style="font-size:22px;font-weight:700;">Ayarlar</span></div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
-
+      <div id="ayarAna"></div>
+      <div data-kapi="ben" class="hidden">
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">👤 Aktif Profil (Kişisel Bulut Yedekleme)</div>
-        <div class="muted" style="margin-bottom:8px;">Spor, Beslenme, Film ve Müzik verilerin seçili profile özel olarak saklanır. Ortak Liste, Mekanlar, Seyahat, Ev/Araç ve Etkinlikler iki telefon arasında anlık eşleşir.</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Bu telefon kimin?</div>
+        <div class="muted" style="margin-bottom:8px;">Spor, beslenme, film ve müzik kişiye özeldir. Listeler, mekanlar, seyahat ve ev ortaktır.</div>
         <div class="assignee-picker" style="margin-bottom:0;">
-          <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="selectProfile('alperen')">👨 Alperen</button>
-          <button type="button" class="pick-btn" id="prof-zeynep" onclick="selectProfile('zeynep')">👩 Zeynep</button>
+          <button type="button" class="pick-btn active-alperen" id="prof-alperen" onclick="profilSec('alperen')">👨 Alperen</button>
+          <button type="button" class="pick-btn" id="prof-zeynep" onclick="profilSec('zeynep')">👩 Zeynep</button>
         </div>
       </div>
-
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🎨 Uygulama İkonu & Avatar</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Alt çubuk</div>
+        <div class="muted" style="margin-bottom:8px;">Ana sayfa, JARVIS ve Hepsi sabittir. Öbür iki yeri sen seç.</div>
+        <div class="grid-2" style="gap:6px;">
+          <div>
+            <div class="muted" style="font-size:11px;margin-bottom:3px;">Soldaki</div>
+            <select id="cfgBottomTab0" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
+          </div>
+          <div>
+            <div class="muted" style="font-size:11px;margin-bottom:3px;">Sağdaki</div>
+            <select id="cfgBottomTab1" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div data-kapi="gorunum" class="hidden">
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Uygulama simgesi</div>
         <div class="muted" style="margin-bottom:8px;">Üst bar, kilit ekranı ve sekme ikonu anında değişir. iPhone ana ekran ikonunu değiştirmek için seçtikten sonra Safari'den yeniden "Ana Ekrana Ekle" yapabilirsin.</div>
         <div class="grid-2" style="gap:8px;">
           <button type="button" id="iconOpt-japonya" class="icon-choice-card active" onclick="selectAppIcon('japonya')">
@@ -487,33 +480,13 @@
           </button>
         </div>
       </div>
-
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">📱 Alt Hızlı Geçiş Çubuğu (Kişiye Özel)</div>
-        <div class="muted" style="margin-bottom:8px;">1. buton her zaman 🏠 Ana Sayfa olarak sabit kalır. Diğer 3 kısayolu kendine göre seç:</div>
-        <div class="grid-3" style="gap:6px;">
-          <div>
-            <div class="muted" style="font-size:11px;margin-bottom:3px;">2. Buton</div>
-            <select id="cfgBottomTab0" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
-          </div>
-          <div>
-            <div class="muted" style="font-size:11px;margin-bottom:3px;">3. Buton</div>
-            <select id="cfgBottomTab1" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
-          </div>
-          <div>
-            <div class="muted" style="font-size:11px;margin-bottom:3px;">4. Buton</div>
-            <select id="cfgBottomTab2" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🏠 Ana Ekran Modülleri (Gizle / Göster)</div>
-        <div class="muted" style="margin-bottom:8px;">Az kullandığın kartları dokunarak ana ekrandan gizleyebilirsin (kişiye özel):</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Ana ekran kartları</div>
+        <div class="muted" style="margin-bottom:8px;">Dokununca gizlenir ya da görünür. Gizli olan Hepsi sayfasında durur.</div>
         <div id="cfgHomeModuleToggles" class="chip-row" style="margin-bottom:0;"></div>
         <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="closeSettings();klasikDegistir()">🏠 Yeni / klasik ana ekran</button>
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleDynamicTheme()">🌅 Saate göre renk: aç ya da kapat</button>
       </div>
-
       <div class="section-box">
         <div class="row" style="margin-bottom:4px;">
           <div style="font-weight:700;font-size:13px;">⚡ Akış fotoğraflarında yazının arkası</div>
@@ -543,18 +516,20 @@
           <div id="cfgAkisMuteChips" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
         </div>
       </div>
-
-      <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎵 Apple Music Çalma Listeleri</div>
-        <div class="muted" style="margin-bottom:4px;">Spor Salonu Listesi Linki</div>
-        <input id="cfgMusicGym" placeholder="https://music.apple.com/..." />
-        <div class="muted" style="margin-bottom:4px;">Voleybol Listesi Linki</div>
-        <input id="cfgMusicVolley" placeholder="https://music.apple.com/..." />
       </div>
-
+      <div data-kapi="bildirim" class="hidden">
+      <div class="section-box">
+        <label class="row" style="cursor:pointer;margin-bottom:10px;"><span style="font-weight:700;">Bu telefona bildirim gelsin</span><input id="ayarBildirimAcik" type="checkbox" class="ay-anahtar" onchange="bildirimAc(this.checked)" /></label>
+        <div class="row" style="margin-bottom:4px;"><span class="muted">ntfy kanalı</span><button class="btn btn-xs btn-cyan" type="button" onclick="testNtfyNotification()">Dene</button></div>
+        <input id="cfgNtfyTopic" onchange="ayarKaydet(this)" placeholder="Örn: arslanlife-7392" />
+        <div class="muted" style="font-size:11px;">Kanal adını bilen herkes okuyabilir. Sonuna dört rakam ekle ve iPhone'daki ntfy uygulamasında aynı kanala abone ol.</div>
+      </div>
+      <div class="section-box" id="ayarBildirimTur"></div>
+      </div>
+      <div data-kapi="guvenlik" class="hidden">
       <div class="section-box">
         <div class="row" style="margin-bottom:8px;">
-          <span style="font-weight:700;font-size:13px;">🔐 Face ID & Kilit Güvenliği</span>
+          <span style="font-weight:700;font-size:13px;">Kilit</span>
           <span id="secStatusBadge" class="badge">Kilit Kapalı</span>
         </div>
         <div id="secSetupBox">
@@ -567,66 +542,24 @@
           <button class="btn btn-sm btn-purple" style="width:100%;" onclick="activateLockFromSettings()">🔒 Kilidi Aktif Et</button>
         </div>
         <div id="secActiveBox" class="hidden">
-          <div class="muted" style="margin-bottom:8px;">Uygulama açılışında ve 15 sn arka planda kalınca kilitlenir.</div>
+          <div class="muted" style="margin-bottom:6px;">Açılışta hep kilitlenir. Başka uygulamaya geçince ne zaman kilitlensin?</div>
+          <div id="secDelayBox" class="chip-row" style="margin-bottom:8px;"></div>
           <div class="row">
             <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="testLockNow()">Kilidi Test Et</button>
             <button class="btn btn-sm btn-rose" style="flex:1;" onclick="deactivateLockFromSettings()">Kilidi Kaldır</button>
           </div>
         </div>
       </div>
-
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">☁️ Bağlantılar & API Anahtarları</div>
-        <div class="muted" style="margin-bottom:4px;">Ortak Oda Kodu (İki telefonda da birebir aynı olmalı: ARSLAN)</div>
-        <input id="cfgRoom" placeholder="Örn: ARSLAN" />
-
-        <div class="muted" style="margin-bottom:4px;">Bulut Girişi (kalıcı kimlik): e-posta ve parola. Bu telefona özeldir, buluta gönderilmez.</div>
-        <input id="cfgAuthEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="alperen@arslanlife.invalid" />
-        <input id="cfgAuthPass" type="password" autocomplete="off" placeholder="Parola" />
-
-        <div class="muted" style="margin-bottom:4px;">Firebase Config (JS veya JSON bloğu)</div>
-        <textarea id="cfgFirebase" rows="4" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'></textarea>
-
-        <div class="row" style="margin-bottom:4px;">
-          <span class="muted">TMDB API Key (v3 auth)</span>
-          <span id="tmdbStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Yedek</div>
+        <div class="row">
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="exportBackup()">Yedek indir</button>
+          <label class="btn btn-sm btn-ghost" style="flex:1;text-align:center;cursor:pointer;">Yedek yükle<input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" /></label>
         </div>
-        <input id="cfgTmdb" placeholder="TMDB API anahtarı" />
-
-        <div class="row" style="margin-bottom:4px;">
-          <span class="muted">OMDb API Key (Ücretsiz — Canlı IMDb &amp; 🍅 RT)</span>
-          <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
-        </div>
-        <input id="cfgOmdb" placeholder="Opsiyonel OMDb anahtarı (örn. 1a2b3c4d)" />
-
-        <div class="row" style="margin-bottom:4px;">
-          <span class="muted">Gemini API Key (AI Özellikler)</span>
-          <span id="geminiStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
-        </div>
-        <input id="cfgGemini" placeholder="AIza..." />
-
-        <div class="row" style="margin-top:8px;margin-bottom:4px;">
-          <span class="muted">📲 iPhone Bildirim Kanalı (ntfy.sh)</span>
-          <button class="btn btn-xs btn-cyan" type="button" onclick="testNtfyNotification()">🔔 Test Gönder</button>
-        </div>
-        <input id="cfgNtfyTopic" placeholder="Örn: arslanlife-7392 (ntfy uygulamasındaki kanal adın)" />
-        <div class="muted" style="font-size:11px;margin-top:3px;margin-bottom:6px;line-height:1.35;">
-          İpucu: ntfy kanalları isimle açıktır; gizlilik için sonuna 4 karakter ekle (örn. <b>arslanlife-7392</b>) ve iPhone ntfy'de aynı kanala abone ol.
-        </div>
-
-        <div class="row" style="margin-top:4px;">
-          <button class="btn btn-green" style="flex:1;" onclick="saveSettings()">Kaydet & Bağlan</button>
-          <button class="btn btn-sm btn-ghost" onclick="runCloudDiagnostics()">🔍 Test Et</button>
-        </div>
-        <div id="cloudDiagBox" class="muted" style="margin-top:8px;line-height:1.45;"></div>
-        <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
-          <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:space-between;display:flex;align-items:center;" onclick="openErrorLogModal()">
-            <span>🐞 Ortak Hata Günlüğü (İkimiz)</span>
-            <span id="settingsErrCountBadge" class="badge green" style="font-size:10px;">Temiz</span>
-          </button>
-        </div>
+        <button id="yedekGeriBtn" class="btn btn-sm btn-ghost hidden" style="width:100%;margin-top:8px;" onclick="yedekGeriAl()">↩️ Yedek yüklemeden önceki hâle dön</button>
       </div>
-
+      </div>
+      <div data-kapi="baglanti" class="hidden">
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri &amp; iPhone Kestirmeler (Shortcuts)</div>
         <div class="muted" style="margin-bottom:8px;line-height:1.4;">Kopyaladığın linki iPhone <b>Kestirmeler → URL Aç</b> aksiyonuna yapıştır; Siri, Eylem Düğmesi veya Ana Ekran'dan 2 saniyede çalıştır.</div>
@@ -661,29 +594,73 @@
             <b>3. Uyku otomasyonu:</b> Otomasyon → <i>"Şarja Takıldığında / Çekildiğinde"</i> → Yatış / Uyanış linkini <i>"URL Aç"</i> ile çalıştır.
           </div>
         </details>
-        <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleDynamicTheme()">🌅 Dinamik Saat Temasını Aç / Kapat</button>
       </div>
-
       <div class="section-box">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🔗 Tek Kodla Cihaz Eşleştirme</div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Apple Music listeleri</div>
+        <div class="muted" style="margin-bottom:4px;">Spor Salonu Listesi Linki</div>
+        <input onchange="ayarKaydet(this)" id="cfgMusicGym" placeholder="https://music.apple.com/..." />
+        <div class="muted" style="margin-bottom:4px;">Voleybol Listesi Linki</div>
+        <input onchange="ayarKaydet(this)" id="cfgMusicVolley" placeholder="https://music.apple.com/..." />
+      </div>
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Öbür telefonu eşleştir</div>
         <div class="muted" style="margin-bottom:8px;">Firebase, TMDB, Gemini ve oda kodunu tek kopyalamayla ikinci telefona aktar.</div>
         <div class="row">
           <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="copyPairingCode()">📋 Kodu Kopyala</button>
           <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="pastePairingCode()">📥 Kodu Yapıştır</button>
         </div>
       </div>
+      <details id="ayarGelismis" class="ay-gelismis"><summary>Gelişmiş</summary>
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Bulut ve anahtarlar</div>
+        <div class="muted" style="margin-bottom:4px;">Ortak Oda Kodu (İki telefonda da birebir aynı olmalı: ARSLAN)</div>
+        <input id="cfgRoom" placeholder="Örn: ARSLAN" />
 
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button class="btn btn-ghost" onclick="syncAllNow()">☁️ Tüm Verileri Şimdi Bulutla Eşitle</button>
-        <button class="btn" onclick="forceAppUpdate()">🔄 Uygulamayı Güncelle (Önbelleği Yenile)</button>
-        <div class="row">
-          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="exportBackup()">Yedek İndir (JSON)</button>
-          <label class="btn btn-sm btn-ghost" style="flex:1;text-align:center;cursor:pointer;">
-            Yedek Yükle
-            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
-          </label>
+        <div class="muted" style="margin-bottom:4px;">Bulut Girişi (kalıcı kimlik): e-posta ve parola. Bu telefona özeldir, buluta gönderilmez.</div>
+        <input id="cfgAuthEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="alperen@arslanlife.invalid" />
+        <input id="cfgAuthPass" type="password" autocomplete="off" placeholder="Parola" />
+
+        <div class="muted" style="margin-bottom:4px;">Firebase Config (JS veya JSON bloğu)</div>
+        <textarea id="cfgFirebase" rows="4" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };'></textarea>
+
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">TMDB API Key (v3 auth)</span>
+          <span id="tmdbStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+        </div>
+        <input onchange="ayarKaydet(this)" id="cfgTmdb" placeholder="TMDB API anahtarı" />
+
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">OMDb API Key (Ücretsiz — Canlı IMDb &amp; 🍅 RT)</span>
+          <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
+        </div>
+        <input onchange="ayarKaydet(this)" id="cfgOmdb" placeholder="Opsiyonel OMDb anahtarı (örn. 1a2b3c4d)" />
+
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">Gemini API Key (AI Özellikler)</span>
+          <span id="geminiStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+        </div>
+        <input onchange="ayarKaydet(this)" id="cfgGemini" placeholder="AIza..." />
+
+
+        <div class="row" style="margin-top:4px;">
+          <button class="btn btn-green" style="flex:1;" onclick="saveSettings()">Bulut bilgisini kaydet ve bağlan</button>
+          <button class="btn btn-sm btn-ghost" onclick="runCloudDiagnostics()">🔍 Test Et</button>
+        </div>
+        <div id="cloudDiagBox" class="muted" style="margin-top:8px;line-height:1.45;"></div>
+      </div>
+      <div class="section-box">
+        <button class="btn btn-ghost" style="width:100%;margin-bottom:8px;" onclick="syncAllNow()">Bütün kayıtları şimdi eşitle</button>
+        <button class="btn btn-ghost" style="width:100%;" onclick="forceAppUpdate()">Uygulamayı yenile</button>
+        <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+          <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:space-between;display:flex;align-items:center;" onclick="openErrorLogModal()">
+            <span>🐞 Ortak Hata Günlüğü (İkimiz)</span>
+            <span id="settingsErrCountBadge" class="badge green" style="font-size:10px;">Temiz</span>
+          </button>
         </div>
       </div>
+      </details>
+      </div>
+      <span id="appVersionBadge" class="muted ay-surum">v8.59.0 (23 Ara 18:28 — Hediye defteri, şu an oynadığım oyun, zaman çizgisinde kalp, tek cümle hava)</span>
     </div>
   </div>
 
@@ -815,32 +792,10 @@
   <div id="toolsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeToolsModal()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
+        <div id="toolsModalTitle" style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
         <button class="icon-btn" onclick="closeToolsModal()">Kapat</button>
       </div>
       <div id="toolsModalBody"></div>
-    </div>
-  </div>
-
-  <!-- ARSLANLIFE AI KOÇ MODAL -->
-  <div id="coachModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeCoachModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">🤖 ArslanLife Kişisel Koç</div>
-        <button class="icon-btn" onclick="closeCoachModal()">Kapat</button>
-      </div>
-      <div id="coachModalBody"></div>
-    </div>
-  </div>
-
-  <!-- AYLIK ARSLANLIFE KARNESİ MODAL -->
-  <div id="monthlyReportModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeMonthlyReportModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">📈 Aylık ArslanLife Karnesi</div>
-        <button class="icon-btn" onclick="closeMonthlyReportModal()">Kapat</button>
-      </div>
-      <div id="monthlyReportBody"></div>
     </div>
   </div>
 
@@ -850,6 +805,7 @@
         <div style="font-size:17px;font-weight:700;">🕒 Zaman Çizgisi</div>
         <button class="icon-btn" onclick="closeZamanCizgisi()">Kapat</button>
       </div>
+      <div id="olaySerit" class="olay-serit"></div>
       <div id="olayFiltre" class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-bottom:6px;"></div>
       <div id="olayListe"></div>
     </div>
@@ -892,6 +848,13 @@
 
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- KİTAP DETAY MODAL (v4.9) -->
+  <div id="filmDetayModal" class="modal-backdrop hidden" onclick="if(event.target===this)filmDetayKapat()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;justify-content:flex-end;"><button class="icon-btn" onclick="filmDetayKapat()">Kapat</button></div>
+      <div id="filmDetayBody"></div>
+    </div>
+  </div>
+
   <div id="bookDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBookDetail()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
@@ -1026,10 +989,10 @@
     var bootQueue = [];
     var earlyFns = [
       "openSettings", "openNutritionFromHome", "openApp", "openBodyFromHome",
-      "quickAddWater", "openQuickHubModal", "openSearchModal", "openToolsModal",
-      "openCoachModal", "openMonthlyReportModal", "nextZeynepLoveNote",
-      "goHome", "goBack", "setHubFilter", "openWeeklySummaryModal",
-      "jarvisGonder", "jarvisDinle", "openEdgeDock", "closeEdgeDock"
+      "quickAddWater", "openSearchModal", "openToolsModal",
+      "nextZeynepLoveNote",
+      "goHome", "goBack", "setHubFilter",
+      "jarvisGonder", "jarvisDinle"
     ];
     earlyFns.forEach(function(fnName){
       if (typeof window[fnName] !== "function") {
@@ -1062,14 +1025,10 @@
     }, 3500);
   })();
   </script>
-  <div id="edgeDockZone" class="edge-dock-zone" aria-label="Hızlı Menü Tutamacı"><div class="edge-dock-handle"></div></div>
-  <div id="edgeDockBackdrop" class="edge-dock-backdrop" onclick="closeEdgeDock()"></div>
-  <div id="edgeDockPill" class="edge-dock-pill" role="navigation" aria-label="Hızlı Geçiş"></div>
-  <div id="edgeDockTip" class="edge-dock-tip"></div>
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.47.0" : "./js/app.js?v=8.47.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.59.0" : "./js/app.js?v=8.59.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1080,7 +1039,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.47.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.59.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

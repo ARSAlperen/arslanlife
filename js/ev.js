@@ -1,13 +1,15 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.47.0";
-import { evKancasi } from "./akilliev.js?v=8.47.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.59.0";
+import { evKancasi } from "./akilliev.js?v=8.59.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.47.0";
-import { sendNtfy } from "./notify.js?v=8.47.0";
-import { logOlay } from "./olaylar.js?v=8.47.0";
+} from "./state.js?v=8.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.59.0";
+import { sendNtfy } from "./notify.js?v=8.59.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.59.0";
+import { logOlay } from "./olaylar.js?v=8.59.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.59.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -28,21 +30,37 @@ function catMeta(cat) {
   return EXPENSE_CATS.find(c => c.id === cat) || EXPENSE_CATS[EXPENSE_CATS.length - 1];
 }
 
-function guessExpenseCategory(merchant) {
-  const s = String(merchant || "").toLowerCase();
-  if (/(migros|carrefour|bim|a101|şok|sok |macro|file market|getir|yemeksepeti market|manav|kasap|fırın|firin|market)/.test(s)) return "Market";
-  if (/(starbucks|kahve|coffee|cafe|kafe|restoran|restaurant|lokanta|kebap|burger|pizza|döner|doner|yemeksepeti|trendyol yemek|getiryemek|mc ?donald|espresso|roastery|pastane|bistro)/.test(s)) return "Yeme-İçme";
-  if (/(elektrik|su |doğalgaz|dogalgaz|başkentgaz|baskentgaz|enerjisa|turkcell|vodafone|türk telekom|turk telekom|superonline|netflix|spotify|apple\.com|youtube|icloud|amazon prime|exxen|blutv|aidat|kira|sigorta|verg)/.test(s)) return "Fatura & Abonelik";
-  if (/(opet|shell|bp |petrol ofisi|aytemiz|total|akaryakıt|otopark|hgs|ogs|taksi|uber|bitaksi|thy|pegasus|ajet|tcdd|ego|iett|metro)/.test(s)) return "Ulaşım & Yakıt";
-  if (/(trendyol|hepsiburada|amazon|zara|mango|hm |h&m|lcw|mavi|boyner|decathlon|ikea|mediamarkt|teknosa|vatan|apple store|sephora|watsons|gratis|koton|pull&bear|bershka|nike|adidas)/.test(s)) return "Alışveriş";
-  if (/(eczane|hastane|klinik|doktor|diş|dis |pilates|macfit|spor|fitness|sağlık|saglik)/.test(s)) return "Sağlık & Spor";
-  if (/(sinema|cineverse|paribu|biletix|passo|bubilet|playstation|psn|steam|konser|tiyatro|müze|muze)/.test(s)) return "Eğlence";
-  return "Diğer";
+// Banka dökümünde adlar büyük harf gelir. 5 harften uzun adlar her yerde, 4 harfliler sözcük başında, kısalar tek başına aranır.
+const EXPENSE_RULES = [
+  ["Market", "yemeksepeti market,getir buyuk,getir carsi"],
+  ["Yeme-İçme", "starbucks,kahve,coffee,cafe,kafe,restoran,restaurant,lokanta,kebap,burger,pizza,doner,yemeksepeti,trendyol yemek,getiryemek,getir yemek,mcdonald,mc donald,espresso,roastery,pastane,bistro"],
+  ["Market", "migros,carrefour,bim,a101,sok,macro,file market,getir,manav,kasap,firin,market"],
+  ["Fatura & Abonelik", "elektrik,su,aski,iski,dogalgaz,baskentgaz,enerjisa,turkcell,vodafone,turk telekom,superonline,netflix,spotify,apple com,youtube,icloud,amazon prime,exxen,blutv,aidat,kira,sigorta,vergi"],
+  ["Ulaşım & Yakıt", "opet,shell,bp,petrol ofisi,aytemiz,total,akaryakit,otopark,hgs,ogs,taksi,uber,thy,turk hava yol,pegasus,ajet,tcdd,ego,iett,metro"],
+  ["Alışveriş", "trendyol,hepsiburada,amazon,zara,mango,hm,h m,lcw,lc waikiki,mavi,boyner,decathlon,ikea,mediamarkt,media markt,teknosa,vatan,apple store,sephora,watsons,gratis,koton,pull bear,bershka,nike,adidas"],
+  ["Sağlık & Spor", "eczane,hastane,klinik,doktor,dis,pilates,macfit,spor,fitness,saglik"],
+  ["Eğlence", "sinema,cineverse,paribu,biletix,passo,bubilet,playstation,psn,steam,konser,tiyatro,muze"]
+].map(([kat, l]) => [kat, l.split(",").map(k => (k.length > 4 ? k : k.length === 4 && k !== "kira" ? ` ${k}` : ` ${k} `))]);
+
+// Kategorisi elle düzeltilen işyeri hatırlanır. Anahtar ilk iki sözcüktür: "MIGROS 4231 ANKARA" da "Migros" da aynı yeri bulur.
+const isyeriAnahtari = (m) => sadeYazi(m).split(" ").filter(x => !/^\d+$/.test(x) && x.length > 1).slice(0, 2).join(" ");
+function ogrenilenKategori(merchant) {
+  const l = state.shared.harcamaTurleri || {}, k = isyeriAnahtari(merchant);
+  return (l[k] || l[k.split(" ")[0]])?.r || "";
 }
 
+function guessExpenseCategory(merchant) {
+  const ogrenilen = ogrenilenKategori(merchant);
+  if (ogrenilen) return ogrenilen;
+  const s = ` ${sadeYazi(merchant)} `;
+  return EXPENSE_RULES.find(([, l]) => l.some(k => s.includes(k)))?.[0] || "Diğer";
+}
+
+const EV_TABS = ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"];
 export function setEvTab(tab) {
-  currentEvTab = tab;
-  ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"].forEach(t => {
+  currentEvTab = EV_TABS.includes(tab) ? tab : "fatura";
+  tab = currentEvTab;
+  EV_TABS.forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === tab);
   });
   renderEv();
@@ -59,9 +77,6 @@ function activeBills() {
   return (state.shared.bills || []).filter(b => !b.deleted);
 }
 
-function activeVehicleItems() {
-  return (state.shared.vehicle || []).filter(v => !v.deleted);
-}
 
 function activeExpenses() {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
@@ -69,7 +84,7 @@ function activeExpenses() {
 }
 
 function expenseFingerprint(date, amount, merchant) {
-  const m = String(merchant || "").toLowerCase().replace(/[^a-z0-9ğüşöçı]/g, "").slice(0, 18);
+  const m = sadeYazi(merchant).replace(/ /g, "").slice(0, 18);
   return `${date}|${Math.round((Number(amount) || 0) * 100)}|${m}`;
 }
 
@@ -120,6 +135,16 @@ function splitCsvLine(line, sep) {
   return out;
 }
 
+// Aynı alışveriş iki yoldan gelebilir: fişi çekilir ya da elle yazılır, sonra ekstrede de çıkar.
+// Tutar kuruşu kuruşuna aynı, gün farkı en çok 3 ve kaynak farklıysa aynı alışveriş sayılır.
+function ayniAlisveris(date, amount, merchant, kaynak) {
+  const ilk = isyeriAnahtari(merchant).split(" ")[0], tur = guessExpenseCategory(merchant);
+  return activeExpenses().find(e => (e.source || "Elle") !== kaynak
+    && Math.round(e.amount * 100) === Math.round(amount * 100)
+    && Math.abs((Date.parse(e.date) - Date.parse(date)) / 86400000) <= 3
+    && (isyeriAnahtari(e.merchant).split(" ")[0] === ilk || (["Elle", "JARVIS"].includes(e.source || "Elle") && tur !== "Diğer" && e.category === tur)));
+}
+
 function ingestExpenseRows(rows, sourceLabel) {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
   const existingKeys = new Set(
@@ -141,7 +166,8 @@ function ingestExpenseRows(rows, sourceLabel) {
       return;
     }
     existingKeys.add(fp);
-    const cat = EXPENSE_CATS.some(c => c.id === r.category) ? r.category : guessExpenseCategory(merchant);
+    if (ayniAlisveris(date, amt, merchant, sourceLabel)) { skipped++; return; }
+    const cat = ogrenilenKategori(merchant) ? ogrenilenKategori(merchant) : EXPENSE_CATS.some(c => c.id === r.category) ? r.category : guessExpenseCategory(merchant);
     state.shared.expenses.unshift({
       id: now + idx,
       updatedAt: now + idx,
@@ -238,7 +264,7 @@ export function handleBankCsvImport(event) {
   reader.readAsText(file, "UTF-8");
 }
 
-function fileToBase64Resized(file) {
+export function fileToBase64Resized(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Görsel okunamadı."));
@@ -305,6 +331,47 @@ SADECE şu JSON formatında yanıt ver:
   }
 }
 
+// "kahve 180", "dün taksi 240,50", "1.250 market" gibi tek satırı okur.
+function harcamaOku(ham) {
+  let s = String(ham || "").trim(), gun = 0;
+  s = s.replace(/(^|\s)(dün|bugün|evvelsi gün)(?=\s|$)/gi, (_, b, g) => { gun = /^d/i.test(g) ? 1 : /^e/i.test(g) ? 2 : 0; return " "; });
+  const sayilar = [...s.matchAll(/(?:^|\s)(\d[\d.,]*)\s*(?:₺|tl|lira)?(?=\s|$)/gi)];
+  const m = sayilar[sayilar.length - 1], tutar = m && parseTrNumber(m[1]);
+  if (!tutar) return null;
+  const ad = (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
+  const t = new Date(); t.setDate(t.getDate() - gun);
+  return { ad: ad ? ad[0].toLocaleUpperCase("tr-TR") + ad.slice(1) : "Harcama", tutar: Math.abs(tutar), tarih: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}` };
+}
+export function addQuickExpense() {
+  const kutu = document.getElementById("hizliHarcama"), h = harcamaOku(kutu?.value);
+  if (!h) { showToast("Ne ve kaç lira olduğunu yaz, örneğin \"kahve 180\".", { type: "error" }); return; }
+  if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
+  const now = Date.now(), kat = guessExpenseCategory(h.ad);
+  state.shared.expenses.unshift({ id: now, updatedAt: now, date: h.tarih, merchant: h.ad.slice(0, 80), amount: Math.round(h.tutar * 100) / 100, category: kat, owner: profileDisplayName(), source: "Elle" });
+  selectedExpenseMonth = h.tarih.slice(0, 7);
+  kutu.value = "";
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast(`${catMeta(kat).icon} ${h.ad}: ${h.tutar.toLocaleString("tr-TR")} ₺ (${kat})`, { type: "success", undoLabel: "Geri Al", onUndo: () => deleteExpenseItem(now) });
+}
+
+let acikHarcama = null;
+export function toggleExpenseCategory(id) { acikHarcama = acikHarcama === id ? null : id; renderEv(); }
+export function setExpenseCategory(id, sira) {
+  const e = activeExpenses().find(x => x.id === id), kat = EXPENSE_CATS[sira]?.id;
+  if (!e || !kat) return;
+  const k = isyeriAnahtari(e.merchant), now = Date.now();
+  const l = activeExpenses().filter(x => x.id === id || (k && isyeriAnahtari(x.merchant) === k)).filter(x => x.category !== kat);
+  l.forEach(x => { x.category = kat; x.updatedAt = now; });
+  if (k) state.shared.harcamaTurleri = { ...(state.shared.harcamaTurleri || {}), [k]: { r: kat, t: now } };
+  acikHarcama = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast(`${e.merchant} artık ${kat}${l.length > 1 ? `, ${l.length} kayıt düzeldi` : ""}. Sonrakileri de böyle yazarım.`, { type: "success", duration: 4000 });
+}
+
 export function deleteExpenseItem(id) {
   const ex = (state.shared.expenses || []).find(x => x.id === id);
   if (!ex) return;
@@ -338,29 +405,93 @@ export function shareExpenseSummaryWhatsApp() {
   shareViaWhatsApp(`💳 ${selectedExpenseMonth} Harcama Özeti (${Math.round(total).toLocaleString("tr-TR")} ₺)\n\n${lines.join("\n")}`);
 }
 
+let duzenlenenFatura = null;
+let faturaFotoMesgul = false;
+let faturaTaslak = null; // fotoğraftan okunan, henüz kaydedilmemiş bilgi
+
+const ayKaydir = (ay, n) => { const [y, m] = ay.split("-").map(Number), t = new Date(y, m - 1 + n, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
+const ayFarki = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
+// Kalan taksit: bu ay ödenmediyse bu ay da sayılır.
+function kalanTaksit(b, mk) {
+  if (!b.sonAy) return 0;
+  const bas = b.ilkAy > mk ? b.ilkAy : mk;
+  return Math.max(0, ayFarki(bas, b.sonAy) + 1 - (b.paidMonths || []).filter(m => m >= bas && m <= b.sonAy).length);
+}
+
+export function billKindChanged() {
+  document.getElementById("billTaksitInput")?.classList.toggle("hidden", document.getElementById("billKindSelect")?.value !== "Taksit");
+}
+
 export function addBill() {
-  const name = (document.getElementById("billNameInput")?.value || "").trim();
-  const kind = document.getElementById("billKindSelect")?.value || "Fatura";
-  const amount = parseFloat(document.getElementById("billAmountInput")?.value) || 0;
-  const dueDay = Math.max(1, Math.min(31, Number(document.getElementById("billDueDayInput")?.value) || 15));
-  if (!name) return;
-  const now = Date.now();
-  state.shared.bills.unshift({
-    id: now, updatedAt: now, name, kind, amount, dueDay, paidMonths: []
-  });
-  logOlay("ev", "fatura", name, `${kind} eklendi${amount ? " • " + amount + " TL" : ""}`);
+  const oku = (id) => (document.getElementById(id)?.value || "").trim();
+  const name = oku("billNameInput"), kind = oku("billKindSelect") || "Fatura", mk = currentMonthKey();
+  const amount = Math.abs(parseTrNumber(oku("billAmountInput")) || 0), buAy = Math.abs(parseTrNumber(oku("billMonthInput")) || 0);
+  const dueDay = Math.max(1, Math.min(31, parseInt(oku("billDueDayInput"), 10) || 15));
+  if (!name) { showToast("Ödemenin adını yaz.", { type: "error" }); return; }
+  const now = Date.now(), eski = duzenlenenFatura && state.shared.bills.find(x => x.id === duzenlenenFatura);
+  const b = eski || { id: now, paidMonths: [] };
+  let sonAy = "", ilkAy = "";
+  if (kind === "Taksit") {
+    const kac = parseInt(oku("billTaksitInput"), 10);
+    if (!(kac > 0)) { showToast("Kaç taksit kaldığını yaz.", { type: "error" }); return; }
+    // İlk ödenecek ay: bu ay ödendiyse ya da yeni eklenen taksidin günü geçtiyse gelecek ay.
+    ilkAy = b.ilkAy || (dueDay < new Date().getDate() && !(b.paidMonths || []).includes(mk) ? ayKaydir(mk, 1) : mk);
+    const bas = (b.paidMonths || []).includes(mk) || ilkAy > mk ? ayKaydir(mk, 1) : mk;
+    sonAy = ayKaydir(bas, kac - 1);
+  }
+  const tutarlar = { ...(b.tutarlar || {}) };
+  if (buAy) tutarlar[faturaTaslak?.ay || mk] = buAy; else if (eski && !faturaTaslak) delete tutarlar[mk];
+  Object.assign(b, { name, kind, amount: amount || (eski ? 0 : buAy), dueDay, sonAy, ilkAy, tutarlar, updatedAt: now });
+  if (!eski) {
+    state.shared.bills.unshift(b);
+    logOlay("ev", "fatura", name, `${kind} eklendi${b.amount ? " • " + b.amount + " TL" : ""}`);
+  }
+  duzenlenenFatura = null;
+  faturaTaslak = null;
   saveLocal();
   pushSharedToCloud();
   renderEv();
+  showToast(eski ? `${name} güncellendi.` : `${name} eklendi.`, { type: "success" });
 }
 
-export function toggleBillPaid(id) {
+// Fatura fotoğrafı formu doldurur, kaydetmek kişiye kalır. Kayıtlı bir faturaya benziyorsa onun bu ayki tutarı olur.
+export async function handleBillPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file || faturaFotoMesgul) return;
+  if (!state.config.geminiKey) { showToast("Fatura okumak için Ayarlar'dan Gemini API anahtarı eklemelisin.", { type: "error" }); return; }
+  faturaFotoMesgul = true;
+  renderEv();
+  try {
+    const kayitli = activeBills();
+    const p = extractJsonObject(await callGemini([
+      { text: `Bu bir Türkiye faturasının fotoğrafı ya da ekran görüntüsü. Bugün ${todayISO()}. SADECE şu JSON'u döndür:
+{"kurum":"kısa ad (örn. Enerjisa)","tur":"Elektrik|Su|Doğalgaz|İnternet|Telefon|Aidat|Diğer","tutar":845.3,"sonOdeme":"YYYY-MM-DD","kayitliAd":"aşağıdaki listeden bu faturayla aynı olan adı birebir yaz, yoksa boş bırak"}
+Okuyamadığın alanı boş bırak, uydurma. Kayıtlı faturalar: ${kayitli.map(b => b.name).join(", ") || "yok"}` },
+      { inlineData: { mimeType: "image/jpeg", data: await fileToBase64Resized(file) } }
+    ], true)) || {};
+    const tutar = typeof p.tutar === "number" ? p.tutar : Math.abs(parseTrNumber(p.tutar) || 0);
+    if (!(tutar > 0)) throw new Error("tutar görünmüyor, daha yakından çek");
+    const son = parseTrDate(p.sonOdeme), b = kayitli.find(x => p.kayitliAd && sadeYazi(x.name) === sadeYazi(p.kayitliAd));
+    duzenlenenFatura = b?.id || null;
+    faturaTaslak = { ad: b?.name || (p.tur && p.tur !== "Diğer" ? p.tur : p.kurum) || "", tutar, gun: son ? Number(son.slice(8)) : 0, ay: son ? son.slice(0, 7) : currentMonthKey() };
+    showToast(`${faturaTaslak.ad || "Fatura"}: ${tutar.toLocaleString("tr-TR")} ₺ okundu. Kontrol edip kaydet.`, { type: "success", duration: 5000 });
+  } catch (e) {
+    showToast("Fatura okunamadı: " + (e.message || "bağlantı"), { type: "error", duration: 4000 });
+  } finally {
+    faturaFotoMesgul = false;
+    renderEv();
+    if (faturaTaslak) document.getElementById("billNameInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
+
+export function toggleBillPaid(id, ay = "") {
   const b = state.shared.bills.find(x => x.id === id);
   if (!b) return;
-  const mk = currentMonthKey();
+  const mk = ay || currentMonthKey();
   if (!Array.isArray(b.paidMonths)) b.paidMonths = [];
   if (b.paidMonths.includes(mk)) b.paidMonths = b.paidMonths.filter(m => m !== mk);
-  else { b.paidMonths.push(mk); logOlay("ev", "fatura", b.name || "Fatura", "Bu ay ödendi"); }
+  else { b.paidMonths.push(mk); logOlay("ev", "fatura", b.name || "Fatura", mk === currentMonthKey() ? "Bu ay ödendi" : "Gelecek ay için ödendi"); }
   b.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
@@ -368,24 +499,10 @@ export function toggleBillPaid(id) {
 }
 
 export function editBill(id) {
-  const b = state.shared.bills.find(x => x.id === id);
-  if (!b) return;
-  const newName = prompt("Fatura / Abonelik adı:", b.name || "");
-  if (newName === null) return;
-  const trimmed = newName.trim();
-  if (!trimmed) return;
-  const newAmt = prompt("Aylık tutar (₺):", String(b.amount || 0));
-  if (newAmt === null) return;
-  const newDay = prompt("Ödeme günü (1-31):", String(b.dueDay || 15));
-  if (newDay === null) return;
-  b.name = trimmed;
-  b.amount = parseFloat(newAmt) || 0;
-  b.dueDay = Math.max(1, Math.min(31, parseInt(newDay, 10) || b.dueDay || 15));
-  b.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
+  duzenlenenFatura = id || null;
+  faturaTaslak = null;
   renderEv();
-  showToast("Fatura güncellendi.", { type: "success" });
+  if (id) document.getElementById("billNameInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 export function deleteBill(id) {
@@ -409,84 +526,24 @@ export function deleteBill(id) {
   });
 }
 
-export function addVehicleItem() {
-  const type = document.getElementById("vehTypeSelect")?.value || "TÜVTÜRK Muayene";
-  const dueDate = document.getElementById("vehDateInput")?.value || "";
-  const note = (document.getElementById("vehNoteInput")?.value || "").trim();
-  if (!dueDate) { showToast("Lütfen son geçerlilik / randevu tarihini seç.", { type: "error" }); return; }
-  const now = Date.now();
-  state.shared.vehicle.unshift({
-    id: now, updatedAt: now, type, dueDate, note
-  });
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-}
-
-export function deleteVehicleItem(id) {
-  const v = state.shared.vehicle.find(x => x.id === id);
-  if (!v) return;
-  v.deleted = true;
-  v.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`"${v.type}" silindi.`, {
-    duration: 4500,
-    undoLabel: "Geri Al",
-    onUndo: () => {
-      v.deleted = false;
-      v.updatedAt = Date.now();
-      saveLocal();
-      pushSharedToCloud();
-      renderEv();
-    }
-  });
-}
-
 // Used by Home Alerts & Weekly AI Summary
 export function getUpcomingEvAlerts() {
   const alerts = [];
-  const mk = currentMonthKey();
-  const todayDay = new Date().getDate();
-
-  const nowD = new Date();
-  const maxMonthDay = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
   activeBills().forEach(b => {
-    const paid = (b.paidMonths || []).includes(mk);
-    if (!paid) {
-      const diff = b.dueDay - todayDay;
-      if (diff <= 5) {
-        const dueD = Math.min(Math.max(1, Number(b.dueDay) || 1), maxMonthDay);
-        const dueIso = `${mk}-${String(dueD).padStart(2, "0")}`;
-        alerts.push({
-          kind: "ev",
-          git: ["ev", "fatura", `fatura-${b.id}`],
-          icon: b.kind === "Abonelik" ? "🔄" : "💡",
-          title: `${b.name}${b.amount ? ` (${b.amount.toLocaleString("tr-TR")} ₺)` : ""}`,
-          badge: diff < 0 ? `${Math.abs(diff)}g geçti` : diff === 0 ? "Bugün" : `${diff}g kaldı`,
-          date: dueIso,
-          urgent: diff <= 1
-        });
-      }
-    }
+    const v = faturaVadesi(b, todayISO());
+    if (!v || v.kalan > 5) return;
+    alerts.push({
+      kind: "ev",
+      git: ["ev", "fatura", `fatura-${b.id}`],
+      icon: b.kind === "Abonelik" ? "🔄" : "💡",
+      title: `${b.name}${faturaTutari(b, v.ay) ? ` (${faturaTutari(b, v.ay).toLocaleString("tr-TR")} ₺)` : ""}`,
+      badge: v.kalan < 0 ? `${-v.kalan}g geçti` : v.kalan === 0 ? "Bugün" : `${v.kalan}g kaldı`,
+      date: v.gun,
+      urgent: v.kalan <= 1
+    });
   });
 
-  activeVehicleItems().forEach(v => {
-    const d = daysUntil(v.dueDate);
-    if (d != null && d <= 45) {
-      alerts.push({
-        kind: "ev",
-        git: ["ev", "arac", `arac-${v.id}`],
-        icon: "🚗",
-        title: `${v.type}${v.note ? ` (${v.note})` : ""}`,
-        badge: d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "Bugün!" : `${d} gün`,
-        date: v.dueDate,
-        urgent: d <= 10
-      });
-    }
-  });
-
+  alerts.push(...aracUyarilari());
   return alerts;
 }
 
@@ -506,8 +563,11 @@ export function renderEv() {
   if (currentEvTab === "fatura") {
     const mk = currentMonthKey();
     const bills = activeBills().sort((a, b) => a.dueDay - b.dueDay);
-    const totalMonthly = bills.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-    const paidTotal = bills.filter(b => (b.paidMonths || []).includes(mk)).reduce((s, b) => s + (Number(b.amount) || 0), 0);
+    const buAyki = bills.filter(b => !b.sonAy || (b.sonAy >= mk && (b.ilkAy || "") <= mk));
+    const totalMonthly = buAyki.reduce((s, b) => s + faturaTutari(b, mk), 0);
+    const paidTotal = buAyki.filter(b => (b.paidMonths || []).includes(mk)).reduce((s, b) => s + faturaTutari(b, mk), 0);
+    const duz = bills.find(b => b.id === duzenlenenFatura), taslak = faturaTaslak, tur = duz?.kind || "Fatura";
+    const ayAdi = new Date((taslak?.ay || mk) + "-15T12:00:00").toLocaleDateString("tr-TR", { month: "long" });
     const remainTotal = Math.max(0, totalMonthly - paidTotal);
     const pct = totalMonthly > 0 ? Math.min(100, Math.round((paidTotal / totalMonthly) * 100)) : 0;
 
@@ -526,20 +586,23 @@ export function renderEv() {
       </div>
 
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">+ Fatura veya Abonelik Ekle</div>
+        <div class="row" style="margin-bottom:8px;">
+          <div style="font-weight:700;">${duz ? `✏️ ${escapeHtml(duz.name)}` : "+ Fatura, abonelik ya da taksit ekle"}</div>
+          ${duz || taslak ? `<button class="btn btn-xs btn-ghost" onclick="editBill()">Vazgeç</button>` : `<label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${faturaFotoMesgul ? "⏳ Okunuyor..." : "📸 Faturayı çek"}<input type="file" accept="image/*" style="display:none;" ${faturaFotoMesgul ? "disabled" : ""} onchange="handleBillPhoto(event)" /></label>`}
+        </div>
         <div class="grid-2" style="gap:8px;">
-          <input id="billNameInput" placeholder="Ad (örn. Elektrik, Netflix, Aidat)" />
-          <select id="billKindSelect">
-            <option value="Fatura">💡 Fatura</option>
-            <option value="Abonelik">🔄 Abonelik</option>
-            <option value="Kira / Aidat">🏠 Kira / Aidat</option>
+          <input id="billNameInput" placeholder="Ad (örn. Elektrik, Netflix, Aidat)" value="${escapeHtml(taslak?.ad || duz?.name || "")}" />
+          <select id="billKindSelect" onchange="billKindChanged()">
+            ${[["Fatura", "💡"], ["Abonelik", "🔄"], ["Kira / Aidat", "🏠"], ["Taksit", "💳"]].map(([t, i]) => `<option value="${t}" ${tur === t ? "selected" : ""}>${i} ${t}</option>`).join("")}
           </select>
         </div>
         <div class="grid-2" style="gap:8px;">
-          <input id="billAmountInput" type="number" step="1" placeholder="Aylık tutar (₺)" />
-          <input id="billDueDayInput" type="number" min="1" max="31" placeholder="Ödeme günü (1-31)" />
+          <input id="billAmountInput" inputmode="decimal" placeholder="Aylık tutar (₺)" value="${duz?.amount || ""}" />
+          <input id="billDueDayInput" type="number" min="1" max="31" placeholder="Ödeme günü (1-31)" value="${taslak?.gun || duz?.dueDay || ""}" />
         </div>
-        <button class="btn btn-green" onclick="addBill()">Kaydet</button>
+        <input id="billTaksitInput" class="${tur === "Taksit" ? "" : "hidden"}" type="number" min="1" max="120" placeholder="Kaç taksit kaldı?" value="${duz?.sonAy ? kalanTaksit(duz, mk) : ""}" />
+        ${duz || taslak ? `<div class="muted" style="font-size:11.5px;">${ayAdi} ayında gelen gerçek tutar (değişiyorsa)</div><input id="billMonthInput" inputmode="decimal" placeholder="Boş kalırsa aylık tutar sayılır" value="${taslak?.tutar || duz?.tutarlar?.[mk] || ""}" />` : ""}
+        <button class="btn btn-green" onclick="addBill()">${duz ? "Değişikliği Kaydet" : "Kaydet"}</button>
       </div>
 
       <div class="card">
@@ -552,10 +615,10 @@ export function renderEv() {
                 <button class="check-btn ${isPaid ? 'done' : ''}">✓</button>
                 <div style="min-width:0;">
                   <div class="${isPaid ? 'strike' : ''}" style="font-weight:600;font-size:14px;">${escapeHtml(b.name)}</div>
-                  <div class="muted">${escapeHtml(b.kind)} • Her ayın ${b.dueDay}. günü</div>
+                  <div class="muted">${escapeHtml(b.kind)} • Her ayın ${b.dueDay}. günü${b.sonAy ? ` • ${kalanTaksit(b, mk) ? `${kalanTaksit(b, mk)} taksit kaldı` : "bitti 🎉"}` : ""}</div>
                 </div>
               </div>
-              <span class="badge ${isPaid ? 'green' : 'amber'}">${b.amount ? b.amount.toLocaleString("tr-TR") + " ₺" : "-"}</span>
+              <span class="badge ${isPaid ? 'green' : 'amber'}">${faturaTutari(b, mk) ? faturaTutari(b, mk).toLocaleString("tr-TR") + " ₺" : "-"}</span>
               <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editBill(${b.id})">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="deleteBill(${b.id})">✕</button>
             </div>`;
@@ -575,6 +638,13 @@ export function renderEv() {
     const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
 
     box.innerHTML = `
+      <div class="card">
+        <div class="row" style="gap:6px;">
+          <input id="hizliHarcama" placeholder="Hızlı ekle: kahve 180" enterkeyhint="done" style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')addQuickExpense()" />
+          <button class="btn btn-sm btn-green" onclick="addQuickExpense()">Ekle</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div>
@@ -652,57 +722,25 @@ export function renderEv() {
 
       ${monthExp.length ? `
       <div class="card">
-        <div style="font-weight:700;margin-bottom:6px;">İşlemler (${monthExp.length})</div>
+        <div style="font-weight:700;margin-bottom:6px;">İşlemler (${monthExp.length}) <span class="muted" style="font-weight:400;font-size:11px;">kategori için dokun</span></div>
         ${monthExp.slice(0, 60).map(e => {
           const meta = catMeta(e.category);
           return `
-            <div class="list-item">
-              <div style="min-width:0;flex:1;">
+            <div class="list-item" data-kayit="harcama-${e.id}" style="flex-wrap:wrap;">
+              <div style="min-width:0;flex:1;cursor:pointer;" role="button" title="Kategorisini değiştir" onclick="toggleExpenseCategory(${e.id})">
                 <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${meta.icon} ${escapeHtml(e.merchant)}</div>
                 <div class="muted" style="font-size:11px;">${formatShortDate(e.date)} • ${escapeHtml(e.category)}${e.owner ? ` • ${escapeHtml(e.owner)}` : ""}</div>
               </div>
               <span class="badge amber">${Number(e.amount).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</span>
               <button class="btn btn-xs btn-ghost" onclick="deleteExpenseItem(${e.id})">✕</button>
+              ${acikHarcama === e.id ? `<div class="chip-row" style="flex-basis:100%;flex-wrap:wrap;margin:8px 0 0;">${EXPENSE_CATS.map((c, i) => `<button class="chip ${c.id === e.category ? "active" : ""}" onclick="setExpenseCategory(${e.id},${i})">${c.icon} ${c.id}</button>`).join("")}</div>` : ""}
             </div>`;
         }).join("")}
       </div>` : ""}`;
   } else if (currentEvTab === "arac") {
-    const items = activeVehicleItems().sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""));
-    box.innerHTML = `
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">🚗 Araç Takibi & Geri Sayım Ekle</div>
-        <select id="vehTypeSelect">
-          <option value="TÜVTÜRK Muayene">🔧 TÜVTÜRK Muayene</option>
-          <option value="Trafik Sigortası">🛡️ Trafik Sigortası</option>
-          <option value="Kasko">🚘 Kasko</option>
-          <option value="Periyodik Bakım">🛢️ Periyodik Bakım</option>
-          <option value="MTV Ödemesi">📄 MTV Ödemesi</option>
-          <option value="Lastik Değişimi">🛞 Lastik Değişimi</option>
-        </select>
-        <div class="grid-2" style="gap:8px;">
-          <div><div class="muted">Son Tarih</div><input id="vehDateInput" type="date" value="${todayISO()}" /></div>
-          <div><div class="muted">Not / Plaka / Firma</div><input id="vehNoteInput" placeholder="Örn. 06 ABC 123, Allianz" /></div>
-        </div>
-        <button class="btn btn-amber" onclick="addVehicleItem()">Geri Sayım Ekle</button>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:10px;">⏳ Yaklaşan Araç Tarihleri (${items.length})</div>
-        ${items.length ? items.map(v => {
-          const d = daysUntil(v.dueDate);
-          const cls = d != null && d <= 10 ? "urgent" : d != null && d <= 30 ? "soon" : "";
-          const dayLabel = d == null ? "-" : d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "BUGÜN" : `${d} gün`;
-          return `
-            <div class="countdown-card ${cls}" data-kayit="arac-${v.id}">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:14px;">${escapeHtml(v.type)}</div>
-                <div class="muted">${formatShortDate(v.dueDate)}${v.note ? ` • ${escapeHtml(v.note)}` : ""}</div>
-              </div>
-              <div class="countdown-days">${dayLabel}</div>
-              <button class="btn btn-xs btn-ghost" onclick="deleteVehicleItem(${v.id})">✕</button>
-            </div>`;
-        }).join("") : `<div class="muted">Henüz araç muayene, sigorta veya kasko kaydı eklenmedi.</div>`}
-      </div>`;
+    aracKancasi(() => { if (currentEvTab === "arac") renderEv(); });
+    box.innerHTML = aracHtml();
+    aracYerlestir();
   } else if (currentEvTab === "radar") {
     box.innerHTML = renderPriceRadarTab();
   } else if (currentEvTab === "akilli") {
@@ -759,12 +797,14 @@ Kurallar:
     const merchant = String(parsed.merchant || "Market Fişi").trim();
     const date = parseTrDate(parsed.date) || todayISO();
     const total = Number(parsed.total);
-    const category = EXPENSE_CATS.some(c => c.id === parsed.category) ? parsed.category : "Market";
+    const category = ogrenilenKategori(merchant) || (EXPENSE_CATS.some(c => c.id === parsed.category) ? parsed.category : "Market");
 
     // 1. Add to expenses (with dedup)
     if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
     const now = Date.now();
-    state.shared.expenses.unshift({
+    const kayitli = ayniAlisveris(date, total, merchant, "Fiş AI")
+      || activeExpenses().find(e => expenseFingerprint(e.date, e.amount, e.merchant) === expenseFingerprint(date, total, merchant));
+    if (!kayitli) state.shared.expenses.unshift({
       id: now,
       updatedAt: now,
       date,
@@ -804,7 +844,7 @@ Kurallar:
     renderEv();
     onAfterReceiptHook();
     const extraMsg = checkedCount > 0 ? ` • Listeden ${checkedCount} ürün ✓ işaretlendi!` : "";
-    showToast(`🧾 ${merchant} (${Math.round(total).toLocaleString("tr-TR")} ₺) kaydedildi${extraMsg}`, { type: "success", duration: 4800 });
+    showToast(`🧾 ${merchant} (${Math.round(total).toLocaleString("tr-TR")} ₺) ${kayitli ? "zaten kayıtlı, ikinci kez eklenmedi" : "kaydedildi"}${extraMsg}`, { type: "success", duration: 4800 });
   } catch (e) {
     expenseImportBusy = false;
     renderEv();
@@ -966,7 +1006,6 @@ SADECE geçerli bir JSON nesnesi döndür (başka metin ekleme):
       "name": "Tam marka ve model adı (örn: Dyson V15 Detect Absolute)",
       "brand": "Marka",
       "specs": "Kısa ayırt edici teknik özellikler (örn: 240 AW • Lazer başlık • 60 dk)",
-      "estPriceTL": 28500,
       "wikiQuery": "İngilizce görsel arama terimi (örn: Dyson V15 vacuum cleaner)",
       "akakceQuery": "Akakçe arama terimi (örn: Dyson V15 Detect Absolute)",
       "categoryIcon": "🎧"
@@ -974,7 +1013,6 @@ SADECE geçerli bir JSON nesnesi döndür (başka metin ekleme):
   ]
 }
 Kurallar:
-- estPriceTL: Türkiye tahmini güncel piyasa fiyatı (sadece tam sayı, TL).
 - wikiQuery: Wikimedia/Wikipedia'da ürünün fotoğrafını bulabilecek temiz İngilizce ürün adı.
 - En fazla 4 aday döndür.`;
 
@@ -989,7 +1027,6 @@ Kurallar:
         name: String(c.name || query).trim(),
         brand: String(c.brand || "").trim(),
         specs: String(c.specs || "").trim(),
-        estPriceTL: Number(c.estPriceTL) || 0,
         akakceQuery: String(c.akakceQuery || c.name || query).trim(),
         categoryIcon: String(c.categoryIcon || "🏷️"),
         image: img
@@ -1038,7 +1075,7 @@ export function selectProductCandidate(idx) {
     name: c.name,
     specs: c.specs,
     targetPrice: targetNum,
-    estPrice: c.estPriceTL || 0,
+    estPrice: 0,
     image: c.image || "",
     categoryIcon: c.categoryIcon || "🏷️",
     akakceQuery: c.akakceQuery || c.name,
@@ -1177,7 +1214,6 @@ function renderPriceRadarTab() {
                      <div style="font-weight:700;font-size:13.5px;line-height:1.25;">${escapeHtml(c.name)}</div>
                      ${c.specs ? `<div class="muted" style="font-size:11.5px;margin-top:2px;line-height:1.3;">${escapeHtml(c.specs)}</div>` : ""}
                      <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;">
-                       ${c.estPriceTL ? `<span class="badge cyan" style="font-size:11px;">~${Number(c.estPriceTL).toLocaleString("tr-TR")} ₺</span>` : ""}
                        <a href="${akUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost" style="text-decoration:none;">🔗 Akakçe</a>
                        <button class="btn btn-xs btn-green" style="margin-left:auto;" onclick="selectProductCandidate(${idx})">🎯 Bunu Takip Et</button>
                      </div>
@@ -1221,7 +1257,7 @@ function renderPriceRadarTab() {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center;">
                   ${curPrice > 0
                     ? `<span class="badge ${hitTarget ? "green" : "cyan"}">${curPrice.toLocaleString("tr-TR")} ₺</span>`
-                    : (item.estPrice ? `<span class="badge">~${Number(item.estPrice).toLocaleString("tr-TR")} ₺ (tarama bekleniyor)</span>` : `<span class="badge">Tarama bekleniyor</span>`)}
+                    : `<span class="badge">Tarama bekleniyor</span>`}
                   ${target > 0 ? `<span class="badge amber">🎯 Hedef: ${target.toLocaleString("tr-TR")} ₺</span>` : ""}
                   ${hitTarget ? `<span class="badge green">🔥 Hedef Altı!</span>` : ""}
                   ${isDip ? `<span class="badge purple">🏆 Tarihi Dip</span>` : ""}
@@ -1250,8 +1286,8 @@ function renderPriceRadarTab() {
       </div>
       <textarea id="radarQueryInput" rows="2" placeholder="Örn: Dyson V15 Detect Absolute kablosuz dikey süpürge veya Sony WH-1000XM5 siyah kulaklık...">${escapeHtml(radarLastQuery)}</textarea>
       <div class="row" style="gap:8px;margin-top:8px;">
-        <input id="radarTargetInput" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺, opsiyonel)" style="flex:1;margin:0;" />
-        <button class="btn btn-purple" style="white-space:nowrap;" onclick="searchProductCandidates()">🔍 Resimli Bul</button>
+        <input id="radarTargetInput" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺)" style="flex:1;min-width:0;margin:0;" />
+        <button class="btn btn-purple" style="width:auto;flex-shrink:0;white-space:nowrap;" onclick="searchProductCandidates()">🔍 Resimli Bul</button>
       </div>
       <div style="margin-top:8px;display:flex;justify-content:flex-end;">
         <button class="btn btn-xs btn-ghost" onclick="toggleManualRadarForm()">${radarShowManual ? "▲ Manuel Formu Kapat" : "+ Direkt Link / Manuel Ekle"}</button>
@@ -1277,21 +1313,18 @@ function renderPriceRadarTab() {
 function renderSixMonthCashflowCard() {
   const bills = activeBills();
   const now = new Date();
-  const fixedMonthly = bills.filter(b => !b.installmentTotal || Number(b.installmentTotal) <= 0)
-    .reduce((s, b) => s + (Number(b.amount) || 0), 0);
-  const instBills = bills.filter(b => Number(b.installmentTotal) > 0);
+  const sabitler = bills.filter(b => !b.sonAy), instBills = bills.filter(b => b.sonAy);
   const months = [];
   const trMonths = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
   for (let i = 0; i < 6; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
     let instSum = 0;
     let activeInstCount = 0;
+    const ay = ayKaydir(currentMonthKey(), i), fixedMonthly = sabitler.reduce((t, b) => t + faturaTutari(b, ay), 0);
     instBills.forEach(b => {
-      const rem = Math.max(0, (Number(b.installmentTotal) || 0) - (Number(b.installmentPaid) || 0));
-      if (i < rem) {
-        instSum += Number(b.amount) || 0;
-        activeInstCount++;
-      }
+      if (ay > b.sonAy || (b.ilkAy || "") > ay) return;
+      instSum += faturaTutari(b, ay);
+      activeInstCount++;
     });
     months.push({
       label: trMonths[d.getMonth()],
@@ -1342,4 +1375,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.47.0";
+export * from "./akilliev.js?v=8.59.0";

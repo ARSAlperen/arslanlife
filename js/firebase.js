@@ -41,9 +41,9 @@ async function ensureFirebaseSdk() {
 }
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
-  mergeById, mergeDateMap
-} from "./state.js?v=8.47.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.47.0";
+  mergeById, mergeDateMap, mekanDuzelt, merakTasi
+} from "./state.js?v=8.59.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.59.0";
 
 let db = null;
 let authUid = "";
@@ -181,11 +181,27 @@ export function akisOrtakBirlestir(a, b) {
   return l.filter(x => { const k = kalici[x.tur] ? x.tur : "gunluk"; return (say[k] = (say[k] || 0) + 1) <= (kalici[k] || 90); });
 }
 
+// Haftalık nabız kişi kişi birleşir: iki telefon aynı anda yazsa da iki cevap da kalır.
+export function nabizBirlestir(yerel, bulut) {
+  const haftalar = new Map();
+  for (const r of [...(yerel || []), ...(bulut || [])]) {
+    if (!r?.week || r.deleted) continue;
+    const h = haftalar.get(r.week);
+    if (!h) { haftalar.set(r.week, { ...r, entries: { ...(r.entries || {}) } }); continue; }
+    for (const [kisi, e] of Object.entries(r.entries || {})) {
+      if (!h.entries[kisi] || (e.ts || 0) > (h.entries[kisi].ts || 0)) h.entries[kisi] = e;
+    }
+    if (String(r.id) < String(h.id)) h.id = r.id;
+    h.updatedAt = Math.max(Number(h.updatedAt) || 0, Number(r.updatedAt) || 0);
+  }
+  return [...haftalar.values()].sort((a, b) => (a.week < b.week ? 1 : -1));
+}
+
 function mergeSharedPayload(cloudData) {
   if (!cloudData || typeof cloudData !== "object") return;
   if (Array.isArray(cloudData.places)) {
     state.places = mergeById(state.places, cloudData.places).map(p => ({
-      ...p,
+      ...mekanDuzelt(p),
       status: p.status === "wishlist" ? "wishlist" : "visited"
     }));
   }
@@ -231,6 +247,7 @@ function mergeSharedPayload(cloudData) {
   }
   // Yemek planı tek parça kayıttır: son değiştiren geçerlidir.
   if ((Number(cs.yemekPlani?.updatedAt) || 0) > (Number(state.shared.yemekPlani?.updatedAt) || 0)) state.shared.yemekPlani = cs.yemekPlani;
+  if ((Number(cs.aracKm?.updatedAt) || 0) > (Number(state.shared.aracKm?.updatedAt) || 0)) state.shared.aracKm = cs.aracKm;
   // Eski kayıtların bir kısmında updatedAt yok: zamanı diğer alanlardan okunur, yoksa en eski sayılır.
   const zamanli = (arr) => (Array.isArray(arr) ? arr : []).map(x => (x && !x.updatedAt ? { ...x, updatedAt: Number(x.ts || x.addedAt || x.createdAt) || Date.parse(x.ts) || 1 } : x));
   const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));
@@ -273,14 +290,14 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
   state.shared.tarifler = mergeById(state.shared.tarifler || [], cs.tarifler || []);
   state.shared.medicines = mergeById(state.shared.medicines || [], cs.medicines || []);
   state.shared.plants = mergeById(state.shared.plants || [], cs.plants || []);
-  state.shared.couplePulses = mergeById(state.shared.couplePulses || [], cs.couplePulses || []);
+  state.shared.couplePulses = nabizBirlestir(state.shared.couplePulses, cs.couplePulses);
   state.shared.treasureHunts = mergeById(state.shared.treasureHunts || [], cs.treasureHunts || []);
   if (Array.isArray(cs.billWheelPeople) && cs.billWheelPeople.length) {
     state.shared.billWheelPeople = [...new Set([...(state.shared.billWheelPeople || []), ...cs.billWheelPeople])];
@@ -300,6 +317,12 @@ function mergeSharedPayload(cloudData) {
     if (cloudTs >= localTs) state.shared.parkingPin = cs.parkingPin;
   }
 
+  for (const alan of ["reyonlar", "harcamaTurleri"]) {
+    if (!cs[alan] || typeof cs[alan] !== "object") continue;
+    const l = { ...(state.shared[alan] || {}) };
+    Object.entries(cs[alan]).forEach(([k, v]) => { if (v?.r && (v.t || 0) >= (l[k]?.t || 0)) l[k] = v; });
+    state.shared[alan] = l;
+  }
   if (Array.isArray(cs.frequent)) {
     const freqMap = new Map();
     [...(state.shared.frequent || []), ...cs.frequent].forEach(f => {
@@ -458,6 +481,12 @@ async function flushPersonalNow() {
     saveLocal();
     return { ok: false, error: "Çevrimdışı" };
   }
+  // Profil yeni değişti ve bulut kaydı daha okunmadı: boş kayıt öbür kişinin verisinin üstüne yazılmasın.
+  if (state.meta.profilBekliyor) {
+    state.meta.dirtyPersonal = true;
+    saveLocal();
+    return { ok: false, error: "Profil buluttan okunuyor, birazdan tekrar dene." };
+  }
   const room = getRoomCode();
   const profileId = state.config.profile || "alperen";
   const now = Date.now();
@@ -482,7 +511,8 @@ async function flushPersonalNow() {
       bottomTabs: state.config.bottomTabs,
       hiddenModules: state.config.hiddenModules || [],
       appIcon: state.config.appIcon || "japonya",
-      ntfyTopic: state.config.ntfyTopic || "",
+      // Bildirimi kapatan telefonun kanalı buluta boş gider: sunucu ve eş de göndermez.
+      ntfyTopic: state.config.ntfyEnabled === false ? "" : state.config.ntfyTopic || "",
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     };
@@ -641,11 +671,14 @@ export async function initFirebase() {
 
     const profileCb = (snap) => {
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (snap.metadata?.fromCache && !snap.exists() && state.meta.profilBekliyor) return;
+      const profilYeni = Boolean(state.meta.profilBekliyor);
+      state.meta.profilBekliyor = "";
       if (snap.exists()) {
         const data = snap.data();
         const cloudTs = data.updatedAt || 0;
         const localTs = state.meta.personalUpdatedAt || 0;
-        if (cloudTs > localTs || !profileSyncReady) {
+        if (cloudTs > localTs || !profileSyncReady || profilYeni) {
           if (data.spor) {
             const cloudNut = data.spor.nutrition || {};
             const yerelNut = state.spor?.nutrition || {};
@@ -702,7 +735,9 @@ export async function initFirebase() {
           if (data.ps5 && typeof data.ps5 === "object") {
             state.ps5 = {
               games: Array.isArray(data.ps5.games) ? data.ps5.games : [],
-              ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : []
+              ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : [],
+              releases: Array.isArray(data.ps5.releases) ? data.ps5.releases : (state.ps5?.releases || []),
+              oynanan: Array.isArray(data.ps5.oynanan) ? data.ps5.oynanan : (state.ps5?.oynanan || [])
             };
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;
@@ -717,6 +752,7 @@ export async function initFirebase() {
               topic: String(data.curiosity.topic || "Karışık")
             };
           }
+          if (merakTasi()) state.meta.dirtyPersonal = true;
           if (data.ntfyTopic && !state.config.ntfyTopic) state.config.ntfyTopic = data.ntfyTopic;
           if (data.appIcon === "japonya" || data.appIcon === "retro") {
             state.config.appIcon = data.appIcon;

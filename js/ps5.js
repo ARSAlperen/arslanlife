@@ -1,7 +1,8 @@
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.47.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.47.0";
+import { internetteAra } from "./internet.js?v=8.59.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.59.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.59.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -31,6 +32,7 @@ function ensurePs5State() {
   if (!Array.isArray(state.ps5.games)) state.ps5.games = [];
   if (!Array.isArray(state.ps5.ignored)) state.ps5.ignored = [];
   if (!Array.isArray(state.ps5.releases)) state.ps5.releases = [];
+  if (!Array.isArray(state.ps5.oynanan)) state.ps5.oynanan = [];
   return state.ps5;
 }
 
@@ -161,6 +163,17 @@ function getDealEndBadge(d) {
   }
 }
 
+// Sahip olunan oyunların serisinden olan, tarihi dipteki ve çok inen oyunlar öne gelir.
+const GENEL_SOZ = new Set(["game", "games", "world", "star", "super", "dead", "dark", "last", "legend", "legends", "marvel", "marvels", "tales", "shadow", "metal", "black", "great", "between"]);
+function sanaGoreBes(deals, sahip) {
+  const kok = (ad) => { const l = normTitle(ad).split(" ").filter(x => !/^(the|a|an|of|s|\d+)$/.test(x)); return GENEL_SOZ.has(l[0]) ? l.slice(0, 2).join(" ") : l[0] || ""; };
+  const seriler = new Map(sahip.map(o => [kok(o), o]).filter(([k]) => k.length > 3));
+  return deals.map(d => {
+    const seri = seriler.get(kok(d.name)), p = (seri ? 4 : 0) + (d.isAllTimeLow ? 1.5 : 0) + Math.min(1, (d.discountPct || 0) / 100);
+    return { d, p, neden: [seri ? `${seri} sende var` : "", d.isAllTimeLow ? "en düşük fiyatında" : `%${d.discountPct} indirimli`].filter(Boolean).join(", ") };
+  }).sort((a, b) => b.p - a.p).slice(0, 5);
+}
+
 export async function loadPs5Deals(force = false) {
   if (!isPs5EnabledForProfile()) return;
   if (ps5DealsLoading) return;
@@ -205,6 +218,34 @@ export function setPs5Tab(tab) {
   if (!ps5DealsLoaded) loadPs5Deals(false);
 }
 
+let tarihAraniyor = false;
+// Çıkış tarihini internette arar ve kutuya yazar; kaydetmeden önce kişi görür.
+// Cevaptaki ilk kesin gün: "2027-03-19" ya da "19 Mart 2027". Yalnız ay ya da yıl varsa boş döner.
+const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
+export function tarihBul(metin) {
+  const s = String(metin || "").toLocaleLowerCase("tr-TR");
+  const m = s.match(new RegExp(`(20\\d{2})-(\\d{2})-(\\d{2})|(\\d{1,2})\\s+(${AYLAR.join("|")})\\s+(20\\d{2})`));
+  if (!m) return null;
+  return m[1] ? [m[1], m[2], m[3]] : [m[6], String(AYLAR.indexOf(m[5]) + 1).padStart(2, "0"), m[4].padStart(2, "0")];
+}
+
+export async function findPs5ReleaseDate() {
+  const ad = (document.getElementById("ps5RelName")?.value || "").trim();
+  if (!ad || tarihAraniyor) { if (!ad) showToast("Önce oyunun adını yaz.", { type: "error" }); return; }
+  const dugme = document.getElementById("ps5RelBul");
+  tarihAraniyor = true;
+  if (dugme) dugme.textContent = "⏳ Aranıyor...";
+  try {
+    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`);
+    const t = /^\W*yok\b/i.test(r.metin) ? null : tarihBul(r.metin);
+    if (!t) { showToast(`${ad} için kesin çıkış günü bulamadım.`, { duration: 4000 }); return; }
+    const kutu = document.getElementById("ps5RelDate");
+    if (kutu) kutu.value = t.join("-");
+    showToast(`${ad}: ${t[2]}.${t[1]}.${t[0]}${r.kaynak?.[0]?.ad ? ` (${r.kaynak[0].ad})` : ""}. Doğruysa ekle.`, { type: "success", duration: 6000 });
+  } catch (e) { showToast(e.message || "Tarih bulunamadı.", { type: "error" }); }
+  finally { tarihAraniyor = false; const b = document.getElementById("ps5RelBul"); if (b) b.textContent = "🔎 Tarihi bul"; }
+}
+
 export function addPs5Release() {
   const name = (document.getElementById("ps5RelName")?.value || "").trim();
   const date = (document.getElementById("ps5RelDate")?.value || "").trim();
@@ -236,7 +277,7 @@ export function setPs5DealFilter(f) {
 
 export function setPs5DealSearch(val) {
   ps5DealSearch = val || "";
-  renderPs5();
+  odakKoruyarak(renderPs5);
 }
 
 export function togglePs5HideAddOns() {
@@ -398,6 +439,40 @@ export function editPs5Game(id) {
   showToast("Oyun güncellendi.", { type: "success" });
 }
 
+// ---- şu an oynuyorum: ps5.oynanan [{ id, ad, basladi, not, durum: "" | "bitti" | "birakti", bitis }] ----
+export const ps5Oynanan = () => (state.ps5?.oynanan || []).filter(o => o?.ad && !o.durum);
+const oynaKaydet = () => { saveLocal(); pushPersonalToCloud(); onHomeRefresh(); renderPs5(); };
+export function ps5Oyna(ad = document.getElementById("ps5OynaYaz")?.value || "") {
+  ad = String(ad).trim().slice(0, 80);
+  if (!ad) { showToast("Oyunun adını yaz."); return; }
+  const ps = ensurePs5State();
+  if (ps5Oynanan().some(o => normTitle(o.ad) === normTitle(ad))) { showToast(`"${ad}" zaten oynadıkların arasında.`); return; }
+  ps.oynanan.unshift({ id: Date.now(), ad, basladi: todayISO(), not: "", durum: "" });
+  document.activeElement?.blur?.();
+  oynaKaydet();
+}
+export function ps5OynaNot(id) {
+  const o = ensurePs5State().oynanan.find(x => x.id === id), y = o ? prompt(`${o.ad}: nerede kaldın?`, o.not || "") : null;
+  if (y === null) return;
+  o.not = y.trim().slice(0, 160);
+  oynaKaydet();
+}
+export function ps5OynaBitir(id, durum) {
+  const o = ensurePs5State().oynanan.find(x => x.id === id);
+  if (!o) return;
+  Object.assign(o, { durum: durum === "bitti" ? "bitti" : "birakti", bitis: todayISO() });
+  oynaKaydet();
+  showToast(o.durum === "bitti" ? `🏆 ${o.ad} bitti, eline sağlık.` : `${o.ad} kenara kondu.`, { undoLabel: "Geri Al", onUndo: () => { Object.assign(o, { durum: "", bitis: "" }); oynaKaydet(); } });
+}
+function oynananHtml(sahip) {
+  const l = ps5Oynanan(), biten = (state.ps5.oynanan || []).filter(o => o.durum === "bitti").length;
+  const gun = (o) => Math.max(0, Math.round((Date.parse(todayISO()) - Date.parse(o.basladi)) / 86400000));
+  return `<div class="card"><div class="row"><div style="font-weight:700;">🎮 Şu an oynuyorum</div>${biten ? `<span class="muted">${biten} oyun bitti</span>` : ""}</div>
+    ${l.map(o => `<div class="hd-satir" data-kayit="oyna-${o.id}"><span onclick="ps5OynaNot(${o.id})">${escapeHtml(o.ad)}<small>${gun(o) ? `${gun(o)} gündür` : "Bugün başladın"} • ${o.not ? escapeHtml(o.not) : "Nerede kaldığını yaz"}</small></span><button class="btn btn-sm btn-green" onclick="ps5OynaBitir(${o.id}, 'bitti')">Bitti</button><button class="btn btn-sm btn-ghost" onclick="ps5OynaBitir(${o.id}, 'birakti')">Bıraktım</button></div>`).join("")}
+    <div class="row" style="gap:8px;margin-top:10px;"><input id="ps5OynaYaz" list="ps5Sahip" placeholder="${l.length ? "Bir oyun daha" : "Hangi oyundasın?"}" style="margin:0;flex:1;" enterkeyhint="done" onkeydown="if(event.key==='Enter')ps5Oyna()" /><button class="btn btn-sm btn-purple" onclick="ps5Oyna()">Başladım</button></div>
+    <datalist id="ps5Sahip">${sahip.map(a => `<option value="${escapeHtml(a)}"></option>`).join("")}</datalist></div>`;
+}
+
 export function togglePs5Owned(id) {
   const ps = ensurePs5State();
   const g = ps.games.find(x => x.id === id);
@@ -515,11 +590,11 @@ SADECE şu JSON formatında yanıt ver:
     const tasteSummary = (!Array.isArray(parsed) && parsed.tasteSummary) ? String(parsed.tasteSummary) : "";
 
     // Strict client-side exclusion so already-owned/played/ignored games NEVER appear
-    const wantedNorm = new Set(wanted.map(normalizeTitle));
+    const wantedNorm = new Set(wanted.map(normTitle));
     const filtered = rawList.filter(g => {
       if (!g || !g.name) return false;
-      if (isGameOwned(g.name) || isGameIgnored(g.name)) return false;
-      if (wantedNorm.has(normalizeTitle(g.name))) return false;
+      if (isDealOwned(g.name, ownedAll) || isDealIgnored(g.name, ignored)) return false;
+      if (wantedNorm.has(normTitle(g.name))) return false;
       return true;
     }).slice(0, 5);
 
@@ -527,9 +602,9 @@ SADECE şu JSON formatında yanıt ver:
 
     const deals = ps5DealsData.deals || [];
     const findLiveDeal = (name) => {
-      const n = normalizeTitle(name);
+      const n = normTitle(name);
       return deals.find(d => {
-        const dn = normalizeTitle(d.name);
+        const dn = normTitle(d.name);
         return dn === n || (n.length >= 6 && (dn.includes(n) || n.includes(dn)));
       });
     };
@@ -593,7 +668,7 @@ export function renderPs5() {
       const hitTarget = deal && g.targetPrice > 0 && deal.discountedPrice != null && deal.discountedPrice <= g.targetPrice;
       const storeUrl = deal?.url || `https://store.playstation.com/tr-tr/search/${encodeURIComponent(g.name)}`;
       return `
-        <div class="card" style="${hitTarget ? "border-color:rgba(16,185,129,0.65);background:rgba(16,185,129,0.09);" : ""}">
+        <div class="card" data-kayit="oyun-${g.id}" style="${hitTarget ? "border-color:rgba(16,185,129,0.65);background:rgba(16,185,129,0.09);" : ""}">
           <div style="display:flex;gap:12px;align-items:flex-start;">
             ${deal?.cover ? `<a href="${escapeHtml(storeUrl)}" target="_blank"><img src="${escapeHtml(deal.cover)}" alt="" style="width:60px;height:60px;border-radius:12px;object-fit:cover;flex-shrink:0;" /></a>` : `<div style="width:60px;height:60px;border-radius:12px;background:rgba(59,130,246,0.18);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🎮</div>`}
             <div style="flex:1;min-width:0;">
@@ -627,6 +702,7 @@ export function renderPs5() {
     };
 
     box.innerHTML = `
+      ${oynananHtml(allOwned)}
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div style="font-weight:700;">🎯 PS5 Oyun Radarına Ekle</div>
@@ -653,7 +729,7 @@ export function renderPs5() {
           </div>
         </div>
         ${manualOwned.length ? manualOwned.map(g => `
-          <div class="list-item">
+          <div class="list-item" data-kayit="oyun-${g.id}">
             <span style="font-size:13px;">✅ ${escapeHtml(g.name)}</span>
             <div style="display:flex;gap:5px;">
               <button class="btn btn-xs btn-ghost" onclick="togglePs5Owned(${g.id})">Geri Al</button>
@@ -694,6 +770,10 @@ export function renderPs5() {
       if (ps5DealFilter === "1000" && (d.discountedPrice == null || d.discountedPrice > 1000)) return false;
       return true;
     });
+
+    // Süzgeçsiz bakışta en uygun beşi başta, nedeniyle birlikte.
+    const bes = ps5DealFilter === "Tümü" && !q && filtered.length > 8 ? sanaGoreBes(filtered, allOwned) : [];
+    if (bes.length) filtered.splice(0, filtered.length, ...bes.map(x => x.d), ...filtered.filter(d => !bes.some(x => x.d === d)));
 
     const hideSummary = [];
     if (hiddenOwnedCount) hideSummary.push(`${hiddenOwnedCount} sahip olduğun`);
@@ -738,11 +818,13 @@ export function renderPs5() {
           <div class="muted" style="line-height:1.5;">
             GitHub depona yükledikten sonra <b>GitHub → Actions → PS5 TR Fiyat Güncelle → Run workflow</b> butonuna bir kez basman yeterli. Sonrasında her gün 10:00 ve 20:00'de otomatik güncellenir.
           </div>
-        </div>` : filtered.slice(0, 50).map(d => {
+        </div>` : filtered.slice(0, 50).map((d, sira) => {
           const inList = ps.games.some(g => !g.owned && normTitle(g.name) === normTitle(d.name));
           const encName = encodeURIComponent(d.name);
           const endBadge = getDealEndBadge(d);
           return `
+            ${bes.length && sira === 0 ? `<div style="font-weight:700;font-size:13.5px;margin:4px 2px 8px;">🎯 Sana göre beş tanesi</div>` : bes.length && sira === bes.length ? `<div style="font-weight:700;font-size:13.5px;margin:14px 2px 8px;">Diğer indirimler</div>` : ""}
+            ${bes[sira] ? `<div class="muted" style="font-size:11.5px;margin:0 2px 4px;">${escapeHtml(bes[sira].neden)}</div>` : ""}
             <div class="card" style="padding:12px;">
               <div style="display:flex;gap:10px;align-items:center;">
                 <a href="${escapeHtml(d.url)}" target="_blank" style="flex-shrink:0;">
@@ -787,6 +869,7 @@ export function renderPs5() {
           <input id="ps5RelDate" type="date" style="margin:0;font-size:13px;" />
           <input id="ps5RelNote" placeholder="Not (örn: Day 1, İndirim bekle)" style="margin:0;font-size:13px;" />
         </div>
+        <button id="ps5RelBul" class="btn btn-sm btn-ghost" style="width:100%;margin-bottom:8px;" onclick="findPs5ReleaseDate()">🔎 Tarihi bul</button>
         <button class="btn btn-purple" style="width:100%;" onclick="addPs5Release()">+ Çıkış Takvimine Ekle</button>
       </div>
       <div class="card">

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.47.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.59.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.47.0 (23 Ara 13:08 — Akıllı ev: yarım saatlik tarama zinciri, kolay anahtar yenileme)";
+export const APP_VERSION = "8.59.0 (23 Ara 18:28 — Hediye defteri, şu an oynadığım oyun, zaman çizgisinde kalp, tek cümle hava)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -20,6 +20,7 @@ export const NAV_MODULES = [
   { id: "akilliev", icon: "🔌", label: "Akıllı Ev" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
   { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
+  { id: "ikimiz", icon: "💞", label: "İkimiz" },
   { id: "hava", icon: "⛅", label: "Hava" },
   { id: "kitap", icon: "📚", label: "Kitaplık" },
   { id: "ps5", icon: "🎮", label: "PS5" }
@@ -100,7 +101,8 @@ export const DEFAULT_STATE = {
   },
   ps5: {
     games: [],
-    ignored: []
+    ignored: [],
+    releases: []
   },
   personalNotes: [],
   personalTasks: [],
@@ -155,6 +157,9 @@ export const DEFAULT_STATE = {
   }
 };
 
+// Etkinlikten aktarılan eski mekanlar tür ve puanı yanlış alana yazıyordu.
+export const mekanDuzelt = (p) => (p.cat || !p.category ? p : { ...p, cat: p.category, rate: p.rate || p.rating, country: p.country || "Türkiye" });
+
 export function normalizeState(saved) {
   const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
   if (!saved || typeof saved !== "object") return base;
@@ -199,7 +204,9 @@ export function normalizeState(saved) {
     },
     ps5: {
       games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
-      ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : []
+      ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : [],
+      releases: Array.isArray(savedPs5.releases) ? savedPs5.releases : [],
+      oynanan: Array.isArray(savedPs5.oynanan) ? savedPs5.oynanan : []
     },
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
@@ -266,7 +273,7 @@ export function normalizeState(saved) {
     merged.spor.targets.Gym = legacyGym > 0 ? legacyGym : 2;
   }
   merged.places = merged.places.map(p => ({
-    ...p,
+    ...mekanDuzelt(p),
     status: p.status === "wishlist" ? "wishlist" : "visited",
     updatedAt: p.updatedAt || p.id || 0
   }));
@@ -298,6 +305,52 @@ export let state = (() => {
 export function replaceState(newState) {
   state = normalizeState(newState);
   saveLocal();
+}
+
+// Merak kartları kalktı: kaydedilen bilgiler Akış'taki Cep Kütüphanem'e taşınır. Taşınan varsa true döner.
+const MERAK_TUR = { Bilim: "bilim", Uzay: "bilim", Tarih: "tarih", Teknoloji: "teknoloji", Ekonomi: "ekonomi" };
+export function merakTasi() {
+  const l = state.curiosity?.favorites || [];
+  if (!l.length) return false;
+  const eski = (state.akis.saved ||= []);
+  l.forEach(k => {
+    const id = `merak_${k.id}`;
+    if (!k.title || eski.some(x => x.id === id)) return;
+    eski.push({ id, category: MERAK_TUR[k.topic] || "ilginc", title: k.title, summary: k.body || "", why: k.takeaway || "", tags: [k.topic].filter(Boolean), source: "Merak kartı", savedAt: Date.parse(k.savedAt || "") || 0 });
+  });
+  state.curiosity = { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" };
+  saveLocal();
+  return true;
+}
+
+export const kisiselVeriVar = () => [state.spor.history, state.spor.weights, state.spor.bodyLogs, state.films, state.music.favorites, state.ps5.games, state.personalNotes, state.personalTasks, state.bloodTests, state.jarvis?.messages, Object.keys(state.spor.nutrition.days || {})].some(l => l?.length);
+
+// Telefon öbür kişinin profiline geçince önceki kişinin kişisel kayıtları karışmasın diye temizlenir; ortak kayıtlar kalır.
+export function profileGec(p) {
+  const bos = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  ["spor", "films", "partnerFilms", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "jarvis", "akis"].forEach(k => { state[k] = bos[k]; });
+  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy"].forEach(k => { delete state[k]; });
+  Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p });
+  Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "" });
+  saveLocal();
+}
+
+// Yedek dosyası WhatsApp'tan ya da postayla gidebilir: anahtar, parola ve kilit bilgisi içine girmez.
+const GIZLI_AYAR = ["firebaseRaw", "authEmail", "authPass", "tmdbKey", "omdbKey", "geminiKey", "ntfyTopic"];
+export function yedekHazirla() {
+  const y = JSON.parse(JSON.stringify(state));
+  GIZLI_AYAR.forEach(k => { delete y.config[k]; });
+  delete y.security;
+  delete y.partnerNtfy;
+  if (y.shared) delete y.shared.ghControlPat;
+  return y;
+}
+// Yüklenen yedek yalnız kayıtları değiştirir; bu telefonun anahtarları, profili ve kilidi yerinde kalır.
+export function yedekYukle(y) {
+  localStorage.setItem("arslanlife_yedek_oncesi", JSON.stringify(state));
+  const ayar = { ...(y.config || {}), profile: state.config.profile, room: state.config.room };
+  GIZLI_AYAR.forEach(k => { ayar[k] = state.config[k]; });
+  replaceState({ ...y, config: ayar, security: state.security });
 }
 
 export function saveLocal() {

@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, sadeYazi } from "./ui.js?v=8.59.0";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -26,26 +26,31 @@ function daysSince(iso) {
   return Math.floor((Date.now() - t) / 86400000);
 }
 
-// Weather-adjusted watering interval using cached Ankara/current weather if available
+// Salon bitkisi kışın yavaşlar, yazın susar. Dışarısı çok sıcak ya da kuruysa ara biraz daha kısalır.
 function getWeatherWaterFactor() {
+  const ay = new Date().getMonth() + 1;
+  let factor = ay <= 2 || ay >= 11 ? 1.25 : ay >= 6 && ay <= 8 ? 0.85 : 1;
+  let note = factor > 1 ? "❄️ Kışın bitkiler yavaşlar, sulama arası uzadı" : factor < 1 ? "☀️ Yazın toprak çabuk kurur, sulama arası kısaldı" : "";
   try {
-    const raw = localStorage.getItem("arslanlife_weather_cache_v1");
-    if (!raw) return { factor: 1, note: "" };
-    const parsed = JSON.parse(raw);
-    const first = Object.values(parsed || {})[0];
-    const temp = Number(first?.data?.current?.temperature_2m);
-    const hum = Number(first?.data?.current?.relative_humidity_2m);
-    if (isNaN(temp)) return { factor: 1, note: "" };
-    if (temp >= 28 || (!isNaN(hum) && hum <= 32)) {
-      return { factor: 0.8, note: `☀️ Sıcak/kuru hava (${Math.round(temp)}°C) → sulama %20 sıklaştırıldı` };
+    const son = Object.values(JSON.parse(localStorage.getItem("arslanlife_weather_cache_v1") || "{}")).sort((a, b) => (b?.fetchedAt || 0) - (a?.fetchedAt || 0))[0];
+    const temp = Number(son?.data?.current?.temperature_2m ?? NaN), hum = Number(son?.data?.current?.relative_humidity_2m ?? NaN);
+    if (factor <= 1 && (temp >= 30 || hum <= 30)) {
+      factor *= 0.85;
+      note = `🥵 Hava çok ${temp >= 30 ? "sıcak" : "kuru"} (${Math.round(temp)}°C, nem %${Math.round(hum)}), sulama arası kısaldı`;
     }
-    if (temp <= 10 || (!isNaN(hum) && hum >= 75)) {
-      return { factor: 1.2, note: `🌧️ Serin/nemli hava (${Math.round(temp)}°C) → sulama %20 esnetildi` };
-    }
-    return { factor: 1, note: `🌤️ Normal hava (${Math.round(temp)}°C)` };
-  } catch {
-    return { factor: 1, note: "" };
-  }
+  } catch {}
+  return { factor, note };
+}
+
+// Kediler için zehirli ve güvenli bilinen salon bitkileri (kaynak: ASPCA listesi). Listede yoksa bilmediğini söyler.
+const KEDI_ZEHIRLI = ["zambak", "lilyum", "lilium", "deve tabani", "monstera", "philodendron", "filodendron", "difenbahya", "dieffenbachia", "potos", "pothos", "epipremnum", "salon sarmasigi", "scindapsus", "baris cicegi", "yelken cicegi", "spathiphyllum", "spatifilyum", "aloe", "drasena", "dracaena", "sansevieria", "pasa kilici", "ficus", "kaucuk", "yesim", "crassula", "zamia", "zamioculcas", "begonya", "begonia", "siklamen", "cyclamen", "acelya", "azalea", "rhododendron", "ortanca", "hydrangea", "lale", "tulipa", "nergis", "narcissus", "sumbul", "hyacinthus", "cycas", "sikas", "kalanso", "kalanchoe", "zakkum", "nerium", "sardunya", "pelargonium", "krizantem", "kasimpati", "chrysanthemum", "alocasia", "alokasya", "caladium", "kaladyum", "hedera", "sarmasik", "schefflera", "seflera", "syngonium", "singonyum", "lavanta", "lavandula"];
+const KEDI_GUVENLI = ["orkide", "phalaenopsis", "calathea", "kalatya", "goeppertia", "kurdele cicegi", "chlorophytum", "ask merdiveni", "nephrolepis", "afrika meneksesi", "saintpaulia", "areka", "areca", "dypsis", "chamaedorea", "haworthia", "peperomia", "pilea", "maranta", "echeveria"];
+function kediDurumu(p) {
+  const ad = ` ${sadeYazi(`${p.name} ${p.species || ""}`)}`;
+  const var_ = (l) => l.some(k => ad.includes(` ${k}`));
+  if (var_(KEDI_ZEHIRLI)) return "zehirli";
+  if (var_(KEDI_GUVENLI)) return "guvenli";
+  return ["zehirli", "guvenli"].includes(p.kedi) ? p.kedi : "";
 }
 
 function resizeImgB64(file, maxDim = 1000) {
@@ -100,6 +105,7 @@ export function addPlantManual() {
     location,
     waterDays,
     lastWatered: today,
+    sulamaSor: true,
     repotMonths,
     lastRepot: today,
     fertDays: 30,
@@ -110,6 +116,7 @@ export function addPlantManual() {
     updatedAt: Date.now()
   });
   plantAddOpen = false;
+  document.activeElement?.blur?.(); // klavye açıkken ekran yenilenmiyor, yeni bitki görünmüyordu
   pushSharedToCloud();
   showToast(`🪴 ${name} bitki listesine eklendi!`, { type: "success" });
   triggerRender();
@@ -137,7 +144,8 @@ Sadece geçerli JSON döndür:
   "repotMonths": 12,
   "fertDays": 30,
   "lightNeed": "Dolaylı parlak ışık",
-  "careTip": "Tek cümlede en kritik bakım kuralı (kedi dostu olup olmadığını da belirt)"
+  "kedi": "zehirli | guvenli | bilinmiyor (kedi bu bitkiyi kemirirse)",
+  "careTip": "Tek cümlede en kritik bakım kuralı"
 }`;
     const res = await callGemini([
       { text: prompt },
@@ -156,6 +164,8 @@ Sadece geçerli JSON döndür:
         location: "Salon",
         waterDays: Math.max(1, Number(p.waterDays) || 7),
         lastWatered: today,
+        sulamaSor: true,
+        kedi: String(p.kedi || "").trim(),
         repotMonths: Math.max(3, Number(p.repotMonths) || 12),
         lastRepot: today,
         fertDays: Math.max(7, Number(p.fertDays) || 30),
@@ -215,12 +225,41 @@ Kısa, net Türkçe yanıt ver:
   }
 }
 
+// Yeni bitkide son sulama sorulur. "Bilmiyorum" denirse bugün toprağına bakılması istenir.
+export function setPlantWatered(plantId, gun) {
+  const p = activePlants().find(x => x.id === plantId);
+  if (!p) return;
+  const once = gun == null ? Math.ceil((p.waterDays || 7) * 1.25) : gun, d = new Date();
+  d.setDate(d.getDate() - once);
+  p.lastWatered = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  p.sulamaSor = false;
+  p.updatedAt = Date.now();
+  pushSharedToCloud();
+  triggerRender();
+}
+
+export function waterAllPlants() {
+  const l = activePlants(), once = l.map(p => [p, p.lastWatered, p.sulamaSor]);
+  l.forEach(p => { p.lastWatered = todayISO(); p.sulamaSor = false; p.updatedAt = Date.now(); });
+  pushSharedToCloud();
+  triggerRender();
+  showToast(`💧 ${l.length} bitkinin hepsi sulandı.`, {
+    type: "success",
+    undo: () => {
+      once.forEach(([p, son, sor]) => { p.lastWatered = son; p.sulamaSor = sor; p.updatedAt = Date.now(); });
+      pushSharedToCloud();
+      triggerRender();
+    }
+  });
+}
+
 export function logPlantAction(plantId, action) {
   const p = (state.shared.plants || []).find(x => x.id === plantId && !x.deleted);
   if (!p) return;
   const today = todayISO();
   if (action === "water") {
     p.lastWatered = today;
+    p.sulamaSor = false;
     showToast(`💧 ${p.name} sulandı!`, { type: "success" });
   } else if (action === "repot") {
     p.lastRepot = today;
@@ -304,7 +343,10 @@ export function renderBitkiPanelHtml() {
         </div>
       ` : ""}
 
+      ${plants.length > 1 ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="waterAllPlants()">💧 Hepsini suladım</button>` : ""}
+
       ${plants.length ? plants.map(p => {
+        const kedi = kediDurumu(p);
         const effWater = Math.max(1, Math.round((p.waterDays || 7) * wf.factor));
         const waterElapsed = daysSince(p.lastWatered);
         const waterRem = effWater - waterElapsed;
@@ -312,8 +354,8 @@ export function renderBitkiPanelHtml() {
         const repotRem = repotDays - daysSince(p.lastRepot);
         const fertRem = (p.fertDays || 30) - daysSince(p.lastFert);
         const waterBadge = waterRem <= 0
-          ? `<span class="pill" style="background:rgba(239,68,68,0.2);color:#fca5a5;">💧 ${waterRem === 0 ? "Bugün Sula!" : Math.abs(waterRem) + "g Gecikti!"}</span>`
-          : `<span class="pill" style="background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${waterRem} gün sonra</span>`;
+          ? `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(239,68,68,0.2);color:#fca5a5;">💧 ${waterRem === 0 ? "Bugün Sula!" : Math.abs(waterRem) + "g Gecikti!"}</span>`
+          : `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${waterRem} gün sonra</span>`;
         const isBusy = plantBusyId === p.id;
         return `
           <div data-kayit="bitki-${p.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${waterRem <= 0 ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:10px;">
@@ -329,6 +371,9 @@ export function renderBitkiPanelHtml() {
               <span class="pill" style="font-size:11px;">🪴 Toprak: ${repotRem <= 0 ? "Değişim zamanı!" : Math.ceil(repotRem / 30) + " ay"}</span>
               <span class="pill" style="font-size:11px;">🧪 Gübre: ${fertRem <= 0 ? "Zamanı geldi" : fertRem + "g"}</span>
             </div>
+            ${kedi === "zehirli" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:7px;">🐈 Kediler için zehirli. Luna ve Ra'nın yetişemeyeceği bir yerde dursun.</div>` : kedi === "guvenli" ? `<div style="font-size:11.5px;color:#6ee7b7;margin-bottom:7px;">🐈 Kediler için zararsız</div>` : ""}
+            ${p.sulamaSor ? `<div style="font-size:12px;margin-bottom:5px;">En son ne zaman suladın?</div>
+            <div class="chip-row" style="margin-bottom:7px;flex-wrap:wrap;">${[["Bugün", 0], ["2-3 gün önce", 3], ["Bir hafta önce", 7], ["Bilmiyorum", null]].map(([ad, g]) => `<button class="chip" onclick="setPlantWatered(${p.id},${g})">${ad}</button>`).join("")}</div>` : ""}
             ${p.careTip ? `<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:7px;">💡 ${escapeHtml(p.careTip)}</div>` : ""}
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-xs btn-cyan" onclick="logPlantAction(${p.id},'water')">💧 Suladım</button>

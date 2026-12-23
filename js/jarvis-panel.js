@@ -1,22 +1,23 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.47.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.47.0";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.47.0";
-import { rutinler } from "./jarvis-ekip.js?v=8.47.0";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.47.0";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.47.0";
-import { randevuHtml } from "./randevu.js?v=8.47.0";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.47.0";
-import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.47.0";
-import { fisiltiHtml } from "./fisilti.js?v=8.47.0";
-import { maceraHtml } from "./macera.js?v=8.47.0";
-import { yerHtml, yerKaydet } from "./yer.js?v=8.47.0";
-import { gelecekVeri } from "./dedektif.js?v=8.47.0";
-import { callGemini } from "./gemini.js?v=8.47.0";
-import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.47.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.47.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.59.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { showToast } from "./ui.js?v=8.59.0";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.59.0";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.59.0";
+import { rutinler } from "./jarvis-ekip.js?v=8.59.0";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.59.0";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.59.0";
+import { randevuHtml } from "./randevu.js?v=8.59.0";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.59.0";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.59.0";
+import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.59.0";
+import { fisiltiHtml } from "./fisilti.js?v=8.59.0";
+import { maceraHtml } from "./macera.js?v=8.59.0";
+import { yerHtml, yerKaydet } from "./yer.js?v=8.59.0";
+import { gelecekVeri } from "./dedektif.js?v=8.59.0";
+import { callGemini } from "./gemini.js?v=8.59.0";
+import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.59.0";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.59.0";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -31,7 +32,7 @@ export function jarvisPanel(ad = "") {
 }
 export function panelHtml() {
   if (!panel) return "";
-  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => fisiltiHtml() + ayrac + surprizHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
+  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => fisiltiHtml() + ayrac + surprizHtml() + ayrac + hediyeHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
   return `<div class="chip-wrap">${Object.entries(SEKME).map(([k, ad]) => `<button class="chip ${panel === k ? "active-cyan" : ""}" onclick="jarvisPanel('${k}')">${ad}</button>`).join("")}</div><div class="jv-panel">${G[panel](j)}</div>`;
 }
 
@@ -114,6 +115,8 @@ export function jarvisSurprizSil(id) {
   showToast("🎁 Silindi.", { undoLabel: "Geri Al", onUndo: () => { const y = ensureJarvisState(); y.surpriz = [s, ...(y.surpriz || [])]; kaydet(); renderJarvis(); } });
 }
 
+hediyeCizimKur(() => renderJarvis());
+export function hediyeDefteriAc(kim) { window.openApp("jarvis"); panel = "surpriz"; sonSekme = "gun"; hediyeKim(kim); setTimeout(() => document.getElementById("hdMetin")?.scrollIntoView({ block: "center" }), 60); }
 const ikimizHtml = () => `${maceraHtml()}${ayrac}<b>🌙 Bu akşam ne yapalım?</b><div class="muted" style="margin:4px 0 8px;">Beş öneri, ikiniz de kaydırın, ortak seçiminiz akşamın planı olsun.</div><button class="btn btn-sm btn-cyan" onclick="aksamAc()">Önerilere bak</button>`;
 export function jarvisFisiltiAc() { window.openApp("jarvis"); panel = "surpriz"; sonSekme = "gun"; renderJarvis(); }
 export function jarvisMaceraAc() { panel = "ikimiz"; sonSekme = "ikimiz"; window.openApp("jarvis"); renderJarvis(); }
@@ -276,6 +279,7 @@ export function jarvisUyariAyar(tur) {
   j.uyariKapali = { ...(j.uyariKapali || {}), [tur]: !j.uyariKapali?.[tur] };
   kaydet();
   renderJarvis();
+  ayarTazele();
   brifingSirala(true).catch(() => {});
 }
 export function jarvisHatirlatmaSil(id) {
@@ -283,6 +287,7 @@ export function jarvisHatirlatmaSil(id) {
   j.hatirlatma = (j.hatirlatma || []).filter(h => h.id !== id);
   kaydet();
   renderJarvis();
+  ayarTazele();
   brifingSirala(true).catch(() => {});
 }
 export function jarvisRutinKaydet() {
@@ -318,6 +323,7 @@ export function jarvisBrifingAyar(alan, deger) {
   if (!brifingAyarYaz(alan, deger)) return;
   kaydet();
   renderJarvis();
+  ayarTazele();
   brifingSirala(true).then(() => pushPersonalToCloud()).catch(() => {});
 }
 function hafizaHtml(j) {
@@ -325,13 +331,16 @@ function hafizaHtml(j) {
     <div class="row" style="gap:6px;margin:8px 0;"><input id="jarvisNotInput" maxlength="200" placeholder="Bilmemi istediğin bir şey yaz" style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')jarvisNotEkle()" /><button class="btn btn-sm btn-cyan" onclick="jarvisNotEkle()">Ekle</button></div>
     ${j.notlar.map(n => `<div class="jv-not"><span>${escapeHtml(n.metin)}</span><button class="btn btn-xs btn-ghost" title="Düzelt" onclick="jarvisNotDuzelt(${n.id})">✏️</button><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisNotSil(${n.id})">🗑️</button></div>`).join("") || `<div class="muted">Henüz not yok. Konuştukça buraya eklerim, sen de silebilirsin.</div>`}`;
 }
+const ayarTazele = () => { const t = document.getElementById("ayarBildirimTur"); if (t?.offsetParent) t.innerHTML = brifingHtml(); };
+// Ayarlar > Bildirim aynı düzeni kullanır.
+export const bildirimAyarHtml = () => brifingHtml();
 function brifingHtml() {
   const a = brifingAyar(), satir = (d, ad) => `<div class="row" style="gap:8px;margin-top:8px;"><span style="flex:1;">${ad}</span>
     <input type="time" value="${a[d]}" style="margin:0;width:112px;" ${a[`${d}Kapali`] ? "disabled" : ""} onchange="jarvisBrifingAyar('${d}', this.value)" />
     <button class="btn btn-xs ${a[`${d}Kapali`] ? "btn-ghost" : "btn-green"}" onclick="jarvisBrifingAyar('${d}Kapali')">${a[`${d}Kapali`] ? "Kapalı" : "Açık"}</button></div>`;
   const sabah = new Date().getHours() < 12, o = brifingHazirla(sabah ? "sabah" : "aksam", todayISO());
   return `    <b>🔔 Bildirimler</b>
-    ${brifingOlur() ? "" : `<div class="muted" style="margin-top:6px;">Bildirim için Ayarlar'da ntfy kanalı yazılı ve bildirimler açık olmalı.</div>`}
+    ${brifingOlur() ? "" : `<div class="muted" style="margin-top:6px;">Bildirim için Ayarlar, Bildirim bölümünde kanal yazılı ve bildirimler açık olmalı.</div>`}
     ${satir("sabah", "☀️ Sabah")}${satir("aksam", "🌙 Akşam")}
     <div style="margin-top:12px;"><b>Kendiliğinden uyarılar</b> <span class="muted">günde en çok 3</span></div>
     <div class="chip-wrap" style="margin-top:6px;">${Object.entries(UYARI_TUR).map(([k, ad]) => `<button class="chip ${state.jarvis.uyariKapali?.[k] ? "" : "active-cyan"}" onclick="jarvisUyariAyar('${k}')">${ad}</button>`).join("")}</div>

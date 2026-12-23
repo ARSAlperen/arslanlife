@@ -1,18 +1,18 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
-import { panelEkle } from "./panel.js?v=8.47.0";
-import { ruhKur } from "./yolculuk.js?v=8.47.0";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.47.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.47.0";
-import { getPendingTasks } from "./liste.js?v=8.47.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.47.0";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.47.0";
-import { gunEkle } from "./brifing.js?v=8.47.0";
-import { simdikiYer } from "./ev-hayat.js?v=8.47.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.47.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { showToast } from "./ui.js?v=8.59.0";
+import { panelEkle } from "./panel.js?v=8.59.0";
+import { ruhKur } from "./yolculuk.js?v=8.59.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.59.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.59.0";
+import { getPendingTasks } from "./liste.js?v=8.59.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.59.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.59.0";
+import { gunEkle, faturaVadesi } from "./brifing.js?v=8.59.0";
+import { simdikiYer } from "./ev-hayat.js?v=8.59.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.59.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -22,7 +22,7 @@ const film = () => getCoupleFilmMatches()[0]?.title || (state.films || []).find(
 const mekan = () => canli(state.places).find(p => p.status === "wishlist")?.name || "";
 const urunler = () => Object.values(state.shared.alisveris || {}).flatMap(l => canli(l).filter(x => !x.done).map(x => x.text));
 const etkinlik = () => canli(state.shared.events).filter(e => e.date >= todayISO()).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`))[0];
-const fatura = () => canli(state.shared.bills).filter(f => !(f.paidMonths || []).includes(todayISO().slice(0, 7))).sort((a, b) => a.dueDay - b.dueDay)[0];
+const fatura = () => canli(state.shared.bills).map(f => ({ ...f, vade: faturaVadesi(f, todayISO()) })).filter(f => f.vade).sort((a, b) => a.vade.kalan - b.vade.kalan)[0];
 
 // ---- birleşimler: her biri { ikon, ad, alt, yap } listesi döndürür ----
 const is = (o) => () => window.jarvisYaptir(o, "");

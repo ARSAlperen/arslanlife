@@ -1,11 +1,11 @@
 import {
-  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml
-} from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
-import { sendNtfy } from "./notify.js?v=8.47.0";
-import { logOlay } from "./olaylar.js?v=8.47.0";
+  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
+} from "./state.js?v=8.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.59.0";
+import { sendNtfy } from "./notify.js?v=8.59.0";
+import { logOlay } from "./olaylar.js?v=8.59.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -64,6 +64,32 @@ function ensureBookPerson(book, who) {
   return book[who];
 }
 
+// Okuma tarihleri: "Okuyorum" deyince başlar, okurken bitirilirse bitiş günü yazılır.
+// Eskiden okunmuş bir kitap işaretlenirse yıl boş kalır ve bu yılın hedefine sayılmaz.
+function basladi(p) { if (!p.basladi) { p.basladi = todayISO(); p.basSayfa = Number(p.page) || 0; } }
+function bitirdi(p) {
+  p.bitti = todayISO();
+  p.finishedYear = new Date().getFullYear();
+}
+// Okuma hızından bitiş günü tahmini; en az iki gün ve on sayfa okunmadan tahmin yapılmaz.
+function bitisTahmini(p, sayfa) {
+  const gun = p.basladi ? Math.round((Date.parse(todayISO()) - Date.parse(p.basladi)) / 86400000) : 0, okunan = (Number(p.page) || 0) - (p.basSayfa || 0);
+  if (p.status !== "reading" || !(sayfa > p.page) || gun < 2 || okunan < 10) return "";
+  const kalan = Math.ceil((sayfa - p.page) / (okunan / gun));
+  if (kalan > 400) return "";
+  const t = new Date(); t.setDate(t.getDate() + kalan);
+  return `Günde ${Math.max(1, Math.round(okunan / gun))} sayfa. Bu hızla ${t.toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} civarı biter.`;
+}
+export function setBookYear(id, yil) {
+  const b = activeBooks().find(x => x.id === id), y = parseInt(yil, 10);
+  if (!b) return;
+  ensureBookPerson(b, myKey()).finishedYear = y >= 1900 && y <= new Date().getFullYear() ? y : null;
+  b.updatedAt = Date.now();
+  saveLocal();
+  pushSharedToCloud();
+  renderKitap();
+}
+
 function spineColorFor(title) {
   let h = 0;
   const s = String(title || "book");
@@ -85,6 +111,7 @@ function statusBadgeHtml(st, page, pages) {
     return `<span class="badge cyan" style="font-size:10px;">📖 ${pct > 0 ? `%${pct}` : "Okuyor"}</span>`;
   }
   if (st === "read") return `<span class="badge green" style="font-size:10px;">✅ Okudu</span>`;
+  if (st === "left") return `<span class="badge" style="font-size:10px;">⏸️ Yarım kaldı</span>`;
   if (st === "want") return `<span class="badge purple" style="font-size:10px;">🎯 İstek</span>`;
   return "";
 }
@@ -311,7 +338,7 @@ export function addOrMergeBook({ title, author = "", cover = "", pages = 0, genr
     const p = ensureBookPerson(existing, me);
     if (myStatus && myStatus !== "none") {
       p.status = myStatus;
-      if (myStatus === "read") p.finishedYear = new Date().getFullYear();
+      if (myStatus === "reading") basladi(p);
     }
     existing.updatedAt = now;
     return { book: existing, existed: true };
@@ -333,7 +360,7 @@ export function addOrMergeBook({ title, author = "", cover = "", pages = 0, genr
   };
   if (myStatus && myStatus !== "none") {
     book[me].status = myStatus;
-    if (myStatus === "read") book[me].finishedYear = new Date().getFullYear();
+    if (myStatus === "reading") basladi(book[me]);
   }
   state.shared.books.unshift(book);
   return { book, existed: false };
@@ -356,7 +383,7 @@ export function setKitapFilter(f) {
 
 export function setKitapSearch(val) {
   currentKitapSearch = String(val || "");
-  renderKitap();
+  odakKoruyarak(renderKitap);
 }
 
 export function toggleBookAddPanel(mode) {
@@ -619,9 +646,11 @@ export function setBookStatus(id, st) {
   const b = activeBooks().find(x => x.id === id);
   if (!b) return;
   const p = ensureBookPerson(b, myKey());
+  const okuyordu = p.status === "reading";
   p.status = st;
+  if (st === "reading") { if (!okuyordu && p.bitti) { delete p.basladi; delete p.bitti; } basladi(p); }
   if (st === "read") {
-    p.finishedYear = new Date().getFullYear();
+    if (okuyordu) bitirdi(p);
     if (b.pages > 0) p.page = b.pages;
     logOlay("kitap", "bitirdi", b.title || "Kitap", "Okundu olarak işaretlendi");
   }
@@ -635,20 +664,95 @@ export function setBookStatus(id, st) {
 export function updateBookPage(id) {
   const b = activeBooks().find(x => x.id === id);
   if (!b) return;
+  sayfaYaz(b, Number(document.getElementById("bookDetailPageInput")?.value || 0));
+  renderBookDetailModal();
+  renderKitap();
+}
+function sayfaYaz(b, val) {
   const p = ensureBookPerson(b, myKey());
-  const val = Number(document.getElementById("bookDetailPageInput")?.value || 0);
+  if (val > 0 && ["none", "want", "left"].includes(p.status)) p.status = "reading";
+  if (p.status === "reading") basladi(p);
   p.page = Math.max(0, Math.round(val));
-  if (p.page > 0 && p.status === "none") p.status = "reading";
-  if (b.pages > 0 && p.page >= b.pages) {
+  if (b.pages > 0 && p.page >= b.pages && p.status !== "read") {
     p.status = "read";
-    p.finishedYear = new Date().getFullYear();
+    bitirdi(p);
     showToast(`🎉 "${b.title}" bitti olarak işaretlendi!`, { type: "success" });
   }
   b.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
-  renderBookDetailModal();
+}
+
+// ================= OKUMA SAYACI =================
+// Sayaç yalnız bu telefonda durur; bitince dakika, kişinin o kitaptaki toplamına eklenir.
+const SAYAC = "arslanlife_okuma";
+let okuSira = 0, okuBitis = 0, sayfaSor = false, ekleAcik = false, kapakAcik = false, sayacZaman = null;
+const sayac = () => { try { const s = JSON.parse(localStorage.getItem(SAYAC)); return s?.id && activeBooks().some(b => b.id === s.id) ? s : null; } catch { return null; } };
+const gecen = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), i = (n) => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${i(Math.floor(s / 60) % 60)}:${i(s % 60)}` : `${i(Math.floor(s / 60))}:${i(s % 60)}`; };
+export function okuBasla(id) {
+  const b = activeBooks().find(x => x.id === id);
+  if (!b) return;
+  const p = ensureBookPerson(b, myKey());
+  if (p.status !== "reading") { p.status = "reading"; delete p.bitti; delete p.basladi; basladi(p); b.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); }
+  localStorage.setItem(SAYAC, JSON.stringify({ id, bas: Date.now() }));
+  okuBitis = 0; sayfaSor = false;
   renderKitap();
+}
+export function okuBitir() { okuBitis = Date.now(); sayfaSor = true; renderKitap(); document.getElementById("okuSayfa")?.focus(); }
+export function okuSayfaAc() { sayfaSor = !sayfaSor; renderKitap(); if (sayfaSor) document.getElementById("okuSayfa")?.focus(); }
+export function okuVazgec() { localStorage.removeItem(SAYAC); okuBitis = 0; sayfaSor = false; renderKitap(); }
+export function okuKaydet(id) {
+  const b = activeBooks().find(x => x.id === id), s = sayac(), val = Math.round(Number(document.getElementById("okuSayfa")?.value || 0));
+  if (!b) return;
+  if (!(val > 0)) { showToast("Kaçıncı sayfada kaldığını yaz.", { type: "error" }); return; }
+  const p = ensureBookPerson(b, myKey()), once = Number(p.page) || 0, dk = s?.id === id && okuBitis ? Math.round((okuBitis - s.bas) / 60000) : 0;
+  // Üç saatten uzun süre, unutulmuş sayaçtır; hızı bozmasın.
+  const say = dk > 0 && dk <= 180 && val > once;
+  if (say) { p.dk = (p.dk || 0) + dk; p.dkSayfa = (p.dkSayfa || 0) + val - once; }
+  if (s?.id === id) localStorage.removeItem(SAYAC);
+  okuBitis = 0; sayfaSor = false;
+  sayfaYaz(b, val);
+  renderKitap();
+  if (p.status === "reading") showToast(say ? `${dk} dakikada ${val - once} sayfa okudun.` : `${val}. sayfa kaydedildi.`, { type: "success" });
+}
+export function okuSec(i) { okuSira = i; sayfaSor = false; renderKitap(); }
+export function kitapEkleAc() { ekleAcik = !ekleAcik; if (!ekleAcik && addPanelMode) toggleBookAddPanel(addPanelMode); else renderKitap(); }
+export function kitapKapakAc() { kapakAcik = !kapakAcik; renderKitap(); }
+
+function okumaHtml(all) {
+  const me = myKey(), l = all.filter(b => b[me]?.status === "reading").sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), s = sayac();
+  const kapak = (b) => (b.cover ? `<img class="kt-kapak" src="${escapeHtml(b.cover)}" alt="" onclick="openBookDetail(${b.id})" />` : `<div class="kt-kapak" style="background:${spineColorFor(b.title)}" onclick="openBookDetail(${b.id})">${escapeHtml(b.title)}</div>`);
+  if (!l.length) {
+    const b = all.find(x => x[me]?.status === "want" && x.owned) || all.find(x => x[me]?.status === "want") || all.find(x => x.owned && ["none", undefined].includes(x[me]?.status));
+    return b ? `<div class="card kt-oku">${kapak(b)}<b>${escapeHtml(b.title)}</b><p>Elinde kitap yok. Sıradaki bu olsun mu?</p><section><button class="dolu" onclick="okuBasla(${b.id})">Okumaya başla</button></section></div>` : `<div class="card kt-oku"><b>Elinde kitap yok</b><p>Sağ üstteki + ile rafını fotoğrafla ya da kitap ara.</p></div>`;
+  }
+  const i = s ? Math.max(0, l.findIndex(b => b.id === s.id)) : Math.min(okuSira, l.length - 1), b = l[i], p = b[me], calisan = s?.id === b.id, y = b.pages > 0 && p.page > 0 ? Math.min(100, Math.round(p.page / b.pages * 100)) : 0;
+  const kalan = p.dkSayfa >= 10 && b.pages > p.page ? Math.round((b.pages - p.page) * p.dk / p.dkSayfa) : 0;
+  const alt = [b.pages ? `${p.page || 0} / ${b.pages} sayfa` : p.page ? `${p.page}. sayfa` : "", kalan ? `yaklaşık ${kalan >= 60 ? `${Math.round(kalan / 60)} saat` : `${kalan} dakika`} kaldı` : ""].filter(Boolean).join(", ");
+  return `<div class="card kt-oku">${kapak(b)}<b>${escapeHtml(b.title)}</b>${y ? `<div class="kt-yol"><i style="width:${y}%"></i></div>` : ""}<p>${[alt, bitisTahmini(p, b.pages)].filter(Boolean).join("<br>")}</p>
+    ${calisan ? `<div class="kt-sure" id="okuSure">${gecen((okuBitis || Date.now()) - s.bas)}</div>` : ""}
+    ${sayfaSor ? `<section><input id="okuSayfa" type="number" inputmode="numeric" min="1" placeholder="Kaçıncı sayfadasın?" onkeydown="if(event.key==='Enter')okuKaydet(${b.id})" /><button class="dolu dar" onclick="okuKaydet(${b.id})">Kaydet</button></section>${calisan ? `<button class="kt-vaz" onclick="okuVazgec()">Süreyi sayma</button>` : ""}`
+      : calisan ? `<section><button class="dolu" onclick="okuBitir()">Bitirdim</button></section>` : `<section><button class="dolu" onclick="okuBasla(${b.id})">Okumaya başla</button><button onclick="okuSayfaAc()">Sayfa yaz</button></section>`}
+    ${l.length > 1 && !calisan ? `<nav>${l.map((x, n) => `<button class="${n === i ? "sec" : ""}" aria-label="${escapeHtml(x.title)}" onclick="okuSec(${n})"></button>`).join("")}</nav>` : ""}</div>`;
+}
+function sayacIsle() {
+  clearInterval(sayacZaman);
+  if (!sayac() || okuBitis || !document.getElementById("okuSure")) return;
+  sayacZaman = setInterval(() => { const el = document.getElementById("okuSure"), s = sayac(); if (!el || !s || okuBitis) { clearInterval(sayacZaman); return; } el.textContent = gecen(Date.now() - s.bas); }, 1000);
+}
+
+// ================= RAF =================
+// Sırtın kalınlığı sayfa sayısı, rengi okuyan kişi.
+const KISI_RENK = { alperen: "#2563eb", zeynep: "#be3f78" }, RAF_RENK = ["#475569", "#0f766e", "#6d28d9", "#9a5b13", "#334155", "#3f6212"];
+function sirtHtml(b, durum) {
+  let h = 0; for (const c of b.title || "") h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const kim = durum ? ["alperen", "zeynep"].filter(k => durum.includes(b[k]?.status)) : [], renk = kim.length === 2 ? `linear-gradient(${KISI_RENK.alperen} 50%,${KISI_RENK.zeynep} 50%)` : KISI_RENK[kim[0]] || RAF_RENK[h % 6];
+  return `<button style="width:${Math.max(32, Math.min(62, Math.round((b.pages || 270) / 9)))}px;height:${122 + h % 30}px;background:${renk}" aria-label="${escapeHtml(b.title)}" onclick="openBookDetail(${b.id})"><span>${escapeHtml(b.title)}</span></button>`;
+}
+function rafHtml(all) {
+  const iki = (b, st) => b.alperen?.status === st || b.zeynep?.status === st, kalan = new Set(all), al = (f) => { const l = [...kalan].filter(f); l.forEach(b => kalan.delete(b)); return l; };
+  const raflar = [["Okunuyor", al(b => iki(b, "reading")), ["reading"]], ["Sırada", al(b => iki(b, "want")), null], ["Bitti", al(b => iki(b, "read")), ["read"]], ["Evde, okunmadı", al(b => b.owned), null], ["Yarım kalan", al(b => iki(b, "left")), null], ["Ötekiler", [...kalan], null]].filter(r => r[1].length);
+  return raflar.map(([ad, l, durum]) => `<div class="aj-gun">${ad}${l.length > 1 ? `, ${l.length} kitap` : ""}</div><div class="kt-raf"><div>${l.map(b => sirtHtml(b, durum)).join("")}</div></div>`).join("") + (raflar.length ? `<div class="muted" style="margin:0 4px 14px;font-size:12px;">Mavi Alperen, pembe Zeynep, iki renk ikiniz.</div>` : "");
 }
 
 export function rateBook(id, score) {
@@ -658,7 +762,6 @@ export function rateBook(id, score) {
   p.rating = p.rating === score ? 0 : score;
   if (p.rating > 0 && p.status === "none") {
     p.status = "read";
-    p.finishedYear = new Date().getFullYear();
   }
   b.updatedAt = Date.now();
   saveLocal();
@@ -852,7 +955,7 @@ function renderBookDetailModal() {
         </div>
         ${partner.status !== "none" || partner.rating ? `
           <div class="muted" style="font-size:11.5px;margin-top:8px;">
-            <b>${partnerName()}:</b> ${partner.status === "read" ? "✅ Okudu" : partner.status === "reading" ? "📖 Okuyor" : partner.status === "want" ? "🎯 İstiyor" : "—"}
+            <b>${partnerName()}:</b> ${partner.status === "read" ? "✅ Okudu" : partner.status === "reading" ? "📖 Okuyor" : partner.status === "want" ? "🎯 İstiyor" : partner.status === "left" ? "⏸️ Yarım bıraktı" : "—"}
             ${partner.rating ? ` • ⭐ ${partner.rating}/10` : ""}
           </div>` : ""}
       </div>
@@ -865,7 +968,10 @@ function renderBookDetailModal() {
         <button class="btn btn-xs ${me.status === "read" ? "btn-green" : "btn-ghost"}" onclick="setBookStatus(${b.id},'read')">✅ Okudum</button>
         <button class="btn btn-xs ${me.status === "want" ? "btn-purple" : "btn-ghost"}" onclick="setBookStatus(${b.id},'want')">🎯 Okumak İstiyorum</button>
         <button class="btn btn-xs ${me.status === "none" ? "btn-amber" : "btn-ghost"}" onclick="setBookStatus(${b.id},'none')">— Listeden Çıkar</button>
+        ${["reading", "left"].includes(me.status) ? `<button class="btn btn-xs ${me.status === "left" ? "btn-amber" : "btn-ghost"}" style="grid-column:1/-1;" onclick="setBookStatus(${b.id},'left')">⏸️ Yarım bıraktım</button>` : ""}
       </div>
+      ${me.basladi || me.bitti ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">${me.basladi ? `Başlangıç ${formatShortDate(me.basladi)}` : ""}${me.bitti ? ` • Bitiş ${formatShortDate(me.bitti)}` : ""}</div>` : ""}
+      ${me.status === "read" ? `<div class="row" style="gap:8px;margin-top:6px;justify-content:flex-start;"><span class="muted" style="font-size:11.5px;">Bitirdiğin yıl</span><input type="number" inputmode="numeric" min="1900" value="${me.finishedYear || ""}" placeholder="Bilinmiyor" style="margin:0;width:110px;padding:6px 8px;font-size:12.5px;" onchange="setBookYear(${b.id},this.value)" /></div>` : ""}
     </div>
 
     ${(me.status === "reading" || b.pages > 0) ? `
@@ -879,6 +985,7 @@ function renderBookDetailModal() {
           <button class="btn btn-xs btn-cyan" onclick="updateBookPage(${b.id})">Kaydet</button>
         </div>
         ${pct > 0 ? `<div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+        ${bitisTahmini(me, b.pages) ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">⏳ ${bitisTahmini(me, b.pages)}</div>` : ""}
       </div>` : ""}
 
     <div style="margin-bottom:12px;">
@@ -903,7 +1010,7 @@ function renderBookDetailModal() {
         <input id="bookQuotePageInput" placeholder="s." style="margin:0;width:46px;font-size:12px;padding:6px 6px;" />
         <button class="btn btn-xs btn-cyan" onclick="addBookQuoteManual(${b.id})">+</button>
       </div>
-      ${(b.quotes || []).length ? (b.quotes || []).slice(0, 6).map(q => `
+      ${(b.quotes || []).length ? (b.quotes || []).map(q => `
         <div style="padding:7px 8px;border-radius:8px;background:rgba(15,23,42,0.45);margin-top:5px;font-size:12px;line-height:1.45;">
           <div style="display:flex;justify-content:space-between;gap:6px;">
             <span style="font-style:italic;">“${escapeHtml(q.text)}”</span>
@@ -1190,16 +1297,22 @@ export function renderKitap() {
              </div>`
           : "";
 
-    box.innerHTML = renderDailyQuoteCard(all) + `
-      <div class="card" style="padding:12px;">
+    box.innerHTML = `
+      <div class="fl-ust"><b>Kitap</b><button aria-label="Kitap ekle" onclick="kitapEkleAc()">${ekleAcik || addPanelMode ? "✕" : "+"}</button></div>
+      ${ekleAcik || addPanelMode ? `<div class="card" style="padding:12px;">
         <div class="grid-3" style="gap:6px;">
           <button class="btn btn-xs ${addPanelMode === "shelf" ? "btn-purple" : "btn-ghost"}" onclick="toggleBookAddPanel('shelf')">📸 Raf Tara</button>
           <button class="btn btn-xs ${addPanelMode === "isbn" ? "btn-cyan" : "btn-ghost"}" onclick="toggleBookAddPanel('isbn')">📷 Barkod</button>
           <button class="btn btn-xs ${addPanelMode === "search" ? "btn-green" : "btn-ghost"}" onclick="toggleBookAddPanel('search')">🔍 Ara / Ekle</button>
         </div>
-      </div>
+      </div>` : ""}
 
       ${addPanelHtml}
+      ${okumaHtml(all)}
+      ${renderDailyQuoteCard(all)}
+      ${rafHtml(all)}
+      <div class="card ik-liste"><div class="ik-satir" onclick="kitapKapakAc()"><span>🔎</span><div><b>Ara ve süz</b><small>Kapaklarıyla ${counts.all} kitap${counts.gift ? `, ${partnerName()} için ${counts.gift} hediye fikri` : ""}</small></div><i>${kapakAcik ? "⌄" : "›"}</i></div></div>
+      ${kapakAcik ? `
 
       <div class="card" style="padding:12px;">
         <input placeholder="📚 Kitaplıkta ara (kitap, yazar, tür)..." value="${escapeHtml(currentKitapSearch)}" oninput="setKitapSearch(this.value)" style="margin-bottom:8px;" />
@@ -1251,8 +1364,9 @@ export function renderKitap() {
       : `<div class="card" style="text-align:center;padding:24px;">
            <div style="font-size:32px;margin-bottom:6px;">📚</div>
            <div style="font-weight:700;margin-bottom:4px;">Bu filtrede henüz kitap yok</div>
-           <div class="muted" style="font-size:12px;">Yukarıdan <b>📸 Raf Tara</b> ile evdeki rafın fotoğrafını çek veya <b>📷 Barkod</b> / <b>🔍 Ara</b> ile hemen başla!</div>
-         </div>`}`;
+           <div class="muted" style="font-size:12px;">Sağ üstteki + ile, <b>📸 Raf Tara</b> ile evdeki rafın fotoğrafını çek veya <b>📷 Barkod</b> / <b>🔍 Ara</b> ile hemen başla!</div>
+         </div>`}` : ""}`;
+    sayacIsle();
   } else if (currentKitapTab === "ai") {
     box.innerHTML = `
       <div class="card">
@@ -1296,8 +1410,8 @@ export function renderKitap() {
     const goals = state.shared.bookGoals || { alperen: 12, zeynep: 24 };
     const myGoal = Number(goals[me]) || 12;
     const partGoal = Number(goals[partner]) || 12;
-    const myReadYear = all.filter(b => b[me]?.status === "read" && (!b[me]?.finishedYear || b[me]?.finishedYear === year)).length;
-    const partReadYear = all.filter(b => b[partner]?.status === "read" && (!b[partner]?.finishedYear || b[partner]?.finishedYear === year)).length;
+    const myReadYear = all.filter(b => b[me]?.status === "read" && Number(b[me]?.finishedYear) === year).length;
+    const partReadYear = all.filter(b => b[partner]?.status === "read" && Number(b[partner]?.finishedYear) === year).length;
     const myPct = Math.min(100, Math.round((myReadYear / myGoal) * 100));
     const partPct = Math.min(100, Math.round((partReadYear / partGoal) * 100));
     const totalOwned = all.filter(b => b.owned).length;

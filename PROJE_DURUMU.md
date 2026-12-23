@@ -72,10 +72,116 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
+| 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
+| 8.57.0 | 23 Ara 2026 | Claude | Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı |
+| 8.56.0 | 23 Ara 2026 | Claude | Dünyam: haritada ülke ve şehir işaretleme, beş yer ve beş lezzet, bilgi kartı destesi, üç rota önerisi |
+| 8.55.0 | 23 Ara 2026 | Claude | Ayarlar beş kapı ve sağlık durumu, alt çubukta Hepsi, kardeş ekranlar arasında yana kaydırma |
+| 8.54.0 | 23 Ara 2026 | Claude | Seyahatte şehir kapağı, yeni İkimiz ekranı, Mekan rehberi ve "Şimdi nereye?", gün gün Ajanda |
+| 8.53.0 | 23 Ara 2026 | Claude | Özel gün haberleri ve düzenleme, km'ye göre bakım, sabah buz uyarısı, hava kalitesi, biletten etkinlik, temiz radar, haritadan mekan |
+| 8.52.0 | 23 Ara 2026 | Claude | Saatli görev ve ilaç bildirimi, tahlil onayı ve laboratuvar aralığı, kitap tarihleri, dizi bölümleri, PS5 önerisi |
+| 8.51.0 | 23 Ara 2026 | Claude | Hızlı harcama ve öğrenen kategori, taksit ve aylık gerçek tutar, fatura fotoğrafı, düzenlenen bilgi kartları, ilaç uyarıları |
+| 8.50.0 | 23 Ara 2026 | Claude | Arama kayda gider ve JARVIS'e sorar; kilit beklemesi ve perdesi; gezi düzenleme, çok şehirli hava; bitki, araç, nabız düzeltmeleri |
+| 8.49.0 | 23 Ara 2026 | Claude | Aynı işi yapan ekranlar birleşti: AI Koç, haftalık özet, Merak, model karşılaştırması, rozetler |
+| 8.48.0 | 23 Ara 2026 | Claude | Kart incelemesinden çıkan 18 hata; sağ kenar menüsü ve yüzen JARVIS düğmesi kalktı |
 | araçlar | 21 Ara 2026 | Claude | Güncelleyici v2, kalite kontrolü, sürüm aracı, AI kuralları (uygulama kodu değişmedi) |
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Hediye defteri ve küçük işler (v8.59.0)
+
+- `js/hediye.js`: `jarvis.hediye` yalnız kişisel kayıttadır, ortak kayda ve eşin ekranına hiç yazılmaz. `hediye_*` işleri eşle ilgiliyse sürpriz sayılır (`hediyeGizliMi`), aynı konuşmadaki ortak işler onaya düşer.
+- Doğum günü önerisi `shared.kisiler` notlarından okunur; notta açıkça doğum günü geçmiyorsa gün tahmin edilmez, form açılır.
+- PS5: `ps5.oynanan` (`durum`: boş, `bitti`, `birakti`).
+- `kart_kopyala` işi hep onay düğmesiyle gelir, çünkü Safari panoya yalnız dokunuşun içinde yazar. Yapay zekâya kartların yalnız başlığı gider, içeriği gitmez.
+- Zaman çizgisi: `shared.olayKalp` kişi başına bir kayıttır; eşin olayına ilk kalpte bir bildirim gider. Satıra dokununca `kaydaGit` ilgili ekranı açar.
+
+## Alışveriş ve görevler (v8.58.0)
+
+- Alışverişin günü yoktur: ekran, ekleme ve silme hep bugünün anahtarını kullanır (`gunu()`), `alisverisDevret()` açık ürünleri geçmişten ve ileri tarihten bugüne toplar. `selectedDate` yalnız görevler içindir.
+- `data-kay="gün|id"` taşıyan satır kaydırılır: sağa bitti ya da alındı, sola görevde yarın, alışverişte sil. Aynı satırda `data-kaymaz` da olmalı, yoksa ekran kayar. Sol 36 piksel geri gitme hareketine bırakılır.
+- Günün üç işi: işin kaydındaki `uc.{alperen|zeynep}` o günün tarihidir; ertesi gün kendiliğinden düşer. Herkesin üçü ayrıdır. Rutinlere yıldız verilmez.
+
+## Beş ekran (v8.57.0)
+
+- `js/arac.js`: `shared.araclar` her arabanın adı, plakası, rengi, kilometresi (`km`) ve park yeridir (`park`). `a1` ve `a2` kayda geçmeden de görünür. `shared.vehicle` kaydındaki `arac` hangi araba olduğunu söyler, yazmıyorsa birincidir. Eski `aracKm` ve `parkingPin` yalnız birinci araba için okunur. Park fotoğrafı buluta gitmez, `arslanlife_park_foto` anahtarındadır.
+- `js/karar.js`: üç soru, tek çark. Sonuç dönüşten önce eşit olasılıkla seçilir. `shared.karar` kişinin kendi dilimleri ve bir daha çıkmasın dedikleridir. Turnuva ve hesap bölme `araclar.js` içinde kaldı. iPhone Safari titreşime izin vermez, orada yalnız tık sesi ve ok hareketi vardır.
+- `js/vucut.js`: üst cümle iki uçta yedi günlük ortalamaları karşılaştırır. Hedef tarihi yalnız hız belirginse ve doğru yöndeyse yazılır. Hafif düzen eski ekranı kullanır, değiştirme.
+- Film: `f.basladi` izlemenin başladığı andır; bitiş saati geçince puan sorulur. Bütün düğmeler `filmDetayModal` içindedir.
+- Kitap: sayaç `arslanlife_okuma` anahtarındadır. Kişi kaydındaki `dk` ve `dkSayfa` toplam süre ve o sürede okunan sayfadır; üç saati aşan sayaç sayılmaz.
+
+## Dünyam (v8.56.0)
+
+- Seyahat ekranının ikinci sekmesi. `js/dunyam.js` işaretleme, harita ve rota; `js/dunyam-kart.js` "Biliyor muydun" destesi.
+- `shared.dunyam`: `u-<kod>` ülke, `s-<kod>-<ad>` şehir, `r-<an>-<sıra>` rota. `kim` ve `g` kişi başına işarettir. Gidilen ülke hayale kendiliğinden dönmez.
+- Şehir listesi (`SEHIRLER`) çevrimdışı hızlı işaretleme içindir; listede olmayan şehir Open-Meteo ile bulunur, internet yoksa seçili ülkeye yazıldığı gibi eklenir.
+- Beş yer ve beş lezzet şehir ilk açılınca bir kez Gemini'den gelir. Biten gezide tadılanlar işaretli gelir.
+- **Bilgi kartları** yalnız Vikipedi yazısından çıkarılır, yapay zekânın kendi bilgisi istenmez; kartın arkasında kaynak vardır. Konu sırası: şehir, işaretli yerler ve lezzetler, ülke mutfağı, tarihi, kültürü. Dört kart kalınca yenisi istenir. Deste telefonda durur (`arslanlife_dunyam_kart`, en çok 700), ortak buluta yalnız sevilen bilgi yazılır.
+- Rota: ikisi de "İsterim" derse eşleşir ve yeni gezi formunu doldurur; tarih kişiye bırakılır.
+- Denenmeyen: gerçek Vikipedi ve Gemini cevabı, gerçek iPhone'da iki parmakla yakınlaştırma.
+
+## Seçilen ekranlar 2: Ayarlar ve Gezinme (v8.55.0)
+
+- **Ayarlar** (`js/ayarlar.js`): üstte beş durum satırı, altında beş kapı. Kapı içerikleri `index.html` içinde `data-kapi` bölümleridir; yeni ayar ilgili kapıya eklenir. Tek alanlar `AYAR_ALAN` ile yazınca kaydolur (`ayarKaydet`); oda, bulut girişi ve Firebase birlikte anlamlı olduğundan düğmeyle kaydedilir (`saveSettings`). Bildirim bölümü JARVIS panelindeki düzeni kullanır (`bildirimAyarHtml`).
+- **Bildirim kapatma**: `ntfyEnabled === false` iken buluta boş kanal yazılır ve sıradakiler silinir; sunucu ve eş de göndermez. `NTFY_TOPIC` gizli anahtarıyla giden taramalar bundan etkilenmez.
+- **Gezinme** (`js/gezinme.js`): `GRUPLAR` tek kaynak; Hepsi sayfası ve üst şerit ondan çizilir. Yalnız ekranı yazılı yerler (`["film"]`) şeritte görünür. Kardeşe geçmek geçmişe eklenmez. Yana kaydırma; yana kayan bir alanın, tuvalin, haritanın üstünde ve antrenman sürerken çalışmaz. Yeni kaydırmalı bileşene `data-kaymaz` ver.
+- Alt çubuk: Ana sayfa, seçim, JARVIS, seçim, Hepsi. `bottomTabs[2]` eski sürüm için saklanır.
+- Denenmeyen: gerçek iPhone'da kaydırma hissi.
+
+## Seçilen ekranlar 1: Seyahat, İkimiz, Mekan, Ajanda (v8.54.0)
+
+- **Seyahat** (`js/gezi-kapak.js` + `js/seyahat.js`): kapak, şehrin yerel saatine ve havasına göre SVG olarak çizilir; bilet, otel, valiz ve rota karoların içinde açılır (`currentSeyahatTab`). Bilet ve otel görüntüden okunur, formu doldurur, kaydı kişi yapar. Gezi alanları: `tat` (tadılacaklar), `soz` (günün cümlesi), `puan`, `enYer`, `enLokma`. Şehir bilgisi `arslanlife_sehir` yerel önbelleğinde.
+- **İkimiz** (`js/ikimiz.js`): `shared.hal` içinde kişi başına tek kayıt, herkes yalnız kendininkini yazar, 18 saat sonra geçersiz sayılır. Plan kuralla seçilir (`planOnerileri`), yapay zekâ çağrılmaz; az enerjili olan belirler. "Olur" etkinliği `ikimiz: true` ile yazar. Nabız, hazine avı ve zaman kapsülü `etkinlik.js` içinde kalır, `ikimizAltHtml()` ile burada gösterilir; `setEtkinlikTab("kapsul")` bu ekrana yönlenir.
+- **Mekan**: puan artık kişi başına `puanlar.{alperen,zeynep}` (1-10); eski `rate` yalnız ayrıntıda görünür. `nereyeSec(saat, konum, hava)` saf işlevdir: konum varsa 60 km, yoksa en çok kayıtlı şehir. Ekle ve düzenle aynı form (`mekanForm`). Kayıt önce yazılır, konum sonradan gelir.
+- **Ajanda**: etkinlik, 120 gün içindeki özel gün ve seyahat tek listede (`gunGunHtml`), iki haftaya kadar gün gün, sonrası ay ay. "Size uyabilir" satırları `radarSuz` ile gelir, Ekle formu doldurur.
+- Eşe giden bildirim `eseBildir`, kişinin kendi telefonuna giden `sendNtfy`; karıştırma.
+- Denenmeyen: gerçek iPhone, iki telefon arası eşitleme, gerçek Gemini cevapları.
+
+## Yıldızlı düzeltmeler 4: hatırlatma, hava, etkinlik, mekan (v8.53.0)
+- `ozelGunHaberi` (brifing.js) özel güne 30, 14, 7 ve 1 gün kala saat 10:00 için haber üretir; hediye fikri yazılmaz, kişiye kendi doğum günü gitmez.
+- Kilometre artık arabanın kaydındadır (v8.57.0); `shared.aracKm` yalnız birinci arabanın eski okumasıdır. `aracKmDurumu` günlük ortalamayı en az bir hafta arayla girilen iki okumadan çıkarır.
+- `sabahBuz` ve `yuruyusSaati` hava.js içinde. Buz uyarısı 06:45'te, JARVIS uyarılarından kapatılır. Yalnız telefon hazırlar, sunucu brifingi üretmez.
+- Konum yalnız izin önceden verildiyse ve 15 km'den çok değiştiyse kendi yenilenir.
+- `radarSuz` aynı olayın haberlerini birleştirir, günü geçeni ve bir aydan eskiyi gizler. Kaynak hâlâ haber başlıklarıdır.
+- `haritaPaylasimi` paylaşılan metinden yerin adını alır; kısa linkin içi tarayıcıdan okunamaz.
+
+## Yıldızlı düzeltmeler 3: liste, film, kitap, PS5, tahlil (v8.52.0)
+- `gorevOku` görev cümlesinden gün ve saati ayırır (yalnız baştaki ya da sondaki gün adı sayılır), saat görevde `saat` alanında durur. `urunleriAyir` tek cümledeki ürünleri böler.
+- Saatli görevler ve ilaç saatleri mevcut ntfy sırasına `kayitHatirlatmalari` ile eklenir, kayıt değişince `arslan:sira` olayı sırayı yeniler. Bildirimde ilaç adı yazmaz. Sıra her telefonda uygulama açılınca kurulur.
+- Tahlil: okunan değerler `labTaslak` onayından geçmeden kaydedilmez. Kâğıttaki aralık `t.ref`, listede olmayan ya da birimi farklı değerler `t.diger` içinde. Aralık yoksa "genel aralık" yazılır.
+- Kitap: kişiye özel `basladi`, `bitti`, `left`; yılı bilinmeyen kitap yıllık hedefe sayılmaz. Film: `dizileriTazele` günde bir kez. PS5: `sanaGoreBes`, `tarihBul`.
+
+## Yıldızlı düzeltmeler 2: para, kartlar, ilaç (v8.51.0)
+
+- **Harcama** `js/ev.js`: `harcamaOku` tek satırı okur ("dün taksi 240,50"); `shared.harcamaTurleri` ({işyeri: {r, t}}, `firebase.js` içinde `reyonlar` gibi birleşir) düzeltilen kategoriyi hatırlar; `ayniAlisveris` fiş, el ve ekstre kaydını tutar + en çok 3 gün + işyeri ile eşleştirir.
+- **Fatura**: tek form ekler ve düzenler. `tutarlar[YYYY-MM]` o ayın gerçek tutarı, okumak için `faturaTutari(b, ay)`. Taksit `ilkAy` ve `sonAy` ile tutulur, `faturaVadesi` son aydan sonra boş döner. Fotoğraf formu doldurur, kaydı kişi yapar.
+- **Bilgi kartları**: düzenleme, IBAN'da son dört hane, çok kopyalanan üstte (sayaç yalnız telefonda: `arslanlife_kart_sayac`).
+
+## Yıldızlı düzeltmeler 1 (v8.50.0)
+
+- **Arama** `js/arama.js`: `kayitlar()` her modülün kayıtlarını, `SEKMELER` ekran içi sekmeleri verir; karşılaştırma `sadeYazi` ile. Yer dizisi `[ekran, sekme, data-kayit, {önceden yapılacak iş}]`; `app.js` `aramadanGit` süzgeci, ayı, günü, geziyi seçip `kaydaGit` çağırır. Yeni modül eklenince `kayitlar()` içine bir satır, karta `data-kayit` eklenir.
+- **Kilit** `js/security.js`: beşinci yanlıştan sonra 30 sn, 1 dk, 5 dk, 15 dk bekleme (yeniden açılışta sürer), `security.lockDelay` (saniye), `kimlikDogrula()` kaldırmadan önce sorar, `#gizlilikPerdesi` arkaya geçerken iner.
+- **Seyahat**: `trip.destination` şehirler alanı; valiz havası her şehir için ayrı, 16 günden uzak gezide geçen yılın aynı günleri (`archive-api.open-meteo.com`).
+- **Bitki**: sulama arası mevsime göre; `KEDI_ZEHIRLI` / `KEDI_GUVENLI` (ASPCA); `sulamaSor` yeni bitkide son sulamayı sorar.
+- **Araç**: `ARAC_ISLERI` dönemleri (ay); "Yaptırdım" sonraki tarihi yazar, `sonYapilan` tutar; serbest tür.
+- **Nabız** `nabizBirlestir`: kayıt hafta anahtarıyla, cevaplar kişi kişi birleşir. Hazine avını yalnız hedef kişi çözer.
+
+## Birleşen ekranlar (v8.49.0)
+- 🧰 doğrudan Araçlar'ı açar. AI Koç, Aylık Karne, Haftalık Özet penceresi ve Kişisel'deki haftalık özet kalktı. "Haftamı özetle" JARVIS'in işi: `komuta.js` `haftaVerisi()` sayıları verir, `jarvis.js` `OZET` kuralı ile anlatır, önerdiği işler onaya düşer. Pazar 18:00'den sonra ana ekrandaki kutu sesli (`canliAc("hafta")`) ya da yazılı açar.
+- `merak.js` silindi. Kaydedilen bilgiler `merakTasi()` ile Akış'taki Cep Kütüphanem'e (`akis.saved`, kimlik `merak_*`) taşınır.
+- Hava tek kaynaktan gelir, model karşılaştırması yok. Mekan'da XP ve rozet yok. Fiyat Radarı'nda yapay zekâ fiyat tahmin etmez.
+- Vizyondakiler yalnız Etkinlik'te; Film oraya yönlendirir. Dolap tarifi yalnız Mutfak'ta.
+
+## Hata paketi ve ortak yardımcılar (v8.48.0)
+- `ui.js`: `showToast` artık `undo: fn` kısayolunu da tanır. `sadeYazi` Türkçe harf farkını yok sayar (kategori, reyon, tekrar kontrolü bununla karşılaştırır). Arama kutusu olan ekran `odakKoruyarak(ciz)` ile yeniden çizilir, yoksa klavye kapanır.
+- Fatura günü her yerde `brifing.js` `faturaVadesi(b, iso)` ile bulunur: ödenmişse ya da fatura bu ayın gününden sonra eklendiyse gelecek aya bakar. `dueDay`'i doğrudan bugünle karşılaştırma.
+- Reyon kuralları `liste.js` `AISLE_RULES`, sıra önemlidir. Elle değiştirilen reyon `shared.reyonlar` içinde (`{r, t}`) iki telefonda da hatırlanır.
+- Profil değiştirme: seçim Kaydet'e kadar beklemede kalır. Önce eski profil buluta yazılır, `profileGec` kişisel alanları boşaltır; `meta.profilBekliyor` doluyken bulut okunmadan kişisel yazım yapılmaz (boş kayıt öbür kişinin verisini ezmesin).
+- Yedek dosyasına anahtar, parola ve kilit girmez (`GIZLI_AYAR`). Yükleme bu telefonun ayarını korur, önceki hâl `arslanlife_yedek_oncesi` içinde durur.
+- Hediye fikri `specialDays[].hediyeler[profil]` içinde, yalnız yazana gösterilir; `giftIdea` eski kayıtlar içindir.
+- Döviz: uydurma yedek kur yok. İnternet yoksa son alınan kur tarihiyle gösterilir.
+- Sağ kenar menüsü ve yüzen 🤖 düğmesi kaldırıldı. Alt çubuktaki JARVIS'e dokununca canlı konuşma, basılı tutunca yazışma penceresi açılır (klasik ana ekranda dokunmak yazışmayı açar).
 
 ## Akış: 10 fikir (v8.43.0)
 - `akis-ek.js`, Dergi'nin ekleri: evden haberler (`olaylar`'dan şablonla yazılır, Gemini'ye gitmez; görev metni gösterilmez), muhabir (foto `radar/foto_*`), eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi (`HARITA`'dan geri açılır), yılın kitabı, haberi işe çevirme (`isOner`). Oyunlar yalnız Dergi'de durur.
@@ -114,11 +220,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PS5 fiyatları |
-| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
+| `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js` | Bilgi ve haber akışı |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
 | `enabiz.js`, `ilac.js` | Tahliller, ilaç hatırlatıcı |
-| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
+| `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hafta verisi, tamirat asistanı, bitkiler |
 | `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
 | `app.js`, `state.js`, `firebase.js`, `ui.js`, `security.js`, `diagnostics.js` | Çekirdek: yönlendirme, durum, eşitleme, arayüz, kilit, tanılama |
@@ -181,7 +287,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 
 ## JARVIS (v8.20.0)
-- Hedef: bütün sistemi yöneten tek asistan. Ana ekrandaki kutu, her ekrandaki 🤖 düğmesi ve JARVIS ekranı aynı `jarvisSor(metin, yer)` işlevini kullanır; eski "Dağıt" kutusu kalktı.
+- Hedef: bütün sistemi yöneten tek asistan. Ana ekrandaki kutu, alt çubuktaki JARVIS (basılı tut) ve JARVIS ekranı aynı `jarvisSor(metin, yer)` işlevini kullanır; eski "Dağıt" kutusu kalktı.
 - **Yeni iş eklemek**: `js/jarvis-is.js` içindeki `ISLER` sözlüğüne bir kayıt. `tarif` Gemini'ye gider, `yap()` `{ metin, geri }` döndürür ya da anlaşılır bir hata atar. Başarı sözünü asistan değil uygulama söyler.
 - **Geri alma** adımları düz veridir ve mesajla saklanır; yolda dizi sırası yerine `#kimlik` kullanılır. Yeni işin geri alması kaydı birebir eski hâline getirmeli.
 - Kayıt adla bulunur (`bul()`); iki aday varsa tahmin edilmez, sorulur. Ev cihazı komutları her zaman tek dokunuş onay ister.

@@ -1,8 +1,9 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.47.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.47.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.47.0";
-import { showToast } from "./ui.js?v=8.47.0";
-import { logOlay } from "./olaylar.js?v=8.47.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.59.0";
+import { getNtfyTopic } from "./notify.js?v=8.59.0";
+import { logOlay } from "./olaylar.js?v=8.59.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -68,7 +69,7 @@ export function setMedSymptomFilter(sym) {
 
 export function setMedSearchQuery(val) {
   medSearch = String(val || "");
-  triggerRender();
+  odakKoruyarak(triggerRender);
 }
 
 export function toggleMedAddForm() {
@@ -194,10 +195,46 @@ export function editMedicineExpiry(id) {
   triggerRender();
 }
 
+let dozAcik = null;
+export function toggleMedDose(id) { dozAcik = dozAcik === id ? null : id; triggerRender(); }
+const dozYenile = () => document.dispatchEvent(new Event("arslan:sira"));
+const benKimim = () => state.config.profile || "alperen";
+// Doz saatlerini kişi doktorunun dediği gibi yazar; uygulama saat ya da miktar önermez.
+export function saveMedDose(id) {
+  const m = activeMeds().find(x => x.id === id);
+  if (!m) return;
+  const saatler = [...new Set((document.getElementById("medDozSaat")?.value || "").split(/[\s,;]+/).map(x => x.match(/^([01]?\d|2[0-3])(?:[:.]([0-5]\d))?$/)).filter(Boolean).map(x => `${x[1].padStart(2, "0")}:${x[2] || "00"}`))].sort().slice(0, 6);
+  const gun = parseInt(document.getElementById("medDozGun")?.value, 10);
+  if (!saatler.length || !(gun > 0)) { showToast("Saatleri ve kaç gün süreceğini yaz, örneğin 09:00, 21:00 ve 7.", { type: "error" }); return; }
+  const t = new Date(`${todayISO()}T12:00:00`);
+  t.setDate(t.getDate() + Math.min(gun, 365) - 1);
+  const son = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  m.dozlar = { ...(m.dozlar || {}), [benKimim()]: { saatler, bas: todayISO(), son } };
+  m.updatedAt = Date.now();
+  dozAcik = null;
+  pushSharedToCloud();
+  dozYenile();
+  triggerRender();
+  showToast(getNtfyTopic() && state.config?.ntfyEnabled !== false ? `⏰ ${saatler.join(", ")} için hatırlatırım.` : "Saatler yazıldı. Bildirim gelmesi için Ayarlar'da kanal yazılı olmalı.", { type: "success", duration: 4000 });
+}
+export function stopMedDose(id) {
+  const m = activeMeds().find(x => x.id === id);
+  if (!m?.dozlar) return;
+  const { [benKimim()]: _, ...kalan } = m.dozlar;
+  m.dozlar = kalan;
+  m.updatedAt = Date.now();
+  dozAcik = null;
+  pushSharedToCloud();
+  dozYenile();
+  triggerRender();
+  showToast("İlaç hatırlatması kapandı.");
+}
+
 export function deleteMedicine(id) {
   const m = (state.shared.medicines || []).find(x => x.id === id && !x.deleted);
   if (!m) return;
   m.deleted = true;
+  if (m.dozlar) dozYenile();
   m.updatedAt = Date.now();
   pushSharedToCloud();
   showToast(`✓ ${m.name} bitti / dolaptan silindi.`, {
@@ -282,7 +319,7 @@ export function renderIlacDolabiHtml() {
       ${soonCount ? `<span class="pill" style="font-size:11px;background:rgba(245,158,11,0.18);color:#fcd34d;">⏰ ${soonCount} SKT ≤30 gün</span>` : ""}
     </div>
 
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">🩺 Şikayetin ne? Evde ne var hemen gör:</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">🩺 Şikayete göre dolapta kayıtlı olanlar:</div>
     <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;">
       ${SYMPTOM_CHIPS.map(c => `<div class="chip ${selectedSymptom === c.id ? "active" : ""}" style="white-space:nowrap;flex-shrink:0;" onclick="setMedSymptomFilter('${c.id}')">${c.label}</div>`).join("")}
     </div>
@@ -292,8 +329,8 @@ export function renderIlacDolabiHtml() {
     ${selectedSymptom !== "Tümü" ? `
       <div style="padding:8px 10px;border-radius:10px;margin-bottom:10px;background:${usableFiltered.length ? "rgba(16,185,129,0.10)" : "rgba(239,68,68,0.10)"};border:1px solid ${usableFiltered.length ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"};font-size:12.5px;">
         ${usableFiltered.length
-          ? `✅ <strong>${escapeHtml(selectedSymptom)}</strong> için evde SKT'si geçmemiş <strong>${usableFiltered.length} ilaç</strong> bulunuyor.`
-          : `❌ <strong>${escapeHtml(selectedSymptom)}</strong> için evde uygun/SKT'si geçmemiş kayıtlı ilaç bulunmuyor.`}
+          ? `📦 <strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş <strong>${usableFiltered.length} ilaç</strong> var. Sana uygun mu, doktoruna ya da eczacına sor.`
+          : `<strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş ilaç yok.`}
       </div>
     ` : ""}
 
@@ -304,6 +341,7 @@ export function renderIlacDolabiHtml() {
         const isSoon = d !== null && d >= 0 && d <= 30;
         const badgeColor = isExpired ? "#fca5a5" : (isSoon ? "#fcd34d" : "#6ee7b7");
         const badgeBg = isExpired ? "rgba(239,68,68,0.18)" : (isSoon ? "rgba(245,158,11,0.18)" : "rgba(16,185,129,0.14)");
+        const doz = m.dozlar?.[benKimim()], dozVar = doz && doz.son >= todayISO();
         const sktText = !m.expiryDate ? "SKT girilmedi" : (isExpired ? `SKT Geçti (${m.expiryDate})` : `SKT: ${m.expiryDate} (${d}g)`);
         return `
           <div data-kayit="ilac-${m.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${isExpired ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:8px;">
@@ -319,6 +357,16 @@ export function renderIlacDolabiHtml() {
               ${(m.symptoms || []).map(s => `<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(139,92,246,0.14);color:#c4b5fd;">${escapeHtml(s)}</span>`).join("")}
             </div>
             ${m.notes ? `<div style="font-size:11.5px;color:var(--muted);margin-top:5px;">${escapeHtml(m.notes)}</div>` : ""}
+            ${isExpired ? "" : `<div style="margin-top:7px;"><button class="btn btn-xs ${dozVar ? "btn-cyan" : "btn-ghost"}" onclick="toggleMedDose(${m.id})">⏰ ${dozVar ? `${doz.saatler.join(", ")} • ${doz.son.slice(8)}.${doz.son.slice(5, 7)} tarihine kadar` : "Saatinde hatırlat"}</button></div>`}
+            ${dozAcik === m.id ? `<div style="margin-top:7px;">
+              <div class="muted" style="font-size:11px;margin-bottom:4px;">Saatleri doktorunun söylediği gibi yaz.</div>
+              <div class="row" style="gap:5px;">
+                <input id="medDozSaat" placeholder="09:00, 21:00" value="${dozVar ? doz.saatler.join(", ") : ""}" style="margin:0;flex:1;font-size:12.5px;" />
+                <input id="medDozGun" type="number" min="1" placeholder="Kaç gün" style="margin:0;width:88px;font-size:12.5px;" />
+                <button class="btn btn-xs btn-green" onclick="saveMedDose(${m.id})">Kaydet</button>
+                ${dozVar ? `<button class="btn btn-xs btn-ghost" onclick="stopMedDose(${m.id})">Kapat</button>` : ""}
+              </div></div>` : ""}
+            <div style="font-size:11px;color:#fcd34d;margin-top:5px;">${isExpired ? "⛔ Tarihi geçmiş, kullanma. Eczaneye bırakabilirsin." : "⚠️ Kullanmadan önce prospektüsü oku, başka ilaç alıyorsan eczacına sor."}</div>
           </div>
         `;
       }).join("") : `

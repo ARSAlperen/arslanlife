@@ -1,17 +1,16 @@
-import { todayISO, state, saveLocal, escapeHtml } from "./state.js?v=8.47.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.47.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.47.0";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.59.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.59.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.59.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 let weatherLoading = false;
 let weatherError = "";
-let currentWeatherData = null; // { locLabel, lat, lng, fetchedAt, main, models, consensus }
+let currentWeatherData = null; // { locLabel, lat, lng, fetchedAt, main }
 let silentFetchPromise = null;
 let searchResults = [];
 let searchingLoc = false;
-let showModelCompare = false;
 let onHomeRefresh = () => {};
 
 export function registerHavaHook(cb) {
@@ -132,73 +131,6 @@ async function reverseLabel(lat, lng) {
   }
 }
 
-function parseMultiModels(raw) {
-  if (!raw || !raw.current || !raw.daily) return [];
-  const defs = [
-    { key: "ecmwf_ifs025", label: "ECMWF", desc: "Avrupa" },
-    { key: "gfs_seamless", label: "GFS", desc: "NOAA" },
-    { key: "icon_seamless", label: "ICON", desc: "DWD" }
-  ];
-  const out = [];
-  defs.forEach(d => {
-    const c = raw.current;
-    const dy = raw.daily;
-    const temp = c[`temperature_2m_${d.key}`];
-    const wind = c[`wind_speed_10m_${d.key}`];
-    const wcode = c[`weather_code_${d.key}`];
-    const max0 = dy[`temperature_2m_max_${d.key}`]?.[0];
-    const min0 = dy[`temperature_2m_min_${d.key}`]?.[0];
-    const rain0 = dy[`precipitation_sum_${d.key}`]?.[0];
-    const windMax0 = dy[`wind_speed_10m_max_${d.key}`]?.[0];
-    const max1 = dy[`temperature_2m_max_${d.key}`]?.[1];
-    const min1 = dy[`temperature_2m_min_${d.key}`]?.[1];
-    const rain1 = dy[`precipitation_sum_${d.key}`]?.[1];
-    if (typeof temp === "number" || typeof max0 === "number") {
-      out.push({
-        id: d.key,
-        label: d.label,
-        desc: d.desc,
-        temp: typeof temp === "number" ? Math.round(temp * 10) / 10 : null,
-        wind: typeof wind === "number" ? Math.round(wind) : null,
-        code: wcode ?? null,
-        todayMax: typeof max0 === "number" ? Math.round(max0) : null,
-        todayMin: typeof min0 === "number" ? Math.round(min0) : null,
-        todayRain: typeof rain0 === "number" ? Math.round(rain0 * 10) / 10 : 0,
-        todayWindMax: typeof windMax0 === "number" ? Math.round(windMax0) : null,
-        tomMax: typeof max1 === "number" ? Math.round(max1) : null,
-        tomMin: typeof min1 === "number" ? Math.round(min1) : null,
-        tomRain: typeof rain1 === "number" ? Math.round(rain1 * 10) / 10 : 0
-      });
-    }
-  });
-  return out;
-}
-
-function buildConsensus(main, models) {
-  const cur = main?.current || {};
-  const temps = models.map(m => m.temp).filter(v => typeof v === "number");
-  const winds = models.map(m => m.wind).filter(v => typeof v === "number");
-
-  const avgTemp = temps.length
-    ? Math.round((temps.reduce((a, b) => a + b, 0) / temps.length) * 10) / 10
-    : (typeof cur.temperature_2m === "number" ? Math.round(cur.temperature_2m * 10) / 10 : null);
-  const avgWind = winds.length
-    ? Math.round(winds.reduce((a, b) => a + b, 0) / winds.length)
-    : (typeof cur.wind_speed_10m === "number" ? Math.round(cur.wind_speed_10m) : 0);
-
-  const spread = temps.length >= 2 ? Math.round((Math.max(...temps) - Math.min(...temps)) * 10) / 10 : 0;
-  let confidence = { level: "high", label: "Yüksek Uyum", badgeClass: "green" };
-  if (spread >= 3.0) {
-    confidence = { level: "low", label: `Modeller Ayrışıyor (±${spread}°C)`, badgeClass: "amber" };
-  } else if (spread >= 1.6) {
-    confidence = { level: "mid", label: `Orta Uyum (±${spread}°C)`, badgeClass: "cyan" };
-  } else if (temps.length >= 2) {
-    confidence = { level: "high", label: `Yüksek Uyum (±${spread}°C)`, badgeClass: "green" };
-  }
-
-  return { avgTemp, avgWind, spread, confidence, modelCount: models.length };
-}
-
 async function fetchWeatherForCoords(lat, lng, label, force = false) {
   const cacheKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
   if (!force) {
@@ -215,34 +147,21 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
     + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset`
     + `&forecast_days=7`;
 
-  const multiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&timezone=auto`
-    + `&models=ecmwf_ifs025,gfs_seamless,icon_seamless`
-    + `&current=temperature_2m,wind_speed_10m,weather_code`
-    + `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max`
-    + `&forecast_days=2`;
-
-  const [mainRes, multiRes] = await Promise.all([
+  // Hava kalitesi ayrı serviste; gelmezse hava durumu yine gösterilir.
+  const [mainRes, hava] = await Promise.all([
     fetchWithTimeout(mainUrl, {}, 12000),
-    fetchWithTimeout(multiUrl, {}, 12000).catch(() => null)
+    fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&timezone=auto&current=european_aqi&hourly=european_aqi&forecast_days=1`, {}, 8000).then(r => (r.ok ? r.json() : null), () => null)
   ]);
 
   if (!mainRes.ok) throw new Error(`Hava servisi yanıt vermedi (HTTP ${mainRes.status})`);
   const mainData = await mainRes.json();
-  let multiData = null;
-  if (multiRes && multiRes.ok) {
-    try { multiData = await multiRes.json(); } catch {}
-  }
-
-  const models = parseMultiModels(multiData);
-  const consensus = buildConsensus(mainData, models);
   const payload = {
     locLabel: label,
     lat,
     lng,
     fetchedAt: Date.now(),
     main: mainData,
-    models,
-    consensus
+    ...(hava?.current ? { hava } : {})
   };
   setCache(cacheKey, payload);
   currentWeatherData = payload;
@@ -379,10 +298,6 @@ export function removeWeatherLocation(id) {
   });
 }
 
-export function toggleWeatherModelCompare() {
-  showModelCompare = !showModelCompare;
-  renderHava();
-}
 
 function hydrateWeatherFromCache() {
   const loc = getActiveLocationObj();
@@ -399,7 +314,25 @@ function hydrateWeatherFromCache() {
   return false;
 }
 
+// Şehir değişince konum kendi yenilenir. Yalnız izin önceden verildiyse bakılır, kendiliğinden izin penceresi açılmaz.
+let sonKonumBakis = 0;
+async function konumuTazele() {
+  const w = ensureWeatherState();
+  if (w.selectedId !== "gps" || !w.lastGps || Date.now() - sonKonumBakis < 30 * 60000) return false;
+  sonKonumBakis = Date.now();
+  try {
+    if ((await navigator.permissions.query({ name: "geolocation" })).state !== "granted") return false;
+    const pos = await new Promise((ok, hata) => navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), hata, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }));
+    if (haversineKm(w.lastGps.lat, w.lastGps.lng, pos.lat, pos.lng) < 15) return false;
+    w.lastGps = { ...pos, name: await reverseLabel(pos.lat, pos.lng) };
+    saveLocal();
+    pushPersonalToCloud();
+    return true;
+  } catch { return false; }
+}
+
 export async function initHomeWeatherSilent(force = false) {
+  konumuTazele().then(degisti => { if (degisti) Promise.resolve(silentFetchPromise).then(() => initHomeWeatherSilent(true)); });
   const loc = getActiveLocationObj();
   if (!loc) {
     renderHomeWeatherStrip();
@@ -461,6 +394,42 @@ export function saatlikYagis(isoDate) {
   return out;
 }
 
+// Sabah yola çıkarken buz ya da kar var mı: gece 20:00'den sabah 09:00'a kadarki yağış ve 06-09 arası sıcaklık.
+export function sabahBuz(isoDate) {
+  const h = currentWeatherData?.main?.hourly, bas = (h?.time || []).indexOf(`${isoDate}T06:00`);
+  if (bas < 0) return "";
+  const dizi = (alan, a, b) => (h[alan] || []).slice(Math.max(0, a), b).filter(x => x != null);
+  const kodlar = dizi("weather_code", bas - 10, bas + 4), sabah = Math.round(Math.min(...dizi("temperature_2m", bas, bas + 4)));
+  if (!Number.isFinite(sabah)) return "";
+  if (kodlar.some(k => [71, 73, 75, 77, 85, 86].includes(k)) && sabah <= 2) return `❄️ Gece kar bekleniyor, sabah ${sabah} derece. Arabanın camını temizlemek için 15 dakika erken çık.`;
+  if (sabah <= 1 && kodlar.some(k => k >= 45 && k <= 67 || k >= 80 && k <= 82)) return `🧊 Sabah ${sabah} derece ve yerler ıslak, yolda gizli buz olabilir. Yavaş git.`;
+  return sabah <= -3 ? `🧊 Sabah ${sabah} derece, camlar buz tutmuş olabilir. 10 dakika erken çık.` : "";
+}
+
+// Havası temiz, yağışsız ve en ılık saat: bugün 08:00-21:00 arasından, geçmiş saatler sayılmaz.
+export function yuruyusSaati(veri = currentWeatherData, simdi = new Date()) {
+  const h = veri?.main?.hourly, bugun = (veri?.main?.current?.time || "").slice(0, 10), hk = veri?.hava?.hourly;
+  if (!h?.time || !bugun) return null;
+  if (bugun !== todayISO()) return null; // dünden kalma önbellek
+  const suSaat = Math.max(Number(veri.main.current.time.slice(11, 13)), simdi.getHours());
+  let iyi = null;
+  h.time.forEach((t, i) => {
+    const saat = Number(t.slice(11, 13));
+    if (!t.startsWith(bugun) || saat <= suSaat || saat < 8 || saat > 21) return;
+    const derece = h.temperature_2m?.[i], yagis = h.precipitation_probability?.[i] ?? 0, ruzgar = h.wind_speed_10m?.[i] ?? 0, k = (hk?.time || []).indexOf(t), aqi = k >= 0 ? hk.european_aqi?.[k] : null;
+    if (derece == null || yagis >= 40 || ruzgar >= 35 || derece < -5 || derece > 33 || aqi > 60) return;
+    const puan = -Math.abs(derece - 20) - yagis / 8 - ruzgar / 6 - (aqi ?? 30) / 6;
+    if (!iyi || puan > iyi.puan) iyi = { saat: t.slice(11, 16), derece: Math.round(derece), puan };
+  });
+  return iyi;
+}
+const HAVA_KALITE = [[20, "çok iyi"], [40, "iyi"], [60, "orta"], [80, "kötü"], [100, "çok kötü"], [Infinity, "tehlikeli"]];
+function havaKaliteSozu(veri) {
+  const a = veri?.hava?.current?.european_aqi, y = yuruyusSaati(veri);
+  const kalite = a == null ? "" : `Şu an hava kalitesi ${HAVA_KALITE.find(x => a <= x[0])[1]} (${Math.round(a)}).`;
+  return [kalite, y ? `Yürüyüş için en iyi saat ${y.saat}, ${y.derece} derece.` : ""].filter(Boolean).join(" ");
+}
+
 export function getForecastForDate(isoDate) {
   if (!isoDate) return null;
   let daily = currentWeatherData?.main?.daily;
@@ -510,8 +479,8 @@ export function renderHomeWeatherStrip() {
   const cur = currentWeatherData.main.current;
   const dy = currentWeatherData.main.daily || {};
   const info = wmoInfo(cur.weather_code);
-  const temp = currentWeatherData.consensus?.avgTemp ?? Math.round(cur.temperature_2m);
-  const wind = currentWeatherData.consensus?.avgWind ?? Math.round(cur.wind_speed_10m || 0);
+  const temp = Math.round(cur.temperature_2m);
+  const wind = Math.round(cur.wind_speed_10m || 0);
   const rainProb = dy.precipitation_probability_max?.[0] ?? 0;
   const shortLoc = (currentWeatherData.locLabel || loc?.name || "").split(",")[0];
   el.textContent = `${info.icon} ${shortLoc}: ${Math.round(temp)}°C • 💨 ${wind} km/s • 💧 %${rainProb}`;
@@ -526,13 +495,29 @@ function buildQuickAdvice(cur, daily) {
   const curT = cur?.temperature_2m;
 
   if (rainProb >= 60 && gust >= 35) tips.push("Yağmur ve kuvvetli rüzgar var; şemsiye yerine yağmurluk daha iyi olur.");
-  else if (rainProb >= 50) tips.push(`Bugün yağış ihtimali %${rainProb}; yanına şemsiye al.`);
   if (gust >= 40) tips.push(`Rüzgar hamleleri ${gust} km/s'ye çıkabilir.`);
   if (uv >= 6) tips.push(`UV indeksi yüksek (${Math.round(uv)}); güneş gözlüğü / krem önerilir.`);
   if (typeof curT === "number" && typeof minT === "number" && curT - minT >= 7) {
     tips.push(`Akşam sıcaklık ${Math.round(minT)}°C'ye kadar düşecek; ince bir katman al.`);
   }
   return tips[0] || "";
+}
+
+// Günün tek cümlesi: önce ne giyileceğini ya da ne zaman çıkılacağını değiştiren şey, yoksa sakin gün.
+export function havaCumlesi(veri = currentWeatherData, simdi = new Date()) {
+  const h = veri?.main?.hourly, c = veri?.main?.current;
+  if (!h?.time || c?.temperature_2m == null) return "";
+  const bas = h.time.findIndex(t => t.slice(0, 13) >= (c.time || "").slice(0, 13)), gun = (c.time || "").slice(0, 10);
+  if (bas < 0 || gun !== todayISO() && Math.abs(simdi - (veri.fetchedAt || 0)) > 6 * 36e5) return "";
+  const l = h.time.map((t, i) => ({ t, s: t.slice(11, 16), y: h.precipitation_probability?.[i] ?? 0, k: h.weather_code?.[i], d: Math.round(h.temperature_2m?.[i]) })).slice(bas).filter(x => x.t.startsWith(gun));
+  if (l.length < 2) return "";
+  const islak = (x) => x.y >= 50 && x.k >= 51, ne = (x) => ([71, 73, 75, 77, 85, 86].includes(x.k) ? "kar" : "yağmur"), ilk = l.find(islak);
+  const enCok = Math.max(...l.map(x => x.d)), son = l[l.length - 1].d, su = Math.round(c.temperature_2m);
+  if (ilk && islak(l[0])) { const biter = l.find((x, i) => i && !islak(x)); return biter ? `${ne(l[0]) === "kar" ? "Kar" : "Yağmur"} ${biter.s} gibi duruyor.` : `${ne(l[0]) === "kar" ? "Kar" : "Yağmur"} gece yarısına kadar sürüyor.`; }
+  if (ilk) return `${ilk.s} gibi ${ne(ilk)} başlıyor${ne(ilk) === "kar" ? "." : ", şemsiyeni al."}`;
+  if (su - son >= 7) return `Yağış yok ama gece ${son} dereceye düşüyor, üstüne bir şey al.`;
+  if (enCok - su >= 5) return `Yağış yok, gün içinde ${enCok} dereceye çıkıyor.`;
+  return `Gece yarısına kadar yağış yok, ${su} derece civarında kalıyor.`;
 }
 
 export function renderHava() {
@@ -574,7 +559,7 @@ export function renderHava() {
     </div>`;
 
   if (weatherLoading && !currentWeatherData) {
-    box.innerHTML = searchHtml + `<div class="card muted" style="text-align:center;padding:28px;">⛅ 3 meteoroloji kaynağından canlı veriler alınıyor (ECMWF, GFS, ICON)...</div>`;
+    box.innerHTML = searchHtml + `<div class="card muted" style="text-align:center;padding:28px;">⛅ Hava durumu alınıyor…</div>`;
     return;
   }
 
@@ -587,8 +572,8 @@ export function renderHava() {
     box.innerHTML = searchHtml + `
       <div class="card" style="text-align:center;padding:24px;">
         <div style="font-size:38px;margin-bottom:8px;">⛅</div>
-        <div style="font-weight:700;margin-bottom:6px;">Canlı Çoklu Kaynak Hava Durumu</div>
-        <div class="muted" style="margin-bottom:14px;">ECMWF, GFS ve ICON modellerini karşılaştırarak anlık sıcaklık, rüzgar ve 7 günlük tahmini gör.</div>
+        <div style="font-weight:700;margin-bottom:6px;">Hava Durumu</div>
+        <div class="muted" style="margin-bottom:14px;">Şu anki sıcaklık, saatlik ve 7 günlük tahmin için konumunu aç ya da şehir ara.</div>
         <button class="btn btn-cyan" onclick="useMyLocationWeather()">📍 Konumumu Kullan</button>
       </div>`;
     return;
@@ -597,12 +582,10 @@ export function renderHava() {
   const cur = currentWeatherData.main.current;
   const hourly = currentWeatherData.main.hourly || {};
   const daily = currentWeatherData.main.daily || {};
-  const cons = currentWeatherData.consensus || {};
-  const models = currentWeatherData.models || [];
   const info = wmoInfo(cur.weather_code);
-  const displayTemp = cons.avgTemp != null ? Math.round(cons.avgTemp) : Math.round(cur.temperature_2m);
+  const displayTemp = Math.round(cur.temperature_2m);
   const feels = Math.round(cur.apparent_temperature ?? cur.temperature_2m);
-  const wind = cons.avgWind != null ? cons.avgWind : Math.round(cur.wind_speed_10m || 0);
+  const wind = Math.round(cur.wind_speed_10m || 0);
   const gust = Math.round(cur.wind_gusts_10m || wind);
   const windDir = windDirTR(cur.wind_direction_10m);
   const hum = Math.round(cur.relative_humidity_2m || 0);
@@ -610,7 +593,7 @@ export function renderHava() {
   const rainProb0 = daily.precipitation_probability_max?.[0] ?? 0;
   const sunrise = (daily.sunrise?.[0] || "").slice(11, 16);
   const sunset = (daily.sunset?.[0] || "").slice(11, 16);
-  const advice = buildQuickAdvice(cur, daily);
+  const advice = buildQuickAdvice(cur, daily), kaliteSozu = havaKaliteSozu(currentWeatherData);
   const updatedTime = new Date(currentWeatherData.fetchedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
   // Build next 24h hourly pills starting from current local hour
@@ -661,41 +644,12 @@ export function renderHava() {
       </div>`;
   }).join("");
 
-  // Multi-source comparison card (ECMWF vs GFS vs ICON)
-  const compareHtml = models.length ? `
-    <div class="card">
-      <div class="row" style="cursor:pointer;" onclick="toggleWeatherModelCompare()">
-        <div>
-          <div style="font-weight:700;font-size:14px;">🛰️ Çoklu Kaynak Karşılaştırması (${models.length} Model)</div>
-          <div class="muted">ECMWF (Avrupa) • GFS (NOAA) • ICON (DWD)</div>
-        </div>
-        <button class="btn btn-xs btn-ghost">${showModelCompare ? "Gizle" : "Göster"}</button>
-      </div>
-      ${showModelCompare ? `
-        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
-          ${models.map(m => {
-            const mi = wmoInfo(m.code ?? cur.weather_code);
-            return `
-              <div class="model-row">
-                <div style="min-width:74px;">
-                  <div style="font-weight:700;font-size:13px;">${m.label}</div>
-                  <div class="muted" style="font-size:10px;">${m.desc}</div>
-                </div>
-                <div style="font-size:16px;">${mi.icon}</div>
-                <div style="flex:1;font-size:12px;">
-                  <b>${m.temp != null ? m.temp + "°C" : "-"}</b> • 💨 ${m.wind ?? "-"} km/s
-                  <div class="muted" style="font-size:10px;">Bugün: ${m.todayMin ?? "-"}°/${m.todayMax ?? "-"}° (${m.todayRain}mm) • Yarın: ${m.tomMin ?? "-"}°/${m.tomMax ?? "-"}° (${m.tomRain}mm)</div>
-                </div>
-              </div>`;
-          }).join("")}
-        </div>` : ""}
-    </div>` : "";
-
   box.innerHTML = `
     ${searchHtml}
     ${weatherError ? `<div class="muted" style="color:#fcd34d;margin-bottom:8px;">⚠️ ${escapeHtml(weatherError)} (önbellek gösteriliyor)</div>` : ""}
 
     <div class="card weather-hero">
+      ${havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
       <div class="row" style="margin-bottom:6px;">
         <div>
           <div style="font-weight:700;font-size:16px;">📍 ${escapeHtml(currentWeatherData.locLabel || activeLoc?.name || "")}</div>
@@ -712,7 +666,6 @@ export function renderHava() {
             <div class="muted" style="margin-top:3px;">Hissedilen: ${feels}°C</div>
           </div>
         </div>
-        ${cons.confidence ? `<span class="badge ${cons.confidence.badgeClass}" style="font-size:10px;">${escapeHtml(cons.confidence.label)}</span>` : ""}
       </div>
 
       <div class="grid-4">
@@ -738,6 +691,7 @@ export function renderHava() {
         </div>
       </div>
 
+      ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:10px;">${escapeHtml(kaliteSozu)}</div>` : ""}
       ${advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
     </div>
 
@@ -745,8 +699,6 @@ export function renderHava() {
       <div style="font-weight:700;font-size:14px;margin-bottom:8px;">🕒 Saatlik Tahmin (24 Saat)</div>
       <div class="hourly-strip">${hourlyPills}</div>
     </div>
-
-    ${compareHtml}
 
     <div class="card">
       <div style="font-weight:700;font-size:14px;margin-bottom:8px;">📅 7 Günlük Tahmin</div>
