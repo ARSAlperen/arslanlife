@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.46.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.46.0";
-import { showToast } from "./ui.js?v=8.46.0";
-import { sendNtfy } from "./notify.js?v=8.46.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.46.0";
-import { alisveriseEkle } from "./liste.js?v=8.46.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.47.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.47.0";
+import { showToast } from "./ui.js?v=8.47.0";
+import { sendNtfy } from "./notify.js?v=8.47.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.47.0";
+import { alisveriseEkle } from "./liste.js?v=8.47.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -23,12 +23,14 @@ const KOMUT = {
   petzero: [["feed_pick", "🍽️ Mama ver"]]
 };
 const GH = "https://api.github.com/repos/arsalperen/arslanlife/actions/workflows";
+// Adı, süresi ve tek yetkisi (Actions: yazma) hazır dolu gelir; kişi yalnız depoyu seçer.
+const ANAHTAR_YENI = "https://github.com/settings/personal-access-tokens/new?name=ArslanLife+telefon&description=Ev+taramasi+ve+cihaz+komutlari&expires_in=366&actions=write";
 const GH_PAT_KEY = "arslanlife_gh_pat", SON_KEY = "arslanlife_ev_son", TAZELE_KEY = "arslanlife_ev_tazele";
 const SAAT = 3600000, GUN = 86400000;
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const adi = (key) => CIHAZLAR.find(c => c.key === key)?.name || key;
 
-let durum = { updatedAt: null, devices: {}, catAnomalies: [] }, gecmis = {}, kanca = () => {}, sonOkuma = 0, anahtarBozuk = false, taraniyor = 0;
+let durum = { updatedAt: null, devices: {}, catAnomalies: [] }, gecmis = {}, kanca = () => {}, sonOkuma = 0, anahtarBozuk = "", taraniyor = 0;
 let sekme = "cihazlar", grafik = "tuvalet", secili = new Set(), bekleyen = null;
 try {
   const s = JSON.parse(localStorage.getItem(SON_KEY) || "null");
@@ -39,8 +41,10 @@ export const evKancasi = (f) => { kanca = f; };
 export const evVerisi = () => durum;
 // Verinin yaşı, dakika.
 export const smartHomeYasi = () => { const t = Date.parse(durum.updatedAt || ""); return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null; };
-export const smartHomeAnahtarBozuk = () => anahtarBozuk;
+export const smartHomeAnahtarBozuk = () => Boolean(anahtarBozuk);
 const anahtar = () => { try { return (localStorage.getItem(GH_PAT_KEY) || "").trim(); } catch { return ""; } };
+// 401: anahtar silinmiş ya da süresi dolmuş. 403/404: anahtar geçerli ama bu depoya ya da Actions'a yetkisi yok.
+const anahtarHatasi = (r) => r.status === 401 ? "Kontrol anahtarının süresi dolmuş ya da silinmiş" : r.status === 403 || r.status === 404 ? "Kontrol anahtarının yetkisi eksik" : "";
 const once = (ms) => { const d = Math.max(0, Math.round(ms / 60000)); return d < 1 ? "az önce" : d < 60 ? `${d} dk önce` : d < 1440 ? `${Math.round(d / 60)} sa önce` : `${Math.round(d / 1440)} gün önce`; };
 const coz = (b) => { try { return b?.json ? JSON.parse(b.json) : null; } catch { return null; } };
 function cizHepsi() { renderSmartHomeView(); kanca(); }
@@ -84,7 +88,7 @@ async function canliTazele() {
   try { localStorage.setItem(TAZELE_KEY, String(Date.now())); } catch {}
   try {
     const r = await taramaIste();
-    anahtarBozuk = r.status === 401 || r.status === 403;
+    anahtarBozuk = anahtarHatasi(r);
     if (r.ok) yeniVeriyiBekle(); else console.warn("Akıllı ev taraması başlatılamadı:", r.status);
     cizHepsi();
   } catch (e) { console.warn("Akıllı ev taraması:", e); }
@@ -96,8 +100,8 @@ export async function triggerLiveSmartHomeFetch() {
   renderSmartHomeView();
   try {
     const r = await taramaIste();
-    anahtarBozuk = r.status === 401 || r.status === 403;
-    if (!r.ok) throw new Error(anahtarBozuk ? "Kontrol anahtarı geçersiz, ayarlardan yenile." : "Tarama başlatılamadı.");
+    anahtarBozuk = anahtarHatasi(r);
+    if (!r.ok) throw new Error(anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Tarama başlatılamadı.");
     yeniVeriyiBekle("Ev verisi tazelendi.");
   } catch (e) { taraniyor = 0; showToast(anahtarBozuk ? e.message : "Tarama başlatılamadı, bağlantını kontrol et.", { type: "error" }); renderSmartHomeView(); }
 }
@@ -108,12 +112,20 @@ function anahtarIste(soz) {
   const d = document.getElementById("smarthomeControlSettings");
   if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
 }
-export function saveSmartHomePat() {
+export async function saveSmartHomePat() {
   const v = (document.getElementById("smarthomePatInput")?.value || "").trim();
   if (!v) { showToast("Önce anahtarı yapıştır.", { type: "info" }); return; }
   try { localStorage.setItem(GH_PAT_KEY, v); localStorage.removeItem(TAZELE_KEY); } catch {}
-  anahtarBozuk = false;
-  showToast("Anahtar bu telefona kaydedildi. Diğer telefona ayrıca girilmeli.");
+  anahtarBozuk = "";
+  document.getElementById("smarthomePatInput").blur();
+  showToast("Anahtar kaydedildi, deniyorum…", { type: "info" });
+  // Yeni anahtar hemen bir taramayla sınanır; çalışmıyorsa kişi burada öğrenir.
+  try {
+    const r = await taramaIste();
+    anahtarBozuk = anahtarHatasi(r);
+    if (r.ok) { showToast("Anahtar çalışıyor, evden haber geliyor. Diğer telefona ayrıca girilmeli."); yeniVeriyiBekle("Ev verisi tazelendi."); }
+    else showToast(anahtarBozuk ? `${anahtarBozuk}, adımlara yeniden bak.` : "Anahtar kaydedildi ama GitHub şu an cevap vermiyor.", { type: "error" });
+  } catch { showToast("Anahtar kaydedildi ama denenemedi, bağlantını kontrol et.", { type: "error" }); }
   renderSmartHomeView();
 }
 export function clearSmartHomePat() {
@@ -197,8 +209,8 @@ async function komutGonder(device, adimlar, ad) {
   }
   try {
     const r = await fetch(`${GH}/smarthome-control.yml/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${anahtar()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { device: "komut", action: kimlik } }) });
-    anahtarBozuk = r.status === 401 || r.status === 403;
-    if (!r.ok) { showToast(anahtarBozuk ? "Kontrol anahtarı geçersiz, ayarlardan yenile." : "Komut gönderilemedi.", { type: "error" }); renderSmartHomeView(); return; }
+    anahtarBozuk = anahtarHatasi(r);
+    if (!r.ok) { showToast(anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Komut gönderilemedi.", { type: "error" }); renderSmartHomeView(); return; }
   } catch { showToast("Komut gönderilemedi, bağlantını kontrol et.", { type: "error" }); return; }
   logla(device, ad);
   showToast(`✅ ${ad}: yola çıktı, yaklaşık bir dakika sürer.`);
@@ -340,10 +352,10 @@ export function evOzeti() {
   if (y == null) return { ton: "eski", soz: "Evden henüz haber yok", alt: anahtar() ? "İlk tarama yaklaşık bir dakika sürer." : "Kontrol anahtarını girince cihazlar burada görünür." };
   if (u.length) return { ton: "is", soz: u[0].title.replace(/!+$/, ""), alt: `${u.length > 1 ? `${u.length - 1} konu daha var, ` : ""}bilgi ${yas}`, d: "Hallettim", i: `completeSmartHomeTask('${escapeHtml(u[0].actionTaskKey)}', '${u[0].deviceKey}', '${escapeHtml(u[0].title.replace(/['\\]/g, " "))}')` };
   if (luna && !goruldu("luna:uyari")) return { ton: "is", soz: luna, alt: "Bugün düzelmezse veterinerinize danışın.", d: "Gördüm", i: "completeSmartHomeTask('luna:uyari', 'neakasa', 'Luna kontrol edildi')" };
-  if (y > 180) return { ton: "eski", soz: `Evden ${y < 2880 ? `${Math.round(y / 60)} saattir` : `${Math.round(y / 1440)} gündür`} haber yok`, alt: anahtarBozuk ? "Kontrol anahtarı geçersiz, aşağıdan yenile." : "Aşağıdakiler son bilinen durum.", d: "Şimdi sor", i: "triggerLiveSmartHomeFetch()" };
+  if (y > 180) return { ton: "eski", soz: `Evden ${y < 2880 ? `${Math.round(y / 60)} saattir` : `${Math.round(y / 1440)} gündür`} haber yok`, alt: anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Aşağıdakiler son bilinen durum.", d: "Şimdi sor", i: "triggerLiveSmartHomeFetch()" };
   const b = bakimTahmini().find(x => x.elle && x.kalan != null && x.kalan <= 0);
   if (b) return { ton: "is", soz: `${b.ad} vakti geldi`, alt: b.kalan ? `${-b.kalan} gün geçti` : "Son gün bugün", d: "Yaptım", i: `resetDeviceCare('${b.k}')` };
-  if (donukGun() && !goruldu("petkit:donuk", 72)) return { ton: "is", soz: "Su pınarına gözünle bir bak", alt: `${donukGun()} gündür yeni bilgi göndermiyor, su azalsa haberim olmaz.`, d: "Baktım", i: "completeSmartHomeTask('petkit:donuk', 'petkit', 'Su pınarına bakıldı')" };
+  if (donukGun() && !goruldu("petkit:donuk", 72)) return { ton: "is", soz: "Su pınarına gözünle bir bak", alt: `${donukGun()} gündür yeni bilgi göndermiyor. Yanındayken PetKit uygulamasını açarsan tazelenebilir.`, d: "Baktım", i: "completeSmartHomeTask('petkit:donuk', 'petkit', 'Su pınarına bakıldı')" };
   const n = l.filter(d => d.connected && !d.eski).length;
   return { ton: "iyi", soz: "Evde her şey yolunda", alt: `${n === l.length ? "Bütün cihazlar" : `${l.length} cihazın ${n} tanesi`} cevap verdi, ${yas}` };
 }
@@ -420,7 +432,8 @@ function ekranHtml() {
     ${lunaHtml()}${CIHAZLAR.slice().sort((a, b) => ["roborock", "xiaomi", "neakasa", "petzero", "petkit"].indexOf(a.key) - ["roborock", "xiaomi", "neakasa", "petzero", "petkit"].indexOf(b.key)).map(cihazHtml).join("")}
     ${bakimHtml()}${grafikHtml()}${window.evGrubuKarti?.() || ""}
     <div class="card"><details><summary><b>Son işlemler</b></summary>${log.slice(0, 12).map(l => `<div class="ev-satir"><span>${l.type === "care" ? "✅" : "📡"} ${escapeHtml(l.by || "")}: ${escapeHtml(l.title || "")}</span><b>${l.ts ? new Date(l.ts).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</b></div>`).join("") || `<small class="muted">Henüz kayıt yok.</small>`}</details></div>
-    <div class="card"><details id="smarthomeControlSettings" ${pat && !anahtarBozuk ? "" : "open"}><summary><b>🔑 Kontrol anahtarı ${anahtarBozuk ? "geçersiz" : pat ? "kayıtlı" : "gerekli"}</b></summary><small class="muted" style="display:block;margin:8px 0;">GitHub anahtarı yalnız bu telefonda durur, her telefona ayrı girilir. Yalnız bu depo ve yalnız Actions (Read and write) yetkisi yeter.</small>
+    <div class="card"><details id="smarthomeControlSettings" ${pat && !anahtarBozuk ? "" : "open"}><summary><b>🔑 Kontrol anahtarı ${anahtarBozuk ? "yenilenmeli" : pat ? "kayıtlı" : "gerekli"}</b></summary><small class="muted" style="display:block;margin:8px 0;">Cihaza komut vermek ve hemen sormak için gerekir, yalnız bu telefonda durur. Kimseye gönderme, sohbete yazma.</small>
+      <ol class="muted" style="margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.5;"><li><a href="${ANAHTAR_YENI}" target="_blank" rel="noopener">GitHub'da yeni anahtar aç</a>, ad ve yetki hazır gelir.</li><li>Repository access altında Only select repositories'e dokun, arslanlife'ı seç.</li><li>Generate token'a bas, çıkan anahtarı kopyala, aşağıya yapıştır.</li></ol>
       <div class="row" style="gap:6px;"><input id="smarthomePatInput" type="password" placeholder="${pat ? "Yenisini yapıştır" : "github_pat_..."}" style="flex:1;min-width:0;" /><button class="kk-d dolu" onclick="saveSmartHomePat()">Kaydet</button>${pat ? `<button class="kk-d" onclick="clearSmartHomePat()">Sil</button>` : ""}</div></details></div>`;
 }
 export function renderSmartHomeView() {

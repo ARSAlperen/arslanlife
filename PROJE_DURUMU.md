@@ -264,6 +264,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
+- v8.47.0'dan beri düzen `ev-zincir.yml`: her tarama bunu çağırır, `ev-bekleme` ortamının Wait timer'ı (30 dk, GitHub ayarlarında elle girilir) dolunca yeni tarama başlar. Dış hizmet ve kişisel anahtar gerekmez, beklerken makine çalışmaz. Süre ayarlı değilse zincir kendini durdurur, art arda tarama yapmaz.
 - `fetch_smarthome.py` cihazları aynı anda, her biri en çok 80 saniyede sorar. Süresi dolan cihaz `eski: true` ile son bilinen hâlinde kalır; eskiden tek takılan bulut (Xiaomi) bütün taramayı iptal ettiriyordu.
 
 ### Arslan Şehri, anlatanlar, yönetmen, pazarlık (v8.29.0)
