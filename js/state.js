@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.58.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.59.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.58.0 (23 Ara 18:23 — Alışveriş tek liste, görevde kaydırma ve günün üç işi)";
+export const APP_VERSION = "8.59.0 (23 Ara 18:28 — Hediye defteri, şu an oynadığım oyun, zaman çizgisinde kalp, tek cümle hava)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -205,7 +205,8 @@ export function normalizeState(saved) {
     ps5: {
       games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
       ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : [],
-      releases: Array.isArray(savedPs5.releases) ? savedPs5.releases : []
+      releases: Array.isArray(savedPs5.releases) ? savedPs5.releases : [],
+      oynanan: Array.isArray(savedPs5.oynanan) ? savedPs5.oynanan : []
     },
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },

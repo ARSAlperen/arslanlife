@@ -2,9 +2,10 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.58.0";
-import { getCloudHandles } from "./firebase.js?v=8.58.0";
-import { konuMu } from "./suzgec.js?v=8.58.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.59.0";
+import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=8.59.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.59.0";
+import { konuMu } from "./suzgec.js?v=8.59.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
@@ -13,7 +14,34 @@ const MODUL_SIMGE = {
 };
 let gonderiliyor = false;
 let filtre = "hepsi";
+let gunSec = "";
 let sonYuklenen = [];
+const gunNo = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const YER = { spor: ["spor"], beslenme: ["beslenme"], liste: ["liste", "gorev"], ev: ["ev", "fatura"], harcama: ["ev", "harcama"], film: ["film"], muzik: ["muzik"], kitap: ["kitap"], seyahat: ["seyahat"], etkinlik: ["etkinlik"], jarvis: ["jarvis"], akis: ["akis"], mekan: ["mekan"], ilac: ["araclar", "ilac"] };
+const olayYeri = (o) => YER[o.tip] || YER[o.modul];
+let gitFn = () => {};
+export const olayGitKur = (fn) => { gitFn = fn; };
+export function olayaGit(id) {
+  const y = olayYeri(sonYuklenen.find(o => o.id === id) || {});
+  if (!y) return;
+  closeZamanCizgisi();
+  gitFn(y);
+}
+// Kalp: shared.olayKalp [{ id: "<olay>_<kişi>", updatedAt, olay, by, deleted }]; 60 günden eskiler düşer.
+const kalpler = () => (Array.isArray(state.shared.olayKalp) ? state.shared.olayKalp : []);
+const kalpVar = (id, by) => kalpler().some(k => k.olay === id && k.by === by && !k.deleted);
+export function olayKalp(id) {
+  const o = sonYuklenen.find(x => x.id === id), ben = profil(), now = Date.now();
+  if (!o) return;
+  const k = kalpler().find(x => x.olay === id && x.by === ben), ilk = !k;
+  if (k) Object.assign(k, { deleted: !k.deleted, updatedAt: now });
+  else state.shared.olayKalp = [...kalpler().filter(x => x.updatedAt > now - 60 * 86400000), { id: `${id}_${ben}`, updatedAt: now, olay: id, by: ben, deleted: false }];
+  saveLocal();
+  pushSharedToCloud();
+  if (ilk && o.by && o.by !== ben) eseBildir(`❤️ ${kisiAdi(ben)}`, o.baslik || "Bir şeyini beğendi");
+  ciz();
+}
+export function setOlayGun(g) { gunSec = gunSec === g ? "" : g; ciz(); }
 
 function profil() {
   return state.config?.profile || "alperen";
@@ -105,13 +133,15 @@ function ciz() {
   const kutu = document.getElementById("olayListe");
   const chipKutu = document.getElementById("olayFiltre");
   if (!kutu) return;
+  const serit = document.getElementById("olaySerit");
+  if (serit) serit.innerHTML = [...Array(7)].map((_, i) => { const t = Date.now() - (6 - i) * 86400000, g = gunNo(t), n = sonYuklenen.filter(o => gunNo(o.ts) === g).length; return `<button type="button" class="${gunSec === g ? "sec" : ""}" ${n ? "" : "disabled"} onclick="setOlayGun('${g}')"><small>${i === 6 ? "Bugün" : new Date(t).toLocaleDateString("tr-TR", { weekday: "short" })}</small><b>${n || "·"}</b></button>`; }).join("");
   const moduller = Array.from(new Set(sonYuklenen.map(o => o.modul))).sort();
   if (chipKutu) {
     chipKutu.innerHTML = ["hepsi", ...moduller].map(m =>
       `<button type="button" class="btn btn-xs ${filtre === m ? "btn-green" : "btn-ghost"}" onclick="setOlayFilter('${escapeHtml(m)}')">${m === "hepsi" ? "Hepsi" : (MODUL_SIMGE[m] || MODUL_SIMGE.diger) + " " + escapeHtml(m)}</button>`
     ).join("");
   }
-  const liste = sonYuklenen.filter(o => filtre === "hepsi" || o.modul === filtre);
+  const liste = sonYuklenen.filter(o => (filtre === "hepsi" || o.modul === filtre) && (!gunSec || gunNo(o.ts) === gunSec));
   if (!liste.length) {
     kutu.innerHTML = `<div class="muted" style="padding:14px 4px;">Henüz kayıt yok. Antrenman bitirdiğinde, görev tamamladığında ya da öğün eklediğinde burada görünür.</div>`;
     return;
@@ -124,7 +154,7 @@ function ciz() {
     const saat = new Date(o.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
     return `${baslik}<div class="home-task-row" style="gap:8px;align-items:flex-start;">
       <span style="font-size:17px;line-height:1.3;">${MODUL_SIMGE[o.modul] || MODUL_SIMGE.diger}</span>
-      <div style="flex:1;min-width:0;">
+      <div style="flex:1;min-width:0;" ${olayYeri(o) ? `role="button" onclick="olayaGit('${escapeHtml(o.id)}')"` : ""}>
         <div style="font-size:13px;font-weight:600;">${escapeHtml(o.baslik || "")}</div>
         ${o.ayrinti ? `<div style="font-size:11.5px;color:var(--muted);margin-top:1px;">${escapeHtml(o.ayrinti)}</div>` : ""}
       </div>
@@ -132,6 +162,7 @@ function ciz() {
         <div style="font-size:11px;color:var(--muted);">${escapeHtml(saat)}</div>
         <div style="font-size:10.5px;color:var(--muted);">${escapeHtml(kisiAdi(o.by))}</div>
       </div>
+      <button type="button" class="olay-kalp" aria-label="Beğen" onclick="olayKalp('${escapeHtml(o.id)}')">${kalpVar(o.id, "alperen") && kalpVar(o.id, "zeynep") ? "💞" : kalpVar(o.id, profil()) ? "❤️" : kalpVar(o.id, "alperen") || kalpVar(o.id, "zeynep") ? "💗" : "🤍"}</button>
     </div>`;
   }).join("");
 }
@@ -141,6 +172,7 @@ export async function openZamanCizgisi() {
   if (!modal) return;
   modal.classList.remove("hidden");
   filtre = "hepsi";
+  gunSec = "";
   const kutu = document.getElementById("olayListe");
   if (kutu) kutu.innerHTML = `<div class="muted" style="padding:14px 4px;">Yükleniyor...</div>`;
   sonYuklenen = await olaylariGetir();

@@ -1,8 +1,8 @@
-import { internetteAra } from "./internet.js?v=8.58.0";
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.58.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.58.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.58.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.58.0";
+import { internetteAra } from "./internet.js?v=8.59.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.59.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.59.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -32,6 +32,7 @@ function ensurePs5State() {
   if (!Array.isArray(state.ps5.games)) state.ps5.games = [];
   if (!Array.isArray(state.ps5.ignored)) state.ps5.ignored = [];
   if (!Array.isArray(state.ps5.releases)) state.ps5.releases = [];
+  if (!Array.isArray(state.ps5.oynanan)) state.ps5.oynanan = [];
   return state.ps5;
 }
 
@@ -438,6 +439,40 @@ export function editPs5Game(id) {
   showToast("Oyun güncellendi.", { type: "success" });
 }
 
+// ---- şu an oynuyorum: ps5.oynanan [{ id, ad, basladi, not, durum: "" | "bitti" | "birakti", bitis }] ----
+export const ps5Oynanan = () => (state.ps5?.oynanan || []).filter(o => o?.ad && !o.durum);
+const oynaKaydet = () => { saveLocal(); pushPersonalToCloud(); onHomeRefresh(); renderPs5(); };
+export function ps5Oyna(ad = document.getElementById("ps5OynaYaz")?.value || "") {
+  ad = String(ad).trim().slice(0, 80);
+  if (!ad) { showToast("Oyunun adını yaz."); return; }
+  const ps = ensurePs5State();
+  if (ps5Oynanan().some(o => normTitle(o.ad) === normTitle(ad))) { showToast(`"${ad}" zaten oynadıkların arasında.`); return; }
+  ps.oynanan.unshift({ id: Date.now(), ad, basladi: todayISO(), not: "", durum: "" });
+  document.activeElement?.blur?.();
+  oynaKaydet();
+}
+export function ps5OynaNot(id) {
+  const o = ensurePs5State().oynanan.find(x => x.id === id), y = o ? prompt(`${o.ad}: nerede kaldın?`, o.not || "") : null;
+  if (y === null) return;
+  o.not = y.trim().slice(0, 160);
+  oynaKaydet();
+}
+export function ps5OynaBitir(id, durum) {
+  const o = ensurePs5State().oynanan.find(x => x.id === id);
+  if (!o) return;
+  Object.assign(o, { durum: durum === "bitti" ? "bitti" : "birakti", bitis: todayISO() });
+  oynaKaydet();
+  showToast(o.durum === "bitti" ? `🏆 ${o.ad} bitti, eline sağlık.` : `${o.ad} kenara kondu.`, { undoLabel: "Geri Al", onUndo: () => { Object.assign(o, { durum: "", bitis: "" }); oynaKaydet(); } });
+}
+function oynananHtml(sahip) {
+  const l = ps5Oynanan(), biten = (state.ps5.oynanan || []).filter(o => o.durum === "bitti").length;
+  const gun = (o) => Math.max(0, Math.round((Date.parse(todayISO()) - Date.parse(o.basladi)) / 86400000));
+  return `<div class="card"><div class="row"><div style="font-weight:700;">🎮 Şu an oynuyorum</div>${biten ? `<span class="muted">${biten} oyun bitti</span>` : ""}</div>
+    ${l.map(o => `<div class="hd-satir" data-kayit="oyna-${o.id}"><span onclick="ps5OynaNot(${o.id})">${escapeHtml(o.ad)}<small>${gun(o) ? `${gun(o)} gündür` : "Bugün başladın"} • ${o.not ? escapeHtml(o.not) : "Nerede kaldığını yaz"}</small></span><button class="btn btn-sm btn-green" onclick="ps5OynaBitir(${o.id}, 'bitti')">Bitti</button><button class="btn btn-sm btn-ghost" onclick="ps5OynaBitir(${o.id}, 'birakti')">Bıraktım</button></div>`).join("")}
+    <div class="row" style="gap:8px;margin-top:10px;"><input id="ps5OynaYaz" list="ps5Sahip" placeholder="${l.length ? "Bir oyun daha" : "Hangi oyundasın?"}" style="margin:0;flex:1;" enterkeyhint="done" onkeydown="if(event.key==='Enter')ps5Oyna()" /><button class="btn btn-sm btn-purple" onclick="ps5Oyna()">Başladım</button></div>
+    <datalist id="ps5Sahip">${sahip.map(a => `<option value="${escapeHtml(a)}"></option>`).join("")}</datalist></div>`;
+}
+
 export function togglePs5Owned(id) {
   const ps = ensurePs5State();
   const g = ps.games.find(x => x.id === id);
@@ -667,6 +702,7 @@ export function renderPs5() {
     };
 
     box.innerHTML = `
+      ${oynananHtml(allOwned)}
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div style="font-weight:700;">🎯 PS5 Oyun Radarına Ekle</div>

@@ -1,6 +1,6 @@
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.58.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.58.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.58.0";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.59.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.59.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.59.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -495,13 +495,29 @@ function buildQuickAdvice(cur, daily) {
   const curT = cur?.temperature_2m;
 
   if (rainProb >= 60 && gust >= 35) tips.push("Yağmur ve kuvvetli rüzgar var; şemsiye yerine yağmurluk daha iyi olur.");
-  else if (rainProb >= 50) tips.push(`Bugün yağış ihtimali %${rainProb}; yanına şemsiye al.`);
   if (gust >= 40) tips.push(`Rüzgar hamleleri ${gust} km/s'ye çıkabilir.`);
   if (uv >= 6) tips.push(`UV indeksi yüksek (${Math.round(uv)}); güneş gözlüğü / krem önerilir.`);
   if (typeof curT === "number" && typeof minT === "number" && curT - minT >= 7) {
     tips.push(`Akşam sıcaklık ${Math.round(minT)}°C'ye kadar düşecek; ince bir katman al.`);
   }
   return tips[0] || "";
+}
+
+// Günün tek cümlesi: önce ne giyileceğini ya da ne zaman çıkılacağını değiştiren şey, yoksa sakin gün.
+export function havaCumlesi(veri = currentWeatherData, simdi = new Date()) {
+  const h = veri?.main?.hourly, c = veri?.main?.current;
+  if (!h?.time || c?.temperature_2m == null) return "";
+  const bas = h.time.findIndex(t => t.slice(0, 13) >= (c.time || "").slice(0, 13)), gun = (c.time || "").slice(0, 10);
+  if (bas < 0 || gun !== todayISO() && Math.abs(simdi - (veri.fetchedAt || 0)) > 6 * 36e5) return "";
+  const l = h.time.map((t, i) => ({ t, s: t.slice(11, 16), y: h.precipitation_probability?.[i] ?? 0, k: h.weather_code?.[i], d: Math.round(h.temperature_2m?.[i]) })).slice(bas).filter(x => x.t.startsWith(gun));
+  if (l.length < 2) return "";
+  const islak = (x) => x.y >= 50 && x.k >= 51, ne = (x) => ([71, 73, 75, 77, 85, 86].includes(x.k) ? "kar" : "yağmur"), ilk = l.find(islak);
+  const enCok = Math.max(...l.map(x => x.d)), son = l[l.length - 1].d, su = Math.round(c.temperature_2m);
+  if (ilk && islak(l[0])) { const biter = l.find((x, i) => i && !islak(x)); return biter ? `${ne(l[0]) === "kar" ? "Kar" : "Yağmur"} ${biter.s} gibi duruyor.` : `${ne(l[0]) === "kar" ? "Kar" : "Yağmur"} gece yarısına kadar sürüyor.`; }
+  if (ilk) return `${ilk.s} gibi ${ne(ilk)} başlıyor${ne(ilk) === "kar" ? "." : ", şemsiyeni al."}`;
+  if (su - son >= 7) return `Yağış yok ama gece ${son} dereceye düşüyor, üstüne bir şey al.`;
+  if (enCok - su >= 5) return `Yağış yok, gün içinde ${enCok} dereceye çıkıyor.`;
+  return `Gece yarısına kadar yağış yok, ${su} derece civarında kalıyor.`;
 }
 
 export function renderHava() {
@@ -633,6 +649,7 @@ export function renderHava() {
     ${weatherError ? `<div class="muted" style="color:#fcd34d;margin-bottom:8px;">⚠️ ${escapeHtml(weatherError)} (önbellek gösteriliyor)</div>` : ""}
 
     <div class="card weather-hero">
+      ${havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
       <div class="row" style="margin-bottom:6px;">
         <div>
           <div style="font-weight:700;font-size:16px;">📍 ${escapeHtml(currentWeatherData.locLabel || activeLoc?.name || "")}</div>

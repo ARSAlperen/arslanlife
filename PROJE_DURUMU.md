@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
 | 8.57.0 | 23 Ara 2026 | Claude | Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı |
 | 8.56.0 | 23 Ara 2026 | Claude | Dünyam: haritada ülke ve şehir işaretleme, beş yer ve beş lezzet, bilgi kartı destesi, üç rota önerisi |
@@ -87,6 +88,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Hediye defteri ve küçük işler (v8.59.0)
+
+- `js/hediye.js`: `jarvis.hediye` yalnız kişisel kayıttadır, ortak kayda ve eşin ekranına hiç yazılmaz. `hediye_*` işleri eşle ilgiliyse sürpriz sayılır (`hediyeGizliMi`), aynı konuşmadaki ortak işler onaya düşer.
+- Doğum günü önerisi `shared.kisiler` notlarından okunur; notta açıkça doğum günü geçmiyorsa gün tahmin edilmez, form açılır.
+- PS5: `ps5.oynanan` (`durum`: boş, `bitti`, `birakti`).
+- `kart_kopyala` işi hep onay düğmesiyle gelir, çünkü Safari panoya yalnız dokunuşun içinde yazar. Yapay zekâya kartların yalnız başlığı gider, içeriği gitmez.
+- Zaman çizgisi: `shared.olayKalp` kişi başına bir kayıttır; eşin olayına ilk kalpte bir bildirim gider. Satıra dokununca `kaydaGit` ilgili ekranı açar.
 
 ## Alışveriş ve görevler (v8.58.0)
 
