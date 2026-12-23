@@ -1,10 +1,10 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.42.0";
-import { turAdi } from "./akis-dergi.js?v=8.42.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.42.0";
-import { gecmisOku } from "./akis-sayi.js?v=8.42.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.42.0";
+import { escapeHtml as e } from "./state.js?v=8.43.0";
+import { turAdi } from "./akis-dergi.js?v=8.43.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.43.0";
+import { gecmisOku } from "./akis-sayi.js?v=8.43.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.43.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -39,7 +39,7 @@ export function gecmisHtml(c, durum = "") {
 function sayfaHtml(ad, i, l, c, { sozluk, ipucu, durum, aiVar }) {
   const cizgi = l.length > 1 ? `<div class="ai-cizgi" aria-hidden="true">${l.map((_, k) => `<i${k === i ? ' class="dolu"' : ""}></i>`).join("")}</div>` : "";
   const p = c._sharedMeta, y = yuvalar.get(c.id);
-  const ust = c.hatirla ? `${c.gunOnce} gün önce sevmiştin` : y?.y === "bes" ? `Günün ilk beşi, ${y.sira}` : c.haberAd ? "Haberin arkasındaki bilgi" : `${turAdi(c.category)}${c.seviye && c.seviye !== "başlangıç" ? `, ${c.seviye} seviye` : ""}`;
+  const ust = c.hatirla ? `${c.gunOnce} gün önce sevmiştin` : y?.y === "bes" ? `Günün ilk beşi, ${y.sira}` : c.dizi ? `${e(c.dizi.ad)}, ${c.dizi.n}. gün` : c.haberAd ? "Haberin arkasındaki bilgi" : `${turAdi(c.category)}${c.seviye && c.seviye !== "başlangıç" ? `, ${c.seviye} seviye` : ""}`;
   if (ad === "ozet") return `<section class="ai-sayfa"><div class="ai-yazi">
     ${p ? `<div class="ak-not"><i>${e(p.fromName[0])}</i><span>${e(p.fromName)}${p.note ? `: “${e(p.note)}”` : " sana bunu gönderdi"}</span><button data-akis-no-dbl="1" onclick="event.stopPropagation();dismissSharedAkisCard('${p.shareId}')" aria-label="Okudum">✓</button></div>` : ""}
     ${cizgi}<div onclick="event.stopPropagation();openAkisDetail('${c.id}')"><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}</div>

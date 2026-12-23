@@ -69,6 +69,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
+## Akış: 10 fikir (v8.43.0)
+- `akis-ek.js`, Dergi'nin ekleri: evden haberler (`olaylar`'dan şablonla yazılır, Gemini'ye gitmez; görev metni gösterilmez), muhabir (foto `radar/foto_*`), eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi (`HARITA`'dan geri açılır), yılın kitabı, haberi işe çevirme (`isOner`). Oyunlar yalnız Dergi'de durur.
+- `shared.akisOrtak` türleri: gazete, muhabir, kapak kalıcı (60/120/60), gerisi son 90 kayıt.
+- Beş günlük merak dizisi `akis-bilgi.js` `diziHazirla` içinde; kartlar bir kerede yazılır, her gün biri açılır.
+- `scripts/akis_takip.py` (feed.yml): takipteki olayda gerçek gelişme varsa kişinin ntfy kanalına bildirim, günde en çok üç. Gönderilenler `radar/akis_bildirim` belgesinde. Kayda başlık yazma, çalıştırmalar herkese açık.
+
 ## Akış: 20 öneri (v8.42.0)
 - `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz; araya video), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
 - Sana özel sırası oturumda sabittir (`ozelSira`): geçilen kartlar yerinde kalır, yeni kart gelince yalnız ilerisi yeniden dizilir.

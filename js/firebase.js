@@ -41,7 +41,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.42.0";
+} from "./state.js?v=8.43.0";
 
 let db = null;
 let authUid = "";
@@ -231,7 +231,9 @@ export function akisOrtakBirlestir(a, b) {
     m.set(x.id, { ...ilk, updatedAt: Math.max(ilk.updatedAt || 0, son.updatedAt || 0), ...(ilk.oy || son.oy ? { oy: kisi("oy") } : {}), ...(ilk.notlar || son.notlar ? { notlar: kisi("notlar") } : {}), ...(sonuc ? { sonuc } : {}) });
   });
   const l = [...m.values()].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0) || String(p.id).localeCompare(q.id));
-  return [...l.filter(x => x.tur === "gazete").slice(0, 60), ...l.filter(x => x.tur !== "gazete").slice(0, 60)];
+  // Kalıcı olanlar (gazete, ev haberi, seçilen kapak) yıl sonu kitabına kalır; günlük oyun ve sorular kısa tutulur.
+  const kalici = { gazete: 60, muhabir: 120, kapak: 60 }, say = {};
+  return l.filter(x => { const k = kalici[x.tur] ? x.tur : "gunluk"; return (say[k] = (say[k] || 0) + 1) <= (kalici[k] || 90); });
 }
 
 function mergeSharedPayload(cloudData) {

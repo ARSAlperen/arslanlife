@@ -37,3 +37,16 @@ jobs:
           git config user.email "bot@arslanlife.local"
           git add data/feed.json
           git diff --staged --quiet || (git commit -m "chore: update akis news feed" && git pull --rebase -q && git push)
+
+      # Takip edilen olayda gelişme varsa telefona bildirim; hata olsa da derleme etkilenmez
+      - name: Takip bildirimi
+        if: ${{ !inputs.deneme }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: |
+          pip install --quiet google-auth requests
+          python3 scripts/akis_takip.py
