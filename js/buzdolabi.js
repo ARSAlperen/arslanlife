@@ -1,11 +1,13 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
 import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden } from "./liste.js?v=8.72.0";
 import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.72.0";
 import { getSmartHomeAlerts } from "./ev.js?v=8.72.0";
 import { kedi } from "./ev-cizim.js?v=8.72.0";
 import { panelEkle } from "./panel.js?v=8.72.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
+import { eseHaber } from "./notify.js?v=8.72.0";
 import { showToast } from "./ui.js?v=8.72.0";
 import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.72.0";
 
@@ -110,11 +112,21 @@ export async function bdGunEkle() {
 panelEkle("dolapnot", () => {
   const t = getPendingTasks().find(x => x.date === acikNot.gun && x.id === acikNot.id);
   if (!t) return { ad: "Not", ic: `<div class="kk-tamam">Bu iş bitti ya da başka güne geçti.</div>` };
-  const no = `'${t.date}', ${kimlik(t.id)}`, gunler = [todayISO(), ...yediGun()].filter(g => g !== t.date);
+  const es = profileDisplayName(partnerProfileId()), no = `'${t.date}', ${kimlik(t.id)}`, gunler = [todayISO(), ...yediGun()].filter(g => g !== t.date);
   return { ad: "Not", ic: `<div class="bd-buyuk ${renk(t)}"><p class="bd-el">${escapeHtml(t.text)}</p><b>${escapeHtml(t.assignee === profileDisplayName() ? "Sen" : t.assignee || "İkimiz")}, ${t.date === todayISO() ? "bugün" : uzunGun(t.date)}</b></div>
     <div class="kk-dugmeler"><button class="kk-d dolu" onclick="bdPanelBitir(${no})">✓ Bitti</button>${t.isVirtualRoutine || t.date > todayISO() ? "" : `<button class="kk-d" onclick="ucIs(${no});kkCiz()">${ucMu(t) ? "★ Öncelikten çıkar" : "☆ Öncelikli yap"}</button>`}</div>
-    ${t.isVirtualRoutine ? `<p class="muted">Rutin iş taşınmaz, kendi gününde yine gelir.</p>` : `<div class="kk-alt">Başka güne geçir</div><div class="bd-gunler">${gunler.map(g => `<button class="kk-d" onclick="bdTasi(${no}, '${g}')">${g === todayISO() ? "Bugün" : `${GUN[gunNesne(g).getDay()]} ${gunNesne(g).getDate()}`}</button>`).join("")}</div>`}` };
+    ${t.isVirtualRoutine ? `<p class="muted">Rutin iş taşınmaz, kendi gününde yine gelir.</p>` : `<div class="kk-alt">Kimin işi</div><div class="bd-gunler uc">${[[profileDisplayName(), "Benim"], ["İkimiz", "İkimizin"], [es, `${es} yapsın`]].map(([k, ad]) => `<button class="kk-d ${(t.assignee || "İkimiz") === k ? "dolu" : ""}" aria-pressed="${(t.assignee || "İkimiz") === k}" onclick="bdDevret(${no}, '${escapeHtml(k)}')">${escapeHtml(ad)}</button>`).join("")}</div><div class="kk-alt">Başka güne geçir</div><div class="bd-gunler">${gunler.map(g => `<button class="kk-d" onclick="bdTasi(${no}, '${g}')">${g === todayISO() ? "Bugün" : `${GUN[gunNesne(g).getDay()]} ${gunNesne(g).getDate()}`}</button>`).join("")}</div>`}` };
 }, { ortak: true });
+// İşi devreder; eşe geçen iş onun telefonuna bildirim olarak da gider.
+export function bdDevret(gun, id, kim) {
+  const t = (state.shared.gorev?.[gun] || []).find(x => x.id === id), eski = t?.assignee || "İkimiz";
+  if (!t || eski === kim) return;
+  const yaz = (k) => { t.assignee = k; t.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(true); kkCiz(); };
+  yaz(kim);
+  const ese = kim === profileDisplayName(partnerProfileId());
+  if (ese) eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, t.text);
+  showToast(ese ? `${kim} için: ${t.text}` : kim === "İkimiz" ? `İkinizin işi: ${t.text}` : `Artık sende: ${t.text}`, { undoLabel: "Geri al", onUndo: () => yaz(eski) });
+}
 export function bdPanelBitir(gun, id) {
   const geri = completeTaskFromHome(gun, id);
   kkPanelKapat();

@@ -64,7 +64,7 @@ import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "
 import { gunSatiri } from "./gun-akisi.js?v=8.72.0";
 import { tarifListeye, tarifSil } from "./mutfak.js?v=8.72.0";
 import { kokpitCiz, klasikDegistir, klasikMi, kutuKullan, jarvisHali, kkEseYaz, kalpGonder, kkCiz, ortakPanelCiz, kkPanel, kkPanelKapat, kkPanelAcik, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal } from "./anaekran.js?v=8.72.0";
-import { bugunGorunumDegistir, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi } from "./buzdolabi.js?v=8.72.0";
+import { bugunGorunumDegistir, bdDevret, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi } from "./buzdolabi.js?v=8.72.0";
 import { yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku } from "./yasayan-ev.js?v=8.72.0";
 import { sehirYaz } from "./sehir.js?v=8.72.0";
 import { anlatanHook, anlatanSatirlari, seyirHazirla } from "./anlatan.js?v=8.72.0";
@@ -1872,7 +1872,7 @@ Object.assign(window, {
   haftaKonus, aramadanSor, setLockDelay, renderSecurityStatusInSettings,
   aracSec, aracIsSec, aracKaydi, aracDuzenle, aracRenk, aracKaydet, aracEkle, aracSil, aracHatirlat, kararMod, kararIs, kararDuzen, kararYenile, kararEkle, kararCikar, kararFikir, kararCevir, kararTamam, parkAc, parkSec, parkFotoSec,
   okuBasla, okuBitir, okuSayfaAc, okuVazgec, okuKaydet, okuSec, kitapEkleAc, kitapKapakAc,
-  ucIs, ucSec, bugunGorunumDegistir, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi,
+  ucIs, ucSec, bugunGorunumDegistir, bdDevret, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi,
   hediyeEkle, hediyeDurum, hediyeSil, hediyeDefteriAc, dogumGunuEkle, dogumGunuGec,
   ps5Oyna, ps5OynaNot, ps5OynaBitir, olayaGit, olayKalp, setOlayGun,
   bobAdim, bobAlet, bobOnceSonra,
