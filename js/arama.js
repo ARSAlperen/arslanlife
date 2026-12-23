@@ -1,7 +1,7 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.55.0";
-import { sadeYazi } from "./ui.js?v=8.55.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.55.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.56.0";
+import { sadeYazi } from "./ui.js?v=8.56.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.56.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -24,6 +24,7 @@ const SEKMELER = [
   ["tarayıcı fotoğraf tara", "✨", "Tarayıcı", ["araclar", "tarayici"]],
   ["çark hesap kim öder karar", "🎲", "Çark", ["araclar", "cark"]],
   ["özel gün doğum günü yıldönümü hediye", "🎂", "Özel günler", ["etkinlik", "ozel"]],
+  ["dünyam gezdiğim ülkeler harita rota", "🌍", "Dünyam", ["seyahat", "dunyam"]],
   ["vizyon sinema", "🎬", "Vizyondakiler", ["etkinlik", "vizyon"]],
   ["kişisel not görev", "🔒", "Kişisel notlar", ["liste", "kisisel"]],
   ["ayarlar kilit pin bildirim yedek", "⚙️", "Ayarlar", ["ayarlar"]],
@@ -53,6 +54,7 @@ function* kayitlar() {
     for (const i of t.itinerary || []) yield ["🗺️", i.text, `${t.title} • ${i.day}. gün`, "", ["seyahat", "rota", `rota-${i.id}`, { gezi: t.id }]];
     for (const p of t.packing || []) yield ["🧳", p.text, `${t.title} valizi • ${p.who || "İkimiz"}`, "", ["seyahat", "valiz", `valiz-${p.id}`, { gezi: t.id }]];
   }
+  for (const x of canli(s.dunyam)) if (x.ad) yield ["🌍", x.ad, x.durum === "hayal" ? "Hayaliniz" : "Gezdiğiniz şehir", "", ["seyahat", "dunyam"]];
   for (const m of canli(s.medicines)) yield ["💊", m.name, m.expiryDate ? `Son kullanma ${formatShortDate(m.expiryDate)}` : "İlaç dolabı", `${(m.symptoms || []).join(" ")} ${m.activeIngredient || ""}`, ["araclar", "ilac", `ilac-${m.id}`]];
   for (const p of canli(s.plants)) yield ["🪴", p.name, p.location || "Bitki", p.species, ["akilliev", "bitkiler", `bitki-${p.id}`]];
   for (const c of canli(s.quickCards)) yield ["⚡", c.label, c.cat || "Bilgi kartı", "", ["araclar", "bilgi", `kart-${c.id}`]];

@@ -1,5 +1,5 @@
-import { state, saveLocal, todayISO } from "./state.js?v=8.55.0";
-import { showToast } from "./ui.js?v=8.55.0";
+import { state, saveLocal, todayISO } from "./state.js?v=8.56.0";
+import { showToast } from "./ui.js?v=8.56.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");

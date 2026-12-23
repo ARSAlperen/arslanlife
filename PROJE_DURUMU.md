@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.56.0 | 23 Ara 2026 | Claude | Dünyam: haritada ülke ve şehir işaretleme, beş yer ve beş lezzet, bilgi kartı destesi, üç rota önerisi |
 | 8.55.0 | 23 Ara 2026 | Claude | Ayarlar beş kapı ve sağlık durumu, alt çubukta Hepsi, kardeş ekranlar arasında yana kaydırma |
 | 8.54.0 | 23 Ara 2026 | Claude | Seyahatte şehir kapağı, yeni İkimiz ekranı, Mekan rehberi ve "Şimdi nereye?", gün gün Ajanda |
 | 8.53.0 | 23 Ara 2026 | Claude | Özel gün haberleri ve düzenleme, km'ye göre bakım, sabah buz uyarısı, hava kalitesi, biletten etkinlik, temiz radar, haritadan mekan |
@@ -84,6 +85,16 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Dünyam (v8.56.0)
+
+- Seyahat ekranının ikinci sekmesi. `js/dunyam.js` işaretleme, harita ve rota; `js/dunyam-kart.js` "Biliyor muydun" destesi.
+- `shared.dunyam`: `u-<kod>` ülke, `s-<kod>-<ad>` şehir, `r-<an>-<sıra>` rota. `kim` ve `g` kişi başına işarettir. Gidilen ülke hayale kendiliğinden dönmez.
+- Şehir listesi (`SEHIRLER`) çevrimdışı hızlı işaretleme içindir; listede olmayan şehir Open-Meteo ile bulunur, internet yoksa seçili ülkeye yazıldığı gibi eklenir.
+- Beş yer ve beş lezzet şehir ilk açılınca bir kez Gemini'den gelir. Biten gezide tadılanlar işaretli gelir.
+- **Bilgi kartları** yalnız Vikipedi yazısından çıkarılır, yapay zekânın kendi bilgisi istenmez; kartın arkasında kaynak vardır. Konu sırası: şehir, işaretli yerler ve lezzetler, ülke mutfağı, tarihi, kültürü. Dört kart kalınca yenisi istenir. Deste telefonda durur (`arslanlife_dunyam_kart`, en çok 700), ortak buluta yalnız sevilen bilgi yazılır.
+- Rota: ikisi de "İsterim" derse eşleşir ve yeni gezi formunu doldurur; tarih kişiye bırakılır.
+- Denenmeyen: gerçek Vikipedi ve Gemini cevabı, gerçek iPhone'da iki parmakla yakınlaştırma.
 
 ## Seçilen ekranlar 2: Ayarlar ve Gezinme (v8.55.0)
 

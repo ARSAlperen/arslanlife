@@ -1,13 +1,14 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.55.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.55.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.55.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.55.0";
-import { fileToBase64Resized } from "./ev.js?v=8.55.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.55.0";
+} from "./state.js?v=8.56.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.56.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.56.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.56.0";
+import { fileToBase64Resized } from "./ev.js?v=8.56.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.56.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.56.0";
 
-let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "doviz"
+let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
 let selectedTripId = null;
 let showNewTripForm = false;
@@ -53,7 +54,7 @@ function getSelectedTrip() {
 export function setSeyahatTab(tab) {
   currentSeyahatTab = tab;
   rezTaslak = null;
-  ["plan", "doviz"].forEach(t => document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === (tab === "doviz" ? tab : "plan")));
+  ["plan", "dunyam", "doviz"].forEach(t => document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === (["dunyam", "doviz"].includes(tab) ? tab : "plan")));
   renderSeyahat();
   if (tab === "doviz" && !fxRates) fetchLiveRates();
 }
@@ -75,6 +76,18 @@ function geziFormuOku() {
   if (!title) { showToast("Seyahate bir ad ver.", { type: "error" }); return null; }
   if (endDate < startDate) { showToast("Bitiş tarihi başlangıçtan önce olamaz.", { type: "error" }); return null; }
   return { title, destination: oku("tripDestInput"), startDate, endDate, currency: oku("tripCurrSelect") || "EUR" };
+}
+
+let bekleyenCizim = false;
+document.addEventListener("focusout", () => setTimeout(() => { if (bekleyenCizim && currentSeyahatTab === "dunyam") { bekleyenCizim = false; renderSeyahat(); } }, 50));
+dunyamKancasi(() => { if (currentSeyahatTab === "dunyam" && document.body.dataset.ekran === "seyahat") renderSeyahat(); });
+// Dünyam'da ikisinin de istediği rota, yeni gezi formunu dolu açar.
+export function geziTaslagi(t) {
+  duzenlenenGezi = null;
+  showNewTripForm = true;
+  setSeyahatTab("plan");
+  Object.entries({ tripTitleInput: t.title, tripDestInput: t.destination, tripStartInput: t.startDate, tripEndInput: t.endDate }).forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; });
+  document.getElementById("tripTitleInput")?.scrollIntoView({ block: "center" });
 }
 
 export function createTrip() {
@@ -581,6 +594,12 @@ Eğer bu bir tabelaysa doğrudan net Türkçe açıklamasını ver.`;
 export function renderSeyahat() {
   const box = document.getElementById("seyahat-content");
   if (!box) return;
+  if (currentSeyahatTab === "dunyam") {
+    // Şehir listesi arka planda gelirken yazılan alan silinmesin.
+    if (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.getElementById("dmHarita")) { bekleyenCizim = true; return; }
+    box.innerHTML = dunyamHtml();
+    return;
+  }
   const trips = activeTrips();
   const trip = getSelectedTrip();
 
