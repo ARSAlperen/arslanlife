@@ -1,8 +1,30 @@
-import { state, saveLocal, todayISO } from "./state.js?v=8.64.0";
-import { showToast } from "./ui.js?v=8.64.0";
+import { state, saveLocal, todayISO } from "./state.js?v=8.68.0";
+import { showToast } from "./ui.js?v=8.68.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
+}
+
+// Sessiz saat: eşe giden haber o aralıkta ntfy'da bekler, aralık bitince ulaşır. Antrenmandaysa sessiz gelir. { acil } ikisini de geçer.
+export const SESSIZ = { bas: "23:00", son: "08:00", kapali: false };
+export const sessizAyar = () => ({ ...SESSIZ, ...(state.config?.sessiz || {}) });
+export function sessizBitis(ayar, simdi = new Date()) {
+  const a = { ...SESSIZ, ...(ayar || {}) }, dk = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
+  const n = simdi.getHours() * 60 + simdi.getMinutes(), b = dk(a.bas), e = dk(a.son);
+  if (a.kapali || !(b !== e) || !(b < e ? n >= b && n < e : n >= b || n < e)) return 0;
+  const t = new Date(simdi);
+  t.setHours(Math.floor(e / 60), e % 60, 0, 0);
+  if (t <= simdi) t.setDate(t.getDate() + 1);
+  return Math.round(t / 1000);
+}
+export async function eseHaber(baslik, metin, { acil = false } = {}) {
+  const kanal = String(state.partnerNtfy || "").trim();
+  if (!kanal) return false;
+  const bitis = acil ? 0 : sessizBitis(state.partnerSessiz), sporda = !acil && Date.now() - Number(state.partnerSporBas || 0) < 2 * 3600000;
+  return fetch("https://ntfy.sh/", {
+    method: "POST",
+    body: JSON.stringify({ topic: kanal, title: baslik, message: String(metin).slice(0, 600), priority: sporda ? 2 : 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}`, ...(bitis * 1000 > Date.now() + 12000 ? { delay: String(bitis) } : {}) })
+  }).then(r => r.ok, () => false);
 }
 
 export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], click = "" } = {}) {

@@ -1,8 +1,8 @@
 // JARVIS'in internet araması. Önce Gemini'nin Google araması denenir; ücretsiz katmanda o model yoksa canlı modelin araması yazıya çevrilir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=8.64.0";
-import { geminiAra } from "./gemini.js?v=8.64.0";
-import { macCevabi } from "./mac.js?v=8.64.0";
+import { state } from "./state.js?v=8.68.0";
+import { geminiAra, geminiSayfadanAra } from "./gemini.js?v=8.68.0";
+import { macCevabi } from "./mac.js?v=8.68.0";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const istem = (soru) => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati. Google'da arayarak şu soruyu Türkçe cevapla: ${soru}
@@ -20,8 +20,8 @@ function canliAra(soru) {
   const dene = (model) => new Promise((tamam, hata) => {
     const ws = new WebSocket(CANLI_ADRES + encodeURIComponent(state.config.geminiKey));
     let metin = "", g = null, bitti = false;
-    const bitir = (e) => { if (bitti) return; bitti = true; clearTimeout(sure); try { ws.close(); } catch {} if (!e && metin.trim()) tamam({ metin: metin.trim(), kaynak: kaynaklar(g) }); else hata(e || new Error("Arama boş döndü")); };
-    const sure = setTimeout(() => bitir(new Error("Arama zaman aşımı")), 25000);
+    const bitir = (e) => { if (bitti) return; bitti = true; clearTimeout(sure); try { ws.close(); } catch {} if (!e && metin.trim()) tamam({ metin: metin.trim(), kaynak: kaynaklar(g) }); else hata(e || new Error("boş döndü")); };
+    const sure = setTimeout(() => bitir(new Error("zaman aşımı")), 15000);
     ws.onopen = () => ws.send(JSON.stringify({ setup: { model: `models/${model}`, generationConfig: { responseModalities: ["AUDIO"] }, tools: [{ googleSearch: {} }], outputAudioTranscription: {} } }));
     ws.onmessage = async (ev) => {
       let m = null;
@@ -32,21 +32,25 @@ function canliAra(soru) {
       if (c?.groundingMetadata) g = c.groundingMetadata;
       if (c?.turnComplete) bitir();
     };
-    ws.onerror = () => bitir(new Error("Arama bağlantısı kurulamadı"));
-    ws.onclose = (e) => bitir(metin.trim() ? null : new Error(`Arama kapandı ${e.code}`));
+    ws.onerror = () => bitir(new Error("bağlantı kurulamadı"));
+    ws.onclose = (e) => bitir(metin.trim() ? null : new Error(`${e.code}${/quota/i.test(e.reason) ? " kota" : ""}`));
   });
   return dene("gemini-4-live").catch(() => dene("gemini-3.8-live"));
 }
 
-// Önce Google araması; altı saniyede cevap gelmez ya da olmazsa canlı modelin araması da başlar, hangisi önce bulursa o kullanılır.
-function googleda(soru) {
-  return new Promise((tamam, red) => {
-    let kalan = 2, basladi = false, sure = 0;
-    const olmadi = (ad) => (h) => { console.warn(ad, h?.message); if (!--kalan) red(h); else yedek(); };
-    const yedek = () => { if (basladi) return; basladi = true; clearTimeout(sure); canliAra(soru).then(tamam, olmadi("Canlı arama:")); };
-    sure = setTimeout(yedek, 6000);
-    geminiAra(istem(soru)).then(x => { basladi = true; clearTimeout(sure); tamam({ metin: x.metin, kaynak: kaynaklar(x.kunye) }); }, olmadi("Google araması:"));
-  });
+// Önce Google araması; altı saniyede cevap gelmez ya da olmazsa canlı modelin araması da başlar. İkisi de olmazsa haber ve Vikipedi sayfaları okunur.
+// Hepsi olmazsa hata, her yolun kısa nedenini "neden" içinde taşır; ekranda görünür.
+async function googleda(soru) {
+  const neden = [], yaz = (ad) => (h) => { neden.push(`${ad} ${String(h?.message || h).slice(0, 60)}`); console.warn(ad, h?.message); throw h; };
+  let gecti = () => {};
+  const bekle = new Promise(t => { gecti = t; setTimeout(t, 6000); });
+  const rest = geminiAra(istem(soru)).then(x => ({ metin: x.metin, kaynak: kaynaklar(x.kunye) }));
+  let bitti = false;
+  rest.then(() => { bitti = true; }, gecti);
+  const canli = bekle.then(() => (bitti ? rest : canliAra(soru)));
+  try { return await Promise.any([rest.catch(yaz("Google")), canli.catch(yaz("Canlı"))]); } catch {}
+  try { return await geminiSayfadanAra(soru, istem(soru)); } catch (h) { try { yaz("Sayfa")(h); } catch {} }
+  throw Object.assign(new Error("Arama açılamadı"), { neden: neden.join(" · ") });
 }
 export const googleBag = (soru) => ({ ad: "🔎 Google'da bak", url: `https://www.google.com/search?q=${encodeURIComponent(String(soru).slice(0, 200))}` });
 
@@ -59,7 +63,8 @@ export async function internetteAra(soru) {
   const e = bellek.get(soru);
   if (e && Date.now() - e.ts < 600000) return e.r;
   // Maç sorusunda fikstür esastır; yayıncı da sorulduysa Google'dan gelen eklenir ama uzun beklenmez.
-  const mac = await macCevabi(soru).catch(() => null);
+  let macNeden = "";
+  const mac = await macCevabi(soru).catch((h) => { macNeden = `Fikstür ${h?.message || ""} · `; return null; });
   let r = mac;
   if (!mac || /kanal|yayın|nerede izle|hangi televizyon/i.test(soru)) {
     try {
@@ -67,7 +72,7 @@ export async function internetteAra(soru) {
       r = mac ? { metin: `${mac.metin}\n\nGoogle'dan (gün ve saat farklıysa yukarıdaki fikstür geçerli): ${g.metin}`, kaynak: [...mac.kaynak, ...g.kaynak] } : g;
     } catch (h) {
       console.warn("Arama:", h?.message);
-      if (!mac) throw new Error("Şu an internete ulaşamadım");
+      if (!mac) throw Object.assign(h, { neden: macNeden + (h.neden || h.message) });
       r = { ...mac, metin: `${mac.metin}\n\nYayıncı kanal bulunamadı.` };
     }
   }

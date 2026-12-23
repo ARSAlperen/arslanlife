@@ -1,9 +1,10 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.64.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.64.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.64.0";
-import { loadSmartHomeData } from "./ev.js?v=8.64.0";
-import { gunEkle } from "./brifing.js?v=8.64.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.68.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.68.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.68.0";
+import { loadSmartHomeData } from "./ev.js?v=8.68.0";
+import { eseHaber } from "./notify.js?v=8.68.0";
+import { gunEkle } from "./brifing.js?v=8.68.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -96,11 +97,7 @@ const ben = () => state.config.profile || "alperen";
 export const postaListe = () => (Array.isArray(state.shared.jarvisPosta) ? state.shared.jarvisPosta : []).filter(p => p && !p.deleted);
 export const postaBana = () => postaListe().filter(p => p.kime === ben() && !p.cevap);
 const postaCevap = () => postaListe().filter(p => p.kimden === ben() && p.cevap && !p.goruldu);
-export async function eseBildir(baslik, metin) {
-  const kanal = String(state.partnerNtfy || "").trim();
-  if (!kanal) return false;
-  return fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: kanal, title: baslik, message: metin.slice(0, 600), priority: 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}` }) }).then(r => r.ok, () => false);
-}
+export const eseBildir = eseHaber;
 function postaYaz(p, yeni) {
   Object.assign(p, yeni, { updatedAt: Date.now() });
   // Kapanan notlar birikmesin: 14 günden eskiler silindi işaretlenir.

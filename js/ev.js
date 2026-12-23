@@ -1,15 +1,15 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.64.0";
-import { evKancasi } from "./akilliev.js?v=8.64.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.68.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.68.0";
+import { evKancasi } from "./akilliev.js?v=8.68.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.64.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.64.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.64.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.64.0";
-import { sendNtfy } from "./notify.js?v=8.64.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.64.0";
-import { logOlay } from "./olaylar.js?v=8.64.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.64.0";
+} from "./state.js?v=8.68.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.68.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.68.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.68.0";
+import { logOlay } from "./olaylar.js?v=8.68.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.68.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -625,6 +625,8 @@ export function renderEv() {
             </div>`;
         }).join("") : `<div class="muted">Henüz fatura veya abonelik eklenmedi.</div>`}
       </div>`;
+  } else if (currentEvTab === "harcama" && ozelKapali()) {
+    box.innerHTML = ozelKilitHtml("Harcamalar");
   } else if (currentEvTab === "harcama") {
     const allExp = activeExpenses();
     const monthExp = allExp
@@ -1120,13 +1122,6 @@ export function selectProductCandidate(idx) {
   pushSharedToCloud();
   renderEv();
   showToast(`🎯 "${c.name}" fiyat radarına eklendi!`, { type: "success", duration: 3500 });
-  sendNtfy({
-    title: "🏷️ Yeni Ürün Takibe Alındı",
-    message: `${c.name}${targetNum > 0 ? ` • Hedef: ${targetNum.toLocaleString("tr-TR")} ₺` : ""}`,
-    priority: 3,
-    tags: ["label"],
-    click: akakceUrl
-  });
 }
 
 export function addManualPriceWatch() {
@@ -1407,4 +1402,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.64.0";
+export * from "./akilliev.js?v=8.68.0";

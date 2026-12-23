@@ -1,13 +1,13 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.64.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.64.0";
-import { copCiz } from "./cop.js?v=8.64.0";
-import { showToast } from "./ui.js?v=8.64.0";
-import { getNtfyTopic } from "./notify.js?v=8.64.0";
-import { getProfileGoal } from "./beslenme.js?v=8.64.0";
-import { smartHomeYasi } from "./akilliev.js?v=8.64.0";
-import { brifingSirala } from "./brifing-kur.js?v=8.64.0";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=8.64.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.68.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
+import { copCiz } from "./cop.js?v=8.68.0";
+import { showToast } from "./ui.js?v=8.68.0";
+import { getNtfyTopic, sessizAyar } from "./notify.js?v=8.68.0";
+import { getProfileGoal } from "./beslenme.js?v=8.68.0";
+import { smartHomeYasi } from "./akilliev.js?v=8.68.0";
+import { brifingSirala } from "./brifing-kur.js?v=8.68.0";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=8.68.0";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
@@ -60,6 +60,17 @@ function bildirimCiz() {
   if (a) a.checked = state.config.ntfyEnabled !== false;
   // Kişi saat yazarken alan yeniden çizilmesin.
   if (t && !t.contains(document.activeElement)) t.innerHTML = bildirimAyarHtml();
+}
+export function sessizYaz(alan, deger) {
+  const z = sessizAyar();
+  if (alan === "kapali") z.kapali = !z.kapali;
+  else if (/^\d\d:\d\d$/.test(deger)) z[alan] = deger;
+  state.config.sessiz = z;
+  saveLocal();
+  pushPersonalToCloud(true);
+  if (document.activeElement?.type === "time") document.activeElement.blur();
+  ayarlarCiz();
+  document.dispatchEvent(new Event("arslan:kilit"));
 }
 export function bildirimAc(acik) {
   state.config.ntfyEnabled = Boolean(acik);
