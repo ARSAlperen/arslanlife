@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.69.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.72.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -486,6 +486,7 @@
         <div class="muted" style="margin-bottom:8px;">Dokununca gizlenir ya da görünür. Gizli olan Hepsi sayfasında durur.</div>
         <div id="cfgHomeModuleToggles" class="chip-row" style="margin-bottom:0;"></div>
         <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="closeSettings();klasikDegistir()">🏠 Yeni / klasik ana ekran</button>
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="closeSettings();bugunGorunumDegistir()">🧊 Bugün kartı: buzdolabı / düz liste</button>
         <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleDynamicTheme()">🌅 Saate göre renk: aç ya da kapat</button>
       </div>
       <div class="section-box">
@@ -612,10 +613,10 @@
       </div>
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Öbür telefonu eşleştir</div>
-        <div class="muted" style="margin-bottom:8px;">Firebase, TMDB, Gemini ve oda kodunu tek kopyalamayla ikinci telefona aktar.</div>
+        <div class="muted" style="margin-bottom:8px;">Bulut, oda ve anahtarlar karekodla öbür telefona geçer. Karekod on dakika geçerlidir.</div>
         <div class="row">
-          <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="copyPairingCode()">📋 Kodu Kopyala</button>
-          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="pastePairingCode()">📥 Kodu Yapıştır</button>
+          <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="eslestirGoster()">Karekod göster</button>
+          <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="eslestirOkut()">Karekod okut</button>
         </div>
       </div>
       <details id="ayarGelismis" class="ay-gelismis"><summary>Gelişmiş</summary>
@@ -674,7 +675,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.69.0 (23 Ara 19:25 — JARVIS her güncel soruya anında bakar)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.72.0 (23 Ara 20:00 — İki kapılı buzdolabı, karekodla eşleştirme)</span>
     </div>
   </div>
 
@@ -1042,7 +1043,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.69.0" : "./js/app.js?v=8.69.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.72.0" : "./js/app.js?v=8.72.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1053,7 +1054,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.69.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.72.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

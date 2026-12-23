@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.69.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.72.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.69.0 (23 Ara 19:25 — JARVIS her güncel soruya anında bakar)";
+export const APP_VERSION = "8.72.0 (23 Ara 20:00 — İki kapılı buzdolabı, karekodla eşleştirme)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

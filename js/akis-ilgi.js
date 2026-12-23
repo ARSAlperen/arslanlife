@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali } }. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=8.69.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.69.0";
+import { state } from "./state.js?v=8.72.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.72.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -133,7 +133,7 @@ const KALIP = ["T", "D", "I", "T", "D", "B", "I", "T", "D", "S"];
 export const yuvalar = new Map(); // kart kimliği -> { y, konu, sira }
 export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once = [] } = {}) {
   const a = akisAlan(), gordu = new Set(seen), uyg = uygulamaKonulari(), bes = ilkBes([...once, ...kartlar]), out = [], alindi = new Set();
-  const gorulmemis = kartlar.filter(c => !gordu.has(c.id)), havuz = gorulmemis.length >= 6 ? gorulmemis : kartlar;
+  const gorulmemis = kartlar.filter(c => !gordu.has(c.id)), havuz = gorulmemis; // görülen kart geri gelmez; hepsi bitince akış da biter
   const say = {}; a.okunan.forEach(x => { say[x.k] = (say[x.k] || 0) + 1; });
   const ilgi = (c) => {
     const k = konulari(c), p = k.map(x => konuPuani(x, uyg));
@@ -145,7 +145,7 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
   const koy = (c, y, ek = {}) => { alindi.add(c.id); yuvalar.set(c.id, { y, konu: konulari(c)[0] || "", ...ek }); out.push(c); };
   // once: kişinin bu oturumda geçtiği kartlar; ilk beşteki sıraları korunur ama yeniden dizilmezler.
   const gecti = new Set(once.map(c => c.id));
-  bes.forEach((c, i) => { if (gecti.has(c.id)) { alindi.add(c.id); yuvalar.set(c.id, { y: "bes", sira: i + 1, konu: konulari(c)[0] || "" }); } else if (!gordu.has(c.id) || gorulmemis.length < 6) koy(c, "bes", { sira: i + 1 }); });
+  bes.forEach((c, i) => { if (gecti.has(c.id)) { alindi.add(c.id); yuvalar.set(c.id, { y: "bes", sira: i + 1, konu: konulari(c)[0] || "" }); } else if (!gordu.has(c.id)) koy(c, "bes", { sira: i + 1 }); });
   const dizi = kartlar.filter(c => c.dizi && !gordu.has(c.id) && !gecti.has(c.id)).sort((x, y) => x.dizi.n - y.dizi.n)[0];
   if (dizi) koy(dizi, "dizi");
   const sirali = havuz.filter(c => !alindi.has(c.id) && temel.get(c.id).i > -40).sort((x, y) => deger(y) - deger(x));
