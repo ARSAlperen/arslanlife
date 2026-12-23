@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.70.0";
-import { getNtfyTopic } from "./notify.js?v=8.70.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.70.0";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.70.0";
-import { loadSmartHomeData } from "./ev.js?v=8.70.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.70.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.71.0";
+import { getNtfyTopic } from "./notify.js?v=8.71.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.71.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.71.0";
+import { loadSmartHomeData } from "./ev.js?v=8.71.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.71.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;

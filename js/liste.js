@@ -1,15 +1,15 @@
-import { rutinGunuMu } from "./brifing.js?v=8.70.0";
+import { rutinGunuMu } from "./brifing.js?v=8.71.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.70.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.70.0";
-import { eseHaber, getNtfyTopic } from "./notify.js?v=8.70.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.70.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.70.0";
-import { copeAt } from "./cop.js?v=8.70.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.70.0";
-import { logOlay } from "./olaylar.js?v=8.70.0";
-import { callGemini } from "./gemini.js?v=8.70.0";
+} from "./state.js?v=8.71.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.71.0";
+import { eseHaber, getNtfyTopic } from "./notify.js?v=8.71.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.71.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.71.0";
+import { copeAt } from "./cop.js?v=8.71.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.71.0";
+import { logOlay } from "./olaylar.js?v=8.71.0";
+import { callGemini } from "./gemini.js?v=8.71.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -217,7 +217,9 @@ export function renderHomePendingTasks() {
   }).join("") + (combined.length > 8 ? `<div class="muted" style="text-align:center;margin-top:8px;">+${combined.length - 8} görev daha</div>` : "");
 }
 
+// Tamamlanan kaydın kimliğini döndürür; rutin işte bu, o an açılan yeni kayıttır.
 export function completeTaskFromHome(date, id) {
+  let kayit = id;
   if (typeof id === "string" && id.startsWith("routine_")) {
     const parts = id.split("_");
     const routineId = Number(parts[1]);
@@ -225,6 +227,7 @@ export function completeTaskFromHome(date, id) {
     if (r) {
       if (!state.shared.gorev[date]) state.shared.gorev[date] = [];
       const now = Date.now();
+      kayit = now;
       state.shared.gorev[date].push({
         id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true
       });
@@ -241,6 +244,16 @@ export function completeTaskFromHome(date, id) {
   saveLocal();
   pushSharedToCloud();
   renderHomePendingTasks();
+  return kayit;
+}
+// Yeni bitirilen işi geri açar. Rutinden açılmış kayıt silinir, rutin kendiliğinden yeniden görünür.
+export function gorevYeniden(date, id) {
+  const x = (state.shared.gorev?.[date] || []).find(y => y.id === id);
+  if (!x?.done) return;
+  if (x.routineId) x.deleted = true; else x.done = false;
+  x.updatedAt = Date.now();
+  if (x.saat) sirayiYenile();
+  kaydetCiz();
 }
 
 export function setListDate(date) {
@@ -913,18 +926,25 @@ function ucHtml() {
 }
 
 // ---- satırı kaydırma: sağa bitir ya da alındı, sola görevde yarına, alışverişte sil ----
-function gorevYarina(gun, id) {
-  const x = (state.shared.gorev?.[gun] || []).find(y => String(y.id) === id);
-  if (!x || x.done) { showToast(x ? "Bu iş zaten bitti." : "Rutin iş ertelenmez, yarın yine gelir."); return; }
-  const t = new Date(`${gun > todayISO() ? gun : todayISO()}T12:00:00Z`), now = Date.now();
-  t.setUTCDate(t.getUTCDate() + 1);
-  const yarin = t.toISOString().slice(0, 10), yeni = { ...x, id: now, updatedAt: now, ertele: (Number(x.ertele) || 0) + 1 };
-  delete yeni.uc;
+// Görevi başka güne geçirir: eski günde silinmiş izi kalır ki iki telefon aynı işi iki kez göstermesin.
+export function goreviTasi(gun, id, hedef) {
+  const x = (state.shared.gorev?.[gun] || []).find(y => String(y.id) === String(id));
+  if (!x || x.done || x.deleted) { showToast(x ? "Bu iş zaten bitti." : "Rutin iş ertelenmez, kendi gününde yine gelir."); return; }
+  if (gun === hedef) return;
+  const now = Date.now(), fark = Math.round((Date.parse(hedef) - Date.parse(gun)) / 86400000);
+  const yeni = { ...x, id: now, updatedAt: now, ertele: (Number(x.ertele) || 0) + Math.max(0, fark) };
+  if (hedef !== todayISO()) delete yeni.uc;
+  const sira = () => { if (x.saat) sirayiYenile(); };
   Object.assign(x, { deleted: true, updatedAt: now });
-  (state.shared.gorev[yarin] ||= []).push(yeni);
-  if (x.saat) sirayiYenile();
+  (state.shared.gorev[hedef] ||= []).push(yeni);
+  sira();
   kaydetCiz();
-  showToast(`"${x.text}" ${formatShortDate(yarin)} gününe geçti.`, { undoLabel: "Geri Al", onUndo: () => { const n = Date.now(); Object.assign(x, { deleted: false, updatedAt: n }); Object.assign(yeni, { deleted: true, updatedAt: n }); if (x.saat) sirayiYenile(); kaydetCiz(); } });
+  showToast(`"${x.text}" ${hedef === todayISO() ? "bugüne" : `${formatShortDate(hedef)} gününe`} geçti.`, { undoLabel: "Geri Al", onUndo: () => { const n = Date.now(); Object.assign(x, { deleted: false, updatedAt: n }); Object.assign(yeni, { deleted: true, updatedAt: n }); sira(); kaydetCiz(); window.kkCiz?.(); } });
+}
+function gorevYarina(gun, id) {
+  const t = new Date(`${gun > todayISO() ? gun : todayISO()}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + 1);
+  goreviTasi(gun, id, t.toISOString().slice(0, 10));
 }
 let kay = null;
 export function kaydirmaKur(kutu) {
