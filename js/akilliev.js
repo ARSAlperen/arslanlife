@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.61.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.61.0";
-import { showToast } from "./ui.js?v=8.61.0";
-import { sendNtfy } from "./notify.js?v=8.61.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.61.0";
-import { alisveriseEkle } from "./liste.js?v=8.61.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.62.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.62.0";
+import { showToast } from "./ui.js?v=8.62.0";
+import { sendNtfy } from "./notify.js?v=8.62.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.62.0";
+import { alisveriseEkle } from "./liste.js?v=8.62.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -65,8 +65,10 @@ export async function loadSmartHomeData(force = false) {
   return durum;
 }
 
-function taramaIste() {
-  return fetch(`${GH}/smarthome.yml/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${anahtar()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+// Akış da haberler eskiyince aynı anahtarla kendi taramasını başlatır (akis.js haberTara).
+export const taramaAnahtari = () => Boolean(anahtar());
+export function taramaIste(is = "smarthome.yml") {
+  return fetch(`${GH}/${is}/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${anahtar()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
 }
 // Tarama 40-60 saniye sürer; veri değişince beklemeyi bırakır.
 function yeniVeriyiBekle(soz = "") {

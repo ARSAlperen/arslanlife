@@ -197,6 +197,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Döviz: uydurma yedek kur yok. İnternet yoksa son alınan kur tarihiyle gösterilir.
 - Sağ kenar menüsü ve yüzen 🤖 düğmesi kaldırıldı. Alt çubuktaki JARVIS'e dokununca canlı konuşma, basılı tutunca yazışma penceresi açılır (klasik ana ekranda dokunmak yazışmayı açar).
 
+## Akış: haberler kendiliğinden tazelenir
+- GitHub zamanlanmış `feed.yml` taramasını çoğu gün atlıyor. `akis.js` `haberTara`: haber 3 saatten eskiyse akıllı evin kontrol anahtarıyla taramayı başlatır, en çok 90 dakikada bir; anahtar yoksa bir şey yapmaz.
+- `scripts/gemini_sor.py`: Actions betiklerinin Gemini çağrısı, açık modelleri listeden bulur, yoğunlukta yeniden dener.
+
 ## Akış: 10 fikir (v8.43.0)
 - `akis-ek.js`, Dergi'nin ekleri: evden haberler (`olaylar`'dan şablonla yazılır, Gemini'ye gitmez; görev metni gösterilmez), muhabir (foto `radar/foto_*`), eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi (`HARITA`'dan geri açılır), yılın kitabı, haberi işe çevirme (`isOner`). Oyunlar yalnız Dergi'de durur.
 - `shared.akisOrtak` türleri: gazete, muhabir, kapak kalıcı (60/120/60), gerisi son 90 kayıt.

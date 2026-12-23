@@ -1,16 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.61.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.61.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.61.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.61.0";
-import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.61.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.61.0";
-import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.61.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.61.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla } from "./akis-bilgi.js?v=8.61.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.61.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.61.0";
-import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.61.0";
-import { kartKonuMu } from "./suzgec.js?v=8.61.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.62.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.62.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.62.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.62.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=8.62.0";
+import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.62.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.62.0";
+import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.62.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.62.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla } from "./akis-bilgi.js?v=8.62.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.62.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.62.0";
+import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.62.0";
+import { kartKonuMu } from "./suzgec.js?v=8.62.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -548,7 +549,27 @@ function getDisplayCards() {
   return sorted;
 }
 
-export async function loadAkisFeed(force = false) {
+// Ekran okunurken bölünmeden tazelenebilir mi: açık sayfa, yana kaydırılmış kart ya da oynayan video varken çizilmez.
+function sessizCiz() {
+  if (!akisAcik() || openDetailCardId || topicBarOpen || openShareCardId) return;
+  if (gorunum === "dergi" || (gorunum === "ilk" && !inSavedView && !modeMenuOpen && !panoAcik && !document.querySelector(".ai-kart.derin, .ai-kart.oynuyor"))) akisCizKal();
+}
+// GitHub zamanlanmış taramayı günde birkaç kez atlayabiliyor. Haberler üç saatten eskiyse uygulama taramayı kendisi başlatır:
+// kontrol anahtarı olan telefonda, en çok 90 dakikada bir. Tarama birkaç dakika sürer; yenisi gelince akışa sessizce girer.
+let feedZamani = 0;
+const HABER_TARA = "arslanlife_akis_tara", TARA_ARA = 90 * 60000;
+async function haberTara() {
+  let son = 0;
+  try { son = Number(localStorage.getItem(HABER_TARA)) || 0; } catch {}
+  if (!feedZamani || Date.now() - feedZamani < 3 * 3600000 || Date.now() - son < TARA_ARA || document.hidden || !navigator.onLine || !taramaAnahtari()) return;
+  try { localStorage.setItem(HABER_TARA, String(Date.now())); } catch {}
+  try {
+    const y = await taramaIste("feed.yml"), eski = feedZamani;
+    if (!y.ok) { console.warn("Haber taraması başlatılamadı:", y.status); return; }
+    [120000, 210000, 330000, 480000].forEach(ms => setTimeout(() => { if (feedZamani === eski) loadAkisFeed(true, true); }, ms));
+  } catch (e) { console.warn("Haber taraması:", e); }
+}
+export async function loadAkisFeed(force = false, sessiz = false) {
   if (feedLoading) return;
   if (feedLoadedOnce && !force && Date.now() - feedYukTs < 30 * 60000) { akisSayiHazirla(); return; }
   feedLoading = true;
@@ -574,13 +595,16 @@ export async function loadAkisFeed(force = false) {
       if (sure?.erken) sureDoldur(sure.dk);
       feedLoadedOnce = true;
       feedYukTs = Date.now();
+      feedZamani = Date.parse(data.updatedAt || "") || 0;
     }
   } catch (e) {
     console.warn("Akış feed yüklenemedi:", e);
   } finally {
     feedLoading = false;
-    if (akisAcik() && gorunum !== "deste") akisCizKal();
+    if (sessiz) sessizCiz();
+    else if (akisAcik() && gorunum !== "deste") akisCizKal();
     akisSayiHazirla();
+    haberTara();
   }
 }
 
@@ -592,7 +616,7 @@ function akisAdaylar() {
 // Bilgi kartları okunacak haberlere bağlansın diye sıradaki kartlar önce verilir.
 const ilkBesOnde = () => ozelSira(getAllCards().filter(c => !c.video && !c.tekrar && okunurMu(c)), ensureAkisState()).filter(c => c.isNews);
 export function akisSayiHazirla() {
-  return akisHazirla({ aday: akisAdaylar, hepsi: () => remoteFeedCards, ek: [diziHazirla, () => bilgiHazirla(ilkBesOnde()), () => yeniBul(remoteFeedCards.map(kartHazirla)), uydurmaKur], degisti: () => { ozel.tazele = true; if (akisAcik() && gorunum === "ilk" && !inSavedView && !modeMenuOpen && !panoAcik && !openDetailCardId && !topicBarOpen && !openShareCardId && !document.querySelector(".ai-kart.derin, .ai-kart.oynuyor")) akisCizKal(); if (akisAcik() && gorunum === "dergi" && !openDetailCardId && !topicBarOpen && !openShareCardId) akisCizKal(); } });
+  return akisHazirla({ aday: akisAdaylar, hepsi: () => remoteFeedCards, ek: [diziHazirla, () => bilgiHazirla(ilkBesOnde()), () => yeniBul(remoteFeedCards.map(kartHazirla)), uydurmaKur], degisti: () => { ozel.tazele = true; sessizCiz(); } });
 }
 // Yeniden çizerken kaydırma yeri korunur.
 function akisCizKal() {
