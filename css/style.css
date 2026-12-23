@@ -1332,8 +1332,8 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.59.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.59.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.61.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.61.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -1545,7 +1545,9 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .kk-cek { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 86dvh; margin: 0 auto; padding: 8px 16px calc(var(--safe-bottom) + 14px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: #17203f; animation: kkCek 0.24s ease-out; }
 @keyframes kkCek { from { transform: translateY(40%); opacity: 0; } }
 .kk-cek .card { margin: 10px 0; }
-.kk-tut { width: 40px; height: 4px; margin: 2px auto 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
+.kk-tut { position: sticky; z-index: 5; top: -8px; height: 26px; margin: -8px -16px 0; background: #17203f; touch-action: none; }
+.kk-tut::after { content: ""; position: absolute; left: 50%; top: 10px; width: 44px; height: 5px; margin-left: -22px; border-radius: 4px; background: rgba(255, 255, 255, 0.45); }
+#kkPanelIc > .kk-bas { touch-action: none; }
 body.kk-panel-acik { overflow: hidden; }
 .kk-jarvis .bnav-icon { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -26px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #7c3aed); font-size: 24px; box-shadow: 0 6px 20px rgba(76, 80, 220, 0.5); }
 .kk-jarvis { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; color: #fff; padding-top: 0; }
@@ -2326,3 +2328,23 @@ div.kt-kapak { padding: 10px; box-sizing: border-box; overflow: hidden; }
 .olay-serit button:disabled { opacity: 0.4; }
 .olay-serit small { display: block; font-size: 11px; }
 .olay-kalp { min-width: 40px; min-height: 40px; margin: -6px -8px -6px 0; border: 0; background: none; font-size: 18px; }
+
+/* Usta Bob */
+.bob-once { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.bob-foto { position: relative; display: grid; place-items: center; height: 96px; overflow: hidden; border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 12px; font-size: 22px; }
+.bob-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bob-foto b { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); font-size: 12px; }
+.bob-adim { display: grid; gap: 4px; margin-top: 10px; white-space: normal; }
+.bob-adim small, .bob-alet small { color: #fcd34d; font-size: 12px; font-weight: 700; }
+.bob-adim button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--card-border); border-radius: 12px; background: none; color: inherit; font-size: 14px; text-align: left; }
+.bob-adim i { flex: 0 0 26px; height: 26px; border-radius: 50%; background: rgba(245, 158, 11, 0.25); font-style: normal; line-height: 26px; text-align: center; }
+.bob-adim .sira { border-color: #f59e0b; font-weight: 700; }
+.bob-adim .bitti { opacity: 0.55; }
+.bob-alet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; white-space: normal; }
+.bob-alet small { flex: 1 0 100%; }
+.bob-alet button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--card-border); border-radius: 999px; background: none; color: inherit; font-size: 13px; }
+.bob-alet .var { border-color: #10b981; color: #6ee7b7; }
+.bob-isaret { position: relative; margin-top: 10px; }
+.bob-isaret img { display: block; width: 100%; border-radius: 12px; }
+.bob-isaret b { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #fff; border-radius: 50%; background: #e11d48; color: #fff; line-height: 24px; text-align: center; }
+.bob-lejant { display: grid; gap: 2px; margin-top: 6px; }

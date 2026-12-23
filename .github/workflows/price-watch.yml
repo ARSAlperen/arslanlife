@@ -5,9 +5,14 @@ on:
     # Günde 1 kez: Türkiye saati 10:30 (07:30 UTC)
     - cron: "30 7 * * *"
   workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Deneme: yalnız bu ürünü tara, hiçbir yere yazma"
+        required: false
+        default: ""
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update-price-watch:
@@ -31,17 +36,6 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DENEME: ${{ inputs.deneme }}
           ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
         run: python3 scripts/fetch_price_watch.py
-
-      - name: Değişiklik varsa kaydet
-        run: |
-          git config user.name "ArslanLife Bot"
-          git config user.email "bot@arslanlife.local"
-          git add data/price-watch.json
-          if git diff --staged --quiet; then
-            echo "Fiyatlarda değişiklik yok."
-          else
-            git commit -m "chore: Ürün fiyat radarı güncellendi"
-            git push
-          fi

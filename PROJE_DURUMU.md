@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.60.0 | 23 Ara 2026 | Claude | Fiyat radarı güncel Akakçe sayfasını okuyor, neden yazıyor, linkten ekleme; Usta Bob adım adım, alet listesi, fotoğrafta işaret, öncesi ve sonrası |
 | 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
 | 8.57.0 | 23 Ara 2026 | Claude | Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı |
@@ -88,6 +89,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Fiyat radarı ve Usta Bob (v8.60.0)
+
+- `scripts/fetch_price_watch.py` sonucu `rooms/{oda}/radar/fiyat` belgesine yazar; ürün adı ve fiyat depoya ya da kayda yazılmaz. `data/price-watch.json` artık kullanılmaz.
+- Akakçe'de fiyat alanı biçemle gizlidir, `innerText` boş döner; `textContent` okunur. Mağaza engellerse (Hepsiburada 403 verir) ürün adıyla Akakçe'ye bakılır. Model numarası tutmayan sonuç kabul edilmez.
+- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (ev.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
+- Usta Bob: `messages[].adimlar` sabittir, bitenler işin `bitenAdim` haritasındadır. Fotoğraflar `radar/bob_<iş>` belgesindedir (öncesi, sonrası, son gönderilen). Evdeki aletler `shared.aletler`.
+- Çekme hareketi: alttan açılan pencere yalnız tutamak ve başlıktan çekilince kapanır (`surukle`, anaekran.js). Aşağı çekip yenileme ve kenardan geri gitme, `touch-action: none` olan yerde, tuvalde ve açık pencerede başlamaz (`oyunIci`, app.js). Yeni oyun alanına `touch-action: none` ver, yeter.
 
 ## Hediye defteri ve küçük işler (v8.59.0)
 
@@ -304,6 +313,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### JARVIS internet ve her soru (v8.44.0)
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
 - `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
+- v8.61.0: `mac.js` takımların sıradaki maçlarını ESPN'in herkese açık fikstüründen alır (anahtarsız, 6 saat saklanır). `internetteAra` maç sorusunda önce buna bakar; kişinin sözünde ya da hafızasında geçen takımın fikstürü JARVIS'in bilgisine hazır girer (`takimBilgisi`). Yeni takım: `TAKIM` listesine ESPN numarasıyla.
+- Canlı konuşmada modelin kendi Google araması kapalıdır; `internette_ara` ayrı bir araçtır, aramayı uygulama yapar. Model "bakıyorum" deyip aracı çağırmazsa `sozBitti` devreye girer: bir kez cevabı ya da uyarıyı verir, ikinci kez Google düğmesi gösterir.
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
 - Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.
 

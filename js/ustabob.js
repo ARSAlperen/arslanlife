@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.59.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.59.0";
-import { showToast } from "./ui.js?v=8.59.0";
-import { alisveriseEkle } from "./liste.js?v=8.59.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.61.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.61.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.61.0";
+import { showToast } from "./ui.js?v=8.61.0";
+import { alisveriseEkle } from "./liste.js?v=8.61.0";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -93,6 +93,79 @@ export function deleteBobProject(id) {
   pushSharedToCloud();
   showToast("Proje silindi.");
   onAfterBobChange();
+}
+
+// ---- adımlar: mesajın `adimlar` dizisi değişmez, bitenler işin `bitenAdim` haritasındadır ({ "<ts>_<sıra>": true }) ----
+export function bobAdim(ts, i) {
+  const p = getActiveProject(), k = `${ts}_${i}`;
+  p.bitenAdim = { ...(p.bitenAdim || {}), [k]: !p.bitenAdim?.[k] };
+  p.updatedAt = Date.now();
+  saveLocal(); pushSharedToCloud(); onAfterBobChange();
+}
+// Son adımlı cevaptaki sıradaki adım; JARVIS de bunu bilir.
+export function bobSiradaki(p) {
+  const m = (p?.messages || []).filter(x => x.adimlar?.length).at(-1), i = m ? m.adimlar.findIndex((_, n) => !p.bitenAdim?.[`${m.ts}_${n}`]) : -1;
+  return i < 0 ? null : { no: i + 1, top: m.adimlar.length, metin: m.adimlar[i] };
+}
+
+// ---- evdeki aletler: shared.aletler [{ id, ad, updatedAt, deleted }] ----
+const aletId = (ad) => String(ad).toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim().slice(0, 60);
+const aletler = () => (state.shared.aletler || []).filter(a => a && !a.deleted);
+const aletVar = (ad) => aletler().some(a => a.id === aletId(ad));
+export function bobAlet(ad) {
+  ad = String(ad || prompt("Evde hangi alet var?") || "").trim().slice(0, 60);
+  if (!ad) return;
+  const l = Array.isArray(state.shared.aletler) ? state.shared.aletler : (state.shared.aletler = []), a = l.find(x => x.id === aletId(ad));
+  if (a) Object.assign(a, { deleted: !a.deleted, updatedAt: Date.now() }); else l.push({ id: aletId(ad), ad, updatedAt: Date.now(), deleted: false });
+  saveLocal(); pushSharedToCloud(); onAfterBobChange();
+}
+
+// ---- fotoğraflar: rooms/{oda}/radar/bob_<iş> { once, sonra, foto, fotoTs }. Ortak belgeyi şişirmesin diye ayrı durur. ----
+const fotolar = {};
+const fotoOku = async (id) => {
+  if (fotolar[id]) return;
+  fotolar[id] = {};
+  const v = await radarOku(`bob_${id}`);
+  if (v) { fotolar[id] = { ...v, ...fotolar[id] }; onAfterBobChange(); } else setTimeout(() => { if (!Object.keys(fotolar[id] || {}).length) delete fotolar[id]; }, 20000);
+};
+async function fotoYaz(id, yeni) {
+  fotolar[id] = { ...(await radarOku(`bob_${id}`) || {}), ...(fotolar[id] || {}), ...yeni };
+  onAfterBobChange();
+  if (!await radarYaz(`bob_${id}`, fotolar[id])) showToast("Fotoğraf buluta gitmedi, yalnız şimdilik görünür.");
+}
+function kucult(file, en, kalite) {
+  return new Promise((ok, no) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(u); no(new Error("Fotoğraf okunamadı")); };
+    img.onload = () => {
+      const o = Math.min(1, en / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * o); c.height = Math.round(img.height * o);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      ok(c.toDataURL("image/jpeg", kalite));
+    };
+    img.src = u;
+  });
+}
+export async function bobOnceSonra(event, hangi) {
+  const f = event?.target?.files?.[0];
+  if (!f) return;
+  event.target.value = "";
+  const id = getActiveProject().id;
+  try { await fotoYaz(id, { [hangi === "sonra" ? "sonra" : "once"]: await kucult(f, 640, 0.6) }); } catch (e) { showToast(e.message); }
+}
+function onceSonraHtml(p) {
+  const f = fotolar[p.id] || {}, kutu = (k, ad) => `<label class="bob-foto">${f[k] ? `<img src="${escapeHtml(f[k])}" alt="${ad}">` : `<span>📷</span>`}<b>${ad}</b><input type="file" accept="image/*" hidden onchange="bobOnceSonra(event, '${k}')"></label>`;
+  return `<div class="bob-once">${kutu("once", "Öncesi")}${kutu("sonra", "Sonrası")}</div>`;
+}
+function adimHtml(m, p) {
+  const b = (i) => p.bitenAdim?.[`${m.ts}_${i}`], n = m.adimlar.filter((_, i) => b(i)).length, sira = m.adimlar.findIndex((_, i) => !b(i));
+  return `<div class="bob-adim"><small>${n === m.adimlar.length ? "Hepsi bitti 🎉" : `${n}/${m.adimlar.length} adım`}</small>${m.adimlar.map((a, i) => `<button type="button" class="${b(i) ? "bitti" : i === sira ? "sira" : ""}" onclick="bobAdim(${m.ts}, ${i})"><i>${b(i) ? "✓" : i + 1}</i><span>${escapeHtml(a)}</span></button>`).join("")}</div>`;
+}
+function isaretHtml(m, p) {
+  const f = fotolar[p.id];
+  if (!m.isaret?.length || !f?.foto || f.fotoTs !== m.fotoTs) return "";
+  return `<div class="bob-isaret"><img src="${escapeHtml(f.foto)}" alt="Gönderdiğin fotoğraf">${m.isaret.map((x, i) => `<b style="left:${x.x / 10}%;top:${x.y / 10}%">${i + 1}</b>`).join("")}</div><div class="bob-lejant">${m.isaret.map((x, i) => `<span>${i + 1}. ${escapeHtml(x.ad)}</span>`).join("")}</div>`;
 }
 
 export function toggleBobMemoryPanel() {
@@ -248,6 +321,7 @@ export async function sendBobMessage(soru = "") {
   bobBusy = true;
   saveLocal();
   onAfterBobChange();
+  if (imgB64) fetch(`data:${imgMime};base64,${imgB64}`).then(r => r.blob()).then(b => kucult(b, 800, 0.6)).then(foto => fotoYaz(prj.id, { foto, fotoTs: userMsg.ts })).catch(() => {});
 
   try {
     const recentHistory = prj.messages.slice(-14, -1).map(m =>
@@ -264,19 +338,28 @@ ${prj.memory || "(Henüz kayıtlı not yok)"}
 SON KONUŞMA GEÇMİŞİ:
 ${recentHistory || "(İlk mesaj)"}
 
+EVDEKİ ALETLER: ${aletler().map(a => a.ad).join(", ") || "(bilinmiyor)"}
+SÜREN ADIM: ${(() => { const s = bobSiradaki(prj); return s ? `${s.no}/${s.top}: ${s.metin}` : "yok"; })()}
+
 YENİ MESAJ (${profileDisplayName()}): ${text || "Ekteki fotoğrafı incele ve adım adım ne yapmam gerektiğini anlat."}
 
 KURALLAR:
 - Su, doğalgaz veya elektrik tehlikesi varsa EN BAŞTA tek satırda güvenlik uyarısı ver (vana/sigorta kapat).
 - Evde güvenle yapılabilecek bir iş mi, yoksa profesyonel usta/servis mi çağırmalı net söyle.
 - Adımları kısa, ölçülü (mm, cm, vida/dübel tipi) ve uygulanabilir yaz.
-- Gerekli malzeme/alet varsa "materials" dizisine kısa nalbur maddeleri olarak ekle (yoksa []).
+- Yapılacak iş varsa adımlarını "steps" dizisine sırayla yaz (en çok 10, her biri tek iş ve en çok 20 kelime); "reply" içinde adımları tekrarlama, yalnız kısa açıklama yaz. Soru cevaplıyorsan steps boş kalsın.
+- Gereken el aletlerini "tools" dizisine yaz (matkap, yıldız tornavida gibi). Evdeki aletlerle yapılabilen yolu seç.
+- Fotoğraf varsa ve gösterilecek yer kesin görünüyorsa "marks" dizisine en çok 4 nokta yaz: x ve y, fotoğrafın sol üstünden 0-1000 ölçeğinde. Emin değilsen boş bırak.
+- Satın alınacak malzeme varsa "materials" dizisine kısa nalbur maddeleri olarak ekle (yoksa []).
 - "memoryUpdate" alanına bu konuşmada ileride hatırlaman gereken kalıcı bilgileri (duvar tipi, ölçüler, alınan malzemeler, çözülen/kalan işler) önceki hafızayla birleştirip en fazla 2-3 kısa cümlede özetle.
 
 SADECE şu JSON formatında yanıt ver:
 {
   "reply": "Usta Bob'un net, samimi, düzenli yanıtı (satır sonları \\n ile)",
   "diyVerdict": "Kendin Yapabilirsin" | "Dikkatli Yap" | "Usta Çağır",
+  "steps": ["Vanayı kapat"],
+  "tools": ["Kurbağacık"],
+  "marks": [{"x": 500, "y": 400, "ad": "Gevşek somun"}],
   "materials": ["8'lik dübel", "Teflon bant"],
   "memoryUpdate": "Güncellenmiş kısa proje hafızası"
 }`;
@@ -285,7 +368,7 @@ SADECE şu JSON formatında yanıt ver:
     if (imgB64) {
       parts.push({ inlineData: { mimeType: imgMime, data: imgB64 } });
     }
-    const raw = await callGemini(parts, true, { fast: true, maxOutputTokens: 900 });
+    const raw = await callGemini(parts, true, { fast: true, maxOutputTokens: 1600 });
     const parsed = extractJsonObject(raw);
     const replyText = String(parsed?.reply || raw || "").trim();
     const materials = Array.isArray(parsed?.materials) ? parsed.materials.map(x => String(x).trim()).filter(Boolean).slice(0, 12) : [];
@@ -294,7 +377,13 @@ SADECE şu JSON formatında yanıt ver:
       prj.memory = String(parsed.memoryUpdate).trim().slice(0, 600);
     }
 
+    const metinler = (v, n, uz) => (Array.isArray(v) ? v : []).map(x => String(x || "").replace(/^\d+[.)]\s*/, "").trim().slice(0, uz)).filter(Boolean).slice(0, n);
+    const adimlar = metinler(parsed?.steps, 10, 200), aletList = metinler(parsed?.tools, 10, 60);
+    const isaret = imgB64 ? (Array.isArray(parsed?.marks) ? parsed.marks : []).map(x => ({ x: Number(x?.x), y: Number(x?.y), ad: String(x?.ad || "").trim().slice(0, 60) })).filter(x => x.ad && x.x >= 0 && x.x <= 1000 && x.y >= 0 && x.y <= 1000).slice(0, 4) : [];
     prj.messages.push({
+      ...(adimlar.length ? { adimlar } : {}),
+      ...(aletList.length ? { aletler: aletList } : {}),
+      ...(isaret.length ? { isaret, fotoTs: userMsg.ts } : {}),
       role: "assistant",
       text: replyText,
       diyVerdict,
@@ -316,6 +405,7 @@ export function renderUstaBobPanelHtml() {
   const ub = ensureUstaBobState();
   const prj = getActiveProject();
   const msgs = Array.isArray(prj.messages) ? prj.messages : [];
+  if (msgs.length) fotoOku(prj.id);
 
   const verdictBadge = (v) => {
     if (!v) return "";
@@ -355,8 +445,10 @@ export function renderUstaBobPanelHtml() {
         <div style="padding:9px 11px;border-radius:11px;background:rgba(15,23,42,0.7);border:1px solid rgba(245,158,11,0.28);margin-bottom:8px;font-size:11.5px;line-height:1.45;">
           <div style="font-weight:700;color:#fcd34d;margin-bottom:3px;">🧠 Usta Bob'un Bu İş İçin Hatırladıkları</div>
           <div style="color:#e2e8f0;">${prj.memory ? escapeHtml(prj.memory) : "Konuşmaya başladıkça ölçüler, duvar tipi ve alınan malzemeler burada kalıcı olarak birikir."}</div>
+          <div class="bob-alet" style="margin-top:8px;"><small>🧰 Evdeki aletler, çıkarmak için dokun</small>${aletler().map(a => `<button type="button" class="var" onclick="bobAlet(${escapeHtml(JSON.stringify(a.ad))})">${escapeHtml(a.ad)}</button>`).join("")}<button type="button" onclick="bobAlet()">+ Ekle</button></div>
         </div>
       ` : ""}
+      ${msgs.length ? onceSonraHtml(prj) : ""}
 
       <!-- Hızlı Başlangıç Çipleri (sohbet boşsa) -->
       ${!msgs.length ? `
@@ -370,9 +462,9 @@ export function renderUstaBobPanelHtml() {
 
       <!-- Mesaj Geçmişi -->
       ${msgs.length ? `
-        <div style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:2px;">
+        <div style="max-height:65vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-right:2px;">
           ${msgs.map((m, idx) => `
-            <div style="padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;white-space:pre-line;${
+            <div style="padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;${
               m.role === "user"
                 ? "background:rgba(124,58,237,0.16);border:1px solid rgba(167,139,250,0.3);align-self:flex-end;max-width:92%;"
                 : "background:rgba(15,23,42,0.72);border:1px solid rgba(245,158,11,0.28);align-self:flex-start;max-width:96%;"
@@ -388,10 +480,13 @@ export function renderUstaBobPanelHtml() {
                   </div>
                 ` : ""}
               </div>
-              <div>${escapeHtml(m.text)}</div>
+              <div style="white-space:pre-line;">${escapeHtml(m.text)}</div>
+              ${m.role === "assistant" ? isaretHtml(m, prj) : ""}
+              ${m.adimlar?.length ? adimHtml(m, prj) : ""}
+              ${m.aletler?.length ? `<div class="bob-alet"><small>🧰 Alet, evde olana dokun</small>${m.aletler.map(a => `<button type="button" class="${aletVar(a) ? "var" : ""}" onclick="bobAlet(${escapeHtml(JSON.stringify(a))})">${aletVar(a) ? "✓ " : ""}${escapeHtml(a)}</button>`).join("")}</div>` : ""}
               ${m.role === "assistant" && Array.isArray(m.materials) && m.materials.length ? `
                 <div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.08);">
-                  <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:4px;">🛒 Gerekli Malzeme / Alet:</div>
+                  <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:4px;">🛒 Gerekli malzeme:</div>
                   <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
                     ${m.materials.map(mat => `<span class="badge" style="font-size:10.5px;background:rgba(16,185,129,0.12);color:#a7f3d0;">${escapeHtml(mat)}</span>`).join("")}
                   </div>

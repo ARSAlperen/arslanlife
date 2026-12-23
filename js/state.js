@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.59.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.61.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.59.0 (23 Ara 18:28 — Hediye defteri, şu an oynadığım oyun, zaman çizgisinde kalp, tek cümle hava)";
+export const APP_VERSION = "8.61.0 (23 Ara 18:45 — JARVIS: maç fikstürü, sesli aramada takılma ve tekrar düzeltildi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
