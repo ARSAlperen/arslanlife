@@ -1,16 +1,16 @@
 // Evin yaşayan yanı: özel günler, kim gerçekte ne yapıyor, Ra'nın çaldığı iş, Luna'nın getirdiği not, küsme ve iki telefonda kutlama.
 // Çizim js/ev-cizim.js, sahne ve söz js/yasayan-ev.js içindedir; burada yalnız kararlar ve paneller durur.
 // shared.kutlama [{ id: "<profil>-<tür>", updatedAt, tarih, kim, tur }], shared.gunDurum içinde yer ve yerAn (js/birlestir.js yazar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.45.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.45.0";
-import { canliKipi } from "./canli.js?v=8.45.0";
-import { sahneAcik } from "./sahne.js?v=8.45.0";
-import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.45.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.46.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.46.0";
+import { canliKipi } from "./canli.js?v=8.46.0";
+import { sahneAcik } from "./sahne.js?v=8.46.0";
+import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.46.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -22,11 +22,9 @@ const SAAT = 3600000;
 // Dini bayramlar Diyanet takviminden, yıl yıl eklenir: [ilk gün, son gün, ad].
 const BAYRAM = [["2027-03-09", "2027-03-11", "Ramazan Bayramı"], ["2027-05-16", "2027-05-19", "Kurban Bayramı"]];
 const ULUSAL = { "04-23": "23 Nisan kutlu olsun", "05-19": "19 Mayıs kutlu olsun", "08-30": "30 Ağustos kutlu olsun", "10-29": "Cumhuriyet Bayramı kutlu olsun" };
-// Ayın n. pazarı (anneler günü: mayıs 2., babalar günü: haziran 3.)
-const pazar = (yil, ay, n) => { const ilk = new Date(yil, ay - 1, 1).getDay(); return 1 + (7 - ilk) % 7 + (n - 1) * 7; };
 // { bayrak: 0|1|"yarim", agac, fisek, balon, kalp, cicek, yazi, soz }
 export function ozelGun() {
-  const d = new Date(), iso = todayISO(), ag = iso.slice(5), g = {}, [yil, ay, gun] = iso.split("-").map(Number), dk = d.getHours() * 60 + d.getMinutes(), anne = state.config.profile === "zeynep";
+  const d = new Date(), iso = todayISO(), ag = iso.slice(5), g = {}, yil = Number(iso.slice(0, 4)), dk = d.getHours() * 60 + d.getMinutes();
   const kisisel = canli(state.shared.specialDays).filter(s => s.monthDay === ag);
   if (ag >= "12-15" || ag <= "01-06") g.agac = 1;
   if ((ag === "12-31" && dk >= 1430) || (ag === "01-01" && dk < 40)) Object.assign(g, { fisek: 1, yazi: ag === "01-01" ? `Hoş geldin ${yil}` : `Güle güle ${yil}` });
@@ -35,8 +33,6 @@ export function ozelGun() {
   if (ag === "10-28" && dk >= 780) g.bayrak = 1;
   if (ag === "11-10") Object.assign(g, { bayrak: "yarim", yazi: "Saygı ve özlemle" });
   if (ag === "02-14") Object.assign(g, { kalp: 1, yazi: "Sevgililer Gününüz kutlu olsun" });
-  if (ay === 5 && gun === pazar(yil, 5, 2)) Object.assign(g, { cicek: 1, yazi: anne ? "Anneler Günün kutlu olsun" : "Anneler Günü" });
-  if (ay === 6 && gun === pazar(yil, 6, 3)) Object.assign(g, { cicek: 1, yazi: anne ? "Babalar Günü" : "Babalar Günün kutlu olsun" });
   const b = BAYRAM.find(([x, y]) => iso >= x && iso <= y);
   if (b) Object.assign(g, { balon: 1, yazi: "İyi bayramlar" });
   if (kisisel.length) {

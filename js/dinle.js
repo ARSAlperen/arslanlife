@@ -1,18 +1,18 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
-// DJ ile konuşma, haftalık liste ve bebeğin ninnisi. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { addDaysISO } from "./antrenor.js?v=8.45.0";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.45.0";
-import { unutulanHtml } from "./kayit.js?v=8.45.0";
-import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=8.45.0";
-import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=8.45.0";
+// DJ ile konuşma, haftalık liste. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { addDaysISO } from "./antrenor.js?v=8.46.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=8.46.0";
+import { unutulanHtml } from "./kayit.js?v=8.46.0";
+import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=8.46.0";
+import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=8.46.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=8.45.0";
+} from "./muzik.js?v=8.46.0";
 
 export const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 export const satir = (t) => `${t.artist} - ${t.title}`;
@@ -85,7 +85,7 @@ export const favoriUyar = (t, k) => (SUZGEC[k] ? Boolean(SUZGEC[k](t)) : grupOku
 const ENERJI = { Antrenman: [4, 5], Enerjik: [4, 5], Yolculuk: [3, 5], Odaklanma: [1, 3], Sakin: [1, 2], Akşam: [2, 3] };
 export function enerjiUyar(t, mood) {
   if (!t.enerji) return t.mood === mood;
-  const [a, b] = mood === "Antrenman" && getProfileGoal().pregnant ? [2, 4] : ENERJI[mood] || [1, 5];
+  const [a, b] = mood === "Antrenman" && getProfileGoal().hafif ? [2, 4] : ENERJI[mood] || [1, 5];
   return t.enerji >= a && t.enerji <= b;
 }
 
@@ -107,7 +107,7 @@ const GIZLI = {
 };
 export const ruhTanim = (k) => RUH[k] || ozelRuh(k) || gecisTanim(k) || GIZLI[k] || null;
 const secilebilir = (k) => ruhlar().includes(k) || Boolean(gecisTanim(k));
-export const ruhlar = () => [...Object.keys(RUH), ...ozelRuhlar().map(x => x.id)].filter(k => ozelRuh(k) || ((k !== "tempolu" || !getProfileGoal().pregnant) && (!RUH[k].kisi || RUH[k].kisi === (state.config.profile || "alperen"))));
+export const ruhlar = () => [...Object.keys(RUH), ...ozelRuhlar().map(x => x.id)].filter(k => ozelRuh(k) || ((k !== "tempolu" || !getProfileGoal().hafif) && (!RUH[k].kisi || RUH[k].kisi === (state.config.profile || "alperen"))));
 // Favori bu ruh haline uyuyor mu? Viking gibi türe bağlı olanlarda enerji değil tür belirler.
 export const ruhaUyar = (t, k) => { const r = ruhTanim(k); return r.grup ? grupOku(t) === r.grup : t.enerji ? t.enerji >= r.enerji[0] && t.enerji <= r.enerji[1] : t.mood === r.mood; };
 
@@ -121,7 +121,7 @@ export function simdiNe(d = new Date()) {
   if (h < 17) return { k: "is", ikon: "💻", ad: "Çalışırken", ruh: "odak" };
   if (h < 21) {
     const p = antrenmanPlani();
-    if (!p.gebe && p.ad !== "Antrenman" && !state.spor.history.some(x => x.date === todayISO())) return { k: "spor", ikon: "🏋️", ad: `Spor: ${p.ad}`, ruh: "tempolu" };
+    if (!p.hafif && p.ad !== "Antrenman" && !state.spor.history.some(x => x.date === todayISO())) return { k: "spor", ikon: "🏋️", ad: `Spor: ${p.ad}`, ruh: "tempolu" };
     if (h < 19) return { k: "donus", ikon: "🚗", ad: "Eve dönüş", ruh: "hareketli" };
   }
   return { k: "aksam", ikon: "🍷", ad: "Akşam", ruh: ara };
@@ -229,7 +229,7 @@ ${ornek.length ? `Bu ruh halindeki favorileri (YAZMA, yön için): ${ornek.map(s
 ${not.iyi?.length ? `Bu ruh halinde beğendiği listelerden: ${not.iyi.slice(0, 12).join(", ")}. Bu yönü sürdür.` : ""}
 ${not.kotu?.length ? `Bu ruh halinde beğenmediği listelerden: ${not.kotu.slice(0, 12).join(", ")}. Bu yönden uzaklaş.` : ""}
 ${eldeki.length ? `Bunları yazma: ${eldeki.map(satir).join(", ")}.` : ""}
-${getProfileGoal().pregnant ? "Dinleyici hamile: sert ve agresif şarkı koyma." : ""}
+${getProfileGoal().hafif ? "Sert ve agresif şarkı koyma." : ""}
 ${tanim.dil || "Türkçe ve yabancı karışık. Her sanatçıdan en çok 1."} Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. enerji 1-5. ${OZ_ISTEM}
 SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","enerji":3,"oz":[]${akis ? ',"yer":0' : ""}${ruh === "tadim" ? ',"surpriz":false' : ""}}]}` }], true, { preferLite: true, fast: true, maxOutputTokens: 4600, temperature: 0.95 });
     const aday = adaylar(extractJsonObject(ham)?.tracks).filter(t => !b.has(iz(t)));
@@ -544,7 +544,7 @@ Son sevdikleri (bunları koyma, zevki anlamak için): ${m.favorites.slice(0, 25)
 ${iyi.length ? `Geçen haftanın listesinden sevdikleri, bu yönü artır: ${iyi.map(satir).join(", ")}.` : ""}
 ${kotu.length ? `Geçen haftadan geçtikleri, bu yönden uzak dur: ${kotu.map(satir).join(", ")}.` : ""}
 ${onceki?.sarkilar?.length ? `Bunları tekrar yazma: ${onceki.sarkilar.map(satir).join(", ")}.` : ""}
-${getProfileGoal().pregnant ? "Dinleyici hamile: sert ve agresif şarkı koyma." : ""}
+${getProfileGoal().hafif ? "Sert ve agresif şarkı koyma." : ""}
 Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. Her sanatçıdan en çok 1. reason en çok 6 kelime. enerji 1-5.
 SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","reason":"","tur":"yakin","enerji":3}]}` }], true, { preferLite: true, fast: true, maxOutputTokens: 3600, temperature: 0.8 });
     const aday = adaylar(extractJsonObject(ham)?.tracks).filter(t => !var_.has(sarkiAnahtar(t)));
@@ -571,66 +571,3 @@ export function haftalikAc() {
   listeAc(`📅 Haftanın Listesi (${new Date(`${h.hafta}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })})`, h.sarkilar);
 }
 
-// ================= BEBEĞİN NİNNİSİ =================
-// shared.ninni: { id, ...şarkı, ekleyen, updatedAt, deleted }. firebase.js mergeById ile birleşir.
-const NINNI_EN_COK = 5;
-export const ninniListe = () => (Array.isArray(state.shared.ninni) ? state.shared.ninni : []).filter(t => t && !t.deleted && t.title);
-export const ninniVar = () => Boolean(state.shared.pregnancy?.startDate) || ninniListe().length > 0;
-let oneri = [], ninniBusy = false;
-export const ninniOneriListe = () => oneri;
-
-export function ninniEkle(track) {
-  if (!track) return;
-  const l = ninniListe();
-  if (l.some(t => sarkiAnahtar(t) === sarkiAnahtar(track))) { showToast("🌙 Zaten ninni listesinde.", { type: "info" }); return; }
-  if (l.length >= NINNI_EN_COK) { showToast(`Bebek az sayıda melodiyi tanır, en çok ${NINNI_EN_COK} şarkı. Önce birini çıkar.`, { type: "info", duration: 4500 }); return; }
-  const id = `ninni_${sarkiAnahtar(track)}`;
-  const kayit = { id, title: track.title, artist: track.artist, artwork: track.artwork || "", previewUrl: track.previewUrl || "", appleUrl: track.appleUrl || "", durationMs: track.durationMs || 210000, exportQuery: track.exportQuery || satir(track), ekleyen: profileDisplayName(), updatedAt: Date.now(), deleted: false };
-  state.shared.ninni = [...(state.shared.ninni || []).filter(t => t.id !== id), kayit];
-  oneri = oneri.filter(t => t !== track);
-  ninniYaz();
-  showToast(`🌙 "${track.title}" ninni listesine eklendi.`, { type: "success" });
-}
-export const ninniOneriEkle = (i) => ninniEkle(oneri[i]);
-export function ninniSil(id) {
-  state.shared.ninni = (state.shared.ninni || []).map(t => (t.id === id ? { id, deleted: true, updatedAt: Date.now() } : t));
-  ninniYaz();
-}
-function ninniYaz() { saveLocal(); pushSharedToCloud(); renderMuzik(); }
-export async function ninniOner() {
-  if (ninniBusy) return;
-  if (!state.config.geminiKey) { showToast("Ayarlar'dan Gemini anahtarı eklenmeli.", { type: "error" }); return; }
-  ninniBusy = true;
-  renderMuzik();
-  try {
-    const var_ = new Set([...ninniListe(), ...oneri].map(sarkiAnahtar));
-    const ham = await callGemini([{ text: `Doğacak bebeklerine her akşam kısık sesle çalacakları melodiyi seçen bir çifte 10 aday öner. Hepsi sade ve tekrar eden melodili, sakin, 60-80 BPM. Yarısı Türkçe ninni ya da yumuşak Türkçe şarkı, yarısı piyano ya da müzik kutusu. Yalnız Apple Music Türkiye'de gerçekten olan kayıtlar.
-${var_.size ? `Bunları yazma: ${[...ninniListe(), ...oneri].map(satir).join(", ")}.` : ""}
-SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","reason":"en çok 6 kelime"}]}` }], true, { fast: true, maxOutputTokens: 1200, temperature: 0.8 });
-    const { accepted } = await sarkiDogrula(adaylar(extractJsonObject(ham)?.tracks).filter(t => !var_.has(sarkiAnahtar(t))), 5);
-    if (!accepted.length) throw new Error("Katalogda uygun ninni bulunamadı, tekrar dene.");
-    oneri = accepted;
-  } catch (e) {
-    showToast(e.message, { type: "error" });
-  } finally {
-    ninniBusy = false;
-    renderMuzik();
-  }
-}
-export const ninniAktar = () => listeAktar("ArslanLife Ninni", ninniListe());
-
-export function ninniHtml() {
-  if (!ninniVar()) return "";
-  const l = ninniListe();
-  const sira = (t, i, mod, dugme) => `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">
-    <button class="btn btn-xs btn-ghost" onclick="playTrackPreview(${i},'${mod}')">${calmaDurumu(mod, i) ? "⏸" : "▶"}</button>
-    <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
-      <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.artist)}${t.ekleyen ? ` • ${escapeHtml(t.ekleyen)}` : ""}</div></div>${dugme}</div>`;
-  return `<div class="card">
-    <div class="row" style="margin-bottom:4px;"><div style="font-weight:700;font-size:14px;">🌙 Bebeğin ninnisi</div>${l.length ? `<button class="btn btn-xs btn-purple" onclick="ninniAktar()">🍎 Aktar</button>` : ""}</div>
-    <div class="muted" style="font-size:11.5px;margin-bottom:6px;">3-4 sakin parça seçin, akşamları odada kısık sesle çalın. Kulaklık ya da hoparlör karna konmaz.</div>
-    ${l.map((t, i) => sira(t, i, "ninni", `<button class="btn btn-xs btn-ghost" onclick="ninniSil(decodeURIComponent('${encodeURIComponent(t.id).replace(/'/g, "%27")}'))" title="Çıkar">✕</button>`)).join("")}
-    ${oneri.length ? `<div class="muted" style="font-size:11.5px;margin-top:8px;">Öneriler</div>${oneri.map((t, i) => sira(t, i, "ninniOneri", `<button class="btn btn-xs btn-amber" onclick="ninniOneriEkle(${i})" title="Ekle">＋</button>`)).join("")}` : ""}
-    <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:8px;" onclick="ninniOner()" ${ninniBusy ? "disabled" : ""}>${ninniBusy ? "⏳ Arıyorum..." : "✨ Ninni öner"}</button>
-  </div>`;
-}

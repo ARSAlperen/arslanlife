@@ -1,10 +1,10 @@
-// Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini, günlük ihtiyaca oranını ve
-// takviyelerin katkısını hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
+// Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
+// hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -25,24 +25,21 @@ export const BESINLER = [
   { k: "lif", ikon: "🌾", ad: "Lif", birim: "g" }
 ];
 const ANAHTAR = [...BESINLER.map(b => b.k), "kafein"];
-const KAFEIN_SINIR = 200;
 
-// Günlük referanslar (19-50 yaş): ABD/Kanada DRI tabloları; EPA+DHA için EFSA (yetişkin 250 mg, gebelikte +100 mg DHA).
+// Günlük referanslar (19-50 yaş): ABD/Kanada DRI tabloları; EPA+DHA için EFSA (yetişkin 250 mg).
 const GEREKEN = {
-  gebe: [600, 27, 1000, 220, 15, 2.6, 85, 350, 360, 450, 11, 28],
   kadin: [400, 18, 1000, 150, 15, 2.4, 75, 250, 320, 425, 8, 25],
   erkek: [400, 8, 1000, 150, 15, 2.4, 90, 250, 420, 550, 11, 38]
 };
 
 // Kısa sürede bakılacak 6 besin; kalanı "Hepsini göster" altındadır.
 const ONCELIK = {
-  gebe: ["folat", "demir", "kalsiyum", "iyot", "dvit", "omega"],
-  kadin: ["demir", "folat", "kalsiyum", "dvit", "magnezyum", "lif"],
+  kadin: ["demir", "kalsiyum", "dvit", "magnezyum", "cvit", "lif"],
   erkek: ["lif", "magnezyum", "omega", "dvit", "cinko", "cvit"]
 };
 
 export function kisiTuru(pg) {
-  return pg?.pregnant ? "gebe" : (pg?.gender === "female" ? "kadin" : "erkek");
+  return pg?.gender === "female" ? "kadin" : "erkek";
 }
 export function gerekenler(tur) {
   return Object.fromEntries(BESINLER.map((b, i) => [b.k, (GEREKEN[tur] || GEREKEN.erkek)[i]]));
@@ -364,17 +361,6 @@ function gunOnce(i) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-// Takviyeler ortak gebelik kaydındadır; içeriği (icerik) etiketten bir kez girilir. Girilmeyen takviye toplamaya katılmaz.
-function takviyeler(iso, tur) {
-  if (tur !== "gebe") return { alinan: [], bilinmeyen: [], hepsi: [] };
-  const p = state.shared?.pregnancy || {};
-  const hepsi = Array.isArray(p.supplements) ? p.supplements : [];
-  const alinan = hepsi.filter(s => (p.suppLogs?.[iso] || []).includes(s.id));
-  return { hepsi, alinan, bilinmeyen: alinan.filter(s => !s.icerik) };
-}
-// Etiketteki folik asit, besindeki folattan daha iyi emilir: 1 µg folik asit = 1,7 µg folat eşdeğeri.
-const takviyeMiktar = (s, k) => (Number(s.icerik?.[k]) || 0) * (k === "folat" ? 1.7 : 1);
-
 export function gunMikro(iso, tur, gunler = state.spor?.nutrition?.days) {
   const meals = gunler?.[iso]?.meals || [];
   const besin = Object.fromEntries(ANAHTAR.map(k => [k, 0]));
@@ -390,9 +376,7 @@ export function gunMikro(iso, tur, gunler = state.spor?.nutrition?.days) {
       if (v > 0) kaynak[k].push({ ad: m.name, v });
     });
   });
-  const tk = takviyeler(iso, tur);
-  const takviye = Object.fromEntries(ANAHTAR.map(k => [k, tk.alinan.reduce((s, x) => s + takviyeMiktar(x, k), 0)]));
-  return { ogun: meals.length, kcal: meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0), besin, takviye, kaynak, bilinmeyen, yerel, tk };
+  return { ogun: meals.length, kcal: meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0), besin, kaynak, bilinmeyen, yerel };
 }
 
 export function haftaMikro(tur, kayitlar) {
@@ -403,12 +387,12 @@ export function haftaMikro(tur, kayitlar) {
   }
   if (!gunler.length) return null;
   const ort = (alan) => Object.fromEntries(ANAHTAR.map(k => [k, gunler.reduce((s, g) => s + g[alan][k], 0) / gunler.length]));
-  return { gun: gunler.length, besin: ort("besin"), takviye: ort("takviye") };
+  return { gun: gunler.length, besin: ort("besin") };
 }
 
 // Haftalık ortalamada gerekenin altında kalan öncelikli besinler, en eksikten başlayarak.
 export function mikroEksikleri(hafta, tur) {
-  const ih = gerekenler(tur), oran = (k) => (hafta.besin[k] + hafta.takviye[k]) / ih[k];
+  const ih = gerekenler(tur), oran = (k) => hafta.besin[k] / ih[k];
   return BESINLER.filter(b => ONCELIK[tur].includes(b.k) && oran(b.k) < 0.75).sort((a, b) => oran(a.k) - oran(b.k)).map(b => b.ad);
 }
 
@@ -416,115 +400,25 @@ export function mikroEksikleri(hafta, tur) {
 export function mikroOzet(iso, tur) {
   const g = gunMikro(iso, tur), ih = gerekenler(tur);
   const satir = BESINLER.map(b => {
-    const v = g.besin[b.k] + g.takviye[b.k];
+    const v = g.besin[b.k];
     return { b, v, oran: v / ih[b.k] };
   });
   return {
     metin: satir.map(s => `${s.b.ad} ${fmt(s.v)}/${fmt(ih[s.b.k])} ${s.b.birim}`).join(", "),
-    eksik: satir.filter(s => ONCELIK[tur].includes(s.b.k) && s.oran < 0.6).sort((a, b) => a.oran - b.oran).map(s => s.b.ad),
-    kafein: Math.round(g.besin.kafein)
+    eksik: satir.filter(s => ONCELIK[tur].includes(s.b.k) && s.oran < 0.6).sort((a, b) => a.oran - b.oran).map(s => s.b.ad)
   };
 }
 
 const fmt = (v) => (v >= 20 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString("tr-TR");
 
-// ================= GEBELİKTE GIDA GÜVENLİĞİ =================
-const RISK = [
-  [/sushi|sashimi|nigiri|ceviche|cig (balik|somon|ton)|tartar|carpaccio/, "çiğ balık veya et içeriyor olabilir"],
-  [/(az|orta) pis|medium rare|cig (et|kiyma|sut|yumurta)/, "çiğ ya da az pişmiş olabilir; tam pişmiş olanı seç"],
-  [/cig kofte/, "etliyse uygun değil; etsiz olanı da taze ve güvendiğin yerden seç"],
-  [/(^|[^a-z])ciger|pate(?![a-z])/, "ciğerde çok yüksek A vitamini var, gebelikte önerilmez"],
-  [/kilic balig|kopek balig|kopekbalig/, "cıvası yüksek balık, gebelikte önerilmez"],
-  [/ton balig/, "ton balığını haftada en çok 4 küçük kutuyla sınırla (cıva)"],
-  [/rokfor|roquefort|gorgonzola|camembert|(^|[^a-z])brie|kuflu peynir|pastorize olmayan|cig sut/, "küflü ya da pastörize olmayan süt ürünü riskli; iyice pişmişse sorun olmaz"],
-  [/salam|pastirma|jambon|prosciutto|fume (somon|et)|somon fume/, "soğuk yenen şarküteri ve füme ürün riskli; iyice pişmiş olsun"],
-  [/(^|[^a-z])(bira(?![a-z])|sarap|raki(?![a-z])|votka|viski|kokteyl|sampanya)/, "alkol içeriyor olabilir"],
-  [/midye|istiridye/, "kabuklu deniz ürünü yalnız iyi pişmişse uygun"]
-];
-export function gidaUyari(m) {
-  const t = katla(`${m?.name || ""} ${(m?.icerik || []).join(" ")}`);
-  if (/alkolsuz/.test(t) && /bira|kokteyl|sarap/.test(t)) return "";
-  const r = RISK.find(([re]) => re.test(t));
-  return r ? r[1] : "";
-}
-
 // ================= EKRAN =================
 let gorunum = "gun";       // "gun" | "hafta"
 let hepsi = false;
 let secili = "";
-let takviyeForm = "";      // düzenlenen takviyenin id'si
-let etiketBusy = false;
 
 export function setMikroGorunum(v) { gorunum = v === "hafta" ? "hafta" : "gun"; yenile(); }
 export function toggleMikroHepsi() { hepsi = !hepsi; yenile(); }
 export function secMikro(k) { secili = secili === k ? "" : k; yenile(); }
-export function toggleTakviyeForm(id) { takviyeForm = takviyeForm === id ? "" : String(id || ""); yenile(); }
-
-export function mikroTakviyeAl(id) {
-  const p = state.shared?.pregnancy;
-  if (!p) return;
-  if (!p.suppLogs || typeof p.suppLogs !== "object") p.suppLogs = {};
-  const iso = todayISO();
-  const l = Array.isArray(p.suppLogs[iso]) ? p.suppLogs[iso] : [];
-  p.suppLogs[iso] = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
-  p.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  yenile();
-}
-
-export function takviyeKaydet(id) {
-  const s = (state.shared?.pregnancy?.supplements || []).find(x => String(x.id) === String(id));
-  if (!s) return;
-  const ic = {};
-  BESINLER.forEach(b => {
-    const v = parseFloat(String(document.getElementById(`tk-${b.k}`)?.value || "").replace(",", "."));
-    if (v > 0) ic[b.k] = v;
-  });
-  if (Object.keys(ic).length) s.icerik = ic; else delete s.icerik;
-  state.shared.pregnancy.updatedAt = Date.now();
-  takviyeForm = "";
-  saveLocal();
-  pushSharedToCloud();
-  showToast(Object.keys(ic).length ? `💊 ${s.name}: içerik kaydedildi, artık toplama eklenecek.` : `${s.name}: içerik silindi.`, { type: "success" });
-  yenile();
-}
-
-export function takviyeEtiketOku(e) {
-  const file = e?.target?.files?.[0];
-  if (!file) return;
-  if (!state.config?.geminiKey) { showToast("Etiket okumak için Ayarlar'dan Gemini anahtarı ekle.", { type: "error" }); return; }
-  const acikForm = takviyeForm;
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  img.onerror = () => { URL.revokeObjectURL(url); showToast("Fotoğraf açılamadı.", { type: "error" }); };
-  img.onload = async () => {
-    const o = Math.min(1, 1280 / Math.max(img.width, img.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width * o);
-    c.height = Math.round(img.height * o);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url);
-    etiketBusy = true;
-    yenile();
-    let ic = null;
-    try {
-      const ham = await callGemini([{ text: `Bu bir gıda takviyesi etiketidir. GÜNLÜK kullanım dozundaki (etikette yazan günlük adet) miktarları oku. Etikette olmayan besini 0 yaz, tahmin etme. D vitamini IU ise 40'a bölüp µg yaz. Omega için EPA ve DHA toplamını yaz.
-SADECE şu JSON'u dön: {"folat":400,"demir":28,"kalsiyum":0,"iyot":150,"dvit":10,"b12":2.6,"cvit":85,"omega":200,"magnezyum":0,"kolin":0,"cinko":11,"lif":0}
-Birimler: folat (folik asit) µg, demir mg, kalsiyum mg, iyot µg, dvit µg, b12 µg, cvit mg, omega mg, magnezyum mg, kolin mg, cinko mg, lif g.` },
-        { inlineData: { mimeType: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] } }], true, { maxOutputTokens: 300 });
-      ic = extractJsonObject(ham);
-    } catch (err) {
-      showToast("Etiket okunamadı: " + (err?.message || "hata"), { type: "error" });
-    }
-    etiketBusy = false;
-    yenile();
-    if (!ic || takviyeForm !== acikForm) return;
-    BESINLER.forEach(b => { const el = document.getElementById(`tk-${b.k}`); if (el) el.value = Number(ic[b.k]) > 0 ? Number(ic[b.k]) : ""; });
-    showToast("Etiket okundu. Değerleri kutudaki etiketle karşılaştırıp Kaydet'e bas.", { type: "success", duration: 4500 });
-  };
-  img.src = url;
-}
 
 // Eksik kapatma önerisi: miktarlar aynı tablodan hesaplanır, elle yazılmaz.
 const ONERI = {
@@ -542,7 +436,7 @@ const ONERI = {
   lif: [["mercimek", 200, "1 tabak mercimek yemeği"], ["yulaf", 50, "1 kase yulaf"], ["elma", 180, "1 armut veya elma"]]
 };
 const NOT = {
-  dvit: "Yemekten az gelir; çoğu güneşten ve takviyeden karşılanır.",
+  dvit: "Yemekten az gelir; çoğu güneşten karşılanır.",
   omega: "Her gün şart değil, haftalık ortalamaya bak: haftada 1-2 porsiyon yağlı balık yeter.",
   iyot: "İyotlu tuz hesaba katılmaz, gerçekte biraz daha fazla alıyor olabilirsin.",
   demir: "C vitaminiyle emilimi artar; çay, kahve ve sütle aynı anda azalır."
@@ -550,39 +444,15 @@ const NOT = {
 
 function detayHtml(b, g, gerek) {
   const src = [...(g.kaynak?.[b.k] || [])].sort((x, y) => y.v - x.v).slice(0, 3);
-  const eksik = gerek - g.besin[b.k] - g.takviye[b.k];
+  const eksik = gerek - g.besin[b.k];
   const oneri = eksik > gerek * 0.1 ? ONERI[b.k].map(([k, gr, ad]) => {
     const satir = KELIMELER.find(x => x.k === k)?.b;
     return satir ? `${ad} <b>+${fmt(satir.mikro[b.k] * gr / 100)}</b>` : "";
   }).filter(Boolean) : [];
   return `<div class="section-box" style="margin:2px 0 8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
     ${src.length ? `<div><span class="muted">Nereden:</span> ${src.map(s => `${escapeHtml(s.ad)} (${fmt(s.v)})`).join(", ")}</div>` : ""}
-    ${g.takviye[b.k] > 0 ? `<div><span class="muted">Takviyeden:</span> ${fmt(g.takviye[b.k])} ${b.birim}</div>` : ""}
     ${oneri.length ? `<div><span class="muted">Kalan ${fmt(eksik)} ${b.birim} için:</span> ${oneri.join(" • ")}</div>` : (eksik <= 0 ? `<div style="color:#6ee7b7;">Tamamlandı.</div>` : "")}
     ${NOT[b.k] ? `<div class="muted">${NOT[b.k]}</div>` : ""}
-  </div>`;
-}
-
-function takviyeHtml(tk) {
-  if (!tk.hepsi.length) return "";
-  const alinanId = tk.alinan.map(s => s.id);
-  const form = tk.hepsi.find(s => String(s.id) === takviyeForm);
-  return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
-    <div class="muted" style="font-size:11.5px;margin-bottom:6px;">💊 Bugün aldığın takviyeye dokun. İçeriği bir kez girilen takviye toplama eklenir.</div>
-    ${tk.hepsi.map(s => `<div class="row" style="gap:6px;margin-bottom:5px;">
-      <div class="chip ${alinanId.includes(s.id) ? "active-green" : ""}" style="flex:1;" onclick="mikroTakviyeAl('${escapeHtml(String(s.id))}')">${alinanId.includes(s.id) ? "✅" : "○"} ${escapeHtml(s.name)}</div>
-      <button class="btn btn-xs ${s.icerik ? "btn-ghost" : "btn-purple"}" onclick="toggleTakviyeForm('${escapeHtml(String(s.id))}')">${s.icerik ? "✏️ İçerik" : "İçeriğini gir"}</button>
-    </div>`).join("")}
-    ${form ? `<div class="section-box" style="padding:10px;">
-      <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">${escapeHtml(form.name)}: günlük dozda ne var?</div>
-      <label class="btn btn-sm btn-purple" style="width:100%;cursor:pointer;margin-bottom:8px;">${etiketBusy ? "⏳ Etiket okunuyor..." : "📷 Etiketin fotoğrafından doldur"}
-        <input type="file" accept="image/*" style="display:none;" onchange="takviyeEtiketOku(event)" ${etiketBusy ? "disabled" : ""} /></label>
-      <div class="grid-2" style="gap:6px;">
-        ${BESINLER.map(b => `<label style="font-size:11px;" class="muted">${b.k === "folat" ? "Folik asit" : b.ad} (${b.birim})
-          <input id="tk-${b.k}" type="text" inputmode="decimal" value="${form.icerik?.[b.k] ?? ""}" style="margin:2px 0 0;padding:6px 8px;" /></label>`).join("")}
-      </div>
-      <button class="btn btn-sm btn-green" style="width:100%;margin-top:8px;" onclick="takviyeKaydet('${escapeHtml(String(form.id))}')">Kaydet</button>
-    </div>` : ""}
   </div>`;
 }
 
@@ -590,7 +460,7 @@ export function mikroKartHtml(iso, tur) {
   mikroTamamla();
   const bugun = gunMikro(iso, tur);
   const hafta = gorunum === "hafta" ? haftaMikro(tur) : null;
-  const g = gorunum === "hafta" ? (hafta || { besin: {}, takviye: {} }) : bugun;
+  const g = gorunum === "hafta" ? (hafta || { besin: {} }) : bugun;
   const ih = gerekenler(tur);
   const liste = hepsi ? BESINLER : ONCELIK[tur].map(k => BESINLER.find(b => b.k === k));
   const baslik = `<div class="row" style="margin-bottom:8px;gap:6px;">
@@ -605,33 +475,23 @@ export function mikroKartHtml(iso, tur) {
     govde = `<div class="muted" style="font-size:12px;">Ortalama için dünden geriye en az bir günün öğünleri tam girilmiş olmalı.</div>`;
   } else {
     govde = liste.map(b => {
-      const bes = g.besin[b.k] || 0, tak = g.takviye[b.k] || 0, top = bes + tak, gerek = ih[b.k];
+      const top = g.besin[b.k] || 0, gerek = ih[b.k];
       const oran = top / gerek;
       const renk = oran >= 0.8 ? "#34d399" : (oran >= 0.4 ? "#fbbf24" : "#94a3b8");
-      const w1 = Math.min(100, bes / gerek * 100), w2 = Math.min(100 - w1, tak / gerek * 100);
+      const w1 = Math.min(100, top / gerek * 100);
       return `<div onclick="secMikro('${b.k}')" style="cursor:pointer;padding:5px 0;">
           <div class="row" style="font-size:12.5px;margin-bottom:4px;">
             <span>${b.ikon} ${b.ad}</span>
             <span><b>${fmt(top)}</b> <span class="muted">/ ${fmt(gerek)} ${b.birim}</span> <b style="color:${renk};display:inline-block;min-width:38px;text-align:right;">%${Math.round(oran * 100)}</b></span>
           </div>
-          <div class="mini-bar" style="display:flex;margin:0;"><div class="mini-bar-fill" style="width:${w1}%;background:${renk};border-radius:0;"></div><div class="mini-bar-fill" style="width:${w2}%;background:#a78bfa;border-radius:0;"></div></div>
+          <div class="mini-bar" style="display:flex;margin:0;"><div class="mini-bar-fill" style="width:${w1}%;background:${renk};border-radius:0;"></div></div>
         </div>
         ${secili === b.k ? detayHtml(b, g, gerek) : ""}`;
     }).join("");
   }
   const uyarilar = [];
   if (gorunum === "gun") {
-    if (tur === "gebe" && bugun.besin.kafein > 0) {
-      const fazla = bugun.besin.kafein > KAFEIN_SINIR;
-      uyarilar.push(`<span style="color:${fazla ? "#fda4af" : "var(--muted)"};">☕ Kafein: <b>${fmt(bugun.besin.kafein)} mg</b> / en çok ${KAFEIN_SINIR} mg${fazla ? ". Bugünlük kafeini bırakmak iyi olur." : ""}</span>`);
-    }
-    BESINLER.filter(b => b.ust).forEach(b => {
-      // Folatta üst sınır yalnız takviyedeki folik asit içindir.
-      const v = b.k === "folat" ? bugun.takviye.folat / 1.7 : bugun.besin[b.k] + bugun.takviye[b.k];
-      if (v > b.ust && bugun.takviye[b.k] > 0) uyarilar.push(`<span style="color:#fcd34d;">${b.ad} genel üst sınırın (${fmt(b.ust)} ${b.birim}) üstünde. Bu dozu doktorun verdiyse devam et, vermediyse sor.</span>`);
-    });
     if (bugun.bilinmeyen) uyarilar.push(`<span class="muted">${bugun.bilinmeyen} öğünün vitamini henüz hesaplanmadı${tamamlaniyor ? ", şimdi hesaplanıyor" : ""}.</span>`);
-    if (bugun.tk.bilinmeyen.length) uyarilar.push(`<span class="muted">${bugun.tk.bilinmeyen.map(s => escapeHtml(s.name)).join(", ")} içeriği girilmediği için toplama katılmadı.</span>`);
   } else if (hafta) {
     uyarilar.push(`<span class="muted">Dünden geriye tam girilmiş ${hafta.gun} günün ortalaması.</span>`);
   }
@@ -640,7 +500,6 @@ export function mikroKartHtml(iso, tur) {
     ${govde}
     ${uyarilar.length ? `<div style="font-size:11.5px;line-height:1.55;margin-top:6px;display:flex;flex-direction:column;gap:3px;">${uyarilar.join("")}</div>` : ""}
     <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleMikroHepsi()">${hepsi ? "Kısa liste" : `Hepsini göster (${BESINLER.length})`}</button>
-    ${tur === "gebe" && gorunum === "gun" && iso === todayISO() ? takviyeHtml(bugun.tk) : ""}
-    <div class="muted" style="font-size:10.5px;margin-top:8px;line-height:1.4;">Yeşil ve sarı kısım yemekten, mor kısım takviyeden. Miktarlar tahmindir; teşhis yerine geçmez.</div>
+    <div class="muted" style="font-size:10.5px;margin-top:8px;line-height:1.4;">Miktarlar tahmindir; teşhis yerine geçmez.</div>
   </div>`;
 }

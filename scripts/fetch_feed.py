@@ -26,6 +26,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
+from suzgec import kart_mi, konu_mu
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT / "data" / "feed.json"
 
@@ -189,6 +191,8 @@ def metin_temizle(t):
 
 
 def is_worthy_news(title, desc):
+    if konu_mu(title) or konu_mu(desc):
+        return False
     if not title or len(title) < 16:
         return False
     low = f"{title} {desc}".lower()
@@ -380,11 +384,11 @@ def kisa_videolar(eski):
             for e in kok_el.findall(f"{ATOM}entry")[:6]:
                 vid = e.findtext("{http://www.youtube.com/xml/schemas/2015}videoId")
                 baslik = strip_html(e.findtext(f"{ATOM}title") or "")
-                if vid and baslik and not re.search(r"paid content|#ad\b|sponsor", baslik, re.I):
+                if vid and baslik and not konu_mu(baslik) and not re.search(r"paid content|#ad\b|sponsor", baslik, re.I):
                     bulunan.append({"id": f"vid-{vid}", "video": vid, "kanal": ad, "kanalId": kid, "category": tur, "title": re.sub(r"\s*#\w+", "", baslik).strip()[:120] or baslik[:120], "publishedAt": parse_pubdate_ms(e.findtext(f"{ATOM}published") or "", int(time.time() * 1000))})
         except Exception as e:
             print(f"[WARN] Video {ad}: {type(e).__name__} {e}")
-        out += bulunan or [v for v in eski if v["kanal"] == ad]
+        out += bulunan or [v for v in eski if v["kanal"] == ad and not konu_mu(v["title"])]
         print(f"Video {ad}: {len(bulunan)}")
     return sorted((v for v in out if time.time() * 1000 - v["publishedAt"] < 45 * 86400000), key=lambda v: -v["publishedAt"])
 
@@ -503,7 +507,7 @@ def main():
         try:
             prev = json.loads(OUT_FILE.read_text(encoding="utf-8"))
             islenmis = {c["id"]: c for c in prev.get("cards", []) if c.get("ai")}
-            existing_seeds = [c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("seed-")]
+            existing_seeds = [c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("seed-") and not kart_mi(c)]
         except Exception:
             existing_seeds = []
 
@@ -521,6 +525,7 @@ def main():
 
     for c in news:
         c.pop("_rawBody", None)
+    news = [c for c in news if not kart_mi(c)]
 
     videolar = kisa_videolar(prev.get("videolar") or [])
 

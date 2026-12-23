@@ -1,9 +1,9 @@
-// Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon, oğlumuza gazete. Ekran çizmez.
+// Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=8.45.0";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.45.0";
+import { dil } from "./akis-dil.js?v=8.46.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.46.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -13,7 +13,7 @@ const ben = () => state.config?.profile || "alperen";
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const aiVar = () => Boolean(state.config?.geminiKey);
 const sor = async (metin, enFazla = 3000) => extractJsonObject(await callGemini([{ text: metin }], true, { maxOutputTokens: enFazla, temperature: 0.4, quick: true }));
-export const TURLER = ["turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "tarih", "spor", "ilginc", "bebek"];
+export const TURLER = ["turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "tarih", "spor", "ilginc"];
 const AGIR = /cinayet|katliam|saldırı|deprem|enkaz|facia|ölü|öldü|öldür|yaralı|patlama|savaş|kaza|yangın|tutuklan|gözaltı|işkence|idam|hapis|rüşvet|mütalaa|terör|bomba|kanser|taciz|istismar|cenaze|can verdi|can kaybı|hayatını kaybe/i;
 export const agirMi = (c) => AGIR.test(`${c?.title} ${c?.summary}`);
 
@@ -92,7 +92,7 @@ export function baglam() {
   const b = todayISO(), s = state.shared || {}, canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
   const gezi = canli(s.trips).filter(t => (t.endDate || t.startDate || "") >= b).slice(0, 3).map(t => `${kisa(t.title, 40)} (${t.startDate})`);
   const fatura = [...new Set(canli(s.bills).map(f => kisa(f.name, 24)))].slice(0, 6);
-  return [`Ankara'da yaşayan bir çift, nisanda oğulları doğacak, iki kedileri var`, gezi.length && `Yaklaşan geziler: ${gezi.join("; ")}`, fatura.length && `Düzenli ödemeleri: ${fatura.join(", ")}`, canli(s.vehicle).length && "Arabaları var", canli(state.films).length && "Film ve dizi izliyorlar"].filter(Boolean).join(". ");
+  return [`Ankara'da yaşayan bir çift, iki kedileri var`, gezi.length && `Yaklaşan geziler: ${gezi.join("; ")}`, fatura.length && `Düzenli ödemeleri: ${fatura.join(", ")}`, canli(s.vehicle).length && "Arabaları var", canli(state.films).length && "Film ve dizi izliyorlar"].filter(Boolean).join(". ");
 }
 
 async function sayiDuzenle(aday) {
@@ -103,7 +103,7 @@ async function sayiDuzenle(aday) {
   const sevdigi = Object.entries(a.weights || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]).join(", "), konu = Object.entries(a.tagWeights || {}).filter(x => x[1] > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 8).map(x => x[0]).join(", ");
   const r = await sor(`Küçük bir kişisel derginin yayın yönetmenisin. Okurun: ${baglam()}. Sevdiği alanlar: ${sevdigi}${konu ? `; konular: ${konu}` : ""}.
 Aşağıdaki haberlerden bu sayının içeriğini seç. Yalnız verilen metne dayan; bilgi, rakam ya da sonuç uydurma. Taraf tutma, tartışmalı olayda "iddia" sözünü koru.
-- yazilar: en çok 8 haber. İlki kapak: ilgi çekici, ağır olmayan, görseli olan (g=1). Aynı olaydan bir tane, aynı türden en çok iki tane. Önemli gündemi atlama ama sayıyı felaketle doldurma. Gebelikle ilgili korkutucu haber seçme.
+- yazilar: en çok 8 haber. İlki kapak: ilgi çekici, ağır olmayan, görseli olan (g=1). Aynı olaydan bir tane, aynı türden en çok iki tane. Önemli gündemi atlama ama sayıyı felaketle doldurma.
   Her biri: i, baslik (en çok 10 kelime, tık tuzağı yok), ozet (1-2 cümle), tur (${TURLER.join("|")}), bizeNe (bu çifti GERÇEKTEN ilgilendiren somut bir bağ varsa 1 cümle; zorlama ise "").
 - tuhaf: günün en tuhaf, kimsenin zarar görmediği haberi. i ve onu sunan iki kedinin birer kısa repliği: luna (bilmiş, kuru mizahlı), ra (heyecanlı, konuyu mamaya bağlar). Uygun haber yoksa null.
 - sofra: akşam yemeğinde bir çiftin konuşacağı tek açık uçlu soru, haberlerden birinden doğsun, siyaset ve ölüm olmasın. En çok 20 kelime.
@@ -191,32 +191,13 @@ export function balon(aday = []) {
   const say = {};
   a.okunan.forEach(x => { say[x.k] = (say[x.k] || 0) + 1; });
   const uygun = aday.filter(c => okunurMu(c) && !agirMi(c) && !(a.seenIds || []).includes(c.id) && String(c.deep || "").length > 200);
-  const tur = [...new Set(uygun.map(c => c.category))].filter(t => t !== "bebek").sort((x, y) => (say[x] || 0) - (say[y] || 0) || (a.weights?.[x] || 1) - (a.weights?.[y] || 1))[0];
+  const tur = [...new Set(uygun.map(c => c.category))].sort((x, y) => (say[x] || 0) - (say[y] || 0) || (a.weights?.[x] || 1) - (a.weights?.[y] || 1))[0];
   const c = uygun.filter(x => x.category === tur).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || String(y.deep).length - String(x.deep).length)[0];
   if (!c || a.okunan.length < 5) return null;
   a.balon = { hafta: h, tur, n: say[tur] || 0, kart: c };
   saveLocal();
   return a.balon;
 }
-
-// ---- oğlumuza gazete: pazar akşamı o hafta, kaçtıysa hafta içinde geçen hafta için kurulur ----
-export const gazeteler = () => ortak("gazete");
-async function gazeteKur() {
-  const s = new Date(), pazar = s.getDay() === 0 && s.getHours() >= 17, h = haftaAdi(pazar ? Date.now() : Date.now() - 7 * GUN), bas = new Date(`${h}T00:00:00`).getTime(), id = `gazete-${h}`;
-  if (ortakBul(id) || !aiVar()) return false;
-  const l = akisAlan().okunan.filter(x => x.ts >= bas && x.ts < bas + 7 * GUN);
-  if (l.length < 5) return false;
-  const r = await sor(`Bir çift, nisanda doğacak oğulları büyüyünce okusun diye her hafta tek sayfalık bir gazete saklıyor. Bu hafta okudukları haberlerden sayfayı yaz.
-Sıcak, sade, biraz esprili. Yalnız başlıklarda geçen bilgiyi kullan, ayrıntı uydurma. Ağır haber varsa en çok bir tane ve yumuşak bir dille. Çocuğun adını yazma, "oğlum" de.
-manset (en çok 9 kelime), giris (2 cümle, "Sen daha doğmadan" havasında), haberler (3-5 tane: b kısa başlık, m bir-iki cümle, o günün dünyasını çocuğa anlatır gibi), not (gelecekteki ona tek bir soru).
-SADECE JSON: {"manset":"","giris":"","haberler":[{"b":"","m":""}],"not":""}
-BAŞLIKLAR: ${JSON.stringify(l.slice(0, 40).map(x => x.t))}`, 2500);
-  const hb = (Array.isArray(r.haberler) ? r.haberler : []).filter(x => x?.b && x.m).slice(0, 5).map(x => ({ b: kisa(x.b, 90), m: kisa(x.m, 300) }));
-  if (!r.manset || hb.length < 2 || ortakBul(id)) return false;
-  ortakYaz([{ id, tur: "gazete", hafta: h, manset: kisa(r.manset, 110), giris: kisa(r.giris, 320), haberler: hb, soru: kisa(r.not, 200), notlar: {} }]);
-  return true;
-}
-export function gazeteNot(id, metin) { const g = ortakBul(id); if (g) ortakYaz([{ ...g, notlar: { ...g.notlar, [ben()]: { m: kisa(metin, 400), ts: Date.now() } } }]); }
 
 // ---- istek üzerine ----
 export async function bizeNeSor(c) {
@@ -273,7 +254,7 @@ export async function akisHazirla({ aday, hepsi, degisti, ek = [] }) {
   if (k.length < 8) return;
   hazirlaniyor = true;
   try {
-    for (const is of [() => cevir(k), () => cevir(k), ...ek, () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday()), gazeteKur]) {
+    for (const is of [() => cevir(k), () => cevir(k), ...ek, () => { const s = sayiOku()?.id; return sayiKur(aday())?.id !== s; }, () => takipIsle(hepsi()), () => sayiDuzenle(aday())]) {
       try { if (await is()) degisti(); } catch (e) { console.warn("Akış hazırlığı:", e); }
     }
   } finally { hazirlaniyor = false; degisti(); }

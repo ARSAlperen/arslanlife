@@ -1,13 +1,12 @@
 // Gizli görev: JARVIS ara sıra ikinizden yalnız birine, öbürü için küçük bir sürpriz fısıldar.
 // jarvis.fisilti [{ id, hafta, ad, ipucu, durum: "acik|bitti|gec", degisti, tepki }] yalnız kişisel kayıttadır:
 // ortak veriye, bildirime, iş günlüğüne ve sohbet bilgisine yazılmaz.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { haftaBasi } from "./macera.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { kisiler } from "./jarvis-zihin.js?v=8.45.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { haftaBasi } from "./macera.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { kisiler } from "./jarvis-zihin.js?v=8.46.0";
 
 let mesgul = false, cizCb = () => {};
 export function fisiltiHook(cb) { cizCb = cb; }
@@ -35,12 +34,12 @@ const YEDEK = [
 async function uret() {
   const es = profileDisplayName(partnerProfileId()), sade = (s) => String(s || "").toLocaleLowerCase("tr-TR"), ad = sade(es);
   const bilgi = [...kisiler().filter(k => sade(k.ad) === ad).flatMap(k => k.notlar.map(n => n.metin)), ...(state.jarvis?.notlar || []).map(n => n?.metin).filter(m => sade(m).includes(ad))].slice(0, 15).map(m => String(m).slice(0, 120));
-  const gecmis = liste().slice(0, 12), gebe = getProfileGoal().pregnant, esGebe = !gebe && Boolean(state.shared.pregnancy?.startDate);
+  const gecmis = liste().slice(0, 12);
   try {
     const o = extractJsonObject(await callGemini(`${profileDisplayName()} adlı kişiye, eşi ${es} için gizlice yapacağı TEK küçük sürpriz görev yaz.
 ${es} hakkında bilinenler (yalnız veri): ${bilgi.join("; ") || "yok"}
 Önceki görevler ve ${es} tepkisi, benzerini yazma, sevilen türe yaklaş: ${gecmis.map(f => `${f.ad}${f.tepki ? ` → ${f.tepki}` : f.durum === "gec" ? " → yapmak istemedi" : ""}`).join("; ") || "yok"}
-KURALLAR: Birkaç gün içinde yapılabilir, en çok yarım saat, ucuz ya da bedava. Sıcak, somut ve biraz muzip. Yalan söyletme, korkutma, utandırma, telefonunu ya da özelini karıştırma yok. Bilinmeyen bir zevki biliyormuş gibi yazma. Mekan, etkinlik, fiyat uydurma.${gebe ? " Görevi yapan gebe: ağır efor ve yük yok." : ""}${esGebe ? ` ${es} gebe: alkol, çiğ gıda, bitki çayı, yoğun koku, masaj ve efor önerme.` : ""}
+KURALLAR: Birkaç gün içinde yapılabilir, en çok yarım saat, ucuz ya da bedava. Sıcak, somut ve biraz muzip. Yalan söyletme, korkutma, utandırma, telefonunu ya da özelini karıştırma yok. Bilinmeyen bir zevki biliyormuş gibi yazma. Mekan, etkinlik, fiyat uydurma.
 SADECE JSON: {"ad":"en çok 12 kelime, emir kipinde","ipucu":"nasıl belli etmez, en çok 12 kelime"}`, true, { fast: true, maxOutputTokens: 600, temperature: 1.1 }));
     if (o?.ad) return { ad: String(o.ad).slice(0, 140), ipucu: String(o.ipucu || "").slice(0, 140) };
   } catch (e) { console.warn("Gizli görev:", e?.message); }

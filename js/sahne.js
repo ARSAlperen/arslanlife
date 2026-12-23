@@ -2,18 +2,18 @@
 // İki JARVIS pazarlığı: ikinizin asistanı hafta sonu için tartışır, sonunda ikinize uyan plan çıkar.
 // shared.sahne [{ id, updatedAt, ad, ikon, tarih, saat, renk, yemek, malzeme, film, muzik, isik, adimlar }]
 // shared.pazarlik [{ id: cumartesi, updatedAt, diyalog, plan }], shared.pazarlikIstek [{ id: "<cumartesi>-<profil>", metin }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { getForecastForDate } from "./hava.js?v=8.45.0";
-import { alisveriseEkle } from "./liste.js?v=8.45.0";
-import { ruhKur } from "./yolculuk.js?v=8.45.0";
-import { kisiler } from "./jarvis-zihin.js?v=8.45.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { getForecastForDate } from "./hava.js?v=8.46.0";
+import { alisveriseEkle } from "./liste.js?v=8.46.0";
+import { ruhKur } from "./yolculuk.js?v=8.46.0";
+import { kisiler } from "./jarvis-zihin.js?v=8.46.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.46.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -21,7 +21,6 @@ const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 const gunAdi = (iso) => (iso === todayISO() ? "bugün" : new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }));
 const saatMi = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
-const gebeMi = () => Boolean(state.shared.pregnancy?.startDate);
 let mesgul = "", hata = "";
 const hataSoz = (e, sade) => (/JSON|HTTP|fetch|Gemini \d|quota|kota/i.test(String(e?.message)) || !e?.message ? sade : kisa(e.message, 160));
 const jsonOku = (t) => { try { return extractJsonObject(t); } catch { return null; } };
@@ -36,7 +35,7 @@ export async function sahneUret(tema, tarih, saat) {
   const h = getForecastForDate(tarih), film = [...canli(state.films), ...canli(state.partnerFilms)].filter(f => f.status === "izleyecegim").slice(0, 15).map(f => f.title);
   const r = jsonOku(await callGemini(`Sen bir çiftin evdeki özel akşamlarını kuran yönetmensin. Tema: "${kisa(tema, 160)}". Gün: ${gunAdi(tarih)}, saat ${saat}. ${h ? `Hava ${h.min}/${h.max}°, ${h.label}.` : ""}
 İzlemek istedikleri filmler: ${film.join(", ") || "yok"}
-KURALLAR: Evde, ucuz ve bir saatte hazırlanabilir. Temaya uyan tek yemek seç, 4-9 malzeme. Film yalnız temaya gerçekten uyuyorsa; listelerinden biri uyuyorsa onu seç, gerçek olmayan film yazma.${gebeMi() ? " Biri gebe: alkol, çiğ et, balık ve yumurta, pastörize edilmemiş peynir ve yoğun duman yok." : ""} Işık önerisi evdeki lamba ve mumla yapılabilsin. Adımlar başlangıçtan önceki hazırlıktan (eksi dakika) gecenin sonuna kadar 5-7 tane, kısa ve sahne yönetmeni ağzıyla.
+KURALLAR: Evde, ucuz ve bir saatte hazırlanabilir. Temaya uyan tek yemek seç, 4-9 malzeme. Film yalnız temaya gerçekten uyuyorsa; listelerinden biri uyuyorsa onu seç, gerçek olmayan film yazma. Işık önerisi evdeki lamba ve mumla yapılabilsin. Adımlar başlangıçtan önceki hazırlıktan (eksi dakika) gecenin sonuna kadar 5-7 tane, kısa ve sahne yönetmeni ağzıyla.
 SADECE JSON: {"ad":"sahnenin adı, en çok 5 kelime","ikon":"tek emoji","renk":"#rrggbb koyu ve sıcak","yemek":"","malzeme":[""],"film":"ya da boş","muzik":{"ad":"en çok 3 kelime","tarif":"DJ için somut tarif: tür, çalgı, tempo, dönem; en çok 40 kelime","enerji":[1,3]},"isik":"en çok 14 kelime","adimlar":[{"dk":-60,"metin":"en çok 14 kelime"}]}`, true, { fast: true, maxOutputTokens: 1800, temperature: 0.9 }));
   if (!r?.ad || !Array.isArray(r.adimlar) || !r.adimlar.length) throw new Error("Sahneyi kuramadım, tekrar dener misin");
   const e = (r.muzik?.enerji || []).map(Number).filter(n => n >= 1 && n <= 5), id = Date.now();
@@ -122,7 +121,7 @@ Zeynep'in isteği: ${istek("zeynep") || "yazmadı"}
 Bilinenler:
 ${bilgi || "yok"}
 Dolu saatler: ${dolu.join("; ") || "yok"}. Hava: ${hava || "bilinmiyor"}. Gitmek istedikleri: ${yer.join(", ") || "yok"}. İzlemek istedikleri: ${film.join(", ") || "yok"}. Ankara'da yaşıyorlar.
-KURALLAR: 8-10 kısa, komik replik; gerçek bir taviz alışverişi olsun. Sahiplerine hakaret, beden ya da sağlık şakası yok. İstek yazmayan için bilinenlerden yola çık ve bunu itiraf et. Sonunda ikisinin de kazandığı 3-4 maddelik plan; dolu saatlere çakışma, yer ve etkinlik uydurma.${gebeMi() ? " Zeynep gebe: ağır efor, alkol, uzun ayakta kalma yok, dinlenme payı bırak." : ""}
+KURALLAR: 8-10 kısa, komik replik; gerçek bir taviz alışverişi olsun. Sahiplerine hakaret, beden ya da sağlık şakası yok. İstek yazmayan için bilinenlerden yola çık ve bunu itiraf et. Sonunda ikisinin de kazandığı 3-4 maddelik plan; dolu saatlere çakışma, yer ve etkinlik uydurma.
 SADECE JSON: {"diyalog":[{"kim":"alperen|zeynep","soz":""}],"plan":[{"ikon":"","ad":"en çok 7 kelime","gun":"${c}|${p}","saat":"HH:MM"}],"sonuc":"kim neyi kazandı, tek cümle"}`, true, { fast: true, maxOutputTokens: 2200, temperature: 1.1 }));
     const diyalog = (r?.diyalog || []).filter(x => ["alperen", "zeynep"].includes(x?.kim) && x.soz).slice(0, 12).map(x => ({ kim: x.kim, soz: kisa(x.soz, 220) })), plan = (r?.plan || []).filter(x => x?.ad && [c, p].includes(x.gun)).slice(0, 5).map((x, i) => ({ id: i, ikon: kisa(x.ikon, 8) || "✨", ad: kisa(x.ad, 80), gun: x.gun, saat: saatMi(x.saat) ? x.saat : "" }));
     if (diyalog.length < 4 || !plan.length) throw new Error("Anlaşamadılar, bir daha dene");

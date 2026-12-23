@@ -1,14 +1,10 @@
-// ================= GEBELİKTE HAREKET: GÜNE GÖRE PROGRAM VE ADIM ADIM EKRAN =================
-// Kurallar NHS ve POGP gebelik egzersizi önerilerine dayanır: sırtüstü uzun yatış, nefes tutma, karın sıkıştırma
-// ve ağır kaldırma yok; ağrıda dur. Yeni hareket eklerken bu sınırların dışına çıkma.
-import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { ensureCoach } from "./antrenor.js?v=8.45.0";
-import { soyle } from "./koc.js?v=8.45.0";
+// ================= HAFİF HAREKET: GÜNE GÖRE KISA PROGRAM VE ADIM ADIM EKRAN =================
+// Sakin ve kısa hareketler: nefes tutma, karın sıkıştırma ve ağır kaldırma yok; ağrıda dur. Hedef ve seri baskısı yok.
+import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=8.46.0";
+import { ensureCoach } from "./antrenor.js?v=8.46.0";
+import { soyle } from "./koc.js?v=8.46.0";
 
-export const HAFTA_DK = 150;
 const HAFTA_GUC = 2;
-const SEZARYEN_HAZIRLIK_HAFTA = 30;
 const GECIS_SN = 8;              // iki hareket arası hazırlanma
 const UYUMUS_MS = 5000;          // telefon kilitliyken biten sayaç adımları peş peşe atlamasın
 
@@ -19,61 +15,53 @@ export function registerHareketHooks(h) { hooks = { ...hooks, ...h }; }
 const HAVUZ = [
   { id: "nefes46", grup: "nefes", sec: 60, name: "4-6 Diyafram Nefesi", tip: "4 sn burundan kaburgalara nefes al, 6 sn dudaklardan yavaşça ver. Nefesini tutma." },
   { id: "kedi", grup: "esneme", sec: 60, iyi: ["bel"], name: "Kedi - Deve", tip: "Dört ayak üzerinde nefes verirken sırtını yuvarla, alırken düz konuma dön. Belini aşağı çökertme." },
-  { id: "pelvik_egim", grup: "esneme", sec: 60, iyi: ["bel", "kalca"], name: "Duvarda Pelvik Eğim", tip: "Sırtın duvarda, dizler hafif bükük. Nefes verirken belini duvara yaklaştır, alırken bırak." },
-  { id: "cocuk", grup: "esneme", sec: 60, iyi: ["bel"], kac: ["kalca"], name: "Dizler Açık Çocuk Pozu", tip: "Karnına yer açmak için dizlerini arala, kollarını öne uzat. Göğsünün altına yastık koyabilirsin." },
+  { id: "bel_duvar", grup: "esneme", sec: 60, iyi: ["bel", "kalca"], name: "Duvarda Bel Gevşetme", tip: "Sırtın duvarda, dizler hafif bükük. Nefes verirken belini duvara yaklaştır, alırken bırak." },
+  { id: "cocuk", grup: "esneme", sec: 60, iyi: ["bel"], kac: ["kalca"], name: "Dizler Açık Çocuk Pozu", tip: "Dizlerini arala, kalçanı topuklarına bırak, kollarını öne uzat. Göğsünün altına yastık koyabilirsin." },
   { id: "gogus_ac", grup: "esneme", sec: 45, iyi: ["bel"], name: "Göğüs ve Omuz Açma", tip: "Dik otur, ellerini arkada birleştir, omuzlarını nazikçe geriye aç." },
   { id: "yan_govde", grup: "esneme", sec: 60, iki: true, iyi: ["bel"], name: "Oturarak Yan Esneme", tip: "Bir kolunu başının üstünden yana uzat, iki kalçan da yerde kalsın." },
   { id: "boyun", grup: "esneme", sec: 45, iyi: ["yorgun"], name: "Boyun ve Omuz Gevşetme", tip: "Yavaş yarım dairelerle boynunu gevşet, omuzlarını kulaklarından uzaklaştır." },
-  { id: "ayak_bilegi", grup: "esneme", sec: 60, iyi: ["odem"], name: "Ayak Bileği Pompalama", tip: "Otururken ayaklarını tempolu yukarı aşağı oynat, sonra iki yöne daire çiz." },
-  { id: "baldir", grup: "esneme", sec: 60, iki: true, iyi: ["odem"], name: "Duvarda Baldır Esnetme", tip: "Ellerin duvarda, arka topuğun yerde. Hafif gerilme yeterli." },
-  { id: "yan_dinlen", grup: "esneme", sec: 90, iyi: ["odem", "yorgun", "kalca"], name: "Yan Yatarak Dinlenme", tip: "Sol yanına yat, dizlerinin ve karnının altına yastık koy, ayak bileklerini hafif yükselt." },
+  { id: "ayak_bilegi", grup: "esneme", sec: 60, iyi: ["bacak"], name: "Ayak Bileği Pompalama", tip: "Otururken ayaklarını tempolu yukarı aşağı oynat, sonra iki yöne daire çiz." },
+  { id: "baldir", grup: "esneme", sec: 60, iki: true, iyi: ["bacak"], name: "Duvarda Baldır Esnetme", tip: "Ellerin duvarda, arka topuğun yerde. Hafif gerilme yeterli." },
+  { id: "yan_dinlen", grup: "esneme", sec: 90, iyi: ["bacak", "yorgun", "kalca"], name: "Yan Yatarak Dinlenme", tip: "Rahat ettiğin yana yat, dizlerinin arasına yastık koy, omuzlarını bırak." },
   { id: "duvar_sinav", grup: "guc", sec: 45, name: "Duvar Şınavı", tip: "Eller omuz hizasında duvarda. 8-12 tekrar, iterken nefes ver." },
   { id: "kalk_otur", grup: "guc", sec: 45, kac: ["kalca"], name: "Sandalyeden Kalk - Otur", tip: "Ayaklar kalça genişliğinde. Kalkarken nefes ver, yavaş otur. 8-10 tekrar." },
   { id: "lastik_cekis", grup: "guc", sec: 45, iyi: ["bel"], name: "Lastikle Oturarak Çekiş", tip: "Lastik ayaklarında ya da kapıda. Dirseklerini geriye çek, kürek kemiklerini yaklaştır. 10-12 tekrar." },
-  { id: "topuk", grup: "guc", sec: 45, iyi: ["odem"], name: "Destekli Topuk Yükseltme", tip: "Bir elin duvarda, topuklarını yavaşça kaldırıp indir. 10-15 tekrar." },
+  { id: "topuk", grup: "guc", sec: 45, iyi: ["bacak"], name: "Destekli Topuk Yükseltme", tip: "Bir elin duvarda, topuklarını yavaşça kaldırıp indir. 10-15 tekrar." },
   { id: "istiridye", grup: "guc", sec: 60, iki: true, kac: ["kalca"], name: "Yan Yatış İstiridye", tip: "Yan yat, topuklar bitişik, üst dizini yavaşça aç kapat. Her yan 8-10 tekrar." },
   { id: "kol_uzat", grup: "guc", sec: 60, iki: true, iyi: ["bel"], name: "Dört Ayakta Kol Uzatma", tip: "Sırtın düz, tek kolunu öne uzat, 3 sn tut. Karnını nefes verirken nazikçe topla." },
-  { id: "kegel_uzun", grup: "taban", sec: 90, name: "Uzun Pelvik Taban", tip: "5 sn nazikçe yukarı topla, 5 sn tamamen bırak. Kolay gelirse 10 saniyeye çık. Nefesini tutma." },
-  { id: "kegel_kisa", grup: "taban", sec: 45, name: "Kısa Pelvik Taban", tip: "1 sn topla, 1 sn tamamen bırak, 10 kez. Bırakmak toplamak kadar önemli." },
-  { id: "yandan_kalk", grup: "sezaryen", sec: 60, name: "Yana Dönerek Kalkma", tip: "Yatarken dizlerini bük, tek parça yana dön, ayaklarını sarkıtıp kolunla itilerek otur. Ameliyat sonrası da böyle kalkacaksın." },
-  { id: "destekli_oksur", grup: "sezaryen", sec: 45, name: "Yastık Destekli Öksürme", tip: "Yastığı karnına nazikçe koy, nefes al, hafifçe öksür. Ameliyat sonrası dikişini böyle koruyacaksın." },
   { id: "gevse", grup: "bitis", sec: 60, iyi: ["yorgun"], name: "Çene ve Omuz Gevşetme", tip: "Gözlerin kapalı, her nefes verişte çeneni, omuzlarını ve ellerini bırak." }
 ];
 const bul = (id) => HAVUZ.find(x => x.id === id);
 
 const HAZIR = [
-  { id: "bel_sirt", icon: "💆‍♀️", type: "Esneme", title: "Bel ve sırt", ids: ["nefes46", "kedi", "pelvik_egim", "cocuk", "yan_govde", "gogus_ac", "gevse"] },
-  { id: "bacak_dolasim", icon: "🦵", type: "Esneme", title: "Bacak ve şişlik", ids: ["ayak_bilegi", "baldir", "topuk", "ayak_bilegi", "yan_dinlen"] },
-  { id: "nefes_kegel", icon: "🫁", type: "Nefes", title: "Nefes ve pelvik taban", ids: ["nefes46", "kegel_uzun", "kegel_kisa", "gevse"] }
+  { id: "bel_sirt", icon: "💆‍♀️", type: "Esneme", title: "Bel ve sırt", ids: ["nefes46", "kedi", "bel_duvar", "cocuk", "yan_govde", "gogus_ac", "gevse"] },
+  { id: "bacak_dolasim", icon: "🦵", type: "Esneme", title: "Bacak ve dolaşım", ids: ["ayak_bilegi", "baldir", "topuk", "ayak_bilegi", "yan_dinlen"] },
+  { id: "nefes_gevseme", icon: "🫁", type: "Nefes", title: "Nefes ve gevşeme", ids: ["nefes46", "boyun", "gogus_ac", "gevse"] }
 ];
 
-const HALLER = [["iyi", "😄 İyiyim"], ["yorgun", "😴 Yorgun"], ["bel", "💆‍♀️ Bel / sırt"], ["kalca", "🦴 Kalça / kasık"], ["odem", "💧 Şişlik"]];
-const DUR = "Kanama, su gelmesi, düzenli kasılma, göğüs ağrısı, baş dönmesi, şiddetli baş ağrısı veya görme bozukluğu, yüzde ani şişme, tek baldırda ağrı, bebek hareketlerinde azalma";
+const HALLER = [["iyi", "😄 İyiyim"], ["yorgun", "😴 Yorgun"], ["bel", "💆‍♀️ Bel / sırt"], ["kalca", "🦴 Kalça"], ["bacak", "🦵 Bacak"]];
+const DUR = "Ağrı, baş dönmesi ya da nefes darlığı olursa bırak. Geçmezse doktorunu ara.";
 
 // ----- Bugünkü durum -----
 export function getHal() {
   const hal = state.spor.coach?.hal;
-  if (hal?.d === todayISO()) return { tags: hal.t || [], alarm: !!hal.alarm, secildi: true };
-  // Gebelik sayfasında bugün işaretlenen belirtiler tekrar sorulmaz.
-  const tags = state.shared?.pregnancy?.symptoms?.[todayISO()]?.tags;
-  const ortak = (Array.isArray(tags) ? tags : []).filter(t => ["bel", "odem", "yorgun"].includes(t));
-  return { tags: ortak, alarm: false, secildi: ortak.length > 0 };
+  const tags = hal?.d === todayISO() ? (hal.t || []).filter(t => HALLER.some(([k]) => k === t)) : [];
+  return { tags, secildi: tags.length > 0 };
 }
 
-function halYaz(tags, alarm) {
-  ensureCoach().hal = { d: todayISO(), t: tags, alarm };
+function halYaz(tags) {
+  ensureCoach().hal = { d: todayISO(), t: tags };
   hooks.save();
 }
 export function halSec(tag) {
-  const { tags, alarm } = getHal();
-  if (tags.includes(tag)) halYaz(tags.filter(t => t !== tag), alarm);
-  else halYaz(tag === "iyi" ? ["iyi"] : [...tags.filter(t => t !== "iyi"), tag], alarm);
+  const { tags } = getHal();
+  if (tags.includes(tag)) halYaz(tags.filter(t => t !== tag));
+  else halYaz(tag === "iyi" ? ["iyi"] : [...tags.filter(t => t !== "iyi"), tag]);
 }
-export function halAlarm(on) { halYaz(getHal().tags, !!on); }
 export function hareketSure(dk) { ensureCoach().hareketDk = dk; hooks.save(); }
 export function hareketOnay() {
   const c = ensureCoach();
-  c.hareketOnay = c.hareketOnay ? "" : todayISO();
+  c.hafifGuc = !c.hafifGuc;
   hooks.save();
 }
 
@@ -93,8 +81,7 @@ export function getHareketHafta(geri = 0) {
     dk: kayit.reduce((t, h) => t + (Number(h.durationMin) || VARSAYILAN_DK[h.type] || 20), 0),
     gun: gunSay(kayit),
     yuruyus: kayit.filter(h => h.type === "Yuruyus").length,
-    guc: gunSay(kayit.filter(h => h.guc)),
-    taban: gunSay(kayit.filter(h => h.taban || h.type === "Nefes"))
+    guc: gunSay(kayit.filter(h => h.guc))
   };
 }
 
@@ -105,15 +92,8 @@ function sonYapilis(id) {
 }
 
 export function getHareketProgrami() {
-  const { tags, alarm } = getHal();
-  const p = getPregnancyProgress();
-  const onay = !!state.spor.coach?.hareketOnay;
-  if (alarm) return { alarm: true, adimlar: [], dk: 0, neden: "", hafta: p };
-  // Planlanan doğum günü geldiyse eski program sürmez; ameliyat sonrası hareketi doktor açar.
-  if (p.remainingDays <= 0) {
-    const adimlar = ["nefes46", "ayak_bilegi", "boyun", "gevse"].map(bul);
-    return { adimlar, dk: dakika(adimlar), dogum: true, baslik: "Nefes ve dolaşım", neden: "Planlanan doğum günü geldi. Doktorun izin verene kadar yalnız nefes ve hafif hareket var.", hafta: p };
-  }
+  const { tags } = getHal();
+  const onay = !!state.spor.coach?.hafifGuc;
   const yorgun = tags.includes("yorgun");
   const secilenDk = state.spor.coach?.hareketDk || 15;
   const butce = (yorgun ? Math.min(10, secilenDk) : secilenDk) * 60;
@@ -124,9 +104,8 @@ export function getHareketProgrami() {
   const uygun = HAVUZ.filter(x => !(x.kac || []).some(t => tags.includes(t)));
   // Önce şikâyete iyi gelen, sonra en uzun süredir yapılmayan.
   const sirala = (grup) => uygun.filter(x => x.grup === grup).sort((a, b) => iyilik(b, tags) - iyilik(a, tags) || sonYapilis(b.id) - sonYapilis(a.id));
-  const nefes = [bul("nefes46")], taban = [bul("kegel_uzun")], bitis = [bul("gevse")];
-  const sezaryen = p.birthType === "sezaryen" && p.weeks >= SEZARYEN_HAZIRLIK_HAFTA ? sirala("sezaryen").slice(0, 1) : [];
-  let kalan = butce - toplam([...nefes, ...taban, ...bitis, ...sezaryen]);
+  const nefes = [bul("nefes46")], bitis = [bul("gevse")];
+  let kalan = butce - toplam([...nefes, ...bitis]);
   const esneme = [], guc = [];
   // Güç günü az hareket, iki tur: kısa sürede çok hareket değiştirmek yorar.
   const gucSec = gucGunu ? sirala("guc").slice(0, 4) : [];
@@ -138,19 +117,17 @@ export function getHareketProgrami() {
     (gucSirasi ? guc : esneme).push(x);
     kalan -= sure(x);
   }
-  if (kalan >= sure(bul("kegel_kisa"))) taban.push(bul("kegel_kisa"));
 
-  const adimlar = [...nefes, ...esneme, ...guc, ...taban, ...sezaryen, ...bitis];
+  const adimlar = [...nefes, ...esneme, ...guc, ...bitis];
   const parca = [];
   if (yorgun) parca.push("Yorgunsun, kısa ve sakin tuttum.");
   if (tags.includes("bel")) parca.push("Bel ve sırtı rahatlatan hareketler önde.");
   if (tags.includes("kalca")) parca.push("Bacak açan ve yük bindiren hareketleri çıkardım.");
-  if (tags.includes("odem")) parca.push("Şişlik için dolaşım hareketleri önde.");
+  if (tags.includes("bacak")) parca.push("Bacakları rahatlatan hareketler önde.");
   if (guc.length) parca.push("Bugün hafif güç günü.");
-  if (sezaryen.length) parca.push("Sezaryene hazırlık da var.");
   return {
-    adimlar, dk: dakika(adimlar), guc: guc.length > 0, hafta: p,
-    baslik: guc.length ? "Hafif güç ve esneme" : (tags.includes("bel") || tags.includes("kalca") ? "Rahatlatma" : (tags.includes("odem") ? "Dolaşım" : "Esneme ve nefes")),
+    adimlar, dk: dakika(adimlar), guc: guc.length > 0,
+    baslik: guc.length ? "Hafif güç ve esneme" : (tags.includes("bel") || tags.includes("kalca") ? "Rahatlatma" : (tags.includes("bacak") ? "Dolaşım" : "Esneme ve nefes")),
     neden: parca.join(" ") || "Dengeli, sakin bir gün."
   };
 }
@@ -160,11 +137,11 @@ const toplam = (l) => l.reduce((t, x) => t + sure(x), 0);
 const dakika = (l) => Math.max(1, Math.round(toplam(l) / 60));
 
 // ----- Adım adım ekran -----
-const getSeans = () => (state.spor.activeSession?.isPregnancyRoutine ? state.spor.activeSession : null);
+const getSeans = () => (state.spor.activeSession?.hafifRutin ? state.spor.activeSession : null);
 
 function seansAc(baslik, type, adimlar, ek = {}) {
   state.spor.activeSession = {
-    id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title: baslik, isPregnancyRoutine: true, blocks: [],
+    id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title: baslik, hafifRutin: true, blocks: [],
     steps: adimlar.map(({ id, name, tip, sec, iki, grup }) => ({ id, name, tip, sec, iki: !!iki, grup, done: false })),
     idx: 0, faz: "yap", kalan: adimlar[0].sec, endAt: 0, ...ek
   };
@@ -172,13 +149,13 @@ function seansAc(baslik, type, adimlar, ek = {}) {
 export function programSeansi() {
   const p = getHareketProgrami();
   if (!p.adimlar.length) return false;
-  seansAc(`🌸 ${p.baslik}`, p.dogum ? "Nefes" : "Esneme", p.adimlar);
+  seansAc(`🌸 ${p.baslik}`, "Esneme", p.adimlar);
   return true;
 }
 export function hazirSeans(id) {
   const r = HAZIR.find(x => x.id === id);
   const tags = getHal().tags;
-  const adimlar = (r?.ids || []).map(bul).filter(x => !(x.kac || []).some(t => tags.includes(t)) && (x.grup !== "guc" || state.spor.coach?.hareketOnay));
+  const adimlar = (r?.ids || []).map(bul).filter(x => !(x.kac || []).some(t => tags.includes(t)) && (x.grup !== "guc" || state.spor.coach?.hafifGuc));
   if (!adimlar.length) return false;
   seansAc(`${r.icon} ${r.title}`, r.type, adimlar);
   return true;
@@ -268,8 +245,8 @@ export function seansKaydi() {
   if (!yapilan.length) return null;
   return {
     id: s.id, date: s.date, type: s.type, title: `${s.title} (${yapilan.length}/${s.steps.length} hareket)`,
-    durationMin: dakika(yapilan), pregnancySafe: true, blocks: [], adimlar: yapilan.map(x => x.id).filter(Boolean),
-    ...(yapilan.some(x => x.grup === "guc") ? { guc: true } : {}), ...(yapilan.some(x => x.grup === "taban") ? { taban: true } : {})
+    durationMin: dakika(yapilan), hafif: true, blocks: [], adimlar: yapilan.map(x => x.id).filter(Boolean),
+    ...(yapilan.some(x => x.grup === "guc") ? { guc: true } : {})
   };
 }
 
@@ -296,7 +273,7 @@ export function renderHareketSeans(s) {
     <div class="card" style="text-align:center;padding:24px 16px;">
       <div style="font-size:34px;">🌸</div>
       <div style="font-weight:800;font-size:18px;margin:6px 0 14px;">${biten ? "Bitti, eline sağlık" : "Tüm hareketleri geçtin"}</div>
-      <button class="btn btn-green odak-bitti" onclick="finishPregnancyRoutine()">${biten ? "Kaydet" : "Kapat"}</button>
+      <button class="btn btn-green odak-bitti" onclick="hafifBitir()">${biten ? "Kaydet" : "Kapat"}</button>
     </div>`;
   }
   const hazir = s.faz === "hazir";
@@ -313,35 +290,20 @@ export function renderHareketSeans(s) {
         <button class="btn btn-sm btn-ghost" onclick="hareketGec(false)">Atla ›</button>
       </div>
     </div>
-    <div class="muted" style="font-size:12px;text-align:center;margin:0 10px 12px;">Ağrı, baş dönmesi veya kasılma olursa dur ve yan yat.</div>
-    <button class="btn btn-sm btn-ghost" style="margin-bottom:16px;" onclick="finishPregnancyRoutine()">Burada bitir ve kaydet</button>`;
+    <div class="muted" style="font-size:12px;text-align:center;margin:0 10px 12px;">${DUR}</div>
+    <button class="btn btn-sm btn-ghost" style="margin-bottom:16px;" onclick="hafifBitir()">Burada bitir ve kaydet</button>`;
 }
 
 export function renderHareketOzet() {
   const hal = getHal();
   const p = getHareketProgrami();
-  const h = getHareketHafta(), once = getHareketHafta(1);
+  const h = getHareketHafta();
   const bugun = state.spor.history.filter(x => x.date === todayISO());
-  const onay = !!state.spor.coach?.hareketOnay;
+  const onay = !!state.spor.coach?.hafifGuc;
   const dk = state.spor.coach?.hareketDk || 15;
-  const pct = Math.min(100, Math.round(h.dk / HAFTA_DK * 100));
-  const durKart = `
-    <details class="card" ${hal.alarm ? "open" : ""}>
-      <summary style="cursor:pointer;font-weight:700;">⚠️ Ne zaman durmalıyım?</summary>
-      <div style="font-size:13px;line-height:1.55;margin-top:8px;">${DUR}. Bunlardan biri varsa hareketi bırak ve doktorunu ara.</div>
-      ${hal.alarm ? "" : `<button class="btn btn-sm btn-rose" style="margin-top:10px;" onclick="halAlarm(true)">Bunlardan biri var</button>`}
-    </details>`;
-  if (p.alarm) {
-    return `
-    <div class="card" style="border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.1);">
-      <div style="font-weight:800;font-size:17px;">Bugün hareket yok</div>
-      <div style="font-size:14px;line-height:1.5;margin:6px 0 12px;">Şimdi doktorunu ya da hastaneni ara. Kendini çok kötü hissediyorsan 112'yi ara.</div>
-      <button class="btn btn-sm btn-ghost" onclick="halAlarm(false)">Doktorumla konuştum veya yanlış bastım</button>
-    </div>${durKart}`;
-  }
   return `
     <div class="card" style="border-color:rgba(244,114,182,0.32);">
-      <div class="row"><div style="font-weight:700;">Bugün nasılsın?</div><span class="badge rose">🤰 ${p.hafta.weeks}. hafta</span></div>
+      <div class="row"><div style="font-weight:700;">Bugün nasılsın?</div></div>
       <div class="chip-wrap" style="margin-top:8px;">${HALLER.map(([k, l]) => `<div class="chip ${hal.tags.includes(k) ? "active" : ""}" onclick="halSec('${k}')">${l}</div>`).join("")}</div>
     </div>
 
@@ -349,36 +311,31 @@ export function renderHareketOzet() {
       <span class="badge ${bugun.length ? "green" : "purple"}">${bugun.length ? "✓ Bugün hareket ettin" : "Bugünün hareketi"}</span>
       <div style="font-weight:800;font-size:17px;margin-top:6px;">${escapeHtml(p.baslik)} <span class="muted" style="font-size:12px;font-weight:500;">~${p.dk} dk</span></div>
       <div class="muted" style="font-size:12.5px;margin-top:2px;">${escapeHtml(p.neden)}</div>
-      ${p.dogum ? "" : `<div class="chip-wrap" style="margin:10px 0 4px;">${[10, 15, 20].map(m => `<div class="chip ${dk === m ? "active" : ""}" onclick="hareketSure(${m})">${m} dk</div>`).join("")}</div>`}
+      <div class="chip-wrap" style="margin:10px 0 4px;">${[10, 15, 20].map(m => `<div class="chip ${dk === m ? "active" : ""}" onclick="hareketSure(${m})">${m} dk</div>`).join("")}</div>
       <details style="margin-top:6px;">
         <summary class="muted" style="cursor:pointer;font-size:12px;">${p.adimlar.length} hareketi gör</summary>
         ${p.adimlar.map(x => `<div class="list-item" style="font-size:13px;"><span>${escapeHtml(x.name)}</span><span class="muted">${x.sec} sn</span></div>`).join("")}
       </details>
-      <button class="btn btn-purple" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startPregnancyRoutine('gun')">▶ ${bugun.length ? "Bir daha yap" : "Başla"}</button>
-      ${onay || p.dogum ? "" : `
-      <div class="section-box" style="margin-top:10px;font-size:12.5px;line-height:1.5;">Hafif güç hareketleri (duvar şınavı, lastik, kalk-otur) kapalı. Doktorun uygun gördüyse aç.
-        <button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="hareketOnay()">Doktorum uygun gördü</button></div>`}
+      <button class="btn btn-purple" style="padding:14px;font-size:15px;margin-top:10px;" onclick="hafifBasla('gun')">▶ ${bugun.length ? "Bir daha yap" : "Başla"}</button>
+      <div class="muted" style="margin-top:10px;font-size:12px;">Hafif güç hareketleri (duvar şınavı, lastik, kalk-otur) ${onay ? "açık" : "kapalı"}. <button class="btn btn-xs btn-ghost" style="width:auto;margin-left:4px;" onclick="hareketOnay()">${onay ? "Kapat" : "Aç"}</button></div>
     </div>
 
     <div class="card">
-      <div class="row"><div style="font-weight:700;">Bu hafta</div><span class="muted" style="font-size:12px;">Geçen hafta ${once.dk} dk</span></div>
-      <div style="font-size:14px;margin-top:4px;"><b>${h.dk}</b> / ${HAFTA_DK} dk • ${h.gun} gün</div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,#f472b6,#a78bfa);"></div></div>
-      <div class="list-item"><span>🫁 Pelvik taban</span><span>${h.taban} gün</span></div>
-      ${onay ? `<div class="list-item"><span>💪 Hafif güç</span><span>${h.guc}/${HAFTA_GUC} <button class="btn btn-xs btn-ghost" style="width:auto;margin-left:6px;" onclick="hareketOnay()">Kapat</button></span></div>` : ""}
+      <div style="font-weight:700;">Bu hafta</div>
+      <div style="font-size:14px;margin-top:4px;">${h.gun ? `<b>${h.gun}</b> gün, toplam ${h.dk} dk` : "Acelesi yok, istediğin gün başla."}</div>
     </div>
 
     <div class="card">
       <div style="font-weight:700;margin-bottom:8px;">Başka ne yaptın?</div>
       <div class="muted" style="font-size:12px;margin-bottom:5px;">🚶‍♀️ Yürüyüş</div>
-      <div class="row" style="gap:6px;margin-bottom:8px;">${[15, 30, 45].map(m => `<button class="btn btn-sm btn-cyan" onclick="quickLogPregnancyActivity('Yuruyus', ${m})">+ ${m} dk</button>`).join("")}</div>
-      <button class="btn btn-sm btn-ghost" onclick="quickLogPregnancyActivity('Pilates', 30)">🧘‍♀️ Hamile pilatesi / yoga • 30 dk</button>
+      <div class="row" style="gap:6px;margin-bottom:8px;">${[15, 30, 45].map(m => `<button class="btn btn-sm btn-cyan" onclick="hafifKaydet('Yuruyus', ${m})">+ ${m} dk</button>`).join("")}</div>
+      <button class="btn btn-sm btn-ghost" onclick="hafifKaydet('Pilates', 30)">🧘‍♀️ Pilates / yoga • 30 dk</button>
       <details style="margin-top:10px;">
         <summary class="muted" style="cursor:pointer;font-size:12px;">Hazır kısa rutinler</summary>
-        ${HAZIR.map(r => `<div class="list-item"><span>${r.icon} ${r.title}</span><button class="btn btn-xs btn-ghost" style="width:auto;" onclick="startPregnancyRoutine('${r.id}')">Başla</button></div>`).join("")}
+        ${HAZIR.map(r => `<div class="list-item"><span>${r.icon} ${r.title}</span><button class="btn btn-xs btn-ghost" style="width:auto;" onclick="hafifBasla('${r.id}')">Başla</button></div>`).join("")}
       </details>
     </div>
-    ${durKart}`;
+    <div class="muted" style="font-size:12px;text-align:center;margin:0 10px 12px;">${DUR}</div>`;
 }
 
 // Fzt. Dre'ye giden özet
@@ -387,8 +344,8 @@ export function hareketBaglami() {
   const ad = Object.fromEntries(HALLER);
   return [
     `BUGÜNKÜ HALİ: ${hal.tags.map(t => ad[t] || t).join(", ") || "belirtmedi"}.`,
-    hal.alarm ? "UYARI BELİRTİSİ İŞARETLEDİ: hareket önerme, hemen doktorunu aramasını söyle." : `UYGULAMANIN BUGÜNKÜ PROGRAMI (~${p.dk} dk): ${p.adimlar.map(x => x.name).join(", ")}.`,
-    `GÜÇ HAREKETLERİ: ${state.spor.coach?.hareketOnay ? "doktoru uygun gördü, hafif olsun" : "doktor onayı işaretlenmedi, önerme"}.`,
-    `HAFTA: ${h.dk}/${HAFTA_DK} dk, ${h.gun} gün, pelvik taban ${h.taban} gün, hafif güç ${h.guc} gün.`
+    `UYGULAMANIN BUGÜNKÜ PROGRAMI (~${p.dk} dk): ${p.adimlar.map(x => x.name).join(", ")}.`,
+    `GÜÇ HAREKETLERİ: ${state.spor.coach?.hafifGuc ? "açık, hafif olsun" : "kapalı, önerme"}.`,
+    `HAFTA: ${h.dk} dk, ${h.gun} gün.`
   ].join("\n");
 }

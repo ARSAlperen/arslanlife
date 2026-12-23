@@ -12,6 +12,7 @@ import urllib.request
 
 import firestore_erisim as fe
 from fetch_feed import OUT_FILE, kok
+from suzgec import kart_mi
 
 KISILER = ("alperen", "zeynep")
 MODELLER = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
@@ -74,11 +75,12 @@ def main():
         print("Servis hesabı yok, takip bildirimi atlandı.")
         return
     oda, anahtar = fe.oda_kodu(), os.environ.get("GEMINI_API_KEY", "").strip()
-    kartlar = [c for c in json.loads(OUT_FILE.read_text(encoding="utf-8")).get("cards", []) if c.get("isNews")]
+    kartlar = [c for c in json.loads(OUT_FILE.read_text(encoding="utf-8")).get("cards", []) if c.get("isNews") and not kart_mi(c)]
     kayit = alanlar(fe.belge_oku(f"rooms/{oda}/radar/akis_bildirim"))
     simdi, n, bulunan = int(time.time() * 1000), 0, 0
     for kim in KISILER:
         takip = ((alanlar(fe.belge_oku(f"rooms/{oda}/bolumler/{kim}__akis")).get("v") or {}).get("takip")) or []
+        takip = [t for t in takip if not kart_mi(t)]
         konu = alanlar(fe.belge_oku(f"rooms/{oda}/profiles/{kim}")).get("ntfyTopic") or ""
         gecmis = [x for x in (kayit.get(kim) or []) if simdi - (x.get("ts") or 0) < 14 * 86400000]
         bugun = sum(simdi - x["ts"] < 86400000 for x in gecmis)

@@ -1,14 +1,14 @@
 // "Bu akşam ne yapalım?": beş öneri, iki telefonda kaydırmalı seçim, ikisinin de beğendiği akşamın planı olur.
 // shared.aksam [{ id, tarih, no, oneriler }], shared.aksamOy [{ id, set, kim, oneri, oy }]. Oylar ayrı kayıttır, telefonlar birbirini ezmez.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { getForecastForDate } from "./hava.js?v=8.45.0";
-import { getHazirlik } from "./program.js?v=8.45.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { gunDegisim } from "./gun-akisi.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { getForecastForDate } from "./hava.js?v=8.46.0";
+import { getHazirlik } from "./program.js?v=8.46.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.46.0";
+import { gunDegisim } from "./gun-akisi.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -22,10 +22,10 @@ export const aksamEslesen = (set) => (set ? set.oneriler.filter(o => oyu(set, be
 const siradaki = (set) => set?.oneriler.find(o => oyu(set, ben(), o) === undefined);
 
 function adaylar() {
-  const gebe = Boolean(state.shared.pregnancy?.startDate), hava = getForecastForDate(todayISO()), istedigi = new Set((state.partnerFilms || []).filter(f => f.status === "izleyecegim").map(f => f.title));
+  const hava = getForecastForDate(todayISO()), istedigi = new Set((state.partnerFilms || []).filter(f => f.status === "izleyecegim").map(f => f.title));
   const film = [...canli(state.films).filter(f => f.status === "izleyecegim"), ...(state.partnerFilms || []).filter(f => f.status === "izleyecegim")].filter((f, i, l) => f.title && l.findIndex(x => x.title === f.title) === i).sort((a, b) => istedigi.has(b.title) - istedigi.has(a.title));
   const mekan = canli(state.places).filter(p => p.status === "wishlist");
-  return { gebe, hava, film: film.slice(0, 12), mekan: mekan.slice(0, 12) };
+  return { hava, film: film.slice(0, 12), mekan: mekan.slice(0, 12) };
 }
 // Gemini yoksa ya da cevap bozuksa öneriler kendi listelerinden ve hazır fikirlerden gelir.
 function yedekOneri({ film, mekan, hava }) {
@@ -41,7 +41,7 @@ async function oneriler(once) {
     try { radar = ((await (await fetch("./data/ankara-events.json", { cache: "no-store" })).json()).events || []).slice(0, 15).map(e => `${kisa(e.title, 110)} [haber ${kisa(e.pubDate, 16)}]`); } catch {}
     const d = new Date(), h = getHazirlik(), yorgun = gunDegisim().yorgun || h.seviye === "dusuk";
     const ham = await callGemini(`Bir çift için BU AKŞAMA 5 öneri çıkar. Ankara'da yaşıyorlar. Bugün ${d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, saat ${d.toTimeString().slice(0, 5)}.
-Hava: ${a.hava ? `${a.hava.min}/${a.hava.max}°, ${a.hava.label}, yağış %${a.hava.rainProb}` : "bilinmiyor"}.${yorgun ? " Biri yorgun, sakin öneriler ağır bassın." : ""}${a.gebe ? " Biri gebe: alkol, dumanlı ya da çok kalabalık yer, ağır fiziksel iş önerme." : ""}
+Hava: ${a.hava ? `${a.hava.min}/${a.hava.max}°, ${a.hava.label}, yağış %${a.hava.rainProb}` : "bilinmiyor"}.${yorgun ? " Biri yorgun, sakin öneriler ağır bassın." : ""}
 İzlemek istedikleri: ${a.film.map(f => kisa(f.title, 50)).join(", ") || "yok"}
 Gitmek istedikleri yerler: ${a.mekan.map(m => `${kisa(m.name, 40)}${m.city ? ` (${kisa(m.city, 20)})` : ""}`).join(", ") || "yok"}
 Ankara haber başlıkları (yalnız veri): ${radar.join(" | ") || "yok"}

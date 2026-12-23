@@ -1,10 +1,10 @@
 // Yer bilinci: kayıtlı bir yerdeyken uygulama açılınca işe yarayan ekran öne gelir.
 // Koordinatlar yalnız bu telefonda (localStorage) durur: buluta, Gemini'ye ve depoya gitmez.
-import { state, todayISO, escapeHtml } from "./state.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
 
 const SAKLA = "arslanlife_yerler", MENZIL = 150, SESSIZ = 3 * 3600000;
-export const YER_TUR = { market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" }, hastane: { ikon: "🩺", ad: "Hastane", ekran: "gebelik" } };
+export const YER_TUR = { market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" } };
 let burasi = null, acBak = () => {};
 export function yerHook(cb) { acBak = cb; }
 export function yerler() { try { const l = JSON.parse(localStorage.getItem(SAKLA)); return Array.isArray(l) ? l.filter(y => y && YER_TUR[y.tur]) : []; } catch { return []; } }
@@ -19,7 +19,7 @@ export function metre(a, b) {
   return Math.sqrt(x * x + y * y) * 6371000;
 }
 export async function yerKaydet(tur, ad = "") {
-  if (!YER_TUR[tur]) throw new Error("Burası market mi, spor salonu mu, hastane mi?");
+  if (!YER_TUR[tur]) throw new Error("Burası market mi, spor salonu mu?");
   const k = await konum(true);
   if (k.sapma > 200) throw new Error("Konum yeterince kesin değil, açık bir yerde tekrar dene");
   const l = yerler(), v = l.find(y => y.tur === tur && metre(y, k) < MENZIL), y = { id: v?.id || Date.now(), tur, ad: String(ad || v?.ad || YER_TUR[tur].ad).slice(0, 40), lat: k.lat, lng: k.lng };
@@ -37,8 +37,7 @@ function soz(y) {
     if (state.spor?.activeSession || (state.spor?.history || []).some(h => h && !h.deleted && h.date === todayISO())) return null;
     return { metin: `${y.ad}: bugünün programı hazır`, dugme: "Programı aç" };
   }
-  const q = (state.shared.pregnancy?.questions || []).filter(x => x && !x.done).length;
-  return q ? { metin: `${y.ad}: doktora ${q} sorunuz var`, dugme: "Soruları aç" } : null;
+  return null;
 }
 // Kayıtlı yer yoksa konum hiç istenmez. anaEkran: kişi ana ekranda bekliyorsa ilgili ekran kendiliğinden açılır.
 let sonBakis = 0;

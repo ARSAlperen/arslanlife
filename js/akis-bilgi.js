@@ -1,12 +1,12 @@
 // Akış'ın öğreten tarafı: her gün 15 kaynaklı bilgi kartı (Vikipedi), haberin arkasındaki bilgi, derinleşen konu; ayrıca okunan olayın yalnız yeni kısmı.
 // Metin her zaman Vikipedi maddesinden gelir; Gemini yalnız konu seçer ve o metni kısaltır. Gemini yoksa kartlar maddenin girişiyle çıkar.
-import { state } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.45.0";
-import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.45.0";
+import { state } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.46.0";
+import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.46.0";
 
 const DEPO = "arslanlife_akis_bilgi", YENI = "arslanlife_akis_yeni", GUNLUK = 15, GUN = 86400000;
-const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "bebek", "ilginc"];
+const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "ilginc"];
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem(k)) || y; } catch { return y; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn("Akış bilgisi:", e); } };

@@ -40,9 +40,10 @@ async function ensureFirebaseSdk() {
   return fbSdkPromise;
 }
 import {
-  state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
+  state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.45.0";
+} from "./state.js?v=8.46.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.46.0";
 
 let db = null;
 let authUid = "";
@@ -158,64 +159,7 @@ function mergeNutritionDays(localDays, cloudDays) {
   return out;
 }
 
-function mergePregnancyPayload(localP, cloudP) {
-  if (!localP || typeof localP !== "object") return { ...cloudP };
-  if (!cloudP || typeof cloudP !== "object") return { ...localP };
-  const localTs = Number(localP.updatedAt) || 0;
-  const cloudTs = Number(cloudP.updatedAt) || 0;
-  const localNewer = localTs >= cloudTs;
-  const deletedSet = new Set([
-    ...(Array.isArray(localP.deletedIds) ? localP.deletedIds : []),
-    ...(Array.isArray(cloudP.deletedIds) ? cloudP.deletedIds : [])
-  ].map(String));
-
-  const mergeArr = (locArr, cldArr) => {
-    const map = new Map();
-    const first = localNewer ? (Array.isArray(cldArr) ? cldArr : []) : (Array.isArray(locArr) ? locArr : []);
-    const second = localNewer ? (Array.isArray(locArr) ? locArr : []) : (Array.isArray(cldArr) ? cldArr : []);
-    first.forEach(item => {
-      if (!item || item.id === undefined) return;
-      if (deletedSet.has(String(item.id))) return;
-      map.set(String(item.id), item);
-    });
-    second.forEach(item => {
-      if (!item || item.id === undefined) return;
-      if (deletedSet.has(String(item.id))) return;
-      map.set(String(item.id), item);
-    });
-    return Array.from(map.values());
-  };
-
-  const mergeDateMapLists = (locMap, cldMap) => {
-    const out = { ...(cldMap || {}) };
-    Object.keys(locMap || {}).forEach(k => {
-      if (localNewer || !(k in out)) out[k] = locMap[k];
-    });
-    return out;
-  };
-
-  const base = localNewer ? { ...cloudP, ...localP } : { ...localP, ...cloudP };
-  // Haftayı en son kim girdiyse o geçerli; başka bir kaydı yeni olan telefon eski haftayı geri getirmesin.
-  const hafta = (Number(localP.haftaTs) || 0) > (Number(cloudP.haftaTs) || 0) ? localP : ((Number(cloudP.haftaTs) || 0) ? cloudP : base);
-  return {
-    ...base,
-    ...(hafta.startDate ? { startDate: hafta.startDate } : {}),
-    ...(hafta.haftaTs ? { haftaTs: hafta.haftaTs } : {}),
-    supplements: mergeArr(localP.supplements, cloudP.supplements),
-    appointments: mergeArr(localP.appointments, cloudP.appointments).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))),
-    questions: mergeArr(localP.questions, cloudP.questions).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
-    kickLogs: mergeArr(localP.kickLogs, cloudP.kickLogs).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
-    contractions: mergeArr(localP.contractions, cloudP.contractions).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
-    bagItems: mergeArr(localP.bagItems, cloudP.bagItems),
-    names: mergeArr(localP.names, cloudP.names).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)),
-    suppLogs: mergeDateMapLists(localP.suppLogs, cloudP.suppLogs),
-    symptoms: mergeDateMapLists(localP.symptoms, cloudP.symptoms),
-    deletedIds: Array.from(deletedSet).slice(-150),
-    updatedAt: Math.max(localTs, cloudTs)
-  };
-}
-
-// Akış'ın ortak kayıtları (tahmin, sofra konusu, oğlumuza gazete): iki telefon aynı günü kurarsa ilk yazılan soru geçerlidir,
+// Akış'ın ortak kayıtları (tahmin, sofra konusu, ev haberi): iki telefon aynı günü kurarsa ilk yazılan soru geçerlidir,
 // oylar ve notlar kişi kişi birleşir, kimse diğerininkini silmez.
 export function akisOrtakBirlestir(a, b) {
   const m = new Map();
@@ -232,8 +176,8 @@ export function akisOrtakBirlestir(a, b) {
     m.set(x.id, { ...ilk, updatedAt: Math.max(ilk.updatedAt || 0, son.updatedAt || 0), ...(ilk.oy || son.oy ? { oy: kisi("oy") } : {}), ...(ilk.notlar || son.notlar ? { notlar: kisi("notlar") } : {}), ...(sonuc ? { sonuc } : {}) });
   });
   const l = [...m.values()].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0) || String(p.id).localeCompare(q.id));
-  // Kalıcı olanlar (gazete, ev haberi, seçilen kapak) yıl sonu kitabına kalır; günlük oyun ve sorular kısa tutulur.
-  const kalici = { gazete: 60, muhabir: 120, kapak: 60 }, say = {};
+  // Kalıcı olanlar (ev haberi, seçilen kapak) yıl sonu kitabına kalır; günlük oyun ve sorular kısa tutulur.
+  const kalici = { muhabir: 120, kapak: 60 }, say = {};
   return l.filter(x => { const k = kalici[x.tur] ? x.tur : "gunluk"; return (say[k] = (say[k] || 0) + 1) <= (kalici[k] || 90); });
 }
 
@@ -270,9 +214,6 @@ function mergeSharedPayload(cloudData) {
   if (cs.bookGoals && typeof cs.bookGoals === "object") {
     state.shared.bookGoals = { ...(state.shared.bookGoals || { alperen: 12, zeynep: 24 }), ...cs.bookGoals };
   }
-  if (cs.pregnancy && typeof cs.pregnancy === "object") {
-    state.shared.pregnancy = mergePregnancyPayload(state.shared.pregnancy, cs.pregnancy);
-  }
   if (cs.smartHomeCare && typeof cs.smartHomeCare === "object") {
     state.shared.smartHomeCare = { ...(state.shared.smartHomeCare || {}), ...cs.smartHomeCare };
   }
@@ -295,7 +236,6 @@ function mergeSharedPayload(cloudData) {
   const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));
   const yeniOnce = (alan) => (a, b) => (Number(b[alan]) || Date.parse(b[alan]) || 0) - (Number(a[alan]) || Date.parse(a[alan]) || 0);
   state.shared.couplePlaylist = birlestirYeni("couplePlaylist").sort(yeniOnce("addedAt"));
-  state.shared.ninni = birlestirYeni("ninni");
   // Eşleşme oyunu: aynı turda iki kişinin oyları kişi kişi birleşir, biri diğerininkini silmez.
   const turlar = [state.shared.eslesme, cs.eslesme].map(l => (Array.isArray(l) ? l : []));
   state.shared.eslesme = mergeById(...turlar).map(o => {
@@ -333,7 +273,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["sehir", "bebekSesi", "sahne", "pazarlik", "pazarlikIstek", "dunya", "isimTur", "isimOy", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "kitapNot", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
@@ -371,6 +311,7 @@ function mergeSharedPayload(cloudData) {
     state.shared.frequent = Array.from(freqMap.values());
   }
   if (cloudData.updatedAt) state.meta.sharedUpdatedAt = Math.max(state.meta.sharedUpdatedAt || 0, cloudData.updatedAt);
+  ayikla(state);
 }
 
 
@@ -788,6 +729,10 @@ export async function initFirebase() {
           }
           if (data.lastWeeklySummary) state.meta.lastWeeklySummary = data.lastWeeklySummary;
           state.meta.personalUpdatedAt = cloudTs;
+          const gecerli = new Set(NAV_MODULES.map(m => m.id));
+          state.config.bottomTabs = state.config.bottomTabs.map((id, _, l) => (gecerli.has(id) ? id : ["liste", "beslenme", "spor", "mekan"].find(y => !l.includes(y))));
+          state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => gecerli.has(id));
+          ayikla(state);
           saveLocal();
           uiCallbacks.onPersonalUpdate();
         }
@@ -819,6 +764,7 @@ export async function initFirebase() {
       const hadPendingLocal = !!state.meta.dirtyPersonal;
 
       profileSyncReady = true;
+      arsivYolla(profileId, radarYaz).catch(() => {});
       uiCallbacks.onProfileReady?.();
 
       if (hadPendingLocal) {
@@ -849,6 +795,7 @@ export async function initFirebase() {
         state.partnerBeslenme = null;
         state.partnerFavoriler = [];
       }
+      ayikla(state);
       saveLocal();
       uiCallbacks.onPartnerUpdate();
     };

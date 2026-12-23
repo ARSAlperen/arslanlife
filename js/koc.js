@@ -1,16 +1,16 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.45.0";
-import { warmGemini } from "./gemini.js?v=8.45.0";
-import { huyOku } from "./jarvis-huy.js?v=8.45.0";
-import { gecHaberEkle } from "./notify.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.46.0";
+import { warmGemini } from "./gemini.js?v=8.46.0";
+import { huyOku } from "./jarvis-huy.js?v=8.46.0";
+import { gecHaberEkle } from "./notify.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=8.45.0";
+} from "./antrenor.js?v=8.46.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -423,8 +423,8 @@ export function soyle(text) {
   } catch {}
 }
 
-// Ekran hem salonda hem gebelik rutininde açık kalır.
-const acikSeans = () => getSession() || (state.spor?.activeSession?.isPregnancyRoutine ? state.spor.activeSession : null);
+// Ekran hem salonda hem hafif rutinde açık kalır.
+const acikSeans = () => getSession() || (state.spor?.activeSession?.hafifRutin ? state.spor.activeSession : null);
 let ekranKilidi = null, ekranDenendi = 0;
 async function ekraniAcikTut(sess) {
   const gerek = !!sess && !document.hidden && Date.now() - (sess.startedAt || 0) < STALE_MS;

@@ -1,15 +1,14 @@
-// Anlatanlar: geçen ayki sen (hayalet), JARVIS'in haftalık günlüğü ve bebeğin haftalık sözü.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=8.45.0";
-import { hedefAdaylari } from "./program.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { haftaBasi } from "./macera.js?v=8.45.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+// Anlatanlar: geçen ayki sen (hayalet) ve JARVIS'in haftalık günlüğü.
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=8.46.0";
+import { hedefAdaylari } from "./program.js?v=8.46.0";
+import { haftaBasi } from "./macera.js?v=8.46.0";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
@@ -17,15 +16,15 @@ const ort = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
 
 // ---- hayalet: 25-31 gün öncesinin ortalaması ----
 export function hayalet() {
-  const b = todayISO(), gebe = Boolean(getProfileGoal().pregnant), eski = [25, 26, 27, 28, 29, 30, 31].map(n => gunEkle(b, -n)), l = [];
+  const b = todayISO(), hafif = Boolean(getProfileGoal().hafif), eski = [25, 26, 27, 28, 29, 30, 31].map(n => gunEkle(b, -n)), l = [];
   const gunler = eski.filter(g => state.spor.nutrition?.days?.[g]).map(g => getDayNutrition(g).totals), bugun = getDayNutrition(b).totals;
   const su = gunler.map(t => t.waterMl).filter(Boolean), pr = gunler.map(t => t.protein).filter(Boolean), y = {};
   if (su.length >= 3) { y.su = ort(su); const f = y.su - bugun.waterMl; l.push({ ikon: "💧", ad: "Su", once: `${tr(y.su / 1000, 1)} L`, simdi: `${tr(bugun.waterMl / 1000, 1)} L`, onde: f <= 0, soz: f > 0 ? `Geçen ayki sen günde ${tr(y.su / 1000, 1)} L içiyordu. ${tr(Math.ceil(f / 50) * 50)} ml daha iç, geç onu.` : "Suda geçen ayki seni şimdiden geçtin." }); }
   if (pr.length >= 3) { y.protein = ort(pr); const f = y.protein - bugun.protein; l.push({ ikon: "🥚", ad: "Protein", once: `${tr(y.protein)} g`, simdi: `${tr(bugun.protein)} g`, onde: f <= 0, soz: f > 0 ? `Geçen ayki sen günde ${tr(y.protein)} g protein alıyordu. ${tr(f)} g kaldı.` : "Proteinde geçen ayki seni geçtin." }); }
   const spor = canli(state.spor.history), h1 = spor.filter(h => h.date > gunEkle(b, -7) && h.date <= b).length, h0 = spor.filter(h => eski.includes(h.date)).length;
-  if (h0) l.push({ ikon: gebe ? "🤸" : "🏋️", ad: gebe ? "Son 7 gün hareket" : "Son 7 gün spor", once: `${h0} kez`, simdi: `${h1} kez`, onde: h1 >= h0, soz: h1 >= h0 ? `Bir ay önce haftada ${h0} kez hareket etmiştin, şimdi ${h1}.` : gebe ? "Kısa bir hareket bugün iyi gelebilir." : `Geçen ayki sen o hafta ${h0} kez spor yaptı, sen ${h1}. Bir antrenman farkı kapatır.` });
-  // Gebelikte kilo ve kaldırılan ağırlık yarışı yoktur.
-  if (!gebe) for (const ad of hedefAdaylari().slice(0, 6)) {
+  if (h0) l.push({ ikon: hafif ? "🤸" : "🏋️", ad: hafif ? "Son 7 gün hareket" : "Son 7 gün spor", once: `${h0} kez`, simdi: `${h1} kez`, onde: h1 >= h0, soz: h1 >= h0 ? `Bir ay önce haftada ${h0} kez hareket etmiştin, şimdi ${h1}.` : hafif ? "Kısa bir hareket bugün iyi gelebilir." : `Geçen ayki sen o hafta ${h0} kez spor yaptı, sen ${h1}. Bir antrenman farkı kapatır.` });
+  // Hafif düzende kilo ve kaldırılan ağırlık yarışı yoktur.
+  if (!hafif) for (const ad of hedefAdaylari().slice(0, 6)) {
     const k = getExerciseLogs(ad, 40), en = (x) => Math.max(0, ...x.flatMap(e => e.sets.map(s => calcEpley1RM(s.kg, s.reps)))), once = en(k.filter(e => e.date <= eski[0] && e.date >= gunEkle(b, -60))), simdi = en(k.filter(e => e.date > gunEkle(b, -21)));
     if (once && simdi) l.push({ ikon: "💪", ad, once: `${tr(once)} kg`, simdi: `${tr(simdi)} kg`, onde: simdi >= once, soz: simdi > once ? `${ad}: tahmini gücün geçen aydan ${tr(simdi - once, 1)} kg fazla.` : `${ad}: geçen ayki sen hâlâ yakanda.` });
   }
@@ -83,47 +82,8 @@ panelEkle("seyir", () => {
   return { ad: "📓 JARVIS'in günlüğü", ic: l.map((s, i) => `<details class="kk-seyir" ${i ? "" : "open"}><summary><b>${escapeHtml(s.baslik)}</b> <small class="muted">${new Date(`${s.id}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} haftası</small></summary><p>${escapeHtml(s.metin)}</p></details>`).join("") || `<div class="kk-tamam">İlk bölüm pazar sabahı burada. Kayıt ne kadar çoksa o kadar eğlenceli olur.</div>` };
 });
 
-// ---- bebeğin sözü: shared.bebekSesi [{ id: "b-<hafta>", hafta, metin, updatedAt }], { id: "kapali", kapali } kapatır ----
-const GORULDU = "arslanlife_bebeksesi";
-const bebekKaydi = () => canli(state.shared.bebekSesi);
-const kapali = () => Boolean(bebekKaydi().find(x => x.id === "kapali")?.kapali);
-const bebekHaftasi = () => (state.shared.pregnancy?.startDate ? getPregnancyProgress() : null);
-export async function bebekHazirla() {
-  const g = bebekHaftasi();
-  if (!g || kapali() || mesgul || !ortakHazir() || g.remainingDays <= 0 || bebekKaydi().some(x => x.hafta === g.weeks)) return;
-  mesgul = true;
-  let metin = `Bu hafta ${g.fruit.name.toLocaleLowerCase("tr-TR")} kadarım. İkiniz konuşurken buralar daha güzel oluyor.`;
-  try {
-    const onceki = bebekKaydi().filter(x => x.metin).slice(-3).map(x => x.metin).join(" | ");
-    if (state.config.geminiKey) {
-      const t = String(await callGemini(`Anne karnındaki bir bebeğin ağzından anne ve babasına (Zeynep ve Alperen) iki kısa, sıcak ve esprili cümle yaz. Gebelik haftası: ${g.weeks}. Bu haftanın bilgisi: ${g.fruit.note} Boyu ${g.fruit.cm}, ${g.fruit.name} kadar.
-KURALLAR: Yalnız verilen gelişim bilgisini kullan, tıbbi iddia ya da öğüt ekleme. Tekme sayısı, sağlık durumu, cinsiyet, doğum tarihi hakkında bir şey söyleme. Korkutucu ya da hüzünlü olma. Tırnak ve emoji kullanma, yalnız iki cümleyi yaz.${onceki ? ` Bunları tekrarlama: ${onceki}` : ""}`, false, { fast: true, maxOutputTokens: 300, temperature: 1 })).replace(/["“”*]/g, "").trim();
-      if (t.length > 15 && t.length < 320) metin = t;
-    }
-  } catch (e) { console.warn("Bebeğin sözü:", e); }
-  mesgul = false;
-  if (kapali() || bebekKaydi().some(x => x.hafta === g.weeks)) return;
-  state.shared.bebekSesi = [...(state.shared.bebekSesi || []), { id: `b-${g.weeks}`, hafta: g.weeks, metin, updatedAt: Date.now() }];
-  saveLocal();
-  pushSharedToCloud(true);
-  cizCb();
-}
-export function bebekKapat(v) {
-  state.shared.bebekSesi = [...(state.shared.bebekSesi || []).filter(x => x?.id !== "kapali"), { id: "kapali", kapali: Boolean(v), updatedAt: Date.now() }];
-  saveLocal();
-  pushSharedToCloud(true);
-  cizCb();
-}
-panelEkle("bebek", () => {
-  const g = bebekHaftasi(), l = bebekKaydi().filter(x => x.metin).sort((a, b) => b.hafta - a.hafta);
-  if (l[0]) try { localStorage.setItem(GORULDU, String(l[0].hafta)); } catch {}
-  return { ad: `${g?.fruit.emoji || "🤍"} Karnındaki ses`, ic: `${l.map((x, i) => `<div class="kk-bebek ${i ? "eski" : ""}"><small>${x.hafta}. hafta</small><p>${escapeHtml(x.metin)}</p></div>`).join("") || `<div class="kk-tamam">İlk sözü yakında burada.</div>`}<button class="kk-dahasi" onclick="bebekKapat(${!kapali()})">${kapali() ? "Yeniden aç" : "Bunu kapat"}</button>` };
-});
 // Ana ekranda yalnız yeni ve okunmamış olan görünür.
 export function anlatanSatirlari() {
-  const s = seyir()[0], g = bebekHaftasi(), b = !kapali() && g ? bebekKaydi().find(x => x.hafta === g.weeks && x.metin) : null;
-  let gordu = 0;
-  try { gordu = Number(localStorage.getItem(GORULDU)) || 0; } catch {}
-  const satir = (p, et, ik, m) => `<button class="jv-sirada" onclick="kkPanel('${p}')"><span class="muted">${et}</span> <b>${ik}</b> <span>${escapeHtml(m)}</span><span class="muted">›</span></button>`;
-  return (b && gordu < b.hafta ? satir("bebek", "Bebek", g.fruit.emoji, b.metin) : "") + (s && !s.okundu ? satir("seyir", "Günlük", "📓", s.baslik) : "");
+  const s = seyir()[0];
+  return s && !s.okundu ? `<button class="jv-sirada" onclick="kkPanel('seyir')"><span class="muted">Günlük</span> <b>📓</b> <span>${escapeHtml(s.baslik)}</span><span class="muted">›</span></button>` : "";
 }

@@ -1,63 +1,35 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.45.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.45.0";
-import { logOlay } from "./olaylar.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.46.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.46.0";
+import { logOlay } from "./olaylar.js?v=8.46.0";
 import {
-  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gidaUyari, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.45.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.45.0";
-import { mutfakHtml } from "./mutfak.js?v=8.45.0";
+  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
+} from "./mikro.js?v=8.46.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.46.0";
+import { mutfakHtml } from "./mutfak.js?v=8.46.0";
 
-
-const DEFAULT_PREGNANCY_START_ZEYNEP = "2026-07-23"; // 21. hafta @ 2026-12-17
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
 export function getProfileGoal(profil = state.config?.profile || "alperen", kayit = state.spor?.profileGoal) {
   const isZeynep = profil === "zeynep";
   const saved = kayit && typeof kayit === "object" ? kayit : {};
-  const pregnant = saved.pregnant !== undefined ? !!saved.pregnant : isZeynep;
-  const goalType = pregnant
-    ? "pregnancy"
-    : (saved.goalType || (isZeynep ? "maintain" : "cut"));
+  // Hafif düzen: kilo hedefi, kalori açığı ve antrenman programı yoktur. Zeynep'te varsayılan açıktır.
+  const hafif = saved.hafif !== undefined ? !!saved.hafif : isZeynep;
+  const goalType = hafif ? "maintain" : (["cut", "maintain", "bulk"].includes(saved.goalType) ? saved.goalType : (isZeynep ? "maintain" : "cut"));
   return {
     gender: saved.gender || (isZeynep ? "female" : "male"),
     heightCm: Number(saved.heightCm) || (isZeynep ? 165 : 178),
     age: Number(saved.age) || 30,
     activityLevel: saved.activityLevel || "moderate",
-    targetWeightKg: saved.targetWeightKg ? Number(saved.targetWeightKg) : null,
+    targetWeightKg: !hafif && saved.targetWeightKg ? Number(saved.targetWeightKg) : null,
     goalType,
-    pregnant,
-    // Haftanın tek kaynağı ortak gebelik kaydıdır; Gebelik modülünden bir kez girilir.
-    pregnancyStartDate: state.shared?.pregnancy?.startDate || saved.pregnancyStartDate || (isZeynep ? DEFAULT_PREGNANCY_START_ZEYNEP : ""),
-    prePregnancyKg: saved.prePregnancyKg ? Number(saved.prePregnancyKg) : null,
+    hafif,
     kcalAyar: Math.max(-400, Math.min(400, Number(saved.kcalAyar) || 0)),
     kcalAyarTs: Number(saved.kcalAyarTs) || 0,
     gunAyar: saved.gunAyar !== false,
     autoUpdateOnWeight: saved.autoUpdateOnWeight !== undefined ? !!saved.autoUpdateOnWeight : true
   };
-}
-
-export function getPregnancyInfo(pgInput) {
-  const pg = pgInput || getProfileGoal();
-  if (!pg.pregnant) {
-    return { active: false, weeks: 0, trimester: 0, extraKcal: 0, label: "" };
-  }
-  let weeks = 21, days = 0;
-  if (pg.pregnancyStartDate) {
-    const start = new Date(`${pg.pregnancyStartDate}T12:00:00`);
-    const now = new Date();
-    now.setHours(12, 0, 0, 0);
-    if (!Number.isNaN(start.getTime())) {
-      const diffDays = Math.floor((now - start) / 86400000);
-      weeks = Math.max(1, Math.min(42, Math.floor(diffDays / 7)));
-      days = Math.max(0, diffDays) % 7;
-    }
-  }
-  const trimester = weeks <= 13 ? 1 : (weeks <= 27 ? 2 : 3);
-  const extraKcal = trimester === 1 ? 0 : (trimester === 2 ? 340 : 450);
-  const label = `🤰 ${weeks}. Hafta • ${trimester}. Trimester${extraKcal ? ` (+${extraKcal} kcal)` : ""}`;
-  return { active: true, weeks, days, trimester, extraKcal, label };
 }
 
 export function getLatestWeightRecord() {
@@ -83,13 +55,12 @@ export function getPlanWeightRecord() {
 
 export function calcProfileNutritionPlan(latestOverride = null, pgOverride = null) {
   const pg = pgOverride || getProfileGoal();
-  const preg = getPregnancyInfo(pg);
   const kayit = latestOverride || getPlanWeightRecord();
-  // Ev tartısının yağ, kas ve BMR ölçümü gebelikte artan suyu ayırt edemez: hedefler yalnız kiloya dayanır.
-  const latest = preg.active && kayit ? { ...kayit, bmr: null, lbmKg: null, fatPct: null } : kayit;
+  // Hafif düzende hedef yalnız kiloya dayanır, vücut bileşimi hesaba katılmaz.
+  const latest = pg.hafif && kayit ? { ...kayit, bmr: null, lbmKg: null, fatPct: null } : kayit;
   const isFemale = pg.gender === "female";
 
-  const kg = Number(latest?.kg) || (pg.prePregnancyKg || (isFemale ? 62 : 80));
+  const kg = Number(latest?.kg) || (isFemale ? 62 : 80);
   const hasRealWeight = !!(latest?.kg);
 
   // BMR: prefer Mi Scale 2 BMR or Katch-McArdle (when BIA LBM exists), else Mifflin-St Jeor
@@ -107,35 +78,22 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
     bmr = Math.round(10 * kg + 6.25 * h - 5 * a + (isFemale ? -161 : 5));
   }
 
-  const actMult = preg.active
+  const actMult = pg.hafif
     ? (pg.activityLevel === "light" ? 1.28 : (pg.activityLevel === "active" ? 1.42 : 1.32))
     : (pg.activityLevel === "light" ? 1.375 : (pg.activityLevel === "active" ? 1.62 : 1.48));
   const tdee = Math.round(bmr * actMult);
 
   let kcal, protein, carbs, fat, waterMl, deltaKcal, goalLabel, etaText = "";
 
-  if (preg.active) {
-    // Pregnancy-safe & composition-aware calculation: never a calorie deficit,
-    // realistic prenatal activity multiplier, moderate trimester addition when energy reserves are high,
-    // >=175g & <=240g balanced carbs (blood-sugar friendly), ~95-110g LBM-based protein
-    const highReserve = kg >= 82;
-    deltaKcal = highReserve
-      ? (preg.trimester === 3 ? 180 : (preg.trimester === 2 ? 110 : 0))
-      : preg.extraKcal;
-    kcal = Math.max(1850, Math.round((tdee + deltaKcal) / 10) * 10);
-    const pregLbm = latest?.lbmKg || (latest?.fatPct ? kg * (1 - latest.fatPct / 100) : null);
-    protein = pregLbm ? Math.max(95, Math.round(pregLbm * 1.9)) : Math.max(88, Math.round(kg * 1.25));
+  if (pg.hafif) {
+    // Açık yok, sayı baskısı yok: günlük ihtiyaç kadar, dengeli.
+    deltaKcal = 0;
+    kcal = Math.max(1800, Math.round(tdee / 10) * 10);
+    protein = Math.max(75, Math.round(kg * 1.2));
     fat = Math.round((kcal * 0.30) / 9);
-    const rawCarbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
-    carbs = Math.max(175, Math.min(240, rawCarbs));
-    if (rawCarbs > 240) {
-      // Shift surplus cleanly into healthy fats & protein instead of spiking carbs
-      const extraKcal = (rawCarbs - 240) * 4;
-      protein += Math.round((extraKcal * 0.35) / 4);
-      fat += Math.round((extraKcal * 0.65) / 9);
-    }
-    waterMl = Math.min(3000, Math.max(2500, Math.round((kg * 32) / 100) * 100));
-    goalLabel = `🤰 ${preg.weeks}. Hafta • ${preg.trimester}. Trimester${deltaKcal ? ` (+${deltaKcal} kcal)` : ""}`;
+    carbs = Math.max(150, Math.round((kcal - protein * 4 - fat * 9) / 4));
+    waterMl = Math.min(2500, Math.max(2000, Math.round((kg * 30) / 100) * 100));
+    goalLabel = "🌿 Dengeli";
   } else {
     const g = pg.goalType || "cut";
     deltaKcal = g === "cut" ? -400 : (g === "bulk" ? 250 : 0);
@@ -164,16 +122,18 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
   return {
     bmr, tdee, kcal, protein, carbs, fat, waterMl,
     deltaKcal, method, goalLabel, etaText,
-    kg, hasRealWeight, pregnant: preg.active, pregInfo: preg
+    kg, hasRealWeight, hafif: pg.hafif
   };
 }
 
 
 export function syncNutritionTargetsFromBodyIfAuto(force = false) {
   const pg = getProfileGoal();
-  if (!force && !pg.autoUpdateOnWeight) return null;
+  // Düzen kişi tarafından hiç kaydedilmediyse eski hedef sayıları geçerli değildir, dengeli plan yazılır.
+  const ilk = pg.hafif && state.spor?.profileGoal?.hafif === undefined;
+  if (!force && !ilk && !pg.autoUpdateOnWeight) return null;
   const latest = getPlanWeightRecord();
-  if (!latest || !latest.kg) return null;
+  if (!ilk && (!latest || !latest.kg)) return null;
   const plan = calcProfileNutritionPlan(latest, pg);
   if (!plan) return null;
   const cur = state.spor?.nutrition?.targets || {};
@@ -193,7 +153,7 @@ export function syncNutritionTargetsFromBodyIfAuto(force = false) {
 
 // ================= ANTRENMAN GÜNÜNE GÖRE HEDEF =================
 // Antrenman günü karbonhidrat artar, dinlenme günü aynı toplam geri alınır: haftalık toplam değişmez.
-// Protein ve yağ sabittir. Gebelikte hiç uygulanmaz.
+// Protein ve yağ sabittir. Hafif düzende uygulanmaz.
 const GUN_EK = 200;
 
 // { antrenman, kesin }: kesin = kayıttan veya elle; değilse son 4 haftanın alışkanlığından tahmin.
@@ -210,10 +170,11 @@ export function gunTuru(iso = todayISO()) {
 }
 
 export function gunHedefi(iso = todayISO()) {
-  const t = state.spor?.nutrition?.targets || {};
   const pg = getProfileGoal();
+  if (pg.hafif && state.spor?.nutrition) syncNutritionTargetsFromBodyIfAuto();
+  const t = state.spor?.nutrition?.targets || {};
   const n = Math.round(Number(state.spor?.targets?.Gym ?? 3));
-  if (pg.pregnant || !pg.gunAyar || !(n >= 1 && n <= 5) || !(t.kcal > 0)) return { ...t, fark: 0 };
+  if (pg.hafif || !pg.gunAyar || !(n >= 1 && n <= 5) || !(t.kcal > 0)) return { ...t, fark: 0 };
   const tur = gunTuru(iso);
   const taban = pg.gender === "female" ? 1350 : 1550;
   const dus = Math.min(Math.round((GUN_EK * n) / (7 - n) / 10) * 10, 250, Math.max(0, t.kcal - taban), Math.max(0, ((t.carbs || 0) - 80) * 4));
@@ -239,7 +200,7 @@ export function gunAyarAc(acik) {
 }
 
 function gunHedefHtml(t, pg) {
-  if (pg.pregnant) return "";
+  if (pg.hafif) return "";
   if (!pg.gunAyar) return `<div class="muted" style="font-size:11px;margin-bottom:8px;cursor:pointer;" onclick="gunAyarAc(true)">🏋️ Hedefi antrenman gününe göre ayarla</div>`;
   if (!t.fark) return "";
   const bugunMu = nutritionDate === todayISO();
@@ -366,28 +327,23 @@ function getCoachContextForDate(iso) {
   const waterMl = day.waterMl || 0;
   const nt = gunHedefi(iso);
   const profile = (state.config?.profile || "alperen") === "zeynep" ? "zeynep" : "alperen";
-  const preg = getPregnancyInfo();
-  const isPreg = !!preg.active;
-  const pShared = state.shared?.pregnancy || {};
-  const todaySyms = Array.isArray(pShared.symptoms?.[iso]?.tags) ? pShared.symptoms[iso].tags : [];
-  const todaySupps = Array.isArray(pShared.suppLogs?.[iso]) ? pShared.suppLogs[iso] : [];
-  const suppNames = (pShared.supplements || []).filter(s => todaySupps.includes(s.id)).map(s => s.name);
+  const hafif = getProfileGoal().hafif;
 
   const mikro = mikroOzet(iso, kisiTuru(getProfileGoal()));
-  const fp = `${profile}|${iso}|${meals.map(m => `${m.id}:${m.kcal}:${m.protein}`).join(",")}|w:${Math.floor(waterMl / 500)}|sy:${todaySyms.join(",")}|sp:${todaySupps.join(",")}|t:${nt.kcal}:${nt.protein}`;
-  return { profile, iso, meals, totals, waterMl, nt, isPreg, preg, todaySyms, suppNames, mikro, missingMicros: mikro.eksik, fp };
+  const fp = `${profile}|${iso}|${meals.map(m => `${m.id}:${m.kcal}:${m.protein}`).join(",")}|w:${Math.floor(waterMl / 500)}|t:${nt.kcal}:${nt.protein}`;
+  return { profile, iso, meals, totals, waterMl, nt, hafif, mikro, missingMicros: mikro.eksik, fp };
 }
 
 function buildLocalCoachFallback(ctx) {
-  const { totals, nt, waterMl, isPreg, missingMicros } = ctx;
+  const { totals, nt, waterMl, hafif, missingMicros } = ctx;
   const remKcal = Math.max(0, (nt.kcal || 2200) - (totals.kcal || 0));
   const remProt = Math.max(0, (nt.protein || 150) - (totals.protein || 0));
   const remWater = Math.max(0, (nt.waterMl || 2500) - waterMl);
-  if (isPreg) {
+  if (hafif) {
     return {
       summary: `Bugün ${totals.kcal} kcal, ${totals.protein}g protein ve ${(waterMl / 1000).toFixed(1)} L su aldın.`,
-      focus: missingMicros.length ? `Bugün öne çıkarabileceğin besinler: ${missingMicros.join(", ")}${remWater >= 500 ? " + biraz daha su" : ""}.` : "Temel gebelik mikro besinlerinde dengeli gidiyorsun!",
-      nextMeal: remProt > 20 ? "Fırında iyi pişmiş somon + yoğurt veya mercimek çorbası + cevizli salata." : "1 kase yoğurt + ceviz/meyve veya kefir + avuç içi badem."
+      focus: missingMicros.length ? `Bugün öne çıkarabileceğin besinler: ${missingMicros.join(", ")}${remWater >= 500 ? " + biraz daha su" : ""}.` : "Bugün dengeli gidiyorsun.",
+      nextMeal: remProt > 20 ? "Fırında somon + yoğurt veya mercimek çorbası + cevizli salata." : "1 kase yoğurt + ceviz/meyve veya kefir + avuç içi badem."
     };
   }
   return {
@@ -423,23 +379,16 @@ export async function refreshNutritionCoach(force = false) {
     const remKcal = (ctx.nt.kcal || 2200) - (ctx.totals.kcal || 0);
     const remProt = (ctx.nt.protein || 150) - (ctx.totals.protein || 0);
 
-    const prompt = ctx.isPreg
-      ? `Sen hamile bir anne adayı (Zeynep, ${ctx.preg.weeks}. hafta, ${ctx.preg.trimester}. trimester) için sıcak, destekleyici ve sade Türkçe beslenme koçusun.
-ASLA diyet/kalori kısıtlama/zayıflama dili kullanma.
+    const prompt = ctx.hafif
+      ? `Sen ${profileDisplayName()} için sakin, destekleyici ve sade Türkçe yazan bir beslenme koçusun.
+Diyet, kalori kısıtlama, kilo hedefi ve zayıflama dili kullanma; yargılama ve acele ettirme.
 Saat dilimi: ${timeSlot}.
 Bugün yenilenler: ${mealList}.
-Toplam: ${ctx.totals.kcal} kcal, ${ctx.totals.protein}g protein (hedef >=${ctx.nt.protein}g), ${(ctx.waterMl / 1000).toFixed(1)} L su (hedef >=${(ctx.nt.waterMl / 1000).toFixed(1)} L).
-Tahmini vitamin/mineral (alınan/gereken): ${ctx.mikro.metin}. Kafein: ${ctx.mikro.kafein}/200 mg.
-En çok eksik kalanlar: ${ctx.missingMicros.join(", ") || "Hepsi dengeli"}. (Gün bitmediyse eksik olması normaldir; telaşlandırma.)
-Bugünkü semptomlar: ${ctx.todaySyms.join(", ") || "Belirtilmedi"}.
-Bugün alınan takviyeler: ${ctx.suppNames.join(", ") || "Belirtilmedi"}.
-Kurallar:
-- Semptom varsa (örn. mide yanması, ödem, yorgunluk) önerini buna göre yumuşakça uyarla.
-- Demir takviyesi alındıysa süt/yoğurtla araya 1-2 saat koymayı kısaca hatırlatabilirsin.
-- Girilenlerde gebelikte dikkat gerektiren bir şey varsa (çiğ/az pişmiş et-balık, pastörize olmayan peynir, yüksek kafein) nazikçe uyar.
-- Saat dilimine uygun 2 pratik Türk mutfağı öğün/ara öğün öner.
+Toplam: ${ctx.totals.kcal} kcal, ${ctx.totals.protein}g protein, ${(ctx.waterMl / 1000).toFixed(1)} L su.
+Az kalan besinler: ${ctx.missingMicros.join(", ") || "yok"}. (Gün bitmediyse eksik olması normaldir; telaşlandırma.)
+Saat dilimine uygun, hazırlaması kolay 2 pratik Türk mutfağı öğünü ya da ara öğünü öner.
 SADECE şu JSON formatında çok kısa ve net dön:
-{"summary":"1-2 cümle sıcak özet","focus":"1 kısa cümle eksik besin/su/semptom odağı","nextMeal":"Saat dilimine uygun 2 pratik öneri (tek satırda)"}`
+{"summary":"1-2 cümle sakin özet","focus":"1 kısa cümle besin ya da su önerisi","nextMeal":"Saat dilimine uygun 2 pratik öneri (tek satırda)"}`
       : `Sen Alperen için sade, net Türkçe spor ve beslenme koçusun.
 Saat dilimi: ${timeSlot}.
 Bugün yenilenler: ${mealList}.
@@ -516,7 +465,7 @@ export function getDayNutrition(date = todayISO()) {
   return { day: d, totals };
 }
 
-// Bütün öğün ekleme yolları buradan geçer: kayıt, zaman çizgisi ve gebelikte gıda uyarısı tek yerde.
+// Bütün öğün ekleme yolları buradan geçer: kayıt, zaman çizgisi tek yerde.
 export function ogunEkle(meal, iso = nutritionDate, { sessiz = false } = {}) {
   const { day } = getDayNutrition(iso);
   if (!Array.isArray(day.meals)) day.meals = [];
@@ -530,9 +479,7 @@ export function ogunEkle(meal, iso = nutritionDate, { sessiz = false } = {}) {
   pushPersonalToCloud();
   logOlay("beslenme", "ogun", kayit.name, `${kayit.kcal} kcal • ${kayit.protein} g protein`);
   if (!sessiz) {
-    const uyari = getProfileGoal().pregnant ? gidaUyari(kayit) : "";
-    if (uyari) showToast(`⚠️ ${kayit.name}: ${uyari}.`, { type: "error", duration: 6500 });
-    else showToast(`✅ ${kayit.name} eklendi (${kayit.kcal} kcal, ${kayit.protein} g protein)`, { type: "success", duration: 3200 });
+    showToast(`✅ ${kayit.name} eklendi (${kayit.kcal} kcal, ${kayit.protein} g protein)`, { type: "success", duration: 3200 });
   }
   onAfterNutritionChange();
   return kayit;
@@ -596,8 +543,7 @@ export function ogunKutusuAl() {
   try { localStorage.setItem(KUTU_ANAHTAR, JSON.stringify(alinan.slice(-60))); } catch {}
   pushSharedToCloud();
   if (adlar.length) {
-    const uyari = getProfileGoal().pregnant ? adlar.map(m => gidaUyari(m)).find(Boolean) : "";
-    showToast(`👫 ${profileDisplayName(partnerProfileId())} senin için ekledi: ${adlar.map(m => m.name).join(", ")}${uyari ? `. ⚠️ ${uyari}` : ""}`, { type: uyari ? "error" : "success", duration: 5500 });
+    showToast(`👫 ${profileDisplayName(partnerProfileId())} senin için ekledi: ${adlar.map(m => m.name).join(", ")}`, { type: "success", duration: 5500 });
   }
   return adlar.length;
 }
@@ -996,12 +942,11 @@ function cesitNotu() {
 
 export function askDytMiaQuick(idx) {
   const pg = getProfileGoal();
-  const preg = getPregnancyInfo(pg);
-  const qs = preg.active ? [
-    `Şimdi ne yiyeyim? Bugün en çok eksik kalan vitamin ve minerallerimi, proteinimi tamamlayacak, kan şekerimi zıplatmayan 2 pratik Türk mutfağı seçeneği ver. ${cesitNotu()}`,
-    "Şu an tatlı veya atıştırmalık krizim var; gebelikte kan şekerini dengede tutacak 3 pratik ve lezzetli alternatif öner.",
-    "Gebelikte gıda güvenliği (peynirler, bitki çayları, balık/civa, şarküteri, kafein) konusunda en kritik 5 kuralı kısa hatırlat.",
-    "Demir, kalsiyum, folat ve Omega-3 takviyelerini / gıdalarını gün içinde hangi sırayla almalıyım ki emilimleri birbirini engellemesin?"
+  const qs = pg.hafif ? [
+    `Şimdi ne yiyeyim? Hazırlaması kolay, doyurucu 2 Türk mutfağı seçeneği ver. ${cesitNotu()}`,
+    "Canım tatlı ya da atıştırmalık çekiyor; lezzetli ve doyurucu 3 pratik seçenek öner.",
+    "Bugün mutfakta uzun kalmak istemiyorum: 15 dakikada hazır, sıcak ve besleyici 3 yemek öner.",
+    "Gün içinde suyu ve düzenli öğünü unutmamak için kolay bir düzen öner."
   ] : [
     `Şimdi ne yiyeyim? Kalan kalori ve protein açığımı, en çok eksik kalan vitaminlerimi kapatacak 2 pratik öğün öner. ${cesitNotu()}`,
     "Üst vücut ağırlık antrenmanı öncesi ve sonrası performans + kas koruması için nasıl beslenmeliyim?",
@@ -1036,18 +981,17 @@ export async function askDytMia(customQuestion = null) {
     const { day, totals } = getDayNutrition(iso);
     const nt = gunHedefi(iso);
     const pg = getProfileGoal();
-    const preg = getPregnancyInfo(pg);
     const latest = getLatestWeightRecord();
     const wk = getWeeklyAvgKcal();
     const mikro = mikroOzet(iso, kisiTuru(pg));
     const mealsTxt = (day.meals || []).map(m => `${m.name} (${m.kcal} kcal, ${m.protein}g P, ${m.carbs}g K, ${m.fat}g Y)`).join("; ") || "Henüz öğün girilmedi";
 
-    const persona = preg.active
-      ? `Sen Dyt. Mia — kanıta dayalı, sıcak ve pratik bir Perinatal / Gebelik Diyetisyenisin.
+    const persona = pg.hafif
+      ? `Sen Dyt. Mia — kanıta dayalı, sakin ve pratik bir diyetisyensin.
 KURALLAR:
-- Asla zayıflama diyeti veya kalori açığı önerme.
-- Kan şekeri dengesi (kompleks karb + protein/lif eşleştirmesi), yeterli protein (~95-110g), demir-kalsiyum emilim zamanlaması (demir + C vit beraber, kalsiyum ayrı), gıda güvenliği (pastörize süt/peynir, iyi pişmiş et/yumurta, düşük civalı balık, max 200mg kafein) konularında uzman gibi yanıt ver.
-- Gebelik durumu: ${preg.label}.`
+- Zayıflama diyeti, kalori açığı ya da kilo hedefi önerme; sayılarla baskı kurma.
+- Düzenli öğün, yeterli protein, lif, su ve hazırlaması kolay yemekler üzerinde dur.
+- Sağlıkla ilgili bir şikâyet yazılırsa kısa cevap ver ve doktoruna danışmasını söyle.`
       : `Sen Dyt. Mia — kanıta dayalı, sıcak ve pratik bir Spor & Vücut Kompozisyonu Diyetisyenisin.
 KURALLAR:
 - Yağ yakımı/recomp sırasında LBM (yağsız kas kütlesi) korumasını önceliklendir, yüksek proteinli ve Türk mutfağına uygun sürdürülebilir öneriler ver.
@@ -1063,8 +1007,8 @@ CANLI KULLANICI VERİLERİ (${iso}):
 - Bugün Alınan: ${totals.kcal} kcal | ${totals.protein}g P | ${totals.carbs}g K | ${totals.fat}g Y | ${(totals.waterMl / 1000).toFixed(2)}L Su
 - 7 Gün Ort. Kalori: ${wk ? `${wk.avg} kcal` : "Henüz yok"}
 - Bugünkü Öğünler: ${mealsTxt}
-- Vitamin/mineral, takviye dahil tahmin (alınan/gereken): ${mikro.metin}
-- En çok eksik kalan: ${mikro.eksik.join(", ") || "yok"}${preg.active ? ` | Kafein: ${mikro.kafein}/200 mg` : ""}
+- Vitamin/mineral, tahmin (alınan/gereken): ${mikro.metin}
+- En çok eksik kalan: ${mikro.eksik.join(", ") || "yok"}
 ${historyTxt ? `\nÖNCEKİ SOHBET:\n${historyTxt}` : ""}
 
 SORU: ${q}
@@ -1105,11 +1049,10 @@ function renderBeslenmeHtml() {
   const pct = (v, g) => Math.min(100, Math.round((v / (g || 1)) * 100));
   const favs = state.spor.nutrition.favorites || [];
   const pg = getProfileGoal();
-  const preg = getPregnancyInfo(pg);
   const latestW = getLatestWeightRecord();
   const remKcal = Math.round((t.kcal || 0) - (totals.kcal || 0));
-  const goalBadge = preg.active
-    ? `<span class="badge" style="background:rgba(244,63,94,0.18);color:#fda4af;border:1px solid rgba(244,63,94,0.35);">${preg.label}</span>`
+  const goalBadge = pg.hafif
+    ? `<span class="badge">🌿 Dengeli</span>`
     : (pg.targetWeightKg
         ? `<span class="badge" style="background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">🎯 Hedef: ${pg.targetWeightKg} kg${latestW?.kg ? ` (Şu an ${latestW.kg})` : ""}</span>`
         : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
@@ -1125,16 +1068,16 @@ function renderBeslenmeHtml() {
       </div>
       <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
         ${goalBadge}
-        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (preg.active ? `Hedefin ${Math.abs(remKcal)} kcal üstünde` : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
+        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (pg.hafif ? "" : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
       </div>
-      ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !preg.active ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
+      ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !pg.hafif ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
       ${gunHedefHtml(t, pg)}
       <div class="grid-4">
         <div class="macro-box">
           <div class="macro-lbl">Kalori</div>
           <div class="macro-val">${totals.kcal}</div>
           <div class="muted" style="font-size:10px;">/ ${t.kcal}</div>
-          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${preg.active ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${pg.hafif ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Protein</div>
@@ -1175,14 +1118,14 @@ function renderBeslenmeHtml() {
     </div>
 
     ${ogunGirisHtml(favs)}
-    ${ogunListeHtml(day, preg)}
+    ${ogunListeHtml(day)}
     ${mutfakHtml()}
     ${mikroKartHtml(nutritionDate, kisiTuru(pg))}
-    ${miaHtml(preg)}
+    ${miaHtml(pg.hafif)}
     ${cesitHtml()}`;
 }
 
-function miaHtml(preg) {
+function miaHtml(hafif) {
   const ctx = getCoachContextForDate(nutritionDate);
   scheduleNutritionCoachIfStale(nutritionDate);
   const c = readCoachCache()[`${ctx.profile}|${nutritionDate}`];
@@ -1191,22 +1134,22 @@ function miaHtml(preg) {
   const yorum = !hasData ? "" : (c ? `
       <div style="font-size:12.5px;line-height:1.5;margin-bottom:10px;">
         ${c.summary ? `<div>${escapeHtml(c.summary)}</div>` : ""}
-        ${c.focus ? `<div style="color:${ctx.isPreg ? "#fda4af" : "#c4b5fd"};">🎯 ${escapeHtml(c.focus)}</div>` : ""}
+        ${c.focus ? `<div style="color:#c4b5fd;">🎯 ${escapeHtml(c.focus)}</div>` : ""}
         ${c.nextMeal ? `<div style="margin-top:5px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.05);">🍽️ <b>Sıradaki:</b> ${escapeHtml(c.nextMeal)}</div>` : ""}
       </div>` : `<div class="muted" style="font-size:12px;margin-bottom:8px;">⏳ Bugünkü öğünlerin değerlendiriliyor...</div>`);
   return `
-    <div class="card" style="border-color:${preg.active ? "rgba(244,114,182,0.4)" : "rgba(16,185,129,0.38)"};background:${preg.active ? "rgba(244,114,182,0.06)" : "rgba(16,185,129,0.05)"};">
+    <div class="card" style="border-color:rgba(16,185,129,0.38);background:rgba(16,185,129,0.05);">
       <div class="row" style="margin-bottom:6px;">
         <div>
-          <div style="font-weight:700;font-size:14px;">🥗 Dyt. Mia <span class="badge" style="font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;">${preg.active ? "Gebelik Diyetisyeni" : "Spor Diyetisyeni"}</span></div>
+          <div style="font-weight:700;font-size:14px;">🥗 Dyt. Mia <span class="badge" style="font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;">${hafif ? "Diyetisyen" : "Spor Diyetisyeni"}</span></div>
         </div>
         <div style="display:flex;gap:5px;">${hasData ? `<button class="btn btn-xs btn-ghost" onclick="refreshNutritionCoach(true)" ${coachAiBusy ? "disabled" : ""} title="Yorumu yenile">${coachAiBusy ? "⏳" : "🔄"}</button>` : ""}
         ${ensureMiaChat().length ? `<button class="btn btn-xs btn-ghost" onclick="clearDytMiaChat()" title="Sohbeti temizle">🗑️</button>` : ""}</div>
       </div>
       ${yorum}
       <div class="chip-row" style="margin-bottom:8px;gap:5px;">
-        ${(preg.active
-          ? ["🍽️ Ne yesem?", "🍫 Tatlı Krizi", "🧀 Gıda Güvenliği", "🩸 Demir & Kalsiyum"]
+        ${(hafif
+          ? ["🍽️ Ne yesem?", "🍫 Atıştırmalık", "⏱️ Hızlı yemek", "💧 Su ve düzen"]
           : ["🍽️ Ne yesem?", "🏋️ Antrenman Öğünü", "🍽️ Dışarıda Seçim", "💧 Su & Tuz"]
         ).map((lbl, i) => `<button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:4px 8px;" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMiaQuick(${i})">${lbl}</button>`).join("")}
       </div>
@@ -1221,7 +1164,7 @@ function miaHtml(preg) {
           ${dytMiaBusy ? `<div class="muted" style="font-size:11.5px;padding:4px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : ""}
         </div>` : (dytMiaBusy ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : "")}
       <div class="row" style="gap:6px;">
-        <input id="dytMiaInput" type="text" placeholder="${preg.active ? "Dyt. Mia'ya sor (örn. akşam ne yiyeyim, bu peynir güvenli mi?)" : "Dyt. Mia'ya sor (örn. kalan proteini nasıl kapatayım?)"}" style="margin:0;flex:1;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();askDytMia();}" />
+        <input id="dytMiaInput" type="text" placeholder="${hafif ? "Dyt. Mia'ya sor (örn. akşam ne yiyeyim?)" : "Dyt. Mia'ya sor (örn. kalan proteini nasıl kapatayım?)"}" style="margin:0;flex:1;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();askDytMia();}" />
         <button class="btn btn-sm btn-green" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMia()">${dytMiaBusy ? "..." : "Sor"}</button>
       </div>
     </div>`;
@@ -1300,18 +1243,16 @@ function paylasHtml(m) {
   </div>`;
 }
 
-function ogunListeHtml(day, preg) {
+function ogunListeHtml(day) {
   return `
     <div class="card">
       <div style="font-weight:700;margin-bottom:6px;">${nutritionDate === todayISO() ? "Bugünün öğünleri" : "O günün öğünleri"} (${(day.meals || []).length})</div>
       ${(day.meals || []).length ? day.meals.map(m => {
         const portion = detectMealPortion(m);
-        const uyari = preg.active ? gidaUyari(m) : "";
         return `
         <div class="list-item" style="display:block;">
           <div style="font-weight:600;font-size:14px;">${escapeHtml(m.name)} <span class="muted" style="font-weight:400;">${m.time || ""}</span></div>
           <div class="muted" style="margin-top:2px;"><b>${m.kcal} kcal</b> • P: ${m.protein}g • K: ${m.carbs}g • Y: ${m.fat}g</div>
-          ${uyari ? `<div style="font-size:11.5px;margin-top:3px;color:#fcd34d;">⚠️ ${uyari}</div>` : ""}
           <div class="row" style="margin-top:6px;gap:6px;">
             ${portion ? `
               <div style="display:inline-flex;align-items:center;gap:2px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);border-radius:999px;padding:2px 3px;">

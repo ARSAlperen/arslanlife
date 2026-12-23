@@ -1,9 +1,9 @@
-// Akış'ın ekranları: dergi kapağı, deste, sohbet, tavşan deliği, merak haritası, oğlumuza gazete. Kaydırmalı okuma (sinema) akis.js içindedir.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.45.0";
-import { kedi } from "./ev-cizim.js?v=8.45.0";
-import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=8.45.0";
-import * as S from "./akis-sayi.js?v=8.45.0";
+// Akış'ın ekranları: dergi kapağı, deste, sohbet, tavşan deliği, merak haritası. Kaydırmalı okuma (sinema) akis.js içindedir.
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.46.0";
+import { kedi } from "./ev-cizim.js?v=8.46.0";
+import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=8.46.0";
+import * as S from "./akis-sayi.js?v=8.46.0";
 
 // akis.js doldurur: kart(id), liste(), tat(kart, puan), gordum(id), sakla(id), sakliMi(id), paylas(id), detay(id), konu(metin), git(ekran), ciz(), eslesen()
 let api = {};
@@ -12,8 +12,8 @@ const es = () => profileDisplayName(partnerProfileId());
 const ben = () => state.config?.profile || "alperen";
 const el = (id) => document.getElementById(id);
 const gunSozu = (t) => new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }).replace(/^(\S+ \S+) (\S+)$/, "$1 $2");
-const RENK = { turkiye: "#b3261e", dunya: "#1d4f91", ekonomi: "#1f6f5c", teknoloji: "#0e7490", bilim: "#4c3a9e", tarih: "#9a5b13", spor: "#2c7a34", ilginc: "#8a2f6b", bebek: "#c2417c" };
-const AD = { turkiye: "Türkiye", dunya: "Dünya", ekonomi: "Ekonomi", teknoloji: "Teknoloji", bilim: "Bilim", tarih: "Tarih", spor: "Spor", ilginc: "İlginç", bebek: "Bebek" };
+const RENK = { turkiye: "#b3261e", dunya: "#1d4f91", ekonomi: "#1f6f5c", teknoloji: "#0e7490", bilim: "#4c3a9e", tarih: "#9a5b13", spor: "#2c7a34", ilginc: "#8a2f6b" };
+const AD = { turkiye: "Türkiye", dunya: "Dünya", ekonomi: "Ekonomi", teknoloji: "Teknoloji", bilim: "Bilim", tarih: "Tarih", spor: "Spor", ilginc: "İlginç" };
 export const turAdi = (k) => AD[k] || "İlginç";
 export const turRengi = (k) => RENK[k] || RENK.ilginc;
 const gorsel = (c, sinif) => `<div class="${sinif}" style="background:${turRengi(c.category)}">${c.image ? `<img src="${e(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`;
@@ -62,7 +62,6 @@ export function dergiCiz() {
       <button onclick="akisGit('deste')"><b>Deste</b><span>Kartları sağa sola at, zevkini öğrensin</span></button>
       <button onclick="akisGit('sohbet')"><b>Sohbet</b><span>JARVIS anlatsın, sen araya gir</span></button>
       <button onclick="akisGit('harita')"><b>Merak zinciri</b><span>${S.akisAlan().okunan.length} okumanın haritası</span></button>
-      <button onclick="akisGit('gazete')"><b>Oğlumuza gazete</b><span>${S.gazeteler().length ? `${S.gazeteler().length} sayı saklandı` : "İlk sayı pazar akşamı"}</span></button>
       ${ekKapilar()}
       <button class="genis" onclick="akisTumu()"><b>Bütün akış</b><span>${api.liste().length} haber ve bilgi kartı</span></button>
     </nav>
@@ -253,21 +252,8 @@ export function haritaCiz() {
 }
 export function akisDugum(id) { secili = secili === id ? "" : id; api.ciz(); }
 
-// ---- oğlumuza gazete ----
-let gz = 0;
-export function gazeteCiz() {
-  const l = S.gazeteler(), g = l[gz = Math.min(gz, Math.max(0, l.length - 1))];
-  if (!g) return `<div class="ak-gazete">${ust("Oğlumuza gazete")}<p class="ak-bos">Her pazar akşamı, o hafta okuduklarından oğlunuz için bir sayfa hazırlanır. En az beş yazı okumuş olman yeterli.</p></div>`;
-  const n = g.notlar || {}, b = n[ben()], p = n[partnerProfileId()];
-  return `<div class="ak-gazete" id="akKaydir">${ust("Oğlumuza gazete")}<article><small>${new Date(`${g.hafta}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })} haftası, sayı ${l.length - gz}</small><h1>${e(g.manset)}</h1><p class="giris">${e(g.giris)}</p>${g.haberler.map(x => `<h4>${e(x.b)}</h4><p>${e(x.m)}</p>`).join("")}${g.soru ? `<p class="soru">${e(g.soru)}</p>` : ""}${p ? `<p class="not"><b>${e(es())}:</b> ${e(p.m)}</p>` : ""}
-    <label>Senin notun<textarea id="akGazeteNot" rows="3" maxlength="400" placeholder="Ona bir cümle bırak">${e(b?.m || "")}</textarea></label><button onclick="akisGazeteNot('${g.id}')">Notu sakla</button></article>
-    <div class="ak-cevir">${gz < l.length - 1 ? `<button onclick="akisGazete(1)">← Önceki hafta</button>` : "<span></span>"}${gz ? `<button onclick="akisGazete(-1)">Sonraki hafta →</button>` : ""}</div></div>`;
-}
-export function akisGazete(n) { gz = Math.max(0, gz + n); api.ciz(); }
-export function akisGazeteNot(id) { const m = (el("akGazeteNot")?.value || "").trim(); if (m) { S.gazeteNot(id, m); showToast("Notun gazeteye eklendi."); api.ciz(); } }
-
-export const EKRAN = { dergi: [dergiCiz], deste: [desteCiz, desteKur], sohbet: [sohbetCiz, sohbetKur], tavsan: [tavsanCiz], harita: [haritaCiz], gazete: [gazeteCiz], ...EK_EKRAN };
-export function ekranSifirla(ad) { if (ad === "deste") deste = null; if (ad === "sohbet") sohbet = null; if (ad === "gazete") gz = 0; }
+export const EKRAN = { dergi: [dergiCiz], deste: [desteCiz, desteKur], sohbet: [sohbetCiz, sohbetKur], tavsan: [tavsanCiz], harita: [haritaCiz], ...EK_EKRAN };
+export function ekranSifirla(ad) { if (ad === "deste") deste = null; if (ad === "sohbet") sohbet = null; }
 // Ana ekrandaki kutunun alt yazısı
 export function akisKutuSozu() {
   if (S.devamlar().length) return "Devamı geldi";

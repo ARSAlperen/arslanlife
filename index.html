@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.45.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.46.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -124,14 +124,6 @@
           <button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openZamanCizgisi()">🕒 Zaman çizgisi</button>
         </div>
 
-        <!-- ZEYNEP'TE ÜSTTE, ALPEREN'DE ALTTA KONUMLANAN ORTAK GEBELİK BANDI -->
-        <div id="homePregnancyStrip" style="margin-bottom:10px;padding:9px 11px;border-radius:12px;background:rgba(244,63,94,0.11);border:1px solid rgba(244,63,94,0.26);cursor:pointer;" onclick="openApp('gebelik')">
-          <div class="row" style="gap:6px;">
-            <span style="font-size:12.5px;font-weight:600;color:#fda4af;" id="homePregnancyText">🤰 Gebelik</span>
-            <span class="badge" id="homePregnancyBadge" style="background:rgba(244,63,94,0.22);color:#fda4af;font-size:10px;">2. Trim.</span>
-          </div>
-        </div>
-
         <!-- ANTRENMAN BLOĞU (ALPEREN'DE AÇIK, ZEYNEP'TE GİZLİ) -->
         <div id="homeWorkoutSection" style="margin-bottom:10px;">
           <div class="row" style="margin-bottom:5px;">
@@ -189,10 +181,6 @@
         <div id="hubTile-jarvis" class="hub-tile-compact" onclick="openApp('jarvis')" style="border-color:rgba(56,189,248,0.48);background:linear-gradient(145deg,rgba(14,165,233,0.16),rgba(124,58,237,0.12));">
           <div class="tile-icon" style="background:rgba(56,189,248,0.24);">🤖</div>
           <div class="tile-title">JARVIS</div>
-        </div>
-        <div id="hubTile-gebelik" class="hub-tile-compact" onclick="openApp('gebelik')" style="border-color:rgba(244,63,94,0.32);">
-          <div class="tile-icon" style="background:rgba(244,63,94,0.2);">🤰</div>
-          <div class="tile-title">Gebelik</div>
         </div>
         <div id="hubTile-spor" class="hub-tile-compact" onclick="openApp('spor')">
           <div class="tile-icon" style="background:rgba(59,130,246,0.2);">🏋️‍♂️</div>
@@ -406,15 +394,6 @@
       <div id="ps5-content"></div>
     </div>
 
-    <!-- GEBELİK & BEBEK APP (ORTAK) -->
-    <div id="view-gebelik" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" id="gebelikTab-gelisim" onclick="setGebelikTab('gelisim')">👶 Bugün</button>
-        <button class="tab-btn" id="gebelikTab-kontrol" onclick="setGebelikTab('kontrol')">🩺 Doktor</button>
-        <button class="tab-btn" id="gebelikTab-hazirlik" onclick="setGebelikTab('hazirlik')">🎒 Hazırlık</button>
-      </div>
-      <div id="gebelik-content"></div>
-    </div>
   </div>
 
   <!-- TOAST BAR & CUSTOMIZABLE BOTTOM NAV -->
@@ -480,7 +459,7 @@
       <div class="row" style="margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:18px;font-weight:700;">Ayarlar</span>
-          <span id="appVersionBadge" class="badge">v8.45.0 (23 Ara 07:33 — Günün oyunları: her gün gizemin yanında dört oyun, haftalık puan)</span>
+          <span id="appVersionBadge" class="badge">v8.46.0 (23 Ara 10:14 — Sadeleştirme ve bakım)</span>
         </div>
         <button class="icon-btn" onclick="closeSettings()">Kapat</button>
       </div>
@@ -760,13 +739,12 @@
       <div class="section-box" style="border-color:rgba(16,185,129,0.28);">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🎯 Kişisel Hedef & Kalori Hesaplayıcı</div>
         <div class="grid-2" style="gap:8px;margin-bottom:8px;">
-          <div>
+          <div id="tGoalTypeWrap">
             <div class="muted">Hedefin</div>
             <select id="tGoalType" onchange="onTargetProfileFormChange()">
               <option value="cut">🔥 Kilo Ver (Yağ Yakımı)</option>
               <option value="maintain">⚖️ Koru / Recomp</option>
               <option value="bulk">💪 Kas Kazanımı</option>
-              <option value="pregnancy">🤰 Gebelik Modu</option>
             </select>
           </div>
           <div>
@@ -791,23 +769,9 @@
         </div>
 
         <label class="row" style="gap:8px;margin-bottom:8px;cursor:pointer;justify-content:flex-start;">
-          <input id="tPregnant" type="checkbox" style="width:auto;margin:0;" onchange="onTargetProfileFormChange()" />
-          <span style="font-size:12.5px;font-weight:600;color:#fda4af;">🤰 Gebelik Takibi Aktif (Trimester ek kalorisi dahil)</span>
+          <input id="tHafif" type="checkbox" style="width:auto;margin:0;" onchange="onTargetProfileFormChange()" />
+          <span style="font-size:12.5px;font-weight:600;">🌿 Hafif düzen: kilo hedefi ve kalori kısıtlaması yok</span>
         </label>
-
-        <div id="tPregnancyFields" class="hidden" style="background:rgba(244,63,94,0.09);border:1px solid rgba(244,63,94,0.25);border-radius:12px;padding:8px 10px;margin-bottom:8px;">
-          <div class="grid-2" style="gap:8px;">
-            <div>
-              <div class="muted">Gebelik Haftası</div>
-              <div style="font-weight:700;padding:6px 0;"><span id="tPregWeeks"></span> <span class="muted" style="font-weight:400;font-size:11px;">Gebelik'ten değişir</span></div>
-            </div>
-            <div>
-              <div class="muted">Gebelik Öncesi Kilo</div>
-              <input id="tPrePregKg" type="number" step="0.1" placeholder="isteğe bağlı" style="margin:0;" oninput="onTargetProfileFormChange()" />
-            </div>
-          </div>
-          <div id="tPregInfoHint" class="muted" style="font-size:11px;margin-top:6px;line-height:1.45;"></div>
-        </div>
 
         <label class="row" style="gap:8px;margin-bottom:8px;cursor:pointer;justify-content:flex-start;">
           <input id="tAutoWeight" type="checkbox" style="width:auto;margin:0;" />
@@ -1105,7 +1069,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.45.0" : "./js/app.js?v=8.45.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.46.0" : "./js/app.js?v=8.46.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1116,7 +1080,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.45.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.46.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

@@ -1,14 +1,14 @@
 // Ev grubu: cihazlar, kedi ve bitkiler bir sohbet grubundadır. Sözler gerçek veriye dayanır; veri eskiyse bunu kendileri söyler.
 // Gruba yazınca ilgili olan cevap verir, iş gerekiyorsa JARVIS'in onay düğmesi çıkar (cihaz kendi başına çalışmaz).
 // shared.evSohbet [{ id, updatedAt, gun, kim, metin }], son 60 söz.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.45.0";
-import { evVerisi, smartHomeYasi } from "./ev.js?v=8.45.0";
-import { getPlantAlerts, activePlants } from "./bitki.js?v=8.45.0";
-import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.45.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.46.0";
+import { evVerisi, smartHomeYasi } from "./ev.js?v=8.46.0";
+import { getPlantAlerts, activePlants } from "./bitki.js?v=8.46.0";
+import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=8.46.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -119,7 +119,7 @@ export async function evDedikodu() {
 ÜYELER:
 ${kimler()}
 BUGÜNÜN GERÇEK DURUMU (yalnız veri): ${s.map(x => `${x.ad || KIM[x.kim]?.ad}: ${x.metin}`).join(" | ")}
-4-5 kısa mesajlık komik bir konuşma yaz, biri diğerine cevap versin. Sayı ve olay uydurma, ev sahiplerini kırma, sağlık ve gebelikten söz etme.
+4-5 kısa mesajlık komik bir konuşma yaz, biri diğerine cevap versin. Sayı ve olay uydurma, ev sahiplerini kırma, sağlıktan söz etme.
 SADECE JSON: {"sozler":[{"kim":"roborock ya da bitki:Ad","metin":"en çok 18 kelime"}]}`, true, { fast: true, maxOutputTokens: 900, temperature: 1.1 }));
     const l = (Array.isArray(r?.sozler) ? r.sozler : []).filter(x => x?.metin && (KIM[x.kim] || String(x.kim).startsWith("bitki:"))).slice(0, 5);
     if (l.length > 1 && !sohbet().some(x => x.gun === todayISO() && KIM[x.kim])) sozYaz(l.map(x => ({ kim: kisa(x.kim, 50), metin: x.metin })));

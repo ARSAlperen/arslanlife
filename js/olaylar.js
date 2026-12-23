@@ -2,12 +2,13 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.45.0";
-import { getCloudHandles } from "./firebase.js?v=8.45.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.46.0";
+import { getCloudHandles } from "./firebase.js?v=8.46.0";
+import { konuMu } from "./suzgec.js?v=8.46.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
-  spor: "🏋️", beslenme: "🥗", liste: "✅", ev: "🏠", gebelik: "🤰", film: "🎬", muzik: "🎵",
+  spor: "🏋️", beslenme: "🥗", liste: "✅", ev: "🏠", film: "🎬", muzik: "🎵",
   kitap: "📚", seyahat: "✈️", etkinlik: "🎟️", jarvis: "🤖", akis: "⚡", mekan: "📍", ilac: "💊", diger: "•"
 };
 let gonderiliyor = false;
@@ -70,7 +71,7 @@ export async function flushOlaylar() {
 }
 
 export async function olaylariGetir(adet = 150) {
-  const yerel = (state.olaylar || []).map(o => ({ ...o }));
+  const gorunur = (o) => o.modul !== "gebelik" && !konuMu(`${o.baslik} | ${o.ayrinti}`), yerel = (state.olaylar || []).filter(gorunur).map(o => ({ ...o }));
   const h = getCloudHandles();
   if (!h) return yerel;
   try {
@@ -79,7 +80,7 @@ export async function olaylariGetir(adet = 150) {
     const harita = new Map();
     snap.forEach(d => harita.set(d.id, { id: d.id, ...d.data(), synced: true }));
     yerel.forEach(o => { if (!harita.has(o.id)) harita.set(o.id, o); });
-    return Array.from(harita.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, adet);
+    return Array.from(harita.values()).filter(gorunur).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, adet);
   } catch (e) {
     console.warn("Olaylar okunamadı, yerel liste gösteriliyor:", e?.code || e?.message || e);
     return yerel.sort((a, b) => (b.ts || 0) - (a.ts || 0));

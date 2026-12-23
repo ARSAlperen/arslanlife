@@ -68,3 +68,7 @@ yol haritası maddelerinin durumu, yeni bilinen sorunlar. Bu belge iki AI arası
 - Gemini ücretsiz katmanına giden içerik Google tarafından kullanılabilir: ham sağlık verisi
   (tahlil, ilaç, kilo geçmişi) değil, gerektiği kadar özet gönder.
 - Veri modeli değişikliği yapan her iş, eski veriyi taşıyan (migrate) kod ve geri dönüş yolu içermeli.
+
+## Kaldırılanlar geri gelmez
+
+- `js/suzgec.js` ve `scripts/suzgec.py` dosyalarını silme, gevşetme. v8.46.0'da kaldırılan modülleri geri ekleme, benzerini önerme.

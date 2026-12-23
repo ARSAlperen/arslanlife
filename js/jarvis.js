@@ -1,15 +1,15 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.45.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.45.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.45.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.45.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.45.0";
-import { internetteAra } from "./internet.js?v=8.45.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.45.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.45.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.46.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.46.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.46.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.46.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.46.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.46.0";
+import { internetteAra } from "./internet.js?v=8.46.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.46.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.46.0";
 
 let mesgul = false;
 let taslak = "";
@@ -153,7 +153,7 @@ KURALLAR:
 - İnternetten bakmak için internette_ara yaz, "yanit" boş kalsın: sonuç gelince sana yeniden sorulacak. Aramanın sonucuna bağlı işi (takvime ekleme gibi) o zaman yaz, şimdi yazma. "Yapamadim" yazma.
 - Uzmanlık isteyen soruyu "uzmana_sor" ile ekibine ilet; "yanit" o zaman boş kalsın. Bilgide cevabı olan basit soruyu kendin cevapla, aynı soruyu iki uzmana sorma.
 - Kişi kendisi hakkında kalıcı bir şey söylerse (sevdiği, sevmediği, alışkanlığı, düzeni) ve hafızada yoksa "hatirla" işini ekle. Geçici şeyleri ekleme.
-- Gebelik ve sağlıkta kesin hüküm verme; riskli bir durumda doktora sormasını söyle.
+- Sağlıkta kesin hüküm verme; riskli bir durumda doktora sormasını söyle.
 - Fotoğraf gelirse: fiş harcama_ekle (toplam tutar, dükkan adı), yemek yemek_ekle, davetiye ya da bilet etkinlik_ekle, ilaç kutusu ilac_ekle, el yazısı liste alisveris_ekle ya da gorev_ekle. Okuyamadığın tutarı ve tarihi uydurma, sor.
 ${paylasim ? PAYLAS_KURAL : PLAN.test(metin) ? PLAN_KURAL : ""}
 

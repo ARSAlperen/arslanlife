@@ -1,22 +1,22 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.45.0";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.45.0";
-import { rutinler } from "./jarvis-ekip.js?v=8.45.0";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.45.0";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.45.0";
-import { randevuHtml } from "./randevu.js?v=8.45.0";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.45.0";
-import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.45.0";
-import { fisiltiHtml } from "./fisilti.js?v=8.45.0";
-import { maceraHtml } from "./macera.js?v=8.45.0";
-import { yerHtml, yerKaydet } from "./yer.js?v=8.45.0";
-import { gelecekVeri } from "./dedektif.js?v=8.45.0";
-import { callGemini } from "./gemini.js?v=8.45.0";
-import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.45.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.46.0";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.46.0";
+import { rutinler } from "./jarvis-ekip.js?v=8.46.0";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.46.0";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.46.0";
+import { randevuHtml } from "./randevu.js?v=8.46.0";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.46.0";
+import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.46.0";
+import { fisiltiHtml } from "./fisilti.js?v=8.46.0";
+import { maceraHtml } from "./macera.js?v=8.46.0";
+import { yerHtml, yerKaydet } from "./yer.js?v=8.46.0";
+import { gelecekVeri } from "./dedektif.js?v=8.46.0";
+import { callGemini } from "./gemini.js?v=8.46.0";
+import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.46.0";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.46.0";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -134,7 +134,7 @@ function gelecekHtml(j) {
 }
 export async function jarvisGelecek() {
   if (gelecekMesgul) return;
-  const j = ensureJarvisState(), v = gelecekVeri(), veri = [...v.l, ...(j.hedefler || []).filter(h => !(v.gebe && ["kilo", "yag"].includes(h.olcu))).map(h => `Hedef: ${hedefSozu(h)}`), ...(v.kilo ? [`Şu anki kilo ${v.kilo}`] : [])];
+  const j = ensureJarvisState(), v = gelecekVeri(), veri = [...v.l, ...(j.hedefler || []).filter(h => !(v.hafif && ["kilo", "yag"].includes(h.olcu))).map(h => `Hedef: ${hedefSozu(h)}`), ...(v.kilo ? [`Şu anki kilo ${v.kilo}`] : [])];
   if (v.l.length + (j.hedefler || []).length < 2) { showToast("Bunun için biraz daha kayıt ya da en az iki hedef gerekiyor."); return; }
   gelecekMesgul = true;
   renderJarvis();
@@ -142,7 +142,7 @@ export async function jarvisGelecek() {
     const ad = profileDisplayName(), t = await callGemini(`Sen ${ad} adlı kişinin 6 AY SONRAKİ halisin ve bugünkü haline kısa bir mesaj yazıyorsun. Üslup: ${huyMetni(12)}
 BUGÜNKÜ GİDİŞAT (yalnız veri):
 ${veri.join("\n")}
-KURALLAR: Türkçe, 4-6 cümle, birinci ağızdan, içten. Yalnız bu verideki sayıları kullan, yeni sayı ve olay uydurma. İyi giden bir şeyi, aksayan bir şeyi ve bu hafta değiştirilecek TEK küçük adımı söyle. Korkutma, suçlama, bedenle alay etme. Sağlık vaadi verme.${v.gebe ? " Kilodan, kaloriden, gebelikten ve bebekten söz etme." : ""} Başlık ve yıldız kullanma.`, false, { fast: true, maxOutputTokens: 700 });
+KURALLAR: Türkçe, 4-6 cümle, birinci ağızdan, içten. Yalnız bu verideki sayıları kullan, yeni sayı ve olay uydurma. İyi giden bir şeyi, aksayan bir şeyi ve bu hafta değiştirilecek TEK küçük adımı söyle. Korkutma, suçlama, bedenle alay etme. Sağlık vaadi verme.${v.hafif ? " Kilodan ve kaloriden söz etme." : ""} Başlık ve yıldız kullanma.`, false, { fast: true, maxOutputTokens: 700 });
     const metin = String(t || "").replace(/\*/g, "").trim().slice(0, 1200);
     if (!metin) throw new Error("boş");
     ensureJarvisState().gelecek = { tarih: todayISO(), metin, imza: v.imza };
@@ -154,7 +154,7 @@ KURALLAR: Türkçe, 4-6 cümle, birinci ağızdan, içten. Yalnız bu verideki s
 
 function projeHtml() {
   return `<b>🏗️ Projeler</b>${projeler().map(p => { const d = projeDurumu(p); return `<details class="jv-proje"><summary>${escapeHtml(projeSozu(p))}<div class="jv-cubuk"><i style="width:${d.yuzde}%;${d.geciken ? "background:#f59e0b;" : ""}"></i></div></summary>
-    ${d.adim.map(a => `<div class="jv-not ${a.bitti ? "geri" : ""}"><span>${a.bitti ? "✅" : a.gun < todayISO() ? "⚠️" : "▫️"} ${escapeHtml(a.ad)}</span><small class="muted">${new Date(`${a.gun}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}, ${escapeHtml(a.kime || "İkimiz")}</small></div>`).join("")}</details>`; }).join("") || `<div class="muted" style="margin-top:6px;">Büyük işi anlat, adımlara ben böleyim: “Bebek odasını şubat sonuna kadar hazırlayalım”. Adımlar ikinizin görev listesine düşer.</div>`}`;
+    ${d.adim.map(a => `<div class="jv-not ${a.bitti ? "geri" : ""}"><span>${a.bitti ? "✅" : a.gun < todayISO() ? "⚠️" : "▫️"} ${escapeHtml(a.ad)}</span><small class="muted">${new Date(`${a.gun}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}, ${escapeHtml(a.kime || "İkimiz")}</small></div>`).join("")}</details>`; }).join("") || `<div class="muted" style="margin-top:6px;">Büyük işi anlat, adımlara ben böleyim: “Çalışma odasını şubat sonuna kadar yenileyelim”. Adımlar ikinizin görev listesine düşer.</div>`}`;
 }
 
 function kisiHtml() {
@@ -334,7 +334,7 @@ function brifingHtml() {
     ${brifingOlur() ? "" : `<div class="muted" style="margin-top:6px;">Bildirim için Ayarlar'da ntfy kanalı yazılı ve bildirimler açık olmalı.</div>`}
     ${satir("sabah", "☀️ Sabah")}${satir("aksam", "🌙 Akşam")}
     <div style="margin-top:12px;"><b>Kendiliğinden uyarılar</b> <span class="muted">günde en çok 3</span></div>
-    <div class="chip-wrap" style="margin-top:6px;">${Object.entries(UYARI_TUR).filter(([k]) => k !== "takviye" || state.config.profile === "zeynep").map(([k, ad]) => `<button class="chip ${state.jarvis.uyariKapali?.[k] ? "" : "active-cyan"}" onclick="jarvisUyariAyar('${k}')">${ad}</button>`).join("")}</div>
+    <div class="chip-wrap" style="margin-top:6px;">${Object.entries(UYARI_TUR).map(([k, ad]) => `<button class="chip ${state.jarvis.uyariKapali?.[k] ? "" : "active-cyan"}" onclick="jarvisUyariAyar('${k}')">${ad}</button>`).join("")}</div>
     ${(state.jarvis.hatirlatma || []).length ? `<b>Hatırlatmalar</b>${state.jarvis.hatirlatma.map(h => `<div class="jv-not"><span>${escapeHtml(h.metin)}<br /><small class="muted">${h.tekrar ? TEKRAR[h.tekrar] : h.tarih.split("-").reverse().join(".")} ${h.saat}</small></span><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisHatirlatmaSil(${h.id})">🗑️</button></div>`).join("")}` : ""}
     <div class="muted" style="margin-top:10px;">Brifing şimdi gelse böyle olurdu:</div>
     <div class="jv-ornek"><b>${escapeHtml(o.baslik)}</b>\n${escapeHtml(o.metin)}</div>`;

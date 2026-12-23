@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import firestore_erisim
+from suzgec import kart_mi, konu_mu
 
 OUTPUT_PATH = os.path.join("data", "ankara-events.json")
 DEFAULT_KEYWORDS = [
@@ -70,7 +71,7 @@ def fetch_google_news_rss(keyword, sessiz=False):
             title = (item.findtext("title") or "").strip()
             link = (item.findtext("link") or "").strip()
             pub = (item.findtext("pubDate") or "").strip()
-            if not title or not link:
+            if not title or not link or konu_mu(title):
                 continue
             eid = hashlib.md5(f"{title}|{link}".encode("utf-8")).hexdigest()[:12]
             items.append({

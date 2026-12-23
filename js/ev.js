@@ -1,13 +1,13 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.45.0";
-import { evKancasi } from "./akilliev.js?v=8.45.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.46.0";
+import { evKancasi } from "./akilliev.js?v=8.46.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.45.0";
-import { sendNtfy } from "./notify.js?v=8.45.0";
-import { logOlay } from "./olaylar.js?v=8.45.0";
+} from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.46.0";
+import { sendNtfy } from "./notify.js?v=8.46.0";
+import { logOlay } from "./olaylar.js?v=8.46.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -1342,4 +1342,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.45.0";
+export * from "./akilliev.js?v=8.46.0";

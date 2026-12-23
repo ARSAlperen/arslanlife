@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.45.0";
-import { getProfileGoal, getPregnancyInfo, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.45.0";
-import { haftaMikro, mikroEksikleri, gidaUyari, katla } from "./mikro.js?v=8.45.0";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.46.0";
+import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.46.0";
+import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=8.46.0";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.46.0";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -42,19 +42,18 @@ function kisi(p) {
   const kendi = p === ben();
   const es = kendi ? null : (state.partnerBeslenme || {});
   const pg = kendi ? getProfileGoal() : getProfileGoal(p, es.profileGoal);
-  const tur = pg.pregnant ? "gebe" : (pg.gender === "female" ? "kadin" : "erkek");
-  const h = kendi ? gunHedefi(todayISO()) : (es.targets || (p === "zeynep" ? { kcal: 2100, protein: 95 } : { kcal: 2300, protein: 160 }));
+  const tur = pg.gender === "female" ? "kadin" : "erkek";
+  const h = kendi ? gunHedefi(todayISO()) : (es.targets || (p === "zeynep" ? { kcal: 2000, protein: 80 } : { kcal: 2300, protein: 160 }));
   const hafta = haftaMikro(tur, kendi ? undefined : (es.days || {}));
-  return { p, ad: profileDisplayName(p), tur, pg, kcal: h.kcal, protein: h.protein, eksik: hafta ? mikroEksikleri(hafta, tur).slice(0, 4) : [], hafta: pg.pregnant ? getPregnancyInfo(pg).weeks : 0 };
+  return { p, ad: profileDisplayName(p), tur, pg, kcal: h.kcal, protein: h.protein, eksik: hafta ? mikroEksikleri(hafta, tur).slice(0, 4) : [] };
 }
 
-const GEBE_KURAL = "Zeynep hamile: çiğ/az pişmiş et, balık ve yumurta, pastörize olmayan ya da küflü peynir, soğuk şarküteri, füme ürün, ciğer, kılıç balığı, alkol YOK. Zeynep'e kalori kısıtlaması önerme.";
 function kisiMetni() {
   return KISILER.map(p => {
     const k = kisi(p);
-    const amac = k.tur === "gebe" ? `${k.hafta}. haftada hamile` : ({ cut: "yağ yakarken kasını korumak istiyor", bulk: "kas kazanmak istiyor" }[k.pg.goalType] || "kilosunu korumak istiyor");
+    const amac = k.pg.hafif ? "dengeli ve doyurucu yemek istiyor, kalori kısıtlaması yok" : ({ cut: "yağ yakarken kasını korumak istiyor", bulk: "kas kazanmak istiyor" }[k.pg.goalType] || "kilosunu korumak istiyor");
     return `- ${k.ad}: ${amac}, günlük ${k.kcal} kcal, ${k.protein} g protein${k.eksik.length ? `, son günlerde az aldığı: ${k.eksik.join(", ")}` : ""}.`;
-  }).join("\n") + (kisi("zeynep").tur === "gebe" ? `\n${GEBE_KURAL}` : "");
+  }).join("\n");
 }
 
 const KISI_ORNEK = `"alperen":{"porsiyon":"1,5 tabak","kcal":720,"protein":48,"karb":70,"yag":24},"zeynep":{"porsiyon":"1 tabak","kcal":520,"protein":32,"karb":55,"yag":18}`;
@@ -191,7 +190,7 @@ export function tarifGetir(kaynak, id) {
   const y = kaynak === "dolap" ? dolap?.yemekler.find(o => o.id === id) : planYemek(id);
   if (!y || y.tarif) return;
   return calistir(id, "Tarif yazılıyor...", async () => {
-    const ham = await callGemini([{ text: `"${y.ad}" için iki kişilik kısa tarif yaz. Malzemeler: ${y.malzeme.map(m => `${m.ad} ${m.miktar}`.trim()).join(", ")}.${kisi("zeynep").tur === "gebe" ? " Et, balık ve yumurta tam pişmeli; gerekiyorsa pişme derecesini yaz." : ""}
+    const ham = await callGemini([{ text: `"${y.ad}" için iki kişilik kısa tarif yaz. Malzemeler: ${y.malzeme.map(m => `${m.ad} ${m.miktar}`.trim()).join(", ")}.
 SADECE şu JSON'u dön, en çok 7 kısa adım: {"tarif":["Fırını 200 dereceye ısıt."]}` }], true, { preferLite: true, maxOutputTokens: 500 });
     const tarif = (extractJsonObject(ham)?.tarif || []).map(x => String(x || "").trim().slice(0, 240)).filter(Boolean).slice(0, 8);
     if (!tarif.length) throw new Error("Tarif okunamadı.");
@@ -361,11 +360,6 @@ export function menuYendi(p, i) {
 // ================= EKRAN =================
 const chip = (acik, tik, ad) => `<div class="chip ${acik ? "active-cyan" : ""}" onclick="${tik}">${ad}</div>`;
 const durumHtml = (ad) => (durum && (!busy || busy === ad || ad === "*") ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(167,139,250,0.14);font-size:12.5px;">${busy ? "⏳ " : ""}${escapeHtml(durum)}</div>` : "");
-const riskHtml = (y) => {
-  if (kisi("zeynep").tur !== "gebe") return "";
-  const u = gidaUyari({ name: y.ad, icerik: (y.malzeme || []).map(m => m.ad) });
-  return u ? `<div style="font-size:11.5px;color:#fcd34d;margin-top:3px;">⚠️ Zeynep için: ${u}</div>` : "";
-};
 
 function yemekDetay(y, kaynak) {
   const gun = kaynak === "plan" ? y.iso : todayISO();
@@ -394,7 +388,6 @@ function yemekSatir(y, kaynak) {
       <div class="row" style="gap:8px;"><span style="font-weight:600;font-size:13.5px;">${y.yendi ? "✅ " : ""}${escapeHtml(y.ad)}</span><span class="muted" style="font-size:11px;white-space:nowrap;">${y.ogun ? `${y.ogun} • ` : ""}${y.dk ? `${y.dk} dk` : ""} ${acik ? "▴" : "▾"}</span></div>
       ${y.neden ? `<div class="muted" style="font-size:11.5px;">${escapeHtml(y.neden)}</div>` : ""}
     </div>
-    ${riskHtml(y)}
     ${acik ? yemekDetay(y, kaynak) : ""}
   </div>`;
 }
@@ -448,7 +441,7 @@ function menuHtml() {
         <div class="row" style="gap:8px;"><b>${i === 0 ? "🥇" : "🥈"} ${escapeHtml(x.ad)}</b><button class="btn btn-xs ${x.yendi ? "btn-ghost" : "btn-green"}" onclick="menuYendi('${p}',${i})" ${x.yendi ? "disabled" : ""}>${x.yendi ? "Eklendi" : "Yedi"}</button></div>
         <div class="muted" style="font-size:11.5px;">~${x.kcal} kcal, ${x.protein} g protein. ${escapeHtml(x.neden)}</div>
         ${x.soyle ? `<div style="font-size:11.5px;color:#93c5fd;">🗣️ ${escapeHtml(x.soyle)}</div>` : ""}
-        ${p === "zeynep" ? riskHtml(x) : ""}</div>`).join("")}
+        </div>`).join("")}
       ${menu[p].kacin.length ? `<div style="font-size:11.5px;color:#fda4af;">Uzak dur: ${menu[p].kacin.map(x => `${escapeHtml(x.ad)}${x.neden ? ` (${escapeHtml(x.neden)})` : ""}`).join(", ")}</div>` : ""}
     </div>`).join("") : ""}`;
 }

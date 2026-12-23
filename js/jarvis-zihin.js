@@ -1,8 +1,8 @@
 // JARVIS'in belleği ve hesabı: geçmişte arama, alışkanlıklar, projeler, "ya şöyle olursa" hesapları, kişiler.
-import { state, todayISO } from "./state.js?v=8.45.0";
-import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.45.0";
-import { hedefOlc } from "./jarvis-beyin.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
+import { state, todayISO } from "./state.js?v=8.46.0";
+import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.46.0";
+import { hedefOlc } from "./jarvis-beyin.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
 
 const sadeSoz = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
@@ -115,7 +115,7 @@ export function yaOlursa(a) {
   const n = (v) => { const x = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(x) ? x : 0; }, bugun = todayISO();
   if (a.tur === "kalori") {
     const fark = n(a.gunlukKcal), hafta = Math.min(26, Math.max(1, n(a.hafta) || 4));
-    if (getProfileGoal().pregnant) throw new Error("Gebelikte kalori hesabıyla kilo tahmini yapmıyorum, bunu doktorunla konuş");
+    if (getProfileGoal().hafif) throw new Error("Hafif düzendeyken kalori hesabıyla kilo tahmini yapmıyorum");
     if (!fark) throw new Error("Günde kaç kalori fark olacağını söyle");
     const kg = fark * 7 * hafta / 7700, simdi = getPlanWeightRecord()?.kg;
     if (simdi && kg < 0 && -kg / hafta > simdi * 0.01) throw new Error(`Günde ${tr(-fark)} kcal açık haftada ${tr(-kg / hafta, 1)} kg eder, bu çok hızlı. Daha küçük bir fark dene`);

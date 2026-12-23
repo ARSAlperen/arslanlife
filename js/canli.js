@@ -1,13 +1,14 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.45.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.45.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.45.0";
-import { CANLI_ADRES, kaynaklar } from "./internet.js?v=8.45.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.46.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.46.0";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.46.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.46.0";
+import { CANLI_ADRES, kaynaklar } from "./internet.js?v=8.46.0";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Üçüncü değer: modelin kendi Google araması. Kabul edilmezse aramasız açılır, o zaman internette_ara işi kullanılır.
@@ -55,7 +56,7 @@ KONUŞMA KURALLARI:
 - Kişiye ait sayıları aşağıdaki bilgiden al, uydurma; orada yoksa kayıtlı olmadığını söyle.
 - İnternetten bakman gerekince "bir bakayım" de ve Google aramanı kullan; aramada kişinin adını, sağlığını, adresini yazma. Google araman yoksa ya da sonuç vermezse isleri_yap ile internette_ara yaz. Bulduğunu gün ve saatiyle söyle.
 - Onu gerçekten tanımaya çalış: uygun anlarda tek ve merak dolu bir soru sor, sorguya çekme. ${es} hakkında anlattıklarını da önemse.
-- Sağlık ve gebelikte kesin hüküm verme, riskli durumda doktora yönlendir. Ağır üzüntü ya da kendine zarar sözü duyarsan sakin kal, yalnız olmadığını söyle, bir yakınına ya da 112'ye ulaşmasını iste.
+- Sağlıkta kesin hüküm verme, riskli durumda doktora yönlendir. Ağır üzüntü ya da kendine zarar sözü duyarsan sakin kal, yalnız olmadığını söyle, bir yakınına ya da 112'ye ulaşmasını iste.
 - Kamera görüntüsü gelirse gördüğünü anlat ve sorusunu ona göre cevapla; göremediğini uydurma.
 - Kişi o an baktığı ekranı sorar ya da "aşağı in", "geri dön" derse ekran aracını kullan. Başka bölümü açmak için isleri_yap ile ekran_ac yaz.
 - Kişi vedalaşırsa kısa vedalaş ve konusmayi_bitir aracını çağır.
@@ -155,7 +156,7 @@ function baglan(s, i = 0) {
   const sure = setTimeout(() => { if (!s.hazir) ws.close(); }, 9000);
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: `models/${model}`, generationConfig: { responseModalities: ["AUDIO"], ...(sesAdi ? { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: sesAdi } } } } : {}) },
-    systemInstruction: { parts: [{ text: s.talimat }] }, tools: [...(ara ? [{ googleSearch: {} }] : []), ...araclar(s)], inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: { slidingWindow: {} }, sessionResumption: s.tutamac ? { handle: s.tutamac } : {}
+    systemInstruction: { parts: [{ text: s.talimat + KONU_KURALI }] }, tools: [...(ara ? [{ googleSearch: {} }] : []), ...araclar(s)], inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: { slidingWindow: {} }, sessionResumption: s.tutamac ? { handle: s.tutamac } : {}
   } }));
   ws.onmessage = async (ev) => {
     if (o !== s || s.ws !== ws || s.kopuk) return;

@@ -1,7 +1,7 @@
 {
   "updatedAt": "2026-12-23T10:08:09.176791+00:00",
-  "newsCount": 162,
-  "count": 176,
+  "newsCount": 155,
+  "count": 165,
   "cards": [
     {
       "id": "news-00d2768e93",
@@ -876,77 +876,6 @@
       "ai": true
     },
     {
-      "id": "news-191179a8ca",
-      "isNews": true,
-      "category": "dunya",
-      "tags": [
-        "clinteastwood",
-        "sinema",
-        "vefat"
-      ],
-      "title": "Hollywood Efsanesi Clint Eastwood 96 Yaşında Hayatını Kaybetti",
-      "highlights": [
-        "Oscar ödüllü oyuncu ve yönetmen 96 yaşında vefat etti.",
-        "Kariyeri 1950'lerde Rawhide dizisiyle başladı.",
-        "Unforgiven ve Million Dollar Baby gibi başyapıtlara imza attı."
-      ],
-      "summary": "Sinema dünyasının ikonik ismi Clint Eastwood, 96 yaşında hayata veda etti.",
-      "deep": "Clint Eastwood, 1930 yılında San Francisco'da doğdu ve yetmiş yılı aşan kariyeriyle Hollywood'un en etkili figürlerinden biri oldu. Spagetti Western filmlerindeki 'İsimsiz Adam' karakteriyle dünya çapında üne kavuştu. Oyunculuğunun yanı sıra yönetmenlik koltuğunda da büyük başarılara imza atarak Affedilmeyen ve Milyonluk Bebek gibi filmlerle Oscar ödülleri kazandı. Geride sekiz çocuk ve dokuz torun bırakan sanatçı, sinema tarihinin en önemli silahşorlarından biri olarak anılıyor.",
-      "why": "Sinema tarihinin en ikonik aktör ve yönetmenlerinden birinin kaybı.",
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "Clint Eastwood'un yönettiği filmler arasında en çok hangisini seviyorsunuz?",
-      "source": "France 24",
-      "sources": [
-        "France 24",
-        "BBC Türkçe"
-      ],
-      "sourceCount": 2,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.france24.com/en/clint-eastwood-dies-at-96",
-      "image": "https://s.france24.com/media/display/2e0bdb28-feb2-11f1-8438-216aed18483f/w:1024/p:16x9/AP26357151378409.jpg",
-      "publishedAt": 1798017506000,
-      "dil": "tr",
-      "parcalar": [
-        {
-          "source": "France 24",
-          "title": "Clint Eastwood dies at 96",
-          "ozet": "Whether on horseback or on foot, playing a cowboy, a lone cop or an ordinary citizen, Clint Eastwood became a Hollywood icon through a series of unforgettable roles. His acting career first took off in the 1950s, when he landed a breakthrough role in the television Western Rawhide. A report by Y. Lee, L. Shrago, L. Man",
-          "url": "https://www.france24.com/en/clint-eastwood-dies-at-96",
-          "img": "https://s.france24.com/media/display/2e0bdb28-feb2-11f1-8438-216aed18483f/w:1024/p:16x9/AP26357151378409.jpg",
-          "publishedAt": 1798017506000
-        },
-        {
-          "source": "BBC Türkçe",
-          "title": "Clint Eastwood 96 yaşında hayatını kaybetti",
-          "ozet": "Oscar ödüllü yönetmen ve oyuncu Clint Eastwood 96 yaşında hayatını kaybetti",
-          "url": "https://www.bbc.com/turkce/articles/cr3wwplgvz11o?at_medium=RSS&at_campaign=rss",
-          "img": "https://ichef.bbci.co.uk/ace/ws/800/cpsprodpb/25b8/live/31afd900-fe76-11f1-b47d-9fa1cadb0892.jpg",
-          "publishedAt": 1798007912000
-        },
-        {
-          "source": "France 24",
-          "title": "Clint Eastwood, a compassionate conservative who ditched Trump",
-          "ozet": "Clint Eastwood made his name by playing taciturn tough guys but the legendary actor and director, who died Tuesday at 96, was also famous for delivering one of the most rambling political endorsements in showbiz history.",
-          "url": "https://www.france24.com/en/culture/20261223-eastwood-compassionate-conservative-who-ditched-trump",
-          "img": "https://s.france24.com/media/display/5e242924-fe7a-11f1-895e-c96e65c7c051/w:1024/p:16x9/dee466f4fa695eac3d3985c17c71e7b767e5b656.jpg",
-          "publishedAt": 1797993694000
-        }
-      ],
-      "en": {
-        "title": "Clint Eastwood dies at 96",
-        "summary": "Whether on horseback or on foot, playing a cowboy, a lone cop or an ordinary citizen, Clint Eastwood became a Hollywood icon through a series of unforgettable roles.",
-        "deep": "Whether on horseback or on foot, playing a cowboy, a lone cop or an ordinary citizen, Clint Eastwood became a Hollywood icon through a series of unforgettable roles. His acting career first took off in the 1950s, when he landed a breakthrough role in the television Western Rawhide. A report by Y. Lee, L. Shrago, L. Manent, R. Jucobin.",
-        "highlights": [
-          "Whether on horseback or on foot, playing a cowboy, a lone cop or an ordinary citizen, Clint Eastwood became a Hollywood icon through a series of unforgettable roles.",
-          "His acting career first took off in the 1950s, when he landed a breakthrough role in the television Western Rawhide."
-        ]
-      },
-      "ai": true
-    },
-    {
       "id": "news-d69cb4f24b",
       "isNews": true,
       "category": "teknoloji",
@@ -1172,41 +1101,6 @@
       ],
       "ai": true,
       "fark": "Kaynaklar, Trump'ın İran'a yönelik 'acil plan yok' ifadesini ortak bir şekilde doğrulasa da, görüşmenin kapsamı ve sonuçları konusunda farklı vurgular yapıyor."
-    },
-    {
-      "id": "news-35c3396de2",
-      "isNews": true,
-      "category": "turkiye",
-      "tags": [
-        "turkiye",
-        "bbc türkçe"
-      ],
-      "title": "Clint Eastwood: Amerikan sinemasının devlerinden birine dönüşen 'İsimsiz Adam'",
-      "highlights": [
-        ") Hollywood'un pek çok yıldızı var ama Clint Eastwood bir ikondu.",
-        "Düşük bütçeli Spagetti Western filmlerinde neredeyse tek kelime etmeden, sonsuza dek kendisiyle özdeşleşecek bir karakter yarattı.",
-        "Sessiz, kararlı ve ahlaki açıdan iyi ile kötü arasında gidip gelen bir adalet savaşçısı.",
-        "Daha sonra Kirli Harry (Dirty Harry) filmleriyle, eninde sonunda öldüreceği kötü adamın peşine düşerken hukuki süreçleri hiçe saydı."
-      ],
-      "summary": ") Hollywood'un pek çok yıldızı var ama Clint Eastwood bir ikondu.",
-      "deep": ")\nHollywood'un pek çok yıldızı var ama Clint Eastwood bir ikondu.\nDüşük bütçeli Spagetti Western filmlerinde neredeyse tek kelime etmeden, sonsuza dek kendisiyle özdeşleşecek bir karakter yarattı. Sessiz, kararlı ve ahlaki açıdan iyi ile kötü arasında gidip gelen bir adalet savaşçısı.\nDaha sonra Kirli Harry (Dirty Harry) filmleriyle, eninde sonunda öldüreceği kötü adamın peşine düşerken hukuki süreçleri hiçe saydı.\n22 Aralık Salı günü 96 yaşında hayatını kaybeden Eastwood, John Wayne'den bu yana sinemanın en iyi silahşoruydu.\nYetmiş yıla yayılan kariyerinde Affedilmeyen (Unforgiven), Gizemli Nehir (Mystic River), Milyonluk Bebek (Million Dollar Baby) ve Iwo Jima'dan Mektuplar (Letters from Iwo Jima) gibi filmleri yöneterek savaş sonrası dönemin en büyük Amerikalı yönetmenlerinden biri haline de geldi.\nEastwood'un geride sekiz çocuğu, dokuz torunu ve kız kardeşi Jeanne Bernhardt kaldı.\nClinton Eastwood Jr, 31 Mayıs 1930'da San Francisco'da doğdu.\nBabası, iş arayışı nedeniyle ailesiyle sürekli yer değiştirmek zorunda kalan göçmen bir işçiydi.\nGenç Clint, Oakland Teknik Lisesi'ne gitti ",
-      "why": null,
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "",
-      "source": "BBC Türkçe",
-      "sources": [
-        "BBC Türkçe"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.bbc.com/turkce/articles/c3dxxr8v25e2o?at_medium=RSS&at_campaign=rss",
-      "image": "https://ichef.bbci.co.uk/ace/ws/800/cpsprodpb/fd74/live/abf95b90-fea9-11f1-9254-ef00a0bb8b1e.jpg",
-      "publishedAt": 1798017135000,
-      "dil": "tr",
-      "parcalar": []
     },
     {
       "id": "news-9a156bdd7d",
@@ -1922,43 +1816,6 @@
       "ai": true
     },
     {
-      "id": "news-b3450d0855",
-      "isNews": true,
-      "category": "dunya",
-      "tags": [
-        "gazze",
-        "i̇nsanikriz",
-        "soğukhava",
-        "filistin"
-      ],
-      "title": "Gazze'de Soğuktan Ölenlerin Sayısı 21'e Yükseldi",
-      "highlights": [
-        "Soğuk hava ve alçak basınç nedeniyle 21 kişi hayatını kaybetti.",
-        "Ölenlerin 5'i çocuk, biri bebek.",
-        "Kış Acil Durum Komitesi 100 bin karavan ve yapı malzemesi çağrısı yaptı."
-      ],
-      "summary": "Gazze Şeridi'nde etkili olan soğuk hava ve alçak basınç sistemi nedeniyle hayatını kaybedenlerin sayısı 21'e çıktı.",
-      "deep": "Gazze'deki insani kriz, kış şartlarının ağırlaşmasıyla daha da derinleşti. Kış Acil Durum Komitesi, soğuk hava ve alçak basınç nedeniyle 5'i çocuk olmak üzere 21 kişinin yaşamını yitirdiğini açıkladı. Barınma imkanlarının yetersizliği, halkı soğuğa karşı savunmasız bırakıyor. Komite, acil olarak 100 bin karavan ve yapı malzemesi girişi için İsrail'e baskı yapılması çağrısında bulundu. Ayrıca, yaklaşan yağışlı hava nedeniyle halkın güvenli bölgelere geçişi için acil önlem alınması gerektiği vurgulandı.",
-      "why": "İnsani krizin boyutlarının kış şartlarıyla birlikte ölümcül bir seviyeye ulaşması büyük bir trajedi.",
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "Gazze'deki bu insani trajedi karşısında uluslararası toplumun daha fazla sorumluluk alması gerekmiyor mu?",
-      "source": "TRT Haber",
-      "sources": [
-        "TRT Haber"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.trthaber.com/haber/dunya/gazzede-soguktan-olenlerin-sayisi-21e-yukseldi-967606.html",
-      "image": "https://trthaberstatic.cdn.wp.trt.com.tr/resimler/2316000/gazze-bebek-aa-2316298.jpg",
-      "publishedAt": 1798014360000,
-      "dil": "tr",
-      "parcalar": [],
-      "ai": true
-    },
-    {
       "id": "news-e75ab813f2",
       "isNews": true,
       "category": "turkiye",
@@ -2447,49 +2304,6 @@
       },
       "ai": true,
       "fark": "Al Jazeera görüşmeyi 'askeri eylemden geri adım' olarak yorumlarken, BBC Trump'ın 'acil bir plan yok' ifadesine odaklanarak daha temkinli bir dil kullanıyor."
-    },
-    {
-      "id": "news-5325f4778a",
-      "isNews": true,
-      "category": "turkiye",
-      "tags": [
-        "doğumdesteği",
-        "aile",
-        "kreş",
-        "ekonomi"
-      ],
-      "title": "Doğum desteği artıyor ve yeni kreş teşvikleri geliyor",
-      "highlights": [
-        "1 Ocak 2025 sonrası doğanlar için destek 2027'de artacak.",
-        "İkinci çocuk için aylık 2 bin lira destek verilecek.",
-        "Belediye ve özel sektöre kreş açmaları için teşvik sağlanacak.",
-        "Sosyal medya yaş doğrulaması için son tarih 31 Mart."
-      ],
-      "summary": "Aile ve Sosyal Hizmetler Bakanı Göktaş, doğum desteklerinin artırılacağını ve kreşleşmeyi teşvik edecek yeni paketlerin devreye alınacağını açıkladı.",
-      "deep": "Bakan Mahinur Özdemir Göktaş, düşen doğurganlık oranlarına dikkat çekerek çocuk yardım sistemini güçlendirdiklerini duyurdu. 2025 yılı itibarıyla doğan bebeklere yönelik destekler 2027'de revize edilecek ve ikinci çocuk için aylık 2 bin TL ödeme yapılacak. Ayrıca, hem kamu hem özel sektörde kreş sayısını artırmak amacıyla yeni teşvikler başlatılıyor. Sosyal medya platformlarında yaş doğrulaması için tanınan sürenin 31 Mart'ta dolacağını hatırlatan Bakan, e-Devlet üzerinden denetimlerin süreceğini belirtti.",
-      "why": "Aile bütçesini ve çocuk bakım maliyetlerini doğrudan etkileyen bir düzenleme.",
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": "İkinci çocuk sahibi olmayı planlayan aileler için aylık 2 bin TL'lik ek destek bütçeye katkı sağlayacak.",
-      "glossary": [
-        {
-          "term": "Doğurganlık oranı",
-          "def": "Bir kadının doğurgan olduğu dönem boyunca sahip olabileceği ortalama çocuk sayısıdır."
-        }
-      ],
-      "icebreaker": "Yeni doğum destekleri ve kreş teşvikleri çocuklu ailelerin yükünü ne kadar hafifletir?",
-      "source": "NTV Türkiye",
-      "sources": [
-        "NTV Türkiye"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.ntv.com.tr/turkiye/dogum-destegi-yeni-yilda-artiyor-1756821",
-      "image": "https://images.ntv.com.tr/images/AA-20261223-43431852-43431849-BAKAN_GOKTAS_BASIN_MENSUPLARIYLA_YIL_SONU_DEGERLENDIRME_TOPLANTISINDA_KONUSTU-734422.jpg?format=webp&width=1200&height=630",
-      "publishedAt": 1798012482000,
-      "dil": "tr",
-      "parcalar": [],
-      "ai": true
     },
     {
       "id": "news-a1a4969707",
@@ -5167,41 +4981,6 @@
       "parcalar": []
     },
     {
-      "id": "news-de5adcdd65",
-      "isNews": true,
-      "category": "dunya",
-      "tags": [
-        "dunya",
-        "ntv dünya"
-      ],
-      "title": "ABD'de milyonlarca çocuğun hesabına ikişer SpaceX hissesi yatırıldı",
-      "highlights": [
-        "ABD Başkanı Donald Trump, milyarder Elon Musk ve uzay ve havacılık şirketi SpaceX ile ortaklaşa açtığı yatırım hesapları olan \"Trump Hesapları\"na 9,2 milyon çocuğun hesabına yaklaşık 2,8 milyar dolar değerinde hisse aktarmaya…",
-        "Florida eyaletinin Palm Beach kentindeki Mar-a-Lago yerleşkesinde düzenlenen yuvarlak masa toplantısında konuşan Trump, programın başlangıcından bu yana açılan her aktif hesaba ikişer SpaceX hissesi yatırıldığını bildirdi.",
-        "Toplantıya Hazine Bakanı Scott Bessent, Cumhuriyetçi Senatör Ted Cruz ve çeşitli iş dünyası yöneticileri de katıldı.",
-        "Trump, ebeveynlere seslenerek \"Bu öğleden sonra her ebeveyni çocuğunun Trump Hesabını bugün talep etmeye teşvik ediyoruz."
-      ],
-      "summary": "ABD Başkanı Donald Trump, milyarder Elon Musk ve uzay ve havacılık şirketi SpaceX ile ortaklaşa açtığı yatırım hesapları olan \"Trump Hesapları\"na 9,2 milyon çocuğun hesabına yaklaşık 2,8 milyar dolar değerinde hisse aktarmaya…",
-      "deep": "ABD Başkanı Donald Trump, milyarder Elon Musk ve uzay ve havacılık şirketi SpaceX ile ortaklaşa açtığı yatırım hesapları olan \"Trump Hesapları\"na 9,2 milyon çocuğun hesabına yaklaşık 2,8 milyar dolar değerinde hisse aktarmaya başladığını açıkladı.\nFlorida eyaletinin Palm Beach kentindeki Mar-a-Lago yerleşkesinde düzenlenen yuvarlak masa toplantısında konuşan Trump, programın başlangıcından bu yana açılan her aktif hesaba ikişer SpaceX hissesi yatırıldığını bildirdi.\nToplantıya Hazine Bakanı Scott Bessent, Cumhuriyetçi Senatör Ted Cruz ve çeşitli iş dünyası yöneticileri de katıldı.\nTrump, ebeveynlere seslenerek \"Bu öğleden sonra her ebeveyni çocuğunun Trump Hesabını bugün talep etmeye teşvik ediyoruz. Çabuk olun\" dedi.\nBaşkan Trump, tüm aktif hesaplara ikişer şirket hissesi bağışladıkları için Musk ve SpaceX'e teşekkür ederek bu adımın milyarlarca dolarlık bir katkı anlamına geldiğini belirtti.\nSpaceX, geçtiğimiz ay yaptığı açıklamada her hesaba bir hisse bağışlayacağını duyurmuştu.\nŞirketin CEO'su Elon Musk da bu katkıyı kişisel olarak birebir eşleştireceğini taahhüt etmişti.\nDün gün",
-      "why": null,
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "",
-      "source": "NTV Dünya",
-      "sources": [
-        "NTV Dünya"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.ntv.com.tr/dunya/galeri-abdde-milyonlarca-cocugun-hesabina-ikiser-spacex-hissesi-yatirildi-1756757",
-      "image": "https://images.ntv.com.tr/images/2026-12-21T204123Z_1943326116_RC2JCPANKWY8_RTRMADP_3_USA-TRUMP-870505.jpg?format=webp&width=1200&height=630",
-      "publishedAt": 1797939696000,
-      "dil": "tr",
-      "parcalar": []
-    },
-    {
       "id": "news-11b8c4d7aa",
       "isNews": true,
       "category": "dunya",
@@ -5893,41 +5672,6 @@
       "parcalar": []
     },
     {
-      "id": "news-228e4ee2fd",
-      "isNews": true,
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "Scientists discover a bizarre worm that deletes 61% of its own DNA",
-      "highlights": [
-        "Scientists have discovered a tiny worm that eliminates more than 60% of its genome during early development.",
-        "Understanding how it accomplishes this remarkable feat could eventually lead to new tools for altering or removing large sections of DNA.",
-        "Nearly every cell in the human body contains the same genetic information.",
-        "However, a small roundworm called Auanema rhodense is a striking exception."
-      ],
-      "summary": "Scientists have discovered a tiny worm that eliminates more than 60% of its genome during early development.",
-      "deep": "Scientists have discovered a tiny worm that eliminates more than 60% of its genome during early development. Understanding how it accomplishes this remarkable feat could eventually lead to new tools for altering or removing large sections of DNA.\nNearly every cell in the human body contains the same genetic information. However, a small roundworm called Auanema rhodense is a striking exception. Most of its cells contain less than half of the animal's original genome.\nThe worm undergoes this extraordinary genetic transformation while it is still an embryo, removing approximately 61% of its DNA. The only cells that retain the entire genome are believed to be those that will eventually produce eggs and sperm.\nThe research, published in the Proceedings of the National Academy of Sciences (PNAS) , brought together scientists from the University of Warwick, the Wellcome Sanger Institute, and Stanford University.\nA Surprising Discovery Hidden in the Worm's DNA\nProfessor Andre Pires da Silva, who heads the Warwick research team at the School of Life Sciences, has been investigating these wor",
-      "why": null,
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "",
-      "source": "ScienceDaily",
-      "sources": [
-        "ScienceDaily"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261218015837.htm",
-      "image": "https://www.sciencedaily.com/images/1920/disintegrating-dna.webp",
-      "publishedAt": 1797858053000,
-      "dil": "en",
-      "parcalar": []
-    },
-    {
       "id": "news-c88a1cac12",
       "isNews": true,
       "category": "bilim",
@@ -5959,41 +5703,6 @@
       "url": "https://www.sciencedaily.com/releases/2026/12/261221073127.htm",
       "image": "https://www.sciencedaily.com/images/1920/tau-tangles-amyloid-beta-neuron-cells-in-brain-alzheimers-dementia.webp",
       "publishedAt": 1797856287000,
-      "dil": "en",
-      "parcalar": []
-    },
-    {
-      "id": "news-dc2e0d3ff3",
-      "isNews": true,
-      "category": "bilim",
-      "tags": [
-        "bilim",
-        "sciencedaily"
-      ],
-      "title": "James Webb’s mysterious Little Red Dots may not be what we thought",
-      "highlights": [
-        "Astronomers at The University of Texas at Austin have proposed a new explanation that could resolve two cosmic mysteries at once: the identity of the enigmatic Little Red Dots and the origins of globular clusters.",
-        "Their new study suggests that these seemingly different astronomical objects may represent different stages in the same evolutionary process.",
-        "Little Red Dots could be globular clusters in their infancy.",
-        "Discovered in 2022 by the James Webb Space Telescope (JWST), Little Red Dots are compact, exceptionally bright objects that emit an unusual combination of red and ultraviolet light."
-      ],
-      "summary": "Astronomers at The University of Texas at Austin have proposed a new explanation that could resolve two cosmic mysteries at once: the identity of the enigmatic Little Red Dots and the origins of globular clusters.",
-      "deep": "Astronomers at The University of Texas at Austin have proposed a new explanation that could resolve two cosmic mysteries at once: the identity of the enigmatic Little Red Dots and the origins of globular clusters. Their new study suggests that these seemingly different astronomical objects may represent different stages in the same evolutionary process. Little Red Dots could be globular clusters in their infancy.\nDiscovered in 2022 by the James Webb Space Telescope (JWST), Little Red Dots are compact, exceptionally bright objects that emit an unusual combination of red and ultraviolet light. They first appear in observations of the universe approximately 600 million years after the Big Bang and seemingly vanish 1.5 billion years later.\nOne leading hypothesis suggests that Little Red Dots contain supermassive black holes surrounded by dense clouds of gas, where young stars are pulled apart and destroyed. Although this explanation accounts for many of their distinctive characteristics, it is not the only possibility.\nA young globular cluster containing an enormous star at its center co",
-      "why": null,
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "",
-      "source": "ScienceDaily",
-      "sources": [
-        "ScienceDaily"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.sciencedaily.com/releases/2026/12/261219225145.htm",
-      "image": "https://www.sciencedaily.com/images/1920/lrd-and-globular-cluster.webp",
-      "publishedAt": 1797851421000,
       "dil": "en",
       "parcalar": []
     },
@@ -6813,119 +6522,6 @@
         "Kuralı net: dik oturmak ve seslenildiğinde anında toplantıya dönebilmek gerekir.",
         "Uzun mesai kültürünün yarattığı toplumsal bir denge mekanizması olarak görülür."
       ]
-    },
-    {
-      "id": "seed-bebek-ses",
-      "category": "bebek",
-      "tags": [
-        "bebek",
-        "gebelik",
-        "gelişim",
-        "ses"
-      ],
-      "title": "Anne karnındaki bebek 20. haftadan itibaren sesleri tanımaya başlar",
-      "highlights": [
-        "18-20. haftalarda iç kulak gelişimi tamamlanır, ilk duyduğu ses annenin kalp atışı ve sesidir.",
-        "Babanın kalın frekanslı sesi karın duvarından daha rahat geçer ve doğumdan sonra bebek bu sesi ayırt eder.",
-        "Her akşam aynı kısa ninniyi veya sesi dinletmek doğum sonrası sakinleştirici etki yaratır."
-      ],
-      "summary": "Bebekler anne karnında 20. haftadan itibaren anne ve babanın seslerini tanımaya başlar; doğumdan sonra bu seslere daha hızlı tepki verirler.",
-      "deep": "Gebeliğin ikinci trimesterinde işitme sinirleri olgunlaşır. Özellikle kalın tonlu sesler (baba sesi) amniyon sıvısından kolayca iletilir. Araştırmalar, anne karnında düzenli duyulan bir ninni veya konuşma ritminin doğum sonrası bebeğin kalp atışını yavaşlatıp sakinleştirdiğini gösteriyor.",
-      "glossary": [
-        {
-          "term": "amniyon sıvısı",
-          "def": "Bebeği anne karnında darbelere ve ısı değişimlerine karşı koruyan doğal sıvı kesesi."
-        }
-      ],
-      "icebreaker": "“Biliyor muydun, baba sesi kalın frekanslı olduğu için anne karnında bebeğe çok net ulaşıyormuş; şimdiden konuşmaya başlamak işe yarıyor.”",
-      "source": "Bebek & Ebeveynlik",
-      "timeLabel": "👶 Bebek Rehberi",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Newborn_baby_feet.jpg/960px-Newborn_baby_feet.jpg",
-      "publishedAt": 1797758000000,
-      "wikiQuery": "Newborn baby"
-    },
-    {
-      "id": "seed-bebek-uyku",
-      "category": "bebek",
-      "tags": [
-        "bebek",
-        "uyku",
-        "yenidoğan",
-        "ebeveynlik"
-      ],
-      "title": "Yenidoğan bebeklerin uyku döngüsü yetişkinlerin yarısı kadardır",
-      "highlights": [
-        "Yetişkinlerde 90 dakika olan uyku döngüsü yenidoğanlarda yaklaşık 45-50 dakikadır.",
-        "Uykularının %50'si aktif REM uykusunda geçer; bu yüzden sık sık kıpırdanıp mırıldanırlar.",
-        "Her ses çıkardığında hemen kucağa almamak, uykuya kendi dönmelerine fırsat verir."
-      ],
-      "summary": "Yenidoğanların uyku döngüsü 45-50 dakikadır ve yarısı REM uykusudur; kıpırdanmalar her zaman uyandıkları anlamına gelmez.",
-      "deep": "Bebeklerin beyni özellikle REM uykusunda hızla geliştiği için uykularının yarısını bu aktif evrede geçirirler. 45. dakikada hafifçe kıpırdanıp ses çıkarabilirler. 1-2 dakika gözlemlemek, gerçekten uyanmadıysa tekrar derin uykuya geçmesini kolaylaştırır.",
-      "glossary": [
-        {
-          "term": "REM uykusu",
-          "def": "Beynin en aktif olduğu, hafıza ve sinir bağlantılarının hızla güçlendiği uyku evresi."
-        }
-      ],
-      "icebreaker": "“Yenidoğanlar uykularının yarısını aktif REM'de geçiriyormuş; yani ses çıkarmaları her zaman uyandıkları anlamına gelmiyor.”",
-      "source": "Bebek & Ebeveynlik",
-      "timeLabel": "👶 Bebek Rehberi",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Sleeping_newborn_baby.jpg/960px-Sleeping_newborn_baby.jpg",
-      "publishedAt": 1797757900000,
-      "wikiQuery": "Infant sleep"
-    },
-    {
-      "id": "seed-bebek-ten",
-      "category": "bebek",
-      "tags": [
-        "bebek",
-        "yenidoğan",
-        "bağlanma",
-        "baba"
-      ],
-      "title": "Doğum sonrası ilk saatte 'ten tene temas' bebeğin ısısını ve nefesini dengeler",
-      "highlights": [
-        "Anne veya babanın çıplak göğsüne yatırılan bebeğin kalp atışı ve vücut ısısı dakikalar içinde stabilize olur.",
-        "Oksitosin hormonu hem annede hem babada artarak stres hormonunu (kortizol) düşürür.",
-        "Planlı sezaryen sonrası anne toparlanırken ilk ten tene teması babanın yapması güçlü bir bağ kurar."
-      ],
-      "summary": "Ten tene temas (kanguru bakımı) sadece anne için değil baba için de bebeğin stresini azaltan ve bağlanmayı hızlandıran en etkili yöntemdir.",
-      "deep": "Klinik çalışmalar, doğum sonrası anne veya babanın göğsünde yapılan ten tene temasın bebeğin kan şekerini, vücut ısısını ve ağlama süresini belirgin şekilde iyileştirdiğini gösteriyor. Sezaryen doğumlarda ilk dakikaları babanın göğsünde geçiren bebekler çok daha hızlı sakinleşiyor.",
-      "glossary": [
-        {
-          "term": "oksitosin",
-          "def": "Bağlanma, güven ve sakinlik hissini artıran doğal hormon."
-        }
-      ],
-      "icebreaker": "“Sezaryen sonrası anne dinlenirken ilk ten tene teması babanın yapması bebeğin ısısını ve kalp atışını anında dengeliyormuş.”",
-      "source": "Bebek & Ebeveynlik",
-      "timeLabel": "👶 Bebek Rehberi",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Father_and_newborn.jpg/960px-Father_and_newborn.jpg",
-      "publishedAt": 1797757800000,
-      "wikiQuery": "Kangaroo care"
-    },
-    {
-      "id": "seed-bebek-renk",
-      "category": "bebek",
-      "tags": [
-        "bebek",
-        "görme",
-        "gelişim"
-      ],
-      "title": "Yenidoğanlar ilk haftalarda en net siyah-beyaz kontrastı görür",
-      "highlights": [
-        "Doğumda bebekler yaklaşık 20-30 cm mesafeyi (kucaktaki ebeveyn yüzü mesafesi) en net görür.",
-        "İlk 2 ayda pastel tonlar yerine yüksek kontrastlı siyah-beyaz şekiller dikkatlerini çeker.",
-        "3-4. aydan itibaren kırmızı ve yeşil başta olmak üzere tüm renkleri canlı seçmeye başlarlar."
-      ],
-      "summary": "Bebeklerin görme alanı doğumda tam kucak mesafesi (20-30 cm) kadardır ve ilk aylarda yüksek kontrastlı siyah-beyaz desenleri severler.",
-      "deep": "Doğa bebeğin görüş mesafesini tam emzirme ve kucak mesafesine göre ayarlamıştır. İlk haftalarda göz kasları ve retina gelişirken siyah-beyaz yüksek kontrastlı kartlara bakmak görsel sinir yollarının olgunlaşmasını destekler.",
-      "icebreaker": "“Yenidoğanların tam 25-30 cm uzağı en net görmesi çok tatlı değil mi? Tam kucağındaki yüz mesafesi.”",
-      "source": "Bebek & Ebeveynlik",
-      "timeLabel": "👶 Bebek Rehberi",
-      "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Baby_eyes.jpg/960px-Baby_eyes.jpg",
-      "publishedAt": 1797757700000,
-      "wikiQuery": "Infant vision"
     }
   ],
   "videolar": [
@@ -7018,15 +6614,6 @@
       "category": "dunya",
       "title": "Ferda Salık: 'Eğitimin Nobeli'ne aday gösterilen öğretmen",
       "publishedAt": 1797685208000
-    },
-    {
-      "id": "vid-Oai0ZJ9KnbM",
-      "video": "Oai0ZJ9KnbM",
-      "kanal": "BBC News Türkçe",
-      "kanalId": "UCeMQiXmFNTtN3OHlNJxnnUw",
-      "category": "dunya",
-      "title": "Dünyanın en minik akciğer nakillerinden biri bir bebeğin hayatını kurtardı",
-      "publishedAt": 1797663638000
     },
     {
       "id": "vid-BsLbTRojpmo",

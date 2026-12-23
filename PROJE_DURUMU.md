@@ -7,8 +7,16 @@
 
 ArslanLife, Alperen ve Zeynep'in **günlük hayatındaki her işi** tek yerden yapan kişisel yaşam
 işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve alışveriş, eğlence (film,
-müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı. Bebek/gebelik modülü
+müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
+
+## Sade düzen (v8.46.0)
+
+- `js/suzgec.js` ortak metin süzgecidir: kayıt, haber kartı, önbellek ve yapay zekâ çıktısı buradan geçer. **Dokunma, kaldırma, gevşetme.** `scripts/suzgec.py` kalıpları aynı dosyadan okur.
+- v8.46.0'da kaldırılan modüller ve alanlar geri eklenmez, yenisi önerilmez. Eski sürümlerin kodu geri alınarak getirilmez.
+- Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Kendisi değiştirmedikçe yoğun programa ya da kilo hedefine çevirme.
+- `jarvis-briefing.yml` elle çalıştırılırken `yenile: evet` sıradaki bildirimleri siler ve yeniden kurar.
+- Bulut kayıtları silinmez; uygulama tanımadığı alanı göstermez ve yazmaz.
 
 ## Güncel durum
 
@@ -47,7 +55,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Firestore kuralları yayında: üyelik kalıcı e-posta girişiyle (UID'ye bağlı değil), kayıt olma kapalı
 - [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
 - [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
-- [x] `olaylar` koleksiyonu + Zaman Çizgisi ekranı (v8.3.0): `js/olaylar.js` içindeki `logOlay(modul, tip, baslik, ayrinti)` ile her modül kayıt yazar. Şu an bağlı: spor (antrenman), beslenme (manuel öğün), liste (görev). Sıradakiler: ev harcamaları, gebelik, film, kitap, ilaç. Yeni modül eklerken önemli eylemlere `logOlay` ekle.
+- [x] `olaylar` koleksiyonu + Zaman Çizgisi ekranı (v8.3.0): `js/olaylar.js` içindeki `logOlay(modul, tip, baslik, ayrinti)` ile her modül kayıt yazar. Şu an bağlı: spor (antrenman), beslenme (manuel öğün), liste (görev). Sıradakiler: ev harcamaları, film, kitap, ilaç. Yeni modül eklerken önemli eylemlere `logOlay` ekle.
 - [ ] "Bugün" ekranı v1: görevler, ilaçlar, etkinlikler, hava, akıllı ev uyarıları tek kartta
 
 ## Bilinen sorunlar
@@ -109,7 +117,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js`, `merak.js` | Bilgi ve haber akışı, merak kartları |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
 | `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
-| `gebelik.js`, `enabiz.js`, `ilac.js` | Gebelik, tahliller, ilaç hatırlatıcı |
+| `enabiz.js`, `ilac.js` | Tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, pazar özeti, tamirat asistanı, bitkiler |
 | `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
 | `gemini.js`, `notify.js` | Gemini istemcisi, ntfy |
@@ -146,7 +154,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Set üzerindeki zorluk işareti: `his` = kolay | tam | zor.
 
 ## Koç Jr (v8.8.0, `js/koc.js`)
-- Antrenman sürerken her ekranda alt menünün üstünde koç şeridi durur (`#kocDock`): sıradaki set, dinlenme sayacı, tek cümlelik mesaj. Gebelik modunda çıkmaz; Fzt. Dre ayrı kalır.
+- Antrenman sürerken her ekranda alt menünün üstünde koç şeridi durur (`#kocDock`): sıradaki set, dinlenme sayacı, tek cümlelik mesaj. Fzt. Dre ayrı kalır.
 - Uyarı, öneri ve hızlı cevaplar (kaç kg, makine dolu, ağrı, form, ne kaldı, vaktim az) kurala dayanır, internet ve Gemini gerekmez. Yeni bir uyarı `mesaj()` ya da `setYorumu()` içine eklenir.
 - Kg ve dönem mantığı `antrenor.js` içindedir; koç oradan okur, ikinci bir hesap yazma.
 - Serbest sorular `sendSporCoachMessage` ile Gemini'ye gider: antrenmanda hızlı model ve 40 kelime, dışarıda daha bilgili model ve 110 kelime. Cevap akarak yazılır (`onText`).
@@ -156,7 +164,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ## Müzik ve DJ hafızası (v8.15.0, `js/muzik.js`, `js/dj.js`)
 - `muzik.js` liste üretimi, katalog doğrulama ve çalardır; `dj.js` zevk, engelleme, ekran görüntüsü, eşleşme oyunu ve yeni çıkanlardır.
 - Mod ve sahneler tek `SECENEKLER` dizisindedir; seçim ve ayarlar `localStorage arslanlife_muzik_ayar` içinde kalır. Şarkı satırında yalnız çal, ⭐ ve ⋯ durur, yeni işlem ⋯ menüsüne eklenir.
-- **Antrenman listesi** `antrenmanPlani()`: süre `getGunProgrami()`'dan, gebelikte `getHareketProgrami()`'dan gelir. Şarkıda `bolum` = isinma | agir | sakin. Gebelikte sert müzik istenmez.
+- **Antrenman listesi** `antrenmanPlani()`: süre `getGunProgrami()`'dan gelir. Şarkıda `bolum` = isinma | agir | sakin.
 - **Zevk** `state.music.zevk`: `sanatci` ve `tur` puanları (dinledi, geçti, benzeri...), `ornek` (ekran görüntüsü), `engelli`. Favori ve "önerme" listeleri puana okurken katılır, ayrıca yazılmaz. Engel hem istekte hem `verifyCandidatePool` içinde uygulanır.
 - **Eşleşme oyunu** `shared.eslesme`: oylar `oy.{kişi}.{sıra}`; birleştirme kişi kişidir. İkisi bitince eşleşenler ortak listeye girer.
 - **Yeni çıkanlar**: iTunes `lookup` (sort=recent), son 60 gün, üç günde bir, sonuç yalnız telefonda saklanır.
@@ -167,7 +175,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Gizli havuzlar `tadim` ve `surpriz`: her listeye bir 🎲 sürpriz girer; favorilenen sürpriz (`t.surpriz`) o türe kapı açar.
 - Firestore `undefined` ve iç içe dizi kabul etmez; şarkı nesnesine yeni alan eklerken dikkat.
 - Ağır set bölümündeki tepkiler `zevk.spor` içinde tutulur ve antrenman isteğine `sporIstemi()` ile girer.
-- **Bebeğin ninnisi** `shared.ninni`: en çok 5 kayıt, silinen `deleted` işaretiyle kalır.
 - **`js/kayit.js`** (v8.17.0): "ArslanLife Dinleme" kestirmesi `ad|sanatçı|çalınma|atlanma|son çalınma` satırlarını panoya koyar, `kayitIsle()` `music.kayit`'e yazar; `zevkProfili()` ve "Unuttuğun sevdiklerin" bunu okur. `KANAL`: ruh hali başına bir telefon listesi (Arslan Hareketli / Viking / Sakin / Spor; Zeynep'te Viking yerine Ritim), yeni şarkılar "ArslanLife Ekle" ile gider (Kestirmeler liste boşaltamaz).
 - **Konser taraması**: takip edilen sanatçılar `music.konserTakip`; `fetch_ankara_events.py` sonucu yalnız Firestore `rooms/{oda}/radar/konser` belgesine yazar. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
 - Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
@@ -178,7 +185,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Yeni iş eklemek**: `js/jarvis-is.js` içindeki `ISLER` sözlüğüne bir kayıt. `tarif` Gemini'ye gider, `yap()` `{ metin, geri }` döndürür ya da anlaşılır bir hata atar. Başarı sözünü asistan değil uygulama söyler.
 - **Geri alma** adımları düz veridir ve mesajla saklanır; yolda dizi sırası yerine `#kimlik` kullanılır. Yeni işin geri alması kaydı birebir eski hâline getirmeli.
 - Kayıt adla bulunur (`bul()`); iki aday varsa tahmin edilmez, sorulur. Ev cihazı komutları her zaman tek dokunuş onay ister.
-- **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut, gebelik ve bütçe ekranlarının yazısı gönderilmez.
+- **Bilgi** `js/jarvis-bilgi.js`: her bölüm ayrı korunur, özet gider. Vücut ve bütçe ekranlarının yazısı gönderilmez.
 - **Hafıza** `jarvis.notlar` (en çok 80 kısa not). Eski `jarvis.memory` ilk açılışta notlara bölünür.
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
@@ -194,12 +201,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
 - Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.
 
-### Gizem, dünya sofrası, isim turnuvası, kılık, ev grubu (v8.31.0)
+### Gizem, dünya sofrası, kılık, ev grubu (v8.31.0)
 - `gizem.js`: günün bulmacası tarihten hesaplanır, iki telefonda aynıdır. 24 Aralık 2026'dan beri `gizem-bulmaca.js` (`bulmaca2(iso)`): 8-10 şüpheli, dört özellik, kişi başı 3-4 tanık, haftanın gününe göre 0, 1 ya da 2 yalancı tanık. Suçlu, tam o kadar tanığı yalancı çıkaran tek kişidir. İkisi AYNI kişiyi seçince dosya açılır, ayrı düşerse açılmaz. Kişi başı günde bir joker, yıldız ve rütbe var. `v: 2` olmayan gün kaydı eski `bulmaca()` ile okunur (geçmiş sonuçlar değişmesin). Hikâyenin konusu ve yeri tarihten gelir (31 ve 11 günlük döngü), `benzer()` son 14 hikâyeye benzeyeni reddeder. Kayıt: `shared.gizem`, `shared.gizemOy`.
 - **Eşitleme (v8.44.0)**: `flushSharedNow` artık Firestore işlemi (`runTransaction`) kullanır; aynı anda yazan iki telefon birbirinin kaydını ezmez. Uygulama ekrana dönünce `ortakTazele()` ortak kaydı bir kez okur. `panelEkle(ad, ciz, { ortak: true })` paneli eşten kayıt gelince açıkken yeniden çizer.
 - `dunya.js` + `dunya-harita.js` (Natural Earth, panel açılınca yüklenir): haftanın dört yemeği de tarihten hesaplanır. Haritada 1 yemek turuncu, 2 ve üstü yeşil. Havuza çiğ, az pişmiş ve alkollü yemek eklenmez. JARVIS işi `dunya_yemek`. Kayıt: `shared.dunya`.
-- `isim.js` + `isim-havuz.js` (385 isim): 32'lik eleme, seçimler hane dizisi olarak durur, ağaç `agac()` ile yeniden kurulur. Eşin seçimi ikisi de bitmeden gösterilmez. Üç turnuvadan sonra büyük final. Kayıt: `shared.isimTur`, `shared.isimOy`.
-- `kostum.js`: kılık rastgele gelir (uygulama açıkken beş dakikada bir %3,5, arası en az 30 saat), 1-2,5 saat sürer, yalnız o telefonda. Antrenmanda, gebelik ekranında, 23-09 arası gelmez; sağlık, üzüntü ve acil konuda rol bırakılır. Kişiye sürprizdir, ayarlara yazma.
+- `kostum.js`: kılık rastgele gelir (uygulama açıkken beş dakikada bir %3,5, arası en az 30 saat), 1-2,5 saat sürer, yalnız o telefonda. Antrenmanda, 23-09 arası gelmez; sağlık, üzüntü ve acil konuda rol bırakılır. Kişiye sürprizdir, ayarlara yazma.
 - `konusan-ev.js`: ev grubu. Sözler `evSozleri()` ile gerçek veriden; cihaz komutu her zaman onay ister. Günde bir dedikodu yalnız veri 6 saatten tazeyse. Kayıt: `shared.evSohbet` (son 60).
 
 ### Karışık konuşma, eller serbest, dürten koç (v8.30.0)
@@ -219,13 +225,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `js/roman.js` işler ve paneller, `js/roman-cizim.js` kapak, yarım kare ve kitap sayfaları. Günlük üç karelik sayfa hâlâ `ev-cizim.js` `romanCiz()`.
 - Pazar sayısı: `sayiHazirla()` pazar 08:00'den sonra ilk açılışta o haftayı basar, kaçarsa sonraki gün tamamlar. Dizin `shared.romanSayi`, sayfalar `radar/sayi_<pazar>` belgesinde. Yapay zekâya yalnız sayılar, yemek ve film adı gider; bozuk sayfanın yerine hazır sayfa basılır.
 - Yarım kare: günün sahnesi tarihten seçilir (iki telefonda aynı). Eşin balonu ikisi de yazana kadar gösterilmez.
-- Kitap: `shared.bebekSesi` her hafta bir sayfa, `shared.kitapNot` anne babanın satırı. Doğum tarihi gelince kapak ve son sayfa değişir.
 - Paylaşma: `resimYap()` SVG'yi resme çevirir, kedi görselleri gömülür, `.yu-kirp` katmanı atılır. Safari süre aşımında paylaşmayı reddederse ikinci dokunuş paneli açılır.
 - Aynı ekranda iki sayfa varsa `romanCiz(..., on)` öneki farklı olmalı, yoksa kareler birbirinin kırpmasını kullanır.
 
 ### Dolan ev, paket 2 (v8.36.0)
 - `js/ev-esya.js` `esyaVeri()` sayıları verir, `ev-cizim.js` çizer. Yeni kayıt istemez: spor eşyası iki kişinin antrenman toplamından (`sehirOku()`, 10'da bir), sırtlar okunan kitaptan, afişler son izlenen üç filmden gelir.
-- Bebek odası `BEBEK_PARCA`: `[hafta, ad, çizim]`, 13. haftadan 37. haftaya her hafta bir parça. Gebelik kaydı yoksa ya da tarih geçtiyse oda tamdır. Dizi sırası çizim sırasıdır (arkadan öne).
 - Çerçeve: `shared.cerceve` yalnız dizindir, görüntü `rooms/{oda}/radar/foto_<id>` belgesinde (`v` 1000 px, `k` 170 px). Depoya fotoğraf koyma. Silerken önce görüntü boşaltılır, sonra dizin kapanır.
 - Saksı en susuz bitkiyi gösterir, dokununca `evSula()` sulandı yazar (geri alınır). Hava yalnız üç saatten taze PM2.5 ile: 35 üstü toz, 12 ve altı ışıltı.
 - `lunaTuvalet()`: gerçek kum kabı kaydı 90 dakikadan yeniyse sahne bir kez oynar. Ra için böyle bir veri yok.
@@ -243,7 +247,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Ana ekranda JARVIS kutusunun **üstü** `js/yasayan-ev.js` ile çizilir; altı değişmedi. Gün şeridi (`yay`) kaldırıldı, sıradaki durak evde parlayan odanın etiketindedir.
 - `js/ev-cizim.js` yalnız çizim (odalar, hava, `OLAY` yaramazlıkları, çizgi roman kareleri), `js/kedi-soz.js` yalnız söz. Yeni yaramazlık: `OLAY` satırı ekle, aynı kimlikle `OLAY_SOZ` yaz.
 - Gerçek veriler `anaekran.js` `ustVeri()` içinde toplanır. Hava `simdikiHava()`, çatıdaki kar `karBirikimi()` (son 18 saat). Odadaki insanlar plandan tahmindir, konum değildir.
-- Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.** Gebelikte ağırlık ve efekt karesi çıkmaz (`nazik`).
+- Luna gerçek veriyle konuşur. **Ra'nın cihaz verisi yok, onun hakkında ölçüm uydurma.**
 - Görünüm: 07-10 ve 18-21 çizgi roman, kalan saatlerde ev. Seçim `arslanlife_ust` anahtarında, telefona özel.
 - Kediler kendiliğinden beş dakikada bir konuşur (`SESSIZ`); söz sonrakine kadar ekranda kalır. Kişi 8 saniyeyi de bir dakikayı da sık buldu, sıklaştırma. Dokununca hemen konuşurlar.
 - Günlük taze sözler tek Gemini isteğidir (`arslanlife_kedi_soz`); isteğe yalnız gün ve hava girer.
@@ -256,7 +260,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `evOzeti()` tek cümleyi verir (uyarı, Luna, eski veri, bakım, pınar, yolunda sırasıyla); ana ekran kutusu ve JARVIS de bunu kullanır.
 - Sahne adımları, oda adları, bakım tarihleri ve listeye eklenme günü `shared.smartHomeCare` içinde (`sahne_`, `oda_`, `liste_` önekleri).
 - Süpürge parçaları birlikte aşınır: `supurgeHizi()` 30 saatlik sensör sayacından günlük kullanımı bulur, diğerleri ondan hesaplanır.
-- `anaekran.js` `yay()` artık gerçek gün doğumu ve batımına göre renklenen şerittir. Gökyüzü (`#kkGok`) `body.kokpit { isolation: isolate }` olmadan görünmez.
+- Gökyüzü (`#kkGok`) `body.kokpit { isolation: isolate }` olmadan görünmez.
 
 ### Akıllı ev verisi (v8.29.0)
 - Veriyi eskiden dışarıdaki bir zamanlayıcı yarım saatte bir `smarthome.yml` çalıştırarak tazeliyordu; 21 Aralık 17:30'da kesildi (GitHub anahtarı değişince). Kalan GitHub saatlik zamanlaması günde birkaç kez çalışıyor. Artık uygulama açıkken veri 40 dakikadan eskiyse taramayı kendi başlatır (`canliTazele`).
@@ -265,7 +269,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### Arslan Şehri, anlatanlar, yönetmen, pazarlık (v8.29.0)
 - `panel.js`: içe aktarması olmayan kayıt defteri. Yeni alt panel `panelEkle`, yeni küçük kutu `kutuEkle` ile eklenir; `anaekran.js` içine yazılmaz (döngüsel yüklemede patlar).
 - `sehir.js`: şehir kayıtlardan çizilir, elle veri girilmez. `shared.sehir` profil başına yalnız toplamları tutar, sayılar azalmaz. İhmal edilen mahallenin ışığı söner.
-- `anlatan.js`: hayalet (25-31 gün öncesinin ortalaması; gebede kilo ve ağırlık yarışı yok), pazar günlüğü (`jarvis.seyir`, kişisel; sürpriz, randevu, para ve kilo isteme girmez), bebeğin haftalık sözü (`shared.bebekSesi`, buluttan okunmadan yazılmaz, `kapali` kaydı kapatır).
+- `anlatan.js`: hayalet (25-31 gün öncesinin ortalaması), pazar günlüğü (`jarvis.seyir`, kişisel; sürpriz, randevu, para ve kilo isteme girmez).
 - `sahne.js`: yönetmen (`shared.sahne`, JARVIS işi `sahne_kur`) ve iki JARVIS pazarlığı (`shared.pazarlik`, `shared.pazarlikIstek`). Pazarlığa yalnız ortak bilgi girer. Sahne müziği `ruhKur()` ile tek bir "ozsahne" düğmesi olur. Evde akıllı lamba olmadığı için ışık bir öneri ve ekranın rengidir.
 
 ### Sürükle birleştir, eşinin gözünden (v8.28.0)
@@ -282,11 +286,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `fisilti.js`: iki haftada bir kişi başına bir fısıltı. Sıra ve gün tarihten hesaplanır, telefonlar birbirine sormaz. `jarvis.fisilti` yalnız kişiseldir: ortak veriye, ntfy'a, iş günlüğüne ve sohbet bilgisine yazılmaz. Ana ekran satırı görevi yazmaz; metin yalnız Yönet > Sürpriz'de, ekrandan çıkınca kapanır. Eşin tepkisi sonraki görevin türünü belirler.
 
 ### Dedektif, karar, haftanın görevi, yer, gelecekteki sen (v8.25.0)
-- **Dedektif** (`dedektif.js`): hesabı uygulama yapar, Gemini yalnız çağırır. Son 7 gün, önceki 28 günle ve hedefle karşılaştırılır; 3 günden az kayıt varsa "bakamadım" denir, sebep iddia edilmez. Gebede kalori ve yük denemesi önerilmez. Öneri `oneri` alanıyla onay kartına düşer; süren deneme `jarvis.deney`.
+- **Dedektif** (`dedektif.js`): hesabı uygulama yapar, Gemini yalnız çağırır. Son 7 gün, önceki 28 günle ve hedefle karşılaştırılır; 3 günden az kayıt varsa "bakamadım" denir, sebep iddia edilmez. Öneri `oneri` alanıyla onay kartına düşer; süren deneme `jarvis.deney`.
 - **Karar** (`karar` işi): tek cevap, seçenek yok. `jarvis.kararlar` tepkileri tutar ve isteme girer; "olmaz" nedeni yeni kararı doğurur.
 - **Haftanın görevi** (`macera.js`): `shared.macera`, haftada tek kayıt (`m-<pazartesi>`), buluttan okunmadan üretilmez. Seviye üst üste yapılan hafta kadar artar (en çok 5). Ana ekrana yalnız cuma, cumartesi, pazar düşer.
 - **Yer** (`yer.js`): koordinatlar YALNIZ localStorage'da; `state`'e, buluta, Gemini'ye yazılmaz. Kayıtlı yer yoksa konum istenmez. PWA kapalıyken çalışamaz.
-- **Gelecekteki sen**: sayılar uygulamadan (`gelecekVeri`), metin Gemini'den; `imza` değişince kendiliğinden yenilenir. Gebede kilo ve bebek geçmez.
+- **Gelecekteki sen**: sayılar uygulamadan (`gelecekVeri`), metin Gemini'den; `imza` değişince kendiliğinden yenilenir.
 
 ### Paylaş, yaşayan gün, bu akşam, sürpriz, karakter (v8.24.0)
 - **Paylaş**: 📥 düğmesi panoyu okur (`jarvisPanodan`), kestirme yalnız "Copy to Clipboard" yapar. Paylaşılan yazı başkasınındır: istemde veri olarak verilir ve çıkan bütün işler onaya düşer. Doğrulama kodu içeren yazı Gemini'ye gönderilmez. Bağlantıyı `geminiLinkOku` (`url_context`) okur; okunamazsa içerik uydurulmaz.
@@ -294,10 +298,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Yaşayan gün** (`gun-akisi.js`): akış saklanmaz, `akisKur()` her seferinde kurar. Saklanan: `jarvis.duzen` (kişinin saatleri) ve `jarvis.gun` (yalnız o günün değişiklikleri). `gun.sporDk` ve `gun.yorgun` antrenman programını da kısaltır (`program.js`).
 - **Bu akşam** (`aksam.js`): `shared.aksam` (gün başına numaralı set) ve `shared.aksamOy` (her oy ayrı kayıt). Ana ekrandaki kart yalnız eş seçim yaptıysa ya da eşleşme varsa görünür.
 - **Sürpriz** `jarvis.surpriz` yalnız kişisel kayıttadır. Sürpriz konuşmasında `GIZLI_GUVENLI` dışındaki işler "bunu eşin de görür" uyarısıyla onaya düşer, bildirim metni içeriği söylemez, günlük ve sohbet örtülür. Eşin göreceği yere yazan yeni bir işi bu listeye ekleme. `partnerCb` bu alanı okumamalı.
-- **Karakter** `jarvis.karakter`, metni `huyMetni()`; gebelik profilinde "sert" itme uygulanmaz.
+- **Karakter** `jarvis.karakter`, metni `huyMetni()`.
 
 ### Randevu, arama, proje, alışkanlık, kişiler (v8.23.0)
-- **Randevu** (`randevu.js`): her tür randevu `shared.events` içinde tek kayıttır (`cat: "Randevu"`, ek bilgi `ev.randevu`). Ajanda, brifing, Yaklaşanlar, 2 saat önceki uyarı ve Gebelik ekranındaki "Sıradaki" aynı kayıttan okur; başka yere kopya yazma. Yeni tür `RANDEVU_TUR` tablosuna eklenir. `aralikAy` doluysa zamanı gelince yenisi önerilir.
+- **Randevu** (`randevu.js`): her tür randevu `shared.events` içinde tek kayıttır (`cat: "Randevu"`, ek bilgi `ev.randevu`). Ajanda, brifing, Yaklaşanlar ve 2 saat önceki uyarı aynı kayıttan okur; başka yere kopya yazma. Yeni tür `RANDEVU_TUR` tablosuna eklenir. `aralikAy` doluysa zamanı gelince yenisi önerilir.
 - **Arama** (`jarvis-zihin.js` `kayitlar()`): bütün modüller tek satır biçimine çevrilir. Yeni modül eklenince buraya bir satır ekle.
 - **Proje** `shared.projeler`; adımlar `proje` alanı taşıyan sıradan görevlerdir. Görevi taşıyan ya da kopyalayan kod bu alanı korumalı.
 - **Ya olursa** `yaOlursa()`: hesabı uygulama yapar. "Ya ...sa" sorusunda Gemini'nin yazdığı diğer işler onaya düşer.
@@ -309,7 +313,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Yetki** `jarvis.yetki[alan]` = `yap | sor | karisma`; alanlar `jarvis-is.js` `ALAN` tablosunda. Yeni iş eklerken bir alana yaz. Para ilk başta `sor`; ev cihazları hiçbir zaman `yap` olamaz. `sor` olan iş mesajda `pendingCmds[].istek` (JSON metni) olarak bekler, `jarvisOnayla` çalıştırır.
 - **Haftalık plan**: "Haftamı planla" sözü `PLAN` ile tanınır, dönen bütün işler yetkiden bağımsız onaya düşer (`hepsiSor`). Pazar 18:30 uyarısı `UYARI_TUR.hafta`.
 - **Günlük** `jarvis.gunluk`: son 150 iş, geri alma adımları yalnız son 40 işte. Mesajın içinde artık `geri` tutulmaz.
-- **Hedefler** `jarvis.hedefler`: kilo, yağ ve kitap kendi kaydından ölçülür, `elle` olan söylenerek ilerler. `hedefDenetle` haftada %1'den hızlı kilo vermeyi ve gebelikte kilo hedefini reddeder.
+- **Hedefler** `jarvis.hedefler`: kilo, yağ ve kitap kendi kaydından ölçülür, `elle` olan söylenerek ilerler. `hedefDenetle` haftada %1'den hızlı kilo vermeyi reddeder.
 - **Bağlantılar** `baglantilar()`: iki grupta da en az 6 gün ve belirgin fark yoksa susar; sebep iddia edilmez.
 - **Eşe not** `shared.jarvisPosta` (id ile birleşir). Bildirim, eşin profilindeki `ntfyTopic` ile gider (`state.partnerNtfy`).
 - **iPhone takvimi** `jarvis.takvim`: kestirme `başlangıç|bitiş|ad` satırlarını panoya koyar. Kayıt adları yalnız kişi açarsa saklanır (`takvimAd`).
@@ -332,29 +336,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Eşin hedefi ve son öğünleri `state.partnerBeslenme` alanındadır (firebase.js `partnerCb` doldurur, yalnız okunur).
 - **Dolap** ve **menü** fotoğrafları kaydedilmez; sonuç yalnız ekranda durur. Araçlar'daki "Dolap Tarifi" de bu ekranı açar.
 - **Alışveriş listesi**: toplu ekleme için `alisveriseEkle()` kullan (tekrarı önler). `alisverisDevret()` son 14 günde alınmayan ürünleri bugünün listesine taşır; ürün kimliği değişmez, eski kayıt silindi işaretlenir. Bulut okunmadan çalışmaz.
-- **Günün hedefi** ekranda ve koçlarda `gunHedefi(iso)` ile okunur, `nutrition.targets` ham (haftalık) hedeftir. Antrenman günü en çok +200 kcal karbonhidrat, dinlenme günü aynı toplam eksilir; protein ve yağ değişmez. Gebelikte uygulanmaz. Günün türü elle seçilirse `days[iso].gunTur`, kapatılırsa `profileGoal.gunAyar = false`.
+- **Günün hedefi** ekranda ve koçlarda `gunHedefi(iso)` ile okunur, `nutrition.targets` ham (haftalık) hedeftir. Antrenman günü en çok +200 kcal karbonhidrat, dinlenme günü aynı toplam eksilir; protein ve yağ değişmez. Günün türü elle seçilirse `days[iso].gunTur`, kapatılırsa `profileGoal.gunAyar = false`.
 
 ## Beslenme ve kilo (v8.13.0, `js/mikro.js`, `js/kilo.js`)
 
 - **Vitamin bilançosu** (`mikro.js`): 12 besin + kafein. Öğün AI isteği makroyla birlikte `meal.mikro` ve `meal.icerik` döndürür; yemek adı veya fotoğraf yeter. AI yoksa `TABLO` (yerel besin tablosu, 100 g değerleri) kullanılır. `mikro` alanı olmayan son 8 günün öğünlerini `mikroTamamla()` tek istekle arka planda doldurur. Yeni öğün ekleme yolu yazarken `ogunEkle()` kullan; `day.meals.unshift` yazma.
 - Günlük gereken miktarlar `GEREKEN` tablosunda (DRI, EPA+DHA için EFSA). Değerler tahmindir, ekranda da böyle yazar. Takviye içeriği (`supplements[].icerik`) yalnız etiketten girilir, **doz tahmin edilmez**.
-- Gebelikte `gidaUyari()` riskli gıdayı, kart ise günlük 200 mg kafein sınırını gösterir.
 - **"İkimiz de yedik"**: `shared.ogunKutusu` kuyruğu. Alıcının telefonu `ogunKutusuAl()` ile kendi günlüğüne ekler; kimse eşinin kişisel belgesine yazmaz.
-- **Hedefler** tek tartıdan değil 7 günlük ortalamadan (`getPlanWeightRecord`). Gebelikte tartının yağ/BMR değeri hesaba girmez. Elle yazılan hedef otomatik güncellemeyi kapatır.
-- **Kilo hızı** (`kilo.js`): 21 günlük eğim; düzeltme en çok ±150 kcal, onayla, iki haftada bir (`profileGoal.kcalAyar`). Gebelikte IOM/ACOG aralığı; hiçbir metin gebeye kalori kısmayı önermez.
+- **Hedefler** tek tartıdan değil 7 günlük ortalamadan (`getPlanWeightRecord`). Elle yazılan hedef otomatik güncellemeyi kapatır.
+- **Kilo hızı** (`kilo.js`): 21 günlük eğim; düzeltme en çok ±150 kcal, onayla, iki haftada bir (`profileGoal.kcalAyar`).
 - Silinen tartı `spor.silinenTarti` ile işaretlenir, kestirmenin 7 günlük paketi geri getirmez.
 - `state.js normalizeState` artık bilinmeyen ortak alanları da korur; `spor.*` için firebase.js okuma listesine ekleme kuralı sürer.
 
-## Gebelik haftası, ısınma, kg adımı (v8.12.0)
-- Gebelik haftasının tek kaynağı `shared.pregnancy.startDate`. Gebelik modülünde bir kez girilir (`haftaTs`), takvimle ilerler; `profileGoal.pregnancyStartDate` yalnız yedektir. Birleştirmede `haftaTs` değeri yeni olan kazanır.
+## Isınma, kg adımı (v8.12.0)
 - Isınma setleri `koc.js` `getIsinma()`: günün ilk ana hareketinde merdiven, yeni bölgede tek set. Yapılanlar `ex.isinma` sayısıdır, hacme ve set sayısına girmez.
 - Kg adımı `kgStep(kg, hareketAdı)`: `coach.adim[exerciseKey(ad)]` varsa o kullanılır. Yeni kg hesabında adı da ver.
-
-## Gebelikte hareket (v8.11.0, `js/hareket.js`)
-- Gebelik modunda Bugün sekmesi: günlük hâl, güne göre kurulan 10/15/20 dakikalık program, haftalık 150 dk, hızlı kayıt. Sınırlar NHS ve POGP önerilerinden gelir; sırtüstü uzun yatış, nefes tutma ve karın sıkıştırma eklenmez.
-- Hafif güç hareketleri "Doktorum uygun gördü" işaretlenmeden programa girmez (`coach.hareketOnay`). Uyarı belirtisi seçilirse o gün program kapanır.
-- Hareketlerin `iyi` ve `kac` alanları şikâyete göre öne alma ve çıkarmadır. 30. haftadan sonra sezaryene hazırlık eklenir; planlanan doğum gününden sonra yalnız nefes ve hafif hareket kalır. Doğum sonrası programı ayrı ve doktor onayıyla yapılacak.
-- Belirtiler `shared.pregnancy.symptoms[gün] = { tags, note }` biçimindedir, dizi değildir.
 
 ## Yaşayan program (v8.10.0, `js/program.js`)
 - `getGunProgrami()` her gün programı yeniden kurar: son 7 günün set açığı, kas yorgunluğu, seçilen süre (`coach.sure`) ve hazırlık puanı. A/B/C şablonları hareket havuzudur, elle de başlatılabilir.

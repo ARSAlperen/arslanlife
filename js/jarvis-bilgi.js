@@ -1,30 +1,29 @@
 // JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
 // Gemini'ye ham sağlık ve para kaydı değil, özet gider.
-import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.45.0";
-import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.45.0";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.45.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.45.0";
-import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.45.0";
-import { getYemekPlani } from "./mutfak.js?v=8.45.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.45.0";
-import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=8.45.0";
-import { getPendingTasks } from "./liste.js?v=8.45.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.45.0";
-import { getPregnancyProgress, getUpcomingPregnancyAlerts } from "./gebelik.js?v=8.45.0";
-import { getForecastForDate } from "./hava.js?v=8.45.0";
-import { getPlantAlerts } from "./bitki.js?v=8.45.0";
-import { getExpiringMedicineAlerts } from "./ilac.js?v=8.45.0";
-import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.45.0";
-import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.45.0";
-import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.45.0";
-import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.45.0";
-import { randevular, randevuSozu } from "./randevu.js?v=8.45.0";
-import { akisSozu } from "./gun-akisi.js?v=8.45.0";
-import { okuduklari } from "./akis-ilgi.js?v=8.45.0";
-import { deneyDurumu } from "./dedektif.js?v=8.45.0";
-import { maceraBu, maceraSeri } from "./macera.js?v=8.45.0";
-import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.45.0";
-import { EKRANLAR } from "./jarvis-is.js?v=8.45.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.46.0";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.46.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.46.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.46.0";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.46.0";
+import { getYemekPlani } from "./mutfak.js?v=8.46.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.46.0";
+import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=8.46.0";
+import { getPendingTasks } from "./liste.js?v=8.46.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.46.0";
+import { getForecastForDate } from "./hava.js?v=8.46.0";
+import { getPlantAlerts } from "./bitki.js?v=8.46.0";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=8.46.0";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.46.0";
+import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.46.0";
+import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.46.0";
+import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.46.0";
+import { randevular, randevuSozu } from "./randevu.js?v=8.46.0";
+import { akisSozu } from "./gun-akisi.js?v=8.46.0";
+import { okuduklari } from "./akis-ilgi.js?v=8.46.0";
+import { deneyDurumu } from "./dedektif.js?v=8.46.0";
+import { maceraBu, maceraSeri } from "./macera.js?v=8.46.0";
+import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.46.0";
+import { EKRANLAR } from "./jarvis-is.js?v=8.46.0";
 
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
 const say = (l, n, oku = (x) => x) => `${l.slice(0, n).map(oku).join(", ")}${l.length > n ? ` (+${l.length - n})` : ""}`;
@@ -48,7 +47,7 @@ const BOLUM = {
   "SPOR": () => {
     if (state.spor.activeSession) return `ŞU AN ANTRENMANDA: ${state.spor.activeSession.title}`;
     const w = getWeeklyStats();
-    if (w.isPregnancy) return `Gebelikte hareket: bu hafta ${w.activeDays} gün, ${w.totalMinutes} dk`;
+    if (w.hafif) return `Hafif hareket: bu hafta ${w.activeDays} gün, ${w.totalMinutes} dk`;
     const p = getGunProgrami(), h = getHazirlik(), g = getHedefDurumu();
     return `Bu hafta salon ${w.gymDone}/${w.gymGoal}, pilates ${w.counts.Pilates}/${w.targets.Pilates}. Bugünün programı: ${p.rest ? "dinlenme" : `${p.title}, ~${p.dk} dk`}.${h.seviye !== "eksik" ? ` Hazırlık ${h.puan}/100.` : ""}${g ? ` 12 haftalık hedef: ${g.ad} ${g.kg} kg, %${g.yuzde}${g.geride ? ", geride" : ""}.` : ""}`;
   },
@@ -74,9 +73,8 @@ const BOLUM = {
   "ÖZEL GÖREVLER": () => say((state.personalTasks || []).filter(t => t && !t.done && !t.deleted), 8, t => kisa(t.text)),
   "RANDEVULAR": () => randevular().filter(e => e.date >= gunEkle(todayISO(), -30)).sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map(randevuSozu).join("; "),
   "ETKİNLİKLER": () => say((state.shared.events || []).filter(e => e && !e.deleted && !e.randevu && e.date >= todayISO()).sort((a, b) => a.date.localeCompare(b.date)), 8, e => `${e.date} ${e.time || ""} ${kisa(e.title)}`),
-  "YAKLAŞANLAR": () => say([...getUpcomingPregnancyAlerts(), ...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts(), ...getSmartHomeAlerts()], 12, a => `${kisa((a.title || a.text || "").replace(/\s*\([\d.,]+ ₺\)/, ""), 70)} (${a.badge || ""})`),
+  "YAKLAŞANLAR": () => say([...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts(), ...getSmartHomeAlerts()], 12, a => `${kisa((a.title || a.text || "").replace(/\s*\([\d.,]+ ₺\)/, ""), 70)} (${a.badge || ""})`),
   "BU AYIN HARCAMASI": () => { const t = (state.shared.expenses || []).filter(e => e && !e.deleted && String(e.date || "").startsWith(currentMonthKey())).reduce((s, e) => s + (Number(e.amount) || 0), 0); return t ? `yaklaşık ${Math.round(t / 100) * 100} ₺` : ""; },
-  "GEBELİK": () => { if (!state.shared.pregnancy?.startDate) return ""; const p = getPregnancyProgress(); return `Zeynep ${p.weeks}+${p.days} hafta, planlanan tarihe ${p.remainingDays} gün`; },
   "EŞİN GÜNÜ": () => {
     const g = state.partnerBeslenme, m = g?.days?.[todayISO()]?.meals || [];
     return m.length ? `${profileDisplayName(partnerProfileId())}: ${m.reduce((t, x) => t + (Number(x.kcal) || 0), 0)} kcal, ${m.reduce((t, x) => t + (Number(x.protein) || 0), 0)} g protein (${say(m, 5, x => kisa(x.name, 30))})` : "";
@@ -114,7 +112,7 @@ export async function jarvisBilgi(soru = "") {
 }
 
 // "Bunu yarına al" gibi sözler için açık ekrandaki yazı. Sağlık ve para ekranlarının yazısı gönderilmez.
-const GIZLI_EKRAN = ["vucut", "gebelik", "ev"];
+const GIZLI_EKRAN = ["vucut", "ev"];
 export function ekranBilgisi(ekran) {
   if (!EKRANLAR[ekran]) return "";
   if (GIZLI_EKRAN.includes(ekran)) return EKRANLAR[ekran];
