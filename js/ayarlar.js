@@ -1,12 +1,12 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.60.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.60.0";
-import { showToast } from "./ui.js?v=8.60.0";
-import { getNtfyTopic } from "./notify.js?v=8.60.0";
-import { getProfileGoal } from "./beslenme.js?v=8.60.0";
-import { smartHomeYasi } from "./akilliev.js?v=8.60.0";
-import { brifingSirala } from "./brifing-kur.js?v=8.60.0";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=8.60.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.61.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.61.0";
+import { showToast } from "./ui.js?v=8.61.0";
+import { getNtfyTopic } from "./notify.js?v=8.61.0";
+import { getProfileGoal } from "./beslenme.js?v=8.61.0";
+import { smartHomeYasi } from "./akilliev.js?v=8.61.0";
+import { brifingSirala } from "./brifing-kur.js?v=8.61.0";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=8.61.0";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});

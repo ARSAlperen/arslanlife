@@ -313,6 +313,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### JARVIS internet ve her soru (v8.44.0)
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
 - `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
+- v8.61.0: `mac.js` takımların sıradaki maçlarını ESPN'in herkese açık fikstüründen alır (anahtarsız, 6 saat saklanır). `internetteAra` maç sorusunda önce buna bakar; kişinin sözünde ya da hafızasında geçen takımın fikstürü JARVIS'in bilgisine hazır girer (`takimBilgisi`). Yeni takım: `TAKIM` listesine ESPN numarasıyla.
+- Canlı konuşmada modelin kendi Google araması kapalıdır; `internette_ara` ayrı bir araçtır, aramayı uygulama yapar. Model "bakıyorum" deyip aracı çağırmazsa `sozBitti` devreye girer: bir kez cevabı ya da uyarıyı verir, ikinci kez Google düğmesi gösterir.
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
 - Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.
 
