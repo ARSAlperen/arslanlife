@@ -142,6 +142,7 @@ def tara(page, item):
     durum = cevap.status if cevap else 0
     if DENEME:
         print(f"  durum {durum}, {len(d['kart'])} kart, sayfa: {d['sayfa'][:80]}")
+        print(page.evaluate("""() => { const l = [...document.querySelectorAll('li, article')].filter(e => /\\d\\s*TL/.test(e.innerText || '')); return l.length + ' li\\n' + l.slice(0, 2).map(e => (e.parentElement?.id || '') + '.' + (e.parentElement?.className || '') + '\\n' + e.outerHTML.slice(0, 1800)).join('\\n----\\n') + '\\nAMZ ' + [...document.querySelectorAll('.a-price .a-offscreen')].slice(0, 6).map(e => e.innerText + '|' + (e.closest('[id]')?.id || '')).join(' ; '); }"""))
     engel = re.search(r"just a moment|bir dakika|captcha|robot|access denied|attention required", d["sayfa"], re.I)
     if link and not d["tek"]["priceText"] and not d["kart"]:
         return None, "engel" if durum in (403, 429, 503) or engel else "yok" if durum in (404, 410) else "fiyatsiz"
