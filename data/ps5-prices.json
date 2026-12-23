@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-22T21:51:12.842006+00:00",
+  "updatedAt": "2026-12-23T14:43:05.752629+00:00",
   "source": "PlayStation Store TR",
-  "count": 66,
+  "count": 67,
   "deals": [
     {
       "id": "EP1018-PPSA01619_00-00MORTALKOMBAT11",
@@ -24,6 +24,7 @@
       "lowestPrice": 34.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        34.9,
         34.9
       ]
     },
@@ -47,6 +48,7 @@
       "lowestPrice": 314.9,
       "isAllTimeLow": true,
       "priceHistory": [
+        314.9,
         314.9
       ]
     },
@@ -71,6 +73,7 @@
       "lowestPrice": 146.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        146.25,
         146.25
       ]
     },
@@ -94,6 +97,7 @@
       "lowestPrice": 262.35,
       "isAllTimeLow": true,
       "priceHistory": [
+        262.35,
         262.35
       ]
     },
@@ -118,30 +122,7 @@
       "lowestPrice": 279.8,
       "isAllTimeLow": true,
       "priceHistory": [
-        279.8
-      ]
-    },
-    {
-      "id": "EP0102-PPSA03953_00-BH3ROFF000000001",
-      "name": "RESIDENT EVIL 3",
-      "basePrice": 1399.0,
-      "discountedPrice": 279.8,
-      "basePriceText": "1.399,00 TL",
-      "discountedPriceText": "279,80 TL",
-      "discountPct": 80,
-      "platforms": [
-        "PS4",
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202206/0307/wIVJREWyBg8SyXvXYuBPG6je.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA03953_00-BH3ROFF000000001",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 279.8,
-      "isAllTimeLow": true,
-      "priceHistory": [
+        279.8,
         279.8
       ]
     },
@@ -166,6 +147,7 @@
       "lowestPrice": 299.99,
       "isAllTimeLow": true,
       "priceHistory": [
+        299.99,
         299.99,
         299.99,
         299.99,
@@ -199,6 +181,7 @@
         349.75,
         349.75,
         349.75,
+        349.75,
         349.75
       ]
     },
@@ -223,6 +206,7 @@
       "lowestPrice": 349.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        349.75,
         349.75
       ]
     },
@@ -246,7 +230,31 @@
       "lowestPrice": 399.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        399.75,
         399.75
+      ]
+    },
+    {
+      "id": "EP6311-PPSA25991_00-0714721000209651",
+      "name": "Hellblade II: Senua’s Saga",
+      "basePrice": 1749.0,
+      "discountedPrice": 437.25,
+      "basePriceText": "1.749,00 TL",
+      "discountedPriceText": "437,25 TL",
+      "discountPct": 75,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202505/2009/ff0306069a922b65c257e00c0392816b94002dae861dd0cf.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP6311-PPSA25991_00-0714721000209651",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 437.25,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        437.25
       ]
     },
     {
@@ -269,7 +277,54 @@
       "lowestPrice": 725.0,
       "isAllTimeLow": true,
       "priceHistory": [
+        725.0,
         725.0
+      ]
+    },
+    {
+      "id": "EP0101-PPSA08709_00-MAINGAME00000000",
+      "name": "SILENT HILL 2",
+      "basePrice": 2499.0,
+      "discountedPrice": 699.72,
+      "basePriceText": "2.499,00 TL",
+      "discountedPriceText": "699,72 TL",
+      "discountPct": 72,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202210/2000/7cb6eP7FKb4PMq6ZnDDBAlzw.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP0101-PPSA08709_00-MAINGAME00000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 699.72,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        699.72
+      ]
+    },
+    {
+      "id": "JP0101-PPSA21159_00-MAINGAME00000000",
+      "name": "SILENT HILL f",
+      "basePrice": 2999.0,
+      "discountedPrice": 839.72,
+      "basePriceText": "2.999,00 TL",
+      "discountedPriceText": "839,72 TL",
+      "discountPct": 72,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202505/0704/0ac946cfb6a43dee36df577f682cac09f8e2364c516a3a2d.png",
+      "url": "https://store.playstation.com/tr-tr/product/JP0101-PPSA21159_00-MAINGAME00000000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 839.72,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        839.72
       ]
     },
     {
@@ -293,7 +348,31 @@
       "lowestPrice": 899.7,
       "isAllTimeLow": true,
       "priceHistory": [
+        899.7,
         899.7
+      ]
+    },
+    {
+      "id": "EP4062-PPSA21704_00-KINGDOM2GOLDSIEE",
+      "name": "Kingdom Come: Deliverance II Royal Edition",
+      "basePrice": 3149.0,
+      "discountedPrice": 944.7,
+      "basePriceText": "3.149,00 TL",
+      "discountedPriceText": "944,70 TL",
+      "discountPct": 70,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202510/3014/399a30443395cb7fbde47d41732fe2b8ffb0b40dab8733c9.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP4062-PPSA21704_00-KINGDOM2GOLDSIEE",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 944.7,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        944.7
       ]
     },
     {
@@ -317,6 +396,7 @@
       "lowestPrice": 692.67,
       "isAllTimeLow": true,
       "priceHistory": [
+        692.67,
         692.67
       ]
     },
@@ -341,6 +421,7 @@
       "lowestPrice": 279.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        279.6,
         279.6
       ]
     },
@@ -364,6 +445,7 @@
       "lowestPrice": 616.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        616.4,
         616.4
       ]
     },
@@ -388,6 +470,7 @@
       "lowestPrice": 699.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        699.6,
         699.6
       ]
     },
@@ -411,6 +494,7 @@
       "lowestPrice": 859.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        859.6,
         859.6
       ]
     },
@@ -435,6 +519,7 @@
       "lowestPrice": 859.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        859.6,
         859.6
       ]
     },
@@ -458,6 +543,7 @@
       "lowestPrice": 1028.0,
       "isAllTimeLow": true,
       "priceHistory": [
+        1028.0,
         1028.0
       ]
     },
@@ -481,6 +567,7 @@
       "lowestPrice": 1119.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        1119.6,
         1119.6
       ]
     },
@@ -505,6 +592,7 @@
       "lowestPrice": 1199.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        1199.6,
         1199.6
       ]
     },
@@ -530,6 +618,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1599.6,
+        1599.6,
         1599.6
       ]
     },
@@ -553,6 +642,7 @@
       "lowestPrice": 1599.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        1599.6,
         1599.6
       ]
     },
@@ -576,6 +666,7 @@
       "lowestPrice": 1599.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        1599.6,
         1599.6
       ]
     },
@@ -600,6 +691,7 @@
       "lowestPrice": 1259.58,
       "isAllTimeLow": true,
       "priceHistory": [
+        1259.58,
         1259.58
       ]
     },
@@ -624,7 +716,32 @@
       "lowestPrice": 524.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        524.5,
         524.5
+      ]
+    },
+    {
+      "id": "UP0002-PPSA34502_00-CODBO2GAME000001",
+      "name": "Call of Duty®: Black Ops II",
+      "basePrice": 1600.0,
+      "discountedPrice": 800.0,
+      "basePriceText": "1.600,00 TL",
+      "discountedPriceText": "800,00 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1922/9c953e771b77e507dfb3a3cf079dfed4c73557ee05537981.png",
+      "url": "https://store.playstation.com/tr-tr/product/UP0002-PPSA34502_00-CODBO2GAME000001",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 800.0,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        800.0
       ]
     },
     {
@@ -647,6 +764,7 @@
       "lowestPrice": 874.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        874.5,
         874.5
       ]
     },
@@ -668,6 +786,30 @@
       "isAddOn": false,
       "isPsPlus": false,
       "isNewDeal": false,
+      "lowestPrice": 1399.5,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        1399.5,
+        1399.5
+      ]
+    },
+    {
+      "id": "EP9000-PPSA13197_00-STELLARBLADE0000",
+      "name": "Stellar Blade™",
+      "basePrice": 2799.0,
+      "discountedPrice": 1399.5,
+      "basePriceText": "2.799,00 TL",
+      "discountedPriceText": "1.399,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202401/2211/2937cd4563d2dc50f0632a1bcfbac1f1f7dee3d2984ea02c.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA13197_00-STELLARBLADE0000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
       "lowestPrice": 1399.5,
       "isAllTimeLow": true,
       "priceHistory": [
@@ -694,6 +836,7 @@
       "lowestPrice": 1399.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1399.5,
         1399.5
       ]
     },
@@ -717,6 +860,7 @@
       "lowestPrice": 1499.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1499.5,
         1499.5
       ]
     },
@@ -741,6 +885,7 @@
       "lowestPrice": 1599.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1599.5,
         1599.5
       ]
     },
@@ -764,6 +909,7 @@
       "lowestPrice": 1724.5,
       "isAllTimeLow": true,
       "priceHistory": [
+        1724.5,
         1724.5,
         1724.5,
         1724.5,
@@ -796,6 +942,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         1999.5,
+        1999.5,
         1999.5
       ]
     },
@@ -819,6 +966,7 @@
       "lowestPrice": 1049.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        1049.4,
         1049.4
       ]
     },
@@ -842,6 +990,7 @@
       "lowestPrice": 1080.0,
       "isAllTimeLow": true,
       "priceHistory": [
+        1080.0,
         1080.0,
         1080.0
       ]
@@ -867,6 +1016,7 @@
       "lowestPrice": 1080.0,
       "isAllTimeLow": true,
       "priceHistory": [
+        1080.0,
         1080.0
       ]
     },
@@ -890,7 +1040,31 @@
       "lowestPrice": 1799.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        1799.4,
         1799.4
+      ]
+    },
+    {
+      "id": "EB0236-PPSA28336_00-0821195195639920",
+      "name": "S.T.A.L.K.E.R. 2: Heart of Chornobyl — Ultimate Edition",
+      "basePrice": 4749.0,
+      "discountedPrice": 2849.4,
+      "basePriceText": "4.749,00 TL",
+      "discountedPriceText": "2.849,40 TL",
+      "discountPct": 40,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202507/2313/691fa939e148839dba0f4ff102cdead51d8199494256c284.png",
+      "url": "https://store.playstation.com/tr-tr/product/EB0236-PPSA28336_00-0821195195639920",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 2849.4,
+      "isAllTimeLow": true,
+      "priceHistory": [
+        2849.4
       ]
     },
     {
@@ -913,6 +1087,7 @@
       "lowestPrice": 2939.4,
       "isAllTimeLow": true,
       "priceHistory": [
+        2939.4,
         2939.4
       ]
     },
@@ -937,6 +1112,7 @@
       "lowestPrice": 974.35,
       "isAllTimeLow": true,
       "priceHistory": [
+        974.35,
         974.35
       ]
     },
@@ -960,6 +1136,7 @@
       "lowestPrice": 1624.35,
       "isAllTimeLow": true,
       "priceHistory": [
+        1624.35,
         1624.35
       ]
     },
@@ -986,6 +1163,7 @@
         1702.14,
         1702.14,
         1702.14,
+        1702.14,
         1702.14
       ]
     },
@@ -1009,6 +1187,7 @@
       "lowestPrice": 1224.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        1224.3,
         1224.3
       ]
     },
@@ -1032,6 +1211,7 @@
       "lowestPrice": 1749.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        1749.3,
         1749.3
       ]
     },
@@ -1055,6 +1235,7 @@
       "lowestPrice": 1959.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        1959.3,
         1959.3
       ]
     },
@@ -1078,6 +1259,7 @@
       "lowestPrice": 2239.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        2239.3,
         2239.3,
         2239.3
       ]
@@ -1108,6 +1290,7 @@
         2414.3,
         2414.3,
         2414.3,
+        2414.3,
         2414.3
       ]
     },
@@ -1131,53 +1314,8 @@
       "lowestPrice": 2414.3,
       "isAllTimeLow": true,
       "priceHistory": [
+        2414.3,
         2414.3
-      ]
-    },
-    {
-      "id": "UP0102-PPSA27836_00-0000000000000003",
-      "name": "Onimusha: WotS - Premium Deluxe Sürüm",
-      "basePrice": 4299.0,
-      "discountedPrice": 3009.3,
-      "basePriceText": "4.299,00 TL",
-      "discountedPriceText": "3.009,30 TL",
-      "discountPct": 30,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1506/d2368fa151efc3dcd3df450a22f719c2f0ad17196fb51d1d.png",
-      "url": "https://store.playstation.com/tr-tr/product/UP0102-PPSA27836_00-0000000000000003",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 3009.3,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        3009.3
-      ]
-    },
-    {
-      "id": "UP7939-PPSA35331_00-0351570034582021",
-      "name": "Carry The Glass",
-      "basePrice": 228.0,
-      "discountedPrice": 171.0,
-      "basePriceText": "228,00 TL",
-      "discountedPriceText": "171,00 TL",
-      "discountPct": 25,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1115/7d3dd8a2a8c9d287730fa560256cf78b35a587aaecb04b28.png",
-      "url": "https://store.playstation.com/tr-tr/product/UP7939-PPSA35331_00-0351570034582021",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 171.0,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        171.0
       ]
     },
     {
@@ -1200,6 +1338,7 @@
       "lowestPrice": 515.25,
       "isAllTimeLow": true,
       "priceHistory": [
+        515.25,
         515.25
       ]
     },
@@ -1223,31 +1362,32 @@
       "lowestPrice": 636.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        636.75,
         636.75
       ]
     },
     {
-      "id": "EP1805-PPSA12544_00-HKSILKSONGPS5000",
-      "name": "Hollow Knight: Silksong",
-      "basePrice": 849.0,
-      "discountedPrice": 636.75,
-      "basePriceText": "849,00 TL",
-      "discountedPriceText": "636,75 TL",
+      "id": "EP0002-PPSA08595_00-D4LOHSTANDARD000",
+      "name": "Diablo® IV: Lord of Hatred™ - Standard Edition",
+      "basePrice": 1599.0,
+      "discountedPrice": 1199.25,
+      "basePriceText": "1.599,00 TL",
+      "discountedPriceText": "1.199,25 TL",
       "discountPct": 25,
       "platforms": [
         "PS4",
         "PS5"
       ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202508/2503/9396dc04cc0161e5a17f8775402f2c3afdcb5d8043a7ebf8.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP1805-PPSA12544_00-HKSILKSONGPS5000",
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202511/1201/123196105a0a561c38b35051fd893250c816f19ce2b3b9dd.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/EP0002-PPSA08595_00-D4LOHSTANDARD000",
       "dealEndsAt": null,
-      "isAddOn": false,
+      "isAddOn": true,
       "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 636.75,
+      "isNewDeal": true,
+      "lowestPrice": 1199.25,
       "isAllTimeLow": true,
       "priceHistory": [
-        636.75
+        1199.25
       ]
     },
     {
@@ -1270,29 +1410,7 @@
       "lowestPrice": 1934.25,
       "isAllTimeLow": true,
       "priceHistory": [
-        1934.25
-      ]
-    },
-    {
-      "id": "EP4133-PPSA30601_00-RESONANCEAPLAGUE",
-      "name": "Resonance: A Plague Tale Legacy",
-      "basePrice": 2579.0,
-      "discountedPrice": 1934.25,
-      "basePriceText": "2.579,00 TL",
-      "discountedPriceText": "1.934,25 TL",
-      "discountPct": 25,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202605/1510/fe316f221c3326450f8bd6c68ec8a589198462d33ee3030c.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/EP4133-PPSA30601_00-RESONANCEAPLAGUE",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 1934.25,
-      "isAllTimeLow": true,
-      "priceHistory": [
+        1934.25,
         1934.25
       ]
     },
@@ -1316,6 +1434,7 @@
       "lowestPrice": 2586.75,
       "isAllTimeLow": true,
       "priceHistory": [
+        2586.75,
         2586.75
       ]
     },
@@ -1340,6 +1459,7 @@
       "isAllTimeLow": true,
       "priceHistory": [
         3299.25,
+        3299.25,
         3299.25
       ]
     },
@@ -1363,30 +1483,8 @@
       "lowestPrice": 2963.73,
       "isAllTimeLow": true,
       "priceHistory": [
+        2963.73,
         2963.73
-      ]
-    },
-    {
-      "id": "EB1722-PPSA34581_00-0003434327884994",
-      "name": "PEAK",
-      "basePrice": 429.0,
-      "discountedPrice": 343.2,
-      "basePriceText": "429,00 TL",
-      "discountedPriceText": "343,20 TL",
-      "discountPct": 20,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202610/0816/44ba80599449158432d4af5acf8291719fcfd331b4002bed.jpg",
-      "url": "https://store.playstation.com/tr-tr/product/EB1722-PPSA34581_00-0003434327884994",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 343.2,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        343.2
       ]
     },
     {
@@ -1409,6 +1507,7 @@
       "lowestPrice": 759.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        759.2,
         759.2
       ]
     },
@@ -1432,6 +1531,7 @@
       "lowestPrice": 1237.6,
       "isAllTimeLow": true,
       "priceHistory": [
+        1237.6,
         1237.6
       ]
     },
@@ -1455,30 +1555,8 @@
       "lowestPrice": 1600.0,
       "isAllTimeLow": true,
       "priceHistory": [
+        1600.0,
         1600.0
-      ]
-    },
-    {
-      "id": "EP0102-PPSA09664_00-DD2DA00000000000",
-      "name": "Dragon's Dogma 2: Dark Arisen",
-      "basePrice": 2149.0,
-      "discountedPrice": 1719.2,
-      "basePriceText": "2.149,00 TL",
-      "discountedPriceText": "1.719,20 TL",
-      "discountPct": 20,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202606/1204/bda29a4dc7a570619be6201ba50060a5ee61a5eef2e2498a.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA09664_00-DD2DA00000000000",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 1719.2,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        1719.2
       ]
     },
     {
@@ -1501,6 +1579,7 @@
       "lowestPrice": 1999.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        1999.2,
         1999.2
       ]
     },
@@ -1524,6 +1603,7 @@
       "lowestPrice": 2399.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        2399.2,
         2399.2
       ]
     },
@@ -1547,6 +1627,7 @@
       "lowestPrice": 2399.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        2399.2,
         2399.2
       ]
     },
@@ -1570,6 +1651,7 @@
       "lowestPrice": 2759.2,
       "isAllTimeLow": true,
       "priceHistory": [
+        2759.2,
         2759.2
       ]
     }
