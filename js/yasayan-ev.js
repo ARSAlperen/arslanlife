@@ -1,15 +1,15 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.66.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.66.0";
-import { showToast } from "./ui.js?v=8.66.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.66.0";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.66.0";
-import { sonKare, romanAlt } from "./roman.js?v=8.66.0";
-import { odakGoster } from "./ev-oyun.js?v=8.66.0";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.66.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.66.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.66.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.68.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
+import { showToast } from "./ui.js?v=8.68.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.68.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.68.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.68.0";
+import { odakGoster } from "./ev-oyun.js?v=8.68.0";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.68.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.68.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.68.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };

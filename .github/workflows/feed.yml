@@ -34,12 +34,18 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 scripts/fetch_feed.py ${{ inputs.deneme && '--deneme' || '' }}
 
+      # JARVIS maç sorularını bu dosyadan cevaplar; alınamazsa eskisi durur, haber derlemesi etkilenmez
+      - name: Maç fikstürü
+        if: ${{ !inputs.deneme }}
+        continue-on-error: true
+        run: python3 scripts/fikstur.py
+
       - name: Commit updated feed.json
         if: ${{ !inputs.deneme }}
         run: |
           git config user.name "ArslanLife Bot"
           git config user.email "bot@arslanlife.local"
-          git add data/feed.json
+          git add data/feed.json data/fikstur.json
           git diff --staged --quiet || (git commit -m "chore: update akis news feed" && git pull --rebase -q && git push)
 
       # Takip edilen olayda gelişme varsa telefona bildirim; hata olsa da derleme etkilenmez

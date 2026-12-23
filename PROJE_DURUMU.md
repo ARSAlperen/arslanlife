@@ -72,7 +72,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır; geri dönünce ekran kaldığı yerde açılır |
+| 8.68.0 | 23 Ara 2026 | Claude | Geri dönünce ekran kaldığı yerde açılır |
+| 8.67.0 | 23 Ara 2026 | Claude | JARVIS: fikstür uygulamanın içinde, üçüncü arama yolu, arama açılmazsa neden ekranda |
+| 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır |
 | 8.65.0 | 23 Ara 2026 | Claude | Tarayıcı ne olduğunu kendisi anlar, çok sayfa, güncel fiyat, eşe gönderme; Apple Sağlık uyku kestirmesi; harcama kestirmesinde kuruş ve binlik ayracı düzeltildi |
 | 8.63.0 | 23 Ara 2026 | Claude | Kilit yalnız özel bölümleri kapatabilir; göreve 60 saniyelik sesli not |
 | 8.62.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
@@ -95,11 +97,11 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
-## Eşe giden haber ve sessiz saatler (v8.66.0)
+## Eşe giden haber ve sessiz saatler (v8.67.0)
 
 - Eşe haber tek yerden gider: `notify.js` `eseHaber` (`eseBildir` aynı işlev). `sendNtfy` yalnız kişinin kendi telefonu içindir. Sessiz saat alıcının profil belgesindeki `sessiz` alanından okunur, haber ntfy `delay` ile bekletilir.
 
-## Tarayıcı ve uyku kestirmesi (v8.65.0)
+## Tarayıcı ve uyku kestirmesi (v8.67.0)
 
 - `js/tarayici.js`: sonuçlar `jarvis.tarama` (kişisel, en çok 30), gönderilenler `shared.tarama`. Fotoğraf saklanmaz.
 - Uyku kestirmesi profil belgesindeki `batch` alanına `uyku|başlangıç|bitiş` yazar (kural dosyası değişmedi); `uykuArkaPlandan` okur, `elle: true` olan geceyi ezmez.
@@ -340,7 +342,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### JARVIS internet ve her soru (v8.44.0)
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
 - `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
-- v8.61.0: `mac.js` takımların sıradaki maçlarını ESPN'in herkese açık fikstüründen alır (anahtarsız, 6 saat saklanır). `internetteAra` maç sorusunda önce buna bakar; kişinin sözünde ya da hafızasında geçen takımın fikstürü JARVIS'in bilgisine hazır girer (`takimBilgisi`). Yeni takım: `TAKIM` listesine ESPN numarasıyla.
+- `mac.js` takımların sıradaki maçlarını `data/fikstur.json` dosyasından okur; dosyayı `scripts/fikstur.py` haber derlemesiyle birlikte günde birkaç kez yazar (ESPN, anahtarsız). Telefon ESPN'e doğrudan gitmez: ESPN bazı tarayıcıları 403 ile geri çeviriyor. Yeni takım `TAKIM` listesine ESPN numarasıyla eklenir, betik listeyi oradan okur. Sorulan ya da hafızada geçen takımın maçları JARVIS'in bilgisine hazır girer (`takimBilgisi`).
+- Arama sırası (`internet.js googleda`): Gemini REST araması, canlı modelin araması, sonra `geminiSayfadanAra` (url_context ile Google Haberler ve Vikipedi). Hepsi olmazsa `hata.neden` ekranda küçük yazıyla görünür (kod ve sınır; anahtar ve soru yazılmaz). Bazı ücretsiz anahtarlarda Google araması sınırı 0'dır.
+- "Sen kontrol et" gibi sözde `yenidenAra` cevapsız kalan son soruyu (`s.acikSoru`) yeniden arar.
 - Canlı konuşmada modelin kendi Google araması kapalıdır; `internette_ara` ayrı bir araçtır, aramayı uygulama yapar. Model "bakıyorum" deyip aracı çağırmazsa `sozBitti` devreye girer: bir kez cevabı ya da uyarıyı verir, ikinci kez Google düğmesi gösterir.
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
 - Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.

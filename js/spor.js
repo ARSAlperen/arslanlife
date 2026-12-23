@@ -1,34 +1,34 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.66.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.66.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.68.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.68.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.66.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.66.0";
+} from "./hareket.js?v=8.68.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.68.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.66.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.66.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.66.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.66.0";
-import { logOlay } from "./olaylar.js?v=8.66.0";
+} from "./state.js?v=8.68.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.68.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.68.0";
+import { logOlay } from "./olaylar.js?v=8.68.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.66.0";
+} from "./antrenor.js?v=8.68.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.66.0";
+} from "./koc.js?v=8.68.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.66.0";
+} from "./program.js?v=8.68.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.66.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.66.0";
-import { vucutUstHtml } from "./vucut.js?v=8.66.0";
+} from "./beslenme.js?v=8.68.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.68.0";
+import { vucutUstHtml } from "./vucut.js?v=8.68.0";
 
 export { getDayNutrition, setNutritionDateToday };
 

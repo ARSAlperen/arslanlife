@@ -1,16 +1,16 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.66.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.66.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.66.0";
-import { showToast } from "./ui.js?v=8.66.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.66.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.66.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.66.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.66.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.66.0";
-import { internetteAra } from "./internet.js?v=8.66.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.66.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.66.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.66.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.68.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.68.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
+import { showToast } from "./ui.js?v=8.68.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.68.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.68.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.68.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.68.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.68.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.68.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.68.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.68.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.68.0";
 
 let mesgul = false;
 let taslak = "";
@@ -218,9 +218,9 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     if (aranan.length) {
       durum = "İnternete bakıyorum…";
       ciz();
-      const r = await Promise.all(aranan.map(i => internetteAra(i.soru || i.metin).catch(e => ({ hata: e.message }))));
-      const once = cevap.isler.filter(i => i?.is !== "internette_ara"), metinler = r.map((x, n) => `Soru: ${aranan[n].soru || ""}\nSonuç: ${x.metin || `ARAMA OLMADI (${x.hata}). Güncel bilgi uydurma, internete ulaşamadığını söyle.`}`).join("\n\n");
-      web = { metin: r.map(x => x.metin || "").filter(Boolean).join("\n").slice(0, 900), kaynak: r.flatMap(x => x.kaynak || []).slice(0, 5) };
+      const r = await Promise.all(aranan.map(i => internetteAra(i.soru || i.metin).catch(e => ({ hata: e.message, neden: e.neden || e.message, soru: i.soru || i.metin }))));
+      const once = cevap.isler.filter(i => i?.is !== "internette_ara"), metinler = r.map((x, n) => `Soru: ${aranan[n].soru || ""}\nSonuç: ${x.metin || `ARAMA AÇILAMADI. Kişinin internetinin sorunu değildir, öyle söyleme. Bildiğin kadarını "bildiğim kadarıyla" diye söyle, güncel bilgi uydurma; Google aramasının açılmadığını tek cümleyle belirt.`}`).join("\n\n");
+      web = { metin: r.map(x => x.metin || "").filter(Boolean).join("\n").slice(0, 900), kaynak: r.flatMap(x => x.kaynak || (x.soru ? [googleBag(x.soru)] : [])).slice(0, 5), neden: r.map(x => x.neden || "").filter(Boolean).join(" | ").slice(0, 220) };
       const bulunan = r.map(x => x.metin || "").filter(Boolean).join("\n\n");
       try {
         const son = await geminiSor(icerik, resim, ekran, onceki, false, { metin: metinler, isler: once.map(i => i.is) });
@@ -247,7 +247,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     mesajEkle(soru);
     mesajEkle({
       role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length || sonuc.uzmanlar.length || sonuc.kararlar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
-      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.kararlar.length ? { kararlar: sonuc.kararlar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin, ...(paylasim ? { paylasim: true } : {}) } : {}), ...(web?.metin ? { web } : {}), ...(gizli ? { gizli: true } : {})
+      ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.kararlar.length ? { kararlar: sonuc.kararlar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin, ...(paylasim ? { paylasim: true } : {}) } : {}), ...(web?.metin || web?.neden ? { web } : {}), ...(gizli ? { gizli: true } : {})
     });
     mesgul = false;
     durum = "";
@@ -454,7 +454,7 @@ export const jarvisUzmanAc = (ekran) => { jarvisPencereKapat(); onOpenModuleCb(e
 const kaynakHtml = (l) => (Array.isArray(l) && l.length ? `<div class="jv-kaynak">${l.filter(k => /^https:\/\//.test(k.url)).map(k => `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(k.ad)}</a>`).join("")}</div>` : "");
 export function islerHtml(m) {
   const l = m.isler || [], bekleyen = (m.pendingCmds || []).filter(c => c.istek);
-  return `${kaynakHtml(m.web?.kaynak)}${(m.receipts || []).map(r => `<div class="jv-is">${escapeHtml(r)}</div>`).join("")}
+  return `${kaynakHtml(m.web?.kaynak)}${m.web?.neden ? `<small class="cn-neden">Arama neden açılmadı: ${escapeHtml(m.web.neden)}</small>` : ""}${(m.receipts || []).map(r => `<div class="jv-is">${escapeHtml(r)}</div>`).join("")}
     ${(m.kararlar || []).map(kararHtml).join("")}
     ${(m.uzmanlar || []).map(u => `<div class="jv-uzman"><b>${u.ikon} ${escapeHtml(u.ad)}</b><div class="jv-yazi">${escapeHtml(u.cevap)}</div><button class="btn btn-xs btn-ghost" onclick="jarvisUzmanAc('${escapeHtml(u.ekran)}')">Onunla devam et</button></div>`).join("")}
     ${l.map(i => `<div class="jv-is ${i.ok ? "" : "olmadi"} ${geriAlindi(i) ? "geri" : ""}"><span>${i.ok ? "" : "✕ "}${escapeHtml(i.metin)}${kaynakHtml(i.kaynak)}</span>${geriVar(i) ? `<button class="btn btn-xs btn-ghost" onclick="jarvisGeriAl(${m.ts}, '${i.id}')">Geri al</button>` : geriAlindi(i) ? `<small>geri alındı</small>` : ""}</div>`).join("")}

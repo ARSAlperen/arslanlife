@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.66.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.68.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.66.0 (23 Ara 18:56 — Sessiz saatler, eşe giden haberler, tahlil ve harcama kilidi)";
+export const APP_VERSION = "8.68.0 (23 Ara 19:01 — Geri dönünce ekran kaldığı yerde açılır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
