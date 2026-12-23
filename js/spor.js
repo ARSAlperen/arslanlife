@@ -1,32 +1,33 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.56.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.57.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.56.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.56.0";
+} from "./hareket.js?v=8.57.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.57.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.56.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.56.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.56.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.56.0";
-import { logOlay } from "./olaylar.js?v=8.56.0";
+} from "./state.js?v=8.57.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.57.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.57.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.57.0";
+import { logOlay } from "./olaylar.js?v=8.57.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.56.0";
+} from "./antrenor.js?v=8.57.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.56.0";
+} from "./koc.js?v=8.57.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.56.0";
+} from "./program.js?v=8.57.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.56.0";
-import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.56.0";
+} from "./beslenme.js?v=8.57.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.57.0";
+import { vucutUstHtml } from "./vucut.js?v=8.57.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -1540,10 +1541,22 @@ function renderVucutHtml() {
   const tabs = `<div class="tabs">${tab("vucut", "⚖️ Vücut & Uyku")}${tab("tahlil", "🩸 Tahliller")}</div>`;
   if (vucutSubTab === "tahlil") {
     registerEnabizHooks({ onChange: renderVucut });
-    return tabs + renderEnabizHtml();
+    return (hafifDuzen() ? tabs : `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setVucutSubTab('vucut')">‹ Vücut</button>`) + renderEnabizHtml();
   }
-  return tabs + renderSleepCardHtml() + renderBodyCompositionHtml();
+  // Hafif düzenin ekranı bilerek eski hâlindedir.
+  if (hafifDuzen()) return tabs + renderSleepCardHtml() + renderBodyCompositionHtml();
+  const logs = getBodyNormalizedLogs(), pg = getProfileGoal(), su = detectWaterRetentionAlert(logs, false), hiz = hizDurumu(logs, pg);
+  return vucutUstHtml({
+    logs, pg, uyku: getWeeklySleepStats(), bel: getLatestWaistCm(logs), tahlil: tahlilOzeti(),
+    uykuHtml: sleepCardOpen ? renderSleepCardHtml() : "",
+    ekleHtml: bodyManualOpen ? `<div style="padding:4px 0 12px;">${olcumHtml()}</div>` : "",
+    uyariHtml: (su ? `<div class="card" style="font-size:13px;line-height:1.45;"><b>${su.title}</b><br><span class="muted">${su.text}</span></div>` : "") + (hiz.delta ? kiloHizHtml(logs) : "")
+  }) + `<details class="vc-hepsi" ${vucutHepsi ? "open" : ""} ontoggle="vucutHepsiAc(this.open)"><summary class="card">🔬 Bütün değerler ve grafikler</summary>${vucutHepsi ? renderBodyCompositionHtml() : ""}</details>`;
 }
+let vucutHepsi = false;
+export function vucutHepsiAc(v) { if (vucutHepsi !== !!v) { vucutHepsi = !!v; renderVucut(); } }
+export function vucutUyku() { sleepCardOpen = !sleepCardOpen; renderVucut(); }
+export function vucutOlcum() { bodyManualOpen = !bodyManualOpen; renderVucut(); }
 
 let sleepCardOpen = false;
 export function setSleepCardOpen(open) { sleepCardOpen = !!open; }
@@ -1573,6 +1586,35 @@ function renderSleepCardHtml() {
       </div>
       ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
     </details>`;
+}
+
+function olcumHtml() {
+  return `
+      <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn btn-xs btn-green" style="flex:1.2;" onclick="triggerBodySyncShortcut()">🔄 Tartıyı Çek</button>
+        <label class="btn btn-xs btn-purple" style="flex:1;text-align:center;cursor:pointer;margin:0;">
+          ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS"}
+          <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
+        </label>
+        <button class="btn btn-xs btn-cyan" onclick="copyBackgroundScaleUrl()" title="Safari açmadan arka planda güncelleyen URL">🔇 Arka Plan URL</button>
+        ${hafifDuzen() ? `<button class="btn btn-xs btn-ghost" onclick="toggleBodyManualForm()">✏️ Manuel</button>` : ""}
+      </div>
+
+      ${bodyManualOpen ? `
+        <div class="section-box" style="margin-bottom:10px;">
+          <div class="grid-2" style="gap:6px;margin-bottom:6px;">
+            <input id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" style="margin:0;" />
+            <input id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" style="margin:0;" />
+            <input id="bodyInLbm" type="number" step="0.1" placeholder="Yağsız kütle (kg)" style="margin:0;" />
+            <input id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" style="margin:0;" />
+            <input id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" style="margin:0;" />
+            <input id="bodyInVisc" type="number" step="1" placeholder="İç yağ (1-20)" style="margin:0;" />
+            <input id="bodyInWaist" type="number" step="0.5" placeholder="Bel Çevresi (cm)" style="margin:0;" />
+            <input id="bodyInTime" type="time" placeholder="Saat" style="margin:0;" />
+          </div>
+          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">05:00–10:30 arası ölçümler otomatik <b>🌅 Sabah Aç</b> etiketlenir. Gerisi kendiliğinden hesaplanır.</div>
+          <button class="btn btn-sm btn-green" style="width:100%;" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
+        </div>` : ""}`;
 }
 
 function renderBodyCompositionHtml() {
@@ -1622,7 +1664,7 @@ function renderBodyCompositionHtml() {
   const chartMeta = {
     kg: { label: "Kilo", color: "#f59e0b", unit: "kg" },
     fatPct: { label: "Yağ Oranı", color: "#f43f5e", unit: "%" },
-    lbmKg: { label: "LBM (Yağsız)", color: "#10b981", unit: "kg" },
+    lbmKg: { label: "Yağsız kütle", color: "#10b981", unit: "kg" },
     muscleKg: { label: "Kas Kütlesi", color: "#34d399", unit: "kg" },
     waterPct: { label: "Su Oranı", color: "#38bdf8", unit: "%" }
   }[bodyChartMetric] || { label: "Kilo", color: "#f59e0b", unit: "kg" };
@@ -1631,37 +1673,13 @@ function renderBodyCompositionHtml() {
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
         <div>
-          <div style="font-weight:700;font-size:14.5px;">⚖️ Mi Scale 2 • Vücut Kompozisyonu</div>
+          <div style="font-weight:700;font-size:14.5px;">⚖️ Vücut değerleri</div>
           <div class="muted" style="font-size:11px;">${latest ? `Son: ${escapeHtml(latest.date)}${latest.time ? ` ${escapeHtml(latest.time)}` : ""}${latest.isMorning ? " 🌅 Sabah Aç" : ""} • ${escapeHtml(latest.source || "Zepp")}` : "Zepp Life arka plan senkronu veya ekran görüntüsüyle başla"}</div>
         </div>
-        ${ffmi ? `<span class="badge" style="background:rgba(167,139,250,0.16);color:${ffmi.color};border:1px solid rgba(167,139,250,0.35);">FFMI ${ffmi.val}</span>` : ""}
+        ${ffmi ? `<span class="badge" style="background:rgba(167,139,250,0.16);color:${ffmi.color};border:1px solid rgba(167,139,250,0.35);">Kas endeksi ${ffmi.val}</span>` : ""}
       </div>
 
-      <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-        <button class="btn btn-xs btn-green" style="flex:1.2;" onclick="triggerBodySyncShortcut()">🔄 Tartıyı Çek</button>
-        <label class="btn btn-xs btn-purple" style="flex:1;text-align:center;cursor:pointer;margin:0;">
-          ${bodyScanBusy ? "⏳ Okunuyor..." : "📷 Zepp SS"}
-          <input type="file" accept="image/*" style="display:none;" onchange="handleZeppScreenshot(event)" ${bodyScanBusy ? "disabled" : ""} />
-        </label>
-        <button class="btn btn-xs btn-cyan" onclick="copyBackgroundScaleUrl()" title="Safari açmadan arka planda güncelleyen URL">🔇 Arka Plan URL</button>
-        <button class="btn btn-xs btn-ghost" onclick="toggleBodyManualForm()">✏️ Manuel</button>
-      </div>
-
-      ${bodyManualOpen ? `
-        <div class="section-box" style="margin-bottom:10px;">
-          <div class="grid-2" style="gap:6px;margin-bottom:6px;">
-            <input id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" style="margin:0;" />
-            <input id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" style="margin:0;" />
-            <input id="bodyInLbm" type="number" step="0.1" placeholder="LBM / Yağsız (kg)" style="margin:0;" />
-            <input id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" style="margin:0;" />
-            <input id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" style="margin:0;" />
-            <input id="bodyInVisc" type="number" step="1" placeholder="Visseral Yağ (1-20)" style="margin:0;" />
-            <input id="bodyInWaist" type="number" step="0.5" placeholder="Bel Çevresi (cm)" style="margin:0;" />
-            <input id="bodyInTime" type="time" placeholder="Saat" style="margin:0;" />
-          </div>
-          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">05:00–10:30 arası ölçümler otomatik <b>🌅 Sabah Aç</b> etiketlenir. LBM, FFMI ve BMR otomatik hesaplanır.</div>
-          <button class="btn btn-sm btn-green" style="width:100%;" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
-        </div>` : ""}
+      ${hafifMi ? olcumHtml() : ""}
 
       ${latest ? `
         <div class="corr-kpi-grid" style="margin-bottom:6px;">
@@ -1673,36 +1691,36 @@ function renderBodyCompositionHtml() {
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">🔥 Yağ Oranı</div>
             <div class="corr-kpi-val" style="color:#f43f5e;">${latest.fatPct != null ? `%${latest.fatPct}` : "—"}</div>
-            <div class="corr-kpi-sub">${fmtDelta(latest.fatPct, prev?.fatPct, "%", true) || "BIA"}</div>
+            <div class="corr-kpi-sub">${fmtDelta(latest.fatPct, prev?.fatPct, "%", true) || "Tartıdan"}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">🧬 LBM (Yağsız)</div>
+            <div class="corr-kpi-lbl">🧬 Yağsız kütle</div>
             <div class="corr-kpi-val" style="color:#10b981;">${latest.effLbm != null ? `${latest.effLbm} kg` : "—"}</div>
             <div class="corr-kpi-sub">${fmtDelta(latest.effLbm, prev?.effLbm, " kg", false) || (latest.muscleKg ? `Kas: ${latest.muscleKg} kg` : "—")}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">🏋️ FFMI (LBM/Boy²)</div>
+            <div class="corr-kpi-lbl">🏋️ Kas endeksi</div>
             <div class="corr-kpi-val" style="color:${ffmi ? ffmi.color : "#94a3b8"};">${ffmi ? ffmi.val : "—"}</div>
             <div class="corr-kpi-sub">${ffmi ? `${ffmi.band} • Norm ${ffmi.normVal}` : `${heightCm} cm`}</div>
           </div>
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">💧 Su • 💪 Kas</div>
             <div class="corr-kpi-val" style="font-size:14.5px;color:#38bdf8;">${latest.waterPct != null ? `%${latest.waterPct}` : "—"} • ${latest.muscleKg != null ? `${latest.muscleKg}kg` : "—"}</div>
-            <div class="corr-kpi-sub">BMR: ${latest.bmr ? `${latest.bmr} kcal` : "—"}</div>
+            <div class="corr-kpi-sub">Bazal: ${latest.bmr ? `${latest.bmr} kcal` : "—"}</div>
           </div>
           <div class="corr-kpi">
-            <div class="corr-kpi-lbl">🫀 Visseral • 📏 Bel/Boy</div>
+            <div class="corr-kpi-lbl">🫀 İç yağ • 📏 Bel/Boy</div>
             <div class="corr-kpi-val" style="font-size:14.5px;">
               <span style="color:${viscColor};">${viscVal ?? "—"}</span>
               <span class="muted"> • </span>
               <span style="color:${whtrColor};">${whtr ?? "—"}</span>
             </div>
-            <div class="corr-kpi-sub">${whtr ? `WHtR: ${whtrLbl}` : "Manuel/Zepp SS ekle"}</div>
+            <div class="corr-kpi-sub">${whtr ? `Oran: ${whtrLbl}` : "Manuel/Zepp SS ekle"}</div>
           </div>
         </div>
 
         ${hafifMi ? `<div class="muted" style="font-size:11px;">Yağ, kas ve FFMI değerleri yaklaşıktır.</div>` : ""}
-        ${waterAlert ? `
+        ${waterAlert && hafifMi ? `
           <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:11.5px;line-height:1.45;">
             <b style="color:#7dd3fc;">${waterAlert.title}</b><br>
             <span class="muted">${waterAlert.text}</span>
@@ -1711,7 +1729,7 @@ function renderBodyCompositionHtml() {
         ${retention ? `
           <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);font-size:11.5px;line-height:1.45;">
             <div class="row" style="margin-bottom:2px;">
-              <b style="color:${retention.color};">🧬 LBM Koruma Radarı</b>
+              <b style="color:${retention.color};">🧬 Kas korunuyor mu?</b>
               <span class="badge" style="background:rgba(15,23,42,0.5);color:${retention.color};">${retention.badge}</span>
             </div>
             <span class="muted">${retention.detail}</span>
@@ -1722,7 +1740,7 @@ function renderBodyCompositionHtml() {
         </div>`}
     </div>
 
-    ${kiloHizHtml(allLogs)}
+    ${!hafifMi && hizDurumu(allLogs, pg).delta ? "" : kiloHizHtml(allLogs)}
 
     ${allLogs.length ? `
       <div class="card">
@@ -1735,7 +1753,7 @@ function renderBodyCompositionHtml() {
         <div class="chip-row" style="margin-bottom:6px;">
           <div class="chip ${bodyChartMetric === "kg" ? "active-amber" : ""}" onclick="setBodyChartMetric('kg')">⚖️ Kilo</div>
           <div class="chip ${bodyChartMetric === "fatPct" ? "active-rose" : ""}" onclick="setBodyChartMetric('fatPct')">🔥 Yağ %</div>
-          <div class="chip ${bodyChartMetric === "lbmKg" ? "active-green" : ""}" onclick="setBodyChartMetric('lbmKg')">🧬 LBM</div>
+          <div class="chip ${bodyChartMetric === "lbmKg" ? "active-green" : ""}" onclick="setBodyChartMetric('lbmKg')">🧬 Yağsız</div>
           <div class="chip ${bodyChartMetric === "muscleKg" ? "active-green" : ""}" onclick="setBodyChartMetric('muscleKg')">💪 Kas</div>
           <div class="chip ${bodyChartMetric === "waterPct" ? "active-cyan" : ""}" onclick="setBodyChartMetric('waterPct')">💧 Su %</div>
         </div>
@@ -1743,7 +1761,7 @@ function renderBodyCompositionHtml() {
           <button class="btn btn-xs ${bodyShowRollingAvg ? "btn-cyan" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyRollingAvg()">〰️ 7G Ort.</button>
           ${bodyChartMetric === "kg" ? `
             <button class="btn btn-xs ${bodyChartOverlay === "fatPct" ? "btn-rose" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "fatPct" ? "none" : "fatPct"}')">+ Yağ %</button>
-            <button class="btn btn-xs ${bodyChartOverlay === "lbmKg" ? "btn-green" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "lbmKg" ? "none" : "lbmKg"}')">+ LBM</button>
+            <button class="btn btn-xs ${bodyChartOverlay === "lbmKg" ? "btn-green" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "lbmKg" ? "none" : "lbmKg"}')">+ Yağsız</button>
           ` : ""}
           ${hasAnyMorning ? `<button class="btn btn-xs ${bodyMorningOnly ? "btn-amber" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyMorningOnly()">🌅 Sabah Aç</button>` : ""}
           ${hasMultiDayReadings ? `
@@ -1762,7 +1780,7 @@ function renderBodyCompositionHtml() {
       ${bodyBriefingText ? `
         <div style="font-size:12px;line-height:1.55;white-space:pre-line;color:#e2e8f0;">${escapeHtml(bodyBriefingText)}</div>
       ` : `
-        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, LBM, FFMI, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
+        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, yağsız kütle, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
       `}
     </div>
 
@@ -1773,7 +1791,7 @@ function renderBodyCompositionHtml() {
           <div class="list-item" style="font-size:12px;">
             <div>
               <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="muted" style="font-size:10.5px;">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="muted" style="font-size:10px;">(${x.readings.length} ölçüm)</span>` : ""}
-              <div class="muted" style="font-size:11px;">${x.fatPct != null ? `Yağ %${x.fatPct}` : ""}${x.effLbm != null ? ` • LBM ${x.effLbm}kg` : ""}${x.visceral != null ? ` • Visseral ${x.visceral}` : ""}${x.waistCm != null ? ` • Bel ${x.waistCm}cm` : ""}</div>
+              <div class="muted" style="font-size:11px;">${x.fatPct != null ? `Yağ %${x.fatPct}` : ""}${x.effLbm != null ? ` • Yağsız ${x.effLbm} kg` : ""}${x.visceral != null ? ` • İç yağ ${x.visceral}` : ""}${x.waistCm != null ? ` • Bel ${x.waistCm}cm` : ""}</div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
           </div>`).join("")}
@@ -1799,7 +1817,7 @@ function renderBodyCompositionHtml() {
             <div style="font-size:10.5px;">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
           </div>
           <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">LBM</div>
+            <div class="muted" style="font-size:10px;">Yağsız kütle</div>
             <div style="font-weight:700;font-size:13px;color:#10b981;">${wow.lbmA != null ? `${wow.lbmA} kg` : "—"}</div>
             <div style="font-size:10.5px;">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
           </div>
@@ -1809,7 +1827,7 @@ function renderBodyCompositionHtml() {
     ${macroRec ? `
       <div class="card" style="border-color:rgba(16,185,129,0.35);">
         <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13.5px;">${macroRec.hafif ? "🥗 Günlük beslenme" : "🥩 Adaptive TDEE & LBM Makro Hedefi"}</div>
+          <div style="font-weight:700;font-size:13.5px;">${macroRec.hafif ? "🥗 Günlük beslenme" : "🥩 Günlük yakım ve makro hedefi"}</div>
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Profil</button>
         </div>
         ${macroRec.hafif ? `
@@ -1823,15 +1841,15 @@ function renderBodyCompositionHtml() {
         `}
         <div class="section-box ${macroRec.hafif ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
           ${adTdee.ready ? `
-            🔥 <b>Gerçek Yakım (Adaptive TDEE): ${adTdee.adaptive} kcal/gün</b>
+            🔥 <b>Gerçek yakım: ${adTdee.adaptive} kcal/gün</b>
             <span class="muted">(${adTdee.nutCount} günlük beslenme ort. ${adTdee.avgKcal} kcal • formülden ${adTdee.diffVsFormula >= 0 ? "+" : ""}${adTdee.diffVsFormula} kcal)</span>
           ` : `
-            🔥 <b>Adaptive TDEE Kalibrasyonu:</b> <span class="muted">Gerçek yakım hesabın için Beslenme modülünde <b>${adTdee.nutCount}/5</b> gün veri birikti (${adTdee.spanDays}/5 gün tartı aralığı). Şimdilik formül TDEE (<b>${macroRec.tdee} kcal</b>) kullanılıyor.</span>
+            🔥 <b>Gerçek yakım hesaplanıyor:</b> <span class="muted">Gerçek yakım hesabın için Beslenme modülünde <b>${adTdee.nutCount}/5</b> gün veri birikti (${adTdee.spanDays}/5 gün tartı aralığı). Şimdilik formülden gelen yakım (<b>${macroRec.tdee} kcal</b>) kullanılıyor.</span>
           `}
         </div>
         <div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:8px;">
-          ${latest?.effLbm && !macroRec.hafif ? `🧬 <b>LBM Bazlı Protein:</b> 7 gün ort. → <b>${macroRec.protein}g/gün</b> (${(bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
-          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready && !macroRec.hafif ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
+          ${latest?.effLbm && !macroRec.hafif ? `🧬 <b>Yağsız kütleye göre protein:</b> 7 gün ort. → <b>${macroRec.protein}g/gün</b> (${(bodyMacroGoal === "cut" ? "2.1 g / yağsız kg" : "1.9 g / yağsız kg")})<br>` : ""}
+          Bazal yakım (${macroRec.method}): <b>${macroRec.bmr}</b> • Günlük yakım: <b>${adTdee.ready && !macroRec.hafif ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
           Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g P</b> • <b>${macroRec.carbs}g K</b> • <b>${macroRec.fat}g Y</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
         <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
@@ -1843,9 +1861,9 @@ function renderBodyCompositionHtml() {
         ${relStrength.length ? relStrength.map(r => `
           <div class="row" style="font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.1);">
             <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">${escapeHtml(r.name)}</span>
-            <b style="color:#34d399;">${r.ratio}× BW</b>
+            <b style="color:#34d399;">${r.ratio}× kilon</b>
           </div>`).join("") : `
-          <div class="muted" style="font-size:11px;line-height:1.45;">${hafifMi ? "Şu an hafif hareket düzeni açık." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (× BW) burada görünür."}</div>`}
+          <div class="muted" style="font-size:11px;line-height:1.45;">${hafifMi ? "Şu an hafif hareket düzeni açık." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (kaç katı) burada görünür."}</div>`}
       </div>
       <div class="card" style="margin-bottom:0;">
         <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">😴 Uyku × Tartı Etkisi</div>

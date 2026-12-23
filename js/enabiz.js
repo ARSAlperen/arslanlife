@@ -1,8 +1,8 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.56.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.56.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.56.0";
-import { konuMu } from "./suzgec.js?v=8.56.0";
-import { showToast } from "./ui.js?v=8.56.0";
+import { state, todayISO, escapeHtml, formatShortDate } from "./state.js?v=8.57.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.57.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.57.0";
+import { konuMu } from "./suzgec.js?v=8.57.0";
+import { showToast } from "./ui.js?v=8.57.0";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },
@@ -320,6 +320,12 @@ function renderMarkerTrendSvg(tests, marker) {
   `;
 }
 
+export function tahlilOzeti() {
+  const l = (state.bloodTests || []).filter(t => t && !t.deleted).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!l.length) return "PDF ya da ekran görüntüsünden ekle";
+  const son = l.at(-1), n = LAB_MARKERS.filter(m => { const v = son.values?.[m.key], r = aralik(son, m); return v != null && (v < r.min || v > r.max); }).length;
+  return `Son: ${formatShortDate(son.date)}, ${n ? `${n} değer sınır dışı` : "hepsi aralıkta"}`;
+}
 export function renderEnabizHtml() {
   const tests = sortedTests();
   const latest = tests[tests.length - 1] || null;

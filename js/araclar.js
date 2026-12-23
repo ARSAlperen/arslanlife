@@ -1,10 +1,12 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.56.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.57.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.56.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.56.0";
-import { callGemini } from "./gemini.js?v=8.56.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.56.0";
+} from "./state.js?v=8.57.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.57.0";
+import { callGemini } from "./gemini.js?v=8.57.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.57.0";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.57.0";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.57.0";
 
 function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -35,24 +37,6 @@ function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"
-let wheelCat = "Tümü";
-let wheelResult = "";
-let wheelSpinning = false;
-
-const DEFAULT_ACTIVITIES = [
-  { text: "Birlikte 20 dakikalık yeni bir tatlı veya kahve tarifi dene", cat: "Evde" },
-  { text: "PS5'te 2 kişilik Co-op (Split Fiction / It Takes Two / Overcooked) 1 bölüm oyna", cat: "Eğlence" },
-  { text: "Telefonları evde bırakıp mahallede 30 dk yürüyüşe çık", cat: "Dışarıda" },
-  { text: "Galeriden eski tatil fotoğraflarını açıp en iyi 10 kareyi seç", cat: "Evde" },
-  { text: "Birbirinize sırayla 3'er tane 'bunu kesin seversin' şarkısı dinletin", cat: "Eğlence" },
-  { text: "Geleceğe (1 yıl sonrasına) ortak bir Zaman Kapsülü mesajı yazın", cat: "Evde" },
-  { text: "Bir sonraki hafta sonu veya tatil için 30 dk rota & otel keşfi yapın", cat: "Eğlence" },
-  { text: "İzleme listesinden 1 kısa belgesel veya 40 dk'lık tek bölüm izleyin", cat: "Eğlence" },
-  { text: "Yakındaki hiç gitmediğiniz bir kahveciye yürüyüp yeni bir kahve deneyin", cat: "Dışarıda" },
-  { text: "15 dk birlikte esneme / mobilite yapıp sıcak çay demleyin", cat: "Evde" },
-  { text: "Birlikte 15 dk evin en dağınık köşesini müzik açarak toplayıp ferahlayın", cat: "Evde" },
-  { text: "Arabaya atlayıp 20 dk'lık gece sürüşü + manzara molası yapın", cat: "Dışarıda" }
-];
 let scannerMode = "urun"; // "urun" | "secondhand" | "sozlesme"
 let scannerImageBase64 = null;
 let scannerImageMime = "image/jpeg";
@@ -63,6 +47,7 @@ let scannerResult = "";
 export function openToolsModal(tab = "bilgi") {
   registerIlacHooks({ onChange: renderToolsModal });
   currentToolsTab = ["bilgi", "ilac", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
+  if (tab === "cark") carkSubTab = "cark";
   document.getElementById("toolsModal")?.classList.remove("hidden");
   renderToolsModal();
 }
@@ -74,65 +59,6 @@ export function closeToolsModal() {
 export function setToolsTab(tab) {
   currentToolsTab = ["bilgi", "ilac", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
   renderToolsModal();
-}
-
-export function setWheelCat(c) {
-  wheelCat = c || "Tümü";
-  renderToolsModal();
-}
-
-export function addCustomActivity() {
-  const inp = document.getElementById("wheelCustomInput");
-  const txt = (inp?.value || "").trim();
-  if (!txt) return;
-  if (!Array.isArray(state.shared.customActivities)) state.shared.customActivities = [];
-  state.shared.customActivities.unshift(txt);
-  if (inp) inp.value = "";
-  saveLocal();
-  pushSharedToCloud();
-  renderToolsModal();
-  showToast("🎲 Yeni aktivite çarka eklendi!", { type: "success" });
-}
-
-export function spinActivityWheel() {
-  if (wheelSpinning) return;
-  const customs = (state.shared.customActivities || []).map(t => ({ text: t, cat: "Özel" }));
-  const pool = [...customs, ...DEFAULT_ACTIVITIES].filter(a => wheelCat === "Tümü" || a.cat === wheelCat || a.cat === "Özel");
-  if (!pool.length) return;
-  wheelSpinning = true;
-  let ticks = 0;
-  const iv = setInterval(() => {
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    wheelResult = pick.text;
-    renderToolsModal();
-    ticks++;
-    if (ticks >= 7) {
-      clearInterval(iv);
-      wheelSpinning = false;
-      renderToolsModal();
-    }
-  }, 85);
-}
-
-export async function suggestAiWheelIdea() {
-  if (!state.config?.geminiKey) {
-    spinActivityWheel();
-    return;
-  }
-  wheelSpinning = true;
-  wheelResult = "🤖 İkinize özel taze bir fikir düşünülüyor...";
-  renderToolsModal();
-  try {
-    const hr = new Date().getHours();
-    const timeLabel = hr < 12 ? "sabah" : (hr < 18 ? "öğleden sonra" : "akşam");
-    const res = await callGemini([{ text: `Alperen ve Zeynep çifti şu an (${timeLabel}) evde biraz sıkıldı. Ekran başında pasif kalmadan 30-45 dakikada yapabilecekleri 1 tane yaratıcı, eğlenceli ve 0 TL maliyetli aktivite fikri ver. Sadece 1-2 kısa cümle Türkçe yaz.` }], false);
-    wheelResult = (typeof res === "string" && res.trim()) ? res.trim() : DEFAULT_ACTIVITIES[0].text;
-  } catch {
-    wheelResult = DEFAULT_ACTIVITIES[Math.floor(Math.random() * DEFAULT_ACTIVITIES.length)].text;
-  } finally {
-    wheelSpinning = false;
-    renderToolsModal();
-  }
 }
 
 // --- Hızlı Bilgi Kartları (IBAN, Adres, Plaka, Kan Grubu vb.) ---
@@ -206,54 +132,33 @@ export function deleteQuickCard(id) {
 }
 
 // --- Arabayı Nereye Park Ettim? ---
+let parkArac = "";
+const parkId = () => aracBul(parkArac)?.id || "a1";
+export function parkAc(id) { parkArac = id; openToolsModal("park"); }
+export function parkSec(id) { parkArac = id; renderToolsModal(); }
 export function saveParkingPinGPS() {
-  const note = (document.getElementById("parkNoteInput")?.value || "").trim();
-  if (!navigator.geolocation) {
-    showToast("Bu cihazda GPS desteklenmiyor, sadece kat/sütun notu kaydedildi.", { type: "info" });
-    state.shared.parkingPin = {
-      lat: null, lng: null, note: note || "Park notu", savedAt: Date.now(), by: profileDisplayName()
-    };
-    saveLocal();
-    pushSharedToCloud();
-    renderToolsModal();
-    return;
-  }
-  showToast("📍 GPS konumu alınıyor...", { type: "info" });
+  const id = parkId(), note = (document.getElementById("parkNoteInput")?.value || "").trim();
+  const yaz = (yer, soz) => { parkYaz(id, { lat: null, lng: null, ...yer, note, savedAt: Date.now(), by: profileDisplayName() }); renderToolsModal(); showToast(soz, { type: "success" }); };
+  const konumsuz = () => (note || parkFoto(id) ? yaz({}, `Konum alınamadı, ${note ? "notun" : "fotoğrafın"} kaydedildi.`) : showToast("Konum alınamadı. Kat ve sütunu yazıp tekrar dene.", { type: "error" }));
+  if (!navigator.geolocation) { konumsuz(); return; }
+  showToast("📍 Konum alınıyor...");
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      state.shared.parkingPin = {
-        lat: Number(pos.coords.latitude.toFixed(6)),
-        lng: Number(pos.coords.longitude.toFixed(6)),
-        note,
-        savedAt: Date.now(),
-        by: profileDisplayName()
-      };
-      saveLocal();
-      pushSharedToCloud();
-      renderToolsModal();
-      showToast("🚗 Park konumu kaydedildi!", { type: "success" });
-    },
-    () => {
-      if (note) {
-        state.shared.parkingPin = {
-          lat: null, lng: null, note, savedAt: Date.now(), by: profileDisplayName()
-        };
-        saveLocal();
-        pushSharedToCloud();
-        renderToolsModal();
-        showToast("GPS alınamadı ama park notun kaydedildi 🚗", { type: "info" });
-      } else {
-        showToast("Konum izni alınamadı. Kat/sütun notu yazıp tekrar deneyebilirsin.", { type: "error" });
-      }
-    },
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
+    (p) => yaz({ lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) }, "🚗 Park yeri kaydedildi."),
+    konumsuz, { enableHighAccuracy: true, timeout: 10000 });
 }
-
+export async function parkFotoSec(inp) {
+  const f = inp?.files?.[0], id = parkId();
+  if (!f) return;
+  try {
+    const r = await compressPhotoToBase64(f, 900, 0.7);
+    if (!parkFotoYaz(id, `data:${r.mimeType || "image/jpeg"};base64,${r.base64}`)) throw new Error("dolu");
+    // Fotoğraf çekmek de park kaydıdır; konum ayrıca istenir.
+    if (!parkOku(id)) saveParkingPinGPS();
+    renderToolsModal();
+  } catch { showToast("Fotoğraf kaydedilemedi.", { type: "error" }); }
+}
 export function clearParkingPin() {
-  state.shared.parkingPin = null;
-  saveLocal();
-  pushSharedToCloud();
+  parkYaz(parkId(), null);
   renderToolsModal();
   showToast("🚗 Park kaydı temizlendi.", { type: "success" });
 }
@@ -335,7 +240,7 @@ export function copyScannerResult() {
 }
 
 // --- Çark Alt Sekmeleri: Aktivite | 60 Sn Turnuva (2.1) | Fiş & Hesap Çarkı (3.9) ---
-let carkSubTab = "aktivite"; // "aktivite" | "turnuva" | "hesap"
+let carkSubTab = "cark"; // "cark" | "turnuva" | "hesap"
 let bracketItems = [];
 let bracketRound = [];
 let bracketNext = [];
@@ -347,12 +252,9 @@ let bracketTimerId = null;
 let billTotal = "";
 let billTipPct = 0;
 let billSplitCount = 2;
-let billWheelMode = "💳 Hesabı Öder";
-let billWheelWinner = "";
-let billWheelSpinning = false;
 
 export function setCarkSubTab(sub) {
-  carkSubTab = ["aktivite", "turnuva", "hesap"].includes(sub) ? sub : "aktivite";
+  carkSubTab = ["cark", "turnuva", "hesap"].includes(sub) ? sub : "cark";
   renderToolsModal();
 }
 
@@ -479,58 +381,12 @@ export function shareBillSplitWhatsApp() {
   shareViaWhatsApp(msg);
 }
 
-export function setBillWheelMode(m) {
-  billWheelMode = m || "💳 Hesabı Öder";
-  renderToolsModal();
-}
-
-export function addBillWheelPerson() {
-  const inp = document.getElementById("billWheelPersonInput");
-  const name = (inp?.value || "").trim();
-  if (!name) return;
-  if (!Array.isArray(state.shared.billWheelPeople)) state.shared.billWheelPeople = ["Alperen", "Zeynep"];
-  if (!state.shared.billWheelPeople.includes(name)) {
-    state.shared.billWheelPeople.push(name);
-    pushSharedToCloud();
-  }
-  if (inp) inp.value = "";
-  renderToolsModal();
-}
-
-export function removeBillWheelPerson(encodedName) {
-  const name = decodeURIComponent(encodedName);
-  state.shared.billWheelPeople = (state.shared.billWheelPeople || []).filter(p => p !== name);
-  if (!state.shared.billWheelPeople.length) state.shared.billWheelPeople = ["Alperen", "Zeynep"];
-  pushSharedToCloud();
-  renderToolsModal();
-}
-
-export function spinBillWheel() {
-  const people = (state.shared.billWheelPeople || []).filter(Boolean);
-  if (people.length < 2) {
-    showToast("Çark için en az 2 kişi ekle!", { type: "error" });
-    return;
-  }
-  if (billWheelSpinning) return;
-  billWheelSpinning = true;
-  let ticks = 0;
-  const iv = setInterval(() => {
-    billWheelWinner = people[Math.floor(Math.random() * people.length)];
-    renderToolsModal();
-    ticks++;
-    if (ticks >= 12) {
-      clearInterval(iv);
-      billWheelSpinning = false;
-      renderToolsModal();
-      showToast(`🎉 ${billWheelWinner} → ${billWheelMode}!`, { type: "success" });
-    }
-  }, 85);
-}
-
 function renderToolsModal() {
   const box = document.getElementById("toolsModalBody");
   if (!box) return;
 
+  const baslik = document.getElementById("toolsModalTitle");
+  if (baslik) baslik.textContent = currentToolsTab === "cark" ? "🎲 Karar ver" : "🧰 Hızlı Araçlar";
   const tabsHtml = `
     <div class="tab-bar" style="margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;">
       <button class="tab-btn ${currentToolsTab === "bilgi" ? "active" : ""}" style="white-space:nowrap;" onclick="setToolsTab('bilgi')">⚡ Bilgi</button>
@@ -572,7 +428,7 @@ function renderToolsModal() {
   } else if (currentToolsTab === "ilac") {
     box.innerHTML = tabsHtml + renderIlacDolabiHtml();
   } else if (currentToolsTab === "park") {
-    const pin = state.shared.parkingPin;
+    const id = parkId(), pin = parkOku(id), foto = parkFoto(id), arabalar = araclar();
     const elapsedTxt = pin?.savedAt ? (() => {
       const mins = Math.max(0, Math.round((Date.now() - pin.savedAt) / 60000));
       if (mins < 60) return `${mins} dk önce`;
@@ -581,9 +437,10 @@ function renderToolsModal() {
     })() : "";
 
     box.innerHTML = tabsHtml + `
+      ${arabalar.length > 1 ? `<div class="chip-row" style="margin-bottom:10px;">${arabalar.map(a => `<div class="chip ${a.id === id ? "active" : ""}" onclick="parkSec('${a.id}')">🚗 ${escapeHtml(a.ad)}</div>`).join("")}</div>` : ""}
       ${pin ? `
         <div class="card" style="border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.10);margin-bottom:10px;">
-          <div style="font-weight:800;font-size:15px;color:#6ee7b7;">🚗 Araba Kayıtlı!</div>
+          <div style="font-weight:800;font-size:15px;color:#6ee7b7;">🚗 ${escapeHtml(aracBul(id)?.ad || "Araba")} burada</div>
           <div class="muted" style="font-size:12px;margin-top:3px;">${escapeHtml(pin.by || "")} • ${elapsedTxt}</div>
           ${pin.note ? `<div style="font-size:13.5px;font-weight:600;margin-top:6px;">📌 ${escapeHtml(pin.note)}</div>` : ""}
           ${pin.lat != null && pin.lng != null ? `
@@ -591,10 +448,13 @@ function renderToolsModal() {
               <a href="https://maps.apple.com/?daddr=${pin.lat},${pin.lng}&dirflg=w" target="_blank" class="btn btn-sm btn-cyan">🍎 Apple Maps Yürü</a>
               <a href="https://www.google.com/maps/dir/?api=1&destination=${pin.lat},${pin.lng}&travelmode=walking" target="_blank" class="btn btn-sm btn-ghost">🗺️ Google Maps</a>
             </div>` : ""}
+          ${foto ? `<img src="${foto}" alt="Park yeri" style="display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:10px;" />` : ""}
           <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="clearParkingPin()">✓ Arabaya Döndüm (Temizle)</button>
         </div>` : `<div class="muted" style="font-size:12px;margin-bottom:10px;">AVM, havalimanı veya sokakta park ettiğinde tek dokunuşla GPS + kat/sütun bilgisini kaydet.</div>`}
       <input id="parkNoteInput" placeholder="Kat / Sütun / Yakın yer (örn: -2. Kat, Mavi C4)" style="font-size:13px;margin-bottom:8px;" />
-      <button class="btn btn-green" style="width:100%;" onclick="saveParkingPinGPS()">📍 Şu Anki Park Konumunu Kaydet</button>`;
+      <button class="btn btn-green" style="width:100%;" onclick="saveParkingPinGPS()">📍 Şu anki konumu kaydet</button>
+      <label class="btn btn-ghost" style="width:100%;margin-top:8px;text-align:center;cursor:pointer;">📷 ${foto ? "Fotoğrafı değiştir" : "Sütunun fotoğrafını çek"}<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="parkFotoSec(this)" /></label>
+      <div class="muted" style="font-size:11.5px;margin-top:6px;">Konum ve not ikinizde de görünür. Fotoğraf yalnız bu telefonda kalır.</div>`;
   } else if (currentToolsTab === "tarayici") {
     const modeDesc = scannerMode === "urun"
         ? "Ürün fotoğrafı veya adı + fiyatını yaz; kronik sorunu var mı, daha iyi 2 alternatif ne hemen öğren."
@@ -628,18 +488,13 @@ function renderToolsModal() {
         <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.35);font-size:12.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(scannerResult)}</div>
         <button class="btn btn-xs btn-cyan" style="width:100%;margin-top:6px;" onclick="copyScannerResult()">📋 Sonucu Kopyala</button>` : ""}`;
   } else {
-    const subBar = `
-      <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${carkSubTab === "aktivite" ? "active" : ""}" onclick="setCarkSubTab('aktivite')">🎡 Aktivite</div>
-        <div class="chip ${carkSubTab === "turnuva" ? "active" : ""}" onclick="setCarkSubTab('turnuva')">🏆 60 Sn Turnuva</div>
-        <div class="chip ${carkSubTab === "hesap" ? "active" : ""}" onclick="setCarkSubTab('hesap')">🧾 Fiş & Hesap</div>
-      </div>`;
+    const subBar = `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setCarkSubTab('cark')">‹ Çark</button>`;
 
     if (carkSubTab === "turnuva") {
       const roundName = bracketRound.length === 8 ? "Çeyrek Final" : bracketRound.length === 4 ? "Yarı Final" : "FİNAL";
       const optA = bracketRound[bracketPairIdx * 2];
       const optB = bracketRound[bracketPairIdx * 2 + 1];
-      box.innerHTML = tabsHtml + subBar + `
+      box.innerHTML = subBar + `
         <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Kararsız kaldığınızda 8 seçenekli hızlı eleme turnuvası! 60 saniyede kazananı seçin.</div>
         ${!bracketRound.length && !bracketWinner ? `
           <div class="grid-2" style="gap:8px;margin-bottom:10px;">
@@ -667,9 +522,7 @@ function renderToolsModal() {
           <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="resetCoupleBracket()">✕ İptal Et</button>
         `}`;
     } else if (carkSubTab === "hesap") {
-      const people = state.shared.billWheelPeople || ["Alperen", "Zeynep"];
-      const modes = ["💳 Hesabı Öder", "☕ Kahve Alır", "🍰 Tatlı Ismarlar"];
-      box.innerHTML = tabsHtml + subBar + `
+      box.innerHTML = subBar + `
         <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:12px;">
           <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🧾 Hızlı Fiş Bölücü</div>
           <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.8fr;gap:6px;margin-bottom:8px;">
@@ -680,44 +533,11 @@ function renderToolsModal() {
           <div id="billSplitOutput" style="margin-bottom:8px;">${computeBillSplitSummaryHtml()}</div>
           <button class="btn btn-xs btn-green" style="width:100%;" onclick="shareBillSplitWhatsApp()">📤 WhatsApp'ta Paylaş</button>
         </div>
-
-        <div style="padding:10px;border-radius:12px;background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.3);">
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🎰 Hesabı Kim Öder / Kahve Çarkı</div>
-          <div class="chip-row" style="margin-bottom:8px;">
-            ${modes.map(m => `<div class="chip ${billWheelMode === m ? "active" : ""}" onclick="setBillWheelMode('${m}')">${m}</div>`).join("")}
-          </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-            ${people.map(p => `<span class="pill" style="font-size:11.5px;background:rgba(255,255,255,0.07);">${escapeHtml(p)} <span style="cursor:pointer;color:#fca5a5;margin-left:3px;" onclick="removeBillWheelPerson('${encodeURIComponent(p)}')">✕</span></span>`).join("")}
-          </div>
-          <div class="row" style="gap:6px;margin-bottom:10px;">
-            <input id="billWheelPersonInput" placeholder="Kişi adı ekle (örn: Mehmet)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addBillWheelPerson()" />
-            <button class="btn btn-xs btn-ghost" onclick="addBillWheelPerson()">+ Ekle</button>
-          </div>
-          <div style="min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:12px;background:rgba(15,23,42,0.55);margin-bottom:8px;font-size:15px;font-weight:800;color:#fcd34d;">
-            ${billWheelWinner ? `🎯 ${escapeHtml(billWheelWinner)} — ${escapeHtml(billWheelMode)}!` : "Çarkı çevir, şanslı kişi belirlensin!"}
-          </div>
-          <button class="btn btn-purple btn-sm" style="width:100%;" ${billWheelSpinning ? "disabled" : ""} onclick="spinBillWheel()">🎰 Çarkı Çevir</button>
-        </div>`;
+`;
     } else {
-      const cats = ["Tümü", "Evde", "Eğlence", "Dışarıda"];
-      const customCnt = (state.shared.customActivities || []).length;
-      box.innerHTML = tabsHtml + subBar + `
-        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Evde sıkıldığında 30–60 dakikalık sıfır zahmetli ortak aktivite çarkı.</div>
-        <div class="chip-row" style="margin-bottom:10px;">
-          ${cats.map(c => `<div class="chip ${wheelCat === c ? "active" : ""}" onclick="setWheelCat('${c}')">${c}</div>`).join("")}
-        </div>
-        <div style="min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,rgba(139,92,246,0.16),rgba(34,211,238,0.12));border:1px solid rgba(139,92,246,0.4);margin-bottom:10px;font-size:14.5px;font-weight:700;line-height:1.4;">
-          ${wheelResult ? escapeHtml(wheelResult) : "🎲 Çarkı çevir, 30 dakikalık fikrin gelsin!"}
-        </div>
-        <div class="grid-2" style="gap:8px;margin-bottom:12px;">
-          <button class="btn btn-purple" ${wheelSpinning ? "disabled" : ""} onclick="spinActivityWheel()">🎲 Çarkı Çevir</button>
-          <button class="btn btn-cyan" ${wheelSpinning ? "disabled" : ""} onclick="suggestAiWheelIdea()">✨ AI Fikir</button>
-        </div>
-        <div class="row" style="gap:6px;">
-          <input id="wheelCustomInput" placeholder="Kendi aktivite fikrini ekle..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addCustomActivity()" />
-          <button class="btn btn-sm btn-ghost" onclick="addCustomActivity()">+ Ekle</button>
-        </div>
-        ${customCnt ? `<div class="muted" style="font-size:11px;margin-top:6px;">Havuzda kendi eklediğin ${customCnt} özel fikir de var.</div>` : ""}`;
+      kararKancasi(() => { if (currentToolsTab === "cark" && carkSubTab === "cark") renderToolsModal(); });
+      box.innerHTML = kararHtml();
+      kararBagla();
     }
   }
 }

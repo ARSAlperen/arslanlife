@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.56.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.57.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -660,7 +660,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.56.0 (23 Ara 18:04 — Dünyam: gördüm, tattım, bilgi kartları, sıradaki rota)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.57.0 (23 Ara 18:19 — Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı)</span>
     </div>
   </div>
 
@@ -792,7 +792,7 @@
   <div id="toolsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeToolsModal()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
+        <div id="toolsModalTitle" style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
         <button class="icon-btn" onclick="closeToolsModal()">Kapat</button>
       </div>
       <div id="toolsModalBody"></div>
@@ -847,6 +847,13 @@
 
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- KİTAP DETAY MODAL (v4.9) -->
+  <div id="filmDetayModal" class="modal-backdrop hidden" onclick="if(event.target===this)filmDetayKapat()">
+    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+      <div class="row" style="margin-bottom:10px;justify-content:flex-end;"><button class="icon-btn" onclick="filmDetayKapat()">Kapat</button></div>
+      <div id="filmDetayBody"></div>
+    </div>
+  </div>
+
   <div id="bookDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBookDetail()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
@@ -1020,7 +1027,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.56.0" : "./js/app.js?v=8.56.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.57.0" : "./js/app.js?v=8.57.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1031,7 +1038,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.56.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.57.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

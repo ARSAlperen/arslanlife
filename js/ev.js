@@ -1,14 +1,15 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.56.0";
-import { evKancasi } from "./akilliev.js?v=8.56.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.57.0";
+import { evKancasi } from "./akilliev.js?v=8.57.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.56.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.56.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.56.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.56.0";
-import { sendNtfy } from "./notify.js?v=8.56.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.56.0";
-import { logOlay } from "./olaylar.js?v=8.56.0";
+} from "./state.js?v=8.57.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.57.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.57.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.57.0";
+import { sendNtfy } from "./notify.js?v=8.57.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.57.0";
+import { logOlay } from "./olaylar.js?v=8.57.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.57.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -76,9 +77,6 @@ function activeBills() {
   return (state.shared.bills || []).filter(b => !b.deleted);
 }
 
-function activeVehicleItems() {
-  return (state.shared.vehicle || []).filter(v => !v.deleted);
-}
 
 function activeExpenses() {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
@@ -528,117 +526,6 @@ export function deleteBill(id) {
   });
 }
 
-// Araç işleri ve "Yaptırdım" deyince bir sonrakinin kaç ay sonraya yazılacağı.
-const ARAC_ISLERI = [["TÜVTÜRK Muayene", "🔧", 24], ["Trafik Sigortası", "🛡️", 12], ["Kasko", "🚘", 12], ["Periyodik Bakım", "🛢️", 12], ["MTV Ödemesi", "📄", 6], ["Lastik Değişimi", "🛞", 6]];
-let duzenlenenArac = null;
-
-// Kilometre ortak tek kayıttır: { km, tarih, onceki, updatedAt }. Günlük ortalama iki okuma arasından çıkar.
-export function aracKmDurumu(v, k = state.shared.aracKm, bugun = todayISO()) {
-  if (!v?.kmHedef || !k?.km) return null;
-  const gun = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-  const o = k.onceki, aralik = o ? gun(o.tarih, k.tarih) : 0, gunluk = aralik >= 7 && k.km > o.km ? (k.km - o.km) / aralik : 0;
-  const tahmin = Math.round(k.km + gunluk * Math.max(0, gun(k.tarih, bugun))), kalan = v.kmHedef - tahmin;
-  return { kalan, gun: gunluk ? Math.max(0, Math.round(kalan / gunluk)) : null, tahmini: tahmin !== k.km };
-}
-const kmYaz = (n) => Math.abs(Math.round(n)).toLocaleString("tr-TR");
-const kmOku = (s) => Number(String(s || "").replace(/\D/g, "")) || 0;
-export function saveVehicleKm() {
-  const km = kmOku(document.getElementById("vehKmNow")?.value), k = state.shared.aracKm;
-  if (!km) { showToast("Göstergedeki kilometreyi yaz.", { type: "error" }); return; }
-  if (k?.km > km && !confirm(`Son kayıt ${kmYaz(k.km)} km. ${kmYaz(km)} km doğru mu?`)) return;
-  // Kısa aralıkla girilen okuma ortalamayı bozmasın: eski okuma en az bir hafta öncesinden kalır.
-  const uzak = k && Date.parse(todayISO()) - Date.parse(k.tarih) >= 7 * 86400000;
-  const onceki = !k || k.km > km ? null : uzak || !k.onceki ? { km: k.km, tarih: k.tarih } : k.onceki;
-  state.shared.aracKm = { km, tarih: todayISO(), onceki, updatedAt: Date.now() };
-  document.activeElement?.blur?.();
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`${kmYaz(km)} km kaydedildi.`, { type: "success" });
-}
-
-const ayEkle = (iso, ay) => {
-  const [y, m, g] = iso.split("-").map(Number);
-  const son = new Date(y, m + ay, 0).getDate(); // hedef ayın son günü
-  const t = new Date(y, m - 1 + ay, Math.min(g, son), 12);
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-};
-// MTV ocak ve temmuz sonunda ödenir; ötekiler dönemi kadar ileri gider.
-// Sigorta süresi dolmadan yenilenirse yeni dönem eskisinin bittiği günden başlar.
-function sonrakiAracTarihi(v, bugun = todayISO()) {
-  if (v.type === "MTV Ödemesi") {
-    const son = v.dueDate > bugun ? v.dueDate : bugun, y = Number(son.slice(0, 4));
-    return [`${y}-01-31`, `${y}-07-31`, `${y + 1}-01-31`].find(t => t > son);
-  }
-  const ay = ARAC_ISLERI.find(x => x[0] === v.type)?.[2] || 12;
-  const bastan = /Sigorta|Kasko/i.test(v.type) && v.dueDate > bugun ? v.dueDate : bugun;
-  return ayEkle(bastan, ay);
-}
-
-export function vehicleTypeChanged() {
-  document.getElementById("vehFreeInput")?.classList.toggle("hidden", document.getElementById("vehTypeSelect")?.value !== "diger");
-}
-
-export function editVehicleItem(id) {
-  duzenlenenArac = id || null;
-  renderEv();
-  if (id) document.getElementById("vehTypeSelect")?.scrollIntoView({ block: "center", behavior: "smooth" });
-}
-
-export function addVehicleItem() {
-  const secim = document.getElementById("vehTypeSelect")?.value || ARAC_ISLERI[0][0];
-  const type = secim === "diger" ? (document.getElementById("vehFreeInput")?.value || "").trim() : secim;
-  const dueDate = document.getElementById("vehDateInput")?.value || "";
-  const note = (document.getElementById("vehNoteInput")?.value || "").trim();
-  const kmHedef = kmOku(document.getElementById("vehKmInput")?.value), kmAralik = kmOku(document.getElementById("vehKmStep")?.value);
-  if (!type) { showToast("Ne takip edilecek, adını yaz.", { type: "error" }); return; }
-  if (!dueDate) { showToast("Lütfen son geçerlilik / randevu tarihini seç.", { type: "error" }); return; }
-  const now = Date.now(), v = duzenlenenArac && state.shared.vehicle.find(x => x.id === duzenlenenArac);
-  if (v) Object.assign(v, { type, dueDate, note, kmHedef, kmAralik, updatedAt: now });
-  else state.shared.vehicle.unshift({ id: now, updatedAt: now, type, dueDate, note, kmHedef, kmAralik });
-  duzenlenenArac = null;
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`${type}: ${formatShortDate(dueDate)} kaydedildi.`, { type: "success" });
-}
-
-export function vehicleDone(id) {
-  const v = state.shared.vehicle.find(x => x.id === id);
-  if (!v) return;
-  const once = { dueDate: v.dueDate, sonYapilan: v.sonYapilan || "", kmHedef: v.kmHedef || 0 };
-  const kaydet = () => { v.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); renderEv(); };
-  v.dueDate = sonrakiAracTarihi(v);
-  v.sonYapilan = todayISO();
-  if (v.kmHedef) v.kmHedef = v.kmAralik && state.shared.aracKm?.km ? state.shared.aracKm.km + v.kmAralik : 0;
-  kaydet();
-  showToast(`${v.type} tamam. Sıradaki: ${formatShortDate(v.dueDate)} ${v.dueDate.slice(0, 4)}. Tarih farklıysa ✏️ ile düzelt.`, {
-    type: "success", duration: 7000, undoLabel: "Geri Al",
-    onUndo: () => { Object.assign(v, once); kaydet(); }
-  });
-}
-
-export function deleteVehicleItem(id) {
-  const v = state.shared.vehicle.find(x => x.id === id);
-  if (!v) return;
-  v.deleted = true;
-  v.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`"${v.type}" silindi.`, {
-    duration: 4500,
-    undoLabel: "Geri Al",
-    onUndo: () => {
-      v.deleted = false;
-      v.updatedAt = Date.now();
-      saveLocal();
-      pushSharedToCloud();
-      renderEv();
-    }
-  });
-}
-
 // Used by Home Alerts & Weekly AI Summary
 export function getUpcomingEvAlerts() {
   const alerts = [];
@@ -656,27 +543,7 @@ export function getUpcomingEvAlerts() {
     });
   });
 
-  activeVehicleItems().forEach(v => {
-    const d = daysUntil(v.dueDate);
-    if (d != null && d <= 45) {
-      alerts.push({
-        kind: "ev",
-        git: ["ev", "arac", `arac-${v.id}`],
-        icon: "🚗",
-        title: `${v.type}${v.note ? ` (${v.note})` : ""}`,
-        badge: d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "Bugün!" : `${d} gün`,
-        date: v.dueDate,
-        urgent: d <= 10
-      });
-      return;
-    }
-    const k = aracKmDurumu(v);
-    if (k && (k.kalan <= 1000 || (k.gun != null && k.gun <= 14))) alerts.push({
-      kind: "ev", git: ["ev", "arac", `arac-${v.id}`], icon: "🚗", title: v.type,
-      badge: k.kalan <= 0 ? `${kmYaz(k.kalan)} km geçti` : `${kmYaz(k.kalan)} km`, date: "", urgent: k.kalan <= 300
-    });
-  });
-
+  alerts.push(...aracUyarilari());
   return alerts;
 }
 
@@ -871,60 +738,9 @@ export function renderEv() {
         }).join("")}
       </div>` : ""}`;
   } else if (currentEvTab === "arac") {
-    const items = activeVehicleItems().sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""));
-    const duz = items.find(v => v.id === duzenlenenArac);
-    const serbest = !!duz && !ARAC_ISLERI.some(x => x[0] === duz.type);
-    box.innerHTML = `
-      <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;">${duz ? `✏️ ${escapeHtml(duz.type)}` : "🚗 Araç Takibi & Geri Sayım Ekle"}</div>
-          ${duz ? `<button class="btn btn-xs btn-ghost" onclick="editVehicleItem()">Vazgeç</button>` : ""}
-        </div>
-        <select id="vehTypeSelect" onchange="vehicleTypeChanged()">
-          ${ARAC_ISLERI.map(([ad, ikon]) => `<option value="${ad}" ${duz?.type === ad ? "selected" : ""}>${ikon} ${ad}</option>`).join("")}
-          <option value="diger" ${serbest ? "selected" : ""}>✍️ Başka bir şey yaz</option>
-        </select>
-        <input id="vehFreeInput" class="${serbest ? "" : "hidden"}" placeholder="Örn. Egzoz pulu, HGS, ilk yardım çantası" value="${serbest ? escapeHtml(duz.type) : ""}" />
-        <div class="grid-2" style="gap:8px;">
-          <div><div class="muted">Son Tarih</div><input id="vehDateInput" type="date" value="${duz?.dueDate || todayISO()}" /></div>
-          <div><div class="muted">Not / Plaka / Firma</div><input id="vehNoteInput" placeholder="Örn. 06 ABC 123, Allianz" value="${escapeHtml(duz?.note || "")}" /></div>
-        </div>
-        <div class="grid-2" style="gap:8px;">
-          <div><div class="muted">Hangi km'de (isteğe bağlı)</div><input id="vehKmInput" inputmode="numeric" placeholder="Örn. 60.000" value="${duz?.kmHedef ? kmYaz(duz.kmHedef) : ""}" /></div>
-          <div><div class="muted">Kaç km'de bir</div><input id="vehKmStep" inputmode="numeric" placeholder="Örn. 15.000" value="${duz?.kmAralik ? kmYaz(duz.kmAralik) : ""}" /></div>
-        </div>
-        <button class="btn btn-amber" onclick="addVehicleItem()">${duz ? "Değişikliği Kaydet" : "Geri Sayım Ekle"}</button>
-      </div>
-
-      <div class="card">
-        <div class="row" style="gap:6px;margin-bottom:12px;">
-          <div style="flex:1;font-size:13px;">${state.shared.aracKm?.km ? `Gösterge: <b>${kmYaz(state.shared.aracKm.km)} km</b> <span class="muted">${formatShortDate(state.shared.aracKm.tarih)}</span>` : `<span class="muted">Kilometreyi yaz, bakımı ona göre de sayayım.</span>`}</div>
-          <input id="vehKmNow" inputmode="numeric" placeholder="Yeni km" style="margin:0;width:104px;" />
-          <button class="btn btn-sm btn-ghost" onclick="saveVehicleKm()">Kaydet</button>
-        </div>
-        <div style="font-weight:700;margin-bottom:10px;">⏳ Yaklaşan Araç Tarihleri (${items.length})</div>
-        ${items.length ? items.map(v => {
-          const d = daysUntil(v.dueDate);
-          const cls = d != null && d <= 10 ? "urgent" : d != null && d <= 30 ? "soon" : "";
-          const km = aracKmDurumu(v);
-          const dayLabel = d == null ? "-" : d < 0 ? `${Math.abs(d)}g geçti` : d === 0 ? "BUGÜN" : `${d} gün`;
-          return `
-            <div class="countdown-card ${cls}" data-kayit="arac-${v.id}">
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:14px;">${escapeHtml(v.type)}</div>
-                <div class="muted">${formatShortDate(v.dueDate)}${String(v.dueDate || "").slice(0, 4) !== todayISO().slice(0, 4) ? ` ${String(v.dueDate || "").slice(0, 4)}` : ""}${v.note ? ` • ${escapeHtml(v.note)}` : ""}</div>
-                ${v.kmHedef ? `<div style="font-size:12px;color:${km && km.kalan <= 1000 ? "#fcd34d" : "var(--muted)"};">🛣️ ${!km ? `${kmYaz(v.kmHedef)} km'de` : km.kalan <= 0 ? `${kmYaz(km.kalan)} km geçti` : `${km.tahmini ? "Yaklaşık " : ""}${kmYaz(km.kalan)} km kaldı${km.gun != null ? `, bu hızla ${km.gun} gün` : ""}`}</div>` : ""}
-                ${v.sonYapilan ? `<div class="muted" style="font-size:11px;">Son yapılan: ${formatShortDate(v.sonYapilan)} ${v.sonYapilan.slice(0, 4)}</div>` : ""}
-                <div style="display:flex;gap:6px;margin-top:6px;">
-                  <button class="btn btn-xs btn-green" style="white-space:nowrap;" onclick="vehicleDone(${v.id})">✓ Yaptırdım</button>
-                  <button class="btn btn-xs btn-ghost" style="white-space:nowrap;" onclick="editVehicleItem(${v.id})">✏️ Düzenle</button>
-                </div>
-              </div>
-              <div class="countdown-days">${dayLabel}</div>
-              <button class="btn btn-xs btn-ghost" onclick="deleteVehicleItem(${v.id})">✕</button>
-            </div>`;
-        }).join("") : `<div class="muted">Henüz araç muayene, sigorta veya kasko kaydı eklenmedi.</div>`}
-      </div>`;
+    aracKancasi(() => { if (currentEvTab === "arac") renderEv(); });
+    box.innerHTML = aracHtml();
+    aracYerlestir();
   } else if (currentEvTab === "radar") {
     box.innerHTML = renderPriceRadarTab();
   } else if (currentEvTab === "akilli") {
@@ -1559,4 +1375,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.56.0";
+export * from "./akilliev.js?v=8.57.0";

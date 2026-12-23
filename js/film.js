@@ -1,10 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.56.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.56.0";
-import { haberKonuMu } from "./suzgec.js?v=8.56.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.56.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.56.0";
+} from "./state.js?v=8.57.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.57.0";
+import { haberKonuMu } from "./suzgec.js?v=8.57.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.57.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.57.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.57.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -18,7 +19,7 @@ let filmFiltersOpen = false;
 let filmRecLoading = false;
 let filmSearchOpen = false;
 let filmSearchHtml = "";
-let filmListFilter = "Tümü"; // Tümü | izleyecegim | izledim | favori | biraktim | platform
+let filmListFilter = "izleyecegim"; // Tümü | izleyecegim | izledim | favori | biraktim | platform
 let filmPlatformFilter = "Tümü";
 let filmListQuery = "";
 let filmListSort = "recent"; // recent | myRate | tmdb | runtime
@@ -161,7 +162,7 @@ export function revealFilmBlindCard(key) {
   renderFilm();
 }
 
-export function setFilmListFilter(f) { filmListFilter = f; renderFilm(); }
+export function setFilmListFilter(f) { filmListFilter = f; filmGoster = 30; renderFilm(); }
 export function setFilmPlatformFilter(p) { filmPlatformFilter = p; renderFilm(); }
 export function setFilmListQuery(q) { filmListQuery = String(q || ""); odakKoruyarak(renderFilm); }
 export function setFilmListSort(s) { filmListSort = s || "recent"; renderFilm(); }
@@ -565,7 +566,7 @@ export function getUpcomingTvAlerts() {
 
 // ================= INLINE SEARCH (MOVIES, TV & PEOPLE #4 & #16) =================
 export function clearFilmSearch() {
-  filmSearchOpen = false;
+  filmSearchOpen = filmAraAcik = false;
   filmSearchHtml = "";
   const inp = document.getElementById("filmQuery");
   if (inp) inp.value = "";
@@ -637,6 +638,7 @@ export async function searchTMDB() {
 
 export async function searchTMDBPerson(personId, encodedName) {
   if (!state.config.tmdbKey || !personId) return;
+  filmDetayKapat();
   const name = decodeURIComponent(encodedName || "");
   currentFilmTab = "listem";
   ["listem", "oner", "zevk"].forEach(t => document.getElementById("filmTab-" + t)?.classList.toggle("active", t === "listem"));
@@ -986,6 +988,7 @@ export function runFilmQuickScenario(scenarioId) {
 export function findSimilarFilms(encodedTitle) {
   const title = decodeURIComponent(encodedTitle || "");
   if (!title) return;
+  filmDetayKapat();
   currentFilmTab = "oner";
   ["listem", "oner", "zevk"].forEach(t => document.getElementById("filmTab-" + t)?.classList.toggle("active", t === "oner"));
   renderFilm();
@@ -1491,150 +1494,78 @@ function renderFilmStatsCard() {
 }
 
 // ================= MAIN RENDER =================
-export function renderFilm() {
-  ensureFilmPrefs();
-  const box = document.getElementById("film-content");
-  if (!box) return;
+// ---------- Bu akşam: tek öneri, başlayınca bitiş saati, bitince puan ----------
+let filmSira = 0, filmAraAcik = false, filmSuzAcik = false, filmGoster = 30, filmDetayId = null;
+const sureYaz = (d) => (d >= 60 ? `${Math.floor(d / 60)} saat${d % 60 ? ` ${d % 60} dakika` : ""}` : `${d} dakika`);
+const saatYaz = (ts) => new Date(ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const buyukAfis = (u, w) => String(u || "").replace(/\/t\/p\/w\d+\//, `/t/p/${w}/`);
+const basladi = () => state.films.find(f => f.basladi && Date.now() - f.basladi < 36 * 3600000);
+// Önce ikinizin de istediği, sonra aboneliğinizde olan, sonra gece yarısını en az geçen.
+function aksamAdaylari() {
+  const ortak = new Set(getCoupleFilmMatches().map(f => f.id)), gece = new Date(); gece.setHours(24, 30, 0, 0);
+  const puan = (f) => (ortak.has(f.id) ? 4 : 0) + (f.providers?.some(p => isOwnedPlatform(p.name)) ? 2 : 0) + (f.runtime && Date.now() + f.runtime * 60000 <= gece.getTime() ? 1 : 0);
+  const gun = Math.floor(Date.now() / 86400000), kar = (f) => (Number(f.id) * 7919 + gun * 104729) % 1000;
+  return state.films.filter(f => f.status === "izleyecegim").map(f => ({ f, p: puan(f), k: kar(f), ortak: ortak.has(f.id) })).sort((a, b) => b.p - a.p || a.k - b.k);
+}
+export function filmBaska() { filmSira++; renderFilm(); }
+export function filmBasla(id) {
+  const f = state.films.find(x => x.id === id);
+  if (!f) return;
+  state.films.forEach(x => { delete x.basladi; });
+  f.basladi = Date.now();
+  saveLocal(); pushPersonalToCloud(); renderFilm();
+  eseBildir("🎬 Film başlıyor", `${profileDisplayName()}: ${f.title}${f.runtime ? `, ${saatYaz(f.basladi + f.runtime * 60000)} gibi biter` : ""}`);
+}
+export function filmBitti(id, puan) {
+  const f = state.films.find(x => x.id === id);
+  if (!f) return;
+  delete f.basladi;
+  if (puan == null) { saveLocal(); pushPersonalToCloud(); renderFilm(); return; }
+  if (f.media_type === "tv") { stepTvProgress(state.films.indexOf(f), 1, 0); return; }
+  f.status = "izledim";
+  if (puan > 0) f.myRate = puan;
+  saveLocal(); pushPersonalToCloud(); renderFilm();
+  showToast(puan ? `"${f.title}" izlendi, ${puan} yıldız.` : `"${f.title}" izlendi.`, { type: "success" });
+}
+function aksamHtml() {
+  const kart = (f, ust, alt, dugme) => `<div class="fl-aksam" data-kaymaz style="${f.poster ? "" : `background:${afisRenk(f.title)}`}">${f.poster ? `<img src="${escapeHtml(buyukAfis(f.poster, "w780"))}" alt="" onerror="this.remove()" />` : ""}<div onclick="filmDetay(${f.id})"><small>${ust}</small><b>${escapeHtml(f.title)}</b><p>${alt}</p></div><section>${dugme}</section></div>`;
+  const b = basladi();
+  if (b) {
+    const son = b.basladi + (b.runtime || 120) * 60000, tv = b.media_type === "tv";
+    return Date.now() < son
+      ? kart(b, "Şu an izliyorsunuz", b.runtime ? `${saatYaz(son)} gibi biter.` : "", `<button class="dolu" onclick="filmBitti(${b.id},0)">${tv ? "Bölüm bitti" : "Bitti"}</button><button onclick="filmBitti(${b.id})">Vazgeçtik</button>`)
+      : tv ? kart(b, "Bölüm bitti mi?", "", `<button class="dolu" onclick="filmBitti(${b.id},0)">Evet, +1 bölüm</button><button onclick="filmBitti(${b.id})">İzlemedik</button>`)
+      : kart(b, "Nasıldı?", "Yıldıza dokun, izlediklerine geçsin.", `<span class="fl-yildiz">${[1, 2, 3, 4, 5].map(n => `<button aria-label="${n} yıldız" onclick="filmBitti(${b.id},${n})">★</button>`).join("")}</span><button class="dar" onclick="filmBitti(${b.id})">İzlemedik</button>`);
+  }
+  const l = aksamAdaylari();
+  if (!l.length) return `<div class="card" style="text-align:center;padding:22px;"><b>Bu akşam için film yok</b><p class="muted" style="margin:6px 0 12px;">İzlemek istediklerini ekle, her akşam biri burada dursun.</p><button class="btn btn-cyan" onclick="setFilmTab('zevk')">Kartlardan seç</button></div>`;
+  const { f, ortak } = l[filmSira % l.length], plat = f.providers?.find(p => isOwnedPlatform(p.name));
+  const p = f.progress, neden = [ortak ? "İkinizin de listesinde." : "Senin listende.", plat ? `${plat.name} aboneliğinizde.` : "", f.media_type === "tv" && p ? `${p.season}. sezon ${(p.episode || 0) + 1}. bölüm.` : "", f.runtime ? `${sureYaz(f.runtime)}, şimdi başlarsanız ${saatYaz(Date.now() + f.runtime * 60000)} gibi biter.` : ""].filter(Boolean).map(escapeHtml).join(" ");
+  return kart(f, "Bu akşam", neden, `<button class="dolu" onclick="filmBasla(${f.id})">Başlıyoruz</button>${l.length > 1 ? `<button onclick="filmBaska()">Başka</button>` : ""}`);
+}
 
-  // ---------- TAB 1: LISTEM (with inline search, partner shares, continue watching, filters) ----------
-  if (currentFilmTab === "listem") {
-    const prefs = ensureFilmPrefs();
-    const myProfile = state.config.profile || "alperen";
-    const incomingShares = (state.shared.filmShares || []).filter(s => s.to === myProfile && !s.reply && !s.deleted);
-
-    const watchingTvs = state.films
-      .map((f, idx) => ({ f, idx }))
-      .filter(({ f }) => f.media_type === "tv" && f.status === "izleyecegim" && (f.progress?.episode > 0 || f.progress?.season > 1 || f.progress?.nextEpisodeDate));
-
-    const missingMetaCount = state.config.tmdbKey
-      ? state.films.filter(f => f.id < 1e11 && (!f.runtime || !f.genres?.length || !f.imdbId || ((state.config.omdbKey || "").trim() && (!f.imdbScore || !f.imdbVotes)))).length
-      : 0;
-
-    // Filter + Sort list
-    const qNorm = filmListQuery.trim().toLowerCase();
-    const indexed = state.films.map((f, origIdx) => ({ f, origIdx })).filter(({ f }) => {
-      if (filmListFilter === "izleyecegim" && f.status !== "izleyecegim") return false;
-      if (filmListFilter === "izledim" && f.status !== "izledim") return false;
-      if (filmListFilter === "favori" && !f.favorite) return false;
-      if (filmListFilter === "biraktim" && f.status !== "biraktim") return false;
-      if (filmListFilter === "platform") {
-        if (!f.providers?.some(p => isOwnedPlatform(p.name))) return false;
-      }
-      if (filmPlatformFilter !== "Tümü") {
-        const pf = filmPlatformFilter.toLowerCase();
-        if (!f.providers?.some(p => p.name.toLowerCase().includes(pf))) return false;
-      }
-      if (qNorm) {
-        const hay = `${f.title} ${f.year || ""} ${(f.genres || []).join(" ")} ${f.director?.name || ""}`.toLowerCase();
-        if (!hay.includes(qNorm)) return false;
-      }
-      return true;
-    });
-
-    indexed.sort((a, b) => {
-      if (filmListSort === "myRate") return (Number(b.f.myRate) || 0) - (Number(a.f.myRate) || 0);
-      if (filmListSort === "tmdb") return (parseFloat(b.f.vote) || 0) - (parseFloat(a.f.vote) || 0);
-      if (filmListSort === "runtime") return (Number(a.f.runtime) || 999) - (Number(b.f.runtime) || 999);
-      return (b.f.addedAt || 0) - (a.f.addedAt || 0);
-    });
-
-    const rateSteps = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-
-    box.innerHTML = `
-      <div class="card" style="padding:10px 12px;">
-        <div class="row" style="gap:6px;">
-          <input id="filmQuery" placeholder="TMDB'de film, dizi, yönetmen ara..." style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')searchTMDB()" />
-          <button class="btn btn-sm btn-purple" onclick="searchTMDB()">🔍 Ara</button>
-        </div>
-      </div>
-
-      ${filmSearchOpen ? `<div id="filmSearchResults">${filmSearchHtml}</div>` : ""}
-
-      ${incomingShares.length ? `
-        <div class="card" style="border-color:rgba(139,92,246,0.45);background:linear-gradient(135deg,rgba(139,92,246,0.12),rgba(15,23,42,0.7));">
-          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">💌 Partner'den Gelen Öneriler (${incomingShares.length})</div>
-          ${incomingShares.map(sh => `
-            <div class="movie-card" style="margin-bottom:8px;">
-              ${sh.item.poster ? `<img class="poster" style="width:48px;height:72px;" src="${escapeHtml(sh.item.poster)}" alt="" />` : `<div class="poster" style="width:48px;height:72px;display:flex;align-items:center;justify-content:center;">🎬</div>`}
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(sh.item.title)} <span class="muted" style="font-weight:400;">(${escapeHtml(sh.item.year)})</span></div>
-                <div class="muted" style="font-size:11px;margin-bottom:4px;">${escapeHtml(sh.fromName)} önerdi • ${sh.item.runtime ? `⏱️ ${sh.item.runtime} dk` : ""}</div>
-                <div class="row" style="justify-content:flex-start;gap:5px;flex-wrap:wrap;">
-                  <button class="btn btn-xs btn-green" onclick="respondFilmShare(${sh.id},'tonight')">👍 Bu Akşam</button>
-                  <button class="btn btn-xs btn-cyan" onclick="respondFilmShare(${sh.id},'list')">📌 Listeme At</button>
-                  <button class="btn btn-xs btn-ghost" onclick="respondFilmShare(${sh.id},'dismiss')">👎 Pas</button>
-                </div>
-              </div>
-            </div>`).join("")}
-        </div>` : ""}
-
-      ${watchingTvs.length ? `
-        <div class="card" style="padding:10px 12px;">
-          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">▶️ Devam Ettiklerim (${watchingTvs.length})</div>
-          <div class="film-hscroll">
-            ${watchingTvs.map(({ f, idx }) => {
-              const ep = calcWatchedEpisodes(f.progress);
-              const nextD = daysUntilISO(f.progress?.nextEpisodeDate);
-              const nextTag = (nextD !== null && nextD >= 0 && nextD <= 14)
-                ? `<span class="badge amber" style="font-size:9.5px;">📅 ${nextD === 0 ? "Bugün" : (nextD === 1 ? "Yarın" : `${nextD}g`)}</span>`
-                : "";
-              return `
-                <div class="film-continue-chip">
-                  <div class="row" style="gap:6px;align-items:flex-start;">
-                    <div style="font-weight:700;font-size:12.5px;line-height:1.25;flex:1;">${escapeHtml(f.title)}</div>
-                    ${nextTag}
-                  </div>
-                  <div class="muted" style="font-size:11px;margin:4px 0;">S${f.progress.season} • B${f.progress.episode} ${ep.total ? `(%${ep.pct})` : ""}</div>
-                  <div class="tv-bar-track" style="margin-bottom:6px;"><div class="tv-bar-fill" style="width:${ep.pct}%;"></div></div>
-                  <button class="btn btn-xs btn-cyan" style="width:100%;" onclick="stepTvProgress(${idx}, 1, 0)">+1 Bölüm</button>
-                </div>`;
-            }).join("")}
-          </div>
-        </div>` : ""}
-
-      <details class="card" style="padding:9px 12px;">
-        <summary style="font-size:12px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-          <span>📺 Sahip Olduğum Platformlar</span>
-          <span class="muted" style="font-size:11px;">${prefs.ownedPlatforms.length ? prefs.ownedPlatforms.slice(0, 3).join(", ") + (prefs.ownedPlatforms.length > 3 ? ` +${prefs.ownedPlatforms.length - 3}` : "") : "Seçilmedi"}</span>
-        </summary>
-        <div class="chip-row" style="margin-top:8px;">
-          ${OWNED_PLATFORM_OPTIONS.map(p => `<div class="chip ${prefs.ownedPlatforms.includes(p) ? "active" : ""}" onclick="toggleOwnedPlatform('${escapeHtml(p)}')">${escapeHtml(p)}</div>`).join("")}
-        </div>
-      </details>
-
-      <div class="chip-row" style="margin-bottom:8px;">
-        ${[
-          ["Tümü", "Tümü"],
-          ["izleyecegim", "📌 İzleyeceğim"],
-          ["izledim", "✓ İzledim"],
-          ["favori", "❤️ Başucu"],
-          ["platform", "📺 Platformlarımda"],
-          ["biraktim", "🚫 Bıraktım"]
-        ].map(([val, lbl]) => `<div class="chip ${filmListFilter === val ? "active" : ""}" onclick="setFilmListFilter('${val}')">${lbl}</div>`).join("")}
-      </div>
-
-      <div class="row" style="gap:6px;margin-bottom:8px;">
-        <input value="${escapeHtml(filmListQuery)}" oninput="setFilmListQuery(this.value)" placeholder="Listemde ara..." style="margin:0;flex:1;padding:7px 10px;font-size:12.5px;" />
-        <select onchange="setFilmListSort(this.value)" style="margin:0;width:auto;padding:7px 8px;font-size:12px;">
-          <option value="recent" ${filmListSort === "recent" ? "selected" : ""}>Son Eklenen</option>
-          <option value="myRate" ${filmListSort === "myRate" ? "selected" : ""}>Puanım</option>
-          <option value="tmdb" ${filmListSort === "tmdb" ? "selected" : ""}>TMDB</option>
-          <option value="runtime" ${filmListSort === "runtime" ? "selected" : ""}>En Kısa</option>
-        </select>
-      </div>
-
-      <div class="chip-row" style="margin-bottom:10px;">
-        ${["Tümü", "Netflix", "Prime", "Disney+", "Max", "MUBI", "Apple TV+"].map(p =>
-          `<div class="chip ${filmPlatformFilter === p ? "active" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setFilmPlatformFilter('${p}')">${p === "Tümü" ? "🌐 Tüm Platformlar" : p}</div>`
-        ).join("")}
-      </div>
-
-      ${missingMetaCount > 0 ? `
-        <button class="btn btn-xs btn-ghost" style="width:100%;margin-bottom:10px;" onclick="refreshAllMissingFilmMeta()" ${filmBatchRefreshing ? "disabled" : ""}>
-          ${filmBatchRefreshing ? "⏳ Eksik bilgiler güncelleniyor..." : `🔄 Eksik Süre, IMDb & Platform Bilgilerini Tamamla (${missingMetaCount})`}
-        </button>` : ""}
-
-      ${indexed.length ? indexed.map(({ f, origIdx }) => {
+// ---------- Afiş duvarı ve film sayfası ----------
+const AFIS_RENK = [["#b45309", "#1c1917"], ["#4338ca", "#be185d"], ["#0f766e", "#164e63"], ["#991b1b", "#111827"], ["#0369a1", "#0f172a"], ["#6d28d9", "#1e1b4b"]];
+const afisRenk = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `linear-gradient(160deg,${AFIS_RENK[h % 6].join(",")})`; };
+const afis = (f, ortak) => `<button class="fl-afis" data-kayit="film-${f.id}" style="background:${afisRenk(f.title)}" onclick="filmDetay(${f.id})" aria-label="${escapeHtml(f.title)}"><b>${escapeHtml(f.title)}</b>${f.poster ? `<img src="${escapeHtml(buyukAfis(f.poster, "w342"))}" loading="lazy" alt="" onerror="this.remove()" />` : ""}${f.status === "izledim" ? (Number(f.myRate) ? `<i>★ ${f.myRate}</i>` : "") : ortak.has(f.id) ? "<i>💞</i>" : ""}</button>`;
+export function filmDaha() { filmGoster += 60; renderFilm(); }
+export function filmAraAc() {
+  if (filmAraAcik || filmSearchOpen) { filmAraAcik = false; clearFilmSearch(); return; }
+  filmAraAcik = true;
+  renderFilm();
+  document.getElementById("filmQuery")?.focus();
+}
+export function filmSuzAc() { filmSuzAcik = !filmSuzAcik; renderFilm(); }
+export function filmDetay(id) { filmDetayId = id; filmDetayCiz(); document.getElementById("filmDetayModal")?.classList.remove("hidden"); }
+export function filmDetayKapat() { filmDetayId = null; document.getElementById("filmDetayModal")?.classList.add("hidden"); }
+function filmDetayCiz() {
+  if (filmDetayId == null) return;
+  const i = state.films.findIndex(f => f.id === filmDetayId), el = document.getElementById("filmDetayBody");
+  if (i < 0 || !el) { filmDetayKapat(); return; }
+  el.innerHTML = filmDetayHtml(state.films[i], i);
+}
+function filmDetayHtml(f, origIdx) {
+        const rateSteps = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
         const isTv = f.media_type === "tv";
         const epStats = isTv && f.progress ? calcWatchedEpisodes(f.progress) : null;
         const payload = encodeURIComponent(JSON.stringify(f));
@@ -1648,7 +1579,7 @@ export function renderFilm() {
           : (f.status === "biraktim" ? `<span class="badge rose">🚫 Bıraktım</span>` : `<span class="badge cyan">📌 İzlenecek</span>`);
 
         return `
-          <div class="card" data-kayit="film-${f.id}">
+          <div>
             <div class="movie-card">
               ${f.poster ? `<img class="poster" src="${escapeHtml(f.poster)}" alt="" />` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;">🎬</div>`}
               <div style="flex:1;min-width:0;">
@@ -1696,7 +1627,154 @@ export function renderFilm() {
               </div>
             </div>
           </div>`;
-      }).join("") : `<div class="card muted" style="text-align:center;">Bu filtrede kayıt yok. Yukarıdan TMDB'de arayıp ekleyebilirsin.</div>`}
+}
+
+export function renderFilm() {
+  ensureFilmPrefs();
+  filmDetayCiz();
+  const box = document.getElementById("film-content");
+  if (!box) return;
+
+  // ---------- TAB 1: LISTEM (with inline search, partner shares, continue watching, filters) ----------
+  if (currentFilmTab === "listem") {
+    const prefs = ensureFilmPrefs();
+    const myProfile = state.config.profile || "alperen";
+    const incomingShares = (state.shared.filmShares || []).filter(s => s.to === myProfile && !s.reply && !s.deleted);
+
+    const watchingTvs = state.films
+      .map((f, idx) => ({ f, idx }))
+      .filter(({ f }) => f.media_type === "tv" && f.status === "izleyecegim" && (f.progress?.episode > 0 || f.progress?.season > 1 || f.progress?.nextEpisodeDate));
+
+    const missingMetaCount = state.config.tmdbKey
+      ? state.films.filter(f => f.id < 1e11 && (!f.runtime || !f.genres?.length || !f.imdbId || ((state.config.omdbKey || "").trim() && (!f.imdbScore || !f.imdbVotes)))).length
+      : 0;
+
+    // Filter + Sort list
+    const qNorm = filmListQuery.trim().toLowerCase();
+    const indexed = state.films.map((f, origIdx) => ({ f, origIdx })).filter(({ f }) => {
+      if (filmListFilter === "izleyecegim" && f.status !== "izleyecegim") return false;
+      if (filmListFilter === "izledim" && f.status !== "izledim") return false;
+      if (filmListFilter === "favori" && !f.favorite) return false;
+      if (filmListFilter === "biraktim" && f.status !== "biraktim") return false;
+      if (filmListFilter === "platform") {
+        if (!f.providers?.some(p => isOwnedPlatform(p.name))) return false;
+      }
+      if (filmPlatformFilter !== "Tümü") {
+        const pf = filmPlatformFilter.toLowerCase();
+        if (!f.providers?.some(p => p.name.toLowerCase().includes(pf))) return false;
+      }
+      if (qNorm) {
+        const hay = `${f.title} ${f.year || ""} ${(f.genres || []).join(" ")} ${f.director?.name || ""}`.toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+
+    indexed.sort((a, b) => {
+      if (filmListSort === "myRate") return (Number(b.f.myRate) || 0) - (Number(a.f.myRate) || 0);
+      if (filmListSort === "tmdb") return (parseFloat(b.f.vote) || 0) - (parseFloat(a.f.vote) || 0);
+      if (filmListSort === "runtime") return (Number(a.f.runtime) || 999) - (Number(b.f.runtime) || 999);
+      return (b.f.addedAt || 0) - (a.f.addedAt || 0);
+    });
+
+    const ortak = new Set(getCoupleFilmMatches().map(f => f.id)), say = (st) => state.films.filter(f => f.status === st).length;
+    const suzulu = filmPlatformFilter !== "Tümü" || filmListQuery || filmListSort !== "recent" || ["platform", "biraktim"].includes(filmListFilter);
+
+    box.innerHTML = `
+      <div class="fl-ust"><b>Film</b><button aria-label="Film ya da dizi ekle" onclick="filmAraAc()">${filmAraAcik || filmSearchOpen ? "✕" : "+"}</button></div>
+      ${filmAraAcik || filmSearchOpen ? `<div class="card" style="padding:10px 12px;">
+        <div class="row" style="gap:6px;">
+          <input id="filmQuery" placeholder="Film, dizi ya da yönetmen" style="margin:0;flex:1;" onkeydown="if(event.key==='Enter')searchTMDB()" />
+          <button class="btn btn-sm btn-cyan" onclick="searchTMDB()">Ara</button>
+        </div>
+      </div>` : ""}
+
+      ${filmSearchOpen ? `<div id="filmSearchResults">${filmSearchHtml}</div>` : ""}
+
+      ${incomingShares.length ? `
+        <div class="card" style="border-color:rgba(139,92,246,0.45);background:linear-gradient(135deg,rgba(139,92,246,0.12),rgba(15,23,42,0.7));">
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">💌 Partner'den Gelen Öneriler (${incomingShares.length})</div>
+          ${incomingShares.map(sh => `
+            <div class="movie-card" style="margin-bottom:8px;">
+              ${sh.item.poster ? `<img class="poster" style="width:48px;height:72px;" src="${escapeHtml(sh.item.poster)}" alt="" />` : `<div class="poster" style="width:48px;height:72px;display:flex;align-items:center;justify-content:center;">🎬</div>`}
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(sh.item.title)} <span class="muted" style="font-weight:400;">(${escapeHtml(sh.item.year)})</span></div>
+                <div class="muted" style="font-size:11px;margin-bottom:4px;">${escapeHtml(sh.fromName)} önerdi • ${sh.item.runtime ? `⏱️ ${sh.item.runtime} dk` : ""}</div>
+                <div class="row" style="justify-content:flex-start;gap:5px;flex-wrap:wrap;">
+                  <button class="btn btn-xs btn-green" onclick="respondFilmShare(${sh.id},'tonight')">👍 Bu Akşam</button>
+                  <button class="btn btn-xs btn-cyan" onclick="respondFilmShare(${sh.id},'list')">📌 Listeme At</button>
+                  <button class="btn btn-xs btn-ghost" onclick="respondFilmShare(${sh.id},'dismiss')">👎 Pas</button>
+                </div>
+              </div>
+            </div>`).join("")}
+        </div>` : ""}
+
+      ${filmSearchOpen ? "" : aksamHtml()}
+
+      ${watchingTvs.length ? `
+        <div class="card" style="padding:10px 12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">▶️ Devam Ettiklerim (${watchingTvs.length})</div>
+          <div class="film-hscroll">
+            ${watchingTvs.map(({ f, idx }) => {
+              const ep = calcWatchedEpisodes(f.progress);
+              const nextD = daysUntilISO(f.progress?.nextEpisodeDate);
+              const nextTag = (nextD !== null && nextD >= 0 && nextD <= 14)
+                ? `<span class="badge amber" style="font-size:9.5px;">📅 ${nextD === 0 ? "Bugün" : (nextD === 1 ? "Yarın" : `${nextD}g`)}</span>`
+                : "";
+              return `
+                <div class="film-continue-chip">
+                  <div class="row" style="gap:6px;align-items:flex-start;">
+                    <div style="font-weight:700;font-size:12.5px;line-height:1.25;flex:1;">${escapeHtml(f.title)}</div>
+                    ${nextTag}
+                  </div>
+                  <div class="muted" style="font-size:11px;margin:4px 0;">S${f.progress.season} • B${f.progress.episode} ${ep.total ? `(%${ep.pct})` : ""}</div>
+                  <div class="tv-bar-track" style="margin-bottom:6px;"><div class="tv-bar-fill" style="width:${ep.pct}%;"></div></div>
+                  <button class="btn btn-xs btn-cyan" style="width:100%;" onclick="stepTvProgress(${idx}, 1, 0)">+1 Bölüm</button>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>` : ""}
+
+      <div class="chip-row" style="margin-bottom:10px;">
+        ${[["izleyecegim", `İzleyeceğim ${say("izleyecegim")}`], ["izledim", `İzledim ${say("izledim")}`], ["favori", "Favori"], ["Tümü", "Tümü"]].map(([val, lbl]) => `<div class="chip ${filmListFilter === val ? "active" : ""}" onclick="setFilmListFilter('${val}')">${lbl}</div>`).join("")}
+        <div class="chip ${suzulu ? "active" : ""}" onclick="filmSuzAc()">Süz ${filmSuzAcik ? "⌃" : "⌄"}</div>
+      </div>
+      ${filmSuzAcik ? `
+      <div class="chip-row" style="margin-bottom:8px;">
+        ${[["platform", "📺 Aboneliklerimde"], ["biraktim", "Yarım bıraktıklarım"]].map(([val, lbl]) => `<div class="chip ${filmListFilter === val ? "active" : ""}" onclick="setFilmListFilter('${val}')">${lbl}</div>`).join("")}
+      </div>
+      <div class="row" style="gap:6px;margin-bottom:8px;">
+        <input value="${escapeHtml(filmListQuery)}" oninput="setFilmListQuery(this.value)" placeholder="Listemde ara..." style="margin:0;flex:1;padding:7px 10px;font-size:12.5px;" />
+        <select onchange="setFilmListSort(this.value)" style="margin:0;width:auto;padding:7px 8px;font-size:12px;">
+          <option value="recent" ${filmListSort === "recent" ? "selected" : ""}>Son Eklenen</option>
+          <option value="myRate" ${filmListSort === "myRate" ? "selected" : ""}>Puanım</option>
+          <option value="tmdb" ${filmListSort === "tmdb" ? "selected" : ""}>TMDB</option>
+          <option value="runtime" ${filmListSort === "runtime" ? "selected" : ""}>En Kısa</option>
+        </select>
+      </div>
+
+      <div class="chip-row" style="margin-bottom:10px;">
+        ${["Tümü", "Netflix", "Prime", "Disney+", "Max", "MUBI", "Apple TV+"].map(p =>
+          `<div class="chip ${filmPlatformFilter === p ? "active" : ""}" style="font-size:11px;padding:4px 9px;" onclick="setFilmPlatformFilter('${p}')">${p === "Tümü" ? "🌐 Tüm Platformlar" : p}</div>`
+        ).join("")}
+      </div>` : ""}
+
+      ${indexed.length ? `<div class="fl-duvar">${indexed.slice(0, filmGoster).map(({ f }) => afis(f, ortak)).join("")}</div>${indexed.length > filmGoster ? `<button class="btn btn-ghost" style="width:100%;margin-bottom:12px;" onclick="filmDaha()">${indexed.length - filmGoster} tane daha</button>` : ""}` : `<div class="card muted" style="text-align:center;">Burada kayıt yok. Sağ üstteki + ile film ya da dizi ekleyebilirsin.</div>`}
+
+      <details class="card" style="padding:9px 12px;">
+        <summary style="font-size:12px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+          <span>📺 Aboneliklerimiz</span>
+          <span class="muted" style="font-size:11px;">${prefs.ownedPlatforms.length ? prefs.ownedPlatforms.slice(0, 3).join(", ") + (prefs.ownedPlatforms.length > 3 ? ` +${prefs.ownedPlatforms.length - 3}` : "") : "Seçilmedi"}</span>
+        </summary>
+        <div class="chip-row" style="margin-top:8px;">
+          ${OWNED_PLATFORM_OPTIONS.map(p => `<div class="chip ${prefs.ownedPlatforms.includes(p) ? "active" : ""}" onclick="toggleOwnedPlatform('${escapeHtml(p)}')">${escapeHtml(p)}</div>`).join("")}
+        </div>
+      </details>
+
+      ${missingMetaCount > 0 ? `
+        <button class="btn btn-xs btn-ghost" style="width:100%;margin-bottom:10px;" onclick="refreshAllMissingFilmMeta()" ${filmBatchRefreshing ? "disabled" : ""}>
+          ${filmBatchRefreshing ? "⏳ Eksik bilgiler güncelleniyor..." : `🔄 Eksik Süre, IMDb & Platform Bilgilerini Tamamla (${missingMetaCount})`}
+        </button>` : ""}
 
       ${renderFilmStatsCard()}
     `;

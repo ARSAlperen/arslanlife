@@ -1332,8 +1332,8 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.56.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.56.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.57.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.57.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2194,3 +2194,105 @@ body::before { content: ""; position: fixed; z-index: 44; top: 0; left: 0; right
 .dk-alt .genis { flex: 1; font-size: 14.5px; }
 .dk-bos { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 160px; color: #a3acbd; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .dk-yuz { transition: none; } }
+
+/* Araç */
+.ar-kaydir { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 20px; scrollbar-width: none; }
+.ar-kaydir::-webkit-scrollbar { display: none; }
+.ar-araba { flex: 0 0 100%; margin-bottom: 8px; scroll-snap-align: start; }
+.ar-ad { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.ar-ad div { flex: 1; min-width: 0; }
+.ar-ad b { display: block; font-size: 18px; }
+.ar-ad small { color: #a3acbd; font-size: 12.5px; }
+.ar-ad button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 13px; background: #26314a; color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; }
+.ar-nokta { display: flex; gap: 6px; margin-bottom: 12px; }
+.ar-nokta button { flex: 1; min-width: 0; min-height: 40px; overflow: hidden; border: 0; border-radius: 13px; background: #1c2436; color: #a3acbd; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.ar-nokta .sec { background: #fff; color: #151a28; }
+.ar-halka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 8px; }
+.ar-halka button { min-width: 0; padding: 6px 2px; border: 0; border-radius: 15px; background: none; color: #fff; font: inherit; }
+.ar-halka .sec { background: rgba(255, 255, 255, 0.08); }
+.ar-halka svg { display: block; width: 78px; margin: 0 auto; }
+.ar-halka b { display: block; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.ar-halka small { color: #a3acbd; font-size: 11.5px; }
+.ar-is > b { font-size: 17px; line-height: 1.3; }
+.ar-is p { margin: 4px 0 0; color: #a3acbd; font-size: 13px; line-height: 1.4; }
+.ar-is > div { display: flex; gap: 8px; margin-top: 12px; }
+.ar-is button { flex: 1; min-height: 44px; border: 0; border-radius: 13px; background: #26314a; color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+.ar-is .dolu { background: #2563eb; }
+.ar-is .dar { flex: 0 0 48px; }
+.ar-renk { display: flex; justify-content: space-between; margin: 2px 0 12px; }
+.ar-renk button { width: 34px; height: 34px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 50%; }
+.ar-renk .sec { border: 3px solid #fff; }
+
+/* Karar ver */
+.kr-soru { display: flex; gap: 6px; margin-bottom: 10px; }
+.kr-soru button { flex: 1; min-height: 42px; padding: 0 4px; border: 0; border-radius: 14px; background: #26314a; color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; }
+.kr-soru .sec { background: #fff; color: #151a28; }
+.kr-kutu { position: relative; width: min(100%, 330px); margin: 14px auto 16px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.kr-kutu svg { display: block; width: 100%; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45)); }
+.kr-kutu g { transform-origin: 0 0; }
+.kr-ok { position: absolute; z-index: 1; top: -9px; left: 50%; border: 14px solid transparent; border-top: 25px solid #fff; border-bottom: 0; transform: translateX(-50%); transform-origin: 50% 0; }
+.kr-sonuc { margin-top: 0; }
+.kr-duzen { padding: 4px 0 12px; }
+.kr-duzen > div:not(.row) { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.kr-duzen p { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; }
+.kr-duzen > div:not(.row) button { width: 40px; height: 40px; border: 0; background: none; color: #a3acbd; font-size: 15px; }
+
+/* Vücut */
+.vc-cumle { margin: 4px 2px 14px; font-size: 21px; font-weight: 700; line-height: 1.3; }
+.vc-cumle .iyi { color: #34d399; }
+.vc-cumle .uyari { color: #fcd34d; }
+.vc-cizgi svg { display: block; width: 100%; }
+.vc-cizgi p, .vc-hedef { margin: 6px 0 0; color: #a3acbd; font-size: 13px; }
+.vc-hedef { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #93c5fd; font: inherit; font-size: 13px; text-align: left; }
+.vc-kutular { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.vc-kutular button { padding: 13px; border: 0; border-radius: 18px; background: #1c2436; color: #fff; font: inherit; text-align: left; opacity: 1; }
+.vc-kutular b { display: block; font-size: 20px; }
+.vc-kutular small { color: #a3acbd; font-size: 12.5px; line-height: 1.35; }
+.vc-hepsi > summary { cursor: pointer; font-size: 14px; font-weight: 700; list-style: none; }
+
+/* Film */
+.fl-ust { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 10px; }
+.fl-ust b { font-size: 24px; }
+.fl-ust button { width: 44px; height: 44px; border: 0; border-radius: 14px; background: #2563eb; color: #fff; font-size: 22px; }
+.fl-aksam { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 372px; margin-bottom: 14px; padding: 16px; overflow: hidden; border-radius: 24px; }
+.fl-aksam > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.fl-aksam::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(10, 15, 24, 0.95) 80%); }
+.fl-aksam > div, .fl-aksam > section { position: relative; z-index: 1; }
+.fl-aksam small { color: #dbe2f0; font-size: 13px; font-weight: 600; }
+.fl-aksam b { display: block; font-size: 28px; font-weight: 800; line-height: 1.1; }
+.fl-aksam p { margin: 6px 0 12px; color: #e5e7eb; font-size: 13.5px; line-height: 1.4; }
+.fl-aksam section { display: flex; align-items: center; gap: 8px; }
+.fl-aksam section > button { flex: 1; min-height: 46px; border: 0; border-radius: 14px; background: rgba(38, 49, 74, 0.92); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; }
+.fl-aksam section > .dolu { background: #fff; color: #151a28; }
+.fl-aksam section > .dar { flex: 0 0 96px; font-size: 13px; }
+.fl-yildiz { flex: 1; display: flex; justify-content: space-between; }
+.fl-yildiz button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: #fcd34d; font-size: 30px; }
+.fl-duvar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.fl-afis { position: relative; display: flex; align-items: flex-end; aspect-ratio: 2 / 3; min-width: 0; padding: 10px; overflow: hidden; border: 0; border-radius: 14px; color: #fff; font: inherit; text-align: left; }
+.fl-afis b { min-width: 0; font-size: 13.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.fl-afis img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fl-afis i { position: absolute; top: 6px; right: 6px; padding: 2px 7px; border-radius: 9px; background: rgba(10, 15, 24, 0.72); font-size: 12px; font-style: normal; font-weight: 700; }
+
+/* Kitap */
+.kt-oku { padding: 20px; text-align: center; }
+.kt-kapak { display: grid; place-items: center; width: 124px; height: 184px; margin: 0 auto 14px; padding: 0; object-fit: cover; border-radius: 6px 12px 12px 6px; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55); font-weight: 800; line-height: 1.25; }
+div.kt-kapak { padding: 10px; box-sizing: border-box; overflow: hidden; }
+.kt-oku > b { font-size: 17px; }
+.kt-oku p { margin: 8px 0 13px; color: #a3acbd; font-size: 13.5px; line-height: 1.45; }
+.kt-yol { height: 8px; margin-top: 12px; border-radius: 4px; background: #2a3448; }
+.kt-yol i { display: block; height: 8px; border-radius: 4px; background: #3b82f6; }
+.kt-sure { margin: -2px 0 10px; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kt-oku section { display: flex; gap: 8px; }
+.kt-oku section button { flex: 1; min-height: 46px; border: 0; border-radius: 14px; background: #26314a; color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; }
+.kt-oku section .dolu { background: #2563eb; }
+.kt-oku section .dar { flex: 0 0 96px; }
+.kt-oku input { flex: 1; min-width: 0; margin: 0; }
+.kt-vaz { min-height: 40px; border: 0; background: none; color: #a3acbd; font: inherit; font-size: 13px; }
+.kt-oku nav { display: flex; justify-content: center; margin-top: 8px; }
+.kt-oku nav button { width: 32px; height: 32px; padding: 11px; border: 0; border-radius: 50%; background: #3a465f content-box; }
+.kt-oku nav .sec { background: #fff content-box; }
+.kt-raf { margin-bottom: 16px; border-bottom: 12px solid #6b4326; border-radius: 3px; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.45); }
+.kt-raf > div { display: flex; align-items: flex-end; gap: 3px; min-height: 154px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
+.kt-raf > div::-webkit-scrollbar { display: none; }
+.kt-raf button { display: grid; flex: 0 0 auto; place-items: center; padding: 6px 0; overflow: hidden; border: 0; border-left: 3px solid rgba(255, 255, 255, 0.17); border-radius: 4px 4px 0 0; color: #fff; }
+.kt-raf span { max-height: 100%; overflow: hidden; font-size: 12px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; writing-mode: vertical-rl; transform: rotate(180deg); }

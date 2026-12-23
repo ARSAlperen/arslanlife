@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.57.0 | 23 Ara 2026 | Claude | Beş ekran: iki arabalı Araç, tek çarklı Karar ver, tek cümleli Vücut, Bu akşam ve afiş duvarı, okuma sayacı ve kitap rafı |
 | 8.56.0 | 23 Ara 2026 | Claude | Dünyam: haritada ülke ve şehir işaretleme, beş yer ve beş lezzet, bilgi kartı destesi, üç rota önerisi |
 | 8.55.0 | 23 Ara 2026 | Claude | Ayarlar beş kapı ve sağlık durumu, alt çubukta Hepsi, kardeş ekranlar arasında yana kaydırma |
 | 8.54.0 | 23 Ara 2026 | Claude | Seyahatte şehir kapağı, yeni İkimiz ekranı, Mekan rehberi ve "Şimdi nereye?", gün gün Ajanda |
@@ -85,6 +86,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Beş ekran (v8.57.0)
+
+- `js/arac.js`: `shared.araclar` her arabanın adı, plakası, rengi, kilometresi (`km`) ve park yeridir (`park`). `a1` ve `a2` kayda geçmeden de görünür. `shared.vehicle` kaydındaki `arac` hangi araba olduğunu söyler, yazmıyorsa birincidir. Eski `aracKm` ve `parkingPin` yalnız birinci araba için okunur. Park fotoğrafı buluta gitmez, `arslanlife_park_foto` anahtarındadır.
+- `js/karar.js`: üç soru, tek çark. Sonuç dönüşten önce eşit olasılıkla seçilir. `shared.karar` kişinin kendi dilimleri ve bir daha çıkmasın dedikleridir. Turnuva ve hesap bölme `araclar.js` içinde kaldı. iPhone Safari titreşime izin vermez, orada yalnız tık sesi ve ok hareketi vardır.
+- `js/vucut.js`: üst cümle iki uçta yedi günlük ortalamaları karşılaştırır. Hedef tarihi yalnız hız belirginse ve doğru yöndeyse yazılır. Hafif düzen eski ekranı kullanır, değiştirme.
+- Film: `f.basladi` izlemenin başladığı andır; bitiş saati geçince puan sorulur. Bütün düğmeler `filmDetayModal` içindedir.
+- Kitap: sayaç `arslanlife_okuma` anahtarındadır. Kişi kaydındaki `dk` ve `dkSayfa` toplam süre ve o sürede okunan sayfadır; üç saati aşan sayaç sayılmaz.
 
 ## Dünyam (v8.56.0)
 
@@ -115,7 +124,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 ## Yıldızlı düzeltmeler 4: hatırlatma, hava, etkinlik, mekan (v8.53.0)
 - `ozelGunHaberi` (brifing.js) özel güne 30, 14, 7 ve 1 gün kala saat 10:00 için haber üretir; hediye fikri yazılmaz, kişiye kendi doğum günü gitmez.
-- `shared.aracKm` tek parça kayıttır, son değiştiren geçerlidir. `aracKmDurumu` günlük ortalamayı en az bir hafta arayla girilen iki okumadan çıkarır.
+- Kilometre artık arabanın kaydındadır (v8.57.0); `shared.aracKm` yalnız birinci arabanın eski okumasıdır. `aracKmDurumu` günlük ortalamayı en az bir hafta arayla girilen iki okumadan çıkarır.
 - `sabahBuz` ve `yuruyusSaati` hava.js içinde. Buz uyarısı 06:45'te, JARVIS uyarılarından kapatılır. Yalnız telefon hazırlar, sunucu brifingi üretmez.
 - Konum yalnız izin önceden verildiyse ve 15 km'den çok değiştiyse kendi yenilenir.
 - `radarSuz` aynı olayın haberlerini birleştirir, günü geçeni ve bir aydan eskiyi gizler. Kaynak hâlâ haber başlıklarıdır.
