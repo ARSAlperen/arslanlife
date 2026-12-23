@@ -27,14 +27,14 @@ for (const p of g.kisiler) {
       dilim: b.dilim, tarih: b.tarih, ad: p.ad, shared: g.shared, ev: g.ev, bugun: null, takvim: jarvis.takvim,
       hava: g.hava[b.tarih] || null, havaYarin: g.hava[B.gunEkle(b.tarih, 1)] || null, spor: p.spor ? B.sporSozu(p.spor, b.tarih) : ""
     });
-    cikti.push({ kanal: p.kanal, kimlik, an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...m });
+    cikti.push({ profil: p.profil, kanal: p.kanal, kimlik, an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...m });
   }
   // Telefonun baktığı günlere uyarı eklenmez: gereği kalmadığı için çıkarılmış olabilir.
   for (const tarih of [g.bugun, B.gunEkle(g.bugun, 1)].filter(t => !(jarvis.uyariGun || []).includes(t))) {
     const u = B.uyarilar({ tarih, bugunMu: false, shared: g.shared, spor: p.spor, yagis: g.yagis[tarih], hafif: !p.spor, kapali: jarvis.uyariKapali });
-    B.uyariSirasi(u, p.profil, tarih, g.simdi).forEach(b => cikti.push({ kanal: p.kanal, ...b }));
+    B.uyariSirasi(u, p.profil, tarih, g.simdi).forEach(b => cikti.push({ profil: p.profil, kanal: p.kanal, ...b }));
   }
-  B.hatirlatmaSirasi(jarvis.hatirlatma, p.profil, g.bugun, g.simdi).filter(b => sira[b.kimlik] !== b.an).forEach(b => cikti.push({ kanal: p.kanal, ...b }));
-  sil.filter(k => !cikti.some(b => b.kimlik === k)).forEach(kimlik => cikti.push({ kanal: p.kanal, kimlik, sil: true }));
+  B.hatirlatmaSirasi(jarvis.hatirlatma, p.profil, g.bugun, g.simdi).filter(b => sira[b.kimlik] !== b.an).forEach(b => cikti.push({ profil: p.profil, kanal: p.kanal, ...b }));
+  sil.filter(k => !cikti.some(b => b.kimlik === k)).forEach(kimlik => cikti.push({ profil: p.profil, kanal: p.kanal, kimlik, sil: true }));
 }
 process.stdout.write(JSON.stringify(cikti));

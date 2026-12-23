@@ -1,9 +1,9 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.71.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.71.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.71.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.71.0";
-import { getNtfyTopic } from "./notify.js?v=8.71.0";
-import { logOlay } from "./olaylar.js?v=8.71.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.72.0";
+import { bildirimOlur } from "./notify.js?v=8.72.0";
+import { logOlay } from "./olaylar.js?v=8.72.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -215,7 +215,7 @@ export function saveMedDose(id) {
   pushSharedToCloud();
   dozYenile();
   triggerRender();
-  showToast(getNtfyTopic() && state.config?.ntfyEnabled !== false ? `⏰ ${saatler.join(", ")} için hatırlatırım.` : "Saatler yazıldı. Bildirim gelmesi için Ayarlar'da kanal yazılı olmalı.", { type: "success", duration: 4000 });
+  showToast(bildirimOlur() ? `⏰ ${saatler.join(", ")} için hatırlatırım.` : "Saatler yazıldı. Bildirim gelmesi için Ayarlar'dan bu telefonun bildirimini aç.", { type: "success", duration: 4000 });
 }
 export function stopMedDose(id) {
   const m = activeMeds().find(x => x.id === id);

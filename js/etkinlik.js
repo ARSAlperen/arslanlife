@@ -1,16 +1,16 @@
-import { eseHaber } from "./notify.js?v=8.71.0";
+import { eseHaber } from "./notify.js?v=8.72.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.71.0";
-import { getForecastForDate } from "./hava.js?v=8.71.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.71.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.71.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.71.0";
-import { fileToBase64Resized } from "./ev.js?v=8.71.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.71.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.71.0";
-import { konuMu } from "./suzgec.js?v=8.71.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.71.0";
+} from "./state.js?v=8.72.0";
+import { getForecastForDate } from "./hava.js?v=8.72.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.72.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.72.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
+import { fileToBase64Resized } from "./ev.js?v=8.72.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.72.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.72.0";
+import { konuMu } from "./suzgec.js?v=8.72.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.72.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -928,10 +928,10 @@ export function submitCouplePulse() {
   const bothDone = !!(rec.entries.alperen && rec.entries.zeynep);
   if (bothDone) {
     showToast("🔓 İkiniz de doldurdunuz! Haftalık nabız kilidi açıldı!", { type: "success" });
-    eseHaber("💓 Haftalık Çift Nabzı Açıldı!", `${profileDisplayName()} bu haftanın nabzını tamamladı. İkinizin cevaplarını şimdi birlikte okuyabilirsiniz!`);
+    eseHaber("💓 Haftalık Çift Nabzı Açıldı!", `${profileDisplayName()} bu haftanın nabzını tamamladı. İkinizin cevaplarını şimdi birlikte okuyabilirsiniz!`, { git: "etkinlik" });
   } else {
     showToast("🔒 Cevabın kilitlendi! Partnerin de doldurunca birlikte açılacak.", { type: "success" });
-    eseHaber("💌 Haftalık Nabız Seni Bekliyor", `${profileDisplayName()} bu haftanın Çift Nabzı'nı doldurdu. Sen de girince cevaplar açılacak!`);
+    eseHaber("💌 Haftalık Nabız Seni Bekliyor", `${profileDisplayName()} bu haftanın Çift Nabzı'nı doldurdu. Sen de girince cevaplar açılacak!`, { git: "etkinlik" });
   }
   renderEtkinlik();
 }
@@ -975,7 +975,7 @@ export function createTreasureHunt() {
   });
   huntCreateOpen = false;
   pushSharedToCloud();
-  eseHaber("🗺️ Yeni Sürpriz Hazine Avı!", `${profileDisplayName()}, ${to} için "${title}" adında ${stages.length} aşamalı bir hazine avı başlattı!`);
+  eseHaber("🗺️ Yeni Sürpriz Hazine Avı!", `${profileDisplayName()}, ${to} için "${title}" adında ${stages.length} aşamalı bir hazine avı başlattı!`, { git: "etkinlik" });
   showToast("🗺️ Hazine avı kuruldu ve bildirim gönderildi!", { type: "success" });
   renderEtkinlik();
 }
@@ -1249,7 +1249,7 @@ function renderAnkaraRadarTab() {
         <div style="font-weight:800;font-size:15px;">🎫 Ankara Konser, Tiyatro & Sergi Radarı</div>
         <button class="btn btn-xs btn-ghost" onclick="loadAnkaraRadarData(true)">🔄 Yenile</button>
       </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı veya oyunları ekle; her sabah 09:30'da otomatik taranıp yeni etkinlikte ntfy bildirimi gelir. (${escapeHtml(upd)})</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı veya oyunları ekle; her sabah 09:30'da otomatik taranıp yeni etkinlikte bildirim gelir. (${escapeHtml(upd)})</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
         ${kws.map(k => `<span class="pill" style="font-size:11.5px;background:rgba(139,92,246,0.16);color:#ddd6fe;">${escapeHtml(k)} <span style="cursor:pointer;color:#fca5a5;margin-left:3px;" onclick="removeAnkaraRadarKeyword('${encodeURIComponent(k)}')">✕</span></span>`).join("")}
       </div>

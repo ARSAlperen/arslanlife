@@ -1,6 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=8.71.0";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.71.0";
+import { kilikRol } from "./kostum.js?v=8.72.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.72.0";
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {
@@ -29,7 +29,7 @@ const gunAdi = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", 
 export const surprizSozu = (s) => `${s.ad}${s.tarih ? ` (${gunAdi(s.tarih)})` : ""}${s.butce ? `, bütçe ${Number(s.butce).toLocaleString("tr-TR")} ₺` : ""}${s.adimlar.length ? `, ${s.adimlar.filter(a => a.bitti).length}/${s.adimlar.length} adım` : ""}`;
 export const surprizOzeti = () => surprizler().filter(s => !s.tarih || s.tarih >= todayISO()).map(s => `${surprizSozu(s)}; adımlar: ${s.adimlar.map(a => `${a.metin}${a.bitti ? " (bitti)" : ""}`).join(", ") || "yok"}; notlar: ${s.notlar.map(n => n.metin).join(", ") || "yok"}`).join(" || ");
 export function surprizHtml() {
-  const es = escapeHtml(profileDisplayName(partnerProfileId())), ayni = state.partnerNtfy && state.partnerNtfy === state.config.ntfyTopic;
+  const es = escapeHtml(profileDisplayName(partnerProfileId())), ayni = !state.config.webBildirim && state.partnerNtfy && state.partnerNtfy === state.config.ntfyTopic;
   return `<b>🎁 Sürprizler</b><div class="muted" style="margin-top:4px;">${es} telefonunda görünmez.${ayni ? " ⚠️ İkinizin bildirim kanalı aynı, ayrı kanal yazana kadar bildirim göndermiyorum." : ""}</div>
     ${surprizler().map(s => `<div style="margin-top:12px;"><div class="row"><b style="flex:1;">${escapeHtml(surprizSozu(s))}</b><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisSurprizSil(${s.id})">🗑️</button></div>
       ${s.adimlar.map(a => `<label class="jv-not ${a.bitti ? "geri" : ""}"><input type="checkbox" style="width:auto;margin:0;" ${a.bitti ? "checked" : ""} onchange="jarvisSurprizAdim(${s.id}, ${a.id})" /><span>${escapeHtml(a.metin)}</span></label>`).join("")}

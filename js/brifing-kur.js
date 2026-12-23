@@ -1,18 +1,20 @@
-// Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
+// Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.71.0";
-import { getNtfyTopic } from "./notify.js?v=8.71.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.71.0";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.71.0";
-import { loadSmartHomeData } from "./ev.js?v=8.71.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.71.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.72.0";
+import { getNtfyTopic, bildirimOlur } from "./notify.js?v=8.72.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.72.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.72.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.72.0";
+import { loadSmartHomeData } from "./ev.js?v=8.72.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.72.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
 let ev = null, sonDeneme = 0;
 
 export const brifingAyar = () => ({ ...BRIFING_SAAT, ...(state.jarvis?.brifing || {}) });
-export const brifingOlur = () => Boolean(getNtfyTopic()) && state.config?.ntfyEnabled !== false;
+export const brifingOlur = bildirimOlur;
+const PUSH = "*push"; // sıradaki kaydın kanalı: uygulamanın kendi bildirimi
 const oku = () => { try { return JSON.parse(localStorage.getItem(KAYIT)) || {}; } catch { return {}; } };
 const yaz = (k) => { try { localStorage.setItem(KAYIT, JSON.stringify(k)); } catch {} };
 
@@ -29,13 +31,21 @@ export function brifingHazirla(dilim, tarih) {
   });
 }
 
-const gonder = (b) => fetch("https://ntfy.sh/", {
+const ntfyGonder = (b) => fetch("https://ntfy.sh/", {
   method: "POST", keepalive: true, // Uygulama kapanırken de yola çıksın.
   body: JSON.stringify({
     topic: getNtfyTopic(), sequence_id: b.kimlik, delay: String(b.an), title: b.baslik, message: b.metin.slice(0, 900), priority: b.etiket === "bell" ? 4 : 3,
     tags: [b.etiket], click: `${window.location.origin}${window.location.pathname}?open=jarvis`
   })
 }).then(r => r.ok, () => false);
+
+// Gönderildiyse kullanılan kanal, gitmediyse boş döner.
+async function gonder(b) {
+  const metin = b.metin.slice(0, 900);
+  if (pushAcik() && await pushYolla([{ id: b.kimlik, kime: state.config.profile || "alperen", an: b.an, baslik: b.baslik, metin, git: b.git || "jarvis" }], true)) return PUSH;
+  return getNtfyTopic() && await ntfyGonder(b) ? getNtfyTopic() : "";
+}
+const siradanCikar = (kimlik, kanal) => kanal === PUSH ? pushSil([kimlik]) : fetch(`https://ntfy.sh/${encodeURIComponent(kanal)}/${encodeURIComponent(kimlik)}/delete`).then(r => r.ok, () => false);
 
 // Şu an sırada olması gereken her şey: brifingler, uyarılar, hatırlatmalar.
 function siraKur(simdi, kayit) {
@@ -53,14 +63,14 @@ function kayitHatirlatmalari(profil, bugun) {
   const ben = profileDisplayName(), l = [], gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
   for (const tarih of gunler) {
     for (const g of state.shared.gorev?.[tarih] || []) {
-      if (g?.saat && !g.done && !g.deleted && [ben, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat });
+      if (g?.saat && !g.done && !g.deleted && [ben, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&gun=${tarih}` });
     }
-    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00" });
+    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: "etkinlik" });
     const saatler = new Set((state.shared.medicines || []).flatMap(m => {
       const z = m && !m.deleted && m.dozlar?.[profil];
       return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
     }));
-    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat }));
+    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "ev" }));
   }
   return l;
 }
@@ -75,17 +85,23 @@ export function brifingSirala(zorla = false) {
   return sira;
 }
 async function sirala() {
-  const simdi = Date.now(), kayit = oku(), istek = brifingOlur() ? siraKur(simdi, kayit) : [], kanal = getNtfyTopic();
+  const simdi = Date.now(), kayit = oku(), istek = brifingOlur() ? siraKur(simdi, kayit) : [], kanal = pushAcik() ? PUSH : getNtfyTopic();
   // Teslim edilen uyarılar gün bitene kadar tutulur, günlük sınır onlardan sayılır.
   Object.keys(kayit).forEach(k => { if (kayit[k].an * 1000 < simdi - (k.startsWith("uyari-") ? 24 * 3600000 : 0)) delete kayit[k]; });
   const kalan = new Set(istek.map(b => b.kimlik));
   // Kapatılan ya da gereği kalmayan bildirim sıradan da çıkar.
   await Promise.all(Object.keys(kayit).filter(k => !kalan.has(k) && kayit[k].an * 1000 > simdi).map(async k => {
-    if (await fetch(`https://ntfy.sh/${encodeURIComponent(kayit[k].kanal)}/${encodeURIComponent(k)}/delete`).then(r => r.ok, () => false)) delete kayit[k];
+    if (await siradanCikar(k, kayit[k].kanal)) delete kayit[k];
   }));
   await Promise.all(istek.map(async b => {
     const iz = `${b.an}|${kanal}|${b.baslik}|${b.metin}`;
-    if (kayit[b.kimlik]?.iz !== iz && await gonder(b)) kayit[b.kimlik] = { an: b.an, iz, kanal };
+    const eski = kayit[b.kimlik];
+    if (eski?.iz === iz) return;
+    const giden = await gonder(b);
+    if (!giden) return;
+    if (eski && eski.kanal !== giden) siradanCikar(b.kimlik, eski.kanal); // yol değişti: aynı haber iki kez gelmesin
+    // Yedek yoldan gittiyse iz tutmaz, sonraki turda asıl yol yeniden denenir.
+    kayit[b.kimlik] = { an: b.an, iz: giden === kanal ? iz : "", kanal: giden };
   }));
   yaz(kayit);
   // Sunucu buradan telefonun neyi hazırladığını görür ve üstüne yazmaz.

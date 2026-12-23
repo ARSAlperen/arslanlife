@@ -1,37 +1,37 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.71.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.71.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.71.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.71.0";
-import { yerelTahmin } from "./mikro.js?v=8.71.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.71.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.71.0";
-import { filmAra } from "./film.js?v=8.71.0";
-import { addOrMergeBook } from "./kitap.js?v=8.71.0";
-import { geocodeNominatim } from "./mekan.js?v=8.71.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.71.0";
-import { logOlay } from "./olaylar.js?v=8.71.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.71.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.71.0";
-import { internetteAra } from "./internet.js?v=8.71.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.71.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.72.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.72.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.72.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.72.0";
+import { yerelTahmin } from "./mikro.js?v=8.72.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.72.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.72.0";
+import { filmAra } from "./film.js?v=8.72.0";
+import { addOrMergeBook } from "./kitap.js?v=8.72.0";
+import { geocodeNominatim } from "./mekan.js?v=8.72.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.72.0";
+import { logOlay } from "./olaylar.js?v=8.72.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.72.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.72.0";
+import { internetteAra } from "./internet.js?v=8.72.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.72.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.71.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.71.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.71.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.71.0";
-import { aksamAc } from "./aksam.js?v=8.71.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.71.0";
-import { ozelKapali } from "./security.js?v=8.71.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.71.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.71.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.71.0";
-import { fisiltiAl } from "./fisilti.js?v=8.71.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.71.0";
-import { sahneUret } from "./sahne.js?v=8.71.0";
-import { planOlustur } from "./mutfak.js?v=8.71.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.71.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.72.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.72.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.72.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.72.0";
+import { aksamAc } from "./aksam.js?v=8.72.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.72.0";
+import { ozelKapali } from "./security.js?v=8.72.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.72.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.72.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.72.0";
+import { fisiltiAl } from "./fisilti.js?v=8.72.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.72.0";
+import { sahneUret } from "./sahne.js?v=8.72.0";
+import { planOlustur } from "./mutfak.js?v=8.72.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.72.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -602,7 +602,7 @@ export const ISLER = {
   } },
   hatirlat: { tarif: `{"is":"hatirlat","metin":"Zeynep'i ara","tarih":"YYYY-MM-DD","saat":"18:00","tekrar":"|${Object.keys(TEKRAR).join("|")}"}  (telefona bildirim; "yarım saat sonra" için saat yerine "dakika":30)`, async yap(a) {
     const metin = yazi(a.metin, 200) || hata("Neyi hatırlatacağımı anlayamadım");
-    if (!brifingOlur()) hata("Bildirim gönderemiyorum: Ayarlar'da ntfy kanalı yazılı ve bildirimler açık olmalı");
+    if (!brifingOlur()) hata("Bildirim gönderemiyorum: Ayarlar'dan bu telefonun bildirimini aç");
     let gun, saat;
     const dk = sayi(a.dakika), tekrar = TEKRAR[a.tekrar] ? a.tekrar : "";
     if (dk > 0) {
@@ -718,7 +718,7 @@ export async function isleriYap(liste, { onayli = false, hepsiSor = false, gizli
     if (yetki === "karisma") { sonuc.push({ id, ok: false, metin: `${ALAN[alan].ad}: karışmamamı istemiştin` }); continue; }
     if (sir && !onayli && ["esine_yaz", "uzmana_sor"].includes(a.is)) { sonuc.push({ id, ok: false, metin: "Sürpriz ortaya çıkmasın diye bunu yapmadım" }); continue; }
     if (sir && a.is === "hatirlat") {
-      if (state.partnerNtfy && state.partnerNtfy === state.config.ntfyTopic) { sonuc.push({ id, ok: false, metin: "İkinizin bildirim kanalı aynı, sürprizi ele verirdi. Hatırlatma kurmadım" }); continue; }
+      if (!state.config.webBildirim && state.partnerNtfy && state.partnerNtfy === state.config.ntfyTopic) { sonuc.push({ id, ok: false, metin: "İkinizin bildirim kanalı aynı, sürprizi ele verirdi. Hatırlatma kurmadım" }); continue; }
       a = { ...a, metin: "JARVIS'e bak, seni bekleyen bir işin var" };
     } else if (sir && !onayli && a.is !== "cihaz" && !GIZLI_GUVENLI.includes(a.is)) { onaylar.push({ id, label: `${isSozu(a)}\n⚠️ Bunu ${profileDisplayName(partnerProfileId())} de görür`, istek: JSON.stringify(a), executed: false }); continue; }
     if (!onayli && a.is !== "cihaz" && a.is !== "uzmana_sor" && !is.sessiz && (hepsiSor || is.sorarak || yetki === "sor")) { onaylar.push({ id, label: isSozu(a), istek: JSON.stringify(a), executed: false }); continue; }

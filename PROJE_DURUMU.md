@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.72.0 | 23 Ara 2026 | Claude | Bildirimler ntfy yerine uygulamanın kendi adıyla gelir: `bildirim/` (Cloudflare Worker), `js/bildirim.js`, `scripts/bildirim.py`; dokununca ilgili ekran açılır |
 | 8.71.0 | 23 Ara 2026 | Claude | Telefon eşleştirme karekodla ve on dakikalık kodla (`js/eslestir.js`); Akış'ta her kartın kaynağı var, önceki günlerde görülen kart geri gelmez |
 | 8.70.0 | 23 Ara 2026 | Claude | Alt çubuk yazı yazdıktan sonra ekranın dibine oturur (`altCubukOturt`, app.js); "işler bitti" yazısı eşin işi varken yalnız kişinin kendisini söyler |
 | 8.69.0 | 23 Ara 2026 | Claude | JARVIS her güncel soruya anında bakar: arama Gemini'den ayrıldı (Tavily), sonuç okuma hafif modelde, Ayarlar'da isteğe bağlı arama anahtarı |
@@ -99,6 +100,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Uygulamanın kendi bildirimi (v8.72.0)
+
+- `bildirim/worker.js` (Cloudflare Worker + tek Durable Object, ücretsiz plan) telefon kayıtlarını ve saatli sırayı tutar, web push olarak yollar. `bildirim.yml` main'e gelince ya da elle çalışınca `kur.py` ile kurar; elle verilen tek şey `CLOUDFLARE_API_TOKEN` secret'ı. Yoksa iş sessizce geçer.
+- Anahtarları `kur.py` üretir. Adres, istek anahtarı ve açık VAPID anahtarı `rooms/{oda}/radar/bildirim` belgesinde, gizli VAPID anahtarı yalnız Cloudflare'de. Günlüğe adres ya da anahtar yazma.
+- Uygulamada tek giriş `notify.js` (`eseHaber`, `sendNtfy`, `gecHaberEkle`) ve `brifing-kur.js`; betiklerde `scripts/bildirim.py`. Hepsi önce kendi yolumuzu dener, kayıtlı telefon yoksa ntfy kanalına düşer. Bildirim açık mı diye `bildirimOlur()` sorulur, `ntfyTopic` değil.
+- Tarama betikleri (fiyat, akıllı ev, etkinlik) `ortak()` ile bildirimi açık iki kişiye de yollar.
+- Yeni bildirimde `git: "ekran"` ver: dokununca o ekran açılır (`?open=`). Görevde `liste&gun=YYYY-AA-GG`. Kestirme adresleri (`?add=`) bildirimden çalışmaz.
+- Service worker kaydını silme: silinirse telefon bildirime kaydını kaybeder.
 
 ## Telefon eşleştirme ve Akış'ta kaynak (v8.71.0)
 

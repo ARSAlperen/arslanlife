@@ -2,7 +2,7 @@
 """JARVIS bildirimleri (brifing, uyarı, hatırlatma), sunucu yedeği.
 
 GitHub'ın zamanlayıcısı saatlerce gecikebildiği için bu betik bildirimi saatinde göndermeye
-çalışmaz: önündeki brifingleri ntfy sırasına önceden koyar, ntfy tam saatinde teslim eder.
+çalışmaz: önündeki brifingleri bildirim sırasına önceden koyar, sıra tam saatinde teslim eder.
 Telefon aynı brifingi hazırladıysa (jarvis.brifingSira) ona dokunmaz.
 
 Depo herkese açık: kişisel metin ne depoya ne de Actions günlüğüne yazılır.
@@ -12,15 +12,14 @@ import json
 import os
 import subprocess
 import sys
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import bildirim
 import ev_veri
 import firestore_erisim as fs
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_URL = "https://arsalperen.github.io/arslanlife/?open=jarvis"
 TR = datetime.timezone(datetime.timedelta(hours=3))
 KISILER = {"alperen": "Alperen", "zeynep": "Zeynep"}
 ORTAK = ("gorev", "routines", "events", "bills", "specialDays")
@@ -83,20 +82,12 @@ def veri_oku():
 
 
 def gonder(b):
-    govde = {"topic": b["kanal"], "sequence_id": b["kimlik"], "delay": str(b["an"]), "title": b["baslik"], "message": b["metin"][:900],
-             "priority": 4 if b["etiket"] == "bell" else 3, "tags": [b["etiket"]], "click": APP_URL}
-    req = urllib.request.Request("https://ntfy.sh/", data=json.dumps(govde).encode("utf-8"), method="POST",
-                                 headers={"Content-Type": "application/json", "User-Agent": "ArslanLifeBot/1.0"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return r.status
+    return bildirim.yolla(b["profil"], b["baslik"], b["metin"], kanal=b["kanal"], an=b["an"], kimlik=b["kimlik"], adres="?open=jarvis",
+                          oncelik=4 if b["etiket"] == "bell" else 3, etiket=b["etiket"])
 
 
 def sil(b):
-    """Sırada bekleyen, artık istenmeyen bildirimi çıkarır; sırada yoksa bir şey olmaz."""
-    adres = f"https://ntfy.sh/{urllib.parse.quote(b['kanal'], safe='')}/{urllib.parse.quote(b['kimlik'], safe='')}/delete"
-    req = urllib.request.Request(adres, headers={"User-Agent": "ArslanLifeBot/1.0"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return r.status
+    bildirim.sil(b["kimlik"], b["kanal"])
 
 
 def main():
@@ -108,7 +99,8 @@ def main():
     yedek = os.environ.get("NTFY_TOPIC", "").strip()
     if yedek and not any(k["kanal"] for k in kisiler):
         kisiler[0]["kanal"] = yedek
-    kisiler = [k for k in kisiler if k["kanal"]]
+    telefon = bildirim.telefonlar()
+    kisiler = [k for k in kisiler if k["kanal"] or telefon.get(k["profil"])]
     try:
         ev = ev_veri.oku("evdurum")
     except (OSError, ValueError) as e:

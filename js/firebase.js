@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.71.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.71.0";
+} from "./state.js?v=8.72.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.72.0";
 
 let db = null;
 let authUid = "";
@@ -514,6 +514,7 @@ async function flushPersonalNow() {
       appIcon: state.config.appIcon || "japonya",
       // Bildirimi kapatan telefonun kanalı buluta boş gider: sunucu ve eş de göndermez.
       ntfyTopic: state.config.ntfyEnabled === false ? "" : state.config.ntfyTopic || "",
+      webBildirim: Boolean(state.config.webBildirim),
       sessiz: state.config.sessiz || null,
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
@@ -827,6 +828,7 @@ export async function initFirebase() {
         const data = snap.data();
         state.partnerFilms = Array.isArray(data.films) ? data.films : [];
         state.partnerNtfy = String(data.ntfyTopic || "");
+        state.partnerPush = Boolean(data.webBildirim);
         state.partnerSessiz = data.sessiz || null;
         state.partnerSporBas = Number(data.spor?.activeSession?.startedAt) || 0;
         state.partnerFavoriler = (Array.isArray(data.music?.favorites) ? data.music.favorites : []).slice(0, 40).map(t => ({ title: t.title || "", artist: t.artist || "" }));

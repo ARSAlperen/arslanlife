@@ -8,8 +8,8 @@ import json
 import os
 import sys
 import time
-import urllib.request
 
+import bildirim
 import firestore_erisim as fe
 import gemini_sor
 from fetch_feed import OUT_FILE, kok
@@ -55,13 +55,6 @@ def gelisme(t, c, anahtar):
     return str(j.get("yeni") or "").strip()[:200] if isinstance(j, dict) and j.get("gelisme") is True else ""
 
 
-def bildir(konu, baslik, metin):
-    veri = {"topic": konu.replace("https://ntfy.sh/", "").strip("/ "), "title": baslik[:120], "message": metin, "priority": 3, "click": "https://arsalperen.github.io/arslanlife/?open=akis"}
-    r = urllib.request.Request("https://ntfy.sh/", data=json.dumps(veri).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(r, timeout=20):
-        return True
-
-
 def main():
     if not fe.kimlikli_mi():
         print("Servis hesabı yok, takip bildirimi atlandı.")
@@ -69,6 +62,7 @@ def main():
     oda, anahtar = fe.oda_kodu(), os.environ.get("GEMINI_API_KEY", "").strip()
     kartlar = [c for c in json.loads(OUT_FILE.read_text(encoding="utf-8")).get("cards", []) if c.get("isNews") and not kart_mi(c)]
     kayit = alanlar(fe.belge_oku(f"rooms/{oda}/radar/akis_bildirim"))
+    telefon = bildirim.telefonlar()
     simdi, n, bulunan = int(time.time() * 1000), 0, 0
     for kim in KISILER:
         takip = ((alanlar(fe.belge_oku(f"rooms/{oda}/bolumler/{kim}__akis")).get("v") or {}).get("takip")) or []
@@ -76,7 +70,7 @@ def main():
         konu = alanlar(fe.belge_oku(f"rooms/{oda}/profiles/{kim}")).get("ntfyTopic") or ""
         gecmis = [x for x in (kayit.get(kim) or []) if simdi - (x.get("ts") or 0) < 14 * 86400000]
         bugun = sum(simdi - x["ts"] < 86400000 for x in gecmis)
-        l = adaylar(takip, kartlar, {x.get("id") for x in gecmis}) if konu else []
+        l = adaylar(takip, kartlar, {x.get("id") for x in gecmis}) if konu or telefon.get(kim) else []
         bulunan += len(l)
         for t, c in l:
             if bugun >= GUNLUK_SINIR:
@@ -84,7 +78,7 @@ def main():
             yeni = gelisme(t, c, anahtar)
             if yeni:
                 try:
-                    bildir(konu, f"Devamı geldi: {t.get('t', '')}", yeni)
+                    bildirim.yolla(kim, f"Devamı geldi: {t.get('t', '')}", yeni, kanal=konu, adres="?open=akis")
                     n += 1
                     bugun += 1
                 except Exception as e:

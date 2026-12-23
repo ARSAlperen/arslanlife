@@ -205,7 +205,7 @@ function hatirlatmaGunu(h, iso) {
 // ntfy en çok 3 gün sonrasını kabul eder; daha uzaktakiler günü yaklaşınca sıraya girer.
 export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70) {
   return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => [0, 1, 2, 3].map(n => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
-    .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell" })))
+    .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell", ...(h.git ? { git: h.git } : {}) })))
     .filter(b => b.an * 1000 > simdiMs + 15000 && b.an * 1000 < simdiMs + saat * 3600000);
 }
 export const hatirlatmaGecti = (h, simdiMs) => !h.tekrar && brifingAni(h.tarih, h.saat) * 1000 < simdiMs;

@@ -1,9 +1,9 @@
 import {
   APP_VERSION, state, saveLocal, profileDisplayName, escapeHtml
-} from "./state.js?v=8.71.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.71.0";
-import { showToast } from "./ui.js?v=8.71.0";
-import { sendNtfy } from "./notify.js?v=8.71.0";
+} from "./state.js?v=8.72.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
+import { showToast } from "./ui.js?v=8.72.0";
+import { sendNtfy } from "./notify.js?v=8.72.0";
 
 const LOCAL_ERR_KEY = "arslanlife_error_log";
 const MAX_SHARED_ERRORS = 40;
@@ -62,8 +62,7 @@ function maybeNotifyError(entry) {
     title: `🐞 ArslanLife Hata (${entry.profile || "Kullanıcı"})`,
     message: `${entry.message}${entry.location ? `\nKonum: ${entry.location}` : ""}\nCihaz: ${entry.device || "-"} • ${entry.version || APP_VERSION}`,
     priority: 3,
-    tags: ["bug"],
-    click: window.location.origin + window.location.pathname
+    tags: ["bug"]
   });
 }
 
@@ -157,7 +156,7 @@ export function toggleNtfyErrorsSetting() {
   state.config.ntfyErrors = state.config.ntfyErrors === false;
   saveLocal();
   renderErrorLogModal();
-  showToast(state.config.ntfyErrors ? "🔔 Kritik hatalarda ntfy bildirimi açıldı" : "🔕 Hata ntfy bildirimi kapatıldı", { type: "info" });
+  showToast(state.config.ntfyErrors ? "🔔 Kritik hatalarda bildirim açıldı" : "🔕 Hata bildirimi kapatıldı", { type: "info" });
 }
 
 export function triggerTestErrorLog() {
@@ -229,7 +228,7 @@ export function renderErrorLogModal() {
       <button class="btn btn-xs ${currentErrFilter === "all" ? "btn-purple" : "btn-ghost"}" onclick="setErrorLogFilter('all')">Tümü (${all.length})</button>
       <button class="btn btn-xs ${currentErrFilter === "Alperen" ? "btn-purple" : "btn-ghost"}" onclick="setErrorLogFilter('Alperen')">Alperen (${all.filter(e => e.profile === "Alperen").length})</button>
       <button class="btn btn-xs ${currentErrFilter === "Zeynep" ? "btn-purple" : "btn-ghost"}" onclick="setErrorLogFilter('Zeynep')">Zeynep (${all.filter(e => e.profile === "Zeynep").length})</button>
-      <button class="btn btn-xs ${ntfyOn ? "btn-cyan" : "btn-ghost"}" style="margin-left:auto;" onclick="toggleNtfyErrorsSetting()">${ntfyOn ? "🔔 ntfy Açık" : "🔕 ntfy Kapalı"}</button>
+      <button class="btn btn-xs ${ntfyOn ? "btn-cyan" : "btn-ghost"}" style="margin-left:auto;" onclick="toggleNtfyErrorsSetting()">${ntfyOn ? "🔔 Açık" : "🔕 Kapalı"}</button>
     </div>
 
     <div class="row" style="gap:6px;margin-bottom:12px;">

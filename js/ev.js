@@ -1,15 +1,15 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.71.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.71.0";
-import { evKancasi } from "./akilliev.js?v=8.71.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.72.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.72.0";
+import { evKancasi } from "./akilliev.js?v=8.72.0";
 import {
   state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.71.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.71.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.71.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.71.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.71.0";
-import { logOlay } from "./olaylar.js?v=8.71.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.71.0";
+} from "./state.js?v=8.72.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.72.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.72.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.72.0";
+import { logOlay } from "./olaylar.js?v=8.72.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.72.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -1308,7 +1308,7 @@ function renderPriceRadarTab() {
         <button class="btn btn-xs btn-ghost" onclick="loadPriceWatchData(true)">🔄 Yenile</button>
       </div>
       <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.4;">
-        İstediğin ürünü olabildiğince detaylı yaz; sana resimli modelleri sorayım, seçtiğini takibe alayım. Hedefe veya dibe düşünce iPhone'una <b>ntfy</b> bildirimi düşsün.
+        İstediğin ürünü olabildiğince detaylı yaz; sana resimli modelleri sorayım, seçtiğini takibe alayım. Hedefe veya dibe düşünce iPhone'una bildirim düşsün.
       </div>
       <textarea id="radarQueryInput" rows="2" placeholder="Örn: Dyson V15 Detect Absolute kablosuz dikey süpürge veya Sony WH-1000XM5 siyah kulaklık...">${escapeHtml(radarLastQuery)}</textarea>
       <div class="row" style="gap:8px;margin-top:8px;">
@@ -1331,7 +1331,7 @@ function renderPriceRadarTab() {
       </div>
       ${trackedHtml}
       <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.4;opacity:0.85;">
-        ⚡ Otomatik tarama: GitHub Actions günde 1 kez (10:30 TR) en düşük Türkiye fiyatını kontrol eder, hedefe veya yeni dibe düşerse uygulama kapalıyken bile iPhone'una <b>ntfy</b> bildirimi gönderir.
+        ⚡ Otomatik tarama: GitHub Actions günde 1 kez (10:30 TR) en düşük Türkiye fiyatını kontrol eder, hedefe veya yeni dibe düşerse uygulama kapalıyken bile iPhone'una bildirimi gönderir.
       </div>
     </div>`;
 }
@@ -1402,4 +1402,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.71.0";
+export * from "./akilliev.js?v=8.72.0";
