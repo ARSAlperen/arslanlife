@@ -11,11 +11,11 @@ import time
 import urllib.request
 
 import firestore_erisim as fe
+import gemini_sor
 from fetch_feed import OUT_FILE, kok
 from suzgec import kart_mi
 
 KISILER = ("alperen", "zeynep")
-MODELLER = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
 GUNLUK_SINIR = 3
 
 
@@ -51,16 +51,8 @@ def gelisme(t, c, anahtar):
              "Yorum, tekrar, analiz ya da başka bir olaysa gelisme false. Yalnız verilen metne dayan. "
              'SADECE JSON: {"gelisme":true,"yeni":"tek kısa Türkçe cümle"}\n'
              f"BİLDİĞİ: {json.dumps(bildigi, ensure_ascii=False)}\nYENİ HABER: {c['title']}. {(c.get('deep') or c.get('summary') or '')[:900]}")
-    govde = json.dumps({"contents": [{"parts": [{"text": istem}]}], "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 300}}).encode()
-    for model in MODELLER:
-        try:
-            r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", data=govde, headers={"Content-Type": "application/json", "x-goog-api-key": anahtar})
-            with urllib.request.urlopen(r, timeout=40) as y:
-                j = json.loads(json.loads(y.read())["candidates"][0]["content"]["parts"][0]["text"])
-            return str(j.get("yeni") or "").strip()[:200] if j.get("gelisme") is True else ""
-        except Exception as e:
-            print(f"[WARN] {model}: {type(e).__name__}")
-    return ""
+    j = gemini_sor.sor(istem, anahtar, {"maxOutputTokens": 300}, zaman_asimi=40)
+    return str(j.get("yeni") or "").strip()[:200] if isinstance(j, dict) and j.get("gelisme") is True else ""
 
 
 def bildir(konu, baslik, metin):

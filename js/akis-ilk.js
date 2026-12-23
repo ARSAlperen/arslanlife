@@ -1,10 +1,10 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.62.0";
-import { turAdi } from "./akis-dergi.js?v=8.62.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.62.0";
-import { gecmisOku } from "./akis-sayi.js?v=8.62.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.62.0";
+import { escapeHtml as e } from "./state.js?v=8.63.0";
+import { turAdi } from "./akis-dergi.js?v=8.63.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.63.0";
+import { gecmisOku } from "./akis-sayi.js?v=8.63.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.63.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
