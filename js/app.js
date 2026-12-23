@@ -1431,6 +1431,15 @@ function isOverlayOpen() {
       !document.getElementById("lockScreen").classList.contains("hidden");
 }
 
+// Dokunuş bir oyunun, çizimin ya da açık bir pencerenin içindeyse sayfanın kendi hareketleri (yenileme, geri) karışmaz.
+function oyunIci(el, pencere) {
+  for (; el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
+    if (el.matches("canvas, input, textarea, select, .map-box, .leaflet-container, .lz, .od")) return true;
+    const s = getComputedStyle(el);
+    if (s.touchAction === "none" || (pencere && s.position === "fixed")) return true;
+  }
+  return false;
+}
 function initGestures() {
   const pullInd = document.getElementById("pullRefreshIndicator");
   let pulling = false, pStartY = 0, pStartX = 0, pullDist = 0;
@@ -1445,7 +1454,7 @@ function initGestures() {
   document.addEventListener("touchstart", (e) => {
     if (currentView !== "home" || e.touches.length !== 1 || isOverlayOpen()) return;
     const t = e.touches[0];
-    if (window.scrollY <= 0 && t.clientX > 36 && !e.target.closest(".map-box")) {
+    if (window.scrollY <= 0 && t.clientX > 36 && !document.getElementById("kkPanel") && !oyunIci(e.target, true)) {
       pulling = true; pStartY = t.clientY; pStartX = t.clientX; pullDist = 0;
       pullInd.style.transition = "none";
     }
@@ -1487,7 +1496,7 @@ function initGestures() {
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1 || !canGoBack()) return;
     const t = e.touches[0];
-    if (t.clientX <= 36) {
+    if (t.clientX <= 36 && !oyunIci(e.target, false)) {
       tracking = true; horiz = false;
       sX = t.clientX; sY = t.clientY; lX = t.clientX; sTime = Date.now();
       swipeInd.style.transition = "none";

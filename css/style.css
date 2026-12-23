@@ -1545,7 +1545,9 @@ body.kokpit #syncLabel { max-width: 56px !important; }
 .kk-cek { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 86dvh; margin: 0 auto; padding: 8px 16px calc(var(--safe-bottom) + 14px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: #17203f; animation: kkCek 0.24s ease-out; }
 @keyframes kkCek { from { transform: translateY(40%); opacity: 0; } }
 .kk-cek .card { margin: 10px 0; }
-.kk-tut { width: 40px; height: 4px; margin: 2px auto 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
+.kk-tut { position: sticky; z-index: 5; top: -8px; height: 26px; margin: -8px -16px 0; background: #17203f; touch-action: none; }
+.kk-tut::after { content: ""; position: absolute; left: 50%; top: 10px; width: 44px; height: 5px; margin-left: -22px; border-radius: 4px; background: rgba(255, 255, 255, 0.45); }
+#kkPanelIc > .kk-bas { touch-action: none; }
 body.kk-panel-acik { overflow: hidden; }
 .kk-jarvis .bnav-icon { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -26px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #7c3aed); font-size: 24px; box-shadow: 0 6px 20px rgba(76, 80, 220, 0.5); }
 .kk-jarvis { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; color: #fff; padding-top: 0; }

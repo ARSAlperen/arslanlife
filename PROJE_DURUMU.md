@@ -96,6 +96,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Akakçe'de fiyat alanı biçemle gizlidir, `innerText` boş döner; `textContent` okunur. Mağaza engellerse (Hepsiburada 403 verir) ürün adıyla Akakçe'ye bakılır. Model numarası tutmayan sonuç kabul edilmez.
 - Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (ev.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
 - Usta Bob: `messages[].adimlar` sabittir, bitenler işin `bitenAdim` haritasındadır. Fotoğraflar `radar/bob_<iş>` belgesindedir (öncesi, sonrası, son gönderilen). Evdeki aletler `shared.aletler`.
+- Çekme hareketi: alttan açılan pencere yalnız tutamak ve başlıktan çekilince kapanır (`surukle`, anaekran.js). Aşağı çekip yenileme ve kenardan geri gitme, `touch-action: none` olan yerde, tuvalde ve açık pencerede başlamaz (`oyunIci`, app.js). Yeni oyun alanına `touch-action: none` ver, yeter.
 
 ## Hediye defteri ve küçük işler (v8.59.0)
 

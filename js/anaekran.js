@@ -287,10 +287,12 @@ function panelCiz() {
   const p = (PANEL[panel] || EK_PANEL[panel])(), ic = el("kkPanelIc");
   preserveInputsDuring(ic, () => { ic.innerHTML = `<div class="kk-bas"><b style="font-size:18px;">${p.ad}</b><small></small><button class="kk-d" title="Kapat" onclick="kkPanelKapat()">✕</button></div>${p.ic}${p.tam ? `<button class="kk-d tam" onclick="kkTam('${p.tam}')">Tam ekranı aç</button>` : ""}`; });
 }
+// Pencere yalnız tepesindeki tutamaktan ve başlıktan çekilince kapanır; içerik oyun, çizim ve kaydırma içindir.
 function surukle(c) {
   let bas = null, d = 0;
-  c.addEventListener("touchstart", e => { bas = c.scrollTop <= 0 && !e.target.closest("input,textarea") ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  c.addEventListener("touchstart", e => { bas = e.touches.length === 1 && e.target.closest(".kk-tut, #kkPanelIc > .kk-bas") && !e.target.closest("button, input, textarea") ? e.touches[0].clientY : null; d = 0; }, { passive: true });
   c.addEventListener("touchmove", e => { if (bas == null) return; d = Math.max(0, e.touches[0].clientY - bas); c.style.transform = d > 6 ? `translateY(${d}px)` : ""; }, { passive: true });
+  c.addEventListener("touchcancel", () => { bas = null; c.style.transform = ""; });
   c.addEventListener("touchend", () => { if (bas != null && d > 110) kkPanelKapat(); else c.style.transform = ""; bas = null; });
 }
 export function kkPanel(ad) {
