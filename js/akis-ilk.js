@@ -1,10 +1,10 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.71.0";
-import { turAdi } from "./akis-dergi.js?v=8.71.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.71.0";
-import { gecmisOku } from "./akis-sayi.js?v=8.71.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.71.0";
+import { escapeHtml as e } from "./state.js?v=8.72.0";
+import { turAdi } from "./akis-dergi.js?v=8.72.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.72.0";
+import { gecmisOku } from "./akis-sayi.js?v=8.72.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.72.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -78,12 +78,13 @@ function kartHtml(c, idx, o) {
   </article>`;
 }
 
-export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, aiGenBusy, aiVar, sozluk, gecmisDurum, sure }) {
+export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure }) {
   let ipucu = false;
   try { ipucu = !localStorage.getItem(YAN_IPUCU); } catch {}
   const o = { saklanan: new Set(a.saved.map(x => x.id)), begenilen: new Set(a.likedIds), gece, meta, aiVar, sozluk, gecmisDurum }, kazanc = kazancSozu();
   const diger = !["ozel", "haberler"].includes(activeFilter) ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
   const sekme = (acik, islev, yazi) => `<button${acik ? ' class="acik"' : ""} onclick="${islev}">${e(yazi)}</button>`;
+  const bitti = !activeCustomTopic && !last6hOnly && ["ozel", "bilgi"].includes(activeFilter); // boşsa hepsi görülmüştür: görülen kart geri gelmez
   const secili = (id) => !activeCustomTopic && activeFilter === id;
   return `<header class="ai-ust"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><nav>
       ${activeCustomTopic ? sekme(true, "clearAkisTopic()", `${activeCustomTopic} ✕`) : ""}
@@ -94,7 +95,7 @@ export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activ
     </nav><button class="ai-dil" onclick="akisDil()" aria-label="${dil() === "en" ? "Türkçe oku" : "İngilizce oku"}"><b>${dil() === "en" ? "EN" : "TR"}</b></button><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}</header>
     <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kartHtml(c, i, { ...o, ipucu: ipucu && i < 3 })).join("")}
       <article class="ai-son">${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
-    : `<h3>${cards.length ? "Hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${cards.length ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
+    : `<h3>${cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
         ${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
     </div>`;
 }

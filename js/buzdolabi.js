@@ -1,13 +1,13 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.71.0";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden } from "./liste.js?v=8.71.0";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.71.0";
-import { getSmartHomeAlerts } from "./ev.js?v=8.71.0";
-import { kedi } from "./ev-cizim.js?v=8.71.0";
-import { panelEkle } from "./panel.js?v=8.71.0";
-import { showToast } from "./ui.js?v=8.71.0";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.71.0";
+import { state, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden } from "./liste.js?v=8.72.0";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.72.0";
+import { getSmartHomeAlerts } from "./ev.js?v=8.72.0";
+import { kedi } from "./ev-cizim.js?v=8.72.0";
+import { panelEkle } from "./panel.js?v=8.72.0";
+import { showToast } from "./ui.js?v=8.72.0";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.72.0";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };
