@@ -1,12 +1,13 @@
-import { rutinGunuMu } from "./brifing.js?v=8.60.0";
+import { rutinGunuMu } from "./brifing.js?v=8.61.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.60.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.60.0";
-import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.60.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.60.0";
-import { logOlay } from "./olaylar.js?v=8.60.0";
-import { callGemini } from "./gemini.js?v=8.60.0";
+} from "./state.js?v=8.61.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.61.0";
+import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.61.0";
+import { copeAt } from "./cop.js?v=8.61.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.61.0";
+import { logOlay } from "./olaylar.js?v=8.61.0";
+import { callGemini } from "./gemini.js?v=8.61.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -424,6 +425,7 @@ export function deletePersonalNote(id) {
   if (idx === -1) return;
   const removed = arr[idx];
   state.personalNotes.splice(idx, 1);
+  copeAt("personalNotes", removed);
   saveLocal();
   pushPersonalToCloud();
   renderSharedList();
@@ -516,6 +518,7 @@ export function deletePersonalTask(id) {
   if (idx === -1) return;
   const removed = arr[idx];
   state.personalTasks.splice(idx, 1);
+  copeAt("personalTasks", removed);
   saveLocal();
   pushPersonalToCloud();
   renderSharedList();

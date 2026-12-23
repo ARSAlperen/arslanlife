@@ -1,7 +1,7 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.60.0";
-import { sadeYazi } from "./ui.js?v=8.60.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.60.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.61.0";
+import { sadeYazi } from "./ui.js?v=8.61.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.61.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -28,6 +28,7 @@ const SEKMELER = [
   ["vizyon sinema", "🎬", "Vizyondakiler", ["etkinlik", "vizyon"]],
   ["kişisel not görev", "🔒", "Kişisel notlar", ["liste", "kisisel"]],
   ["ayarlar kilit pin bildirim yedek", "⚙️", "Ayarlar", ["ayarlar"]],
+  ["silinen çöp kutusu geri getir", "🗑️", "Silinenler", ["ayarlar", "guvenlik"]],
   ["zaman çizgisi geçmiş", "🕰️", "Zaman çizgisi", ["zaman"]]
 ];
 

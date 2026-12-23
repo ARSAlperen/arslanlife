@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.61.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
 | 8.60.0 | 23 Ara 2026 | Claude | Fiyat radarı güncel Akakçe sayfasını okuyor, neden yazıyor, linkten ekleme; Usta Bob adım adım, alet listesi, fotoğrafta işaret, öncesi ve sonrası |
 | 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
@@ -89,6 +90,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Silinenler (v8.61.0)
+
+- `js/cop.js`: ortak kayıtlarda `deleted` işareti kaldırılır; kişisel dizilerden çıkan kayıt silinirken `copeAt(yol, kayit)` ile `jarvis.cop` içine kopyalanır (en çok 60, 30 gün). Liste konu süzgecinden geçer. Yeni ortak dizi eklersen `ORTAK` tablosuna satır ekle.
 
 ## Fiyat radarı ve Usta Bob (v8.60.0)
 
