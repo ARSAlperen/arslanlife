@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
+import gemini_sor
 from suzgec import kart_mi, konu_mu
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -423,25 +424,10 @@ def polish_batch_with_gemini(batch, api_key):
         'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
-    body = json.dumps({
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.35, "maxOutputTokens": 8000, "responseMimeType": "application/json"},
-    }).encode("utf-8")
-
-    for model in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        try:
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=60) as r:
-                res = json.loads(r.read().decode("utf-8"))
-            txt = res["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(txt)
-            items = parsed.get("items", [])
-            if isinstance(items, list) and items:
-                return {it["id"]: it for it in items if isinstance(it, dict) and it.get("id")}
-        except Exception as e:
-            print(f"[WARN] Gemini ({model}) batch failed: {type(e).__name__} {getattr(e, 'code', '')}")
-    return {}
+    r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 8000})
+    # Model bazen {"items": [...]} yerine düz liste döndürür.
+    items = r.get("items") if isinstance(r, dict) else r
+    return {it["id"]: it for it in items if isinstance(it, dict) and it.get("id")} if isinstance(items, list) else {}
 
 
 def polish_with_gemini(cards, api_key):
