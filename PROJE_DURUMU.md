@@ -72,7 +72,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 8.61.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
+| 8.63.0 | 23 Ara 2026 | Claude | Kilit yalnız özel bölümleri kapatabilir; göreve 60 saniyelik sesli not |
+| 8.62.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
+| 8.61.0 | 23 Ara 2026 | Claude | JARVIS: maç fikstürü (ESPN), sesli aramayı uygulama yapar, takılma ve tekrar düzeltildi |
 | 8.60.0 | 23 Ara 2026 | Claude | Fiyat radarı güncel Akakçe sayfasını okuyor, neden yazıyor, linkten ekleme; Usta Bob adım adım, alet listesi, fotoğrafta işaret, öncesi ve sonrası |
 | 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
@@ -91,7 +93,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 
-## Silinenler (v8.61.0)
+## Özel bölüm kilidi ve sesli not (v8.63.0)
+
+- `security.alan`: "hepsi" ya da "ozel". "ozel" iken uygulama açık gelir; özel içerik gösteren her yer (liste, arama, ana ekran, sürpriz paneli, JARVIS bilgisi, silinenler, yedek) `ozelKapali()` sorar. Özel kayıt gösteren yeni ekran da sormalı. Kilit değişince `arslan:kilit` olayı ekranı yeniden çizer.
+- `js/sesnot.js`: ses `radar/ses_<id>` belgesinde, görevde `ses: { id, sn }`. Ses buluta gitmeden görev eklenmez.
+
+## Silinenler (v8.62.0)
 
 - `js/cop.js`: ortak kayıtlarda `deleted` işareti kaldırılır; kişisel dizilerden çıkan kayıt silinirken `copeAt(yol, kayit)` ile `jarvis.cop` içine kopyalanır (en çok 60, 30 gün). Liste konu süzgecinden geçer. Yeni ortak dizi eklersen `ORTAK` tablosuna satır ekle.
 
@@ -322,6 +329,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### JARVIS internet ve her soru (v8.44.0)
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
 - `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
+- v8.61.0: `mac.js` takımların sıradaki maçlarını ESPN'in herkese açık fikstüründen alır (anahtarsız, 6 saat saklanır). `internetteAra` maç sorusunda önce buna bakar; kişinin sözünde ya da hafızasında geçen takımın fikstürü JARVIS'in bilgisine hazır girer (`takimBilgisi`). Yeni takım: `TAKIM` listesine ESPN numarasıyla.
+- Canlı konuşmada modelin kendi Google araması kapalıdır; `internette_ara` ayrı bir araçtır, aramayı uygulama yapar. Model "bakıyorum" deyip aracı çağırmazsa `sozBitti` devreye girer: bir kez cevabı ya da uyarıyı verir, ikinci kez Google düğmesi gösterir.
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.
 - Canlı ses tek `AudioWorklet` ("cal") ile kesintisiz çalınır; parça başına ayrı kaynak kullanma, çıtırtı yapar. iOS 27.0'daki cızırtı ayrıca WebKit 326286 hatasıdır (yankı önleme açıkken), 🔊 düğmesi sesi kısar.
 

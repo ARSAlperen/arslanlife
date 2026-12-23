@@ -1,7 +1,8 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.62.0";
-import { sadeYazi } from "./ui.js?v=8.62.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.62.0";
+import { ozelKapali } from "./security.js?v=8.63.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.63.0";
+import { sadeYazi } from "./ui.js?v=8.63.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.63.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -41,8 +42,8 @@ function* kayitlar() {
   for (const [d, l] of Object.entries(s.alisveris || {})) for (const x of canli(l)) yield ["🛒", x.text, `Alışveriş • ${formatShortDate(d)}${x.done ? " • alındı" : ""}`, x.aisle, ["liste", "alisveris", `liste-${x.id}`]];
   for (const [d, l] of Object.entries(s.gorev || {})) for (const x of canli(l)) yield ["✅", x.text, `Görev • ${formatShortDate(d)}${x.done ? " • bitti" : ""}`, x.assignee, ["liste", "gorev", `liste-${x.id}`, { tarih: d }]];
   for (const x of canli(s.backlog)) yield ["📌", x.text, "Bir ara yapılacak", "", ["liste", "backlog", `liste-${x.id}`]];
-  for (const n of canli(state.personalNotes)) yield ["📝", n.text, `Kişisel not • ${n.tag || "Kişisel"}`, n.tag, ["liste", "kisisel", `not-${n.id}`, { kisisel: "notlar" }]];
-  for (const t of canli(state.personalTasks)) yield ["🔒", t.text, `Kişisel görev${t.done ? " • bitti" : ""}`, t.tag, ["liste", "kisisel", `kgorev-${t.id}`, { kisisel: "gorevler" }]];
+  if (!ozelKapali()) for (const n of canli(state.personalNotes)) yield ["📝", n.text, `Kişisel not • ${n.tag || "Kişisel"}`, n.tag, ["liste", "kisisel", `not-${n.id}`, { kisisel: "notlar" }]];
+  if (!ozelKapali()) for (const t of canli(state.personalTasks)) yield ["🔒", t.text, `Kişisel görev${t.done ? " • bitti" : ""}`, t.tag, ["liste", "kisisel", `kgorev-${t.id}`, { kisisel: "gorevler" }]];
   for (const b of canli(s.bills)) yield ["💡", b.name, `${b.amount || 0} ₺ • Ayın ${b.dueDay}. günü`, b.kind, ["ev", "fatura", `fatura-${b.id}`]];
   for (const v of canli(s.vehicle)) yield ["🚗", v.type, `${formatShortDate(v.dueDate)}${v.note ? ` • ${v.note}` : ""}`, v.note, ["ev", "arac", `arac-${v.id}`]];
   for (const p of canli(s.priceWatch)) yield ["📉", p.name, `Hedef ${p.targetPrice || "-"} ₺`, p.specs, ["ev", "radar", `radar-${p.id}`]];

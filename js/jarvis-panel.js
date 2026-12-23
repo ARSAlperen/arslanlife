@@ -1,23 +1,24 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.62.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.62.0";
-import { showToast } from "./ui.js?v=8.62.0";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.62.0";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.62.0";
-import { rutinler } from "./jarvis-ekip.js?v=8.62.0";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.62.0";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.62.0";
-import { randevuHtml } from "./randevu.js?v=8.62.0";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.62.0";
-import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.62.0";
-import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.62.0";
-import { fisiltiHtml } from "./fisilti.js?v=8.62.0";
-import { maceraHtml } from "./macera.js?v=8.62.0";
-import { yerHtml, yerKaydet } from "./yer.js?v=8.62.0";
-import { gelecekVeri } from "./dedektif.js?v=8.62.0";
-import { callGemini } from "./gemini.js?v=8.62.0";
-import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.62.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.62.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.63.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.63.0";
+import { showToast } from "./ui.js?v=8.63.0";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.63.0";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.63.0";
+import { rutinler } from "./jarvis-ekip.js?v=8.63.0";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.63.0";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.63.0";
+import { randevuHtml } from "./randevu.js?v=8.63.0";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.63.0";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.63.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.63.0";
+import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.63.0";
+import { fisiltiHtml } from "./fisilti.js?v=8.63.0";
+import { maceraHtml } from "./macera.js?v=8.63.0";
+import { yerHtml, yerKaydet } from "./yer.js?v=8.63.0";
+import { gelecekVeri } from "./dedektif.js?v=8.63.0";
+import { callGemini } from "./gemini.js?v=8.63.0";
+import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.63.0";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.63.0";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -32,7 +33,7 @@ export function jarvisPanel(ad = "") {
 }
 export function panelHtml() {
   if (!panel) return "";
-  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => fisiltiHtml() + ayrac + surprizHtml() + ayrac + hediyeHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
+  const j = ensureJarvisState(), G = { gun: akisHtml, surpriz: () => ozelKapali() ? ozelKilitHtml("Sürprizler ve hediye defteri") : fisiltiHtml() + ayrac + surprizHtml() + ayrac + hediyeHtml(), gunluk: gunlukHtml, gidisat: gidisatHtml, randevu: () => randevuHtml() + ayrac + takvimHtml(j), proje: projeHtml, hafiza: () => hafizaHtml(j) + ayrac + kisiHtml(), ikimiz: ikimizHtml, brifing: () => brifingHtml() + ayrac + yerHtml(), rutin: () => rutinHtml() + ayrac + PAYLAS_YARDIM, yetki: () => huyHtml() + ayrac + yetkiHtml() + ayrac + sistemHtml() };
   return `<div class="chip-wrap">${Object.entries(SEKME).map(([k, ad]) => `<button class="chip ${panel === k ? "active-cyan" : ""}" onclick="jarvisPanel('${k}')">${ad}</button>`).join("")}</div><div class="jv-panel">${G[panel](j)}</div>`;
 }
 

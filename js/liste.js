@@ -1,13 +1,15 @@
-import { rutinGunuMu } from "./brifing.js?v=8.62.0";
+import { rutinGunuMu } from "./brifing.js?v=8.63.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.62.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.62.0";
-import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.62.0";
-import { copeAt } from "./cop.js?v=8.62.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.62.0";
-import { logOlay } from "./olaylar.js?v=8.62.0";
-import { callGemini } from "./gemini.js?v=8.62.0";
+} from "./state.js?v=8.63.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.63.0";
+import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.63.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.63.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.63.0";
+import { copeAt } from "./cop.js?v=8.63.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.63.0";
+import { logOlay } from "./olaylar.js?v=8.63.0";
+import { callGemini } from "./gemini.js?v=8.63.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -685,6 +687,16 @@ export function gorevOku(ham, varsayilan = todayISO()) {
   return metin ? { metin, saat, tarih } : { metin: String(ham).trim(), saat: "", tarih: varsayilan };
 }
 
+// Ses buluta gidince çağrılır. Kutudaki yazı görevin adı olur; boşsa "Sesli not" yazar.
+export function sesliGorevEkle(ses) {
+  const input = document.getElementById("sharedItemInput"), g = gorevOku((currentListMode === "gorev" && input?.value.trim()) || "Sesli not", selectedDate || todayISO()), now = Date.now();
+  if (!state.shared.gorev[g.tarih]) state.shared.gorev[g.tarih] = [];
+  state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ses, ...(g.saat ? { saat: g.saat } : {}) });
+  if (currentListMode === "gorev" && input) input.value = "";
+  if (g.saat) sirayiYenile();
+  kaydetCiz();
+  showToast(`🎙️ ${g.metin} eklendi.`, { type: "success" });
+}
 export function addSharedItem() {
   const input = document.getElementById("sharedItemInput");
   const text = (input ? input.value : "").trim();
@@ -1264,6 +1276,7 @@ function renderSharedListInner(box) {
             <button type="button" class="check-btn ${it.done ? 'done' : ''}" onclick="${toggleCall}">✓</button>
             <div style="min-width:0;">
               <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${!it.isVirtualRoutine && !it.done && dk <= todayISO() ? `<button class="uc-yildiz ${ucMu(it) ? "sec" : ""}" aria-label="Günün üç işi" onclick="ucIs('${dk}', ${it.id})">${ucMu(it) ? "★" : "☆"}</button>` : ""}${it.saat ? `<b>⏰ ${escapeHtml(it.saat)}</b> ` : ""}${escapeHtml(it.text)}</div>
+              ${sesHtml(it)}
               ${it.routineId ? `<div class="muted" style="font-size:10px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
             </div>
           </div>
@@ -1344,8 +1357,10 @@ function renderSharedListInner(box) {
         ${renderAssigneePickerHtml()}
         <div class="row">
           <input id="sharedItemInput" placeholder="Örn. yarın 18:30 kargoyu ver" style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <button class="btn btn-sm btn-ghost" aria-label="Sesli not ekle" onclick="sesBasla()">🎙️</button>
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
+        ${sesKutusu()}
       </div>
 
       <div class="chip-row">
@@ -1394,6 +1409,8 @@ function renderSharedListInner(box) {
             </div>`;
         }).join("") || (!showRoutineForm ? `<div class="muted">Henüz tekrarlayan rutin eklenmedi.</div>` : "")}
       </div>`;
+  } else if (currentListMode === "kisisel" && ozelKapali()) {
+    box.innerHTML = ozelKilitHtml("Bana Özel");
   } else if (currentListMode === "kisisel") {
     const notes = state.personalNotes || [];
     const tasks = state.personalTasks || [];
