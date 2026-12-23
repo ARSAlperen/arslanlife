@@ -1,15 +1,15 @@
-import { rutinGunuMu } from "./brifing.js?v=8.66.0";
+import { rutinGunuMu } from "./brifing.js?v=8.67.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.66.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.66.0";
-import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.66.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.66.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.66.0";
-import { copeAt } from "./cop.js?v=8.66.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.66.0";
-import { logOlay } from "./olaylar.js?v=8.66.0";
-import { callGemini } from "./gemini.js?v=8.66.0";
+} from "./state.js?v=8.67.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.67.0";
+import { eseHaber, getNtfyTopic } from "./notify.js?v=8.67.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.67.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.67.0";
+import { copeAt } from "./cop.js?v=8.67.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.67.0";
+import { logOlay } from "./olaylar.js?v=8.67.0";
+import { callGemini } from "./gemini.js?v=8.67.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -694,6 +694,7 @@ export function sesliGorevEkle(ses) {
   state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ses, ...(g.saat ? { saat: g.saat } : {}) });
   if (currentListMode === "gorev" && input) input.value = "";
   if (g.saat) sirayiYenile();
+  if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`🎙️ ${profileDisplayName()} sesli not bıraktı`, g.metin);
   kaydetCiz();
   showToast(`🎙️ ${g.metin} eklendi.`, { type: "success" });
 }
@@ -722,13 +723,7 @@ export function addSharedItem() {
       state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ...(g.saat ? { saat: g.saat } : {}) });
       if (g.saat || g.tarih !== date) showToast(`✅ ${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""}: ${g.metin}${g.saat ? (getNtfyTopic() && state.config?.ntfyEnabled !== false ? ". Saati gelince haber veririm." : ". Bildirim için Ayarlar'da kanal yazılı olmalı.") : ""}`, { type: "success", duration: 4500 });
       if (g.saat) sirayiYenile();
-      sendNtfy({
-        title: "✅ Yeni Görev Eklendi",
-        message: `${g.metin} (${selectedTaskAssignee} • ${profileDisplayName()} • ${g.tarih}${g.saat ? ` ${g.saat}` : ""})`,
-        priority: 3,
-        tags: ["white_check_mark"],
-        click: window.location.origin + window.location.pathname
-      });
+      if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`✅ ${profileDisplayName()} görev ekledi`, `${g.metin} (${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""})`);
     }
   }
   if (input) input.value = "";

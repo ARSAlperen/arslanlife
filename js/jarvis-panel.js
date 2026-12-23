@@ -1,24 +1,25 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.66.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.66.0";
-import { showToast } from "./ui.js?v=8.66.0";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.66.0";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.66.0";
-import { rutinler } from "./jarvis-ekip.js?v=8.66.0";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.66.0";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.66.0";
-import { randevuHtml } from "./randevu.js?v=8.66.0";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.66.0";
-import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.66.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.66.0";
-import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.66.0";
-import { fisiltiHtml } from "./fisilti.js?v=8.66.0";
-import { maceraHtml } from "./macera.js?v=8.66.0";
-import { yerHtml, yerKaydet } from "./yer.js?v=8.66.0";
-import { gelecekVeri } from "./dedektif.js?v=8.66.0";
-import { callGemini } from "./gemini.js?v=8.66.0";
-import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.66.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.66.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.67.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.67.0";
+import { showToast } from "./ui.js?v=8.67.0";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=8.67.0";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=8.67.0";
+import { rutinler } from "./jarvis-ekip.js?v=8.67.0";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=8.67.0";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=8.67.0";
+import { randevuHtml } from "./randevu.js?v=8.67.0";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=8.67.0";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=8.67.0";
+import { sessizAyar } from "./notify.js?v=8.67.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.67.0";
+import { huyHtml, huyMetni, surprizler, surprizHtml } from "./jarvis-huy.js?v=8.67.0";
+import { fisiltiHtml } from "./fisilti.js?v=8.67.0";
+import { maceraHtml } from "./macera.js?v=8.67.0";
+import { yerHtml, yerKaydet } from "./yer.js?v=8.67.0";
+import { gelecekVeri } from "./dedektif.js?v=8.67.0";
+import { callGemini } from "./gemini.js?v=8.67.0";
+import { UYARI_TUR, TEKRAR } from "./brifing.js?v=8.67.0";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=8.67.0";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -336,13 +337,17 @@ const ayarTazele = () => { const t = document.getElementById("ayarBildirimTur");
 // Ayarlar > Bildirim aynı düzeni kullanır.
 export const bildirimAyarHtml = () => brifingHtml();
 function brifingHtml() {
-  const a = brifingAyar(), satir = (d, ad) => `<div class="row" style="gap:8px;margin-top:8px;"><span style="flex:1;">${ad}</span>
+  const z = sessizAyar(), a = brifingAyar(), satir = (d, ad) => `<div class="row" style="gap:8px;margin-top:8px;"><span style="flex:1;">${ad}</span>
     <input type="time" value="${a[d]}" style="margin:0;width:112px;" ${a[`${d}Kapali`] ? "disabled" : ""} onchange="jarvisBrifingAyar('${d}', this.value)" />
     <button class="btn btn-xs ${a[`${d}Kapali`] ? "btn-ghost" : "btn-green"}" onclick="jarvisBrifingAyar('${d}Kapali')">${a[`${d}Kapali`] ? "Kapalı" : "Açık"}</button></div>`;
   const sabah = new Date().getHours() < 12, o = brifingHazirla(sabah ? "sabah" : "aksam", todayISO());
   return `    <b>🔔 Bildirimler</b>
     ${brifingOlur() ? "" : `<div class="muted" style="margin-top:6px;">Bildirim için Ayarlar, Bildirim bölümünde kanal yazılı ve bildirimler açık olmalı.</div>`}
     ${satir("sabah", "☀️ Sabah")}${satir("aksam", "🌙 Akşam")}
+    <div class="row" style="gap:8px;margin-top:14px;"><span style="flex:1;">🤫 Sessiz saatler</span>
+      <button class="btn btn-xs ${z.kapali ? "btn-ghost" : "btn-green"}" onclick="sessizYaz('kapali')">${z.kapali ? "Kapalı" : "Açık"}</button></div>
+    ${z.kapali ? "" : `<div class="row" style="gap:8px;margin-top:6px;"><input type="time" aria-label="Başlangıç" value="${z.bas}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('bas', this.value)" /><input type="time" aria-label="Bitiş" value="${z.son}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('son', this.value)" /></div>`}
+    <div class="muted" style="font-size:11.5px;margin-top:4px;">Eşinden gelen haber bu saatlerin bitmesini bekler, antrenmandayken sessiz gelir. "Sana ihtiyacım var" ve kurduğun hatırlatmalar her zaman gelir.</div>
     <div style="margin-top:12px;"><b>Kendiliğinden uyarılar</b> <span class="muted">günde en çok 3</span></div>
     <div class="chip-wrap" style="margin-top:6px;">${Object.entries(UYARI_TUR).map(([k, ad]) => `<button class="chip ${state.jarvis.uyariKapali?.[k] ? "" : "active-cyan"}" onclick="jarvisUyariAyar('${k}')">${ad}</button>`).join("")}</div>
     ${(state.jarvis.hatirlatma || []).length ? `<b>Hatırlatmalar</b>${state.jarvis.hatirlatma.map(h => `<div class="jv-not"><span>${escapeHtml(h.metin)}<br /><small class="muted">${h.tekrar ? TEKRAR[h.tekrar] : h.tarih.split("-").reverse().join(".")} ${h.saat}</small></span><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisHatirlatmaSil(${h.id})">🗑️</button></div>`).join("")}` : ""}

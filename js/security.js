@@ -1,5 +1,5 @@
-import { state, saveLocal } from "./state.js?v=8.66.0";
-import { showToast } from "./ui.js?v=8.66.0";
+import { state, saveLocal } from "./state.js?v=8.67.0";
+import { showToast } from "./ui.js?v=8.67.0";
 
 let pinBuffer = "";
 let isUnlocked = false;
@@ -122,7 +122,7 @@ export function disableSecurityLock() {
 }
 
 // Kilit süresi: başka uygulamaya geçtikten kaç saniye sonra kilitlenir.
-export const KILIT_SURELERI = [[0, "Hemen"], [15, "15 sn"], [60, "1 dk"], [300, "5 dk"]];
+export const KILIT_SURELERI = [[0, "Hemen"], [15, "15 sn"], [60, "1 dk"], [300, "5 dk"], [900, "15 dk"]];
 export function setLockDelay(sn) {
   state.security.lockDelay = Number(sn) || 0;
   saveLocal();

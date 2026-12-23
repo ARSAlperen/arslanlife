@@ -72,6 +72,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.67.0 | 23 Ara 2026 | Claude | JARVIS: fikstür uygulamanın içinde, üçüncü arama yolu, arama açılmazsa neden ekranda |
+| 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır |
+| 8.65.0 | 23 Ara 2026 | Claude | Tarayıcı ne olduğunu kendisi anlar, çok sayfa, güncel fiyat, eşe gönderme; Apple Sağlık uyku kestirmesi; harcama kestirmesinde kuruş ve binlik ayracı düzeltildi |
 | 8.63.0 | 23 Ara 2026 | Claude | Kilit yalnız özel bölümleri kapatabilir; göreve 60 saniyelik sesli not |
 | 8.62.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
 | 8.61.0 | 23 Ara 2026 | Claude | JARVIS: maç fikstürü (ESPN), sesli aramayı uygulama yapar, takılma ve tekrar düzeltildi |
@@ -92,6 +95,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Eşe giden haber ve sessiz saatler (v8.67.0)
+
+- Eşe haber tek yerden gider: `notify.js` `eseHaber` (`eseBildir` aynı işlev). `sendNtfy` yalnız kişinin kendi telefonu içindir. Sessiz saat alıcının profil belgesindeki `sessiz` alanından okunur, haber ntfy `delay` ile bekletilir.
+
+## Tarayıcı ve uyku kestirmesi (v8.67.0)
+
+- `js/tarayici.js`: sonuçlar `jarvis.tarama` (kişisel, en çok 30), gönderilenler `shared.tarama`. Fotoğraf saklanmaz.
+- Uyku kestirmesi profil belgesindeki `batch` alanına `uyku|başlangıç|bitiş` yazar (kural dosyası değişmedi); `uykuArkaPlandan` okur, `elle: true` olan geceyi ezmez.
 
 ## Özel bölüm kilidi ve sesli not (v8.63.0)
 
