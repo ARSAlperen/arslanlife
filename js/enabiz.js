@@ -1,8 +1,8 @@
-import { state, todayISO, escapeHtml, formatShortDate } from "./state.js?v=8.68.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { konuMu } from "./suzgec.js?v=8.68.0";
-import { showToast } from "./ui.js?v=8.68.0";
+import { state, todayISO, escapeHtml, formatShortDate } from "./state.js?v=8.69.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { konuMu } from "./suzgec.js?v=8.69.0";
+import { showToast } from "./ui.js?v=8.69.0";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },
@@ -179,7 +179,7 @@ export async function handleLabTextImport() {
   triggerRender();
   showToast("🩸 Tahlil metni ayrıştırılıyor...", { type: "info" });
   try {
-    const res = await callGemini([{ text: buildLabExtractionPrompt() + "\n\nTAHLİL METNİ:\n" + txt.slice(0, 6000) }], true);
+    const res = await callGemini([{ text: buildLabExtractionPrompt() + "\n\nTAHLİL METNİ:\n" + txt.slice(0, 6000) }], true, { zor: true });
     const parsed = extractJsonObject(res);
     saveParsedLabResult(parsed);
     labTextOpen = false;

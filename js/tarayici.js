@@ -1,12 +1,12 @@
 // Tarayıcı: fotoğraf(lar) ya da yazı verilir, ne olduğunu kendisi anlar. Üründe internetten güncel fiyat ve yoruma bakar.
 // Sonuçlar jarvis.tarama içinde (yalnız kişi); "Eşime gönder" denenler shared.tarama içinde durur. Fotoğraf saklanmaz.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.68.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { internetteAra } from "./internet.js?v=8.68.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.68.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.68.0";
-import { showToast } from "./ui.js?v=8.68.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.69.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { internetteAra } from "./internet.js?v=8.69.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.69.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.69.0";
+import { showToast } from "./ui.js?v=8.69.0";
 
 const EN_COK_SAYFA = 6;
 const IKON = { urun: "🛍️", belge: "📄", ilan: "🏷️", diger: "🔎" };
@@ -81,7 +81,7 @@ Yalnız JSON ver: {"tur":"urun|belge|diger","baslik":"en çok 60 karakter","ara"
     if (tur === "urun" && ara && !konuMu(ara)) {
       durum = "İnternetten güncel fiyatına bakıyorum…"; ciz();
       try {
-        const n = await internetteAra(`${ara} Türkiye'de şu an kaç lira, hangi mağazalarda? Kullanan kişiler en çok neyi beğeniyor, neden şikâyet ediyor?`);
+        const n = await internetteAra(`${ara} Türkiye'de şu an kaç lira, hangi mağazalarda? Kullanan kişiler en çok neyi beğeniyor, neden şikâyet ediyor?`, { sorgu: `${ara} fiyatı ve kullanıcı yorumları` });
         k.net = metinOku(n.metin, 1500);
         k.kaynak = (n.kaynak || []).slice(0, 4);
       } catch { k.net = "Güncel fiyata şu an bakamadım."; }
@@ -100,7 +100,7 @@ export async function taraIlan(id) {
   if (hal === null) return;
   durum = "İlanı yazıyorum…"; ciz();
   try {
-    const net = await internetteAra(`${x.baslik} Türkiye'de ikinci el kaç liraya satılıyor?`).catch(() => null);
+    const net = await internetteAra(`${x.baslik} Türkiye'de ikinci el kaç liraya satılıyor?`, { sorgu: `${x.baslik} ikinci el fiyatı` }).catch(() => null);
     const ham = await callGemini([{ text: `"${x.baslik}" için Türkçe ikinci el ilanı yaz. Durumu: "${hal.slice(0, 300) || "belirtilmedi"}". ${net ? `İnternetten bulunan fiyat bilgisi: ${net.metin.slice(0, 800)}. ` : "Güncel fiyat bulunamadı, fiyat yazma. "}Bilmediğin özelliği uydurma. Yalnız JSON ver: {"baslik":"ilan başlığı, en çok 60 karakter","metin":"4-5 kısa satır açıklama","fiyat":"${net ? "önerilen fiyat aralığı" : ""}"}` }], true);
     const r = typeof ham === "string" ? extractJsonObject(ham) : ham, metin = metinOku(r?.metin, 2000);
     if (!metin) throw new Error("boş cevap");

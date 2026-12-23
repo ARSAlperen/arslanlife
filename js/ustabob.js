@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.68.0";
-import { showToast } from "./ui.js?v=8.68.0";
-import { alisveriseEkle } from "./liste.js?v=8.68.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.69.0";
+import { showToast } from "./ui.js?v=8.69.0";
+import { alisveriseEkle } from "./liste.js?v=8.69.0";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -368,7 +368,7 @@ SADECE şu JSON formatında yanıt ver:
     if (imgB64) {
       parts.push({ inlineData: { mimeType: imgMime, data: imgB64 } });
     }
-    const raw = await callGemini(parts, true, { fast: true, maxOutputTokens: 1600 });
+    const raw = await callGemini(parts, true, { zor: true, fast: true, maxOutputTokens: 1600 });
     const parsed = extractJsonObject(raw);
     const replyText = String(parsed?.reply || raw || "").trim();
     const materials = Array.isArray(parsed?.materials) ? parsed.materials.map(x => String(x).trim()).filter(Boolean).slice(0, 12) : [];

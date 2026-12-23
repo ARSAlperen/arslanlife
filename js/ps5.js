@@ -1,8 +1,8 @@
-import { internetteAra } from "./internet.js?v=8.68.0";
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.68.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.68.0";
+import { internetteAra } from "./internet.js?v=8.69.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.69.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.69.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -236,7 +236,7 @@ export async function findPs5ReleaseDate() {
   tarihAraniyor = true;
   if (dugme) dugme.textContent = "⏳ Aranıyor...";
   try {
-    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`);
+    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`, { sorgu: `${ad} PS5 çıkış tarihi` });
     const t = /^\W*yok\b/i.test(r.metin) ? null : tarihBul(r.metin);
     if (!t) { showToast(`${ad} için kesin çıkış günü bulamadım.`, { duration: 4000 }); return; }
     const kutu = document.getElementById("ps5RelDate");
@@ -584,7 +584,7 @@ ${paceNote}
 SADECE şu JSON formatında yanıt ver:
 {"tasteSummary":"Oyuncunun kupa ve oyun geçmişine göre 1 cümlelik oyun zevki profili","games":[{"name":"Oyunun orijinal adı","genre":"Tür","hours":"~25 saat","matchReason":"Hangi oynadığı oyun(lar)a benzediği için sevecek?","why":"Neden PS5'te mutlaka oynamalı? (1-2 kısa cümle)","idealDiscount":"%40+"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true);
+    const raw = await callGemini([{ text: prompt }], true, { zor: true });
     const parsed = extractJsonObject(raw);
     const rawList = Array.isArray(parsed) ? parsed : (parsed.games || []);
     const tasteSummary = (!Array.isArray(parsed) && parsed.tasteSummary) ? String(parsed.tasteSummary) : "";

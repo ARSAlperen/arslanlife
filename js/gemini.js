@@ -1,6 +1,6 @@
-import { state } from "./state.js?v=8.68.0";
-import { fetchWithTimeout } from "./ui.js?v=8.68.0";
-import { KONU_KURALI } from "./suzgec.js?v=8.68.0";
+import { state } from "./state.js?v=8.69.0";
+import { fetchWithTimeout } from "./ui.js?v=8.69.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.69.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -139,7 +139,7 @@ async function streamGemini(model, key, body, timeoutMs, onText) {
 export async function geminiLinkOku(url) {
   const key = (state.config.geminiKey || "").trim();
   if (!key) throw new Error("NO_KEY");
-  const models = [...(await discoverAvailableModels(key, false))].filter(m => /^gemini-/.test(m)).sort((a, b) => rankGeminiModel(b) - rankGeminiModel(a)).slice(0, 3);
+  const models = [...(await discoverAvailableModels(key, false))].filter(m => /^gemini-/.test(m)).sort((a, b) => rankGeminiModel(b, true) - rankGeminiModel(a, true)).slice(0, 3);
   let son = null;
   for (const model of models.length ? models : ["gemini-2.5-flash"]) {
     try {
@@ -161,7 +161,8 @@ export async function geminiSayfadanAra(soru, istem) {
   const key = (state.config.geminiKey || "").trim(), q = encodeURIComponent(soru.slice(0, 150));
   if (!key) throw new Error("NO_KEY");
   const url = [`https://news.google.com/rss/search?q=${q}&hl=tr&gl=TR&ceid=TR:tr`, `https://tr.wikipedia.org/w/index.php?search=${q}`];
-  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)).slice(0, 2);
+  // Önce hafif modeller: ücretsiz günlük hakları büyük modellerinkinden çok daha geniş.
+  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)).sort((a, b) => rankGeminiModel(b, true) - rankGeminiModel(a, true)).slice(0, 3);
   let son = null;
   for (const model of l.length ? l : ["gemini-3.5-flash-lite"]) {
     try {
@@ -195,7 +196,7 @@ export async function geminiAra(istem) {
   if (Date.now() < aramaKapali) throw new Error(aramaNeden || "Arama kapalı");
   const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)), iki = l.filter(m => /^gemini-2\.5-flash(-lite)?$/.test(m)).sort((a, b) => b.length - a.length);
   let son = null, red = 0;
-  const sira = [...(iki.length ? iki : ["gemini-2.5-flash-lite"]), ...l.filter(m => !iki.includes(m)).slice(0, 1)];
+  const sira = [...(iki.length ? iki : ["gemini-2.5-flash-lite"]), ...l.filter(m => !iki.includes(m) && /flash-lite/.test(m)).slice(0, 1)];
   for (const model of sira) {
     try {
       const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
@@ -259,7 +260,9 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const sonMetin = parts.findLastIndex(p => p.text);
   if (sonMetin >= 0) parts[sonMetin] = { text: parts[sonMetin].text + KONU_KURALI };
 
-  const preferLite = Boolean(opts && opts.preferLite);
+  // Kolay iş hafif modele gider (günlük hakkı bol), zor iş büyük modele (hakkı az). Çağıran bir şey demezse
+  // fotoğraf okumak zordur, gerisi kolaydır. Biri dolarsa ya da bozuk cevap verirse sıradaki dener.
+  const preferLite = opts?.zor ? false : typeof opts?.preferLite === "boolean" ? opts.preferLite : !parts.some(p => p.inlineData);
   const fastMode = Boolean(opts && opts.fast);
   const maxOut = Number(opts && opts.maxOutputTokens) || 0;
   const tempOpt = (opts && typeof opts.temperature === 'number') ? opts.temperature : null;
@@ -282,14 +285,17 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   }
 
   let lastErr = null;
-  let saw404 = false;
+  let saw404 = false, ilkMetin = "";
 
   const tryModels = async (modelList) => {
     const now = Date.now();
     // Skip models currently in 429 cooldown first; fall back to them only if everything else fails
     const freshList = modelList.filter(m => (rateLimitedUntil[m] || 0) <= now);
     const ordered = freshList.length ? freshList : modelList;
-    for (const model of ordered.slice(0, 14)) {
+    const sira = ordered.slice(0, 14);
+    let bozuk = 0;
+    while (sira.length) {
+      const model = sira.shift();
       try {
         const send = async (thinking) => {
           const body = { contents: [{ parts }] };
@@ -317,12 +323,24 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
         if (r.status === 400 && thinking) ({ r, text } = await send(null));
         if (!r.ok) {
           if (r.status === 404) saw404 = true;
-          if (r.status === 429) rateLimitedUntil[model] = Date.now() + 90000;
           const errJson = await r.json().catch(() => ({}));
+          // Günlük hak bittiyse bir saat, dakikalık sınırsa bir buçuk dakika bu modele gidilmez.
+          if (r.status === 429) rateLimitedUntil[model] = Date.now() + (/PerDay/i.test(JSON.stringify(errJson)) ? 3600000 : 90000);
           const detail = errJson?.error?.message ? ` - ${errJson.error.message.slice(0, 80)}` : "";
           lastErr = new Error(`HTTP ${r.status}${detail}`);
           if (r.status === 403) break;
           continue;
+        }
+        if (text && expectJson && !onText && !bozuk && sira.length) {
+          // Hafif model JSON'u bozduysa iş bir kez büyük modele geçer; o da bozarsa çağıran karar verir.
+          try { extractJsonObject(text); } catch {
+            bozuk++;
+            ilkMetin = text;
+            lastErr = new Error("Cevap okunamadı");
+            const buyuk = sira.findIndex(m => /flash/.test(m) && !/lite/.test(m));
+            if (buyuk > 0) sira.unshift(...sira.splice(buyuk, 1));
+            continue;
+          }
         }
         if (text) return text;
       } catch (e) {
@@ -337,7 +355,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
     const fresh = await discoverAvailableModels(key, true);
     if (fresh.length) out = await tryModels(fresh);
   }
-  if (out) return out;
+  if (out || ilkMetin) return out || ilkMetin;
   throw lastErr || new Error("Gemini yanıt vermedi");
 }
 

@@ -1,16 +1,16 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.68.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.68.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
-import { showToast } from "./ui.js?v=8.68.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.68.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.68.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.68.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.68.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.68.0";
-import { internetteAra, googleBag } from "./internet.js?v=8.68.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.68.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.68.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.68.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.69.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.69.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.69.0";
+import { showToast } from "./ui.js?v=8.69.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.69.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.69.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.69.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.69.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.69.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.69.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.69.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.69.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.69.0";
 
 let mesgul = false;
 let taslak = "";
@@ -115,6 +115,8 @@ export const HER_SORU = `HER SORUYA CEVAP VER (kişinin en büyük asistanısın
 - Kişi bulduğun şeyi "takvimime ekle", "hatırlat" ya da "izleyeceğim, yaz" diye isterse az önce bulduğun ad, gün, saat, yer ve kanalı kullanarak ekle; yeniden sorma.`;
 const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "tarif_kaydet"];
 
+// Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
+const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
 async function geminiSor(metin, resim, ekran, onceki, paylasim, bulgu = null) {
   const j = ensureJarvisState(), uzun = !paylasim && uzunMu(metin), ozet = !paylasim && !PLAN.test(metin) && OZET.test(metin), plan = PLAN.test(metin) || ozet;
   const istem = `Sen JARVIS'sin: ArslanLife uygulamasını yöneten kişisel asistan. Iron Man'deki Jarvis'in doğal Türkçe hâli gibi konuş: sakin, zeki, kibar. KARAKTERİN: ${huyMetni()}
@@ -173,7 +175,7 @@ SADECE şu JSON ile cevap ver: {"yanit":"...","isler":[]${uzun ? `,"kalan":["iş
   const parcalar = [{ text: istem }];
   if (resim) parcalar.push({ inlineData: { mimeType: resim.mime, data: resim.data } });
   if (ozet) haftaKonusuldu();
-  const ham = await callGemini(parcalar, true, { fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
+  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && ZOR_SOZ.test(metin))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
   try {
     const c = extractJsonObject(ham);
     const kalan = (Array.isArray(c?.kalan) ? c.kalan : []).map(k => String(k || "").trim().slice(0, 160)).filter(Boolean).slice(0, 6);
@@ -218,12 +220,13 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     if (aranan.length) {
       durum = "İnternete bakıyorum…";
       ciz();
-      const r = await Promise.all(aranan.map(i => internetteAra(i.soru || i.metin).catch(e => ({ hata: e.message, neden: e.neden || e.message, soru: i.soru || i.metin }))));
-      const once = cevap.isler.filter(i => i?.is !== "internette_ara"), metinler = r.map((x, n) => `Soru: ${aranan[n].soru || ""}\nSonuç: ${x.metin || `ARAMA AÇILAMADI. Kişinin internetinin sorunu değildir, öyle söyleme. Bildiğin kadarını "bildiğim kadarıyla" diye söyle, güncel bilgi uydurma; Google aramasının açılmadığını tek cümleyle belirt.`}`).join("\n\n");
-      web = { metin: r.map(x => x.metin || "").filter(Boolean).join("\n").slice(0, 900), kaynak: r.flatMap(x => x.kaynak || (x.soru ? [googleBag(x.soru)] : [])).slice(0, 5), neden: r.map(x => x.neden || "").filter(Boolean).join(" | ").slice(0, 220) };
-      const bulunan = r.map(x => x.metin || "").filter(Boolean).join("\n\n");
+      const r = await Promise.all(aranan.map(i => internetteAra(i.soru || i.metin, { ham: true }).catch(e => ({ hata: e.message, neden: e.neden || e.message, soru: i.soru || i.metin }))));
+      const once = cevap.isler.filter(i => i?.is !== "internette_ara"), metinler = r.map((x, n) => `Soru: ${aranan[n].soru || ""}\nSonuç: ${x.metin || `ARAMA AÇILAMADI. Kişinin internetinin sorunu değildir, öyle söyleme. Bildiğin kadarını "bildiğim kadarıyla" diye söyle, güncel bilgi uydurma; aramanın açılmadığını tek cümleyle belirt.`}`).join("\n\n");
+      web = { metin: r.map(x => (x.ham ? "" : x.metin) || "").filter(Boolean).join("\n").slice(0, 900), kaynak: r.flatMap(x => x.kaynak || (x.soru ? [googleBag(x.soru)] : [])).slice(0, 5), neden: r.map(x => x.neden || "").filter(Boolean).join(" | ").slice(0, 220) };
+      const bulunan = r.map(x => (x.ham ? "Şu kaynakları buldum ama özetleyemedim, aşağıdan açabilirsin." : x.metin) || "").filter(Boolean).join("\n\n");
       try {
         const son = await geminiSor(icerik, resim, ekran, onceki, false, { metin: metinler, isler: once.map(i => i.is) });
+        if (son.yanit && r.some(x => x.ham)) web.metin = `${web.metin}\n${son.yanit}`.trim().slice(0, 900);
         cevap = { yanit: son.yanit || bulunan, isler: [...once, ...son.isler.filter(i => ARAMA_SONRASI.includes(i?.is))] };
       } catch (e) {
         if (!bulunan) throw e;

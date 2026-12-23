@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=8.68.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.68.0";
-import { logOlay } from "./olaylar.js?v=8.68.0";
+} from "./state.js?v=8.69.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.69.0";
+import { logOlay } from "./olaylar.js?v=8.69.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -1089,7 +1089,7 @@ SADECE geçerli bir JSON nesnesi döndür:
 {"recs":[{"title":"Kitap Adı (Türkçe baskı adı)","author":"Yazar","genre":"Tür","reason":"Zevkine neden uyuyor (2 kısa cümle, Türkçe)","fromShelf":false}]}
 4 farklı kitap öner.`;
 
-    const raw = await callGemini([{ text: prompt }], true);
+    const raw = await callGemini([{ text: prompt }], true, { zor: true });
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed?.recs) ? parsed.recs : [];
     const excludeSet = new Set([...ownedTitles, ...readTitles].map(normTitle));
