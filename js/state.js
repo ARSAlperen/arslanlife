@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.64.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.65.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.64.0 (23 Ara 18:48 — Haberler kendiliğinden tazelenir)";
+export const APP_VERSION = "8.65.0 (23 Ara 18:53 — Tarayıcı kendisi anlar, uyku kestirmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.64.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.64.0";
+} from "./state.js?v=8.65.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.65.0";
 
 let db = null;
 let authUid = "";
@@ -64,7 +64,8 @@ let uiCallbacks = {
   onSharedUpdate: () => {},
   onPersonalUpdate: () => {},
   onPartnerUpdate: () => {},
-  onScaleInbox: () => {}
+  onScaleInbox: () => {},
+  onUykuKutusu: () => {}
 };
 
 export function registerFirebaseCallbacks(cbs) {
@@ -290,7 +291,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
@@ -776,7 +777,12 @@ export async function initFirebase() {
         const scaleW = String(data.w || "").trim();
         const scaleF = String(data.f || "").trim();
         const scaleL = String(data.l || "").trim();
-        const scaleBatch = String(data.batch || "").trim();
+        const kutu = String(data.batch || "").trim(), uykuMu = /^uyku\|/i.test(kutu), scaleBatch = uykuMu ? "" : kutu;
+        // Uyku kestirmesi aynı kutuya "uyku|başlangıç|bitiş" yazar; kural dosyası yalnız bu dört alana izin verir.
+        if (uykuMu && state.meta?.sonUykuKutusu !== kutu) {
+          state.meta.sonUykuKutusu = kutu;
+          try { uiCallbacks.onUykuKutusu(kutu); } catch (e) { console.warn("onUykuKutusu error:", e); }
+        }
         if (scaleW || scaleBatch) {
           const sig = `${scaleW}|${scaleF}|${scaleL}|${scaleBatch}`;
           if (state.meta?.lastScaleInboxSig !== sig) {
@@ -947,10 +953,10 @@ export function estimateCloudDocSizes() {
   return { ortak, kisisel, sinir: 1024, enBuyukSpor: enBuyuk ? `${enBuyuk[0]} ${enBuyuk[1]} KB` : "" };
 }
 
-export function getScaleBackgroundRestUrl() {
+export function getScaleBackgroundRestUrl(alanlar = ["w", "f", "l"]) {
   const { config: cfg } = parseFirebaseConfig(state.config.firebaseRaw);
   if (!cfg || !cfg.projectId || !cfg.apiKey) return "";
   const room = getRoomCode();
   const profile = state.config.profile || "alperen";
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/profiles/${encodeURIComponent(profile)}?updateMask.fieldPaths=w&updateMask.fieldPaths=f&updateMask.fieldPaths=l&key=${encodeURIComponent(cfg.apiKey)}`;
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/profiles/${encodeURIComponent(profile)}?${alanlar.map(a => `updateMask.fieldPaths=${a}`).join("&")}&key=${encodeURIComponent(cfg.apiKey)}`;
 }

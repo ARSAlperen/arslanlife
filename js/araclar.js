@@ -1,49 +1,18 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.64.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.65.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.64.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.64.0";
-import { callGemini } from "./gemini.js?v=8.64.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.64.0";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.64.0";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.64.0";
-
-function compressPhotoToBase64(file, maxDim = 1024, quality = 0.8) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("img failed"));
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          const r = Math.min(maxDim / width, maxDim / height);
-          width = Math.round(width * r);
-          height = Math.round(height * r);
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        resolve({ base64: dataUrl.split(",")[1], mimeType: "image/jpeg" });
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+} from "./state.js?v=8.65.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.65.0";
+import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=8.65.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.65.0";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.65.0";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.65.0";
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"
-let scannerMode = "urun"; // "urun" | "secondhand" | "sozlesme"
-let scannerImageBase64 = null;
-let scannerImageMime = "image/jpeg";
-let scannerBusy = false;
-let scannerResult = "";
 
 // ================= 1. HIZLI ARAÇLAR MODAL =================
+tarayiciKur(() => { if (currentToolsTab === "tarayici" && !document.getElementById("toolsModal")?.classList.contains("hidden")) renderToolsModal(); });
 export function openToolsModal(tab = "bilgi") {
   registerIlacHooks({ onChange: renderToolsModal });
   currentToolsTab = ["bilgi", "ilac", "park", "tarayici", "cark"].includes(tab) ? tab : "bilgi";
@@ -150,7 +119,7 @@ export async function parkFotoSec(inp) {
   const f = inp?.files?.[0], id = parkId();
   if (!f) return;
   try {
-    const r = await compressPhotoToBase64(f, 900, 0.7);
+    const r = await fotografKucult(f, 900, 0.7);
     if (!parkFotoYaz(id, `data:${r.mimeType || "image/jpeg"};base64,${r.base64}`)) throw new Error("dolu");
     // Fotoğraf çekmek de park kaydıdır; konum ayrıca istenir.
     if (!parkOku(id)) saveParkingPinGPS();
@@ -161,82 +130,6 @@ export function clearParkingPin() {
   parkYaz(parkId(), null);
   renderToolsModal();
   showToast("🚗 Park kaydı temizlendi.", { type: "success" });
-}
-
-// --- Akıllı AI Tarayıcı (Ürün Danışmanı / 2. El İlan / Sözleşme Riski); dolap tarifi js/mutfak.js içinde ---
-export function setScannerMode(m) {
-  scannerMode = ["urun", "sozlesme", "secondhand"].includes(m) ? m : "urun";
-  scannerResult = "";
-  renderToolsModal();
-}
-
-export async function handleScannerPhoto(inputEl) {
-  const file = inputEl?.files?.[0];
-  if (!file) return;
-  try {
-    const res = await compressPhotoToBase64(file, 1024, 0.8);
-    scannerImageBase64 = res.base64;
-    scannerImageMime = res.mimeType || "image/jpeg";
-    renderToolsModal();
-    showToast("📸 Fotoğraf yüklendi, Analiz Et'e basabilirsin.", { type: "success" });
-  } catch {
-    showToast("Fotoğraf işlenemedi.", { type: "error" });
-  }
-}
-
-export function clearScannerPhoto() {
-  scannerImageBase64 = null;
-  renderToolsModal();
-}
-
-export async function runSmartScanner() {
-  if (scannerBusy) return;
-  if (!state.config?.geminiKey) {
-    showToast("AI Tarayıcı için Ayarlar'dan Gemini API anahtarını ekle.", { type: "error" });
-    return;
-  }
-  const textNote = (document.getElementById("scannerTextInput")?.value || "").trim();
-  if (!scannerImageBase64 && !textNote) {
-    showToast("Fotoğraf ekle veya kısa bir metin/ürün adı yaz.", { type: "error" });
-    return;
-  }
-
-  scannerBusy = true;
-  scannerResult = "⏳ Gemini analiz ediyor...";
-  renderToolsModal();
-
-  try {
-    let promptText = "";
-    if (scannerMode === "urun") {
-      promptText = `Türkçe, objektif ve tüketici dostu bir satın alma danışmanı gibi yanıt ver. ${textNote ? `Ürün / fiyat notu: "${textNote}". ` : ""}Fotoğraftaki veya yazılan ürünü değerlendir: 1) Bu fiyata değer mi? (Kısa karar), 2) Bilinen kronik sorunları veya dikkat edilecek noktalar, 3) Aynı/yakın bütçede daha iyi olabilecek 2 güçlü alternatif. Kısa ve net maddeler kullan.`;
-    } else if (scannerMode === "secondhand") {
-      promptText = `Türkçe, yüksek satış potansiyelli bir 2. el ilan asistanı gibi yanıt ver (Sahibinden / Dolap / Gardrops için). ${textNote ? `Kullanıcı notu/durum: "${textNote}". ` : ""}Fotoğraftaki ürünü tanı ve doğrudan kopyalanıp yapıştırılacak formatta şunu üret:
-📌 İLAN BAŞLIĞI: (Dikkat çekici, anahtar kelimeli, max 60 karakter)
-💰 TAHMİNİ TR 2. EL FİYAT BANDI: (Hızlı satılık – Piyasa – Temiz/Kutulu TL aralığı)
-📝 İLAN AÇIKLAMASI: (Güven veren, net, 4-5 maddelik özellik & durum açıklaması + kargo/elden teslim notu)`;
-    } else {
-      promptText = `Türkçe, sade ve dikkatli bir sözleşme/politika risk tarayıcısı gibi yanıt ver (hukuki tavsiye değil, pratik ön inceleme). ${textNote ? `Metin / bağlam: "${textNote}". ` : ""}Bu belgedeki veya metindeki tüketicinin aleyhine olabilecek en kritik 3 gizli maddeyi/riski (iptal cezası, otomatik yenileme, depozito, garanti istisnası vb.) sade Türkçe ile maddeler halinde özetle.`;
-    }
-
-    const parts = [{ text: promptText }];
-    if (scannerImageBase64) {
-      parts.push({ inlineData: { mimeType: scannerImageMime, data: scannerImageBase64 } });
-    }
-    const res = await callGemini(parts, false);
-    scannerResult = (typeof res === "string" && res.trim()) ? res.trim() : "Yanıt alınamadı.";
-  } catch (e) {
-    scannerResult = "⚠️ Analiz sırasında hata oluştu: " + (e.message || "bağlantı hatası");
-  } finally {
-    scannerBusy = false;
-    renderToolsModal();
-  }
-}
-
-export function copyScannerResult() {
-  if (!scannerResult) return;
-  navigator.clipboard?.writeText(scannerResult).then(() => {
-    showToast("📋 Sonuç kopyalandı! Sahibinden / Dolap'a yapıştırabilirsin.", { type: "success" });
-  }).catch(() => showToast("Kopyalanamadı.", { type: "error" }));
 }
 
 // --- Çark Alt Sekmeleri: Aktivite | 60 Sn Turnuva (2.1) | Fiş & Hesap Çarkı (3.9) ---
@@ -456,37 +349,7 @@ function renderToolsModal() {
       <label class="btn btn-ghost" style="width:100%;margin-top:8px;text-align:center;cursor:pointer;">📷 ${foto ? "Fotoğrafı değiştir" : "Sütunun fotoğrafını çek"}<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="parkFotoSec(this)" /></label>
       <div class="muted" style="font-size:11.5px;margin-top:6px;">Konum ve not ikinizde de görünür. Fotoğraf yalnız bu telefonda kalır.</div>`;
   } else if (currentToolsTab === "tarayici") {
-    const modeDesc = scannerMode === "urun"
-        ? "Ürün fotoğrafı veya adı + fiyatını yaz; kronik sorunu var mı, daha iyi 2 alternatif ne hemen öğren."
-        : scannerMode === "secondhand"
-          ? "Satacağın eşyanın fotoğrafını çek; Sahibinden/Dolap için başlık, açıklama ve TR 2. el fiyat bandını anında yazsın."
-          : "Kira, otel iptal politikası veya sözleşme fotoğrafı/metni at; gizli 3 riskli maddeyi yakalasın.";
-    const placeholder = scannerMode === "urun"
-        ? "Örn: Dyson V15 24.000 TL değer mi? (veya foto çek)"
-        : scannerMode === "secondhand"
-          ? "Opsiyonel durum notu (örn: kutusu var, 6 ay kullanıldı, çiziksiz)..."
-          : "Sözleşme maddesini yapıştır veya fotoğrafını çek...";
-    box.innerHTML = tabsHtml + `
-      <div class="chip-row" style="margin-bottom:8px;">
-        <div class="chip ${scannerMode === "urun" ? "active" : ""}" onclick="setScannerMode('urun')">⚖️ Ürün Danışmanı</div>
-        <div class="chip ${scannerMode === "secondhand" ? "active" : ""}" onclick="setScannerMode('secondhand')">🏷️ 2. El İlan</div>
-        <div class="chip ${scannerMode === "sozlesme" ? "active" : ""}" onclick="setScannerMode('sozlesme')">📄 Sözleşme Riski</div>
-      </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">${modeDesc}</div>
-      <div class="row" style="gap:6px;margin-bottom:8px;">
-        <label class="btn btn-sm btn-cyan" style="flex:1;text-align:center;cursor:pointer;">
-          📸 ${scannerImageBase64 ? "Fotoğraf Hazır ✓" : "Fotoğraf Çek / Seç"}
-          <input type="file" accept="image/*" style="display:none;" onchange="handleScannerPhoto(this)" />
-        </label>
-        ${scannerImageBase64 ? `<button class="btn btn-sm btn-ghost" onclick="clearScannerPhoto()">✕</button>` : ""}
-      </div>
-      <textarea id="scannerTextInput" rows="2" placeholder="${placeholder}" style="width:100%;font-size:13px;margin-bottom:8px;"></textarea>
-      <button class="btn btn-purple" style="width:100%;" ${scannerBusy ? "disabled" : ""} onclick="runSmartScanner()">
-        ${scannerBusy ? "⏳ Analiz Ediliyor..." : "✨ AI ile Analiz Et"}
-      </button>
-      ${scannerResult ? `
-        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.35);font-size:12.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(scannerResult)}</div>
-        <button class="btn btn-xs btn-cyan" style="width:100%;margin-top:6px;" onclick="copyScannerResult()">📋 Sonucu Kopyala</button>` : ""}`;
+    box.innerHTML = tabsHtml + tarayiciHtml();
   } else {
     const subBar = `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setCarkSubTab('cark')">‹ Çark</button>`;
 

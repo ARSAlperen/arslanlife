@@ -1,33 +1,33 @@
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.64.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.65.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.64.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.64.0";
+} from "./hareket.js?v=8.65.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.65.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.64.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.64.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.64.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.64.0";
-import { logOlay } from "./olaylar.js?v=8.64.0";
+} from "./state.js?v=8.65.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.65.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.65.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.65.0";
+import { logOlay } from "./olaylar.js?v=8.65.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.64.0";
+} from "./antrenor.js?v=8.65.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.64.0";
+} from "./koc.js?v=8.65.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.64.0";
+} from "./program.js?v=8.65.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.64.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.64.0";
-import { vucutUstHtml } from "./vucut.js?v=8.64.0";
+} from "./beslenme.js?v=8.65.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.65.0";
+import { vucutUstHtml } from "./vucut.js?v=8.65.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -327,6 +327,35 @@ export function recordSleepFromShortcut({ hoursRaw, minutesRaw, secondsRaw, mode
   return { ok: true, msg: `😴 Apple Sağlık uykusu kaydedildi: ${hrs} saat!` };
 }
 
+// "uyku|2026-12-23T23:40|2026-12-24T07:10": arka planda çalışan Apple Sağlık kestirmesinin yazdığı satır.
+export function uykuArkaPlandan(ham) {
+  const oku = (s) => { const m = String(s || "").match(/(\d{4})-(\d{2})-(\d{2})[T ]+(\d{1,2})[:.](\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; };
+  const [, a, b] = String(ham || "").split("|"), bas = oku(a), son = oku(b);
+  if (!bas || !son) return { ok: false, msg: "Uyku saatleri okunamadı." };
+  const saat = Math.round((son - bas) / 360000) / 10, saatYaz = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (saat < 0.5 || saat > 16 || son > Date.now() + 3600000) return { ok: false, msg: `Uyku süresi olağandışı (${saat} saat).` };
+  const sl = ensureSleepState(), gun = `${son.getFullYear()}-${String(son.getMonth() + 1).padStart(2, "0")}-${String(son.getDate()).padStart(2, "0")}`;
+  // Elle düzeltilmiş gece ezilmez.
+  if (sl.logs[gun]?.elle) return { ok: false, msg: "Bu gece elle düzeltilmiş." };
+  sl.logs[gun] = { ...(sl.logs[gun] || {}), hours: saat, bedTime: saatYaz(bas), wakeTime: saatYaz(son), auto: false, source: "Apple Sağlık" };
+  saveLocal();
+  pushPersonalToCloud();
+  return { ok: true, msg: `😴 ${String(saat).replace(".", ",")} saat uyku Apple Sağlık'tan geldi.` };
+}
+export function uykuAdresKopyala() {
+  const url = getScaleBackgroundRestUrl(["batch"]);
+  if (!url) { showToast("Önce Ayarlar'da bulut bağlantısı gerekli.", { type: "error" }); return; }
+  const elle = () => prompt("Adresi kopyala:", url);
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => showToast("Adres kopyalandı.", { type: "success" })).catch(elle); else elle();
+}
+const uykuKurulumHtml = () => `<details class="uy-kur"><summary>Apple Sağlık'tan her sabah kendisi gelsin</summary><ol>
+  <li>Kestirmeler'de yeni kestirme aç. <b>Sağlık Örneklerini Bul</b> ekle: tür Uyku, başlangıç tarihi son 14 saat, sıralama başlangıç tarihi, önce en eski, sınır 1.</li>
+  <li><b>Tarihi Biçimle</b> ekle: bulunan örneğin başlangıç tarihi, özel biçim <code>yyyy-MM-dd'T'HH:mm</code>.</li>
+  <li>Aynı ikisini bir daha ekle; bu kez bitiş tarihine göre sırala, önce en yeni, sınır 1. Bitiş tarihini aynı biçimde yaz.</li>
+  <li><b>URL İçeriğini Al</b> ekle: adres aşağıdaki, yöntem PATCH, gövde JSON. <code>fields</code> sözlük, içinde <code>batch</code> sözlük, içinde <code>stringValue</code> metin: <code>uyku|ilk tarih|ikinci tarih</code>.</li>
+  <li>Otomasyon sekmesinde sabah için bir saat seç, bu kestirmeyi "Hemen çalıştır" ile bağla. Telefon kilitliyken Sağlık okunmaz, uyandıktan sonraki bir saati seç.</li>
+  </ol><button class="btn btn-sm btn-cyan" style="width:100%;" onclick="uykuAdresKopyala()">Adresi kopyala</button></details>`;
+
 export function adjustSleepForDate(iso) {
   const sl = ensureSleepState();
   const cur = sl.logs[iso]?.hours ?? 7.5;
@@ -337,7 +366,8 @@ export function adjustSleepForDate(iso) {
   sl.logs[iso] = {
     ...(sl.logs[iso] || {}),
     hours: Math.round(num * 10) / 10,
-    auto: false
+    auto: false,
+    elle: true
   };
   saveLocal();
   pushPersonalToCloud();
@@ -1585,6 +1615,7 @@ function renderSleepCardHtml() {
         }).join("")}
       </div>
       ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
+      ${uykuKurulumHtml()}
     </details>`;
 }
 
