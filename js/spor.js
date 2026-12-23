@@ -1,33 +1,34 @@
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.65.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.66.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.66.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.65.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.65.0";
+} from "./hareket.js?v=8.66.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.66.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.65.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.65.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.65.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.65.0";
-import { logOlay } from "./olaylar.js?v=8.65.0";
+} from "./state.js?v=8.66.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.66.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.66.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.66.0";
+import { logOlay } from "./olaylar.js?v=8.66.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.65.0";
+} from "./antrenor.js?v=8.66.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.65.0";
+} from "./koc.js?v=8.66.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.65.0";
+} from "./program.js?v=8.66.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.65.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.65.0";
-import { vucutUstHtml } from "./vucut.js?v=8.65.0";
+} from "./beslenme.js?v=8.66.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.66.0";
+import { vucutUstHtml } from "./vucut.js?v=8.66.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -1571,13 +1572,13 @@ function renderVucutHtml() {
   const tabs = `<div class="tabs">${tab("vucut", "⚖️ Vücut & Uyku")}${tab("tahlil", "🩸 Tahliller")}</div>`;
   if (vucutSubTab === "tahlil") {
     registerEnabizHooks({ onChange: renderVucut });
-    return (hafifDuzen() ? tabs : `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setVucutSubTab('vucut')">‹ Vücut</button>`) + renderEnabizHtml();
+    return (hafifDuzen() ? tabs : `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setVucutSubTab('vucut')">‹ Vücut</button>`) + (ozelKapali() ? ozelKilitHtml("Tahliller") : renderEnabizHtml());
   }
   // Hafif düzenin ekranı bilerek eski hâlindedir.
   if (hafifDuzen()) return tabs + renderSleepCardHtml() + renderBodyCompositionHtml();
   const logs = getBodyNormalizedLogs(), pg = getProfileGoal(), su = detectWaterRetentionAlert(logs, false), hiz = hizDurumu(logs, pg);
   return vucutUstHtml({
-    logs, pg, uyku: getWeeklySleepStats(), bel: getLatestWaistCm(logs), tahlil: tahlilOzeti(),
+    logs, pg, uyku: getWeeklySleepStats(), bel: getLatestWaistCm(logs), tahlil: ozelKapali() ? "🔒 Kilitli" : tahlilOzeti(),
     uykuHtml: sleepCardOpen ? renderSleepCardHtml() : "",
     ekleHtml: bodyManualOpen ? `<div style="padding:4px 0 12px;">${olcumHtml()}</div>` : "",
     uyariHtml: (su ? `<div class="card" style="font-size:13px;line-height:1.45;"><b>${su.title}</b><br><span class="muted">${su.text}</span></div>` : "") + (hiz.delta ? kiloHizHtml(logs) : "")

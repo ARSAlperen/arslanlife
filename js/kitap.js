@@ -1,11 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=8.65.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.65.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.65.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.65.0";
-import { sendNtfy } from "./notify.js?v=8.65.0";
-import { logOlay } from "./olaylar.js?v=8.65.0";
+} from "./state.js?v=8.66.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.66.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.66.0";
+import { showToast, odakKoruyarak } from "./ui.js?v=8.66.0";
+import { logOlay } from "./olaylar.js?v=8.66.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -809,12 +808,6 @@ export function sendBookToPriceRadar(id) {
   saveLocal();
   pushSharedToCloud();
   showToast(`🏷️ "${b.title}" Fiyat Radarı'na eklendi!`, { type: "success", duration: 3500 });
-  sendNtfy({
-    title: "📚 Kitap Fiyat Radarına Eklendi",
-    message: `${b.title}${targetPrice > 0 ? ` • Hedef: ${targetPrice} ₺` : ""}`,
-    priority: 3,
-    tags: ["books"]
-  });
 }
 
 export function deleteBook(id) {

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.65.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.66.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.65.0 (23 Ara 18:53 — Tarayıcı kendisi anlar, uyku kestirmesi)";
+export const APP_VERSION = "8.66.0 (23 Ara 18:56 — Sessiz saatler, eşe giden haberler, tahlil ve harcama kilidi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -329,7 +329,7 @@ export const kisiselVeriVar = () => [state.spor.history, state.spor.weights, sta
 export function profileGec(p) {
   const bos = JSON.parse(JSON.stringify(DEFAULT_STATE));
   ["spor", "films", "partnerFilms", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "jarvis", "akis"].forEach(k => { state[k] = bos[k]; });
-  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy"].forEach(k => { delete state[k]; });
+  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy", "partnerSessiz", "partnerSporBas"].forEach(k => { delete state[k]; });
   Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p });
   Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "" });
   saveLocal();
@@ -342,6 +342,8 @@ export function yedekHazirla() {
   GIZLI_AYAR.forEach(k => { delete y.config[k]; });
   delete y.security;
   delete y.partnerNtfy;
+  delete y.partnerSessiz;
+  delete y.partnerSporBas;
   if (y.shared) delete y.shared.ghControlPat;
   return y;
 }

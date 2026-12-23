@@ -1,9 +1,9 @@
 // JARVIS'in belleği ve hesabı: geçmişte arama, alışkanlıklar, projeler, "ya şöyle olursa" hesapları, kişiler.
-import { ozelKapali } from "./security.js?v=8.65.0";
-import { state, todayISO } from "./state.js?v=8.65.0";
-import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.65.0";
-import { hedefOlc } from "./jarvis-beyin.js?v=8.65.0";
-import { gunEkle } from "./brifing.js?v=8.65.0";
+import { ozelKapali } from "./security.js?v=8.66.0";
+import { state, todayISO } from "./state.js?v=8.66.0";
+import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.66.0";
+import { hedefOlc } from "./jarvis-beyin.js?v=8.66.0";
+import { gunEkle } from "./brifing.js?v=8.66.0";
 
 const sadeSoz = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
@@ -28,7 +28,7 @@ function* kayitlar() {
     yield { tur: "spor", gun: h.date, ad: `${h.type || ""} ${h.title || ""}`, ek: h.durationMin ? `${h.durationMin} dk` : "" };
     for (const x of setler(h)) yield { tur: "spor", gun: h.date, ...x };
   }
-  for (const e of canli(s.expenses)) yield { tur: "harcama", gun: String(e.date || "").slice(0, 10), ad: `${e.merchant || ""} ${e.category || ""}`, ek: `${tr(Number(e.amount) || 0)} ₺`, tutar: Number(e.amount) || 0 };
+  if (!ozelKapali()) for (const e of canli(s.expenses)) yield { tur: "harcama", gun: String(e.date || "").slice(0, 10), ad: `${e.merchant || ""} ${e.category || ""}`, ek: `${tr(Number(e.amount) || 0)} ₺`, tutar: Number(e.amount) || 0 };
   for (const { g, x } of gunluk(s.alisveris)) yield { tur: "alışveriş", gun: g, ad: x.text, ek: x.done ? "alındı" : "listede" };
   for (const { g, x } of gunluk(s.gorev)) yield { tur: "görev", gun: g, ad: x.text, ek: x.done ? "bitti" : "açık" };
   for (const e of canli(s.events)) yield { tur: "etkinlik", gun: e.date, ad: `${e.title || ""} ${e.location || ""}`, ek: e.time || "" };
@@ -128,6 +128,7 @@ export function yaOlursa(a) {
     return `🔮 Ayda ${tr(aylik)} ₺ ayırırsan ${ay} ayda ${tr(var_ + aylik * ay)} ₺ olur${hedef > var_ ? `, ${tr(hedef)} ₺ için ${Math.ceil((hedef - var_) / aylik)} ay gerekir` : ""}. Faiz ve enflasyon hesapta yok.`;
   }
   if (a.tur === "harcama") {
+    if (ozelKapali()) throw new Error("Harcamalar kilitli, önce kilidi aç");
     const bas = gunEkle(bugun, -90), q = sadeSoz(a.kategori), yuzde = Math.min(100, Math.max(1, n(a.yuzde) || 100));
     const l = canli(state.shared.expenses).filter(e => e.date >= bas && e.date <= bugun), x = l.filter(e => !q || icerir(sadeSoz(`${e.category} ${e.merchant}`), q));
     const ilk = l.map(e => e.date).sort()[0], gun = ilk ? gunFark(ilk, bugun) + 1 : 0;
