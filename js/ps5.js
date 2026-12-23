@@ -1,8 +1,8 @@
-import { internetteAra } from "./internet.js?v=8.68.0";
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.68.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.68.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.68.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.68.0";
+import { internetteAra } from "./internet.js?v=8.69.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.69.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.69.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.69.0";
+import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.69.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -236,7 +236,7 @@ export async function findPs5ReleaseDate() {
   tarihAraniyor = true;
   if (dugme) dugme.textContent = "⏳ Aranıyor...";
   try {
-    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`);
+    const r = await internetteAra(`"${ad}" oyununun PlayStation 5 resmî çıkış tarihi nedir? Kesin gün açıklandıysa cevabın ilk satırına yalnız YYYY-MM-DD yaz. Kesin gün yoksa ilk satıra YOK yaz.`, { sorgu: `${ad} PS5 çıkış tarihi` });
     const t = /^\W*yok\b/i.test(r.metin) ? null : tarihBul(r.metin);
     if (!t) { showToast(`${ad} için kesin çıkış günü bulamadım.`, { duration: 4000 }); return; }
     const kutu = document.getElementById("ps5RelDate");

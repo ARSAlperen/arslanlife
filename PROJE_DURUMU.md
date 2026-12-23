@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.69.0 | 23 Ara 2026 | Claude | JARVIS her güncel soruya anında bakar: arama Gemini'den ayrıldı (Tavily), sonuç okuma hafif modelde, Ayarlar'da isteğe bağlı arama anahtarı |
 | 8.68.0 | 23 Ara 2026 | Claude | Geri dönünce ekran kaldığı yerde açılır |
 | 8.67.0 | 23 Ara 2026 | Claude | JARVIS: fikstür uygulamanın içinde, üçüncü arama yolu, arama açılmazsa neden ekranda |
 | 8.66.0 | 23 Ara 2026 | Claude | Sessiz saatler; görev, müzik oyunu, nabız ve şarkı haberleri artık eşe gider (önceden kişinin kendisine gidiyordu); özel kilit tahlil ve harcamayı da kapatır |
@@ -343,7 +344,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
 - `internet.js` `internetteAra(soru)`: önce `geminiAra` (REST `google_search`; ücretsiz katmanda yalnız 2.5 modelleri), olmazsa canlı modelin `googleSearch` aramasının yazısı. Yalnız soru gider, kişisel kayıt gitmez. Yazılı sohbette JARVIS `internette_ara` yazar, sonuç gelince ikinci kez sorulur; o turda yalnız `ARAMA_SONRASI` işleri kabul edilir. Bulgu `m.web` içinde kalır, "takvimime ekle" onu kullanır.
 - `mac.js` takımların sıradaki maçlarını `data/fikstur.json` dosyasından okur; dosyayı `scripts/fikstur.py` haber derlemesiyle birlikte günde birkaç kez yazar (ESPN, anahtarsız). Telefon ESPN'e doğrudan gitmez: ESPN bazı tarayıcıları 403 ile geri çeviriyor. Yeni takım `TAKIM` listesine ESPN numarasıyla eklenir, betik listeyi oradan okur. Sorulan ya da hafızada geçen takımın maçları JARVIS'in bilgisine hazır girer (`takimBilgisi`).
-- Arama sırası (`internet.js googleda`): Gemini REST araması, canlı modelin araması, sonra `geminiSayfadanAra` (url_context ile Google Haberler ve Vikipedi). Hepsi olmazsa `hata.neden` ekranda küçük yazıyla görünür (kod ve sınır; anahtar ve soru yazılmaz). Bazı ücretsiz anahtarlarda Google araması sınırı 0'dır.
+- Güncel her soru önce Tavily'ye gider (`internet.js tavilyAra`, telefondan doğrudan). Ayarlar'daki `tavilyKey` ücretsizdir (ayda 1.000 hak, bir soru 2 hak); yoksa ya da kabul edilmezse sınırlı anahtarsız kapı kullanılır. İki arama birleşir (son bir ay + sınırsız), her kaynak yayın tarihiyle modele verilir; Tavily'nin hazır cevabı kullanılmaz, eski etkinliği yeni gibi verebiliyor. JARVIS sonuçları kendisi okur (`ham: true`), diğer ekranlarda hafif model özetler.
+- Kişinin anahtarında 2026-12-23'te görülen: 2.5-flash 404, canlı arama 1011 kota, 3.7-flash sınırı 20. Bu yüzden Google araması yalnız yedektir.
+- Yedek arama sırası (`internet.js googleda`): Gemini REST araması, canlı modelin araması, sonra `geminiSayfadanAra` (url_context ile Google Haberler ve Vikipedi). Hepsi olmazsa `hata.neden` ekranda küçük yazıyla görünür (kod ve sınır; anahtar ve soru yazılmaz). Bazı ücretsiz anahtarlarda Google araması sınırı 0'dır.
 - "Sen kontrol et" gibi sözde `yenidenAra` cevapsız kalan son soruyu (`s.acikSoru`) yeniden arar.
 - Canlı konuşmada modelin kendi Google araması kapalıdır; `internette_ara` ayrı bir araçtır, aramayı uygulama yapar. Model "bakıyorum" deyip aracı çağırmazsa `sozBitti` devreye girer: bir kez cevabı ya da uyarıyı verir, ikinci kez Google düğmesi gösterir.
 - `canli.js` `DENE`: üçüncü değer modelin kendi araması; kurulum reddedilirse aramasız açılır.

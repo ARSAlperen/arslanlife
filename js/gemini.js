@@ -1,6 +1,6 @@
-import { state } from "./state.js?v=8.68.0";
-import { fetchWithTimeout } from "./ui.js?v=8.68.0";
-import { KONU_KURALI } from "./suzgec.js?v=8.68.0";
+import { state } from "./state.js?v=8.69.0";
+import { fetchWithTimeout } from "./ui.js?v=8.69.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.69.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -161,7 +161,8 @@ export async function geminiSayfadanAra(soru, istem) {
   const key = (state.config.geminiKey || "").trim(), q = encodeURIComponent(soru.slice(0, 150));
   if (!key) throw new Error("NO_KEY");
   const url = [`https://news.google.com/rss/search?q=${q}&hl=tr&gl=TR&ceid=TR:tr`, `https://tr.wikipedia.org/w/index.php?search=${q}`];
-  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)).slice(0, 2);
+  // Önce hafif modeller: ücretsiz günlük hakları büyük modellerinkinden çok daha geniş.
+  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)).sort((a, b) => rankGeminiModel(b, true) - rankGeminiModel(a, true)).slice(0, 3);
   let son = null;
   for (const model of l.length ? l : ["gemini-3.5-flash-lite"]) {
     try {
