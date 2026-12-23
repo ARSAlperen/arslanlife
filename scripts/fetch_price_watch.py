@@ -86,6 +86,20 @@ def uyum(aranan, baslik):
     return oran / 2 if (AKSESUAR & set(b)) - set(a) else oran
 
 
+def load_targets():
+    if DENEME:
+        return [{"id": "deneme", "name": DENEME, "url": DENEME if DENEME.startswith("http") else ""}]
+    try:
+        oda = firestore_erisim.belge_coz(firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}"))
+    except Exception as e:
+        raise SystemExit(f"Ürün listesi okunamadı: {type(e).__name__}")
+    ortak = oda.get("shared") if isinstance(oda.get("shared"), dict) else {}
+    l = ortak.get("priceWatch") or oda.get("priceWatch") or []
+    l = [it for it in l if isinstance(it, dict) and it.get("name") and not it.get("deleted")]
+    print(f"{len(l)} ürün takipte")
+    return l
+
+
 SAYFA_JS = r"""() => {
   const yazi = (e) => (e?.getAttribute?.('content') || e?.innerText || '').trim();
   const og = document.querySelector('meta[property="og:image"]')?.content || '';
