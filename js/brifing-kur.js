@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.45.0";
-import { getNtfyTopic } from "./notify.js?v=8.45.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.45.0";
-import { loadSmartHomeData } from "./ev.js?v=8.45.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.45.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.46.0";
+import { getNtfyTopic } from "./notify.js?v=8.46.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.46.0";
+import { loadSmartHomeData } from "./ev.js?v=8.46.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.46.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -17,15 +17,15 @@ const oku = () => { try { return JSON.parse(localStorage.getItem(KAYIT)) || {}; 
 const yaz = (k) => { try { localStorage.setItem(KAYIT, JSON.stringify(k)); } catch {} };
 
 export function brifingHazirla(dilim, tarih) {
-  const bugun = todayISO(), yarin = gunEkle(tarih, 1), gebe = getProfileGoal().pregnant;
+  const bugun = todayISO(), yarin = gunEkle(tarih, 1), hafif = getProfileGoal().hafif;
   let gun = null;
   if (dilim === "aksam" && tarih === bugun) {
     const biten = (state.shared.gorev?.[bugun] || []).filter(x => x && x.done && !x.deleted).length;
-    gun = { biten, protein: gebe ? 0 : Math.round(getDayNutrition(bugun).totals.protein), proteinHedef: Math.round(Number(gunHedefi().protein) || 0) };
+    gun = { biten, protein: hafif ? 0 : Math.round(getDayNutrition(bugun).totals.protein), proteinHedef: Math.round(Number(gunHedefi().protein) || 0) };
   }
   return brifingMetni({
     dilim, tarih, ad: profileDisplayName(), shared: state.shared, ev, bugun: gun, takvim: state.jarvis?.takvim,
-    hava: getForecastForDate(tarih), havaYarin: getForecastForDate(yarin), spor: gebe ? "" : sporSozu(state.spor, tarih)
+    hava: getForecastForDate(tarih), havaYarin: getForecastForDate(yarin), spor: hafif ? "" : sporSozu(state.spor, tarih)
   });
 }
 
@@ -39,10 +39,10 @@ const gonder = (b) => fetch("https://ntfy.sh/", {
 
 // Şu an sırada olması gereken her şey: brifingler, uyarılar, hatırlatmalar.
 function siraKur(simdi, kayit) {
-  const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), gebe = Boolean(getProfileGoal().pregnant);
+  const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), hafif = Boolean(getProfileGoal().hafif);
   const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...brifingHazirla(b.dilim, b.tarih) }));
   [bugun, gunEkle(bugun, 1)].forEach(tarih => {
-    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, gebe, kapali: j.uyariKapali });
+    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: j.uyariKapali });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
   return [...l, ...hatirlatmaSirasi(j.hatirlatma, profil, bugun, simdi)];

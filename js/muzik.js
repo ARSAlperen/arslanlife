@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.45.0";
-import { sendNtfy } from "./notify.js?v=8.45.0";
-import { getGunProgrami } from "./program.js?v=8.45.0";
-import { getHareketProgrami } from "./hareket.js?v=8.45.0";
-import { getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.45.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, ninniHtml, ninniListe, ninniOneriListe, ninniVar, ninniEkle } from "./dinle.js?v=8.45.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.45.0";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.46.0";
+import { sendNtfy } from "./notify.js?v=8.46.0";
+import { getGunProgrami } from "./program.js?v=8.46.0";
+import { getHareketProgrami } from "./hareket.js?v=8.46.0";
+import { getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.46.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.46.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.46.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.46.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -156,13 +156,13 @@ const HAREKET_BOLUM = {
   sakin: { ad: "🌙 Gevşeme", tarif: "gevşeme: 60-75 BPM, dingin, akustik ya da piyano" }
 };
 export function antrenmanPlani() {
-  const gebe = getProfileGoal().pregnant;
-  const p = gebe ? getHareketProgrami() : getGunProgrami();
-  const dk = Math.max(10, Number(p.dk) || (gebe ? 15 : Number(state.spor.coach?.sure) || 60));
+  const hafif = getProfileGoal().hafif;
+  const p = hafif ? getHareketProgrami() : getGunProgrami();
+  const dk = Math.max(10, Number(p.dk) || (hafif ? 15 : Number(state.spor.coach?.sure) || 60));
   const adet = Math.max(5, Math.min(25, Math.ceil(dk / 3.6)));
   const isinma = Math.max(1, Math.round(adet * 0.15)), sakin = Math.max(1, Math.round(adet * 0.1));
-  const ad = gebe ? "Hareket" : (state.spor.activeSession?.title || (p.title && p.title !== "Dinlenme" ? p.title : "Antrenman"));
-  return { gebe, dk, adet, ad, dusuk: Boolean(p.dusuk), bolum: gebe ? HAREKET_BOLUM : BOLUM, sayi: { isinma, agir: adet - isinma - sakin, sakin } };
+  const ad = hafif ? "Hareket" : (state.spor.activeSession?.title || (p.title && p.title !== "Dinlenme" ? p.title : "Antrenman"));
+  return { hafif, dk, adet, ad, dusuk: Boolean(p.dusuk), bolum: hafif ? HAREKET_BOLUM : BOLUM, sayi: { isinma, agir: adet - isinma - sakin, sakin } };
 }
 // Spor ekranındaki düğme: bugünün listesi hazırsa onu açar, değilse kurar.
 export function antrenmanListesi() {
@@ -230,15 +230,13 @@ function getTracksForMode(mode) {
   if (mode === "search") return manualSearchResults;
   if (mode === "oyun") return sonTur()?.sarkilar || [];
   if (mode === "tadim") return tadimListesi();
-  if (mode === "ninni") return ninniListe();
-  if (mode === "ninniOneri") return ninniOneriListe();
   return state.music.lastRecs;
 }
 
 function normalizeMode(m) {
   if (m === true || m === "favori") return "favori";
   if (m === "ortak") return "ortak";
-  if (["search", "oyun", "tadim", "ninni", "ninniOneri"].includes(m)) return m;
+  if (["search", "oyun", "tadim"].includes(m)) return m;
   return "kesfet";
 }
 
@@ -1172,9 +1170,9 @@ export async function generateMusicRecommendations(customScenario = "") {
     const styleDirective = getStyleDirective(selectedStyle);
     const bolumSira = ["isinma", "agir", "sakin"];
     const moodDirective = plan
-      ? `BÖLÜMLÜ LİSTE (${plan.ad}, ${plan.dk} dakika). Her şarkıya "bolum" alanı yaz; sıra isinma, agir, sakin. En az şu kadar aday ver: ${bolumSira.map(k => `${k} ${plan.sayi[k] + (k === "agir" ? 5 : 2)} (${plan.bolum[k].tarif})`).join("; ")}.${plan.dusuk ? " Bugün enerjisi düşük: ağır bölüm güçlü ama yormayan bir tonda olsun." : ""}${plan.gebe ? " Dinleyici hamile ve hafif egzersiz yapıyor: sert, agresif ve küfürlü şarkı koyma." : ` ${sporIstemi()}`}`
-      : (selectedMood === "Antrenman" && getProfileGoal().pregnant ? "Hamilelikte hafif egzersiz: neşeli, düzenli ritimli, sert olmayan şarkılar." : (MOOD_DIRECTIVES[selectedMood] || ""));
-    const gymObj = selectedMood === "Antrenman" && !getProfileGoal().pregnant ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
+      ? `BÖLÜMLÜ LİSTE (${plan.ad}, ${plan.dk} dakika). Her şarkıya "bolum" alanı yaz; sıra isinma, agir, sakin. En az şu kadar aday ver: ${bolumSira.map(k => `${k} ${plan.sayi[k] + (k === "agir" ? 5 : 2)} (${plan.bolum[k].tarif})`).join("; ")}.${plan.dusuk ? " Bugün enerjisi düşük: ağır bölüm güçlü ama yormayan bir tonda olsun." : ""}${plan.hafif ? " Dinleyici hafif egzersiz yapıyor: sert, agresif ve küfürlü şarkı koyma." : ` ${sporIstemi()}`}`
+      : (selectedMood === "Antrenman" && getProfileGoal().hafif ? "Hafif egzersiz: düzenli ritimli, yumuşak, sert olmayan şarkılar." : (MOOD_DIRECTIVES[selectedMood] || ""));
+    const gymObj = selectedMood === "Antrenman" && !getProfileGoal().hafif ? GYM_SUBTYPES.find(g => g.id === selectedGymSubtype) : null;
     const gymLine = gymObj ? `ANTRENMAN TARZ ODAĞI (${gymObj.label}): ${gymObj.desc}` : "";
     const eraLine = selectedEra && selectedEra !== "Karışık"
       ? `Dönem / Tempo (${selectedEra}): ${ERA_DIRECTIVES[selectedEra] || selectedEra}`
@@ -1766,7 +1764,6 @@ export function toggleFavoriteTrack(idx, mode = "kesfet") {
   renderMuzik();
 }
 
-export function ninniyeEkle(idx, mode = "kesfet") { ninniEkle(getTracksForMode(normalizeMode(mode))[idx]); }
 
 export function toggleCoupleTrack(idx, mode = "kesfet") {
   ensureMusicState();
@@ -1967,7 +1964,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
           const isReplacing = m === "kesfet" && replacingIdx === idx;
           const isHiddenBlind = blindMode && m === "kesfet" && !blindRevealed.has(t.id);
           const anahtar = `${m}:${t.id}`, acik = acikSarki === anahtar;
-          const bolumler = getProfileGoal().pregnant ? HAREKET_BOLUM : BOLUM;
+          const bolumler = getProfileGoal().hafif ? HAREKET_BOLUM : BOLUM;
           const baslik = m === "kesfet" && t.bolum && t.bolum !== tracks[idx - 1]?.bolum ? bolumler[t.bolum]?.ad || "" : "";
           return `${baslik ? `<div style="font-size:11.5px;font-weight:700;color:#93c5fd;padding:10px 4px 4px;">${baslik}</div>` : ""}
             <div style="padding:9px 4px;border-top:1px solid rgba(255,255,255,0.06);${isNow ? "background:rgba(236,72,153,0.1);border-radius:10px;padding-left:6px;padding-right:6px;" : ""}">
@@ -1999,7 +1996,6 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                 <a href="${escapeHtml(t.appleUrl || "#")}" target="_blank" rel="noopener" class="btn btn-xs btn-music" style="text-decoration:none;">🍎 Apple Music</a>
                 <button class="btn btn-xs ${isCouple ? "btn-rose" : "btn-ghost"}" onclick="toggleCoupleTrack(${idx},'${m}')">💑 ${isCouple ? "Ortaktan çıkar" : "Ortak listeye"}</button>
                 <button class="btn btn-xs btn-ghost" onclick="sendTrackToPartner(${idx},'${m}')">💌 Gönder</button>
-                ${ninniVar() ? `<button class="btn btn-xs btn-ghost" onclick="ninniyeEkle(${idx},'${m}')">🌙 Ninniye</button>` : ""}
                 <button class="btn btn-xs btn-ghost" onclick="generateSimilarPlaylist(${idx},'${m}')">🎯 Benzerleri</button>
                 ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" onclick="replaceMusicTrack(${idx})" ${isReplacing ? "disabled" : ""}>🔄 Değiştir</button>
                 <button class="btn btn-xs btn-ghost" onclick="dislikeMusicTrack(${idx})">👎 Önerme</button>` : ""}
@@ -2061,10 +2057,10 @@ function muzikCiz(box) {
         <summary style="font-weight:700;font-size:14px;cursor:pointer;">🎧 Başka bir şey mi istersin?</summary>
         <div style="height:10px;"></div>
         <div class="chip-row">
-          ${SECENEKLER.map(x => `<div class="chip ${secenek === x.k ? "active-rose" : ""}" style="flex-shrink:0;" onclick="secMuzik('${x.k}')">${x.icon} ${x.k === "Antrenman" && getProfileGoal().pregnant ? "Hareket" : x.label}</div>`).join("")}
+          ${SECENEKLER.map(x => `<div class="chip ${secenek === x.k ? "active-rose" : ""}" style="flex-shrink:0;" onclick="secMuzik('${x.k}')">${x.icon} ${x.k === "Antrenman" && getProfileGoal().hafif ? "Hareket" : x.label}</div>`).join("")}
         </div>
-        ${plan ? `<div style="font-size:12px;margin-bottom:8px;">${plan.gebe ? "🌸" : "🏋️"} <b>${escapeHtml(plan.ad)}</b> • ${plan.dk} dk • ısınmadan ${plan.gebe ? "gevşemeye" : "soğumaya"} ${plan.adet} şarkı</div>
-          ${plan.gebe ? "" : `<div class="chip-row">${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? "active-amber" : ""}" style="font-size:11.5px;flex-shrink:0;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}</div>`}` : ""}
+        ${plan ? `<div style="font-size:12px;margin-bottom:8px;">${plan.hafif ? "🌸" : "🏋️"} <b>${escapeHtml(plan.ad)}</b> • ${plan.dk} dk • ısınmadan ${plan.hafif ? "gevşemeye" : "soğumaya"} ${plan.adet} şarkı</div>
+          ${plan.hafif ? "" : `<div class="chip-row">${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? "active-amber" : ""}" style="font-size:11.5px;flex-shrink:0;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}</div>`}` : ""}
         <input id="musicExtraNote" value="${escapeHtml(musicNote)}" oninput="setMusicNote(this.value)" placeholder="İstersen yaz: rakı, tarantino, yağmurda sürüş" onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
           ${musicLoading ? escapeHtml(musicLoadingNote || "🎧 Liste kuruluyor...") : `🎧 Hazırla • ${uzunluk}`}
@@ -2216,7 +2212,6 @@ function muzikCiz(box) {
       </div>
 
       ${eslesmeHtml()}
-      ${ninniHtml()}
       ${renderManualSearchCard("ortak")}
 
       ${incoming.length ? `

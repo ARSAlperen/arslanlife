@@ -1,9 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.45.0";
+} from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { haberKonuMu } from "./suzgec.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.46.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -28,6 +29,8 @@ let trendingTab = "trending"; // "trending" | "vizyon"
 let trendingItems = [];
 let vizyonItems = [];
 let trendingLoading = false;
+// Önerilen listeler ortak süzgeçten geçer; kişinin kendi aramasına dokunulmaz.
+const uygun = (x) => !haberKonuMu(`${x.title || x.name || ""}. ${x.original_title || x.original_name || ""}. ${x.overview || ""}`);
 let trendingLoaded = false;
 
 // Decision Wheel / Duel state
@@ -623,7 +626,7 @@ export async function searchTMDBPerson(personId, encodedName) {
     const data = await r.json();
     const seen = new Set();
     const all = [...(data.crew || []).filter(x => x.job === "Director"), ...(data.cast || [])]
-      .filter(x => (x.media_type === "movie" || x.media_type === "tv") && x.vote_count > 40)
+      .filter(x => (x.media_type === "movie" || x.media_type === "tv") && x.vote_count > 40 && uygun(x))
       .filter(x => { if (seen.has(x.id)) return false; seen.add(x.id); return true; })
       .sort((a, b) => (b.vote_average || 0) * Math.log10((b.vote_count || 1) + 10) - (a.vote_average || 0) * Math.log10((a.vote_count || 1) + 10))
       .slice(0, 8);
@@ -1112,8 +1115,8 @@ export async function loadTrendingAndVizyon(force = false) {
       vote: (x.vote_average || 0).toFixed(1),
       overview: x.overview || ""
     });
-    trendingItems = (dT.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 10).map(x => mapItem(x, "movie"));
-    vizyonItems = (dV.results || []).slice(0, 10).map(x => mapItem(x, "movie"));
+    trendingItems = (dT.results || []).filter(x => (x.media_type === "movie" || x.media_type === "tv") && uygun(x)).slice(0, 10).map(x => mapItem(x, "movie"));
+    vizyonItems = (dV.results || []).filter(uygun).slice(0, 10).map(x => mapItem(x, "movie"));
     trendingLoaded = true;
   } catch {}
   trendingLoading = false;
@@ -1231,12 +1234,12 @@ async function loadTasteDeck() {
       const dT = await rT.json();
       tasteLoadedPages.movie = mPage;
       tasteLoadedPages.tv = tPage;
-      const rawM = (dM.results || []).map(x => ({
+      const rawM = (dM.results || []).filter(uygun).map(x => ({
         id: x.id, title: x.title || x.original_title, year: (x.release_date || "").slice(0, 4),
         media_type: "movie", poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
         vote: (x.vote_average || 0).toFixed(1), overview: x.overview || ""
       }));
-      const rawT = (dT.results || []).map(x => ({
+      const rawT = (dT.results || []).filter(uygun).map(x => ({
         id: x.id, title: x.name || x.original_name, year: (x.first_air_date || "").slice(0, 4),
         media_type: "tv", poster: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : "",
         vote: (x.vote_average || 0).toFixed(1), overview: x.overview || ""

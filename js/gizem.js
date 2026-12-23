@@ -1,13 +1,13 @@
 // Günün gizemi: her gün kısa bir olay. İpuçları iki telefona bölünür, ikiniz konuşmadan çözülmez.
 // Bulmaca tarihten hesaplanır (yenisi gizem-bulmaca.js, eskisi aşağıda). Yapay zekâ yalnız hikâyeyi yazar, mantığa karışmaz.
 // shared.gizem [{ id: tarih, updatedAt, v: 2, ikon, baslik, olay, kisiler: [10 ad], son }], shared.gizemOy [{ id: "<tarih>-<profil>", updatedAt, secim, joker }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -28,7 +28,7 @@ const HIKAYE = [
   ["🎂", "Pastadaki parmak izi", "Doğum günü pastasında tam ortada tek bir parmak izi var. Kimse kabul etmiyor.", ["Pastacı Lütfiye", "Diyetisyen Can", "Sihirbaz Mandrake", "Kayınço", "Balon satıcısı", "Fotoğrafçı"], "“Kıvamını kontrol ettim” dedi, üç kez kontrol etmiş."],
   ["🪴", "Dans eden saksı", "Sabah salondaki saksı üç metre ileride bulundu, toprağında ayak izi.", ["Gece bekçisi", "Bahçıvan Mümtaz", "Tango hocası", "Uyurgezer komşu", "Süpürge satıcısı", "Kaktüs koleksiyoncusu"], "Bitkiyle vals yapıyormuş, bitki de memnun görünüyor."],
   ["☂️", "Yağmursuz günün ıslak halısı", "Dışarıda güneş var ama antredeki halı sırılsıklam.", ["Balıkçı Temel", "Dalgıç Selma", "Çiçekçi", "Buz heykeltıraşı", "Akvaryumcu", "Sütçü İmam"], "Balığını gezmeye çıkarmış, kovayı antrede devirmiş."],
-  ["🎻", "Gece yarısı kemanı", "Saat 03.00'te apartmanda keman çaldı. Sabah herkes “ben değildim” diyor.", ["Konservatuvarlı Ece", "Sağır numarası yapan dede", "Kemancı kedi sahibi", "Doktor Nihat", "Halı yıkamacı", "Yeni taşınan"], "Bebeğe ninni provası yapıyormuş, bebeği yok."],
+  ["🎻", "Gece yarısı kemanı", "Saat 03.00'te apartmanda keman çaldı. Sabah herkes “ben değildim” diyor.", ["Konservatuvarlı Ece", "Sağır numarası yapan dede", "Kemancı kedi sahibi", "Doktor Nihat", "Halı yıkamacı", "Yeni taşınan"], "Kedisine konser veriyormuş, kedisi yok."],
   ["🍉", "Karpuz ortadan ikiye", "Buzdolabındaki karpuzun yalnız ortası oyulmuş. En tatlı yeri gitmiş.", ["Manav Hıdır", "Kaşık koleksiyoncusu", "Yaz komşusu", "Cerrah Pınar", "Halı sahacı", "Kuzen Tolga"], "Kaşık hâlâ cebinde, üstünde karpuz çekirdeği."],
   ["🛗", "Asansördeki şiir", "Asansör aynasına rujla bir şiir yazılmış. Kafiyesi berbat, cesareti büyük.", ["Şair Müştak", "Yönetici Hanım", "Kargocu", "Edebiyatçı Nur", "Berber Yaşar", "Gizli hayran"], "Şiir asansörün kendisine yazılmış, sevda çok derin."],
   ["🧿", "Kaybolan nazarlık", "Kapıdaki nazarlık gitti, yerine bir limon asılmış.", ["Limoncu", "Aktar Güldane", "Batıl inançlı kuzen", "Emlakçı", "Turşucu", "Kapıcı Rıza"], "Limon daha etkiliymiş, üstelik salataya da olur."],

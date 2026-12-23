@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali } }. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=8.45.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.45.0";
+import { state } from "./state.js?v=8.46.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.46.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -24,11 +24,10 @@ const SOZLUK = [
   ["Avrupa", "dunya", "avrupa birliği|ab |almanya|fransa|macron|ingiltere|italya|ispanya|yunanistan|brüksel|nato"], ["Çin ve Asya", "dunya", "çin|pekin|tayvan|japonya|kore|hindistan|pakistan|endonezya"], ["Göç", "dunya", "göçmen|mülteci|sığınmacı|göç "],
   ["Sinema ve dizi", "ilginc", "film|sinema|dizi|netflix|oscar|yönetmen|oyuncu|marvel"], ["Müzik", "ilginc", "müzik|şarkı|albüm|konser|spotify|grammy|besteci"], ["Kitap ve edebiyat", "ilginc", "kitap|roman|yazar|edebiyat|şair|nobel edebiyat"], ["Yemek", "ilginc", "yemek|mutfak|tarif|restoran|lezzet|kahve|çikolata|gastronomi"],
   ["Seyahat", "ilginc", "seyahat|turizm|turist|vize|tatil|otel|gezi"], ["Sanat ve müze", "ilginc", "sanat|müze|resim sergi|heykel|ressam|tablo"], ["Mimari", "ilginc", "mimar|gökdelen|katedral|saray"], ["Arkeoloji", "tarih", "arkeoloj|antik|kazı |höyük|mezar|göbeklitepe|hitit|roma imparator"],
-  ["Osmanlı tarihi", "tarih", "osmanlı|padişah|sultan |fatih sultan|sadrazam"], ["Cumhuriyet tarihi", "tarih", "atatürk|cumhuriyetin ilan|kurtuluş savaşı|çanakkale|lozan"], ["Dünya savaşları", "tarih", "dünya savaşı|nazi|hitler|normandiya|hiroşima"], ["Tarih", "tarih", "yılında bugün|yüzyıl|imparatorlu|tarihte|ortaçağ|orta çağ"],
-  ["Bebek ve gebelik", "bebek", "bebek|gebelik|hamile|emzir|yenidoğan|ebeveyn|doğum(?! günü)"]
+  ["Osmanlı tarihi", "tarih", "osmanlı|padişah|sultan |fatih sultan|sadrazam"], ["Cumhuriyet tarihi", "tarih", "atatürk|cumhuriyetin ilan|kurtuluş savaşı|çanakkale|lozan"], ["Dünya savaşları", "tarih", "dünya savaşı|nazi|hitler|normandiya|hiroşima"], ["Tarih", "tarih", "yılında bugün|yüzyıl|imparatorlu|tarihte|ortaçağ|orta çağ"]
 ].map(([ad, tur, r]) => ({ ad, tur, r: new RegExp(`(?<![\\p{L}\\d])(?:${r})`, "u") }));
 export const KONULAR = SOZLUK.map(k => k.ad);
-export const GENEL = new Set(["turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "tarih", "spor", "ilginc", "bebek", "bbc türkçe", "trt haber", "euronews türkçe", "bloomberg ht", "sciencedaily", "webrazzi", "ntv", "haber", "güncel"]);
+export const GENEL = new Set(["turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "tarih", "spor", "ilginc", "bbc türkçe", "trt haber", "euronews türkçe", "bloomberg ht", "sciencedaily", "webrazzi", "ntv", "haber", "güncel"]);
 
 export function konuAlan() { const a = akisAlan(); if (!a.konu || typeof a.konu !== "object" || Array.isArray(a.konu)) a.konu = {}; return a.konu; }
 
@@ -52,7 +51,6 @@ export function konulari(c) {
 export function uygulamaKonulari() {
   const s = state.shared || {}, canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted), out = new Map(), ekle = (k, neden, p = 1.2) => { if (k && !out.has(k)) out.set(k, { neden, p }); };
   if ((state.spor?.history || []).length > 3) ekle("Fitness", "antrenmanlarından");
-  if (s.pregnancy?.startDate) ekle("Bebek ve gebelik", "gebelik takibinden", 1);
   const f = canli(state.films), tur = {};
   f.forEach(x => (x.genres || []).forEach(g => { tur[g] = (tur[g] || 0) + 1; }));
   if (f.length > 3) ekle("Sinema ve dizi", "film listenden");
@@ -118,10 +116,9 @@ export function guvenSozu(c) {
 }
 
 // ---- günün ilk beşi: zevkten bağımsız, kaç kaynağın yazdığına ve tazeliğe göre ----
-const HASSAS = /bebek|hamile|gebe|doğum|yenidoğan/i;
 export function ilkBes(kartlar) {
   const t = Date.now(), l = [];
-  const aday = kartlar.filter(c => c.isNews && t - c.publishedAt < 30 * 3600000 && !(HASSAS.test(`${c.title} ${c.summary}`) && agirMi(c)))
+  const aday = kartlar.filter(c => c.isNews && t - c.publishedAt < 30 * 3600000)
     .map(c => ({ c, p: (Number(c.sourceCount) || 1) * 1.6 + Math.min(6, (c.parcalar || []).length) * 0.5 + (1 - (t - c.publishedAt) / (30 * 3600000)) + (bolge(c) ? 0.5 : c.category === "ekonomi" ? 0.4 : c.category === "spor" ? -0.8 : 0) })).sort((x, y) => y.p - x.p);
   for (const { c } of aday) {
     if (l.length >= 5) break;
@@ -144,7 +141,7 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
     return (p[0] || 0) + (p[1] || 0) * 0.4 + Math.log(Math.max(0.3, Number(a.weights?.[c.category]) || 1)) * 0.8;
   };
   const temel = new Map(havuz.map(c => [c.id, { i: ilgi(c), t: c.publishedAt ? Math.max(0, 1.5 - (Date.now() - c.publishedAt) / (36 * 3600000)) : 0.4 }]));
-  const deger = (c) => { const x = temel.get(c.id); return x.i * 0.5 + x.t + Math.min(3, Number(c.sourceCount) || 1) * 0.35 + (c.image ? 0.2 : -0.6) + (HASSAS.test(c.title) && agirMi(c) ? -9 : 0); };
+  const deger = (c) => { const x = temel.get(c.id); return x.i * 0.5 + x.t + Math.min(3, Number(c.sourceCount) || 1) * 0.35 + (c.image ? 0.2 : -0.6); };
   const koy = (c, y, ek = {}) => { alindi.add(c.id); yuvalar.set(c.id, { y, konu: konulari(c)[0] || "", ...ek }); out.push(c); };
   // once: kişinin bu oturumda geçtiği kartlar; ilk beşteki sıraları korunur ama yeniden dizilmezler.
   const gecti = new Set(once.map(c => c.id));

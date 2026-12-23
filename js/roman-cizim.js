@@ -1,6 +1,6 @@
-// Çizgi romanın sayfaları: pazar kapağı, yarım kare ve oğlunuzun kitabı. Yalnız SVG metni üretir; paylaşılabilsin diye biçem sınıfına yaslanmaz.
-import { escapeHtml } from "./state.js?v=8.45.0";
-import { kedi, yuz, kutuYazi, satirla, ZEMIN, ODALAR } from "./ev-cizim.js?v=8.45.0";
+// Çizgi romanın sayfaları: pazar kapağı ve yarım kare. Yalnız SVG metni üretir; paylaşılabilsin diye biçem sınıfına yaslanmaz.
+import { escapeHtml } from "./state.js?v=8.46.0";
+import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=8.46.0";
 
 const svg = (ad, ic) => `<svg class="yu-svg" viewBox="0 0 390 352" role="img" aria-label="${ad}" font-family="Inter,sans-serif">${ic}</svg>`;
 const nokta = (id, renk) => `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.2" fill="${renk}"/></pattern>`;
@@ -25,21 +25,3 @@ export function yarimCiz({ sahne, a = "", z = "", tohum = 0 }) {
 ${yuz("alperen", 78, 246, 1.35)}${yuz("zeynep", 312, 246, 1.35)}${kedi("ra-otur", 222, 340, 112)}${kedi("luna-tostum", 166, 342, 84)}
 ${kutuYazi(sahne, 10, 10, 370, 0, null)}${a ? kutuYazi(a, 12, 70, 180, 0, 84) : bos(12, "Alperen yazacak")}${z ? kutuYazi(z, 198, 70, 180, 0, 306) : bos(202, "Zeynep yazacak")}${cerceve}`);
 }
-
-const KAGIT = `<rect width="390" height="352" fill="#fdf6e3"/><path d="M22 0V352" stroke="#e7d6ac" stroke-width="2"/><rect x="5" y="5" width="380" height="342" rx="6" fill="none" stroke="#d9c08a" stroke-width="1.5"/>`;
-const yazi = (l, x, y, ara, punto, ek = "") => l.map((t, i) => `<text x="${x}" y="${y + i * ara}" font-size="${punto}" ${ek}>${escapeHtml(t)}</text>`).join("");
-const EL = `font-family="Georgia,serif" fill="#3b2a1a"`;
-export function kitapKapak({ ad, alt }) {
-  const l = satirla(ad, 18).slice(0, 2);
-  return svg("Kitabın kapağı", `<rect width="390" height="352" fill="#27407a"/><rect x="12" y="12" width="366" height="328" rx="8" fill="none" stroke="#f6d98b" stroke-width="2"/>${[[60, 60], [330, 74], [34, 118], [362, 128], [196, 40], [350, 190], [40, 180]].map(([x, y], i) => `<path d="M${x} ${y - 6}l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z" fill="#fde68a" opacity="${i % 2 ? 0.6 : 1}"/>`).join("")}
-<g text-anchor="middle">${yazi(l, 195, 118, 38, 33, `font-family="Georgia,serif" font-weight="700" fill="#fff7e0"`)}${yazi(satirla(alt, 40), 195, 118 + l.length * 38, 20, 14.5, `font-family="Georgia,serif" font-style="italic" fill="#f6d98b"`)}</g>
-<path d="M60 332Q195 296 330 332Z" fill="#f6d98b" opacity=".35"/>${kedi("luna-otur", 160, 326, 104)}${kedi("ra-otur", 232, 326, 110)}`);
-}
-// notlar: [{ kim: ad, metin }]
-export function kitapSayfa({ hafta, metin, meyve, notlar = [] }) {
-  const l = satirla(metin, 42).slice(0, 7);
-  return svg(`${hafta}. hafta`, `${KAGIT}<svg x="36" y="18" width="196" height="136" viewBox="0 0 98 68" preserveAspectRatio="xMidYMin slice">${ODALAR.bebek({ gok: "#8fd0f5", e: { hafta }, lamba: {} })}${kedi(hafta % 2 ? "luna-otur" : "ra-otur", 62, 66, 26)}</svg><rect x="36" y="18" width="196" height="136" fill="none" stroke="#8a5a34" stroke-width="4"/>
-<g text-anchor="middle"><text x="306" y="78" font-size="50">${meyve.emoji}</text><text x="306" y="112" font-size="21" font-weight="700" ${EL}>${hafta}. hafta</text><text x="306" y="133" font-size="13" ${EL}>${escapeHtml(meyve.name)} kadarım</text></g>
-${yazi(l, 36, 184, 20, 16.5, EL)}${yazi(notlar.slice(0, 2).map(n => `${n.kim}: ${n.metin}`), 36, 338 - (Math.min(2, notlar.length) - 1) * 18, 18, 12.5, `font-family="Georgia,serif" font-style="italic" fill="#8a4b1f"`)}`);
-}
-export const kitapSon = ({ baslik, metin }) => svg("Son sayfa", `${KAGIT}<g text-anchor="middle"><text x="195" y="70" font-size="27" font-weight="700" ${EL}>${escapeHtml(baslik)}</text>${yazi(satirla(metin, 40).slice(0, 5), 195, 104, 22, 16, EL)}</g>${yuz("alperen", 120, 268, 1.05)}${yuz("zeynep", 270, 268, 1.05)}${kedi("luna-tostum", 172, 344, 62)}${kedi("ra-tostum", 222, 344, 62)}`);

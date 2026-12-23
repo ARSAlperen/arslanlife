@@ -6,6 +6,10 @@ on:
     - cron: "17 8 * * *" # 11:17 TR, akşam brifingi için
     - cron: "17 17 * * *" # 20:17 TR, ertesi sabah için
   workflow_dispatch:
+    inputs:
+      yenile:
+        description: "Sıradaki bildirimleri baştan kur (evet)"
+        default: ""
 
 permissions:
   contents: read
@@ -32,4 +36,5 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          YENILE: ${{ inputs.yenile }}
         run: python3 -u scripts/jarvis_briefing.py

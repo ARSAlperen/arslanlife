@@ -1,18 +1,18 @@
 // Dergi'nin ek bölümleri: evden haberler, muhabirlik, eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi, yılın kitabı, haberi işe çevirme.
 // Ortak kayıtlar shared.akisOrtak içindedir (tur: muhabir | kapak | uydurma); fotoğraflar rooms/{oda}/radar/foto_* belgelerinde durur.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.45.0";
-import { radarOku, radarYaz } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { olaylariGetir } from "./olaylar.js?v=8.45.0";
-import { resimAc, kucult } from "./ev-esya.js?v=8.45.0";
-import { fiyatIzle } from "./ev.js?v=8.45.0";
-import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { HARITA } from "./dunya-harita.js?v=8.45.0";
-import { eskiOlaylar } from "./akis-bilgi.js?v=8.45.0";
-import { sevdikleri } from "./akis-ilgi.js?v=8.45.0";
-import * as S from "./akis-sayi.js?v=8.45.0";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.46.0";
+import { radarOku, radarYaz } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { olaylariGetir } from "./olaylar.js?v=8.46.0";
+import { resimAc, kucult } from "./ev-esya.js?v=8.46.0";
+import { fiyatIzle } from "./ev.js?v=8.46.0";
+import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=8.46.0";
+import { HARITA } from "./dunya-harita.js?v=8.46.0";
+import { eskiOlaylar } from "./akis-bilgi.js?v=8.46.0";
+import { haberKonuMu } from "./suzgec.js?v=8.46.0";
+import { sevdikleri } from "./akis-ilgi.js?v=8.46.0";
+import * as S from "./akis-sayi.js?v=8.46.0";
 
 let api = {};
 export const ekHook = (o) => { api = o; };
@@ -155,46 +155,31 @@ function uydurmaCiz() {
 
 // ---- zaman makinesi ----
 const ZAMAN = "arslanlife_akis_zaman";
-let zaman = { yil: "gecmis", mesgul: false, hata: "" };
-const gelecekTarih = () => { const d = state.shared?.pregnancy?.startDate ? new Date(`${getPregnancyProgress().dueISO}T12:00:00`) : null; if (!d || isNaN(d)) return null; d.setFullYear(d.getFullYear() + 18); return d; };
+let zaman = { mesgul: false, hata: "" };
 const zamanOku = () => { const d = oku(ZAMAN); return d?.gun === todayISO() ? d : { gun: todayISO() }; };
-export function akisZaman(yil) { zaman = { yil, mesgul: false, hata: "" }; api.ciz(); if (!zamanOku()[yil]) zamanKur(yil); }
-async function zamanKur(yil) {
+export function akisZaman() { zaman = { mesgul: false, hata: "" }; api.ciz(); if (!zamanOku().gecmis) zamanKur(); }
+async function zamanKur() {
   if (zaman.mesgul) return;
   zaman.mesgul = true; api.ciz();
   try {
-    let s = null;
-    if (yil === "gecmis") {
-      const l = await eskiOlaylar(new Date().getFullYear() - 100);
-      if (!l.length) throw new Error("kayıt yok");
-      s = { ad: "Yüz yıl öncesinin gündemi", alt: "Olaylar Vikipedi'den, bugünün tarihinde yaşandı.", l: l.map(x => ({ b: `${x.yil}: ${kisa(x.t, 90)}`, m: kisa(x.d, 320), url: x.url })) };
-      if (aiVar()) try {
-        const r = await sor(`Aşağıdaki gerçek olayları, o günlerin Türk gazetelerinin ağırbaşlı ama anlaşılır diliyle kısa haberlere çevir. Yalnız verilen bilgiyi kullan. b (en çok 9 kelime), m (2 cümle).
+    const l = (await eskiOlaylar(new Date().getFullYear() - 100)).filter(x => !haberKonuMu(`${x.t} ${x.d}`));
+    if (!l.length) throw new Error("kayıt yok");
+    const s = { ad: "Yüz yıl öncesinin gündemi", alt: "Olaylar Vikipedi'den, bugünün tarihinde yaşandı.", l: l.map(x => ({ b: `${x.yil}: ${kisa(x.t, 90)}`, m: kisa(x.d, 320), url: x.url })) };
+    if (aiVar()) try {
+      const r = await sor(`Aşağıdaki gerçek olayları, o günlerin Türk gazetelerinin ağırbaşlı ama anlaşılır diliyle kısa haberlere çevir. Yalnız verilen bilgiyi kullan. b (en çok 9 kelime), m (2 cümle).
 SADECE JSON: {"l":[{"i":0,"b":"","m":""}]}
 ${JSON.stringify(l.map((x, i) => ({ i, yil: x.yil, olay: x.t, bilgi: kisa(x.d, 500) })))}`, 1600);
-        (r?.l || []).forEach(x => { if (s.l[x?.i] && x.b && x.m) Object.assign(s.l[x.i], { b: `${l[x.i].yil}: ${kisa(x.b, 90)}`, m: kisa(x.m, 340) }); });
-      } catch (x) { console.warn("Zaman makinesi:", x); }
-    } else {
-      const d = gelecekTarih();
-      if (!aiVar()) throw new Error("anahtar");
-      const r = await sor(`${uzunTarih(d)} tarihli HAYALİ bir gazetenin ön sayfasını yaz. O gün bir çiftin oğlu 18 yaşına giriyor. Umutlu, zeki, inandırıcı ve biraz esprili bir gelecek; gerçek kişi, parti ya da şirket adı kullanma, felaket yazma.
-Beş haber: bilim, Ankara'da günlük hayat, spor, teknoloji ve sonuncusu "18 yaşına giren oğlan" haberi. b (en çok 9 kelime), m (2 cümle).
-Bugünün gündeminden esinlen: ${JSON.stringify(api.liste().filter(c => c.isNews && !S.agirMi(c)).slice(0, 8).map(c => c.title))}
-SADECE JSON: {"l":[{"b":"","m":""}]}`, 1600);
-      const l = (Array.isArray(r?.l) ? r.l : []).filter(x => x?.b && x.m).slice(0, 5);
-      if (l.length < 3) throw new Error("eksik cevap");
-      s = { ad: uzunTarih(d), alt: "Oğlunuzun 18. doğum günü. Buradaki her şey hayal.", l: l.map(x => ({ b: kisa(x.b, 100), m: kisa(x.m, 340) })) };
-    }
-    yaz(ZAMAN, { ...zamanOku(), [yil]: s });
-  } catch (x) { zaman.hata = x.message === "anahtar" ? "Gelecek sayısı için Ayarlar'a Gemini anahtarı ekle." : "Bu sayı şu an hazırlanamadı."; console.warn("Zaman makinesi:", x); }
+      (r?.l || []).forEach(x => { if (s.l[x?.i] && x.b && x.m) Object.assign(s.l[x.i], { b: `${l[x.i].yil}: ${kisa(x.b, 90)}`, m: kisa(x.m, 340) }); });
+    } catch (x) { console.warn("Zaman makinesi:", x); }
+    yaz(ZAMAN, { ...zamanOku(), gecmis: s });
+  } catch (x) { zaman.hata = "Bu sayı şu an hazırlanamadı."; console.warn("Zaman makinesi:", x); }
   zaman.mesgul = false;
   if (api.ekran?.() === "zaman") api.ciz();
 }
 function zamanCiz() {
-  const s = zamanOku()[zaman.yil], g = gelecekTarih();
-  return `<div class="ak-gazete ak-zaman ${zaman.yil}" id="akKaydir">${ust("Zaman makinesi")}
-    <div class="ak-ikili"><button class="${zaman.yil === "gecmis" ? "ak-koyu" : ""}" onclick="akisZaman('gecmis')">${new Date().getFullYear() - 100} dolayları</button>${g ? `<button class="${zaman.yil === "gelecek" ? "ak-koyu" : ""}" onclick="akisZaman('gelecek')">${g.getFullYear()}</button>` : ""}</div>
-    ${s ? `<article><small>${e(s.alt)}</small><h1>${e(s.ad)}</h1>${s.l.map(x => `<h4>${e(x.b)}</h4><p>${e(x.m)}</p>${x.url ? `<p><a href="${e(x.url)}" target="_blank" rel="noopener">Kaynağı</a></p>` : ""}`).join("")}</article>` : zaman.hata ? `${bekleSozu(zaman.hata)}<button class="ak-koyu" onclick="akisZaman('${zaman.yil}')">Yeniden dene</button>` : bekleSozu("Sayı basılıyor.")}</div>`;
+  const s = zamanOku().gecmis;
+  return `<div class="ak-gazete ak-zaman gecmis" id="akKaydir">${ust("Zaman makinesi")}
+    ${s ? `<article><small>${e(s.alt)}</small><h1>${e(s.ad)}</h1>${s.l.map(x => `<h4>${e(x.b)}</h4><p>${e(x.m)}</p>${x.url ? `<p><a href="${e(x.url)}" target="_blank" rel="noopener">Kaynağı</a></p>` : ""}`).join("")}</article>` : zaman.hata ? `${bekleSozu(zaman.hata)}<button class="ak-koyu" onclick="akisZaman()">Yeniden dene</button>` : bekleSozu("Sayı basılıyor.")}</div>`;
 }
 
 // ---- haber küresi ----
@@ -275,14 +260,13 @@ function kureKur() {
 
 // ---- yılın kitabı ----
 function kitapIc() {
-  const yil = new Date().getFullYear(), bu = (x) => new Date(x.createdAt).getFullYear() === yil, g = S.gazeteler().filter(bu).reverse(), m = S.ortak("muhabir").filter(bu).reverse(), k = S.ortak("kapak").filter(bu).reverse(), so = S.ortak("sofra").filter(bu).reverse(), sk = S.tahminSkor(), uy = uydurmaSkor(), konu = sevdikleri(6).map(x => x.ad), ark = oku("arslanlife_akis_arsiv") || [];
+  const yil = new Date().getFullYear(), bu = (x) => new Date(x.createdAt).getFullYear() === yil, m = S.ortak("muhabir").filter(bu).reverse(), k = S.ortak("kapak").filter(bu).reverse(), so = S.ortak("sofra").filter(bu).reverse(), sk = S.tahminSkor(), uy = uydurmaSkor(), konu = sevdikleri(6).map(x => x.ad), ark = oku("arslanlife_akis_arsiv") || [];
   const ay = {}; ark.filter(x => new Date(x.ts).getFullYear() === yil).reverse().forEach(x => { const a = new Date(x.ts).toLocaleDateString("tr-TR", { month: "long" }); (ay[a] ||= []).push(x); });
   m.forEach(h => { if (h.foto) fotoGetir(h.foto); });
   const bol = (ad, ic) => (ic ? `<section><h2>${ad}</h2>${ic}</section>` : "");
-  return `<header><small>Arslan ailesi</small><h1>${yil} yılının kitabı</h1><p>${[g.length && `${g.length} gazete`, m.length && `${m.length} ev haberi`, k.length && `${k.length} kapak seçimi`].filter(Boolean).join(", ") || "Bu kitap siz okudukça dolacak."}</p></header>
+  return `<header><small>Arslan ailesi</small><h1>${yil} yılının kitabı</h1><p>${[m.length && `${m.length} ev haberi`, k.length && `${k.length} kapak seçimi`].filter(Boolean).join(", ") || "Bu kitap siz okudukça dolacak."}</p></header>
     ${bol("Merak ettiklerimiz", konu.length ? `<p>${e(profileDisplayName())} bu yıl en çok bunları okudu: ${e(konu.join(", "))}.</p>` : "")}
     ${bol("Evden haberler", m.map(haberCiz).join(""))}
-    ${bol("Oğlumuza gazeteler", g.map(x => `<article><small>${uzunTarih(`${x.hafta}T12:00:00`)} haftası</small><h4>${e(x.manset)}</h4><p>${e(x.giris)}</p>${x.haberler.map(y => `<p><b>${e(y.b)}.</b> ${e(y.m)}</p>`).join("")}${Object.entries(x.notlar || {}).map(([p, n]) => `<p><i>${e(profileDisplayName(p))}: ${e(n.m)}</i></p>`).join("")}</article>`).join(""))}
     ${bol("Birbirimize seçtiğimiz kapaklar", k.map(x => `<p><b>${e(profileDisplayName(x.kim))}:</b> ${e(x.kart.title)}</p>`).join(""))}
     ${bol("Sofrada konuştuklarımız", so.slice(-30).map(x => `<p>${e(x.soru)}</p>`).join(""))}
     ${bol("Ay ay okuduklarım", Object.entries(ay).map(([a, l]) => `<h4>${a}</h4>${l.slice(0, 8).map(x => `<p>${e(x.t)}</p>`).join("")}`).join(""))}
@@ -350,6 +334,6 @@ export function ekOrta() {
 }
 export const ekKapilar = () => `<button onclick="akisGit('muhabir')"><b>Muhabir sensin</b><span>Evden haber geç</span></button>
       <button onclick="akisGit('kure')"><b>Haber küresi</b><span>Ülke ülke gündem</span></button>
-      <button onclick="akisGit('zaman');akisZaman('gecmis')"><b>Zaman makinesi</b><span>Yüz yıl önce, 18 yıl sonra</span></button>
+      <button onclick="akisGit('zaman');akisZaman()"><b>Zaman makinesi</b><span>Yüz yıl önce bugün</span></button>
       <button onclick="akisGit('yilkitap')"><b>Yılın kitabı</b><span>Biriken her şey, basılabilir</span></button>`;
 export const EK_EKRAN = { muhabir: [muhabirCiz], zaman: [zamanCiz], kure: [kureCiz, kureKur], yilkitap: [yilKitapCiz] };

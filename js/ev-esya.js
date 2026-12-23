@@ -1,31 +1,21 @@
-// Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, haftalık bebek odası, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
+// Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
 // Çizim js/ev-cizim.js içindedir; burada yalnız sayılar, paneller ve kayıtlar durur.
 // Fotoğraf: shared.cerceve [{ id, updatedAt, kim }] yalnız dizin; görüntü rooms/{oda}/radar/foto_<id> { v, k } belgesindedir (k: evdeki küçük boy).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { sehirOku } from "./sehir.js?v=8.45.0";
-import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { activePlants, getPlantAlerts } from "./bitki.js?v=8.45.0";
-import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.45.0";
-import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { BEBEK_PARCA } from "./ev-cizim.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { sehirOku } from "./sehir.js?v=8.46.0";
+import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.46.0";
+import { activePlants, getPlantAlerts } from "./bitki.js?v=8.46.0";
+import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.46.0";
+import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const kaydet = () => { saveLocal(); pushSharedToCloud(true); };
-
-// ---- bebek odası ----
-const SON_PARCA = 37;
-function bebek() {
-  if (!state.shared.pregnancy?.startDate) return { hafta: 99 };
-  const g = getPregnancyProgress(), hafta = g.remainingDays <= 0 ? 99 : g.weeks, p = BEBEK_PARCA.find(x => x[0] === hafta);
-  return { hafta, yeniParca: p && g.days < 3 ? hafta : 0, parcaAd: p && g.days < 3 ? p[1] : "", kalanParca: Math.max(0, SON_PARCA - hafta) };
-}
 
 // ---- saksı: gerçek bitkilerin en susuzu ----
 function susuz() {
@@ -169,7 +159,7 @@ export function esyaVeri() {
   const s = sehirOku(), b = susuz(), film = new Map();
   [...canli(state.films), ...canli(state.partnerFilms)].filter(f => f.status === "izledim" && f.title).sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0)).forEach(f => { if (!film.has(f.title)) film.set(f.title, { ad: f.title, afis: /^https:\/\/image\.tmdb\.org\//.test(f.poster || "") ? f.poster : "" }); });
   return {
-    ...bebek(), ...hava(), ...duvarFotosu(), spor: s.a + s.z, kitap: canli(state.shared.books).filter(k => ["alperen", "zeynep"].some(p => k[p]?.status === "read")).length, film: [...film.values()].slice(0, 3),
+    ...hava(), ...duvarFotosu(), spor: s.a + s.z, kitap: canli(state.shared.books).filter(k => ["alperen", "zeynep"].some(p => k[p]?.status === "read")).length, film: [...film.values()].slice(0, 3),
     miknatis: Object.keys(dunyaSayi()).map(bayrak), not: postaBana().length > 0, urun: urunler().length, bitki: b?.p ? { ad: b.p.name, durum: b.gec ? 2 : 1 } : activePlants().length ? { ad: "", durum: 0 } : null
   };
 }

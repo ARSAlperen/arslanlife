@@ -1,9 +1,8 @@
 // Arslan Şehri: ikinizin kayıtlarından kendiliğinden büyüyen ortak şehir. Hiçbir şey ayrıca girilmez.
 // Kişisel sayılar shared.sehir [{ id: profil, updatedAt, spor, sporSon, ogun, ogunSon, film, is }] içinde yalnız toplam olarak durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
 
 const BAKIS = "arslanlife_sehir";
 const ben = () => state.config.profile || "alperen";
@@ -28,9 +27,9 @@ export function sehirYaz() {
 export function sehirOku() {
   const a = kayit("alperen"), z = kayit("zeynep"), kitap = canli(state.shared.books), es = [a, z];
   const top = (k) => es.reduce((t, x) => t + (x[k] || 0), 0), enCok = (k) => Math.max(...es.map(x => x[k] || 0)), taze = (k, n) => es.some(x => gunOnce(x[k]) <= n);
-  const mekan = canli(state.places).filter(p => p.status === "visited").length, macera = canli(state.shared.macera).filter(m => m.durum === "bitti").length, g = state.shared.pregnancy?.startDate ? getPregnancyProgress() : null;
+  const mekan = canli(state.places).filter(p => p.status === "visited").length, macera = canli(state.shared.macera).filter(m => m.durum === "bitti").length;
   const okunan = kitap.reduce((t, b) => t + ["alperen", "zeynep"].filter(k => b[k]?.status === "read").length, 0), okuyor = kitap.some(b => ["alperen", "zeynep"].some(k => b[k]?.status === "reading"));
-  const s = { a: a.spor || 0, z: z.spor || 0, aYan: gunOnce(a.sporSon) <= 4, zYan: gunOnce(z.sporSon) <= 4, kitap: okunan, okuyor, mekan, film: enCok("film"), ogun: top("ogun"), ogunYan: taze("ogunSon", 1), is: enCok("is"), macera, bebek: g ? g.pct : null, hafta: g?.weeks };
+  const s = { a: a.spor || 0, z: z.spor || 0, aYan: gunOnce(a.sporSon) <= 4, zYan: gunOnce(z.sporSon) <= 4, kitap: okunan, okuyor, mekan, film: enCok("film"), ogun: top("ogun"), ogunYan: taze("ogunSon", 1), is: enCok("is"), macera };
   s.nufus = 2 + (s.a + s.z) * 12 + okunan * 40 + mekan * 25 + s.film * 8 + s.ogun * 3 + s.is * 2 + macera * 50;
   s.unvan = s.nufus < 200 ? "Oba" : s.nufus < 700 ? "Köy" : s.nufus < 1800 ? "Kasaba" : s.nufus < 5000 ? "Şehir" : "Başkent";
   return s;
@@ -57,10 +56,6 @@ function sahne(s) {
   // yapılan haftalık görevler: gökyüzünde balon
   o += Array.from({ length: balon }, (_, i) => `<g class="sh-balon" style="animation-delay:-${i * 2}s"><circle cx="${300 + i * 78}" cy="${42 + (i % 2) * 24}" r="12" fill="${["#f43f5e", "#f59e0b", "#22d3ee", "#a78bfa", "#34d399"][i]}"/><path d="M${295 + i * 78} ${54 + (i % 2) * 24}l2 8h6l2 -8" fill="none" stroke="#fff" stroke-width="1"/><rect x="${297 + i * 78}" y="${62 + (i % 2) * 24}" width="6" height="5" fill="#92400e"/></g>`).join("");
   o += `<rect y="${Z}" width="760" height="34" fill="#232a45"/><path d="M0 ${Z + 25}H760" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="14 12" opacity=".65"/>`;
-  if (s.bebek != null) {
-    const b = s.bebek;
-    o += `<g><rect x="8" y="${Z - 5}" width="104" height="5" rx="2" fill="#4d7c5a"/>${b >= 25 ? `<path d="M20 ${Z - 5}l8 -34l8 34M52 ${Z - 5}l8 -34l8 34M28 ${Z - 39}h32M38 ${Z - 39}v20M50 ${Z - 39}v20" stroke="#fda4af" stroke-width="2.5" fill="none"/><path d="M34 ${Z - 19}h8M46 ${Z - 19}h8" stroke="#fde047" stroke-width="3"/>` : ""}${b >= 50 ? `<path d="M78 ${Z - 5}v-28h8l20 28" stroke="#67e8f9" stroke-width="4" fill="none"/>` : ""}${b >= 75 ? `<path d="M10 ${Z - 52}q50 16 100 0" stroke="#fff" stroke-width="1" fill="none"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${18 + i * 21}" cy="${Z - 48 + (i === 2 ? 5 : i % 2 ? 4 : 0)}" r="2.6" fill="#fde047"/>`).join("")}` : ""}${b < 100 ? `<path d="M100 ${Z - 5}V${Z - 86}H58M100 ${Z - 74}l-22 -12M66 ${Z - 86}v16" stroke="#f59e0b" stroke-width="3" fill="none"/><rect class="sh-yuk" x="61" y="${Z - 70}" width="10" height="8" fill="#fbbf24"/>` : ""}<text x="58" y="${Z + 15}">Park %${b}</text></g>`;
-  }
   o += kule(126, s.a, "#1d4ed8", s.aYan, "Alperen Kulesi") + kule(206, s.z, "#be185d", s.zYan, "Zeynep Kulesi");
   // kütüphane: her kitap bir pencere
   o += `<g><path d="M282 ${Z - 78}l54 -24l54 24z" fill="#a78bfa"/><rect x="286" y="${Z - 78}" width="100" height="78" fill="#4c3d8f"/>${Array.from({ length: 20 }, (_, i) => pencere(295 + (i % 5) * 18, Z - 70 + Math.floor(i / 5) * 14, 10, 9, i < kp)).join("")}<rect x="329" y="${Z - 13}" width="14" height="13" fill="${s.okuyor ? "#fde68a" : "#1b2442"}"/><text x="336" y="${Z + 15}">Kütüphane</text></g>`;
@@ -93,7 +88,6 @@ panelEkle("sehir", () => {
     ["📚", "Kütüphane", `${s.kitap} pencere yanıyor, her kitap bir pencere`, s.okuyor, "kitap"], ["🏪", "Çarşı", `${s.mekan} dükkân, gittiğiniz her mekan bir dükkân`, s.mekan > 0, "mekan"],
     ["🎬", "Sinema", `${s.film} film gösterildi`, s.film > 0, "film"], ["🌳", "Bahçe", `${s.ogun} gün öğün yazıldı, dört günde bir ağaç`, s.ogunYan, "beslenme"],
     ["🏘️", "Evler", `${s.is} iş bitti, dört işte bir ev`, s.is > 0, "liste"], ["🎈", "Balonlar", `${s.macera} haftalık görev tamam`, s.macera > 0, "jarvis"],
-    ...(s.bebek != null ? [["🛝", "Bebek parkı", `${s.hafta}. hafta, park %${s.bebek} hazır`, true, "gebelik"]] : [])
   ];
   return { ad: `🏙️ Arslan ${s.unvan}`, ic: `<div class="muted">Nüfus ${s.nufus.toLocaleString("tr-TR")}${y ? ` • Son bakışından beri: ${y}` : ""}</div><div class="kk-sehirgez">${sahne(s)}</div>${l.map(([i, ad, alt, yan, git]) => `<div class="kk-is" ${git ? `onclick="kkTam('${git}')"` : ""}><span class="kk-ik">${i}</span><div><b>${ad}</b><small>${alt}</small></div><em class="${yan ? "" : "gecti"}">${yan ? "💡" : "🌑 Işığı sönük"}</em></div>`).join("")}` };
 });

@@ -1,38 +1,37 @@
-import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.45.0";
+import { renderEnabizHtml, registerEnabizHooks } from "./enabiz.js?v=8.46.0";
 import {
-  registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami, getHareketHafta, HAFTA_DK
-} from "./hareket.js?v=8.45.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.45.0";
+  registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
+} from "./hareket.js?v=8.46.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.46.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.45.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { logOlay } from "./olaylar.js?v=8.45.0";
+} from "./state.js?v=8.46.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.46.0";
+import { logOlay } from "./olaylar.js?v=8.46.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.45.0";
+} from "./antrenor.js?v=8.46.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.45.0";
+} from "./koc.js?v=8.46.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.45.0";
+} from "./program.js?v=8.46.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
-  getProfileGoal, getPregnancyInfo, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.45.0";
-import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.45.0";
+  getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
+} from "./beslenme.js?v=8.46.0";
+import { kiloEgim, kiloHizHtml } from "./kilo.js?v=8.46.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
-function isPregnancySportsMode() {
-  try { return !!getProfileGoal()?.pregnant; }
+function hafifDuzen() {
+  try { return !!getProfileGoal().hafif; }
   catch { return (state.config?.profile || "alperen") === "zeynep"; }
 }
 
@@ -154,7 +153,7 @@ export function getWeeklyStats() {
     if (counts[h.type] !== undefined) counts[h.type]++;
     totalMinutes += Number(h.durationMin) || (h.type === "Pilates" ? 30 : h.type === "Yuruyus" ? 30 : h.type === "Esneme" ? 10 : h.type === "Nefes" ? 5 : 40);
   });
-  if (isPregnancySportsMode()) {
+  if (hafifDuzen()) {
     const activeDays = new Set(thisWeek.map(h => h.date)).size;
     const goalTotal = 5;
     const doneTotal = Math.min(activeDays, goalTotal);
@@ -168,7 +167,7 @@ export function getWeeklyStats() {
       activeDays,
       totalMinutes,
       sessionCount: thisWeek.length,
-      isPregnancy: true,
+      hafif: true,
       start
     };
   }
@@ -177,7 +176,7 @@ export function getWeeklyStats() {
   const gymDone = counts.A + counts.B + counts.C + counts.G;
   const doneTotal = Math.min(gymDone, gymGoal) + Math.min(counts.Pilates, t.Pilates) + Math.min(counts.Voleybol, t.Voleybol);
   const goalTotal = gymGoal + t.Pilates + t.Voleybol;
-  return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, totalMinutes, isPregnancy: false, start };
+  return { counts, targets: { ...t, Gym: gymGoal }, gymDone, gymGoal, doneTotal, goalTotal, totalMinutes, hafif: false, start };
 }
 
 function ensureSleepState() {
@@ -402,50 +401,28 @@ export function applyOverloadWeight(bIdx, iIdx, nextKg) {
 
 function readProfileGoalFromModal() {
   const cur = getProfileGoal();
-  const pregnant = !!document.getElementById("tPregnant")?.checked;
-  let goalType = document.getElementById("tGoalType")?.value || cur.goalType;
-  if (pregnant) goalType = "pregnancy";
-  else if (goalType === "pregnancy") goalType = "maintain";
+  const hafif = !!document.getElementById("tHafif")?.checked;
+  const goalType = hafif ? "maintain" : (document.getElementById("tGoalType")?.value || cur.goalType);
   const targetW = parseFloat(document.getElementById("tTargetWeight")?.value);
-  const prePregKg = parseFloat(document.getElementById("tPrePregKg")?.value);
   return {
     ...cur,
     goalType,
-    pregnant,
+    hafif,
     activityLevel: document.getElementById("tActivityLevel")?.value || cur.activityLevel,
-    targetWeightKg: !pregnant && !Number.isNaN(targetW) && targetW >= 35 && targetW <= 200 ? targetW : null,
+    targetWeightKg: !hafif && !Number.isNaN(targetW) && targetW >= 35 && targetW <= 200 ? targetW : null,
     heightCm: Number(document.getElementById("tHeightCm")?.value) || cur.heightCm,
     age: Number(document.getElementById("tAge")?.value) || cur.age,
-    prePregnancyKg: !Number.isNaN(prePregKg) && prePregKg >= 35 && prePregKg <= 200 ? prePregKg : null,
     autoUpdateOnWeight: !!document.getElementById("tAutoWeight")?.checked
   };
 }
 
 export function onTargetProfileFormChange() {
-  const goalSel = document.getElementById("tGoalType");
-  const pregChk = document.getElementById("tPregnant");
-  if (goalSel && pregChk) {
-    if (document.activeElement === goalSel && goalSel.value === "pregnancy") {
-      pregChk.checked = true;
-    } else if (document.activeElement === pregChk && pregChk.checked) {
-      goalSel.value = "pregnancy";
-    } else if (document.activeElement === pregChk && !pregChk.checked && goalSel.value === "pregnancy") {
-      goalSel.value = "maintain";
-    } else if (document.activeElement === goalSel && goalSel.value !== "pregnancy") {
-      pregChk.checked = false;
-    }
-  }
   const pg = readProfileGoalFromModal();
-  const pregBox = document.getElementById("tPregnancyFields");
-  if (pregBox) pregBox.classList.toggle("hidden", !pg.pregnant);
   const twWrap = document.getElementById("tTargetWeightWrap");
-  if (twWrap) twWrap.style.opacity = pg.pregnant ? "0.45" : "1";
+  if (twWrap) twWrap.classList.toggle("hidden", pg.hafif);
+  document.getElementById("tGoalTypeWrap")?.classList.toggle("hidden", pg.hafif);
 
   const plan = calcProfileNutritionPlan(null, pg);
-  const pregHint = document.getElementById("tPregInfoHint");
-  if (pregHint && pg.pregnant) {
-    pregHint.innerHTML = `${plan.goalLabel} • Gebelikte kalori açığı uygulanmaz. Ek kalori haftaya göre kendiliğinden değişir.`;
-  }
   const preview = document.getElementById("tAutoCalcPreview");
   if (preview) {
     preview.innerHTML = `<b>Tahmini Plan (${plan.method}${plan.hasRealWeight ? ` • ${plan.kg} kg` : " • tahmini kilo"}):</b><br>`
@@ -477,7 +454,6 @@ export function openTargetsModal(initialTab = "body") {
   const q = state.spor.targets;
   const n = state.spor.nutrition.targets;
   const pg = getProfileGoal();
-  const preg = getPregnancyInfo(pg);
   const profileName = (state.config?.profile || "alperen") === "zeynep" ? "Zeynep" : "Alperen";
   const sub = document.getElementById("tProfileSubtitle");
   if (sub) sub.textContent = `👤 Aktif Profil: ${profileName} (Sadece bu profile kaydedilir)`;
@@ -493,16 +469,13 @@ export function openTargetsModal(initialTab = "body") {
   document.getElementById("tNutWater").value = n.waterMl;
 
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
-  setVal("tGoalType", pg.pregnant ? "pregnancy" : pg.goalType);
+  setVal("tGoalType", pg.goalType);
   setVal("tActivityLevel", pg.activityLevel);
   setVal("tTargetWeight", pg.targetWeightKg ?? "");
   setVal("tHeightCm", pg.heightCm);
   setVal("tAge", pg.age);
-  const haftaEl = document.getElementById("tPregWeeks");
-  if (haftaEl) { const g = getPregnancyProgress(); haftaEl.textContent = `${g.weeks}+${g.days}`; }
-  setVal("tPrePregKg", pg.prePregnancyKg ?? "");
-  const pregChk = document.getElementById("tPregnant");
-  if (pregChk) pregChk.checked = !!pg.pregnant;
+  const hafifChk = document.getElementById("tHafif");
+  if (hafifChk) hafifChk.checked = pg.hafif;
   const autoChk = document.getElementById("tAutoWeight");
   if (autoChk) autoChk.checked = !!pg.autoUpdateOnWeight;
 
@@ -1102,7 +1075,7 @@ export async function handleZeppScreenshot(event) {
 function calcBodyMacroRecommendation(latest, goal) {
   if (!latest) return null;
   const pg = getProfileGoal();
-  return calcProfileNutritionPlan(null, pg.pregnant || pg.goalType === goal ? pg : { ...pg, goalType: goal, kcalAyar: 0 });
+  return calcProfileNutritionPlan(null, pg.hafif || pg.goalType === goal ? pg : { ...pg, goalType: goal, kcalAyar: 0 });
 }
 
 export function applyBodyMacrosToNutrition() {
@@ -1112,7 +1085,7 @@ export function applyBodyMacrosToNutrition() {
     return;
   }
   const goal = getBodyMacroGoal();
-  const degisti = !pg.pregnant && pg.goalType !== goal;
+  const degisti = !pg.hafif && pg.goalType !== goal;
   // Hedef türü profile de yazılır; yoksa sonraki tartıda eski hedefe dönerdi.
   state.spor.profileGoal = { ...pg, ...(degisti ? { goalType: goal, kcalAyar: 0, kcalAyarTs: 0 } : {}), autoUpdateOnWeight: true };
   bodyMacroSecim = "";
@@ -1177,7 +1150,7 @@ function calcFFMI(lbmKg, heightCm, isFemale) {
   return { val, normVal, band, color };
 }
 
-function calcLbmRetention(logs, isPregnant) {
+function calcLbmRetention(logs, hafif) {
   const valid = logs.filter(x => x.effKg != null && x.effLbm != null);
   if (valid.length < 2) return null;
   const latest = valid[valid.length - 1];
@@ -1194,10 +1167,10 @@ function calcLbmRetention(logs, isPregnant) {
   const dLbm = Math.round((latest.effLbm - base.effLbm) * 10) / 10;
   const dFatKg = Math.round(((latest.effKg - latest.effLbm) - (base.effKg - base.effLbm)) * 10) / 10;
   let badge = "", detail = "", color = "#34d399";
-  if (isPregnant) {
-    badge = `🤰 LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg`;
+  if (hafif) {
+    badge = `LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg`;
     detail = `${spanDays} günde toplam ${dKg >= 0 ? "+" : ""}${dKg} kg • Yağsız kütle ${dLbm >= 0 ? "korunuyor/artıyor" : `${dLbm} kg`}.`;
-    color = "#f472b6";
+    color = "#38bdf8";
   } else if (dKg <= -0.2) {
     if (dLbm >= 0) {
       badge = "✨ %100+ Yağdan (Recomp)";
@@ -1222,9 +1195,8 @@ function calcLbmRetention(logs, isPregnant) {
   return { spanDays, dKg, dLbm, dFatKg, badge, detail, color };
 }
 
-function detectWaterRetentionAlert(logs, isPregnant) {
-  // Gebelikte ani artış ayrı ve dikkatli anlatılır (js/kilo.js aniArtis).
-  if (isPregnant || logs.length < 2) return null;
+function detectWaterRetentionAlert(logs, hafif) {
+  if (hafif || logs.length < 2) return null;
   const curr = logs[logs.length - 1];
   const prev = logs[logs.length - 2];
   const gapDays = Math.round((new Date(curr.date + "T12:00:00") - new Date(prev.date + "T12:00:00")) / 86400000);
@@ -1508,12 +1480,12 @@ export async function generateBodyCoachBriefing() {
   refreshBodyUi();
   try {
     const pg = getProfileGoal();
-    const pregMode = isPregnancySportsMode();
+    const hafifMi = hafifDuzen();
     const isFemale = pg.gender === "female";
     const hCm = Number(pg.heightCm) || (isFemale ? 165 : 178);
     const latest = logs[logs.length - 1];
     const ffmi = calcFFMI(latest.effLbm, hCm, isFemale);
-    const ret = calcLbmRetention(logs, pregMode);
+    const ret = calcLbmRetention(logs, hafifMi);
     const waist = getLatestWaistCm(logs);
     const whtr = waist ? (waist.val / hCm).toFixed(2) : null;
     const macroRec = calcBodyMacroRecommendation(latest, getBodyMacroGoal());
@@ -1521,12 +1493,12 @@ export async function generateBodyCoachBriefing() {
     const slStats = getWeeklySleepStats();
     const wkStats = getWeeklyStats();
     const last14 = logs.slice(-14).map(x => `${x.date}: ${x.effKg}kg${x.fatPct != null ? `, %${x.fatPct} yağ` : ""}${x.effLbm != null ? `, ${x.effLbm}kg LBM` : ""}`).join(" | ");
-    const persona = pregMode
-      ? "Sen Fzt. Dre — gebelik fizyoterapisi ve prenatal sağlık koçusun. Asla kalori açığı veya zayıflama önerme; sağlıklı gebelik takibi, protein/hidrasyon, ödem ve güvenli hareket (yürüyüş, prenatal pilates/yoga, esneme, nefes — yüzme hariç) odaklı konuş. Ev tartısının yağ, kas ve LBM değerleri gebelikte güvenilir değildir; bunlara dayanarak yorum yapma."
+    const persona = hafifMi
+      ? "Sen Fzt. Dre — sakin konuşan bir fizyoterapistsin. Kalori açığı, kilo hedefi ya da zayıflama önerme; dinlenme, düzenli öğün, su, uyku ve hafif hareket (yürüyüş, pilates/yoga, esneme, nefes; yüzme hariç) odaklı konuş. Yağ, kas ve LBM değerlerine dayanarak yorum yapma, baskı kurma."
       : "Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (voleybol yok, chest-supported row yok).";
 
     const prompt = `${persona}
-Profil: ${profileDisplayName()} (${isFemale ? "Kadın" : "Erkek"}, ${hCm} cm${pregMode ? ", Gebelik aktif" : ""}).
+Profil: ${profileDisplayName()} (${isFemale ? "Kadın" : "Erkek"}, ${hCm} cm${hafifMi ? ", hafif düzen" : ""}).
 Son ölçümler (14 gün): ${last14}
 Güncel: ${latest.effKg} kg, Yağ %${latest.fatPct ?? "?"}, LBM ${latest.effLbm ?? "?"} kg, FFMI ${ffmi ? `${ffmi.val} (${ffmi.band})` : "?"}, Visseral ${latest.visceral ?? "?"}, Bel/Boy ${whtr ?? "?"}.
 LBM Koruma: ${ret ? `${ret.badge} (${ret.detail})` : "yeni başlıyor"}.
@@ -1606,7 +1578,7 @@ function renderSleepCardHtml() {
 function renderBodyCompositionHtml() {
   const allLogs = getBodyNormalizedLogs();
   const pg = getProfileGoal();
-  const pregMode = isPregnancySportsMode();
+  const hafifMi = hafifDuzen();
   const isFemale = pg.gender === "female";
   const heightCm = Number(pg.heightCm) || (isFemale ? 165 : 178);
 
@@ -1624,13 +1596,13 @@ function renderBodyCompositionHtml() {
   const ffmi = latest ? calcFFMI(latest.effLbm, heightCm, isFemale) : null;
   const waist = getLatestWaistCm(allLogs);
   const whtr = waist ? Math.round((waist.val / heightCm) * 100) / 100 : null;
-  const whtrColor = !whtr ? "#94a3b8" : (pregMode ? "#f472b6" : (whtr < 0.50 ? "#34d399" : (whtr < 0.58 ? "#fbbf24" : "#f43f5e")));
-  const whtrLbl = !whtr ? "—" : (pregMode ? `${waist.val} cm` : (whtr < 0.50 ? "İdeal" : (whtr < 0.58 ? "Dikkat" : "Yüksek")));
+  const whtrColor = !whtr ? "#94a3b8" : (hafifMi ? "#f472b6" : (whtr < 0.50 ? "#34d399" : (whtr < 0.58 ? "#fbbf24" : "#f43f5e")));
+  const whtrLbl = !whtr ? "—" : (hafifMi ? `${waist.val} cm` : (whtr < 0.50 ? "İdeal" : (whtr < 0.58 ? "Dikkat" : "Yüksek")));
   const viscVal = latest?.visceral;
   const viscColor = viscVal == null ? "#94a3b8" : (viscVal <= 9 ? "#34d399" : (viscVal <= 14 ? "#fbbf24" : "#f43f5e"));
 
-  const retention = calcLbmRetention(allLogs, pregMode);
-  const waterAlert = detectWaterRetentionAlert(allLogs, pregMode);
+  const retention = calcLbmRetention(allLogs, hafifMi);
+  const waterAlert = detectWaterRetentionAlert(allLogs, hafifMi);
   const wow = calcWeekOverWeekBody(allLogs);
   const bodyMacroGoal = getBodyMacroGoal();
   const macroRec = calcBodyMacroRecommendation(latest, bodyMacroGoal);
@@ -1643,7 +1615,7 @@ function renderBodyCompositionHtml() {
     if (curr === null || curr === undefined || old === null || old === undefined) return "";
     const d = Math.round((curr - old) * 10) / 10;
     if (d === 0) return `<span class="muted">±0</span>`;
-    const isGood = pregMode ? true : (invertGood ? d < 0 : d > 0);
+    const isGood = hafifMi ? true : (invertGood ? d < 0 : d > 0);
     return `<span style="color:${isGood ? "#34d399" : "#fbbf24"};">${d > 0 ? "+" : ""}${d}${unit}</span>`;
   };
 
@@ -1729,7 +1701,7 @@ function renderBodyCompositionHtml() {
           </div>
         </div>
 
-        ${pregMode ? `<div class="muted" style="font-size:11px;">Yağ, kas ve FFMI değerleri gebelikte artan su yüzünden yaklaşıktır; hedeflerin yalnız kilona göre hesaplanır.</div>` : ""}
+        ${hafifMi ? `<div class="muted" style="font-size:11px;">Yağ, kas ve FFMI değerleri yaklaşıktır.</div>` : ""}
         ${waterAlert ? `
           <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:11.5px;line-height:1.45;">
             <b style="color:#7dd3fc;">${waterAlert.title}</b><br>
@@ -1784,7 +1756,7 @@ function renderBodyCompositionHtml() {
 
     <div class="card" style="border-color:rgba(167,139,250,0.35);">
       <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:700;font-size:13.5px;">${pregMode ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
+        <div style="font-weight:700;font-size:13.5px;">${hafifMi ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
         <button class="btn btn-xs btn-purple" onclick="generateBodyCoachBriefing()" ${bodyBriefingBusy ? "disabled" : ""}>${bodyBriefingBusy ? "⏳ Analiz..." : "✨ Analiz Al"}</button>
       </div>
       ${bodyBriefingText ? `
@@ -1835,13 +1807,13 @@ function renderBodyCompositionHtml() {
       </div>` : ""}
 
     ${macroRec ? `
-      <div class="card" style="border-color:${macroRec.pregnant ? "rgba(244,63,94,0.4)" : "rgba(16,185,129,0.35)"};">
+      <div class="card" style="border-color:rgba(16,185,129,0.35);">
         <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13.5px;">${macroRec.pregnant ? "🤰 Gebelik Beslenme & LBM Hedefi" : "🥩 Adaptive TDEE & LBM Makro Hedefi"}</div>
+          <div style="font-weight:700;font-size:13.5px;">${macroRec.hafif ? "🥗 Günlük beslenme" : "🥩 Adaptive TDEE & LBM Makro Hedefi"}</div>
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Profil</button>
         </div>
-        ${macroRec.pregnant ? `
-          <div class="badge" style="background:rgba(244,63,94,0.16);color:#fda4af;border:1px solid rgba(244,63,94,0.35);margin-bottom:8px;">${macroRec.pregInfo.label}</div>
+        ${macroRec.hafif ? `
+          <div class="badge" style="margin-bottom:8px;">${macroRec.goalLabel}</div>
         ` : `
           <div class="chip-row" style="margin-bottom:8px;">
             <div class="chip ${bodyMacroGoal === "cut" ? "active-rose" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('cut')">🔥 Yağ Yakım</div>
@@ -1849,7 +1821,7 @@ function renderBodyCompositionHtml() {
             <div class="chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
           </div>
         `}
-        <div class="section-box ${macroRec.pregnant ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
+        <div class="section-box ${macroRec.hafif ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
           ${adTdee.ready ? `
             🔥 <b>Gerçek Yakım (Adaptive TDEE): ${adTdee.adaptive} kcal/gün</b>
             <span class="muted">(${adTdee.nutCount} günlük beslenme ort. ${adTdee.avgKcal} kcal • formülden ${adTdee.diffVsFormula >= 0 ? "+" : ""}${adTdee.diffVsFormula} kcal)</span>
@@ -1858,8 +1830,8 @@ function renderBodyCompositionHtml() {
           `}
         </div>
         <div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:8px;">
-          ${latest?.effLbm && !macroRec.pregnant ? `🧬 <b>LBM Bazlı Protein:</b> 7 gün ort. → <b>${macroRec.protein}g/gün</b> (${(bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
-          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready && !macroRec.pregnant ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
+          ${latest?.effLbm && !macroRec.hafif ? `🧬 <b>LBM Bazlı Protein:</b> 7 gün ort. → <b>${macroRec.protein}g/gün</b> (${(bodyMacroGoal === "cut" ? "2.1 g/kg LBM" : "1.9 g/kg LBM")})<br>` : ""}
+          BMR (${macroRec.method}): <b>${macroRec.bmr}</b> • TDEE: <b>${adTdee.ready && !macroRec.hafif ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
           Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g P</b> • <b>${macroRec.carbs}g K</b> • <b>${macroRec.fat}g Y</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
         <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
@@ -1873,7 +1845,7 @@ function renderBodyCompositionHtml() {
             <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">${escapeHtml(r.name)}</span>
             <b style="color:#34d399;">${r.ratio}× BW</b>
           </div>`).join("") : `
-          <div class="muted" style="font-size:11px;line-height:1.45;">${pregMode ? "Ağırlık seansı eklendikçe güç/kilo oranı burada hesaplanır; şu an prenatal hareket takibi aktif." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (× BW) burada görünür."}</div>`}
+          <div class="muted" style="font-size:11px;line-height:1.45;">${hafifMi ? "Şu an hafif hareket düzeni açık." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (× BW) burada görünür."}</div>`}
       </div>
       <div class="card" style="margin-bottom:0;">
         <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">😴 Uyku × Tartı Etkisi</div>
@@ -2136,13 +2108,13 @@ export function quickLogActivity(type) {
   renderSpor();
 }
 
-export function quickLogPregnancyActivity(type, mins = 20) {
+export function hafifKaydet(type, mins = 20) {
   const m = Math.max(5, Math.min(180, Number(mins) || 20));
   const labelMap = {
     Yuruyus: `🚶‍♀️ Yürüyüş (${m} dk)`,
-    Pilates: `🧘‍♀️ Hamile Pilatesi / Yoga (${m} dk)`,
+    Pilates: `🧘‍♀️ Pilates / Yoga (${m} dk)`,
     Esneme: `💆‍♀️ Bel-Sırt & Bacak Esneme (${m} dk)`,
-    Nefes: `🫁 Nefes & Pelvik Taban (${m} dk)`
+    Nefes: `🫁 Nefes (${m} dk)`
   };
   const title = labelMap[type] || `✨ Hafif Hareket (${m} dk)`;
   state.spor.history.unshift({
@@ -2151,18 +2123,18 @@ export function quickLogPregnancyActivity(type, mins = 20) {
     type: type || "Yuruyus",
     title,
     durationMin: m,
-    pregnancySafe: true,
+    hafif: true,
     blocks: []
   });
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
   renderSpor();
-  showToast(`✅ ${title} kaydedildi!`, { type: "success" });
+  showToast(`✅ ${title} kaydedildi.`, { type: "success" });
 }
 
 // id "gun" günün programıdır, diğerleri hazır rutinlerdir.
-export function startPregnancyRoutine(id) {
+export function hafifBasla(id) {
   if (state.spor.activeSession && !confirm("Devam eden bir rutin var. Yenisini başlatmak istiyor musun?")) return;
   if (!(id === "gun" ? programSeansi() : hazirSeans(id))) return;
   saveLocal();
@@ -2172,7 +2144,7 @@ export function startPregnancyRoutine(id) {
   window.scrollTo(0, 0);
 }
 
-export function finishPregnancyRoutine() {
+export function hafifBitir() {
   const kayit = seansKaydi();
   if (kayit) state.spor.history.unshift(kayit);
   state.spor.activeSession = null;
@@ -2898,15 +2870,15 @@ export function renderSpor() {
 }
 
 function renderSporInner(box) {
-  const pregMode = isPregnancySportsMode();
+  const hafifMi = hafifDuzen();
   const hocaTabBtn = document.getElementById("sporTab-hoca");
-  if (hocaTabBtn) hocaTabBtn.textContent = pregMode ? "🩺 Fzt. Dre" : "🏆 Koç";
+  if (hocaTabBtn) hocaTabBtn.textContent = hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç";
   // Antrenman sürerken Bugün sekmesi antrenman ekranıdır.
   const tab = currentSporTab === "ozet" && state.spor.activeSession ? "aktif" : currentSporTab;
 
   if (tab === "ozet") {
     const ws = getWeeklyStats();
-    if (pregMode) {
+    if (hafifMi) {
       box.innerHTML = renderHareketOzet();
       return;
     }
@@ -2957,8 +2929,8 @@ function renderSporInner(box) {
       </div>`;
   } else if (tab === "aktif") {
     const sess = state.spor.activeSession;
-    if (pregMode) {
-      box.innerHTML = sess?.isPregnancyRoutine ? renderHareketSeans(sess) : renderHareketOzet();
+    if (hafifMi) {
+      box.innerHTML = sess?.hafifRutin ? renderHareketSeans(sess) : renderHareketOzet();
       return;
     }
     const prevRecords = getAllExerciseRecords();
@@ -3017,7 +2989,7 @@ function renderSporInner(box) {
       box.innerHTML = subBar + renderHistoryHtml();
       return;
     }
-    if (pregMode) {
+    if (hafifMi) {
       const hm = renderHeatmap84();
       const ws = getWeeklyStats();
       const weights = getUnifiedWeights();
@@ -3038,10 +3010,10 @@ function renderSporInner(box) {
         </div>
 
         <div class="card">
-          <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">📊 Bu Hafta</div><span class="muted" style="font-size:12px;">Geçen hafta ${getHareketHafta(1).dk} dk</span></div>
+          <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">📊 Bu Hafta</div></div>
           <div class="grid-4" style="gap:6px;">
-            <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}/5</div></div>
-            <div class="macro-box"><div class="macro-lbl">Dakika</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0}/${HAFTA_DK}</div></div>
+            <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}</div></div>
+            <div class="macro-box"><div class="macro-lbl">Dakika</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Yürüyüş</div><div class="macro-val" style="color:#38bdf8;">${ws.counts.Yuruyus || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Pilates/Esn.</div><div class="macro-val" style="color:#c4b5fd;">${(ws.counts.Pilates || 0) + (ws.counts.Esneme || 0) + (ws.counts.Nefes || 0)}</div></div>
           </div>
@@ -3150,7 +3122,7 @@ function renderSporInner(box) {
           </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
       </div>`;
   } else {
-    box.innerHTML = renderSporCoachTabHtml(pregMode);
+    box.innerHTML = renderSporCoachTabHtml(hafifMi);
   }
 }
 
@@ -3167,7 +3139,7 @@ function renderHistoryHtml() {
       details = lines.join("");
     }
     const vol = h.volumeKg || calcSessionVolume(h.blocks);
-    const icon = h.pregnancySafe ? "" : h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
+    const icon = h.hafif || h.pregnancySafe ? "" : h.type === "Pilates" ? "🧘" : h.type === "Voleybol" ? "🏐" : "🏋️";
     return `
       <div class="card">
         <div class="row">
@@ -3204,7 +3176,7 @@ function formatCoachHtml(text) {
   return safe;
 }
 
-function buildSporCoachContext(pregMode) {
+function buildSporCoachContext(hafifMi) {
   const today = todayISO();
   const ws = getWeeklyStats();
   const nut = getDayNutrition(today);
@@ -3229,25 +3201,14 @@ function buildSporCoachContext(pregMode) {
 
   const phase = getPhase();
   const stalled = getPlateau().stalled;
-  if (pregMode) {
-    const pInfo = getPregnancyProgress();
-    const pregData = state.shared?.pregnancy || {};
-    const belirtiler = (x) => [(x?.tags || []).join(", "), x?.note].filter(Boolean).join(" - ");
-    const todaySymp = belirtiler(pregData.symptoms?.[today]);
-    const recentSymps = Object.entries(pregData.symptoms || {})
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .slice(0, 5)
-      .map(([d, x]) => belirtiler(x) ? `${d}: ${belirtiler(x)}` : "")
-      .filter(Boolean).join(" | ");
+  if (hafifMi) {
     return [
-      `PROFİL: Zeynep — Gebelik Fizyoterapisi & Güvenli Hareket Koçluğu${pInfo ? ` (${pInfo.weeks}+${pInfo.days} hafta, ${pInfo.trimester || 2}. Trimester, 37. hafta planlı sezaryene ${pInfo.remainingDays} gün)` : ""}`,
-      `KESİN KISITLAR: Yüzme YOK (yapmıyor). Sadece güvenli yürüyüş, hamile pilatesi/yoga, gebelik fizyoterapisi (bel/sakroiliak/pubis rahatlatma, postür, diastasis recti koruması, ödem/dolaşım, pelvik taban Kegel & gevşeme, diyafram nefesi).`,
+      `PROFİL: ${profileDisplayName()}, hafif hareket ve genel iyilik hali. Performans, kilo ve haftalık hedef yok.`,
+      `KISITLAR: Yüzme yok (yapmıyor). Kısa yürüyüş, pilates/yoga, esneme, postür, gevşeme ve diyafram nefesi. Ağır yük ve yüksek tempo önerme.`,
       hareketBaglami(),
       latestWeight ? `SON KİLO: ${latestWeight} kg.` : "",
       `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Su ${nutTotals.waterMl}/${targets.waterMl} ml.`,
       sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
-      todaySymp ? `BUGÜNKÜ BELİRTİLER: ${todaySymp}` : "",
-      recentSymps ? `SON BELİRTİ GEÇMİŞİ: ${recentSymps}` : "",
       `SON HAREKET KAYITLARI:\n${recentWorkouts}`
     ].filter(Boolean).join("\n");
   }
@@ -3268,14 +3229,13 @@ function buildSporCoachContext(pregMode) {
   ].filter(Boolean).join("\n");
 }
 
-function getCoachQuicks(pregMode) {
-  return pregMode ? [
-    { label: "💆‍♀️ Bel / Kalça / Pubis", q: "Bel, sırt veya kalça-pubis bölgemdeki gerginliği azaltmak için gebelik fizyoterapisi açısından hangi güvenli hareketleri nasıl yapayım?" },
-    { label: "🦵 Şişlik & Kramp", q: "Bacaklarda şişlik (ödem) ve gece krampı için dolaşımı rahatlatan güvenli fizyoterapi egzersizleri neler?" },
-    { label: "🫁 Pelvik Taban & Nefes", q: "Gebelik haftama göre pelvik taban (Kegel + gevşeme) ve diyafram nefesini nasıl doğru çalışayım?" },
-    { label: "🛏️ Uyku & Diastasis", q: "Karın kası ayrılmasını (diastasis recti) önlemek için yataktan kalkma, oturma postürü ve uyku yastığı yerleşimi nasıl olmalı?" },
-    { label: "🚶‍♀️ Bugün kaç dk yürüyeyim?", q: "Bu haftaki hareket, uyku ve beslenme verime göre bugün kaç dakika nasıl bir yürüyüş veya pilates yapayım?" },
-    { label: "🥗 Beslenme & Su", q: "Bugünkü kalori, protein ve su tüketimime göre akşama kadar neye dikkat edeyim?" }
+function getCoachQuicks(hafifMi) {
+  return hafifMi ? [
+    { label: "💆‍♀️ Bel ve sırt", q: "Bel ve sırtımdaki gerginliği azaltmak için hangi hafif hareketleri nasıl yapayım?" },
+    { label: "🦵 Bacaklar", q: "Yorgun bacakları rahatlatan birkaç kolay hareket gösterir misin?" },
+    { label: "🫁 Nefes", q: "Sakinleşmek için diyafram nefesini adım adım nasıl yapayım?" },
+    { label: "🛏️ Uyku", q: "Akşam gevşemek ve daha rahat uyumak için kısa bir rutin önerir misin?" },
+    { label: "🚶‍♀️ Kısa yürüyüş", q: "Bugün kendimi yormadan ne kadar, nasıl yürüyeyim?" }
   ] : [
     { label: "📋 Bugün ne yapayım?", q: "Son antrenmanlarıma, uykuma ve kas yorgunluğuma göre bugün ne yapmalıyım? Dinlenmeli miyim?" },
     { label: "📊 Haftamı değerlendir", q: "Bu haftaki antrenman, set, protein ve uyku verime bak: en iyi giden şey ne, düzeltmem gereken tek şey ne?" },
@@ -3286,9 +3246,9 @@ function getCoachQuicks(pregMode) {
   ];
 }
 
-function renderSporCoachTabHtml(pregMode) {
+function renderSporCoachTabHtml(hafifMi) {
   const chat = ensureCoachChatArray();
-  const quicks = getCoachQuicks(pregMode);
+  const quicks = getCoachQuicks(hafifMi);
 
   const msgsHtml = chat.length ? chat.map(m => {
     const isUser = m.role === "user";
@@ -3298,18 +3258,18 @@ function renderSporCoachTabHtml(pregMode) {
         <div style="max-width:88%;padding:10px 12px;border-radius:14px;${isUser
           ? "background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-bottom-right-radius:4px;"
           : "background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.2);color:#f1f5f9;border-bottom-left-radius:4px;"}">
-          ${!isUser ? `<div style="font-size:10.5px;font-weight:700;color:#fbbf24;margin-bottom:4px;">${pregMode ? "🩺 Fzt. Dre • Gebelik Fizyoterapisti" : "🏆 Koç Jr • BB & Hipertrofi Hocası"}</div>` : ""}
+          ${!isUser ? `<div style="font-size:10.5px;font-weight:700;color:#fbbf24;margin-bottom:4px;">${hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç Jr • BB & Hipertrofi Hocası"}</div>` : ""}
           <div style="font-size:13px;line-height:1.5;">${formatCoachHtml(m.text)}</div>
           ${timeStr ? `<div style="font-size:10px;opacity:0.6;text-align:right;margin-top:4px;">${timeStr}</div>` : ""}
         </div>
       </div>`;
   }).join("") : `
     <div style="text-align:center;padding:18px 10px;">
-      <div style="font-size:28px;margin-bottom:6px;">${pregMode ? "🩺" : "🏆"}</div>
-      <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">${pregMode ? "Fzt. Dre Hazır" : "Koç Jr Hazır"}</div>
+      <div style="font-size:28px;margin-bottom:6px;">${hafifMi ? "🩺" : "🏆"}</div>
+      <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">${hafifMi ? "Fzt. Dre Hazır" : "Koç Jr Hazır"}</div>
       <div class="muted" style="font-size:12px;line-height:1.45;">
-        ${pregMode
-          ? "Gebelik haftanı, belirtilerini, hareket, uyku ve beslenme verini canlı görür. Bel/kalça ağrısı, ödem, pelvik taban, postür, diastasis koruması veya günlük yürüyüş için istediğin an sor."
+        ${hafifMi
+          ? "Bel ve sırt gerginliği, gevşeme, nefes ya da kısa bir yürüyüş için istediğin an sor."
           : "Antrenman geçmişini, kaldırdığın kiloları, beslenmeni ve uykunu canlı okur. Salonda anlık hareket değişimi, plato çözümü veya program revizyonu için istediğin an yaz."}
       </div>
     </div>`;
@@ -3318,7 +3278,7 @@ function renderSporCoachTabHtml(pregMode) {
     <div class="card" style="background:linear-gradient(135deg,rgba(99,102,241,0.14),rgba(245,158,11,0.08));border-color:rgba(129,140,248,0.3);">
       <div class="row">
         <div>
-          <div class="badge amber">${pregMode ? "🩺 Fzt. Dre • Gebelik Fizyoterapisi" : "🏆 Koç Jr • Ödüllü BB Hocası"}</div>
+          <div class="badge amber">${hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç Jr • Ödüllü BB Hocası"}</div>
           <div class="muted" style="font-size:11.5px;margin-top:4px;">Antrenman, beslenme, uyku ve vücut verilerinle canlı konuşur</div>
         </div>
         ${chat.length ? `<button class="btn btn-xs btn-ghost" onclick="clearSporCoachChat()">🗑️ Temizle</button>` : ""}
@@ -3330,12 +3290,12 @@ function renderSporCoachTabHtml(pregMode) {
 
     <div class="card" id="sporCoachMessages" style="max-height:52vh;overflow-y:auto;padding:12px;">
       ${msgsHtml}
-      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;"><span id="sporCoachStream">${sporCoachDraft ? formatCoachHtml(sporCoachDraft) : `⏳ ${pregMode ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...`}</span></div>` : ""}
+      ${sporCoachBusy ? `<div style="padding:10px 12px;border-radius:12px;background:rgba(139,92,246,0.14);border:1px solid rgba(139,92,246,0.3);font-size:12.5px;color:#ddd6fe;"><span id="sporCoachStream">${sporCoachDraft ? formatCoachHtml(sporCoachDraft) : `⏳ ${hafifMi ? "Fzt. Dre" : "Koç Jr"} verilerini inceliyor...`}</span></div>` : ""}
     </div>
 
     <div class="card" style="padding:10px;">
       <div class="row" style="gap:8px;align-items:center;">
-        <input id="sporCoachInput" placeholder="${pregMode ? "Fzt. Dre'ye sor: bel ağrısı, ödem, pelvik taban..." : "Koç Jr'a sor: örn. Incline 32.5 kg takıldı..."}" style="flex:1;margin:0;" ${sporCoachBusy ? "disabled" : ""} onkeydown="if(event.key==='Enter')sendSporCoachMessage()" />
+        <input id="sporCoachInput" placeholder="${hafifMi ? "Fzt. Dre'ye sor: bel ağrısı, esneme, nefes..." : "Koç Jr'a sor: örn. Incline 32.5 kg takıldı..."}" style="flex:1;margin:0;" ${sporCoachBusy ? "disabled" : ""} onkeydown="if(event.key==='Enter')sendSporCoachMessage()" />
         <button class="btn btn-sm btn-purple" ${sporCoachBusy ? "disabled" : ""} onclick="sendSporCoachMessage()">${sporCoachBusy ? "..." : "Sor"}</button>
       </div>
     </div>
@@ -3343,7 +3303,7 @@ function renderSporCoachTabHtml(pregMode) {
 }
 
 export function askSporCoachQuick(idx) {
-  const q = getCoachQuicks(isPregnancySportsMode())[idx]?.q;
+  const q = getCoachQuicks(hafifDuzen())[idx]?.q;
   if (q) sendSporCoachMessage(q);
 }
 
@@ -3363,7 +3323,7 @@ export async function sendSporCoachMessage(prefillText) {
   if (!text) return;
   if (inp && prefillText === undefined) inp.value = "";
 
-  const pregMode = isPregnancySportsMode();
+  const hafifMi = hafifDuzen();
   const chat = ensureCoachChatArray();
   const question = { id: Date.now(), role: "user", text, ts: Date.now() };
   const recentTurns = chat.slice(-6).map(m => `${m.role === "user" ? "KULLANICI" : "HOCA"}: ${m.text}`).join("\n");
@@ -3387,12 +3347,12 @@ export async function sendSporCoachMessage(prefillText) {
     if (list.length > 30) state.spor.coachChat = list.slice(-30);
     kocCevapYaz(`<div class="muted">${escapeHtml(text)}</div>${formatCoachHtml(replyText)}`);
   };
-  const live = !pregMode && isKocActive();
+  const live = !hafifMi && isKocActive();
 
   try {
-    const ctx = buildSporCoachContext(pregMode);
-    const systemRole = pregMode
-      ? `Sen Fzt. Dre — kadın sağlığı ve gebelik fizyoterapisi (pelvik taban rehabilitasyonu, bel/sakroiliak/pubis ağrısı yönetimi, postür, diyafram nefesi, diastasis recti koruması, ödem/dolaşım egzersizleri, 37. hafta planlı sezaryen öncesi/sonrası güvenli mobilizasyon) ile hamilelikte güvenli hareket konusunda uzman bir fizyoterapist ve koçsun. Zeynep ile sıcak, güven veren, net ve adım adım uygulanabilir Türkçe konuş. Yüzme ASLA önerme; sırtüstü uzun yatış, karın içi basıncı artıran crunch/mekik ve nefes tutma (Valsalva) gibi riskli hareketlerden kaçın. Kırmızı bayrak belirtilerinde (kanama, su gelmesi, şiddetli/ani ağrı, baş dönmesi, düzenli kasılma) veya yeni bir ağrıda mutlaka kadın doğum doktoruna / fizyoterapistine danışmasını kısaca hatırlat.`
+    const ctx = buildSporCoachContext(hafifMi);
+    const systemRole = hafifMi
+      ? `Sen Fzt. Dre, sakin ve güven veren bir fizyoterapistsin. ${profileDisplayName()} ile sıcak, kısa ve adım adım uygulanabilir Türkçe konuş. Hafif hareket, esneme, postür, nefes ve gevşeme öner; hedef, tempo ve kilo baskısı kurma, dinlenmeyi de iyi bir seçenek say. Yüzme, ağır yük, mekik ve nefes tutma önerme. Ağrı, baş dönmesi, nefes darlığı ya da kendini kötü hissettiren herhangi bir belirti yazılırsa hareketi bırakmasını ve doktorunu aramasını kısaca söyle.`
       : `Sen Koç Jr, bilim tabanlı ve salon pratiği güçlü bir hipertrofi hocasısın. Alperen ile samimi, doğrudan ve net Türkçe konuş.
 KURALLAR:
 - İlk cümle karardır: ne yapacağını kg, set, tekrar veya dakika olarak söyle. Sonra tek cümlelik neden. Giriş, övgü ve soru tekrarı yok.
@@ -3405,7 +3365,7 @@ KURALLAR:
 - ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over / serbest barbell Row önerme.
 - Keskin ağrı, uyuşma, göğüs ağrısı veya baş dönmesinde seti bıraktır ve doktora yönlendir; teşhis koyma.`;
 
-    const length = pregMode
+    const length = hafifMi
       ? "HOCA OLARAK YANITLA (en fazla 180 kelime, net maddeler veya kısa paragraflar, bold için ** kullanabilirsin):"
       : (live ? "Şu an iki set arasında, telefona bakıp dönecek. EN FAZLA 40 KELİME, 2-3 kısa cümle. Kararı ** ile kalın yaz:"
         : "HOCA OLARAK YANITLA (en fazla 110 kelime, en çok 4 kısa madde, kararı ** ile kalın yaz):");
@@ -3448,7 +3408,7 @@ registerKocHooks({
     if (sporCoachBusy) showToast("Koç hâlâ önceki soruna bakıyor.");
     else sendSporCoachMessage(text);
   },
-  isPassive: isPregnancySportsMode
+  isPassive: hafifDuzen
 });
 
 registerHareketHooks({

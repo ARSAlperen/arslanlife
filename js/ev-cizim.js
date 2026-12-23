@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=8.45.0";
-import { KEDI_POZ } from "./kedi-poz.js?v=8.45.0";
+import { escapeHtml } from "./state.js?v=8.46.0";
+import { KEDI_POZ } from "./kedi-poz.js?v=8.46.0";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.45.0`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.46.0`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 export function kedi(p, cx, alt, h, { ters = 0, uyku = 0, sinif = "" } = {}) {
   const { h: boy, l } = KEDI_POZ[p], k = h / boy;
@@ -19,58 +19,29 @@ function bas(kim) {
   return kadin ? `<path d="M-9 -40 Q-10 -53 0 -53 Q10 -53 9 -40 L11 -28 H5 V-38 H-5 V-28 H-11Z" fill="${s}"/><circle cy="-39" r="8" fill="${ten}"/><path d="M-8 -41 Q-6 -49 2 -48 Q8 -47 8 -40 Q2 -44 -8 -41Z" fill="${s}"/>${GOZLUK}<path d="M-2.5 -35.5Q0 -33.5 2.5 -35.5" stroke="#b4545a" stroke-width="1.2" fill="none"/>`
     : `<circle cy="-39" r="8" fill="${ten}"/><path d="M-8.5 -40 Q-9 -50 0 -49.5 Q9 -50 8.5 -40 Q6 -45 0 -44.5 Q-6 -45 -8.5 -40Z" fill="${s}"/><path d="M-7.8 -38 Q-7 -29.5 0 -29.5 Q7 -29.5 7.8 -38 Q4 -35.5 0 -35.5 Q-4 -35.5 -7.8 -38Z" fill="${s}"/>${GOZLUK}`;
 }
-export function kisi(kim, x, y, poz = "", hamile = 0) {
+export function kisi(kim, x, y, poz = "") {
   const { g, ten } = GORUNUM[kim], kol = poz === "halter"
     ? `<g class="yu-halter"><path d="M-7 -28 L-14 -44 M7 -28 L14 -44" stroke="${ten}" stroke-width="4" stroke-linecap="round"/><path d="M-26 -47H26" stroke="#dbe3f5" stroke-width="2.5"/><path d="M-24.5 -57V-37M24.5 -57V-37" stroke="#f43f5e" stroke-width="5" stroke-linecap="round"/></g>`
     : `<path d="M-7 -27 L-11 -14 M7 -27 L11 -14" stroke="${g}" stroke-width="4" stroke-linecap="round"/>`;
-  return `<g transform="translate(${x} ${y})"><g class="yu-salin"><path d="M-5 0V-14H5V0H1V-10H-1V0Z" fill="#26304f"/><path d="M-8 -12 Q-9 -31 0 -31 Q9 -31 8 -12Z" fill="${g}"/>${bas(kim)}${hamile ? `<path d="M1 -14 Q15 -15 9 -25 Q6 -28 2 -27Z" fill="${g}" stroke="#d97ba7" stroke-width=".7"/>` : ""}${kol}</g></g>`;
+  return `<g transform="translate(${x} ${y})"><g class="yu-salin"><path d="M-5 0V-14H5V0H1V-10H-1V0Z" fill="#26304f"/><path d="M-8 -12 Q-9 -31 0 -31 Q9 -31 8 -12Z" fill="${g}"/>${bas(kim)}${kol}</g></g>`;
 }
 // Yatakta: yalnız baş, gövde yorganın altında
 const yatan = (kim, x, y) => `<g class="yu-yer" transform="translate(${x} ${y}) rotate(-78) translate(0 39) scale(.9)">${bas(kim)}</g>`;
 
 // ---- odalar: 98 x 72 yerel ölçü ----
-export const ODA = { bebek: [41, 178], yatak: [146, 178], calisma: [251, 178], mutfak: [41, 260], salon: [146, 260], spor: [251, 260], cati: [60, 82, 270, 84] };
+export const ODA = { okuma: [41, 178], yatak: [146, 178], calisma: [251, 178], mutfak: [41, 260], salon: [146, 260], spor: [251, 260], cati: [60, 82, 270, 84] };
 const zemin = (r, y = 60) => `<rect y="${y}" width="98" height="${72 - y}" fill="${r}"/><path d="M0 ${y + 4}H98M0 ${y + 8}H98" stroke="#000" stroke-width=".4" opacity=".18"/>`;
 const pencere = (x, y, gok) => `<rect x="${x - 1.5}" y="${y - 1.5}" width="23" height="23" rx="1.5" fill="#fff"/><rect x="${x}" y="${y}" width="20" height="20" fill="${gok}"/><path d="M${x + 10} ${y}v20M${x} ${y + 10}h20" stroke="#fff" stroke-width="1.4"/>`;
 const avize = (x, h) => `<path d="M${x} 0V${h}" stroke="#4b3a2c" stroke-width=".8"/><path d="M${x - 7} ${h + 6}L${x - 3.5} ${h}H${x + 3.5}L${x + 7} ${h + 6}Z" fill="#fff3cf"/>`;
 const isik = (x, y) => `<path d="M${x - 6} ${y}L${x - 34} 72H${x + 34}L${x + 6} ${y}Z" fill="url(#yuIsik)"/>`;
-const BESIK_ON = `<path d="M24 43H74L69 62H29Z" fill="#fffaf0"/><path d="M24 43H74" stroke="#d9a566" stroke-width="3" stroke-linecap="round"/><path d="M34 45l2 16M43 45l1 16M53 45v16M62 45l-1 16" stroke="#e6d3b3" stroke-width="1.6"/><path d="M22 65 Q49 74 76 65" fill="none" stroke="#c98d4d" stroke-width="3" stroke-linecap="round"/>`;
 const TEZGAH_ON = `<rect x="3" y="45" width="66" height="22" fill="#2f7567"/><path d="M25 45V67M47 45V67" stroke="#245a50"/><path d="M12 51h5M33 51h5M55 51h5" stroke="#d7c08a" stroke-width="1.4"/><rect x="1" y="42" width="70" height="4" rx="1" fill="#f6ead6"/>`;
 const KOLTUK_ON = `<rect x="14" y="52" width="70" height="13" rx="4" fill="#b14655"/><rect x="8" y="42" width="11" height="24" rx="5" fill="#933a47"/><rect x="79" y="42" width="11" height="24" rx="5" fill="#933a47"/><path d="M49 53V64" stroke="#933a47" stroke-width=".8"/>`;
 const MASA_ON = `<path d="M44 45H95" stroke="#8a5426" stroke-width="4.5" stroke-linecap="round"/><path d="M50 47V67M89 47V67" stroke="#74441d" stroke-width="3"/>`;
 const YORGAN = `<path d="M34 46 Q56 38 88 46 V62 H34Z" fill="#d9c7f7"/><path d="M34 46 Q56 38 88 46" fill="none" stroke="#fff" stroke-width="3"/><path d="M48 50q10 -4 18 0M58 56q10 -4 20 0" stroke="#b9a2e6" stroke-width="1" fill="none"/>`;
 // ---- emekle dolan eşyalar (js/ev-esya.js sayıları verir) ----
 const dokunus = (is, x, y, w, h, ad) => `<rect role="button" aria-label="${ad}" onclick="event.stopPropagation();${is}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`;
-// Bebek odası: her gebelik haftası bir parça, 37. haftada tamam. [hafta, ad, çizim]; sıra arkadan öne doğrudur.
-export const BEBEK_PARCA = [
-  [13, "duvara yıldızlar", `<g fill="#fff" opacity=".6"><circle cx="12" cy="14" r="1.3"/><circle cx="28" cy="20" r="1.3"/><circle cx="68" cy="8" r="1.3"/><circle cx="72" cy="36" r="1.3"/><circle cx="88" cy="42" r="1.3"/><circle cx="10" cy="40" r="1.3"/></g>`],
-  [24, "bayrak süsleri", `<path d="M0 2Q36 9 72 2" fill="none" stroke="#fff" stroke-width=".7"/><path d="M6 3l6 1-3 5ZM30 5.3h6l-3 5ZM58 4.2l6-1-2 5.5Z" fill="#fb923c"/><path d="M18 4.6l6 .6-3 5ZM44 5.3l6-.4-3 5Z" fill="#fff7d6"/>`],
-  [28, "bulut çıkartması", `<g fill="#fff" opacity=".9"><ellipse cx="66" cy="33" rx="7" ry="2.6"/><circle cx="64" cy="31" r="3"/><circle cx="68" cy="30.5" r="3.6"/></g>`],
-  [29, "sıcak hava balonu", `<path d="M25 24a5.5 5.5 0 1 1 11 0Q34 29 32 31H29Q27 29 25 24Z" fill="#f97316"/><path d="M30.5 18.5Q27 24 30 31M30.5 18.5Q34 24 31 31" stroke="#fff" stroke-width=".9" fill="none"/><rect x="29" y="33" width="3" height="2.6" fill="#8a5426"/>`],
-  [34, "boy cetveli", `<rect x="94" y="32" width="4" height="30" fill="#fde047"/><path d="M94 36h2M94 40h3M94 44h2M94 48h3M94 52h2M94 56h3" stroke="#92400e" stroke-width=".7"/>`],
-  [19, "perde", `<path d="M70 5H98" stroke="#8a5426" stroke-width="1.4"/><path d="M71 6H79Q79 18 73 30H71ZM97 6H89Q89 18 95 30H97Z" fill="#5b8fd6"/><path d="M74 6Q75 16 72 28M94 6Q93 16 96 28" stroke="#fff" stroke-width=".6" opacity=".6" fill="none"/>`],
-  [20, "duvar rafı", `<path d="M2 26H24" stroke="#c98d4d" stroke-width="2.2" stroke-linecap="round"/>`],
-  [21, "ilk kitapları", `<path d="M5 25V17M8 25V18M11 25V16" stroke-width="2.4" stroke="#e11d48"/><path d="M8 25V18" stroke-width="2.4" stroke="#2563eb"/>`],
-  [22, "oyuncak roket", `<path d="M19 10Q23 14 22 22H16Q15 14 19 10Z" fill="#fff"/><path d="M16 19L13.5 25H16.5ZM22 19L24.5 25H21.5Z" fill="#ef4444"/><circle cx="19" cy="16.5" r="1.5" fill="#38bdf8"/><path d="M17.5 22h3l-1.5 3Z" fill="#fbbf24"/>`],
-  [27, "minik patikler", `<path d="M5 27V30M12 27V30" stroke="#fff" stroke-width=".6"/><path d="M3.5 30H7V33H10V36H5Q3.5 36 3.5 34ZM10.5 30H14V33H17V36H12Q10.5 36 10.5 34Z" fill="#60a5fa" stroke="#fff" stroke-width=".5"/>`],
-  [14, "halı", `<ellipse cx="49" cy="67" rx="34" ry="4" fill="#7fb0d8"/>`],
-  [25, "komodin", `<rect x="1" y="46" width="19" height="18" rx="1.5" fill="#fffaf0"/><path d="M1 52H20M1 58H20" stroke="#d9c5a0" stroke-width=".8"/><path d="M9 49h3M9 55h3M9 61h3" stroke="#c98d4d" stroke-width="1.3"/>`],
-  [23, "gece lambası", `<circle cx="11" cy="41" r="7" fill="#fff2b8" opacity=".45"/><path d="M12.5 37a4.5 4.5 0 1 0 0 8.5 5.5 5.5 0 0 1 0-8.5Z" fill="#fde047"/>`],
-  [26, "biberon", `<rect x="2.5" y="40" width="4" height="6" rx="1" fill="#fff"/><path d="M2.5 43H6.5V46H2.5Z" fill="#fef3c7"/><path d="M3 40H6L4.5 37Z" fill="#fb923c"/>`],
-  [36, "bez paketi", `<rect x="13" y="39" width="7" height="7" rx="1" fill="#34d399"/><path d="M14.5 42.5h4" stroke="#fff" stroke-width="1.5"/>`],
-  [33, "peluş zürafa", `<path d="M20 64V50Q20 48 22 48V34Q22 31 25 31H29V35H25.5V50H27V64" fill="#fbbf24"/><path d="M23 38h1.5M23 43h1.5M22 52h2M24 57h2" stroke="#92400e" stroke-width="1.5"/><path d="M24 31V28M26 31V28" stroke="#92400e" stroke-width=".9"/><circle cx="26.5" cy="33" r=".6"/>`],
-  [15, "beşik", `<path d="M29 38H69V46H29Z" fill="#dfeffd"/>${BESIK_ON}`],
-  [16, "yatak ve yastık", `<rect x="33" y="37" width="32" height="6.5" rx="3" fill="#7fb3f5"/><rect x="35" y="35.5" width="11" height="5" rx="2.5" fill="#fff"/>`],
-  [31, "yumuşak battaniye", `<path d="M54 42Q61 39 68 42L66 56Q60 53 55 56Z" fill="#fbbf24"/><path d="M55 47Q61 44 67 47M55 51Q61 48 66 51" stroke="#fff" stroke-width=".9" fill="none"/>`],
-  [17, "dönence", `<g class="yu-donence"><path d="M49 0V10M34 11H64" stroke="#fff" stroke-width="1.2"/><path d="M36 11v6M49 10v9M62 11v6" stroke="#fff" stroke-width=".6"/><path d="M36 17l1.3 2.7 3 .3-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.3Z" fill="#fde047"/><path d="M52 19a4 4 0 1 0 0 7 5 5 0 0 1 0-7Z" fill="#fff"/><circle cx="62" cy="20" r="3" fill="#fda4af"/></g>`],
-  [32, "oyuncak sepeti", `<circle cx="80" cy="50" r="3.5" fill="#ef4444"/><path d="M88 52l3-6 3 6Z" fill="#38bdf8"/><path d="M76 51H97L95 63H78Z" fill="#c69460"/><path d="M76 54H97M77 58H96" stroke="#8a5426" stroke-width=".8"/>`],
-  [18, "ayıcık", `<g transform="translate(86 63)"><circle cy="-5" r="5" fill="#b98352"/><circle cy="-12" r="4" fill="#c99363"/><circle cx="-3" cy="-15.5" r="1.5" fill="#b98352"/><circle cx="3" cy="-15.5" r="1.5" fill="#b98352"/><circle cx="-1.4" cy="-12.5" r=".6"/><circle cx="1.4" cy="-12.5" r=".6"/></g>`],
-  [35, "harfli küpler", `<rect x="3" y="65" width="6" height="6" rx=".8" fill="#ef4444"/><rect x="9.5" y="65" width="6" height="6" rx=".8" fill="#2563eb"/><path d="M4.5 70l1.5-4 1.5 4M11 70v-4h2v2h-2h2.5v2Z" stroke="#fff" stroke-width=".7" fill="none"/>`],
-  [30, "oyuncak tren", `<path d="M72 66H80V70H72ZM81.5 67H88V70H81.5ZM89.5 67H96V70H89.5Z" fill="#22c55e"/><path d="M72 63h3.5v3H72ZM77.5 63.5h1.5v2.5h-1.5Z" fill="#ef4444"/><g fill="#1f2937"><circle cx="74" cy="70.5" r="1.2"/><circle cx="78" cy="70.5" r="1.2"/><circle cx="83" cy="70.5" r="1.2"/><circle cx="87" cy="70.5" r="1.2"/><circle cx="91" cy="70.5" r="1.2"/><circle cx="94.5" cy="70.5" r="1.2"/></g>`],
-  [37, "hastane çantası", `<path d="M22 63Q22 59 26 59Q30 59 30 63" fill="none" stroke="#1d4ed8" stroke-width="1.3"/><rect x="18" y="62" width="16" height="9" rx="2" fill="#60a5fa"/><path d="M26 69.5C22 66.5 23.5 63.5 26 65.5C28.5 63.5 30 66.5 26 69.5Z" fill="#fff"/>`]
-];
-const BOYA = `<path d="M10 63L20 26L30 63M13.5 50H26.5M16 41H24M18 33H22" stroke="#c98d4d" stroke-width="2" fill="none"/><path d="M44 0H72V34Q66 30 60 35T44 32Z" fill="#8fbfe6"/><rect x="52" y="54" width="12" height="10" rx="1" fill="#e5e7eb"/><path d="M52 57H64V59H52Z" fill="#60a5fa"/>`;
-const bebekOdasi = (h, yeni) => (h < 13 ? BOYA : "") + BEBEK_PARCA.filter(x => x[0] <= h).map(x => (yeni === x[0] ? `<g class="yu-yeni">${x[2]}</g>` : x[2])).join("");
+// Okuma köşesi
+const BERJER_ON = `<rect x="30" y="47" width="38" height="13" rx="4" fill="#3f8f83"/><rect x="25" y="38" width="9" height="24" rx="4.5" fill="#2f7567"/><rect x="64" y="38" width="9" height="24" rx="4.5" fill="#2f7567"/><path d="M31 62v4M67 62v4" stroke="#74441d" stroke-width="2.4"/>`;
 // Spor odası: birlikte her 10 antrenmanda bir eşya
 const SPOR_ESYA = [
   `<circle cx="9" cy="56" r="7.5" fill="#38bdf8"/><path d="M3 53Q9 57 15 53M2 58Q9 62 16 58" stroke="#fff" stroke-width=".7" fill="none" opacity=".7"/>`,
@@ -105,15 +76,15 @@ const saksi = (b) => `<g>${YAPRAK[b?.durum || 0]}<path d="M5 35H15L13.5 43H6.5Z"
 const havaKati = (h) => (h === "kirli" ? `<g class="yu-toz" fill="#8a6a3c">${Array.from({ length: 34 }, (_, i) => `<circle cx="${40 + (i * 97) % 306}" cy="${182 + (i * 61) % 146}" r="${1.2 + i % 3 * 0.7}" opacity="${0.35 + i % 3 * 0.12}"/>`).join("")}</g>` : h === "temiz" ? [[52, 196], [236, 190], [330, 200], [130, 274], [238, 286], [342, 270]].map(([x, y], i) => `<path class="yu-ampul" style="animation-delay:${i * 0.5}s" d="M${x} ${y - 4}L${x + 1} ${y - 1}L${x + 4} ${y}L${x + 1} ${y + 1}L${x} ${y + 4}L${x - 1} ${y + 1}L${x - 4} ${y}L${x - 1} ${y - 1}Z" fill="#fff"/>`).join("") : "");
 
 export const ODALAR = {
-  bebek: (o) => `<rect width="98" height="72" fill="#a9cfee"/>${pencere(74, 8, o.gok)}${zemin("#c99c6b", 62)}${bebekOdasi(o.e.hafta ?? 99, o.e.yeniParca)}`,
+  okuma: (o) => `<rect width="98" height="72" fill="#a9c6b4"/>${pencere(74, 8, o.gok)}<path d="M4 14H30M4 28H30" stroke="#8a5426" stroke-width="2.2"/><g stroke-width="2.6"><path d="M7 13V5M13 13V6M22 27V20" stroke="#b91c1c"/><path d="M10 13V6.5M19 27V19M25 27V21" stroke="#1d4ed8"/><path d="M16 13V4.5M8 27V20" stroke="#a16207"/></g><circle cx="25" cy="10" r="3" fill="#6fae6f"/>${zemin("#c99c6b", 62)}<ellipse cx="49" cy="67" rx="36" ry="4" fill="#e8d3ae"/><rect x="29" y="24" width="40" height="30" rx="8" fill="#357f73"/>${o.kisi || ""}${BERJER_ON}<path d="M84 66V32" stroke="#5a4032" stroke-width="1.8"/><path d="M76 34L80 23H88L92 34Z" fill="${o.lamba.okuma ? "#ffeaa6" : "#f0dcc0"}"/><path d="M6 64L8 54H18L20 64Z" fill="#d9643a"/><path d="M13 54Q3 48 6 40Q12 45 13 54ZM13 54Q23 48 20 40Q14 45 13 54Z" fill="#3f9d57"/>`,
   yatak: (o) => `<rect width="98" height="72" fill="#7d68b0"/><path d="M0 0H98V9H0Z" fill="#6b579b"/>${pencere(66, 12, o.gok)}<rect x="22" y="12" width="20" height="14" rx="1" fill="#efe7fb"/><path d="M27 23l5-6 3 3 3-4 3 7Z" fill="#a78bda"/>${zemin("#8f6b4a", 62)}<rect x="14" y="30" width="6" height="36" rx="2" fill="#4c3b78"/><rect x="18" y="50" width="72" height="13" rx="3" fill="#f3ecff"/><path d="M20 63v4M87 63v4" stroke="#4c3b78" stroke-width="3"/><rect x="20" y="43" width="18" height="9" rx="4" fill="#fff"/>${o.yatanlar || ""}${YORGAN}<rect x="1" y="50" width="11" height="17" fill="#5c4a86"/><path d="M3 50h7l-1.5-6h-4Z" fill="${o.lamba.yatak ? "#ffe9a8" : "#cbb8ef"}"/>`,
   calisma: (o) => `<rect width="98" height="72" fill="#eab06a"/><rect y="0" width="98" height="72" fill="url(#yuCizgi)" opacity=".25"/>${pencere(10, 10, o.gok)}<path d="M52 14H88M52 26H80" stroke="#8a5426" stroke-width="2.4"/>${kitaplar(o.e.kitap ?? 9)}<circle cx="74" cy="22" r="3" fill="#6fae6f"/>${zemin("#a9703f", 62)}${o.kisi || ""}${o.laptop === false ? "" : `<rect x="62" y="30" width="20" height="13" rx="1.5" fill="#334155"/><rect x="63.5" y="31.5" width="17" height="10" fill="${o.lamba.calisma ? "#9bd8ff" : "#5b7288"}"/><path d="M59 43.5H86" stroke="#94a3b8" stroke-width="2"/>`}${MASA_ON}`,
   mutfak: (o) => `<rect width="98" height="72" fill="#62bca8"/><path d="M0 30H72V42H0Z" fill="url(#yuFayans)"/><rect x="4" y="5" width="22" height="16" rx="1.5" fill="#f6ead6"/><rect x="28" y="5" width="22" height="16" rx="1.5" fill="#f6ead6"/><path d="M15 5V21M39 5V21" stroke="#cdbb98" stroke-width=".8"/>${zemin("#d9c3a3", 64)}${dolapKapisi(o.e)}<rect x="29" y="31" width="20" height="11" rx="2" fill="#e5484d"/><path d="M27 34h3M48 34h3M29 31h20" stroke="#8f2529" stroke-width="1.8"/>${o.buhar ? `<g class="yu-buhar" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M34 28q-3 -4 0 -8"/><path d="M40 28q3 -4 0 -8"/><path d="M45 28q-3 -4 0 -8"/></g>` : ""}${TEZGAH_ON}${o.kisi || ""}${saksi(o.e.bitki)}`,
   salon: (o) => `<rect width="98" height="72" fill="#e9948b"/>${cerceve(o.e.foto)}${afisler(o.e.film)}${pencere(5, 9, o.gok)}${zemin("#b97a4c", 63)}<ellipse cx="49" cy="68.5" rx="44" ry="3.5" fill="#f3d9b8"/><path d="M92 66V26" stroke="#5a4032" stroke-width="1.8"/><path d="M84 27L88 15H95L98 27Z" fill="${o.lamba.salon ? "#ffeaa6" : "#f0dcc0"}"/><rect x="13" y="35" width="72" height="24" rx="7" fill="#c4525f"/><path d="M49 36V52" stroke="#a63f4d"/>${o.kisi || ""}${KOLTUK_ON}`,
   spor: (o) => `<rect width="98" height="72" fill="#4d64c8"/><path d="M0 0L98 34V44L0 10Z" fill="#5b73d8"/><rect x="7" y="9" width="26" height="36" rx="1" fill="#c7d7fb" opacity=".55"/><path d="M12 40L28 14M18 42L31 21" stroke="#fff" stroke-width="1.5" opacity=".5"/><rect y="62" width="98" height="10" fill="#29357f"/><path d="M75 30V60M91 30V60M75 38H91M75 50H91" stroke="#c7d2fe" stroke-width="1.8"/><g fill="#f43f5e"><circle cx="78" cy="35" r="3.5"/><circle cx="88" cy="35" r="3.5"/></g><g fill="#fbbf24"><circle cx="78" cy="47" r="3.5"/><circle cx="88" cy="47" r="3.5"/></g>${salonEsyasi(o.e.spor ?? 0)}${o.kisi || `<path d="M22 64H56" stroke="#dbe3f5" stroke-width="2.5"/><circle cx="26" cy="62" r="7" fill="#f43f5e"/><circle cx="52" cy="62" r="7" fill="#f43f5e"/><circle cx="26" cy="62" r="2" fill="#8f1d36"/><circle cx="52" cy="62" r="2" fill="#8f1d36"/>`}`
 };
-export const ODA_AD = { bebek: "Bebek odası", yatak: "Yatak odası", calisma: "Çalışma odası", mutfak: "Mutfak", salon: "Salon", spor: "Spor odası", cati: "Kedilerin çatısı" };
-const ODA_IS = { bebek: "openApp('gebelik')", yatak: "yuUyku()", calisma: "openTasksFromHome()", mutfak: "kkPanel('beslenme')", salon: "aksamAc()", spor: "openApp('spor')", cati: "openApp('akilliev')" };
+export const ODA_AD = { okuma: "Okuma köşesi", yatak: "Yatak odası", calisma: "Çalışma odası", mutfak: "Mutfak", salon: "Salon", spor: "Spor odası", cati: "Kedilerin çatısı" };
+const ODA_IS = { okuma: "openApp('kitap')", yatak: "yuUyku()", calisma: "openTasksFromHome()", mutfak: "kkPanel('beslenme')", salon: "aksamAc()", spor: "openApp('spor')", cati: "openApp('akilliev')" };
 
 // ---- yaramazlıklar: oda, çizim ve isteğe bağlı koşul. Yerel ölçü odanındır; kediyi eşyanın arkasına almak için ön parça sonradan yeniden çizilir. ----
 const zzz = (x, y) => `<g class="yu-zzz" fill="#fff" font-weight="800" font-family="Inter,sans-serif"><text x="${x}" y="${y}" font-size="8">z</text><text x="${x + 6}" y="${y - 7}" font-size="10">z</text><text x="${x + 13}" y="${y - 15}" font-size="12">Z</text></g>`;
@@ -121,7 +92,7 @@ const at = (x, y, ic) => `<g transform="translate(${x} ${y})">${ic}</g>`;
 export const OLAY = [
   { id: "pervaz", kim: "luna", oda: "cati", ciz: () => kedi("luna-sarkan", 222, 38, 36) },
   { id: "minder", kim: "luna", oda: "cati", ciz: () => `<ellipse cx="98" cy="80" rx="36" ry="6" fill="#b5475a"/>${kedi("luna-tostum", 98, 80, 52)}` },
-  { id: "besik", kim: "luna", oda: "bebek", ne: (o) => !(o.esya?.hafta < 15), ciz: () => `${kedi("luna-tostum", 49, 55, 33)}${BESIK_ON}` },
+  { id: "berjer", kim: "luna", oda: "okuma", ciz: () => `${kedi("luna-tostum", 49, 50, 33)}${BERJER_ON}` },
   { id: "tezgah", kim: "luna", oda: "mutfak", ciz: () => kedi("luna-otur", 58, 43, 38) },
   { id: "koltuk", kim: "luna", oda: "salon", ciz: () => `${kedi("luna-tostum", 62, 55, 37)}${KOLTUK_ON}` },
   { id: "klavye", kim: "luna", oda: "calisma", ciz: () => `${kedi("luna-tostum", 70, 45, 34)}${MASA_ON}<g class="yu-harf" fill="#fff" font-size="7" font-weight="800" font-family="monospace"><text x="46" y="26">g</text><text x="52" y="17">h</text><text x="90" y="22">k</text><text x="86" y="12">j</text></g>` },
@@ -137,7 +108,7 @@ export const OLAY = [
   { id: "dolap", kim: "ra", oda: "mutfak", ciz: () => `<rect x="74" y="34" width="20" height="32" fill="#fff8d8"/><path d="M75 45H93M75 55H93" stroke="#d8cfa2"/><rect x="77" y="40" width="5" height="5" fill="#fbbf24"/><circle cx="88" cy="52" r="3" fill="#ef4444"/><path d="M94 34L98 37V68L94 66Z" fill="#cfd8df"/>${kedi("ra-pati", 54, 69, 46, { ters: 1 })}` },
   { id: "yayil", kim: "ra", oda: "yatak", bos: 1, ciz: () => `${YORGAN}${kedi("ra-kivrik", 62, 51, 28)}${zzz(70, 24)}` },
   { id: "hakem", kim: "ra", oda: "spor", ciz: () => `<rect x="60" y="54" width="32" height="5" rx="2" fill="#111827"/><path d="M65 59V68M87 59V68" stroke="#94a3b8" stroke-width="2.5"/>${kedi("ra-otur", 76, 55, 42)}` },
-  { id: "donence", kim: "ra", oda: "bebek", ne: (o) => !(o.esya?.hafta < 17), ciz: () => `${kedi("ra-pati", 20, 66, 46, { ters: 1, sinif: "yu-zipzip" })}<path d="M36 17l1.3 2.7 3 .3-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.3Z" fill="#fde047" class="yu-parla"/>` },
+  { id: "kilim", kim: "ra", oda: "okuma", ciz: () => kedi("ra-otur", 78, 68, 40) },
   { id: "saksi", kim: "ra", oda: "salon", ciz: () => `<g class="yu-egil"><path d="M8 68L6 55H20L18 68Z" fill="#d9643a"/><path d="M13 55Q-2 46 3 33Q12 40 13 55ZM13 55Q27 45 22 31Q13 40 13 55Z" fill="#3f9d6a"/></g><path d="M22 69q8 -4 16 0Z" fill="#5b3a24"/>${kedi("ra-pati", 40, 69, 46)}` },
   { id: "tuvaletkagidi", kim: "ra", oda: "yatak", bos: 1, ciz: () => `<path d="M6 40Q14 66 40 60T92 66" fill="none" stroke="#fff" stroke-width="6"/><path d="M6 40Q14 66 40 60T92 66" fill="none" stroke="#d6dbe6" stroke-width=".8" stroke-dasharray="1.5 6"/>${kedi("ra-pati", 40, 68, 46)}<circle cx="7" cy="38" r="6" fill="#fff"/><circle cx="7" cy="38" r="2" fill="#b9a68a"/>` },
   { id: "kar", kim: "ra", oda: "cati", ne: (o) => o.kar, ciz: () => kedi("ra-otur", 176, 82, 66, { sinif: "yu-bakin" }) },
@@ -201,13 +172,13 @@ ${d.bulut ? [bulut(38, 108, 1, d.gece ? "#8792b5" : "#fff", 0.85, "a"), bulut(34
 <path d="M282 163V122" stroke="#c49a62" stroke-width="7"/><path d="M279 128h7M279 134h7M279 140h7M279 146h7M279 152h7" stroke="#a37b45" stroke-width="1"/><rect x="250" y="120" width="60" height="6" rx="3" fill="#a9a39c"/><rect x="268" y="158" width="30" height="6" rx="2" fill="#a9a39c"/>
 <g transform="translate(86 163)"><path d="M-12 0V-8Q-12 -21 0 -21Q12 -21 12 -8V0Z" fill="#8b94a3"/><ellipse cy="-11" rx="7.5" ry="7" fill="#2b3240"/><path d="M-5 -2h10" stroke="#c4ccd8" stroke-width="1.5"/></g><path d="M106 164L108.5 158H121.5L124 164Z" fill="#38bdf8"/><path d="M108.5 158h13" stroke="${d.mamaAz ? "#e2e8f0" : "#a16207"}" stroke-width="2.5"/></g>
 ${kar ? `<path d="M80 76 L84 66 Q195 ${kar > 1 ? 56 : 62} 306 66 L311 76 Q292 ${kar > 1 ? 86 : 79} 280 74 Q262 ${kar > 1 ? 87 : 79} 244 75 Q220 ${kar > 1 ? 88 : 80} 200 75 Q176 ${kar > 1 ? 87 : 79} 156 75 Q134 ${kar > 1 ? 87 : 79} 116 75 Q100 ${kar > 1 ? 88 : 80} 80 76Z" fill="#fff"/><path d="M22 174 L58 114 Q66 118 60 130 Q58 140 50 142 Q50 156 40 160 Q36 172 22 174Z M368 174 L332 114 Q324 118 330 130 Q332 140 340 142 Q340 156 350 160 Q354 172 368 174Z" fill="#fff"/>` : ""}
-<rect x="34" y="172" width="322" height="164" fill="${d.gece ? "#d9c8b2" : "#f6e9d5"}"/>${["bebek", "yatak", "calisma", "mutfak", "salon", "spor"].map(oda).join("")}
+<rect x="34" y="172" width="322" height="164" fill="${d.gece ? "#d9c8b2" : "#f6e9d5"}"/>${["okuma", "yatak", "calisma", "mutfak", "salon", "spor"].map(oda).join("")}
 <path d="M20 174H370" stroke="${kar ? "#fff" : "#7a4a2c"}" stroke-width="${kar > 1 ? 6 : 4}" stroke-linecap="round"/>
 ${d.sir || ""}${susler(d.hayat?.gun, d)}<g pointer-events="none">${havaKati(d.esya?.hava)}</g><g id="yuKediler">${d.kediler}</g>
 ${d.disari || ""}${d.parlak && ODA[d.parlak] ? `<g onclick="${ODA_IS[d.parlak]}" role="button"><rect class="yu-parlak" x="${px - 1.5}" y="${py - 1.5}" width="101" height="75" fill="none" stroke="#fde047" stroke-width="3"/><g transform="translate(${eX} ${py - 3})"><rect x="${-eW / 2}" y="-11" width="${eW}" height="21" rx="10.5" fill="#fde047"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1f2937" font-family="Inter,sans-serif">${escapeHtml(d.etiket)}</text></g></g>` : ""}
 ${d.sis ? `<g class="yu-sis" fill="#e5ebf3"><ellipse cx="90" cy="300" rx="190" ry="26" opacity=".35"/><ellipse cx="300" cy="190" rx="180" ry="20" opacity=".28"/><ellipse cx="140" cy="110" rx="170" ry="18" opacity=".28"/></g>` : ""}${d.simsek ? `<rect class="yu-simsek" width="390" height="352" fill="#fff"/>` : ""}</svg>`;
 }
-export const kisiYeri = { bebek: 14, calisma: 34, mutfak: 60, salon: 20, spor: 46 };
+export const kisiYeri = { okuma: 14, calisma: 34, mutfak: 60, salon: 20, spor: 46 };
 export const yatakta = (l) => l.map((k, i) => yatan(k, 27 - i * 2, 50 - i * 9)).reverse().join("");
 export const disarida = (kim, sira) => kisi(kim, 372 - sira * 17, 345);
 

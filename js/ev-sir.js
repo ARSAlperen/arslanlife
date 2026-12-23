@@ -2,13 +2,12 @@
 // Bahçedeki kapağın neyle açıldığını ve içinde ne olduğunu kişiye önceden söyleme; sürpriz olması istendi.
 // shared.ziyaret [{ id: tür, updatedAt, ilk, kez, son }], shared.sir [{ id: "bodrum", updatedAt, bas, acildi }]
 // Film kareleri radar/film_<yıl-ay> { g: { "22": {…} } } belgelerindedir, günde bir kare.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { sehirOku } from "./sehir.js?v=8.45.0";
-import { getPregnancyProgress } from "./gebelik.js?v=8.45.0";
-import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { sehirOku } from "./sehir.js?v=8.46.0";
+import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=8.46.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted), el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -33,7 +32,7 @@ function anilar() {
   return l;
 }
 function sonraNeOldu(g) {
-  const ertesi = yerelIso(Date.parse(`${g}T12:00:00`) + 86400000), nazik = state.config.profile === "zeynep" && state.shared.pregnancy?.startDate;
+  const ertesi = yerelIso(Date.parse(`${g}T12:00:00`) + 86400000), nazik = state.config.profile === "zeynep";
   const s = canli(state.spor.history).find(x => x.date === g || x.date === ertesi);
   if (s) return s.prs?.length && !nazik ? "sonra rekor kırdın" : "sonra kalkıp sporunu yaptın";
   const n = canli(state.shared.gorev?.[g]).filter(x => x.done).length;
@@ -61,8 +60,7 @@ const ZIYARET = {
   kirpi: { ad: "Kirpi", yer: [72, 344], sans: 0.16, saat: (s) => s >= 17 && s < 24, soz: "Geçiyordum. Kucak teklif etmeyin, pişman olursunuz.", ciz: `<path d="M-17 0L-19 -6L-14 -7L-15 -13L-9 -12L-8 -18L-2 -15L2 -20L6 -14L11 -15L11 -8L14 0Z" fill="#6b4a30"/><path d="M8 0Q8 -10 15 -9Q22 -6 23 -2Q18 1 8 0Z" fill="#e3c39a"/><circle cx="23" cy="-2.5" r="1.8" fill="#111"/><circle cx="15" cy="-5" r="1.4" fill="#111"/><path d="M-10 0v2M4 0v2" stroke="#e3c39a" stroke-width="3"/>` },
   sincap: { ad: "Sincap", yer: [40, 338], sans: 0.13, saat: (s) => s >= 8 && s < 17, soz: "Cevizi buraya gömmüştüm. Bu evi ne ara yaptınız?", ciz: `<path d="M-6 0Q-24 -4 -20 -22Q-16 -32 -8 -26Q-14 -20 -4 -8Z" fill="#c2561c"/><path d="M-6 0Q-8 -18 3 -18Q11 -14 8 0Z" fill="#d9692a"/><circle cx="6" cy="-20" r="7" fill="#d9692a"/><path d="M2 -26L3 -31L7 -27" fill="#d9692a"/><circle cx="9" cy="-21" r="1.5" fill="#111"/><circle cx="11" cy="-10" r="3.5" fill="#7a4a2c"/><ellipse cx="4" cy="-6" rx="3.5" ry="5" fill="#fbe3c8"/>` },
   tilki: { ad: "Tilki", yer: [336, 346], sans: 0.06, saat: (s) => s >= 21 || s < 5, soz: "Beni görmediniz. Ben de o mamayı görmedim.", ciz: `<path d="M12 0Q34 -2 34 -18Q22 -18 10 -8Z" fill="#e8702a"/><path d="M34 -18Q27 -18 25 -13L33 -9Z" fill="#fff"/><path d="M-8 0Q-10 -20 2 -20Q14 -18 14 0Z" fill="#e8702a"/><path d="M-14 -32L-12 -43L-5 -36H3L10 -43L12 -32L-1 -16Z" fill="#e8702a"/><path d="M-14 -32L-1 -16L-4 -28ZM12 -32L-1 -16L2 -28Z" fill="#fff"/><circle cx="-6" cy="-29" r="1.7" fill="#111"/><circle cx="4" cy="-29" r="1.7" fill="#111"/><circle cx="-1" cy="-17" r="2" fill="#111"/>` },
-  ufo: { ad: "UFO", yer: [48, 112], sans: 0.022, saat: (s) => s >= 21 || s < 4, soz: "Bip. Kedilerinizi lideriniz sandık. Haklıymışız.", ciz: `<path d="M-10 4L-24 54H24L10 4Z" fill="#a7f3d0" opacity=".35"/><path d="M-12 -4Q-12 -18 0 -18Q12 -18 12 -4Z" fill="#bae6fd"/><ellipse cy="-9" rx="4" ry="5" fill="#4ade80"/><circle cx="-1.5" cy="-10" r="1.2"/><circle cx="1.5" cy="-10" r="1.2"/><ellipse rx="26" ry="7" fill="#94a3b8"/><g class="yu-parla" fill="#fde047"><circle cx="-16" cy="1" r="2"/><circle cx="-5" cy="3.5" r="2"/><circle cx="6" cy="3.5" r="2"/><circle cx="16" cy="1" r="2"/></g>` },
-  leylek: { ad: "Leylek", yer: [344, 136], sans: 0.5, ne: () => { const g = state.shared.pregnancy?.startDate ? getPregnancyProgress() : null; return Boolean(g && g.remainingDays > 0 && g.remainingDays <= 14); }, saat: (s) => s >= 8 && s < 20, soz: "Adres doğru mu? Paket yakında yola çıkıyor.", ciz: `<path d="M-3 0V-14M3 0V-14" stroke="#ef4444" stroke-width="1.8"/><ellipse cy="-20" rx="13" ry="8" fill="#fff"/><path d="M6 -20Q18 -20 16 -13Q8 -12 2 -16Z" fill="#1f2937"/><path d="M-10 -22Q-16 -30 -12 -38" stroke="#fff" stroke-width="5" fill="none"/><circle cx="-12" cy="-40" r="5" fill="#fff"/><path d="M-16 -41L-32 -37L-16 -37Z" fill="#ef4444"/><circle cx="-13" cy="-41" r="1.2"/><path d="M-32 -37Q-40 -30 -36 -22Q-30 -18 -26 -24Q-26 -32 -32 -37Z" fill="#93c5fd"/>` }
+  ufo: { ad: "UFO", yer: [48, 112], sans: 0.022, saat: (s) => s >= 21 || s < 4, soz: "Bip. Kedilerinizi lideriniz sandık. Haklıymışız.", ciz: `<path d="M-10 4L-24 54H24L10 4Z" fill="#a7f3d0" opacity=".35"/><path d="M-12 -4Q-12 -18 0 -18Q12 -18 12 -4Z" fill="#bae6fd"/><ellipse cy="-9" rx="4" ry="5" fill="#4ade80"/><circle cx="-1.5" cy="-10" r="1.2"/><circle cx="1.5" cy="-10" r="1.2"/><ellipse rx="26" ry="7" fill="#94a3b8"/><g class="yu-parla" fill="#fde047"><circle cx="-16" cy="1" r="2"/><circle cx="-5" cy="3.5" r="2"/><circle cx="6" cy="3.5" r="2"/><circle cx="16" cy="1" r="2"/></g>` }
 };
 export function gelen() {
   const d = new Date(), s = d.getHours(), gece = yerelIso(d.getTime() - (s < 5 ? 86400000 : 0)); // gece yarısından sonrası aynı ziyaret sayılır
@@ -99,7 +97,7 @@ export function bodrumDokun() {
   if (d === 3) { yaz("arslanlife_bodrum", { gordu: 1 }); window.kkPanel("bodrum"); }
   else showToast(["🔒 Kilitli. Kediler başka yere bakıyor.", "🔒 Kilitli. Aşağıdan tıkırtı geliyor.", "🔒 Kilitli. Aralıktan ışık sızıyor!"][d], { duration: 3500 });
 }
-const NE = ["Battaniyeden kale", "Mum ışığında makarna", "Pijama sineması", "Eski fotoğraflara bakma", "Balkonda sıcak çikolata", "Şarkıyı üç notada bil", "Birbirini gözün kapalı çiz", "Oğlunuza mektup", "Yeni bir tatlı denemesi", "Kutu oyunu turnuvası", "Kısa gece yürüyüşü", "Salonda yavaş dans"], KURAL = ["telefonlar çekmecede", "yalnız fısıltıyla", "kaybeden kahve yapar", "müziği öbürü seçer", "ışıklar kısık", "ikiniz de aynı renk giyer", "kediler hakem", "her cümle kafiyeli", "ilk gülen bulaşığa", "bir fotoğrafla biter"];
+const NE = ["Battaniyeden kale", "Mum ışığında makarna", "Pijama sineması", "Eski fotoğraflara bakma", "Balkonda sıcak çikolata", "Şarkıyı üç notada bil", "Birbirini gözün kapalı çiz", "Birbirinize kısa mektup", "Yeni bir tatlı denemesi", "Kutu oyunu turnuvası", "Kısa gece yürüyüşü", "Salonda yavaş dans"], KURAL = ["telefonlar çekmecede", "yalnız fısıltıyla", "kaybeden kahve yapar", "müziği öbürü seçer", "ışıklar kısık", "ikiniz de aynı renk giyer", "kediler hakem", "her cümle kafiyeli", "ilk gülen bulaşığa", "bir fotoğrafla biter"];
 let cekilen = null, disko = false;
 const ussu = () => `<svg class="yu-svg" viewBox="0 0 390 250" role="img" aria-label="Kedilerin gizli üssü"><rect width="390" height="250" fill="#1c1535"/><path d="M0 205H390V250H0Z" fill="#33265c"/><path d="M0 0H390V14H0Z" fill="#120d24"/>${disko ? [["#f43f5e", 60], ["#22d3ee", 195], ["#fde047", 330]].map(([r, x], i) => `<path class="yu-ampul" style="animation-delay:${i * 0.4}s" d="M195 40L${x - 60} 250H${x + 60}Z" fill="${r}" opacity=".35"/>`).join("") : ""}<path d="M195 0V26" stroke="#94a3b8" stroke-width="2"/><circle cx="195" cy="40" r="15" fill="#cbd5e1"/><path d="M181 36H209M181 44H209M190 26V54M200 26V54" stroke="#64748b"/>
 <rect x="18" y="38" width="112" height="66" rx="5" fill="#0b1022" stroke="#475569" stroke-width="4"/><path d="M26 92L44 70L62 82L84 54L122 60" fill="none" stroke="#34d399" stroke-width="3"/><text x="74" y="52" text-anchor="middle" font-size="9" font-weight="800" fill="#34d399">MAMA ENDEKSİ</text><rect x="258" y="34" width="116" height="74" fill="#b08a5a" stroke="#6b4a30" stroke-width="4"/><g fill="#fff7e6"><path d="M268 44h24v18h-24ZM304 50h24v18h-24ZM340 42h24v18h-24ZM284 78h24v18h-24ZM326 80h24v18h-24Z"/></g><path d="M280 53L316 59L352 51L338 89L296 87Z" fill="none" stroke="#ef4444" stroke-width="1.8"/><text x="280" y="57" text-anchor="middle" font-size="10">🐦</text><text x="316" y="63" text-anchor="middle" font-size="10">🧹</text><text x="352" y="55" text-anchor="middle" font-size="10">🥫</text><text x="296" y="91" text-anchor="middle" font-size="10">📦</text><text x="338" y="93" text-anchor="middle" font-size="10">🛋️</text>
@@ -142,7 +140,7 @@ export async function kareSakla(v) {
   try {
     const ad = `film_${b.slice(0, 7)}`, g = (await radarOku(ad))?.g || {}, e = v.esya || {}, h = v.hayat?.gun || {};
     if (!g[b.slice(8)]) {
-      g[b.slice(8)] = { b: v.bulut || 0, k: v.kar ? 1 : 0, y: v.yagmur ? 1 : 0, r: v.birikim || 0, h: e.hafta ?? 99, s: e.spor || 0, t: e.kitap || 0, f: (e.film || []).map(x => x.ad.slice(0, 1)).join(""), m: (e.miknatis || []).slice(0, 6).join(","), p: e.bitki ? e.bitki.durum : 9, g: ["agac", "bayrak", "balon", "kalp", "cicek"].filter(k => h[k] === 1).join(","), z: h.yazi || "" };
+      g[b.slice(8)] = { b: v.bulut || 0, k: v.kar ? 1 : 0, y: v.yagmur ? 1 : 0, r: v.birikim || 0, s: e.spor || 0, t: e.kitap || 0, f: (e.film || []).map(x => x.ad.slice(0, 1)).join(""), m: (e.miknatis || []).slice(0, 6).join(","), p: e.bitki ? e.bitki.durum : 9, g: ["agac", "bayrak", "balon", "kalp", "cicek"].filter(k => h[k] === 1).join(","), z: h.yazi || "" };
       if (!await radarYaz(ad, { g })) return;
     }
     yaz(KARE, { gun: b });
@@ -150,7 +148,7 @@ export async function kareSakla(v) {
 }
 let film = null;
 function kareCiz(gun, k) {
-  const d = { bulut: k.b, kar: k.k, yagmur: k.y, birikim: k.r, gece: false, camGok: k.b > 2 ? "#b9c8d8" : "#8fd0f5", lamba: {}, parlak: "", etiket: "", kisiler: [], oda: {}, hayat: { gun: k.g || k.z ? { ...Object.fromEntries((k.g || "").split(",").filter(Boolean).map(x => [x, 1])), yazi: k.z } : null }, esya: { hafta: k.h, spor: k.s, kitap: k.t, film: [...(k.f || "")].map(ad => ({ ad })), miknatis: (k.m || "").split(",").filter(Boolean), bitki: k.p === 9 ? null : { durum: k.p } } };
+  const d = { bulut: k.b, kar: k.k, yagmur: k.y, birikim: k.r, gece: false, camGok: k.b > 2 ? "#b9c8d8" : "#8fd0f5", lamba: {}, parlak: "", etiket: "", kisiler: [], oda: {}, hayat: { gun: k.g || k.z ? { ...Object.fromEntries((k.g || "").split(",").filter(Boolean).map(x => [x, 1])), yazi: k.z } : null }, esya: { spor: k.s, kitap: k.t, film: [...(k.f || "")].map(ad => ({ ad })), miknatis: (k.m || "").split(",").filter(Boolean), bitki: k.p === 9 ? null : { durum: k.p } } };
   const sec = (kim, disi) => { const l = OLAY.filter(x => x.kim === kim && x.oda !== "kat" && x.oda !== disi && !x.ne); return l[Math.floor(karma(gun + kim) * l.length)]; }, a = sec("luna"), c = sec("ra", a.oda);
   // Ana ekrandaki evle aynı kimlikleri taşımasın.
   return evCiz({ ...d, kediler: olayCiz(a) + olayCiz(c) }).replace(/\byu(Isik|Cati|Kiremit|Cizgi|Fayans|Tas|Kediler)\b/g, "fl$1").replace(/<\/svg>$/, `${yagis(k.k ? "kar" : k.y ? "yagmur" : "", 0.6)}</svg>`);

@@ -1,9 +1,9 @@
 // Yaşayan gün: sabit saatleri (iş, etkinlik, takvim) alır, sporu, yemeği ve işleri boşluklara dizer.
 // Akış saklanmaz, her seferinde yeniden kurulur. Yalnız değişenler durur: jarvis.gun = { tarih, mesgul, yorgun, atla, sporDk }.
-import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.45.0";
-import { getGunProgrami } from "./program.js?v=8.45.0";
-import { getWeeklyStats } from "./spor.js?v=8.45.0";
-import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=8.45.0";
+import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.46.0";
+import { getGunProgrami } from "./program.js?v=8.46.0";
+import { getWeeklyStats } from "./spor.js?v=8.46.0";
+import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=8.46.0";
 
 export const DUZEN = { uyan: "07:30", isBas: "09:00", isBit: "18:00", yat: "23:30", isGun: [1, 2, 3, 4, 5] };
 export const duzenOku = () => ({ ...DUZEN, ...(state.jarvis?.duzen || {}) });
@@ -33,11 +33,11 @@ export function akisKur(simdi = simdiDk()) {
 
   const w = getWeeklyStats(), sporYapildi = (state.spor?.history || []).some(h => h && !h.deleted && h.date === iso);
   if (!state.spor?.activeSession && !sporYapildi && !(g.atla || []).includes("spor")) {
-    const p = w.isPregnancy ? { dk: 15, title: "Günlük hareket" } : getGunProgrami();
-    if (!p.rest && (w.isPregnancy || w.gymDone < w.gymGoal)) {
-      const istenen = Math.max(10, Math.round(p.dk || 60)), en = w.isPregnancy ? 10 : 30, yer = [istenen, 45, 30, 15, 10].filter((s, i) => s >= en && (i === 0 || s < istenen))
-        .map(s => ({ s, t: yerBul(l, s + (w.isPregnancy ? 0 : 20), Math.max(bas, isSonu ? isSonu + 20 : 600), yat - 90) })).find(x => x.t != null);
-      if (yer) ekle(yer.t + (w.isPregnancy ? 0 : 10), yer.t + (w.isPregnancy ? 0 : 10) + yer.s, w.isPregnancy ? "🤸" : "🏋️", `${p.title} (${yer.s} dk${yer.s < istenen ? ", kısaltıldı" : ""})`, "spor");
+    const p = w.hafif ? { dk: 15, title: "Günlük hareket" } : getGunProgrami();
+    if (!p.rest && (w.hafif || w.gymDone < w.gymGoal)) {
+      const istenen = Math.max(10, Math.round(p.dk || 60)), en = w.hafif ? 10 : 30, yer = [istenen, 45, 30, 15, 10].filter((s, i) => s >= en && (i === 0 || s < istenen))
+        .map(s => ({ s, t: yerBul(l, s + (w.hafif ? 0 : 20), Math.max(bas, isSonu ? isSonu + 20 : 600), yat - 90) })).find(x => x.t != null);
+      if (yer) ekle(yer.t + (w.hafif ? 0 : 10), yer.t + (w.hafif ? 0 : 10) + yer.s, w.hafif ? "🤸" : "🏋️", `${p.title} (${yer.s} dk${yer.s < istenen ? ", kısaltıldı" : ""})`, "spor");
       else sigmayan.push("spor");
     }
   }
@@ -81,7 +81,7 @@ export function gunuDegistir(a) {
 }
 // Akışta kısalan spor, antrenman programını da kısaltsın.
 export function sporSuresiYerlesen() {
-  if (getWeeklyStats().isPregnancy) return null;
+  if (getWeeklyStats().hafif) return null;
   const s = akisKur().akis.find(x => x.tur === "spor");
   return s ? s.e - s.b : null;
 }

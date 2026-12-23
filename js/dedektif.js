@@ -1,14 +1,14 @@
 // Dedektif: "neden yorgunum?" sorusunda son 7 günü önceki 28 günle ve hedefle karşılaştırır.
 // Hesabı uygulama yapar; kanıt yetersizse şüpheli gösterilmez, sebep kesinmiş gibi yazılmaz.
-import { state, todayISO } from "./state.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { getPlanWeightRecord, getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { kiloEgim } from "./kilo.js?v=8.45.0";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.45.0";
+import { state, todayISO } from "./state.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { getPlanWeightRecord, getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { kiloEgim } from "./kilo.js?v=8.46.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.46.0";
 
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const ort = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
-const gebeMi = () => getProfileGoal().pregnant;
+const hafifMi = () => getProfileGoal().hafif;
 const dk = (s) => (/^\d{2}:\d{2}$/.test(s || "") ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : null);
 
 function gunOku(g) {
@@ -38,7 +38,7 @@ export const DENEY = {
 };
 
 export function incele(konu = "yorgun") {
-  const son = topla(0, 7), once = topla(7, 28), gebe = gebeMi(), t = state.spor?.nutrition?.targets || {}, l = [], temiz = [], eksik = [];
+  const son = topla(0, 7), once = topla(7, 28), hafif = hafifMi(), t = state.spor?.nutrition?.targets || {}, l = [], temiz = [], eksik = [];
   const ekle = (k, ad, puan, kanit) => l.push({ k, ad, puan, kanit });
   // Uyku: hedefe ve kendi normaline göre.
   const u = al(son, "uyku"), uo = al(once, "uyku"), hedefU = Number(state.spor?.sleep?.targetHours) || 7.5;
@@ -65,17 +65,15 @@ export function incele(konu = "yorgun") {
   besin("kcal", "Kalori", Number(t.kcal) || 0, 0.82, "kcal", 170);
   besin("protein", "Protein", Number(t.protein) || 0, 0.75, "g", 110);
   besin("su", "Su", Number(t.waterMl) || 0, 0.6, "ml", 80);
-  const kf = al(son, "kafein"), sinir = gebe ? 200 : 400;
+  const kf = al(son, "kafein"), sinir = 400;
   if (kf.length >= 3) { const o = ort(kf), e = al(once, "kafein"), eski = e.length >= 5 ? ort(e) : null; if (o > sinir || (eski > 50 && o > eski * 1.4 && o > 150)) ekle("kafein", "Fazla kafein", o > sinir ? 60 : 35, `günde yaklaşık ${tr(o)} mg${eski ? `, önceden ${tr(eski)} mg` : ""}`); else temiz.push("kafein"); }
-  const tk = state.shared?.pregnancy?.supplements || [], log = state.shared?.pregnancy?.suppLogs || {};
-  if (gebe && tk.length && Object.keys(log).length) { const n = son.filter((_, i) => (log[gunEkle(todayISO(), -i - 1)] || []).length < tk.length).length; if (n >= 3) ekle("takviye", "Atlanan takviye", 30 + n * 5, `son 7 günün ${n} gününde takviyelerin hepsi işaretli değil`); else temiz.push("takviye"); }
   const tp = al(son, "toplanti"), tpo = al(once, "toplanti");
   if (tp.length >= 3 && tpo.length >= 5 && ort(tp) > ort(tpo) * 1.3) ekle("takvim", "Dolu takvim", 30, `günde ${tr(ort(tp), 1)} saat dolu, normalin ${tr(ort(tpo), 1)}`);
   // Konuya göre ağırlık: güçte yük ve protein, yorgunlukta uyku öne çıkar.
   const AGIRLIK = { yorgun: { uyku: 1.3, takvim: 1.1 }, guc: { protein: 1.4, kcal: 1.3, uyku: 1.1 } };
   l.forEach(x => { x.puan *= AGIRLIK[konu]?.[x.k] || 1; });
-  const liste = l.sort((a, b) => b.puan - a.puan).slice(0, 3), ilk = liste.find(x => DENEY[x.k] && !(gebe && ["yuk", "kcal"].includes(x.k)));
-  return { liste, temiz: [...new Set(temiz)], eksik: [...new Set(eksik)], deney: ilk?.k || "", gebe };
+  const liste = l.sort((a, b) => b.puan - a.puan).slice(0, 3), ilk = liste.find(x => DENEY[x.k] && !(hafif && ["yuk", "kcal"].includes(x.k)));
+  return { liste, temiz: [...new Set(temiz)], eksik: [...new Set(eksik)], deney: ilk?.k || "", hafif };
 }
 export function inceleSozu(konu) {
   const r = incele(konu), l = [];
@@ -83,7 +81,7 @@ export function inceleSozu(konu) {
   else l.push(r.temiz.length ? "🕵️ Kayıtlarında belirgin bir şüpheli yok." : "🕵️ Karar verecek kadar kayıt yok.");
   if (r.temiz.length) l.push(`Temiz çıkan: ${r.temiz.join(", ")}`);
   if (r.eksik.length) l.push(`Kayıt az, bakamadım: ${r.eksik.join(", ")}`);
-  l.push(r.gebe && konu === "yorgun" ? "Gebelikte yorgunluk olağandır ama artıyorsa, nefes darlığı ya da baş dönmesi varsa doktorunu ara." : "Kayıtlar ipucu verir, kesin sebep söylemez. İki haftadan uzun sürerse doktora görün.");
+  l.push("Kayıtlar ipucu verir, kesin sebep söylemez. İki haftadan uzun sürerse doktora görün.");
   return { metin: l.join("\n"), deney: r.deney };
 }
 
@@ -106,15 +104,15 @@ export function deneyUyarisi() {
 
 // ---- gelecekteki sen: bu gidişle altı ay ----
 export function gelecekVeri() {
-  const b = todayISO(), l = [], g28 = topla(0, 28), h = (state.spor?.history || []).filter(x => x && !x.deleted && x.date > gunEkle(b, -28)), gebe = gebeMi();
+  const b = todayISO(), l = [], g28 = topla(0, 28), h = (state.spor?.history || []).filter(x => x && !x.deleted && x.date > gunEkle(b, -28)), hafif = hafifMi();
   if (h.length >= 2) l.push(`Son 4 haftada haftada ${tr(h.length / 4, 1)} spor. Böyle giderse 6 ayda yaklaşık ${Math.round(h.length / 4 * 26)} antrenman`);
   const u = al(g28, "uyku");
   if (u.length >= 7) l.push(`Uyku ortalaması ${tr(ort(u), 1)} saat, hedef ${tr(Number(state.spor?.sleep?.targetHours) || 7.5, 1)}`);
   const p = al(g28, "protein"), hp = Number(state.spor?.nutrition?.targets?.protein) || 0;
   if (p.length >= 7 && hp) l.push(`Protein hedefini kayıtlı ${p.length} günün ${p.filter(x => x >= hp * 0.9).length} gününde tutturdu`);
-  const e = gebe ? null : kiloEgim(state.spor?.bodyLogs || []);
+  const e = hafif ? null : kiloEgim(state.spor?.bodyLogs || []);
   if (e?.n >= 5 && e.span >= 14 && Math.abs(e.gunluk) * 7 >= 0.1) l.push(`Kilo şu sıra haftada ${tr(Math.abs(e.gunluk) * 7, 1)} kg ${e.gunluk < 0 ? "azalıyor" : "artıyor"}`);
   // Gidişatın kaba özeti: belirgin değişince mesaj yeniden yazılır, küçük oynamalarda yazılmaz.
   const imza = [Math.round(h.length / 4), u.length >= 7 ? Math.round(ort(u) * 2) : "", p.length >= 7 && hp ? Math.round(p.filter(x => x >= hp * 0.9).length / p.length * 3) : "", e?.n >= 5 ? Math.sign(Math.round(e.gunluk * 70)) : ""].join("|");
-  return { l, gebe, imza, kilo: gebe ? null : getPlanWeightRecord()?.kg || null };
+  return { l, hafif, imza, kilo: hafif ? null : getPlanWeightRecord()?.kg || null };
 }

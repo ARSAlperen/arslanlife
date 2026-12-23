@@ -1,19 +1,18 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { ruhKur } from "./yolculuk.js?v=8.45.0";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.45.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.45.0";
-import { getPendingTasks } from "./liste.js?v=8.45.0";
-import { ensurePregnancyState } from "./gebelik.js?v=8.45.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.45.0";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
-import { simdikiYer } from "./ev-hayat.js?v=8.45.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { ruhKur } from "./yolculuk.js?v=8.46.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.46.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.46.0";
+import { getPendingTasks } from "./liste.js?v=8.46.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.46.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
+import { simdikiYer } from "./ev-hayat.js?v=8.46.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -37,7 +36,6 @@ const IKILI = {
   "beslenme+liste": () => [getYemekPlani() ? { ikon: "🛒", ad: "Planın eksiklerini listeye at", alt: "Haftanın yemek planından", yap: () => planListeyeEkle() } : { ikon: "🍲", ad: "Haftanın yemek planını kur", alt: "Sonra malzemesi listeye geçer", yap: is({ is: "yemek_plani" }) }, { ikon: "🥘", ad: "Listedekilerle ne pişer?", yap: sor(`Alışveriş listemde şunlar var: ${urunler().slice(0, 15).join(", ") || "henüz bir şey yok"}. Bunlarla ne pişirebiliriz?`) }],
   "beslenme+spor": () => [{ ikon: "💪", ad: "Bugünkü hareketime göre ne yiyeyim?", yap: sor("Bugünkü spor durumuma ve kalan hedefime göre ne yiyeyim? Tek öneri ver.") }],
   "muzik+spor": () => [{ ikon: "🔥", ad: "Spor listesi hazırla", yap: is({ is: "muzik_hazirla", ruh: "tempolu" }) }],
-  "gebelik+muzik": () => [{ ikon: "🌙", ad: "Bebeğe ninni öner", yap: () => { window.openApp("muzik"); window.ninniOner(); } }],
   "etkinlik+mekan": () => [{ ikon: "🍽️", ad: "Etkinliğe yakın bir yer seç", yap: sor(`${etkinlik()?.title || "Sıradaki etkinliğimiz"} öncesinde yemek için listemizdeki mekanlardan hangisi uyar?`) }],
   "etkinlik+liste": () => [{ ikon: "✅", ad: "Hazırlık listesi çıkar", alt: etkinlik()?.title || "", yap: sor(`${etkinlik()?.title || "Sıradaki etkinliğimiz"} için ne hazırlamalıyız? Gereken işleri görev olarak ekle.`) }],
   "liste+seyahat": () => [{ ikon: "🧳", ad: "Valize ne koyalım?", yap: sor("Sıradaki gezimiz için valize ne koymalıyız? Eksikleri valiz listesine ekle.") }],
@@ -50,7 +48,7 @@ const ESE = {
   mekan: () => (mekan() ? `${mekan()} için bir akşam ayarlayalım mı?` : "Bir akşam dışarı çıkalım mı?"),
   etkinlik: () => (etkinlik() ? `${etkinlik().title} ${etkinlik().date === todayISO() ? "bugün" : new Date(`${etkinlik().date}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}${etkinlik().time ? ` ${etkinlik().time}` : ""}, unutmayalım.` : "Birlikte bir etkinlik bakalım mı?"),
   muzik: () => "Akşam birlikte müzik dinleyelim mi?", spor: () => "Bugün birlikte biraz yürüyelim mi?", beslenme: () => "Akşam ne yiyelim, canın ne çekiyor?",
-  gebelik: () => "Bugün nasılsınız ikiniz?", ev: () => (fatura() ? `${fatura().name} faturasına bakar mısın? Son ödeme ayın ${Number(fatura().dueDay)}. günü.` : "Evle ilgili bekleyen bir şey var mı?"), seyahat: () => "Yeni bir gezi planlayalım mı?", kitap: () => "Bu aralar ne okuyorsun?"
+  ev: () => (fatura() ? `${fatura().name} faturasına bakar mısın? Son ödeme ayın ${Number(fatura().dueDay)}. günü.` : "Evle ilgili bekleyen bir şey var mı?"), seyahat: () => "Yeni bir gezi planlayalım mı?", kitap: () => "Bu aralar ne okuyorsun?"
 };
 let secenek = [], baslik = "";
 function birlestir(a, b) {
@@ -158,11 +156,11 @@ export function gozAc() { kkPanel("goz"); }
 panelEkle("goz", () => {
   const ad = escapeHtml(es()), b = todayISO(), saat = new Date().getHours(), d = canli(state.shared.gunDurum).find(x => x.id === partnerProfileId() && x.tarih === b), isler = esIsler(), r = esRandevu(), kendi = isler.filter(t => t.assignee === es()).length, ilk = r.find(e => e.date === b);
   const notlar = canli(state.shared.jarvisPosta).filter(p => p.kimden === partnerProfileId() && p.kime === ben() && !p.cevap && Date.now() - p.id < 2 * 86400000).length;
-  const gebe = partnerProfileId() === "zeynep" && state.shared.pregnancy?.startDate ? ensurePregnancyState() : null, tk = gebe ? (gebe.suppLogs[b] || []).length : 0, susuz = d && d.suHedef && saat >= 13 && d.su < d.suHedef * (saat - 7) / 16 * 0.8;
+  const susuz = d && d.suHedef && saat >= 13 && d.su < d.suHedef * (saat - 7) / 16 * 0.8;
   const soz = [ilk ? `Bugün ${ilk.time || ""} ${ilk.title} var.`.replace(/ +/g, " ") : "", kendi ? `Üstünde ${kendi} iş var.` : "Üstünde bekleyen iş yok.", notlar ? "Senden cevap bekliyor." : ""].filter(Boolean).join(" ");
-  const fikir = [susuz ? { ikon: "💧", m: "Su içmeyi unutma, bir bardak da benden.", a: "Suyu az kalmış, hatırlat" } : null, gebe && tk < gebe.supplements.length && saat >= 19 ? { ikon: "💊", m: "Takviyelerini almayı unutma canım.", a: "Takviyelerini hatırlat" } : null, saat >= 17 ? { ikon: "🍵", m: "Akşam çayın benden, sen otur.", a: "Akşam çayını sen üstlen" } : { ikon: "💬", m: "Günün nasıl gidiyor?", a: "Gününü sor" }].filter(Boolean);
+  const fikir = [susuz ? { ikon: "💧", m: "Su içmeyi unutma, bir bardak da benden.", a: "Suyu az kalmış, hatırlat" } : null, saat >= 17 ? { ikon: "🍵", m: "Akşam çayın benden, sen otur.", a: "Akşam çayını sen üstlen" } : { ikon: "💬", m: "Günün nasıl gidiyor?", a: "Gününü sor" }].filter(Boolean);
   return { ad: `👀 Onun gözünden: ${ad}`, ic: `<p class="kk-goz">${escapeHtml(soz)}</p>
-    <div class="kk-ucdurum">${[["🍽️", d ? `${Number(d.ogun)} öğün` : "–"], ["💧", d ? `${(d.su / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} L` : "–"], ["🤸", d ? (d.spor ? "Yaptı" : "Henüz yok") : "–"], ...(gebe ? [["💊", `${tk} / ${gebe.supplements.length}`]] : [])].map(([i, y]) => `<div><span>${i}</span><b>${y}</b></div>`).join("")}</div>
+    <div class="kk-ucdurum">${[["🍽️", d ? `${Number(d.ogun)} öğün` : "–"], ["💧", d ? `${(d.su / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} L` : "–"], ["🤸", d ? (d.spor ? "Yaptı" : "Henüz yok") : "–"]].map(([i, y]) => `<div><span>${i}</span><b>${y}</b></div>`).join("")}</div>
     ${d ? "" : `<small class="muted">${ad} bugün öğün, su ya da spor yazınca burada görünür.</small>`}
     ${isler.length ? `<div class="kk-alt">İşleri</div>${isler.slice(0, 6).map(t => `<div class="kk-is"><div><b>${escapeHtml(t.text)}</b><small>${t.assignee === es() ? "Onun işi" : "İkinizin"}</small></div>${t.routineId ? "" : `<button class="kk-d" onclick="gozUstlen('${t.date}', ${typeof t.id === "string" ? `'${escapeHtml(t.id)}'` : t.id})">Ben yaparım</button>`}</div>`).join("")}` : ""}
     ${r.length ? `<div class="kk-alt">Önündeki günler</div>${r.slice(0, 4).map(e => `<div class="kk-is"><div><b>${escapeHtml(e.title)}</b></div><em>${e.date === b ? "Bugün" : new Date(`${e.date}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "long" })} ${escapeHtml(e.time || "")}</em></div>`).join("")}` : ""}

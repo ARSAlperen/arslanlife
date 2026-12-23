@@ -1,9 +1,9 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.45.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.45.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.45.0";
-import { loadSmartHomeData } from "./ev.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.46.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.46.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.46.0";
+import { loadSmartHomeData } from "./ev.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -20,9 +20,9 @@ export function hedefOlc(h) {
   }
   return Number(h.simdi ?? h.bas);
 }
-// Kilo hedefinde güvenli hız denetlenir; gebelikte kilo ve yağ hedefi konmaz.
+// Kilo hedefinde güvenli hız denetlenir; hafif düzende kilo ve yağ hedefi konmaz.
 export function hedefDenetle(h) {
-  if ((h.olcu === "kilo" || h.olcu === "yag") && getProfileGoal().pregnant) return "Gebelikte kilo hedefi koymuyorum, bunu doktorunla konuş";
+  if ((h.olcu === "kilo" || h.olcu === "yag") && getProfileGoal().hafif) return "Hafif düzendeyken kilo hedefi koymuyorum";
   const gun = gunFark(todayISO(), h.bitis);
   if (gun < 1) return "Hedefin tarihi ileride olmalı";
   if (h.hedef === h.bas) return "Zaten o noktadasın";

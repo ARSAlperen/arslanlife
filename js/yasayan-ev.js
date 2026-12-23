@@ -1,15 +1,15 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.45.0";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.45.0";
-import { sonKare, romanAlt } from "./roman.js?v=8.45.0";
-import { odakGoster } from "./ev-oyun.js?v=8.45.0";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.45.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.45.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.45.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.46.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.46.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.46.0";
+import { odakGoster } from "./ev-oyun.js?v=8.46.0";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.46.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.46.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.46.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -42,7 +42,7 @@ function uygunlar(kim) {
   const s = new Date().getHours(), gece = s >= 23 || s < 7, diger = an[kim === "luna" ? "ra" : "luna"], dolu = (o) => veri.kisiler.some(k => k.oda === o);
   let l = OLAY.filter(x => x.kim === kim && x.id !== an[kim]?.id && (x.oda !== diger?.oda) && !(x.oda === "cati" && zorunlu(kim === "luna" ? "ra" : "luna")) && olur(x));
   if (kim === "ra" && veri.olgu.supurge && !dolu("salon") && diger?.oda !== "salon") l = l.filter(x => x.id === "supurge");
-  else if (gece) { const u = l.filter(x => ["yatak", "yayil", "minder", "otur", "besik", "dolap"].includes(x.id)); if (u.length) l = u; }
+  else if (gece) { const u = l.filter(x => ["yatak", "yayil", "minder", "otur", "berjer", "dolap"].includes(x.id)); if (u.length) l = u; }
   else if (veri.kar && Math.random() < 0.3) { const u = l.filter(x => x.id === "kar"); if (u.length) l = u; }
   return l;
 }
@@ -154,9 +154,9 @@ function evYaz() {
   veri.kisiler.forEach(x => { if (x.oda !== "yatak") lamba[x.oda] = 1; });
   [...kedide, veri.parlak].forEach(x => { if (x) lamba[x] = 1; });
   if (veri.kisiler.some(x => x.oda === "yatak")) lamba.yatak = 0;
-  ["calisma", "mutfak", "salon", "spor", "bebek"].forEach(o => {
+  ["calisma", "mutfak", "salon", "spor", "okuma"].forEach(o => {
     const l = veri.kisiler.filter(x => x.oda === o);
-    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : o === "salon" ? 42 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !x.hamile ? "halter" : "", x.hamile)).join("") };
+    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : o === "salon" ? 42 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !veri.nazik ? "halter" : "")).join("") };
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };

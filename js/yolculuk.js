@@ -1,14 +1,14 @@
 // Kişinin kendi yazdığı ruh halleri, bir ruh halinden diğerine geçiş ve durak durak keşif yolculuğu.
 // Şarkı havuzu ve açılış listesi dinle.js içindedir; buradaki tanımları ruhTanim() ile okur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.45.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { zevkIstemi } from "./dj.js?v=8.45.0";
-import { OZ_ISTEM, ozOku } from "./tanima.js?v=8.45.0";
-import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=8.45.0";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=8.45.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.46.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { zevkIstemi } from "./dj.js?v=8.46.0";
+import { OZ_ISTEM, ozOku } from "./tanima.js?v=8.46.0";
+import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=8.46.0";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=8.46.0";
 
 const kaydet = () => { saveLocal(); pushPersonalToCloud(); renderMuzik(); };
 const aralik = (v) => { const a = enerjiOku(v?.[0]), b = enerjiOku(v?.[1]); return [Math.min(a, b), Math.max(a, b)]; };
@@ -62,7 +62,7 @@ Nasıl düşüneceksin:
 - grup yalnız dinleyici açıkça tek bir tür istediyse: ${Object.keys(GRUPLAR).filter(x => x !== "Diğer").join(", ")}. Yoksa boş.
 - dil yalnız söz bir dili gerektiriyorsa tek cümle, yoksa boş.
 - enerji 1 (çok sakin) ile 5 (çok hareketli) arasında alt ve üst sınır.
-${getProfileGoal().pregnant ? "- Dinleyici hamile: sert ve agresif müzik tarif etme.\n" : ""}- ad en çok 3 kelime, ikon tek emoji. anladim: "sen" diliyle en çok 25 kelime.
+${getProfileGoal().hafif ? "- Sert ve agresif müzik tarif etme.\n" : ""}- ad en çok 3 kelime, ikon tek emoji. anladim: "sen" diliyle en çok 25 kelime.
 SADECE şu JSON'u dön: {"tur":"tek","ad":"","ikon":"","anladim":"","tarif":"","enerji":[2,4],"mood":"${MOOD.join("|")}","grup":"","dil":"","bas":{"tarif":"","enerji":[1,2]},"son":{"tarif":"","enerji":[4,5]}}` }], true, { maxOutputTokens: 1500, temperature: 0.6, quick: true });
     const t = taslakOku(extractJsonObject(ham), onceki?.soz || soz);
     if (!t) throw new Error("Cevabı okuyamadım, bir daha dene.");
@@ -219,7 +219,7 @@ async function dogrula(aday, adet) {
   return accepted.map(t => { const a = aday[Number(t.reason)] || {}; return { ...sade(t), reason: a.reason || "", enerji: enerjiOku(a.enerji), oz: ozOku(a.oz) }; });
 }
 const KURAL = () => `${zevkIstemi()}
-${getProfileGoal().pregnant ? "Dinleyici hamile: sert ve agresif şarkı koyma.\n" : ""}Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. Aynı sanatçıdan en çok 2. enerji 1-5. ${OZ_ISTEM}`;
+${getProfileGoal().hafif ? "Sert ve agresif şarkı koyma.\n" : ""}Yalnız Apple Music Türkiye'de gerçekten olan şarkılar. Aynı sanatçıdan en çok 2. enerji 1-5. ${OZ_ISTEM}`;
 const SARKI = `{"title":"","artist":"","genre":"","enerji":3,"oz":[]}`;
 
 // devam: aynı yolculuğa yeni duraklar ekler; yoksa baştan başlar.

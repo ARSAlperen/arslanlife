@@ -1,22 +1,22 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.45.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.45.0";
-import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.45.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.45.0";
-import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.45.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.45.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla } from "./akis-bilgi.js?v=8.45.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.45.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.45.0";
-import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.45.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.46.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.46.0";
+import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.46.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.46.0";
+import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.46.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.46.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla } from "./akis-bilgi.js?v=8.46.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.46.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.46.0";
+import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.46.0";
+import { kartKonuMu } from "./suzgec.js?v=8.46.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
   { id: "haberler", label: "📰 Haberler" },
   { id: "bilgi", label: "💡 Bilgi" },
   { id: "video", label: "🎬 Video" },
-  { id: "bebek", label: "👶 Bebek" },
   { id: "all", label: "Hepsi" },
   { id: "ilginc", label: "🧠 İlginç" },
   { id: "turkiye", label: "🇹🇷 Türkiye" },
@@ -36,8 +36,7 @@ const CAT_META = {
   teknoloji: { label: "💻 Teknoloji",    bg: "rgba(8,145,178,0.9)",  grad: "linear-gradient(135deg,#164e63,#0f172a)" },
   bilim:     { label: "🔬 Bilim",        bg: "rgba(14,116,144,0.9)", grad: "linear-gradient(135deg,#155e75,#0f172a)" },
   tarih:     { label: "🏛️ Tarih",        bg: "rgba(180,83,9,0.9)",   grad: "linear-gradient(135deg,#78350f,#0f172a)" },
-  spor:      { label: "⚽ Spor",         bg: "rgba(22,163,74,0.9)",  grad: "linear-gradient(135deg,#14532d,#0f172a)" },
-  bebek:     { label: "👶 Bebek",        bg: "rgba(219,39,119,0.9)", grad: "linear-gradient(135deg,#831843,#0f172a)" }
+  spor:      { label: "⚽ Spor",         bg: "rgba(22,163,74,0.9)",  grad: "linear-gradient(135deg,#14532d,#0f172a)" }
 };
 
 const AKIS_MODES = [
@@ -55,15 +54,11 @@ const BUILTIN_GLOSSARY = {
   "etf": "Borsada hisse senedi gibi alınıp satılabilen, bir endeksi veya emtiayı takip eden yatırım fonu.",
   "gsyh": "Gayrisafi Yurt İçi Hasıla — bir ülkede belirli dönemde üretilen tüm mal ve hizmetlerin toplam parasal değeri.",
   "hemosiyanin": "Ahtapot gibi canlılarda oksijeni taşımak için demir yerine bakır kullanan ve kana mavi renk veren protein.",
-  "kolostrum": "Doğumdan sonraki ilk birkaç gün gelen, bağışıklık hücreleri açısından çok zengin ilk anne sütü.",
-  "apgar": "Doğumdan 1 ve 5 dakika sonra bebeğin kalp atışı, solunum, kas tonusu, refleks ve rengini 10 üzerinden ölçen test.",
-  "trimester": "Gebeliğin yaklaşık 3'er aylık üç döneminden her biri (1., 2. ve 3. trimester).",
   "kortizol": "Stres anında böbreküstü bezlerinden salgılanan ve kan şekeri ile bağışıklığı etkileyen hormon.",
   "kuantum": "Atom altı parçacıkların klasik fizikten farklı, olasılıklara dayalı davranışlarını inceleyen fizik dalı.",
   "yapay zeka": "İnsan benzeri öğrenme, akıl yürütme ve karar verme görevlerini yerine getiren bilgisayar sistemleri.",
   "enflamasyon": "Vücudun enfeksiyon veya hasara karşı verdiği doğal iltihabi savunma tepkisi.",
-  "resesyon": "Ekonomik büyümenin genellikle art arda iki çeyrek boyunca daralmasıyla tanımlanan durgunluk dönemi.",
-  "kegel": "Pelvik taban kaslarını güçlendiren, gebelik ve doğum sonrası toparlanmayı destekleyen egzersiz."
+  "resesyon": "Ekonomik büyümenin genellikle art arda iki çeyrek boyunca daralmasıyla tanımlanan durgunluk dönemi."
 };
 
 const NEGATIVE_KEYWORDS = ["cinayet", "katliam", "saldırı", "deprem", "enkaz", "facia", "ölü", "yaralı", "patlama", "savaş", "kaza", "yangın", "tutuklandı", "gözaltı", "kriz", "çöküş"];
@@ -135,7 +130,7 @@ let inSavedView = false;
 // İki ayrı tasarım yan yana: "ilk" (tam ekran akış) ve "dergi" (günün sayısı). Son seçilen telefonda hatırlanır.
 const TASARIM = "arslanlife_akis_tasarim";
 let kok = localStorage.getItem(TASARIM) === "dergi" ? "dergi" : "ilk";
-let gorunum = kok; // ilk | dergi | sinema (sayıyı okuma) | deste | sohbet | tavsan | harita | gazete
+let gorunum = kok; // ilk | dergi | sinema (sayıyı okuma) | deste | sohbet | tavsan | harita
 let sayiListesi = []; // Kapaktan okurken sıra: gelen kartlar ve o günün sayısı
 let feedYukTs = 0;
 let sonEkran = "";
@@ -182,9 +177,8 @@ export function ensureAkisState() {
   }
   const a = state.akis;
   if (!a.weights || typeof a.weights !== "object") {
-    a.weights = { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0, bebek: 1.1 };
+    a.weights = { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 };
   }
-  if (a.weights.bebek == null) a.weights.bebek = 1.1;
   if (!a.tagWeights || typeof a.tagWeights !== "object") a.tagWeights = {};
   if (!Array.isArray(a.seenIds)) a.seenIds = [];
   if (!Array.isArray(a.saved)) a.saved = [];
@@ -301,11 +295,17 @@ function getPartnerSharedCards() {
 
 // Okunan olayın yeni haberi yalnız yeni olanı söyler; "ayni" çıkan kart akışa girmez (bkz. akis-bilgi.js yeniBul).
 function yeniEkle(c) { const y = yeniKismi(c.id); return y?.y ? { ...c, summary: y.y, devami: y.e } : y?.ayni ? { ...c, tekrar: 1 } : c; }
+const suzulen = new Map(); // kart kimliği + başlık -> süzgeç sonucu; liste sık çizildiği için bir kez bakılır
+function konuDisi(c) {
+  const k = `${c.id}|${c.title}|${String(c.deep || "").length}`;
+  if (!suzulen.has(k)) { if (suzulen.size > 3000) suzulen.clear(); suzulen.set(k, kartKonuMu(c)); }
+  return suzulen.get(k);
+}
 function getAllCards() {
   const a = ensureAkisState();
   const map = new Map();
   [...getPartnerSharedCards(), ...(a.aiCards || []), ...remoteFeedCards, ...bilgiKartlari(), ...videolar, ...(sayiOku()?.kartlar || []), ...(a.balon ? [a.balon.kart] : []), ...BUILTIN_FALLBACK_CARDS].forEach(c => {
-    if (c && c.id && !map.has(c.id)) map.set(c.id, yeniEkle(kartHazirla(c)));
+    if (c && c.id && !map.has(c.id) && !konuDisi(c)) map.set(c.id, yeniEkle(kartHazirla(c)));
   });
   return Array.from(map.values());
 }
@@ -345,7 +345,7 @@ function scoreCardForProfile(c, a) {
   } else if (activeMode === "beyin") {
     if (["bilim", "teknoloji", "ilginc", "tarih"].includes(c.category)) modeBonus += 2.4;
   } else if (activeMode === "pozitif") {
-    if (["bilim", "ilginc", "bebek", "tarih"].includes(c.category)) modeBonus += 1.6;
+    if (["bilim", "ilginc", "tarih"].includes(c.category)) modeBonus += 1.6;
   } else if (activeMode === "hizli") {
     const hlLen = Array.isArray(c.highlights) ? c.highlights.length : 3;
     if (hlLen <= 3 && String(c.summary || "").length <= 210) modeBonus += 1.8;
@@ -676,7 +676,7 @@ function canliFoto(kart, c) {
 }
 export function akisGit(ad) {
   flushDwellSignal(); sesKes(); panoAcik = "";
-  if (["deste", "sohbet", "gazete"].includes(ad) && gorunum === "dergi") ekranSifirla(ad);
+  if (["deste", "sohbet"].includes(ad) && gorunum === "dergi") ekranSifirla(ad);
   if (ad === "dergi") activeCustomTopic = "";
   if (ad !== "sinema" && ad !== "tavsan" && activeFilter === "sayi") { activeFilter = "ozel"; currentVisibleCardId = null; }
   gorunum = ad; inSavedView = modeMenuOpen = topicBarOpen = false; openDetailCardId = null;
@@ -854,7 +854,7 @@ export async function convertLinkOrTextToAkisCard() {
 GİRDİ: ${raw.slice(0, 4500)}
 
 KURALLAR:
-- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye, bebek
+- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
 - "title": Maks 9 kelime, vurucu başlık.
 - "highlights": 2 ila 5 adet somut, vurucu madde.
 - "summary": 1-2 cümlelik özet.
@@ -941,7 +941,7 @@ AKILLI ÇEŞİTLİLİK KURALI (5 kartın her biri FARKLI bir açıdan gelsin):
 TEKRAR ETME: ${recentTitles || "yok"}
 
 KURALLAR:
-- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye, bebek
+- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
 - "title": Maksimum 9 kelime, çok vurucu.
 - "highlights": İçeriğin derinliğine göre 2 ila 5 adet kısa, somut, vurucu madde.
 - "summary": 1-2 cümlelik net özet.
@@ -958,12 +958,12 @@ KULLANICI İLGİ PROFİLİ:
 - Yükselen kategoriler: ${topCats}
 - Öne çıkan konular: ${topTags || "henüz genel keşif aşamasında"}
 - Daha az ilgi gösterilenler: ${lowCats}
-${focusCat ? `- Şu an seçili filtre: "${focusCat}" (5 karttan en az 4'ü bu kategoride olsun${focusCat === "bebek" ? "; gebelik, yenidoğan bakımı, bebek gelişimi ve ebeveynlik üzerine kanıta dayalı pratik bilgiler olsun" : ""})` : "- 4 kart yükselen ilgilerden, 1 kart yeni bir keşif alanından olsun."}
+${focusCat ? `- Şu an seçili filtre: "${focusCat}" (5 karttan en az 4'ü bu kategoride olsun)` : "- 4 kart yükselen ilgilerden, 1 kart yeni bir keşif alanından olsun."}
 
 TEKRAR ETME: ${recentTitles || "yok"}
 
 KURALLAR:
-- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye, bebek
+- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
 - "title": Maksimum 9 kelime, çok vurucu.
 - "highlights": 2 ila 5 adet kısa, somut, vurucu madde.
 - "summary": 1-2 cümlelik net özet.
@@ -1379,7 +1379,7 @@ function renderAkisTopicOverlay() {
 
         ${topicSheetTab === "topic" ? `
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
-            <input id="akisTopicInput" type="text" placeholder="Konu yaz (örn. Marvel, F1, Kahve, Bebek...)" value="${escapeHtml(activeCustomTopic)}" style="margin:0;flex:1;font-size:13px;padding:9px 11px;" onkeydown="if(event.key==='Enter'){event.preventDefault();requestAkisTopic();}" />
+            <input id="akisTopicInput" type="text" placeholder="Konu yaz (örn. Marvel, F1, Kahve...)" value="${escapeHtml(activeCustomTopic)}" style="margin:0;flex:1;font-size:13px;padding:9px 11px;" onkeydown="if(event.key==='Enter'){event.preventDefault();requestAkisTopic();}" />
             <button class="btn btn-sm btn-purple" style="white-space:nowrap;padding:9px 14px;font-weight:700;" onclick="requestAkisTopic()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "⚡ Getir"}</button>
           </div>
           <div class="muted" style="font-size:10.5px;margin-bottom:6px;">Konuya dokununca 5 kart gelir • 📌 ile üst filtre çubuğuna sabitleyebilirsin:</div>
@@ -1611,7 +1611,7 @@ export function scrollAkisNext() {
 export function resetAkisTasteProfile() {
   if (!confirm(`${profileDisplayName()} ilgi profili ve görüldü geçmişi sıfırlansın mı? (Kaydedilenler korunur)`)) return;
   const a = ensureAkisState();
-  a.weights = { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0, bebek: 1.1 };
+  a.weights = { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 };
   a.tagWeights = {};
   a.konu = {};
   a.seenIds = [];

@@ -1,11 +1,11 @@
 // Haftanın görevi: çifte her hafta küçük, beklenmedik bir görev. Üst üste yapıldıkça zorlaşır.
 // shared.macera [{ id: "m-<pazartesi>", hafta, seviye, ikon, ad, ipucu, durum: "acik|bitti|gec", degisti, ani }]
-import { state, saveLocal, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
+import { state, saveLocal, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
 
 let mesgul = false, cizCb = () => {};
 export function maceraHook(cb) { cizCb = cb; }
@@ -25,10 +25,9 @@ const YEDEK = [
   [["🎭", "Bir günlüğüne rolleri değiştirin", "Kararları o gün öbürünüz versin"], ["🚌", "İlk gelen otobüse binip beş durak gidin", "İndiğiniz yerde bir şey keşfedin"]]
 ];
 async function uret(seviye, eskiler) {
-  const gebe = Boolean(state.shared.pregnancy?.startDate);
   try {
     const ham = await callGemini(`Ankara'da yaşayan bir çift için bu haftanın küçük, beklenmedik görevini yaz. Ay: ${new Date().toLocaleDateString("tr-TR", { month: "long" })}. Zorluk: ${seviye + 1}/5 (1: yarım saatlik kolay şey, 5: yarım günlük, alışkanlık bozan ama güvenli).
-KURALLAR: Bir hafta içinde yapılabilir, ucuz ya da bedava, ikisi birlikte. Somut ve şaşırtıcı olsun, "vakit geçirin" gibi genel laf yok. Tehlikeli, utandırıcı ya da yabancıları rahatsız eden şey yok.${gebe ? " Biri gebe: alkol, ağır efor, düşme riski, sauna, çiğ gıda yok." : ""} Mekan adı, etkinlik ya da fiyat uydurma.
+KURALLAR: Bir hafta içinde yapılabilir, ucuz ya da bedava, ikisi birlikte. Somut ve şaşırtıcı olsun, "vakit geçirin" gibi genel laf yok. Tehlikeli, utandırıcı ya da yabancıları rahatsız eden şey yok. Mekan adı, etkinlik ya da fiyat uydurma.
 ${eskiler.length ? `Önceden verilenler, benzerini yazma: ${eskiler.join("; ")}` : ""}
 SADECE JSON: {"ikon":"tek emoji","ad":"en çok 9 kelime, emir kipinde","ipucu":"nasıl daha keyifli olur, en çok 14 kelime"}`, true, { fast: true, maxOutputTokens: 600, temperature: 1.1 });
     const o = extractJsonObject(ham);

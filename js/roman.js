@@ -1,16 +1,16 @@
-// Çizgi romanın işleri: pazar sayısı ve arşiv, sonunu seç, yarım kare, oğlunuzun kitabı ve sayfayı resim olarak paylaşma.
+// Çizgi romanın işleri: pazar sayısı ve arşiv, sonunu seç, yarım kare ve sayfayı resim olarak paylaşma.
 // shared.romanSayi [{ id: "s-<pazar>", updatedAt, no, baslik }] yalnız dizin; sayfalar rooms/{oda}/radar/sayi_<pazar> { sayfalar: [{ kareler }], yarim } belgesinde.
-// shared.yarimKare [{ id: "<gün>-<profil>", updatedAt, tarih, kim, soz }], shared.kitapNot [{ id: "<hafta>-<profil>", updatedAt, hafta, kim, metin }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.45.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.45.0";
-import { showToast } from "./ui.js?v=8.45.0";
-import { panelEkle } from "./panel.js?v=8.45.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.45.0";
-import { getPregnancyProgress, haftaMeyvesi } from "./gebelik.js?v=8.45.0";
-import { ulkeAdi } from "./dunya.js?v=8.45.0";
-import { romanCiz } from "./ev-cizim.js?v=8.45.0";
-import { kapakCiz, yarimCiz, kitapKapak, kitapSayfa, kitapSon } from "./roman-cizim.js?v=8.45.0";
+// shared.yarimKare [{ id: "<gün>-<profil>", updatedAt, tarih, kim, soz }]
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.46.0";
+import { showToast } from "./ui.js?v=8.46.0";
+import { panelEkle } from "./panel.js?v=8.46.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.46.0";
+import { ulkeAdi } from "./dunya.js?v=8.46.0";
+import { romanCiz } from "./ev-cizim.js?v=8.46.0";
+import { konuMu } from "./suzgec.js?v=8.46.0";
+import { kapakCiz, yarimCiz } from "./roman-cizim.js?v=8.46.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId()), el = (id) => document.getElementById(id);
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -26,7 +26,7 @@ const SON = "arslanlife_roman_son";
 const SONLAR = {
   bos: [["🛋️ Koltuk", { kim: "iki", soz: "Koltuk kazandı. Hakemler zaten koltuktaydı." }], ["🚪 Dışarı", { kim: "cift", soz: "Atkılar takıldı! Kediler pencereden el salladı. Sanırım." }]],
   spor: [["💪 Bir set daha", { kim: "ben", efekt: "GÜM!", soz: "Son set! Ra sayarken üçü iki kere saydı!" }], ["🐈 Kediyle ısın", { kim: "ra", soz: "Isınma bitti. Ben yoruldum, sen devam et." }]],
-  nazik: [["🌿 Derin nefes", { kim: "ben", soz: "Bir nefes bana, bir nefes oğluma." }], ["🐈 Kediyle esne", { kim: "luna", soz: "Önce patiler, sonra sırt. Beni izle." }]],
+  nazik: [["🌿 Derin nefes", { kim: "ben", soz: "Bir nefes al, bir nefes ver. Kalanı bekler." }], ["🐈 Kediyle esne", { kim: "luna", soz: "Önce patiler, sonra sırt. Beni izle." }]],
   yemek: [["🍝 Evde pişir", { kim: "cift", soz: "Tuzu kim koydu? İkimiz de! Eyvah." }], ["🤫 Gizli tatlı", { kim: "luna", soz: "Tatlıyı gördüm. Susmamın bedeli var." }]],
   etkinlik: [["⏰ Erken çık", { kim: "cift", soz: "Erken vardık! Bunu kimse yazmayacak ama biz biliyoruz." }], ["🏃 Son dakika", { kim: "cift", efekt: "VINN!", soz: "Anahtar kedideydi! Yetiştik ama." }]],
   is: [["🚀 Hemen başla", { kim: "ben", efekt: "HOP!", soz: "Kediler şaşkın: gerçekten başladı!" }], ["☕ Önce kahve", { kim: "ra", soz: "Kahveyi doğru seçtin. İş kaçmaz, denedim." }]]
@@ -48,11 +48,11 @@ export function romanAlt(n, nazik) {
   sonSira = n;
   const l = SONLAR[sonTuru(n, nazik)], secili = oku(SON).k === sonAnahtar(n) ? oku(SON).i : -1, y = yarimDurum(), s = sayilar()[0], yeni = s && oku(SAYI_GORULDU).id !== s.id;
   return `<div class="ro-son"><small>${secili < 0 ? "Sonunu sen seç" : "Son böyle bitti"}</small>${l.map(([d], i) => `<button class="${secili === i ? "acik" : ""}" onclick="romanSonSec(${secili === i ? -1 : i})">${d}</button>`).join("")}</div>
-    <div class="ro-yol"><button class="${y.sira ? "yeni" : ""}" onclick="kkPanel('yarimkare')">✍️ ${y.sira ? "Sıra sende" : "Yarım kare"}</button>${s ? `<button class="${yeni ? "yeni" : ""}" onclick="sayiAc()">🗞️ ${yeni ? "Yeni sayı" : "Sayılar"}</button>` : ""}${kitapVar() ? `<button onclick="kitapAc()">📖 Kitabı</button>` : ""}<button onclick="romanPaylas('ana')">📤 Paylaş</button></div>`;
+    <div class="ro-yol"><button class="${y.sira ? "yeni" : ""}" onclick="kkPanel('yarimkare')">✍️ ${y.sira ? "Sıra sende" : "Yarım kare"}</button>${s ? `<button class="${yeni ? "yeni" : ""}" onclick="sayiAc()">🗞️ ${yeni ? "Yeni sayı" : "Sayılar"}</button>` : ""}<button onclick="romanPaylas('ana')">📤 Paylaş</button></div>`;
 }
 
 // ---- yarım kare: günde bir sahne, iki balon ----
-const SAHNE = ["Luna kumandayı sakladı ve hiçbir şey olmamış gibi oturuyor.", "Ra buzdolabının önünde nöbet tutuyor, geçiş ücreti istiyor.", "Kapı çaldı. Kargo gelmiş ama kimse bir şey söylemedi.", "Beşiğin içinden iki pati görünüyor.", "Elektrik kesildi. Karanlıkta dört göz parlıyor.", "Makarna taştı. Mutfak artık bir göl.", "Luna konuşmaya başladı ve ilk sözü sizin hakkınızda.", "Pazar sabahı saat altı. Ra göğsünüzde oturuyor.", "Bebek arabasını kurdunuz. Elinizde üç vida kaldı.", "Uzaylılar bahçeye indi, kedi maması soruyorlar.", "Son dilim kek kayıp. Herkes masum.", "Dışarıda kar var. Anahtar içeride kaldı.", "Televizyon kendi kendine açıldı, belgesel: kediler.", "Yirmi yıl sonra oğlunuz bu evi arkadaşına anlatıyor.", "Süpürge isyan etti ve odaya kapandı.", "Komşu geldi: yukarıdan at sesi geliyormuş.", "Haritayı ters tuttunuz ama kimse söylemiyor.", "Ra sizin yerinize işe gitti. Patron çok memnun.", "İkiniz aynı anda aynı şeyi söylediniz.", "Valiz hazır. İçinde bir kedi var.", "Zaman makinesi salonda duruyor, tek tuşu var."];
+const SAHNE = ["Luna kumandayı sakladı ve hiçbir şey olmamış gibi oturuyor.", "Ra buzdolabının önünde nöbet tutuyor, geçiş ücreti istiyor.", "Kapı çaldı. Kargo gelmiş ama kimse bir şey söylemedi.", "Koltuğun altından iki pati görünüyor.", "Elektrik kesildi. Karanlıkta dört göz parlıyor.", "Makarna taştı. Mutfak artık bir göl.", "Luna konuşmaya başladı ve ilk sözü sizin hakkınızda.", "Pazar sabahı saat altı. Ra göğsünüzde oturuyor.", "Kitaplığı kurdunuz. Elinizde üç vida kaldı.", "Uzaylılar bahçeye indi, kedi maması soruyorlar.", "Son dilim kek kayıp. Herkes masum.", "Dışarıda kar var. Anahtar içeride kaldı.", "Televizyon kendi kendine açıldı, belgesel: kediler.", "Yirmi yıl sonra bu eve bakıp gülüyorsunuz.", "Süpürge isyan etti ve odaya kapandı.", "Komşu geldi: yukarıdan at sesi geliyormuş.", "Haritayı ters tuttunuz ama kimse söylemiyor.", "Ra sizin yerinize işe gitti. Patron çok memnun.", "İkiniz aynı anda aynı şeyi söylediniz.", "Valiz hazır. İçinde bir kedi var.", "Zaman makinesi salonda duruyor, tek tuşu var."];
 const gunNo = (iso) => Math.round(Date.parse(`${iso}T12:00:00Z`) / 86400000);
 const sahneAl = (iso) => SAHNE[gunNo(iso) % SAHNE.length];
 const yarimOku = (iso, kim) => canli(state.shared.yarimKare).find(x => x.id === `${iso}-${kim}`)?.soz || "";
@@ -86,13 +86,12 @@ const sayilar = () => canli(state.shared.romanSayi).sort((a, b) => b.id.localeCo
 export const yeniSayi = () => { const s = sayilar()[0]; return s && oku(SAYI_GORULDU).id !== s.id ? s.baslik : ""; };
 function sonPazar() { const d = new Date(), b = todayISO(), g = d.getDay(); return g === 0 && d.getHours() < 8 ? gunEkle(b, -7) : gunEkle(b, -g); }
 function haftaOlgu(pazar) {
-  const bas = gunEkle(pazar, -6), ic = (t) => t >= bas && t <= pazar, an = (ms) => { const x = Number(ms) || 0; return x && ic(new Date(x).toLocaleDateString("sv-SE")); }, g = state.shared.pregnancy?.startDate ? getPregnancyProgress() : null;
+  const bas = gunEkle(pazar, -6), ic = (t) => t >= bas && t <= pazar, an = (ms) => { const x = Number(ms) || 0; return x && ic(new Date(x).toLocaleDateString("sv-SE")); };
   return {
     is: Object.entries(state.shared.gorev || {}).filter(([t]) => ic(t)).flatMap(([, l]) => canli(l)).filter(x => x.done).length,
     spor: new Set(canli(state.spor.history).map(x => x.date).filter(t => t && ic(t))).size,
     yemek: canli(state.shared.dunya).filter(x => x.tur === "yapildi" && ic(x.tarih || "")).map(x => `${x.yemek} (${ulkeAdi(x.ulke)})`).slice(0, 3),
     film: [...canli(state.films), ...canli(state.partnerFilms)].filter(f => f.status === "izledim" && an(f.updatedAt)).map(f => f.title).slice(0, 2),
-    hafta: g && g.remainingDays > 0 ? g.weeks : 0,
     yarim: Array.from({ length: 7 }, (_, i) => yarimKare(gunEkle(bas, i))).filter(k => k.a && k.z)
   };
 }
@@ -106,7 +105,7 @@ function hazirSayfalar(o, no) {
     [K("cift", o.yemek.length ? kisalt(`Mutfaktan çıkan: ${o.yemek[0]}!`, 60) : "Mutfakta bu hafta klasikler sahnedeydi."), K("ra", "Tezgâhta iz bulundu. Şüpheli dört ayaklı."), K("luna", "O patiler bana ait değil. Biraz ait.")],
     [K("ra", "Gece saat üç. Koridor tam bir yarış pisti.", { anlatim: 1 }), K("luna", "Bir bardak düştü. Yer çekimi suçludur."), K("iki", "Tanık yok. Kanıt süpürüldü. Dava kapandı.")],
     [K("cift", o.film.length ? kisalt(`Perde açıldı: ${o.film[0]}`, 56) : "Akşam oldu, battaniye paylaşım savaşı başladı."), K("luna", "Battaniyenin ortası benim. Kenarlar pazarlığa açık."), K("ra", "Filmin sonunu söylemem. Uyudum çünkü.")],
-    [K("iki", o.is ? `Bu hafta ${o.is} iş bitti. Kediler sıfır işle birinci.` : "Bu hafta liste dinlendi. Biz de."), K("cift", o.hafta ? `Bebek ${o.hafta} haftalık. Kahramanlar üçe çıkıyor!` : "Kahramanlar el ele, yeni haftaya!"), K("luna", "Devamı haftaya. Mama gelirse.")]
+    [K("iki", o.is ? `Bu hafta ${o.is} iş bitti. Kediler sıfır işle birinci.` : "Bu hafta liste dinlendi. Biz de."), K("cift", "Kahramanlar el ele, yeni haftaya!"), K("luna", "Devamı haftaya. Mama gelirse.")]
   ];
 }
 const KISI = new Set(["luna", "ra", "alperen", "zeynep", "cift", "iki"]);
@@ -128,8 +127,8 @@ export async function sayiHazirla() {
     if (state.config.geminiKey) {
       try {
         const r = extractJsonObject(await callGemini(`Bir çiftin (Alperen ve Zeynep) ve iki ev kedisinin haftalık çizgi romanını yaz. Luna siyah beyaz, ukala ve titiz; Ra koyu gri, tembel ve muzip. Altı sayfa, her sayfada üç kare, tek bir komik hikâye haftadan haftaya sürer gibi aksın; sonu haftaya merak bıraksın.
-BU HAFTANIN GERÇEK OLAYLARI (yalnız bunları kullan, başka gerçek olay uydurma): biten iş sayısı ${o.is}; ${profileDisplayName()} ${o.spor} gün spor yaptı; pişen dünya yemekleri: ${o.yemek.join(", ") || "yok"}; izlenen film: ${o.film.join(", ") || "yok"}${o.hafta ? "; evde bir bebek bekleniyor" : ""}.
-Kedilerin yaramazlıkları serbestçe hayal ürünüdür. Türkçe, sıcak, komik; sağlık, kilo, para ve gebelik riski hakkında şaka yok, kimseyi kırma. Her söz en çok 60 harf, konuşma dili.
+BU HAFTANIN GERÇEK OLAYLARI (yalnız bunları kullan, başka gerçek olay uydurma): biten iş sayısı ${o.is}; ${profileDisplayName()} ${o.spor} gün spor yaptı; pişen dünya yemekleri: ${o.yemek.join(", ") || "yok"}; izlenen film: ${o.film.join(", ") || "yok"}.
+Kedilerin yaramazlıkları serbestçe hayal ürünüdür. Türkçe, sıcak, komik; sağlık, kilo, para, aile kurma ve çocuk hakkında söz yok, kimseyi kırma. Her söz en çok 60 harf, konuşma dili.
 kim yalnız şunlardan biri: luna, ra, alperen, zeynep, cift (ikisi birlikte), iki (kediler birlikte).
 SADECE JSON: {"baslik":"en çok 26 harf","sayfalar":[{"kareler":[{"kim":"luna","soz":"..."},{"kim":"cift","soz":"..."},{"kim":"ra","soz":"..."}]}]}`, true, { fast: true, maxOutputTokens: 3000, temperature: 1 }));
         sayfalar = sayiCevap(r, hazir);
@@ -158,41 +157,25 @@ export async function sayiAc(id = sayilar()[0]?.id) {
   window.kkPanel("romanoku");
   if (sayiIc.has(id)) return;
   const v = await radarOku(`sayi_${id.slice(2)}`);
-  if (v?.sayfalar) sayiIc.set(id, v); else showToast("Sayfalar şu an gelmedi, internet gelince yeniden aç.");
+  if (v?.sayfalar) {
+    const sayfalar = v.sayfalar.map(p => ({ ...p, kareler: (p.kareler || []).filter(k => !konuMu(JSON.stringify(k))) })).filter(p => p.kareler.length);
+    sayiIc.set(id, { ...v, sayfalar, yarim: (v.yarim || []).filter(k => !konuMu(JSON.stringify(k))) });
+  } else showToast("Sayfalar şu an gelmedi, internet gelince yeniden aç.");
   if (el("roSayfa") && okunan.id === id) window.kkPanel("romanoku");
-}
-
-// ---- oğlunuzun kitabı: her haftanın sözü bir sayfa ----
-const bebekSozleri = () => canli(state.shared.bebekSesi).filter(x => x.hafta && x.metin).sort((a, b) => a.hafta - b.hafta);
-const kitapVar = () => bebekSozleri().length > 0;
-const kitapNotlari = (h) => ["alperen", "zeynep"].map(k => canli(state.shared.kitapNot).find(x => x.id === `${h}-${k}`)).filter(x => x?.metin).map(x => ({ kim: profileDisplayName(x.kim), metin: x.metin }));
-const dogdu = () => Boolean(state.shared.pregnancy?.startDate) && getPregnancyProgress().remainingDays <= 0;
-function kitapSayfalari() {
-  const l = bebekSozleri(), g = dogdu();
-  return [kitapKapak({ ad: g ? "Sen gelmeden önce" : "Oğlumuzun kitabı", alt: g ? "Annenle babanın ilk hediyesi" : "Her hafta bir sayfa, doğduğu gün bir kitap" }), ...l.map(x => kitapSayfa({ hafta: x.hafta, metin: x.metin, meyve: haftaMeyvesi(x.hafta), notlar: kitapNotlari(x.hafta) })), ...(g ? [kitapSon({ baslik: "Hoş geldin oğlum", metin: `Bu kitabı sen gelmeden önce, ${l.length} hafta boyunca seni beklerken yazdık. Bundan sonrasını birlikte yazacağız.` })] : [])];
-}
-export function kitapAc() { okunan = { tur: "kitap", id: "kitap", i: Math.max(0, dogdu() ? 0 : bebekSozleri().length) }; window.kkPanel("romanoku"); }
-export function kitapNotYaz() {
-  const x = bebekSozleri()[okunan.i - 1], metin = temiz(el("roNot")?.value, 48);
-  if (!x || okunan.tur !== "kitap") return;
-  el("roNot").value = "";
-  ortakEkle("kitapNot", { id: `${x.hafta}-${ben()}`, hafta: x.hafta, kim: ben(), metin });
-  window.kkPanel("romanoku");
 }
 
 // ---- okuma paneli ----
 panelEkle("romanoku", () => {
-  const kitap = okunan.tur === "kitap", s = sayilar().find(x => x.id === okunan.id), l = kitap ? kitapSayfalari() : s ? sayiSayfalari(s) : [];
+  const s = sayilar().find(x => x.id === okunan.id), l = s ? sayiSayfalari(s) : [];
   if (!l.length) return { ad: "🗞️ Pazar sayısı", ic: `<div class="kk-tamam">İlk sayı pazar günü burada.</div>` };
-  const i = okunan.i = Math.max(0, Math.min(l.length - 1, okunan.i)), h = kitap ? bebekSozleri()[i - 1] : null, yukleniyor = !kitap && !sayiIc.has(s.id);
-  return { ad: kitap ? "📖 Oğlunuzun kitabı" : `🗞️ Sayı ${s.no}`, ic: `<div class="ro-sayfa" id="roSayfa" onclick="romanCevir(1)">${l[i]}</div>
+  const i = okunan.i = Math.max(0, Math.min(l.length - 1, okunan.i)), yukleniyor = !sayiIc.has(s.id);
+  return { ad: `🗞️ Sayı ${s.no}`, ic: `<div class="ro-sayfa" id="roSayfa" onclick="romanCevir(1)">${l[i]}</div>
     <div class="ro-cevir"><button class="kk-d" ${i ? "" : "disabled"} onclick="romanCevir(-1)">‹</button><span>${yukleniyor ? "Sayfalar geliyor…" : `${i + 1} / ${l.length}`}</span><button class="kk-d" ${i < l.length - 1 ? "" : "disabled"} onclick="romanCevir(1)">›</button></div>
-    ${h ? `<div class="kk-ekle"><input id="roNot" maxlength="48" placeholder="Bu haftaya bir satır ekle" enterkeyhint="done" onkeydown="if(event.key==='Enter')kitapNotYaz()" /><button class="kk-d" onclick="kitapNotYaz()">Ekle</button></div>` : ""}
-    <button class="kk-d dolu tam" onclick="romanPaylas('sayfa')">📤 Bu sayfayı paylaş</button>${l.length > 1 && !yukleniyor ? `<button class="kk-d tam" onclick="romanPaylas('hepsi')">🖼️ Bütün ${kitap ? "kitabı" : "sayıyı"} resim olarak al</button>` : ""}
-    ${!kitap && sayilar().length > 1 ? `<div class="kk-alt">Arşiv</div>${sayilar().map(x => `<div class="kk-is" role="button" onclick="sayiAc('${escapeHtml(x.id)}')"><span class="kk-ik">🗞️</span><div><b>${escapeHtml(x.baslik)}</b><small>Sayı ${Number(x.no)}, ${gunYaz(x.id.slice(2))}</small></div></div>`).join("")}` : ""}` };
+    <button class="kk-d dolu tam" onclick="romanPaylas('sayfa')">📤 Bu sayfayı paylaş</button>${l.length > 1 && !yukleniyor ? `<button class="kk-d tam" onclick="romanPaylas('hepsi')">🖼️ Bütün sayıyı resim olarak al</button>` : ""}
+    ${sayilar().length > 1 ? `<div class="kk-alt">Arşiv</div>${sayilar().map(x => `<div class="kk-is" role="button" onclick="sayiAc('${escapeHtml(x.id)}')"><span class="kk-ik">🗞️</span><div><b>${escapeHtml(x.baslik)}</b><small>Sayı ${Number(x.no)}, ${gunYaz(x.id.slice(2))}</small></div></div>`).join("")}` : ""}` };
 });
 export function romanCevir(yon) {
-  const n = okunan.tur === "kitap" ? kitapSayfalari().length : sayiSayfalari(sayilar().find(x => x.id === okunan.id)).length;
+  const n = sayiSayfalari(sayilar().find(x => x.id === okunan.id)).length;
   if (okunan.i + yon < 0 || okunan.i + yon >= n) return;
   okunan.i += yon;
   window.kkPanel("romanoku");
@@ -244,11 +227,11 @@ export async function romanGonder() {
   return true;
 }
 export async function romanPaylas(ne) {
-  const sayfa = ne === "ana" ? [document.querySelector("#yuSahne svg")?.outerHTML] : ne === "yarim" ? [yarimCiz(yarimKare(todayISO()))] : (() => { const l = okunan.tur === "kitap" ? kitapSayfalari() : sayiSayfalari(sayilar().find(x => x.id === okunan.id)); return ne === "hepsi" ? l : [l[okunan.i]]; })();
+  const sayfa = ne === "ana" ? [document.querySelector("#yuSahne svg")?.outerHTML] : ne === "yarim" ? [yarimCiz(yarimKare(todayISO()))] : (() => { const l = sayiSayfalari(sayilar().find(x => x.id === okunan.id)); return ne === "hepsi" ? l : [l[okunan.i]]; })();
   if (!sayfa[0]) return;
   if (sayfa.length > 1) showToast("🖼️ Sayfalar resme çevriliyor…");
   try {
-    const alt = `${okunan.tur === "kitap" && ne !== "ana" && ne !== "yarim" ? "Oğlumuzun kitabı" : "Arslan Evi"}, ${gunYaz(todayISO(), { day: "numeric", month: "long", year: "numeric" })}`, l = [];
+    const alt = `Arslan Evi, ${gunYaz(todayISO(), { day: "numeric", month: "long", year: "numeric" })}`, l = [];
     for (const [i, s] of sayfa.entries()) l.push(new File([await resimYap(s, alt)], `arslan-evi-${i + 1}.jpg`, { type: "image/jpeg" }));
     hazirDosya = l;
   } catch (e) { console.warn("Resim yapılamadı:", e?.message); showToast("Resim yapılamadı, yeniden dener misin?", { type: "error" }); return; }

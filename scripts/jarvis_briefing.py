@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP_URL = "https://arsalperen.github.io/arslanlife/?open=jarvis"
 TR = datetime.timezone(datetime.timedelta(hours=3))
 KISILER = {"alperen": "Alperen", "zeynep": "Zeynep"}
-ORTAK = ("gorev", "routines", "events", "bills", "specialDays", "pregnancy")
+ORTAK = ("gorev", "routines", "events", "bills", "specialDays")
 HAVA = {0: ("☀️", "açık"), 1: ("🌤️", "az bulutlu"), 2: ("⛅", "parçalı bulutlu"), 3: ("☁️", "kapalı"), 45: ("🌫️", "sisli"), 48: ("🌫️", "sisli")}
 
 
@@ -91,6 +91,14 @@ def gonder(b):
         return r.status
 
 
+def sil(b):
+    """Sırada bekleyen, artık istenmeyen bildirimi çıkarır; sırada yoksa bir şey olmaz."""
+    adres = f"https://ntfy.sh/{urllib.parse.quote(b['kanal'], safe='')}/{urllib.parse.quote(b['kimlik'], safe='')}/delete"
+    req = urllib.request.Request(adres, headers={"User-Agent": "ArslanLifeBot/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return r.status
+
+
 def main():
     if not fs.kimlikli_mi():
         print("FIREBASE_SERVICE_ACCOUNT yok, brifing hazırlanmadı.")
@@ -107,7 +115,7 @@ def main():
         print("Ev verisi okunamadı:", type(e).__name__)
         ev = {}
     hava, yagis = hava_oku()
-    girdi = {"simdi": int(simdi.timestamp() * 1000), "bugun": simdi.date().isoformat(), "saat": 26, "shared": ortak, "kisiler": kisiler, "ev": ev, "hava": hava, "yagis": yagis}
+    girdi = {"simdi": int(simdi.timestamp() * 1000), "bugun": simdi.date().isoformat(), "saat": 26, "shared": ortak, "kisiler": kisiler, "ev": ev, "hava": hava, "yagis": yagis, "yenile": os.environ.get("YENILE") == "evet"}
     c = subprocess.run(["node", str(ROOT / "scripts" / "brifing_kur.mjs")], input=json.dumps(girdi), capture_output=True, text=True, timeout=60)
     if c.returncode:
         print("Metin kurulamadı, çıkış kodu", c.returncode)
@@ -115,8 +123,8 @@ def main():
     hata = 0
     for b in json.loads(c.stdout):
         try:
-            gonder(b)
-            print("Sıraya kondu:", b["kimlik"].split("-")[0])
+            (sil if b.get("sil") else gonder)(b)
+            print("Sıradan çıktı:" if b.get("sil") else "Sıraya kondu:", b["kimlik"].split("-")[0])
         except Exception as e:
             hata += 1
             print("Gönderilemedi:", type(e).__name__)

@@ -1,4 +1,8 @@
-export const APP_VERSION = "8.45.0 (23 Ara 07:33 — Günün oyunları: her gün gizemin yanında dört oyun, haftalık puan)";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.46.0";
+
+onbellekSuz();
+
+export const APP_VERSION = "8.46.0 (23 Ara 10:14 — Sadeleştirme ve bakım)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -8,7 +12,6 @@ export const NAV_MODULES = [
   { id: "beslenme", icon: "🥗", label: "Beslenme" },
   { id: "vucut", icon: "⚖️", label: "Vücut" },
   { id: "akis", icon: "⚡", label: "Akış" },
-  { id: "gebelik", icon: "🤰", label: "Gebelik" },
   { id: "liste", icon: "🛒", label: "Liste" },
   { id: "mekan", icon: "🍽️", label: "Mekan" },
   { id: "film", icon: "🎬", label: "Film" },
@@ -105,7 +108,7 @@ export const DEFAULT_STATE = {
   curiosity: { date: "", cards: [], index: 0, favorites: [], topic: "Karışık" },
   places: [],
   jarvis: { memory: "", messages: [], notlar: [], autoSpeak: false },
-  akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0, bebek: 1.1 }, tagWeights: {}, seenIds: [], saved: [], likedIds: [], aiCards: [], pinnedTopics: [], mutedWords: [], dismissedShareIds: [], nightMode: true, weeklyStats: { weekKey: "", readCount: 0, byCat: {}, countedIds: [] }, panelOpacity: 28, interactions: 0 },
+  akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], likedIds: [], aiCards: [], pinnedTopics: [], mutedWords: [], dismissedShareIds: [], nightMode: true, weeklyStats: { weekKey: "", readCount: 0, byCat: {}, countedIds: [] }, panelOpacity: 28, interactions: 0 },
   shared: {
     alisveris: {},
     gorev: {},
@@ -135,7 +138,6 @@ export const DEFAULT_STATE = {
     filmShares: [],
     akisShares: [],
     smartHomeCare: {},
-    pregnancy: null,
     medicines: [],
     plants: [],
     couplePulses: [],
@@ -202,7 +204,7 @@ export function normalizeState(saved) {
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
     shared: {
-      // Önce kayıttaki her şey: listede adı geçmeyen alanlar (gebelik, barkod hafızası, öğün kutusu...) yeniden açılışta kaybolmasın.
+      // Önce kayıttaki her şey: listede adı geçmeyen alanlar (barkod hafızası, öğün kutusu...) yeniden açılışta kaybolmasın.
       ...savedShared,
       ghControlPat: "",
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
@@ -274,11 +276,14 @@ export function normalizeState(saved) {
     merged.config.profile = "alperen";
   }
   const validIds = new Set(NAV_MODULES.map(m => m.id));
+  // Artık var olmayan sekmenin yerine boştaki ilk ekran gelir, kişinin öbür seçimleri kalır.
+  if (Array.isArray(merged.config.bottomTabs)) merged.config.bottomTabs = merged.config.bottomTabs.map((id, _, l) => (validIds.has(id) ? id : ["liste", "beslenme", "spor", "mekan"].find(y => !l.includes(y))));
   if (!Array.isArray(merged.config.bottomTabs) || merged.config.bottomTabs.length !== 3 ||
       merged.config.bottomTabs.some(id => !validIds.has(id))) {
     merged.config.bottomTabs = ["spor", "liste", "mekan"];
   }
-  return merged;
+  merged.config.hiddenModules = merged.config.hiddenModules.filter(id => validIds.has(id));
+  return ayikla(merged);
 }
 
 export let state = (() => {

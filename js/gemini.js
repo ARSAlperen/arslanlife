@@ -1,5 +1,6 @@
-import { state } from "./state.js?v=8.45.0";
-import { fetchWithTimeout } from "./ui.js?v=8.45.0";
+import { state } from "./state.js?v=8.46.0";
+import { fetchWithTimeout } from "./ui.js?v=8.46.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.46.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -169,7 +170,7 @@ export async function geminiAra(istem) {
     try {
       const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: istem }] }], tools: [{ google_search: {} }] })
+        body: JSON.stringify({ contents: [{ parts: [{ text: istem + KONU_KURALI }] }], tools: [{ google_search: {} }] })
       }, 15000);
       if (!r.ok) { son = new Error(`HTTP ${r.status}`); red++; continue; }
       const d = await r.json(), metin = replyText(d), kunye = d?.candidates?.[0]?.groundingMetadata;
@@ -225,6 +226,8 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
     return null;
   }).filter(Boolean);
   if (!parts.length) throw new Error("Görsel veya metin hazırlanamadı, tekrar dene.");
+  const sonMetin = parts.findLastIndex(p => p.text);
+  if (sonMetin >= 0) parts[sonMetin] = { text: parts[sonMetin].text + KONU_KURALI };
 
   const preferLite = Boolean(opts && opts.preferLite);
   const fastMode = Boolean(opts && opts.fast);

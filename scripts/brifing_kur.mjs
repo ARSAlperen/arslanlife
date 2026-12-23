@@ -5,13 +5,21 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const kok = join(dirname(fileURLToPath(import.meta.url)), ".."), ara = join(mkdtempSync(join(tmpdir(), "brifing-")), "brifing.mjs");
-copyFileSync(join(kok, "js", "brifing.js"), ara);
-const B = await import(pathToFileURL(ara).href);
+const kok = join(dirname(fileURLToPath(import.meta.url)), ".."), ara = mkdtempSync(join(tmpdir(), "brifing-"));
+const al = (ad) => { copyFileSync(join(kok, "js", `${ad}.js`), join(ara, `${ad}.mjs`)); return import(pathToFileURL(join(ara, `${ad}.mjs`)).href); };
+const B = await al("brifing"), S = await al("suzgec");
 
 const g = JSON.parse(readFileSync(0, "utf8")), cikti = [];
+S.ayikla(g);
 for (const p of g.kisiler) {
-  const jarvis = p.jarvis || {}, sira = jarvis.brifingSira || {};
+  const sil = [];
+  if (g.yenile) {
+    // Sıradaki bildirimler baştan kurulur: eskiyen kimlikler silinir, aynı kimlikle gidenler öncekinin yerine geçer.
+    [0, 1, 2, 3].map(n => B.gunEkle(g.bugun, n)).forEach(t => ["etkinlik0", "etkinlik1", "takviye"].forEach(u => sil.push(`uyari-${p.profil}-${t}-${u}`)));
+    B.hatirlatmaSirasi(p.jarvis?.hatirlatma, p.profil, g.bugun, g.simdi).filter(b => S.konuMu(b.metin)).forEach(b => sil.push(b.kimlik));
+  }
+  S.ayikla({ jarvis: p.jarvis });
+  const jarvis = { ...(p.jarvis || {}), ...(g.yenile ? { brifingSira: {}, uyariGun: [] } : {}) }, sira = jarvis.brifingSira || {};
   for (const b of B.siradakiler(g.simdi, g.bugun, jarvis.brifing || {}, g.saat)) {
     const kimlik = B.brifingKimlik(p.profil, b.tarih, b.dilim);
     if (sira[kimlik] === b.an) continue; // Telefon bunu daha taze bilgiyle hazırlamış.
@@ -23,9 +31,10 @@ for (const p of g.kisiler) {
   }
   // Telefonun baktığı günlere uyarı eklenmez: gereği kalmadığı için çıkarılmış olabilir.
   for (const tarih of [g.bugun, B.gunEkle(g.bugun, 1)].filter(t => !(jarvis.uyariGun || []).includes(t))) {
-    const u = B.uyarilar({ tarih, bugunMu: false, shared: g.shared, spor: p.spor, yagis: g.yagis[tarih], gebe: !p.spor || Boolean(p.spor.profileGoal?.pregnant), kapali: jarvis.uyariKapali });
+    const u = B.uyarilar({ tarih, bugunMu: false, shared: g.shared, spor: p.spor, yagis: g.yagis[tarih], hafif: !p.spor, kapali: jarvis.uyariKapali });
     B.uyariSirasi(u, p.profil, tarih, g.simdi).forEach(b => cikti.push({ kanal: p.kanal, ...b }));
   }
   B.hatirlatmaSirasi(jarvis.hatirlatma, p.profil, g.bugun, g.simdi).filter(b => sira[b.kimlik] !== b.an).forEach(b => cikti.push({ kanal: p.kanal, ...b }));
+  sil.filter(k => !cikti.some(b => b.kimlik === k)).forEach(kimlik => cikti.push({ kanal: p.kanal, kimlik, sil: true }));
 }
 process.stdout.write(JSON.stringify(cikti));

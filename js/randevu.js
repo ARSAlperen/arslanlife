@@ -1,15 +1,15 @@
 // Randevular: doktordan kuaföre her tür. Kayıt shared.events içindedir (cat "Randevu"), böylece ajanda, brifing,
 // Yaklaşanlar ve 2 saat önceki uyarı kendiliğinden çalışır. Ek bilgi: ev.randevu = { tur, kime, kisi, hazirlik, aralikAy, sonuc }.
-import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=8.45.0";
-import { gunEkle } from "./brifing.js?v=8.45.0";
+import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=8.46.0";
+import { gunEkle } from "./brifing.js?v=8.46.0";
 
-export const RANDEVU_TUR = { Doktor: "🩺", Gebelik: "🤰", Diş: "🦷", Tahlil: "🧪", Veteriner: "🐈", Kuaför: "💇", Araç: "🚗", "Resmî işlem": "🏛️", Usta: "🔧", Diğer: "📅" };
+export const RANDEVU_TUR = { Doktor: "🩺", Diş: "🦷", Tahlil: "🧪", Veteriner: "🐈", Kuaför: "💇", Araç: "🚗", "Resmî işlem": "🏛️", Usta: "🔧", Diğer: "📅" };
 export const randevular = () => (state.shared.events || []).filter(e => e && !e.deleted && e.randevu);
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 const dk = (s) => (/^\d{2}:\d{2}$/.test(s || "") ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : null);
 
 export function randevuKaydi({ id, tur, baslik, kime, kisi, tarih, saat, yer, hazirlik, aralikAy }) {
-  const t = RANDEVU_TUR[tur] ? tur : "Diğer", ad = baslik || (t === "Gebelik" ? "Gebelik kontrolü" : t === "Diğer" ? "Randevu" : `${t} randevusu`);
+  const t = RANDEVU_TUR[tur] ? tur : "Diğer", ad = baslik || (t === "Diğer" ? "Randevu" : `${t} randevusu`);
   return {
     id, updatedAt: id, title: `${ad}${kime !== "İkimiz" && !ad.includes(kime) ? ` (${kime})` : ""}`, date: tarih, time: saat || "", venue: yer || "", cat: "Randevu",
     note: [kisi, hazirlik].filter(Boolean).join(" • "),

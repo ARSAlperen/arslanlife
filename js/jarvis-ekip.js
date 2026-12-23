@@ -1,9 +1,9 @@
 // JARVIS'in ekibi: uzmanlara soru iletir, cevabı getirir; kişinin rutinlerini tutar.
-import { state } from "./state.js?v=8.45.0";
-import { askDytMia, getProfileGoal } from "./beslenme.js?v=8.45.0";
-import { sendSporCoachMessage } from "./spor.js?v=8.45.0";
-import { sendBobMessage, getActiveProject } from "./ustabob.js?v=8.45.0";
-import { djSoyle } from "./dinle.js?v=8.45.0";
+import { state } from "./state.js?v=8.46.0";
+import { askDytMia, getProfileGoal } from "./beslenme.js?v=8.46.0";
+import { sendSporCoachMessage } from "./spor.js?v=8.46.0";
+import { sendBobMessage, getActiveProject } from "./ustabob.js?v=8.46.0";
+import { djSoyle } from "./dinle.js?v=8.46.0";
 
 let bildir = () => {};
 export const ekipHook = (cb) => { bildir = cb; };
@@ -11,8 +11,8 @@ export const ekipHook = (cb) => { bildir = cb; };
 // Her uzman kendi sohbetine de yazar, yani soru orada kaldığı yerden sürer.
 const sonCevap = (l, rol, bas) => { const m = [...(l || [])].reverse().find(x => x.role !== "user"); return m && m.role === rol && Number(m.at || m.ts) >= bas ? m.text : ""; };
 export const UZMAN = {
-  koc: () => (getProfileGoal().pregnant
-    ? { ad: "Fzt. Dre", ikon: "🤸‍♀️", ekran: "spor", alan: "gebelikte hareket, ağrı, duruş", sor: kocaSor }
+  koc: () => (getProfileGoal().hafif
+    ? { ad: "Fzt. Dre", ikon: "🤸‍♀️", ekran: "spor", alan: "hafif hareket, esneme, duruş", sor: kocaSor }
     : { ad: "Koç Jr", ikon: "🏋️", ekran: "spor", alan: "antrenman programı, teknik, ağırlık, plato", sor: kocaSor }),
   mia: () => ({ ad: "Dyt. Mia", ikon: "🥗", ekran: "beslenme", alan: "ne yiyeyim, makro, vitamin, diyet tavsiyesi", async sor(q, t) { await askDytMia(q); return sonCevap(state.spor.nutrition.miaChat, "assistant", t); } }),
   bob: () => ({ ad: "Usta Bob", ikon: "🔧", ekran: "ev", alan: "tamirat, tadilat, montaj", async sor(q, t) { await sendBobMessage(q); return sonCevap(getActiveProject().messages, "assistant", t); } }),
