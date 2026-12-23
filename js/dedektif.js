@@ -1,10 +1,10 @@
 // Dedektif: "neden yorgunum?" sorusunda son 7 günü önceki 28 günle ve hedefle karşılaştırır.
 // Hesabı uygulama yapar; kanıt yetersizse şüpheli gösterilmez, sebep kesinmiş gibi yazılmaz.
-import { state, todayISO } from "./state.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
-import { getPlanWeightRecord, getProfileGoal } from "./beslenme.js?v=8.72.0";
-import { kiloEgim } from "./kilo.js?v=8.72.0";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.72.0";
+import { state, todayISO } from "./state.js?v=8.73.0";
+import { gunEkle } from "./brifing.js?v=8.73.0";
+import { getPlanWeightRecord, getProfileGoal } from "./beslenme.js?v=8.73.0";
+import { kiloEgim } from "./kilo.js?v=8.73.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.73.0";
 
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const ort = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);

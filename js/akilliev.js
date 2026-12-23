@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
-import { sendNtfy } from "./notify.js?v=8.72.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.72.0";
-import { alisveriseEkle } from "./liste.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.73.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.73.0";
+import { showToast } from "./ui.js?v=8.73.0";
+import { sendNtfy } from "./notify.js?v=8.73.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.73.0";
+import { alisveriseEkle } from "./liste.js?v=8.73.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -331,11 +331,12 @@ export function completeSmartHomeTask(taskKey, deviceKey, title) {
   showToast("✅ Tamamlandı.");
   cizHepsi();
 }
+// Düz kesme işareti ("Luna'nın") düğmelerin onclick yazısını bozar; kıvrık olanı kullanılır.
 export function getSmartHomeAlerts() {
   return CIHAZLAR.flatMap(c => {
     const d = durum.devices?.[c.key];
     if (!d?.connected || !["alert", "warn"].includes(d.status) || !d.alertText) return [];
-    const title = d.alertText.replace(/^[^\wğüşıöçĞÜŞİÖÇ]+/, "").trim(), actionTaskKey = `${c.key}:${title.slice(0, 48)}`;
+    const title = d.alertText.replace(/^[^\wğüşıöçĞÜŞİÖÇ]+/, "").replace(/\\/g, "").replace(/'/g, "’").trim(), actionTaskKey = `${c.key}:${title.slice(0, 48)}`;
     if (goruldu(actionTaskKey)) return [];
     return [{ kind: "akilliev", icon: c.icon, title, badge: d.status === "alert" ? "🔴 Acil" : "🟡 Görev", urgent: d.status === "alert", actionTaskKey, deviceKey: c.key }];
   });
