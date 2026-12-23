@@ -1,6 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=8.43.0";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.43.0";
+import { kilikRol } from "./kostum.js?v=8.44.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.44.0";
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {
@@ -23,7 +23,7 @@ export function huyHtml() {
 // Yalnız kişisel kayıtta durur; eşin telefonundaki uygulama bu alanı okumaz ve göstermez.
 export const SURPRIZ_SOZ = /sürpriz|gizlice|gizli|çaktırma|belli etme|haberi olma/i;
 // Bu işler eşin görebileceği hiçbir yere yazmaz. Listede olmayan iş sürpriz konuşmasında onaya düşer.
-export const GIZLI_GUVENLI = ["surpriz_ekle", "surpriz_not", "surpriz_adim", "surpriz_sil", "hatirla", "unut", "ozel_gorev_ekle", "not_ekle", "ara", "ya_olursa", "yapamadim", "ekran_ac", "dedektif", "karar", "yer_kaydet", "gizli_gorev"];
+export const GIZLI_GUVENLI = ["surpriz_ekle", "surpriz_not", "surpriz_adim", "surpriz_sil", "hatirla", "unut", "ozel_gorev_ekle", "not_ekle", "ara", "ya_olursa", "yapamadim", "ekran_ac", "dedektif", "karar", "yer_kaydet", "gizli_gorev", "internette_ara"];
 export const surprizler = () => (Array.isArray(state.jarvis?.surpriz) ? state.jarvis.surpriz : []);
 const gunAdi = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
 export const surprizSozu = (s) => `${s.ad}${s.tarih ? ` (${gunAdi(s.tarih)})` : ""}${s.butce ? `, bütçe ${Number(s.butce).toLocaleString("tr-TR")} ₺` : ""}${s.adimlar.length ? `, ${s.adimlar.filter(a => a.bitti).length}/${s.adimlar.length} adım` : ""}`;

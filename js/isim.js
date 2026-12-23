@@ -1,14 +1,14 @@
 // Oğluma isim: 32 isimlik eleme turnuvası. İkiniz kendi telefonunda ayrı oynar, sonuç ikiniz de bitirince açılır.
 // shared.isimTur [{ id, updatedAt, no, final, isimler }], shared.isimOy [{ id: "<tur>-<profil>", updatedAt, secim }] ve { id: "karar-<profil>", ad }
 // secim her eşleşme için bir hane: 0 ilk isim, 1 ikinci isim, 2 ikisi de değil. Ağaç bundan yeniden hesaplanır.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.43.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.43.0";
-import { callGemini } from "./gemini.js?v=8.43.0";
-import { showToast } from "./ui.js?v=8.43.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.43.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.43.0";
-import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.43.0";
-import { HAVUZ, BICEM } from "./isim-havuz.js?v=8.43.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.44.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.44.0";
+import { callGemini } from "./gemini.js?v=8.44.0";
+import { showToast } from "./ui.js?v=8.44.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.44.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.44.0";
+import { ensurePregnancyState, touchPregnancy } from "./gebelik.js?v=8.44.0";
+import { HAVUZ, BICEM } from "./isim-havuz.js?v=8.44.0";
 
 const SOYAD = "Arslan";
 const ben = () => state.config.profile || "alperen";
@@ -145,5 +145,5 @@ panelEkle("isim", () => {
     ${biten < 3 ? `<small class="muted">${3 - biten} turnuva daha bitince en sevdikleriniz büyük finalde yarışır.</small>` : ""}
     ${tablo.length ? `<div class="kk-alt">Bugüne kadar en sevdikleriniz</div>${tablo.slice(0, 12).map(x => satir(x.ad, `${x.top} puan`)).join("")}` : ""}
     ${l.filter(ikisiBitti).length ? `<div class="kk-alt">Biten turnuvalar</div><div class="chip-wrap">${l.filter(ikisiBitti).map(x => `<button class="chip" onclick="isimAc(${x.id})">${x.final ? "👑 Final" : `${x.no}.`} ${escapeHtml(turSonuc(x)[0]?.ad || "")}</button>`).join("")}</div>` : ""}` };
-});
+}, { ortak: true });
 kutuEkle("isim", () => { const t = turlar().find(x => !durum(x, ben()).bitti), l = genelTablo()[0]; return ["🏆", "İsim turnuvası", t ? "Seçimlerin bekliyor" : l ? `Önde ${l.ad}` : "Oğlumuza isim"]; });

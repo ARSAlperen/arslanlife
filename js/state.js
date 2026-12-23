@@ -1,4 +1,4 @@
-export const APP_VERSION = "8.43.0 (22 Ara 21:34 — Akış: 10 fikir)";
+export const APP_VERSION = "8.44.0 (23 Ara 07:05 — Günün gizemi yenilendi, JARVIS her soruya cevap verip internete bakıyor, canlı ses kesintisiz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

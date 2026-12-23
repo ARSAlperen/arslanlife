@@ -1,5 +1,5 @@
-import { state } from "./state.js?v=8.43.0";
-import { fetchWithTimeout } from "./ui.js?v=8.43.0";
+import { state } from "./state.js?v=8.44.0";
+import { fetchWithTimeout } from "./ui.js?v=8.44.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -153,6 +153,33 @@ export async function geminiLinkOku(url) {
     } catch (e) { son = e; }
   }
   throw son || new Error("OKUNAMADI");
+}
+
+// Google araması yapan soru. Ücretsiz katmanda aramayı 2.5 modelleri yapar, o yüzden önce onlar denenir.
+// Aramadan yazılmış cevap kabul edilmez: künyesi (groundingMetadata) boşsa sıradaki modele geçilir.
+let aramaKapali = 0;
+export async function geminiAra(istem) {
+  const key = (state.config.geminiKey || "").trim();
+  if (!key) throw new Error("NO_KEY");
+  if (Date.now() < aramaKapali) throw new Error("Arama kapalı");
+  const l = (await discoverAvailableModels(key, false)).filter(m => /^gemini-/.test(m)), iki = l.filter(m => /^gemini-2\.5-flash(-lite)?$/.test(m)).sort((a, b) => b.length - a.length);
+  let son = null, red = 0;
+  const sira = [...(iki.length ? iki : ["gemini-2.5-flash-lite"]), ...l.filter(m => !iki.includes(m)).slice(0, 1)];
+  for (const model of sira) {
+    try {
+      const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: istem }] }], tools: [{ google_search: {} }] })
+      }, 15000);
+      if (!r.ok) { son = new Error(`HTTP ${r.status}`); red++; continue; }
+      const d = await r.json(), metin = replyText(d), kunye = d?.candidates?.[0]?.groundingMetadata;
+      if (metin && (kunye?.webSearchQueries?.length || kunye?.groundingChunks?.length)) return { metin, kunye };
+      son = new Error("Arama yapılmadı");
+    } catch (e) { son = e; }
+  }
+  // Bu anahtarda arama açık değilse yarım saat boyunca doğrudan yedek yola gidilir, kişi beklemez.
+  if (red === sira.length) aramaKapali = Date.now() + 1800000;
+  throw son || new Error("Arama yapılamadı");
 }
 
 export async function callGemini(partsInput, expectJson = false, opts = {}) {

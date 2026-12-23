@@ -18,6 +18,7 @@ async function ensureFirebaseSdk() {
           doc: fsMod.doc,
           setDoc: fsMod.setDoc,
           getDoc: fsMod.getDoc,
+          runTransaction: fsMod.runTransaction,
           onSnapshot: fsMod.onSnapshot,
           collection: fsMod.collection,
           query: fsMod.query,
@@ -41,7 +42,7 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap
-} from "./state.js?v=8.43.0";
+} from "./state.js?v=8.44.0";
 
 let db = null;
 let authUid = "";
@@ -480,18 +481,15 @@ async function flushSharedNow() {
   try {
     if (!fbSdk) return;
     const roomRef = fbSdk.doc(db, "rooms", room);
-    try {
-      const snap = await fbSdk.getDoc(roomRef);
+    // Okuma, birleştirme ve yazma tek işlemdir: arada eş yazarsa Firestore baştan okutur, kimse diğerinin kaydını ezmez.
+    const sharedPayload = await fbSdk.runTransaction(db, async (tx) => {
+      const snap = await tx.get(roomRef);
       if (snap.exists()) mergeSharedPayload(snap.data());
-    } catch {}
-
-    // GitHub token'ı asla buluta yazılmaz; eski sürümlerden kalan değer boşaltılarak silinir.
-    const sharedPayload = {
-      places: state.places,
-      shared: { ...state.shared, ghControlPat: "" },
-      updatedAt: now
-    };
-    await fbSdk.setDoc(roomRef, sharedPayload, { merge: true });
+      // GitHub token'ı asla buluta yazılmaz; eski sürümlerden kalan değer boşaltılarak silinir.
+      const yuk = { places: state.places, shared: { ...state.shared, ghControlPat: "" }, updatedAt: now };
+      tx.set(roomRef, yuk, { merge: true });
+      return yuk;
+    });
     writeSections(room, "ortak", { places: sharedPayload.places, ...sharedPayload.shared }, now);
     state.meta.dirtyShared = false;
     saveLocal();
@@ -588,9 +586,18 @@ export function pushPersonalToCloud(immediate = false) {
 
 // Flush offline queue automatically when connectivity returns
 let onlineListenerBound = false;
+let ortakIsle = null; // buluttan gelen ortak kaydı işler (initFirebase kurar)
+let sonTazeleme = 0;
+// iPhone arka plandaki uygulamanın canlı bağlantısını koparır; ekrana dönünce ortak kayıt bir kez elden okunur.
+async function ortakTazele() {
+  if (!db || !fbSdk || !ortakIsle || navigator.onLine === false || Date.now() - sonTazeleme < 5000) return;
+  sonTazeleme = Date.now();
+  try { ortakIsle(await fbSdk.getDoc(fbSdk.doc(db, "rooms", getRoomCode()))); } catch (e) { console.warn("Ortak kayıt tazelenemedi:", e?.code || e); }
+}
 function bindOnlineListener() {
   if (onlineListenerBound) return;
   onlineListenerBound = true;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ortakTazele(); });
   window.addEventListener("online", () => {
     if (!db) return;
     if (state.meta.dirtyShared) flushSharedNow();
@@ -605,6 +612,7 @@ export async function initFirebase() {
   if (unsubPartner) { unsubPartner(); unsubPartner = null; }
   if (unsubScaleInbox) { unsubScaleInbox(); unsubScaleInbox = null; }
   db = null;
+  ortakIsle = null;
   profileSyncReady = false;
   sharedSyncReady = false;
 
@@ -684,6 +692,7 @@ export async function initFirebase() {
         if (hasShared) flushSharedNow();
       }
     };
+    ortakIsle = roomCb;
     const roomErr = (err) => {
       console.error("Room snapshot error:", err);
       updateSyncBadge("error", `Bulut Hatası (${err.code || "izin"})`);
@@ -875,7 +884,12 @@ export async function initFirebase() {
     };
     let sonRoom = null, sonProfile = null, sonPartner = null;
     const unsubs = [];
-    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => { sonRoom = snap; roomCb(birlestir(snap, "ortak")); }, roomErr));
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => {
+      sonRoom = snap;
+      // Bölümler eski kalmış olabilir: ana belge her zaman ayrıca birleşir.
+      if (!snap.metadata?.hasPendingWrites && snap.exists()) mergeSharedPayload(snap.data());
+      roomCb(birlestir(snap, "ortak"));
+    }, roomErr));
     unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => { sonProfile = snap; profileCb(birlestir(snap, profileId)); }, profileErr));
     unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => { sonPartner = snap; partnerCb(birlestir(snap, partnerId)); }, partnerErr));
     unsubs.push(sdk.onSnapshot(sdk.collection(db, "rooms", room, "bolumler"), (qs) => {
