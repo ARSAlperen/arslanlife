@@ -584,7 +584,7 @@ ${paceNote}
 SADECE şu JSON formatında yanıt ver:
 {"tasteSummary":"Oyuncunun kupa ve oyun geçmişine göre 1 cümlelik oyun zevki profili","games":[{"name":"Oyunun orijinal adı","genre":"Tür","hours":"~25 saat","matchReason":"Hangi oynadığı oyun(lar)a benzediği için sevecek?","why":"Neden PS5'te mutlaka oynamalı? (1-2 kısa cümle)","idealDiscount":"%40+"}]}`;
 
-    const raw = await callGemini([{ text: prompt }], true);
+    const raw = await callGemini([{ text: prompt }], true, { zor: true });
     const parsed = extractJsonObject(raw);
     const rawList = Array.isArray(parsed) ? parsed : (parsed.games || []);
     const tasteSummary = (!Array.isArray(parsed) && parsed.tasteSummary) ? String(parsed.tasteSummary) : "";

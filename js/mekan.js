@@ -505,7 +505,7 @@ Bu yarıçap içinde gerçekten var olan, popüler, yerel halkın veya gezginler
 SADECE şu JSON formatında yanıt ver:
 {"places":[{"name":"Gerçek mekan/yer adı","area":"İlçe / Semt / Şehir","category":"Alt tür (örn. Kebapçı, Müze, Milli Park)","why":"Neden gitmelisin? (1-2 net cümle)","mustTry":"Ne yenir / ne görülür? (imza lezzet veya öne çıkan nokta)","budget":"₺ / ₺₺ / ₺₺₺ veya Ücretsiz","bestTime":"İdeal zaman (örn. Sabah, Gün batımı, Akşam)","lat":39.93,"lng":32.85}]}`;
 
-      const raw = await callGemini([{ text: prompt }], true);
+      const raw = await callGemini([{ text: prompt }], true, { zor: true });
       const parsed = extractJsonObject(raw);
       const list = Array.isArray(parsed) ? parsed : (parsed.places || []);
       if (!list.length) throw new Error("Uygun öneri üretilemedi.");

@@ -1089,7 +1089,7 @@ SADECE geçerli bir JSON nesnesi döndür:
 {"recs":[{"title":"Kitap Adı (Türkçe baskı adı)","author":"Yazar","genre":"Tür","reason":"Zevkine neden uyuyor (2 kısa cümle, Türkçe)","fromShelf":false}]}
 4 farklı kitap öner.`;
 
-    const raw = await callGemini([{ text: prompt }], true);
+    const raw = await callGemini([{ text: prompt }], true, { zor: true });
     const parsed = extractJsonObject(raw);
     const list = Array.isArray(parsed?.recs) ? parsed.recs : [];
     const excludeSet = new Set([...ownedTitles, ...readTitles].map(normTitle));

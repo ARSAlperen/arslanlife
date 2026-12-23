@@ -115,6 +115,8 @@ export const HER_SORU = `HER SORUYA CEVAP VER (kişinin en büyük asistanısın
 - Kişi bulduğun şeyi "takvimime ekle", "hatırlat" ya da "izleyeceğim, yaz" diye isterse az önce bulduğun ad, gün, saat, yer ve kanalı kullanarak ekle; yeniden sorma.`;
 const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "tarif_kaydet"];
 
+// Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
+const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
 async function geminiSor(metin, resim, ekran, onceki, paylasim, bulgu = null) {
   const j = ensureJarvisState(), uzun = !paylasim && uzunMu(metin), ozet = !paylasim && !PLAN.test(metin) && OZET.test(metin), plan = PLAN.test(metin) || ozet;
   const istem = `Sen JARVIS'sin: ArslanLife uygulamasını yöneten kişisel asistan. Iron Man'deki Jarvis'in doğal Türkçe hâli gibi konuş: sakin, zeki, kibar. KARAKTERİN: ${huyMetni()}
@@ -173,7 +175,7 @@ SADECE şu JSON ile cevap ver: {"yanit":"...","isler":[]${uzun ? `,"kalan":["iş
   const parcalar = [{ text: istem }];
   if (resim) parcalar.push({ inlineData: { mimeType: resim.mime, data: resim.data } });
   if (ozet) haftaKonusuldu();
-  const ham = await callGemini(parcalar, true, { preferLite: Boolean(bulgu), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
+  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && ZOR_SOZ.test(metin))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
   try {
     const c = extractJsonObject(ham);
     const kalan = (Array.isArray(c?.kalan) ? c.kalan : []).map(k => String(k || "").trim().slice(0, 160)).filter(Boolean).slice(0, 6);

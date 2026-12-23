@@ -179,7 +179,7 @@ export async function handleLabTextImport() {
   triggerRender();
   showToast("🩸 Tahlil metni ayrıştırılıyor...", { type: "info" });
   try {
-    const res = await callGemini([{ text: buildLabExtractionPrompt() + "\n\nTAHLİL METNİ:\n" + txt.slice(0, 6000) }], true);
+    const res = await callGemini([{ text: buildLabExtractionPrompt() + "\n\nTAHLİL METNİ:\n" + txt.slice(0, 6000) }], true, { zor: true });
     const parsed = extractJsonObject(res);
     saveParsedLabResult(parsed);
     labTextOpen = false;

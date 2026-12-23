@@ -325,7 +325,7 @@ Süre ${rotaAyar.gun} gün. Bütçe: ${rotaAyar.butce}. Ağırlık: ${{ gez: "g�
 Gittikleri şehirler: ${g.map(s => s.ad).join(", ") || "bilinmiyor"}. Gittikleri ülkeler: ${ulkeler().filter(u => u.durum === "gittim").map(u => ulkeAdi(u.kod)).join(", ") || "bilinmiyor"}.
 Gördükleri: ${sev("yer")}. Tattıkları: ${sev("tat")}. Hayalleri: ${canli().filter(x => x.durum === "hayal").map(x => x.ad || ulkeAdi(x.kod)).join(", ") || "yok"}.
 Gittikleri şehirleri önerme. Şehir sayısı süreye uysun. "neden" gördükleri ya da tattıklarıyla bağ kursun; bilgi yoksa uydurma. SADECE JSON:
-{"rotalar":[{"ad":"kısa ad","kod":"ISO 3166 iki harf","sehirler":["şehir"],"neden":"en çok 25 kelime","yer":["görülecek 3 yer"],"tat":["tadılacak 3 lezzet"],"ay":"en iyi aylar"}]}`, true, { maxOutputTokens: 1800 })) || {};
+{"rotalar":[{"ad":"kısa ad","kod":"ISO 3166 iki harf","sehirler":["şehir"],"neden":"en çok 25 kelime","yer":["görülecek 3 yer"],"tat":["tadılacak 3 lezzet"],"ay":"en iyi aylar"}]}`, true, { zor: true, maxOutputTokens: 1800 })) || {};
     const y = (s, n) => String(s || "").trim().slice(0, n), l = (v, n) => (Array.isArray(v) ? v : []).map(x => y(x, 50)).filter(Boolean).slice(0, n);
     const yeni = (Array.isArray(p.rotalar) ? p.rotalar : []).map(r => ({ ad: y(r?.ad, 60), kod: y(r?.kod, 2).toUpperCase(), sehirler: l(r?.sehirler, 4), neden: y(r?.neden, 260), yer: l(r?.yer, 3), tat: l(r?.tat, 3), ay: y(r?.ay, 50) }))
       .filter(r => r.ad && /^[A-Z]{2}$/.test(r.kod) && r.sehirler.length && !konuMu(JSON.stringify(r))).slice(0, 3);
