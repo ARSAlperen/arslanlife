@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.52.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.52.0";
+} from "./state.js?v=8.53.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.53.0";
 
 let db = null;
 let authUid = "";
@@ -247,6 +247,7 @@ function mergeSharedPayload(cloudData) {
   }
   // Yemek planı tek parça kayıttır: son değiştiren geçerlidir.
   if ((Number(cs.yemekPlani?.updatedAt) || 0) > (Number(state.shared.yemekPlani?.updatedAt) || 0)) state.shared.yemekPlani = cs.yemekPlani;
+  if ((Number(cs.aracKm?.updatedAt) || 0) > (Number(state.shared.aracKm?.updatedAt) || 0)) state.shared.aracKm = cs.aracKm;
   // Eski kayıtların bir kısmında updatedAt yok: zamanı diğer alanlardan okunur, yoksa en eski sayılır.
   const zamanli = (arr) => (Array.isArray(arr) ? arr : []).map(x => (x && !x.updatedAt ? { ...x, updatedAt: Number(x.ts || x.addedAt || x.createdAt) || Date.parse(x.ts) || 1 } : x));
   const birlestirYeni = (alan) => mergeById(zamanli(state.shared[alan]), zamanli(cs[alan]));

@@ -1,9 +1,9 @@
 import {
   state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=8.52.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.52.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.52.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.52.0";
+} from "./state.js?v=8.53.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.53.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.53.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.53.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -66,6 +66,33 @@ function extractCoordsFromMapUrl(url) {
   const bangMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
   if (bangMatch) return { lat: parseFloat(bangMatch[1]), lng: parseFloat(bangMatch[2]) };
   return null;
+}
+
+// Google Haritalar'dan paylaşılan metin: "Yer adı https://maps.app.goo.gl/..." ya da uzun /maps/place/Ad/ adresi.
+export function haritaPaylasimi(ham) {
+  const s = String(ham || "").trim(), url = (s.match(/https?:\/\/\S+/) || [""])[0];
+  if (!/(google\.[a-z.]+\/maps|maps\.google|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(url)) return null;
+  let ad = s.slice(0, s.indexOf(url)).replace(/[\s:,\-]+$/, "").trim();
+  const yol = url.match(/\/maps\/place\/([^/@?]+)/);
+  if (!ad && yol) { try { ad = decodeURIComponent(yol[1].replace(/\+/g, " ")); } catch {} }
+  return { ad: ad.slice(0, 120), url, konum: extractCoordsFromMapUrl(url) };
+}
+let sonHaritaLinki = "";
+export async function fillPlaceFromMapLink() {
+  const al = (id) => document.getElementById(id), p = haritaPaylasimi(al("mMap")?.value);
+  if (!p || p.url === sonHaritaLinki) return; // yapıştırma ve alan değişimi aynı link için iki kez gelir
+  sonHaritaLinki = p.url;
+  const durum = (t) => { const s = al("mCoordStatus"); if (s) s.textContent = t; };
+  al("mMap").value = p.url;
+  if (p.ad && !al("mName").value.trim()) al("mName").value = p.ad.split(",")[0].trim();
+  durum("Yer aranıyor...");
+  const konum = p.konum || (p.ad ? await geocodeNominatim(p.ad) : null);
+  if (!konum) { durum(p.ad ? "Adı yazdım, şehri sen ekle." : "Kısa linkte yer adı yok, adı sen yaz. Link kaydedilecek."); return; }
+  pendingCoords = { lat: konum.lat, lng: konum.lng };
+  const rev = await reverseGeocodeNominatim(konum.lat, konum.lng);
+  if (al("mCountry") && !al("mCountry").value.trim() && rev.country) al("mCountry").value = rev.country;
+  if (al("mCity") && !al("mCity").value.trim() && (rev.city || rev.district)) al("mCity").value = rev.city || rev.district;
+  durum(`Bulundu: ${rev.label}. Yanlışsa düzelt.`);
 }
 
 export async function geocodeNominatim(query) {
@@ -172,6 +199,7 @@ export async function addPlace() {
     lng: coords ? coords.lng : null
   });
   pendingCoords = null;
+  sonHaritaLinki = "";
   saveLocal();
   pushSharedToCloud();
   renderPlaces();
@@ -599,7 +627,7 @@ export function renderPlaces() {
           </select>
         </div>
         <input id="mNote" placeholder="Mutlaka dene / Not (örn. Schnitzel & patates salatası)" />
-        <input id="mMap" placeholder="Google Maps linki (opsiyonel — koordinat otomatik alınır)" />
+        <input id="mMap" placeholder="Google Haritalar'dan paylaştığını yapıştır, gerisini doldurayım" onchange="fillPlaceFromMapLink()" onpaste="setTimeout(fillPlaceFromMapLink, 50)" />
         <div id="mCoordStatus" class="muted" style="margin-bottom:8px;"></div>
         <button class="btn btn-green" onclick="addPlace()">Mekanı Kaydet</button>
       </div>

@@ -1,12 +1,12 @@
-import { rutinGunuMu } from "./brifing.js?v=8.52.0";
+import { rutinGunuMu } from "./brifing.js?v=8.53.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
-} from "./state.js?v=8.52.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.52.0";
-import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.52.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.52.0";
-import { logOlay } from "./olaylar.js?v=8.52.0";
-import { callGemini } from "./gemini.js?v=8.52.0";
+} from "./state.js?v=8.53.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.53.0";
+import { sendNtfy, getNtfyTopic } from "./notify.js?v=8.53.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.53.0";
+import { logOlay } from "./olaylar.js?v=8.53.0";
+import { callGemini } from "./gemini.js?v=8.53.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -401,6 +401,21 @@ export function cyclePersonalNoteTag(id) {
   renderSharedList();
 }
 
+export function noteToTask(id) {
+  const n = (state.personalNotes || []).find(x => x.id === id);
+  if (!n) return;
+  if (!Array.isArray(state.personalTasks)) state.personalTasks = [];
+  const now = Date.now();
+  state.personalTasks.unshift({ id: now, text: n.text, tag: kisiselSelectedTaskTag || "İş", done: false, date: todayISO(), updatedAt: now });
+  state.personalNotes = state.personalNotes.filter(x => x.id !== id);
+  const kaydet = () => { saveLocal(); pushPersonalToCloud(); renderSharedList(); };
+  kaydet();
+  showToast("Not kişisel görevlerine taşındı.", {
+    type: "success", undoLabel: "Geri Al",
+    onUndo: () => { state.personalTasks = state.personalTasks.filter(x => x.id !== now); state.personalNotes.unshift(n); kaydet(); }
+  });
+}
+
 export function deletePersonalNote(id) {
   const arr = state.personalNotes || [];
   const idx = arr.findIndex(n => n.id === id);
@@ -601,6 +616,26 @@ export function alisveriseEkle(urunler) {
   });
   if (n) { saveLocal(); pushSharedToCloud(); }
   return n;
+}
+
+// Bitmek üzere: en az üç ayrı günde alınmış üründe alımlar arasındaki ortanca süre dolmak üzereyse.
+export function bitmekUzere(liste = state.shared.alisveris, bugun = todayISO()) {
+  const urun = {}, bekleyen = new Set();
+  Object.entries(liste || {}).forEach(([gun, l]) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(gun) || gun > bugun) return;
+    (l || []).forEach(x => {
+      const ad = temelAd(x?.text).replace(/^\d+\s*(?:adet|kg|kilo|lt|litre|paket)?\s+/, "");
+      if (!ad) return;
+      if (x.done) { const u = (urun[ad] = urun[ad] || { gunler: new Set() }); u.gunler.add(gun); if (gun >= (u.son || "")) Object.assign(u, { son: gun, text: x.text, aisle: x.aisle }); }
+      else if (!x.deleted) bekleyen.add(ad);
+    });
+  });
+  const fark = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  return Object.entries(urun).filter(([ad, u]) => u.gunler.size >= 3 && !bekleyen.has(ad)).map(([, u]) => {
+    const g = [...u.gunler].sort(), ara = g.slice(1).map((x, i) => fark(g[i], x)).sort((a, b) => a - b), orta = ara[Math.floor((ara.length - 1) / 2)], gecen = fark(u.son, bugun);
+    return { text: u.text, aisle: u.aisle, orta, gecen };
+    // Uzun süredir alınmayan ürün bırakılmış sayılır.
+  }).filter(x => x.orta >= 3 && x.gecen >= x.orta - 1 && x.gecen <= x.orta * 2 + 3).sort((a, b) => b.gecen / b.orta - a.gecen / a.orta).slice(0, 5);
 }
 
 export function quickAddFrequentItem(encodedText, encodedAisle) {
@@ -978,7 +1013,7 @@ function renderSharedListInner(box) {
     if (date === todayISO()) alisverisDevret();
     const arr = ((state.shared.alisveris && state.shared.alisveris[date]) || []).filter(x => !x.deleted);
     // Combine learned frequent items with defaults
-    const learned = state.shared.frequent || [];
+    const learned = state.shared.frequent || [], biten = date === todayISO() ? bitmekUzere() : [];
     const mergedFreq = [...learned];
     DEFAULT_FREQUENT_ITEMS.forEach(d => {
       if (!mergedFreq.some(x => x.text.toLowerCase() === d.text.toLowerCase())) mergedFreq.push(d);
@@ -1083,6 +1118,8 @@ function renderSharedListInner(box) {
           <input id="sharedItemInput" placeholder="Alınacak ürün yaz (reyon otomatik seçilir)..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
+        ${biten.length ? `<div class="muted" style="margin:10px 0 6px;">⏳ Bitmek üzere olabilir</div>
+        <div class="chip-row" style="margin-bottom:0;">${biten.map(f => `<div class="chip" onclick="quickAddFrequentItem('${encodeURIComponent(f.text)}','${encodeURIComponent(f.aisle || "")}')">+ ${escapeHtml(f.text)} <span class="muted">${f.gecen} gün oldu</span></div>`).join("")}</div>` : ""}
         <div class="muted" style="margin:10px 0 6px;">⚡ Sık Alınanlar (Tek Dokunuş)</div>
         <div class="chip-row" style="margin-bottom:0;">
           ${mergedFreq.slice(0, 12).map(f => `
@@ -1342,6 +1379,7 @@ function renderSharedListInner(box) {
                   <span class="muted" style="font-size:11px;">${formatShortDate(n.date || todayISO())}</span>
                 </div>
               </div>
+              <button class="btn btn-xs btn-ghost" title="Göreve çevir" onclick="noteToTask(${n.id})">✅</button>
               <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPersonalNote(${n.id})">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="deletePersonalNote(${n.id})">✕</button>
             </div>`).join("") : `<div class="muted">Bu kategoride henüz not yok. Aklına gelen app fikirlerini buraya yazıp tek dokunuşla "📋 Kopyala" diyebilirsin.</div>`}

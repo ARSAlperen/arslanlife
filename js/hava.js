@@ -1,6 +1,6 @@
-import { todayISO, state, saveLocal, escapeHtml } from "./state.js?v=8.52.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.52.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.52.0";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.53.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.53.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.53.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -147,7 +147,11 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
     + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset`
     + `&forecast_days=7`;
 
-  const mainRes = await fetchWithTimeout(mainUrl, {}, 12000);
+  // Hava kalitesi ayrı serviste; gelmezse hava durumu yine gösterilir.
+  const [mainRes, hava] = await Promise.all([
+    fetchWithTimeout(mainUrl, {}, 12000),
+    fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&timezone=auto&current=european_aqi&hourly=european_aqi&forecast_days=1`, {}, 8000).then(r => (r.ok ? r.json() : null), () => null)
+  ]);
 
   if (!mainRes.ok) throw new Error(`Hava servisi yanıt vermedi (HTTP ${mainRes.status})`);
   const mainData = await mainRes.json();
@@ -156,7 +160,8 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
     lat,
     lng,
     fetchedAt: Date.now(),
-    main: mainData
+    main: mainData,
+    ...(hava?.current ? { hava } : {})
   };
   setCache(cacheKey, payload);
   currentWeatherData = payload;
@@ -309,7 +314,25 @@ function hydrateWeatherFromCache() {
   return false;
 }
 
+// Şehir değişince konum kendi yenilenir. Yalnız izin önceden verildiyse bakılır, kendiliğinden izin penceresi açılmaz.
+let sonKonumBakis = 0;
+async function konumuTazele() {
+  const w = ensureWeatherState();
+  if (w.selectedId !== "gps" || !w.lastGps || Date.now() - sonKonumBakis < 30 * 60000) return false;
+  sonKonumBakis = Date.now();
+  try {
+    if ((await navigator.permissions.query({ name: "geolocation" })).state !== "granted") return false;
+    const pos = await new Promise((ok, hata) => navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), hata, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }));
+    if (haversineKm(w.lastGps.lat, w.lastGps.lng, pos.lat, pos.lng) < 15) return false;
+    w.lastGps = { ...pos, name: await reverseLabel(pos.lat, pos.lng) };
+    saveLocal();
+    pushPersonalToCloud();
+    return true;
+  } catch { return false; }
+}
+
 export async function initHomeWeatherSilent(force = false) {
+  konumuTazele().then(degisti => { if (degisti) Promise.resolve(silentFetchPromise).then(() => initHomeWeatherSilent(true)); });
   const loc = getActiveLocationObj();
   if (!loc) {
     renderHomeWeatherStrip();
@@ -369,6 +392,42 @@ export function saatlikYagis(isoDate) {
   const out = [];
   (h?.time || []).forEach((t, i) => { if (t.startsWith(isoDate)) out[Number(t.slice(11, 13))] = Math.round(h.precipitation_probability?.[i] ?? 0); });
   return out;
+}
+
+// Sabah yola çıkarken buz ya da kar var mı: gece 20:00'den sabah 09:00'a kadarki yağış ve 06-09 arası sıcaklık.
+export function sabahBuz(isoDate) {
+  const h = currentWeatherData?.main?.hourly, bas = (h?.time || []).indexOf(`${isoDate}T06:00`);
+  if (bas < 0) return "";
+  const dizi = (alan, a, b) => (h[alan] || []).slice(Math.max(0, a), b).filter(x => x != null);
+  const kodlar = dizi("weather_code", bas - 10, bas + 4), sabah = Math.round(Math.min(...dizi("temperature_2m", bas, bas + 4)));
+  if (!Number.isFinite(sabah)) return "";
+  if (kodlar.some(k => [71, 73, 75, 77, 85, 86].includes(k)) && sabah <= 2) return `❄️ Gece kar bekleniyor, sabah ${sabah} derece. Arabanın camını temizlemek için 15 dakika erken çık.`;
+  if (sabah <= 1 && kodlar.some(k => k >= 45 && k <= 67 || k >= 80 && k <= 82)) return `🧊 Sabah ${sabah} derece ve yerler ıslak, yolda gizli buz olabilir. Yavaş git.`;
+  return sabah <= -3 ? `🧊 Sabah ${sabah} derece, camlar buz tutmuş olabilir. 10 dakika erken çık.` : "";
+}
+
+// Havası temiz, yağışsız ve en ılık saat: bugün 08:00-21:00 arasından, geçmiş saatler sayılmaz.
+export function yuruyusSaati(veri = currentWeatherData, simdi = new Date()) {
+  const h = veri?.main?.hourly, bugun = (veri?.main?.current?.time || "").slice(0, 10), hk = veri?.hava?.hourly;
+  if (!h?.time || !bugun) return null;
+  if (bugun !== todayISO()) return null; // dünden kalma önbellek
+  const suSaat = Math.max(Number(veri.main.current.time.slice(11, 13)), simdi.getHours());
+  let iyi = null;
+  h.time.forEach((t, i) => {
+    const saat = Number(t.slice(11, 13));
+    if (!t.startsWith(bugun) || saat <= suSaat || saat < 8 || saat > 21) return;
+    const derece = h.temperature_2m?.[i], yagis = h.precipitation_probability?.[i] ?? 0, ruzgar = h.wind_speed_10m?.[i] ?? 0, k = (hk?.time || []).indexOf(t), aqi = k >= 0 ? hk.european_aqi?.[k] : null;
+    if (derece == null || yagis >= 40 || ruzgar >= 35 || derece < -5 || derece > 33 || aqi > 60) return;
+    const puan = -Math.abs(derece - 20) - yagis / 8 - ruzgar / 6 - (aqi ?? 30) / 6;
+    if (!iyi || puan > iyi.puan) iyi = { saat: t.slice(11, 16), derece: Math.round(derece), puan };
+  });
+  return iyi;
+}
+const HAVA_KALITE = [[20, "çok iyi"], [40, "iyi"], [60, "orta"], [80, "kötü"], [100, "çok kötü"], [Infinity, "tehlikeli"]];
+function havaKaliteSozu(veri) {
+  const a = veri?.hava?.current?.european_aqi, y = yuruyusSaati(veri);
+  const kalite = a == null ? "" : `Şu an hava kalitesi ${HAVA_KALITE.find(x => a <= x[0])[1]} (${Math.round(a)}).`;
+  return [kalite, y ? `Yürüyüş için en iyi saat ${y.saat}, ${y.derece} derece.` : ""].filter(Boolean).join(" ");
 }
 
 export function getForecastForDate(isoDate) {
@@ -518,7 +577,7 @@ export function renderHava() {
   const rainProb0 = daily.precipitation_probability_max?.[0] ?? 0;
   const sunrise = (daily.sunrise?.[0] || "").slice(11, 16);
   const sunset = (daily.sunset?.[0] || "").slice(11, 16);
-  const advice = buildQuickAdvice(cur, daily);
+  const advice = buildQuickAdvice(cur, daily), kaliteSozu = havaKaliteSozu(currentWeatherData);
   const updatedTime = new Date(currentWeatherData.fetchedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
   // Build next 24h hourly pills starting from current local hour
@@ -615,6 +674,7 @@ export function renderHava() {
         </div>
       </div>
 
+      ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:10px;">${escapeHtml(kaliteSozu)}</div>` : ""}
       ${advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
     </div>
 

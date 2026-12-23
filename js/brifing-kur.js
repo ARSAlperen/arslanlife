@@ -1,11 +1,11 @@
 // Sabah ve akşam brifingini telefondan ntfy sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.52.0";
-import { getNtfyTopic } from "./notify.js?v=8.52.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.52.0";
-import { getForecastForDate, saatlikYagis } from "./hava.js?v=8.52.0";
-import { loadSmartHomeData } from "./ev.js?v=8.52.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi } from "./brifing.js?v=8.52.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.53.0";
+import { getNtfyTopic } from "./notify.js?v=8.53.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.53.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.53.0";
+import { loadSmartHomeData } from "./ev.js?v=8.53.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.53.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -42,7 +42,7 @@ function siraKur(simdi, kayit) {
   const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), hafif = Boolean(getProfileGoal().hafif);
   const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...brifingHazirla(b.dilim, b.tarih) }));
   [bugun, gunEkle(bugun, 1)].forEach(tarih => {
-    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: j.uyariKapali });
+    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: j.uyariKapali });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
   return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi)];
@@ -55,6 +55,7 @@ function kayitHatirlatmalari(profil, bugun) {
     for (const g of state.shared.gorev?.[tarih] || []) {
       if (g?.saat && !g.done && !g.deleted && [ben, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat });
     }
+    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00" });
     const saatler = new Set((state.shared.medicines || []).flatMap(m => {
       const z = m && !m.deleted && m.dozlar?.[profil];
       return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];

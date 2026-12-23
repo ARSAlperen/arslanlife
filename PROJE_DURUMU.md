@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.53.0 | 23 Ara 2026 | Claude | Özel gün haberleri ve düzenleme, km'ye göre bakım, sabah buz uyarısı, hava kalitesi, biletten etkinlik, temiz radar, haritadan mekan |
 | 8.52.0 | 23 Ara 2026 | Claude | Saatli görev ve ilaç bildirimi, tahlil onayı ve laboratuvar aralığı, kitap tarihleri, dizi bölümleri, PS5 önerisi |
 | 8.51.0 | 23 Ara 2026 | Claude | Hızlı harcama ve öğrenen kategori, taksit ve aylık gerçek tutar, fatura fotoğrafı, düzenlenen bilgi kartları, ilaç uyarıları |
 | 8.50.0 | 23 Ara 2026 | Claude | Arama kayda gider ve JARVIS'e sorar; kilit beklemesi ve perdesi; gezi düzenleme, çok şehirli hava; bitki, araç, nabız düzeltmeleri |
@@ -81,6 +82,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Yıldızlı düzeltmeler 4: hatırlatma, hava, etkinlik, mekan (v8.53.0)
+- `ozelGunHaberi` (brifing.js) özel güne 30, 14, 7 ve 1 gün kala saat 10:00 için haber üretir; hediye fikri yazılmaz, kişiye kendi doğum günü gitmez.
+- `shared.aracKm` tek parça kayıttır, son değiştiren geçerlidir. `aracKmDurumu` günlük ortalamayı en az bir hafta arayla girilen iki okumadan çıkarır.
+- `sabahBuz` ve `yuruyusSaati` hava.js içinde. Buz uyarısı 06:45'te, JARVIS uyarılarından kapatılır. Yalnız telefon hazırlar, sunucu brifingi üretmez.
+- Konum yalnız izin önceden verildiyse ve 15 km'den çok değiştiyse kendi yenilenir.
+- `radarSuz` aynı olayın haberlerini birleştirir, günü geçeni ve bir aydan eskiyi gizler. Kaynak hâlâ haber başlıklarıdır.
+- `haritaPaylasimi` paylaşılan metinden yerin adını alır; kısa linkin içi tarayıcıdan okunamaz.
 
 ## Yıldızlı düzeltmeler 3: liste, film, kitap, PS5, tahlil (v8.52.0)
 - `gorevOku` görev cümlesinden gün ve saati ayırır (yalnız baştaki ya da sondaki gün adı sayılır), saat görevde `saat` alanında durur. `urunleriAyir` tek cümledeki ürünleri böler.

@@ -1,11 +1,14 @@
-import { sendNtfy } from "./notify.js?v=8.52.0";
+import { sendNtfy } from "./notify.js?v=8.53.0";
 import {
   state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.52.0";
-import { getForecastForDate } from "./hava.js?v=8.52.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.52.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.52.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.52.0";
+} from "./state.js?v=8.53.0";
+import { getForecastForDate } from "./hava.js?v=8.53.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.53.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.53.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.53.0";
+import { fileToBase64Resized } from "./ev.js?v=8.53.0";
+import { konuMu } from "./suzgec.js?v=8.53.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.53.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -72,6 +75,13 @@ const benKim = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
 // Hediye fikri yalnız yazana görünür. Yazarı belli olmayan eski notlar ikisinde de listede durur, hatırlatmada yazmaz.
 const hediyeNotu = (sp) => sp.hediyeler?.[benKim()] || (sp.giftIdea || "");
 
+let duzenlenenOzel = null;
+export function editSpecialDay(id) {
+  duzenlenenOzel = id || null;
+  renderEtkinlik();
+  if (id) document.getElementById("spNameInput")?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
 export function addSpecialDay() {
   const name = (document.getElementById("spNameInput")?.value || "").trim();
   const kind = document.getElementById("spKindSelect")?.value || "Doğum Günü";
@@ -86,12 +96,21 @@ export function addSpecialDay() {
   const monthDay = parts.length >= 3 ? `${parts[1]}-${parts[2]}` : "";
   if (!monthDay) return;
   if (!Array.isArray(state.shared.specialDays)) state.shared.specialDays = [];
-  const now = Date.now();
-  state.shared.specialDays.unshift({
-    id: now, updatedAt: now, name, kind, monthDay,
-    year: year && year > 1900 && year <= new Date().getFullYear() ? year : null,
-    giftIdea: "", hediyeler: giftIdea ? { [benKim()]: giftIdea } : {}, deleted: false
-  });
+  const now = Date.now(), yil = year && year > 1900 && year <= new Date().getFullYear() ? year : null;
+  const eski = duzenlenenOzel && activeSpecialDays().find(x => x.id === duzenlenenOzel);
+  if (eski) {
+    // Yıl bilinmiyorsa form bu yılı gösterir; tarihe dokunulmadıysa yıl uydurulmaz.
+    Object.assign(eski, { name, kind, monthDay, year: !eski.year && yil === new Date().getFullYear() ? null : yil, updatedAt: now });
+    if (giftIdea !== hediyeNotu(eski)) { eski.hediyeler = { ...(eski.hediyeler || {}), [benKim()]: giftIdea }; eski.giftIdea = ""; }
+  } else {
+    state.shared.specialDays.unshift({
+      id: now, updatedAt: now, name, kind, monthDay, year: yil,
+      giftIdea: "", hediyeler: giftIdea ? { [benKim()]: giftIdea } : {}, deleted: false
+    });
+  }
+  duzenlenenOzel = null;
+  document.activeElement?.blur?.();
+  document.dispatchEvent(new Event("arslan:sira"));
   ["spNameInput", "spDateInput", "spGiftInput"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -99,7 +118,7 @@ export function addSpecialDay() {
   saveLocal();
   pushSharedToCloud();
   renderEtkinlik();
-  showToast(`${specialDayIcon(kind)} "${name}" özel günlere eklendi!`, { type: "success" });
+  showToast(`${specialDayIcon(kind)} "${name}" ${eski ? "güncellendi" : "özel günlere eklendi! Yaklaşınca haber veririm"}.`, { type: "success" });
 }
 
 export function editSpecialDayGift(id) {
@@ -431,6 +450,38 @@ export function addEvent() {
   showToast(`${catIcon(cat)} "${title}" ajandaya eklendi!`, { type: "success" });
 }
 
+const ETKINLIK_TUR = ["Sinema", "Konser", "Tiyatro", "Restoran", "Maç / Spor", "Randevu"];
+let biletOkunuyor = false;
+// Bilet, afiş ya da rezervasyon ekran görüntüsü formu doldurur; kaydı kişi yapar.
+export async function handleEventPhoto(event) {
+  const file = event?.target?.files?.[0];
+  if (event?.target) event.target.value = "";
+  if (!file || biletOkunuyor) return;
+  if (!state.config.geminiKey) { showToast("Bilet okumak için Ayarlar'dan Gemini anahtarı eklemelisin.", { type: "error" }); return; }
+  biletOkunuyor = true;
+  renderEtkinlik();
+  try {
+    const p = extractJsonObject(await callGemini([
+      { text: `Bu bir etkinlik bileti, afişi ya da rezervasyon görüntüsü. Bugün ${todayISO()}. SADECE şu JSON'u döndür:
+{"ad":"etkinliğin adı","tur":"${ETKINLIK_TUR.join("|")}","tarih":"YYYY-MM-DD","saat":"SS:DD","yer":"salon ya da mekan","not":"koltuk, sıra, kapı"}
+Yıl yazmıyorsa bugünden sonraki ilk uygun yılı kullan. Okuyamadığın alanı boş bırak, uydurma. Barkod ve bilet numarasını yazma.` },
+      { inlineData: { mimeType: "image/jpeg", data: await fileToBase64Resized(file) } }
+    ], true)) || {};
+    const ad = String(p.ad || "").trim();
+    if (!ad || konuMu(ad)) throw new Error("etkinliğin adı görünmüyor");
+    pendingPrefill = {
+      title: ad.slice(0, 120), cat: ETKINLIK_TUR.includes(p.tur) ? p.tur : "Konser", date: /^\d{4}-\d{2}-\d{2}$/.test(p.tarih || "") ? p.tarih : "",
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.saat || "") ? p.saat : "", venue: String(p.yer || "").trim().slice(0, 120), note: String(p.not || "").trim().slice(0, 160)
+    };
+    showToast(pendingPrefill.date ? "Okudum. Kontrol edip ajandaya ekle." : "Okudum ama tarih görünmüyor, sen seç.", { type: "success", duration: 5000 });
+  } catch (e) {
+    showToast("Okunamadı: " + (e.message || "bağlantı"), { type: "error", duration: 4000 });
+  } finally {
+    biletOkunuyor = false;
+    renderEtkinlik();
+  }
+}
+
 export function editEvent(id) {
   const ev = state.shared.events.find(x => x.id === id);
   if (!ev) return;
@@ -609,11 +660,11 @@ function renderAjandaTab() {
   return `
     ${transferHtml}
     <div class="card">
-      <div style="font-weight:700;margin-bottom:8px;">🎟️ Etkinlik & Sinema Ekle</div>
+      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">🎟️ Etkinlik & Sinema Ekle</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
       <input id="evTitleInput" value="${escapeHtml(pf.title || "")}" placeholder="Etkinlik veya film adı (örn. Dune, Teoman Konseri)" />
       <div class="grid-3" style="gap:6px;">
-        <input id="evDateInput" type="date" value="${todayISO()}" />
-        <input id="evTimeInput" type="time" value="20:00" />
+        <input id="evDateInput" type="date" value="${pf.date || todayISO()}" />
+        <input id="evTimeInput" type="time" value="${pf.time || "20:00"}" />
         <select id="evCatSelect">
           <option value="Sinema" ${selCat === "Sinema" ? "selected" : ""}>🎬 Sinema</option>
           <option value="Konser" ${selCat === "Konser" ? "selected" : ""}>🎵 Konser</option>
@@ -623,7 +674,7 @@ function renderAjandaTab() {
           <option value="Randevu" ${selCat === "Randevu" ? "selected" : ""}>📅 Randevu</option>
         </select>
       </div>
-      <input id="evVenueInput" placeholder="Salon / Mekan (örn. Armada Paribu Cineverse, CSO Ada)" />
+      <input id="evVenueInput" value="${escapeHtml(pf.venue || "")}" placeholder="Salon / Mekan (örn. Armada Paribu Cineverse, CSO Ada)" />
       <input id="evNoteInput" value="${escapeHtml(pf.note || "")}" placeholder="Koltuk / Bilet / Seans notu" />
       <button class="btn btn-purple" onclick="addEvent()">Ajandaya Ekle</button>
     </div>
@@ -744,7 +795,7 @@ function renderOzelGunlerTab() {
     .map(sp => ({ ...sp, daysLeft: daysUntilSpecialDay(sp.monthDay) }))
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const nowYear = new Date().getFullYear();
+  const nowYear = new Date().getFullYear(), duz = list.find(x => x.id === duzenlenenOzel);
   const fmtMonthDay = (md) => {
     if (!md || !md.includes("-")) return md || "";
     const [m, d] = md.split("-").map(Number);
@@ -754,26 +805,24 @@ function renderOzelGunlerTab() {
 
   return `
     <div class="card" style="border-color:rgba(244,114,182,0.35);background:linear-gradient(135deg,rgba(244,114,182,0.10),rgba(139,92,246,0.08));">
-      <div style="font-weight:700;margin-bottom:8px;">🎁 Yeni Özel Gün Ekle</div>
+      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${duz ? `✏️ ${escapeHtml(duz.name)}` : "🎁 Yeni Özel Gün Ekle"}</div>${duz ? `<button class="btn btn-xs btn-ghost" onclick="editSpecialDay()">Vazgeç</button>` : ""}</div>
       <div class="grid-2" style="gap:8px;margin-bottom:8px;">
-        <input id="spNameInput" placeholder="İsim / Başlık (örn: Annem, Evlilik)" style="margin:0;font-size:13px;" />
+        <input id="spNameInput" placeholder="İsim / Başlık (örn: Annem, Evlilik)" value="${escapeHtml(duz?.name || "")}" style="margin:0;font-size:13px;" />
         <select id="spKindSelect" style="margin:0;font-size:13px;">
-          <option value="Doğum Günü">🎂 Doğum Günü</option>
-          <option value="Yıldönümü">💍 Yıldönümü</option>
-          <option value="Özel Gün">🎁 Özel Gün</option>
+          ${["Doğum Günü", "Yıldönümü", "Özel Gün"].map(k => `<option value="${k}" ${duz?.kind === k ? "selected" : ""}>${specialDayIcon(k)} ${k}</option>`).join("")}
         </select>
       </div>
       <div class="grid-2" style="gap:8px;margin-bottom:8px;">
-        <input id="spDateInput" type="date" style="margin:0;font-size:13px;" title="Doğum yılı girersen yaş otomatik hesaplanır" />
-        <input id="spGiftInput" placeholder="Hediye fikri / not (opsiyonel)" style="margin:0;font-size:13px;" />
+        <input id="spDateInput" type="date" value="${duz?.monthDay ? `${duz.year || nowYear}-${duz.monthDay}` : ""}" style="margin:0;min-width:0;font-size:13px;" title="Doğum yılı girersen yaş otomatik hesaplanır" />
+        <input id="spGiftInput" placeholder="Hediye fikri / not (yalnız sen görürsün)" value="${escapeHtml(duz ? hediyeNotu(duz) : "")}" style="margin:0;font-size:13px;" />
       </div>
-      <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">+ Özel Gün Kaydet</button>
+      <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">${duz ? "Değişikliği Kaydet" : "+ Özel Gün Kaydet"}</button>
     </div>
 
     <div class="card">
       <div class="row" style="margin-bottom:10px;">
         <div style="font-weight:700;">🎂 Yaklaşan Özel Günler (${list.length})</div>
-        <span class="muted" style="font-size:11px;">7 gün kala Ana Sayfa uyarısı</span>
+        <span class="muted" style="font-size:11px;">30, 14, 7 ve 1 gün kala haber gelir</span>
       </div>
       ${list.map(sp => {
         const icon = specialDayIcon(sp.kind);
@@ -798,11 +847,12 @@ function renderOzelGunlerTab() {
               </div>
             </div>
             <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button class="btn btn-xs btn-ghost" onclick="editSpecialDay(${sp.id})" title="Düzenle">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="editSpecialDayGift(${sp.id})" title="Hediye fikri düzenle">🎁</button>
               <button class="btn btn-xs btn-danger" onclick="deleteSpecialDay(${sp.id})" title="Sil">✕</button>
             </div>
           </div>`;
-      }).join("") || `<div class="muted">Henüz özel gün eklenmedi. Doğum günleri ve yıldönümlerini ekleyince 7 gün kala ana sayfada hatırlatılır.</div>`}
+      }).join("") || `<div class="muted">Henüz özel gün eklenmedi. Doğum günleri ve yıldönümlerini ekleyince 30, 14, 7 ve 1 gün kala bildirim gelir.</div>`}
     </div>`;
 }
 
@@ -1098,6 +1148,34 @@ function renderHazinePanel() {
     }).join("") : `<div class="card"><div class="muted">Henüz aktif bir hazine avı yok. "+ Yeni Av Kur" ile eğlenceli bir sürpriz hazırla!</div></div>`}`;
 }
 
+// Haber başlığındaki gün: "17 Aralık'ta", "23 Aralık 2026". Yıl yazmıyorsa haberin yılına göre sıradaki tarih.
+const AY_ADI = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
+function basliktakiGun(baslik, haberMs) {
+  const m = String(baslik || "").toLocaleLowerCase("tr-TR").match(new RegExp(`(?:^|\\D)(\\d{1,2})\\s+(${AY_ADI.join("|")})(?:\\s+(20\\d{2}))?`));
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 31) return "";
+  const h = new Date(haberMs || Date.now()), ay = AY_ADI.indexOf(m[2]);
+  let yil = Number(m[3]) || h.getFullYear();
+  if (!m[3] && new Date(yil, ay, Number(m[1])) < h - 45 * 86400000) yil++;
+  return `${yil}-${String(ay + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+// Aynı olayın farklı haberleri tek satır olur; günü geçen, bir aydan eski ve başka şehrin etkinliği listeye girmez.
+export function radarSuz(liste, simdi = Date.now()) {
+  const bugun = todayISO(), out = [];
+  const sozler = (s) => new Set(String(s).toLocaleLowerCase("tr-TR").replace(/['’][a-zçğıöşü]+/g, "").split(/[^a-z0-9çğıöşü]+/).filter(w => w.length > 3 && !["ankara", "konser", "konseri", "tiyatro", "sergi", "sergisi", "bilet", "biletleri", "düzenlenecek"].includes(w)).map(w => w.slice(0, 5)));
+  for (const e of Array.isArray(liste) ? liste : []) {
+    if (!e?.title || konuMu(e.title)) continue;
+    const t = Date.parse(e.pubDate) || 0, gun = basliktakiGun(e.title, t);
+    if (gun ? gun < bugun : t && simdi - t > 30 * 86400000) continue;
+    if (/istanbul|beşiktaş|izmir|kadıköy/i.test(e.title) && !/ankara/i.test(e.title)) continue;
+    if (/bugün (hangi|neler)/i.test(e.title)) continue;
+    const s = sozler(e.title);
+    const ayni = out.find(o => { const ortak = [...s].filter(w => o.s.has(w)).length; return ortak >= 2 && ortak / Math.min(s.size, o.s.size) >= 0.6; });
+    if (ayni) { ayni.kac++; if (!ayni.gun) ayni.gun = gun; continue; }
+    out.push({ ...e, gun, kac: 1, s });
+  }
+  return out.sort((a, b) => (a.gun || "9") < (b.gun || "9") ? -1 : (a.gun || "9") > (b.gun || "9") ? 1 : 0);
+}
+
 // ================= ANKARA KONSER / TİYATRO / SERGİ BİLET RADARI (5.2) =================
 export async function loadAnkaraRadarData(forceToast = false) {
   try {
@@ -1136,16 +1214,16 @@ export function removeAnkaraRadarKeyword(encodedKw) {
 }
 
 export function addAnkaraEventToAgenda(idx) {
-  const ev = ankaraEventsCache?.events?.[idx];
+  const ev = radarSuz(ankaraEventsCache?.events)[idx];
   if (!ev) return;
-  pendingPrefill = { title: ev.title, cat: "Konser / Tiyatro", note: `${ev.keyword} • ${ev.url || ""}` };
+  pendingPrefill = { title: ev.title.slice(0, 120), cat: /tiyatro|oyun/i.test(`${ev.title} ${ev.keyword}`) ? "Tiyatro" : "Konser", date: ev.gun, note: ev.url || "" };
   setEtkinlikTab("ajanda");
-  showToast("🎟️ Etkinlik Ajanda formuna aktarıldı — tarih seçip kaydet!", { type: "success" });
+  showToast(ev.gun ? `🎟️ Forma aktardım, tarih ${formatShortDate(ev.gun)}. Kontrol edip kaydet.` : "🎟️ Forma aktardım, tarihi seçip kaydet.", { type: "success" });
 }
 
 // Müzik ekranındaki konser kartından gelir.
 export function konserAjandaya(baslik, url) {
-  pendingPrefill = { title: baslik.slice(0, 120), cat: "Konser / Tiyatro", note: url || "" };
+  pendingPrefill = { title: baslik.slice(0, 120), cat: "Konser", note: url || "" };
   window.openApp("etkinlik");
   setEtkinlikTab("ajanda");
   showToast("🎟️ Ajanda formu dolduruldu, tarihi seçip kaydet.", { type: "success" });
@@ -1153,7 +1231,7 @@ export function konserAjandaya(baslik, url) {
 
 function renderAnkaraRadarTab() {
   const kws = state.shared.ankaraRadar?.keywords || [];
-  const events = Array.isArray(ankaraEventsCache?.events) ? ankaraEventsCache.events : [];
+  const events = radarSuz(ankaraEventsCache?.events);
   const upd = ankaraEventsCache?.updatedAt
     ? new Date(ankaraEventsCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "Henüz taranmadı (GitHub Actions 09:30)";
@@ -1181,7 +1259,7 @@ function renderAnkaraRadarTab() {
           <div style="flex:1;min-width:0;">
             <span class="badge purple" style="font-size:10px;margin-bottom:3px;">${escapeHtml(ev.keyword || "Ankara")}</span>
             <div style="font-weight:700;font-size:13px;line-height:1.35;">${escapeHtml(ev.title)}</div>
-            <div class="muted" style="font-size:11px;margin-top:2px;">${escapeHtml(ev.source || "")}</div>
+            <div class="muted" style="font-size:11px;margin-top:2px;">${ev.gun ? `📅 ${formatShortDate(ev.gun)} • ` : ""}${escapeHtml(ev.source || "")}${ev.kac > 1 ? ` ve ${ev.kac - 1} haber daha` : ""}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
             ${ev.url ? `<a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan">🎟️ İncele</a>` : ""}
@@ -1189,7 +1267,7 @@ function renderAnkaraRadarTab() {
           </div>
         </div>
       `).join("") : `
-        <div class="muted" style="font-size:12px;">Henüz yakalanan etkinlik yok. GitHub Actions → <b>Ankara Etkinlik & Bilet Radarı</b> iş akışını bir kez çalıştırdığında liste dolar.</div>
+        <div class="muted" style="font-size:12px;">Şu an günü geçmemiş yeni bir etkinlik yok. Liste her sabah yenilenir.</div>
       `}
     </div>`;
 }
