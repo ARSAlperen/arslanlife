@@ -1,6 +1,6 @@
 // Göreve sesli not: en çok 60 saniye. Ses rooms/{oda}/radar/ses_<id> içinde durur, görevde yalnız { id, sn } yazar.
-import { radarOku, radarYaz } from "./firebase.js?v=8.70.0";
-import { showToast } from "./ui.js?v=8.70.0";
+import { radarOku, radarYaz } from "./firebase.js?v=8.71.0";
+import { showToast } from "./ui.js?v=8.71.0";
 
 const EN_COK = 60;
 let kayit = null, bekleyen = null, ekle = () => {}, ciz = () => {};

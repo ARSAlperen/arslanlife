@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.70.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.70.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.70.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.70.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=8.70.0";
-import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.70.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.70.0";
-import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.70.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.70.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla } from "./akis-bilgi.js?v=8.70.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.70.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.70.0";
-import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.70.0";
-import { kartKonuMu } from "./suzgec.js?v=8.70.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.71.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.71.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.71.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.71.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=8.71.0";
+import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.71.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.71.0";
+import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.71.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.71.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=8.71.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.71.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.71.0";
+import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.71.0";
+import { kartKonuMu } from "./suzgec.js?v=8.71.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -67,6 +67,7 @@ const NEGATIVE_KEYWORDS = ["cinayet", "katliam", "saldırı", "deprem", "enkaz",
 const BUILTIN_FALLBACK_CARDS = [
   {
     id: "seed-kleopatra",
+    url: "https://tr.wikipedia.org/wiki/Kleopatra",
     category: "tarih",
     tags: ["tarih", "kronoloji", "mısır"],
     title: "Kleopatra, piramitlerden çok iPhone'a daha yakın yaşadı",
@@ -83,6 +84,7 @@ const BUILTIN_FALLBACK_CARDS = [
   },
   {
     id: "seed-ahtapot",
+    url: "https://tr.wikipedia.org/wiki/Ahtapot",
     category: "bilim",
     tags: ["biyoloji", "deniz", "hayvanlar"],
     title: "Ahtapotların 3 kalbi, 9 beyni ve mavi kanı vardır",
@@ -99,6 +101,7 @@ const BUILTIN_FALLBACK_CARDS = [
   },
   {
     id: "seed-oxford",
+    url: "https://tr.wikipedia.org/wiki/Oxford_%C3%9Cniversitesi",
     category: "ilginc",
     tags: ["tarih", "eğitim", "aztek"],
     title: "Oxford Üniversitesi, Aztek İmparatorluğu'ndan daha eskidir",
@@ -271,6 +274,7 @@ function flushDwellSignal() {
 function markCardSeen(cardId) {
   if (!cardId) return;
   const a = ensureAkisState();
+  oturumda.add(cardId);
   if (!a.seenIds.includes(cardId)) {
     a.seenIds.push(cardId);
     if (a.seenIds.length > 1000) a.seenIds = a.seenIds.slice(-1000);
@@ -302,11 +306,16 @@ function konuDisi(c) {
   if (!suzulen.has(k)) { if (suzulen.size > 3000) suzulen.clear(); suzulen.set(k, kartKonuMu(c)); }
   return suzulen.get(k);
 }
+// Kaynağı olmayan kart gösterilmez: yapay zekânın kendi bilgisinden yazdığı eski kartlar elenir. Kişinin kendi yazısından yaptığı kart kalır.
+const kaynakli = (c) => Boolean(c._sharedMeta || c.url || c.isNews || c.video || !String(c.id).startsWith("ai-"));
+// Önceki günlerde görülen bilgi kartı geri gelmez; bugün gelen ya da bu oturumda açılan kart geri kaydırınca durur.
+const oturumda = new Set();
+const eskidenGordu = (c, a) => a.seenIds.includes(c.id) && !oturumda.has(c.id) && (Number(c.publishedAt) || 0) < new Date().setHours(0, 0, 0, 0);
 function getAllCards() {
   const a = ensureAkisState();
   const map = new Map();
   [...getPartnerSharedCards(), ...(a.aiCards || []), ...remoteFeedCards, ...bilgiKartlari(), ...videolar, ...(sayiOku()?.kartlar || []), ...(a.balon ? [a.balon.kart] : []), ...BUILTIN_FALLBACK_CARDS].forEach(c => {
-    if (c && c.id && !map.has(c.id) && !konuDisi(c)) map.set(c.id, yeniEkle(kartHazirla(c)));
+    if (c && c.id && !map.has(c.id) && kaynakli(c) && !konuDisi(c)) map.set(c.id, yeniEkle(kartHazirla(c)));
   });
   return Array.from(map.values());
 }
@@ -432,7 +441,7 @@ export function renderAkisMuteListInSettings() {
 }
 
 function isNewsCard(c) {
-  if (!c) return false;
+  if (!c || /^(bilgi|dizi|ai|link|seed|hatirla)-/.test(c.id)) return false; // kaynak adresi olan bilgi kartı haber sayılmaz
   return Boolean(c.isNews || String(c.id || "").startsWith("news-") || c.timeLabel === "Güncel Haber" || c.url);
 }
 
@@ -489,7 +498,7 @@ function getDisplayCards() {
   list = list.filter(c => !c.video && !c.tekrar);
   if (activeFilter === "bilgi") {
     const g = new Set(a.seenIds);
-    return list.filter(c => !c.isNews && !c._sharedMeta).sort((x, y) => g.has(x.id) - g.has(y.id) || (y.publishedAt || 0) - (x.publishedAt || 0));
+    return list.filter(c => !isNewsCard(c) && !c._sharedMeta && !eskidenGordu(c, a)).sort((x, y) => g.has(x.id) - g.has(y.id) || (y.publishedAt || 0) - (x.publishedAt || 0));
   }
   if (activeFilter === "ozel" && activeMode === "ozel") return ozelSira(list, a);
 
@@ -943,101 +952,16 @@ export async function generateMoreAkisCards(topicOverride = "") {
   if (gorunum === "ilk") renderAkis();
 
   try {
-    const a = ensureAkisState();
-    const sortedCats = Object.entries(a.weights).sort((x, y) => y[1] - x[1]);
-    const topCats = sortedCats.slice(0, 3).map(([k]) => k).join(", ");
-    const lowCats = sortedCats.slice(-2).map(([k]) => k).join(", ");
-    const topTags = Object.entries(a.tagWeights || {}).filter(([, v]) => v > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => k).join(", ");
-    const recentTitles = getAllCards().slice(0, 35).map(c => c.title).join(" | ");
-    const focusCat = (activeFilter !== "ozel" && activeFilter !== "all" && activeFilter !== "haberler") ? activeFilter : "";
-
-    const prompt = targetTopic
-      ? `${profileDisplayName()} özellikle "${targetTopic}" konusunda Instagram Reels tarzında kaydırılacak 5 adet yüksek kaliteli, şaşırtıcı, doğrulanmış ve "ortamda satılacak" Türkçe bilgi kartı istiyor.
-KONU: "${targetTopic}"
-
-AKILLI ÇEŞİTLİLİK KURALI (5 kartın her biri FARKLI bir açıdan gelsin):
-1. Kart: Az bilinen perde arkası / kulis / gizli detay
-2. Kart: Şaşırtıcı bir istatistik, rekor veya finansal gerçek
-3. Kart: Bilimsel, teknik veya psikolojik arka plan
-4. Kart: Tarihsel dönüm noktası veya az bilinen köken
-5. Kart: Ortamda sohbet açacak beklenmedik bir bağlantı
-
-TEKRAR ETME: ${recentTitles || "yok"}
-
-KURALLAR:
-- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
-- "title": Maksimum 9 kelime, çok vurucu.
-- "highlights": İçeriğin derinliğine göre 2 ila 5 adet kısa, somut, vurucu madde.
-- "summary": 1-2 cümlelik net özet.
-- "deep": 4-5 cümlelik doyurucu arka plan.
-- "glossary": Teknik terim varsa {"terim":"1 cümle açıklama"} (yoksa {}).
-- "icebreaker": Ortamda sohbet açacak 1 doğal cümle.
-- "wikiQuery": O kartın SPESİFİK öznesinin İngilizce Wikipedia başlığı.
-- "wikiFallbackQuery": Konunun genel İngilizce Wikipedia başlığı.
-
-SADECE JSON:
-{"cards":[{"category":"ilginc","tags":["etiket"],"title":"...","highlights":["...","..."],"summary":"...","deep":"...","glossary":{},"icebreaker":"...","source":"Özel Akış • ${targetTopic}","wikiQuery":"...","wikiFallbackQuery":"..."}]}`
-      : `${profileDisplayName()} için Instagram Reels tarzında kaydırılacak 5 adet şaşırtıcı, doğrulanmış Türkçe bilgi kartı üret.
-KULLANICI İLGİ PROFİLİ:
-- Yükselen kategoriler: ${topCats}
-- Öne çıkan konular: ${topTags || "henüz genel keşif aşamasında"}
-- Daha az ilgi gösterilenler: ${lowCats}
-${focusCat ? `- Şu an seçili filtre: "${focusCat}" (5 karttan en az 4'ü bu kategoride olsun)` : "- 4 kart yükselen ilgilerden, 1 kart yeni bir keşif alanından olsun."}
-
-TEKRAR ETME: ${recentTitles || "yok"}
-
-KURALLAR:
-- "category" SADECE şunlardan biri: ilginc, bilim, tarih, teknoloji, ekonomi, spor, dunya, turkiye
-- "title": Maksimum 9 kelime, çok vurucu.
-- "highlights": 2 ila 5 adet kısa, somut, vurucu madde.
-- "summary": 1-2 cümlelik net özet.
-- "deep": 4-5 cümlelik doyurucu arka plan.
-- "glossary": Teknik terim varsa {"terim":"1 cümle açıklama"} (yoksa {}).
-- "icebreaker": Ortamda sohbet açacak 1 doğal cümle.
-- "wikiQuery": İngilizce Wikipedia sayfa adı.
-- "wikiFallbackQuery": Yedek İngilizce Wikipedia başlığı.
-
-SADECE JSON:
-{"cards":[{"category":"bilim","tags":["uzay"],"title":"...","highlights":["...","..."],"summary":"...","deep":"...","glossary":{},"icebreaker":"...","source":"Bilim & Keşif","wikiQuery":"...","wikiFallbackQuery":"..."}]}`;
-
-    const raw = await callGemini([{ text: prompt }], true, { fast: true, maxOutputTokens: 2500 });
-    const parsed = extractJsonObject(raw);
-    const items = Array.isArray(parsed?.cards) ? parsed.cards : [];
-    if (!items.length) throw new Error("Kart üretilemedi");
-
-    const enriched = await Promise.all(items.map(async (it, idx) => {
-      const img = await fetchWikiImage(it.wikiQuery || it.title, it.wikiFallbackQuery || targetTopic);
-      const baseTags = Array.isArray(it.tags) ? it.tags.slice(0, 4) : [];
-      if (targetTopic && !baseTags.some(t => String(t).toLowerCase() === targetTopic.toLowerCase())) {
-        baseTags.unshift(targetTopic.toLowerCase());
-      }
-      return {
-        id: `ai-${Date.now()}-${idx}`,
-        category: CAT_META[it.category] ? it.category : "ilginc",
-        customTopic: targetTopic || null,
-        wikiQuery: it.wikiQuery || it.wikiFallbackQuery || targetTopic || it.title,
-        tags: baseTags.slice(0, 5),
-        title: String(it.title || "").trim(),
-        highlights: Array.isArray(it.highlights) ? it.highlights.map(x => String(x || "").trim()).filter(Boolean).slice(0, 5) : [],
-        summary: String(it.summary || "").trim(),
-        deep: String(it.deep || it.summary || "").trim(),
-        glossary: (it.glossary && typeof it.glossary === "object") ? it.glossary : {},
-        icebreaker: String(it.icebreaker || "").trim(),
-        why: it.why ? String(it.why).trim() : null,
-        source: String(it.source || (targetTopic ? `Özel Akış • ${targetTopic}` : "AI Keşif")).trim(),
-        timeLabel: targetTopic ? `🎯 ${targetTopic}` : "AI Keşif",
-        image: img,
-        publishedAt: Date.now() - idx * 1000
-      };
-    }));
-
-    const valid = enriched.filter(c => c.title && c.summary);
+    const a = ensureAkisState(), tur = ["ozel", "all", "haberler", "bilgi", "video", "sayi"].includes(activeFilter) ? "" : activeFilter;
+    const valid = await konudanKart(targetTopic, tur, getAllCards().filter(c => !c.isNews).slice(0, 60).map(c => c.title));
+    if (!valid.length) throw new Error("Bu konuda kaynağı olan yeni bilgi bulamadım.");
     a.aiCards = [...valid, ...(a.aiCards || [])].slice(0, 80);
+    ozel.tazele = true;
     saveLocal();
     pushPersonalToCloud();
-    showToast(`⚡ ${valid.length} yeni kart akışına eklendi!`, { type: "success" });
+    showToast(`${valid.length} yeni kart hazır.`, { type: "success" });
   } catch (err) {
-    showToast("Yeni kart üretilemedi: " + (err?.message || "Hata"), { type: "error" });
+    showToast(err?.message || "Yeni kart hazırlanamadı.", { type: "error" });
   } finally {
     aiGenBusy = false;
     if (gorunum === "ilk") renderAkis();
@@ -1795,7 +1719,7 @@ export function renderAkis() {
   const [ciz, kur] = EKRAN[gorunum] || [], ekran = inSavedView ? "saklanan" : gorunum, y = ekran === sonEkran ? document.getElementById("akKaydir")?.scrollTop || 0 : 0;
   sonEkran = ekran;
   root.innerHTML = `<div id="akisShell" class="ak-kabuk${gece ? " gece" : ""}" style="--ak-koyu:${(0.5 + getAkisPanelOpacity() / 170).toFixed(2)}">
-    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, modAdi: activeMode === "ozel" ? "" : AKIS_MODES.find(m => m.id === activeMode)?.label.replace(/^[^\p{L}]+/u, ""), activeFilter, activeCustomTopic, last6hOnly, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
+    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, modAdi: activeMode === "ozel" ? "" : AKIS_MODES.find(m => m.id === activeMode)?.label.replace(/^[^\p{L}]+/u, ""), activeFilter, activeCustomTopic, last6hOnly, bekle: feedLoading && !remoteFeedCards.length, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
     <div id="akisModeOverlay"></div><div id="akisDetailOverlay"></div><div id="akisTopicOverlay"></div><div id="akisAuxOverlay"></div>
   </div>`;
   if (y) { const k = document.getElementById("akKaydir"); if (k) k.scrollTop = y; }

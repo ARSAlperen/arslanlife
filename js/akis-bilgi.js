@@ -1,9 +1,9 @@
 // Akış'ın öğreten tarafı: her gün 15 kaynaklı bilgi kartı (Vikipedi), haberin arkasındaki bilgi, derinleşen konu; ayrıca okunan olayın yalnız yeni kısmı.
 // Metin her zaman Vikipedi maddesinden gelir; Gemini yalnız konu seçer ve o metni kısaltır. Gemini yoksa kartlar maddenin girişiyle çıkar.
-import { state } from "./state.js?v=8.70.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.70.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.70.0";
-import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.70.0";
+import { state } from "./state.js?v=8.71.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.71.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.71.0";
+import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.71.0";
 
 const DEPO = "arslanlife_akis_bilgi", YENI = "arslanlife_akis_yeni", GUNLUK = 15, GUN = 86400000;
 const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "ilginc"];
@@ -103,6 +103,22 @@ export async function bilgiHazirla(haberler) {
   const kalan = eski.gun === gun ? [] : eski.kartlar.filter(c => t - c.publishedAt < 3 * GUN);
   yaz(DEPO, { gun, kim: ben(), ai: y.size ? 1 : 0, deneme: (eski.gun === gun ? eski.deneme || 0 : 0) + 1, kartlar: [...yeni, ...kalan].slice(0, 45), anlatilan: [...l.map(x => x.m.ad), ...(eski.anlatilan || [])].slice(0, 120) });
   return true;
+}
+
+// İstek üzerine beş kart: konuyu yapay zekâ seçer, metin yine Vikipedi maddesinden gelir. Maddesi bulunamayan kart çıkmaz.
+export async function konudanKart(konu, tur, olanlar) {
+  const sev = sevdikleri(6).map(k => k.ad).join(", ");
+  const r = await sor(`Bir okur ${konu ? `"${kisa(konu, 80)}" konusunda` : tur ? `"${tur}" türünde` : `sevdiği konularda (${sev || "çeşitli"})`} beş yeni şey öğrenmek istiyor. Birbirinden farklı açılardan 9 konu seç; her biri Türkçe Vikipedi'de kendi maddesi OLAN gerçek bir başlık olsun (ara alanına madde adını aynen yaz).
+ZATEN OKUDUKLARI, tekrar etme: ${olanlar.map(x => kisa(x, 70)).join(" | ") || "yok"}
+soru: merak uyandıran kısa başlık (en çok 9 kelime). tur: ${TUR.join("|")}.
+SADECE JSON: {"l":[{"ara":"","soru":"","tur":""}]}`, 900);
+  const plan = (Array.isArray(r?.l) ? r.l : []).filter(x => kisa(x?.ara, 80)).map(x => ({ ara: kisa(x.ara, 80), soru: kisa(x.soru, 100), tur: TUR.includes(x.tur) ? x.tur : "ilginc" }));
+  if (!plan.length) return [];
+  const madde = await maddeAl([...new Set(plan.map(x => x.ara))]), gordu = new Set(bilgiKartlari().map(c => String(c.source).replace("Vikipedi, ", "")));
+  const l = plan.map(x => ({ ...x, m: madde.get(x.ara) })).filter(x => x.m && !gordu.has(x.m.ad) && gordu.add(x.m.ad)).slice(0, 5);
+  if (!l.length) return [];
+  const y = await yazdir(l).catch(() => new Map()), t = Date.now();
+  return l.map((x, i) => { const a = y.get(i); return { id: `ai-${t}-${i}`, category: x.tur, customTopic: konu || null, tags: konu ? [konu.toLocaleLowerCase("tr-TR")] : [], title: kisa(a?.title || x.m.ad, 120), summary: kisa(a?.summary || cumle(x.m.metin), 340), deep: kisa(a?.deep || x.m.metin, 1300), highlights: [], source: `Vikipedi, ${x.m.ad}`, url: x.m.url, image: x.m.gorsel, publishedAt: t - i * 1000 }; });
 }
 
 // ---- beş günlük merak dizisi: en sevilen konuda, her gün bir öncekinin üstüne kurulan bir bölüm ----

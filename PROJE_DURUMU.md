@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.71.0 | 23 Ara 2026 | Claude | Telefon eşleştirme karekodla ve on dakikalık kodla (`js/eslestir.js`); Akış'ta her kartın kaynağı var, önceki günlerde görülen kart geri gelmez |
 | 8.70.0 | 23 Ara 2026 | Claude | Alt çubuk yazı yazdıktan sonra ekranın dibine oturur (`altCubukOturt`, app.js); "işler bitti" yazısı eşin işi varken yalnız kişinin kendisini söyler |
 | 8.69.0 | 23 Ara 2026 | Claude | JARVIS her güncel soruya anında bakar: arama Gemini'den ayrıldı (Tavily), sonuç okuma hafif modelde, Ayarlar'da isteğe bağlı arama anahtarı |
 | 8.68.0 | 23 Ara 2026 | Claude | Geri dönünce ekran kaldığı yerde açılır |
@@ -98,6 +99,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Telefon eşleştirme ve Akış'ta kaynak (v8.71.0)
+
+- `js/eslestir.js`: ayarlar karekodla ya da kopyalanan `ARSLAN-PAIR:` koduyla geçer, sunucuya yazılmaz. Karekod parçalara bölünüp döner (`AL2|no|sıra|toplam|veri`), her parça iki desenle gösterilir. Kodda üretim saati (`z`) var; alan telefon on dakikadan eskisini ve saatsiz eski kodu reddeder. Kod şifreli değildir.
+- Eşin telefonuna giriş bilgisi ve ntfy kanalı gitmez; "Benim yeni telefonum" seçilince gider. Kurulu telefonun kişisi eşleştirmeyle değişmez. Göstermek özel bölüm kilidine bağlıdır.
+- Akış: `konudanKart` (akis-bilgi.js) istek üzerine kartı Vikipedi maddesinden yazar; adresi olmayan eski `ai-` kartları gösterilmez (`kaynakli`). `sirala` görülen kartı geri getirmez, hepsi görülünce akış biter. `isNewsCard` bilgi kartını haber saymaz.
 
 ## Eşe giden haber ve sessiz saatler (v8.67.0)
 
