@@ -18,8 +18,8 @@ from playwright.sync_api import sync_playwright
 
 import firestore_erisim
 
-OUTPUT_PATH = os.path.join("data", "price-watch.json")
-TARGETS_PATH = os.path.join("data", "price-watch-targets.json")
+YOL = "rooms/{}/radar/fiyat"
+DENEME = os.environ.get("DENEME", "").strip()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 ROOM_CODE = firestore_erisim.oda_kodu()
 
@@ -44,157 +44,126 @@ def send_ntfy(title: str, message: str, click_url: str = "", priority: int = 4):
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=12) as resp:
-            print(f"ntfy sent ({resp.status}): {title}")
+            print(f"Bildirim gönderildi ({resp.status})")
     except Exception as e:
         print(f"ntfy warning: {e}")
 
 
-def parse_tr_price(text: str):
-    if not text:
-        return None
-    m = re.search(r"(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?)\s*(?:TL|₺)", text)
-    if not m:
-        m = re.search(r"(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?)", text)
-    if not m:
-        return None
-    val_str = m.group(1).replace(".", "").replace(",", ".")
-    try:
-        val = float(val_str)
-        return round(val, 2) if 10 <= val <= 5000000 else None
-    except Exception:
-        return None
+def parse_tr_price(text):
+    """Türkçe yazımı (12.999,90 TL) ve sayfa verisindeki noktalı ondalığı (12999.90) ayırır."""
+    t = str(text or "").strip()
+    if re.fullmatch(r"\d+(?:\.\d{1,2})?", t):
+        val = float(t)
+    else:
+        sayi = r"(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)"
+        m = re.search(sayi + r"\s*(?:TL|₺)", t) or re.search(r"₺\s*" + sayi, t) or re.search(sayi, t)
+        if not m:
+            return None
+        val = float(m.group(1).replace(".", "").replace(",", "."))
+    return round(val, 2) if 10 <= val <= 5000000 else None
 
 
-def decode_firestore_value(v):
-    if not isinstance(v, dict):
-        return None
-    if "stringValue" in v:
-        return v["stringValue"]
-    if "integerValue" in v:
-        return int(v["integerValue"])
-    if "doubleValue" in v:
-        return float(v["doubleValue"])
-    if "booleanValue" in v:
-        return bool(v["booleanValue"])
-    if "arrayValue" in v:
-        return [decode_firestore_value(x) for x in v["arrayValue"].get("values", [])]
-    if "mapValue" in v:
-        return {k: decode_firestore_value(val) for k, val in v["mapValue"].get("fields", {}).items()}
-    return None
+def _sozler(s):
+    s = str(s or "").replace("İ", "i").replace("I", "ı").lower().translate(str.maketrans("çğıöşü", "cgiosu"))
+    return re.findall(r"[a-z0-9]+", s)
 
 
-def load_targets():
-    targets = {}
-    if os.path.exists(TARGETS_PATH):
-        try:
-            with open(TARGETS_PATH, "r", encoding="utf-8") as f:
-                raw = json.load(f) or []
-                for it in raw:
-                    if it.get("name"):
-                        targets[str(it.get("id") or it["name"].lower())] = it
-        except Exception as e:
-            print(f"Targets file warning: {e}")
-
-    if firestore_erisim.proje_id():
-        try:
-            doc = firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}") or {}
-            fields = doc.get("fields", {})
-            shared_map = decode_firestore_value(fields.get("shared", {})) or {}
-            pw = (shared_map.get("priceWatch") if isinstance(shared_map, dict) else None) or decode_firestore_value(fields.get("priceWatch", {})) or []
-            for it in pw:
-                if isinstance(it, dict) and it.get("name") and not it.get("deleted"):
-                    targets[str(it.get("id") or it["name"].lower())] = it
-            print(f"Loaded {len(pw)} products from Firebase room {ROOM_CODE}")
-        except Exception as e:
-            print(f"Firebase REST read skipped/failed: {e}")
-
-    return list(targets.values())
+AKSESUAR = {"kilif", "kilifi", "koruyucu", "koruyucusu", "kablo", "kablosu", "uyumlu", "yedek", "kayis", "kayisi", "aparat", "aparati", "stand"}
 
 
-def scrape_akakce_product(page, item: dict):
+def uyum(aranan, baslik):
+    """Aranan sözlerin başlıkta geçme oranı. Model numarası tutmuyorsa 0: yanlış ürünün fiyatı yazılmasın."""
+    a, b = [x for x in _sozler(aranan) if len(x) > 1], _sozler(baslik)
+    bitisik = "".join(b)
+
+    def var(x):
+        # "256 GB" ile "256GB" aynı, "16" ile "160" ayrı.
+        return x in b or (len(x) > 3 and x in bitisik) or (x.isdigit() and any(re.match(x + r"[a-z]", y) for y in b))
+
+    if not a or any(any(c.isdigit() for c in x) and not var(x) for x in a):
+        return 0.0
+    oran = sum(map(var, a)) / len(a)
+    return oran / 2 if (AKSESUAR & set(b)) - set(a) else oran
+
+
+SAYFA_JS = r"""() => {
+  const yazi = (e) => (e?.getAttribute?.('content') || e?.innerText || '').trim();
+  const og = document.querySelector('meta[property="og:image"]')?.content || '';
+  const baslik = (document.querySelector('h1')?.innerText || document.title || '').trim();
+  const kart = [...document.querySelectorAll('#CPL li, #APL li, ul[class*="pl_v"] li, .p_w_v8')].slice(0, 12).map(k => {
+    const a = k.querySelector('a[href]'), img = k.querySelector('img');
+    return { priceText: yazi(k.querySelector('[class*="pt_v"], [class*="pb_v"]')), title: (k.querySelector('h3, [class*="pn_v"]')?.innerText || a?.title || '').trim(), image: img?.getAttribute('data-src') || img?.getAttribute('src') || '', url: a ? new URL(a.getAttribute('href'), location.origin).href : '' };
+  }).filter(k => k.priceText && k.title);
+  // Mağaza sayfaları: önce schema.org verisi, sonra bilinen alanlar.
+  let ld = '';
+  const gez = (x) => {
+    if (!x || typeof x !== 'object' || ld) return;
+    if (Array.isArray(x)) { x.forEach(gez); return; }
+    if (/^(Product|ProductGroup)$/.test([].concat(x['@type'] || '')[0])) {
+      const o = [].concat(x.offers || [])[0];
+      const f = o?.lowPrice ?? o?.price ?? o?.priceSpecification?.price;
+      if (f != null) { ld = String(f); return; }
+    }
+    Object.values(x).forEach(gez);
+  };
+  document.querySelectorAll('script[type="application/ld+json"]').forEach(e => { try { gez(JSON.parse(e.textContent)); } catch {} });
+  const alan = document.querySelector('meta[property="product:price:amount"], meta[itemprop="price"], [itemprop="lowPrice"], [itemprop="price"], .prc-dsc, [data-test-id="price-current-price"], .a-price .a-offscreen');
+  return { kart, tek: { priceText: ld || yazi(alan), title: baslik, image: og, url: location.href }, sayfa: document.title };
+}"""
+
+
+def tara(page, item):
+    """(sonuç, neden) döndürür; ikisinden biri hep boştur."""
     name = str(item.get("name") or "").strip()
-    direct_url = str(item.get("url") or "").strip()
-    search_url = direct_url if direct_url.startswith("http") else f"https://www.akakce.com/arama/?q={urllib.parse.quote(name)}"
+    link = str(item.get("url") or "").strip()
+    link = link if link.startswith("http") else ""
+    adres = link or "https://www.akakce.com/arama/?q=" + urllib.parse.quote(str(item.get("akakceQuery") or name))
     try:
-        page.goto(search_url, wait_until="domcontentloaded", timeout=35000)
+        cevap = page.goto(adres, wait_until="domcontentloaded", timeout=35000)
         page.wait_for_timeout(3000)
-        result = page.evaluate(
-            """() => {
-              // Direct Akakçe product page
-              const pPrice = document.querySelector('.pt_v8, .pt_v9, #PL .pt_v8, [itemprop="lowPrice"], [itemprop="price"]');
-              const pTitle = document.querySelector('h1');
-              const pImg = document.querySelector('.img_w img, .p_img img, meta[property="og:image"]');
-              if (pPrice && (pPrice.innerText || pPrice.getAttribute('content'))) {
-                const imgUrl = pImg ? (pImg.getAttribute('src') || pImg.getAttribute('data-src') || pImg.getAttribute('content') || '') : '';
-                return {
-                  priceText: (pPrice.innerText || pPrice.getAttribute('content') || '').trim(),
-                  title: (pTitle?.innerText || '').trim(),
-                  image: imgUrl,
-                  url: window.location.href
-                };
-              }
-              // Akakçe search results list
-              const card = document.querySelector('#CPL li, ul.pl_v9 li, .p_w_v8');
-              if (card) {
-                const pr = card.querySelector('.pt_v8, .pt_v9, .pb_v8');
-                const a = card.querySelector('a[href]');
-                const img = card.querySelector('img');
-                return {
-                  priceText: (pr?.innerText || '').trim(),
-                  title: (card.querySelector('h3, .pn_v8')?.innerText || '').trim(),
-                  image: img ? (img.getAttribute('src') || img.getAttribute('data-src') || '') : '',
-                  url: a ? new URL(a.getAttribute('href'), window.location.origin).href : window.location.href
-                };
-              }
-              // Generic OpenGraph / schema.org price fallback for Amazon/HB/Trendyol
-              const metaPrice = document.querySelector('meta[property="product:price:amount"], meta[itemprop="price"], .prc-dsc, [data-test-id="price-current-price"], .a-price-whole');
-              const ogImg = document.querySelector('meta[property="og:image"]');
-              if (metaPrice) {
-                return {
-                  priceText: (metaPrice.getAttribute('content') || metaPrice.innerText || '').trim(),
-                  title: (document.querySelector('h1')?.innerText || document.title || '').trim(),
-                  image: ogImg ? ogImg.getAttribute('content') : '',
-                  url: window.location.href
-                };
-              }
-              return null;
-            }"""
-        )
-        if not result:
-            return None
-        price = parse_tr_price(result.get("priceText", ""))
-        if not price:
-            return None
-        img = result.get("image") or ""
-        if img.startswith("//"):
-            img = "https:" + img
-        return {
-            "price": price,
-            "title": result.get("title") or name,
-            "image": img,
-            "url": result.get("url") or search_url,
-        }
+        d = page.evaluate(SAYFA_JS)
     except Exception as e:
-        print(f"Scrape warning for '{name}': {e}")
-        return None
+        print(f"  açılmadı: {type(e).__name__}")
+        return None, "acilmadi"
+    durum = cevap.status if cevap else 0
+    if DENEME:
+        print(f"  durum {durum}, {len(d['kart'])} kart, sayfa: {d['sayfa'][:80]}")
+    engel = re.search(r"just a moment|bir dakika|captcha|robot|access denied|attention required", d["sayfa"], re.I)
+    if link and not d["tek"]["priceText"] and not d["kart"]:
+        return None, "engel" if durum in (403, 429, 503) or engel else "yok" if durum in (404, 410) else "fiyatsiz"
+    if link:
+        k = d["tek"]
+        if not k["priceText"]:
+            return None, "fiyatsiz"
+    else:
+        if not d["kart"]:
+            return None, "engel" if durum in (403, 429, 503) or engel else "bulunamadi"
+        puanli = sorted(((uyum(name, k["title"]), -i, k) for i, k in enumerate(d["kart"])), key=lambda x: x[:2], reverse=True)
+        if puanli[0][0] < 0.6:
+            return None, "eslesmedi"
+        k = puanli[0][2]
+    price = parse_tr_price(k["priceText"])
+    if not price:
+        return None, "fiyatsiz"
+    img = k.get("image") or ""
+    img = "https:" + img if img.startswith("//") else img
+    return {"price": price, "title": k.get("title") or name, "image": img if img.startswith("https://") else "", "url": k.get("url") or adres}, ""
 
 
 def main():
     targets = load_targets()
-    prev_data = {"updatedAt": None, "items": {}}
-    if os.path.exists(OUTPUT_PATH):
-        try:
-            with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
-                prev_data = json.load(f) or prev_data
-        except Exception:
-            pass
-
     if not targets:
-        print("No price-watch targets found; keeping existing data/price-watch.json.")
+        print("Takip edilen ürün yok.")
         return
+    prev_items = {}
+    if not DENEME:
+        # Okuma hatası yukarı çıkar: boş sanılıp geçmişin üstüne yazılmasın.
+        eski = firestore_erisim.belge_coz(firestore_erisim.belge_oku(YOL.format(ROOM_CODE)))
+        prev_items = (json.loads(eski["json"]) if eski.get("json") else {}).get("items") or {}
 
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-    items_out = dict(prev_data.get("items") or {})
+    # Takipten çıkan ürünün geçmişi de düşer.
+    items_out = {}
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -208,11 +177,17 @@ def main():
             key = str(t.get("id") or t.get("name"))
             name = str(t.get("name") or "").strip()
             target_price = float(t.get("targetPrice") or 0)
-            scraped = scrape_akakce_product(page, t)
+            prev_item = prev_items.get(key) or {}
+            scraped, neden = tara(page, t)
+            simdi = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            if DENEME:
+                print(f"  sonuç: {scraped or neden}")
+                continue
             if not scraped:
+                items_out[key] = {**prev_item, "id": key, "neden": neden, "denendi": simdi}
+                print(f"Ürün alınamadı: {neden}")
                 continue
 
-            prev_item = items_out.get(key) or {}
             prev_lowest = prev_item.get("lowestPrice")
             points = list(prev_item.get("points") or [])
             if points and points[-1].get("d") == today:
@@ -225,10 +200,11 @@ def main():
             lowest = min(all_prices) if all_prices else scraped["price"]
             is_new_low = prev_lowest is not None and scraped["price"] < prev_lowest
             hit_target = target_price > 0 and scraped["price"] <= target_price
+            # Hedefin altında kaldığı sürece her gün yeniden haber verilmez.
+            eski_hedefte = not is_new_low and 0 < (prev_item.get("currentPrice") or 0) <= target_price
 
             items_out[key] = {
                 "id": key,
-                "name": name,
                 "matchedTitle": scraped["title"],
                 "currentPrice": scraped["price"],
                 "lowestPrice": lowest,
@@ -237,11 +213,12 @@ def main():
                 "image": scraped["image"] or prev_item.get("image") or t.get("image") or "",
                 "url": scraped["url"],
                 "points": points,
-                "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "neden": "",
+                "updatedAt": simdi,
             }
-            print(f"Updated {name}: {scraped['price']:,.0f} TL (low: {lowest:,.0f} TL)")
+            print("Ürün güncellendi")
 
-            if hit_target or is_new_low:
+            if (hit_target and not eski_hedefte) or is_new_low:
                 reason = "🎯 HEDEF FİYATA DÜŞTÜ!" if hit_target else "🏆 YENİ TARİHİ DİP!"
                 send_ntfy(
                     title=f"{reason} {name}",
@@ -253,18 +230,12 @@ def main():
 
         browser.close()
 
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                "items": items_out,
-            },
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-    print(f"Saved {len(items_out)} price-watch records to {OUTPUT_PATH}")
+    if DENEME:
+        return
+    simdi = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    metin = json.dumps({"updatedAt": simdi, "items": items_out}, ensure_ascii=False, separators=(",", ":"))
+    firestore_erisim.belge_yaz(YOL.format(ROOM_CODE), {"json": metin, "updatedAt": simdi})
+    print(f"{len(items_out)} ürün kaydedildi")
 
 
 if __name__ == "__main__":
