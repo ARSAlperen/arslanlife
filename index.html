@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.61.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.64.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -39,6 +39,7 @@
         <button class="key-btn" onclick="lockKeyPress(0)">0</button>
         <button class="key-btn" style="font-size:16px;" onclick="lockKeyPress('del')">⌫</button>
       </div>
+      <button id="lockVazgec" class="btn btn-sm btn-ghost hidden" style="margin-top:16px;" onclick="kilitVazgec()">Vazgeç</button>
     </div>
   </div>
 
@@ -542,7 +543,10 @@
           <button class="btn btn-sm btn-purple" style="width:100%;" onclick="activateLockFromSettings()">🔒 Kilidi Aktif Et</button>
         </div>
         <div id="secActiveBox" class="hidden">
-          <div class="muted" style="margin-bottom:6px;">Açılışta hep kilitlenir. Başka uygulamaya geçince ne zaman kilitlensin?</div>
+          <div class="muted" style="margin-bottom:6px;">Ne kilitlensin?</div>
+          <div id="secAlanBox" class="chip-row" style="margin-bottom:4px;"></div>
+          <div id="secAlanSoz" class="muted" style="font-size:11px;margin-bottom:10px;"></div>
+          <div class="muted" style="margin-bottom:6px;">Başka uygulamaya geçince ne zaman kilitlensin?</div>
           <div id="secDelayBox" class="chip-row" style="margin-bottom:8px;"></div>
           <div class="row">
             <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="testLockNow()">Kilidi Test Et</button>
@@ -557,6 +561,10 @@
           <label class="btn btn-sm btn-ghost" style="flex:1;text-align:center;cursor:pointer;">Yedek yükle<input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" /></label>
         </div>
         <button id="yedekGeriBtn" class="btn btn-sm btn-ghost hidden" style="width:100%;margin-top:8px;" onclick="yedekGeriAl()">↩️ Yedek yüklemeden önceki hâle dön</button>
+      </div>
+      <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🗑️ Son 30 günde silinenler</div>
+        <div id="copListe"></div>
       </div>
       </div>
       <div data-kapi="baglanti" class="hidden">
@@ -660,7 +668,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.61.0 (23 Ara 18:45 — JARVIS: maç fikstürü, sesli aramada takılma ve tekrar düzeltildi)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.64.0 (23 Ara 18:48 — Haberler kendiliğinden tazelenir)</span>
     </div>
   </div>
 
@@ -1028,7 +1036,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.61.0" : "./js/app.js?v=8.61.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.64.0" : "./js/app.js?v=8.64.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1039,7 +1047,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.61.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.64.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

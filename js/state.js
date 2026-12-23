@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.61.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.64.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.61.0 (23 Ara 18:45 — JARVIS: maç fikstürü, sesli aramada takılma ve tekrar düzeltildi)";
+export const APP_VERSION = "8.64.0 (23 Ara 18:48 — Haberler kendiliğinden tazelenir)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

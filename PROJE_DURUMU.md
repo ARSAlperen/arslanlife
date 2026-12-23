@@ -72,6 +72,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.63.0 | 23 Ara 2026 | Claude | Kilit yalnız özel bölümleri kapatabilir; göreve 60 saniyelik sesli not |
+| 8.62.0 | 23 Ara 2026 | Claude | Son 30 günde silinenler, özel işler ana ekranda (sayı görünür, metin dokununca), eşitleme durumu |
+| 8.61.0 | 23 Ara 2026 | Claude | JARVIS: maç fikstürü (ESPN), sesli aramayı uygulama yapar, takılma ve tekrar düzeltildi |
 | 8.60.0 | 23 Ara 2026 | Claude | Fiyat radarı güncel Akakçe sayfasını okuyor, neden yazıyor, linkten ekleme; Usta Bob adım adım, alet listesi, fotoğrafta işaret, öncesi ve sonrası |
 | 8.59.0 | 23 Ara 2026 | Claude | Hediye defteri, tanıdıkların doğum günü, şu an oynadığım oyun, kart kopyalama, hava cümlesi, zaman çizgisinde şerit ve kalp |
 | 8.58.0 | 23 Ara 2026 | Claude | Alışveriş günlere bölünmeyen tek liste, görev satırında kaydırma, günün üç işi |
@@ -89,6 +92,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Özel bölüm kilidi ve sesli not (v8.63.0)
+
+- `security.alan`: "hepsi" ya da "ozel". "ozel" iken uygulama açık gelir; özel içerik gösteren her yer (liste, arama, ana ekran, sürpriz paneli, JARVIS bilgisi, silinenler, yedek) `ozelKapali()` sorar. Özel kayıt gösteren yeni ekran da sormalı. Kilit değişince `arslan:kilit` olayı ekranı yeniden çizer.
+- `js/sesnot.js`: ses `radar/ses_<id>` belgesinde, görevde `ses: { id, sn }`. Ses buluta gitmeden görev eklenmez.
+
+## Silinenler (v8.62.0)
+
+- `js/cop.js`: ortak kayıtlarda `deleted` işareti kaldırılır; kişisel dizilerden çıkan kayıt silinirken `copeAt(yol, kayit)` ile `jarvis.cop` içine kopyalanır (en çok 60, 30 gün). Liste konu süzgecinden geçer. Yeni ortak dizi eklersen `ORTAK` tablosuna satır ekle.
 
 ## Fiyat radarı ve Usta Bob (v8.60.0)
 
@@ -191,6 +203,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Hediye fikri `specialDays[].hediyeler[profil]` içinde, yalnız yazana gösterilir; `giftIdea` eski kayıtlar içindir.
 - Döviz: uydurma yedek kur yok. İnternet yoksa son alınan kur tarihiyle gösterilir.
 - Sağ kenar menüsü ve yüzen 🤖 düğmesi kaldırıldı. Alt çubuktaki JARVIS'e dokununca canlı konuşma, basılı tutunca yazışma penceresi açılır (klasik ana ekranda dokunmak yazışmayı açar).
+
+## Akış: haberler kendiliğinden tazelenir
+- GitHub zamanlanmış `feed.yml` taramasını çoğu gün atlıyor. `akis.js` `haberTara`: haber 3 saatten eskiyse akıllı evin kontrol anahtarıyla taramayı başlatır, en çok 90 dakikada bir; anahtar yoksa bir şey yapmaz.
+- `scripts/gemini_sor.py`: Actions betiklerinin Gemini çağrısı, açık modelleri listeden bulur, yoğunlukta yeniden dener.
 
 ## Akış: 10 fikir (v8.43.0)
 - `akis-ek.js`, Dergi'nin ekleri: evden haberler (`olaylar`'dan şablonla yazılır, Gemini'ye gitmez; görev metni gösterilmez), muhabir (foto `radar/foto_*`), eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi (`HARITA`'dan geri açılır), yılın kitabı, haberi işe çevirme (`isOner`). Oyunlar yalnız Dergi'de durur.

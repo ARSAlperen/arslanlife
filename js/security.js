@@ -1,9 +1,20 @@
-import { state, saveLocal } from "./state.js?v=8.61.0";
-import { showToast } from "./ui.js?v=8.61.0";
+import { state, saveLocal } from "./state.js?v=8.64.0";
+import { showToast } from "./ui.js?v=8.64.0";
 
 let pinBuffer = "";
 let isUnlocked = false;
 let hiddenAt = 0;
+let acilinca = null;
+
+// Kilit alanı "ozel" ise uygulama açık kalır; özel bölümler kilit açılana dek içerik göstermez.
+const kilitVar = () => Boolean(state.security.lockEnabled && state.security.pinHash);
+const yalnizOzel = () => state.security.alan === "ozel";
+export const ozelKapali = () => kilitVar() && yalnizOzel() && !isUnlocked;
+export const ozelKilitHtml = (ad) => `<div class="card oz-kilit"><b>🔒 ${ad} kilitli</b><button class="btn btn-sm btn-purple" onclick="ozelAc()">Kilidi aç</button></div>`;
+export function ozelAc(sonra) { if (!ozelKapali()) { sonra?.(); return; } acilinca = sonra || null; showLockScreen(true); }
+export function kilitVazgec() { acilinca = null; pinBuffer = ""; document.getElementById("lockScreen")?.classList.add("hidden"); }
+export function setLockAlan(a) { state.security.alan = a === "ozel" ? "ozel" : "hepsi"; saveLocal(); }
+const kilitDegisti = () => document.dispatchEvent(new Event("arslan:kilit"));
 
 function bufToBase64Url(buf) {
   const bytes = new Uint8Array(buf);
@@ -176,6 +187,8 @@ export function showLockScreen(autoFaceId = true) {
   const faceBtn = document.getElementById("lockFaceIdBtn");
   if (!screen) return;
   screen.classList.remove("hidden");
+  document.getElementById("lockVazgec")?.classList.toggle("hidden", !yalnizOzel());
+  kilitDegisti();
   const canFace = state.security.faceIdEnabled && state.security.credentialId && isWebAuthnSupported();
   if (faceBtn) faceBtn.classList.toggle("hidden", !canFace);
   renderPinDots();
@@ -189,6 +202,10 @@ export function hideLockScreen() {
   pinBuffer = "";
   const screen = document.getElementById("lockScreen");
   if (screen) screen.classList.add("hidden");
+  const f = acilinca;
+  acilinca = null;
+  kilitDegisti();
+  f?.();
 }
 
 export async function triggerFaceIdUnlock() {
@@ -234,14 +251,16 @@ export async function lockKeyPress(digit) {
 }
 
 export function initSecurityListeners() {
-  if (state.security.lockEnabled && state.security.pinHash) showLockScreen(true);
-  else isUnlocked = true;
+  if (!kilitVar()) isUnlocked = true;
+  else if (!yalnizOzel()) showLockScreen(true);
   const perde = (ac) => document.getElementById("gizlilikPerdesi")?.classList.toggle("hidden", !ac);
   document.addEventListener("visibilitychange", () => {
     if (!state.security.lockEnabled || !state.security.pinHash) return;
     // Uygulama geçiş ekranında içerik görünmesin diye arkaya geçerken perde iner.
     if (document.hidden) { hiddenAt = Date.now(); perde(true); return; }
-    if (state.security.lockOnHide && isUnlocked && hiddenAt && Date.now() - hiddenAt >= (state.security.lockDelay ?? 15) * 1000) showLockScreen(true);
+    if (state.security.lockOnHide && isUnlocked && hiddenAt && Date.now() - hiddenAt >= (state.security.lockDelay ?? 15) * 1000) {
+      if (yalnizOzel()) { isUnlocked = false; kilitDegisti(); } else showLockScreen(true);
+    }
     perde(false);
   });
   window.addEventListener("pagehide", () => { if (state.security.lockEnabled && state.security.pinHash) perde(true); });
