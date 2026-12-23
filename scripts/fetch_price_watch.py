@@ -51,7 +51,7 @@ def send_ntfy(title: str, message: str, click_url: str = "", priority: int = 4):
 
 def parse_tr_price(text):
     """Türkçe yazımı (12.999,90 TL) ve sayfa verisindeki noktalı ondalığı (12999.90) ayırır."""
-    t = str(text or "").strip()
+    t = re.sub(r"\s+(?=[,.])", "", str(text or "").strip())
     if re.fullmatch(r"\d+(?:\.\d{1,2})?", t):
         val = float(t)
     else:
@@ -88,7 +88,8 @@ def uyum(aranan, baslik):
 
 def load_targets():
     if DENEME:
-        return [{"id": "deneme", "name": DENEME, "url": DENEME if DENEME.startswith("http") else ""}]
+        ad, _, link = DENEME.partition("|")
+        return [{"id": "deneme", "name": ad, "url": link or (ad if ad.startswith("http") else "")}]
     try:
         oda = firestore_erisim.belge_coz(firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}"))
     except Exception as e:
@@ -104,10 +105,10 @@ SAYFA_JS = r"""() => {
   const yazi = (e) => (e?.getAttribute?.('content') || e?.innerText || '').trim();
   const og = document.querySelector('meta[property="og:image"]')?.content || '';
   const baslik = (document.querySelector('h1')?.innerText || document.title || '').trim();
-  const kart = [...document.querySelectorAll('#CPL li, #APL li, ul[class*="pl_v"] li, .p_w_v8')].slice(0, 12).map(k => {
+  const kart = [...document.querySelectorAll('#APL > li, ul[class*="pl_v"] > li')].slice(0, 40).map(k => {
     const a = k.querySelector('a[href]'), img = k.querySelector('img');
     return { priceText: yazi(k.querySelector('[class*="pt_v"], [class*="pb_v"]')), title: (k.querySelector('h3, [class*="pn_v"]')?.innerText || a?.title || '').trim(), image: img?.getAttribute('data-src') || img?.getAttribute('src') || '', url: a ? new URL(a.getAttribute('href'), location.origin).href : '' };
-  }).filter(k => k.priceText && k.title);
+  }).filter(k => k.priceText && k.title).slice(0, 12);
   // Mağaza sayfaları: önce schema.org verisi, sonra bilinen alanlar.
   let ld = '';
   const gez = (x) => {
@@ -121,12 +122,12 @@ SAYFA_JS = r"""() => {
     Object.values(x).forEach(gez);
   };
   document.querySelectorAll('script[type="application/ld+json"]').forEach(e => { try { gez(JSON.parse(e.textContent)); } catch {} });
-  const alan = document.querySelector('meta[property="product:price:amount"], meta[itemprop="price"], [itemprop="lowPrice"], [itemprop="price"], .prc-dsc, [data-test-id="price-current-price"], .a-price .a-offscreen');
+  const alan = document.querySelector('meta[property="product:price:amount"], meta[itemprop="price"], [itemprop="lowPrice"], [itemprop="price"], .prc-dsc, [data-test-id="price-current-price"], #corePrice_feature_div .a-offscreen, #corePriceDisplay_desktop_feature_div .a-offscreen, #apex_desktop .a-offscreen');
   return { kart, tek: { priceText: ld || yazi(alan), title: baslik, image: og, url: location.href }, sayfa: document.title };
 }"""
 
 
-def tara(page, item):
+def tara_sayfa(page, item):
     """(sonuç, neden) döndürür; ikisinden biri hep boştur."""
     name = str(item.get("name") or "").strip()
     link = str(item.get("url") or "").strip()
@@ -142,7 +143,6 @@ def tara(page, item):
     durum = cevap.status if cevap else 0
     if DENEME:
         print(f"  durum {durum}, {len(d['kart'])} kart, sayfa: {d['sayfa'][:80]}")
-        print(page.evaluate("""() => { const l = [...document.querySelectorAll('li, article')].filter(e => /\\d\\s*TL/.test(e.innerText || '')); return l.length + ' li\\n' + l.slice(0, 2).map(e => (e.parentElement?.id || '') + '.' + (e.parentElement?.className || '') + '\\n' + e.outerHTML.slice(0, 1800)).join('\\n----\\n') + '\\nAMZ ' + [...document.querySelectorAll('.a-price .a-offscreen')].slice(0, 6).map(e => e.innerText + '|' + (e.closest('[id]')?.id || '')).join(' ; '); }"""))
     engel = re.search(r"just a moment|bir dakika|captcha|robot|access denied|attention required", d["sayfa"], re.I)
     if link and not d["tek"]["priceText"] and not d["kart"]:
         return None, "engel" if durum in (403, 429, 503) or engel else "yok" if durum in (404, 410) else "fiyatsiz"
@@ -163,6 +163,15 @@ def tara(page, item):
     img = k.get("image") or ""
     img = "https:" + img if img.startswith("//") else img
     return {"price": price, "title": k.get("title") or name, "image": img if img.startswith("https://") else "", "url": k.get("url") or adres}, ""
+
+
+def tara(page, item):
+    """Mağaza linki taramaya kapalıysa ya da fiyat vermiyorsa ürün adıyla Akakçe'ye bakılır."""
+    sonuc, neden = tara_sayfa(page, item)
+    if sonuc or not str(item.get("url") or "").startswith("http") or item.get("name") == item.get("url"):
+        return sonuc, neden
+    yedek, _ = tara_sayfa(page, {**item, "url": ""})
+    return (yedek, "") if yedek else (None, neden)
 
 
 def main():
