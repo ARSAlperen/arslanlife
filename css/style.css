@@ -1284,8 +1284,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.79.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.79.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.80.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.80.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2711,3 +2711,32 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .gl-satir em { color: #fcd34d; font-size: 14px; font-style: normal; font-weight: 700; white-space: nowrap; }
 .gl-rekor b { display: block; font-size: 30px; }
 .gl-rekor small { color: var(--muted); font-size: 13px; }
+
+/* JARVIS'in halleri */
+.hl-soz { font-size: 17px; line-height: 1.45; margin: 6px 0; }
+.hl-gun { display: flex; align-items: center; gap: 5px; padding: 4px 0 12px 42px; flex-wrap: wrap; }
+.hl-gun small { color: var(--muted); font-size: 12px; flex-basis: 100%; }
+.hl-gun button { flex: 1; min-height: 34px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 12.5px; }
+.hl-gun button.acik { background: #2563eb; font-weight: 700; }
+.hl-durum { display: block; width: 100%; margin: 0 0 8px; padding: 7px 11px; border: 0; border-radius: 10px; background: rgba(14, 165, 233, 0.18); color: #e0f2fe; font: inherit; font-size: 12.5px; text-align: left; }
+.hl-durum em { float: right; font-style: normal; color: #7dd3fc; }
+.hl-uc { display: grid; gap: 8px; margin: 12px 0; }
+.hl-uc button { min-height: 52px; padding: 9px 14px; border: 1px solid rgba(125, 211, 252, 0.45); border-radius: 14px; background: rgba(14, 165, 233, 0.16); color: #fff; font: inherit; text-align: left; }
+.hl-uc b { display: block; font-size: 15px; }
+.hl-uc small { color: #bae6fd; font-size: 12px; overflow-wrap: anywhere; }
+.hl-uc button:disabled { opacity: 0.6; }
+.hl-foto { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.hl-foto input { display: none; }
+.hl-sohbet { display: flex; flex-direction: column; gap: 8px; max-height: 44dvh; overflow-y: auto; padding: 4px 0 10px; }
+.hl-soz-o, .hl-soz-ben { max-width: 84%; padding: 9px 13px; border-radius: 16px; font-size: 15px; line-height: 1.4; background: rgba(255, 255, 255, 0.11); align-self: flex-start; overflow-wrap: anywhere; }
+.hl-soz-ben { background: #2563eb; align-self: flex-end; }
+.hl-not p { margin: 0 0 12px; line-height: 1.45; font-size: 15px; }
+.hl-not b { display: block; color: #7dd3fc; font-size: 12.5px; font-weight: 600; }
+.hl-eski { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 14px; }
+.hl-eski summary { cursor: pointer; }
+.cn-dugme { flex-shrink: 0; }
+#canliEkran.fisilti { background: #05060d; color: #94a3b8; }
+#canliEkran.fisilti .cn-orta { opacity: 0.35; }
+#canliEkran .cn-alt { gap: 12px; }
+#canliEkran .cn-alt button:not(.bitir):not(.devam) { width: 50px; height: 50px; font-size: 21px; }
+#canliEkran .cn-alt .bitir { padding: 0 22px; }

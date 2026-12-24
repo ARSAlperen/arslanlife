@@ -1,39 +1,41 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter.
-import { akisKutuSozu } from "./akis-dergi.js?v=8.79.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.79.0";
-import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.79.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.79.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.79.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.79.0";
-import { bardakSatiri } from "./bardak.js?v=8.79.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.79.0";
-import { getWeeklyStats } from "./spor.js?v=8.79.0";
-import { getGunProgrami } from "./program.js?v=8.79.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.79.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.79.0";
-import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.79.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.79.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.79.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.79.0";
-import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.79.0";
-import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.79.0";
-import { maceraBu } from "./macera.js?v=8.79.0";
-import { bugunKonusuldu } from "./canli.js?v=8.79.0";
-import { fisiltiVar } from "./fisilti.js?v=8.79.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.79.0";
-import { yasayanCiz } from "./yasayan-ev.js?v=8.79.0";
-import { sirOlgu } from "./ev-sir.js?v=8.79.0";
-import { yarimDurum, yeniSayi } from "./roman.js?v=8.79.0";
-import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.79.0";
-import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.79.0";
-import { yagis } from "./ev-cizim.js?v=8.79.0";
-import { araclar, parkOku } from "./arac.js?v=8.79.0";
-import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.79.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.79.0";
-import { sehirCiz } from "./sehir.js?v=8.79.0";
-import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.79.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.79.0";
+import { akisKutuSozu } from "./akis-dergi.js?v=8.80.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.80.0";
+import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.80.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.80.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.80.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.80.0";
+import { bardakSatiri } from "./bardak.js?v=8.80.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.80.0";
+import { getWeeklyStats } from "./spor.js?v=8.80.0";
+import { getGunProgrami } from "./program.js?v=8.80.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.80.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.80.0";
+import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.80.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.80.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.80.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.80.0";
+import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.80.0";
+import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.80.0";
+import { maceraBu } from "./macera.js?v=8.80.0";
+import { yarimSoru } from "./jarvis-hal.js?v=8.80.0";
+import { bilgeYeni } from "./bilge.js?v=8.80.0";
+import { bugunKonusuldu } from "./canli.js?v=8.80.0";
+import { fisiltiVar } from "./fisilti.js?v=8.80.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.80.0";
+import { yasayanCiz } from "./yasayan-ev.js?v=8.80.0";
+import { sirOlgu } from "./ev-sir.js?v=8.80.0";
+import { yarimDurum, yeniSayi } from "./roman.js?v=8.80.0";
+import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.80.0";
+import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.80.0";
+import { yagis } from "./ev-cizim.js?v=8.80.0";
+import { araclar, parkOku } from "./arac.js?v=8.80.0";
+import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.80.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.80.0";
+import { sehirCiz } from "./sehir.js?v=8.80.0";
+import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.80.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.80.0";
 
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, ozelAcik = false, kime = 0, uyarilar = [];
 const el = (id) => document.getElementById(id);
@@ -74,6 +76,9 @@ function an() {
     return { soz: `Günaydın ${ad}. ${yagmur || (u ? `${tr(u, 1)} saat uyudun.` : sirada ? `İlk durağın ${saatYaz(sirada.b)}, ${sirada.ad}.` : "Bugün takvimin boş.")}`, ...(isGunu ? { d: "▶ Yola çık, müziği başlat", i: "kkCal()" } : { d: "☀️ Günümü göster", i: "jarvisGunAc()" }) };
   }
   if (spor && spor.b - m <= 75) return { soz: hafif ? `Kısa bir hareket molası iyi gelir: ${spor.e - spor.b} dakika.` : `Spor vakti yaklaşıyor. ${spor.ad.replace(/ \(.*/, "")}, ${spor.e - spor.b} dakika. ${yagmur}`, d: hafif ? "🤸 Hareketleri aç" : "🏋️ Başlat", i: "kkSpor()", d2: "Yarım saat ertele", i2: "jarvisGunDegis('uzadi')" };
+  // Dünden yarım kalan soru bir kez sorulur; dokunulunca ya da kapatılınca kaybolur.
+  const y = m < 1260 ? yarimSoru() : null;
+  if (y) return { soz: `Dün yarım kaldı: ${y.soru}`, d: "Devam edelim", i: "yarimDevam()", d2: "Kapandı o konu", i2: "yarimBitti()" };
   const { totals } = getDayNutrition(todayISO()), t = gunHedefi();
   if (m >= a.yat - 75 || m < 300) {
     const y = getPendingTasks().filter(x => x.date === gunEkle(todayISO(), 1) && benimMi(x)).length;
@@ -84,6 +89,9 @@ function an() {
     return { soz: p > 15 ? `Akşam yemeği vakti. Proteinde ${p} g açığın var.` : "Akşam yemeği vakti. Bugün protein hedefin tamam.", d: "🍽️ Öğün ekle", i: "kkPanel('beslenme')", d2: "Ne yesem?", i2: "askJarvisQuick('Akşam ne yesem? Benim yerime karar ver', 'ev')" };
   }
   if (m >= 1200 && !bugunKonusuldu()) return { soz: `Günün nasıldı ${ad}? İki dakika anlat, gerisini ben yazayım.`, d: "🎙️ Akşam sohbeti", i: "canliAc('aksam')", d2: "Bu akşam ne yapalım?", i2: "aksamAc()" };
+  // Evin bilgesi yalnız önünde yakın bir durak yokken konuşur.
+  const bl = m >= 720 && (!sirada || sirada.b - m > 90) ? bilgeYeni() : null;
+  if (bl) return { soz: `${bl.ikon} ${bl.metin}`, d: "🦉 İlginçmiş", i: "bilgeGordum()", d2: "Öncekiler", i2: "kkPanel('bilge')" };
   const g = maceraBu();
   if ([0, 6].includes(dow) && g?.durum === "acik") return { soz: `Hafta sonu ikinizin. Göreviniz: ${g.ad}.`, d: `${g.ikon} Göreve bak`, i: "jarvisMaceraAc()" };
   if (m >= 1080) return { soz: `Akşam senin ${ad}. ${yagmur}`, d: "🌙 Bu akşam ne yapalım?", i: "aksamAc()" };

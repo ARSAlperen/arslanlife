@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.79.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.80.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.79.0 (24 Ara 08:43 — Dağ rotası, ayın kartı, sıradaki rekor, kısa gün, dolu alet)";
+export const APP_VERSION = "8.80.0 (24 Ara 08:53 — JARVIS'in halleri: fısıltı, göster anlat, telefon provası, karşı görüş, İngilizce gün, üç kelimelik cevap, beraber konuşma, yarım kalan soru, evin bilgesi, kısa yol)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

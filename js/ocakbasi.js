@@ -1,17 +1,17 @@
 // Ocak başı: iki telefonda ortak tarif (aşçı ve yamak), hepsini aynı anda bitiren geri sayım, kurtarma hattı.
 // Ortak tarif shared.ikiAsci içindedir: { id: "tarif", an, ad, asci, isler: [{ is, kim, dk, once }] } ve kişi başına { id: "biten-<profil>", an, bitti: [sıra] }.
 // Herkes yalnız kendi "biten" kaydını yazar; aynı anda dokunan iki kişi birbirinin işaretini silmez.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.79.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.79.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.79.0";
-import { showToast } from "./ui.js?v=8.79.0";
-import { eseHaber, gecHaberEkle } from "./notify.js?v=8.79.0";
-import { panelEkle } from "./panel.js?v=8.79.0";
-import { kkPanel, kkPanelKapat, kkPanelAdi } from "./anaekran.js?v=8.79.0";
-import { katla } from "./mikro.js?v=8.79.0";
-import { kurtarBul } from "./kurtarma.js?v=8.79.0";
-import { getYemekPlani, tarifBul, tarifGetir, yemekYendi } from "./mutfak.js?v=8.79.0";
-import { zilHazirla, zil, oku } from "./eller.js?v=8.79.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.80.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.80.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.80.0";
+import { showToast } from "./ui.js?v=8.80.0";
+import { eseHaber, gecHaberEkle } from "./notify.js?v=8.80.0";
+import { panelEkle } from "./panel.js?v=8.80.0";
+import { kkPanel, kkPanelKapat, kkPanelAdi } from "./anaekran.js?v=8.80.0";
+import { katla } from "./mikro.js?v=8.80.0";
+import { kurtarBul } from "./kurtarma.js?v=8.80.0";
+import { getYemekPlani, tarifBul, tarifGetir, yemekYendi } from "./mutfak.js?v=8.80.0";
+import { zilHazirla, zil, oku } from "./eller.js?v=8.80.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const ciz = (ad) => { if (kkPanelAdi() === ad) kkPanel(ad); };

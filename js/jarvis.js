@@ -1,16 +1,17 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.79.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.79.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.79.0";
-import { showToast } from "./ui.js?v=8.79.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.79.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.79.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.79.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.79.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.79.0";
-import { internetteAra, googleBag } from "./internet.js?v=8.79.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.79.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.79.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.79.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.80.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.80.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.80.0";
+import { showToast } from "./ui.js?v=8.80.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.80.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.80.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.80.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.80.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.80.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.80.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.80.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.80.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.80.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.80.0";
 
 let mesgul = false;
 let taslak = "";
@@ -117,7 +118,7 @@ const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirl
 
 // Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
 const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
-async function geminiSor(metin, resim, ekran, onceki, paylasim, bulgu = null) {
+async function geminiSor(metin, resim, ekran, onceki, paylasim, bulgu = null, hal = {}) {
   const j = ensureJarvisState(), uzun = !paylasim && uzunMu(metin), ozet = !paylasim && !PLAN.test(metin) && OZET.test(metin), plan = PLAN.test(metin) || ozet;
   const istem = `Sen JARVIS'sin: ArslanLife uygulamasını yöneten kişisel asistan. Iron Man'deki Jarvis'in doğal Türkçe hâli gibi konuş: sakin, zeki, kibar. KARAKTERİN: ${huyMetni()}
 
@@ -169,13 +170,13 @@ KURALLAR:
 - Kişi kendisi hakkında kalıcı bir şey söylerse (sevdiği, sevmediği, alışkanlığı, düzeni) ve hafızada yoksa "hatirla" işini ekle. Geçici şeyleri ekleme.
 - Sağlıkta kesin hüküm verme; riskli bir durumda doktora sormasını söyle.
 - Fotoğraf gelirse: fiş harcama_ekle (toplam tutar, dükkan adı), yemek yemek_ekle, davetiye ya da bilet etkinlik_ekle, ilaç kutusu ilac_ekle, el yazısı liste alisveris_ekle ya da gorev_ekle. Okuyamadığın tutarı ve tarihi uydurma, sor.
-${paylasim ? PAYLAS_KURAL : ozet ? ozetKural() : plan ? PLAN_KURAL : ""}
+${paylasim ? PAYLAS_KURAL : ozet ? ozetKural() : plan ? PLAN_KURAL : halMetni(hal)}
 
 SADECE şu JSON ile cevap ver: {"yanit":"...","isler":[]${uzun ? `,"kalan":["işe çeviremediğin ya da emin olmadığın parça, kişinin kendi sözüyle; dertleşme ve dolgu sözler hariç"]` : ""}}`;
   const parcalar = [{ text: istem }];
   if (resim) parcalar.push({ inlineData: { mimeType: resim.mime, data: resim.data } });
   if (ozet) haftaKonusuldu();
-  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && ZOR_SOZ.test(metin))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
+  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && (ZOR_SOZ.test(metin) || (tersMi() && !kisaMi() && !paylasim)))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
   try {
     const c = extractJsonObject(ham);
     const kalan = (Array.isArray(c?.kalan) ? c.kalan : []).map(k => String(k || "").trim().slice(0, 160)).filter(Boolean).slice(0, 6);
@@ -189,12 +190,24 @@ SADECE şu JSON ile cevap ver: {"yanit":"...","isler":[]${uzun ? `,"kalan":["iş
   }
 }
 
+// "Kısa" hâlinde model yine de uzatırsa cevap bir kez daha küçültülür; olmazsa uzun hâli kalır, bilgi kaybolmaz.
+const kelimeler = (s) => String(s).trim().split(/\s+/).filter(Boolean).length;
+async function ucKelime(yanit) {
+  if (kelimeler(yanit) <= 3) return yanit;
+  try {
+    const k = String(await callGemini(`Bu cevabı EN ÇOK ÜÇ KELİMEYE indir, anlamı ve sayıyı koru, aynı dilde yaz. Yalnız sonucu yaz.\n${yanit.slice(0, 1500)}`, false, { preferLite: true, fast: true, maxOutputTokens: 200 })).trim().replace(/^["“]|["”]$/g, "");
+    return k && kelimeler(k) <= 4 ? k : yanit;
+  } catch { return yanit; }
+}
+
 export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}) {
   metin = String(metin || "").trim();
   if (mesgul || (!metin && !foto)) return;
   const j = ensureJarvisState(), resim = foto, ts = yeniId(), ekran = yer === "pencere" ? ekranBilgisi(ekranOku()) : "";
   const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.uzmanlar || []).map(u => ` [${u.ad}: ${u.cevap.slice(0, 300)}]`).join("")}${m.web?.metin ? ` [internette bulduğun: ${m.web.metin}]` : ""}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${geriAlindi(i) ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin.slice(0, 300)}`).join("; ")}]` : ""}`).join("\n");
   const soru = { role: "user", text: metin ? `${paylasim ? "📥 " : ""}${metin}` : "📸 Fotoğraf", hasImage: Boolean(resim), ts, ...(!paylasim && SURPRIZ_SOZ.test(metin) ? { gizli: true } : {}) };
+  // "Kısa", "beni ikna etme", "İngilizce konuşalım" gibi sözler önce hâli değiştirir, sonra soru o hâlle sorulur.
+  const hal = paylasim ? {} : halKomut(metin);
   mesajEkle(soru);
   foto = null;
   taslak = "";
@@ -207,7 +220,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
   let web = null, cevap = null, sonuc = { sonuc: [], onaylar: [], uzmanlar: [], kararlar: [] }, hata = false;
   try {
     if (!state.config.geminiKey) throw new Error("NO_KEY");
-    let icerik = metin;
+    let icerik = hal.yalniz ? (hal.acik ? `${metin} (Kişi kısa cevap istedi. Az önce sorduğu bir şey varsa onu üç kelimeyle yeniden cevapla, yoksa "Tamam." de.)` : `${metin} (Kişi artık normal uzunlukta konuşmanı istedi. Tek cümleyle onayla.)`) : metin;
     const link = paylasim && metin.match(/https?:\/\/\S+/)?.[0];
     if (link && metin.replace(link, "").trim().length < 200) {
       durum = "Sayfayı okuyorum…";
@@ -215,7 +228,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
       try { icerik = `${metin}\n\nSAYFANIN İÇERİĞİ:\n${await geminiLinkOku(link)}`; } catch (e) { console.warn("Bağlantı:", e); icerik = `${metin}\n\n(Sayfa okunamadı. Bunu söyle, içeriği uydurma; yazıyı kopyalayıp ya da ekran görüntüsüyle göndermesini öner.)`; }
       durum = "";
     }
-    cevap = await geminiSor(icerik, resim, ekran, onceki, paylasim);
+    cevap = await geminiSor(icerik, resim, ekran, onceki, paylasim, null, hal);
     const aranan = paylasim ? [] : cevap.isler.filter(i => i?.is === "internette_ara").slice(0, 2);
     if (aranan.length) {
       durum = "İnternete bakıyorum…";
@@ -225,7 +238,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
       web = { metin: r.map(x => (x.ham ? "" : x.metin) || "").filter(Boolean).join("\n").slice(0, 900), kaynak: r.flatMap(x => x.kaynak || (x.soru ? [googleBag(x.soru)] : [])).slice(0, 5), neden: r.map(x => x.neden || "").filter(Boolean).join(" | ").slice(0, 220) };
       const bulunan = r.map(x => (x.ham ? "Şu kaynakları buldum ama özetleyemedim, aşağıdan açabilirsin." : x.metin) || "").filter(Boolean).join("\n\n");
       try {
-        const son = await geminiSor(icerik, resim, ekran, onceki, false, { metin: metinler, isler: once.map(i => i.is) });
+        const son = await geminiSor(icerik, resim, ekran, onceki, false, { metin: metinler, isler: once.map(i => i.is) }, hal);
         if (son.yanit && r.some(x => x.ham)) web.metin = `${web.metin}\n${son.yanit}`.trim().slice(0, 900);
         cevap = { yanit: son.yanit || bulunan, isler: [...once, ...son.isler.filter(i => ARAMA_SONRASI.includes(i?.is))] };
       } catch (e) {
@@ -241,6 +254,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     cevap = { isler, yanit: isler.length ? (anahtar ? "Gemini anahtarı yok, sözünden açıkça anladıklarımı yaptım." : "Bağlantım koptu ama sözünü anladım.")
       : anahtar ? "Bunu anlayabilmem için Ayarlar'a Gemini anahtarı eklenmeli." : `Şu an cevap alamadım, hiçbir şey değiştirmedim.${/429/.test(e?.message) ? " Günlük ücretsiz sınır dolmuş olabilir." : ""}` };
   }
+  if (!hata && !paylasim && (kisaMi() || hal.tek)) cevap.yanit = await ucKelime(cevap.yanit);
   try {
     sonuc = await isleriYap(cevap.isler, { hepsiSor: paylasim || PLAN.test(metin) || OZET.test(metin) || (SENARYO.test(metin.replace(/neyse/gi, "")) && !uzunMu(metin)), gizli: Boolean(soru.gizli) });
   } finally {
@@ -367,6 +381,32 @@ export async function jarvisPaylas(metin, resim, yer = "jarvis") {
   if (resim) await fotoYukle(resim);
   jarvisSor(metin, yer, { paylasim: true });
 }
+// Kameradan ya da konuşmadan çıkan öneri düğmesi: dokunmak onaydır, sonuç sohbete düşer ve geri alınabilir.
+export async function jarvisOneriYap(is, neden) {
+  const r = await isleriYap([is], { onayli: true }), s = r.sonuc[0];
+  mesajEkle({ role: "assistant", ts: yeniId(), text: neden, ...(r.sonuc.length ? { isler: r.sonuc } : {}), ...(r.onaylar.length ? { pendingCmds: r.onaylar } : {}), ...(r.uzmanlar.length ? { uzmanlar: r.uzmanlar } : {}), ...(r.kararlar.length ? { kararlar: r.kararlar } : {}) });
+  kaydet();
+  onMutateCb();
+  ciz();
+  showToast(s ? s.metin.split("\n")[0] : "Sohbette onayını bekliyor.", { type: s && !s.ok ? "error" : "success" });
+  return !s || s.ok;
+}
+// Yarım kalan konuşma: soru sohbete yeniden konur, kişi kaldığı yerden yazar.
+export function jarvisSoruKoy(soru) {
+  jarvisPencereAc();
+  const ts = yeniId();
+  mesajEkle({ role: "assistant", ts, text: soru });
+  sonTs = ts;
+  kaydet();
+  ciz();
+  document.getElementById(KUTU.pencere)?.focus();
+}
+// Kısa yol dersi: örnek söz kutuya yazılır, kişi düzeltip gönderir.
+export function jarvisTaslak(metin) {
+  jarvisPencereAc();
+  const i = document.getElementById(KUTU.pencere);
+  if (i) { i.value = metin; i.focus(); }
+}
 export function askJarvisQuick(metin, yer = "jarvis") {
   if (mesgul) { showToast("Bir saniye, öncekini bitiriyorum."); return; }
   jarvisSor(metin, yer);
@@ -383,7 +423,7 @@ export function jarvisDinle(yer = "jarvis") {
   if (!SR) { klavye(); return; }
   try {
     const rec = new SR(), once = (inp?.value || "").trim();
-    rec.lang = "tr-TR";
+    rec.lang = ingilizceMi() ? "en-US" : "tr-TR";
     rec.continuous = true;
     rec.interimResults = true;
     let duydu = false, bozuk = false;
@@ -409,7 +449,7 @@ export function speakJarvisText(metin) {
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(metin).replace(/[\p{Extended_Pictographic}\uFE0F\u200D*#_`•]/gu, ""));
-    u.lang = "tr-TR";
+    u.lang = ingilizceMi() ? "en-US" : "tr-TR";
     u.rate = 1.05;
     window.speechSynthesis.speak(u);
   } catch {}
@@ -493,6 +533,8 @@ const girisHtml = (yer, ipucu) => `${fotoHtml()}<div class="jv-giris">
   <button class="btn btn-sm btn-purple" title="Gönder" onclick="jarvisGonder('${yer}')" ${mesgul ? "disabled" : ""}>➤</button>
 </div>`;
 
+const halSatiri = () => { const l = halAdlari(); return l.length ? `<button class="hl-durum" onclick="kkPanel('haller')">${l.join(" • ")} <em>değiştir</em></button>` : ""; };
+
 // Ana ekran ve pencere yalnız o anki soru ile cevabını gösterir, sohbetin tamamı JARVIS ekranındadır.
 const suAnki = (yer) => (sonYer === yer && sonTs ? ensureJarvisState().messages.filter(m => m.ts >= sonTs) : []);
 // Ekran değişince ya da uygulama arkaya geçince sürpriz konuşması ve paneli kapanır.
@@ -534,7 +576,7 @@ function pencereCiz() {
   const yazili = document.getElementById(KUTU.pencere)?.value || "", ekran = ekranOku(), l = suAnki("pencere");
   g.innerHTML = `<div class="row" style="margin-bottom:8px;"><b>🤖 JARVIS</b><span class="muted" style="flex:1;margin-left:8px;">${EKRANLAR[ekran] ? `${EKRANLAR[ekran]} ekranını görüyorum` : ""}</span><button class="btn btn-xs btn-cyan" style="margin-right:6px;" onclick="jarvisPencereKapat();canliAc()">🎙️ Canlı konuş</button><button class="btn btn-xs btn-ghost" onclick="jarvisPencereKapat()">✕</button></div>
     ${l.length || mesgul ? "" : `<div class="chip-wrap">${(EKRAN_SORU[ekran] || ["Bugün ne var?"]).map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent, 'pencere')">${s}</button>`).join("")}</div>`}
-    <div id="jarvisPencereAkis" class="jv-akis">${l.map(mesajHtml).join("")}${bekleHtml()}</div>
+    ${halSatiri()}<div id="jarvisPencereAkis" class="jv-akis">${l.map(mesajHtml).join("")}${bekleHtml()}</div>
     ${girisHtml("pencere", "Söyle, yapayım")}`;
   document.getElementById(KUTU.pencere).value = yazili;
   const a = document.getElementById("jarvisPencereAkis");
@@ -553,7 +595,8 @@ export function renderJarvis() {
       <button class="btn btn-xs ${panelAcik() ? "btn-cyan" : "btn-ghost"}" title="Yönet" onclick="jarvisPanel()">⚙️ Yönet</button>
     </div>
     ${panelHtml()}
-    <div class="chip-row">${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı özetle", "Haftamı planla", "Bugün en önemli 2 iş ne?", "Akşam ne yiyeyim?", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
+    <div class="chip-row"><button class="chip active-cyan" onclick="kkPanel('haller')">🎭 Haller</button><button class="chip" onclick="kkPanel('goster')">📷 Göster, anlat</button><button class="chip" onclick="kkPanel('prova')">📞 Prova</button>${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı özetle", "Haftamı planla", "Bugün en önemli 2 iş ne?", "Akşam ne yiyeyim?", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
+    ${halSatiri()}
     <div id="jarvisChatScroll" class="jv-akis jv-uzun">${l.map(mesajHtml).join("") || `<div class="muted" style="text-align:center;padding:26px 10px;">Emrindeyim ${escapeHtml(profileDisplayName())}.<br />Birkaç işi tek cümlede söyleyebilirsin: “Süt ve yumurta al, yarına kargoyu yaz, 500 ml su içtim.”</div>`}${bekleHtml()}</div>
     ${girisHtml("jarvis", "Yaz ya da konuş")}
   </div>`;
