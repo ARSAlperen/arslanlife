@@ -1,39 +1,42 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.84.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.84.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.84.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.84.0";
-import { yerelTahmin } from "./mikro.js?v=8.84.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.84.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.84.0";
-import { filmAra } from "./film.js?v=8.84.0";
-import { addOrMergeBook } from "./kitap.js?v=8.84.0";
-import { geocodeNominatim } from "./mekan.js?v=8.84.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.84.0";
-import { logOlay } from "./olaylar.js?v=8.84.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.84.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.84.0";
-import { internetteAra } from "./internet.js?v=8.84.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.84.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.85.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.85.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.85.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.85.0";
+import { yerelTahmin } from "./mikro.js?v=8.85.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.85.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.85.0";
+import { filmAra } from "./film.js?v=8.85.0";
+import { addOrMergeBook } from "./kitap.js?v=8.85.0";
+import { geocodeNominatim } from "./mekan.js?v=8.85.0";
+import { showToast } from "./ui.js?v=8.85.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.85.0";
+import { djListe, listeKuruluyor } from "./muzik.js?v=8.85.0";
+import { KONULAR } from "./akis-ilgi.js?v=8.85.0";
+import { logOlay } from "./olaylar.js?v=8.85.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.85.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.85.0";
+import { internetteAra } from "./internet.js?v=8.85.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.85.0";
 
-import { pushSil } from "./bildirim.js?v=8.84.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.84.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.84.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.84.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.84.0";
-import { aksamAc } from "./aksam.js?v=8.84.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.84.0";
-import { ozelKapali } from "./security.js?v=8.84.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.84.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.84.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.84.0";
-import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.84.0";
-import { fisiltiAl } from "./fisilti.js?v=8.84.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.84.0";
-import { sahneUret } from "./sahne.js?v=8.84.0";
-import { planOlustur } from "./mutfak.js?v=8.84.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.84.0";
+import { pushSil } from "./bildirim.js?v=8.85.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.85.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.85.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.85.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.85.0";
+import { aksamAc } from "./aksam.js?v=8.85.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.85.0";
+import { ozelKapali } from "./security.js?v=8.85.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.85.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.85.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.85.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.85.0";
+import { fisiltiAl } from "./fisilti.js?v=8.85.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.85.0";
+import { sahneUret } from "./sahne.js?v=8.85.0";
+import { planOlustur } from "./mutfak.js?v=8.85.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.85.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -601,6 +604,34 @@ export const ISLER = {
     ekranAc("muzik");
     ruhSec(k);
     return { metin: `🎧 ${ruhTanim(k).ad} listesi hazırlandı, Başlat'a bas` };
+  } },
+  liste_kur: { tarif: `{"is":"liste_kur","tarif":"Kişinin anlattığı her şey: sahne, his, kim için, tempo, dönem, dil, örnek sanatçı ya da şarkı, istemediği şeyler","adet":12,"dil":"Karışık|Türkçe|Yabancı","sakla":false}  (kişi NASIL bir müzik istediğini kendi sözleriyle anlatınca DJ'e yeni liste kurdurur; tarifi kısaltma, bildiğin bağlamı da ekle. "bunu kaydet" derse sakla true. Hazır ruh halini söylerse muzik_hazirla, var olan listeyi değiştirmek için uzmana_sor dj)`, yap(a) {
+    const t = yazi(a.tarif, 700);
+    if (t.length < 3) hata("Nasıl bir liste istediğini anlayamadım");
+    if (listeKuruluyor()) hata("DJ şu an başka bir liste kuruyor, bitince yeniden söyle");
+    if (!state.config.geminiKey) hata("Liste kurmak için Gemini anahtarı gerekiyor");
+    ekranAc("muzik");
+    djListe(t, { adet: sayi(a.adet) || 12, dil: yazi(a.dil, 12), sakla: a.sakla === true }).then(r => { if (r?.hata) showToast(r.hata, { type: "error" }); });
+    return { metin: `🎧 DJ anlattığın listeyi kuruyor, Müzik ekranında birazdan hazır: ${yazi(t, 90)}` };
+  } },
+  sarki_bul: { tarif: `{"is":"sarki_bul","tarif":"kişinin aklındaki şarkı için söylediği her şey: söz parçası, melodinin havası, klip, nerede duyduğu"}  ("şu şarkı neydi", "aklıma takılan şarkı": üç aday bulup çaldırır; kendin ad tahmin etme)`, async yap(a) {
+    const t = yazi(a.tarif, 600);
+    if (t.length < 3) hata("Şarkıdan aklında ne kaldığını söyle");
+    if (!state.config.geminiKey) hata("Bunun için Gemini anahtarı gerekiyor");
+    const l = await window.mirilAc(t);
+    if (!l?.length) hata("Bununla şarkıyı çıkaramadım, bir ayrıntı daha söyle");
+    return { metin: `🎶 Üç adayım: ${l.map(x => `${x.title}, ${x.artist}`).join("; ")}. Ekranda dinleyebilirsin`.replace("Üç adayım", l.length === 3 ? "Üç adayım" : "Adayım") };
+  } },
+  haber_sustur: { tarif: `{"is":"haber_sustur","konu":"Formula 1","geri":false}  ("şu konudan bıktım": Akış'ta o konu bir hafta susar, sonra kendi geri gelir; geri true ise hemen açar)`, yap(a) {
+    const s = sade(a.konu), ad = KONULAR.find(k => sade(k) === s) || KONULAR.find(k => sade(k).includes(s) || s.includes(sade(k))) || yazi(a.konu, 40);
+    if (s.length < 2) hata("Hangi konuyu susturacağımı anlayamadım");
+    window.akisKonu(ad, a.geri === true ? "orucboz" : "oruc");
+    return { metin: a.geri === true ? `📰 ${ad} haberleri geri açıldı` : `🤐 ${ad} haberleri bir hafta sustu, sonra kendi geri gelir` };
+  } },
+  kitap_kisiler: { tarif: `{"is":"kitap_kisiler","kitap":"Anna Karenina","kisi":"Vronski","konus":false}  (romanda kim kimdi, karakter ağacı; konus true: "Vronski'yle konuşmak istiyorum". Okunmamış yerden bilgi verme, bu işi çağır)`, yap(a) {
+    const b = bul((state.shared.books || []).filter(x => x && !x.deleted), a.kitap, x => x.title, "kitap");
+    window.agacAc(b.id, yazi(a.kisi, 60), a.konus === true);
+    return { metin: `🌳 ${b.title}: ${a.kisi ? yazi(a.kisi, 60) : "karakter ağacı"} açıldı` };
   } },
   ekran_ac: { tarif: `{"is":"ekran_ac","ekran":"${Object.keys(EKRANLAR).join("|")}"}`, yap(a) {
     const k = sade(a.ekran);

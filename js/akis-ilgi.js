@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
-// Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali } }. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=8.84.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.84.0";
+// Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
+import { state } from "./state.js?v=8.85.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.85.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -66,11 +66,24 @@ export function uygulamaKonulari() {
   return out;
 }
 
+// ---- konu orucu: bıkılan konu bir hafta susar, süre dolunca puanı neyse onunla geri gelir ----
+export const ORUC_GUN = 7;
+const oructaMi = (k) => Number(k?.oruc) > Date.now();
+export const orucGun = (ad) => { const k = konuAlan()[ad]; return oructaMi(k) ? Math.ceil((k.oruc - Date.now()) / GUN) : 0; };
+// Haberin asıl konusu ya da ikinci konusu oruçtaysa kart gösterilmez; geçerken değinen haber kalır.
+export const oructaKart = (c) => konulari(c).slice(0, 2).some(ad => oructaMi(konuAlan()[ad]));
+// Süresi dolanları açar ve adlarını döndürür; aynı konu bir kez haber verilir.
+export function orucBitenler() {
+  const l = Object.entries(konuAlan()).filter(([, k]) => k?.oruc && !oructaMi(k));
+  l.forEach(([, k]) => { delete k.oruc; k.ts = Date.now(); });
+  return l.map(([ad]) => ad);
+}
+
 // ---- öğrenme ----
 const guncel = (k) => (k ? (Number(k.p) || 0) * 0.5 ** ((Date.now() - (k.ts || Date.now())) / (45 * GUN)) : 0);
 export function konuPuani(ad, uyg = uygulamaKonulari()) {
   const k = konuAlan()[ad];
-  if (k?.kapali) return -20;
+  if (k?.kapali || oructaMi(k)) return -20;
   const p = guncel(k);
   return p + (p > -1 ? uyg.get(ad)?.p || 0 : 0);
 }
@@ -84,20 +97,22 @@ export function konuOgren(c, delta) {
 }
 function budama() {
   const alan = konuAlan(), l = Object.entries(alan);
-  if (l.length > 80) akisAlan().konu = Object.fromEntries(l.sort((x, y) => Number(Boolean(y[1].elle || y[1].kapali)) - Number(Boolean(x[1].elle || x[1].kapali)) || Math.abs(guncel(y[1])) - Math.abs(guncel(x[1]))).slice(0, 70));
+  if (l.length > 80) akisAlan().konu = Object.fromEntries(l.sort((x, y) => Number(Boolean(y[1].elle || y[1].kapali || y[1].oruc)) - Number(Boolean(x[1].elle || x[1].kapali || x[1].oruc)) || Math.abs(guncel(y[1])) - Math.abs(guncel(x[1]))).slice(0, 70));
 }
 export function konuAyarla(ad, yon) {
   const alan = konuAlan(), k = alan[ad];
   if (yon === "sil") delete alan[ad];
+  else if (yon === "oruc") alan[ad] = { p: 0, n: 0, ts: Date.now(), ...k, oruc: Date.now() + ORUC_GUN * GUN };
+  else if (yon === "orucboz") { if (k) delete k.oruc; }
   else if (yon === "kapat") alan[ad] = { ...k, p: 0, n: k?.n || 0, ts: Date.now(), kapali: 1 };
   else alan[ad] = { n: k?.n || 0, p: Math.max(-6, Math.min(12, (k?.kapali ? 0 : guncel(k)) + yon)), ts: Date.now(), elle: 1 };
 }
 export const seviye = (ad) => { const n = konuAlan()[ad]?.n || 0; return n < 6 ? "başlangıç" : n < 18 ? "orta" : "ileri"; };
 export function pano() {
   const uyg = uygulamaKonulari(), alan = konuAlan();
-  return [...new Set([...Object.keys(alan), ...uyg.keys()])].map(ad => ({ ad, p: konuPuani(ad, uyg), n: alan[ad]?.n || 0, kapali: Boolean(alan[ad]?.kapali), neden: uyg.get(ad)?.neden || "", seviye: seviye(ad) })).sort((x, y) => Number(x.kapali) - Number(y.kapali) || y.p - x.p);
+  return [...new Set([...Object.keys(alan), ...uyg.keys()])].map(ad => ({ ad, p: konuPuani(ad, uyg), n: alan[ad]?.n || 0, kapali: Boolean(alan[ad]?.kapali), oruc: orucGun(ad), neden: uyg.get(ad)?.neden || "", seviye: seviye(ad) })).sort((x, y) => Number(x.kapali || x.oruc > 0) - Number(y.kapali || y.oruc > 0) || y.p - x.p);
 }
-export const sevdikleri = (n = 8) => pano().filter(k => !k.kapali && k.p > 0.7).slice(0, n);
+export const sevdikleri = (n = 8) => pano().filter(k => !k.kapali && !k.oruc && k.p > 0.7).slice(0, n);
 
 // ---- haberin niteliği ----
 const YURT = /(?<!\p{L})(?:türkiye|türk |ankara|istanbul|izmir|konya|tbmm|bakan(?:ı|lığı)|cumhurbaşkan|chp|ak parti|mhp|tcmb|tüik|imamoğlu|erdoğan|gaziantep|antalya|bursa|adana|diyarbakır|trabzon|hatay)/u;

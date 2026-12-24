@@ -1,16 +1,17 @@
 // Akış'ın iki ayar sayfası: ilgi panosu (öğrendiği konular ve video kanalları) ve Instagram kapısı. Yalnız çizer.
-import { escapeHtml as e } from "./state.js?v=8.84.0";
-import { pano, KONULAR, kazancSozu } from "./akis-ilgi.js?v=8.84.0";
+import { escapeHtml as e } from "./state.js?v=8.85.0";
+import { pano, KONULAR, kazancSozu } from "./akis-ilgi.js?v=8.85.0";
 
 const yol = (ad) => e(ad).replace(/&#0?39;|'/g, "\\'");
 const sayfa = (ic) => `<div class="ak-ortu koyu" onclick="if(event.target===this)akisPano('')"><div class="ak-sayfa">${ic}</div></div>`;
 
 export function panoCiz({ kanallar, kapaliKanal }) {
-  const l = pano(), acik = l.filter(k => !k.kapali), kapali = l.filter(k => k.kapali), var1 = new Set(l.map(k => k.ad)), kazanc = kazancSozu();
+  const l = pano(), acik = l.filter(k => !k.kapali && !k.oruc), kapali = l.filter(k => k.kapali), oruc = l.filter(k => !k.kapali && k.oruc), var1 = new Set(l.map(k => k.ad)), kazanc = kazancSozu();
   const satir = (k) => `<div class="ai-konu"><div><b>${e(k.ad)}</b><span>${k.neden ? `${e(k.neden)} tahmin ettim` : k.n ? `${k.n} kez okudun, ${k.seviye}` : "sen ekledin"}</span><i><u style="width:${Math.round(Math.max(4, Math.min(100, (k.p + 1) * 11)))}%"></u></i></div>
-      <button onclick="akisKonu('${yol(k.ad)}',-1.5)" aria-label="${e(k.ad)} azalt">−</button><button onclick="akisKonu('${yol(k.ad)}',1.5)" aria-label="${e(k.ad)} artır">+</button><button onclick="akisKonu('${yol(k.ad)}','kapat')" aria-label="${e(k.ad)} gösterme">✕</button></div>`;
+      <button onclick="akisKonu('${yol(k.ad)}',-1.5)" aria-label="${e(k.ad)} azalt">−</button><button onclick="akisKonu('${yol(k.ad)}',1.5)" aria-label="${e(k.ad)} artır">+</button><button onclick="akisKonu('${yol(k.ad)}','kapat')" aria-label="${e(k.ad)} gösterme">✕</button><button class="ay-sus" onclick="akisKonu('${yol(k.ad)}','oruc')">Bir hafta sus</button></div>`;
   return sayfa(`<h3>İlgi panon</h3><p class="ai-aciklama">Okudukça öğreniyorum. Yanlış bildiğim varsa buradan düzelt.${kazanc ? ` ${kazanc}` : ""}</p>
     ${acik.map(satir).join("") || `<p class="ai-aciklama">Henüz konu öğrenmedim. Birkaç haber oku ya da aşağıdan ekle.</p>`}
+    ${oruc.length ? `<h4>Oruçtakiler</h4><p class="ai-aciklama">Süresi dolunca kendi geri gelir. Dokunursan hemen döner.</p><div class="ak-cipler">${oruc.map(k => `<button onclick="akisKonu('${yol(k.ad)}','orucboz')">${e(k.ad)}, ${k.oruc} gün</button>`).join("")}</div>` : ""}
     <h4>Konu ekle</h4><form class="ai-ekle" onsubmit="event.preventDefault();akisKonuEkle()"><input id="akKonuYeni" list="akKonuListe" maxlength="40" placeholder="Örneğin satranç" /><button>Ekle</button></form>
     <datalist id="akKonuListe">${KONULAR.filter(k => !var1.has(k)).map(k => `<option value="${e(k)}"></option>`).join("")}</datalist>
     ${kapali.length ? `<h4>Göstermediklerim</h4><div class="ak-cipler">${kapali.map(k => `<button onclick="akisKonu('${yol(k.ad)}','sil')">${e(k.ad)}, geri al</button>`).join("")}</div>` : ""}

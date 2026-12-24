@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=8.84.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.84.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.84.0";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=8.84.0";
-import { logOlay } from "./olaylar.js?v=8.84.0";
+} from "./state.js?v=8.85.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.85.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.85.0";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=8.85.0";
+import { logOlay } from "./olaylar.js?v=8.85.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -667,6 +667,16 @@ export function updateBookPage(id) {
   renderBookDetailModal();
   renderKitap();
 }
+// Karakter ağacından gelen sayfa: toplam sayfa eksikse o da yazılır.
+export function kitapSayfa(id, sayfa, toplam) {
+  const b = activeBooks().find(x => String(x.id) === String(id));
+  if (!b) return;
+  if (toplam > 0) b.pages = Math.round(toplam);
+  sayfaYaz(b, sayfa);
+  renderKitap();
+}
+// Bilgi kitaplarında karakter yoktur; türü bilinmeyen kitapta düğme durur, ağaç açılınca anlaşılır.
+const romanMi = (b) => !["Tarih", "Felsefe & Psikoloji", "Kişisel Gelişim"].includes(b.genre);
 function sayfaYaz(b, val) {
   const p = ensureBookPerson(b, myKey());
   if (val > 0 && ["none", "want", "left"].includes(p.status)) p.status = "reading";
@@ -732,6 +742,7 @@ function okumaHtml(all) {
     ${calisan ? `<div class="kt-sure" id="okuSure">${gecen((okuBitis || Date.now()) - s.bas)}</div>` : ""}
     ${sayfaSor ? `<section><input id="okuSayfa" type="number" inputmode="numeric" min="1" placeholder="Kaçıncı sayfadasın?" onkeydown="if(event.key==='Enter')okuKaydet(${b.id})" /><button class="dolu dar" onclick="okuKaydet(${b.id})">Kaydet</button></section>${calisan ? `<button class="kt-vaz" onclick="okuVazgec()">Süreyi sayma</button>` : ""}`
       : calisan ? `<section><button class="dolu" onclick="okuBitir()">Bitirdim</button></section>` : `<section><button class="dolu" onclick="okuBasla(${b.id})">Okumaya başla</button><button onclick="okuSayfaAc()">Sayfa yaz</button></section>`}
+    ${!calisan && !sayfaSor && romanMi(b) ? `<button class="kt-agac" onclick="agacAc(${b.id})">Kim kimdi, kahramanla konuş</button>` : ""}
     ${l.length > 1 && !calisan ? `<nav>${l.map((x, n) => `<button class="${n === i ? "sec" : ""}" aria-label="${escapeHtml(x.title)}" onclick="okuSec(${n})"></button>`).join("")}</nav>` : ""}</div>`;
 }
 function sayacIsle() {
@@ -1015,6 +1026,7 @@ function renderBookDetailModal() {
       `).join("") : `<div class="muted" style="font-size:11px;">Beğendiğin cümlenin fotoğrafını çek, AI anında alıntı olarak kaydetsin.</div>`}
     </div>
 
+        ${romanMi(b) && ["reading", "read", "left"].includes(me.status) ? `<button class="btn btn-ghost" style="width:100%;" onclick="agacAc(${b.id})">🌳 Karakter ağacı ve kahramanla konuşma</button>` : ""}
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
       <button class="btn btn-xs ${b.owned ? "btn-green" : "btn-ghost"}" onclick="toggleBookOwned(${b.id})">${b.owned ? "🏠 Evde Var ✓" : "+ Evde Var İşaretle"}</button>
       <button class="btn btn-xs btn-ghost" onclick="editBookCoverUrl(${b.id})">🖼️ Kapak</button>

@@ -1,11 +1,11 @@
 // Evin bilgesi: günde bir kez kayıtlardan şaşırtan tek bağ. Hesabı uygulama yapar, yapay zekâya veri gitmez.
 // Bağ, iki grubun da en az 6 gözlemi ve belirgin farkı varsa söylenir; sebep iddia edilmez. jarvis.bilge = [{ gun, k, metin, ikon }], en yenisi başta.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.84.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.84.0";
-import { gunEkle } from "./brifing.js?v=8.84.0";
-import { getProfileGoal } from "./beslenme.js?v=8.84.0";
-import { ozelKapali } from "./security.js?v=8.84.0";
-import { konuMu } from "./suzgec.js?v=8.84.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.85.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.85.0";
+import { gunEkle } from "./brifing.js?v=8.85.0";
+import { getProfileGoal } from "./beslenme.js?v=8.85.0";
+import { ozelKapali } from "./security.js?v=8.85.0";
+import { konuMu } from "./suzgec.js?v=8.85.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const ort = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);

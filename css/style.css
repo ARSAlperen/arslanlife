@@ -1284,8 +1284,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.84.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.84.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.85.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.85.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2911,3 +2911,39 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .ev-durus { margin: 4px 4px 14px; font: 700 26px/1.2 "El Yazisi", cursive; }
 .lv { padding: 14px; border-radius: 16px; background: #f8f3e6; color: #1f2937; } .lv-soz { margin: 0 0 12px; font-size: 15.5px; line-height: 1.4; font-weight: 600; } .lv-grafik { position: relative; display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; } .lv-grafik::before { content: ""; position: absolute; left: 0; right: 0; top: calc(90px * (1 - var(--o))); border-top: 2px dashed #0f766e; } .lv-grafik > div { display: grid; grid-template-rows: 90px auto auto; align-items: end; text-align: center; } .lv-grafik i { display: block; border-radius: 4px 4px 0 0; background: #94b8b2; } .lv-grafik i.fark { background: #ea580c; } .lv-grafik small { font-size: 11px; } .lv-grafik small:last-child { color: #57534e; } .lv-alt { display: block; margin-top: 6px; font-size: 12.5px; color: #57534e; } .lv-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .lv-iki b { display: block; font-size: 20px; } .lv-iki small { font-size: 12.5px; color: #57534e; } .lv-acil { margin: 14px 0; padding: 11px 13px; border-radius: 12px; background: rgba(248, 113, 113, 0.18); font-size: 14px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .bob-im .halka { animation: none !important; } }
+
+/* ---- yarım okunan ve konu orucu ---- */
+.ay-metin p { margin: 0 0 .75em; } .ay-metin p:last-child { margin-bottom: 0; }
+.ay-isaret { display: block; margin: 4px 0 7px; padding-top: 9px; border-top: 1.5px dashed #ffdcae99; font-size: 13.5px; font-weight: 650; color: #ffdcae; }
+.ay-satir { display: flex; align-items: stretch; margin: 0 0 14px; border-radius: 14px; background: #1b2140; color: #fff; overflow: hidden; }
+.ay-satir button { border: 0; background: none; color: inherit; font: inherit; } .ay-satir button:first-child { flex: 1; min-width: 0; min-height: 52px; padding: 8px 4px 8px 14px; text-align: left; } .ay-satir button:last-child { width: 46px; color: #ffffffb0; font-size: 15px; }
+.ay-satir small { display: block; font-size: 13px; color: #ffdcae; } .ay-satir b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-kart > .ay-satir { position: absolute; z-index: 4; left: 14px; right: 14px; top: calc(62px + var(--ust)); margin: 0; background: #0b0e1cc7; }
+.ai-konu { flex-wrap: wrap; } .ai-konu .ay-sus { width: auto; height: 34px; padding: 0 12px 0 0; margin-top: -4px; font-size: 14px; color: #ffdcae; text-align: left; flex: 1 0 100%; }
+.ai-konu .ay-sus:last-child { font-size: 14px; color: #ffdcae; }
+
+/* ---- mırıldan bul ---- */
+.mr-ac { display: block; width: 100%; margin: 0 0 12px; padding: 13px 16px; border: 0; border-radius: 16px; background: #3a1f3f; color: #fff; font: inherit; text-align: left; } .mr-ac b { display: block; font-size: 15px; } .mr-ac span { font-size: 13.5px; color: #e9cfe6; }
+.mr-not { margin: 12px 0; font-size: 14.5px; line-height: 1.45; color: #cbd2e0; }
+.mr-ornek { display: grid; gap: 7px; } .mr-ornek button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #ffffff14; color: #fff; font: inherit; font-size: 14px; text-align: left; }
+.mr-aday { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #ffffff12; } .mr-aday > div { flex: 1; min-width: 0; } .mr-aday.calan { background: #5b2a5f; } .mr-aday.bu { outline: 2px solid #f0b6e6; }
+.mr-aday b { display: block; font-size: 15.5px; line-height: 1.25; } .mr-aday span { display: block; font-size: 13.5px; color: #dfe3ec; } .mr-aday small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: #b9c1d1; }
+.mr-aday .kk-d { min-height: 44px; }
+.mr-cal { position: relative; width: 62px; height: 62px; flex: none; padding: 0; border: 0; border-radius: 12px; background: #2a2036; color: #fff; overflow: hidden; } .mr-cal img { width: 100%; height: 100%; object-fit: cover; display: block; } .mr-cal i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 18px; background: #0006; }
+.mr-bu p { font-size: 16px; margin: 16px 0 4px; } .mr-bu a.kk-d { display: grid; place-items: center; text-decoration: none; }
+
+/* ---- karakter ağacı ---- */
+.kt-agac { min-height: 44px; margin-top: 6px; border: 0; background: none; color: #9fd8a8; font: inherit; font-size: 14px; font-weight: 650; }
+.ka-sinir { margin: 2px 0 6px; font-size: 14px; color: #cbd2e0; } .ka-dip { margin: 12px 0 0; font-size: 13px; color: #a3acbd; }
+.ka-agac { position: relative; margin: 6px -4px 0; border-radius: 20px; background: #f3ecd9; overflow: hidden; } .ka-agac svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ka-govde { fill: none; stroke: #7a5534; stroke-width: 11; stroke-linecap: round; } .ka-dal { fill: none; stroke: #7a5534; stroke-width: 4.5; stroke-linecap: round; }
+.ka-yaprak { position: absolute; transform: translate(-50%, -50%); width: 42%; max-width: 168px; min-height: 52px; padding: 7px 14px 8px; border: 0; border-radius: 26px 6px 26px 6px; background: #2f6b43; color: #fff; font: inherit; text-align: center; line-height: 1.2; } .ka-yaprak:nth-of-type(even) { border-radius: 6px 26px 6px 26px; } .ka-yaprak.yeni { background: #8fc45a; color: #16240c; }
+.ka-yaprak small { display: block; font-size: 13px; opacity: .92; } .ka-yaprak b { display: block; font-size: 14.5px; overflow-wrap: anywhere; }
+.ka-yaprak i { position: absolute; right: -4px; top: -8px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box; border-radius: 12px; background: #f3ecd9; border: 2px solid #7a5534; color: #4a3018; font-style: normal; font-size: 12px; font-weight: 700; line-height: 20px; }
+.ka-kok { position: absolute; left: 50%; transform: translateX(-50%); max-width: 86%; padding: 10px 22px; border-radius: 14px; background: #7a5534; color: #fff; text-align: center; } .ka-kok b { font-size: 17px; }
+.ka-kisi p { margin: 12px 0 2px; font-size: 15px; line-height: 1.45; }
+.ka-ekle { display: grid; gap: 8px; margin-top: 10px; } .ka-ekle input, .ka-ekle select { margin: 0; min-width: 0; }
+.ka-sohbetust { display: flex; align-items: center; gap: 10px; } .ka-sohbetust .kk-d { min-height: 44px; } .ka-sohbetust span { font-size: 13.5px; color: #cbd2e0; }
+.ka-sohbet { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; min-height: 120px; margin: 10px 0; padding: 14px; overflow-y: auto; border-radius: 18px; background: #f3ecd9; color: #2b2116; font-size: 15.5px; line-height: 1.45; } .ka-sohbet p { margin: auto; text-align: center; }
+.ka-sohbet .ben { align-self: flex-end; max-width: 84%; padding: 8px 13px; border-radius: 16px 16px 4px 16px; background: #7a5534; color: #fff; } .ka-sohbet .o { align-self: flex-start; max-width: 90%; font-family: Georgia, serif; } .ka-sohbet .yaziyor { opacity: .7; }
+#kkPanel .kk-dugmeler .kk-d:only-child { grid-column: 1 / -1; min-height: 44px; }
