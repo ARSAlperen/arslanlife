@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.75.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.76.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
-} from "./state.js?v=8.75.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.75.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.75.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.75.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.75.0";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.75.0";
-import { copeAt } from "./cop.js?v=8.75.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.75.0";
-import { logOlay } from "./olaylar.js?v=8.75.0";
-import { callGemini } from "./gemini.js?v=8.75.0";
+} from "./state.js?v=8.76.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.76.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.76.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.76.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.76.0";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.76.0";
+import { copeAt } from "./cop.js?v=8.76.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.76.0";
+import { logOlay } from "./olaylar.js?v=8.76.0";
+import { callGemini } from "./gemini.js?v=8.76.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -153,72 +153,6 @@ export function getPendingTasks() {
   return pending;
 }
 
-export function renderHomePendingTasks() {
-  const card = document.getElementById("homePendingTasksCard");
-  const listEl = document.getElementById("homePendingList");
-  const countEl = document.getElementById("homePendingCount");
-  if (!card || !listEl || !countEl) return;
-  const today = todayISO();
-  const pending = getPendingTasks();
-  const smartTasks = (smartHomeTasksProvider() || []).map(a => ({
-    isSmartHome: true,
-    actionTaskKey: a.actionTaskKey || "",
-    deviceKey: a.deviceKey || "",
-    icon: a.icon || "🔌",
-    text: a.title || "",
-    badge: a.badge || "Bakım",
-    urgent: !!a.urgent,
-    done: false
-  }));
-  const todayDone = ((state.shared?.gorev && state.shared.gorev[today]) || [])
-    .filter(it => !it.deleted && it.done)
-    .map(it => ({ ...it, date: today, isToday: true, isOverdue: false }));
-
-  const openCount = pending.length + smartTasks.length;
-  const combined = [...smartTasks, ...pending, ...todayDone];
-  if (!combined.length) { card.classList.add("hidden"); return; }
-  card.classList.remove("hidden");
-  countEl.textContent = todayDone.length
-    ? `${openCount} açık • ${todayDone.length} ✓`
-    : String(openCount);
-
-  const shown = combined.slice(0, 8);
-  listEl.innerHTML = shown.map(t => {
-    if (t.isSmartHome) {
-      return `
-        <div class="home-task-row">
-          <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
-            <button type="button" class="check-btn check-btn-sm" title="Tamamlandı işaretle" onclick="completeSmartHomeTask('${escapeHtml(t.actionTaskKey)}','${escapeHtml(t.deviceKey)}','${escapeHtml(t.text)}')">✓</button>
-            <div style="min-width:0;cursor:pointer;" onclick="openApp('akilliev')">
-              <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.icon} ${escapeHtml(t.text)}</div>
-              <div><span class="muted" style="color:${t.urgent ? "#fda4af" : "#fcd34d"};">🔌 Akıllı Ev • ${t.urgent ? "Acil Bakım" : "Bakım Önerisi"}</span></div>
-            </div>
-          </div>
-          <span class="badge ${t.urgent ? "rose" : "amber"}">${escapeHtml(t.badge)}</span>
-        </div>`;
-    }
-    const who = t.assignee || "İkimiz";
-    const dateTag = t.done
-      ? `<span class="muted" style="color:#6ee7b7;">✓ Bugün tamamlandı</span>`
-      : t.isToday
-        ? `<span class="muted" style="color:#6ee7b7;">Bugün${t.routineId ? " • 🔁 Rutin" : ""}</span>`
-        : t.isOverdue
-          ? `<span class="muted" style="color:#fda4af;">${formatShortDate(t.date)} (Gecikti)</span>`
-          : `<span class="muted">${formatShortDate(t.date)}</span>`;
-    const idArg = typeof t.id === "string" ? `'${t.id}'` : t.id;
-    return `
-      <div class="home-task-row" style="${t.done ? "opacity:0.65;" : ""}">
-        <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;">
-          <button type="button" class="check-btn check-btn-sm ${t.done ? "done" : ""}" title="${t.done ? "Geri al" : "Tamamlandı işaretle"}" onclick="completeTaskFromHome('${t.date}', ${idArg})">✓</button>
-          <div style="min-width:0;">
-            <div class="${t.done ? "strike" : ""}" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.text)}</div>
-            <div>${dateTag}</div>
-          </div>
-        </div>
-        <span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>
-      </div>`;
-  }).join("") + (combined.length > 8 ? `<div class="muted" style="text-align:center;margin-top:8px;">+${combined.length - 8} görev daha</div>` : "");
-}
 
 // Tamamlanan kaydın kimliğini döndürür; rutin işte bu, o an açılan yeni kayıttır.
 // İşi kimin bitirdiği tombala kartının rengini belirler.
@@ -250,7 +184,6 @@ export function completeTaskFromHome(date, id) {
   saveLocal();
   pushSharedToCloud();
   tombalaBak();
-  renderHomePendingTasks();
   return kayit;
 }
 // Yeni bitirilen işi geri açar. Rutinden açılmış kayıt silinir, rutin kendiliğinden yeniden görünür.
@@ -743,7 +676,6 @@ export function addSharedItem() {
   saveLocal();
   pushSharedToCloud();
   renderSharedList();
-  renderHomePendingTasks();
 }
 
 export function cycleItemAisle(id) {
@@ -794,7 +726,6 @@ export function cycleTaskAssignee(id) {
   saveLocal();
   pushSharedToCloud();
   renderSharedList();
-  renderHomePendingTasks();
 }
 
 export function toggleSharedItem(id) {
@@ -828,7 +759,6 @@ export function toggleSharedItem(id) {
   pushSharedToCloud();
   if (currentListMode === "gorev") tombalaBak();
   renderSharedList();
-  renderHomePendingTasks();
 }
 
 export function editSharedItem(id) {
@@ -857,7 +787,6 @@ export function editSharedItem(id) {
   saveLocal();
   pushSharedToCloud();
   renderSharedList();
-  renderHomePendingTasks();
   showToast("Öğe güncellendi.", { type: "success" });
 }
 
@@ -877,7 +806,6 @@ export function deleteSharedItem(id) {
   saveLocal();
   pushSharedToCloud();
   renderSharedList();
-  renderHomePendingTasks();
   showToast(`"${item.text}" silindi.`, {
     duration: 4500,
     undoLabel: "Geri Al",
@@ -887,7 +815,6 @@ export function deleteSharedItem(id) {
       saveLocal();
       pushSharedToCloud();
       renderSharedList();
-      renderHomePendingTasks();
     }
   });
 }
@@ -919,7 +846,7 @@ export const ucMu = (it) => it?.uc?.[state.config.profile === "zeynep" ? "zeynep
 const benimIs = (it) => !it.assignee || it.assignee === "İkimiz" || it.assignee === profileDisplayName();
 const bugunkuIsler = () => Object.entries(state.shared.gorev || {}).filter(([g]) => g <= todayISO()).flatMap(([g, l]) => (l || []).filter(x => x && !x.deleted).map(x => ({ g, x })));
 function ucKoy(x, ac) { x.uc = { ...(x.uc || {}), [state.config.profile === "zeynep" ? "zeynep" : "alperen"]: ac ? todayISO() : "" }; x.updatedAt = Date.now(); }
-const kaydetCiz = () => { saveLocal(); pushSharedToCloud(); renderSharedList(); renderHomePendingTasks(); };
+const kaydetCiz = () => { saveLocal(); pushSharedToCloud(); renderSharedList(); };
 export function ucIs(gun, id) {
   const x = (state.shared.gorev?.[gun] || []).find(y => y.id === id);
   if (!x) return;
@@ -1609,4 +1536,4 @@ function renderSharedListInner(box) {
 
 // Ekran açıkken gün dönerse liste yeni güne geçer.
 let cizilenGun = todayISO();
-setInterval(() => { if (cizilenGun !== todayISO()) { cizilenGun = todayISO(); renderSharedList(); renderHomePendingTasks(); } }, 30000);
+setInterval(() => { if (cizilenGun !== todayISO()) { cizilenGun = todayISO(); renderSharedList(); } }, 30000);

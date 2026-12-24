@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.76.0 | 24 Ara 2026 | Claude | Klasik ana ekran kaldırıldı (`#klasikEv`, odak süzgeci, ortak eşleşme penceresi); tek ana ekran `js/anaekran.js` |
 | 8.75.0 | 24 Ara 2026 | Claude | Eşe not yazıyla ya da sesle, hemen ya da seçilen saatte (`js/eseyaz.js`); haber türü seçimi; bildirimden tam o kayda; ana ekranda "Arabaya dön" |
 | 8.74.0 | 24 Ara 2026 | Claude | Son incelemenin 32 hatası; yedi yeni parça: `js/miknatis.js`, `js/bardak.js`, `js/terazi.js`, `js/tabak.js`, `js/tombala.js`, `js/pansiyon.js`, `js/pencere.js` |
 | 8.73.0 | 23 Ara 2026 | Claude | Bildirimler ntfy yerine uygulamanın kendi adıyla gelir: `bildirim/` (Cloudflare Worker), `js/bildirim.js`, `scripts/bildirim.py`; dokununca ilgili ekran açılır |

@@ -1,9 +1,9 @@
 // Yaşayan gün: sabit saatleri (iş, etkinlik, takvim) alır, sporu, yemeği ve işleri boşluklara dizer.
 // Akış saklanmaz, her seferinde yeniden kurulur. Yalnız değişenler durur: jarvis.gun = { tarih, mesgul, yorgun, atla, sporDk }.
-import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.75.0";
-import { getGunProgrami } from "./program.js?v=8.75.0";
-import { getWeeklyStats } from "./spor.js?v=8.75.0";
-import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=8.75.0";
+import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=8.76.0";
+import { getGunProgrami } from "./program.js?v=8.76.0";
+import { getWeeklyStats } from "./spor.js?v=8.76.0";
+import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=8.76.0";
 
 export const DUZEN = { uyan: "07:30", isBas: "09:00", isBit: "18:00", yat: "23:30", isGun: [1, 2, 3, 4, 5] };
 export const duzenOku = () => ({ ...DUZEN, ...(state.jarvis?.duzen || {}) });
@@ -96,11 +96,4 @@ export function akisHtml() {
     <details class="jv-proje"><summary>Günlük düzenim${state.jarvis?.duzen ? "" : " (varsayılan saatler, kendine göre düzelt)"}</summary><div class="jv-form" style="margin-top:8px;">
       ${[["uyan", "Uyanma"], ["yat", "Yatma"], ["isBas", "İş başı"], ["isBit", "İş çıkışı"]].map(([k, ad]) => `<label class="muted">${ad}<input type="time" value="${d[k]}" onchange="jarvisDuzen('${k}', this.value)" /></label>`).join("")}
       <div class="genis chip-wrap" style="margin:0;">${GUN.map(([n, ad]) => `<button class="chip ${d.isGun.includes(n) ? "active-cyan" : ""}" onclick="jarvisDuzen('isGun', ${n})">${ad}</button>`).join("")}</div></div><div class="muted" style="margin-top:6px;">Seçili günler iş günün.</div></details>`;
-}
-export function gunSatiri() {
-  const el = document.getElementById("jarvisGun");
-  if (!el) return;
-  let x = null;
-  try { const a = akisKur(); x = a.akis.find(y => y.b > a.simdi) || null; } catch (e) { console.warn("Gün akışı:", e); }
-  el.innerHTML = x ? `<button class="jv-sirada" onclick="jarvisGunAc()"><span class="muted">Sırada</span> <b>${saatYaz(x.b)}</b> <span>${x.ikon} ${escapeHtml(x.ad)}</span><span class="muted">›</span></button>` : "";
 }
