@@ -1,13 +1,13 @@
 // Dünya sofrası: her hafta farklı ülkelerden dört yemek önerisi. Yenen yemek ülkesini haritada boyar; 1 yemek ile 2 ve üstü ayrı renktir.
 // Haftanın önerisi tarihten hesaplanır, iki telefonda aynı çıkar; yalnız değişenler ve yapılanlar yazılır.
 // shared.dunya [{ id, updatedAt, tur: "yapildi", ulke, yemek, tarih } | { id: "h-<pazartesi>-<sıra>", tur: "degis", kez }]
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.76.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.76.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.76.0";
-import { showToast } from "./ui.js?v=8.76.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.76.0";
-import { haftaBasi } from "./macera.js?v=8.76.0";
-import { alisveriseEkle } from "./liste.js?v=8.76.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.77.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.77.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.77.0";
+import { showToast } from "./ui.js?v=8.77.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.77.0";
+import { haftaBasi } from "./macera.js?v=8.77.0";
+import { alisveriseEkle } from "./liste.js?v=8.77.0";
 
 // Hepsi iyi pişmiş yapılabilir: çiğ balık, az pişmiş et ve alkol isteyen yemek yok.
 const HAVUZ = `IT|Lazanya|Kat kat hamur, kıymalı sos, bol peynir;IT|Mantarlı risotto|Kısık ateşte sabır isteyen pirinç;IT|Gnocchi|Patatesten küçük bulutlar;JP|Oyakodon|Tavuk ve yumurtalı pilav kâsesi;JP|Tonkatsu usulü tavuk|Çıtır kaplama, lahana salatası;JP|Yakisoba|Tavada sebzeli erişte;MX|Tavuklu taco|Mısır ekmeği, salsa, avokado;MX|Enchilada|Fırında soslu dürüm;IN|Tereyağlı tavuk|Domatesli, baharatlı, yumuşacık;IN|Chana masala|Baharatlı nohut;IN|Palak paneer|Ispanaklı peynir;TH|Pad thai|Tatlı ekşi pirinç eriştesi;TH|Yeşil köri|Hindistan cevizi sütlü tavuk;CN|Gong bao tavuk|Fıstıklı, hafif acı;CN|Mapo tofu|Baharatlı soya peyniri;KR|Bibimbap|Renk renk sebzeli pilav kâsesi;KR|Bulgogi|Tatlı soyalı ince et;VN|Pho|Saatlerce kaynayan mis kokulu çorba;GR|Musakka|Patlıcan, kıyma, beşamel;GR|Gemista|Fırında pirinçli dolma;ES|Paella|Safranlı pilav, tavuklu;ES|Tortilla de patatas|Patatesli kalın omlet;FR|Ratatouille|Provence'ın sebze güveci;FR|Kiş Loren|Kremalı, mantarlı tart;FR|Soğan çorbası|Üstü peynirli kızarmış ekmek;DE|Käsespätzle|Peynirli minik hamurlar;DE|Patates çorbası|Kış akşamı klasiği;HU|Gulaş|Bol kırmızı biberli et yemeği;RU|Beef stroganof|Kremalı mantarlı et;RU|Pelmeni|Küçük Rus mantısı;UA|Borş|Pancarlı kıpkırmızı çorba;PL|Pierogi|Patates dolgulu mantı;GE|Haçapuri|Peynirli kayık ekmek;GE|Hinkali|Sulu Gürcü mantısı;AZ|Plov|Safranlı Azeri pilavı;AZ|Düşbere|Parmak ucu kadar mantı;UZ|Özbek pilavı|Havuçlu, etli, tek kazanda;KZ|Beşbarmak|Geniş erişte üstünde et;IR|Fesenjan|Nar ve cevizli tavuk;IR|Kuku sabzi|Yemyeşil otlu omlet;SY|Fettuş ve kibbe|Çıtır ekmekli salata, içli köfte;LB|Mücedere|Mercimekli pilav, bol soğan;TN|Şakşuka|Baharatlı domateste yumurta;EG|Koşari|Mercimek, makarna, pilav bir arada;MA|Tavuklu tajin|Limonlu, zeytinli güveç;MA|Harira|Nohutlu, domatesli çorba;TN|Kuskus|Sebzeli, etli;ET|Misir wat|Baharatlı kırmızı mercimek;SN|Tavuk yassa|Bol soğanlı, limonlu;NG|Jollof pilavı|Domatesli ateşli pilav;ZA|Bobotie|Üstü yumurtalı baharatlı kıyma;KE|Ugali ve sukuma|Mısır lapası, kara lahana;US|Mac and cheese|Fırında peynirli makarna;US|Barbekü tavuk|Tatlı isli sos;CA|Poutine|Patates, peynir, et sosu;BR|Feijoada|Siyah fasulyeli güveç, tavuklu;BR|Pão de queijo|Peynirli minik ekmekler;AR|Empanada|El böreğinin Arjantinli kuzeni;PE|Ají de gallina|Kremalı, cevizli tavuk;PE|Lomo saltado|Tavada et, soğan, patates;CO|Arepa|Dolgulu mısır ekmeği;CU|Arroz con pollo|Tek tencerede tavuklu pilav;JM|Jerk tavuk|Baharatlı ada tavuğu;GB|Çoban böreği|Kıymanın üstünde patates püresi;GB|Fish and chips|Çıtır balık, patates;IE|İrlanda güveci|Kuzu, patates, havuç;SE|İsveç köftesi|Kremalı sos, patates püresi;NO|Fırında somon ve dereotu|Fiyort havası;FI|Somon çorbası|Sütlü, dereotlu;PT|Bacalhau à Brás|Yumurtalı, patatesli morina;NL|Stamppot|Sebzeli patates ezmesi;BE|Waterzooi|Kremalı tavuk çorbası;CH|Rösti|Çıtır patates, üstünde yumurta;AT|Şnitzel|İnce, altın rengi;CZ|Svíčková|Kremalı sebze soslu et;RO|Sarmale|Lahana sarmasının Rumeni;BG|Banitsa|Bulgar böreği;RS|Karacorceva şnitzel|Rulo, çıtır;BA|Bosna böreği|Kol kalınlığında, kıymalı;AL|Tavë kosi|Yoğurtlu fırın kuzu;HR|Pašticada|Ağır ağır pişen tatlımsı et;ID|Nasi goreng|Endonezya usulü kavrulmuş pilav;MY|Laksa|Hindistan cevizi sütlü erişte;PH|Tavuk adobo|Sirkeli, soyalı;PK|Tavuk karahi|Domatesli, zencefilli;LK|Mercimek dhal|Hindistan cevizli;NP|Momo|Himalaya mantısı;MN|Buuz|Buharda etli mantı;AU|Aussie burger|Pancarlı, yumurtalı burger;NZ|Tatlı patates köriği|Kumara ile;CL|Pastel de choclo|Mısır püreli kıyma;SA|Kabsa|Baharatlı tavuklu pilav;YE|Mandi|Tandır kokulu pirinç ve et;AF|Mantu|Yoğurtlu Afgan mantısı;CD|Moambe tavuk|Fıstık soslu;GH|Fıstık çorbası|Tavuklu, koyu`
@@ -89,7 +89,7 @@ export function dunyaListe(i) { const t = defterde(dunyaHafta()[i] || {}), n = t
 
 // ---- harita ----
 let HARITA = null, buyuk = false, secili = "";
-const yukle = () => { if (!HARITA) import("./dunya-harita.js?v=8.76.0").then(m => { HARITA = m.HARITA; window.kkCiz?.(); }).catch(() => {}); };
+const yukle = () => { if (!HARITA) import("./dunya-harita.js?v=8.77.0").then(m => { HARITA = m.HARITA; window.kkCiz?.(); }).catch(() => {}); };
 const kap = () => document.querySelector(".dn-kap");
 export function dunyaBuyut() { buyuk = !buyuk; window.kkCiz?.(); if (kap()) kap().scrollLeft = kap().scrollWidth * 0.36; }
 export function dunyaSec(k) { const x = kap()?.scrollLeft || 0; secili = secili === k ? "" : k; window.kkCiz?.(); if (kap()) kap().scrollLeft = x; }

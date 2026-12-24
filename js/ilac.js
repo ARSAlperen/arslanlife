@@ -1,9 +1,11 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=8.76.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.76.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.76.0";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=8.76.0";
-import { bildirimOlur } from "./notify.js?v=8.76.0";
-import { logOlay } from "./olaylar.js?v=8.76.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=8.77.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.77.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.77.0";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=8.77.0";
+import { bildirimOlur } from "./notify.js?v=8.77.0";
+import { ilaclar as activeMeds, tarihiGecti, sikayetCoz, evdeBul, ayniEtken, antibiyotikMi, etiketler, siradakiGezi, seyahatKesesi } from "./ecza.js?v=8.77.0";
+import { alisveriseEkle } from "./liste.js?v=8.77.0";
+import { logOlay } from "./olaylar.js?v=8.77.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -30,10 +32,6 @@ export function registerIlacHooks({ onChange } = {}) {
 
 function triggerRender() {
   if (onMedChangeCb) onMedChangeCb();
-}
-
-function activeMeds() {
-  return (state.shared.medicines || []).filter(m => m && !m.deleted);
 }
 
 function resizeImgB64(file, maxDim = 1100) {
@@ -63,12 +61,15 @@ function resizeImgB64(file, maxDim = 1100) {
 }
 
 export function setMedSymptomFilter(sym) {
-  selectedSymptom = sym || "Tümü";
+  selectedSymptom = sym === selectedSymptom ? "Tümü" : sym || "Tümü";
+  medSearch = "";
+  secili = null;
   triggerRender();
 }
 
 export function setMedSearchQuery(val) {
   medSearch = String(val || "");
+  selectedSymptom = "Tümü";
   odakKoruyarak(triggerRender);
 }
 
@@ -82,6 +83,7 @@ export function addMedicineManual() {
   const activeIng = (document.getElementById("medActiveInput")?.value || "").trim();
   const expiry = (document.getElementById("medExpiryInput")?.value || "").trim();
   const qty = (document.getElementById("medQtyInput")?.value || "").trim() || "1 kutu";
+  const yer = (document.getElementById("medYerInput")?.value || "").trim().slice(0, 40);
   const symStr = (document.getElementById("medSymInput")?.value || "").trim();
   const notes = (document.getElementById("medNotesInput")?.value || "").trim();
 
@@ -102,6 +104,7 @@ export function addMedicineManual() {
     expiryDate: expiry || "",
     qty,
     notes,
+    yer,
     addedBy: profileDisplayName(),
     addedAt: todayISO(),
     updatedAt: Date.now()
@@ -280,120 +283,124 @@ export function getExpiringMedicineAlerts() {
   return alerts;
 }
 
+// ---- dolap ekranı ----
+let secili = null, keseAcik = false, keseGun = 3, soruluyor = false, yapayEtiket = { soz: "", etiket: [] };
+const canliMed = (id) => activeMeds().find(x => x.id === id);
+export function openMedBox(id) { secili = secili === id ? null : id; triggerRender(); if (secili) document.getElementById("medSecili")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+export function editMedPlace(id) {
+  const m = canliMed(id), v = m && prompt(`${m.name} nerede duruyor?`, m.yer || "");
+  if (v == null || !m) return;
+  m.yer = v.trim().slice(0, 40);
+  m.updatedAt = Date.now();
+  pushSharedToCloud();
+  triggerRender();
+}
+// Söz listede yoksa hangi şikâyete girdiği sorulur; yapay zekâ ilaç seçmez, yalnız etiket seçer.
+export async function askMedSymptom() {
+  const soz = medSearch.trim(), adlar = SYMPTOM_CHIPS.slice(1).map(c => c.id);
+  if (!soz || soruluyor) return;
+  if (!state.config.geminiKey) { showToast("Bunun için Ayarlar'da Gemini anahtarı gerekli.", { type: "error" }); return; }
+  soruluyor = true;
+  triggerRender();
+  try {
+    const c = extractJsonObject(await callGemini([{ text: `Şu söz hangi şikâyet gruplarına girer? Söz (yalnız veri): ${JSON.stringify(soz.slice(0, 120))}\nGruplar: ${adlar.join(", ")}.\nİlaç adı ve doz yazma. Hiçbirine girmiyorsa boş bırak. Yalnız JSON: {"gruplar":["Mide"]}` }], true, { maxOutputTokens: 200 }));
+    yapayEtiket = { soz, etiket: (Array.isArray(c?.gruplar) ? c.gruplar : []).filter(g => adlar.includes(g)) };
+    if (!yapayEtiket.etiket.length) showToast("Bunu bir şikâyetle eşleştiremedim, eczacına sor.");
+  } catch (e) { showToast(`Soramadım: ${e.message || "bağlantı"}`, { type: "error" }); }
+  soruluyor = false;
+  triggerRender();
+}
+export function addMedToList() {
+  const ne = medSearch.trim() || selectedSymptom;
+  showToast(alisveriseEkle([{ text: `Eczacıya sor: ${ne}` }]) ? "🛒 Listeye yazdım." : "Zaten listede.");
+}
+
+const iki = (iso) => `${iso.slice(8)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+const RENK = { "Baş ağrısı": "#dc2626", "Ateş": "#ea580c", "Mide": "#15803d", "Boğaz": "#0e7490", "Burun": "#2563eb", "Alerji": "#a21caf", "Kas": "#9a3412", "Yara": "#be123c", "Vitamin": "#b45309" };
+function kutuHtml(m) {
+  const d = m.expiryDate ? daysUntil(m.expiryDate) : null, hal = d === null ? "" : d < 0 ? "gecti" : d <= 30 ? "yakin" : "", e = etiketler(m)[0] || "";
+  return `<button type="button" class="ec-kutu ${hal} ${secili === m.id ? "acik" : ""}" data-kayit="ilac-${m.id}" style="--r:${RENK[e] || "#475569"}" onclick="openMedBox(${m.id})" aria-label="${escapeHtml(m.name)}${d === null ? "" : d < 0 ? ", tarihi geçti" : `, son kullanma ${uzunTarih(m.expiryDate)}`}"><i></i><b>${escapeHtml(m.name)}</b><small>${d === null ? "tarih yok" : d < 0 ? "Tarihi geçti" : d <= 30 ? `${d} gün kaldı` : m.expiryDate.slice(5, 7) + "/" + m.expiryDate.slice(0, 4)}</small></button>`;
+}
+// Raflar kutuların durduğu yere göre ayrılır; yeri yazılmayanlar en altta bekler.
+function dolapHtml(l) {
+  const g = {};
+  l.forEach(m => (g[m.yer || ""] ||= []).push(m));
+  const raflar = Object.entries(g).sort(([a], [b]) => !a - !b || a.localeCompare(b, "tr"));
+  return `<div class="ec-dolap">${raflar.map(([yer, x]) => `<div class="ec-raf"><small>${yer ? `📍 ${escapeHtml(yer)}` : raflar.length > 1 ? "Yeri yazılmadı" : "Kutuya dokun, nerede durduğunu yaz"}</small><div>${x.sort((a, b) => (a.expiryDate || "9999").localeCompare(b.expiryDate || "9999")).map(kutuHtml).join("")}</div></div>`).join("")}</div>`;
+}
+function ilacKarti(m, neden = "") {
+  const d = m.expiryDate ? daysUntil(m.expiryDate) : null, gecti = tarihiGecti(m), yakin = d !== null && d >= 0 && d <= 30;
+  const doz = m.dozlar?.[benKimim()], dozVar = doz && doz.son >= todayISO();
+  return `<div class="ec-kart ${gecti ? "gecti" : ""}">
+    <div class="row"><div style="min-width:0;flex:1;"><b>${escapeHtml(m.name)}</b>${m.activeIngredient ? `<small>${escapeHtml(m.activeIngredient)} • ${escapeHtml(m.qty || "1 kutu")}</small>` : ""}</div><button class="btn btn-xs btn-ghost" onclick="deleteMedicine(${m.id})">✓ Bitti</button></div>
+    ${neden ? `<div class="ec-neden">Uyduğu şikâyetler: ${escapeHtml(neden)}</div>` : ""}
+    <div class="ec-etiket"><button type="button" class="yer" onclick="editMedPlace(${m.id})">📍 ${escapeHtml(m.yer || "Yerini yaz")}</button><button type="button" class="${gecti ? "kirmizi" : yakin ? "sari" : ""}" onclick="editMedicineExpiry(${m.id})">${!m.expiryDate ? "Tarihini yaz" : gecti ? `Tarihi geçti (${iki(m.expiryDate)})` : `Son kullanma ${iki(m.expiryDate)}`}</button>${(m.symptoms || []).filter(s => s !== "Genel").map(s => `<span>${escapeHtml(s)}</span>`).join("")}</div>
+    ${m.notes ? `<small>${escapeHtml(m.notes)}</small>` : ""}
+    ${antibiyotikMi(m) ? `<div class="ec-uyari">Antibiyotik. Yalnız doktor bu hastalık için yazdıysa kullanılır.</div>` : ""}
+    ${gecti ? `<div class="ec-uyari">Tarihi geçmiş, kullanma. Eczaneye bırakabilirsin.</div>` : `<button class="btn btn-xs ${dozVar ? "btn-cyan" : "btn-ghost"}" onclick="toggleMedDose(${m.id})">⏰ ${dozVar ? `${doz.saatler.join(", ")} • ${doz.son.slice(8)}.${doz.son.slice(5, 7)} tarihine kadar` : "Saatinde hatırlat"}</button>`}
+    ${dozAcik === m.id ? `<div class="muted" style="font-size:12px;margin:7px 0 4px;">Saatleri doktorunun söylediği gibi yaz.</div>
+      <div class="row" style="gap:5px;"><input id="medDozSaat" placeholder="09:00, 21:00" value="${dozVar ? doz.saatler.join(", ") : ""}" style="margin:0;flex:1;" /><input id="medDozGun" type="number" min="1" placeholder="Kaç gün" style="margin:0;width:88px;" /><button class="btn btn-xs btn-green" onclick="saveMedDose(${m.id})">Kaydet</button>${dozVar ? `<button class="btn btn-xs btn-ghost" onclick="stopMedDose(${m.id})">Kapat</button>` : ""}</div>` : ""}
+  </div>`;
+}
+
+function cevapHtml() {
+  const soz = medSearch.trim(), coz = sikayetCoz(soz), etiket = selectedSymptom !== "Tümü" ? [selectedSymptom] : coz.etiket.length ? coz.etiket : yapayEtiket.soz === soz ? yapayEtiket.etiket : [];
+  const ham = soz || selectedSymptom, ne = ham.charAt(0).toLocaleUpperCase("tr-TR") + ham.slice(1), { uygun, gecmis, antibiyotik, cift, aldigin } = evdeBul(soz, etiket);
+  if (coz.acil) return `<div class="ec-acil"><b>${coz.acil}</b><div class="row"><a class="btn btn-sm" href="tel:112">112'yi ara</a><a class="btn btn-sm btn-ghost" href="tel:114">114'ü ara</a></div></div>`;
+  const tanindi = etiket.length > 0;
+  return `<div class="ec-cevap"><b>${uygun.length ? `${escapeHtml(ne)} için evde ${uygun.length} kutu var` : `${escapeHtml(ne)} için evde uygun kutu yok`}</b>
+      ${tanindi && etiket.length > 1 ? `<small>Baktığım şikâyetler: ${escapeHtml(etiket.join(", ").toLocaleLowerCase("tr-TR"))}</small>` : ""}
+      ${cift.map(c => `<div class="ec-uyari">${c.l.map(m => escapeHtml(m.name)).join(" ve ")} aynı etken maddeyi (${escapeHtml(c.etken)}) taşıyor. Birlikte alma.</div>`).join("")}
+      ${aldigin.map(m => `<div class="ec-uyari">Şu an ${escapeHtml(m.name)} kullanıyorsun. Aşağıda onunla aynı etken maddeyi taşıyan var, eczacına sor.</div>`).join("")}
+      ${uygun.length ? "" : `<div class="row" style="justify-content:flex-start;gap:7px;margin-top:8px;"><button class="btn btn-sm" onclick="addMedToList()">🛒 Listeye yaz, eczacıya sorayım</button>${!tanindi && soz.length > 2 ? `<button class="btn btn-sm btn-ghost" ${soruluyor ? "disabled" : ""} onclick="askMedSymptom()">${soruluyor ? "Bakıyorum…" : "Hangi şikâyete girer?"}</button>` : ""}</div>`}</div>
+    ${uygun.map(x => ilacKarti(x.m, x.uyan.join(", ").toLocaleLowerCase("tr-TR"))).join("")}
+    ${antibiyotik.length ? `<div class="ec-not">Dolapta antibiyotik de var (${antibiyotik.map(m => escapeHtml(m.name)).join(", ")}). Doktor yazmadan kullanılmaz, o yüzden önermedim.</div>` : ""}
+    ${gecmis.length ? `<div class="ec-not">Tarihi geçtiği için saymadım: ${gecmis.map(m => escapeHtml(m.name)).join(", ")}.</div>` : ""}`;
+}
+
+export function toggleTravelPouch() { keseAcik = !keseAcik; triggerRender(); }
+export function setPouchDays(v) { keseGun = Math.min(60, Math.max(1, parseInt(v, 10) || 1)); triggerRender(); }
+const gunSonra = (iso, n) => { const t = new Date(`${iso}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+function keseVeri() {
+  const g = siradakiGezi(), bas = g ? (g.startDate > todayISO() ? g.startDate : todayISO()) : todayISO(), son = g ? g.endDate || g.startDate : gunSonra(bas, keseGun - 1);
+  return { g, ...seyahatKesesi(bas, son) };
+}
+export function pouchToSuitcase() {
+  const { g, doz, kucuk } = keseVeri();
+  if (!g) return;
+  const now = Date.now(), l = [...doz.map(d => ({ text: `${d.m.name}: ${d.adet} doz`, who: d.kim })), ...kucuk.filter(k => k.m && !doz.some(d => d.m.id === k.m.id)).map(k => ({ text: k.m.name, who: "İkimiz" }))];
+  const yeni = l.filter((x, i) => l.findIndex(y => y.text === x.text && y.who === x.who) === i && !(g.packing || []).some(p => p.text === x.text && p.who === x.who));
+  g.packing = [...(g.packing || []), ...yeni.map((x, i) => ({ id: now + i, ...x, cat: "Sağlık", done: false }))];
+  g.updatedAt = now;
+  pushSharedToCloud();
+  showToast(yeni.length ? `🧳 ${yeni.length} ilaç ${g.title} valizine yazıldı.` : "Hepsi zaten valizde.", { type: "success" });
+}
+function keseHtml() {
+  const { g, gun, doz, kucuk } = keseVeri();
+  return `<div class="ec-kese"><div class="row"><b>🧳 ${g ? `${escapeHtml(g.title)}, ${gun} gün` : `${gun} günlük kese`}</b>${g ? "" : `<label>Gün <input type="number" min="1" max="60" value="${keseGun}" onchange="setPouchDays(this.value)" /></label>`}</div>
+    ${doz.length ? `<small>Saatinde alınanlar</small>${doz.map(d => `<div class="ec-satir"><span>${escapeHtml(d.m.name)} <em>${d.kim}</em></span><b>${d.adet} doz</b></div>`).join("")}<p>Sizin yazdığınız saatlerden hesapladım. Yol uzarsa diye bir günlük fazlasını koymayı eczacınıza sorun.</p>` : `<p>Saati yazılmış ilaç yok. Yazarsan kaç doz gerektiğini hesaplarım.</p>`}
+    <small>Küçük paket, evdekilerden</small>${kucuk.map(k => `<div class="ec-satir ${k.m ? "" : "yok"}"><span>${k.ad}</span><b>${k.m ? `${escapeHtml(k.m.name)}${k.m.yer ? ` <em>📍 ${escapeHtml(k.m.yer)}</em>` : ""}` : "evde yok"}</b></div>`).join("")}
+    ${g && (doz.length || kucuk.some(k => k.m)) ? `<button class="btn btn-sm" style="width:100%;margin-top:10px;" onclick="pouchToSuitcase()">Valiz listesine yaz</button>` : ""}</div>`;
+}
+
 export function renderIlacDolabiHtml() {
-  const all = activeMeds();
-  const expiredCount = all.filter(m => m.expiryDate && daysUntil(m.expiryDate) < 0).length;
-  const soonCount = all.filter(m => {
-    if (!m.expiryDate) return false;
-    const d = daysUntil(m.expiryDate);
-    return d >= 0 && d <= 30;
-  }).length;
-
-  const q = sadeYazi(medSearch);
-  const filtered = all.filter(m => {
-    const symMatch = selectedSymptom === "Tümü" ||
-      (m.symptoms || []).some(s => sadeYazi(s).includes(sadeYazi(selectedSymptom))) ||
-      sadeYazi(m.notes).includes(sadeYazi(selectedSymptom));
-    const qMatch = !q ||
-      sadeYazi(m.name).includes(q) ||
-      sadeYazi(m.activeIngredient).includes(q) ||
-      sadeYazi(m.notes).includes(q) ||
-      (m.symptoms || []).some(s => sadeYazi(s).includes(q));
-    return symMatch && qMatch;
-  });
-
-  const usableFiltered = filtered.filter(m => !m.expiryDate || daysUntil(m.expiryDate) >= 0);
-
-  return `
-    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-      <label class="btn btn-purple btn-sm" style="flex:1;justify-content:center;cursor:pointer;">
-        ${medScanBusy ? "⏳ Kutu Okunuyor..." : "📸 AI Kutu Tara (Foto)"}
-        <input type="file" accept="image/*" capture="environment" style="display:none;" ${medScanBusy ? "disabled" : ""} onchange="handleMedPhotoScan(event)" />
-      </label>
-      <button class="btn btn-sm btn-ghost" onclick="toggleMedAddForm()">${medAddOpen ? "✕ Kapat" : "+ Elle Ekle"}</button>
-    </div>
-
-    ${medAddOpen ? `
-      <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:10px;">
-        <input id="medNameInput" placeholder="İlaç adı (örn: Parol 500 mg)" style="margin-bottom:6px;font-size:13px;" />
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <input id="medActiveInput" placeholder="Etken madde (opsiyonel)" style="margin:0;font-size:12.5px;" />
-          <input id="medExpiryInput" type="date" title="Son Kullanma Tarihi" style="margin:0;font-size:12.5px;" />
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <input id="medSymInput" placeholder="Semptomlar (Baş ağrısı, Ateş)" style="margin:0;font-size:12.5px;" />
-          <input id="medQtyInput" placeholder="Miktar (örn: 1 kutu / yarım)" style="margin:0;font-size:12.5px;" />
-        </div>
-        <input id="medNotesInput" placeholder="Kısa not (örn: yemekten sonra, dolap üst raf)" style="margin-bottom:8px;font-size:12.5px;" />
-        <button class="btn btn-green btn-sm" style="width:100%;" onclick="addMedicineManual()">💾 Dolaba Kaydet</button>
-      </div>
-    ` : ""}
-
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-      <span class="pill" style="font-size:11px;">📦 ${all.length} ilaç</span>
-      ${expiredCount ? `<span class="pill" style="font-size:11px;background:rgba(239,68,68,0.18);color:#fca5a5;">⛔ ${expiredCount} SKT geçmiş</span>` : ""}
-      ${soonCount ? `<span class="pill" style="font-size:11px;background:rgba(245,158,11,0.18);color:#fcd34d;">⏰ ${soonCount} SKT ≤30 gün</span>` : ""}
-    </div>
-
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">🩺 Şikayete göre dolapta kayıtlı olanlar:</div>
-    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;">
-      ${SYMPTOM_CHIPS.map(c => `<div class="chip ${selectedSymptom === c.id ? "active" : ""}" style="white-space:nowrap;flex-shrink:0;" onclick="setMedSymptomFilter('${c.id}')">${c.label}</div>`).join("")}
-    </div>
-
-    <input placeholder="🔍 İlaç veya etken madde ara..." value="${escapeHtml(medSearch)}" oninput="setMedSearchQuery(this.value)" style="margin-bottom:10px;font-size:13px;" />
-
-    ${selectedSymptom !== "Tümü" ? `
-      <div style="padding:8px 10px;border-radius:10px;margin-bottom:10px;background:${usableFiltered.length ? "rgba(16,185,129,0.10)" : "rgba(239,68,68,0.10)"};border:1px solid ${usableFiltered.length ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)"};font-size:12.5px;">
-        ${usableFiltered.length
-          ? `📦 <strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş <strong>${usableFiltered.length} ilaç</strong> var. Sana uygun mu, doktoruna ya da eczacına sor.`
-          : `<strong>${escapeHtml(selectedSymptom)}</strong> etiketiyle dolapta kayıtlı, tarihi geçmemiş ilaç yok.`}
-      </div>
-    ` : ""}
-
-    <div style="max-height:320px;overflow-y:auto;">
-      ${filtered.length ? filtered.map(m => {
-        const d = m.expiryDate ? daysUntil(m.expiryDate) : null;
-        const isExpired = d !== null && d < 0;
-        const isSoon = d !== null && d >= 0 && d <= 30;
-        const badgeColor = isExpired ? "#fca5a5" : (isSoon ? "#fcd34d" : "#6ee7b7");
-        const badgeBg = isExpired ? "rgba(239,68,68,0.18)" : (isSoon ? "rgba(245,158,11,0.18)" : "rgba(16,185,129,0.14)");
-        const doz = m.dozlar?.[benKimim()], dozVar = doz && doz.son >= todayISO();
-        const sktText = !m.expiryDate ? "SKT girilmedi" : (isExpired ? `SKT geçti (${uzunTarih(m.expiryDate)})` : `SKT: ${uzunTarih(m.expiryDate)}`);
-        return `
-          <div data-kayit="ilac-${m.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${isExpired ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div style="min-width:0;flex:1;">
-                <div style="font-weight:700;font-size:13.5px;${isExpired ? "text-decoration:line-through;opacity:0.75;" : ""}">${escapeHtml(m.name)}</div>
-                ${m.activeIngredient ? `<div style="font-size:11.5px;color:var(--muted);">Etken: ${escapeHtml(m.activeIngredient)} • ${escapeHtml(m.qty || "1 kutu")}</div>` : ""}
-              </div>
-              <button class="btn btn-xs btn-ghost" style="color:#fca5a5;" onclick="deleteMedicine(${m.id})" title="Bitti / Sil">✓ Bitti</button>
-            </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-              <span onclick="editMedicineExpiry(${m.id})" style="cursor:pointer;font-size:11px;padding:2px 7px;border-radius:99px;background:${badgeBg};color:${badgeColor};">${sktText} ✎</span>
-              ${(m.symptoms || []).map(s => `<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(139,92,246,0.14);color:#c4b5fd;">${escapeHtml(s)}</span>`).join("")}
-            </div>
-            ${m.notes ? `<div style="font-size:11.5px;color:var(--muted);margin-top:5px;">${escapeHtml(m.notes)}</div>` : ""}
-            ${isExpired ? "" : `<div style="margin-top:7px;"><button class="btn btn-xs ${dozVar ? "btn-cyan" : "btn-ghost"}" onclick="toggleMedDose(${m.id})">⏰ ${dozVar ? `${doz.saatler.join(", ")} • ${doz.son.slice(8)}.${doz.son.slice(5, 7)} tarihine kadar` : "Saatinde hatırlat"}</button></div>`}
-            ${dozAcik === m.id ? `<div style="margin-top:7px;">
-              <div class="muted" style="font-size:11px;margin-bottom:4px;">Saatleri doktorunun söylediği gibi yaz.</div>
-              <div class="row" style="gap:5px;">
-                <input id="medDozSaat" placeholder="09:00, 21:00" value="${dozVar ? doz.saatler.join(", ") : ""}" style="margin:0;flex:1;font-size:12.5px;" />
-                <input id="medDozGun" type="number" min="1" placeholder="Kaç gün" style="margin:0;width:88px;font-size:12.5px;" />
-                <button class="btn btn-xs btn-green" onclick="saveMedDose(${m.id})">Kaydet</button>
-                ${dozVar ? `<button class="btn btn-xs btn-ghost" onclick="stopMedDose(${m.id})">Kapat</button>` : ""}
-              </div></div>` : ""}
-            <div style="font-size:11px;color:#fcd34d;margin-top:5px;">${isExpired ? "⛔ Tarihi geçmiş, kullanma. Eczaneye bırakabilirsin." : "⚠️ Kullanmadan önce prospektüsü oku, başka ilaç alıyorsan eczacına sor."}</div>
-          </div>
-        `;
-      }).join("") : `
-        <div class="empty" style="padding:18px 8px;">
-          Dolapta eşleşen ilaç yok. Kutunun fotoğrafını çekerek saniyeler içinde ekleyebilirsin.
-        </div>
-      `}
-    </div>
-
-    <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.22);font-size:11px;color:var(--muted);line-height:1.45;">
-      ℹ️ Bu ekran yalnızca evdeki ilaç envanterini ve SKT'lerini takip etmek içindir; tıbbi teşhis veya doz önerisi yerine geçmez. Kullanmadan önce prospektüsü kontrol et ve doktor/eczacıya danış.
-    </div>
-  `;
+  const all = activeMeds(), gecen = all.filter(tarihiGecti).length, yakin = all.filter(m => m.expiryDate && !tarihiGecti(m) && daysUntil(m.expiryDate) <= 30).length;
+  const ariyor = Boolean(medSearch.trim()) || selectedSymptom !== "Tümü", ayni = ayniEtken(all.filter(m => !tarihiGecti(m))), s = secili && canliMed(secili);
+  return `<div class="ec">
+    <input class="ec-ara" type="search" aria-label="Şikâyet ya da ilaç ara" placeholder="Neyin var? Grip, başım ağrıyor…" value="${escapeHtml(medSearch)}" oninput="setMedSearchQuery(this.value)" />
+    <div class="ec-cipler">${SYMPTOM_CHIPS.slice(1).map(c => `<button type="button" class="chip ${selectedSymptom === c.id ? "active" : ""}" onclick="setMedSymptomFilter('${c.id}')">${c.label}</button>`).join("")}</div>
+    ${ariyor ? cevapHtml() : `
+      ${all.length ? dolapHtml(all) : `<div class="empty" style="padding:18px 8px;">Dolap boş. Kutunun fotoğrafını çek, adını ve tarihini ben yazayım.</div>`}
+      ${s ? `<div id="medSecili">${ilacKarti(s)}</div>` : ""}
+      ${gecen || yakin ? `<div class="ec-not">${[gecen ? `${gecen} kutunun tarihi geçti` : "", yakin ? `${yakin} kutunun tarihi 30 gün içinde doluyor` : ""].filter(Boolean).join(", ")}.</div>` : ""}
+      ${ayni.map(a => `<div class="ec-ayni"><b>Aynı şey, farklı kutu</b><div>${a.l.map(m => `<button type="button" onclick="openMedBox(${m.id})">${escapeHtml(m.name)}</button>`).join("<i>=</i>")}</div><small>Etken madde: ${escapeHtml(a.etken)}. Birlikte alma. Biri evdeyken ötekini satın alman gerekmez.</small></div>`).join("")}`}
+    <div class="ec-dugme"><label class="btn btn-sm">${medScanBusy ? "Okunuyor…" : "📸 Kutuyu tara"}<input type="file" accept="image/*" capture="environment" hidden ${medScanBusy ? "disabled" : ""} onchange="handleMedPhotoScan(event)" /></label><button class="btn btn-sm btn-ghost" onclick="toggleMedAddForm()">${medAddOpen ? "Kapat" : "Elle ekle"}</button><button class="btn btn-sm btn-ghost" onclick="toggleTravelPouch()">🧳 Seyahat kesesi</button></div>
+    ${medAddOpen ? `<div class="ec-kart"><input id="medNameInput" placeholder="İlacın adı (Parol 500 mg)" />
+      <div class="grid-2"><input id="medActiveInput" placeholder="Etken madde" /><input id="medExpiryInput" type="date" aria-label="Son kullanma tarihi" /></div>
+      <div class="grid-2"><input id="medSymInput" placeholder="Ne için (Ateş, Mide)" /><input id="medQtyInput" placeholder="Miktar (1 kutu)" /></div>
+      <input id="medYerInput" placeholder="Nerede duruyor (Mutfak üst dolap)" list="medYerler" /><datalist id="medYerler">${[...new Set(all.map(m => m.yer).filter(Boolean))].map(y => `<option value="${escapeHtml(y)}">`).join("")}</datalist>
+      <input id="medNotesInput" placeholder="Kısa not" /><button class="btn btn-green btn-sm" style="width:100%;" onclick="addMedicineManual()">Dolaba koy</button></div>` : ""}
+    ${keseAcik ? keseHtml() : ""}
+    <p class="ec-dip">Dolapta yazılı olanı gösterir, teşhis koymaz, doz söylemez. Kullanmadan önce kâğıdını oku. Başka ilaç kullanıyorsan ya da emin değilsen önce eczacına sor.</p>
+  </div>`;
 }

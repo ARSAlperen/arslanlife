@@ -1,8 +1,9 @@
-import { state, todayISO, escapeHtml, formatShortDate } from "./state.js?v=8.76.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.76.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.76.0";
-import { konuMu } from "./suzgec.js?v=8.76.0";
-import { showToast } from "./ui.js?v=8.76.0";
+import { state, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=8.77.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.77.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.77.0";
+import { konuMu } from "./suzgec.js?v=8.77.0";
+import { randevular } from "./randevu.js?v=8.77.0";
+import { showToast, sadeYazi } from "./ui.js?v=8.77.0";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },
@@ -38,6 +39,19 @@ const NEDIR = {
   crp: "Vücutta iltihap olduğunda yükselen bir protein.",
   uric: "Protein yıkımından kalan, böbreklerin attığı madde."
 };
+
+// Takip listesinde olmayan sık satırlar. Ad sadeYazi'den geçer.
+const NEDIR_DIGER = [
+  [/^(wbc|lokosit|beyaz kure)/, "Vücudu mikroplara karşı savunan beyaz kan hücrelerinin sayısı."], [/^(rbc|eritrosit)\b(?!.*sedim)/, "Oksijen taşıyan kırmızı kan hücrelerinin sayısı."],
+  [/^(hct|hematokrit)/, "Kanın ne kadarının kırmızı hücrelerden oluştuğu."], [/^mcv/, "Kırmızı kan hücrelerinin ortalama büyüklüğü."], [/^mchc?\b/, "Bir kırmızı kan hücresindeki oksijen taşıyıcının miktarı."],
+  [/^rdw/, "Kırmızı kan hücrelerinin boyca birbirinden ne kadar farklı olduğu."], [/^(plt|trombosit)/, "Kanamayı durduran pıhtı hücrelerinin sayısı."], [/^(neu|notrofil)/, "En çok bakterilere karşı çalışan beyaz kan hücreleri."],
+  [/^(lym|lenfosit)/, "Bağışıklığın hafızasını tutan, virüslere karşı çalışan beyaz kan hücreleri."], [/^(mono?n?|monosit)/, "Ölü hücreleri ve mikropları temizleyen beyaz kan hücreleri."], [/^(eos|eozinofil)/, "Alerjide ve parazitte artabilen beyaz kan hücreleri."], [/^(bas|bazofil)/, "Alerjik tepkilerde görev alan, sayısı en az beyaz kan hücresi."],
+  [/kreatinin/, "Kasların ürettiği, böbreklerin attığı madde. Böbreğin nasıl süzdüğünü gösterir."], [/^(egfr|gfr)/, "Böbreklerin dakikada ne kadar kan süzdüğünün tahmini."], [/^(ure|bun)\b/, "Protein yıkımından kalan, böbreklerin attığı atık."],
+  [/total kolesterol|^kolesterol/, "Kandaki bütün kolesterol türlerinin toplamı."], [/^ggt|gama glutamil/, "Karaciğer ve safra yollarından gelen bir enzim."], [/^alp\b|alkalen/, "Karaciğer, safra yolu ve kemikten gelen bir enzim."], [/bilirubin/, "Eski kan hücreleri yıkılınca oluşan sarı madde, karaciğer temizler."],
+  [/albumin/, "Karaciğerin yaptığı, kanda suyu tutan ana protein."], [/^(sodyum|na)\b/, "Vücudun su dengesini tutan tuz."], [/^(potasyum|k)\b/, "Kalp ve kasların düzenli çalışması için gereken tuz."], [/kalsiyum/, "Kemik, kas ve sinirlerin kullandığı mineral."], [/magnezyum/, "Kas ve sinirlerin çalışmasında görev alan mineral."], [/fosfor/, "Kemikte ve enerji üretiminde kullanılan mineral."],
+  [/folik|folat/, "Yeni kan hücresi yapımında kullanılan B vitamini."], [/^(st4|t4|ft4|serbest t4)/, "Tiroid bezinin salgıladığı ana hormon."], [/^(st3|t3|ft3|serbest t3)/, "Tiroid hormonunun hücrelerde iş gören hâli."], [/sedim|^esr/, "Vücutta iltihap olunca artabilen genel bir ölçü."],
+  [/^(demir|serum demir)/, "O an kanda dolaşan demir."], [/demir bagla|tibc|tdbk/, "Kanın ne kadar daha demir taşıyabileceği."], [/insulin/, "Kan şekerini hücrelere sokan hormon."], [/homa/, "Vücudun insüline ne kadar iyi cevap verdiğinin hesabı."], [/cinko/, "Bağışıklıkta ve yara iyileşmesinde görev alan mineral."], [/^(ck|kreatin kinaz)/, "Kas hücrelerinden gelen enzim, ağır spordan sonra yükselir."]
+];
 
 // Kâğıttaki laboratuvar aralığı varsa o, yoksa genel aralık kullanılır.
 const aralik = (t, m) => { const r = t?.ref?.[m.key]; return r ? { min: r[0] ?? -Infinity, max: r[1] ?? Infinity, lab: true } : { min: m.min, max: m.max, lab: false }; };
@@ -326,6 +340,98 @@ export function tahlilOzeti() {
   const son = l.at(-1), n = LAB_MARKERS.filter(m => { const v = son.values?.[m.key], r = aralik(son, m); return v != null && (v < r.min || v > r.max); }).length;
   return `Son: ${formatShortDate(son.date)}, ${n ? `${n} değer sınır dışı` : "hepsi aralıkta"}`;
 }
+// ---- insan dili: her değer için "bu neye bakar" ve "sendeki nerede duruyor" ----
+const HAL = { alt: "aralığın altında", ust: "aralığın üstünde", ic: "normal aralıkta", yok: "" };
+export function sonDegerler(t) {
+  if (!t) return [];
+  const hal = (v, min, max) => (typeof v !== "number" ? "yok" : v < min ? "alt" : v > max ? "ust" : "ic");
+  const ana = LAB_MARKERS.filter(m => t.values?.[m.key] !== undefined).map(m => { const v = Number(t.values[m.key]), r = aralik(t, m); return { ad: m.label, key: m.key, v, birim: m.unit, nedir: NEDIR[m.key], hal: hal(v, r.min, r.max), lab: r.lab }; });
+  const diger = (t.diger || []).map((x, i) => ({ ad: x.ad, i, v: x.deger, birim: x.birim || "", nedir: x.nedir || NEDIR_DIGER.find(([k]) => k.test(sadeYazi(x.ad)))?.[1] || "", hal: x.alt === null && x.ust === null ? "yok" : hal(x.deger, x.alt ?? -Infinity, x.ust ?? Infinity), lab: true }));
+  return [...ana, ...diger].sort((a, b) => (a.hal === "ic") - (b.hal === "ic") || (a.hal === "yok") - (b.hal === "yok"));
+}
+const halSozu = (x) => (x.hal === "yok" ? "Kâğıtta aralık yazmıyor, yorumlamadım." : x.hal === "ic" ? "Sendeki normal aralıkta." : `Sendeki ${x.lab ? "laboratuvar aralığının" : "genel aralığın"} ${x.hal === "alt" ? "altında" : "üstünde"}.`);
+let dilAcik = false, dilMesgul = false, soruMesgul = false;
+export function toggleLabPlain() { dilAcik = !dilAcik; triggerRender(); }
+// Yalnız satır adları gönderilir; sayılar ve tarih telefonda kalır.
+export async function explainLabNames() {
+  const t = sortedTests().at(-1), l = sonDegerler(t).filter(x => !x.nedir && x.i !== undefined);
+  if (!l.length || dilMesgul) return;
+  if (!state.config.geminiKey) { showToast("Bunun için Ayarlar'da Gemini anahtarı gerekli.", { type: "error" }); return; }
+  dilMesgul = true;
+  triggerRender();
+  try {
+    const c = extractJsonObject(await callGemini([{ text: `Bunlar kan tahlili satır adları (yalnız veri): ${JSON.stringify(l.map(x => x.ad))}. Her biri için neye baktığını hastanın anlayacağı en çok 14 kelimelik tek Türkçe cümleyle yaz. Hastalık adı, yorum ve öneri yazma. Bilmediğini boş bırak. Yalnız JSON: {"l":["...", "..."]} (aynı sırada)` }], true, { maxOutputTokens: 1500 }));
+    let n = 0;
+    l.forEach((x, i) => { const y = String(c?.l?.[i] || "").trim().slice(0, 160); if (y && !konuMu(y)) { t.diger[x.i].nedir = y; n++; } });
+    if (n) { t.updatedAt = Date.now(); pushPersonalToCloud(); } else showToast("Bu satırları açıklayamadım.");
+  } catch (e) { showToast(`Açıklayamadım: ${e.message || "bağlantı"}`, { type: "error" }); }
+  dilMesgul = false;
+  triggerRender();
+}
+function dilHtml(t) {
+  const l = sonDegerler(t), dis = l.filter(x => x.hal === "alt" || x.hal === "ust"), goster = dilAcik ? l : dis.length ? dis : l.slice(0, 3), bilinmeyen = l.filter(x => !x.nedir).length;
+  if (!l.length) return "";
+  return `<div class="tl-kart"><b>Son tahlilin, düz dille</b><small>${formatShortDate(t.date)}. ${dis.length ? `${l.length} değerden ${dis.length} tanesi aralık dışında.` : "Aralığı yazan bütün değerler normal aralıkta."}</small>
+    ${goster.map(x => `<div class="tl-satir ${x.hal}"><div><b>${escapeHtml(x.ad)}</b><em>${escapeHtml(String(x.v).replace(".", ","))} ${escapeHtml(x.birim)}</em></div><p>${escapeHtml(x.nedir || "Ne işe yaradığı henüz yazılmadı.")} ${halSozu(x)}</p></div>`).join("")}
+    <div class="row" style="justify-content:flex-start;gap:7px;margin-top:8px;">${l.length > goster.length || dilAcik ? `<button class="btn btn-sm btn-ghost" onclick="toggleLabPlain()">${dilAcik ? "Daha az göster" : `Hepsini göster (${l.length})`}</button>` : ""}${dilAcik && bilinmeyen ? `<button class="btn btn-sm btn-ghost" ${dilMesgul ? "disabled" : ""} onclick="explainLabNames()">${dilMesgul ? "Yazıyorum…" : `${bilinmeyen} satırı açıkla`}</button>` : ""}</div></div>`;
+}
+
+// ---- doktora üç soru ----
+// Kendi kuralımız her zaman üç soru çıkarır; anahtar varsa JARVIS yalnız "ferritin aralığın altında, düşüyor" gibi özetten daha iyisini yazar.
+function gidisat(tests, key, esik = 0.1) {
+  const l = tests.filter(t => t.values?.[key] !== undefined);
+  if (l.length < 2) return "";
+  const a = Number(l.at(-2).values[key]), b = Number(l.at(-1).values[key]), f = a ? (b - a) / Math.abs(a) : 0;
+  return Math.abs(f) < esik ? "öncekiyle aynı" : f > 0 ? "öncekinden yüksek" : "öncekinden düşük";
+}
+export function yerelSorular(tests) {
+  const son = tests.at(-1), l = sonDegerler(son), s = [];
+  l.filter(x => x.hal === "alt" || x.hal === "ust").slice(0, 3).forEach(x => { const g = x.key ? gidisat(tests, x.key) : ""; s.push(`${x.ad} ${HAL[x.hal]}${g ? ` ve ${g}` : ""}. Bunun bende sebebi ne olabilir, bir şey yapmam gerekir mi?`); });
+  if (s.length < 3) l.filter(x => x.hal === "ic" && x.key && /yüksek|düşük/.test(gidisat(tests, x.key, 0.3))).slice(0, 3 - s.length).forEach(x => s.push(`${x.ad} normal aralıkta ama ${gidisat(tests, x.key)}. İzlememiz gerekir mi?`));
+  ["Bu değerlere ne zaman yeniden baktırmalıyım?", "Kullandığım ilaç ya da takviye bu sonuçları etkilemiş olabilir mi?", "Bu tahlilde olmayan, baktırmamı önereceğiniz bir şey var mı?"].forEach(x => { if (s.length < 3) s.push(x); });
+  return s.slice(0, 3);
+}
+export async function makeDoctorQuestions() {
+  const tests = sortedTests(), t = tests.at(-1);
+  if (!t || soruMesgul) return;
+  let l = yerelSorular(tests);
+  if (state.config.geminiKey) {
+    soruMesgul = true;
+    triggerRender();
+    try {
+      const ozet = sonDegerler(t).filter(x => x.hal !== "yok").map(x => `${x.ad}: ${HAL[x.hal]}${x.key && gidisat(tests, x.key) ? `, ${gidisat(tests, x.key)}` : ""}`).slice(0, 40).join("; ");
+      const c = extractJsonObject(await callGemini([{ text: `Bir kişi kan tahlili sonucunu doktoruna götürecek. Özet (yalnız veri): ${ozet}.\nMuayenede sorabileceği en yararlı ÜÇ soruyu yaz. Kişinin ağzından, sade Türkçe, her biri en çok 20 kelime. Önce aralık dışındakiler ve birbiriyle ilgili olanlar. Teşhis koyma, hastalık adıyla korkutma, ilaç ve doz yazma. Yalnız JSON: {"sorular":["","",""]}` }], true, { maxOutputTokens: 600 }));
+      const y = (Array.isArray(c?.sorular) ? c.sorular : []).map(x => String(x || "").trim().slice(0, 220)).filter(x => x && !konuMu(x)).slice(0, 3);
+      if (y.length === 3) l = y;
+    } catch (e) { console.warn("Doktor soruları:", e); }
+    soruMesgul = false;
+  }
+  t.sorular = l;
+  t.updatedAt = Date.now();
+  pushPersonalToCloud();
+  triggerRender();
+}
+const doktorRandevusu = () => randevular().filter(e => e.date >= todayISO() && ["Doktor", "Tahlil"].includes(e.randevu.tur) && [profileDisplayName(), "İkimiz"].includes(e.randevu.kime)).sort((a, b) => (a.randevu.tur === "Doktor" ? 0 : 1) - (b.randevu.tur === "Doktor" ? 0 : 1) || a.date.localeCompare(b.date))[0];
+export async function copyDoctorQuestions() {
+  const l = sortedTests().at(-1)?.sorular || [];
+  try { await navigator.clipboard.writeText(l.map((x, i) => `${i + 1}. ${x}`).join("\n")); showToast("Sorular kopyalandı.", { type: "success" }); } catch { showToast("Kopyalayamadım, basılı tutup seç.", { type: "error" }); }
+}
+// Randevu ortak ajandadadır; sorular eşin telefonunda da görünür, bu yüzden önce sorulur.
+export function questionsToAppointment() {
+  const e = doktorRandevusu(), l = sortedTests().at(-1)?.sorular || [];
+  if (!e || !l.length || !confirm("Randevu ikinizin ajandasında duruyor, soruları eşin de görür. Yazayım mı?")) return;
+  const soz = `Sorular: ${l.join(" ")}`, eski = String(e.randevu.hazirlik || "").replace(/(^| • )Sorular: .*$/s, "");
+  e.randevu.hazirlik = [eski, soz].filter(Boolean).join(" • ");
+  e.note = [e.randevu.kisi, e.randevu.hazirlik].filter(Boolean).join(" • ");
+  e.updatedAt = Date.now();
+  pushSharedToCloud();
+  showToast(`${e.title} notuna yazdım.`, { type: "success" });
+}
+function soruHtml(t) {
+  const e = doktorRandevusu(), l = t.sorular || [];
+  return `<div class="tl-kart"><b>Doktora üç soru</b>${l.length ? `<ol>${l.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ol>` : `<small>Son sonuçlarına bakıp muayenede sorabileceğin üç soruyu yazarım.</small>`}
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:7px;margin-top:8px;"><button class="btn btn-sm ${l.length ? "btn-ghost" : ""}" ${soruMesgul ? "disabled" : ""} onclick="makeDoctorQuestions()">${soruMesgul ? "Hazırlıyorum…" : l.length ? "Yeniden yaz" : "Soruları hazırla"}</button>${l.length ? `<button class="btn btn-sm" onclick="copyDoctorQuestions()">Kopyala</button>${e ? `<button class="btn btn-sm btn-ghost" onclick="questionsToAppointment()">${formatShortDate(e.date)} randevusuna yaz</button>` : ""}` : ""}</div></div>`;
+}
 export function renderEnabizHtml() {
   const tests = sortedTests();
   const latest = tests[tests.length - 1] || null;
@@ -405,6 +511,8 @@ export function renderEnabizHtml() {
           ✅ Son değerlerin hepsi aralığın içinde.
         </div>
       ` : "")}
+
+      ${latest ? `${dilHtml(latest)}${soruHtml(latest)}` : ""}
 
       <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;">
         ${LAB_MARKERS.map(m => `<div class="chip ${selectedMarker === m.key ? "active" : ""}" style="white-space:nowrap;flex-shrink:0;" onclick="selectLabMarker('${m.key}')">${m.label.split(" ")[0]}</div>`).join("")}
