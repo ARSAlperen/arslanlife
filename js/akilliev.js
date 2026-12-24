@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.83.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.83.0";
-import { showToast } from "./ui.js?v=8.83.0";
-import { sendNtfy } from "./notify.js?v=8.83.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.83.0";
-import { alisveriseEkle } from "./liste.js?v=8.83.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.84.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.84.0";
+import { showToast } from "./ui.js?v=8.84.0";
+import { sendNtfy } from "./notify.js?v=8.84.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.84.0";
+import { alisveriseEkle } from "./liste.js?v=8.84.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -350,17 +350,29 @@ export function lunaDurumu() {
   if (o.weight_now && o.weight_before && Math.abs(o.weight_now - o.weight_before) >= 0.35) uyari.push(`Luna bir haftada ${tr(Math.abs(o.weight_now - o.weight_before), 1)} kg ${o.weight_now > o.weight_before ? "aldı" : "verdi"}`);
   return { o, son, saat, taze, uyari };
 }
+// Evin duruşu: ölçümlerden tek cümle. Bilinmeyen şey söylenmez; derece yalnız cihaz veriyorsa geçer.
+export function evDurusu() {
+  const y = smartHomeYasi(), x = durum.devices?.xiaomi, taze = (d) => d?.connected && !d.eski, l = lunaDurumu(), dert = getSmartHomeAlerts().length + l.uyari.length;
+  if (y == null || y > 360) return y == null ? "Evden henüz haber yok" : "Evin sesi uzaktan geliyor, son hâli bu";
+  const c = [dert > 1 ? "Ev biraz dertli" : dert ? "Evin bir isteği var" : "Ev sakin"], derece = taze(x) ? olcu(x, "Sıcaklık").match(/-?\d+(?:[.,]\d+)?/)?.[0] : "", pm = taze(x) ? x.olcum?.pm25 : null, r = durum.devices?.roborock;
+  if (derece) c.push(`${Math.round(Number(derece.replace(",", ".")))} derece`);
+  if (pm != null) c.push(pm <= 12 ? "havası pırıl pırıl" : pm <= 35 ? "havası temiz" : pm <= 75 ? "havası biraz ağır" : "havası ağır, pencere istiyor");
+  if (taze(r) && /süpür|temizl/i.test(olcu(r, "Durum"))) c.push("süpürge iş başında");
+  else if (l.taze && l.saat != null && l.saat < 1) c.push("Luna az önce ayaktaydı");
+  return c.slice(0, 4).join(", ");
+}
+export const evGecmisi = () => gecmis;
 export function evOzeti() {
   const y = smartHomeYasi(), u = getSmartHomeAlerts(), luna = lunaDurumu().uyari[0], yas = y == null ? "" : once(y * 60000), l = Object.values(durum.devices || {});
   if (y == null) return { ton: "eski", soz: "Evden henüz haber yok", alt: anahtar() ? "İlk tarama yaklaşık bir dakika sürer." : "Kontrol anahtarını girince cihazlar burada görünür." };
   if (u.length) return { ton: "is", soz: u[0].title.replace(/!+$/, ""), alt: `${u.length > 1 ? `${u.length - 1} konu daha var, ` : ""}bilgi ${yas}`, d: "Hallettim", i: `completeSmartHomeTask('${escapeHtml(u[0].actionTaskKey)}', '${u[0].deviceKey}', '${escapeHtml(u[0].title.replace(/['\\]/g, " "))}')` };
-  if (luna && !goruldu("luna:uyari")) return { ton: "is", soz: luna, alt: "Bugün düzelmezse veterinerinize danışın.", d: "Gördüm", i: "completeSmartHomeTask('luna:uyari', 'neakasa', 'Luna kontrol edildi')" };
+  if (luna && !goruldu("luna:uyari")) return { ton: "is", soz: luna, alt: "Bir kerelik olabilir. Zorlanıyorsa bekletme, yarın da sürerse özetini veterinere göster.", d: "Gördüm", i: "completeSmartHomeTask('luna:uyari', 'neakasa', 'Luna kontrol edildi')" };
   if (y > 180) return { ton: "eski", soz: `Evden ${y < 2880 ? `${Math.round(y / 60)} saattir` : `${Math.round(y / 1440)} gündür`} haber yok`, alt: anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Aşağıdakiler son bilinen durum.", d: "Şimdi sor", i: "triggerLiveSmartHomeFetch()" };
   const b = bakimTahmini().find(x => x.elle && x.kalan != null && x.kalan <= 0);
   if (b) return { ton: "is", soz: `${b.ad} vakti geldi`, alt: b.kalan ? `${-b.kalan} gün geçti` : "Son gün bugün", d: "Yaptım", i: `resetDeviceCare('${b.k}')` };
   if (donukGun() && !goruldu("petkit:donuk", 72)) return { ton: "is", soz: "Su pınarına gözünle bir bak", alt: `${donukGun()} gündür yeni bilgi göndermiyor. Yanındayken PetKit uygulamasını açarsan tazelenebilir.`, d: "Baktım", i: "completeSmartHomeTask('petkit:donuk', 'petkit', 'Su pınarına bakıldı')" };
   const n = l.filter(d => d.connected && !d.eski).length;
-  return { ton: "iyi", soz: "Evde her şey yolunda", alt: `${n === l.length ? "Bütün cihazlar" : `${l.length} cihazın ${n} tanesi`} cevap verdi, ${yas}` };
+  return { ton: "iyi", soz: evDurusu(), alt: `${n === l.length ? "Bütün cihazlar" : `${l.length} cihazın ${n} tanesi`} cevap verdi, ${yas}` };
 }
 export async function sendCatSummaryNtfy() {
   const { o, uyari } = lunaDurumu(), z = durum.devices?.petzero;
@@ -391,7 +403,7 @@ function rozet(key, d) {
 function lunaHtml() {
   const { o, son, saat, uyari } = lunaDurumu(), z = durum.devices?.petzero, fark = o.weight_now && o.weight_before ? o.weight_now - o.weight_before : null, porsiyon = olcu(z, "Otomatik");
   if (!durum.devices?.neakasa) return "";
-  return `<div class="card ev-luna ${uyari.length ? "uyari" : ""}"><div class="row"><div><b>🐈 Luna</b><small>${uyari.length ? escapeHtml(uyari.join(". ")) + ". Sürerse veterinerinize danışın." : o.visits_avg ? "Her şey olağan görünüyor" : "Olağan düzenini öğreniyorum"}</small></div><button class="kk-d" onclick="sendCatSummaryNtfy()">Telefona gönder</button></div>
+  return `<div class="card ev-luna ${uyari.length ? "uyari" : ""}"><div class="row"><div><b>🐈 Luna</b><small>${uyari.length ? "Haber vereyim dedim: " + escapeHtml(uyari.join(". ")) + "." : o.visits_avg ? "Her şey olağan görünüyor" : "Olağan düzenini öğreniyorum"}</small></div><button class="kk-d ${uyari.length ? "dolu" : ""}" onclick="kkPanel('lunavet')">Veterinere özet</button></div>
     <div class="ev-uc"><div><b>${o.visits_today ?? "–"}</b><small>bugün tuvalet</small><small>${o.visits_avg ? `olağanı ${tr(o.visits_avg, 1)}` : ""}</small></div><div><b>${son ? new Date(son).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "–"}</b><small>son ziyaret</small><small>${saat != null ? once(saat * SAAT) : ""}</small></div><div><b>${o.weight_now || o.cat_weight_kg ? tr(o.weight_now || o.cat_weight_kg, 1) : "–"}</b><small>kg</small><small>${fark == null ? "" : Math.abs(fark) < 0.05 ? "değişmedi" : `haftada ${fark > 0 ? "+" : "−"}${tr(Math.abs(fark), 1)}`}</small></div></div>
     <div class="ev-satir"><span>🍗 Mama</span><b>${z?.connected ? `${o.food_low || z.olcum?.food_low ? "azaldı" : "var"}${porsiyon ? `, son otomatik öğün ${escapeHtml(porsiyon)}` : ""}` : "bilinmiyor"}</b></div>
     <div class="ev-satir"><span>💧 Su</span><b>${donukGun() ? `bilinmiyor, bilgi ${donukGun()} günlük` : durum.devices?.petkit?.connected ? (durum.devices.petkit.olcum?.lack_water ? "azaldı" : "var") : "bilinmiyor"}</b></div></div>`;
@@ -430,7 +442,7 @@ function ekranHtml() {
   const bar = `<div class="ev-sekme"><button class="chip ${sekme === "cihazlar" ? "active" : ""}" onclick="setSmartHomeSubTab('cihazlar')">🏠 Ev</button><button class="chip ${sekme === "bitkiler" ? "active" : ""}" onclick="setSmartHomeSubTab('bitkiler')">🪴 Bitki doktoru</button></div>`;
   if (sekme === "bitkiler") return bar + renderBitkiPanelHtml();
   const o = evOzeti(), log = Array.isArray(state.shared?.smartHomeActionLogs) ? state.shared.smartHomeActionLogs : [], pat = anahtar();
-  return `${bar}<div class="card ev-durum ${o.ton}"><div><b>${escapeHtml(o.soz)}</b><small>${escapeHtml(o.alt || "")}</small></div><div class="ev-dugme">${o.d ? `<button class="kk-d dolu" onclick="${o.i}">${o.d}</button>` : ""}${o.d !== "Şimdi sor" ? `<button class="kk-d" ${taraniyor ? "disabled" : ""} onclick="triggerLiveSmartHomeFetch()">${taraniyor ? "Cihazlara soruluyor…" : "🔄 Tazele"}</button>` : ""}</div></div>
+  return `${bar}${o.ton === "iyi" ? "" : `<p class="ev-durus">${escapeHtml(evDurusu())}.</p>`}<div class="card ev-durum ${o.ton}"><div><b>${escapeHtml(o.soz)}</b><small>${escapeHtml(o.alt || "")}</small></div><div class="ev-dugme">${o.d ? `<button class="kk-d dolu" onclick="${o.i}">${o.d}</button>` : ""}${o.d !== "Şimdi sor" ? `<button class="kk-d" ${taraniyor ? "disabled" : ""} onclick="triggerLiveSmartHomeFetch()">${taraniyor ? "Cihazlara soruluyor…" : "🔄 Tazele"}</button>` : ""}</div></div>
     <div class="ev-sahneler">${Object.entries(SAHNE).map(([k, s]) => `<button onclick="evSahneAc('${k}')"><i>${s.ikon}</i>${s.ad}</button>`).join("")}</div>
     ${lunaHtml()}${CIHAZLAR.slice().sort((a, b) => ["roborock", "xiaomi", "neakasa", "petzero", "petkit"].indexOf(a.key) - ["roborock", "xiaomi", "neakasa", "petzero", "petkit"].indexOf(b.key)).map(cihazHtml).join("")}
     ${bakimHtml()}${grafikHtml()}${window.evGrubuKarti?.() || ""}

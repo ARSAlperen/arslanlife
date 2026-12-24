@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.83.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.83.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.83.0";
-import { showToast } from "./ui.js?v=8.83.0";
-import { alisveriseEkle } from "./liste.js?v=8.83.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.84.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.84.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.84.0";
+import { showToast } from "./ui.js?v=8.84.0";
+import { alisveriseEkle } from "./liste.js?v=8.84.0";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -110,8 +110,8 @@ export function bobSiradaki(p) {
 
 // ---- evdeki aletler: shared.aletler [{ id, ad, updatedAt, deleted }] ----
 const aletId = (ad) => String(ad).toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim().slice(0, 60);
-const aletler = () => (state.shared.aletler || []).filter(a => a && !a.deleted);
-const aletVar = (ad) => aletler().some(a => a.id === aletId(ad));
+export const aletler = () => (state.shared.aletler || []).filter(a => a && !a.deleted);
+export const aletVar = (ad) => aletler().some(a => a.id === aletId(ad));
 export function bobAlet(ad) {
   ad = String(ad || prompt("Evde hangi alet var?") || "").trim().slice(0, 60);
   if (!ad) return;
@@ -165,7 +165,28 @@ function adimHtml(m, p) {
 function isaretHtml(m, p) {
   const f = fotolar[p.id];
   if (!m.isaret?.length || !f?.foto || f.fotoTs !== m.fotoTs) return "";
-  return `<div class="bob-isaret"><img src="${escapeHtml(f.foto)}" alt="Gönderdiğin fotoğraf">${m.isaret.map((x, i) => `<b style="left:${x.x / 10}%;top:${x.y / 10}%">${i + 1}</b>`).join("")}</div><div class="bob-lejant">${m.isaret.map((x, i) => `<span>${i + 1}. ${escapeHtml(x.ad)}</span>`).join("")}</div>`;
+  // Süren adımın işareti parlar, ötekiler geri çekilir.
+  const sira = (m.adimlar || []).findIndex((_, i) => !p.bitenAdim?.[`${m.ts}_${i}`]) + 1, parlak = m.isaret.some(x => x.adim === sira) ? sira : 0;
+  return isaretliFoto(f.foto, m.isaret, parlak);
+}
+// Fotoğrafın üstüne daire ve ok çizer. Ok, resmin orta tarafından gelir ki kenardan taşmasın; "gevset" ve "sik" dönüş yönünü gösterir.
+export function isaretliFoto(foto, isaret, parlak = 0) {
+  const don = (yon) => `<path d="M${yon > 0 ? "31 60A21 21 0 1 1 69 60" : "69 60A21 21 0 1 0 31 60"}" class="ok"/><path d="${yon > 0 ? "M62 55l8 7 3-11" : "M38 55l-8 7-3-11"}" class="ok"/>`;
+  const biri = (x, i) => {
+    const sag = x.x < 500, alt = x.y < 500, aci = Math.atan2(alt ? 1 : -1, sag ? 1 : -1) * 180 / Math.PI, is = x.is === "gevset" ? don(-1) : x.is === "sik" ? don(1) : "";
+    const hal = parlak ? (x.adim === parlak ? "parlak" : "soluk") : "", yan = `${sag ? `left:calc(${x.x / 10}% + 52px);right:4px` : `right:calc(${100 - x.x / 10}% + 52px);left:4px`};${alt ? `top:calc(${x.y / 10}% + 40px)` : `bottom:calc(${100 - x.y / 10}% + 40px)`}`;
+    return `<div class="bob-im ${hal}" style="left:${x.x / 10}%;top:${x.y / 10}%"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${is ? 32 : 24}" class="halka"/>${is}<g transform="rotate(${aci} 50 50)"><path d="M${is ? 118 : 112} 50H${is ? 88 : 80}M${is ? 98 : 90} 40L${is ? 86 : 78} 50L${is ? 98 : 90} 60" class="ok"/></g></svg></div><div class="bob-soz ${hal} ${sag ? "" : "sola"}" style="${yan}"><b>${i + 1}. ${escapeHtml(x.ad)}</b></div>`;
+  };
+  return `<div class="bob-isaret"><img src="${escapeHtml(foto)}" alt="Gönderdiğin fotoğraf">${isaret.map(biri).join("")}</div>`;
+}
+export const bobFoto = (p) => fotolar[p.id] || {};
+export const bobSonAdimlar = (p) => (p?.messages || []).filter(x => x.adimlar?.length).at(-1) || null;
+// Karar kartı: zorluk, süre, bozma ihtimali ve tek cümle.
+function kararHtml(k) {
+  if (!k) return "";
+  const cubuk = (ad, n, uc) => `<div><small>${ad}</small><span class="bob-olcek r${n}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "dolu" : ""}"></i>`).join("")}</span><b>${uc}</b></div>`;
+  const d = ["", "çok kolay", "kolay", "orta", "zor", "çok zor"], r = ["", "çok düşük", "düşük", "orta", "yüksek", "çok yüksek"];
+  return `<div class="bob-karar ${k.kim === "usta" ? "usta" : k.kim === "sen" ? "sen" : ""}"><strong>${k.kim === "usta" ? "👷 Usta yapsın" : k.kim === "sen" ? "💪 Sen yaparsın" : "🤝 Yaparsın ama dikkatle"}</strong><p>${escapeHtml(k.soz)}</p><div class="bob-olc">${cubuk("Zorluk", k.zorluk, d[k.zorluk])}${cubuk("Bozma ihtimali", k.risk, r[k.risk])}<div><small>Süre</small><b>${escapeHtml(k.sure || "belirsiz")}</b></div></div></div>`;
 }
 
 export function toggleBobMemoryPanel() {
@@ -348,8 +369,9 @@ KURALLAR:
 - Evde güvenle yapılabilecek bir iş mi, yoksa profesyonel usta/servis mi çağırmalı net söyle.
 - Adımları kısa, ölçülü (mm, cm, vida/dübel tipi) ve uygulanabilir yaz.
 - Yapılacak iş varsa adımlarını "steps" dizisine sırayla yaz (en çok 10, her biri tek iş ve en çok 20 kelime); "reply" içinde adımları tekrarlama, yalnız kısa açıklama yaz. Soru cevaplıyorsan steps boş kalsın.
-- Gereken el aletlerini "tools" dizisine yaz (matkap, yıldız tornavida gibi). Evdeki aletlerle yapılabilen yolu seç.
-- Fotoğraf varsa ve gösterilecek yer kesin görünüyorsa "marks" dizisine en çok 4 nokta yaz: x ve y, fotoğrafın sol üstünden 0-1000 ölçeğinde. Emin değilsen boş bırak.
+- "karar" alanını her yapılacak işte doldur: zorluk ve risk (bozma ihtimali) 1-5, sure ("40 dakika"), kim: "sen", "dikkat" ya da "usta"; soz: kararı gerekçesiyle tek cümlede söyle (en çok 18 kelime). Gaz, ana pano, taşıyıcı duvar ve çatı işinde kim her zaman "usta". Yalnız soru cevaplıyorsan karar null olsun.
+- Gereken el aletlerini "tools" dizisine yaz (matkap, yıldız tornavida gibi). ${aletler().length ? `ADIMLARI YALNIZ EVDEKİ ALETLERLE yaz. Listede olmayan bir alet olmadan yapılamıyorsa onu "eksikAlet" dizisine yaz, varsa evdekiyle yapılacak yolu da söyle.` : "Evdeki aletler bilinmiyor; en sıradan aletleri seç."}
+- Fotoğraf varsa ve gösterilecek yer kesin görünüyorsa "marks" dizisine en çok 4 nokta yaz: x ve y, fotoğrafın sol üstünden 0-1000 ölçeğinde; ad en çok 4 kelime ("şu vidayı gevşet"); is: "gevset", "sik" ya da "bak"; adim: hangi adıma ait olduğu. Emin değilsen boş bırak.
 - Satın alınacak malzeme varsa "materials" dizisine kısa nalbur maddeleri olarak ekle (yoksa []).
 - "memoryUpdate" alanına bu konuşmada ileride hatırlaman gereken kalıcı bilgileri (duvar tipi, ölçüler, alınan malzemeler, çözülen/kalan işler) önceki hafızayla birleştirip en fazla 2-3 kısa cümlede özetle.
 
@@ -358,8 +380,10 @@ SADECE şu JSON formatında yanıt ver:
   "reply": "Usta Bob'un net, samimi, düzenli yanıtı (satır sonları \\n ile)",
   "diyVerdict": "Kendin Yapabilirsin" | "Dikkatli Yap" | "Usta Çağır",
   "steps": ["Vanayı kapat"],
+  "karar": {"zorluk": 2, "sure": "20 dakika", "risk": 1, "kim": "sen", "soz": "Conta değişimi kolay, vanayı kapatman yeter."},
   "tools": ["Kurbağacık"],
-  "marks": [{"x": 500, "y": 400, "ad": "Gevşek somun"}],
+  "eksikAlet": [],
+  "marks": [{"x": 500, "y": 400, "ad": "Şu somunu gevşet", "is": "gevset", "adim": 2}],
   "materials": ["8'lik dübel", "Teflon bant"],
   "memoryUpdate": "Güncellenmiş kısa proje hafızası"
 }`;
@@ -379,8 +403,13 @@ SADECE şu JSON formatında yanıt ver:
 
     const metinler = (v, n, uz) => (Array.isArray(v) ? v : []).map(x => String(x || "").replace(/^\d+[.)]\s*/, "").trim().slice(0, uz)).filter(Boolean).slice(0, n);
     const adimlar = metinler(parsed?.steps, 10, 200), aletList = metinler(parsed?.tools, 10, 60);
-    const isaret = imgB64 ? (Array.isArray(parsed?.marks) ? parsed.marks : []).map(x => ({ x: Number(x?.x), y: Number(x?.y), ad: String(x?.ad || "").trim().slice(0, 60) })).filter(x => x.ad && x.x >= 0 && x.x <= 1000 && x.y >= 0 && x.y <= 1000).slice(0, 4) : [];
+    const isaret = imgB64 ? (Array.isArray(parsed?.marks) ? parsed.marks : []).map(x => ({ x: Number(x?.x), y: Number(x?.y), ad: String(x?.ad || "").trim().slice(0, 40), is: ["gevset", "sik"].includes(x?.is) ? x.is : "bak", adim: Number(x?.adim) || 0 })).filter(x => x.ad && x.x >= 0 && x.x <= 1000 && x.y >= 0 && x.y <= 1000).slice(0, 4) : [];
+    const kr = parsed?.karar, olc = (v) => Math.max(1, Math.min(5, Math.round(Number(v)) || 3));
+    const karar = kr?.soz ? { zorluk: olc(kr.zorluk), risk: olc(kr.risk), sure: String(kr.sure || "").trim().slice(0, 30), kim: ["sen", "dikkat", "usta"].includes(kr.kim) ? kr.kim : "dikkat", soz: String(kr.soz).trim().slice(0, 200) } : null;
+    const eksik = metinler(parsed?.eksikAlet, 6, 60).filter(a => !aletVar(a));
     prj.messages.push({
+      ...(karar ? { karar } : {}),
+      ...(eksik.length ? { eksik } : {}),
       ...(adimlar.length ? { adimlar } : {}),
       ...(aletList.length ? { aletler: aletList } : {}),
       ...(isaret.length ? { isaret, fotoTs: userMsg.ts } : {}),
@@ -448,6 +477,7 @@ export function renderUstaBobPanelHtml() {
           <div class="bob-alet" style="margin-top:8px;"><small>🧰 Evdeki aletler, çıkarmak için dokun</small>${aletler().map(a => `<button type="button" class="var" onclick="bobAlet(${escapeHtml(JSON.stringify(a.ad))})">${escapeHtml(a.ad)}</button>`).join("")}<button type="button" onclick="bobAlet()">+ Ekle</button></div>
         </div>
       ` : ""}
+      <div class="bob-kisa"><button onclick="kkPanel('aletkutusu')">🧰 Alet kutusu${aletler().length ? ` (${aletler().length})` : ""}</button><button onclick="kkPanel('ustapazarlik')">💬 Usta fiyat verdi</button><button onclick="bobKararSor()">⚖️ Sen mi usta mı?</button></div>
       ${msgs.length ? onceSonraHtml(prj) : ""}
 
       <!-- Hızlı Başlangıç Çipleri (sohbet boşsa) -->
@@ -475,14 +505,17 @@ export function renderUstaBobPanelHtml() {
                 </span>
                 ${m.role === "assistant" ? `
                   <div style="display:flex;align-items:center;gap:5px;">
-                    ${verdictBadge(m.diyVerdict)}
+                    ${m.karar ? "" : verdictBadge(m.diyVerdict)}
                     <button class="btn btn-xs btn-ghost" style="padding:2px 6px;font-size:11px;" title="Sesli dinle" onclick="speakBobMessage(${idx})">🔊</button>
                   </div>
                 ` : ""}
               </div>
+              ${kararHtml(m.karar)}
               <div style="white-space:pre-line;">${escapeHtml(m.text)}</div>
               ${m.role === "assistant" ? isaretHtml(m, prj) : ""}
               ${m.adimlar?.length ? adimHtml(m, prj) : ""}
+              ${m.adimlar?.length && m === bobSonAdimlar(prj) ? `<button type="button" class="bob-eller" onclick="bobEller()">🙌 Ellerim dolu, sesli götür</button>` : ""}
+              ${m.eksik?.length ? `<div class="bob-eksik">Evde yok: ${m.eksik.map(a => escapeHtml(a)).join(", ")} <button type="button" onclick="bobEksikListeye(${idx})">Listeye ekle</button></div>` : ""}
               ${m.aletler?.length ? `<div class="bob-alet"><small>🧰 Alet, evde olana dokun</small>${m.aletler.map(a => `<button type="button" class="${aletVar(a) ? "var" : ""}" onclick="bobAlet(${escapeHtml(JSON.stringify(a))})">${aletVar(a) ? "✓ " : ""}${escapeHtml(a)}</button>`).join("")}</div>` : ""}
               ${m.role === "assistant" && Array.isArray(m.materials) && m.materials.length ? `
                 <div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.08);">

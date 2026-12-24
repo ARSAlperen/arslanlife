@@ -1,39 +1,39 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.83.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.83.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.83.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.83.0";
-import { yerelTahmin } from "./mikro.js?v=8.83.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.83.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.83.0";
-import { filmAra } from "./film.js?v=8.83.0";
-import { addOrMergeBook } from "./kitap.js?v=8.83.0";
-import { geocodeNominatim } from "./mekan.js?v=8.83.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.83.0";
-import { logOlay } from "./olaylar.js?v=8.83.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.83.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.83.0";
-import { internetteAra } from "./internet.js?v=8.83.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.83.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.84.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.84.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.84.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.84.0";
+import { yerelTahmin } from "./mikro.js?v=8.84.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.84.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.84.0";
+import { filmAra } from "./film.js?v=8.84.0";
+import { addOrMergeBook } from "./kitap.js?v=8.84.0";
+import { geocodeNominatim } from "./mekan.js?v=8.84.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.84.0";
+import { logOlay } from "./olaylar.js?v=8.84.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.84.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.84.0";
+import { internetteAra } from "./internet.js?v=8.84.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.84.0";
 
-import { pushSil } from "./bildirim.js?v=8.83.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.83.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.83.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.83.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.83.0";
-import { aksamAc } from "./aksam.js?v=8.83.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.83.0";
-import { ozelKapali } from "./security.js?v=8.83.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.83.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.83.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.83.0";
-import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.83.0";
-import { fisiltiAl } from "./fisilti.js?v=8.83.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.83.0";
-import { sahneUret } from "./sahne.js?v=8.83.0";
-import { planOlustur } from "./mutfak.js?v=8.83.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.83.0";
+import { pushSil } from "./bildirim.js?v=8.84.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.84.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.84.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.84.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.84.0";
+import { aksamAc } from "./aksam.js?v=8.84.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.84.0";
+import { ozelKapali } from "./security.js?v=8.84.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.84.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.84.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.84.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.84.0";
+import { fisiltiAl } from "./fisilti.js?v=8.84.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.84.0";
+import { sahneUret } from "./sahne.js?v=8.84.0";
+import { planOlustur } from "./mutfak.js?v=8.84.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.84.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -356,7 +356,7 @@ export const ISLER = {
     const l = (state.shared.plants || []).filter(p => p && !p.deleted);
     if (!l.length) hata("Kayıtlı bitki yok");
     const s = ["hepsi", "tumu", "bitkiler"].includes(sade(a.ad)) ? l : [bul(l, a.ad, p => p.name, "bitki")];
-    return { metin: `🪴 Sulandı: ${s.map(p => p.name).join(", ")}`, geri: s.map(p => degistir("shared/plants", p, { lastWatered: todayISO() })) };
+    return { metin: `🪴 Sulandı: ${s.map(p => p.name).join(", ")}`, geri: s.map(p => degistir("shared/plants", p, { lastWatered: todayISO(), toprak: null })) };
   } },
   film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4}`, async yap(a) {
     const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan))));

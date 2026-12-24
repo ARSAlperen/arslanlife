@@ -1,11 +1,11 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { sesHtml } from "./sesnot.js?v=8.83.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.83.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.83.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.83.0";
-import { loadSmartHomeData } from "./ev.js?v=8.83.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.83.0";
-import { gunEkle } from "./brifing.js?v=8.83.0";
+import { sesHtml } from "./sesnot.js?v=8.84.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.84.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.84.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.84.0";
+import { loadSmartHomeData } from "./ev.js?v=8.84.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.84.0";
+import { gunEkle } from "./brifing.js?v=8.84.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
