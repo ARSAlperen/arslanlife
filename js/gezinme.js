@@ -1,6 +1,6 @@
 // Gezinme: "Hepsi" sayfası, aynı grubun ekranları arasında şerit ve yana kaydırma.
-import { escapeHtml } from "./state.js?v=8.81.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.81.0";
+import { escapeHtml } from "./state.js?v=8.82.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.82.0";
 
 // [simge, ad, yer]. Yer aramadaki gibi: [ekran, sekme]. Yalnız ekranı yazılı olanlar şeritte de görünür.
 const GRUPLAR = [
@@ -9,7 +9,7 @@ const GRUPLAR = [
   ["Keyif", [["⚡", "Akış", ["akis"]], ["🎬", "Film", ["film"]], ["🎵", "Müzik", ["muzik"]], ["📚", "Kitap", ["kitap"]], ["🎮", "PS5", ["ps5"]]]],
   ["Gezi", [["✈️", "Seyahat", ["seyahat"]], ["🌍", "Dünyam", ["seyahat", "dunyam"]], ["🍽️", "Mekan", ["mekan"]], ["⛅", "Hava", ["hava"]], ["🅿️", "Park yeri", ["araclar", "park"]]]],
   ["İkimiz", [["💞", "İkimiz", ["ikimiz"]], ["🎟️", "Ajanda", ["etkinlik"]], ["🎁", "Özel günler", ["etkinlik", "ozel"]], ["🕰️", "Zaman çizgisi", ["zaman"]]]],
-  ["Araçlar", [["🤖", "JARVIS", ["jarvis"]], ["🪪", "Bilgi kartları", ["araclar", "bilgi"]], ["🔎", "Tarayıcı", ["araclar", "tarayici"]], ["🎲", "Karar ver", ["araclar", "cark"]], ["🔒", "Kişisel", ["liste", "kisisel"]], ["⚙️", "Ayarlar", ["ayarlar"]]]]
+  ["Araçlar", [["🤖", "JARVIS", ["jarvis"]], ["🪪", "Bilgi kartları", ["araclar", "bilgi"]], ["🔎", "Tarayıcı", ["araclar", "tarayici"]], ["🎲", "Karar ver", ["araclar", "cark"]], ["📓", "Defterim", ["panel", "defter"]], ["🔒", "Kişisel", ["liste", "kisisel"]], ["⚙️", "Ayarlar", ["ayarlar"]]]]
 ];
 let kur = null; // app.js verir: { git(yer), kardes(ekran), ekran(), engel() }
 const olur = ([, , yer]) => yer[0] !== "ps5" || isPs5EnabledForProfile();

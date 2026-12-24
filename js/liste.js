@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.81.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.82.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
-} from "./state.js?v=8.81.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.81.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.81.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.81.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.81.0";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.81.0";
-import { copeAt } from "./cop.js?v=8.81.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.81.0";
-import { logOlay } from "./olaylar.js?v=8.81.0";
-import { callGemini } from "./gemini.js?v=8.81.0";
+} from "./state.js?v=8.82.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.82.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.82.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.82.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.82.0";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.82.0";
+import { copeAt } from "./cop.js?v=8.82.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.82.0";
+import { logOlay } from "./olaylar.js?v=8.82.0";
+import { callGemini } from "./gemini.js?v=8.82.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -1407,6 +1407,7 @@ function renderSharedListInner(box) {
           <button class="btn btn-sm ${kisiselSubTab === "gorevler" ? "btn-green" : "btn-ghost"}" onclick="setKisiselSubTab('gorevler')">✅ Görevler (${openTasksCnt})</button>
         </div>
         <div>
+          <button class="btn btn-sm btn-purple" style="width:100%;margin-bottom:6px;" onclick="kkPanel('defter')">📓 Akıllı defterim: iş, ev, hayat ayrı sayfalarda</button>
           <button class="btn btn-xs btn-cyan" style="width:100%;" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan()">✨ Günü Planla</button>
         </div>
       </div>

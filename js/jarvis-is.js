@@ -1,38 +1,39 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.81.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.81.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.81.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.81.0";
-import { yerelTahmin } from "./mikro.js?v=8.81.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.81.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.81.0";
-import { filmAra } from "./film.js?v=8.81.0";
-import { addOrMergeBook } from "./kitap.js?v=8.81.0";
-import { geocodeNominatim } from "./mekan.js?v=8.81.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.81.0";
-import { logOlay } from "./olaylar.js?v=8.81.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.81.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.81.0";
-import { internetteAra } from "./internet.js?v=8.81.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.81.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.82.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.82.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.82.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.82.0";
+import { yerelTahmin } from "./mikro.js?v=8.82.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.82.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.82.0";
+import { filmAra } from "./film.js?v=8.82.0";
+import { addOrMergeBook } from "./kitap.js?v=8.82.0";
+import { geocodeNominatim } from "./mekan.js?v=8.82.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.82.0";
+import { logOlay } from "./olaylar.js?v=8.82.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.82.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.82.0";
+import { internetteAra } from "./internet.js?v=8.82.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.82.0";
 
-import { pushSil } from "./bildirim.js?v=8.81.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.81.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.81.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.81.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.81.0";
-import { aksamAc } from "./aksam.js?v=8.81.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.81.0";
-import { ozelKapali } from "./security.js?v=8.81.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.81.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.81.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.81.0";
-import { fisiltiAl } from "./fisilti.js?v=8.81.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.81.0";
-import { sahneUret } from "./sahne.js?v=8.81.0";
-import { planOlustur } from "./mutfak.js?v=8.81.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.81.0";
+import { pushSil } from "./bildirim.js?v=8.82.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.82.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.82.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.82.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.82.0";
+import { aksamAc } from "./aksam.js?v=8.82.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.82.0";
+import { ozelKapali } from "./security.js?v=8.82.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.82.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.82.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.82.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.82.0";
+import { fisiltiAl } from "./fisilti.js?v=8.82.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.82.0";
+import { sahneUret } from "./sahne.js?v=8.82.0";
+import { planOlustur } from "./mutfak.js?v=8.82.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.82.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -210,7 +211,7 @@ export const ISLER = {
     const metin = yazi(a.metin) || hata("Görevin ne olduğunu anlayamadım"), gun = tarihOku(a.tarih), k = kime(a.kime);
     return { metin: `✅ Görev (${gunSozu(gun)}, ${k}): ${metin}`, geri: [gorevYaz(metin, gun, k)] };
   } },
-  ozel_gorev_ekle: { tarif: `{"is":"ozel_gorev_ekle","metin":"yalnız kendine özel iş"}`, yap(a) {
+  ozel_gorev_ekle: { sakli: true, tarif: `{"is":"ozel_gorev_ekle","metin":"yalnız kendine özel iş"}`, yap(a) {
     const metin = yazi(a.metin) || hata("Görevin ne olduğunu anlayamadım"), id = yeniId();
     return { metin: `🔒 Sana özel görev: ${metin}`, geri: [diziEkle("personalTasks", { id, updatedAt: id, text: metin, tag: "Kişisel", done: false, date: todayISO() })] };
   } },
@@ -243,7 +244,16 @@ export const ISLER = {
     const metin = yazi(a.metin) || hata("Fikri anlayamadım"), id = yeniId();
     return { metin: `📋 Tarihsiz işlere eklendi: ${metin}`, geri: [diziEkle("shared/backlog", { id, updatedAt: id, text: metin, assignee: kime(a.kime), done: false })] };
   } },
-  not_ekle: { tarif: `{"is":"not_ekle","metin":"kendine özel not"}`, yap(a) {
+  // Kişinin karışık düşünceleri: iş, ev, hayat diye ayrılıp defterine yazılır. Eski not_ekle ve ozel_gorev_ekle sözleri de çalışmaya devam eder.
+  defter_yaz: { tarif: `{"is":"defter_yaz","kayitlar":[{"alan":"${Object.keys(DEFTER_ALAN).join("|")}","konu":"kısa başlık","tur":"${Object.keys(DEFTER_TUR).join("|")}","metin":"tek düşünce","gun":"YYYY-MM-DD ya da boş","saat":"","kulucka":false}],"bitenler":["bitirdiği özel işin metni"]}  (yalnız kişinin göreceği defter: iş yerindeki işler, düşünce, karar, bilgi, soru, fikir, kendine özel iş. ${DEFTER_KURAL} Kişi "bu fikri kuluçkaya koy" derse kulucka true)`, yap(a) {
+    const acik = defterSatirlari().filter(s => s.gorev && !s.x.done), biten = (Array.isArray(a.bitenler) ? a.bitenler : []).slice(0, 10).map(m => bul(acik, m, s => s.x.text, "defter işi").x.id);
+    const r = defterYaz(a.kayitlar, { bitenler: biten });
+    if (!r.geri.length) hata("Deftere yazacak yeni bir şey bulamadım");
+    const alanlar = [...new Set(r.yazilan.map(y => y.alan))].map(k => { const l = r.yazilan.filter(y => y.alan === k); return `${DEFTER_ALAN[k].ikon} ${DEFTER_ALAN[k].ad}: ${l.map(y => yazi(y.x.text, 70)).join("; ")}`; });
+    return { metin: `📓 ${[...alanlar, r.biten.length ? `✓ Bitti: ${r.biten.join("; ")}` : ""].filter(Boolean).join("\n")}`, geri: r.geri };
+  } },
+  defter_ac: { sessiz: true, tarif: `{"is":"defter_ac"}  (kişi defterini görmek isterse)`, yap() { setTimeout(() => window.kkPanel?.("defter"), 300); return { metin: "📓 Defterin açıldı" }; } },
+  not_ekle: { sakli: true, tarif: `{"is":"not_ekle","metin":"kendine özel not"}`, yap(a) {
     const metin = yazi(a.metin, 600) || hata("Notu anlayamadım"), id = yeniId();
     return { metin: `📝 Not alındı: ${yazi(metin, 80)}`, geri: [diziEkle("personalNotes", { id, updatedAt: id, text: metin, tag: "Kişisel", date: todayISO() })] };
   } },
@@ -334,7 +344,7 @@ export const ISLER = {
   harcama_ekle: { tarif: `{"is":"harcama_ekle","yer":"Kahve","tutar":250,"kategori":"${HARCAMA.join("|")}","tarih":"YYYY-MM-DD"}`, ortak: true, yap(a) {
     const tutar = Math.round(sayi(a.tutar) * 100) / 100, yer = yazi(a.yer, 80) || "Harcama", id = yeniId(), kat = HARCAMA.includes(a.kategori) ? a.kategori : "Diğer";
     if (!(tutar > 0)) hata(`${yer} için tutar gerekli`);
-    return { metin: `💳 ${yer}: ${tutar.toLocaleString("tr-TR")} ₺ (${kat})`, geri: [diziEkle("shared/expenses", { id, updatedAt: id, date: tarihOku(a.tarih), merchant: yer, amount: tutar, cat: kat, who: profileDisplayName(), source: "jarvis" })] };
+    return { metin: `💳 ${yer}: ${tutar.toLocaleString("tr-TR")} ₺ (${kat})`, geri: [diziEkle("shared/expenses", { id, updatedAt: id, date: tarihOku(a.tarih), merchant: yer, amount: tutar, category: kat, owner: profileDisplayName(), source: "JARVIS" })] };
   } },
   fatura_odendi: { tarif: `{"is":"fatura_odendi","ad":"Elektrik"}`, ortak: true, yap(a) {
     const b = bul((state.shared.bills || []).filter(x => x && !x.deleted), a.ad, x => x.name, "fatura"), ay = currentMonthKey(), l = b.paidMonths || [];
@@ -667,11 +677,11 @@ export const ISLER = {
   } }
 };
 
-export const isTarifleri = () => Object.values(ISLER).map(i => `- ${typeof i.tarif === "function" ? i.tarif() : i.tarif}`).join("\n");
+export const isTarifleri = () => Object.values(ISLER).filter(i => !i.sakli).map(i => `- ${typeof i.tarif === "function" ? i.tarif() : i.tarif}`).join("\n");
 
 // ---- yetki: her alan için "yap" (kendin yap), "sor" (önce sor), "karisma" ----
 export const ALAN = {
-  liste: { ad: "🛒 Liste ve görevler", isler: ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "ozel_gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "not_ekle", "tekrarlayan_is", "proje_kur", "proje_adim", "proje_sil"] },
+  liste: { ad: "🛒 Liste ve görevler", isler: ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "ozel_gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "not_ekle", "defter_yaz", "tekrarlayan_is", "proje_kur", "proje_adim", "proje_sil"] },
   ajanda: { ad: "📅 Randevu, etkinlik, kişiler", isler: ["randevu_ekle", "randevu_sonuc", "etkinlik_ekle", "etkinlik_tasi", "etkinlik_sil", "ozel_gun_ekle", "valiz_ekle", "kisi_not", "kisi_unut"] },
   beslenme: { ad: "🍽️ Beslenme", isler: ["yemek_ekle", "yemek_porsiyon", "yemek_sil", "su_ekle", "yemek_plani", "tarif_kaydet"] },
   spor: { ad: "🏋️ Spor, uyku, kilo", isler: ["spor_kaydet", "uyku_kaydet", "kilo_kaydet"] },
@@ -687,9 +697,10 @@ export function yetkiOku(k) {
   return YETKI[v] && !(a.kilitli && v === "yap") ? v : a.ilk || "yap";
 }
 const isAlani = (is) => Object.keys(ALAN).find(k => ALAN[k].isler.includes(is));
-const IS_ADI = { fiyat_izle: "🏷️ Fiyatını izle", kart_kopyala: "📋 Kopyala", gun_degisti: "☀️ Günü yeniden diz", duzen_ayar: "☀️ Günlük düzen", karakter_ayar: "🎭 Karakter", tarif_kaydet: "📒 Tarif defterine", randevu_ekle: "📅 Randevu", randevu_sonuc: "📝 Randevu sonucu", proje_kur: "🏗️ Proje", proje_adim: "🏗️ Projeye ekle", proje_sil: "🗑️ Projeyi sil", tekrarlayan_is: "🔁 Tekrarla", kisi_not: "👤 Kişi", kisi_unut: "👤 Unut", harcama_ekle: "💳 Harcama", fatura_odendi: "💡 Ödendi", esine_yaz: "💬 Eşine yaz", gorev_ekle: "✅ Görev", gorev_tasi: "📆 Taşı", gorev_sil: "🗑️ Görevi sil", gorev_bitti: "✅ Bitti", alisveris_ekle: "🛒 Al", etkinlik_ekle: "📅 Etkinlik", etkinlik_tasi: "📅 Taşı", etkinlik_sil: "🗑️ Etkinliği sil", hatirlat: "⏰ Hatırlat", yemek_ekle: "🍽️ Öğün", yemek_plani: "🍲 Haftanın yemek planını hazırla", su_ekle: "💧 Su", kilo_kaydet: "⚖️ Kilo", uyku_kaydet: "😴 Uyku", spor_kaydet: "🏋️ Spor", ilac_ekle: "💊 İlaç dolabı" };
+const IS_ADI = { defter_yaz: "📓 Deftere yaz", fiyat_izle: "🏷️ Fiyatını izle", kart_kopyala: "📋 Kopyala", gun_degisti: "☀️ Günü yeniden diz", duzen_ayar: "☀️ Günlük düzen", karakter_ayar: "🎭 Karakter", tarif_kaydet: "📒 Tarif defterine", randevu_ekle: "📅 Randevu", randevu_sonuc: "📝 Randevu sonucu", proje_kur: "🏗️ Proje", proje_adim: "🏗️ Projeye ekle", proje_sil: "🗑️ Projeyi sil", tekrarlayan_is: "🔁 Tekrarla", kisi_not: "👤 Kişi", kisi_unut: "👤 Unut", harcama_ekle: "💳 Harcama", fatura_odendi: "💡 Ödendi", esine_yaz: "💬 Eşine yaz", gorev_ekle: "✅ Görev", gorev_tasi: "📆 Taşı", gorev_sil: "🗑️ Görevi sil", gorev_bitti: "✅ Bitti", alisveris_ekle: "🛒 Al", etkinlik_ekle: "📅 Etkinlik", etkinlik_tasi: "📅 Taşı", etkinlik_sil: "🗑️ Etkinliği sil", hatirlat: "⏰ Hatırlat", yemek_ekle: "🍽️ Öğün", yemek_plani: "🍲 Haftanın yemek planını hazırla", su_ekle: "💧 Su", kilo_kaydet: "⚖️ Kilo", uyku_kaydet: "😴 Uyku", spor_kaydet: "🏋️ Spor", ilac_ekle: "💊 İlaç dolabı" };
 export function isSozu(a) {
   if (a.is === "deney_baslat") return `🧪 Dene: ${DENEY[a.deney]?.ad || a.deney}`;
+  if (a.is === "defter_yaz") return `📓 Deftere yaz: ${(Array.isArray(a.kayitlar) ? a.kayitlar : []).map(k => yazi(k?.metin, 70)).join("; ")}`;
   const ne = yazi(a.metin || a.baslik || a.ad || a.yer || a.tur || (Array.isArray(a.urunler) ? a.urunler.map(u => u?.ad || u).join(", ") : a.urunler) || "", 120);
   let ne_zaman = "";
   try { if (a.tarih) ne_zaman = gunSozu(tarihOku(a.tarih)); } catch { ne_zaman = yazi(a.tarih, 12); }

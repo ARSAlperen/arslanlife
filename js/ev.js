@@ -1,14 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.81.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.81.0";
-import { evKancasi } from "./akilliev.js?v=8.81.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.82.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.82.0";
+import { evKancasi } from "./akilliev.js?v=8.82.0";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.81.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.81.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.81.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.81.0";
-import { logOlay } from "./olaylar.js?v=8.81.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.81.0";
+  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.82.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.82.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.82.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.82.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.82.0";
+import { logOlay } from "./olaylar.js?v=8.82.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.82.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -82,7 +82,9 @@ function activeBills() {
 
 function activeExpenses() {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
-  return state.shared.expenses.filter(x => !x.deleted);
+  // JARVIS 8.81 ve öncesinde kategoriyi başka alana yazıyordu.
+  state.shared.expenses.forEach(x => { if (x && !x.category && x.cat) { x.category = x.cat; x.owner = x.owner || x.who || ""; } });
+  return state.shared.expenses.filter(x => x && !x.deleted);
 }
 
 function expenseFingerprint(date, amount, merchant) {
@@ -1400,4 +1402,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.81.0";
+export * from "./akilliev.js?v=8.82.0";

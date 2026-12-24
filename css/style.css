@@ -1284,8 +1284,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.81.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.81.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.82.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.82.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2793,3 +2793,58 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .bd-resim .oy-tuval { margin: 0; border-radius: 2px; }
 .bd .bd-ciz { min-height: 44px; padding: 0 10px; border: 0; background: none; font-size: 14px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .kc-ra svg, .bd-sus * { animation: none !important; } }
+
+/* Akıllı defter (js/defter.js): sağ kenarında renkli sekmeleri olan çizgili defter */
+.df-yaz textarea { width: 100%; margin: 6px 0 0; font-size: 16px; resize: vertical; }
+.df-durum { margin: 10px 0 0; font-size: 14px; color: #fde68a; }
+.df-ham { display: grid; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 191, 36, 0.14); font-size: 14px; }
+.df-ham small { color: var(--muted); }
+.df { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 62px; margin: 26px 0 8px; color: #1f2937; }
+.df-tel { position: absolute; z-index: 2; left: 14px; right: 76px; top: -11px; height: 24px; background: radial-gradient(circle at 50% 78%, #1e293b 3px, transparent 3.6px) 0 0 / 22px 24px, linear-gradient(90deg, transparent 9px, #cbd5e1 9px 13px, transparent 13px) 0 0 / 22px 18px repeat-x; pointer-events: none; }
+.df-sayfa { grid-area: 1 / 1; min-width: 0; min-height: 392px; padding: 20px 12px 18px 16px; border-radius: 12px 0 0 14px; background: repeating-linear-gradient(180deg, transparent 0 31px, rgba(59, 130, 246, 0.13) 31px 32px), linear-gradient(90deg, #fffdf5, #fbf5e3); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); border-right: 5px solid var(--df, #64748b); }
+.df-sayfa h3 { margin: 0 0 4px; font: 700 31px/1.1 "El Yazisi", cursive; color: var(--df, #334155); }
+.df-sekme { grid-area: 1 / 2; display: flex; flex-direction: column; gap: 4px; padding-top: 14px; }
+.df-sekme button { position: relative; min-height: 49px; padding: 4px 2px; border: 0; border-radius: 0 11px 11px 0; background: var(--df); color: #fff; font: 600 11.5px/1.15 inherit; font-family: inherit; opacity: 0.74; cursor: pointer; transition: transform 0.18s ease-out; transform: translateX(-5px); }
+.df-sekme button.sec { opacity: 1; transform: none; box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.3); }
+.df-sekme span { display: block; font-size: 17px; }
+.df-sekme em { position: absolute; right: 4px; top: 3px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: #fff; color: #1f2937; font: 700 11px/17px system-ui; }
+.s-ajanda { --df: #475569; } .s-is { --df: #1d4ed8; } .s-ev { --df: #b45309; } .s-hayat { --df: #15803d; } .s-kisi { --df: #be185d; } .s-para { --df: #0f766e; } .s-fikir { --df: #7e22ce; }
+.df-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 2px; }
+.df-bas b { font: 700 22px/1.2 "El Yazisi", cursive; color: var(--df); overflow-wrap: anywhere; }
+.df-bas button, .df-isler button, .df-isler label, .df-topla button { min-height: 40px; padding: 0 11px; border: 1px solid rgba(31, 41, 55, 0.22); border-radius: 10px; background: #fff; color: #1f2937; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.df-soz { margin: 4px 0 6px; padding: 8px 10px; border-radius: 4px; background: #fef08a; font-size: 14px; line-height: 1.35; transform: rotate(-0.6deg); }
+.df-satir { display: flex; gap: 9px; padding: 7px 0; align-items: flex-start; }
+.df-satir > div { flex: 1; min-width: 0; cursor: pointer; }
+.df-satir b { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.df-satir small { display: block; margin-top: 1px; font-size: 12px; color: #5b6472; }
+.df-satir small.gecti { color: #b91c1c; }
+.df-satir > i { width: 24px; flex: none; text-align: center; font-style: normal; font-weight: 700; color: var(--df); }
+.df-satir.t-karar b { font-weight: 700; }
+.df-satir.bitti b { text-decoration: line-through; color: #6b7280; }
+.df-kutu { position: relative; width: 24px; height: 24px; flex: none; padding: 0; border: 2px solid var(--df); border-radius: 7px; background: #fff; color: var(--df); font-weight: 800; cursor: pointer; }
+.df-kutu::after { content: ""; position: absolute; inset: -10px; }
+.df-ac { margin: 2px 0 10px; padding: 9px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 2px 8px rgba(31, 41, 55, 0.14); }
+.df-tasi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+.df-tasi button { min-height: 40px; padding: 0 3px; border: 0; border-radius: 10px; background: #eef1f6; color: #1f2937; font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.df-tasi button.sec { background: var(--df); color: #fff; }
+.df-isler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.df-isler label { display: inline-flex; align-items: center; gap: 6px; }
+.df-isler input[type="date"] { width: 128px; min-height: 30px; margin: 0; padding: 0 4px; border: 0; background: none; color: #1f2937; font-size: 14px; color-scheme: light; }
+.df-isler .sil { color: #b91c1c; }
+.df-topla { margin: 6px 0; }
+.df-topla p { margin: 0 0 8px; padding: 10px; border-radius: 4px; background: #fef08a; font-size: 14px; line-height: 1.45; }
+.df-bos { margin: 14px 0; font-size: 15px; line-height: 2.1; color: #475569; }
+.df-biten { margin-top: 14px; font-size: 14px; color: #475569; }
+.df-biten summary { min-height: 40px; line-height: 40px; cursor: pointer; }
+.df-kul { margin: 8px 0; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 2px 8px rgba(31, 41, 55, 0.12); }
+.df-kul-ust { display: flex; align-items: center; gap: 10px; }
+.df-kul-ust svg { width: 58px; flex: none; }
+.df-kul-ust b { display: block; font-size: 15px; line-height: 1.3; }
+.df-kul-ust small { color: #5b6472; font-size: 12.5px; }
+.df-yum { transform-origin: 30px 36px; animation: dfYum 2.6s ease-in-out infinite; }
+@keyframes dfYum { 0%, 72%, 100% { transform: rotate(0); } 78% { transform: rotate(-7deg); } 86% { transform: rotate(6deg); } 93% { transform: rotate(-3deg); } }
+.df-yon { display: block; width: 100%; margin-top: 7px; padding: 10px 12px; border: 0; border-left: 4px solid var(--df); border-radius: 10px; background: #f5efff; color: #1f2937; font: inherit; text-align: left; cursor: pointer; }
+.df-yon b, .df-yon span, .df-yon small { display: block; }
+.df-yon span { margin: 2px 0; font-size: 14px; line-height: 1.35; }
+.df-yon small { color: #5b21b6; font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { .df-yum { animation: none; } }

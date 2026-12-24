@@ -1,18 +1,18 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.81.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.81.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.81.0";
-import { showToast } from "./ui.js?v=8.81.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.81.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.81.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.81.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.81.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.81.0";
-import { internetteAra, googleBag } from "./internet.js?v=8.81.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.81.0";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.81.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.81.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.81.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.81.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.82.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.82.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.82.0";
+import { showToast } from "./ui.js?v=8.82.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.82.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.82.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.82.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.82.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.82.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.82.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.82.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.82.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.82.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.82.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.82.0";
 
 let mesgul = false;
 let taslak = "";
@@ -115,7 +115,7 @@ export const HER_SORU = `HER SORUYA CEVAP VER (kişinin en büyük asistanısın
 - Arka planda iş yapamazsın: "takipteyim", "öğrenince haber vereceğim", "sonra bakarım" deme. Bakacaksan hemen şimdi bak.
 - Kişi cevabına itiraz ederse özrü uzatma, aynı cümleyi tekrarlama: soruyu başka sözlerle yeniden ara ve bulduğunu söyle. Eski konuşma özetlerindeki "bulunamadı", "açıklanmamış" gibi sözler geçersizdir.
 - Kişi bulduğun şeyi "takvimime ekle", "hatırlat" ya da "izleyeceğim, yaz" diye isterse az önce bulduğun ad, gün, saat, yer ve kanalı kullanarak ekle; yeniden sorma.`;
-const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "tarif_kaydet"];
+const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
 
 // Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
 const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
@@ -149,6 +149,7 @@ Yukarıdaki söze bu bilgiyle cevap ver; ad, gün, saat ve yeri açıkça yaz. i
 KURALLAR:
 - Kişi bir şey yapılmasını istiyorsa ya da olmuş bir şeyi bildiriyorsa ("2 yumurta yedim", "250 lira kahve") gereken bütün işleri "isler" dizisine sırayla yaz. Bir cümlede birden çok iş olabilir, hiçbirini atlama.
 - Yalnız soru soruyorsa ya da fikir istiyorsa "isler" boş kalsın.
+- Kişi işi, evi ya da hayatı hakkında düşünüyorsa, bir şey öğrendiyse, karar verdiyse ya da aklında tutmak istiyorsa defter_yaz ile ayırıp yaz: söylemesini bekleme, her ayrı düşünceyi doğru alana ve açık konunun başlığına koy. İş yerindeki iş ortak listeye değil deftere gider; evde birlikte yapılacak iş gorev_ekle, saatli buluşma etkinlik_ekle ya da randevu_ekle olur. Aynı şeyi iki yere yazma. Yalnız sohbet ve anlık dert deftere yazılmaz.
 - Var olan bir kaydı değiştirirken adını bilgideki gibi yaz. Tarihleri yukarıdaki takvimden al.
 - "yanit" içinde bir işin yapıldığını söyleme: uygulama her işin gerçek sonucunu altında gösterir. İş varsa yanıt tek kısa cümle olsun.
 - Listede olmayan bir iş istenirse yapamadığını açıkça söyle, yapmış gibi davranma ve "yapamadim" işini ekle.

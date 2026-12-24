@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.81.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.82.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.81.0 (24 Ara 09:11 — Ev, kediler ve buzdolabı kapısı)";
+export const APP_VERSION = "8.82.0 (24 Ara 17:44 — Akıllı defter ve fikir kuluçkası)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
