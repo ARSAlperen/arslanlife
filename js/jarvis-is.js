@@ -1,43 +1,43 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { liraya, tlYaz, bizimOlcu } from "./para.js?v=8.87.0";
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.87.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.87.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.87.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.87.0";
-import { yerelTahmin } from "./mikro.js?v=8.87.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.87.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.87.0";
-import { filmAra } from "./film.js?v=8.87.0";
-import { addOrMergeBook } from "./kitap.js?v=8.87.0";
-import { geocodeNominatim } from "./mekan.js?v=8.87.0";
-import { showToast } from "./ui.js?v=8.87.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.87.0";
-import { djListe, listeKuruluyor } from "./muzik.js?v=8.87.0";
-import { KONULAR } from "./akis-ilgi.js?v=8.87.0";
-import { logOlay } from "./olaylar.js?v=8.87.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.87.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.87.0";
-import { internetteAra } from "./internet.js?v=8.87.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.87.0";
+import { liraya, tlYaz, bizimOlcu } from "./para.js?v=8.88.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.88.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.88.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.88.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.88.0";
+import { yerelTahmin } from "./mikro.js?v=8.88.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.88.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.88.0";
+import { filmAra } from "./film.js?v=8.88.0";
+import { addOrMergeBook } from "./kitap.js?v=8.88.0";
+import { geocodeNominatim } from "./mekan.js?v=8.88.0";
+import { showToast } from "./ui.js?v=8.88.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.88.0";
+import { djListe, listeKuruluyor } from "./muzik.js?v=8.88.0";
+import { KONULAR } from "./akis-ilgi.js?v=8.88.0";
+import { logOlay } from "./olaylar.js?v=8.88.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.88.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.88.0";
+import { internetteAra } from "./internet.js?v=8.88.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.88.0";
 
-import { pushSil } from "./bildirim.js?v=8.87.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.87.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.87.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.87.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.87.0";
-import { aksamAc } from "./aksam.js?v=8.87.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.87.0";
-import { ozelKapali } from "./security.js?v=8.87.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.87.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.87.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.87.0";
-import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.87.0";
-import { fisiltiAl } from "./fisilti.js?v=8.87.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.87.0";
-import { sahneUret } from "./sahne.js?v=8.87.0";
-import { planOlustur } from "./mutfak.js?v=8.87.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.87.0";
+import { pushSil } from "./bildirim.js?v=8.88.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.88.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.88.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.88.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.88.0";
+import { aksamAc } from "./aksam.js?v=8.88.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.88.0";
+import { ozelKapali } from "./security.js?v=8.88.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.88.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.88.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.88.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.88.0";
+import { fisiltiAl } from "./fisilti.js?v=8.88.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.88.0";
+import { sahneUret } from "./sahne.js?v=8.88.0";
+import { planOlustur } from "./mutfak.js?v=8.88.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.88.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -633,6 +633,10 @@ export const ISLER = {
     const t = sayi(a.tutar), p = yazi(a.para, 3).toUpperCase() || "EUR", tl = t > 0 ? liraya(t, p) : null;
     if (tl == null) hata("Kayıtlı kur yok ya da tutarı anlayamadım");
     return { metin: `💶 ${t.toLocaleString("tr-TR")} ${p}, yaklaşık ${tlYaz(tl)}. ${bizimOlcu(tl)}`.trim() };
+  } },
+  disari: { sessiz: true, tarif: `{"is":"disari","bolum":"cesaret|zarf|sir|roma|kutlama","sehir":""}  (cesaret: bu akşam son dakika etkinlik; zarf: eşe kapalı zarfla buluşma; sir: Ankara'nın bilinmeyen yeri; roma: gidilen bir şehri özleyince Ankara'da benzeri, sehir yaz; kutlama: para harcamadan kutlama)`, yap(a) {
+    window.disariGoster(sade(a.bolum), yazi(a.sehir, 40));
+    return { metin: "🎭 Dışarısı açıldı" };
   } },
   muze_rehberi: { tarif: `{"is":"muze_rehberi","muze":"Topkapı Sarayı, İstanbul"}  (müze gezisi: ne görmeli, neden, neye dikkat etmeli; müze adı söylenmediyse boş bırak)`, yap(a) {
     const m = yazi(a.muze, 80);

@@ -1,16 +1,16 @@
 // Müze rehberi: hangi müzeye gidildiği seçilir; ne görmeli, neden, neye dikkat etmeli tek listede gelir. Eserin fotoğrafı çekilince hikâyesi okunur.
 // Eserler internet aramasına dayanır; adı kaynaklarda geçmeyen eser işaretlenir, saat ve bilet bilgisi kaynağıyla yazılır.
 // Kayıt ortaktır: rooms/{oda}/radar/muze_{kimlik}; liste radar/muzeler. İkisinin de telefonda kopyası durur, müzede internet olmasa da açılır.
-import { state, escapeHtml as e, todayISO } from "./state.js?v=8.87.0";
-import { radarOku, radarYaz } from "./firebase.js?v=8.87.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.87.0";
-import { internetteAra } from "./internet.js?v=8.87.0";
-import { panelEkle } from "./panel.js?v=8.87.0";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.87.0";
-import { fotografKucult } from "./tarayici.js?v=8.87.0";
-import { geziSehirleri } from "./gezi-kapak.js?v=8.87.0";
-import { oku } from "./eller.js?v=8.87.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.87.0";
+import { state, escapeHtml as e, todayISO } from "./state.js?v=8.88.0";
+import { radarOku, radarYaz } from "./firebase.js?v=8.88.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.88.0";
+import { internetteAra } from "./internet.js?v=8.88.0";
+import { panelEkle } from "./panel.js?v=8.88.0";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.88.0";
+import { fotografKucult } from "./tarayici.js?v=8.88.0";
+import { geziSehirleri } from "./gezi-kapak.js?v=8.88.0";
+import { oku } from "./eller.js?v=8.88.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.88.0";
 
 const LISTE = "arslanlife_muzeler", yerel = (id) => `arslanlife_muze_${id}`;
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
@@ -51,7 +51,7 @@ export function muzeListe() { k = null; hata = ""; cevap = null; muzeSus(); ciz(
 // ---- hazırlama ----
 const gecer = (ham, x) => {
   const m = ` ${sadeYazi(ham)} `, kelime = (s) => sadeYazi(s).split(" ").filter(w => w.length > 3);
-  return [x.ad, x.orj].some(s => { const w = kelime(s); return w.length && w.filter(y => m.includes(y)).length / w.length >= 0.6; }) || Boolean(kelime(x.kim).at(-1) && m.includes(kelime(x.kim).at(-1)));
+  return [x.ad, x.orj].some(s => { const w = kelime(s); return w.length && w.filter(y => m.includes(y.slice(0, Math.max(4, y.length - 2)))).length / w.length >= 0.6; }) || Boolean(kelime(x.kim).at(-1) && m.includes(kelime(x.kim).at(-1)));
 };
 export async function muzeHazirla(ad = "") {
   ad = kisa(ad || document.getElementById("mzAd")?.value, 80);
