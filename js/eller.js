@@ -1,13 +1,13 @@
 // Eller serbest kipler: mutfakta tarif, salonda koç. Ses canli.js'ten gelir; ses yoksa düğmeler aynı işi yapar.
-import { escapeHtml } from "./state.js?v=8.76.0";
-import { showToast } from "./ui.js?v=8.76.0";
-import { canliAc, canliKip, canliKipi, canliHaber, canliCiz } from "./canli.js?v=8.76.0";
-import { tarifGetir, tarifBul } from "./mutfak.js?v=8.76.0";
-import { gecHaberEkle } from "./notify.js?v=8.76.0";
-import { registerKocHooks, isKocActive, kocDurum, canliOzet, kocPuan } from "./koc.js?v=8.76.0";
-import { odakYaz, odakBitti, siradakiSetler } from "./odak.js?v=8.76.0";
-import { kocDinlen } from "./spor.js?v=8.76.0";
-import { huyOku } from "./jarvis-huy.js?v=8.76.0";
+import { escapeHtml } from "./state.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { canliAc, canliKip, canliKipi, canliHaber, canliCiz } from "./canli.js?v=8.81.0";
+import { tarifGetir, tarifBul } from "./mutfak.js?v=8.81.0";
+import { gecHaberEkle } from "./notify.js?v=8.81.0";
+import { registerKocHooks, isKocActive, kocDurum, canliOzet, kocPuan } from "./koc.js?v=8.81.0";
+import { odakYaz, odakBitti, siradakiSetler } from "./odak.js?v=8.81.0";
+import { kocDinlen } from "./spor.js?v=8.81.0";
+import { huyOku } from "./jarvis-huy.js?v=8.81.0";
 
 const KAYIT = "arslanlife_mutfak";
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -15,8 +15,8 @@ const sureYaz = (ms) => { const sn = Math.max(0, Math.ceil(ms / 1000)); return `
 
 // ---- ses ----
 let ctx = null;
-function zilHazirla() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch {} }
-function zil() {
+export function zilHazirla() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch {} }
+export function zil() {
   if (!ctx) return;
   [0, 0.25, 0.5, 1, 1.25, 1.5].forEach(t => {
     const o = ctx.createOscillator(), g = ctx.createGain(), b = ctx.currentTime + t;
@@ -28,7 +28,7 @@ function zil() {
     o.stop(b + 0.21);
   });
 }
-function oku(metin) {
+export function oku(metin) {
   if (canliHaber(metin) || !("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(metin);
   u.lang = "tr-TR";
@@ -45,6 +45,7 @@ export function mutfakEller(kaynak = "", id = "") {
   if (kaynak) {
     const y = tarifBul(kaynak, id);
     if (!y) return;
+    window.kokuSal?.(y.ad);
     if (!y.adimlar.length) {
       showToast("Tarifi yazıyorum, hazır olunca tekrar dokun.");
       tarifGetir(kaynak, id)?.then(() => { if (tarifBul(kaynak, id)?.adimlar.length) showToast("📖 Tarif hazır, 👩‍🍳 Pişirelim'e dokun."); });
@@ -106,6 +107,7 @@ ${m.adimlar.map((a, i) => `${i + 1}) ${a}`).join("\n")}
 - Her seferinde yalnız bir adım söyle, sonra sus ve bekle. "Tamam", "geç", "sonraki", "oldu" derse tarif_adim ile ilerle ve yeni adımı söyle. "Tekrar", "kaç gramdı" derse cevapla.
 - Adımda süre varsa sayaç kurmayı öner; kişi süre söylerse hemen sayac aracını çağır.
 - Eksik malzeme derse evde bulunabilecek bir yerine geçen söyle. Bitince "eline sağlık" de ve yedikleri zaman öğüne yazabileceğini hatırlat.
+- "Tuzlu oldu", "dibi tuttu" gibi bir kaza söylerse önce ocağı kısmasını, sonra iki kısa cümleyle ne yapacağını söyle. Yağ alev aldıysa su dökmemesini, kapakla kapatmasını söyle.
 - Et, tavuk, balık ve yumurtada tam pişmeyi hatırlat; kesin olmayan süre uydurma.`,
   araclar: [
     { name: "tarif_adim", description: "Tarifte ilerler ya da geri döner, yeni adımı verir.", parameters: { type: "OBJECT", properties: { git: { type: "STRING", description: "sonraki, onceki ya da adım numarası" } }, required: ["git"] } },
@@ -132,7 +134,7 @@ ${m.adimlar.map((a, i) => `${i + 1}) ${a}`).join("\n")}
       <div class="kk-dugmeler">${sureler(m.adimlar[m.i]).map(d => `<button class="kk-d" onclick="mutfakSayac(${d})">⏱️ ${d} dk kur</button>`).join("")}</div>
       ${m.sayaclar.map(s => `<div class="el-sayac"><span>${escapeHtml(s.ad)}</span><b data-sayac="${s.id}">${sureYaz(s.bitis - Date.now())}</b><button class="kk-d" title="Sayacı sil" onclick="mutfakSayacSil(${s.id})">✕</button></div>`).join("")}
       <div class="el-git"><button class="kk-d" ${m.i ? "" : "disabled"} onclick="mutfakAdim(${m.i - 1})">‹ Geri</button><button class="kk-d dolu" onclick="${son ? "mutfakBitir()" : `mutfakAdim(${m.i + 1})`}">${son ? "Bitti, afiyet olsun" : "Sonraki ›"}</button></div>
-      <details><summary>Malzemeler</summary>${m.malzeme.map(x => `<div>${escapeHtml(x)}</div>`).join("")}</details>`;
+      <button class="kk-d tam" onclick="canliKapat();kkPanel('kurtar')">Bir şey ters gitti</button><details><summary>Malzemeler</summary>${m.malzeme.map(x => `<div>${escapeHtml(x)}</div>`).join("")}</details>`;
   }
 });
 

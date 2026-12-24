@@ -1,16 +1,18 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.76.0";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit } from "./liste.js?v=8.76.0";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.76.0";
-import { getSmartHomeAlerts } from "./ev.js?v=8.76.0";
-import { kedi } from "./ev-cizim.js?v=8.76.0";
-import { panelEkle } from "./panel.js?v=8.76.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.76.0";
-import { eseHaber } from "./notify.js?v=8.76.0";
-import { showToast } from "./ui.js?v=8.76.0";
-import { miknatisKapi } from "./miknatis.js?v=8.76.0";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.76.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit } from "./liste.js?v=8.81.0";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.81.0";
+import { getSmartHomeAlerts } from "./ev.js?v=8.81.0";
+import { kedi } from "./ev-cizim.js?v=8.81.0";
+import { panelEkle } from "./panel.js?v=8.81.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.81.0";
+import { eseHaber } from "./notify.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { miknatisKapi } from "./miknatis.js?v=8.81.0";
+import { kapiResmi } from "./ev-nese.js?v=8.81.0";
+import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=8.81.0";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.81.0";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };
@@ -65,9 +67,10 @@ export function buzdolabiHtml({ tum, ozel, ozelAcik, ozelSayi }) {
   const gorunen = tum ? l : l.slice(0, 4), n = bitenler().length, tek = gorunen.length % 2 === 1;
   const uyari = uyariOku().map((a, i) => ({ a, i })).filter(({ a }) => uyariGunu(a) <= b), ev = getSmartHomeAlerts(), son = gunEkle(b, 7);
   const sonrasi = uyariOku().filter(a => uyariGunu(a) > son).length + getPendingTasks().filter(t => t.date > son).length;
-  return `<section class="bd"><div class="bd-kapi ust"><div class="bd-bas"><b>Önümüzdeki 7 gün</b><button type="button" class="bd-sonra" onclick="kkPanel('dolapsonra')">Sonrası${sonrasi ? ` (${sonrasi})` : ""} ›</button></div><div class="bd-tahta">${yediGun().map(sutun).join("")}</div></div>
-    <div class="bd-kapi alt"><div class="bd-bas"><h2 class="bd-harf" aria-label="Bugün">${[..."BUGÜN"].map(h => `<span aria-hidden="true">${h}</span>`).join("")}</h2><button type="button" class="bd-d" onclick="openTasksFromHome()">Liste</button></div>
-    ${gorunen.length ? `<div class="bd-notlar">${gorunen.map(not).join("")}${tek ? `<div class="bd-bosluk">${bitenDugme(n)}${luna(96)}</div>` : ""}</div>` : `<div class="bd-kapibos"><p class="bd-el">${n ? "Bugünün notları bitti!" : "Bugün için not yok."}</p>${bitenDugme(n)}${luna(112)}</div>`}
+  const tema = kapiTema(), resim = gorunen.length ? "" : kapiResmi();
+  return `<section class="bd ${tema ? `t-${tema}` : ""}"><div class="bd-kapi ust">${kapiUst(tema)}<div class="bd-bas"><b>Önümüzdeki 7 gün</b><button type="button" class="bd-sonra" onclick="kkPanel('dolapsonra')">Sonrası${sonrasi ? ` (${sonrasi})` : ""} ›</button></div><div class="bd-tahta">${yediGun().map(sutun).join("")}</div></div>
+    <div class="bd-kapi alt"><div class="bd-bas"><h2 class="bd-harf" aria-label="Bugün">${[..."BUGÜN"].map(h => `<span aria-hidden="true">${h}</span>`).join("")}</h2>${kapiMiknatis(tema)}<button type="button" class="bd-d" onclick="openTasksFromHome()">Liste</button></div>
+    ${gorunen.length ? `<div class="bd-notlar">${gorunen.map(not).join("")}${tek ? `<div class="bd-bosluk">${bitenDugme(n)}${luna(96)}</div>` : ""}</div>` : `<div class="bd-kapibos"><p class="bd-el">${n ? "Bugünün notları bitti!" : "Bugün için not yok."}</p>${bitenDugme(n)}${resim ? `<div class="bd-resim" role="button" aria-label="Kapı resmini aç" onclick="kkPanel('kapiresim')">${resim}</div>` : luna(112)}<button type="button" class="bd-ciz" onclick="kkPanel('kapiresim')">🖍️ ${resim ? "Resme ekle" : "Bu haftanın resmini çiz"}</button></div>`}
     ${ev.map(a => `<div class="bd-serit"><button type="button" class="bd-kut" title="Tamamla" aria-label="Tamamla: ${escapeHtml(a.title)}" onclick="completeSmartHomeTask('${escapeHtml(a.actionTaskKey)}', '${escapeHtml(a.deviceKey)}', '${escapeHtml(a.title.replace(/['\\]/g, " "))}')"><i></i></button><span class="${a.urgent ? "acil" : ""}" onclick="openApp('akilliev')">${a.icon} ${escapeHtml(a.title)}</span></div>`).join("")}
     ${(tum ? uyari : uyari.slice(0, 3)).map(({ a, i }) => `<div class="bd-serit" role="button" onclick="uyariyaGit(${i})"><span class="${a.urgent ? "acil" : ""}">${a.icon} ${escapeHtml(a.title || "")}</span><em>${escapeHtml(a.badge || "")} ›</em></div>`).join("")}
     ${miknatisKapi()}

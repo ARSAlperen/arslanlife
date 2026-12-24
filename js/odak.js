@@ -1,9 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.76.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.76.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.76.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.81.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.81.0";
+import { kirmaNotu } from "./gelisim.js?v=8.81.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.81.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -97,6 +98,7 @@ function hareketHtml(sess, h, ikili) {
             <div ${ikili ? `class="tek-satir"` : ""} style="font-size:13px;margin-top:4px;">🎯 ${escapeHtml(ex.repsTarget)} tekrar <span class="muted">${ikili ? (gecen ? `• Geçen ${gecen}` : "") : `• ${rirText()}`}</span></div>
             ${gecen && !ikili ? `<div class="muted" style="font-size:12px;margin-top:2px;">Geçen (${formatShortDate(last.date)}): ${gecen}</div>` : ""}
             ${ex.setsNote ? `<div class="muted ${ikili ? "tek-satir" : ""}" style="font-size:12px;margin-top:2px;">${escapeHtml(ex.setsNote)}</div>` : ""}
+            ${kirmaNotu(ex.name) ? `<div style="font-size:12px;margin-top:3px;color:#fcd34d;">${escapeHtml(kirmaNotu(ex.name).not)}</div>` : ""}
           </div>
           <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄${ikili ? "" : " Değiştir"}</button>
         </div>
@@ -125,6 +127,7 @@ export function renderOdakHtml(sess) {
         <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
           ${superset ? "" : `<button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},0)">+ Set</button>
           ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},0)">− Set</button>` : ""}`}
+          <button class="btn btn-xs btn-ghost" onclick="doluAlet()">Alet dolu</button>
           <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki${superset ? "" : " hareket"} ›</button>
           ${tur.filter(h => !(isBodyweight(h.ex.name) && !getTaslak(sess, h).kg)).map(h => `<button class="btn btn-xs btn-ghost" onclick="odakAdimAc(${h.iIdx})">⚙️ ${superset ? escapeHtml(h.ex.code) + " " : ""}±${kgStep(getTaslak(sess, h).kg, h.ex.name)} kg</button>`).join("")}
           ${superset ? `<span class="muted" style="font-size:12px;">⚡ Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}

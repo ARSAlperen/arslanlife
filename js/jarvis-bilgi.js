@@ -1,33 +1,35 @@
 // JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
 // Gemini'ye ham sağlık ve para kaydı değil, özet gider.
-import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.76.0";
-import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.76.0";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.76.0";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.76.0";
-import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.76.0";
-import { getYemekPlani } from "./mutfak.js?v=8.76.0";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.76.0";
-import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=8.76.0";
-import { getPendingTasks } from "./liste.js?v=8.76.0";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.76.0";
-import { getForecastForDate } from "./hava.js?v=8.76.0";
-import { getPlantAlerts } from "./bitki.js?v=8.76.0";
-import { getExpiringMedicineAlerts } from "./ilac.js?v=8.76.0";
-import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.76.0";
-import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.76.0";
-import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.76.0";
-import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.76.0";
-import { randevular, randevuSozu } from "./randevu.js?v=8.76.0";
-import { akisSozu } from "./gun-akisi.js?v=8.76.0";
-import { okuduklari } from "./akis-ilgi.js?v=8.76.0";
-import { deneyDurumu } from "./dedektif.js?v=8.76.0";
-import { maceraBu, maceraSeri } from "./macera.js?v=8.76.0";
-import { bobSiradaki } from "./ustabob.js?v=8.76.0";
-import { ozelKapali } from "./security.js?v=8.76.0";
-import { hediyeOzeti } from "./hediye.js?v=8.76.0";
-import { takimBilgisi } from "./mac.js?v=8.76.0";
-import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.76.0";
-import { EKRANLAR } from "./jarvis-is.js?v=8.76.0";
+import { eczaSozu } from "./ecza.js?v=8.81.0";
+import { kurtarSozu } from "./kurtarma.js?v=8.81.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.81.0";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.81.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=8.81.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.81.0";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.81.0";
+import { getYemekPlani } from "./mutfak.js?v=8.81.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.81.0";
+import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=8.81.0";
+import { getPendingTasks } from "./liste.js?v=8.81.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.81.0";
+import { getForecastForDate } from "./hava.js?v=8.81.0";
+import { getPlantAlerts } from "./bitki.js?v=8.81.0";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=8.81.0";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.81.0";
+import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.81.0";
+import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.81.0";
+import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.81.0";
+import { randevular, randevuSozu } from "./randevu.js?v=8.81.0";
+import { akisSozu } from "./gun-akisi.js?v=8.81.0";
+import { okuduklari } from "./akis-ilgi.js?v=8.81.0";
+import { deneyDurumu } from "./dedektif.js?v=8.81.0";
+import { maceraBu, maceraSeri } from "./macera.js?v=8.81.0";
+import { bobSiradaki } from "./ustabob.js?v=8.81.0";
+import { ozelKapali } from "./security.js?v=8.81.0";
+import { hediyeOzeti } from "./hediye.js?v=8.81.0";
+import { takimBilgisi } from "./mac.js?v=8.81.0";
+import { surprizOzeti, kararGecmisi } from "./jarvis-huy.js?v=8.81.0";
+import { EKRANLAR } from "./jarvis-is.js?v=8.81.0";
 
 const KILITLI = "(kilitli, içeriğini bilmiyorsun; kişi Bana Özel'in kilidini açınca görürsün)";
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -105,12 +107,16 @@ const BOLUM = {
   }
 };
 
-export async function jarvisBilgi(soru = "") {
-  const satirlar = await Promise.all(Object.entries(BOLUM).map(async ([ad, oku]) => {
+// İkisi birden dinlerken yalnız kişinin kendine ait bölümler okunmaz: sürpriz, hediye, özel görev, beden, takvim, kararlar.
+const KISISEL = /^(VÜCUT|UYKU|GİZLİ|HEDİYE|SÜREN|ÖNCEKİ KARAR|ALIŞKANLIK|HEDEFLER|GÖZLENEN|İPHONE|EŞİNE|JARVIS BUGÜN|HATIRLATMA|ÖZEL)/;
+export async function jarvisBilgi(soru = "", { ortak = false } = {}) {
+  const satirlar = await Promise.all(Object.entries(BOLUM).filter(([ad]) => !ortak || !KISISEL.test(ad)).map(async ([ad, oku]) => {
     try { const v = await oku(); return v ? `${ad}: ${v}` : ""; } catch (e) { console.warn("JARVIS bilgi:", ad, e); return ""; }
   }));
   if (/gündem|haber|akış|dünyada|ülkede/i.test(soru)) try { satirlar.push(`GÜNDEM: ${await gundem()}`); } catch {}
   if (/oku(?:du|muş|r)|haber|akış|neydi|hatırl|yazı/i.test(soru)) try { const o = okuduklari(soru); if (o) satirlar.push(`AKIŞ'TA OKUDUKLARI (sorarsa bul, tarihini ve bağlantısını söyle): ${o}`); } catch (e) { console.warn("JARVIS okuma arşivi:", e); }
+  try { const k = kurtarSozu(soru); if (k) satirlar.push(`MUTFAK KAZASI (kişi yemeği kurtarmak istiyor, cevabı buradan ver): ${k}`); } catch (e) { console.warn("JARVIS mutfak:", e); }
+  try { const e = eczaSozu(soru); if (e) satirlar.push(`EVDEKİ İLAÇ DOLABI (kişi şikâyetini söyledi): ${e}`); } catch (e) { console.warn("JARVIS ecza:", e); }
   try { const k = kisiOzeti(soru); if (k) satirlar.push(`TANIDIKLAR: ${k}`); } catch (e) { console.warn("JARVIS kişiler:", e); }
   try {
     const j = state.jarvis || {}, m = await Promise.race([takimBilgisi([soru, ...(j.notlar || []).map(n => n.metin), j.portre, ...(j.messages || []).filter(x => x.role === "user").slice(-20).reverse().map(x => x.text), ...(j.sohbetler || []).slice(0, 8).map(x => x.ozet)]), new Promise(t => setTimeout(t, 3500))]);

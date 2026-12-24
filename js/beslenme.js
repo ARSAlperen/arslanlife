@@ -1,14 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.76.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.76.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.76.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.76.0";
-import { logOlay } from "./olaylar.js?v=8.76.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.81.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.81.0";
+import { logOlay } from "./olaylar.js?v=8.81.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.76.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.76.0";
-import { tabakHtml } from "./tabak.js?v=8.76.0";
-import { mutfakHtml } from "./mutfak.js?v=8.76.0";
+} from "./mikro.js?v=8.81.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.81.0";
+import { tabakHtml } from "./tabak.js?v=8.81.0";
+import { mutfakHtml } from "./mutfak.js?v=8.81.0";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=8.81.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -516,7 +517,7 @@ export function kutuyaKoy(to, iso, meal) {
 export function eseGonder(id, oran = 1) {
   const m = (getDayNutrition(nutritionDate).day.meals || []).find(x => x.id === id);
   if (!m) return;
-  const { id: _i, unitBase: _u, qty, unit, mikro, note, ...kalan } = m;
+  const { id: _i, unitBase: _u, lokma: _l, qty, unit, mikro, note, ...kalan } = m;
   const meal = {
     ...kalan,
     ...Object.fromEntries(["kcal", "protein", "carbs", "fat"].map(k => [k, Math.round((Number(m[k]) || 0) * oran)])),
@@ -604,6 +605,9 @@ export function handleMealPhotoSelect(e) {
   };
   reader.readAsDataURL(file);
 }
+
+export const ogunFotosu = () => ({ b64: pendingMealImageBase64, mime: pendingMealImageMime, metin: mealDraftText.trim(), iso: nutritionDate });
+export const ogunTazele = () => onAfterNutritionChange();
 
 export function clearMealPhoto() {
   pendingMealImageBase64 = null;
@@ -738,6 +742,7 @@ const COUNT_ALL_RE = new RegExp(MEAL_COUNTABLE_RE.source, "giu");
 const cokluOgun = (ad) => /[,;+&]|\sve\s|\sile\s/i.test(ad) || (ad.match(COUNT_ALL_RE) || []).length > 1;
 
 function detectMealPortion(m) {
+  if (m.lokma) return null;
   if (!m) return null;
   let qty = Number(m.qty);
   let unit = typeof m.unit === "string" ? m.unit.trim() : "";
@@ -817,6 +822,7 @@ export function saveMealEdit(id) {
     if (m.mikro && eskiKcal > 0 && m.kcal > 0) m.mikro = mikroCarp(m.mikro, m.kcal / eskiKcal);
     if (Number(m.qty) > 0) m.unitBase = birimDeger(m, m.qty);
   }
+  if (m.lokma) { delete m.lokma; m.source = "manual"; }
   duzenlenen = null;
   saveLocal();
   pushPersonalToCloud();
@@ -844,6 +850,7 @@ export async function recalcMeal(id) {
   if (m && yeni) {
     ["mikro", "mikroK", "icerik", "qty", "unit", "unitBase", "note"].forEach(k => delete m[k]);
     Object.assign(m, yeni, { id, time: m.time });
+    if (m.lokma) { delete m.lokma; m.source = "manual"; }
     duzenlenen = null;
     saveLocal();
     pushPersonalToCloud();
@@ -1183,7 +1190,7 @@ function miaHtml(hafif) {
 }
 
 export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
-  return `
+  return `${ogunZekaHtml()}
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
         <div style="font-weight:700;">🍽️ Ne yedin?</div>
@@ -1204,9 +1211,11 @@ export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
           🖼️ Galeri
           <input id="mealPhotoInput" type="file" accept="image/*" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
         </label>
-        <button class="btn btn-sm btn-purple" style="flex:1;" onclick="analyzeAndAddMeal()" ${mealAiBusy ? "disabled" : ""}>${mealAiBusy ? "⏳ Hesaplanıyor..." : "✨ Hesapla & Ekle"}</button>
+        <button class="btn btn-sm btn-purple" style="flex:1 1 130px;white-space:nowrap;" onclick="analyzeAndAddMeal()" ${mealAiBusy ? "disabled" : ""}>${mealAiBusy ? "⏳ Hesaplanıyor..." : "✨ Hesapla & Ekle"}</button>
       </div>
+      ${ikiTabakHtml(Boolean(pendingMealImageBase64))}
       <div id="mealAiStatus">${mealAiStatusHtml}</div>
+      ${isirikHtml()}
       <div style="margin-top:10px;text-align:right;">
         <button class="btn btn-xs btn-ghost" onclick="toggleManualMealBox()">+ Manuel Makro Gir</button>
       </div>

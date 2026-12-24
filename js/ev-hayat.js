@@ -1,17 +1,18 @@
 // Evin yaşayan yanı: özel günler, kim gerçekte ne yapıyor, Ra'nın çaldığı iş, Luna'nın getirdiği not, küsme ve iki telefonda kutlama.
 // Çizim js/ev-cizim.js, sahne ve söz js/yasayan-ev.js içindedir; burada yalnız kararlar ve paneller durur.
 // shared.kutlama [{ id: "<profil>-<tür>", updatedAt, tarih, kim, tur }], shared.gunDurum içinde yer ve yerAn (js/birlestir.js yazar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.76.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.76.0";
-import { showToast } from "./ui.js?v=8.76.0";
-import { panelEkle } from "./panel.js?v=8.76.0";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.76.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.76.0";
-import { canliKipi } from "./canli.js?v=8.76.0";
-import { sahneAcik } from "./sahne.js?v=8.76.0";
-import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.76.0";
-import { sesHtml } from "./sesnot.js?v=8.76.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.76.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { panelEkle } from "./panel.js?v=8.81.0";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.81.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.81.0";
+import { canliKipi } from "./canli.js?v=8.81.0";
+import { sahneAcik } from "./sahne.js?v=8.81.0";
+import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.81.0";
+import { sesHtml } from "./sesnot.js?v=8.81.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.81.0";
+import { uykudaMi } from "./ev-nese.js?v=8.81.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -48,11 +49,12 @@ export function simdikiYer() {
   if (state.spor.activeSession && Date.now() - (state.spor.activeSession.startedAt || 0) < 4 * SAAT) return "spor";
   if (canliKipi() === "mutfak") return "mutfak";
   if (sahneAcik()) return "salon";
-  if (Date.now() - Number(state.spor.sleep?.bedMarkAt || 0) < 11 * SAAT) return "yatak";
+  if (Date.now() - Number(state.spor.sleep?.bedMarkAt || 0) < 11 * SAAT || uykudaMi(ben())) return "yatak";
   return "";
 }
 const SURE = { spor: 3, mutfak: 2, salon: 3, yatak: 11 };
 export function esinYeri() {
+  if (uykudaMi(partnerProfileId())) return "yatak";
   const d = canli(state.shared.gunDurum).find(x => x.id === partnerProfileId());
   return d?.yer && Date.now() - Number(d.yerAn || 0) < (SURE[d.yer] || 2) * SAAT ? d.yer : "";
 }
@@ -61,14 +63,15 @@ export function esinYeri() {
 const CALINTI = "arslanlife_calinti";
 const gunFark = (iso) => Math.round((Date.parse(`${todayISO()}T12:00:00`) - Date.parse(`${iso}T12:00:00`)) / 86400000);
 const agirlik = (t) => (Number(t.ertele) || 0) + Math.max(0, gunFark(t.date));
-export function calinti() {
-  if (oku(CALINTI).gun === todayISO()) return null;
-  return getPendingTasks().filter(t => !t.isVirtualRoutine && !t.routineId && t.date <= todayISO() && (!t.assignee || t.assignee === "İkimiz" || t.assignee === profileDisplayName()) && !SURPRIZ_SOZ.test(t.text || "") && agirlik(t) >= 3).sort((a, b) => agirlik(b) - agirlik(a) || a.id - b.id)[0] || null;
+// En az n kez ertelenen ya da n gündür bekleyen kendi işlerin, en ağırı önce (kedi mahkemesi de buradan alır).
+export function bekleyenIsler(n) {
+  return getPendingTasks().filter(t => !t.isVirtualRoutine && !t.routineId && t.date <= todayISO() && (!t.assignee || t.assignee === "İkimiz" || t.assignee === profileDisplayName()) && !SURPRIZ_SOZ.test(t.text || "") && agirlik(t) >= n).sort((a, b) => agirlik(b) - agirlik(a) || a.id - b.id);
 }
+export const calinti = () => (oku(CALINTI).gun === todayISO() ? null : bekleyenIsler(3)[0] || null);
 panelEkle("calinti", () => {
   const t = calinti();
   return { ad: "🐾 Ra bir iş getirdi", ic: t ? `<p class="eh-soz">“Bu iş günlerdir yerde sürünüyordu. Ben aldım. Ne yapıyoruz?”</p><div class="kk-kart eh-not">${escapeHtml(t.text)}</div>
-    <div class="eh-dugme"><button class="kk-d dolu" onclick="calintiYap('bugun')">💪 Bugün yapacağım</button><button class="kk-d" onclick="calintiYap('bitti')">✓ Yaptım bile</button><button class="kk-d" onclick="calintiYap('es')">🤝 ${escapeHtml(es())} yapsın</button><button class="kk-d" onclick="calintiYap('sil')">🗑️ Artık gerekmiyor</button></div>` : `<p class="eh-soz">“Bende bir şey yok. Patilerim boş.”</p>` };
+    <div class="eh-dugme"><button class="kk-d dolu" onclick="calintiYap('bugun')">💪 Bugün yapacağım</button><button class="kk-d" onclick="calintiYap('bitti')">✓ Yaptım bile</button><button class="kk-d" onclick="calintiYap('es')">🤝 ${escapeHtml(es())} yapsın</button><button class="kk-d" onclick="calintiYap('sil')">🗑️ Artık gerekmiyor</button></div>${window.davaVar?.() ? `<button class="kk-d tam" onclick="kkPanel('mahkeme')">⚖️ Mahkemeye taşı</button>` : ""}` : `<p class="eh-soz">“Bende bir şey yok. Patilerim boş.”</p>` };
 });
 export function calintiYap(ne) {
   const t = calinti(), x = t && (state.shared.gorev?.[t.date] || []).find(y => y.id === t.id);

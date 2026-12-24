@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.76.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.81.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.76.0 (24 Ara 07:42 — Klasik ana ekran kaldırıldı)";
+export const APP_VERSION = "8.81.0 (24 Ara 09:11 — Ev, kediler ve buzdolabı kapısı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
