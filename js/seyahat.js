@@ -1,12 +1,12 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.85.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.85.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.85.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.85.0";
-import { fileToBase64Resized } from "./ev.js?v=8.85.0";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.85.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.85.0";
+} from "./state.js?v=8.86.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.86.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.86.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.86.0";
+import { fileToBase64Resized } from "./ev.js?v=8.86.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.86.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.86.0";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
@@ -650,6 +650,7 @@ export function renderSeyahat() {
     ${kutu("otel", "🏨", oteller.length ? `${oteller.length} otel` : "Otel yok", oteller[0]?.title || "Dokun, ekle")}
     ${kutu("valiz", "🧳", pack.length ? `${pack.length - eksik.length} / ${pack.length} hazır` : "Valiz boş", eksik.length ? `${eksik[0].text} eksik` : pack.length ? "Hepsi tamam" : "Listeyi başlat")}
     ${kutu("rota", "🗓️", itin.length ? `${new Set(itin.map(x => x.day || 1)).size} günlük plan` : "Plan yok", oGun.length ? `${gunNo}. gün ${oGun.length} durak` : itin.length ? "Dokun, bak" : "Gün gün yaz")}
+    <button class="gk-kutu gk-genis" onclick="muzeAc()"><span>🖼️</span><b>Müze rehberi</b><small>Ne görmeli, neden, neye dikkat etmeli</small></button>
   </div>`;
 
   if (bolum === "ucus" || bolum === "otel") {

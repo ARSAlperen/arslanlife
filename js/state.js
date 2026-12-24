@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.85.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.86.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.85.0 (24 Ara 18:07 — Konu orucu, yarım okunan, mırıldan bul, DJ'e tarif, karakter ağacı, kahramanla konuşma)";
+export const APP_VERSION = "8.86.0 (24 Ara 22:14 — Müze rehberi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

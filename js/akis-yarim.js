@@ -1,9 +1,9 @@
 // Yarım okunan: haberin metnini paragraflara böler, en son hangi paragrafta kalındığını saklar, açınca oradan devam ettirir.
 // state.akis.yarim = [{ id, p, n, ts, kart }] kişiseldir, en çok altı kayıt, on dört gün. Kartın kısa kopyası da saklanır: haber akıştan düşse de açılır.
-import { state, saveLocal, escapeHtml as e } from "./state.js?v=8.85.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.85.0";
-import { akisAlan } from "./akis-sayi.js?v=8.85.0";
-import { kartKonuMu } from "./suzgec.js?v=8.85.0";
+import { state, saveLocal, escapeHtml as e } from "./state.js?v=8.86.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.86.0";
+import { akisAlan } from "./akis-sayi.js?v=8.86.0";
+import { kartKonuMu } from "./suzgec.js?v=8.86.0";
 
 const OMUR = 14 * 86400000, EN_COK = 6;
 export function yarimlar() {

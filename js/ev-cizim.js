@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=8.85.0";
-import { KEDI_POZ } from "./kedi-poz.js?v=8.85.0";
+import { escapeHtml } from "./state.js?v=8.86.0";
+import { KEDI_POZ } from "./kedi-poz.js?v=8.86.0";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.85.0`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=8.86.0`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 // ---- havaya göre kedi giyimi: "atki", "cizme", "gozluk" ya da "" (js/yasayan-ev.js seçer). Çapa, göz katmanının ortasıdır. ----
 let giyim = "";
