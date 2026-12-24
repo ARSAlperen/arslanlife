@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.77.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.78.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.77.0 (24 Ara 08:29 — İlaç araması ve dolabı, tahlil düz dille)";
+export const APP_VERSION = "8.78.0 (24 Ara 08:35 — Tek ısırık, akşam ve acıkma önerisi, iki kişilik tabak, ortak mutfak)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

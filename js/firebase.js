@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.77.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.77.0";
+} from "./state.js?v=8.78.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.78.0";
 
 let db = null;
 let authUid = "";
@@ -291,7 +291,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala", "ikiAsci"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);

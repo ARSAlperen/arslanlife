@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.77.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.77.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.77.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.77.0";
-import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.77.0";
-import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=8.77.0";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.77.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.78.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.78.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.78.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.78.0";
+import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=8.78.0";
+import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=8.78.0";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=8.78.0";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -370,6 +370,7 @@ function yemekDetay(y, kaynak) {
     ${y.tarif ? `<ol style="margin:8px 0 0;padding-left:18px;">${y.tarif.map(t => `<li style="margin-bottom:3px;">${escapeHtml(t)}</li>`).join("")}</ol>` : ""}
     <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
       <button class="btn btn-xs btn-cyan" onclick="mutfakEller('${kaynak}','${y.id}')" ${busy ? "disabled" : ""}>👩‍🍳 Pişirelim</button>
+      <button class="btn btn-xs btn-ghost" onclick="ikiAsciAc('${kaynak}','${y.id}')" ${busy ? "disabled" : ""}>👫 İki telefonda</button>
       ${gun <= todayISO() && !y.yendi?.[b] ? `<button class="btn btn-xs btn-green" onclick="yemekYendi('${kaynak}','${y.id}','ikimiz')">👫 İkimiz de yedik</button>
       <button class="btn btn-xs btn-ghost" onclick="yemekYendi('${kaynak}','${y.id}','ben')">Yalnız ben</button>` : ""}
       ${y.tarif ? "" : `<button class="btn btn-xs btn-purple" onclick="tarifGetir('${kaynak}','${y.id}')" ${busy ? "disabled" : ""}>📖 Tarif</button>`}
@@ -450,7 +451,7 @@ function menuHtml() {
 const tarifler = () => (state.shared.tarifler || []).filter(t => t && !t.deleted);
 const tarifHtml = () => tarifler().map(t => `<details style="margin-top:8px;"><summary><b>${escapeHtml(t.ad)}</b>${t.porsiyon ? ` <span class="muted">${t.porsiyon} kişilik</span>` : ""}</summary>
   <ul style="padding-left:18px;margin:8px 0;">${t.malzeme.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>${t.yapilis.length ? `<ol style="padding-left:18px;margin:8px 0;line-height:1.5;">${t.yapilis.map(y => `<li>${escapeHtml(y)}</li>`).join("")}</ol>` : ""}
-  <div style="display:flex;gap:6px;flex-wrap:wrap;">${t.yapilis.length ? `<button class="btn btn-xs btn-cyan" onclick="mutfakEller('defter','${t.id}')">👩‍🍳 Pişirelim</button>` : ""}<button class="btn btn-xs btn-cyan" onclick="tarifListeye(${t.id})">🛒 Malzemeleri listeye ekle</button>${t.link ? `<a class="btn btn-xs btn-ghost" target="_blank" rel="noopener" href="${escapeHtml(t.link)}">Kaynağı aç</a>` : ""}<button class="btn btn-xs btn-ghost" title="Sil" onclick="tarifSil(${t.id})">🗑️</button></div></details>`).join("");
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">${t.yapilis.length ? `<button class="btn btn-xs btn-cyan" onclick="mutfakEller('defter','${t.id}')">👩‍🍳 Pişirelim</button><button class="btn btn-xs btn-ghost" onclick="ikiAsciAc('defter','${t.id}')">👫 İki telefonda</button>` : ""}<button class="btn btn-xs btn-cyan" onclick="tarifListeye(${t.id})">🛒 Malzemeleri listeye ekle</button>${t.link ? `<a class="btn btn-xs btn-ghost" target="_blank" rel="noopener" href="${escapeHtml(t.link)}">Kaynağı aç</a>` : ""}<button class="btn btn-xs btn-ghost" title="Sil" onclick="tarifSil(${t.id})">🗑️</button></div></details>`).join("");
 export function tarifListeye(id) {
   const t = tarifler().find(x => x.id === id), n = t ? alisveriseEkle(t.malzeme.map(text => ({ text }))) : 0;
   saveLocal();
@@ -473,5 +474,6 @@ export function mutfakHtml() {
     <div style="display:flex;gap:6px;">${dugme("plan", "📅 Yemek planı")}${dugme("dolap", "🧊 Dolap")}${dugme("menu", "📖 Menü")}${tarifler().length ? dugme("tarif", "📒 Tarifler") : ""}</div>
     ${panel ? `<div style="margin-top:10px;">${panel === "plan" ? planHtml() : (panel === "dolap" ? dolapHtml() : panel === "tarif" ? tarifHtml() : menuHtml())}</div>`
     : `${bugun.length ? `<div style="margin-top:6px;">${bugun.map(o => yemekSatir(o, "plan")).join("")}</div>` : ""}${durumHtml("*")}`}
+    ${window.ocakHtml?.() || ""}
   </div>`;
 }

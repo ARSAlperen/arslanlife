@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.77.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.77.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.77.0";
-import { showToast } from "./ui.js?v=8.77.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.78.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.78.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.78.0";
+import { showToast } from "./ui.js?v=8.78.0";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -242,9 +242,20 @@ export function besinBul(metin) {
   return bulunan;
 }
 
+// "üç zeytin, bir dilim peynir, çikolata": miktarı yazılmayan ufak şey bir lokma sayılır. Tanınmayan parça ayrıca döner.
+export function lokmaTahmin(metin) {
+  const bilinmeyen = [], liste = String(metin || "").split(/[,;+\n]|\sve\s|\sile\s/i).map(x => x.trim()).filter(Boolean).flatMap(parca => {
+    const l = besinBul(parca), sayili = /\d/.test(parca) || katla(parca).split(/[^a-z]+/).some(w => SAYILAR[w]);
+    if (!l.length) bilinmeyen.push(parca);
+    return sayili ? l : l.map(x => ({ ...x, gram: x.b.adet || Math.min(20, x.b.por / 3) }));
+  });
+  return { ...(liste.length ? topla(liste) : { kcal: 0, protein: 0, carbs: 0, fat: 0 }), bilinmeyen };
+}
 export function yerelTahmin(metin) {
   const liste = besinBul(metin);
-  if (!liste.length) return null;
+  return liste.length ? topla(liste) : null;
+}
+function topla(liste) {
   const top = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   const mikro = Object.fromEntries(ANAHTAR.map(k => [k, 0]));
   liste.forEach(({ b, gram }) => {

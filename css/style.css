@@ -1284,8 +1284,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.77.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.77.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=8.78.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=8.78.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2614,3 +2614,51 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .tl-satir.ic em { color: #6ee7b7; }
 .tl-satir.alt em, .tl-satir.ust em { color: #fcd34d; }
 .tl-satir p { margin: 3px 0 0; color: #cbd5e1; font-size: 13px; line-height: 1.45; }
+.oz-kart p { margin: 5px 0 4px; color: #cbd5e1; font-size: 13.5px; line-height: 1.45; }
+.oz-satir { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.oz-satir > div { flex: 1; min-width: 0; }
+.oz-satir b { font-size: 14px; line-height: 1.3; }
+.oz-satir small, .oz-kart > small, .oz-iki > small, .oz-isirik > small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.oz-satir .btn { min-height: 38px; }
+.oz-link { min-height: 36px; padding: 0; border: 0; background: none; color: #93c5fd; font: inherit; font-size: 12.5px; }
+.oz-isirik { margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.oz-isirik > b { font-size: 14px; }
+.oz-cip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.oz-cip button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, 0.09); color: #e2e8f0; font: inherit; font-size: 13px; }
+.oz-iki { margin-top: 10px; padding: 11px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); font-size: 13.5px; }
+.oz-art { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 19px; }
+.oz-dugme { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.oz-tam { width: 100%; min-height: 44px; margin-top: 8px; justify-content: center; }
+.ob-kapi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px; }
+.ob-kapi button { min-height: 72px; padding: 9px; border: 0; border-radius: 13px; background: rgba(251, 146, 60, 0.14); color: #fff; font: inherit; text-align: left; }
+.ob-kapi b, .ob-kapi small { display: block; }
+.ob-kapi b { font-size: 13px; line-height: 1.2; }
+.ob-kapi small { margin-top: 3px; color: #fed7aa; font-size: 11.5px; line-height: 1.25; }
+.ob-yazi { margin: 8px 0 12px; color: #cbd5e1; font-size: 14.5px; line-height: 1.45; }
+.ob-iki { display: flex; gap: 8px; margin-top: 14px; }
+.ob-iki .kk-d { flex: 1; min-height: 48px; white-space: normal; }
+.ob-rol { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; font-weight: 700; color: #fdba74; }
+.ob-rol em { color: var(--muted); font-style: normal; font-weight: 400; }
+.ob-cizgi { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ob-cizgi i { display: block; height: 100%; background: #fb923c; transition: width 0.4s; }
+.ob-dk { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.ob-es { margin-top: 16px; padding: 11px 13px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.ob-es b, .ob-es span { display: block; }
+.ob-es b { color: var(--muted); font-size: 12px; font-weight: 600; }
+.ob-es span { margin-top: 2px; font-size: 15px; line-height: 1.35; }
+.ob-hepsi { margin-top: 12px; font-size: 13.5px; }
+.ob-hepsi div { padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); line-height: 1.4; }
+.ob-hepsi div.bitti { opacity: 0.5; text-decoration: line-through; }
+.ob-hepsi span { display: inline-block; width: 52px; color: #fdba74; font-size: 12px; }
+.ob-saat { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: 14px; }
+.ob-saat input { width: 130px; margin: 0; }
+.ob-simdi { margin-top: 10px; padding: 13px 14px; border-radius: 15px; background: #c2410c; color: #fff; }
+.ob-simdi small, .ob-simdi b { display: block; }
+.ob-simdi small { color: #ffedd5; font-size: 13px; }
+.ob-simdi b { margin: 3px 0 10px; font-size: 20px; line-height: 1.25; }
+.ob-simdi .kk-d { min-height: 46px; padding: 0 20px; background: #fff; color: #7c2d12; font-size: 15px; }
+.ob-an { min-width: 44px; font-variant-numeric: tabular-nums; font-weight: 700; color: #fdba74 !important; }
+.ob-kurtar { margin-top: 14px; padding: 14px; border-radius: 15px; background: rgba(251, 146, 60, 0.15); }
+.ob-kurtar > b { font-size: 18px; }
+.ob-kurtar ol { margin: 9px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.ob-kurtar li { margin-bottom: 7px; }
