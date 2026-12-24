@@ -74,6 +74,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 |---|---|---|---|
 | 8.77.0 | 24 Ara 2026 | Claude | İlaç dolabı: şikâyetle arama (`js/ecza.js`, yalnız evdeki kutular, doz yok, antibiyotik önerilmez), raflı dolap, seyahat kesesi, aynı etken madde. Tahlil: düz dille açıklama, doktora üç soru (sayılar gönderilmez) |
 | 8.78.0 | 24 Ara 2026 | Claude | Beslenme (`js/ogun-zeka.js`): tek ısırık kaydı, akşam önerisi (hafif düzende yok), acıkma saati, tek fotoğraftan iki porsiyon. Mutfak (`js/ocakbasi.js`): iki telefonda aşçı ve yamak (`shared.ikiAsci`), geriye doğru sofra saati, kurtarma hattı |
+| 8.79.0 | 24 Ara 2026 | Claude | Spor (`js/gelisim.js`): dağ rotası, ayın kartı, sıradaki rekor, takılma yolları (`coach.kirma`), güçlü günün sırrı, eski ve yeni sen, paslanan kaslar, rekor duvarı ve şarkısı (`history[].sarki`), 15 dakikalık kısa gün, dolu alet |
 | 8.76.0 | 24 Ara 2026 | Claude | Klasik ana ekran kaldırıldı (`#klasikEv`, odak süzgeci, ortak eşleşme penceresi); tek ana ekran `js/anaekran.js` |
 | 8.75.0 | 24 Ara 2026 | Claude | Eşe not yazıyla ya da sesle, hemen ya da seçilen saatte (`js/eseyaz.js`); haber türü seçimi; bildirimden tam o kayda; ana ekranda "Arabaya dön" |
 | 8.74.0 | 24 Ara 2026 | Claude | Son incelemenin 32 hatası; yedi yeni parça: `js/miknatis.js`, `js/bardak.js`, `js/terazi.js`, `js/tabak.js`, `js/tombala.js`, `js/pansiyon.js`, `js/pencere.js` |

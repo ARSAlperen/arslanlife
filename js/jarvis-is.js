@@ -1,38 +1,38 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.78.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.78.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.78.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.78.0";
-import { yerelTahmin } from "./mikro.js?v=8.78.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.78.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.78.0";
-import { filmAra } from "./film.js?v=8.78.0";
-import { addOrMergeBook } from "./kitap.js?v=8.78.0";
-import { geocodeNominatim } from "./mekan.js?v=8.78.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.78.0";
-import { logOlay } from "./olaylar.js?v=8.78.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.78.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.78.0";
-import { internetteAra } from "./internet.js?v=8.78.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.78.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.79.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.79.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.79.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.79.0";
+import { yerelTahmin } from "./mikro.js?v=8.79.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.79.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.79.0";
+import { filmAra } from "./film.js?v=8.79.0";
+import { addOrMergeBook } from "./kitap.js?v=8.79.0";
+import { geocodeNominatim } from "./mekan.js?v=8.79.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.79.0";
+import { logOlay } from "./olaylar.js?v=8.79.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.79.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.79.0";
+import { internetteAra } from "./internet.js?v=8.79.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.79.0";
 
-import { pushSil } from "./bildirim.js?v=8.78.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.78.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.78.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.78.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.78.0";
-import { aksamAc } from "./aksam.js?v=8.78.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.78.0";
-import { ozelKapali } from "./security.js?v=8.78.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.78.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.78.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.78.0";
-import { fisiltiAl } from "./fisilti.js?v=8.78.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.78.0";
-import { sahneUret } from "./sahne.js?v=8.78.0";
-import { planOlustur } from "./mutfak.js?v=8.78.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.78.0";
+import { pushSil } from "./bildirim.js?v=8.79.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.79.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.79.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.79.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.79.0";
+import { aksamAc } from "./aksam.js?v=8.79.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.79.0";
+import { ozelKapali } from "./security.js?v=8.79.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.79.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.79.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.79.0";
+import { fisiltiAl } from "./fisilti.js?v=8.79.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.79.0";
+import { sahneUret } from "./sahne.js?v=8.79.0";
+import { planOlustur } from "./mutfak.js?v=8.79.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.79.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -309,12 +309,12 @@ export const ISLER = {
     const tur = HAREKET[sade(a.tur)] || hata("Hangi spor olduğunu anlayamadım"), gun = tarihOku(a.tarih), dk = Math.min(600, Math.round(sayi(a.dakika))), id = yeniId();
     return { metin: `🏋️ ${HAREKET_AD[tur]}${dk ? ` ${dk} dk` : ""} kaydedildi (${gunSozu(gun)})`, geri: [diziEkle("spor/history", { id, date: gun, type: tur, title: `${HAREKET_AD[tur]}${dk ? ` (${dk} dk)` : ""}`, blocks: [], ...(dk ? { durationMin: dk } : {}) })] };
   } },
-  antrenman_baslat: { tarif: `{"is":"antrenman_baslat"}  (günün programını açar)`, yap() {
+  antrenman_baslat: { tarif: `{"is":"antrenman_baslat","kisa":false}  (günün programını açar; "keyfim yok, yorgunum ama gideceğim" derse kisa:true, 15 dakikalık üç hareket)`, yap(a) {
     const p = state.spor.activeSession;
     ekranAc("spor");
     if (p) return { metin: `🏋️ Süren antrenman açıldı: ${p.title}` };
     if (state.config.profile === "zeynep") return { metin: "🤸 Bugünün hareketleri açıldı" };
-    startWorkoutSession("G");
+    startWorkoutSession("G", a?.kisa === true);
     return { metin: `🏋️ Başladı: ${state.spor.activeSession?.title || "Günün programı"}` };
   } },
   uyku_kaydet: { tarif: `{"is":"uyku_kaydet","saat":7.5,"tarih":"YYYY-MM-DD"}`, yap(a) {

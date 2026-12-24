@@ -1,35 +1,36 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.78.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.78.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.79.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.79.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.78.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.78.0";
+} from "./hareket.js?v=8.79.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.79.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.78.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.78.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.78.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.78.0";
-import { logOlay } from "./olaylar.js?v=8.78.0";
+} from "./state.js?v=8.79.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.79.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.79.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.79.0";
+import { logOlay } from "./olaylar.js?v=8.79.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.78.0";
+} from "./antrenor.js?v=8.79.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.78.0";
+} from "./koc.js?v=8.79.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.78.0";
+} from "./program.js?v=8.79.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.78.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.78.0";
-import { teraziHtml } from "./terazi.js?v=8.78.0";
-import { vucutUstHtml } from "./vucut.js?v=8.78.0";
+} from "./beslenme.js?v=8.79.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.79.0";
+import { teraziHtml } from "./terazi.js?v=8.79.0";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=8.79.0";
+import { vucutUstHtml } from "./vucut.js?v=8.79.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -2124,7 +2125,7 @@ export function setSporTab(tab) {
   renderSpor();
 }
 
-export function startWorkoutSession(type) {
+export function startWorkoutSession(type, kisa = false) {
   if (state.spor.activeSession) {
     if (!confirm("Devam eden bir antrenman var. Onu iptal edip yenisini başlatmak istiyor musun?")) return;
   }
@@ -2135,6 +2136,8 @@ export function startWorkoutSession(type) {
     const p = getGunProgrami();
     ({ blocks, dusuk } = p);
     title = `Bugün • ${p.title}`;
+    // "Keyfim yok" günü de salon günü sayılır: haftalık seri bozulmaz.
+    if (kisa) { blocks = kisaProgram(blocks); title = "Kısa gün • üç hareket"; }
   }
   if (WORKOUT_TEMPLATES[type]) {
     title = WORKOUT_META[type]?.title || `Üst Vücut ${type}`;
@@ -2466,7 +2469,8 @@ function renderMuscleMapCard() {
   return `
       <div class="card">
         <div style="font-weight:700;">🗺️ Kas Haritası</div>
-        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Son 7 günde bölge başına set ve önerilen aralık</div>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Uzun süre çalışmayan bölge paslanır. Altta son 7 günün setleri ve önerilen aralık.</div>
+        ${pasHtml()}
         ${getMuscleMap().map(m => `
           <div style="display:grid;grid-template-columns:76px 1fr 88px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px;">
             <span style="text-transform:capitalize;">${m.muscle}</span>
@@ -2579,7 +2583,7 @@ export function finishWorkoutSession() {
   const volumeKg = calcSessionVolume(sess.blocks);
   state.spor.history.unshift({
     id: sess.id, date: sess.date || todayISO(), type: sess.type,
-    title: sess.title, durationMin: mins, volumeKg, prs, blocks: sess.blocks, ...(sess.hafif ? { hafif: true } : {})
+    title: sess.title, durationMin: mins, volumeKg, prs, blocks: sess.blocks, ...(prs.length && gununSarkisi(todayISO()) ? { sarki: gununSarkisi(todayISO()) } : {}), ...(sess.hafif ? { hafif: true } : {})
   });
   state.spor.activeSession = null;
   stopTimer();
@@ -2950,6 +2954,7 @@ function renderSporInner(box) {
           ${plan.blocks.map(b => `<div class="list-item" style="font-size:13px;"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
         </details>
         <button class="btn ${plan.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('G')">▶ ${plan.rest ? "Yine de başla" : "Antrenmana Başla"}</button>
+        ${plan.blocks.length ? `<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="startWorkoutSession('G', true)">Bugün keyfim yok, 15 dakikalık üç hareket</button>` : ""}
         <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="antrenmanMuzigi()">🎵 Bu antrenmana liste kur</button>
         <details style="margin-top:8px;">
           <summary class="muted" style="cursor:pointer;font-size:12px;">Sabit program veya serbest</summary>
@@ -3094,18 +3099,12 @@ function renderSporInner(box) {
       ? records[selectedAnalyticsEx].history.map(x => ({ date: x.date, val: x.est1RM }))
       : [];
 
-    const prList = exNames.slice(0, 8).map(n => `
-      <div class="list-item">
-        <span style="font-size:13px;">${escapeHtml(n)}</span>
-        <span class="badge amber">🏆 1RM: ${records[n].best1RM} kg</span>
-      </div>`).join("");
-
     const weights = getUnifiedWeights();
     const weightPts = weights.map(w => ({ date: w.date, val: w.kg }));
     const meas = state.spor.measurements || [];
 
     const repRecords = Object.values(getRepRecords());
-    box.innerHTML = subBar + renderHedefCard() + renderHaftaRaporuCard(0) + renderMuscleMapCard() + `
+    box.innerHTML = subBar + gelisimHtml(getWeeklyStats().goalTotal) + renderHedefCard() + renderHaftaRaporuCard(0) + renderMuscleMapCard() + `
       <div class="card">
         <div class="row">
           <div style="font-weight:700;">🔥 12 Haftalık Aktivite Isı Haritası</div>
@@ -3127,6 +3126,7 @@ function renderSporInner(box) {
             ${exNames.map(n => `<option value="${escapeHtml(n)}" ${n === selectedAnalyticsEx ? 'selected' : ''}>${escapeHtml(n)} (PR: ${records[n].best1RM} kg)</option>`).join("")}
           </select>
           ${renderSvgLineChart(exPoints, "#8b5cf6", "kg")}
+          <div class="gl gl-eski"><b class="gl-bas">Eski sen, yeni sen</b>${eskiHtml(selectedAnalyticsEx)}</div>
         ` : `<div class="muted">1RM grafiği için ağırlık antrenmanı tamamlayıp geçmişe kaydet.</div>`}
       </div>
 
@@ -3135,11 +3135,7 @@ function renderSporInner(box) {
         ${renderSvgLineChart(volPoints, "#10b981", "kg")}
       </div>
 
-      ${exNames.length ? `
-      <div class="card">
-        <div style="font-weight:700;margin-bottom:6px;">🏆 Kişisel Rekorlar (Tahmini 1RM)</div>
-        ${prList}
-      </div>` : ""}
+      ${rekorDuvari()}
       ${repRecords.length ? `
       <div class="card">
         <div style="font-weight:700;margin-bottom:6px;">🤸 Vücut Ağırlığı Rekorları</div>

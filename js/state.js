@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.78.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.79.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.78.0 (24 Ara 08:35 — Tek ısırık, akşam ve acıkma önerisi, iki kişilik tabak, ortak mutfak)";
+export const APP_VERSION = "8.79.0 (24 Ara 08:43 — Dağ rotası, ayın kartı, sıradaki rekor, kısa gün, dolu alet)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

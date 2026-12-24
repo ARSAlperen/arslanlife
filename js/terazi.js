@@ -1,6 +1,6 @@
 // Ne kaldırdın? Antrenmanın toplam kilosu gerçek şeylerle tartılır. Ağırlıklar yaklaşık, yaygın değerlerdir (kg).
-import { state, escapeHtml } from "./state.js?v=8.78.0";
-import { panelEkle } from "./panel.js?v=8.78.0";
+import { state, escapeHtml } from "./state.js?v=8.79.0";
+import { panelEkle } from "./panel.js?v=8.79.0";
 
 const tr = (n) => Math.round(Number(n) || 0).toLocaleString("tr-TR");
 // ad: tek, cok: sayıyla birlikte (Türkçede ek almaz); h: kefedeki yüksekliği
@@ -10,7 +10,7 @@ const SEY = [
 ];
 const SAYI = ["", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz"];
 // Sıradaki basamaklar: tek başına söylenince akılda kalan ağırlıklar.
-const BASAMAK = [[100, "yeni doğmuş bir fil"], [200, "bir motosiklet"], [500, "bir at"], [1300, "bir otomobil"], [2300, "bir gergedan"], [2900, "bir minibüs"], [4000, "bir Asya fili"], [5000, "bir Afrika fili"], [6500, "yüklü bir kamyonet"], [8000, "bir T. rex"], [10000, "iki Afrika fili"], [12000, "bir belediye otobüsü"], [15000, "dolu bir çöp kamyonu"], [20000, "beş Asya fili"], [41000, "boş bir yolcu uçağı"], [80000, "iki yolcu uçağı"]];
+const BASAMAK = [[100, "dolu bir buzdolabı"], [200, "bir motosiklet"], [500, "bir at"], [1300, "bir otomobil"], [2300, "bir gergedan"], [2900, "bir minibüs"], [4000, "bir Asya fili"], [5000, "bir Afrika fili"], [6500, "yüklü bir kamyonet"], [8000, "bir T. rex"], [10000, "iki Afrika fili"], [12000, "bir belediye otobüsü"], [15000, "dolu bir çöp kamyonu"], [20000, "beş Asya fili"], [41000, "boş bir yolcu uçağı"], [80000, "iki yolcu uçağı"]];
 
 // En büyük uyan şey, sonra kalanı dolduran bir ikinci: "bir minibüs ve iki at".
 export function karsilik(kg) {
