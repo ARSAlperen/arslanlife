@@ -1,12 +1,15 @@
 // Akış'ın ekranları: dergi kapağı, deste, sohbet, tavşan deliği, merak haritası. Kaydırmalı okuma (sinema) akis.js içindedir.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.81.0";
-import { kedi } from "./ev-cizim.js?v=8.81.0";
-import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=8.81.0";
-import * as S from "./akis-sayi.js?v=8.81.0";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=8.85.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.85.0";
+import { kedi } from "./ev-cizim.js?v=8.85.0";
+import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=8.85.0";
+import { oructaKart } from "./akis-ilgi.js?v=8.85.0";
+import * as S from "./akis-sayi.js?v=8.85.0";
 
 // akis.js doldurur: kart(id), liste(), tat(kart, puan), gordum(id), sakla(id), sakliMi(id), paylas(id), detay(id), konu(metin), git(ekran), ciz(), eslesen()
 let api = {};
+// Oruçtaki konular hazır sayıdan da düşer; sayı bütünüyle o konudansa olduğu gibi kalır.
+const sayi = () => { const l = S.sayiKartlari(), t = l.filter(c => !oructaKart(c)); return t.length ? t : l; };
 export const dergiHook = (o) => { api = o; };
 const es = () => profileDisplayName(partnerProfileId());
 const ben = () => state.config?.profile || "alperen";
@@ -36,11 +39,11 @@ export function dinle(metinler, lang = "tr-TR") {
   showToast("🔊 Okuyorum. Durdurmak için Dinle'ye yeniden dokun.");
 }
 export function sesKes() { if (okunuyor) { okunuyor = false; speechSynthesis.cancel(); } }
-export const akisSayiDinle = () => dinle([`${S.sayiAdi(S.sayiOku()?.id)}.`, ...S.sayiKartlari().map(c => `${c.title}. ${c.summary} ${c.bizeNe || ""}`), S.sofra()?.soru && `Sofra konusu. ${S.sofra().soru}`]);
+export const akisSayiDinle = () => dinle([`${S.sayiAdi(S.sayiOku()?.id)}.`, ...sayi().map(c => `${c.title}. ${c.summary} ${c.bizeNe || ""}`), S.sofra()?.soru && `Sofra konusu. ${S.sofra().soru}`]);
 
 // ---- dergi kapağı ----
 export function dergiCiz() {
-  const s = S.sayiOku(), l = S.sayiKartlari(), bekle = S.hazirlaniyorMu();
+  const s = S.sayiOku(), l = sayi(), bekle = S.hazirlaniyorMu();
   if (!l.length) return `<div class="ak-dergi"><div class="ak-secim"><button onclick="akisSec('ilk')">Akış</button><button class="acik">Dergi</button></div><header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi()}</h1></header><p class="ak-bos">${navigator.onLine ? "Haberler geliyor." : "İnternet yok. Bağlanınca sayı hazırlanır."}</p><button class="ak-satirdugme" onclick="loadAkisFeed(true)">Yeniden dene</button></div>`;
   const [k, ...tum] = l, kalan = tum.filter(c => c.id !== s.tuhaf?.kart.id), sf = S.sofra(), b = S.balon(api.liste()), bk = b && S.kartHazirla(b.kart), gelen = api.eslesen(), dv = S.devamlar();
   const n = 1 + kalan.length + (s.tuhaf ? 1 : 0);
@@ -90,7 +93,7 @@ export function akisDevam(id) { const t = S.devamOkundu(id), p = t?.parca.at(-1)
 let deste = null;
 export function desteAc() {
   // Türler sırayla dağıtılır; aynı türden on iki kart zevk öğretmez.
-  const s = new Set(S.sayiKartlari().map(c => c.id)), tur = {}, l = [];
+  const s = new Set(sayi().map(c => c.id)), tur = {}, l = [];
   api.liste().filter(c => !c._sharedMeta && !s.has(c.id)).forEach(c => (tur[c.category] ||= []).push(c));
   for (let i = 0; i < 12; i++) Object.values(tur).forEach(t => { if (t[i] && l.length < 12) l.push(t[i]); });
   deste = { l, i: 0, art: {}, az: {}, sakla: 0, arka: false };
@@ -154,7 +157,7 @@ export function desteKur() {
 // ---- sohbet ----
 let sohbet = null;
 function sohbetBasla() {
-  const l = S.sayiKartlari(), s = new Date().getHours();
+  const l = sayi(), s = new Date().getHours();
   sohbet = { l, i: -1, m: [{ k: "j", t: `${s < 5 || s >= 18 ? "İyi akşamlar" : s < 12 ? "Günaydın" : "İyi günler"}. Bugün ${api.liste().length} kart var, sana ${l.length} tanesi yeter.` }], mesgul: false };
   sohbetIleri();
 }

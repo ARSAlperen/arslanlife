@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=8.81.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.81.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
-import { showToast, sadeYazi } from "./ui.js?v=8.81.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.85.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.85.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.85.0";
+import { showToast, sadeYazi } from "./ui.js?v=8.85.0";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -11,7 +11,7 @@ export function registerBitkiHooks({ onChange } = {}) {
   onPlantChangeCb = onChange || null;
 }
 
-function triggerRender() {
+export function triggerRender() {
   if (onPlantChangeCb) onPlantChangeCb();
 }
 
@@ -19,7 +19,7 @@ export function activePlants() {
   return (state.shared.plants || []).filter(p => p && !p.deleted);
 }
 
-function daysSince(iso) {
+export function daysSince(iso) {
   if (!iso) return 999;
   const t = new Date(iso + "T00:00:00").getTime();
   if (isNaN(t)) return 999;
@@ -40,6 +40,34 @@ function getWeatherWaterFactor() {
     }
   } catch {}
   return { factor, note };
+}
+
+// Sulamaya kaç gün kaldı? Takvim yalnız "toprağına bak" der; son söz parmak testinindir.
+// p.toprak = { gun, hal: "kuru"|"nemli", bak: "nemliyse yeniden bakılacak gün" }. Sulanınca silinir.
+export function sulamaKalan(p, factor = getWeatherWaterFactor().factor) {
+  const t = p.toprak;
+  if (t && (!p.lastWatered || t.gun >= p.lastWatered)) return t.hal === "kuru" ? Math.min(0, -daysSince(t.gun)) : -daysSince(t.bak);
+  return Math.max(1, Math.round((p.waterDays || 7) * factor)) - daysSince(p.lastWatered);
+}
+const gunIleri = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// Bitkinin kendi arası testlerden öğrenilir: toprağı beklenenden erken kuruyorsa ara kısalır, geç kuruyorsa uzar.
+export function toprakTesti(id, hal) {
+  const p = activePlants().find(x => x.id === id);
+  if (!p) return;
+  const { factor } = getWeatherWaterFactor(), eski = { toprak: p.toprak || null, waterDays: p.waterDays, sulamaSor: p.sulamaSor };
+  if (hal === "nemli") p.toprak = { gun: todayISO(), hal, bak: gunIleri(Math.max(1, Math.round((p.waterDays || 7) * factor * 0.3))) };
+  else p.toprak = { gun: todayISO(), hal: "kuru", bak: "" };
+  const gecen = daysSince(p.lastWatered);
+  if (!p.sulamaSor && gecen > 0 && gecen < 60) {
+    const olcu = gecen / factor, simdi = p.waterDays || 7;
+    if (hal === "kuru" ? olcu < simdi : olcu >= simdi) p.waterDays = Math.max(1, Math.min(45, Math.round(simdi + (olcu + (hal === "kuru" ? 0 : 1) - simdi) * 0.5)));
+  }
+  p.sulamaSor = false;
+  p.updatedAt = Date.now();
+  pushSharedToCloud();
+  triggerRender();
+  const ara = p.waterDays !== eski.waterDays ? ` Arasını ${p.waterDays} güne çektim.` : "";
+  showToast(hal === "kuru" ? `${p.name} susamış, bugün sula.${ara}` : `Bugün su yok. ${daysSince(p.toprak.bak) === -1 ? "Yarın" : `${-daysSince(p.toprak.bak)} gün sonra`} yeniden bak.${ara}`, { undoLabel: "Geri al", duration: 6000, onUndo: () => { Object.assign(p, eski, { updatedAt: Date.now() }); pushSharedToCloud(); triggerRender(); } });
 }
 
 // Kediler için zehirli ve güvenli bilinen salon bitkileri (kaynak: ASPCA listesi). Listede yoksa bilmediğini söyler.
@@ -202,7 +230,7 @@ export async function handleLeafDoctorPhoto(plantId, event) {
     const b64 = await resizeImgB64(file, 1000);
     const prompt = `Bu fotoğraf "${plant.name}" (${plant.species || "ev bitkisi"}) bitkisine ait.
 Yaprak/toprak durumunu incele (sararma, kahverengi uç, solma, mantar, zararlı, fazla/az sulama, ışık eksikliği).
-Kısa, net Türkçe yanıt ver:
+İlk satıra yalnız "SORUN: evet" ya da "SORUN: hayır" yaz. Sonra kısa, net Türkçe yanıt ver:
 1) Durum / Olası Neden
 2) Hemen Yapılacak 3 Adım (madde madde)
 3) Toprak veya saksı değişimi gerekiyor mu?`;
@@ -212,8 +240,9 @@ Kısa, net Türkçe yanıt ver:
     ], false);
     plant.lastDiagnosis = {
       date: todayISO(),
-      text: (typeof res === "string" && res.trim()) ? res.trim() : "Analiz alınamadı."
+      text: (typeof res === "string" && res.trim()) ? res.replace(/^\W*SORUN\W+\p{L}+\W*/iu, "").trim() : "Analiz alınamadı."
     };
+    if (/^\W*SORUN\W+evet/i.test(String(res))) window.bitkiHasta?.(plant.id, b64);
     plant.updatedAt = Date.now();
     pushSharedToCloud();
     showToast(`🩺 ${plant.name} için Yaprak Doktoru raporu hazır!`, { type: "success" });
@@ -233,20 +262,21 @@ export function setPlantWatered(plantId, gun) {
   d.setDate(d.getDate() - once);
   p.lastWatered = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   p.sulamaSor = false;
+  p.toprak = null;
   p.updatedAt = Date.now();
   pushSharedToCloud();
   triggerRender();
 }
 
 export function waterAllPlants() {
-  const l = activePlants(), once = l.map(p => [p, p.lastWatered, p.sulamaSor]);
-  l.forEach(p => { p.lastWatered = todayISO(); p.sulamaSor = false; p.updatedAt = Date.now(); });
+  const l = activePlants(), once = l.map(p => [p, p.lastWatered, p.sulamaSor, p.toprak || null]);
+  l.forEach(p => { p.lastWatered = todayISO(); p.sulamaSor = false; p.toprak = null; p.updatedAt = Date.now(); });
   pushSharedToCloud();
   triggerRender();
   showToast(`💧 ${l.length} bitkinin hepsi sulandı.`, {
     type: "success",
     undo: () => {
-      once.forEach(([p, son, sor]) => { p.lastWatered = son; p.sulamaSor = sor; p.updatedAt = Date.now(); });
+      once.forEach(([p, son, sor, toprak]) => { p.lastWatered = son; p.sulamaSor = sor; p.toprak = toprak; p.updatedAt = Date.now(); });
       pushSharedToCloud();
       triggerRender();
     }
@@ -260,6 +290,7 @@ export function logPlantAction(plantId, action) {
   if (action === "water") {
     p.lastWatered = today;
     p.sulamaSor = false;
+    p.toprak = null;
     showToast(`💧 ${p.name} sulandı!`, { type: "success" });
   } else if (action === "repot") {
     p.lastRepot = today;
@@ -295,8 +326,7 @@ export function getPlantAlerts() {
   const { factor } = getWeatherWaterFactor();
   const alerts = [];
   activePlants().forEach(p => {
-    const effWater = Math.max(1, Math.round((p.waterDays || 7) * factor));
-    const rem = effWater - daysSince(p.lastWatered);
+    const rem = sulamaKalan(p, factor);
     if (rem <= 0) {
       const targetD = new Date();
       targetD.setHours(12, 0, 0, 0);
@@ -343,19 +373,19 @@ export function renderBitkiPanelHtml() {
         </div>
       ` : ""}
 
+      ${window.bitkiUst?.() || ""}
+
       ${plants.length > 1 ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="waterAllPlants()">💧 Hepsini suladım</button>` : ""}
 
       ${plants.length ? plants.map(p => {
         const kedi = kediDurumu(p);
-        const effWater = Math.max(1, Math.round((p.waterDays || 7) * wf.factor));
-        const waterElapsed = daysSince(p.lastWatered);
-        const waterRem = effWater - waterElapsed;
+        const waterRem = sulamaKalan(p, wf.factor), test = p.toprak && (!p.lastWatered || p.toprak.gun >= p.lastWatered) ? p.toprak.hal : "";
         const repotDays = (p.repotMonths || 12) * 30;
         const repotRem = repotDays - daysSince(p.lastRepot);
         const fertRem = (p.fertDays || 30) - daysSince(p.lastFert);
         const waterBadge = waterRem <= 0
-          ? `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(239,68,68,0.2);color:#fca5a5;">💧 ${waterRem === 0 ? "Bugün Sula!" : Math.abs(waterRem) + "g Gecikti!"}</span>`
-          : `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${waterRem} gün sonra</span>`;
+          ? `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(239,68,68,0.2);color:#fca5a5;">💧 ${test === "kuru" ? "Toprağı kuru, sula" : waterRem === 0 ? "Bugün toprağına bak" : `${Math.abs(waterRem)} gündür bakılmadı`}</span>`
+          : `<span class="pill" style="font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(16,185,129,0.16);color:#6ee7b7;">💧 ${test === "nemli" ? "Nemli, " : ""}${waterRem} gün sonra bak</span>`;
         const isBusy = plantBusyId === p.id;
         return `
           <div data-kayit="bitki-${p.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${waterRem <= 0 ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:10px;">
@@ -374,6 +404,7 @@ export function renderBitkiPanelHtml() {
             ${kedi === "zehirli" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:7px;">🐈 Kediler için zehirli. Luna ve Ra'nın yetişemeyeceği bir yerde dursun.</div>` : kedi === "guvenli" ? `<div style="font-size:11.5px;color:#6ee7b7;margin-bottom:7px;">🐈 Kediler için zararsız</div>` : ""}
             ${p.sulamaSor ? `<div style="font-size:12px;margin-bottom:5px;">En son ne zaman suladın?</div>
             <div class="chip-row" style="margin-bottom:7px;flex-wrap:wrap;">${[["Bugün", 0], ["2-3 gün önce", 3], ["Bir hafta önce", 7], ["Bilmiyorum", null]].map(([ad, g]) => `<button class="chip" onclick="setPlantWatered(${p.id},${g})">${ad}</button>`).join("")}</div>` : ""}
+            ${window.bitkiEk?.(p, waterRem, test) || ""}
             ${p.careTip ? `<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:7px;">💡 ${escapeHtml(p.careTip)}</div>` : ""}
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-xs btn-cyan" onclick="logPlantAction(${p.id},'water')">💧 Suladım</button>
@@ -383,6 +414,7 @@ export function renderBitkiPanelHtml() {
                 ${isBusy ? "⏳ İnceleniyor..." : "📸 Yaprak Doktoru"}
                 <input type="file" accept="image/*" capture="environment" style="display:none;" ${plantBusyId ? "disabled" : ""} onchange="handleLeafDoctorPhoto(${p.id}, event)" />
               </label>
+              ${p.hasta ? "" : `<button class="btn btn-xs btn-ghost" onclick="bitkiHasta(${p.id})">🩺 Hasta odası</button>`}
             </div>
             ${p.lastDiagnosis?.text ? `
               <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(139,92,246,0.10);border:1px solid rgba(139,92,246,0.28);font-size:12px;line-height:1.45;white-space:pre-wrap;">

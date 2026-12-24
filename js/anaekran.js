@@ -1,43 +1,44 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter.
-import { akisKutuSozu } from "./akis-dergi.js?v=8.81.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
-import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.81.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.81.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.81.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.81.0";
-import { bardakSatiri } from "./bardak.js?v=8.81.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.81.0";
-import { getWeeklyStats } from "./spor.js?v=8.81.0";
-import { getGunProgrami } from "./program.js?v=8.81.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.81.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.81.0";
-import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.81.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.81.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.81.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.81.0";
-import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.81.0";
-import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.81.0";
-import { maceraBu } from "./macera.js?v=8.81.0";
-import { yarimSoru } from "./jarvis-hal.js?v=8.81.0";
-import { bilgeYeni } from "./bilge.js?v=8.81.0";
-import { bugunKonusuldu } from "./canli.js?v=8.81.0";
-import { fisiltiVar } from "./fisilti.js?v=8.81.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.81.0";
-import { yasayanCiz } from "./yasayan-ev.js?v=8.81.0";
-import { sirOlgu } from "./ev-sir.js?v=8.81.0";
-import { yarimDurum, yeniSayi } from "./roman.js?v=8.81.0";
-import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.81.0";
-import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.81.0";
-import { yagis } from "./ev-cizim.js?v=8.81.0";
-import { araclar, parkOku } from "./arac.js?v=8.81.0";
-import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.81.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.81.0";
-import { sehirCiz } from "./sehir.js?v=8.81.0";
-import { kacakMi, kacakKutu, kacakHtml, neseOlgu } from "./kedi-oyun.js?v=8.81.0";
-import { isiklarKapali, uykudaMi, kokuVar, sepetDurumu } from "./ev-nese.js?v=8.81.0";
-import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.81.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.81.0";
+import { akisKutuSozu } from "./akis-dergi.js?v=8.85.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.85.0";
+import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.85.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.85.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.85.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.85.0";
+import { bardakSatiri } from "./bardak.js?v=8.85.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.85.0";
+import { getWeeklyStats } from "./spor.js?v=8.85.0";
+import { getGunProgrami } from "./program.js?v=8.85.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.85.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.85.0";
+import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.85.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.85.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.85.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.85.0";
+import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.85.0";
+import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.85.0";
+import { maceraBu } from "./macera.js?v=8.85.0";
+import { yarimSoru } from "./jarvis-hal.js?v=8.85.0";
+import { kuluckaHazir } from "./defter.js?v=8.85.0";
+import { bilgeYeni } from "./bilge.js?v=8.85.0";
+import { bugunKonusuldu } from "./canli.js?v=8.85.0";
+import { fisiltiVar } from "./fisilti.js?v=8.85.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.85.0";
+import { yasayanCiz } from "./yasayan-ev.js?v=8.85.0";
+import { sirOlgu } from "./ev-sir.js?v=8.85.0";
+import { yarimDurum, yeniSayi } from "./roman.js?v=8.85.0";
+import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.85.0";
+import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.85.0";
+import { yagis } from "./ev-cizim.js?v=8.85.0";
+import { araclar, parkOku } from "./arac.js?v=8.85.0";
+import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.85.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.85.0";
+import { sehirCiz } from "./sehir.js?v=8.85.0";
+import { kacakMi, kacakKutu, kacakHtml, neseOlgu } from "./kedi-oyun.js?v=8.85.0";
+import { isiklarKapali, uykudaMi, kokuVar, sepetDurumu } from "./ev-nese.js?v=8.85.0";
+import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.85.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.85.0";
 
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, ozelAcik = false, kime = 0, uyarilar = [];
 const el = (id) => document.getElementById(id);
@@ -81,6 +82,8 @@ function an() {
   // Dünden yarım kalan soru bir kez sorulur; dokunulunca ya da kapatılınca kaybolur.
   const y = m < 1260 ? yarimSoru() : null;
   if (y) return { soz: `Dün yarım kaldı: ${y.soru}`, d: "Devam edelim", i: "yarimDevam()", d2: "Kapandı o konu", i2: "yarimBitti()" };
+  const kf = m < 1260 ? guvenli(() => kuluckaHazir()[0], null) : null;
+  if (kf) return { soz: `Kuluçkadaki fikrin çatladı: “${kf.x.text.length > 60 ? `${kf.x.text.slice(0, 58)}…` : kf.x.text}” üç yönle geri geldi.`, d: "🐣 Bakalım", i: "kkPanel('defter')" };
   const { totals } = getDayNutrition(todayISO()), t = gunHedefi();
   if (m >= a.yat - 75 || m < 300) {
     const y = getPendingTasks().filter(x => x.date === gunEkle(todayISO(), 1) && benimMi(x)).length;
@@ -284,7 +287,7 @@ const guvenli = (f, y) => { try { return f(); } catch (e) { console.warn("Kutu:"
 export const kutuBilgi = (k) => (EK_KUTU[k] ? (([ikon, ad, a]) => ({ ikon, ad, a, b: "", p: k }))(guvenli(EK_KUTU[k], ["•", k, ""])) : KUTU[k] ? guvenli(KUTU[k], { ikon: "•", ad: k, a: "Aç", b: "" }) : (([ikon, ad, a]) => ({ ikon, ad, a, b: "", d: "Aç", i: `openApp('${k}')` }))(guvenli(KUCUK[k], ["•", k, ""])));
 function kutularHtml() {
   const gizli = new Set(state.config.hiddenModules || []), b = buyukKutu(), boy = boyutlar(), gorunur = (k) => !gizli.has(k) && (k !== "ps5" || isPs5EnabledForProfile());
-  const buyuk = [b, ...Object.keys(KUTU).filter(k => k !== b && !boy.kucul.includes(k)), ...boy.buyu].filter(gorunur), kucuk = [...Object.keys(KUTU).filter(k => k !== b && boy.kucul.includes(k)), ...Object.keys(KUCUK).filter(k => !boy.buyu.includes(k)), ...Object.keys(EK_KUTU)].filter(gorunur);
+  const buyuk = [b, ...Object.keys(KUTU).filter(k => k !== b && !boy.kucul.includes(k)), ...boy.buyu].filter(gorunur), kucuk = [...Object.keys(KUTU).filter(k => k !== b && boy.kucul.includes(k)), ...Object.keys(KUCUK).filter(k => !boy.buyu.includes(k)), ...Object.keys(EK_KUTU).sort((x, y) => (y === "cuzdan") - (x === "cuzdan"))].filter(gorunur);
   const kacak = guvenli(() => kacakKutu([...buyuk, ...kucuk], havaDurumu().simsek), ""), ra = (k) => (k === kacak ? kacakHtml() : "");
   const git = (k, x) => (x.p ? `kkPanel('${x.p}')` : `openApp('${k}')`);
   return `<div class="kk-izgara">${buyuk.map(k => { const x = kutuBilgi(k); return `<div class="kk-kutu ${k === b ? "genis" : ""}" data-kutu="${k}" ${x.renk ? `style="background:${x.renk}55;"` : ""} onclick="${git(k, x)}"><small>${x.ikon} ${x.ad}</small><b>${escapeHtml(x.a)}</b><small class="muted">${escapeHtml(x.b)}</small>${x.d ? `<button class="kk-d" onclick="event.stopPropagation();${x.i}">${x.d}</button>` : ""}${ra(k)}</div>`; }).join("")}</div>
@@ -341,7 +344,7 @@ export function kkPanel(ad) {
   kutuKullan(ad);
   panelCiz();
 }
-export function kkPanelKapat() { panel = ""; panelCiz(); govdeCiz(); }
+export function kkPanelKapat() { if (panel === "miril") window.mirilSus?.(); panel = ""; panelCiz(); govdeCiz(); }
 export function kkTam(ad) { kkPanelKapat(); window.openApp(ad); if (ad === "liste") window.setListMode("alisveris"); }
 registerOgunPaneli(() => { if (panel !== "beslenme") return false; panelCiz(); return true; });
 

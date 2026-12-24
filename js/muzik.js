@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.81.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.81.0";
-import { eseHaber } from "./notify.js?v=8.81.0";
-import { getGunProgrami } from "./program.js?v=8.81.0";
-import { getHareketProgrami } from "./hareket.js?v=8.81.0";
-import { getProfileGoal } from "./beslenme.js?v=8.81.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.81.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.81.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.81.0";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.81.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.85.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.85.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.85.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.85.0";
+import { eseHaber } from "./notify.js?v=8.85.0";
+import { getGunProgrami } from "./program.js?v=8.85.0";
+import { getHareketProgrami } from "./hareket.js?v=8.85.0";
+import { getProfileGoal } from "./beslenme.js?v=8.85.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.85.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.85.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.85.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.85.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -1141,6 +1141,23 @@ function getStyleDirective(style) {
 - Enerjisi yüksek, sevilen güçlü hitler ve akıcı eşlik edilebilir parçalar seç; yine de her sanatçıdan en fazla 1 şarkı olsun.`;
 }
 
+// JARVIS'e anlatılan tarifle liste: ekrandaki süzgeçler karışmasın diye kurulurken kenara konur, bitince geri gelir.
+export async function djListe(tarif, { adet = 12, dil = "", sakla = false } = {}) {
+  if (musicLoading) return { hata: "DJ zaten bir liste kuruyor" };
+  const eski = [selectedMood, selectedStyle, selectedLang, selectedEra, selectedArc, selectedCount, selectedHours], once = state.music.lastRecs;
+  const n = Math.round(Number(adet)) || 12;
+  selectedMood = "Anlattığın"; selectedEra = "Karışık"; selectedArc = "Akıcı"; selectedStyle = "Popüler"; selectedLang = LANGS.includes(dil) ? dil : "Karışık";
+  if (n > 15) { selectedHours = Math.min(6, Math.max(1, Math.round(n / 17))); } else { selectedHours = 0; selectedCount = Math.max(8, n); }
+  try {
+    await generateMusicRecommendations(String(tarif).slice(0, 700));
+    if (state.music.lastRecs === once || musicError) return { hata: musicError || "Liste kurulamadı" };
+    if (sakla) saveCurrentPlaylist();
+    return { ad: state.music.lastPlaylistTitle, sayi: state.music.lastRecs.length };
+  } finally {
+    [selectedMood, selectedStyle, selectedLang, selectedEra, selectedArc, selectedCount, selectedHours] = eski;
+    renderMuzik();
+  }
+}
 export async function generateMusicRecommendations(customScenario = "") {
   if (!state.config.geminiKey) {
     musicError = "AI Müzik önerisi için Ayarlar'dan Gemini API anahtarını ekle.";
@@ -2048,6 +2065,7 @@ function muzikCiz(box) {
     box.innerHTML = `
       ${hazirHtml()}
       ${musicError ? `<div class="card" style="color:#fda4af;font-size:12.5px;">⚠️ ${escapeHtml(musicError)}</div>` : ""}
+      <button class="mr-ac" onclick="mirilAc()"><b>🎶 Aklına takılan şarkı mı var?</b><span>Sözünü ya da havasını anlat, üç aday çalayım</span></button>
       <details class="card" ${window.__muzikModAcik ? "open" : ""} ontoggle="window.__muzikModAcik = this.open">
         <summary style="font-weight:700;font-size:14px;cursor:pointer;">🎧 Başka bir şey mi istersin?</summary>
         <div style="height:10px;"></div>

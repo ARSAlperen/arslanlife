@@ -1,10 +1,11 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.81.0";
-import { turAdi } from "./akis-dergi.js?v=8.81.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.81.0";
-import { gecmisOku } from "./akis-sayi.js?v=8.81.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.81.0";
+import { escapeHtml as e } from "./state.js?v=8.85.0";
+import { turAdi } from "./akis-dergi.js?v=8.85.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.85.0";
+import { gecmisOku } from "./akis-sayi.js?v=8.85.0";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=8.85.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.85.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -45,7 +46,7 @@ function sayfaHtml(ad, i, l, c, { sozluk, ipucu, durum, aiVar }) {
     ${cizgi}<div onclick="event.stopPropagation();openAkisDetail('${c.id}')"><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}</div>
     ${ipucu && l.length > 1 ? `<p class="ai-ipucu">Yana kaydır, haberin devamı orada.</p>` : ""}</div></section>`;
   const bas = { devam: "Devamı", gecmis: "Nasıl başladı?", kaynak: "Kim ne yazdı?" }[ad];
-  const ic = ad === "devam" ? `<p class="ai-metin"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.deep || c.summary, c.glossary)}</p>${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
+  const ic = ad === "devam" ? `${metinHtml(c, sozluk)}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
     : ad === "gecmis" ? `<div data-ai-gecmis="${c.id}">${gecmisHtml(c, durum)}</div>`
     : `${c.parcalar.map(x => `<div class="ai-parca"><b>${x.url ? `<a href="${e(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${e(x.source)}</a>` : e(x.source)}</b><p>${e(x.title)}</p></div>`).join("")}${c.fark ? `<div class="ai-parca"><b>Ayrıştıkları yer</b><p>${e(c.fark)}</p></div>` : ""}`;
   return `<section class="ai-sayfa" data-ai-ad="${ad}"><div class="ai-yazi">${cizgi}<small>${bas}</small><h4>${e(c.title)}</h4><div class="ai-kay">${ic}</div></div></section>`;
@@ -72,7 +73,7 @@ function kartHtml(c, idx, o) {
   const l = yanSayfalar(c, o.aiVar), g = c.image ? e(c.image) : "", yukle = idx < 3 ? "eager" : "lazy";
   return `<article class="ai-kart" data-akis-card-id="${c.id}" data-akis-index="${idx}" onclick="handleAkisCardTap('${c.id}', event)" style="background:${(o.meta[c.category] || o.meta.ilginc).grad}">
     ${g ? `<img class="akis-bg-img${o.gece ? " akis-night-img" : ""}" src="${g}" alt="" referrerpolicy="no-referrer" loading="${yukle}" onerror="this.style.display='none';repairAkisCardImage('${c.id}')" /><div class="ai-renk"><img src="${g}" alt="" referrerpolicy="no-referrer" loading="${yukle}" onerror="this.style.display='none'" /></div>` : ""}
-    <div class="ai-perde"></div>
+    <div class="ai-perde"></div>${o.yarim && !idx ? yarimSatir() : ""}
     <div class="ai-yan" onscroll="akisYan(this)">${l.map((ad, i) => sayfaHtml(ad, i, l, c, { ...o, durum: o.gecmisDurum[c.id] })).join("")}</div>
     ${isler(c, o)}
   </article>`;
@@ -80,6 +81,7 @@ function kartHtml(c, idx, o) {
 
 export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure }) {
   let ipucu = false;
+  const yarim = activeFilter === "ozel" && !activeCustomTopic;
   try { ipucu = !localStorage.getItem(YAN_IPUCU); } catch {}
   const o = { saklanan: new Set(a.saved.map(x => x.id)), begenilen: new Set(a.likedIds), gece, meta, aiVar, sozluk, gecmisDurum }, kazanc = kazancSozu();
   const diger = !["ozel", "haberler"].includes(activeFilter) ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
@@ -93,8 +95,8 @@ export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activ
       ${activeCustomTopic ? "" : sekme(secili(diger), `setAkisFilter('${diger}')`, ad(diger))}
       ${sekme(false, "akisSec('dergi')", "Dergi")}
     </nav><button class="ai-dil" onclick="akisDil()" aria-label="${dil() === "en" ? "Türkçe oku" : "İngilizce oku"}"><b>${dil() === "en" ? "EN" : "TR"}</b></button><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}</header>
-    <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kartHtml(c, i, { ...o, ipucu: ipucu && i < 3 })).join("")}
-      <article class="ai-son">${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
+    <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kartHtml(c, i, { ...o, ipucu: ipucu && i < 3, yarim })).join("")}
+      <article class="ai-son">${yarim && !cards.length ? yarimSatir() : ""}${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
     : `<h3>${cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
         ${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
     </div>`;

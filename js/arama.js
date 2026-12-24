@@ -1,8 +1,8 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { ozelKapali } from "./security.js?v=8.81.0";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.81.0";
-import { sadeYazi } from "./ui.js?v=8.81.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.81.0";
+import { ozelKapali } from "./security.js?v=8.85.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.85.0";
+import { sadeYazi } from "./ui.js?v=8.85.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.85.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -14,6 +14,7 @@ const DURUM = { izledim: "İzlendi", izleyecegim: "İzlenecek", izliyorum: "İzl
 // Ekran içindeki sekmeler: [arama sözleri, simge, ad, açılacak yer]
 const SEKMELER = [
   ["fatura abonelik kira aidat", "💡", "Faturalar", ["ev", "fatura"]],
+  ["ekstre yukle harcama havasi sizinti hedef", "🌤️", "Harcama havası", ["panel", "cuzdan"]],
   ["harcama ekstre para banka", "💳", "Harcamalar", ["ev", "harcama"]],
   ["araç araba muayene sigorta kasko", "🚗", "Araç", ["ev", "arac"]],
   ["fiyat radarı indirim", "📉", "Fiyat Radarı", ["ev", "radar"]],
