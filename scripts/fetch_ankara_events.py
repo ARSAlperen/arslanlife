@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
+import bildirim
 import firestore_erisim
 from suzgec import kart_mi, konu_mu
 
@@ -28,7 +29,6 @@ DEFAULT_KEYWORDS = [
 ]
 
 ROOM_CODE = firestore_erisim.oda_kodu()
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip().replace("https://ntfy.sh/", "").strip("/")
 
 
 def now_iso():
@@ -87,28 +87,9 @@ def fetch_google_news_rss(keyword, sessiz=False):
     return items
 
 
-def send_ntfy(title, message, click=""):
-    if not NTFY_TOPIC or not message:
-        return
-    payload = {
-        "topic": NTFY_TOPIC,
-        "title": title[:120],
-        "message": message[:600],
-        "priority": 3,
-        "tags": ["ticket", "performing_arts"],
-    }
-    if click:
-        payload["click"] = click
-    try:
-        req = urllib.request.Request(
-            "https://ntfy.sh/",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        urllib.request.urlopen(req, timeout=10)
-    except Exception as e:
-        print("ntfy failed:", e)
+def bildir(title, message, click=""):
+    if message:
+        bildirim.ortak(title, message, adres=click or "?open=etkinlik", oncelik=3, etiket="ticket")
 
 
 # ---- Sevilen sanatçıların Ankara konserleri ----
@@ -163,7 +144,7 @@ def konser_tara():
     yeni = [x for x in bulunan if x["id"] not in gorulen]
     firestore_erisim.belge_yaz(yol, {"updatedAt": now_iso(), "konserler": bulunan[:20], "gorulen": (gorulen + [x["id"] for x in yeni])[-300:]})
     if yeni:
-        send_ntfy(title="🎫 Sevdiğin sanatçı Ankara'da", message="\n".join(f"{x['sanatci']}: {x['baslik']}" for x in yeni[:4]), click=yeni[0]["url"])
+        bildir(title="🎫 Sevdiğin sanatçı Ankara'da", message="\n".join(f"{x['sanatci']}: {x['baslik']}" for x in yeni[:4]), click=yeni[0]["url"])
     print(f"Konser taraması: {len(bulunan)} haber, {len(yeni)} yeni.")
 
 
@@ -200,7 +181,7 @@ def main():
     new_events = [e for e in all_events if e["id"] not in prev_ids]
     if new_events and prev_ids:
         lines = [f"🎫 [{e['keyword']}] {e['title']}" for e in new_events[:4]]
-        send_ntfy(
+        bildir(
             title=f"🎭 Ankara Etkinlik Radarı ({len(new_events)} yeni)",
             message="\n".join(lines),
             click=new_events[0].get("url", ""),

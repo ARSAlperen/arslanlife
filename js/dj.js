@@ -1,14 +1,14 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.72.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast, fotoKucult } from "./ui.js?v=8.72.0";
-import { eseHaber } from "./notify.js?v=8.72.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.74.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast, fotoKucult } from "./ui.js?v=8.74.0";
+import { eseHaber } from "./notify.js?v=8.74.0";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=8.72.0";
-import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=8.72.0";
+} from "./muzik.js?v=8.74.0";
+import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=8.74.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -307,7 +307,7 @@ ${benim.engelli.length ? `Yasak sanatçılar: ${benim.engelli.map(x => x.ad).joi
       ...turlar().slice(0, 2), ...turlar().slice(2).map(o => ({ id: o.id, deleted: true, updatedAt: id }))];
     saveLocal();
     pushSharedToCloud(true);
-    eseHaber("🎯 Eşleşme oyunu", `${profileDisplayName()} yeni bir tur açtı: ${sarkilar.length} şarkı seni bekliyor. Müzik > İkimiz`);
+    eseHaber("🎯 Eşleşme oyunu", `${profileDisplayName()} yeni bir tur açtı: ${sarkilar.length} şarkı seni bekliyor. Müzik > İkimiz`, { git: "muzik" });
   } catch (err) {
     oyunHata = err?.message === "NO_KEY" ? "Ayarlar'dan Gemini anahtarı eklenmeli." : (err?.message || "Hazırlanamadı.");
   } finally {
@@ -326,7 +326,7 @@ export function eslesmeOy(begendi) {
   stopPlaylistPreview();
   if (bitti(o, p)) {
     const es = partnerProfileId();
-    eseHaber("🎯 Eşleşme oyunu", bitti(o, es) ? "İkiniz de bitirdiniz, sonuç hazır!" : `${profileDisplayName()} bitirdi, sıra sende. Müzik > İkimiz`);
+    eseHaber("🎯 Eşleşme oyunu", bitti(o, es) ? "İkiniz de bitirdiniz, sonuç hazır!" : `${profileDisplayName()} bitirdi, sıra sende. Müzik > İkimiz`, { git: "muzik" });
   }
   eslesmeIsle();
   saveLocal();

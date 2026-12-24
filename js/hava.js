@@ -1,6 +1,7 @@
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.72.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.72.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.72.0";
+import { pencereHtml } from "./pencere.js?v=8.74.0";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.74.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.74.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.74.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -168,6 +169,12 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
   return payload;
 }
 
+// Tarayıcının İngilizce hata metni ekrana çıkmaz; Türkçe yazılmış kendi hatalarımız olduğu gibi kalır.
+export const havaHatasi = (e, sade) => {
+  const m = String(e?.message || "");
+  if (navigator.onLine === false) return "İnternet yok. Bağlanınca hava kendiliğinden yenilenir.";
+  return !m || /fetch|network|load failed|abort|timed? ?out|json|http|signal|unexpected/i.test(m) ? sade : m;
+};
 export async function refreshWeather(force = false) {
   const loc = getActiveLocationObj();
   if (!loc) {
@@ -180,7 +187,7 @@ export async function refreshWeather(force = false) {
   try {
     await fetchWeatherForCoords(loc.lat, loc.lng, loc.name, force);
   } catch (e) {
-    weatherError = e.message || "Hava durumu alınamadı.";
+    weatherError = havaHatasi(e, "Hava durumu alınamadı, birazdan yeniden dene.");
   } finally {
     weatherLoading = false;
     renderHava();
@@ -203,7 +210,7 @@ export async function useMyLocationWeather() {
     await fetchWeatherForCoords(pos.lat, pos.lng, label, true);
     showToast(`📍 ${label} hava durumu güncellendi`, { type: "success" });
   } catch (e) {
-    weatherError = e.message || "Konum alınamadı.";
+    weatherError = havaHatasi(e, "Konum alınamadı.");
     showToast(weatherError, { type: "error" });
   } finally {
     weatherLoading = false;
@@ -234,7 +241,7 @@ export async function searchWeatherCity() {
     }));
     if (!searchResults.length) showToast(`"${q}" için konum bulunamadı.`, { type: "error" });
   } catch (e) {
-    showToast("Şehir araması başarısız: " + (e.message || ""), { type: "error" });
+    showToast(havaHatasi(e, "Şehir aranamadı, birazdan yeniden dene."), { type: "error" });
   } finally {
     searchingLoc = false;
     renderHava();
@@ -533,7 +540,7 @@ export function renderHava() {
       ${w.locations.map(l => `
         <div class="chip ${w.selectedId === l.id ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="selectWeatherLocation('${l.id}')">
           <span>${escapeHtml(l.name)}</span>
-          <span style="color:#fda4af;font-weight:700;padding-left:2px;" onclick="event.stopPropagation();removeWeatherLocation('${l.id}')">×</span>
+          <span class="sil-x" role="button" aria-label="Şehri çıkar" onclick="event.stopPropagation();removeWeatherLocation('${l.id}')">×</span>
         </div>`).join("")}
     </div>`;
 
@@ -644,12 +651,15 @@ export function renderHava() {
       </div>`;
   }).join("");
 
+  const pencere = pencereHtml({ yer: currentWeatherData.locLabel || activeLoc?.name || "", simdi: displayTemp, ne: info.text, kod: Number(cur.weather_code) || 0, hourly, bas: startIdx, cumle: havaCumlesi(), not: advice });
+
   box.innerHTML = `
     ${searchHtml}
+    ${pencere}
     ${weatherError ? `<div class="muted" style="color:#fcd34d;margin-bottom:8px;">⚠️ ${escapeHtml(weatherError)} (önbellek gösteriliyor)</div>` : ""}
 
     <div class="card weather-hero">
-      ${havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
+      ${!pencere && havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
       <div class="row" style="margin-bottom:6px;">
         <div>
           <div style="font-weight:700;font-size:16px;">📍 ${escapeHtml(currentWeatherData.locLabel || activeLoc?.name || "")}</div>
@@ -692,7 +702,7 @@ export function renderHava() {
       </div>
 
       ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:10px;">${escapeHtml(kaliteSozu)}</div>` : ""}
-      ${advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
+      ${!pencere && advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
     </div>
 
     <div class="card">

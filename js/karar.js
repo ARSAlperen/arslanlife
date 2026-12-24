@@ -1,13 +1,14 @@
 // Karar ver: tek büyük çark, üç soru. Parmakla çevrilir; hangi dilimin geleceği çevrilmeden önce eşit olasılıkla seçilir.
 // shared.karar: { id, tur: "yap"|"yiyelim", e, ad } kişinin kendi dilimi; { id: "gizle-…", gizle: ad } bir daha çıkmasın istenen.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
-import { konuMu } from "./suzgec.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { planOnerileri } from "./ikimiz.js?v=8.72.0";
-import { dunyaHafta } from "./dunya.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { konuMu } from "./suzgec.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { aksamBosMu } from "./randevu.js?v=8.74.0";
+import { planOnerileri } from "./ikimiz.js?v=8.74.0";
+import { dunyaHafta } from "./dunya.js?v=8.74.0";
 
 let ciz = () => {};
 export function kararKancasi(cb) { ciz = cb; }
@@ -149,17 +150,22 @@ export function kararBagla() {
   el.onpointercancel = () => { p = null; };
 }
 
-export function kararTamam() {
+export async function kararTamam() {
   const x = sonuc;
   if (!x) return;
-  if (mod === "kim") { eseBildir("🎡 Çark karar verdi", `${x.ad}: ${is.toLocaleLowerCase("tr-TR")}.`); showToast("Eşine haber verdim.", { type: "success" }); return; }
+  if (mod === "kim") {
+    const es = profileDisplayName(partnerProfileId()), gitti = await eseBildir("🎡 Çark karar verdi", `${x.ad}: ${is.toLocaleLowerCase("tr-TR")}.`, { git: "ikimiz" });
+    showToast(gitti ? `${es} haber aldı.` : `Haber gitmedi: ${es} telefonunda bildirimi açmamış ya da internet yok.`, { type: gitti ? "success" : "error", duration: 4500 });
+    return;
+  }
   const simdi = new Date(), sa = simdi.getHours(), g = new Date(simdi);
   if (sa >= 23) g.setDate(g.getDate() + 1);
   const gun = sa >= 23 ? `${g.getFullYear()}-${String(g.getMonth() + 1).padStart(2, "0")}-${String(g.getDate()).padStart(2, "0")}` : todayISO(), id = Date.now();
+  if (!aksamBosMu(gun)) return;
   const e = { id, updatedAt: id, title: x.ad, date: gun, time: sa >= 20 && sa < 23 ? `${sa + 1}:00` : "20:00", venue: x.yer || "", cat: mod === "yiyelim" ? "Restoran" : "Randevu", note: x.not || "", ikimiz: true };
   (state.shared.events ||= []).unshift(e);
   saveLocal(); pushSharedToCloud();
-  eseBildir("🎡 Çark karar verdi", `${profileDisplayName()}: ${x.ad}`);
+  eseBildir("🎡 Çark karar verdi", `${profileDisplayName()}: ${x.ad}`, { git: "etkinlik" });
   sonuc = null; ciz();
   showToast(`${sa >= 23 ? "Yarın" : "Bugün"} ${e.time} için ajandaya yazdım.`, { type: "success", undoLabel: "Geri Al", onUndo: () => { Object.assign(e, { deleted: true, updatedAt: Date.now() }); saveLocal(); pushSharedToCloud(); } });
 }

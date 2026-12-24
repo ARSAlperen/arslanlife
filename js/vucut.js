@@ -1,6 +1,6 @@
 // Vücut ekranının üstü: tek cümle, hedefe uzanan çizgi ve dört sayı. Hafif düzende kullanılmaz.
-import { escapeHtml, formatShortDate, todayISO } from "./state.js?v=8.72.0";
-import { kiloEgim } from "./kilo.js?v=8.72.0";
+import { escapeHtml, formatShortDate, todayISO } from "./state.js?v=8.74.0";
+import { kiloEgim } from "./kilo.js?v=8.74.0";
 
 const GUN = 86400000;
 const an = (iso) => Date.parse(`${iso}T12:00:00Z`);
@@ -63,7 +63,7 @@ export function vucutUstHtml({ logs, pg, uyku, bel, tahlil, uykuHtml, ekleHtml, 
   return `<p class="vc-cumle">${ozetCumle(logs, pg.goalType)}</p>
     ${logs.length > 1 ? `<div class="card vc-cizgi">${cizgi(logs, pg)}</div>` : ""}
     <div class="vc-kutular">
-      ${kutu(son?.fatPct != null ? `%${tr(son.fatPct)}` : "—", ["Yağ", ek(d?.yag, "", "aynı")].filter(Boolean).join(", "))}
+      ${kutu(son?.fatPct != null ? `%${tr(son.fatPct)}` : "—", ["Yağ", ek(d?.yag, " puan", "aynı")].filter(Boolean).join(", "))}
       ${kutu(son?.effLbm != null ? `${tr(son.effLbm)} kg` : "—", ["Yağsız kütle", ek(d?.yagsiz, "", "aynı")].filter(Boolean).join(", "))}
       ${kutu(sa, "Uyku, haftalık ortalama", "vucutUyku()")}
       ${kutu(bel ? `${tr(bel.val)} cm` : "—", bel ? `Bel, ${once(bel.date)}` : "Bel ölçüsü ekle", "vucutOlcum()")}

@@ -20,38 +20,18 @@ import json
 import re
 import os
 import statistics
-import urllib.request
 
+import bildirim
 import ev_veri
 
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 
 
 def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def send_ntfy(title: str, message: str, priority: int = 4, tags=None):
-    if not NTFY_TOPIC:
-        return
-    try:
-        payload = {
-            "topic": NTFY_TOPIC.replace("https://ntfy.sh/", "").strip("/"),
-            "title": title[:120],
-            "message": message[:600],
-            "priority": priority,
-            "tags": tags or ["house", "warning"],
-        }
-        req = urllib.request.Request(
-            "https://ntfy.sh/",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            print(f"ntfy sent ({resp.status}): {title}")
-    except Exception as e:
-        print(f"ntfy warning: {type(e).__name__}")
+def bildir(title, message, priority=4):
+    bildirim.ortak(title, message, adres="?open=akilliev", oncelik=priority, etiket="house")
 
 
 TR = datetime.timezone(datetime.timedelta(hours=3))
@@ -1355,11 +1335,10 @@ async def main():
             notify_lines.append(ca)
 
     if notify_lines:
-        send_ntfy(
+        bildir(
             title="🏡 ArslanLife Akıllı Ev & Kedi Uyarısı",
             message="\n".join(notify_lines),
             priority=4,
-            tags=["cat", "house", "bell"],
         )
 
     now_tr = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))

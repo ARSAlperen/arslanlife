@@ -1,13 +1,13 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v8.72.0";
+const CACHE_NAME = "arslanlife-netfirst-v8.74.0";
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8.72.0"
+  "./css/style.css?v=8.74.0"
 ];
 
 self.addEventListener("install", (event) => {
@@ -118,5 +118,25 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       return fetch(request);
     }
+  })());
+});
+
+// ---- Uygulamanın kendi bildirimi ----
+// Gövde bildirim/worker.js'ten gelir: { notification: { title, body, navigate, silent, tag } }
+self.addEventListener("push", (event) => {
+  let n = {};
+  try { n = event.data.json().notification || {}; } catch {}
+  event.waitUntil(self.registration.showNotification(n.title || "ArslanLife", {
+    body: n.body || "", icon: "icon-japonya.png", lang: "tr", silent: Boolean(n.silent), ...(n.tag ? { tag: n.tag } : {}), data: { adres: n.navigate || "" }
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const adres = event.notification.data?.adres || self.registration.scope;
+  event.waitUntil((async () => {
+    const acik = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => c.url.startsWith(self.registration.scope));
+    if (!adres.startsWith(self.registration.scope) || !acik) return self.clients.openWindow(adres);
+    acik.postMessage({ tur: "bildirim", adres });
+    return acik.focus();
   })());
 });

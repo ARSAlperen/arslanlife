@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
-import { sendNtfy } from "./notify.js?v=8.72.0";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.72.0";
-import { alisveriseEkle } from "./liste.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.74.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { sendNtfy } from "./notify.js?v=8.74.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=8.74.0";
+import { alisveriseEkle } from "./liste.js?v=8.74.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -365,7 +365,7 @@ export function evOzeti() {
 export async function sendCatSummaryNtfy() {
   const { o, uyari } = lunaDurumu(), z = durum.devices?.petzero;
   const ok = await sendNtfy({ title: "🐈 Luna'nın günü", message: [`Tuvalet: bugün ${o.visits_today ?? "?"} kez, olağanı ${o.visits_avg ? tr(o.visits_avg, 1) : "?"}`, o.weight_now ? `Kilo: ${tr(o.weight_now, 1)} kg` : "", z?.connected ? z.summary : "", donukGun() ? `Su: pınar ${donukGun()} gündür bilgi göndermiyor` : "", ...uyari].filter(Boolean).join("\n"), priority: uyari.length ? 4 : 3, tags: ["cat"] });
-  showToast(ok ? "📲 Özet telefonuna gönderildi." : "Bildirim gönderilemedi, Ayarlar'daki ntfy kanalını kontrol et.", { type: ok ? "success" : "error" });
+  showToast(ok ? "📲 Özet telefonuna gönderildi." : "Bildirim gönderilemedi, Ayarlar'dan bu telefonun bildirimini aç.", { type: ok ? "success" : "error" });
 }
 
 // ---- ekran ----

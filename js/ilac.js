@@ -1,9 +1,9 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName } from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.72.0";
-import { getNtfyTopic } from "./notify.js?v=8.72.0";
-import { logOlay } from "./olaylar.js?v=8.72.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=8.74.0";
+import { bildirimOlur } from "./notify.js?v=8.74.0";
+import { logOlay } from "./olaylar.js?v=8.74.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },
@@ -161,7 +161,7 @@ Semptom etiketlerini mümkünse şu listeden seç: Baş ağrısı, Ateş, Mide, 
           name: nm,
           activeIngredient: String(m.activeIngredient || "").trim(),
           symptoms: Array.isArray(m.symptoms) && m.symptoms.length ? m.symptoms.map(s => String(s).trim()).filter(Boolean) : ["Genel"],
-          expiryDate: String(m.expiryDate || "").trim(),
+          expiryDate: sktOku(m.expiryDate) || "",
           qty: String(m.qty || "1 kutu").trim(),
           notes: String(m.notes || "").trim(),
           addedBy: profileDisplayName(),
@@ -183,15 +183,31 @@ Semptom etiketlerini mümkünse şu listeden seç: Baş ağrısı, Ateş, Mide, 
   }
 }
 
+// "12/2027", "12.2027", "31.12.2027" ve "2027-12-31" okunur; gün yazılmamışsa kutudaki gibi ayın son günüdür. Okunamazsa null.
+export function sktOku(ham) {
+  const s = String(ham || "").trim(), iki = (n) => String(n).padStart(2, "0");
+  let y, a, g, m;
+  if ((m = s.match(/^(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?$/))) [, y, a, g] = m;
+  else if ((m = s.match(/^(?:(\d{1,2})[-./\s])?(\d{1,2})[-./\s](\d{4}|\d{2})$/))) [, g, a, y] = m;
+  else return null;
+  y = Number(y) < 100 ? 2000 + Number(y) : Number(y);
+  a = Number(a);
+  if (a < 1 || a > 12 || y < 2000 || y > 2099) return null;
+  const son = new Date(Date.UTC(y, a, 0)).getUTCDate();
+  g = g ? Number(g) : son;
+  return g < 1 || g > son ? null : `${y}-${iki(a)}-${iki(g)}`;
+}
 export function editMedicineExpiry(id) {
   const m = (state.shared.medicines || []).find(x => x.id === id && !x.deleted);
   if (!m) return;
-  const val = prompt(`${m.name} için Son Kullanma Tarihi (YYYY-AA-GG):`, m.expiryDate || "");
+  const val = prompt(`${m.name} için son kullanma tarihi (kutuda yazdığı gibi, örneğin 12/2027. Silmek için boş bırak):`, m.expiryDate ? m.expiryDate.split("-").reverse().join(".") : "");
   if (val === null) return;
-  m.expiryDate = val.trim();
+  const skt = val.trim() ? sktOku(val) : "";
+  if (skt === null) { showToast("Bu tarihi okuyamadım. 12/2027 ya da 31.12.2027 gibi yaz.", { type: "error", duration: 4500 }); return; }
+  m.expiryDate = skt;
   m.updatedAt = Date.now();
   pushSharedToCloud();
-  showToast("SKT güncellendi.", { type: "success" });
+  showToast(skt ? `Son kullanma ${uzunTarih(skt)}.` : "Son kullanma tarihi silindi.", { type: "success" });
   triggerRender();
 }
 
@@ -215,7 +231,7 @@ export function saveMedDose(id) {
   pushSharedToCloud();
   dozYenile();
   triggerRender();
-  showToast(getNtfyTopic() && state.config?.ntfyEnabled !== false ? `⏰ ${saatler.join(", ")} için hatırlatırım.` : "Saatler yazıldı. Bildirim gelmesi için Ayarlar'da kanal yazılı olmalı.", { type: "success", duration: 4000 });
+  showToast(bildirimOlur() ? `⏰ ${saatler.join(", ")} için hatırlatırım.` : "Saatler yazıldı. Bildirim gelmesi için Ayarlar'dan bu telefonun bildirimini aç.", { type: "success", duration: 4000 });
 }
 export function stopMedDose(id) {
   const m = activeMeds().find(x => x.id === id);
@@ -273,16 +289,16 @@ export function renderIlacDolabiHtml() {
     return d >= 0 && d <= 30;
   }).length;
 
-  const q = medSearch.trim().toLowerCase();
+  const q = sadeYazi(medSearch);
   const filtered = all.filter(m => {
     const symMatch = selectedSymptom === "Tümü" ||
-      (m.symptoms || []).some(s => s.toLowerCase().includes(selectedSymptom.toLowerCase())) ||
-      (m.notes || "").toLowerCase().includes(selectedSymptom.toLowerCase());
+      (m.symptoms || []).some(s => sadeYazi(s).includes(sadeYazi(selectedSymptom))) ||
+      sadeYazi(m.notes).includes(sadeYazi(selectedSymptom));
     const qMatch = !q ||
-      (m.name || "").toLowerCase().includes(q) ||
-      (m.activeIngredient || "").toLowerCase().includes(q) ||
-      (m.notes || "").toLowerCase().includes(q) ||
-      (m.symptoms || []).some(s => s.toLowerCase().includes(q));
+      sadeYazi(m.name).includes(q) ||
+      sadeYazi(m.activeIngredient).includes(q) ||
+      sadeYazi(m.notes).includes(q) ||
+      (m.symptoms || []).some(s => sadeYazi(s).includes(q));
     return symMatch && qMatch;
   });
 
@@ -342,7 +358,7 @@ export function renderIlacDolabiHtml() {
         const badgeColor = isExpired ? "#fca5a5" : (isSoon ? "#fcd34d" : "#6ee7b7");
         const badgeBg = isExpired ? "rgba(239,68,68,0.18)" : (isSoon ? "rgba(245,158,11,0.18)" : "rgba(16,185,129,0.14)");
         const doz = m.dozlar?.[benKimim()], dozVar = doz && doz.son >= todayISO();
-        const sktText = !m.expiryDate ? "SKT girilmedi" : (isExpired ? `SKT Geçti (${m.expiryDate})` : `SKT: ${m.expiryDate} (${d}g)`);
+        const sktText = !m.expiryDate ? "SKT girilmedi" : (isExpired ? `SKT geçti (${uzunTarih(m.expiryDate)})` : `SKT: ${uzunTarih(m.expiryDate)}`);
         return `
           <div data-kayit="ilac-${m.id}" style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid ${isExpired ? "rgba(239,68,68,0.35)" : "var(--border)"};margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">

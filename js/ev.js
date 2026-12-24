@@ -1,15 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.72.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.72.0";
-import { evKancasi } from "./akilliev.js?v=8.72.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.74.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.74.0";
+import { evKancasi } from "./akilliev.js?v=8.74.0";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.72.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.72.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.72.0";
-import { logOlay } from "./olaylar.js?v=8.72.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.72.0";
+  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.74.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.74.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.74.0";
+import { logOlay } from "./olaylar.js?v=8.74.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.74.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -61,7 +60,9 @@ export function setEvTab(tab) {
   currentEvTab = EV_TABS.includes(tab) ? tab : "fatura";
   tab = currentEvTab;
   EV_TABS.forEach(t => {
-    document.getElementById("evTab-" + t)?.classList.toggle("active", t === tab);
+    const d = document.getElementById("evTab-" + t);
+    d?.classList.toggle("active", t === tab);
+    if (t === tab) d?.scrollIntoView?.({ block: "nearest", inline: "center" });
   });
   renderEv();
   if (tab === "radar") loadPriceWatchData();
@@ -89,28 +90,6 @@ function expenseFingerprint(date, amount, merchant) {
   return `${date}|${Math.round((Number(amount) || 0) * 100)}|${m}`;
 }
 
-function parseTrNumber(raw) {
-  if (raw == null) return null;
-  let s = String(raw).trim().replace(/[₺TLtl\s]/g, "");
-  if (!s) return null;
-  const neg = s.startsWith("-") || s.startsWith("(");
-  s = s.replace(/[()+]/g, "").replace(/^-/, "");
-  if (!/^[\d.,]+$/.test(s)) return null;
-  if (s.includes(".") && s.includes(",")) {
-    if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
-    else s = s.replace(/,/g, "");
-  } else if (s.includes(",")) {
-    const parts = s.split(",");
-    if (parts[parts.length - 1].length <= 2) s = s.replace(",", ".");
-    else s = s.replace(/,/g, "");
-  } else if (s.includes(".")) {
-    const parts = s.split(".");
-    if (parts[parts.length - 1].length === 3) s = s.replace(/\./g, "");
-  }
-  const val = parseFloat(s);
-  if (Number.isNaN(val) || val === 0) return null;
-  return neg ? -val : val;
-}
 
 function parseTrDate(raw) {
   const s = String(raw || "").trim();
@@ -144,6 +123,22 @@ function ayniAlisveris(date, amount, merchant, kaynak) {
     && Math.round(e.amount * 100) === Math.round(amount * 100)
     && Math.abs((Date.parse(e.date) - Date.parse(date)) / 86400000) <= 3
     && (isyeriAnahtari(e.merchant).split(" ")[0] === ilk || (["Elle", "JARVIS"].includes(e.source || "Elle") && tur !== "Diğer" && e.category === tur)));
+}
+
+// iPhone Kestirmesi'nden gelen harcama. Tür yazılmamışsa öğretilen ya da işyerinden anlaşılan tür kullanılır.
+// Aynı harcama başka yoldan yazılmışsa ya da kestirme iki kez çalıştıysa kaydetmez, eski kaydı döndürür.
+export function kestirmeHarcama({ merchant, amount, cat = "", yine = false }) {
+  if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
+  const now = Date.now(), date = todayISO(), kaynak = "Kestirme", tutar = Math.round(amount * 100) / 100;
+  const cift = yine ? null : ayniAlisveris(date, tutar, merchant, kaynak)
+    || activeExpenses().find(e => e.source === kaynak && now - e.id < 180000 && Math.round(e.amount * 100) === Math.round(tutar * 100) && isyeriAnahtari(e.merchant) === isyeriAnahtari(merchant));
+  if (cift) return { eski: cift };
+  const tur = EXPENSE_CATS.find(c => sadeYazi(c.id) === sadeYazi(cat))?.id || guessExpenseCategory(merchant);
+  const yeni = { id: now, updatedAt: now, date, merchant: merchant.slice(0, 80), amount: tutar, category: tur, owner: profileDisplayName(), source: kaynak };
+  state.shared.expenses.unshift(yeni);
+  saveLocal();
+  pushSharedToCloud(true);
+  return { yeni };
 }
 
 function ingestExpenseRows(rows, sourceLabel) {
@@ -403,7 +398,7 @@ export function shareExpenseSummaryWhatsApp() {
   const lines = Object.entries(byCat)
     .sort((a, b) => b[1] - a[1])
     .map(([c, amt]) => `${catMeta(c).icon} ${c}: ${Math.round(amt).toLocaleString("tr-TR")} ₺`);
-  shareViaWhatsApp(`💳 ${selectedExpenseMonth} Harcama Özeti (${Math.round(total).toLocaleString("tr-TR")} ₺)\n\n${lines.join("\n")}`);
+  shareViaWhatsApp(`💳 ${ayAdi(selectedExpenseMonth)} Harcama Özeti (${Math.round(total).toLocaleString("tr-TR")} ₺)\n\n${lines.join("\n")}`);
 }
 
 let duzenlenenFatura = null;
@@ -673,7 +668,7 @@ export function renderEv() {
 
       <div class="card">
         <div class="row" style="margin-bottom:10px;">
-          <div style="font-weight:700;">💳 ${escapeHtml(selectedExpenseMonth)} Özeti</div>
+          <div style="font-weight:700;">💳 ${ayAdi(selectedExpenseMonth)} özeti</div>
           <div style="display:flex;gap:6px;align-items:center;">
             <input type="month" value="${escapeHtml(selectedExpenseMonth)}" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="setExpenseMonth(this.value)" />
             <button class="btn btn-xs btn-ghost" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;border-color:rgba(37,211,102,0.4);background:rgba(37,211,102,0.14);" title="WhatsApp'ta Paylaş" onclick="shareExpenseSummaryWhatsApp()">${WA_ICON_SVG}</button>
@@ -709,7 +704,7 @@ export function renderEv() {
             ? `${Math.round(amt).toLocaleString("tr-TR")} / ${limit.toLocaleString("tr-TR")} ₺ <span style="color:${budgetPct >= 100 ? "#fda4af" : (budgetPct >= 80 ? "#fcd34d" : "#6ee7b7")};">(%${budgetPct}${budgetPct >= 100 ? " ⚠️" : ""})</span>`
             : `${Math.round(amt).toLocaleString("tr-TR")} ₺ <span class="muted">(%${sharePct})</span>`;
           return `
-            <div style="margin-bottom:9px;cursor:pointer;" title="Aylık bütçe limiti belirlemek için dokun" onclick="editCategoryBudget('${encodeURIComponent(cat)}')">
+            <div style="margin-bottom:5px;padding:4px 0;cursor:pointer;" title="Aylık bütçe limiti belirlemek için dokun" onclick="editCategoryBudget('${encodeURIComponent(cat)}')">
               <div class="row" style="font-size:12px;margin-bottom:3px;">
                 <span>${meta.icon} ${escapeHtml(cat)} <span class="muted" style="font-size:10px;">${limit > 0 ? "🎯" : "+ limit"}</span></span>
                 <span style="font-weight:700;">${rightText}</span>
@@ -863,7 +858,8 @@ export function editCategoryBudget(encodedCat) {
   const cur = Number(state.shared.budgets[cat]) || 0;
   const val = prompt(`"${cat}" kategorisi için aylık bütçe tavanı (₺, kaldırmak için 0):`, cur ? String(cur) : "");
   if (val === null) return;
-  const num = Math.max(0, Math.round(parseFloat(String(val).replace(",", ".")) || 0));
+  const num = tutarOku(val);
+  if (num === null) { showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return; }
   if (num > 0) state.shared.budgets[cat] = num;
   else delete state.shared.budgets[cat];
   saveLocal();
@@ -1097,7 +1093,7 @@ export function fiyatIzle(ad, { url = "", hedef = 0 } = {}) {
 export function selectProductCandidate(idx) {
   const c = radarCandidates[idx];
   if (!c) return;
-  const targetNum = Math.max(0, Math.round(parseFloat(String(radarLastTarget || "").replace(",", ".")) || 0));
+  const targetNum = tutarOku(radarLastTarget) || 0;
   if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
   const now = Date.now();
   const akakceUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(c.akakceQuery || c.name)}`;
@@ -1128,7 +1124,7 @@ export function addManualPriceWatch() {
   const name = (document.getElementById("radarManualName")?.value || radarLastQuery || "").trim();
   const url = ((document.getElementById("radarManualUrl")?.value || "").match(/https?:\/\/\S+/) || [""])[0];
   const targetVal = document.getElementById("radarManualTarget")?.value || radarLastTarget || "";
-  const targetNum = Math.max(0, Math.round(parseFloat(String(targetVal).replace(",", ".")) || 0));
+  const targetNum = tutarOku(targetVal) || 0;
   if (!name) {
     showToast("Ürün adını yaz.", { type: "error" });
     return;
@@ -1163,7 +1159,9 @@ export function editPriceWatchTarget(id) {
   if (!item) return;
   const val = prompt(`"${item.name}" için hedef bildirim fiyatı (₺, kaldırmak için 0):`, item.targetPrice ? String(item.targetPrice) : "");
   if (val === null) return;
-  item.targetPrice = Math.max(0, Math.round(parseFloat(String(val).replace(",", ".")) || 0));
+  const hedef = tutarOku(val);
+  if (hedef === null) { showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return; }
+  item.targetPrice = hedef;
   item.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
@@ -1308,7 +1306,7 @@ function renderPriceRadarTab() {
         <button class="btn btn-xs btn-ghost" onclick="loadPriceWatchData(true)">🔄 Yenile</button>
       </div>
       <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.4;">
-        İstediğin ürünü olabildiğince detaylı yaz; sana resimli modelleri sorayım, seçtiğini takibe alayım. Hedefe veya dibe düşünce iPhone'una <b>ntfy</b> bildirimi düşsün.
+        İstediğin ürünü olabildiğince detaylı yaz; sana resimli modelleri sorayım, seçtiğini takibe alayım. Hedefe veya dibe düşünce iPhone'una bildirim düşsün.
       </div>
       <textarea id="radarQueryInput" rows="2" placeholder="Örn: Dyson V15 Detect Absolute kablosuz dikey süpürge veya Sony WH-1000XM5 siyah kulaklık...">${escapeHtml(radarLastQuery)}</textarea>
       <div class="row" style="gap:8px;margin-top:8px;">
@@ -1331,7 +1329,7 @@ function renderPriceRadarTab() {
       </div>
       ${trackedHtml}
       <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.4;opacity:0.85;">
-        ⚡ Otomatik tarama: GitHub Actions günde 1 kez (10:30 TR) en düşük Türkiye fiyatını kontrol eder, hedefe veya yeni dibe düşerse uygulama kapalıyken bile iPhone'una <b>ntfy</b> bildirimi gönderir.
+        Fiyatlara her sabah 10.30'da bakılır. Hedefinin ya da en düşük fiyatın altına inince uygulama kapalıyken de haber gelir.
       </div>
     </div>`;
 }
@@ -1402,4 +1400,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.72.0";
+export * from "./akilliev.js?v=8.74.0";

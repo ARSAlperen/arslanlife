@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.72.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.74.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -347,9 +347,9 @@
 
     <!-- EV, FATURA & ARAC APP -->
     <div id="view-ev" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit Gider</button>
-        <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcamalar</button>
+      <div class="tabs bes">
+        <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit</button>
+        <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcama</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
         <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
         <button class="tab-btn" id="evTab-ustabob" onclick="setEvTab('ustabob')">🛠️ Usta Bob</button>
@@ -522,9 +522,12 @@
       <div data-kapi="bildirim" class="hidden">
       <div class="section-box">
         <label class="row" style="cursor:pointer;margin-bottom:10px;"><span style="font-weight:700;">Bu telefona bildirim gelsin</span><input id="ayarBildirimAcik" type="checkbox" class="ay-anahtar" onchange="bildirimAc(this.checked)" /></label>
+        <div id="ayarPush"></div>
+        <details class="ay-gelismis" style="margin-top:10px;"><summary>Yedek yol: ntfy</summary>
         <div class="row" style="margin-bottom:4px;"><span class="muted">ntfy kanalı</span><button class="btn btn-xs btn-cyan" type="button" onclick="testNtfyNotification()">Dene</button></div>
         <input id="cfgNtfyTopic" onchange="ayarKaydet(this)" placeholder="Örn: arslanlife-7392" />
-        <div class="muted" style="font-size:11px;">Kanal adını bilen herkes okuyabilir. Sonuna dört rakam ekle ve iPhone'daki ntfy uygulamasında aynı kanala abone ol.</div>
+        <div class="muted" style="font-size:11px;">Kendi bildirimimiz bu telefona ulaşamazsa kullanılır. Kanal adını bilen herkes okuyabilir, sonuna dört rakam ekle.</div>
+        </details>
       </div>
       <div class="section-box" id="ayarBildirimTur"></div>
       </div>
@@ -675,7 +678,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.72.0 (23 Ara 20:00 — İki kapılı buzdolabı, karekodla eşleştirme)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.74.0 (24 Ara 05:55 — Son incelemenin 32 hatası düzeldi; mıknatıslar, günün kokteyli, terazi, tabak, tombala, gezide pansiyon ve buğulu cam geldi)</span>
     </div>
   </div>
 
@@ -1043,7 +1046,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.72.0" : "./js/app.js?v=8.72.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.74.0" : "./js/app.js?v=8.74.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1054,7 +1057,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.72.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.74.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

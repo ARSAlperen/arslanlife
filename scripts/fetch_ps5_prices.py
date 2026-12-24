@@ -466,7 +466,8 @@ def main():
         if cur_p <= prev_low:
             new_low = cur_p
             low_date = today_str
-            is_atl = True
+            # Fiyatı hiç değişmemiş oyun dip sayılmaz: daha önce daha pahalı görülmüş olmalı.
+            is_atl = any(float(x.get("p") or 0) > cur_p for x in pts)
         else:
             new_low = prev_low
             low_date = rec.get("lowestDate", today_str)

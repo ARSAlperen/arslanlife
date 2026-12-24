@@ -1,34 +1,35 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.72.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.72.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.74.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=8.74.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=8.72.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.72.0";
+} from "./hareket.js?v=8.74.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik } from "./odak.js?v=8.74.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName
-} from "./state.js?v=8.72.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.72.0";
-import { logOlay } from "./olaylar.js?v=8.72.0";
+} from "./state.js?v=8.74.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.74.0";
+import { logOlay } from "./olaylar.js?v=8.74.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=8.72.0";
+} from "./antrenor.js?v=8.74.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=8.72.0";
+} from "./koc.js?v=8.74.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=8.72.0";
+} from "./program.js?v=8.74.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=8.72.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.72.0";
-import { vucutUstHtml } from "./vucut.js?v=8.72.0";
+} from "./beslenme.js?v=8.74.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=8.74.0";
+import { teraziHtml } from "./terazi.js?v=8.74.0";
+import { vucutUstHtml } from "./vucut.js?v=8.74.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -2606,6 +2607,7 @@ export function finishWorkoutSession() {
         <div style="font-size:17px;font-weight:800;">${escapeHtml(sess.title)}</div>
         <div class="muted" style="margin-top:2px;">Harika iş çıkardın! Antrenman kaydedildi.</div>
       </div>
+      ${teraziHtml(state.spor.history.find(h => h.id === sess.id))}
       <div class="grid-2" style="gap:8px;margin-bottom:12px;">
         <div class="macro-box"><div class="macro-lbl">Süre</div><div class="macro-val">${mins} dk</div></div>
         <div class="macro-box"><div class="macro-lbl">Toplam Hacim</div><div class="macro-val" style="color:#6ee7b7;">${volumeKg.toLocaleString("tr-TR")} kg</div></div>
@@ -3196,7 +3198,7 @@ function renderHistoryHtml() {
           <div>
             <span class="badge">${formatShortDate(h.date)}</span>
             ${h.durationMin ? `<span class="muted" style="margin-left:6px;">${h.durationMin} dk</span>` : ""}
-            ${vol > 0 ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : ""}
+            ${vol > 0 ? (h.hafif || vol < 12 || !h.volumeKg ? `<span class="badge green" style="margin-left:4px;">${vol.toLocaleString("tr-TR")} kg</span>` : `<button class="chip" style="margin-left:4px;" onclick="teraziAc(${h.id})">⚖️ ${vol.toLocaleString("tr-TR")} kg</button>`) : ""}
             ${h.prs && h.prs.length ? `<span class="pr-tag">🏆 ${h.prs.length} PR</span>` : ""}
             <div style="font-weight:700;margin-top:4px;">${icon} ${escapeHtml(h.title)}</div>
           </div>

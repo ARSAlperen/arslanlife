@@ -1,13 +1,14 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.72.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.72.0";
-import { logOlay } from "./olaylar.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=8.74.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.74.0";
+import { logOlay } from "./olaylar.js?v=8.74.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=8.72.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.72.0";
-import { mutfakHtml } from "./mutfak.js?v=8.72.0";
+} from "./mikro.js?v=8.74.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=8.74.0";
+import { tabakHtml } from "./tabak.js?v=8.74.0";
+import { mutfakHtml } from "./mutfak.js?v=8.74.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -438,6 +439,16 @@ export function isBeslenmeAiBusy() {
 
 export function setMealDraftText(val) {
   mealDraftText = val || "";
+}
+
+// Tabaktaki öneri yemek kutusuna yazılır; hesaplatmak yine kişinin elindedir.
+export function tabakOner(ad) {
+  const kutu = document.getElementById("mealTextInput"), eski = (kutu ? kutu.value : mealDraftText).trim();
+  mealDraftText = eski && !eski.includes(ad) ? `${eski}, ${ad}` : ad;
+  if (!kutu) return;
+  kutu.value = mealDraftText;
+  kutu.scrollIntoView({ block: "center", behavior: "smooth" });
+  showToast(`${ad} yemek kutusuna yazıldı.`);
 }
 
 export function registerBeslenmeHook(cb) {
@@ -1058,6 +1069,7 @@ function renderBeslenmeHtml() {
         : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
 
   return `
+    ${tabakHtml({ meals: day.meals || [], totals, hedef: t, iso: nutritionDate, bugun: nutritionDate === todayISO() })}
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
         <div style="font-weight:700;">🥗 Günlük Özet</div>

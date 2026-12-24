@@ -1,13 +1,13 @@
 // Günün gizemi: her gün kısa bir olay. İpuçları iki telefona bölünür, ikiniz konuşmadan çözülmez.
 // Bulmaca tarihten hesaplanır (yenisi gizem-bulmaca.js, eskisi aşağıda). Yapay zekâ yalnız hikâyeyi yazar, mantığa karışmaz.
 // shared.gizem [{ id: tarih, updatedAt, v: 2, ikon, baslik, olay, kisiler: [10 ad], son }], shared.gizemOy [{ id: "<tarih>-<profil>", updatedAt, secim, joker }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { panelEkle } from "./panel.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
-import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { panelEkle } from "./panel.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { gunEkle } from "./brifing.js?v=8.74.0";
+import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.74.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -138,9 +138,9 @@ export function gizemSec(i) {
   if (acildi(t) || !(i >= 0 && i < gunBul(t).kisi.length) || oy(t, ben()) === i) return;
   const ilk = oy(t, ben()) === undefined;
   yaz(t, { secim: i });
-  if (acildi(t)) eseBildir("🕵️ Günün gizemi", yeniMi(t) ? "Aynı kişide birleştiniz, dosya açıldı!" : "İkiniz de seçtiniz, suçlu ortaya çıktı!");
-  else if (ayri(t)) eseBildir("🕵️ Günün gizemi", "Farklı kişilerden şüpheleniyorsunuz. Konuşup anlaşın.");
-  else if (ilk) eseBildir("🕵️ Günün gizemi", `${profileDisplayName()} birinden şüpheleniyor. İpuçlarının yarısı sende.`);
+  if (acildi(t)) eseBildir("🕵️ Günün gizemi", yeniMi(t) ? "Aynı kişide birleştiniz, dosya açıldı!" : "İkiniz de seçtiniz, suçlu ortaya çıktı!", { git: "panel&ad=gizem" });
+  else if (ayri(t)) eseBildir("🕵️ Günün gizemi", "Farklı kişilerden şüpheleniyorsunuz. Konuşup anlaşın.", { git: "panel&ad=gizem" });
+  else if (ilk) eseBildir("🕵️ Günün gizemi", `${profileDisplayName()} birinden şüpheleniyor. İpuçlarının yarısı sende.`, { git: "panel&ad=gizem" });
   window.kkCiz?.();
 }
 // Joker, günde bir kez: yalanlı günde kendi tanığını dener, yalansız günde masum birini gösterir.

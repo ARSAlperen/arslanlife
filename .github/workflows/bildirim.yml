@@ -1,0 +1,43 @@
+name: ArslanLife Bildirim Sunucusu
+
+# CLOUDFLARE_API_TOKEN secret'ı eklenince bildirim/worker.js'i Cloudflare'e kurar.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bildirim/**"
+      - ".github/workflows/bildirim.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bildirim-kur
+
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Kütüphaneleri kur
+        run: pip install --quiet google-auth requests cryptography
+
+      - name: Sunucuyu kur
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: python3 -u bildirim/kur.py

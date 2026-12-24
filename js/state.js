@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.72.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.74.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.72.0 (23 Ara 20:00 — İki kapılı buzdolabı, karekodla eşleştirme)";
+export const APP_VERSION = "8.74.0 (24 Ara 05:55 — Son incelemenin 32 hatası düzeldi; mıknatıslar, günün kokteyli, terazi, tabak, tombala, gezide pansiyon ve buğulu cam geldi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -330,9 +330,9 @@ export const kisiselVeriVar = () => [state.spor.history, state.spor.weights, sta
 export function profileGec(p) {
   const bos = JSON.parse(JSON.stringify(DEFAULT_STATE));
   ["spor", "films", "partnerFilms", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "jarvis", "akis"].forEach(k => { state[k] = bos[k]; });
-  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy", "partnerSessiz", "partnerSporBas"].forEach(k => { delete state[k]; });
+  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy", "partnerPush", "partnerSessiz", "partnerSporBas"].forEach(k => { delete state[k]; });
   Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p });
-  Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "" });
+  Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "", webBildirim: false });
   saveLocal();
 }
 
@@ -343,6 +343,8 @@ export function yedekHazirla() {
   GIZLI_AYAR.forEach(k => { delete y.config[k]; });
   delete y.security;
   delete y.partnerNtfy;
+  delete y.partnerPush;
+  delete y.config.webBildirim;
   delete y.partnerSessiz;
   delete y.partnerSporBas;
   if (y.shared) delete y.shared.ghControlPat;
@@ -400,6 +402,21 @@ export function formatShortDate(iso) {
   const [, m, d] = iso.split("-");
   const months = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
   return `${Number(d)} ${months[Number(m) - 1] || ""}`;
+}
+
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+// Ekranda teknik tarih durmasın: "2026-12" Aralık 2026, "2027-07-11" 11 Temmuz 2027, "2026-W52" 21-27 Aralık olur.
+export const ayAdi = (ay) => { const m = String(ay || "").match(/^(\d{4})-(\d{2})/); return m ? `${AYLAR[m[2] - 1] || ""} ${m[1]}` : String(ay || ""); };
+export const uzunTarih = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${Number(m[3])} ${AYLAR[m[2] - 1]} ${m[1]}` : String(iso || ""); };
+export function haftaAdi(hafta) {
+  const m = String(hafta || "").match(/^(\d{4})-W(\d{2})$/);
+  if (!m) return String(hafta || "");
+  // ISO haftası: 4 Ocak her zaman birinci haftadadır.
+  const p = new Date(Date.UTC(Number(m[1]), 0, 4)), son = new Date(p);
+  p.setUTCDate(p.getUTCDate() - ((p.getUTCDay() + 6) % 7) + (Number(m[2]) - 1) * 7);
+  son.setTime(p.getTime() + 6 * 86400000);
+  const a = AYLAR[p.getUTCMonth()], b = AYLAR[son.getUTCMonth()];
+  return `${p.getUTCDate()}${a === b ? "" : ` ${a}`}-${son.getUTCDate()} ${b}`;
 }
 
 export function escapeHtml(str) {

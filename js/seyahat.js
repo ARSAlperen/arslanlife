@@ -1,12 +1,12 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { fileToBase64Resized } from "./ev.js?v=8.72.0";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.72.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.72.0";
+} from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { fileToBase64Resized } from "./ev.js?v=8.74.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=8.74.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=8.74.0";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
@@ -197,15 +197,15 @@ Okuyamadığın alanı boş bırak, uydurma. Kimlik, pasaport ve kart numarası 
   renderSeyahat();
 }
 
-export function deleteTripBooking(bkId) {
-  const trip = getSelectedTrip();
-  if (!trip) return;
-  trip.bookings = (trip.bookings || []).filter(b => b.id !== bkId);
-  trip.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderSeyahat();
+// Gezinin alt listesinden siler, Geri Al aynı yerine koyar.
+function gezidenSil(alan, id, ne) {
+  const trip = getSelectedTrip(), i = (trip?.[alan] || []).findIndex(x => x.id === id);
+  if (i < 0) return;
+  const [x] = trip[alan].splice(i, 1), yaz = () => { trip.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); renderSeyahat(); };
+  yaz();
+  showToast(`${x.title || x.text || ne} silindi.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => { if (!trip[alan].some(z => z.id === id)) trip[alan].splice(i, 0, x); yaz(); } });
 }
+export function deleteTripBooking(bkId) { gezidenSil("bookings", bkId, "Rezervasyon"); }
 
 export function addItineraryItem() {
   const trip = getSelectedTrip();
@@ -234,15 +234,7 @@ export function toggleItineraryItem(itemId) {
   renderSeyahat();
 }
 
-export function deleteItineraryItem(itemId) {
-  const trip = getSelectedTrip();
-  if (!trip) return;
-  trip.itinerary = (trip.itinerary || []).filter(x => x.id !== itemId);
-  trip.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderSeyahat();
-}
+export function deleteItineraryItem(itemId) { gezidenSil("itinerary", itemId, "Plan"); }
 
 export function setPackingOwner(who) {
   packingOwner = who;
@@ -402,15 +394,7 @@ export function togglePackingItem(itemId) {
   renderSeyahat();
 }
 
-export function deletePackingItem(itemId) {
-  const trip = getSelectedTrip();
-  if (!trip) return;
-  trip.packing = (trip.packing || []).filter(x => x.id !== itemId);
-  trip.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderSeyahat();
-}
+export function deletePackingItem(itemId) { gezidenSil("packing", itemId, "Bavul maddesi"); }
 
 // ===== CANLI DÖVİZ ÇEVİRİCİ =====
 export async function fetchLiveRates(force = false) {

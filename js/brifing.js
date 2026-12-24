@@ -17,7 +17,8 @@ export function rutinGunuMu(r, iso) {
   if (Number.isNaN(d.getTime())) return false;
   if (r.freq === "daily") return true;
   if (r.freq === "weekly") return d.getUTCDay() === Number(r.weekday ?? 1);
-  if (r.freq === "monthly") return d.getUTCDate() === Number(r.dayOfMonth ?? 1);
+  // 29, 30 ve 31'i olmayan ayda rutin ayın son gününe düşer.
+  if (r.freq === "monthly") return d.getUTCDate() === Math.min(Number(r.dayOfMonth ?? 1), new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate());
   return false;
 }
 
@@ -205,7 +206,7 @@ function hatirlatmaGunu(h, iso) {
 // ntfy en çok 3 gün sonrasını kabul eder; daha uzaktakiler günü yaklaşınca sıraya girer.
 export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70) {
   return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => [0, 1, 2, 3].map(n => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
-    .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell" })))
+    .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell", ...(h.git ? { git: h.git } : {}) })))
     .filter(b => b.an * 1000 > simdiMs + 15000 && b.an * 1000 < simdiMs + saat * 3600000);
 }
 export const hatirlatmaGecti = (h, simdiMs) => !h.tekrar && brifingAni(h.tarih, h.saat) * 1000 < simdiMs;

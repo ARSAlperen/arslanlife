@@ -16,37 +16,16 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
+import bildirim
 import firestore_erisim
 
 YOL = "rooms/{}/radar/fiyat"
 DENEME = os.environ.get("DENEME", "").strip()
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
 ROOM_CODE = firestore_erisim.oda_kodu()
 
 
-def send_ntfy(title: str, message: str, click_url: str = "", priority: int = 4):
-    if not NTFY_TOPIC:
-        return
-    try:
-        payload = {
-            "topic": NTFY_TOPIC.replace("https://ntfy.sh/", "").strip("/"),
-            "title": title[:120],
-            "message": message[:600],
-            "priority": priority,
-            "tags": ["moneybag", "chart_with_downwards_trend"],
-        }
-        if click_url:
-            payload["click"] = click_url
-        req = urllib.request.Request(
-            "https://ntfy.sh/",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            print(f"Bildirim gönderildi ({resp.status})")
-    except Exception as e:
-        print(f"ntfy warning: {e}")
+def bildir(title, message, click_url="", priority=4):
+    bildirim.ortak(title, message, adres=click_url or "?open=ev", oncelik=priority, etiket="moneybag")
 
 
 def parse_tr_price(text):
@@ -250,7 +229,7 @@ def main():
 
             if (hit_target and not eski_hedefte) or is_new_low:
                 reason = "🎯 HEDEF FİYATA DÜŞTÜ!" if hit_target else "🏆 YENİ TARİHİ DİP!"
-                send_ntfy(
+                bildir(
                     title=f"{reason} {name}",
                     message=f"Güncel en düşük fiyat: {scraped['price']:,.0f} ₺"
                     + (f" (Hedef: {target_price:,.0f} ₺)" if target_price else ""),

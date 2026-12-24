@@ -1,11 +1,16 @@
-import { state, saveLocal, todayISO } from "./state.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.74.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
 }
 
-// Sessiz saat: eşe giden haber o aralıkta ntfy'da bekler, aralık bitince ulaşır. Antrenmandaysa sessiz gelir. { acil } ikisini de geçer.
+// Bildirim iki yoldan gider: önce uygulamanın kendi bildirimi (bildirim.js), o telefonda açık değilse ntfy kanalı.
+const ben = () => state.config?.profile || "alperen";
+export const bildirimOlur = () => state.config?.ntfyEnabled !== false && (pushAcik() || Boolean(getNtfyTopic()));
+
+// Sessiz saat: eşe giden haber o aralıkta sırada bekler, aralık bitince ulaşır. Antrenmandaysa sessiz gelir. { acil } ikisini de geçer.
 export const SESSIZ = { bas: "23:00", son: "08:00", kapali: false };
 export const sessizAyar = () => ({ ...SESSIZ, ...(state.config?.sessiz || {}) });
 export function sessizBitis(ayar, simdi = new Date()) {
@@ -17,28 +22,31 @@ export function sessizBitis(ayar, simdi = new Date()) {
   if (t <= simdi) t.setDate(t.getDate() + 1);
   return Math.round(t / 1000);
 }
-export async function eseHaber(baslik, metin, { acil = false } = {}) {
-  const kanal = String(state.partnerNtfy || "").trim();
-  if (!kanal) return false;
+export async function eseHaber(baslik, metin, { acil = false, git = "" } = {}) {
   const bitis = acil ? 0 : sessizBitis(state.partnerSessiz), sporda = !acil && Date.now() - Number(state.partnerSporBas || 0) < 2 * 3600000;
+  const kanal = String(state.partnerNtfy || "").trim();
+  if (await pushYolla([{ kime: partnerProfileId(ben()), baslik, metin: String(metin).slice(0, 600), an: bitis, git, sessiz: sporda }])) return true;
+  if (!kanal) return false;
   return fetch("https://ntfy.sh/", {
     method: "POST",
-    body: JSON.stringify({ topic: kanal, title: baslik, message: String(metin).slice(0, 600), priority: sporda ? 2 : 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}`, ...(bitis * 1000 > Date.now() + 12000 ? { delay: String(bitis) } : {}) })
+    body: JSON.stringify({ topic: kanal, title: baslik, message: String(metin).slice(0, 600), priority: sporda ? 2 : 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}${git ? `?open=${git}` : ""}`, ...(bitis * 1000 > Date.now() + 12000 ? { delay: String(bitis) } : {}) })
   }).then(r => r.ok, () => false);
 }
 
-export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], click = "" } = {}) {
-  const topic = getNtfyTopic();
-  if (!topic || state.config?.ntfyEnabled === false || !message) return false;
+export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], git = "" } = {}) {
+  const topic = getNtfyTopic(), click = `${window.location.origin}${window.location.pathname}${git ? `?open=${git}` : ""}`;
+  if (!bildirimOlur() || !message) return false;
+  if (pushAcik() && await pushYolla([{ kime: ben(), baslik: title, metin: String(message).slice(0, 600), git, sessiz: priority <= 2 }])) return true;
+  if (!topic) return false;
   try {
     const payload = {
       topic,
       title: String(title || "ArslanLife").slice(0, 120),
       message: String(message).slice(0, 600),
       priority: Number(priority) || 3,
-      tags: Array.isArray(tags) ? tags : ["sparkles"]
+      tags: Array.isArray(tags) ? tags : ["sparkles"],
+      click
     };
-    if (click) payload.click = click;
     const r = await fetch("https://ntfy.sh/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -50,7 +58,7 @@ export async function sendNtfy({ title = "ArslanLife", message = "", priority = 
   }
 }
 
-// Telefon kilitlenince sayfa durur: süren sayaçların haberi o an ntfy'da sıraya konur, geri dönünce sıradan çıkar.
+// Telefon kilitlenince sayfa durur: süren sayaçların haberi o an sıraya konur, geri dönünce sıradan çıkar.
 // oku() → [{ kimlik, an (ms), baslik, metin }]
 const gecHaberler = {};
 let siradaki = [];
@@ -58,11 +66,19 @@ export function gecHaberEkle(ad, oku) { gecHaberler[ad] = oku; }
 document.addEventListener("visibilitychange", () => {
   const topic = getNtfyTopic(), simdi = Date.now();
   if (!document.hidden) {
-    siradaki.filter(b => b.an > simdi + 1000).forEach(b => fetch(`https://ntfy.sh/${encodeURIComponent(b.topic)}/${encodeURIComponent(b.id)}/delete`).catch(() => {}));
+    const geri = siradaki.filter(b => b.an > simdi + 1000);
+    if (geri.some(b => b.push)) pushSil(geri.filter(b => b.push).map(b => b.id));
+    geri.filter(b => !b.push).forEach(b => fetch(`https://ntfy.sh/${encodeURIComponent(b.topic)}/${encodeURIComponent(b.id)}/delete`).catch(() => {}));
     siradaki = [];
     return;
   }
-  if (!topic || state.config?.ntfyEnabled === false) return;
+  if (!bildirimOlur()) return;
+  if (pushAcik()) {
+    const l = Object.entries(gecHaberler).flatMap(([ad, oku]) => oku().filter(b => b.an > simdi + 3000).slice(0, 4).map(b => ({ id: `${ad}-${ben()}-${b.kimlik}`, kime: ben(), an: Math.round(b.an / 1000), baslik: b.baslik, metin: b.metin, git: { koc: "spor", mutfak: "beslenme" }[ad] || "" })));
+    siradaki.push(...l.map(b => ({ id: b.id, an: b.an * 1000, push: true })));
+    if (l.length) pushYolla(l, true); // Sayfa kapanırken sonuç beklenemez, ntfy'a düşülmez.
+    return;
+  }
   Object.entries(gecHaberler).forEach(([ad, oku]) => {
     // ntfy 10 saniyeden kısa gecikmeyi kabul etmez.
     oku().filter(b => b.an > simdi + 12000).slice(0, 4).forEach(b => {
@@ -79,29 +95,17 @@ export async function testNtfyNotification() {
     state.config.ntfyTopic = inp.value.trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
     saveLocal();
   }
-  const topic = getNtfyTopic();
-  if (!topic) {
-    showToast("Önce ntfy kanal adını yaz (örn: arslanlife-7392).", { type: "error" });
-    return;
-  }
-  showToast("📲 Test bildirimi gönderiliyor...", { type: "info" });
-  const ok = await sendNtfy({
-    title: "🔔 ArslanLife Bildirim Testi",
-    message: "Harika! iPhone kilit ekranı bildirimlerin aktif. Yeni görev, özel gün ve fiyat düşüşleri artık anında düşecek.",
-    priority: 4,
-    tags: ["bell", "tada"],
-    click: window.location.origin + window.location.pathname
-  });
+  if (!bildirimOlur()) { showToast("Önce bu telefonda bildirimi aç.", { type: "error" }); return; }
+  const ok = await sendNtfy({ title: "ArslanLife", message: "Bildirimler bu telefona geliyor.", priority: 4, tags: ["bell"] });
   if (ok) {
-    showToast("✅ Test bildirimi gönderildi! iPhone ekranını kontrol et.", { type: "success", duration: 4200 });
+    showToast("Deneme bildirimi yolda.", { type: "success", duration: 4200 });
   } else {
-    showToast("❌ Bildirim gönderilemedi; kanal adını ve interneti kontrol et.", { type: "error" });
+    showToast("Bildirim gönderilemedi, interneti kontrol et.", { type: "error" });
   }
 }
 
 export function notifyDailyUrgentOnce(alerts = []) {
-  const topic = getNtfyTopic();
-  if (!topic || state.config?.ntfyEnabled === false) return;
+  if (!bildirimOlur()) return;
   const urgent = (alerts || []).filter(a => a && a.urgent);
   if (!urgent.length) return;
   const key = `arslanlife_ntfy_daily_${todayISO()}`;
@@ -114,7 +118,6 @@ export function notifyDailyUrgentOnce(alerts = []) {
     title: `🔔 ArslanLife Günün Önemli Uyarıları (${urgent.length})`,
     message: lines.join("\n"),
     priority: 4,
-    tags: ["bell"],
-    click: window.location.origin + window.location.pathname
+    tags: ["bell"]
   });
 }

@@ -1,12 +1,12 @@
 // Tarayıcı: fotoğraf(lar) ya da yazı verilir, ne olduğunu kendisi anlar. Üründe internetten güncel fiyat ve yoruma bakar.
 // Sonuçlar jarvis.tarama içinde (yalnız kişi); "Eşime gönder" denenler shared.tarama içinde durur. Fotoğraf saklanmaz.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { internetteAra } from "./internet.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { internetteAra } from "./internet.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
 
 const EN_COK_SAYFA = 6;
 const IKON = { urun: "🛍️", belge: "📄", ilan: "🏷️", diger: "🔎" };
@@ -120,7 +120,7 @@ export function taraGonder(id) {
   state.shared.tarama = [{ ...x, by: profileDisplayName(), updatedAt: Date.now(), deleted: false }, ...state.shared.tarama.filter(y => y.id !== id)].slice(0, 40);
   x.giden = true;
   saveLocal(); pushPersonalToCloud(); pushSharedToCloud(); ciz();
-  eseBildir(`${IKON[x.tur]} ${profileDisplayName()} sana bir tarama gönderdi`, x.baslik);
+  eseBildir(`${IKON[x.tur]} ${profileDisplayName()} sana bir tarama gönderdi`, x.baslik, { git: "araclar&tab=tarayici" });
   showToast(`${profileDisplayName(partnerProfileId())} Tarayıcı'da görecek.`, { type: "success" });
 }
 export function taraSil(id) {

@@ -1,10 +1,10 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.72.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.72.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.72.0";
-import { loadSmartHomeData } from "./ev.js?v=8.72.0";
-import { eseHaber } from "./notify.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.74.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.74.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.74.0";
+import { loadSmartHomeData } from "./ev.js?v=8.74.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.74.0";
+import { gunEkle } from "./brifing.js?v=8.74.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -110,7 +110,7 @@ export function postaCevapla(id, soz = "") {
   const p = postaListe().find(x => x.id === id), c = (soz || prompt("Cevabın:") || "").trim().slice(0, 300);
   if (!p || !c) return;
   postaYaz(p, { cevap: c });
-  eseBildir(`${profileDisplayName()} cevap verdi`, `"${p.metin.slice(0, 80)}": ${c}`);
+  eseBildir(`${profileDisplayName()} cevap verdi`, `"${p.metin.slice(0, 80)}": ${c}`, { git: "jarvis" });
 }
 export function postaGoruldu(id) {
   const p = postaListe().find(x => x.id === id);
@@ -156,8 +156,8 @@ export function sistemDurumu() {
   const c = state.config, l = [], ekle = (ad, ok, iyi, kotu) => l.push({ ad, ok, soz: ok ? iyi : kotu }), hata = bolumYazmaHatasi();
   ekle("Bulut", Boolean((c.firebaseRaw || "").trim()) && profilHazir() && ortakHazir() && !hata, "eşitleniyor", hata ? `yazma hatası: ${hata}` : navigator.onLine === false ? "internet yok" : "bağlı değil");
   ekle("Gemini", Boolean(c.geminiKey), "anahtar var", "anahtar yok");
-  ekle("Bildirim", Boolean(c.ntfyTopic) && c.ntfyEnabled !== false, "kanal yazılı", "kanal yok ya da kapalı");
-  ekle(`${profileDisplayName(partnerProfileId())} bildirimi`, Boolean(state.partnerNtfy), "kanal yazılı", "onun telefonunda kanal yazılı değil");
+  ekle("Bildirim", bildirimOlur(), "açık", "bu telefonda kapalı");
+  ekle(`${profileDisplayName(partnerProfileId())} bildirimi`, Boolean(state.partnerPush || state.partnerNtfy), "açık", "onun telefonunda kapalı");
   return [...l, ...(son?.uzak || [])];
 }
 // Ana ekrandaki "Yaklaşanlar" kartına yalnız sunucu betiği arızası düşer; ayar eksikleri panelde kalır.

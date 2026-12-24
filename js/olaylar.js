@@ -2,16 +2,17 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.72.0";
-import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { konuMu } from "./suzgec.js?v=8.72.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.74.0";
+import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { konuMu } from "./suzgec.js?v=8.74.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
   spor: "🏋️", beslenme: "🥗", liste: "✅", ev: "🏠", film: "🎬", muzik: "🎵",
   kitap: "📚", seyahat: "✈️", etkinlik: "🎟️", jarvis: "🤖", akis: "⚡", mekan: "📍", ilac: "💊", diger: "•"
 };
+const MODUL_ADI = { spor: "Spor", beslenme: "Beslenme", liste: "İşler", ev: "Para", film: "Film", muzik: "Müzik", kitap: "Kitap", seyahat: "Gezi", etkinlik: "Ajanda", jarvis: "JARVIS", akis: "Akış", mekan: "Mekan", ilac: "İlaç" };
 let gonderiliyor = false;
 let filtre = "hepsi";
 let gunSec = "";
@@ -38,7 +39,7 @@ export function olayKalp(id) {
   else state.shared.olayKalp = [...kalpler().filter(x => x.updatedAt > now - 60 * 86400000), { id: `${id}_${ben}`, updatedAt: now, olay: id, by: ben, deleted: false }];
   saveLocal();
   pushSharedToCloud();
-  if (ilk && o.by && o.by !== ben) eseBildir(`❤️ ${kisiAdi(ben)}`, o.baslik || "Bir şeyini beğendi");
+  if (ilk && o.by && o.by !== ben) eseBildir(`❤️ ${kisiAdi(ben)}`, o.baslik || "Bir şeyini beğendi", { git: "zaman" });
   ciz();
 }
 export function setOlayGun(g) { gunSec = gunSec === g ? "" : g; ciz(); }
@@ -138,7 +139,7 @@ function ciz() {
   const moduller = Array.from(new Set(sonYuklenen.map(o => o.modul))).sort();
   if (chipKutu) {
     chipKutu.innerHTML = ["hepsi", ...moduller].map(m =>
-      `<button type="button" class="btn btn-xs ${filtre === m ? "btn-green" : "btn-ghost"}" onclick="setOlayFilter('${escapeHtml(m)}')">${m === "hepsi" ? "Hepsi" : (MODUL_SIMGE[m] || MODUL_SIMGE.diger) + " " + escapeHtml(m)}</button>`
+      `<button type="button" class="btn btn-xs ${filtre === m ? "btn-green" : "btn-ghost"}" onclick="setOlayFilter('${escapeHtml(m)}')">${m === "hepsi" ? "Hepsi" : (MODUL_SIMGE[m] || MODUL_SIMGE.diger) + " " + (MODUL_ADI[m] || "Diğer")}</button>`
     ).join("");
   }
   const liste = sonYuklenen.filter(o => (filtre === "hepsi" || o.modul === filtre) && (!gunSec || gunNo(o.ts) === gunSec));

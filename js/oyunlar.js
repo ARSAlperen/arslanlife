@@ -1,14 +1,14 @@
 // Günün oyunları: gizemin yanında her gün altı oyundan dördü. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=8.72.0";
-import { gizemDurumu } from "./gizem.js?v=8.72.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { gunEkle } from "./brifing.js?v=8.74.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=8.74.0";
+import { gizemDurumu } from "./gizem.js?v=8.74.0";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=8.74.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -59,8 +59,8 @@ function bitir(oyun, puan, v) {
   kaydet(t, oyun, { puan, v });
   const l = gununOyunlari(t), n = l.filter(o => bitti(t, o, ben())).length, esBitti = l.every(o => bitti(t, o, esId()));
   // Günde en çok iki bildirim: ilk oyunda ve hepsi bitince.
-  if (n === l.length) eseBildir("🎲 Günün oyunları", esBitti ? "İkiniz de bitirdiniz, sonuçlar açıldı!" : `${profileDisplayName()} bütün oyunları bitirdi. Sıra sende.`);
-  else if (n === 1 && !l.some(o => bitti(t, o, esId()))) eseBildir("🎲 Günün oyunları", `${profileDisplayName()} ${OYUN[oyun].ad} oynadı, sıra sende.`);
+  if (n === l.length) eseBildir("🎲 Günün oyunları", esBitti ? "İkiniz de bitirdiniz, sonuçlar açıldı!" : `${profileDisplayName()} bütün oyunları bitirdi. Sıra sende.`, { git: "panel&ad=oyunlar" });
+  else if (n === 1 && !l.some(o => bitti(t, o, esId()))) eseBildir("🎲 Günün oyunları", `${profileDisplayName()} ${OYUN[oyun].ad} oynadı, sıra sende.`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 
@@ -222,7 +222,7 @@ export function oyunCizGonder() {
   if (l.join("").length < 12) { window.showToast?.("Önce bir şeyler çiz."); return; }
   if (oku(t, "cizim-resim", ben())) return;
   kaydet(t, "cizim-resim", { v: l.join(" "), w: cizKelime(t, ben())[y.sec || 0] });
-  eseBildir("🎨 Sana bir resim var", `${profileDisplayName()} çizdi. Bakalım ne olduğunu bilecek misin?`);
+  eseBildir("🎨 Sana bir resim var", `${profileDisplayName()} çizdi. Bakalım ne olduğunu bilecek misin?`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 export function oyunCizTahmin(sec4) {

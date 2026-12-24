@@ -1,14 +1,14 @@
 // "Bu akşam ne yapalım?": beş öneri, iki telefonda kaydırmalı seçim, ikisinin de beğendiği akşamın planı olur.
 // shared.aksam [{ id, tarih, no, oneriler }], shared.aksamOy [{ id, set, kim, oneri, oy }]. Oylar ayrı kayıttır, telefonlar birbirini ezmez.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
-import { getForecastForDate } from "./hava.js?v=8.72.0";
-import { getHazirlik } from "./program.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { gunDegisim } from "./gun-akisi.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { getForecastForDate } from "./hava.js?v=8.74.0";
+import { getHazirlik } from "./program.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { gunDegisim } from "./gun-akisi.js?v=8.74.0";
+import { gunEkle } from "./brifing.js?v=8.74.0";
 
 const ben = () => state.config.profile || "alperen";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -81,8 +81,8 @@ export function aksamOy(oy) {
   state.shared.aksamOy = [...(state.shared.aksamOy || []), { id: `${o.id}-${ben()}`, updatedAt: Date.now(), set: s.id, kim: ben(), oneri: o.id, oy: oy ? 1 : 0 }];
   yaz();
   const e = aksamEslesen(s);
-  if (e.length > once) { showToast(`💞 İkiniz de seçtiniz: ${e.at(-1).ad}`, { type: "success" }); eseBildir("💞 Bu akşam belli oldu", e.at(-1).ad); }
-  else if (!siradaki(s) && oylar(s, partnerProfileId()).length < s.oneriler.length) eseBildir("🌙 Bu akşam ne yapalım?", `${profileDisplayName()} seçimini yaptı, sıra sende.`);
+  if (e.length > once) { showToast(`💞 İkiniz de seçtiniz: ${e.at(-1).ad}`, { type: "success" }); eseBildir("💞 Bu akşam belli oldu", e.at(-1).ad, { git: "ikimiz" }); }
+  else if (!siradaki(s) && oylar(s, partnerProfileId()).length < s.oneriler.length) eseBildir("🌙 Bu akşam ne yapalım?", `${profileDisplayName()} seçimini yaptı, sıra sende.`, { git: "ikimiz" });
 }
 // Kesinleşen öneri ajandaya düşer.
 export function aksamPlanla(id) {

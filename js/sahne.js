@@ -2,18 +2,18 @@
 // İki JARVIS pazarlığı: ikinizin asistanı hafta sonu için tartışır, sonunda ikinize uyan plan çıkar.
 // shared.sahne [{ id, updatedAt, ad, ikon, tarih, saat, renk, yemek, malzeme, film, muzik, isik, adimlar }]
 // shared.pazarlik [{ id: cumartesi, updatedAt, diyalog, plan }], shared.pazarlikIstek [{ id: "<cumartesi>-<profil>", metin }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.72.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.72.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.72.0";
-import { showToast } from "./ui.js?v=8.72.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.72.0";
-import { gunEkle } from "./brifing.js?v=8.72.0";
-import { getForecastForDate } from "./hava.js?v=8.72.0";
-import { alisveriseEkle } from "./liste.js?v=8.72.0";
-import { ruhKur } from "./yolculuk.js?v=8.72.0";
-import { kisiler } from "./jarvis-zihin.js?v=8.72.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.72.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=8.74.0";
+import { gunEkle } from "./brifing.js?v=8.74.0";
+import { getForecastForDate } from "./hava.js?v=8.74.0";
+import { alisveriseEkle } from "./liste.js?v=8.74.0";
+import { ruhKur } from "./yolculuk.js?v=8.74.0";
+import { kisiler } from "./jarvis-zihin.js?v=8.74.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.74.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.74.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -126,7 +126,7 @@ SADECE JSON: {"diyalog":[{"kim":"alperen|zeynep","soz":""}],"plan":[{"ikon":"","
     const diyalog = (r?.diyalog || []).filter(x => ["alperen", "zeynep"].includes(x?.kim) && x.soz).slice(0, 12).map(x => ({ kim: x.kim, soz: kisa(x.soz, 220) })), plan = (r?.plan || []).filter(x => x?.ad && [c, p].includes(x.gun)).slice(0, 5).map((x, i) => ({ id: i, ikon: kisa(x.ikon, 8) || "✨", ad: kisa(x.ad, 80), gun: x.gun, saat: saatMi(x.saat) ? x.saat : "" }));
     if (diyalog.length < 4 || !plan.length) throw new Error("Anlaşamadılar, bir daha dene");
     state.shared.pazarlik = [...canli(state.shared.pazarlik).filter(x => x.id !== c && x.id >= gunEkle(c, -28)), { id: c, updatedAt: Date.now(), diyalog, plan, sonuc: kisa(r.sonuc, 200) }];
-    eseBildir("🤝 İki JARVIS anlaştı", "Hafta sonu planı hazır, konuşmaları okumadan geçme.");
+    eseBildir("🤝 İki JARVIS anlaştı", "Hafta sonu planı hazır, konuşmaları okumadan geçme.", { git: "panel&ad=pazarlik" });
   } catch (e) { hata = hataSoz(e, "Anlaşamadılar, birazdan tekrar dene."); }
   mesgul = "";
   kaydet();
