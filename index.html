@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.88.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.89.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -525,14 +525,14 @@
         <button class="btn btn-ghost" style="width:100%;" onclick="forceAppUpdate()">Uygulamayı yenile</button>
         <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:space-between;display:flex;align-items:center;" onclick="openErrorLogModal()">
-            <span>🐞 Ortak Hata Günlüğü (İkimiz)</span>
+            <span>🩺 Uygulamayı tara, hız ve hatalar</span>
             <span id="settingsErrCountBadge" class="badge green" style="font-size:10px;">Temiz</span>
           </button>
         </div>
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.88.0 (24 Ara 22:21 — Dışarısı)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.89.0 (24 Ara 22:27 — Uygulama taraması, hız göstergesi, hata günlüğü)</span>
     </div>
   </div>
 
@@ -741,7 +741,7 @@
   <div id="errorLogModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeErrorLogModal()">
     <div class="modal" style="max-height:86vh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
-        <div style="font-size:16px;font-weight:700;">🐞 Ortak Hata Günlüğü</div>
+        <div style="font-size:16px;font-weight:700;">🩺 Uygulamanın sağlığı</div>
         <button class="icon-btn" onclick="closeErrorLogModal()">Kapat</button>
       </div>
       <div id="errorLogModalBody"></div>
@@ -767,9 +767,25 @@
       if (/Macintosh/i.test(ua)) return "Mac";
       return "Tarayıcı";
     }
+    function surum(){
+      var l = document.querySelector('link[href*="style.css?v="]');
+      return l ? "v" + l.getAttribute("href").split("?v=")[1] : "";
+    }
+    // Anahtarlar hata yazısına karışırsa kayda geçmesin.
+    function temiz(s){
+      return String(s).replace(/([?&](?:key|token|auth)=)[^&\s"']+/gi, "$1***").replace(/AIza[\w-]{20,}|gh[pousr]_\w{20,}|github_pat_\w+|tvly-[\w-]+/g, "***");
+    }
+    window.__arslanTemiz = temiz;
+    // Son dokunuşların yalnız işlev adı tutulur, içindeki yazı tutulmaz.
+    window.__arslanIz = [];
+    document.addEventListener("click", function(ev){
+      var b = ev.target && ev.target.closest ? ev.target.closest("[onclick]") : null;
+      var m = b && b.getAttribute("onclick").match(/[A-Za-z_$][\w$]*(?=\()/);
+      if (m) { window.__arslanIz.push(m[0]); if (window.__arslanIz.length > 8) window.__arslanIz.shift(); }
+    }, true);
     function pushErr(source, message, location, stack){
       try {
-        var msg = String(message || "Bilinmeyen hata").slice(0, 400);
+        var msg = temiz(message || "Bilinmeyen hata").slice(0, 400);
         if (!msg || /ResizeObserver loop/i.test(msg)) return;
         var arr = [];
         try { arr = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { arr = []; }
@@ -784,13 +800,17 @@
           id: now + Math.floor(Math.random() * 999),
           ts: now,
           profile: getProfile(),
-          version: "v7.8.4",
+          version: surum(),
           device: getDevice(),
           source: source || "runtime",
+          ekran: (document.body && document.body.dataset.ekran) || "",
+          iz: (window.__arslanIz || []).slice(-5).join(" > "),
+          cevrimdisi: navigator.onLine === false,
           location: String(location || "").slice(0, 140),
           message: msg,
-          stack: String(stack || "").slice(0, 700)
+          stack: temiz(stack || "").slice(0, 700)
         };
+        if (window.__arslanTarama) { window.__arslanTarama.hata(entry); return; }
         arr.unshift(entry);
         localStorage.setItem(KEY, JSON.stringify(arr.slice(0, 40)));
         if (typeof window.__onArslanRuntimeError === "function") {
@@ -900,7 +920,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.88.0" : "./js/app.js?v=8.88.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.89.0" : "./js/app.js?v=8.89.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -911,7 +931,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.88.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.89.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }
