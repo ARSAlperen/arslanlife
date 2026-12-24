@@ -1,20 +1,20 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.82.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.82.0";
-import { evKancasi } from "./akilliev.js?v=8.82.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.83.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.83.0";
+import { evKancasi } from "./akilliev.js?v=8.83.0";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.82.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.82.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.82.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.82.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.82.0";
-import { logOlay } from "./olaylar.js?v=8.82.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.82.0";
+  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.83.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.83.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.83.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.83.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.83.0";
+import { logOlay } from "./olaylar.js?v=8.83.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.83.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
 let expenseImportBusy = false;
 
-const EXPENSE_CATS = [
+export const EXPENSE_CATS = [
   { id: "Market", icon: "🛒", color: "#10b981" },
   { id: "Yeme-İçme", icon: "🍽️", color: "#f59e0b" },
   { id: "Fatura & Abonelik", icon: "💡", color: "#3b82f6" },
@@ -42,13 +42,13 @@ const EXPENSE_RULES = [
 ].map(([kat, l]) => [kat, l.split(",").map(k => (k.length > 4 ? k : k.length === 4 && k !== "kira" ? ` ${k}` : ` ${k} `))]);
 
 // Kategorisi elle düzeltilen işyeri hatırlanır. Anahtar ilk iki sözcüktür: "MIGROS 4231 ANKARA" da "Migros" da aynı yeri bulur.
-const isyeriAnahtari = (m) => sadeYazi(m).split(" ").filter(x => !/^\d+$/.test(x) && x.length > 1).slice(0, 2).join(" ");
-function ogrenilenKategori(merchant) {
+export const isyeriAnahtari = (m) => sadeYazi(m).split(" ").filter(x => !/^\d+$/.test(x) && x.length > 1).slice(0, 2).join(" ");
+export function ogrenilenKategori(merchant) {
   const l = state.shared.harcamaTurleri || {}, k = isyeriAnahtari(merchant);
   return (l[k] || l[k.split(" ")[0]])?.r || "";
 }
 
-function guessExpenseCategory(merchant) {
+export function guessExpenseCategory(merchant) {
   const ogrenilen = ogrenilenKategori(merchant);
   if (ogrenilen) return ogrenilen;
   const s = ` ${sadeYazi(merchant)} `;
@@ -75,19 +75,19 @@ export function setExpenseMonth(mk) {
   }
 }
 
-function activeBills() {
+export function activeBills() {
   return (state.shared.bills || []).filter(b => !b.deleted);
 }
 
 
-function activeExpenses() {
+export function activeExpenses() {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
   // JARVIS 8.81 ve öncesinde kategoriyi başka alana yazıyordu.
   state.shared.expenses.forEach(x => { if (x && !x.category && x.cat) { x.category = x.cat; x.owner = x.owner || x.who || ""; } });
   return state.shared.expenses.filter(x => x && !x.deleted);
 }
 
-function expenseFingerprint(date, amount, merchant) {
+export function expenseFingerprint(date, amount, merchant) {
   const m = sadeYazi(merchant).replace(/ /g, "").slice(0, 18);
   return `${date}|${Math.round((Number(amount) || 0) * 100)}|${m}`;
 }
@@ -104,22 +104,9 @@ function parseTrDate(raw) {
   return null;
 }
 
-function splitCsvLine(line, sep) {
-  const out = [];
-  let cur = "", inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') { inQ = !inQ; continue; }
-    if (ch === sep && !inQ) { out.push(cur.trim()); cur = ""; continue; }
-    cur += ch;
-  }
-  out.push(cur.trim());
-  return out;
-}
-
 // Aynı alışveriş iki yoldan gelebilir: fişi çekilir ya da elle yazılır, sonra ekstrede de çıkar.
 // Tutar kuruşu kuruşuna aynı, gün farkı en çok 3 ve kaynak farklıysa aynı alışveriş sayılır.
-function ayniAlisveris(date, amount, merchant, kaynak) {
+export function ayniAlisveris(date, amount, merchant, kaynak) {
   const ilk = isyeriAnahtari(merchant).split(" ")[0], tur = guessExpenseCategory(merchant);
   return activeExpenses().find(e => (e.source || "Elle") !== kaynak
     && Math.round(e.amount * 100) === Math.round(amount * 100)
@@ -197,69 +184,6 @@ function ingestExpenseRows(rows, sourceLabel) {
   } else {
     showToast("Dosyada harcama satırı bulunamadı.", { type: "error" });
   }
-}
-
-export function handleBankCsvImport(event) {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const text = String(reader.result || "");
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (!lines.length) { showToast("Dosya boş görünüyor.", { type: "error" }); return; }
-
-      // Detect delimiter
-      const sample = lines.slice(0, 10).join("\n");
-      const sep = (sample.match(/;/g) || []).length >= (sample.match(/,/g) || []).length ? ";" : ((sample.match(/\t/g) || []).length > 3 ? "\t" : ",");
-
-      const parsed = [];
-      let hasNegativeSign = false;
-
-      const rawRows = lines.map(l => splitCsvLine(l, sep));
-      rawRows.forEach(cols => {
-        if (cols.length < 2) return;
-        let date = null;
-        const nums = [];
-        const texts = [];
-        cols.forEach(c => {
-          if (!c) return;
-          if (!date) {
-            const d = parseTrDate(c);
-            if (d) { date = d; return; }
-          }
-          const n = parseTrNumber(c);
-          if (n !== null && !/^\d{10,}$/.test(c.replace(/\D/g, ""))) {
-            if (n < 0) hasNegativeSign = true;
-            nums.push(n);
-            return;
-          }
-          if (c.length >= 2 && !/^(TRY|TL|USD|EUR|BORÇ|ALACAK|B|A)$/i.test(c)) {
-            texts.push(c);
-          }
-        });
-        if (!date || !nums.length || !texts.length) return;
-        const merchant = texts.sort((a, b) => b.length - a.length)[0];
-        // Ignore header-like rows
-        if (/^(tarih|açıklama|aciklama|işlem|islem|tutar|bakiye)/i.test(merchant)) return;
-        // Prefer negative (expense) amount if present, otherwise first non-balance numeric column
-        const negNum = nums.find(n => n < 0);
-        const amount = negNum !== undefined ? negNum : nums[0];
-        parsed.push({ date, merchant, amount });
-      });
-
-      // If file clearly distinguishes +/- (income vs expense), keep only negative (spending) rows
-      const finalRows = hasNegativeSign ? parsed.filter(r => r.amount < 0) : parsed;
-      ingestExpenseRows(
-        finalRows.map(r => ({ date: r.date, merchant: r.merchant, amount: Math.abs(r.amount) })),
-        "CSV"
-      );
-    } catch (e) {
-      showToast("CSV okunamadı: " + (e.message || ""), { type: "error" });
-    }
-    if (event.target) event.target.value = "";
-  };
-  reader.readAsText(file, "UTF-8");
 }
 
 export function fileToBase64Resized(file) {
@@ -648,15 +572,12 @@ export function renderEv() {
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div>
-            <div style="font-weight:700;">📥 Banka Hareketi Yükle</div>
-            <div class="muted">Mobil bankadan CSV indir veya harcama ekran görüntüsü seç — çift kayıtlar otomatik elenir.</div>
+            <div style="font-weight:700;">📥 Ekstre ve banka hareketi</div>
+            <div class="muted">PDF, Excel ya da CSV ekstreni seç; JARVIS seni harcamandan tanısın. Aynı kayıt iki kez yazılmaz.</div>
           </div>
         </div>
         <div class="grid-2" style="gap:8px;margin-top:8px;">
-          <label class="btn btn-sm btn-cyan" style="text-align:center;cursor:pointer;margin:0;">
-            📄 CSV / Ekstre
-            <input type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none;" onchange="handleBankCsvImport(event)" />
-          </label>
+          <button class="btn btn-sm btn-cyan" style="margin:0;" onclick="cuzdanAc('ekstre')">📄 Ekstre yükle</button>
           <label class="btn btn-sm btn-purple" style="text-align:center;cursor:pointer;margin:0;">
             ${expenseImportBusy ? "⏳ AI Okuyor..." : "📸 Ekran Görüntüsü"}
             <input type="file" accept="image/*" style="display:none;" onchange="handleBankScreenshotImport(event)" ${expenseImportBusy ? "disabled" : ""} />
@@ -667,6 +588,8 @@ export function renderEv() {
           </label>
         </div>
       </div>
+
+      <button class="cz-serit" onclick="cuzdanAc()">${window.cuzdanSerit?.() || "🌤️ Harcama havası"}</button>
 
       <div class="card">
         <div class="row" style="margin-bottom:10px;">
@@ -1402,4 +1325,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.82.0";
+export * from "./akilliev.js?v=8.83.0";
