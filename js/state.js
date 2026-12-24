@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.75.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.76.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.75.0 (24 Ara 07:26 — Eşe saatli ya da sesli not, bildirim türleri, bildirimden kayda, park satırı)";
+export const APP_VERSION = "8.76.0 (24 Ara 07:42 — Klasik ana ekran kaldırıldı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
