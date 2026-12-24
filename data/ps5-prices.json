@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-23T21:52:34.958357+00:00",
+  "updatedAt": "2026-12-24T14:42:40.198804+00:00",
   "source": "PlayStation Store TR",
-  "count": 67,
+  "count": 66,
   "deals": [
     {
       "id": "EP1018-PPSA01619_00-00MORTALKOMBAT11",
@@ -22,8 +22,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 34.9,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        34.9,
         34.9,
         34.9
       ]
@@ -46,8 +47,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 314.9,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        314.9,
         314.9,
         314.9
       ]
@@ -71,8 +73,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 146.25,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        146.25,
         146.25,
         146.25
       ]
@@ -95,8 +98,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 262.35,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        262.35,
         262.35,
         262.35
       ]
@@ -120,8 +124,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 279.8,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        279.8,
         279.8,
         279.8
       ]
@@ -145,8 +150,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 299.99,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        299.99,
         299.99,
         299.99,
         299.99,
@@ -174,8 +180,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 349.75,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        349.75,
         349.75,
         349.75,
         349.75,
@@ -204,8 +211,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 349.75,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        349.75,
         349.75,
         349.75
       ]
@@ -228,8 +236,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 399.75,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        399.75,
         399.75,
         399.75
       ]
@@ -252,8 +261,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 437.25,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        437.25,
         437.25
       ]
     },
@@ -275,8 +285,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 725.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        725.0,
         725.0,
         725.0
       ]
@@ -299,8 +310,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 699.72,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        699.72,
         699.72
       ]
     },
@@ -322,8 +334,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 839.72,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        839.72,
         839.72
       ]
     },
@@ -346,8 +359,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 899.7,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        899.7,
         899.7,
         899.7
       ]
@@ -370,8 +384,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 944.7,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        944.7,
         944.7
       ]
     },
@@ -394,35 +409,58 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 692.67,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        692.67,
         692.67,
         692.67
       ]
     },
     {
-      "id": "EP0102-PPSA04401_00-BH70000000000001",
-      "name": "RESIDENT EVIL 7 biohazard",
-      "basePrice": 699.0,
-      "discountedPrice": 279.6,
-      "basePriceText": "699,00 TL",
-      "discountedPriceText": "279,60 TL",
-      "discountPct": 60,
+      "id": "EP9000-PPSA01288_00-SACKBOYADVENTURE",
+      "name": "Sackboy: Büyük Macera PS4 & PS5",
+      "basePrice": 3249.0,
+      "discountedPrice": 1072.17,
+      "basePriceText": "3.249,00 TL",
+      "discountedPriceText": "1.072,17 TL",
+      "discountPct": 67,
       "platforms": [
         "PS4",
         "PS5"
       ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202206/0311/OKlhgrr8OazNMlGQWhkMkfrb.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP0102-PPSA04401_00-BH70000000000001",
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202010/1614/MURnBllTJ6iBt6P7D7lfgZTI.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA01288_00-SACKBOYADVENTURE",
       "dealEndsAt": null,
       "isAddOn": false,
       "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 279.6,
-      "isAllTimeLow": true,
+      "isNewDeal": true,
+      "lowestPrice": 1072.17,
+      "isAllTimeLow": false,
       "priceHistory": [
-        279.6,
-        279.6
+        1072.17
+      ]
+    },
+    {
+      "id": "UP1001-PPSA01494_00-SUPERDELUXEED000",
+      "name": "Borderlands 4 Super Deluxe Edition",
+      "basePrice": 4680.0,
+      "discountedPrice": 1544.4,
+      "basePriceText": "4.680,00 TL",
+      "discountedPriceText": "1.544,40 TL",
+      "discountPct": 67,
+      "platforms": [
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202506/0210/319f0d08f3f5187f387ca3ba99b4d6f28ee99f61fbe34ad0.jpg",
+      "url": "https://store.playstation.com/tr-tr/product/UP1001-PPSA01494_00-SUPERDELUXEED000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 1544.4,
+      "isAllTimeLow": false,
+      "priceHistory": [
+        1544.4
       ]
     },
     {
@@ -443,8 +481,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 616.4,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        616.4,
         616.4,
         616.4
       ]
@@ -468,8 +507,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 699.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        699.6,
         699.6,
         699.6
       ]
@@ -492,8 +532,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 859.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        859.6,
         859.6,
         859.6
       ]
@@ -517,8 +558,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 859.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        859.6,
         859.6,
         859.6
       ]
@@ -541,8 +583,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1028.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1028.0,
         1028.0,
         1028.0
       ]
@@ -565,8 +608,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1119.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1119.6,
         1119.6,
         1119.6
       ]
@@ -590,8 +634,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1199.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1199.6,
         1199.6,
         1199.6
       ]
@@ -615,8 +660,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1599.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1599.6,
         1599.6,
         1599.6,
         1599.6
@@ -640,8 +686,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1599.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1599.6,
         1599.6,
         1599.6
       ]
@@ -664,8 +711,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1599.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1599.6,
         1599.6,
         1599.6
       ]
@@ -689,10 +737,35 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1259.58,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
         1259.58,
+        1259.58,
         1259.58
+      ]
+    },
+    {
+      "id": "EP9000-PPSA01417_00-MARVELSSMMDDE000",
+      "name": "Marvel's Spider-Man: Miles Morales Ultimate Edition",
+      "basePrice": 619.0,
+      "discountedPrice": 309.5,
+      "basePriceText": "619,00 TL",
+      "discountedPriceText": "309,50 TL",
+      "discountPct": 50,
+      "platforms": [
+        "PS4",
+        "PS5"
+      ],
+      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202010/2417/tnCutdREPv6Pa7atqb8MTxGW.png",
+      "url": "https://store.playstation.com/tr-tr/product/EP9000-PPSA01417_00-MARVELSSMMDDE000",
+      "dealEndsAt": null,
+      "isAddOn": false,
+      "isPsPlus": false,
+      "isNewDeal": true,
+      "lowestPrice": 309.5,
+      "isAllTimeLow": false,
+      "priceHistory": [
+        309.5
       ]
     },
     {
@@ -714,8 +787,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 524.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        524.5,
         524.5,
         524.5
       ]
@@ -739,8 +813,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 800.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        800.0,
         800.0
       ]
     },
@@ -762,8 +837,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 874.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        874.5,
         874.5,
         874.5
       ]
@@ -787,8 +863,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1399.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1399.5,
         1399.5,
         1399.5
       ]
@@ -811,8 +888,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1399.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1399.5,
         1399.5
       ]
     },
@@ -834,8 +912,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1399.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1399.5,
         1399.5,
         1399.5
       ]
@@ -858,8 +937,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1499.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1499.5,
         1499.5,
         1499.5
       ]
@@ -883,8 +963,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1599.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1599.5,
         1599.5,
         1599.5
       ]
@@ -907,8 +988,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1724.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1724.5,
         1724.5,
         1724.5,
         1724.5,
@@ -939,8 +1021,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1999.5,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1999.5,
         1999.5,
         1999.5,
         1999.5
@@ -964,8 +1047,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1049.4,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1049.4,
         1049.4,
         1049.4
       ]
@@ -988,8 +1072,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1080.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1080.0,
         1080.0,
         1080.0,
         1080.0
@@ -1014,8 +1099,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1080.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1080.0,
         1080.0,
         1080.0
       ]
@@ -1038,57 +1124,11 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1799.4,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
         1799.4,
+        1799.4,
         1799.4
-      ]
-    },
-    {
-      "id": "EB0236-PPSA28336_00-0821195195639920",
-      "name": "S.T.A.L.K.E.R. 2: Heart of Chornobyl — Ultimate Edition",
-      "basePrice": 4749.0,
-      "discountedPrice": 2849.4,
-      "basePriceText": "4.749,00 TL",
-      "discountedPriceText": "2.849,40 TL",
-      "discountPct": 40,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202507/2313/691fa939e148839dba0f4ff102cdead51d8199494256c284.png",
-      "url": "https://store.playstation.com/tr-tr/product/EB0236-PPSA28336_00-0821195195639920",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 2849.4,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        2849.4
-      ]
-    },
-    {
-      "id": "EP1003-CUSA00086_00-CROWN60000000000",
-      "name": "The Elder Scrolls® Online: 21000 Crowns",
-      "basePrice": 4899.0,
-      "discountedPrice": 2939.4,
-      "basePriceText": "4.899,00 TL",
-      "discountedPriceText": "2.939,40 TL",
-      "discountPct": 40,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/img/rnd/202007/2404/B7bPotQABSn4iJ6P2tj1Q075.png",
-      "url": "https://store.playstation.com/tr-tr/product/EP1003-CUSA00086_00-CROWN60000000000",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 2939.4,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        2939.4,
-        2939.4
       ]
     },
     {
@@ -1110,8 +1150,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 974.35,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        974.35,
         974.35,
         974.35
       ]
@@ -1134,8 +1175,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1624.35,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1624.35,
         1624.35,
         1624.35
       ]
@@ -1158,8 +1200,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1702.14,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1702.14,
         1702.14,
         1702.14,
         1702.14,
@@ -1185,8 +1228,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1224.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1224.3,
         1224.3,
         1224.3
       ]
@@ -1209,8 +1253,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1749.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1749.3,
         1749.3,
         1749.3
       ]
@@ -1233,8 +1278,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1959.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1959.3,
         1959.3,
         1959.3
       ]
@@ -1257,8 +1303,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2239.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2239.3,
         2239.3,
         2239.3,
         2239.3
@@ -1282,8 +1329,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2414.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2414.3,
         2414.3,
         2414.3,
         2414.3,
@@ -1312,34 +1360,11 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2414.3,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
         2414.3,
+        2414.3,
         2414.3
-      ]
-    },
-    {
-      "id": "10017205",
-      "name": "Aliens Roadside",
-      "basePrice": 687.0,
-      "discountedPrice": 515.25,
-      "basePriceText": "687,00 TL",
-      "discountedPriceText": "515,25 TL",
-      "discountPct": 25,
-      "platforms": [
-        "PS5"
-      ],
-      "cover": "https://image.api.playstation.com/vulcan/ap/rnd/202509/2620/920d04304df9479edd24a9c4e5d0fff0b1c46f5e151574de.png",
-      "url": "https://store.playstation.com/tr-tr/search/Aliens%20Roadside",
-      "dealEndsAt": null,
-      "isAddOn": false,
-      "isPsPlus": false,
-      "isNewDeal": false,
-      "lowestPrice": 515.25,
-      "isAllTimeLow": true,
-      "priceHistory": [
-        515.25,
-        515.25
       ]
     },
     {
@@ -1360,8 +1385,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 636.75,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        636.75,
         636.75,
         636.75
       ]
@@ -1385,8 +1411,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1199.25,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1199.25,
         1199.25
       ]
     },
@@ -1408,8 +1435,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1934.25,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1934.25,
         1934.25,
         1934.25
       ]
@@ -1432,8 +1460,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2586.75,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2586.75,
         2586.75,
         2586.75
       ]
@@ -1456,8 +1485,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 3299.25,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        3299.25,
         3299.25,
         3299.25,
         3299.25
@@ -1481,8 +1511,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2963.73,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2963.73,
         2963.73,
         2963.73
       ]
@@ -1505,8 +1536,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 759.2,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        759.2,
         759.2,
         759.2
       ]
@@ -1529,8 +1561,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1237.6,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1237.6,
         1237.6,
         1237.6
       ]
@@ -1553,8 +1586,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1600.0,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1600.0,
         1600.0,
         1600.0
       ]
@@ -1577,8 +1611,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 1999.2,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        1999.2,
         1999.2,
         1999.2
       ]
@@ -1601,8 +1636,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2399.2,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2399.2,
         2399.2,
         2399.2
       ]
@@ -1625,8 +1661,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2399.2,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2399.2,
         2399.2,
         2399.2
       ]
@@ -1649,8 +1686,9 @@
       "isPsPlus": false,
       "isNewDeal": false,
       "lowestPrice": 2759.2,
-      "isAllTimeLow": true,
+      "isAllTimeLow": false,
       "priceHistory": [
+        2759.2,
         2759.2,
         2759.2
       ]
