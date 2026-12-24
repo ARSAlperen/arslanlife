@@ -1,37 +1,38 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.74.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.74.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.74.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.74.0";
-import { yerelTahmin } from "./mikro.js?v=8.74.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.74.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.74.0";
-import { filmAra } from "./film.js?v=8.74.0";
-import { addOrMergeBook } from "./kitap.js?v=8.74.0";
-import { geocodeNominatim } from "./mekan.js?v=8.74.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.74.0";
-import { logOlay } from "./olaylar.js?v=8.74.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.74.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.74.0";
-import { internetteAra } from "./internet.js?v=8.74.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.74.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.75.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.75.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.75.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.75.0";
+import { yerelTahmin } from "./mikro.js?v=8.75.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.75.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.75.0";
+import { filmAra } from "./film.js?v=8.75.0";
+import { addOrMergeBook } from "./kitap.js?v=8.75.0";
+import { geocodeNominatim } from "./mekan.js?v=8.75.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.75.0";
+import { logOlay } from "./olaylar.js?v=8.75.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.75.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.75.0";
+import { internetteAra } from "./internet.js?v=8.75.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.75.0";
 
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, OLCU } from "./jarvis-beyin.js?v=8.74.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.74.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.74.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.74.0";
-import { aksamAc } from "./aksam.js?v=8.74.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.74.0";
-import { ozelKapali } from "./security.js?v=8.74.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.74.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.74.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.74.0";
-import { fisiltiAl } from "./fisilti.js?v=8.74.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.74.0";
-import { sahneUret } from "./sahne.js?v=8.74.0";
-import { planOlustur } from "./mutfak.js?v=8.74.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.74.0";
+import { pushSil } from "./bildirim.js?v=8.75.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.75.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.75.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.75.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.75.0";
+import { aksamAc } from "./aksam.js?v=8.75.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.75.0";
+import { ozelKapali } from "./security.js?v=8.75.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.75.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.75.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.75.0";
+import { fisiltiAl } from "./fisilti.js?v=8.75.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.75.0";
+import { sahneUret } from "./sahne.js?v=8.75.0";
+import { planOlustur } from "./mutfak.js?v=8.75.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.75.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -157,6 +158,8 @@ export function isGeriAl(adimlar) {
   if (nereler.includes(true)) kaydet(true);
   if (nereler.includes(false)) kaydet(false);
   if ((adimlar || []).some(a => a.yol === "jarvis/hatirlatma" || a.yol === "jarvis")) brifingSirala(true).catch(() => {});
+  const notlar = (adimlar || []).filter(a => a.yol === "shared/jarvisPosta").map(a => notKimlik(a.id));
+  if (notlar.length) pushSil(notlar);
 }
 
 // ---- işler ----
@@ -554,10 +557,12 @@ export const ISLER = {
     planOlustur();
     return { metin: "🍲 Yemek planı Mutfak'ta hazırlanıyor" };
   } },
-  esine_yaz: { tarif: `{"is":"esine_yaz","metin":"eşine iletilecek kısa mesaj, kişinin ağzından"}`, ortak: true, async yap(a) {
-    const metin = yazi(a.metin, 400) || hata("Ne ileteceğimi anlayamadım"), es = partnerProfileId(), id = yeniId();
-    const geri = [diziEkle("shared/jarvisPosta", { id, updatedAt: id, kimden: state.config.profile || "alperen", kime: es, metin })];
-    const gitti = await eseBildir(`💬 ${profileDisplayName()}`, metin, { git: "jarvis" });
+  esine_yaz: { tarif: `{"is":"esine_yaz","metin":"eşine iletilecek kısa mesaj, kişinin ağzından","tarih":"","saat":""}  (tarih ve saat yalnız kişi ileri bir an söylediyse; not o ana kadar eşine görünmez)`, ortak: true, async yap(a) {
+    const metin = yazi(a.metin, 400) || hata("Ne ileteceğimi anlayamadım"), es = partnerProfileId(), id = yeniId(), saat = saatOku(a.saat), an = saat ? brifingAni(tarihOku(a.tarih), saat) * 1000 : 0;
+    if (saat && !(an > Date.now() && an < Date.now() + 7 * 86400000)) hata("Notu önümüzdeki yedi gün içinde bir saate bırakabilirim");
+    const geri = [diziEkle("shared/jarvisPosta", { id, updatedAt: id, kimden: state.config.profile || "alperen", kime: es, metin, ...(an ? { an } : {}) })];
+    const gitti = await eseBildir(`💬 ${profileDisplayName()}`, metin, { git: "panel&ad=evposta", an, kimlik: notKimlik(id) });
+    if (an) return { metin: `💌 Not hazır, ${profileDisplayName(es)} ${gunSozu(tarihOku(a.tarih))} ${saat} olunca görecek: "${metin}"`, geri };
     return { metin: `💬 ${profileDisplayName(es)} için bıraktım: "${metin}"${gitti ? ", bildirimi gitti" : ". Bildirim gitmedi, uygulamayı açınca görecek"}`, geri };
   } },
   hedef_koy: { tarif: `{"is":"hedef_koy","ad":"Yaza kadar 78 kilo","olcu":"kilo|yag|kitap|elle","hedef":78,"baslangic":0,"birim":"yalnız elle için","bitis":"YYYY-MM-DD"}`, yap(a) {

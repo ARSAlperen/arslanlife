@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.75.0 | 24 Ara 2026 | Claude | Eşe not yazıyla ya da sesle, hemen ya da seçilen saatte (`js/eseyaz.js`); haber türü seçimi; bildirimden tam o kayda; ana ekranda "Arabaya dön" |
 | 8.74.0 | 24 Ara 2026 | Claude | Son incelemenin 32 hatası; yedi yeni parça: `js/miknatis.js`, `js/bardak.js`, `js/terazi.js`, `js/tabak.js`, `js/tombala.js`, `js/pansiyon.js`, `js/pencere.js` |
 | 8.73.0 | 23 Ara 2026 | Claude | Bildirimler ntfy yerine uygulamanın kendi adıyla gelir: `bildirim/` (Cloudflare Worker), `js/bildirim.js`, `scripts/bildirim.py`; dokununca ilgili ekran açılır |
 | 8.72.0 | 23 Ara 2026 | Claude | Bugün kartı iki kapılı buzdolabı: üstte yedi günlük tahta, altta notlar; not güne sürüklenir (`js/buzdolabi.js`, `goreviTasi`). Nota dokununca iş devredilir (`bdDevret`). Ayarlar > Ana ekran kartları ile düz listeye dönülür |
@@ -102,6 +103,14 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Saatli not, haber türü, bildirimden kayda (v8.75.0)
+
+- Eşe not: `shared.jarvisPosta` kaydına `an` (eşin göreceği ms) ve `ses` {id, sn} eklenebilir. `postaBana()` zamanı gelmeyen notu vermez; notları okuyan yeni kod bu işlevden geçsin. Sıradaki bildirimin kimliği `notKimlik(id)`, not geri alınınca `pushSil` ile sıradan çıkar. En çok yedi gün sonrası.
+- `js/sesnot.js` iki yerde kullanılır: `sesBasla("gorev" | "not")`; kayıt başladığı yere döner (`sesKur` hedefleri).
+- Haber türleri `HABER_TUR` (js/notify.js): tür, bildirimin açtığı ekrandan bulunur (`EKRAN_TUR`), farklıysa `eseHaber(…, { tur })`. Kapatılanlar `config.bildirimKapali`, profil belgesinde `bildirimKapali`. Betikler `bildirim.ortak(…, tur=…)` ile aynı seçime uyar. Eşin notu, ilaç saati ve kurulan hatırlatma türsüzdür, hep gelir.
+- Bildirim adresi `ekran&tab=…&gun=…&kayit=…` olabilir; `kayit` listedeki `data-kayit` değeridir (`gorevGit`, `fatura-1`, `radar-1`). Akış kartı `akis&kayit=kart-<id>`. Uygulama kapalıyken gelen kayıt dokuz saniye beklenir.
+- Park kaydı üç gün ana ekranda "Arabaya dön" satırı olarak durur.
 
 ## Seçilen yedi fikir ve son inceleme düzeltmeleri (v8.74.0)
 - `js/miknatis.js`: günün on iki kelimesi yalnız tarihten çıkar, iki telefon aynı kelimeleri görür. `shared.miknatis` kimliği `<gün>-<profil>`; 30 günden eskiler silinmiş işaretlenir. Kelime havuzu `HAVUZ`.

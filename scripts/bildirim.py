@@ -10,6 +10,7 @@ import urllib.request
 import firestore_erisim as fe
 
 UYGULAMA = "https://arsalperen.github.io/arslanlife/"
+KISILER = ("alperen", "zeynep")
 _AYAR = None
 
 
@@ -70,9 +71,27 @@ def sil(kimlik, kanal=""):
             pass
 
 
-def ortak(baslik, metin, *, adres="", oncelik=4, etiket=""):
+def istemeyenler(tur):
+    """Bu haber türünü Ayarlar'dan kapatan kişiler; türler js/notify.js HABER_TUR ile aynıdır."""
+    out = []
+    for kisi in KISILER:
+        try:
+            if tur in (fe.belge_coz(fe.belge_oku(f"rooms/{fe.oda_kodu()}/profiles/{kisi}")).get("bildirimKapali") or []):
+                out.append(kisi)
+        except Exception as e:
+            print("Bildirim ayarı okunamadı:", type(e).__name__)
+    return out
+
+
+def ortak(baslik, metin, *, tur="", adres="", oncelik=4, etiket=""):
     """Tarama betiklerinin haberi: kendi bildirimi açık herkese, yoksa NTFY_TOPIC kanalına."""
     try:
+        kapali = istemeyenler(tur) if tur else []
+        if kapali:
+            for kisi in KISILER:
+                if kisi not in kapali and yolla(kisi, baslik, metin, adres=adres, oncelik=oncelik, etiket=etiket):
+                    print("Bildirim gönderildi")
+            return
         if yolla("herkes", baslik, metin, kanal=os.environ.get("NTFY_TOPIC", ""), adres=adres, oncelik=oncelik, etiket=etiket):
             print("Bildirim gönderildi")
     except Exception as e:

@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.74.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.74.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=8.74.0";
-import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.74.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.74.0";
-import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.74.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.74.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=8.74.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.74.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.74.0";
-import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.74.0";
-import { kartKonuMu } from "./suzgec.js?v=8.74.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.75.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.75.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.75.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.75.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=8.75.0";
+import { akisHazirla, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=8.75.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=8.75.0";
+import { ilkCiz, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=8.75.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, arsivle, GENEL } from "./akis-ilgi.js?v=8.75.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=8.75.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=8.75.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=8.75.0";
+import { panoCiz, kapiCiz } from "./akis-pano.js?v=8.75.0";
+import { kartKonuMu } from "./suzgec.js?v=8.75.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -1491,7 +1491,7 @@ function renderAkisDetailOverlay() {
 
 export function openAkisDetail(cardId) {
   const card = findCardById(cardId);
-  if (!card) return;
+  if (!card) return false;
   openDetailCardId = cardId;
   currentVisibleCardId = cardId;
   const a = ensureAkisState();
@@ -1499,6 +1499,7 @@ export function openAkisDetail(cardId) {
   recordTasteSignal(card, 2.0);
   renderAkisDetailOverlay();
   renderAkisTopicOverlay();
+  return true;
 }
 
 

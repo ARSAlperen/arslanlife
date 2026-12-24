@@ -1,9 +1,9 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=8.74.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=8.74.0";
-import { bildirimOlur } from "./notify.js?v=8.74.0";
-import { logOlay } from "./olaylar.js?v=8.74.0";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=8.75.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.75.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.75.0";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=8.75.0";
+import { bildirimOlur } from "./notify.js?v=8.75.0";
+import { logOlay } from "./olaylar.js?v=8.75.0";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },

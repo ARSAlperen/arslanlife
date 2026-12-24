@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.74.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.75.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
-} from "./state.js?v=8.74.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.74.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.74.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.74.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.74.0";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.74.0";
-import { copeAt } from "./cop.js?v=8.74.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.74.0";
-import { logOlay } from "./olaylar.js?v=8.74.0";
-import { callGemini } from "./gemini.js?v=8.74.0";
+} from "./state.js?v=8.75.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.75.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.75.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.75.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.75.0";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.75.0";
+import { copeAt } from "./cop.js?v=8.75.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.75.0";
+import { logOlay } from "./olaylar.js?v=8.75.0";
+import { callGemini } from "./gemini.js?v=8.75.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -702,6 +702,7 @@ export function gorevOku(ham, varsayilan = todayISO()) {
   return metin ? { metin, saat, tarih } : { metin: String(ham).trim(), saat: "", tarih: varsayilan };
 }
 
+export const gorevGit = (gun, id) => `liste&tab=gorev&gun=${gun}&kayit=liste-${id}`;
 // Ses buluta gidince çağrılır. Kutudaki yazı görevin adı olur; boşsa "Sesli not" yazar.
 export function sesliGorevEkle(ses) {
   const input = document.getElementById("sharedItemInput"), g = gorevOku((currentListMode === "gorev" && input?.value.trim()) || "Sesli not", selectedDate || todayISO()), now = Date.now();
@@ -709,7 +710,7 @@ export function sesliGorevEkle(ses) {
   state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ses, ...(g.saat ? { saat: g.saat } : {}) });
   if (currentListMode === "gorev" && input) input.value = "";
   if (g.saat) sirayiYenile();
-  if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`🎙️ ${profileDisplayName()} sesli not bıraktı`, g.metin, { git: `liste&gun=${g.tarih}` });
+  if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`🎙️ ${profileDisplayName()} sesli not bıraktı`, g.metin, { git: gorevGit(g.tarih, now) });
   kaydetCiz();
   showToast(`🎙️ ${g.metin} eklendi.`, { type: "success" });
 }
@@ -735,7 +736,7 @@ export function addSharedItem() {
       state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ...(g.saat ? { saat: g.saat } : {}) });
       if (g.saat || g.tarih !== date) showToast(`✅ ${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""}: ${g.metin}${g.saat ? (bildirimOlur() ? ". Saati gelince haber veririm." : ". Bildirim için Ayarlar'dan bu telefonun bildirimini aç.") : ""}`, { type: "success", duration: 4500 });
       if (g.saat) sirayiYenile();
-      if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`✅ ${profileDisplayName()} görev ekledi`, `${g.metin} (${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""})`, { git: `liste&gun=${g.tarih}` });
+      if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`✅ ${profileDisplayName()} görev ekledi`, `${g.metin} (${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""})`, { git: gorevGit(g.tarih, now) });
     }
   }
   if (input) input.value = "";
@@ -769,7 +770,7 @@ function devirHaberi(item, eski, gun) {
   d.t = setTimeout(async () => {
     devirler.delete(item.id);
     if (item.deleted || item.done || item.assignee === d.eski || item.assignee !== profileDisplayName(partnerProfileId())) return;
-    const gitti = await eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, item.text, { git: `liste&gun=${gun}` });
+    const gitti = await eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, item.text, { git: gorevGit(gun, item.id) });
     if (gitti) showToast(`${item.assignee} haber aldı: ${item.text}`);
   }, 2200);
 }

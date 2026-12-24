@@ -31,7 +31,7 @@ def now_iso():
 
 
 def bildir(title, message, priority=4):
-    bildirim.ortak(title, message, adres="?open=akilliev", oncelik=priority, etiket="house")
+    bildirim.ortak(title, message, tur="ev", adres="?open=akilliev", oncelik=priority, etiket="house")
 
 
 TR = datetime.timezone(datetime.timedelta(hours=3))

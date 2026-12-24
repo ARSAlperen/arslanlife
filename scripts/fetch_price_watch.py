@@ -24,8 +24,8 @@ DENEME = os.environ.get("DENEME", "").strip()
 ROOM_CODE = firestore_erisim.oda_kodu()
 
 
-def bildir(title, message, click_url="", priority=4):
-    bildirim.ortak(title, message, adres=click_url or "?open=ev", oncelik=priority, etiket="moneybag")
+def bildir(title, message, adres, priority=4):
+    bildirim.ortak(title, message, tur="para", adres=adres, oncelik=priority, etiket="moneybag")
 
 
 def parse_tr_price(text):
@@ -233,7 +233,7 @@ def main():
                     title=f"{reason} {name}",
                     message=f"Güncel en düşük fiyat: {scraped['price']:,.0f} ₺"
                     + (f" (Hedef: {target_price:,.0f} ₺)" if target_price else ""),
-                    click_url=scraped["url"],
+                    adres=f"?open=ev&tab=radar&kayit=radar-{key}",
                     priority=5 if hit_target else 4,
                 )
 

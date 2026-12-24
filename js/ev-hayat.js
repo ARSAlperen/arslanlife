@@ -1,16 +1,17 @@
 // Evin yaşayan yanı: özel günler, kim gerçekte ne yapıyor, Ra'nın çaldığı iş, Luna'nın getirdiği not, küsme ve iki telefonda kutlama.
 // Çizim js/ev-cizim.js, sahne ve söz js/yasayan-ev.js içindedir; burada yalnız kararlar ve paneller durur.
 // shared.kutlama [{ id: "<profil>-<tür>", updatedAt, tarih, kim, tur }], shared.gunDurum içinde yer ve yerAn (js/birlestir.js yazar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
-import { showToast } from "./ui.js?v=8.74.0";
-import { panelEkle } from "./panel.js?v=8.74.0";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.74.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.74.0";
-import { canliKipi } from "./canli.js?v=8.74.0";
-import { sahneAcik } from "./sahne.js?v=8.74.0";
-import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.74.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.74.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.75.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.75.0";
+import { showToast } from "./ui.js?v=8.75.0";
+import { panelEkle } from "./panel.js?v=8.75.0";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=8.75.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.75.0";
+import { canliKipi } from "./canli.js?v=8.75.0";
+import { sahneAcik } from "./sahne.js?v=8.75.0";
+import { postaBana, postaCevapla } from "./jarvis-beyin.js?v=8.75.0";
+import { sesHtml } from "./sesnot.js?v=8.75.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.75.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -103,7 +104,7 @@ panelEkle("evposta", () => {
   const p = postaBana().at(-1);
   if (!p) return { ad: "✉️ Zarf boş", ic: `<p class="eh-soz">“Hepsini teslim ettim. Bahşiş mama olarak alınır.”</p>` };
   const kalp = p.metin === "💗", n = postaBana().length;
-  return { ad: `✉️ ${escapeHtml(es())} yazdı`, ic: `<div class="eh-mektup">${kalp ? `<span>💗</span>Seni düşünüyor` : escapeHtml(p.metin)}</div>
+  return { ad: `✉️ ${escapeHtml(es())} yazdı`, ic: `<div class="eh-mektup">${kalp ? `<span>💗</span>Seni düşünüyor` : escapeHtml(p.metin)}</div>${sesHtml(p)}
     <div class="eh-dugme">${(kalp ? ["💗"] : ["Tamam 👍", "Şu an olmaz", "💗"]).map(c => `<button class="kk-d" onclick="evPostaCevap(${p.id}, '${c}')">${c}</button>`).join("")}<button class="kk-d dolu" onclick="evPostaCevap(${p.id})">Yaz…</button></div>${n > 1 ? `<p class="eh-soz">Luna'nın çantasında ${n - 1} zarf daha var.</p>` : ""}` };
 });
 export function evPostaCevap(id, soz = "") {

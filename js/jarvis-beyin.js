@@ -1,10 +1,11 @@
 // JARVIS'in uzun vadeli tarafı: hedefler, modüller arası bağlantılar, iPhone takvimi, eşe not, sistem bekçisi.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.74.0";
-import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.74.0";
-import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.74.0";
-import { loadSmartHomeData } from "./ev.js?v=8.74.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.74.0";
-import { gunEkle } from "./brifing.js?v=8.74.0";
+import { sesHtml } from "./sesnot.js?v=8.75.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.75.0";
+import { profilHazir, ortakHazir, pushSharedToCloud, bolumYazmaHatasi } from "./firebase.js?v=8.75.0";
+import { getPlanWeightRecord, getProfileGoal, getLatestWeightRecord } from "./beslenme.js?v=8.75.0";
+import { loadSmartHomeData } from "./ev.js?v=8.75.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.75.0";
+import { gunEkle } from "./brifing.js?v=8.75.0";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const gunFark = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -92,12 +93,14 @@ export function takvimOku(metin, adlar) {
   }).filter(Boolean).sort((x, y) => (x.gun + x.bas).localeCompare(y.gun + y.bas)).slice(0, 80);
 }
 
-// ---- eşe not: shared.jarvisPosta [{ id, updatedAt, kimden, kime, metin, cevap, goruldu }] ----
+// ---- eşe not: shared.jarvisPosta [{ id, updatedAt, kimden, kime, metin, cevap, goruldu, an?, ses? }] ----
+// `an` gelmeden not eşin ekranında görünmez (js/eseyaz.js).
 const ben = () => state.config.profile || "alperen";
 export const postaListe = () => (Array.isArray(state.shared.jarvisPosta) ? state.shared.jarvisPosta : []).filter(p => p && !p.deleted);
-export const postaBana = () => postaListe().filter(p => p.kime === ben() && !p.cevap);
+export const postaBana = () => postaListe().filter(p => p.kime === ben() && !p.cevap && !(p.an > Date.now()));
 const postaCevap = () => postaListe().filter(p => p.kimden === ben() && p.cevap && !p.goruldu);
 export const eseBildir = eseHaber;
+export const notKimlik = (id) => `not-${id}`; // sıradaki bildirimi geri almak için
 function postaYaz(p, yeni) {
   Object.assign(p, yeni, { updatedAt: Date.now() });
   // Kapanan notlar birikmesin: 14 günden eskiler silindi işaretlenir.
@@ -121,7 +124,7 @@ export function postaCiz() {
   if (!el) return;
   const es = escapeHtml(profileDisplayName(partnerProfileId()));
   el.innerHTML = [
-    ...postaBana().slice(0, 3).map(p => p.metin === "💗" ? `<div class="card jv-posta kk-kalpkart"><span>💗</span><b>${es} seni düşünüyor</b><button class="btn btn-sm btn-ghost" onclick="postaCevapla(${p.id}, '💗')">💗 Karşılık ver</button></div>` : `<div class="card jv-posta"><b>💬 ${es}</b><div class="jv-yazi">${escapeHtml(p.metin)}</div>
+    ...postaBana().slice(0, 3).map(p => p.metin === "💗" ? `<div class="card jv-posta kk-kalpkart"><span>💗</span><b>${es} seni düşünüyor</b><button class="btn btn-sm btn-ghost" onclick="postaCevapla(${p.id}, '💗')">💗 Karşılık ver</button></div>` : `<div class="card jv-posta"><b>💬 ${es}</b><div class="jv-yazi">${escapeHtml(p.metin)}</div>${sesHtml(p)}
       <div class="chip-wrap" style="margin:8px 0 0;">${["Tamam 👍", "Şu an olmaz"].map(c => `<button class="chip" onclick="postaCevapla(${p.id}, '${c}')">${c}</button>`).join("")}<button class="chip" onclick="postaCevapla(${p.id})">Yaz…</button></div></div>`),
     ...postaCevap().slice(0, 3).map(p => `<div class="card jv-posta"><div class="row"><div style="flex:1;min-width:0;"><b>💬 ${es}: ${escapeHtml(p.cevap)}</b><div class="muted">${escapeHtml(p.metin)}</div></div><button class="btn btn-xs btn-ghost" onclick="postaGoruldu(${p.id})">Gördüm</button></div></div>`)
   ].join("");
