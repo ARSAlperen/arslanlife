@@ -1,12 +1,12 @@
-import { copeAt } from "./cop.js?v=8.80.0";
+import { copeAt } from "./cop.js?v=8.81.0";
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.80.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.80.0";
-import { haberKonuMu } from "./suzgec.js?v=8.80.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.80.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.80.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.80.0";
+} from "./state.js?v=8.81.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
+import { haberKonuMu } from "./suzgec.js?v=8.81.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.81.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.81.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.81.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -508,7 +508,7 @@ export function stepTvProgress(idx, deltaEp = 0, deltaSeason = 0) {
       else {
         ep = maxEp;
         if (f.status !== "izledim") {
-          f.status = "izledim";
+          izlendi(f);
           showToast(`🎉 ${f.title} bitti! İzlendi olarak işaretlendi.`, { type: "success" });
         }
       }
@@ -734,6 +734,8 @@ export function addFilmManualEncoded(encodedTitle) {
   clearFilmSearch();
 }
 
+// İzlendiği gün ayrı durur: o günün çizgi romanına filmden bir konuk gelir (js/kedi-oyun.js).
+const izlendi = (f) => { f.status = "izledim"; f.izlendi = todayISO(); };
 export async function saveFilm(encoded, status) {
   const item = JSON.parse(decodeURIComponent(encoded));
   const idx = state.films.findIndex(f => f.id === item.id || normTitle(f.title) === normTitle(item.title));
@@ -751,6 +753,7 @@ export async function saveFilm(encoded, status) {
     entry = { ...item, status, myRate: item.myRate || 0, favorite: !!item.favorite, addedAt: Date.now() };
     state.films.unshift(entry);
   }
+  if (status === "izledim" && eski?.status !== "izledim") izlendi(entry);
   saveLocal();
   pushPersonalToCloud();
   showToast(`"${item.title}" ${status === "izledim" ? "İzlediklerim" : "İzleyeceklerim"} listesine eklendi.`, { type: "success" });
@@ -794,7 +797,7 @@ export function updateFilmRate(idx, rate) {
   if (!f) return;
   const val = Math.max(0, Math.min(5, Math.round(Number(rate) * 2) / 2));
   f.myRate = val;
-  if (val > 0 && f.status !== "izledim") f.status = "izledim";
+  if (val > 0 && f.status !== "izledim") izlendi(f);
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
@@ -813,7 +816,7 @@ export function toggleFilmFavorite(idx) {
 export function setFilmStatus(idx, status) {
   const f = state.films[idx];
   if (!f) return;
-  f.status = ["izleyecegim", "izledim", "biraktim"].includes(status) ? status : "izleyecegim";
+  if (status === "izledim") izlendi(f); else f.status = status === "biraktim" ? status : "izleyecegim";
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
@@ -822,7 +825,7 @@ export function setFilmStatus(idx, status) {
 export function toggleFilmStatus(idx) {
   const f = state.films[idx];
   if (!f) return;
-  f.status = f.status === "izledim" ? "izleyecegim" : "izledim";
+  if (f.status === "izledim") f.status = "izleyecegim"; else izlendi(f);
   saveLocal();
   pushPersonalToCloud();
   renderFilm();
@@ -1524,7 +1527,7 @@ export function filmBitti(id, puan) {
   delete f.basladi;
   if (puan == null) { saveLocal(); pushPersonalToCloud(); renderFilm(); return; }
   if (f.media_type === "tv") { stepTvProgress(state.films.indexOf(f), 1, 0); return; }
-  f.status = "izledim";
+  izlendi(f);
   if (puan > 0) f.myRate = puan;
   saveLocal(); pushPersonalToCloud(); renderFilm();
   showToast(puan ? `"${f.title}" izlendi, ${puan} yıldız.` : `"${f.title}" izlendi.`, { type: "success" });

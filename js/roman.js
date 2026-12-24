@@ -1,16 +1,16 @@
 // Çizgi romanın işleri: pazar sayısı ve arşiv, sonunu seç, yarım kare ve sayfayı resim olarak paylaşma.
 // shared.romanSayi [{ id: "s-<pazar>", updatedAt, no, baslik }] yalnız dizin; sayfalar rooms/{oda}/radar/sayi_<pazar> { sayfalar: [{ kareler }], yarim } belgesinde.
 // shared.yarimKare [{ id: "<gün>-<profil>", updatedAt, tarih, kim, soz }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.80.0";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.80.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.80.0";
-import { showToast } from "./ui.js?v=8.80.0";
-import { panelEkle } from "./panel.js?v=8.80.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.80.0";
-import { ulkeAdi } from "./dunya.js?v=8.80.0";
-import { romanCiz } from "./ev-cizim.js?v=8.80.0";
-import { konuMu } from "./suzgec.js?v=8.80.0";
-import { kapakCiz, yarimCiz } from "./roman-cizim.js?v=8.80.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.81.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { panelEkle } from "./panel.js?v=8.81.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.81.0";
+import { ulkeAdi } from "./dunya.js?v=8.81.0";
+import { romanCiz } from "./ev-cizim.js?v=8.81.0";
+import { konuMu } from "./suzgec.js?v=8.81.0";
+import { kapakCiz, yarimCiz } from "./roman-cizim.js?v=8.81.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId()), el = (id) => document.getElementById(id);
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -38,7 +38,7 @@ export function sonKare(n, nazik) {
   const s = oku(SON);
   if (s.k !== sonAnahtar(n)) return null;
   const k = SONLAR[sonTuru(n, nazik)][s.i]?.[1];
-  return k ? { ...k, kim: k.kim === "ben" ? ben() : k.kim, ust: n ? `${n.saat} ${n.ad}` : "" } : null;
+  return k ? { ...k, ikon: SONLAR[sonTuru(n, nazik)][s.i][0].split(" ")[0], kim: k.kim === "ben" ? ben() : k.kim, ust: n ? `${n.saat} ${n.ad}` : "" } : null;
 }
 let sonSira = null;
 export function romanSonSec(i) { yaz(SON, i < 0 ? {} : { k: sonAnahtar(sonSira), i }); window.yuCizYeniden(); }
@@ -48,7 +48,7 @@ export function romanAlt(n, nazik) {
   sonSira = n;
   const l = SONLAR[sonTuru(n, nazik)], secili = oku(SON).k === sonAnahtar(n) ? oku(SON).i : -1, y = yarimDurum(), s = sayilar()[0], yeni = s && oku(SAYI_GORULDU).id !== s.id;
   return `<div class="ro-son"><small>${secili < 0 ? "Sonunu sen seç" : "Son böyle bitti"}</small>${l.map(([d], i) => `<button class="${secili === i ? "acik" : ""}" onclick="romanSonSec(${secili === i ? -1 : i})">${d}</button>`).join("")}</div>
-    <div class="ro-yol"><button class="${y.sira ? "yeni" : ""}" onclick="kkPanel('yarimkare')">✍️ ${y.sira ? "Sıra sende" : "Yarım kare"}</button>${s ? `<button class="${yeni ? "yeni" : ""}" onclick="sayiAc()">🗞️ ${yeni ? "Yeni sayı" : "Sayılar"}</button>` : ""}<button onclick="romanPaylas('ana')">📤 Paylaş</button></div>`;
+    <div class="ro-yol"><button class="${y.sira ? "yeni" : ""}" onclick="kkPanel('yarimkare')">✍️ ${y.sira ? "Sıra sende" : "Yarım kare"}</button>${s ? `<button class="${yeni ? "yeni" : ""}" onclick="sayiAc()">🗞️ ${yeni ? "Yeni sayı" : "Sayılar"}</button>` : ""}<button onclick="kkPanel('kedikosesi')">🐾 Kediler</button><button onclick="romanPaylas('ana')">📤 Paylaş</button></div>`;
 }
 
 // ---- yarım kare: günde bir sahne, iki balon ----

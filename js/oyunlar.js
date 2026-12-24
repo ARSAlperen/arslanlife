@@ -1,14 +1,14 @@
 // Günün oyunları: gizemin yanında her gün altı oyundan dördü. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.80.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.80.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=8.80.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.80.0";
-import { gunEkle } from "./brifing.js?v=8.80.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=8.80.0";
-import { gizemDurumu } from "./gizem.js?v=8.80.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=8.80.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.81.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=8.81.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.81.0";
+import { gunEkle } from "./brifing.js?v=8.81.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=8.81.0";
+import { gizemDurumu } from "./gizem.js?v=8.81.0";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=8.81.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -206,14 +206,16 @@ function hizHtml(t) {
 }
 
 // ---- çizim: her nokta iki harf (0-63), çizgiler "renk+noktalar" olarak boşlukla ayrılır ----
-const H64 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_", RENK = ["#0f172a", "#e11d48", "#2563eb", "#16a34a", "#f59e0b"], SINIR = 2600;
+const H64 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_", SINIR = 2600;
+export const RENK = ["#0f172a", "#e11d48", "#2563eb", "#16a34a", "#f59e0b"];
 let cizgiler = null, kalem = 0, suren = null; // cizgiler: ["0AABB…"]
 const cizKelime = (t, k) => sec("cizim", CIZIM, t, 4).slice(k === "alperen" ? 0 : 2).slice(0, 2);
 const taslak = () => { if (!cizgiler || cizgiler.t !== todayISO()) cizgiler = { t: todayISO(), l: yarim("cizim").l || [] }; return cizgiler.l; };
 const nokta = (s) => { const o = []; for (let i = 1; i + 1 < s.length; i += 2) o.push(`${H64.indexOf(s[i]) * 5 + 2},${H64.indexOf(s[i + 1]) * 5 + 2}`); return o.length === 1 ? `${o[0]} ${o[0]}` : o.join(" "); };
-const cizgiSvg = (l, oynat) => l.map((s, i) => `<polyline points="${nokta(s)}" stroke="${RENK[Number(s[0])] || RENK[0]}" ${oynat ? `pathLength="1" class="oy-oynat" style="animation-delay:${Math.min(i * 0.35, 6)}s"` : ""}/>`).join("");
-const tuval = (ic, ek = "") => `<svg class="oy-tuval" viewBox="0 0 320 320" ${ek}>${ic}</svg>`;
-const guvenliResim = (v) => String(v || "").split(" ").filter(s => /^[0-4][0-9A-Za-z_-]{2,}$/.test(s)).slice(0, 200);
+export const cizgiSvg = (l, oynat) => l.map((s, i) => `<polyline points="${nokta(s)}" stroke="${RENK[Number(s[0])] || RENK[0]}" ${oynat ? `pathLength="1" class="oy-oynat" style="animation-delay:${Math.min(i * 0.35, 6)}s"` : ""}/>`).join("");
+export const tuval = (ic, ek = "") => `<svg class="oy-tuval" viewBox="0 0 320 320" ${ek}>${ic}</svg>`;
+export const kalemHtml = (secili, sec, geri) => `<div class="oy-kalem">${RENK.map((r, i) => `<button title="Renk" class="${i === secili ? "sec" : ""}" style="background:${r}" onclick="${sec}(${i})"></button>`).join("")}<button class="kk-d" onclick="${geri}(0)">Geri al</button><button class="kk-d" onclick="${geri}(1)">Temizle</button></div>`;
+export const guvenliResim = (v) => String(v || "").split(" ").filter(s => /^[0-4][0-9A-Za-z_-]{2,}$/.test(s)).slice(0, 200);
 export function oyunCizSec(i) { yarimYaz("cizim", { ...yarim("cizim"), sec: i }); cizPanel(); }
 export function oyunKalem(i) { kalem = i; cizPanel(); }
 export function oyunCizGeri(hepsi) { const l = taslak(); if (hepsi) l.length = 0; else l.pop(); yarimYaz("cizim", { ...yarim("cizim"), l }); cizPanel(); }
@@ -240,7 +242,7 @@ function cizimHtml(t) {
   if (!benim) {
     const w = cizKelime(t, ben());
     ust = y.sec === undefined ? `<p class="oy-soru">Hangisini çizeceksin?</p><div class="oy-iki">${w.map((x, i) => `<button onclick="oyunCizSec(${i})">${kod(x)}</button>`).join("")}</div>`
-      : `<p class="oy-soru">Çiz: <b>${kod(w[y.sec])}</b></p>${tuval(cizgiSvg(taslak()), 'id="oyTuval"')}<div class="oy-kalem">${RENK.map((r, i) => `<button title="Renk" class="${i === kalem ? "sec" : ""}" style="background:${r}" onclick="oyunKalem(${i})"></button>`).join("")}<button class="kk-d" onclick="oyunCizGeri(0)">Geri al</button><button class="kk-d" onclick="oyunCizGeri(1)">Temizle</button></div><button class="kk-d dolu tam" onclick="oyunCizGonder()">${kod(es())} için gönder</button><small class="muted">Harf ve rakam yazmak yok.</small>`;
+      : `<p class="oy-soru">Çiz: <b>${kod(w[y.sec])}</b></p>${tuval(cizgiSvg(taslak()), 'id="oyTuval"')}${kalemHtml(kalem, "oyunKalem", "oyunCizGeri")}<button class="kk-d dolu tam" onclick="oyunCizGonder()">${kod(es())} için gönder</button><small class="muted">Harf ve rakam yazmak yok.</small>`;
   } else ust = `<div class="kk-alt">Senin çizimin: ${kod(benim.w)}</div><div class="oy-ufak">${tuval(cizgiSvg(guvenliResim(benim.v)))}</div><div class="kk-tamam">${b ? (b.puan ? `${kod(es())} bildi! 🎉` : `${kod(es())} bilemedi, “${kod(b.v)}” dedi.`) : `${kod(es())} henüz tahmin etmedi.`}</div>`;
   const n = yarim("cizimT").n || 0;
   const alt = !onun ? `<div class="oy-not">${kod(es())} çizince tahmin sırası sana gelecek.</div>` : `<div class="kk-alt">${kod(es())} ne çizdi?</div>${tuval(cizgiSvg(guvenliResim(onun.v), !a && !n))}${a ? `<div class="kk-tamam">${a.puan ? `Bildin: ${kod(onun.w)} 🎉` : `Cevap ${kod(onun.w)}, sen “${kod(a.v)}” dedin.`}</div>`
@@ -248,16 +250,18 @@ function cizimHtml(t) {
   return onun && !a ? `${alt}<hr class="oy-cizgi">${ust}` : `${ust}<hr class="oy-cizgi">${alt}`;
 }
 // Parmak: tuval SVG olduğu için olaylar belgeden dinlenir. Çizerken panel yeniden çizilmesin diye ortak yenileme durur.
+// Kapı resmi (js/ev-nese.js) kendi tuvalini buraya ekler: { panel, dolu(), renk(), bitti(çizgi) }.
+export const TUVAL = { oyTuval: { panel: "oy-cizim", dolu: () => taslak().join(" ").length >= SINIR, renk: () => kalem, bitti: (v) => { const l = taslak(); l.push(v); yarimYaz("cizim", { ...yarim("cizim"), l }); } } };
 function kalemKur() {
   const yer = (e, s) => { const r = s.getBoundingClientRect(), k = (v, b, u) => H64[Math.max(0, Math.min(63, Math.round(((v - b) / u) * 63)))]; return k(e.clientX, r.left, r.width) + k(e.clientY, r.top, r.height); };
   document.addEventListener("pointerdown", (e) => {
-    const s = e.target.closest?.("#oyTuval");
-    if (!s || suren) return;
-    if (taslak().join(" ").length >= SINIR) { window.showToast?.("Resim doldu. Biraz geri al ya da gönder."); return; }
-    ORTAK_PANEL.delete("oy-cizim");
+    const s = e.target.closest?.(".oy-tuval[id]"), t = TUVAL[s?.id];
+    if (!t || suren) return;
+    if (t.dolu()) { window.showToast?.("Resim doldu. Biraz geri al ya da gönder."); return; }
+    ORTAK_PANEL.delete(t.panel);
     const p = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    suren = { s, p, id: e.pointerId, v: `${kalem}${yer(e, s)}` };
-    p.setAttribute("stroke", RENK[kalem]);
+    suren = { s, p, t, id: e.pointerId, v: `${t.renk()}${yer(e, s)}` };
+    p.setAttribute("stroke", RENK[t.renk()]);
     p.setAttribute("points", nokta(suren.v));
     s.appendChild(p);
   });
@@ -270,16 +274,15 @@ function kalemKur() {
   });
   const son = (e) => {
     if (!suren || e.pointerId !== suren.id) return;
-    const l = taslak();
-    l.push(suren.v);
+    const { t, v } = suren;
     suren = null;
-    ORTAK_PANEL.add("oy-cizim");
-    yarimYaz("cizim", { ...yarim("cizim"), l });
+    ORTAK_PANEL.add(t.panel);
+    t.bitti(v);
   };
   document.addEventListener("pointerup", son);
   document.addEventListener("pointercancel", son);
   // Panel aşağı çekilince kapanır; tuvale dokunmak çekme sayılmasın.
-  document.addEventListener("touchstart", (e) => { if (e.target.closest?.("#oyTuval")) e.stopPropagation(); }, { capture: true, passive: true });
+  document.addEventListener("touchstart", (e) => { if (e.target.closest?.(".oy-tuval[id]")) e.stopPropagation(); }, { capture: true, passive: true });
 }
 kalemKur();
 
@@ -342,6 +345,7 @@ panelEkle("oyunlar", () => {
   return { ad: "🎲 Günün oyunları", ic: `<div class="oy-tablo"><div><b>${p[0]}</b><span>Alperen</span></div><div><small>Bu hafta</small><i style="--a:${Math.round((p[0] / top) * 100)}%"></i><small>${kod(odul(bas))}</small></div><div><b>${p[1]}</b><span>Zeynep</span></div></div>
     ${q[0] + q[1] ? `<div class="oy-not">👑 Geçen hafta ${q[0] === q[1] ? `berabere bitti, ${q[0]} puan.` : `${q[0] > q[1] ? "Alperen" : "Zeynep"} kazandı (${Math.max(...q)} - ${Math.min(...q)}): ${kod(odul(onceki))}.`}</div>` : ""}
     ${satir("🕵️", "Günün gizemi", g.alt, "gizem", g.sen)}${l.map(o => satir(OYUN[o].ikon, OYUN[o].ad, durum(t, o), `oy-${o}`, oynanir(t, o))).join("")}
+    <button class="oy-satir" onclick="kkPanel('kedikosesi')"><span>🐾</span><div><b>Kedilerin köşesi</b><small>Mahkeme, dublaj, atışma, fal, sepet</small></div><em>Bak</em></button>
     <small class="muted">Yarın: ${gununOyunlari(gunEkle(t, 1)).map(o => OYUN[o].ad).join(", ")}</small>` };
 }, { ortak: true });
 const kalan = () => { const t = todayISO(); return gununOyunlari(t).filter(o => oynanir(t, o)).length + (gizemDurumu().sen ? 1 : 0); };

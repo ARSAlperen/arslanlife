@@ -1,16 +1,18 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.80.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.80.0";
-import { showToast } from "./ui.js?v=8.80.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.80.0";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.80.0";
-import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=8.80.0";
-import { sonKare, romanAlt } from "./roman.js?v=8.80.0";
-import { odakGoster } from "./ev-oyun.js?v=8.80.0";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.80.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.80.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.80.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.81.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.81.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.81.0";
+import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=8.81.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.81.0";
+import { odakGoster } from "./ev-oyun.js?v=8.81.0";
+import { sepetCiz, simdiSoner, geceDe } from "./ev-nese.js?v=8.81.0";
+import { alkisAl, romanOzel } from "./kedi-oyun.js?v=8.81.0";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.81.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.81.0";
+import { kediGiydir, OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.81.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -51,13 +53,16 @@ function uygunlar(kim) {
 const olur = (x) => { const n = veri.kisiler.filter(k => k.oda === x.oda).length; return !(x.ne && !x.ne(veri)) && !(x.bos && n) && (!n || (YAN.has(x.id) && n === 1)); };
 // Sebebi olan sahne (küs, zarf, çalınan iş) rastgele sahnenin önüne geçer.
 const zorunlu = (kim) => { const h = veri.hayat || {}; return kim === "luna" ? (h.kus ? HAYAT.kus : h.tuvalet ? HAYAT.tuvalet : h.posta ? HAYAT.posta : null) : h.calinti ? HAYAT.calinti : null; };
-function olaySec(kim) { const z = zorunlu(kim); if (z) { an[kim] = z; return; } const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
+// Fırtınada battaniye altı, ikiniz de uyuyunca çatıda uyku: iki kedi birlikte. Küslük dokunmayla çözüldüğü için önce gelir.
+const birlikte = () => (veri.hayat?.kus || veri.kacak ? null : veri.firtina ? HAYAT.battaniye : veri.uykuda ? HAYAT.uyku : null);
+function olaySec(kim) { if (kim === "ra" && veri.kacak) { an.ra = null; return; } const z = zorunlu(kim); if (z) { an[kim] = z; return; } const l = uygunlar(kim); if (l.length) an[kim] = rast(l); }
 function kedilerCiz() { return an.iki ? olayCiz(an.iki) : [an.luna, an.ra].filter(Boolean).map(olayCiz).join(""); }
 function sahneDegis() {
+  if (birlikte()) { olaySn = 0; return; }
   if (an.luna?.id === "tuvalet" && !an.iki) { lunaTuvaletBitti(veri.hayat.tuvalet); veri.hayat.tuvalet = 0; }
   const kalan = soz?.sahne ? soz.kim : ""; // yerinden söz eden kedi, sözü ekrandayken yerinden kalkmaz
   if (an.iki) { an.iki = null; olaySec("luna"); olaySec("ra"); }
-  else if (!kalan && !zorunlu("luna") && !zorunlu("ra") && Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
+  else if (!kalan && !veri.kacak && !zorunlu("luna") && !zorunlu("ra") && Math.random() < 0.13 && !veri.kisiler.some(k => ["mutfak", "salon", "spor"].includes(k.oda))) an.iki = OLAY.find(x => x.id === "kovala");
   else olaySec(kalan ? (kalan === "ra" ? "luna" : "ra") : sira++ % 2 ? "ra" : "luna");
   olaySn = 0;
   olayBekle = an.iki ? 7 : 50 + Math.random() * 20;
@@ -99,7 +104,7 @@ function konus(s) {
   b.innerHTML = balonIc(s);
   if (s.kim !== "jarvis") hareket(s.kim, "yu-konus");
 }
-const balonIc = (s) => `<i class="yu-yuz ${s.kim}">${s.kim === "jarvis" ? s.ikon || "🤖" : ""}</i><div><small>${s.kim === "jarvis" ? escapeHtml(s.ad || "JARVIS") : KEDI[s.kim].ad}</small><p>${escapeHtml(s.soz)}</p>${s.d ? `<button onclick="event.stopPropagation();${s.i}">${escapeHtml(s.d)}</button>` : ""}</div>`;
+const balonIc = (s) => `<i class="yu-yuz ${s.kim}">${s.kim === "jarvis" ? s.ikon || "🤖" : ""}</i><div><small>${s.kim === "jarvis" ? escapeHtml(s.ad || "JARVIS") : `${KEDI[s.kim].ad}${s.kim === "ra" && veri?.kacak ? ", bir yerlerden" : ""}`}</small><p>${escapeHtml(s.soz)}</p>${s.d ? `<button onclick="event.stopPropagation();${s.i}">${escapeHtml(s.d)}</button>` : ""}</div>`;
 function hareket(kim, sinif) {
   document.querySelectorAll(`#yuKediler [data-kedi="${kim}"]`).forEach(g => { g.classList.remove(sinif); g.getBoundingClientRect(); g.classList.add(sinif); setTimeout(() => g.classList.remove(sinif), 1300); });
 }
@@ -143,7 +148,8 @@ function hikaye() {
     : n.tur === "yemek" ? { kim: "cift", ust, soz: sec(["Geciken bulaşığı yıkar!", "Kediler masaya bakmasın!", "Sofrayı kuran tatlıyı seçer!"]) }
     : n.tur === "etkinlik" ? { kim: sec(["cift", "luna"]), ust, soz: sec(["Hazır mıyız? Beş dakikaya çıkıyoruz.", "Anahtar, telefon, atkı. Tamam!", "Bunu kaçırmak yok."]) }
     : { kim: sec(["luna", "ra"], 2), ust, soz: sec(["Git, kazan, gel. Mama pahalı.", "Sen çalış, ben denetlerim.", "Akşama kadar ev bizde. Merak etme. Biraz et."]) };
-  return { kareler: [bir, iki, sonKare(n, veri.nazik) || uc], t };
+  const son = sonKare(n, veri.nazik);
+  return { kareler: romanOzel([bir, iki, son || uc], { sabah, saat, gunAd: o.gunAd, sirada: n, nazik: veri.nazik, ben, kar: Boolean(o.hava?.kar), yagmur: veri.yagmur, sec, secilenSon: Boolean(son) }), t };
 }
 export const yuCizYeniden = () => ustYenile();
 export function yuBastan() { bastan++; ustYenile(); }
@@ -154,7 +160,7 @@ function evYaz() {
   if (!k || ustMod() !== "ev") return;
   const gezi = pansiyonVeri();
   if (gezi && !pansiyonEvde()) { k.innerHTML = pansiyonCiz(gezi, veri); return; }
-  const lamba = {}, oda = {}, kedide = an.iki ? ["mutfak", "salon", "spor"] : [an.luna?.oda, an.ra?.oda];
+  const sonen = simdiSoner(), lamba = {}, oda = {}, kedide = an.iki ? ["mutfak", "salon", "spor"] : [an.luna?.oda, an.ra?.oda];
   veri.kisiler.forEach(x => { if (x.oda !== "yatak") lamba[x.oda] = 1; });
   [...kedide, veri.parlak].forEach(x => { if (x) lamba[x] = 1; });
   if (veri.kisiler.some(x => x.oda === "yatak")) lamba.yatak = 0;
@@ -164,18 +170,23 @@ function evYaz() {
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };
-  k.innerHTML = evCiz({ ...veri, sir: sirCiz(), oda, lamba, disari: veri.kisiler.filter(x => x.oda === "disari").map((x, i) => disarida(x.kim, i)).join(""), kediler: kedilerCiz() }) + (gezi ? `<button type="button" class="pn-gec" onclick="pansiyonGec()">🧳 Pansiyona dön</button>` : "");
+  k.innerHTML = evCiz({ ...veri, sonen, sir: sirCiz(), sepet: sepetCiz(), oda, lamba, disari: veri.kisiler.filter(x => x.oda === "disari").map((x, i) => disarida(x.kim, i)).join(""), kediler: kedilerCiz() }) + (gezi ? `<button type="button" class="pn-gec" onclick="pansiyonGec()">🧳 Pansiyona dön</button>` : "");
 }
 const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 // v: anaekran.js içindeki ustVeri(); s: o anın cümlesi ve düğmeleri
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, pansiyonVeri(), v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, pansiyonVeri(), v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, v.firtina, v.uykuda, v.kacak, v.duman, v.giyim, v.nese, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
-  ["luna", "ra"].forEach(k => { const z = zorunlu(k); if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });
-  if (an.iki && (zorunlu("luna") || zorunlu("ra"))) an.iki = null;
+  kediGiydir(v.giyim);
+  const b = birlikte();
+  if (b) an.iki = b;
+  else if (an.iki && Object.values(HAYAT).includes(an.iki)) { an.iki = null; olaySec("luna"); olaySec("ra"); }
+  if (v.kacak && an.iki) an.iki = null;
+  ["luna", "ra"].forEach(k => { const z = k === "ra" && v.kacak ? null : zorunlu(k); if (k === "ra" && v.kacak) an.ra = null; else if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });
+  if (an.iki && !b && (zorunlu("luna") || zorunlu("ra"))) an.iki = null;
   // Önemli olan önce: açılışta ve o anın cümlesi değişince ilk söz odur.
   if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; sozAn = Date.now(); son.push(soz.soz); kuyruk = []; }
   const ikinci = v.s.d2 ? [v.s.d2, v.s.i2] : v.s.i === "jarvisGunAc()" ? ["🎲 Ne yapsam?", "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')"] : ["☀️ Günüm", "jarvisGunAc()"];
@@ -186,13 +197,13 @@ export function yasayanCiz(v) {
   else { const h = hikaye(); el("yuSahne").innerHTML = romanCiz(h.kareler, h.t); }
   baslat();
 }
-export function yuUyku() { const s = new Date().getHours(); if (s >= 21 || s < 4) window.askJarvisQuick("İyi geceler", "ev"); else window.openApp("vucut"); }
+export function yuUyku() { const s = new Date().getHours(); if (s >= 21 || s < 4) { geceDe(); window.askJarvisQuick("İyi geceler", "ev"); } else window.openApp("vucut"); }
 
 // ---- kutlama: ekran görünürken bir kez, dokununca ya da dokuz saniyede kapanır ----
 function kutla() {
   const k = document.querySelector("#kkUst .yu");
   if (!k || k.querySelector(".yu-kutla, .lz, .od")) return;
-  const x = kutlamaAl();
+  const x = kutlamaAl() || alkisAl();
   if (!x) return;
   k.insertAdjacentHTML("beforeend", kutlamaCiz(x));
   const p = k.lastElementChild;

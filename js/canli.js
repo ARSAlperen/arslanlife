@@ -1,17 +1,18 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.80.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.80.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.80.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.80.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.80.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.80.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.80.0";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.80.0";
-import { macCevabi } from "./mac.js?v=8.80.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.80.0";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.80.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.80.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.81.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.81.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.81.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.81.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.81.0";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.81.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.81.0";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.81.0";
+import { macCevabi } from "./mac.js?v=8.81.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.81.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.81.0";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.81.0";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.81.0";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -268,7 +269,7 @@ function sozBitti(s) {
   const son = s.sozler.at(-1), aracli = s.aracli;
   s.aracli = false;
   if (son?.kim !== "jarvis") return;
-  if (!KIP[s.tur]?.yalniz) { const k = s.sozler.filter(x => x.kim === "ben").at(-1); if (k && k !== s.halBakti) { s.halBakti = k; if (halKomut(k.metin).ad) kaydet(); } }
+  if (!KIP[s.tur]?.yalniz) { const k = s.sozler.filter(x => x.kim === "ben").at(-1); if (k && k !== s.halBakti) { s.halBakti = k; if (iyiGecelerMi(k.metin)) geceDe(); if (halKomut(k.metin).ad) kaydet(); } }
   son.kapali = true;
   if (!aracli && s.acikSoru && YINE.test(s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "")) { yenidenAra(s); return; }
   if (aracli || KIP[s.tur] || s.bitecek || son.metin.length > 260 || !BOS_SOZ.test(son.metin)) return;

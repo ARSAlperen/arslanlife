@@ -1,17 +1,18 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.80.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.80.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.80.0";
-import { showToast } from "./ui.js?v=8.80.0";
-import { sendSmartHomeCommand } from "./ev.js?v=8.80.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.80.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.80.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.80.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.80.0";
-import { internetteAra, googleBag } from "./internet.js?v=8.80.0";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.80.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.80.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.80.0";
-import { hatirlatmaGecti } from "./brifing.js?v=8.80.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.81.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.81.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.81.0";
+import { showToast } from "./ui.js?v=8.81.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.81.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.81.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.81.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.81.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml } from "./jarvis-huy.js?v=8.81.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.81.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.81.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.81.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.81.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.81.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.81.0";
 
 let mesgul = false;
 let taslak = "";
@@ -208,6 +209,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
   const soru = { role: "user", text: metin ? `${paylasim ? "📥 " : ""}${metin}` : "📸 Fotoğraf", hasImage: Boolean(resim), ts, ...(!paylasim && SURPRIZ_SOZ.test(metin) ? { gizli: true } : {}) };
   // "Kısa", "beni ikna etme", "İngilizce konuşalım" gibi sözler önce hâli değiştirir, sonra soru o hâlle sorulur.
   const hal = paylasim ? {} : halKomut(metin);
+  if (!paylasim && iyiGecelerMi(metin)) geceDe();
   mesajEkle(soru);
   foto = null;
   taslak = "";
