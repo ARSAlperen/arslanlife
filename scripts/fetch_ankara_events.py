@@ -89,7 +89,7 @@ def fetch_google_news_rss(keyword, sessiz=False):
 
 def bildir(title, message, click=""):
     if message:
-        bildirim.ortak(title, message, adres=click or "?open=etkinlik", oncelik=3, etiket="ticket")
+        bildirim.ortak(title, message, tur="eglence", adres=click or "?open=etkinlik", oncelik=3, etiket="ticket")
 
 
 # ---- Sevilen sanatçıların Ankara konserleri ----

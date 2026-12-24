@@ -1,18 +1,18 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
-import { showToast } from "./ui.js?v=8.74.0";
-import { panelEkle } from "./panel.js?v=8.74.0";
-import { ruhKur } from "./yolculuk.js?v=8.74.0";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.74.0";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.74.0";
-import { getPendingTasks } from "./liste.js?v=8.74.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.74.0";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.74.0";
-import { gunEkle, faturaVadesi } from "./brifing.js?v=8.74.0";
-import { simdikiYer } from "./ev-hayat.js?v=8.74.0";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.74.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.75.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.75.0";
+import { showToast } from "./ui.js?v=8.75.0";
+import { panelEkle } from "./panel.js?v=8.75.0";
+import { ruhKur } from "./yolculuk.js?v=8.75.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.75.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.75.0";
+import { getPendingTasks } from "./liste.js?v=8.75.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.75.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.75.0";
+import { gunEkle, faturaVadesi } from "./brifing.js?v=8.75.0";
+import { simdikiYer } from "./ev-hayat.js?v=8.75.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.75.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -155,7 +155,7 @@ const esRandevu = () => canli(state.shared.events).filter(e => e.date >= todayIS
 export function gozAc() { kkPanel("goz"); }
 panelEkle("goz", () => {
   const ad = escapeHtml(es()), b = todayISO(), saat = new Date().getHours(), d = canli(state.shared.gunDurum).find(x => x.id === partnerProfileId() && x.tarih === b), isler = esIsler(), r = esRandevu(), kendi = isler.filter(t => t.assignee === es()).length, ilk = r.find(e => e.date === b);
-  const notlar = canli(state.shared.jarvisPosta).filter(p => p.kimden === partnerProfileId() && p.kime === ben() && !p.cevap && Date.now() - p.id < 2 * 86400000).length;
+  const notlar = canli(state.shared.jarvisPosta).filter(p => p.kimden === partnerProfileId() && p.kime === ben() && !p.cevap && !(p.an > Date.now()) && Date.now() - (p.an || p.id) < 2 * 86400000).length;
   const susuz = d && d.suHedef && saat >= 13 && d.su < d.suHedef * (saat - 7) / 16 * 0.8;
   const soz = [ilk ? `Bugün ${ilk.time || ""} ${ilk.title} var.`.replace(/ +/g, " ") : "", kendi ? `Üstünde ${kendi} iş var.` : "Üstünde bekleyen iş yok.", notlar ? "Senden cevap bekliyor." : ""].filter(Boolean).join(" ");
   const fikir = [susuz ? { ikon: "💧", m: "Su içmeyi unutma, bir bardak da benden.", a: "Suyu az kalmış, hatırlat" } : null, saat >= 17 ? { ikon: "🍵", m: "Akşam çayın benden, sen otur.", a: "Akşam çayını sen üstlen" } : { ikon: "💬", m: "Günün nasıl gidiyor?", a: "Gününü sor" }].filter(Boolean);

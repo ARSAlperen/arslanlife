@@ -62,7 +62,7 @@ def main():
     oda, anahtar = fe.oda_kodu(), os.environ.get("GEMINI_API_KEY", "").strip()
     kartlar = [c for c in json.loads(OUT_FILE.read_text(encoding="utf-8")).get("cards", []) if c.get("isNews") and not kart_mi(c)]
     kayit = alanlar(fe.belge_oku(f"rooms/{oda}/radar/akis_bildirim"))
-    telefon = bildirim.telefonlar()
+    telefon, istemez = bildirim.telefonlar(), bildirim.istemeyenler("eglence")
     simdi, n, bulunan = int(time.time() * 1000), 0, 0
     for kim in KISILER:
         takip = ((alanlar(fe.belge_oku(f"rooms/{oda}/bolumler/{kim}__akis")).get("v") or {}).get("takip")) or []
@@ -70,7 +70,7 @@ def main():
         konu = alanlar(fe.belge_oku(f"rooms/{oda}/profiles/{kim}")).get("ntfyTopic") or ""
         gecmis = [x for x in (kayit.get(kim) or []) if simdi - (x.get("ts") or 0) < 14 * 86400000]
         bugun = sum(simdi - x["ts"] < 86400000 for x in gecmis)
-        l = adaylar(takip, kartlar, {x.get("id") for x in gecmis}) if konu or telefon.get(kim) else []
+        l = adaylar(takip, kartlar, {x.get("id") for x in gecmis}) if (konu or telefon.get(kim)) and kim not in istemez else []
         bulunan += len(l)
         for t, c in l:
             if bugun >= GUNLUK_SINIR:
@@ -78,7 +78,7 @@ def main():
             yeni = gelisme(t, c, anahtar)
             if yeni:
                 try:
-                    bildirim.yolla(kim, f"Devamı geldi: {t.get('t', '')}", yeni, kanal=konu, adres="?open=akis")
+                    bildirim.yolla(kim, f"Devamı geldi: {t.get('t', '')}", yeni, kanal=konu, adres=f"?open=akis&kayit=kart-{c['id']}")
                     n += 1
                     bugun += 1
                 except Exception as e:

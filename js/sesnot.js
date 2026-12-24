@@ -1,16 +1,19 @@
-// Göreve sesli not: en çok 60 saniye. Ses rooms/{oda}/radar/ses_<id> içinde durur, görevde yalnız { id, sn } yazar.
-import { radarOku, radarYaz } from "./firebase.js?v=8.74.0";
-import { showToast } from "./ui.js?v=8.74.0";
+// Göreve ya da eşe bırakılan nota ses: en çok 60 saniye. Ses rooms/{oda}/radar/ses_<id> içinde durur, görevde yalnız { id, sn } yazar.
+import { radarOku, radarYaz } from "./firebase.js?v=8.75.0";
+import { showToast } from "./ui.js?v=8.75.0";
 
 const EN_COK = 60;
-let kayit = null, bekleyen = null, ekle = () => {}, ciz = () => {};
+let kayit = null, bekleyen = null, ciz = () => {};
 let calan = null, calanId = 0;
 const bellek = {};
-export function sesKur(gorevEkle, yenile) { ekle = gorevEkle; ciz = yenile; }
+let hedefler = {};
+// hedefler: { gorev: (ses) => …, not: (ses) => … }. Kayıt hangi ekranda başladıysa oraya döner.
+export function sesKur(l, yenile) { hedefler = l; ciz = yenile; }
 
 const sure = (sn) => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, "0")}`;
 export const sesHtml = (it) => (it.ses?.id ? `<button class="ses-cal" onclick="event.stopPropagation();sesCal(${Number(it.ses.id)})">${calanId === it.ses.id ? "⏸" : "▶"} Sesli not ${sure(Number(it.ses.sn) || 0)}</button>` : "");
-export function sesKutusu() {
+export function sesKutusu(hedef = "gorev") {
+  if ((kayit || bekleyen)?.hedef !== hedef) return "";
   if (kayit) return `<div class="ses-kutu"><span><i></i> <b id="sesSure">${sure(gecen())}</b></span><button class="btn btn-sm btn-ghost" onclick="sesVazgec()">Vazgeç</button><button class="btn btn-sm btn-green" onclick="sesBitir()">Bitir ve ekle</button></div>`;
   if (bekleyen) return `<div class="ses-kutu"><span>${bekleyen.gidiyor ? "Ses gönderiliyor…" : "Ses gitmedi, burada duruyor."}</span>${bekleyen.gidiyor ? "" : `<button class="btn btn-sm btn-ghost" onclick="sesVazgec()">Sil</button><button class="btn btn-sm btn-green" onclick="sesGonder()">Yeniden dene</button>`}</div>`;
   return "";
@@ -18,7 +21,7 @@ export function sesKutusu() {
 const gecen = () => Math.min(EN_COK, Math.round((Date.now() - kayit.bas) / 1000));
 const kapat = (k) => { clearInterval(k.sayac); k.akis.getTracks().forEach(t => t.stop()); };
 
-export async function sesBasla() {
+export async function sesBasla(hedef = "gorev") {
   if (kayit || bekleyen) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { showToast("Bu telefonda ses kaydı açılamıyor.", { type: "error" }); return; }
   let akis;
@@ -27,7 +30,7 @@ export async function sesBasla() {
   try {
     sesDur();
     const tur = ["audio/mp4", "audio/webm"].find(t => MediaRecorder.isTypeSupported(t));
-    const r = new MediaRecorder(akis, { ...(tur ? { mimeType: tur } : {}), audioBitsPerSecond: 32000 }), k = { r, akis, parca: [], bas: Date.now(), iptal: false };
+    const r = new MediaRecorder(akis, { ...(tur ? { mimeType: tur } : {}), audioBitsPerSecond: 32000 }), k = { r, akis, parca: [], bas: Date.now(), iptal: false, hedef };
     r.ondataavailable = (e) => { if (e.data?.size) k.parca.push(e.data); };
     r.onstop = () => bitti(k);
     k.sayac = setInterval(() => { const el = document.getElementById("sesSure"); if (el) el.textContent = sure(gecen()); if (Date.now() - k.bas >= EN_COK * 1000) sesBitir(); }, 500);
@@ -49,7 +52,7 @@ async function bitti(k) {
   const veri = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(""); f.readAsDataURL(new Blob(k.parca, { type: k.r.mimeType || "audio/mp4" })); });
   // Firestore belgesi en çok 1 MB alır.
   if (!veri || veri.length > 950000) { showToast("Ses kaydedilemedi, daha kısa bir kayıt dene.", { type: "error" }); ciz(); return; }
-  bekleyen = { id: Date.now(), sn: k.sn, veri };
+  bekleyen = { id: Date.now(), sn: k.sn, veri, hedef: k.hedef };
   sesGonder();
 }
 // Görev ancak ses buluta gidince eklenir; yoksa eşin çalmayan bir not görür.
@@ -62,7 +65,7 @@ export async function sesGonder() {
   if (bekleyen !== b) return;
   if (!oldu) { ciz(); return; }
   bellek[b.id] = b.veri; bekleyen = null;
-  ekle({ id: b.id, sn: b.sn });
+  hedefler[b.hedef]({ id: b.id, sn: b.sn });
 }
 
 function sesDur() { if (calan) { calan.pause(); calan = null; } calanId = 0; }

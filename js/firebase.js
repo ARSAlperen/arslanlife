@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.74.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.74.0";
+} from "./state.js?v=8.75.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.75.0";
 
 let db = null;
 let authUid = "";
@@ -516,6 +516,7 @@ async function flushPersonalNow() {
       ntfyTopic: state.config.ntfyEnabled === false ? "" : state.config.ntfyTopic || "",
       webBildirim: Boolean(state.config.webBildirim),
       sessiz: state.config.sessiz || null,
+      bildirimKapali: state.config.bildirimKapali || [],
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     };
@@ -757,6 +758,7 @@ export async function initFirebase() {
           }
           if (merakTasi()) state.meta.dirtyPersonal = true;
           if (data.sessiz && typeof data.sessiz === "object") state.config.sessiz = data.sessiz;
+          if (Array.isArray(data.bildirimKapali)) state.config.bildirimKapali = data.bildirimKapali;
           if (data.ntfyTopic && !state.config.ntfyTopic) state.config.ntfyTopic = data.ntfyTopic;
           if (data.appIcon === "japonya" || data.appIcon === "retro") {
             state.config.appIcon = data.appIcon;
@@ -830,6 +832,7 @@ export async function initFirebase() {
         state.partnerNtfy = String(data.ntfyTopic || "");
         state.partnerPush = Boolean(data.webBildirim);
         state.partnerSessiz = data.sessiz || null;
+        state.partnerBildirimKapali = data.bildirimKapali || [];
         state.partnerSporBas = Number(data.spor?.activeSession?.startedAt) || 0;
         state.partnerFavoriler = (Array.isArray(data.music?.favorites) ? data.music.favorites : []).slice(0, 40).map(t => ({ title: t.title || "", artist: t.artist || "" }));
         // Ortak yemek planı eşin hedefine ve son günlerine de bakar (js/mutfak.js).

@@ -77,12 +77,13 @@ def veri_oku():
         kanal = str(bolum_oku(oda, profil, "ntfyTopic", p.get("ntfyTopic")) or "").strip()
         spor = bolum_oku(oda, profil, "spor", p.get("spor")) or {}
         kisiler.append({"profil": profil, "ad": ad, "kanal": kanal, "jarvis": bolum_oku(oda, profil, "jarvis", p.get("jarvis")) or {},
+                        "kapali": bolum_oku(oda, profil, "bildirimKapali", p.get("bildirimKapali")) or [],
                         "spor": {k: spor.get(k) for k in ("targets", "profileGoal", "history")} if profil == "alperen" else None})
     return ortak, kisiler
 
 
 def gonder(b):
-    return bildirim.yolla(b["profil"], b["baslik"], b["metin"], kanal=b["kanal"], an=b["an"], kimlik=b["kimlik"], adres="?open=jarvis",
+    return bildirim.yolla(b["profil"], b["baslik"], b["metin"], kanal=b["kanal"], an=b["an"], kimlik=b["kimlik"], adres=f"?open={b.get('git') or 'jarvis'}",
                           oncelik=4 if b["etiket"] == "bell" else 3, etiket=b["etiket"])
 
 

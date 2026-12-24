@@ -31,7 +31,7 @@ for (const p of g.kisiler) {
   }
   // Telefonun baktığı günlere uyarı eklenmez: gereği kalmadığı için çıkarılmış olabilir.
   for (const tarih of [g.bugun, B.gunEkle(g.bugun, 1)].filter(t => !(jarvis.uyariGun || []).includes(t))) {
-    const u = B.uyarilar({ tarih, bugunMu: false, shared: g.shared, spor: p.spor, yagis: g.yagis[tarih], hafif: !p.spor, kapali: jarvis.uyariKapali });
+    const u = B.uyarilar({ tarih, bugunMu: false, shared: g.shared, spor: p.spor, yagis: g.yagis[tarih], hafif: !p.spor, kapali: { ...jarvis.uyariKapali, ...((p.kapali || []).includes("para") ? { odeme: true } : {}) } });
     B.uyariSirasi(u, p.profil, tarih, g.simdi).forEach(b => cikti.push({ profil: p.profil, kanal: p.kanal, ...b }));
   }
   B.hatirlatmaSirasi(jarvis.hatirlatma, p.profil, g.bugun, g.simdi).filter(b => sira[b.kimlik] !== b.an).forEach(b => cikti.push({ profil: p.profil, kanal: p.kanal, ...b }));

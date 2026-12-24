@@ -34,7 +34,7 @@ export function acikGorevler(shared, iso, ad, gecmis = false) {
 }
 
 export function gununEtkinlikleri(shared, iso) {
-  const l = (shared?.events || []).filter(e => e && !e.deleted && e.date === iso).map(e => ({ saat: e.time || "", ad: e.title, yer: e.venue || "", hazirlik: e.randevu?.hazirlik || "" }));
+  const l = (shared?.events || []).filter(e => e && !e.deleted && e.date === iso).map(e => ({ id: e.id, saat: e.time || "", ad: e.title, yer: e.venue || "", hazirlik: e.randevu?.hazirlik || "" }));
   return l.sort((a, b) => a.saat.localeCompare(b.saat));
 }
 
@@ -164,12 +164,12 @@ const saatYaz = (d) => `${iki(Math.floor(d / 60))}:${iki(d % 60)}`;
 // v: { tarih, bugunMu, shared, spor, yagis: [24 saatlik olasılık], proteinHedef, suHedef, hafif, kapali }
 export function uyarilar(v) {
   const { tarih, shared, spor } = v, out = [], kapali = v.kapali || {}, gun = spor?.nutrition?.days?.[tarih] || {};
-  const ekle = (tur, saat, metin, ek = "") => { if (!kapali[tur]) out.push({ tur, saat, metin, ek }); };
+  const ekle = (tur, saat, metin, ek = "", git = "") => { if (!kapali[tur]) out.push({ tur, saat, metin, ek, git }); };
   if (v.buz) ekle("buz", "06:45", v.buz);
-  gununEtkinlikleri(shared, tarih).filter(e => saatGecerli(e.saat)).slice(0, 2).forEach((e, i) => ekle("etkinlik", saatYaz(Math.max(8 * 60, dakika(e.saat) - 120)), `📅 Bugün ${etkinlikSozu(e)}`, String(i)));
+  gununEtkinlikleri(shared, tarih).filter(e => saatGecerli(e.saat)).slice(0, 2).forEach((e, i) => ekle("etkinlik", saatYaz(Math.max(8 * 60, dakika(e.saat) - 120)), `📅 Bugün ${etkinlikSozu(e)}`, String(i), `etkinlik&tab=ajanda&kayit=etkinlik-${e.id}`));
   const [y, a, g] = tarih.split("-").map(Number), sonGun = new Date(Date.UTC(y, a, 0)).getUTCDate(), dow = (new Date(`${tarih}T12:00:00Z`).getUTCDay() + 6) % 7;
   const odeme = (shared?.bills || []).filter(b => b && !b.deleted && Math.min(Number(b.dueDay) || 1, sonGun) === g && !(b.paidMonths || []).includes(tarih.slice(0, 7)));
-  if (odeme.length) ekle("odeme", "12:00", `💡 Bugün ödeme günü: ${odeme.slice(0, 3).map(b => b.name).join(", ")}`);
+  if (odeme.length) ekle("odeme", "12:00", `💡 Bugün ödeme günü: ${odeme.slice(0, 3).map(b => b.name).join(", ")}`, "", `ev&tab=fatura${odeme.length === 1 ? `&kayit=fatura-${odeme[0].id}` : ""}`);
   if (dow === 6) ekle("hafta", "18:30", "🗓️ Haftanı birlikte planlayalım mı? \"Haftamı planla\" de, taslağı hazırlayayım.");
   const hedef = Number(spor?.targets?.Gym ?? 0);
   if (hedef > 0 && !v.hafif) {
@@ -189,7 +189,7 @@ export function uyarilar(v) {
 export const uyariKimlik = (profil, iso, u) => `uyari-${profil}-${iso}-${u.tur}${u.ek || ""}`;
 // "verilen": o gün için daha önce teslim edilmiş uyarıların kimlikleri.
 export function uyariSirasi(liste, profil, iso, simdiMs, verilen = []) {
-  return liste.map(u => ({ kimlik: uyariKimlik(profil, iso, u), an: brifingAni(iso, u.saat), baslik: "JARVIS", metin: u.metin, etiket: "robot" }))
+  return liste.map(u => ({ kimlik: uyariKimlik(profil, iso, u), an: brifingAni(iso, u.saat), baslik: "JARVIS", metin: u.metin, etiket: "robot", ...(u.git ? { git: u.git } : {}) }))
     .filter(b => b.an * 1000 > simdiMs + 60000 && !verilen.includes(b.kimlik)).slice(0, Math.max(0, GUNLUK_UYARI - verilen.length));
 }
 
