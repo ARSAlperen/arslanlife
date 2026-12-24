@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.86.0" />
+  <link rel="stylesheet" href="css/style.css?v=8.87.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -532,7 +532,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.86.0 (24 Ara 22:14 — Müze rehberi)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.87.0 (24 Ara 22:18 — Para cebi)</span>
     </div>
   </div>
 
@@ -900,7 +900,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.86.0" : "./js/app.js?v=8.86.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.87.0" : "./js/app.js?v=8.87.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -911,7 +911,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.86.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.87.0", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }
