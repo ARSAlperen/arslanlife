@@ -59,8 +59,8 @@ function bitir(oyun, puan, v) {
   kaydet(t, oyun, { puan, v });
   const l = gununOyunlari(t), n = l.filter(o => bitti(t, o, ben())).length, esBitti = l.every(o => bitti(t, o, esId()));
   // Günde en çok iki bildirim: ilk oyunda ve hepsi bitince.
-  if (n === l.length) eseBildir("🎲 Günün oyunları", esBitti ? "İkiniz de bitirdiniz, sonuçlar açıldı!" : `${profileDisplayName()} bütün oyunları bitirdi. Sıra sende.`);
-  else if (n === 1 && !l.some(o => bitti(t, o, esId()))) eseBildir("🎲 Günün oyunları", `${profileDisplayName()} ${OYUN[oyun].ad} oynadı, sıra sende.`);
+  if (n === l.length) eseBildir("🎲 Günün oyunları", esBitti ? "İkiniz de bitirdiniz, sonuçlar açıldı!" : `${profileDisplayName()} bütün oyunları bitirdi. Sıra sende.`, { git: "panel&ad=oyunlar" });
+  else if (n === 1 && !l.some(o => bitti(t, o, esId()))) eseBildir("🎲 Günün oyunları", `${profileDisplayName()} ${OYUN[oyun].ad} oynadı, sıra sende.`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 
@@ -222,7 +222,7 @@ export function oyunCizGonder() {
   if (l.join("").length < 12) { window.showToast?.("Önce bir şeyler çiz."); return; }
   if (oku(t, "cizim-resim", ben())) return;
   kaydet(t, "cizim-resim", { v: l.join(" "), w: cizKelime(t, ben())[y.sec || 0] });
-  eseBildir("🎨 Sana bir resim var", `${profileDisplayName()} çizdi. Bakalım ne olduğunu bilecek misin?`);
+  eseBildir("🎨 Sana bir resim var", `${profileDisplayName()} çizdi. Bakalım ne olduğunu bilecek misin?`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 export function oyunCizTahmin(sec4) {

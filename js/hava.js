@@ -168,6 +168,12 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
   return payload;
 }
 
+// Tarayıcının İngilizce hata metni ekrana çıkmaz; Türkçe yazılmış kendi hatalarımız olduğu gibi kalır.
+export const havaHatasi = (e, sade) => {
+  const m = String(e?.message || "");
+  if (navigator.onLine === false) return "İnternet yok. Bağlanınca hava kendiliğinden yenilenir.";
+  return !m || /fetch|network|load failed|abort|timed? ?out|json|http|signal|unexpected/i.test(m) ? sade : m;
+};
 export async function refreshWeather(force = false) {
   const loc = getActiveLocationObj();
   if (!loc) {
@@ -180,7 +186,7 @@ export async function refreshWeather(force = false) {
   try {
     await fetchWeatherForCoords(loc.lat, loc.lng, loc.name, force);
   } catch (e) {
-    weatherError = e.message || "Hava durumu alınamadı.";
+    weatherError = havaHatasi(e, "Hava durumu alınamadı, birazdan yeniden dene.");
   } finally {
     weatherLoading = false;
     renderHava();
@@ -203,7 +209,7 @@ export async function useMyLocationWeather() {
     await fetchWeatherForCoords(pos.lat, pos.lng, label, true);
     showToast(`📍 ${label} hava durumu güncellendi`, { type: "success" });
   } catch (e) {
-    weatherError = e.message || "Konum alınamadı.";
+    weatherError = havaHatasi(e, "Konum alınamadı.");
     showToast(weatherError, { type: "error" });
   } finally {
     weatherLoading = false;
@@ -234,7 +240,7 @@ export async function searchWeatherCity() {
     }));
     if (!searchResults.length) showToast(`"${q}" için konum bulunamadı.`, { type: "error" });
   } catch (e) {
-    showToast("Şehir araması başarısız: " + (e.message || ""), { type: "error" });
+    showToast(havaHatasi(e, "Şehir aranamadı, birazdan yeniden dene."), { type: "error" });
   } finally {
     searchingLoc = false;
     renderHava();
@@ -533,7 +539,7 @@ export function renderHava() {
       ${w.locations.map(l => `
         <div class="chip ${w.selectedId === l.id ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="selectWeatherLocation('${l.id}')">
           <span>${escapeHtml(l.name)}</span>
-          <span style="color:#fda4af;font-weight:700;padding-left:2px;" onclick="event.stopPropagation();removeWeatherLocation('${l.id}')">×</span>
+          <span class="sil-x" role="button" aria-label="Şehri çıkar" onclick="event.stopPropagation();removeWeatherLocation('${l.id}')">×</span>
         </div>`).join("")}
     </div>`;
 

@@ -3,7 +3,7 @@ import {
 } from "./state.js?v=8.73.0";
 import { pushSharedToCloud } from "./firebase.js?v=8.73.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
-import { showToast, odakKoruyarak } from "./ui.js?v=8.73.0";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=8.73.0";
 import { logOlay } from "./olaylar.js?v=8.73.0";
 
 const BOOK_GENRES = [
@@ -787,7 +787,8 @@ export function sendBookToPriceRadar(id) {
   if (!b) return;
   const targetRaw = prompt(`"${b.title}" için hedef indirim fiyatı (₺, opsiyonel):`, "");
   if (targetRaw === null) return;
-  const targetPrice = Math.max(0, Math.round(parseFloat(String(targetRaw).replace(",", ".")) || 0));
+  const targetPrice = tutarOku(targetRaw);
+  if (targetPrice === null) { showToast("Fiyatı okuyamadım. 1250 ya da 1.250 gibi yaz.", { type: "error" }); return; }
   if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
   const q = `${b.title} ${b.author} kitap`.trim();
   const now = Date.now();

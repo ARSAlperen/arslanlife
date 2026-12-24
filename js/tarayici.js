@@ -120,7 +120,7 @@ export function taraGonder(id) {
   state.shared.tarama = [{ ...x, by: profileDisplayName(), updatedAt: Date.now(), deleted: false }, ...state.shared.tarama.filter(y => y.id !== id)].slice(0, 40);
   x.giden = true;
   saveLocal(); pushPersonalToCloud(); pushSharedToCloud(); ciz();
-  eseBildir(`${IKON[x.tur]} ${profileDisplayName()} sana bir tarama gönderdi`, x.baslik);
+  eseBildir(`${IKON[x.tur]} ${profileDisplayName()} sana bir tarama gönderdi`, x.baslik, { git: "araclar&tab=tarayici" });
   showToast(`${profileDisplayName(partnerProfileId())} Tarayıcı'da görecek.`, { type: "success" });
 }
 export function taraSil(id) {

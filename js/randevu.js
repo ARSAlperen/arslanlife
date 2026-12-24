@@ -25,6 +25,12 @@ export function cakisan(e) {
   const t = (state.jarvis?.takvim || []).find(x => x.gun === e.date && dk(x.bas) != null && dk(x.bas) <= m && (dk(x.bit) ?? 0) > m);
   return t ? `takvimindeki ${t.bas}-${t.bit} kaydı` : "";
 }
+// Akşam planı yazılmadan önce: o akşam (17.00 sonrası) başka bir kayıt varsa sorar. Yazılmayacaksa false.
+export function aksamBosMu(gun) {
+  const v = (state.shared.events || []).filter(x => x && !x.deleted && x.date === gun && dk(x.time) != null && dk(x.time) >= 17 * 60).sort((a, b) => a.time.localeCompare(b.time))[0];
+  const t = v ? null : (state.jarvis?.takvim || []).find(x => x.gun === gun && dk(x.bit) > 18 * 60);
+  return !v && !t || confirm(`O akşam ${v ? `${v.time} için "${v.title}" yazılı` : `takviminde ${t.bas}-${t.bit} dolu`}. Yine de ekleyeyim mi?`);
+}
 export function ayEkle(iso, ay) {
   const [y, a, g] = iso.split("-").map(Number), son = new Date(Date.UTC(y, a + ay, 0)).getUTCDate(), d = new Date(Date.UTC(y, a - 1 + ay, Math.min(g, son)));
   return d.toISOString().slice(0, 10);

@@ -76,6 +76,37 @@ export function sadeYazi(s) {
   return String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+// "15.000", "1.250,50", "1,234.50" ve "₺ 185" yazımlarını okur. Sayı değilse ya da sıfırsa null.
+export function parseTrNumber(raw) {
+  if (raw == null) return null;
+  let s = String(raw).trim().replace(/[₺TLtl\s]/g, "");
+  if (!s) return null;
+  const neg = s.startsWith("-") || s.startsWith("(");
+  s = s.replace(/[()+]/g, "").replace(/^-/, "");
+  if (!/^[\d.,]+$/.test(s)) return null;
+  if (s.includes(".") && s.includes(",")) {
+    if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (s.includes(",")) {
+    const parts = s.split(",");
+    if (parts[parts.length - 1].length <= 2) s = s.replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (s.includes(".")) {
+    const parts = s.split(".");
+    if (parts[parts.length - 1].length === 3) s = s.replace(/\./g, "");
+  }
+  const val = parseFloat(s);
+  if (Number.isNaN(val) || val === 0) return null;
+  return neg ? -val : val;
+}
+// Kutuya yazılan hedef ya da sınır: boş ve sıfır "kaldır" demektir (0), okunamayan yazı null döner.
+export function tutarOku(ham) {
+  const s = String(ham ?? "").trim();
+  if (!s || /^0+([.,]0+)?$/.test(s)) return 0;
+  const n = parseTrNumber(s);
+  return n > 0 ? Math.round(n) : null;
+}
+
 // Arama kutusuna yazarken ekran yeniden çizilir: imleç yerinde, klavye açık kalsın.
 export function odakKoruyarak(ciz) {
   const eski = document.activeElement, ara = eski?.tagName === "INPUT" ? eski.getAttribute("oninput") : "";

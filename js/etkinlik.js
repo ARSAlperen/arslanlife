@@ -1,7 +1,6 @@
 import { eseHaber } from "./notify.js?v=8.73.0";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName
-} from "./state.js?v=8.73.0";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi } from "./state.js?v=8.73.0";
 import { getForecastForDate } from "./hava.js?v=8.73.0";
 import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.73.0";
 import { RANDEVU_TUR } from "./randevu.js?v=8.73.0";
@@ -10,7 +9,7 @@ import { fileToBase64Resized } from "./ev.js?v=8.73.0";
 import { ozelAc, ozelKapali } from "./security.js?v=8.73.0";
 import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.73.0";
 import { konuMu } from "./suzgec.js?v=8.73.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=8.73.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.73.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -752,10 +751,10 @@ function renderVizyonTab() {
       </div>`;
   }
 
-  const q = vizyonSearch.trim().toLowerCase();
+  const q = sadeYazi(vizyonSearch);
   const filtered = q
     ? vizyonMovies.filter(m =>
-        m.title.toLowerCase().includes(q) || (m.originalTitle || "").toLowerCase().includes(q)
+        sadeYazi(m.title).includes(q) || sadeYazi(m.originalTitle).includes(q)
       )
     : vizyonMovies;
 
@@ -1050,7 +1049,7 @@ function renderNabizPanel() {
   return `
     <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.14),rgba(139,92,246,0.10));border-color:rgba(236,72,153,0.38);">
       <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:800;font-size:14.5px;">💓 Haftalık Çift Nabzı (${wk})</div>
+        <div style="font-weight:800;font-size:14.5px;">💓 Haftalık nabız, ${haftaAdi(wk)}</div>
         <span class="badge ${bothDone ? "green" : "amber"}">${bothDone ? "🔓 Açık" : myEntry ? "🔒 Partner Bekleniyor" : "✍️ Sıra Sende"}</span>
       </div>
       <div class="muted" style="font-size:11.5px;margin-bottom:10px;">İkiniz de cevaplayana kadar yanıtlar kilitli kalır; tamamlanınca birlikte açılır.</div>
@@ -1086,7 +1085,7 @@ function renderNabizPanel() {
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🗂️ Geçmiş Haftalar (${unlocked.length})</div>
         ${unlocked.slice().reverse().map(u => `
           <div style="padding:8px;border-radius:10px;background:rgba(255,255,255,0.03);margin-bottom:6px;font-size:12px;">
-            <div style="font-weight:700;margin-bottom:3px;">${u.week} • 💙 ${u.entries.alperen.score}/5 • 💜 ${u.entries.zeynep.score}/5</div>
+            <div style="font-weight:700;margin-bottom:3px;">${haftaAdi(u.week)} • 💙 ${u.entries.alperen.score}/5 • 💜 ${u.entries.zeynep.score}/5</div>
             <div class="muted">💙 ${escapeHtml(u.entries.alperen.highlight || "-")} | 💜 ${escapeHtml(u.entries.zeynep.highlight || "-")}</div>
           </div>`).join("")}
       </div>` : ""}`;
@@ -1174,7 +1173,8 @@ export function radarSuz(liste, simdi = Date.now()) {
     const t = Date.parse(e.pubDate) || 0, gun = basliktakiGun(e.title, t);
     if (gun ? gun < bugun : t && simdi - t > 30 * 86400000) continue;
     if (/istanbul|beşiktaş|izmir|kadıköy/i.test(e.title) && !/ankara/i.test(e.title)) continue;
-    if (/bugün (hangi|neler)/i.test(e.title)) continue;
+    // Soru, sıralama ve rehber haberleri etkinlik değildir.
+    if (/\?|bugün (hangi|neler)|hangisi|nerede|en (büyük|iyi)|etkinlikleri\b|rehberi|adresi|yazdı\s*:|davet ediyor|her rengi/i.test(e.title)) continue;
     const s = sozler(e.title);
     const ayni = out.find(o => { const ortak = [...s].filter(w => o.s.has(w)).length; return ortak >= 2 && ortak / Math.min(s.size, o.s.size) >= 0.6; });
     if (ayni) { ayni.kac++; if (!ayni.gun) ayni.gun = gun; continue; }
@@ -1241,7 +1241,7 @@ function renderAnkaraRadarTab() {
   const events = radarSuz(ankaraEventsCache?.events);
   const upd = ankaraEventsCache?.updatedAt
     ? new Date(ankaraEventsCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-    : "Henüz taranmadı (GitHub Actions 09:30)";
+    : "henüz bakılmadı";
 
   return `
     <div class="card">
@@ -1249,9 +1249,9 @@ function renderAnkaraRadarTab() {
         <div style="font-weight:800;font-size:15px;">🎫 Ankara Konser, Tiyatro & Sergi Radarı</div>
         <button class="btn btn-xs btn-ghost" onclick="loadAnkaraRadarData(true)">🔄 Yenile</button>
       </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı veya oyunları ekle; her sabah 09:30'da otomatik taranıp yeni etkinlikte bildirim gelir. (${escapeHtml(upd)})</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı ya da oyunu ekle. Her sabah bakılır, yeni etkinlik çıkınca haber gelir. Son bakış: ${escapeHtml(upd)}.</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-        ${kws.map(k => `<span class="pill" style="font-size:11.5px;background:rgba(139,92,246,0.16);color:#ddd6fe;">${escapeHtml(k)} <span style="cursor:pointer;color:#fca5a5;margin-left:3px;" onclick="removeAnkaraRadarKeyword('${encodeURIComponent(k)}')">✕</span></span>`).join("")}
+        ${kws.map(k => `<span class="chip" style="display:inline-flex;align-items:center;padding:0 12px;color:#ddd6fe;">${escapeHtml(k)} <span class="sil-x" role="button" aria-label="Takibi bırak" onclick="removeAnkaraRadarKeyword('${encodeURIComponent(k)}')">✕</span></span>`).join("")}
       </div>
       <div class="row" style="gap:6px;">
         <input id="ankaraKwInput" placeholder="Sanatçı, oyun veya mekan (örn: Fazıl Say, CSO Ada)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addAnkaraRadarKeyword()" />
@@ -1270,7 +1270,7 @@ function renderAnkaraRadarTab() {
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
             ${ev.url ? `<a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan">🎟️ İncele</a>` : ""}
-            <button class="btn btn-xs btn-ghost" onclick="addAnkaraEventToAgenda(${i})">+ Ajanda</button>
+            ${ev.gun || /konser|sergi|tiyatro|oyun|festival|gösteri|müzikal|opera|bale|stand/i.test(ev.title) ? `<button class="btn btn-xs btn-ghost" onclick="addAnkaraEventToAgenda(${i})">+ Ajanda</button>` : ""}
           </div>
         </div>
       `).join("") : `

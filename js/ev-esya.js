@@ -63,7 +63,7 @@ export function evNotYaz() {
   i.value = "";
   state.shared.jarvisPosta = [...(Array.isArray(state.shared.jarvisPosta) ? state.shared.jarvisPosta : []), { id, updatedAt: id, kimden: ben(), kime: partnerProfileId(), metin }];
   kaydet();
-  eseBildir(`${profileDisplayName()} buzdolabına not bıraktı`, metin);
+  eseBildir(`${profileDisplayName()} buzdolabına not bıraktı`, metin, { git: "panel&ad=buzdolabi" });
   showToast(`📝 Not yapıştı, ${es()} evi açınca görecek.`, { type: "success" });
 }
 

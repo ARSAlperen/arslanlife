@@ -149,6 +149,23 @@ async function pinDene(pin) {
   return ok;
 }
 
+// PIN gizli yazılır: tarayıcının soru kutusu rakamları açık gösteriyordu. Vazgeçilirse null.
+function pinSor(baslik) {
+  return new Promise((bitti) => {
+    const kat = document.createElement("div"), bitir = (v) => { kat.remove(); bitti(v); };
+    kat.className = "modal-backdrop";
+    kat.style.cssText = "z-index:400;align-items:center;";
+    kat.innerHTML = `<form class="modal" style="max-width:320px;border-radius:22px;padding:20px;text-align:center;"><div style="font-weight:700;margin-bottom:12px;">🔒 ${baslik}</div><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN" style="text-align:center;font-size:26px;letter-spacing:12px;" /><div class="row" style="gap:8px;margin-top:14px;"><button type="button" class="btn btn-sm btn-ghost" style="flex:1;">Vazgeç</button><button type="submit" class="btn btn-sm btn-green" style="flex:1;">Tamam</button></div></form>`;
+    const kutu = kat.querySelector("input");
+    kat.querySelector("form").onsubmit = (e) => { e.preventDefault(); bitir(kutu.value); };
+    kat.querySelector("button[type=button]").onclick = () => bitir(null);
+    kat.onclick = (e) => { if (e.target === kat) bitir(null); };
+    kutu.oninput = () => { if (kutu.value.length === 4) bitir(kutu.value); };
+    document.body.append(kat);
+    kutu.focus();
+  });
+}
+
 // Kilidi kaldırmadan önce sahibi olduğunu gösterir: önce Face ID, olmazsa PIN.
 export async function kimlikDogrula() {
   if (!state.security.lockEnabled || !state.security.pinHash) return true;
@@ -156,7 +173,7 @@ export async function kimlikDogrula() {
     try { if (await verifyFaceId()) return true; } catch {}
   }
   if (kalanBekleme()) { showToast(`Çok fazla yanlış deneme. ${sureYaz(kalanBekleme())} sonra tekrar dene.`, { type: "error", duration: 4000 }); return false; }
-  const pin = prompt("Kilidi kaldırmak için 4 haneli PIN'ini yaz:");
+  const pin = await pinSor("Kilidi kaldırmak için PIN'ini yaz");
   if (pin === null) return false;
   if (await pinDene(pin.trim())) return true;
   showToast("PIN yanlış, kilit yerinde kaldı.", { type: "error" });

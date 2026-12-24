@@ -81,8 +81,8 @@ export function aksamOy(oy) {
   state.shared.aksamOy = [...(state.shared.aksamOy || []), { id: `${o.id}-${ben()}`, updatedAt: Date.now(), set: s.id, kim: ben(), oneri: o.id, oy: oy ? 1 : 0 }];
   yaz();
   const e = aksamEslesen(s);
-  if (e.length > once) { showToast(`💞 İkiniz de seçtiniz: ${e.at(-1).ad}`, { type: "success" }); eseBildir("💞 Bu akşam belli oldu", e.at(-1).ad); }
-  else if (!siradaki(s) && oylar(s, partnerProfileId()).length < s.oneriler.length) eseBildir("🌙 Bu akşam ne yapalım?", `${profileDisplayName()} seçimini yaptı, sıra sende.`);
+  if (e.length > once) { showToast(`💞 İkiniz de seçtiniz: ${e.at(-1).ad}`, { type: "success" }); eseBildir("💞 Bu akşam belli oldu", e.at(-1).ad, { git: "ikimiz" }); }
+  else if (!siradaki(s) && oylar(s, partnerProfileId()).length < s.oneriler.length) eseBildir("🌙 Bu akşam ne yapalım?", `${profileDisplayName()} seçimini yaptı, sıra sende.`, { git: "ikimiz" });
 }
 // Kesinleşen öneri ajandaya düşer.
 export function aksamPlanla(id) {

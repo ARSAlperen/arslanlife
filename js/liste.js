@@ -1,6 +1,6 @@
-import { rutinGunuMu } from "./brifing.js?v=8.73.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.73.0";
 import {
-  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml
+  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
 } from "./state.js?v=8.73.0";
 import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.73.0";
 import { eseHaber, bildirimOlur } from "./notify.js?v=8.73.0";
@@ -36,13 +36,15 @@ const PERSONAL_TASK_TAGS = [
 function noteTagIcon(tag) {
   return (PERSONAL_NOTE_TAGS.find(t => t.id === tag)?.icon) || "📝";
 }
-let selectedDate = todayISO();
+// Boşsa hep bugünü izler: uygulama gece yarısından sonra açık kalırsa kayıt düne yazılmaz.
+let selectedDate = "";
+const gunSec = (g) => { selectedDate = g && g !== todayISO() ? g : ""; };
 // Alışveriş günlere bölünmez, tek liste hep bugünün altındadır; seçili gün yalnız görevler içindir.
 const gunu = () => (currentListMode === "alisveris" ? todayISO() : selectedDate || todayISO());
 let taskRangeMode = "gun"; // "gun" | "hafta" | "ay"
 let selectedTaskAssignee = "İkimiz";
 let currentTaskFilter = "Tümü";
-let showRoutineForm = false;
+let showRoutineForm = false, duzenlenenRutin = 0;
 let supermarketMode = false;
 let wakeLockSentinel = null;
 
@@ -231,6 +233,7 @@ export function completeTaskFromHome(date, id) {
       state.shared.gorev[date].push({
         id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true
       });
+      logOlay("liste", "gorev", r.text || "Rutin", "Rutin yapıldı");
     }
   } else {
     const arr = (state.shared.gorev && state.shared.gorev[date]) || [];
@@ -257,7 +260,7 @@ export function gorevYeniden(date, id) {
 }
 
 export function setListDate(date) {
-  selectedDate = date || todayISO();
+  gunSec(date);
   renderSharedList();
 }
 
@@ -272,7 +275,7 @@ export function shiftTaskPeriod(delta) {
   if (taskRangeMode === "hafta") base.setDate(base.getDate() + (delta * 7));
   else if (taskRangeMode === "ay") base.setMonth(base.getMonth() + delta);
   else base.setDate(base.getDate() + delta);
-  selectedDate = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+  gunSec(`${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`);
   renderSharedList();
 }
 
@@ -577,13 +580,13 @@ export function selectTaskAssignee(who) {
 
 export function toggleRoutineForm() {
   showRoutineForm = !showRoutineForm;
+  duzenlenenRutin = 0;
   renderSharedList();
 }
 
 function bumpFrequentItem(text, aisle) {
   if (!state.shared.frequent) state.shared.frequent = [];
-  const lower = text.toLowerCase();
-  const hit = state.shared.frequent.find(f => f.text.toLowerCase() === lower);
+  const ad = temelAd(text), hit = state.shared.frequent.find(f => temelAd(f.text) === ad);
   if (hit) { hit.count = (hit.count || 1) + 1; hit.aisle = aisle; }
   else state.shared.frequent.push({ text, aisle, count: 1 });
   state.shared.frequent.sort((a, b) => (b.count || 0) - (a.count || 0));
@@ -661,13 +664,8 @@ export function bitmekUzere(liste = state.shared.alisveris, bugun = todayISO()) 
 export function quickAddFrequentItem(encodedText, encodedAisle) {
   const text = decodeURIComponent(encodedText);
   const bulunan = detectAisle(text), aisle = bulunan === "Diğer" ? decodeURIComponent(encodedAisle) || bulunan : bulunan;
-  const date = gunu();
-  if (!state.shared.alisveris[date]) state.shared.alisveris[date] = [];
-  const now = Date.now();
-  state.shared.alisveris[date].push({ id: now, updatedAt: now, text, aisle, done: false });
-  bumpFrequentItem(text, aisle);
-  saveLocal();
-  pushSharedToCloud();
+  if (alisveriseEkle([{ text, aisle }])) { bumpFrequentItem(text, aisle); saveLocal(); pushSharedToCloud(); }
+  else showToast(`${text} zaten listede.`);
   renderSharedList();
 }
 
@@ -723,13 +721,10 @@ export function addSharedItem() {
     const date = gunu();
     if (!state.shared[currentListMode][date]) state.shared[currentListMode][date] = [];
     if (currentListMode === "alisveris") {
-      const l = urunleriAyir(text);
-      l.forEach((ad, i) => {
-        const aisle = detectAisle(ad);
-        state.shared.alisveris[date].push({ id: now + i, updatedAt: now, text: ad, aisle, done: false });
-        bumpFrequentItem(ad, aisle);
-      });
-      if (l.length > 1) showToast(`🛒 ${l.length} ürün eklendi.`, { type: "success" });
+      const l = urunleriAyir(text), yeni = l.filter(ad => alisveriseEkle([{ text: ad }])), var_ = l.filter(ad => !yeni.includes(ad));
+      yeni.forEach(ad => bumpFrequentItem(ad, detectAisle(ad)));
+      if (var_.length) showToast(`${var_.join(", ")} zaten listede.${yeni.length ? ` ${yeni.length} ürün eklendi.` : ""}`);
+      else if (yeni.length > 1) showToast(`🛒 ${yeni.length} ürün eklendi.`, { type: "success" });
     } else {
       const g = gorevOku(text, date);
       if (!state.shared.gorev[g.tarih]) state.shared.gorev[g.tarih] = [];
@@ -761,6 +756,19 @@ export function cycleItemAisle(id) {
   renderSharedList();
 }
 
+// Kişi düğmesi üç ad arasında döner; son seçim eşse, dokunmalar bitince tek haber gider.
+const devirler = new Map();
+function devirHaberi(item, eski, gun) {
+  const d = devirler.get(item.id) || { eski };
+  clearTimeout(d.t);
+  devirler.set(item.id, d);
+  d.t = setTimeout(async () => {
+    devirler.delete(item.id);
+    if (item.deleted || item.done || item.assignee === d.eski || item.assignee !== profileDisplayName(partnerProfileId())) return;
+    const gitti = await eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, item.text, { git: `liste&gun=${gun}` });
+    if (gitti) showToast(`${item.assignee} haber aldı: ${item.text}`);
+  }, 2200);
+}
 export function cycleTaskAssignee(id) {
   if (currentListMode === "backlog") {
     const item = state.shared.backlog.find(x => x.id === id);
@@ -776,6 +784,7 @@ export function cycleTaskAssignee(id) {
     const cur = item.assignee || "İkimiz";
     item.assignee = ASSIGNEES[(ASSIGNEES.indexOf(cur) + 1) % ASSIGNEES.length];
     item.updatedAt = Date.now();
+    devirHaberi(item, cur, date);
   }
   saveLocal();
   pushSharedToCloud();
@@ -798,6 +807,7 @@ export function toggleSharedItem(id) {
       state.shared.gorev[date].push({
         id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true
       });
+      logOlay("liste", "gorev", r.text || "Rutin", "Rutin yapıldı");
     }
   } else {
     const date = gunu();
@@ -826,15 +836,16 @@ export function editSharedItem(id) {
   }
   if (!item) return;
   const gorevMi = currentListMode === "gorev";
-  const updated = prompt(gorevMi ? "Düzenle (saat yazarsan bildirim gelir):" : "Düzenle:", `${gorevMi && item.saat ? `${item.saat} ` : ""}${item.text || ""}`);
+  const updated = prompt(gorevMi ? "Düzenle (saat yazarsan bildirim gelir, gün yazarsan iş o güne geçer):" : "Düzenle:", `${gorevMi && item.saat ? `${item.saat} ` : ""}${item.text || ""}`);
   if (updated === null) return;
   const trimmed = updated.trim();
   if (!trimmed) return;
   if (gorevMi) {
-    const g = trimmed.match(/^([01]?\d|2[0-3])[:.]([0-5]\d)\s+(.+)$/), eski = item.saat;
-    item.text = g ? g[3] : trimmed;
-    if (g) item.saat = `${g[1].padStart(2, "0")}:${g[2]}`; else delete item.saat;
-    if (eski || g) sirayiYenile();
+    const gun = gunu(), g = gorevOku(trimmed, gun), eski = item.saat;
+    item.text = g.metin;
+    if (g.saat) item.saat = g.saat; else delete item.saat;
+    if (eski || g.saat) sirayiYenile();
+    if (g.tarih !== gun && !item.done) { item.updatedAt = now; goreviTasi(gun, id, g.tarih); return; }
   } else item.text = trimmed;
   item.updatedAt = now;
   saveLocal();
@@ -976,13 +987,14 @@ export function kaydirmaKur(kutu) {
   }, { passive: true });
 }
 
+// Yalnız benim ve ikimizin geciken işleri; eşin işini o kendi taşır.
 function getOverdueTasks() {
   const today = todayISO();
   const res = [];
   Object.entries(state.shared.gorev || {}).forEach(([d, arr]) => {
     if (d < today && Array.isArray(arr)) {
       arr.forEach(it => {
-        if (!it.deleted && !it.done) res.push({ date: d, item: it });
+        if (!it.deleted && !it.done && benimIs(it)) res.push({ date: d, item: it });
       });
     }
   });
@@ -992,75 +1004,94 @@ function getOverdueTasks() {
 export function moveOverdueTasksToToday() {
   const overdue = getOverdueTasks();
   if (!overdue.length) return;
-  const today = todayISO();
-  const now = Date.now();
-  if (!state.shared.gorev[today]) state.shared.gorev[today] = [];
-  overdue.forEach(({ date, item }, idx) => {
-    item.deleted = true;
-    item.updatedAt = now;
-    state.shared.gorev[today].push({
-      id: now + idx + 1,
-      text: item.text,
-      done: false,
-      assignee: item.assignee || "İkimiz",
-      ...(item.proje ? { proje: item.proje } : {}),
-      ...(item.saat ? { saat: item.saat } : {}),
-      ...(item.uc ? { uc: item.uc } : {}),
-      ertele: (Number(item.ertele) || 0) + Math.max(1, Math.round((Date.parse(today) - Date.parse(date)) / 86400000)),
-      updatedAt: now
-    });
+  const today = todayISO(), now = Date.now(), hedef = (state.shared.gorev[today] ||= []);
+  const yeniler = overdue.map(({ date, item }, i) => {
+    const yeni = { ...item, id: now + i + 1, updatedAt: now, ertele: (Number(item.ertele) || 0) + Math.max(1, Math.round((Date.parse(today) - Date.parse(date)) / 86400000)) };
+    // Rutinin eski günkü kaydı bugünün rutini sayılmasın.
+    delete yeni.routineId;
+    Object.assign(item, { deleted: true, updatedAt: now });
+    hedef.push(yeni);
+    return yeni;
   });
-  if (overdue.some(x => x.item.saat)) sirayiYenile();
-  selectedDate = today;
-  saveLocal();
-  pushSharedToCloud();
-  renderSharedList();
-  renderHomePendingTasks();
-  showToast(`${overdue.length} geciken görev bugüne taşındı!`, { type: "success" });
+  const sira = () => { if (overdue.some(x => x.item.saat)) sirayiYenile(); };
+  sira();
+  gunSec("");
+  kaydetCiz();
+  showToast(overdue.length === 1 ? `"${overdue[0].item.text}" bugüne geçti.` : `${overdue.length} geciken görev bugüne geçti.`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      const n = Date.now();
+      overdue.forEach(({ item }) => Object.assign(item, { deleted: false, updatedAt: n }));
+      yeniler.forEach(x => Object.assign(x, { deleted: true, updatedAt: n }));
+      sira();
+      kaydetCiz();
+      window.kkCiz?.();
+    }
+  });
 }
 
 export function moveBacklogToToday(id) {
   const item = state.shared.backlog.find(x => x.id === id);
   if (!item) return;
-  const today = todayISO();
-  const now = Date.now();
-  if (!state.shared.gorev[today]) state.shared.gorev[today] = [];
-  state.shared.gorev[today].push({
-    id: now, updatedAt: now, text: item.text, assignee: item.assignee || "İkimiz", done: false
-  });
-  item.deleted = true;
-  item.updatedAt = now;
-  saveLocal();
-  pushSharedToCloud();
-  renderSharedList();
-  renderHomePendingTasks();
+  const now = Date.now(), yeni = { id: now, updatedAt: now, text: item.text, assignee: item.assignee || "İkimiz", done: false };
+  (state.shared.gorev[todayISO()] ||= []).push(yeni);
+  Object.assign(item, { deleted: true, updatedAt: now });
+  kaydetCiz();
+  showToast(`"${item.text}" bugünün işlerine geçti.`, { undoLabel: "Geri Al", onUndo: () => { const n = Date.now(); Object.assign(item, { deleted: false, updatedAt: n }); Object.assign(yeni, { deleted: true, updatedAt: n }); kaydetCiz(); } });
 }
 
 export function addRoutineTask() {
   const text = (document.getElementById("routineTextInput")?.value || "").trim();
   const freq = document.getElementById("routineFreqSelect")?.value || "daily";
   const weekday = Number(document.getElementById("routineWeekdaySelect")?.value ?? 1);
-  const dayOfMonth = Number(document.getElementById("routineMonthDayInput")?.value ?? 1);
+  const dayOfMonth = Math.max(1, Math.min(31, Number(document.getElementById("routineMonthDayInput")?.value) || 1));
   if (!text) return;
-  const now = Date.now();
-  state.shared.routines.unshift({
-    id: now, updatedAt: now, text, assignee: selectedTaskAssignee,
-    freq, weekday, dayOfMonth: Math.max(1, Math.min(31, dayOfMonth)), active: true
-  });
+  const now = Date.now(), alan = { updatedAt: now, text, assignee: selectedTaskAssignee, freq, weekday, dayOfMonth }, eski = (state.shared.routines || []).find(x => x.id === duzenlenenRutin);
+  if (eski) Object.assign(eski, alan);
+  else state.shared.routines.unshift({ id: now, ...alan, active: true });
   showRoutineForm = false;
-  saveLocal();
-  pushSharedToCloud();
+  duzenlenenRutin = 0;
+  kaydetCiz();
+  showToast(eski ? "Rutin güncellendi." : `"${text}" rutinlere eklendi.`, { type: "success" });
+}
+export function rutinDuzenle(id) {
+  const r = (state.shared.routines || []).find(x => x.id === id);
+  if (!r) return;
+  showRoutineForm = true;
+  duzenlenenRutin = id;
+  selectedTaskAssignee = r.assignee || "İkimiz";
   renderSharedList();
-  renderHomePendingTasks();
+  const yaz = (k, v) => { const e = document.getElementById(k); if (e) e.value = String(v); };
+  yaz("routineTextInput", r.text);
+  yaz("routineFreqSelect", r.freq || "daily");
+  yaz("routineWeekdaySelect", r.weekday ?? 1);
+  yaz("routineMonthDayInput", r.dayOfMonth ?? 1);
+  onRoutineFreqChange(r.freq);
+  document.getElementById("routineTextInput")?.scrollIntoView({ block: "center" });
+}
+
+// Dün günü gelip yapılmayan rutin sessizce kaybolmasın: yapıldıysa işaretlenir, yapılmadıysa bugüne alınır.
+function dunkuRutinler() {
+  const dun = gunEkle(todayISO(), -1), kayit = state.shared.gorev?.[dun] || [];
+  return (state.shared.routines || []).filter(r => rutinGunuMu(r, dun) && benimIs(r) && r.id < Date.parse(`${todayISO()}T00:00:00`) && !kayit.some(t => t.routineId === r.id && (!t.deleted || t.tasindi)));
+}
+export function dunkuRutin(id, yapildi) {
+  const r = (state.shared.routines || []).find(x => x.id === id);
+  if (!r) return;
+  const dun = gunEkle(todayISO(), -1), now = Date.now(), ortak = { updatedAt: now, text: r.text, assignee: r.assignee || "İkimiz" };
+  const iz = { id: now, ...ortak, routineId: r.id, done: yapildi, ...(yapildi ? {} : { deleted: true, tasindi: true }) }, is = yapildi ? null : { id: now + 1, ...ortak, done: false };
+  (state.shared.gorev[dun] ||= []).push(iz);
+  if (is) (state.shared.gorev[todayISO()] ||= []).push(is);
+  kaydetCiz();
+  showToast(yapildi ? `✓ ${r.text}, dün yapıldı.` : `"${r.text}" bugünün işlerine geçti.`, { undoLabel: "Geri Al", onUndo: () => { const n = Date.now(); Object.assign(iz, { deleted: true, tasindi: false, updatedAt: n }); if (is) Object.assign(is, { deleted: true, updatedAt: n }); kaydetCiz(); } });
 }
 
 export function deleteRoutineTask(id) {
   const r = state.shared.routines.find(x => x.id === id);
-  if (r) { r.deleted = true; r.updatedAt = Date.now(); }
-  saveLocal();
-  pushSharedToCloud();
-  renderSharedList();
-  renderHomePendingTasks();
+  if (!r) return;
+  const yaz = (deleted) => { Object.assign(r, { deleted, updatedAt: Date.now() }); kaydetCiz(); };
+  yaz(true);
+  showToast(`"${r.text}" rutini silindi.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => yaz(false) });
 }
 
 export function onRoutineFreqChange(val) {
@@ -1070,7 +1101,7 @@ export function onRoutineFreqChange(val) {
 
 function renderAssigneePickerHtml() {
   return `
-    <div class="muted" style="margin-bottom:6px;">Görev kime ait?</div>
+    <div class="muted" style="margin-bottom:6px;">Kimin işi?</div>
     <div class="assignee-picker">
       ${ASSIGNEES.map(a => {
         const activeCls = selectedTaskAssignee === a
@@ -1122,7 +1153,7 @@ function renderSharedListInner(box) {
     const learned = state.shared.frequent || [], biten = bitmekUzere();
     const mergedFreq = [...learned];
     DEFAULT_FREQUENT_ITEMS.forEach(d => {
-      if (!mergedFreq.some(x => x.text.toLowerCase() === d.text.toLowerCase())) mergedFreq.push(d);
+      if (!mergedFreq.some(x => temelAd(x.text) === temelAd(d.text))) mergedFreq.push(d);
     });
 
     const urunSatiri = (it, a) => `
@@ -1284,7 +1315,7 @@ function renderSharedListInner(box) {
     const renderTaskRow = (it, dk) => {
       const who = it.assignee || "İkimiz";
       const idArg = typeof it.id === "string" ? `'${it.id}'` : it.id;
-      const toggleCall = dk === date ? `toggleSharedItem(${idArg})` : `toggleTaskForDate('${dk}', ${idArg})`;
+      const toggleCall = `toggleTaskForDate('${dk}', ${idArg})`;
       return `
         <div class="list-item" data-kayit="liste-${it.id}" data-kaymaz data-kay="${dk}|${it.id}">
           <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
@@ -1410,17 +1441,18 @@ function renderSharedListInner(box) {
             <div id="routineMonthDayWrap" class="hidden">
               <input id="routineMonthDayInput" type="number" min="1" max="31" value="1" placeholder="Ayın kaçı? (1-31)" />
             </div>
-            <button class="btn btn-sm btn-green" style="width:100%;" onclick="addRoutineTask()">Rutini Kaydet (${selectedTaskAssignee})</button>
+            <button class="btn btn-sm btn-green" style="width:100%;" onclick="addRoutineTask()">${duzenlenenRutin ? "Değişikliği Kaydet" : "Rutini Kaydet"} (${selectedTaskAssignee})</button>
           </div>` : ""}
+        ${dunkuRutinler().map(r => `<div class="list-item"><div><div style="font-size:13px;font-weight:600;">${escapeHtml(r.text)}</div><div class="muted" style="color:#fcd34d;">Dün işaretlenmedi</div></div><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-green" onclick="dunkuRutin(${r.id}, true)">Yapıldı</button>${r.freq === "daily" ? "" : `<button class="btn btn-xs btn-amber" onclick="dunkuRutin(${r.id}, false)">Bugüne al</button>`}</div></div>`).join("")}
         ${activeRoutines.map(r => {
-          const freqTxt = r.freq === "daily" ? "Her gün" : r.freq === "weekly" ? `Her ${WEEKDAYS_TR[r.weekday ?? 1]}` : `Her ayın ${r.dayOfMonth ?? 1}. günü`;
+          const freqTxt = r.freq === "daily" ? "Her gün" : r.freq === "weekly" ? `Her ${WEEKDAYS_TR[r.weekday ?? 1]}` : `Her ayın ${r.dayOfMonth ?? 1}. günü${(r.dayOfMonth ?? 1) > 28 ? " (kısa ayda son gün)" : ""}`;
           return `
             <div class="list-item">
               <div>
                 <div style="font-size:13px;font-weight:600;">${escapeHtml(r.text)}</div>
                 <div class="muted">${freqTxt} • ${assigneeIcon(r.assignee)} ${escapeHtml(r.assignee || "İkimiz")}</div>
               </div>
-              <button class="btn btn-xs btn-ghost" onclick="deleteRoutineTask(${r.id})">✕</button>
+              <div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-ghost" title="Düzenle" aria-label="Rutini düzenle" onclick="rutinDuzenle(${r.id})">✏️</button><button class="btn btn-xs btn-ghost" title="Sil" aria-label="Rutini sil" onclick="deleteRoutineTask(${r.id})">✕</button></div>
             </div>`;
         }).join("") || (!showRoutineForm ? `<div class="muted">Henüz tekrarlayan rutin eklenmedi.</div>` : "")}
       </div>`;
@@ -1567,3 +1599,7 @@ function renderSharedListInner(box) {
       </div>`;
   }
 }
+
+// Ekran açıkken gün dönerse liste yeni güne geçer.
+let cizilenGun = todayISO();
+setInterval(() => { if (cizilenGun !== todayISO()) { cizilenGun = todayISO(); renderSharedList(); renderHomePendingTasks(); } }, 30000);

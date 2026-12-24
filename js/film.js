@@ -5,7 +5,7 @@ import {
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
 import { haberKonuMu } from "./suzgec.js?v=8.73.0";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.73.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.73.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.73.0";
 import { eseBildir } from "./jarvis-beyin.js?v=8.73.0";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
@@ -1652,7 +1652,7 @@ export function renderFilm() {
       : 0;
 
     // Filter + Sort list
-    const qNorm = filmListQuery.trim().toLowerCase();
+    const qNorm = sadeYazi(filmListQuery);
     const indexed = state.films.map((f, origIdx) => ({ f, origIdx })).filter(({ f }) => {
       if (filmListFilter === "izleyecegim" && f.status !== "izleyecegim") return false;
       if (filmListFilter === "izledim" && f.status !== "izledim") return false;
@@ -1666,7 +1666,7 @@ export function renderFilm() {
         if (!f.providers?.some(p => p.name.toLowerCase().includes(pf))) return false;
       }
       if (qNorm) {
-        const hay = `${f.title} ${f.year || ""} ${(f.genres || []).join(" ")} ${f.director?.name || ""}`.toLowerCase();
+        const hay = sadeYazi(`${f.title} ${f.year || ""} ${(f.genres || []).join(" ")} ${f.director?.name || ""}`);
         if (!hay.includes(qNorm)) return false;
       }
       return true;

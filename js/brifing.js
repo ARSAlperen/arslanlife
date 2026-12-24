@@ -17,7 +17,8 @@ export function rutinGunuMu(r, iso) {
   if (Number.isNaN(d.getTime())) return false;
   if (r.freq === "daily") return true;
   if (r.freq === "weekly") return d.getUTCDay() === Number(r.weekday ?? 1);
-  if (r.freq === "monthly") return d.getUTCDate() === Number(r.dayOfMonth ?? 1);
+  // 29, 30 ve 31'i olmayan ayda rutin ayın son gününe düşer.
+  if (r.freq === "monthly") return d.getUTCDate() === Math.min(Number(r.dayOfMonth ?? 1), new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate());
   return false;
 }
 

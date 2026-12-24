@@ -1,8 +1,8 @@
 import { internetteAra } from "./internet.js?v=8.73.0";
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=8.73.0";
+import { state, saveLocal, todayISO, escapeHtml, uzunTarih } from "./state.js?v=8.73.0";
 import { pushPersonalToCloud } from "./firebase.js?v=8.73.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
-import { showToast, odakKoruyarak, fetchWithTimeout } from "./ui.js?v=8.73.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.73.0";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -112,17 +112,13 @@ function matchDealForGame(gameName, deals) {
   return best;
 }
 
+// En düşük fiyat ancak daha önce daha pahalı görülmüşse bir şey söyler; fiyatı hiç değişmemiş oyun dip sayılmaz.
+const fiyatlar = (d) => (Array.isArray(d.priceHistory) ? d.priceHistory.map(Number).filter(n => n > 0) : []);
+export const gercekDip = (d) => { const l = fiyatlar(d), p = Number(d.discountedPrice) || 0; return p > 0 && l.some(x => x > p) && p <= Math.min(...l, Number(d.lowestPrice) || Infinity); };
 function renderPriceSparkline(d) {
-  const hist = Array.isArray(d.priceHistory) && d.priceHistory.length ? d.priceHistory.map(Number).filter(n => !Number.isNaN(n)) : [];
-  let pts = [];
-  if (hist.length >= 2) {
-    pts = hist;
-  } else {
-    const base = Number(d.basePrice) || Number(d.discountedPrice) || 0;
-    const cur = Number(d.discountedPrice) || 0;
-    const low = Number(d.lowestPrice) || cur;
-    pts = base > cur ? [base, base, Math.max(cur, low), cur] : [cur, cur];
-  }
+  const gun = fiyatlar(d);
+  if (gun.length < 2 || new Set(gun).size < 2) return gun.length > 6 ? `<span class="muted" style="font-size:10px;flex-shrink:0;max-width:74px;text-align:right;">Fiyatı ${gun.length} gündür aynı</span>` : "";
+  const pts = gun;
   const w = 78, h = 24, pad = 3;
   const min = Math.min(...pts, Number(d.lowestPrice) || Infinity);
   const max = Math.max(...pts, Number(d.basePrice) || 0);
@@ -134,7 +130,7 @@ function renderPriceSparkline(d) {
   });
   const poly = coords.map(c => `${c[0]},${c[1]}`).join(" ");
   const last = coords[coords.length - 1];
-  const isAtl = !!d.isAllTimeLow || (d.lowestPrice != null && d.discountedPrice <= d.lowestPrice);
+  const isAtl = gercekDip(d);
   const stroke = isAtl ? "#10b981" : "#38bdf8";
   const area = `${coords[0][0]},${h - pad} ${poly} ${last[0]},${h - pad}`;
   const lowTxt = d.lowestPrice != null ? `Dip: ${Math.round(d.lowestPrice).toLocaleString("tr-TR")} ₺` : "";
@@ -145,7 +141,7 @@ function renderPriceSparkline(d) {
         <polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
         <circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${stroke}" />
       </svg>
-      <span style="font-size:10px;color:${isAtl ? "#6ee7b7" : "var(--muted)"};margin-top:1px;">${isAtl ? "🏆 Tarihi Dip" : escapeHtml(lowTxt)}</span>
+      <span style="font-size:10px;color:${isAtl ? "#6ee7b7" : "var(--muted)"};margin-top:1px;">${isAtl ? "🏆 En düşüğü" : escapeHtml(lowTxt)}</span>
     </div>`;
 }
 
@@ -169,8 +165,8 @@ function sanaGoreBes(deals, sahip) {
   const kok = (ad) => { const l = normTitle(ad).split(" ").filter(x => !/^(the|a|an|of|s|\d+)$/.test(x)); return GENEL_SOZ.has(l[0]) ? l.slice(0, 2).join(" ") : l[0] || ""; };
   const seriler = new Map(sahip.map(o => [kok(o), o]).filter(([k]) => k.length > 3));
   return deals.map(d => {
-    const seri = seriler.get(kok(d.name)), p = (seri ? 4 : 0) + (d.isAllTimeLow ? 1.5 : 0) + Math.min(1, (d.discountPct || 0) / 100);
-    return { d, p, neden: [seri ? `${seri} sende var` : "", d.isAllTimeLow ? "en düşük fiyatında" : `%${d.discountPct} indirimli`].filter(Boolean).join(", ") };
+    const seri = seriler.get(kok(d.name)), p = (seri ? 4 : 0) + (gercekDip(d) ? 1.5 : 0) + Math.min(1, (d.discountPct || 0) / 100);
+    return { d, p, neden: [seri ? `${seri} sende var` : "", gercekDip(d) ? "gördüğüm en düşük fiyatında" : `%${d.discountPct} indirimli`].filter(Boolean).join(", ") };
   }).sort((a, b) => b.p - a.p).slice(0, 5);
 }
 
@@ -270,12 +266,17 @@ export function deletePs5Release(id) {
   renderPs5();
 }
 
+const ADIM = 12;
+let gosterilen = ADIM;
+export function ps5Daha() { gosterilen += ADIM; renderPs5(); }
 export function setPs5DealFilter(f) {
+  gosterilen = ADIM;
   ps5DealFilter = f;
   renderPs5();
 }
 
 export function setPs5DealSearch(val) {
+  gosterilen = ADIM;
   ps5DealSearch = val || "";
   odakKoruyarak(renderPs5);
 }
@@ -748,12 +749,12 @@ export function renderPs5() {
     const filters = [
       ["Tümü", "Tümü"],
       ["yeni", "🆕 Yeni"],
-      ["dip", "🏆 Tarihi Dip"],
+      ["dip", "🏆 En düşüğü"],
       ["50+", "%50+"],
       ["500", "500 ₺↓"],
       ["1000", "1.000 ₺↓"]
     ];
-    const q = ps5DealSearch.trim().toLowerCase();
+    const q = sadeYazi(ps5DealSearch);
     let hiddenOwnedCount = 0;
     let hiddenIgnoredCount = 0;
     let hiddenAddonCount = 0;
@@ -762,9 +763,9 @@ export function renderPs5() {
       if (isDealOwned(d.name, allOwned)) { hiddenOwnedCount++; return false; }
       if (isDealIgnored(d.name, ps.ignored)) { hiddenIgnoredCount++; return false; }
       if (ps5HideAddOns && isDealAddOn(d)) { hiddenAddonCount++; return false; }
-      if (q && !(d.name || "").toLowerCase().includes(q)) return false;
+      if (q && !sadeYazi(d.name).includes(q)) return false;
       if (ps5DealFilter === "yeni" && !d.isNewDeal) return false;
-      if (ps5DealFilter === "dip" && !d.isAllTimeLow) return false;
+      if (ps5DealFilter === "dip" && !gercekDip(d)) return false;
       if (ps5DealFilter === "50+" && (d.discountPct || 0) < 50) return false;
       if (ps5DealFilter === "500" && (d.discountedPrice == null || d.discountedPrice > 500)) return false;
       if (ps5DealFilter === "1000" && (d.discountedPrice == null || d.discountedPrice > 1000)) return false;
@@ -814,11 +815,11 @@ export function renderPs5() {
 
       ${!deals.length ? `
         <div class="card" style="border-color:rgba(245,158,11,0.45);">
-          <div style="font-weight:700;font-size:14px;margin-bottom:6px;">⚡ İlk Otomatik Tarama Bekleniyor</div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:6px;">İndirimler bekleniyor</div>
           <div class="muted" style="line-height:1.5;">
-            GitHub depona yükledikten sonra <b>GitHub → Actions → PS5 TR Fiyat Güncelle → Run workflow</b> butonuna bir kez basman yeterli. Sonrasında her gün 10:00 ve 20:00'de otomatik güncellenir.
+            Fiyat listesi henüz gelmedi. Her gün 10.00 ve 20.00'de kendiliğinden yenilenir, biraz sonra yeniden bak.
           </div>
-        </div>` : filtered.slice(0, 50).map((d, sira) => {
+        </div>` : filtered.slice(0, gosterilen).map((d, sira) => {
           const inList = ps.games.some(g => !g.owned && normTitle(g.name) === normTitle(d.name));
           const encName = encodeURIComponent(d.name);
           const endBadge = getDealEndBadge(d);
@@ -851,7 +852,8 @@ export function renderPs5() {
                 <button class="btn btn-xs btn-ghost" title="İlgimi çekmiyor, gizle" onclick="ignorePs5Deal('${encName}')">🙈</button>
               </div>
             </div>`;
-        }).join("") || `<div class="card muted">Bu filtrede fırsat bulunamadı.</div>`}`;
+        }).join("") || `<div class="card muted">${ps5DealFilter === "dip" ? "Fiyatı düşüp en ucuz hâline gelen oyun şu an yok." : "Bu filtrede fırsat bulunamadı."}</div>`}
+      ${filtered.length > gosterilen ? `<button class="btn btn-ghost" style="width:100%;margin-bottom:14px;" onclick="ps5Daha()">${Math.min(ADIM, filtered.length - gosterilen)} oyun daha göster (${filtered.length - gosterilen} kaldı)</button>` : ""}`;
   } else if (currentPs5Tab === "takvim") {
     const nowD = new Date();
     const todayMid = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
@@ -884,7 +886,7 @@ export function renderPs5() {
             <div class="list-item">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;font-size:14px;">🎮 ${escapeHtml(r.name)} <span class="badge ${badgeCls}" style="font-size:10px;">${badgeTxt}</span></div>
-                <div class="muted" style="font-size:11.5px;margin-top:2px;">📅 ${escapeHtml(r.date)}${r.note ? ` • ${escapeHtml(r.note)}` : ""}</div>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">📅 ${uzunTarih(r.date)}${r.note ? ` • ${escapeHtml(r.note)}` : ""}</div>
               </div>
               <div style="display:flex;gap:4px;">
                 <button class="btn btn-xs btn-green" onclick="addPs5GameFromDeal('${encodeURIComponent(r.name)}', 0)" title="Takibe Al">+</button>

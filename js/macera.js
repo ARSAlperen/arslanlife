@@ -64,7 +64,7 @@ export function maceraBitti() {
   if (ani === null) return;
   yaz(m, { durum: "bitti", ani: ani.trim().slice(0, 200) });
   showToast(`🏅 ${maceraSeri()} hafta üst üste! Gelecek hafta biraz daha zor.`, { type: "success" });
-  eseBildir("🏅 Haftanın görevi tamam", `${profileDisplayName()}: ${m.ad}`);
+  eseBildir("🏅 Haftanın görevi tamam", `${profileDisplayName()}: ${m.ad}`, { git: "ikimiz" });
 }
 export function maceraHtml() {
   const m = maceraBu(), seri = maceraSeri(), gecmis = canli().filter(x => x !== m && x.durum === "bitti").slice(0, 8);

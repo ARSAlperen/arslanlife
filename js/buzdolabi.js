@@ -60,7 +60,7 @@ const bitenDugme = (n) => (n ? `<button type="button" class="bd-el bd-biten" onc
 // v: { tum, ozel (hazır satırlar), ozelAcik, ozelSayi }
 export function buzdolabiHtml({ tum, ozel, ozelAcik, ozelSayi }) {
   const b = todayISO(), hepsi = getPendingTasks().filter(t => t.date <= b);
-  const sira = (t) => (!benimMi(t) ? 4 : ucMu(t) ? 0 : t.routineId ? 3 : t.isOverdue ? 2 : 1), l = hepsi.sort((x, y) => sira(x) - sira(y)), geciken = l.filter(t => t.isOverdue).length;
+  const sira = (t) => (!benimMi(t) ? 4 : ucMu(t) ? 0 : t.routineId ? 3 : t.isOverdue ? 2 : 1), l = hepsi.sort((x, y) => sira(x) - sira(y)), geciken = l.filter(t => t.isOverdue && benimMi(t)).length;
   const gorunen = tum ? l : l.slice(0, 4), n = bitenler().length, tek = gorunen.length % 2 === 1;
   const uyari = uyariOku().map((a, i) => ({ a, i })).filter(({ a }) => uyariGunu(a) <= b), ev = getSmartHomeAlerts(), son = gunEkle(b, 7);
   const sonrasi = uyariOku().filter(a => uyariGunu(a) > son).length + getPendingTasks().filter(t => t.date > son).length;
@@ -124,7 +124,7 @@ export function bdDevret(gun, id, kim) {
   const yaz = (k) => { t.assignee = k; t.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(true); kkCiz(); };
   yaz(kim);
   const ese = kim === profileDisplayName(partnerProfileId());
-  if (ese) eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, t.text);
+  if (ese) eseHaber(`📌 ${profileDisplayName()} sana bir iş verdi`, t.text, { git: `liste&gun=${gun}` });
   showToast(ese ? `${kim} için: ${t.text}` : kim === "İkimiz" ? `İkinizin işi: ${t.text}` : `Artık sende: ${t.text}`, { undoLabel: "Geri al", onUndo: () => yaz(eski) });
 }
 export function bdPanelBitir(gun, id) {

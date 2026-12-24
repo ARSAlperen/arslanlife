@@ -404,6 +404,21 @@ export function formatShortDate(iso) {
   return `${Number(d)} ${months[Number(m) - 1] || ""}`;
 }
 
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+// Ekranda teknik tarih durmasın: "2026-12" Aralık 2026, "2027-07-11" 11 Temmuz 2027, "2026-W52" 21-27 Aralık olur.
+export const ayAdi = (ay) => { const m = String(ay || "").match(/^(\d{4})-(\d{2})/); return m ? `${AYLAR[m[2] - 1] || ""} ${m[1]}` : String(ay || ""); };
+export const uzunTarih = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${Number(m[3])} ${AYLAR[m[2] - 1]} ${m[1]}` : String(iso || ""); };
+export function haftaAdi(hafta) {
+  const m = String(hafta || "").match(/^(\d{4})-W(\d{2})$/);
+  if (!m) return String(hafta || "");
+  // ISO haftası: 4 Ocak her zaman birinci haftadadır.
+  const p = new Date(Date.UTC(Number(m[1]), 0, 4)), son = new Date(p);
+  p.setUTCDate(p.getUTCDate() - ((p.getUTCDay() + 6) % 7) + (Number(m[2]) - 1) * 7);
+  son.setTime(p.getTime() + 6 * 86400000);
+  const a = AYLAR[p.getUTCMonth()], b = AYLAR[son.getUTCMonth()];
+  return `${p.getUTCDate()}${a === b ? "" : ` ${a}`}-${son.getUTCDate()} ${b}`;
+}
+
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")

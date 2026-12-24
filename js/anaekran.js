@@ -208,7 +208,7 @@ export async function kalpGonder() {
   saveLocal();
   pushSharedToCloud(true);
   showToast(`💗 ${es()} görecek.`);
-  eseBildir("💗", `${profileDisplayName()} seni düşünüyor`);
+  eseBildir("💗", `${profileDisplayName()} seni düşünüyor`, { git: "ikimiz" });
 }
 
 // ---- canlı kutular ----

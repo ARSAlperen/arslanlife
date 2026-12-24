@@ -29,7 +29,7 @@ export async function eseHaber(baslik, metin, { acil = false, git = "" } = {}) {
   if (!kanal) return false;
   return fetch("https://ntfy.sh/", {
     method: "POST",
-    body: JSON.stringify({ topic: kanal, title: baslik, message: String(metin).slice(0, 600), priority: sporda ? 2 : 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}`, ...(bitis * 1000 > Date.now() + 12000 ? { delay: String(bitis) } : {}) })
+    body: JSON.stringify({ topic: kanal, title: baslik, message: String(metin).slice(0, 600), priority: sporda ? 2 : 4, tags: ["speech_balloon"], click: `${window.location.origin}${window.location.pathname}${git ? `?open=${git}` : ""}`, ...(bitis * 1000 > Date.now() + 12000 ? { delay: String(bitis) } : {}) })
   }).then(r => r.ok, () => false);
 }
 

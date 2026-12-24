@@ -63,7 +63,7 @@ export function vucutUstHtml({ logs, pg, uyku, bel, tahlil, uykuHtml, ekleHtml, 
   return `<p class="vc-cumle">${ozetCumle(logs, pg.goalType)}</p>
     ${logs.length > 1 ? `<div class="card vc-cizgi">${cizgi(logs, pg)}</div>` : ""}
     <div class="vc-kutular">
-      ${kutu(son?.fatPct != null ? `%${tr(son.fatPct)}` : "—", ["Yağ", ek(d?.yag, "", "aynı")].filter(Boolean).join(", "))}
+      ${kutu(son?.fatPct != null ? `%${tr(son.fatPct)}` : "—", ["Yağ", ek(d?.yag, " puan", "aynı")].filter(Boolean).join(", "))}
       ${kutu(son?.effLbm != null ? `${tr(son.effLbm)} kg` : "—", ["Yağsız kütle", ek(d?.yagsiz, "", "aynı")].filter(Boolean).join(", "))}
       ${kutu(sa, "Uyku, haftalık ortalama", "vucutUyku()")}
       ${kutu(bel ? `${tr(bel.val)} cm` : "—", bel ? `Bel, ${once(bel.date)}` : "Bel ölçüsü ekle", "vucutOlcum()")}

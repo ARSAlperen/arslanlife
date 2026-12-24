@@ -75,7 +75,7 @@ export function yarimYaz() {
   const sinir = gunEkle(b, -30);
   canli(state.shared.yarimKare).filter(x => x.tarih < sinir).forEach(x => { x.deleted = true; x.updatedAt = Date.now(); });
   ortakEkle("yarimKare", { id: `${b}-${ben()}`, tarih: b, kim: ben(), soz });
-  if (!d.bende) eseBildir(d.onda ? "✍️ Yarım kare tamamlandı" : "✍️ Yarım kare seni bekliyor", d.onda ? "İki balon da açıldı, evin çizgi romanına bak." : `${profileDisplayName()} balonunu yazdı. ${sahneAl(b)}`);
+  if (!d.bende) eseBildir(d.onda ? "✍️ Yarım kare tamamlandı" : "✍️ Yarım kare seni bekliyor", d.onda ? "İki balon da açıldı, evin çizgi romanına bak." : `${profileDisplayName()} balonunu yazdı. ${sahneAl(b)}`, { git: "panel&ad=yarimkare" });
   window.kkPanel("yarimkare");
   window.kkCiz();
 }

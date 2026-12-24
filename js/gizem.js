@@ -138,9 +138,9 @@ export function gizemSec(i) {
   if (acildi(t) || !(i >= 0 && i < gunBul(t).kisi.length) || oy(t, ben()) === i) return;
   const ilk = oy(t, ben()) === undefined;
   yaz(t, { secim: i });
-  if (acildi(t)) eseBildir("🕵️ Günün gizemi", yeniMi(t) ? "Aynı kişide birleştiniz, dosya açıldı!" : "İkiniz de seçtiniz, suçlu ortaya çıktı!");
-  else if (ayri(t)) eseBildir("🕵️ Günün gizemi", "Farklı kişilerden şüpheleniyorsunuz. Konuşup anlaşın.");
-  else if (ilk) eseBildir("🕵️ Günün gizemi", `${profileDisplayName()} birinden şüpheleniyor. İpuçlarının yarısı sende.`);
+  if (acildi(t)) eseBildir("🕵️ Günün gizemi", yeniMi(t) ? "Aynı kişide birleştiniz, dosya açıldı!" : "İkiniz de seçtiniz, suçlu ortaya çıktı!", { git: "panel&ad=gizem" });
+  else if (ayri(t)) eseBildir("🕵️ Günün gizemi", "Farklı kişilerden şüpheleniyorsunuz. Konuşup anlaşın.", { git: "panel&ad=gizem" });
+  else if (ilk) eseBildir("🕵️ Günün gizemi", `${profileDisplayName()} birinden şüpheleniyor. İpuçlarının yarısı sende.`, { git: "panel&ad=gizem" });
   window.kkCiz?.();
 }
 // Joker, günde bir kez: yalanlı günde kendi tanığını dener, yalansız günde masum birini gösterir.

@@ -101,10 +101,10 @@ import {
   getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, loadTrending, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, dizileriTazele, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped, getCoupleFilmMatches
 } from "./film.js?v=8.73.0";
 import {
-  renderPlaces, setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, fillPlaceFromMapLink, mekanForm, mekanAc, mekanPuan, simdiNereye, nereyeKapat, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
+  renderPlaces, setMekanTab, haritaTekrar, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, fillPlaceFromMapLink, mekanForm, mekanAc, mekanPuan, simdiNereye, nereyeKapat, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
 } from "./mekan.js?v=8.73.0";
 import {
-  detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, ucIs, ucSec, moveBacklogToToday, addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, noteToTask, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
+  detectAisle, getPendingTasks, renderHomePendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, ucIs, ucSec, moveBacklogToToday, addRoutineTask, deleteRoutineTask, rutinDuzenle, dunkuRutin, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, noteToTask, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
 , sesliGorevEkle } from "./liste.js?v=8.73.0";
 import {
   renderMuzik, setMusicNote, setManualSearchQuery, setMuzikTab, secMuzik, muzikSarkiMenu, muzikListeMenu, sanatciOnerme, antrenmanListesi, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
@@ -122,7 +122,7 @@ import { ayarlarKur, ayarlarCiz, ayarKapi, ayarKapiAcik, bildirimAc, bildirimPus
 import { renderIkimiz, ikHal, ikSoz, planOlur, planBaska } from "./ikimiz.js?v=8.73.0";
 import { sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni } from "./gezi-kapak.js?v=8.73.0";
 import {
-  renderEv, setEvTab, setExpenseMonth, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, getUpcomingEvAlerts, loadPriceWatchData, radarLinkYaz, radarYapistir, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, evSahneAc, evSahneAdim, evSahneCalistir, evOdaSec, evOdaAdi, evOdaSupur, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion,
+  renderEv, setEvTab, setExpenseMonth, kestirmeHarcama, editCategoryBudget, handleBankCsvImport, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, getUpcomingEvAlerts, loadPriceWatchData, radarLinkYaz, radarYapistir, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, evSahneAc, evSahneAdim, evSahneCalistir, evOdaSec, evOdaAdi, evOdaSupur, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion,
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 } from "./ev.js?v=8.73.0";
 import {
@@ -133,7 +133,7 @@ import {
 } from "./hava.js?v=8.73.0";
 import { checkSundaySummaryBanner } from "./komuta.js?v=8.73.0";
 import {
-  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, findPs5ReleaseDate, getPs5DealAlerts, generatePs5Recommendations, renderPs5
+  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, ps5Daha, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, findPs5ReleaseDate, getPs5DealAlerts, generatePs5Recommendations, renderPs5
 } from "./ps5.js?v=8.73.0";
 import {
   openToolsModal, closeToolsModal, setToolsTab, addQuickCard, editQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, parkAc, parkSec, parkFotoSec
@@ -667,6 +667,10 @@ function handleShortcutDeepLink() {
     clearUrl();
     const gun = params.get("gun") || "";
     const validViews = ["jarvis", "akis", "spor", "beslenme", "vucut", "film", "mekan", "liste", "muzik", "seyahat", "akilliev", "ev", "etkinlik", "ikimiz", "kitap", "hava", "ps5"];
+    // Bildirimden gelen kart ve araç kapıları.
+    if (openTarget === "panel" && ["gizem", "oyunlar", "yarimkare", "buzdolabi", "pazarlik"].includes(params.get("ad"))) { goHome(); kkPanel(params.get("ad")); return; }
+    if (openTarget === "araclar") { openToolsModal(tab || "bilgi"); return; }
+    if (openTarget === "zaman") { openZamanCizgisi(); return; }
     if (validViews.includes(openTarget)) {
       openApp(openTarget);
       if (openTarget === "liste" && /^\d{4}-\d\d-\d\d$/.test(gun)) { setListMode("gorev"); setListDate(gun); }
@@ -794,20 +798,11 @@ function handleShortcutDeepLink() {
     const amt = tutarCoz(params.get("amount"));
     const merchant = (params.get("merchant") || text || "Hızlı Harcama").trim();
     if (amt > 0) {
-      if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
-      state.shared.expenses.unshift({
-        id: now, updatedAt: now, date: today,
-        merchant: merchant.slice(0, 80),
-        amount: Math.round(amt * 100) / 100,
-        category: params.get("cat") || "Market",
-        owner: profileDisplayName(),
-        source: "Kestirme"
-      });
-      saveLocal();
-      pushSharedToCloud(true);
+      const kayit = { merchant, amount: amt, cat: params.get("cat") || "" }, r = kestirmeHarcama(kayit);
       openApp("ev");
       setEvTab("harcama");
-      showToast(`💳 ${merchant} (${amt} ₺) harcamaya eklendi!`, { type: "success", duration: 3800 });
+      if (r.eski) showToast(`${r.eski.merchant} (${amt.toLocaleString("tr-TR")} ₺) zaten yazılı, ikinci kez eklemedim.`, { duration: 7000, undoLabel: "Yine de ekle", onUndo: () => { kestirmeHarcama({ ...kayit, yine: true }); renderEv(); } });
+      else showToast(`💳 ${merchant} (${amt.toLocaleString("tr-TR")} ₺) harcamaya eklendi, tür: ${r.yeni.category}.`, { type: "success", duration: 3800 });
     }
   }
   clearUrl();
@@ -1815,7 +1810,7 @@ Object.assign(window, {
   setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard,
   skipTasteCard, undoTasteCard, resetTasteSkipped,
   // Mekan
-  setMekanTab, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, fillPlaceFromMapLink,
+  setMekanTab, haritaTekrar, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, fillPlaceFromMapLink,
   mekanForm, mekanAc, mekanPuan, simdiNereye, nereyeKapat, etkinlikForm, etkinlikAc,
   addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap,
   setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS,
@@ -1825,7 +1820,7 @@ Object.assign(window, {
   toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle,
   cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem,
   clearCompletedShopping, moveOverdueTasksToToday, moveBacklogToToday,
-  addRoutineTask, deleteRoutineTask, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp,
+  addRoutineTask, deleteRoutineTask, rutinDuzenle, dunkuRutin, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp,
   setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag,
   addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, noteToTask, copyPersonalNotes,
   addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks,
@@ -1871,7 +1866,7 @@ Object.assign(window, {
   deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist,
   addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl,
   // PS5 Radar
-  loadPs5Deals, setPs5Tab, setPs5DealFilter, setPs5DealSearch, togglePs5HideAddOns,
+  loadPs5Deals, setPs5Tab, setPs5DealFilter, ps5Daha, setPs5DealSearch, togglePs5HideAddOns,
   togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal,
   bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace,
   addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game,

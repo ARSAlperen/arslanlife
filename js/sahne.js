@@ -126,7 +126,7 @@ SADECE JSON: {"diyalog":[{"kim":"alperen|zeynep","soz":""}],"plan":[{"ikon":"","
     const diyalog = (r?.diyalog || []).filter(x => ["alperen", "zeynep"].includes(x?.kim) && x.soz).slice(0, 12).map(x => ({ kim: x.kim, soz: kisa(x.soz, 220) })), plan = (r?.plan || []).filter(x => x?.ad && [c, p].includes(x.gun)).slice(0, 5).map((x, i) => ({ id: i, ikon: kisa(x.ikon, 8) || "✨", ad: kisa(x.ad, 80), gun: x.gun, saat: saatMi(x.saat) ? x.saat : "" }));
     if (diyalog.length < 4 || !plan.length) throw new Error("Anlaşamadılar, bir daha dene");
     state.shared.pazarlik = [...canli(state.shared.pazarlik).filter(x => x.id !== c && x.id >= gunEkle(c, -28)), { id: c, updatedAt: Date.now(), diyalog, plan, sonuc: kisa(r.sonuc, 200) }];
-    eseBildir("🤝 İki JARVIS anlaştı", "Hafta sonu planı hazır, konuşmaları okumadan geçme.");
+    eseBildir("🤝 İki JARVIS anlaştı", "Hafta sonu planı hazır, konuşmaları okumadan geçme.", { git: "panel&ad=pazarlik" });
   } catch (e) { hata = hataSoz(e, "Anlaşamadılar, birazdan tekrar dene."); }
   mesgul = "";
   kaydet();

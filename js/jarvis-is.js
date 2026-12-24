@@ -557,7 +557,7 @@ export const ISLER = {
   esine_yaz: { tarif: `{"is":"esine_yaz","metin":"eşine iletilecek kısa mesaj, kişinin ağzından"}`, ortak: true, async yap(a) {
     const metin = yazi(a.metin, 400) || hata("Ne ileteceğimi anlayamadım"), es = partnerProfileId(), id = yeniId();
     const geri = [diziEkle("shared/jarvisPosta", { id, updatedAt: id, kimden: state.config.profile || "alperen", kime: es, metin })];
-    const gitti = await eseBildir(`💬 ${profileDisplayName()}`, metin);
+    const gitti = await eseBildir(`💬 ${profileDisplayName()}`, metin, { git: "jarvis" });
     return { metin: `💬 ${profileDisplayName(es)} için bıraktım: "${metin}"${gitti ? ", bildirimi gitti" : ". Bildirim gitmedi, uygulamayı açınca görecek"}`, geri };
   } },
   hedef_koy: { tarif: `{"is":"hedef_koy","ad":"Yaza kadar 78 kilo","olcu":"kilo|yag|kitap|elle","hedef":78,"baslangic":0,"birim":"yalnız elle için","bitis":"YYYY-MM-DD"}`, yap(a) {

@@ -7,6 +7,7 @@ import { eseBildir } from "./jarvis-beyin.js?v=8.73.0";
 import { getCoupleFilmMatches } from "./film.js?v=8.73.0";
 import { getForecastForDate } from "./hava.js?v=8.73.0";
 import { ikimizAltHtml, ozelGunSirasi } from "./etkinlik.js?v=8.73.0";
+import { aksamBosMu } from "./randevu.js?v=8.73.0";
 import { aksamSeti, aksamEslesen } from "./aksam.js?v=8.73.0";
 
 const HAL = { yorgun: ["😴", "Yorgun", 1], sakin: ["😌", "Sakin", 2], keyifli: ["😄", "Keyifli", 3], sana: ["🫂", "Sana lazım", 0] };
@@ -55,7 +56,7 @@ export function planOnerileri(simdi = new Date()) {
 export function planBaska() { sira++; renderIkimiz(); }
 export function planOlur() {
   const l = planOnerileri(), p = l[sira % l.length];
-  if (!p) return;
+  if (!p || !aksamBosMu(p.gun)) return;
   const now = Date.now(), baslik = p.yer || p.ad;
   (state.shared.events ||= []).unshift({ id: now, updatedAt: now, title: baslik, date: p.gun, time: "20:00", venue: p.yer || "", cat: p.film || p.yer ? p.cat : "Randevu", note: p.not || "", ikimiz: true });
   kaydet();

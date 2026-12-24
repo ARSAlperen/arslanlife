@@ -1,6 +1,5 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance
-} from "./state.js?v=8.73.0";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO } from "./state.js?v=8.73.0";
 import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
 import { pushSharedToCloud } from "./firebase.js?v=8.73.0";
 import { showToast, fetchWithTimeout } from "./ui.js?v=8.73.0";
@@ -273,9 +272,25 @@ export function removePlace(id) {
 }
 
 // ===== HARITA (LEAFLET + OSM) =====
+// Harita kitaplığı ya da karoları gelmediyse gri kutu yerine nedeni ve yeniden deneme düğmesi durur.
+function haritaYok(el) {
+  el.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;"><div style="font-size:26px;">🗺️</div><div style="font-size:13px;">Harita yüklenemedi. ${navigator.onLine === false ? "İnternet bağlantın yok." : "Bağlantın zayıf olabilir."} Mekanların Rehberim sekmesinde duruyor.</div><button class="btn btn-sm btn-cyan" onclick="haritaTekrar()">Yeniden dene</button></div>`;
+}
+export function haritaTekrar() {
+  if (typeof window.L !== "undefined") { mountLeafletMap(); return; }
+  const asil = document.querySelector('script[src*="leaflet"]');
+  if (!asil) return;
+  const s = document.createElement("script");
+  Object.assign(s, { src: asil.src, integrity: asil.integrity, crossOrigin: "" });
+  s.onload = () => mountLeafletMap();
+  s.onerror = () => showToast("Harita yine gelmedi, biraz sonra dene.");
+  document.head.append(s);
+}
 function mountLeafletMap(focusLat = null, focusLng = null) {
   const el = document.getElementById("mekanMapCanvas");
-  if (!el || typeof window.L === "undefined") return;
+  if (!el) return;
+  if (typeof window.L === "undefined") { haritaYok(el); return; }
+  el.replaceChildren();
 
   if (leafletMap) {
     leafletMap.remove();
@@ -288,9 +303,15 @@ function mountLeafletMap(focusLat = null, focusLng = null) {
   const zoom = focusLat ? 14 : (list.length || userCoords ? 11 : 6);
 
   leafletMap = window.L.map(el, { zoomControl: true }).setView([defaultLat, defaultLng], zoom);
+  let geldi = false, gelmedi = 0;
   window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap",
     maxZoom: 19
+  }).on("tileload", () => { geldi = true; }).on("tileerror", () => {
+    if (geldi || ++gelmedi !== 3 || !leafletMap) return;
+    leafletMap.remove();
+    leafletMap = null;
+    haritaYok(el);
   }).addTo(leafletMap);
 
   const bounds = [];
@@ -681,7 +702,8 @@ export function renderPlaces() {
   } else if (currentMekanTab === "kesif") {
     const visited = activePlaces().filter(p => p.status !== "wishlist");
     const wishlistCnt = activePlaces().filter(p => p.status === "wishlist").length;
-    const trips = (state.shared.trips || []).filter(t => !t.deleted);
+    // Yalnız bitmiş gezi gezilmiş sayılır; başlamamış ve süren gezi ayrı yazılır.
+    const trips = (state.shared.trips || []).filter(t => !t.deleted && (t.endDate || t.startDate) && (t.endDate || t.startDate) < todayISO());
 
     const catCounts = {};
     const areaCounts = {};
