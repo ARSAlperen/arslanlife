@@ -72,6 +72,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 8.74.0 | 24 Ara 2026 | Claude | Son incelemenin 32 hatası; yedi yeni parça: `js/miknatis.js`, `js/bardak.js`, `js/terazi.js`, `js/tabak.js`, `js/tombala.js`, `js/pansiyon.js`, `js/pencere.js` |
 | 8.73.0 | 23 Ara 2026 | Claude | Bildirimler ntfy yerine uygulamanın kendi adıyla gelir: `bildirim/` (Cloudflare Worker), `js/bildirim.js`, `scripts/bildirim.py`; dokununca ilgili ekran açılır |
 | 8.72.0 | 23 Ara 2026 | Claude | Bugün kartı iki kapılı buzdolabı: üstte yedi günlük tahta, altta notlar; not güne sürüklenir (`js/buzdolabi.js`, `goreviTasi`). Nota dokununca iş devredilir (`bdDevret`). Ayarlar > Ana ekran kartları ile düz listeye dönülür |
 | 8.71.0 | 23 Ara 2026 | Claude | Telefon eşleştirme karekodla ve on dakikalık kodla (`js/eslestir.js`); Akış'ta her kartın kaynağı var, önceki günlerde görülen kart geri gelmez |
@@ -101,6 +102,17 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+
+## Seçilen yedi fikir ve son inceleme düzeltmeleri (v8.74.0)
+- `js/miknatis.js`: günün on iki kelimesi yalnız tarihten çıkar, iki telefon aynı kelimeleri görür. `shared.miknatis` kimliği `<gün>-<profil>`; 30 günden eskiler silinmiş işaretlenir. Kelime havuzu `HAVUZ`.
+- `js/bardak.js`: su, protein, hareket süresi ve uyku. Uygulamaya adım verisi gelmez, dördüncü katman bu yüzden harekettir. Panel "bardak".
+- `js/terazi.js`: antrenman hacmini gerçek nesnelere çevirir (`SEY` çizimli, `BASAMAK` yalnız metin). `hafif` seanslarda hiç çizilmez.
+- `js/tabak.js`: saf çizim; yemeği `TUR` desenleriyle üç gruba ayırır, protein dilimi gramla, öbürleri öğün sayısıyla dolar.
+- `js/tombala.js`: `shared.tombala` kayıtları ayrıdır: `<hafta>` kart, `<hafta>-<i>` elle işaret, `<hafta>-odul` ödül. Böylece iki telefon aynı anda işaretleyince kayıp olmaz. Biten görevde artık `yapan` alanı vardır; görevi bitiren yeni bir kod yazarsan onu da doldur.
+- `js/pansiyon.js`: bugün bir gezinin tarihleri içindeyse ev sahnesinin yerini alır; şehir bilgisi `gezi-kapak.js sehirBilgisi` ile gelir. Gezide çizgi roman kendiliğinden açılmaz.
+- `js/pencere.js`: buğu bir canvas'tır, `touch-action: none` yalnız camdadır. Parmak izleri bellekte tutulur, yeniden çizimde kaybolmaz.
+- Bildirimle açılacak yeni panel, `app.js handleShortcutDeepLink` içindeki izinli ada eklenmelidir. Eşe giden her bildirim `git:` taşır.
+- Tutar okurken `ui.js tutarOku` (okunmazsa null), ay ve hafta adı için `state.js ayAdi / haftaAdi / uzunTarih`, Türkçe arama için `ui.js sadeYazi` kullanılır.
 
 ## Uygulamanın kendi bildirimi (v8.73.0)
 

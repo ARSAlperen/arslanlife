@@ -1,10 +1,10 @@
 // Seyahat kapağı: gökyüzü gidilen şehrin o anki saatine ve havasına göre çizilir, uçak yola kalan süreye göre ilerler.
 // Tadılacaklar ve günün cümlesi geziye bir kez yazılır (trip.tat, trip.soz); iki telefonda aynı görünür.
-import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=8.73.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.73.0";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.73.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
-import { konuMu } from "./suzgec.js?v=8.73.0";
+import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { konuMu } from "./suzgec.js?v=8.74.0";
 
 const DEPO = "arslanlife_sehir";
 const benKim = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
@@ -33,7 +33,16 @@ async function sehirGetir(ad, kesin) {
     son[k] = { ts: Date.now(), ...(yer ? { yer } : { yok: true }), ...(c ? { derece: Math.round(c.temperature_2m), kod: c.weather_code } : {}) };
     localStorage.setItem(DEPO, JSON.stringify(Object.fromEntries(Object.entries(son).sort((a, b) => b[1].ts - a[1].ts).slice(0, 12))));
     ciz();
+    window.kkCiz?.();
   } catch {} finally { bekleyen.delete(k); }
+}
+// Şehrin yeri, saati ve havası; bilinmiyorsa arkada istenir ve gelince ekran yenilenir.
+export function sehirBilgisi(ad, kesin) {
+  const b = depo()[sadeYazi(ad)];
+  sehirGetir(ad, kesin);
+  let saatYazi = "";
+  if (b?.yer?.dilim) try { saatYazi = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: b.yer.dilim }).format(new Date()); } catch {}
+  return b ? { ...b, saatYazi, saat: saatYazi ? Number(saatYazi.slice(0, 2)) : null } : null;
 }
 export function sehirSec(id) {
   const t = (state.shared.trips || []).find(x => x.id === id), n = t ? geziSehirleri(t).adlar.length : 0;
@@ -60,10 +69,11 @@ const SIMGE = {
 const SEHIR_SIMGE = [["dolap", "viyana|londra"], ["kule", "paris|tokyo"], ["kemer", "roma|verona"], ["kubbe", "istanbul|edirne|konya|floransa|vatikan|bursa"], ["kopru", "prag|budapeste|new york|san francisco|porto|lizbon|saraybosna|mostar"],
   ["tapinak", "kyoto|osaka|seul|bangkok|pekin|hanoi|bali"], ["degirmen", "amsterdam|rotterdam|mikonos"], ["sutun", "atina|efes|selcuk|berlin|selanik"], ["balon", "kapadokya|goreme|urgup|nevsehir"], ["palmiye", "antalya|bodrum|barselona|barcelona|dubai|marakes|miami|kas|fethiye|cesme|nice|alanya"]];
 const simgeBul = (ad) => { const s = sadeYazi(ad); return SEHIR_SIMGE.find(([, l]) => l.split("|").some(x => s.includes(x)))?.[0] || ""; };
+export const simgeCiz = (ad, renk) => { const s = simgeBul(ad); return s ? SIMGE[s](renk) : ""; };
 // Yer adından hep aynı çıkan sayılar: her şehrin silueti farklı ama her açılışta aynıdır.
 function* sayilar(ad) { let h = 2166136261; for (const c of String(ad)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); for (;;) { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; yield (h >>> 0) / 4294967296; } }
 
-function siluet(ad, renk, isik) {
+export function siluet(ad, renk, isik) {
   const g = sayilar(ad), al = () => g.next().value, bitis = simgeBul(ad) && simgeBul(ad) !== "balon" ? 262 : 356;
   let x = 0, d = "M0 330V252", pencere = "";
   while (x < bitis) {

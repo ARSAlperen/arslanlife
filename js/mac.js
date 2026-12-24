@@ -1,6 +1,6 @@
 // Takımların sıradaki futbol maçları. scripts/fikstur.py günde birkaç kez data/fikstur.json dosyasını yazar, telefon yalnız onu okur:
 // ESPN bazı tarayıcıları geri çeviriyor, Google araması da kapalı olabiliyor. Bu dosya uygulamanın kendi adresinden gelir.
-import { fetchWithTimeout } from "./ui.js?v=8.73.0";
+import { fetchWithTimeout } from "./ui.js?v=8.74.0";
 
 const TAKIM = [
   [436, "Fenerbahçe", "fenerbahce|fener(?!li|ler)"], [432, "Galatasaray", "galatasaray|cimbom"], [1895, "Beşiktaş", "besiktas"], [997, "Trabzonspor", "trabzonspor"],

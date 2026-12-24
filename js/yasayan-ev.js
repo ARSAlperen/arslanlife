@@ -1,15 +1,16 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.73.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.73.0";
-import { showToast } from "./ui.js?v=8.73.0";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.73.0";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.73.0";
-import { sonKare, romanAlt } from "./roman.js?v=8.73.0";
-import { odakGoster } from "./ev-oyun.js?v=8.73.0";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.73.0";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.73.0";
-import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.73.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.74.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.74.0";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.74.0";
+import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=8.74.0";
+import { sonKare, romanAlt } from "./roman.js?v=8.74.0";
+import { odakGoster } from "./ev-oyun.js?v=8.74.0";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.74.0";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.74.0";
+import { OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.74.0";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -19,7 +20,8 @@ const rast = (l) => l[Math.floor(Math.random() * l.length)];
 
 // ---- hangi görünüm ----
 const SINIR = [420, 600, 1080, 1260];
-const otomatik = (m = simdiDk()) => ((m >= 420 && m < 600) || (m >= 1080 && m < 1260) ? "roman" : "ev");
+// Gezide çizgi roman araya girmez, pansiyon görünür.
+const otomatik = (m = simdiDk()) => (!yoldakiGezi() && (m >= 420 && m < 600) || (m >= 1080 && m < 1260) ? "roman" : "ev");
 const dilim = (m = simdiDk()) => `${todayISO()}|${SINIR.filter(x => x <= m).length}`;
 export function ustMod() { const a = oku(AYAR); return a.sabit || (a.elle && a.dilim === dilim() ? a.elle : otomatik()); }
 export function yuMod(mod) {
@@ -150,6 +152,8 @@ export function yuBastan() { bastan++; ustYenile(); }
 function evYaz() {
   const k = el("yuSahne");
   if (!k || ustMod() !== "ev") return;
+  const gezi = pansiyonVeri();
+  if (gezi && !pansiyonEvde()) { k.innerHTML = pansiyonCiz(gezi, veri); return; }
   const lamba = {}, oda = {}, kedide = an.iki ? ["mutfak", "salon", "spor"] : [an.luna?.oda, an.ra?.oda];
   veri.kisiler.forEach(x => { if (x.oda !== "yatak") lamba[x.oda] = 1; });
   [...kedide, veri.parlak].forEach(x => { if (x) lamba[x] = 1; });
@@ -160,14 +164,14 @@ function evYaz() {
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };
-  k.innerHTML = evCiz({ ...veri, sir: sirCiz(), oda, lamba, disari: veri.kisiler.filter(x => x.oda === "disari").map((x, i) => disarida(x.kim, i)).join(""), kediler: kedilerCiz() });
+  k.innerHTML = evCiz({ ...veri, sir: sirCiz(), oda, lamba, disari: veri.kisiler.filter(x => x.oda === "disari").map((x, i) => disarida(x.kim, i)).join(""), kediler: kedilerCiz() }) + (gezi ? `<button type="button" class="pn-gec" onclick="pansiyonGec()">🧳 Pansiyona dön</button>` : "");
 }
 const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 // v: anaekran.js içindeki ustVeri(); s: o anın cümlesi ve düğmeleri
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, pansiyonVeri(), v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
   ["luna", "ra"].forEach(k => { const z = zorunlu(k); if (z ? an[k] !== z : !an[k] || Object.values(HAYAT).includes(an[k]) || !olur(an[k])) olaySec(k); });

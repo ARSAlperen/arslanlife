@@ -1,6 +1,7 @@
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.73.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.73.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.73.0";
+import { pencereHtml } from "./pencere.js?v=8.74.0";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.74.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.74.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.74.0";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -650,12 +651,15 @@ export function renderHava() {
       </div>`;
   }).join("");
 
+  const pencere = pencereHtml({ yer: currentWeatherData.locLabel || activeLoc?.name || "", simdi: displayTemp, ne: info.text, kod: Number(cur.weather_code) || 0, hourly, bas: startIdx, cumle: havaCumlesi(), not: advice });
+
   box.innerHTML = `
     ${searchHtml}
+    ${pencere}
     ${weatherError ? `<div class="muted" style="color:#fcd34d;margin-bottom:8px;">⚠️ ${escapeHtml(weatherError)} (önbellek gösteriliyor)</div>` : ""}
 
     <div class="card weather-hero">
-      ${havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
+      ${!pencere && havaCumlesi() ? `<div class="hava-cumle">${escapeHtml(havaCumlesi())}</div>` : ""}
       <div class="row" style="margin-bottom:6px;">
         <div>
           <div style="font-weight:700;font-size:16px;">📍 ${escapeHtml(currentWeatherData.locLabel || activeLoc?.name || "")}</div>
@@ -698,7 +702,7 @@ export function renderHava() {
       </div>
 
       ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:10px;">${escapeHtml(kaliteSozu)}</div>` : ""}
-      ${advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
+      ${!pencere && advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
     </div>
 
     <div class="card">

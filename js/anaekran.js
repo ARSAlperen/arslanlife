@@ -1,37 +1,38 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter. Klasik ekran #klasikEv içinde durur.
-import { akisKutuSozu } from "./akis-dergi.js?v=8.73.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.73.0";
-import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.73.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.73.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.73.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=8.73.0";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.73.0";
-import { getWeeklyStats } from "./spor.js?v=8.73.0";
-import { getGunProgrami } from "./program.js?v=8.73.0";
-import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.73.0";
-import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.73.0";
-import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.73.0";
-import { getCoupleFilmMatches } from "./film.js?v=8.73.0";
-import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.73.0";
-import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.73.0";
-import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.73.0";
-import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.73.0";
-import { maceraBu } from "./macera.js?v=8.73.0";
-import { bugunKonusuldu } from "./canli.js?v=8.73.0";
-import { fisiltiVar } from "./fisilti.js?v=8.73.0";
-import { kilik, kilikSoz } from "./kostum.js?v=8.73.0";
-import { yasayanCiz } from "./yasayan-ev.js?v=8.73.0";
-import { sirOlgu } from "./ev-sir.js?v=8.73.0";
-import { yarimDurum, yeniSayi } from "./roman.js?v=8.73.0";
-import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.73.0";
-import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.73.0";
-import { yagis } from "./ev-cizim.js?v=8.73.0";
-import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.73.0";
-import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.73.0";
-import { sehirCiz } from "./sehir.js?v=8.73.0";
-import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.73.0";
-import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.73.0";
+import { akisKutuSozu } from "./akis-dergi.js?v=8.74.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.74.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.74.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.74.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=8.74.0";
+import { bardakSatiri } from "./bardak.js?v=8.74.0";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=8.74.0";
+import { getWeeklyStats } from "./spor.js?v=8.74.0";
+import { getGunProgrami } from "./program.js?v=8.74.0";
+import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=8.74.0";
+import { getPendingTasks, alisveriseEkle, completeTaskFromHome, ucMu } from "./liste.js?v=8.74.0";
+import { evOzeti, evVerisi, lunaDurumu, smartHomeYasi, smartHomeAnahtarBozuk, getSmartHomeAlerts, toggleBillPaid, getUpcomingEvAlerts } from "./ev.js?v=8.74.0";
+import { getCoupleFilmMatches } from "./film.js?v=8.74.0";
+import { getYemekPlani, yemekYendi } from "./mutfak.js?v=8.74.0";
+import { hazirListe, ruhSimdi, simdiNe } from "./dinle.js?v=8.74.0";
+import { saatlikYagis, simdikiHava, gunesSaati, karBirikimi } from "./hava.js?v=8.74.0";
+import { gunEkle, faturaVadesi, faturaTutari } from "./brifing.js?v=8.74.0";
+import { maceraBu } from "./macera.js?v=8.74.0";
+import { bugunKonusuldu } from "./canli.js?v=8.74.0";
+import { fisiltiVar } from "./fisilti.js?v=8.74.0";
+import { kilik, kilikSoz } from "./kostum.js?v=8.74.0";
+import { yasayanCiz } from "./yasayan-ev.js?v=8.74.0";
+import { sirOlgu } from "./ev-sir.js?v=8.74.0";
+import { yarimDurum, yeniSayi } from "./roman.js?v=8.74.0";
+import { esyaVeri, lunaTuvalet } from "./ev-esya.js?v=8.74.0";
+import { hayatVeri, simdikiYer, esinYeri } from "./ev-hayat.js?v=8.74.0";
+import { yagis } from "./ev-cizim.js?v=8.74.0";
+import { EK_PANEL, EK_KUTU, ORTAK_PANEL } from "./panel.js?v=8.74.0";
+import { hayalet, hayaletSatiri } from "./anlatan.js?v=8.74.0";
+import { sehirCiz } from "./sehir.js?v=8.74.0";
+import { buzdolabiHtml, dolapMesgul, dolapSurukle, duzListeMi } from "./buzdolabi.js?v=8.74.0";
+import { eseBildir, postaBana } from "./jarvis-beyin.js?v=8.74.0";
 
 const SAKLA = "arslanlife_klasik_ev";
 let panel = "", tumIsler = false, gecikenAcik = false, esIsleri = false, ozelAcik = false, kime = 0, uyarilar = [];
@@ -188,7 +189,7 @@ const sonTarti = () => (state.spor.bodyLogs || []).filter(x => Number(x?.kg) > 0
 function bedenHtml() {
   const { totals: t } = getDayNutrition(todayISO()), h = gunHedefi(), hy = hayalet().y, k = sonTarti(), g = k ? -gunFark(k.date) : 0;
   return `<div class="kk-kart"><div class="kk-halkalar">${halka("Kalori", tr(t.kcal), t.kcal / (h.kcal || 1) * 100, "#fbbf24", `/ ${tr(h.kcal || 0)}`)}${halka("Protein", `${tr(t.protein)} g`, t.protein / (h.protein || 1) * 100, "#34d399", `/ ${tr(h.protein || 0)} g`, undefined, (hy.protein || 0) / (h.protein || 1) * 100)}${halka("Su", `${tr(t.waterMl / 1000, 1)} L`, t.waterMl / (h.waterMl || 1) * 100, "#38bdf8", `/ ${tr((h.waterMl || 0) / 1000, 1)} L`, undefined, (hy.su || 0) / (h.waterMl || 1) * 100)}${halka("Kilo", k ? tr(k.kg, 1) : "–", k ? 100 : 0, "#c084fc", k ? (g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`) : "", "openApp('vucut')")}</div>
-    <div class="kk-dugmeler"><button class="kk-d iki dolu" onclick="kkPanel('beslenme')">+ Öğün</button><button class="kk-d" onclick="kkSu(500)">+ 500 ml</button><button class="kk-d" onclick="triggerBodySyncShortcut()">Zepp’ten al</button></div>${hayaletSatiri()}</div>`;
+    <div class="kk-dugmeler"><button class="kk-d iki dolu" onclick="kkPanel('beslenme')">+ Öğün</button><button class="kk-d" onclick="kkSu(500)">+ 500 ml</button><button class="kk-d" onclick="triggerBodySyncShortcut()">Zepp’ten al</button></div>${bardakSatiri()}${hayaletSatiri()}</div>`;
 }
 
 // ---- eş satırı ----

@@ -1,15 +1,16 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.73.0";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden } from "./liste.js?v=8.73.0";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.73.0";
-import { getSmartHomeAlerts } from "./ev.js?v=8.73.0";
-import { kedi } from "./ev-cizim.js?v=8.73.0";
-import { panelEkle } from "./panel.js?v=8.73.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.73.0";
-import { eseHaber } from "./notify.js?v=8.73.0";
-import { showToast } from "./ui.js?v=8.73.0";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.73.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden } from "./liste.js?v=8.74.0";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.74.0";
+import { getSmartHomeAlerts } from "./ev.js?v=8.74.0";
+import { kedi } from "./ev-cizim.js?v=8.74.0";
+import { panelEkle } from "./panel.js?v=8.74.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.74.0";
+import { eseHaber } from "./notify.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { miknatisKapi } from "./miknatis.js?v=8.74.0";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.74.0";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };
@@ -69,6 +70,7 @@ export function buzdolabiHtml({ tum, ozel, ozelAcik, ozelSayi }) {
     ${gorunen.length ? `<div class="bd-notlar">${gorunen.map(not).join("")}${tek ? `<div class="bd-bosluk">${bitenDugme(n)}${luna(96)}</div>` : ""}</div>` : `<div class="bd-kapibos"><p class="bd-el">${n ? "Bugünün notları bitti!" : "Bugün için not yok."}</p>${bitenDugme(n)}${luna(112)}</div>`}
     ${ev.map(a => `<div class="bd-serit"><button type="button" class="bd-kut" title="Tamamla" aria-label="Tamamla: ${escapeHtml(a.title)}" onclick="completeSmartHomeTask('${escapeHtml(a.actionTaskKey)}', '${escapeHtml(a.deviceKey)}', '${escapeHtml(a.title.replace(/['\\]/g, " "))}')"><i></i></button><span class="${a.urgent ? "acil" : ""}" onclick="openApp('akilliev')">${a.icon} ${escapeHtml(a.title)}</span></div>`).join("")}
     ${(tum ? uyari : uyari.slice(0, 3)).map(({ a, i }) => `<div class="bd-serit" role="button" onclick="uyariyaGit(${i})"><span class="${a.urgent ? "acil" : ""}">${a.icon} ${escapeHtml(a.title || "")}</span><em>${escapeHtml(a.badge || "")} ›</em></div>`).join("")}
+    ${miknatisKapi()}
     ${ozelAcik && ozel ? `<div class="bd-ozel">${ozel}</div>` : ""}
     <div class="bd-dip">${l.length > 4 || uyari.length > 3 ? `<button type="button" onclick="kkAc('tum')">${tum ? "Daha az göster" : l.length > 4 ? `+${l.length - 4} not daha` : `+${uyari.length - 3} hatırlatma`}</button>` : ""}${!tek && gorunen.length ? bitenDugme(n) : ""}${geciken ? `<button type="button" onclick="kkBugune()">${geciken} gecikeni bugüne al</button>` : ""}${ozelSayi ? `<button type="button" onclick="kkAc('ozel')">🔒 ${ozelSayi} özel ${ozelAcik ? "▴" : "▾"}</button>` : ""}</div>
     <div class="bd-ekle"><input id="kkIsYaz" class="bd-el" placeholder="+ yeni not yapıştır" aria-label="Yeni not" enterkeyhint="done" onkeydown="if(event.key==='Enter')kkIsEkle()" /><button type="button" class="bd-d" title="Kimin işi" onclick="kkKime()">${escapeHtml(kimeAdi())} ▾</button><button type="button" class="bd-d" title="Notu yapıştır" aria-label="Notu yapıştır" onclick="kkIsEkle()">✓</button></div></div></section>`;

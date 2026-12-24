@@ -1,15 +1,15 @@
 // Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
 // Çizim js/ev-cizim.js içindedir; burada yalnız sayılar, paneller ve kayıtlar durur.
 // Fotoğraf: shared.cerceve [{ id, updatedAt, kim }] yalnız dizin; görüntü rooms/{oda}/radar/foto_<id> { v, k } belgesindedir (k: evdeki küçük boy).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.73.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.73.0";
-import { showToast } from "./ui.js?v=8.73.0";
-import { panelEkle } from "./panel.js?v=8.73.0";
-import { sehirOku } from "./sehir.js?v=8.73.0";
-import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.73.0";
-import { activePlants, getPlantAlerts } from "./bitki.js?v=8.73.0";
-import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.73.0";
-import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.73.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.74.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.74.0";
+import { showToast } from "./ui.js?v=8.74.0";
+import { panelEkle } from "./panel.js?v=8.74.0";
+import { sehirOku } from "./sehir.js?v=8.74.0";
+import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.74.0";
+import { activePlants, getPlantAlerts } from "./bitki.js?v=8.74.0";
+import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.74.0";
+import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.74.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -53,6 +53,7 @@ panelEkle("buzdolabi", () => {
   const u = urunler(), n = postaBana(), m = Object.entries(dunyaSayi()), y = yemekler();
   return { ad: "🧊 Buzdolabının kapısı", ic: `${n.map(p => `<div class="bd-not" role="button" onclick="kkPanel('evposta')"><small>${escapeHtml(es())}</small>${escapeHtml(p.metin)}</div>`).join("")}
     <div class="kk-ekle"><input id="bdNot" maxlength="300" placeholder="${escapeHtml(es())} için not yapıştır" enterkeyhint="send" onkeydown="if(event.key==='Enter')evNotYaz()" /><button class="kk-d dolu" onclick="evNotYaz()">Yapıştır</button></div>
+    <button class="kk-d tam" style="margin-top:10px;" onclick="kkPanel('miknatis')">🧲 Kelime mıknatısları</button>
     <div class="kk-alt">Alışveriş kâğıdı</div>${u.slice(0, 6).map(({ g, x }) => `<div class="kk-is"><button class="kk-kut" title="Alındı" onclick="kkAlindi('${escapeHtml(g)}', ${Number(x.id)})"></button><div><b>${escapeHtml(x.text)}</b></div></div>`).join("") || `<p class="eh-soz">Liste boş.</p>`}<button class="kk-d tam" onclick="kkPanel('liste')">${u.length > 6 ? `${u.length} ürünün hepsi` : "+ Ürün ekle"}</button>
     <div class="kk-alt">Mıknatıslar</div><div class="bd-mik">${m.map(([k, s]) => `<button onclick="evMiknatis('${escapeHtml(k)}')" class="${s > 1 ? "altin" : ""}"><span>${bayrak(k)}</span>${escapeHtml(ulkeAdi(k))}</button>`).join("")}</div>${m.length ? `<p class="eh-soz">${m.length} ülke, ${y.length} yemek.</p>` : `<p class="eh-soz">Bir dünya yemeği pişirince ülkesinin mıknatısı buraya yapışır.</p>`}<button class="kk-d tam" onclick="kkPanel('dunya')">🌍 Haftanın yemekleri</button>` };
 });

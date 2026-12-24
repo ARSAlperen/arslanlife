@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.73.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.74.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.73.0 (23 Ara 20:14 — Bildirimler ArslanLife adıyla gelir)";
+export const APP_VERSION = "8.74.0 (24 Ara 05:55 — Son incelemenin 32 hatası düzeldi; mıknatıslar, günün kokteyli, terazi, tabak, tombala, gezide pansiyon ve buğulu cam geldi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

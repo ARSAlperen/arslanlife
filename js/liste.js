@@ -1,15 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.73.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.74.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
-} from "./state.js?v=8.73.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.73.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.73.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.73.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.73.0";
-import { copeAt } from "./cop.js?v=8.73.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.73.0";
-import { logOlay } from "./olaylar.js?v=8.73.0";
-import { callGemini } from "./gemini.js?v=8.73.0";
+} from "./state.js?v=8.74.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.74.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.74.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.74.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.74.0";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.74.0";
+import { copeAt } from "./cop.js?v=8.74.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.74.0";
+import { logOlay } from "./olaylar.js?v=8.74.0";
+import { callGemini } from "./gemini.js?v=8.74.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -220,6 +221,8 @@ export function renderHomePendingTasks() {
 }
 
 // Tamamlanan kaydın kimliğini döndürür; rutin işte bu, o an açılan yeni kayıttır.
+// İşi kimin bitirdiği tombala kartının rengini belirler.
+const yapanKim = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
 export function completeTaskFromHome(date, id) {
   let kayit = id;
   if (typeof id === "string" && id.startsWith("routine_")) {
@@ -231,7 +234,7 @@ export function completeTaskFromHome(date, id) {
       const now = Date.now();
       kayit = now;
       state.shared.gorev[date].push({
-        id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true
+        id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true, yapan: yapanKim()
       });
       logOlay("liste", "gorev", r.text || "Rutin", "Rutin yapıldı");
     }
@@ -239,13 +242,14 @@ export function completeTaskFromHome(date, id) {
     const arr = (state.shared.gorev && state.shared.gorev[date]) || [];
     const item = arr.find(x => x.id === id);
     if (item) {
-      item.done = !item.done; item.updatedAt = Date.now();
+      item.done = !item.done; item.updatedAt = Date.now(); item.yapan = item.done ? yapanKim() : "";
       if (item.saat) sirayiYenile();
       if (item.done) logOlay("liste", "gorev", item.text || "Görev", "Görev tamamlandı");
     }
   }
   saveLocal();
   pushSharedToCloud();
+  tombalaBak();
   renderHomePendingTasks();
   return kayit;
 }
@@ -805,7 +809,7 @@ export function toggleSharedItem(id) {
     if (r) {
       if (!state.shared.gorev[date]) state.shared.gorev[date] = [];
       state.shared.gorev[date].push({
-        id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true
+        id: now, updatedAt: now, routineId: r.id, text: r.text, assignee: r.assignee || "İkimiz", done: true, yapan: yapanKim()
       });
       logOlay("liste", "gorev", r.text || "Rutin", "Rutin yapıldı");
     }
@@ -814,13 +818,14 @@ export function toggleSharedItem(id) {
     const arr = state.shared[currentListMode][date] || [];
     const item = arr.find(x => x.id === id);
     if (item) {
-      item.done = !item.done; item.updatedAt = now;
+      item.done = !item.done; item.updatedAt = now; if (currentListMode === "gorev") item.yapan = item.done ? yapanKim() : "";
       if (item.saat) sirayiYenile();
       if (item.done && currentListMode === "gorev") logOlay("liste", "gorev", item.text || "Görev", "Görev tamamlandı");
     }
   }
   saveLocal();
   pushSharedToCloud();
+  if (currentListMode === "gorev") tombalaBak();
   renderSharedList();
   renderHomePendingTasks();
 }
@@ -1419,6 +1424,7 @@ function renderSharedListInner(box) {
       ${taskRangeMode === "gun" && date === todayISO() ? ucHtml() : ""}
       ${listBodyHtml}
       ${taskRangeMode === "gun" ? `<div class="muted" style="margin:-4px 4px 14px;font-size:12px;">Sağa kaydır biter, sola kaydır yarına geçer.</div>` : ""}
+      ${tombalaKarti()}
 
       <div class="card">
         <div class="row" style="margin-bottom:${showRoutineForm || activeRoutines.length ? '10px' : '0'};">
