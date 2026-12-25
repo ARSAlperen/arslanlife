@@ -180,9 +180,15 @@ import {
 import {
   selectLabMarker, toggleLabPlain, explainLabNames, makeDoctorQuestions, copyDoctorQuestions, questionsToAppointment, toggleLabManualForm, toggleLabTextImport, addLabTestManual, saveLabDraft, cancelLabDraft, dropLabRow, handleLabPhotoImport, handleLabTextImport, deleteLabTest
 } from "./enabiz.js?v=8.94.0";
+import { cizgiKur, cizgiTara } from "./cizgi.js?v=8.94.0";
+import { simgeKur } from "./simge.js?v=8.94.0";
+import { kureAc, kureKapat, kureSalla } from "./kar-kure.js?v=8.94.0";
+import { yakinKur, yakinAcik, yakinAc, yakinKapat, yakinGit, yakinOda, yakinSehir, yakinBitir } from "./yakinlas.js?v=8.94.0";
+import { ucakKur, ucakSor } from "./ucak.js?v=8.94.0";
+import { pencereKur, pencereAc, pencereKopyala, pencereKapat, pencereTazele } from "./ev-pencere.js?v=8.94.0";
 
 
-const APP_VERSION = "8.94.0 (25 Ara 16:54 — Bütün ay takvimi, sade kutular, ayın ustalığı)"
+const APP_VERSION = "8.94.0 (25 Ara 16:56 — Bütün ay takvimi, sade kutular, ayın ustalığı)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
@@ -353,7 +359,7 @@ function kaydaGit([ekran, sekme, kayit, taslak], sabir = 8) {
 function aramadanGit([ekran, sekme, kayit, once = {}], sabir) {
   if (ekran === "ayarlar") { openSettings(); if (sekme) ayarKapi(sekme); return; }
   if (ekran === "panel") { goHome(); kkPanel(sekme); return; }
-  if (ekran === "zaman") { openZamanCizgisi(); return; }
+  if (ekran === "zaman") { cizgiTara(); openZamanCizgisi(); return; }
   if (once.tarih) { setTaskRangeMode("gun"); setListDate(once.tarih); }
   if (once.gezi) selectTrip(once.gezi);
   if (once.yer) grYer(once.gezi, once.yer);
@@ -519,7 +525,7 @@ function handleShortcutDeepLink() {
       return;
     }
     if (openTarget === "araclar") { openToolsModal(tab || "bilgi"); return; }
-    if (openTarget === "zaman") { openZamanCizgisi(); return; }
+    if (openTarget === "zaman") { cizgiTara(); openZamanCizgisi(); return; }
     if (validViews.includes(openTarget)) {
       openApp(openTarget);
       if (openTarget === "liste" && /^\d{4}-\d\d-\d\d$/.test(gun)) { setListMode("gorev"); setListDate(gun); }
@@ -1262,13 +1268,13 @@ async function forceAppUpdate() {
       await Promise.all(keys.filter(k => k !== "arslanlife-gezi").map(k => caches.delete(k)));
     }
   } catch {}
-  const cleanUrl = window.location.origin + window.location.pathname + "?v=8.94.0" + Date.now();
+  const cleanUrl = window.location.origin + window.location.pathname + "?v=" + Date.now();
   window.location.replace(cleanUrl);
 }
 
 // ================= IOS GESTURES =================
 function isOverlayOpen() {
-    return jarvisPencereAcik() || kkPanelAcik() || canliAcik() || sahneAcik() ||
+    return jarvisPencereAcik() || kkPanelAcik() || canliAcik() || sahneAcik() || yakinAcik() ||
       !document.getElementById("settingsModal").classList.contains("hidden") ||
       !document.getElementById("altModal").classList.contains("hidden") ||
       !document.getElementById("targetsModal").classList.contains("hidden") ||
@@ -1610,6 +1616,7 @@ registerFirebaseCallbacks({
 
 
 Object.assign(window, {
+  kureAc, kureKapat, kureSalla, yakinAc, yakinKapat, yakinGit, yakinOda, yakinSehir, yakinBitir, ucakSor, pencereAc, pencereKopyala, pencereKapat, pencereTazele,
   jarvisDugmesi, yedekGeriAl,
   yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku,
   openZamanCizgisi, closeZamanCizgisi, setOlayFilter,
@@ -1759,6 +1766,11 @@ Object.assign(window, {
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
 });
 kisaYolKur();
+cizgiKur();
+simgeKur();
+yakinKur();
+ucakKur();
+pencereKur();
 setTimeout(defterUyan, 9000);
 
 initGestures();

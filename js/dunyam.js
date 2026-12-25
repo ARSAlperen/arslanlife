@@ -299,6 +299,18 @@ function ulkeHtml() {
 }
 export function dunyamAc(id) { const e = bul(id); if (!e) return; seciliUlke = e.kod; seciliSehir = seciliSehir === id ? "" : id; ciz(); if (seciliSehir) dunyamDoldur(id); }
 
+// Yakınlaşma haritası için (js/yakinlas.js): ülke başına durum ve o ülkeye yapılmış ya da planlanmış geziler, yenisi önce.
+export function dunyamGezileri() {
+  const yer = new Map([...Object.entries(SEHIRLER).flatMap(([k, s]) => s.map(x => [sadeYazi(x), k])), ...kodlar().map(k => [sadeYazi(ulkeAdi(k)), k])]), o = {};
+  ulkeler().forEach(u => { o[u.kod] = { durum: u.durum, gezi: [] }; });
+  (state.shared.trips || []).filter(t => t && !t.deleted && t.startDate).sort((a, b) => String(b.startDate).localeCompare(String(a.startDate))).forEach(t => {
+    const l = new Set(`${t.destination || ""},${t.title || ""}`.split(/[,&/+]|\sve\s|\s-\s/).map(x => yer.get(sadeYazi(x))).filter(Boolean));
+    l.forEach(k => { (o[k] ||= { durum: "", gezi: [] }).gezi.push({ id: t.id, ad: t.title || t.destination, bas: t.startDate }); if (t.startDate <= todayISO()) o[k].durum = "gittim"; });
+  });
+  return o;
+}
+export function dunyamGoster(kod) { seciliUlke = kod; seciliSehir = ""; arama = ""; ciz(); document.getElementById("dmUlke")?.scrollIntoView({ block: "nearest" }); }
+
 // Mekanlardaki ve biten gezilerdeki ülkelerden henüz işaretlenmemiş olanlar.
 function bulunanlar() {
   const ad = new Map(kodlar().map(k => [sadeYazi(ulkeAdi(k)), k])), l = new Set();

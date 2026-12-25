@@ -383,6 +383,7 @@ export function transferCinemaEventToFilm(eventId, stars) {
   const hit = state.films.find(f => (f.title || "").toLowerCase() === (ev.title || "").toLowerCase());
   if (hit) {
     hit.status = "izledim";
+    hit.izlendi = ev.date || todayISO();
     hit.myRate = rating;
   } else {
     state.films.unshift({
@@ -393,6 +394,7 @@ export function transferCinemaEventToFilm(eventId, stars) {
       poster: "",
       vote: "-",
       status: "izledim",
+      izlendi: ev.date || todayISO(),
       myRate: rating
     });
   }
@@ -415,6 +417,7 @@ export function transferRestaurantEventToPlace(eventId) {
   const now = Date.now();
   if (hit) {
     hit.status = "visited";
+    hit.gidildi = ev.date || todayISO();
     hit.updatedAt = now;
   } else {
     state.places.unshift({
@@ -426,7 +429,8 @@ export function transferRestaurantEventToPlace(eventId) {
       city: "",
       note: ev.note || `${formatShortDate(ev.date)} etkinliğinden aktarıldı`,
       rate: 4,
-      status: "visited"
+      status: "visited",
+      gidildi: ev.date || todayISO()
     });
   }
   ev.transferred = true;

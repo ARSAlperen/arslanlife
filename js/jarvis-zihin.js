@@ -40,7 +40,7 @@ function* kayitlar() {
   for (const m of canli(s.medicines)) yield { tur: "ilaç", gun: m.addedAt, ad: `${m.name || ""} ${m.activeIngredient || ""}`, ek: m.expiryDate ? `son kullanma ${uzun(m.expiryDate)}` : "" };
   for (const t of canli(s.tarifler)) yield { tur: "tarif", gun: tsGun(t.id), ad: `${t.ad} ${t.malzeme.join(" ")}`, ek: "tarif defterinde" };
   if (!ozelKapali()) for (const n of canli(state.personalNotes)) yield { tur: "not", gun: n.date, ad: n.text, ek: "" };
-  for (const o of canli(state.olaylar)) if (!["spor", "beslenme"].includes(o.modul)) yield { tur: "olay", gun: tsGun(o.ts), ad: `${o.baslik || ""} ${o.ayrinti || ""}`, ek: "" };
+  for (const o of canli(state.olaylar)) if (!["spor", "beslenme"].includes(o.modul) && !String(o.id).startsWith("c-")) yield { tur: "olay", gun: tsGun(o.ts), ad: `${o.baslik || ""} ${o.ayrinti || ""}`, ek: "" };
 }
 // Türkçe ek alan kelime baştan eşleşir: "lahmacun" → "lahmacunu". Üç harften kısa kelime tam eşleşir.
 // Son sessizin yumuşaması da sayılır: "kitap" → "kitabı", "fıstık" → "fıstığı".

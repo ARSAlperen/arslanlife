@@ -183,7 +183,7 @@ export function romanCevir(yon) {
 
 // ---- resim olarak paylaş ----
 const gomulu = new Map();
-async function gom(adres) {
+export async function gom(adres) {
   if (!gomulu.has(adres)) {
     const b = await (await fetch(adres)).blob();
     gomulu.set(adres, await new Promise((ok, hata) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = hata; r.readAsDataURL(b); }));

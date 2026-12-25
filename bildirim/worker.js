@@ -3,15 +3,19 @@
 // İstek: POST, gövde JSON metni, her istekte "anahtar" (rooms/{oda}/radar/bildirim belgesinden okunur).
 //   { is: "kaydol", kisi, abonelik }          telefonu ekler
 //   { is: "cik", uc }                         telefonu çıkarır
-//   { is: "yolla", l: [{ kime, baslik, metin, id?, an?, adres?, sessiz? }] }   an: saniye; aynı id öncekinin yerine geçer
+//   { is: "yolla", l: [{ kime, baslik, metin, id?, an?, adres?, sessiz?, rozet? }] }   an: saniye; aynı id öncekinin yerine geçer
 //   { is: "sil", l: [id] }                    sıradakini çıkarır
 //   { is: "durum" }                           kişi başına telefon sayısı
+//   { is: "ucak", lat, lon }                  o bölgedeki uçaklar (js/ucak.js); açık uçuş ağlarından okunur, konum saklanmaz
+//   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
+//   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
+//   { is: "pencere", kisi, izin, ad }         pencereyi okur. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
 import { DurableObject } from "cloudflare:workers";
 
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
 const PUSH_YERI = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const BASLIK = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
-const EN_COK_SIRA = 400, EN_UZAK = 8 * 86400;
+const EN_COK_SIRA = 400, EN_COK_GOVDE = 420000, EN_UZAK = 8 * 86400;
 
 const yaz = new TextEncoder();
 const kisalt = (s, n) => String(s ?? "").trim().slice(0, n);
@@ -56,6 +60,7 @@ export class Kutu extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS telefon (uc TEXT PRIMARY KEY, kisi TEXT, p256dh TEXT, auth TEXT, ts INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pencere (ad TEXT PRIMARY KEY, govde TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sira (id TEXT PRIMARY KEY, kime TEXT, an INTEGER, govde TEXT, deneme INTEGER)");
   }
   telefonlar(kime) { return (kime === "herkes" ? this.sql.exec("SELECT * FROM telefon") : this.sql.exec("SELECT * FROM telefon WHERE kisi = ?", kime)).toArray(); }
@@ -64,6 +69,8 @@ export class Kutu extends DurableObject {
     // Uygulama silinip yeniden kurulunca eski kayıt kalır; kişi başına en yeni dört telefon tutulur.
     this.sql.exec("DELETE FROM telefon WHERE kisi = ? AND uc NOT IN (SELECT uc FROM telefon WHERE kisi = ? ORDER BY ts DESC LIMIT 4)", kisi, kisi);
   }
+  pencereYaz(ad, govde) { this.sql.exec("INSERT OR REPLACE INTO pencere VALUES (?, ?, ?)", ad, govde, Date.now()); }
+  pencereOku(ad) { return this.sql.exec("SELECT govde, ts FROM pencere WHERE ad = ?", ad).toArray()[0] || null; }
   cik(uc) { this.sql.exec("DELETE FROM telefon WHERE uc = ?", uc); }
   durum() {
     const kisiler = Object.fromEntries(this.sql.exec("SELECT kisi, COUNT(*) AS n FROM telefon GROUP BY kisi").toArray().map(x => [x.kisi, x.n]));
@@ -111,13 +118,45 @@ export class Kutu extends DurableObject {
   }
 }
 
+// ---- ana ekran penceresi ----
+const PENCERE = ["veri", "not", "gunduz", "aksam", "gece"];
+const pencereIzni = async (env, kisi) => b64(await crypto.subtle.digest("SHA-256", yaz.encode(`${env.ANAHTAR}|pencere|${kisi}`)));
+
+// ---- evin üstünden geçen uçaklar ----
+// Sırayla denenir; ilk cevap veren yeter. Kaynak adı cevapta gider, uygulama gösterir. Konum 0,1 dereceye yuvarlanır (yaklaşık 10 km).
+const GOK = [
+  ["adsb.fi", (a, b) => `https://opendata.adsb.fi/api/v3/lat/${a}/lon/${b}/dist/25`],
+  ["adsb.lol", (a, b) => `https://api.adsb.lol/v2/point/${a}/${b}/25`]
+];
+const gokBellek = new Map();
+async function ucaklar(lat, lon) {
+  const yer = `${lat}|${lon}`, eski = gokBellek.get(yer);
+  if (eski && Date.now() - eski.ts < 30000) return eski.c;
+  for (const [kaynak, adres] of GOK) {
+    try {
+      const r = await fetch(adres(lat, lon), { headers: { Accept: "application/json", "User-Agent": "ev-gokyuzu/1.0" }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) continue;
+      const d = await r.json(), l = d.ac || d.aircraft;
+      if (!Array.isArray(l)) continue;
+      // Yerdekiler ve askerî kayıtlar (dbFlags 1) dışarıda kalır.
+      const c = { kaynak, l: l.filter(u => u && Number.isFinite(u.lat) && Number.isFinite(u.lon) && Number(u.alt_baro) > 0 && !(u.dbFlags & 1)).slice(0, 40)
+        .map(u => ({ id: kisalt(u.hex, 8), ucus: kisalt(u.flight, 10), tip: kisalt(u.t, 6), ad: kisalt(u.desc, 50), feet: Number(u.alt_baro), hiz: Number(u.gs) || 0, yon: Number(u.track ?? u.true_heading) || 0, lat: u.lat, lon: u.lon })) };
+      if (gokBellek.size > 20) gokBellek.clear();
+      gokBellek.set(yer, { ts: Date.now(), c });
+      return c;
+    } catch (e) { console.warn("gok", kaynak, e?.name); }
+  }
+  return null;
+}
+
 function duzenle(b, simdi) {
   const baslik = kisalt(b?.baslik, 120), metin = kisalt(b?.metin, 900), an = Math.round(Number(b?.an) || 0);
   if (!(b?.kime === "herkes" || kisiMi(b?.kime)) || !(baslik || metin) || an > simdi + EN_UZAK) return null;
   let adres = UYGULAMA;
   try { const u = new URL(String(b.adres || ""), UYGULAMA); if (u.protocol === "https:") adres = u.href; } catch {}
+  const rozet = Number.isInteger(b.rozet) && b.rozet >= 0 && b.rozet < 1000 ? { app_badge: String(b.rozet) } : {};
   // 8030: iOS 18.4 ve sonrası bu biçimi uygulamanın kodu çalışmasa da kendisi gösterir.
-  const govde = JSON.stringify({ web_push: 8030, notification: { title: baslik || "ArslanLife", body: metin, navigate: adres, lang: "tr", silent: Boolean(b.sessiz), ...(b.id ? { tag: kisalt(b.id, 100) } : {}) } });
+  const govde = JSON.stringify({ web_push: 8030, notification: { title: baslik || "ArslanLife", body: metin, navigate: adres, lang: "tr", silent: Boolean(b.sessiz), ...(b.id ? { tag: kisalt(b.id, 100) } : {}), ...rozet }, ...rozet });
   return { id: kisalt(b.id, 100), kime: b.kime, an, govde };
 }
 
@@ -127,9 +166,14 @@ export default {
     if (istek.method === "OPTIONS") return new Response(null, { headers: BASLIK });
     if (istek.method !== "POST") return cevap({ ok: false }, 405);
     const ham = await istek.text();
-    if (ham.length > 200000) return cevap({ ok: false }, 413);
+    if (ham.length > EN_COK_GOVDE) return cevap({ ok: false }, 413);
     let g = null;
     try { g = JSON.parse(ham); } catch {}
+    if (env.ANAHTAR && g?.is === "pencere") {
+      if (!kisiMi(g.kisi) || !PENCERE.includes(g.ad) || !await ayniMi(g.izin, await pencereIzni(env, g.kisi))) return cevap({ ok: false, hata: "izin" }, 401);
+      const x = await env.KUTU.get(env.KUTU.idFromName("ev")).pencereOku(`${g.kisi}:${g.ad}`);
+      return cevap({ ok: Boolean(x), ...x });
+    }
     if (!env.ANAHTAR || !g || !await ayniMi(g.anahtar, env.ANAHTAR)) return cevap({ ok: false, hata: "anahtar" }, 401);
     const kutu = env.KUTU.get(env.KUTU.idFromName("ev"));
     if (g.is === "durum") return cevap({ ok: true, ...await kutu.durum() });
@@ -137,6 +181,18 @@ export default {
       const a = g.abonelik, u = URL.parse(String(a?.endpoint));
       if (!kisiMi(g.kisi) || !a?.keys?.p256dh || !a.keys.auth || !u || !(env.DENEME || (u.protocol === "https:" && PUSH_YERI.test(u.hostname)))) return cevap({ ok: false, hata: "abonelik" }, 400);
       await kutu.kaydol(g.kisi, { endpoint: u.href, keys: { p256dh: String(a.keys.p256dh), auth: String(a.keys.auth) } });
+      return cevap({ ok: true });
+    }
+    if (g.is === "ucak") {
+      const lat = Math.round(Number(g.lat) * 10) / 10, lon = Math.round(Number(g.lon) * 10) / 10;
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return cevap({ ok: false, hata: "konum" }, 400);
+      const c = await ucaklar(lat, lon);
+      return cevap(c ? { ok: true, ...c } : { ok: false, hata: "kaynak" });
+    }
+    if (g.is === "pencere-izin") return kisiMi(g.kisi) ? cevap({ ok: true, izin: await pencereIzni(env, g.kisi) }) : cevap({ ok: false }, 400);
+    if (g.is === "pencere-yaz") {
+      if (!kisiMi(g.kisi) || !PENCERE.includes(g.ad) || typeof g.govde !== "string") return cevap({ ok: false, hata: "pencere" }, 400);
+      await kutu.pencereYaz(`${g.kisi}:${g.ad}`, g.govde);
       return cevap({ ok: true });
     }
     if (g.is === "cik") { await kutu.cik(String(g.uc)); return cevap({ ok: true }); }

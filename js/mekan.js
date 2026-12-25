@@ -184,6 +184,7 @@ export async function addPlace() {
   pendingCoords = null;
   sonHaritaLinki = "";
   formAcik = false; duzenlenen = null;
+  if (alan.status === "visited" && eski?.status !== "visited") kayit.gidildi = todayISO();
   Object.assign(kayit, alan, { updatedAt: now });
   if (!eski) state.places.unshift(kayit);
   if (tasindi) Object.assign(kayit, { map: rawMap && rawMap !== eski?.map ? rawMap : aramaLinki(alan, hazir), lat: hazir?.lat ?? null, lng: hazir?.lng ?? null });
@@ -242,6 +243,7 @@ export function togglePlaceStatus(id) {
   const p = state.places.find(x => x.id === id);
   if (!p) return;
   p.status = p.status === "wishlist" ? "visited" : "wishlist";
+  if (p.status === "visited") p.gidildi = todayISO();
   p.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();

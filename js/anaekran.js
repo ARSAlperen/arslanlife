@@ -1,5 +1,6 @@
 // Kokpit ana ekran: gökyüzü, yaşayan ev (js/yasayan-ev.js), tek iş listesi, beden halkaları, eş satırı, canlı kutular.
 // Kutuya dokununca panel alttan açılır; iş ana ekrandan çıkmadan biter.
+import { macAksami } from "./mac.js?v=8.94.0";
 import { akisKutuSozu } from "./akis-dergi.js?v=8.94.0";
 import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.94.0";
 import { isPs5EnabledForProfile, ps5Oynanan } from "./ps5.js?v=8.94.0";
@@ -129,18 +130,19 @@ function ustVeri(s) {
   const parlak = state.spor.activeSession ? "spor" : n ? ODASI[n.tur] || "salon" : "";
   const esya = { ...guvenli(esyaVeri, {}), diploma: guvenli(diplomalar, []).slice(-3).map(d => d.ikon) }, derece = hv.h?.derece, uykuda = isiklarKapali();
   const roman = guvenli(() => ({ yarim: yarimDurum(), sayi: yeniSayi() }), {});
+  const mac = guvenli(() => macAksami(Date.now(), () => window.kkCiz?.()), null);
   return {
-    s, esya, roman, hayat: { ...guvenli(hayatVeri, {}), tuvalet: guvenli(lunaTuvalet, 0) }, tarih: new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), kilik: kl ? { ikon: kl.ikon, ad: kl.ad } : null, kilikSoz: kilikSoz(s.soz), ben: ben(),
+    s, esya, roman, mac, hayat: { ...guvenli(hayatVeri, {}), tuvalet: guvenli(lunaTuvalet, 0) }, tarih: new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), kilik: kl ? { ikon: kl.ikon, ad: kl.ad } : null, kilikSoz: kilikSoz(s.soz), ben: ben(),
     ...hv, h: undefined, gece, birikim: karBirikimi(), camGok: gece ? "#1b2550" : hv.bulut > 2 ? "#b9c8d8" : "#8fd0f5", baca: hv.h ? hv.h.derece <= 12 : false, kisiler: kisilerNerede(a), mamaAz: taze && Boolean(ev.petzero?.olcum?.food_low),
     firtina: hv.simsek, uykuda, kacak: guvenli(() => kacakMi(hv.simsek), false), duman: kokuVar(), nese: sepetDurumu(),
-    giyim: hv.yagmur ? "cizme" : derece == null ? "" : derece <= 8 ? "atki" : derece >= 28 && !gece ? "gozluk" : "",
+    giyim: mac ? "mac" : hv.yagmur ? "cizme" : derece == null ? "" : derece <= 8 ? "atki" : derece >= 28 && !gece ? "gozluk" : "",
     nazik: w.hafif, parlak, etiket: state.spor.activeSession ? "Antrenman sürüyor" : n ? `${saatYaz(n.b)} ${n.ad.replace(/ \(.*/, "").slice(0, 18)}` : "", sirada: n ? { saat: saatYaz(n.b), ad: n.ad.replace(/ \(.*/, "").slice(0, 24), tur: n.tur } : null,
     olgu: {
       ...guvenli(sirOlgu, {}), ...guvenli(() => neseOlgu(hv.simsek), {}),
       yarimSira: Boolean(roman.yarim?.sira), sayi: roman.sayi || "",
       bitki: esya.bitki?.durum ? esya.bitki.ad : "", bitkiGec: esya.bitki?.durum === 2, toz: esya.hava === "kirli" ? esya.pm : 0,
       ...guvenli(() => { const h = hayatVeri(), g = h.gun || {}; return { kus: h.kus, calinti: h.calinti, gun: ["fisek", "bayrak", "balon", "kalp", "cicek", "agac"].find(k => g[k] === 1) || "" }; }, {}),
-      saat: new Date().getHours(), gunAd: new Date().toLocaleDateString("tr-TR", { weekday: "long" }), es: es(), hava: hv.h ? { derece: hv.h.derece, kar: hv.kar } : null, yagmur: yagmurSozu(),
+      mac, saat: new Date().getHours(), gunAd: new Date().toLocaleDateString("tr-TR", { weekday: "long" }), es: es(), hava: hv.h ? { derece: hv.h.derece, kar: hv.kar } : null, yagmur: yagmurSozu(),
       lunaUyari: lu.uyari[0] || "", lunaKilo: lu.taze ? lu.o.weight_now : null, evAcil: guvenli(() => getSmartHomeAlerts().find(x => x.urgent)?.title.replace(/[!.]+$/, ""), ""), mamaAz: taze && Boolean(ev.petzero?.olcum?.food_low), supurge: (smartHomeYasi() ?? 9999) < 45 && [5, 11, 16, 17, 18].includes(ev.roborock?.olcum?.state_code),
       not: postaBana().length, fatura: f && kalan <= 3 ? { ad: f.name, kalan } : null, geciken: isler.filter(x => x.isOverdue).length, isSayi: isler.filter(x => x.date === b).length, su: t.waterMl, suHedef: hd.waterMl || 0, ogun: (day.meals || []).filter(x => x && !x.deleted).length, proteinAcik: Math.round((hd.protein || 0) - t.protein),
       urun: ur.length, urunAd: ur[0]?.x.text || "", etkinlik: e && eg > 0 && eg <= 7 ? { ad: e.title, ne: eg === 1 ? "Yarın" : `${eg} gün sonra` } : null, sporBitti: (state.spor.history || []).some(h => h && !h.deleted && h.date === b), sporAd: !w.hafif && !p.rest ? p.title || "" : "", film: film?.title || "", kitap: kitap?.title || ""

@@ -14,6 +14,8 @@ let searchResults = [];
 let searchingLoc = false;
 let onHomeRefresh = () => {};
 
+// Evin üstündeki gökyüzü için: { lat, lng } ya da null
+export const havaKonumu = () => { const l = getActiveLocationObj(); return l && Number.isFinite(Number(l.lat)) ? { lat: Number(l.lat), lng: Number(l.lng) } : null; };
 export function registerHavaHook(cb) {
   onHomeRefresh = cb;
 }

@@ -367,13 +367,13 @@ export const ISLER = {
   film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4}`, async yap(a) {
     const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan))));
     const soz = (f) => `🎬 ${f.title}${f.year ? ` (${f.year})` : ""}: ${durum === "izledim" ? "izlendi" : "izlenecekler listesinde"}${p ? `, ${p} yıldız` : ""}`;
-    const yeni = { status: durum, ...(p ? { myRate: p } : {}) };
+    const yeni = { status: durum, ...(durum === "izledim" ? { izlendi: todayISO() } : {}), ...(p ? { myRate: p } : {}) };
     let f = state.films.find(x => sade(x.title) === sade(ad));
     if (!f) {
       const b = await filmAra(ad);
       f = b && state.films.find(x => x.id === b.id);
       if (!f) {
-        const kayit = { id: yeniId(), title: ad, year: "", media_type: "movie", poster: "", vote: "-", ...(b || {}), status: durum, myRate: p, favorite: false, addedAt: Date.now() };
+        const kayit = { id: yeniId(), title: ad, year: "", media_type: "movie", poster: "", vote: "-", ...(b || {}), ...yeni, myRate: p, favorite: false, addedAt: Date.now() };
         return { metin: soz(kayit), geri: [diziEkle("films", kayit)] };
       }
     }
@@ -387,7 +387,7 @@ export const ISLER = {
     const ad = yazi(a.ad, 100) || hata("Mekanın adını anlayamadım"), sehir = yazi(a.sehir, 60), gidildi = a.durum === "visited", id = yeniId();
     const k = await geocodeNominatim([ad, sehir, "Türkiye"].filter(Boolean).join(", "));
     const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([ad, sehir].filter(Boolean).join(" "))}`;
-    return { metin: `📍 ${ad}${sehir ? `, ${sehir}` : ""}: ${gidildi ? "gidildi" : "gidilecek"}`, geri: [diziEkle("places", { id, updatedAt: id, name: ad, country: "Türkiye", city: sehir, cat: yazi(a.tur, 30) || "Restoran", status: gidildi ? "visited" : "wishlist", rate: 5, note: "", map, lat: k ? k.lat : null, lng: k ? k.lng : null })] };
+    return { metin: `📍 ${ad}${sehir ? `, ${sehir}` : ""}: ${gidildi ? "gidildi" : "gidilecek"}`, geri: [diziEkle("places", { id, updatedAt: id, name: ad, country: "Türkiye", city: sehir, cat: yazi(a.tur, 30) || "Restoran", status: gidildi ? "visited" : "wishlist", ...(gidildi ? { gidildi: todayISO() } : {}), rate: 5, note: "", map, lat: k ? k.lat : null, lng: k ? k.lng : null })] };
   } },
   gezi_kur: { tarif: `{"is":"gezi_kur","yer":"Viyana, Prag","baslangic":"YYYY-MM-DD","bitis":"YYYY-MM-DD"}  (yeni gezi; yer ve tarih yeter, fotoğraflı rehberi ve gün gün planı kendiliğinden hazırlanır. Tarih söylenmediyse önce sor)`, ortak: true, yap(a) {
     const yer = yazi(a.yer, 80) || hata("Nereye gidildiğini anlayamadım"), bas = String(a.baslangic || ""), bit = String(a.bitis || bas), id = yeniId();

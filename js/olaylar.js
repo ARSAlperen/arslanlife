@@ -39,7 +39,7 @@ export function olayKalp(id) {
   else state.shared.olayKalp = [...kalpler().filter(x => x.updatedAt > now - 60 * 86400000), { id: `${id}_${ben}`, updatedAt: now, olay: id, by: ben, deleted: false }];
   saveLocal();
   pushSharedToCloud();
-  if (ilk && o.by && o.by !== ben) eseBildir(`❤️ ${kisiAdi(ben)}`, o.baslik || "Bir şeyini beğendi", { git: "zaman" });
+  if (ilk && o.by && o.by !== ben && o.by !== "ikimiz") eseBildir(`❤️ ${kisiAdi(ben)}`, o.baslik || "Bir şeyini beğendi", { git: "zaman" });
   ciz();
 }
 export function setOlayGun(g) { gunSec = gunSec === g ? "" : g; ciz(); }
@@ -76,6 +76,15 @@ export function logOlay(modul, tip, baslik, ayrinti = "") {
   }
 }
 
+// Kimliği belli olayları işler (js/cizgi.js): aynı kimlik varsa üstüne yazılır, deleted olan listede görünmez.
+export function olaylariIsle(l) {
+  const kalan = (Array.isArray(state.olaylar) ? state.olaylar : []).filter(o => !l.some(x => x.id === o.id));
+  const yeni = l.map(o => ({ ...o, baslik: kisalt(o.baslik, 120), ayrinti: kisalt(o.ayrinti, 240), synced: false }));
+  state.olaylar = [...yeni, ...kalan].sort((a, b) => (!!a.synced - !!b.synced) || (b.ts || 0) - (a.ts || 0)).slice(0, YEREL_SINIR).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  saveLocal();
+  flushOlaylar();
+}
+
 // Gönderilmemiş olayları buluta yazar. Bağlantı yoksa sessizce çıkar, sonraki çağrıda dener.
 export async function flushOlaylar() {
   if (gonderiliyor) return;
@@ -84,23 +93,26 @@ export async function flushOlaylar() {
   const bekleyen = (state.olaylar || []).filter(o => !o.synced).slice(0, 25);
   if (!bekleyen.length) return;
   gonderiliyor = true;
+  let bitti = false;
   try {
     for (const o of bekleyen) {
       await h.sdk.setDoc(h.sdk.doc(h.db, "rooms", h.room, "olaylar", o.id), {
-        ts: o.ts, by: o.by, modul: o.modul, tip: o.tip, baslik: o.baslik, ayrinti: o.ayrinti || ""
+        ts: o.ts, by: o.by, modul: o.modul, tip: o.tip, baslik: o.baslik, ayrinti: o.ayrinti || "", ...(o.deleted ? { deleted: true } : {})
       });
       o.synced = true;
     }
     saveLocal();
+    bitti = true;
   } catch (e) {
     console.warn("Olaylar buluta yazılamadı (sonra denenecek):", e?.code || e?.message || e);
   } finally {
     gonderiliyor = false;
   }
+  if (bitti && (state.olaylar || []).some(o => !o.synced)) return flushOlaylar();
 }
 
 export async function olaylariGetir(adet = 150) {
-  const gorunur = (o) => o.modul !== "gebelik" && !konuMu(`${o.baslik} | ${o.ayrinti}`), yerel = (state.olaylar || []).filter(gorunur).map(o => ({ ...o }));
+  const gorunur = (o) => !o.deleted && o.modul !== "gebelik" && !konuMu(`${o.baslik} | ${o.ayrinti}`), hepsi = (state.olaylar || []).map(o => ({ ...o })), yerel = hepsi.filter(gorunur);
   const h = getCloudHandles();
   if (!h) return yerel;
   try {
@@ -108,7 +120,7 @@ export async function olaylariGetir(adet = 150) {
     const snap = await h.sdk.getDocs(q);
     const harita = new Map();
     snap.forEach(d => harita.set(d.id, { id: d.id, ...d.data(), synced: true }));
-    yerel.forEach(o => { if (!harita.has(o.id)) harita.set(o.id, o); });
+    hepsi.forEach(o => { if (!o.synced || !harita.has(o.id)) harita.set(o.id, o); }); // gönderilmemiş yerel hâl buluttakinden yenidir
     return Array.from(harita.values()).filter(gorunur).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, adet);
   } catch (e) {
     console.warn("Olaylar okunamadı, yerel liste gösteriliyor:", e?.code || e?.message || e);
@@ -127,7 +139,7 @@ function gunEtiketi(ts) {
 }
 
 function kisiAdi(by) {
-  return by === "zeynep" ? "Zeynep" : by === "alperen" ? "Alperen" : (by || "");
+  return by === "zeynep" ? "Zeynep" : by === "alperen" ? "Alperen" : by === "ikimiz" ? "İkiniz" : (by || "");
 }
 
 function ciz() {
@@ -144,7 +156,7 @@ function ciz() {
   }
   const liste = sonYuklenen.filter(o => (filtre === "hepsi" || o.modul === filtre) && (!gunSec || gunNo(o.ts) === gunSec));
   if (!liste.length) {
-    kutu.innerHTML = `<div class="muted" style="padding:14px 4px;">Henüz kayıt yok. Antrenman bitirdiğinde, görev tamamladığında ya da öğün eklediğinde burada görünür.</div>`;
+    kutu.innerHTML = `<div class="muted" style="padding:14px 4px;">Henüz kayıt yok. Antrenman bitirdiğinde, görev tamamladığında, film izlediğinde, bir yere gittiğinde ya da şarkı gönderdiğinde burada görünür.</div>`;
     return;
   }
   let sonGun = "";
