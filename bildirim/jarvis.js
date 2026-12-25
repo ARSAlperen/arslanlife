@@ -10,6 +10,10 @@ const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-
 // Doğrulama kodu taşıyan yazı yapay zekâya hiç gitmez.
 export const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş|aktivasyon)\s*(kodu|şifre)|\b(OTP|3D ?secure)\b|(kodu|şifreyi|şifrenizi).{0,40}paylaşma|verification code/i;
 // Başkasının yazısından kendiliğinden yalnız geri alınabilen, zararsız eklemeler yapılır; gerisi onay bekler.
+export const BITIR = "Görüşürüz.";
+// Kestirme bu sözü duyana kadar yeniden dinler; sohbeti bitiren söz yapay zekâya gitmez.
+const VEDA = /^(tamam(dır)?|peki|yok|hayır|sağ ?ol|teşekkür(ler| ederim))?[\s,.!]*(jarvis)?[\s,.!]*(görüşürüz|bu kadar|kapat|dur|yeter|hoşça ?kal|teşekkür(ler| ederim)|sağ ?ol|iyi geceler)([\s,.!]*jarvis)?[\s.!]*$/iu;
+export const vedaMi = (s) => VEDA.test(String(s || "").trim());
 export const PAYLASIMDA_SERBEST = ["etkinlik_ekle", "randevu_ekle", "gorev_ekle", "hatirlat", "alisveris_ekle"];
 const yazi = (s, n = 200) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const kimlik = () => `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`;
@@ -141,7 +145,7 @@ Ne olduğunu anla ve gereken işi yaz:
 - Yapılacak bir şey yoksa "isler" boş kalsın.
 "yanit" bildirimde okunacak: ne olduğunu ve ne yaptığını en çok iki kısa cümleyle söyle.`
     : kip === "araba" ? `KİŞİ ARABAYA BİNDİ. "yanit" TEK cümle olsun: kayıtlara göre sıradaki yer ya da saatli iş, varınca yapılacak ya da yolda alınacak şey. Hiçbir şey yoksa yalnız "İyi yolculuklar." de. "isler" boş kalsın.`
-    : `KİŞİ SENİNLE SESLE KONUŞUYOR, uygulama kapalı. "yanit" yüksek sesle okunacak: en çok iki kısa cümle, sayıları okunur yaz; işaret, liste, emoji ve bağlantı yazma. Söz sesten yazıya çevrildi, bozuk çıkan sözcüğü cümleden anla.`;
+    : `KİŞİ SENİNLE SESLE KONUŞUYOR, uygulama kapalı. "yanit" yüksek sesle okunacak: en çok iki kısa cümle, sayıları okunur yaz; işaret, liste, emoji ve bağlantı yazma. Söz sesten yazıya çevrildi, bozuk çıkan sözcüğü cümleden anla. Cevabından sonra kişi yeniden konuşabilir; "görüşürüz" deme.`;
   return `Sen ${a.ad || "JARVIS"}'sin: ${a.kisi || kisi} adlı kişinin çok akıllı kişisel asistanı. Türkçe konuş. KARAKTERİN: ${a.huy || "Sakin, zeki, kibar."}
 
 ŞU AN: ${uzunAn(simdi)}. GÜNLER: ${takvim(simdi)}
@@ -176,7 +180,8 @@ export async function konus(k, kisi, izinli, kip, ham) {
   if (!v.gemini) return "Gemini anahtarım yok. Uygulamada Ayarlar'a ekleyince konuşabilirim.";
   const soz = String(ham || "").replace(/[ \t]+/g, " ").trim().slice(0, kip === "bak" ? 6000 : 1500), bak = kip === "bak";
   const bildir = (baslik, metin) => bak ? k.bildir(kisi, baslik, metin, { git: "jarvis" }) : null;
-  if (!soz && kip !== "araba") { await bildir("Ekranda yazı bulamadım", "Mesaj tam görünürken yeniden dene."); return bak ? "Ekranda okunacak yazı bulamadım." : "Seni duyamadım, bir daha söyler misin?"; }
+  if (!soz && kip !== "araba") { await bildir("Ekranda yazı bulamadım", "Mesaj tam görünürken yeniden dene."); return bak ? "Ekranda okunacak yazı bulamadım." : BITIR; }
+  if (kip === "soz" && vedaMi(soz)) return BITIR;
   if (KOD.test(soz)) { await bildir("Bunu okumadım", "İçinde doğrulama kodu var gibi. Yapay zekâya göndermedim, saklamadım."); return "Bunun içinde doğrulama kodu var, yapay zekâya göndermedim, saklamadım."; }
   const bugun = trParca(Date.now()).gun, n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", bugun, `soz-${kisi}`).toArray()[0]?.n || 0;
   if (n >= EN_COK_SOZ) return "Bugün çok konuştuk, sınırıma geldim. Uygulamadan yazarak devam edebiliriz.";
@@ -223,7 +228,7 @@ export async function konus(k, kisi, izinli, kip, ham) {
     isler.push(i);
   }
   if (isler.some(i => i._onay)) ek.push("Onayın uygulamada bekliyor.");
-  const yanit = [yazi(c.yanit, 900) || (isler.length ? "Tamam, yazdım." : "Bunu anlayamadım, başka türlü söyler misin?"), ...new Set(ek)].join(" ");
+  const yanit = [yazi(c.yanit, 900).replace(/görüşürüz/giu, "hoşça kal") || (isler.length ? "Tamam, yazdım." : "Bunu anlayamadım, başka türlü söyler misin?"), ...new Set(ek)].join(" ");
   if (kip !== "araba") k.sql.exec("INSERT INTO kuyruk VALUES (?, ?, ?, ?, ?, ?, ?, 0)", id, kisi, simdi, bak ? "bak" : "soz", soz, yanit, JSON.stringify(isler));
   await k.kur();
   await bildir(isler.length ? "Okudum, yazdım" : "Okudum", yanit);

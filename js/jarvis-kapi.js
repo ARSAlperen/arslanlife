@@ -193,8 +193,8 @@ export async function kapiDene() {
 }
 // Adımlardaki eylem adları iPhone'un diline göre yazılır.
 const TERIM = {
-  tr: { uygulama: "Kestirmeler", dikte: "Metni Dikte Et", dil: "Dil", turkce: "Türkçe", al: "URL İçeriğini Al", yontem: "Yöntem", govde: "İstek Gövdesi", dosya: "Dosya", dikteMetin: "Dikte Edilen Metin", oku: "Metni Seslendir", icerik: "URL İçeriği", ekran: "Ekran Görüntüsü Al", ekranAd: "Ekran Görüntüsü", cikar: "Görüntüden Metin Çıkar", resimMetin: "Görüntüden Metin", arka: "Ayarlar, Erişilebilirlik, Dokunma, Arkaya Dokunma", cift: "Çift Dokunma", uclu: "Üçlü Dokunma", eylem: "Ayarlar, Eylem Düğmesi, Kestirme", paylas: "Paylaşma Sayfasında Göster", metin: "Metin", giris: "Kestirme Girişi", otomasyon: "Otomasyon", baglan: "Bağlandığında", hemen: "Hemen Çalıştır" },
-  en: { uygulama: "Shortcuts", dikte: "Dictate Text", dil: "Language", turkce: "Turkish", al: "Get Contents of URL", yontem: "Method", govde: "Request Body", dosya: "File", dikteMetin: "Dictated Text", oku: "Speak Text", icerik: "Contents of URL", ekran: "Take Screenshot", ekranAd: "Screenshot", cikar: "Extract Text from Image", resimMetin: "Text from Image", arka: "Settings, Accessibility, Touch, Back Tap", cift: "Double Tap", uclu: "Triple Tap", eylem: "Settings, Action Button, Shortcut", paylas: "Show in Share Sheet", metin: "Text", giris: "Shortcut Input", otomasyon: "Automation", baglan: "Is Connected", hemen: "Run Immediately" }
+  tr: { uygulama: "Kestirmeler", dikte: "Metni Dikte Et", dil: "Dil", turkce: "Türkçe", al: "URL İçeriğini Al", yontem: "Yöntem", govde: "İstek Gövdesi", dosya: "Dosya", dikteMetin: "Dikte Edilen Metin", oku: "Metni Seslendir", icerik: "URL İçeriği", ekran: "Ekran Görüntüsü Al", ekranAd: "Ekran Görüntüsü", cikar: "Görüntüden Metin Çıkar", resimMetin: "Görüntüden Metin", arka: "Ayarlar, Erişilebilirlik, Dokunma, Arkaya Dokunma", cift: "Çift Dokunma", uclu: "Üçlü Dokunma", eylem: "Ayarlar, Eylem Düğmesi, Kestirme", paylas: "Paylaşma Sayfasında Göster", metin: "Metin", giris: "Kestirme Girişi", otomasyon: "Otomasyon", baglan: "Bağlandığında", hemen: "Hemen Çalıştır", eger: "Eğer", icermez: "içermiyorsa", calistir: "Kestirmeyi Çalıştır", degilse: "Aksi Takdirde" },
+  en: { uygulama: "Shortcuts", dikte: "Dictate Text", dil: "Language", turkce: "Turkish", al: "Get Contents of URL", yontem: "Method", govde: "Request Body", dosya: "File", dikteMetin: "Dictated Text", oku: "Speak Text", icerik: "Contents of URL", ekran: "Take Screenshot", ekranAd: "Screenshot", cikar: "Extract Text from Image", resimMetin: "Text from Image", arka: "Settings, Accessibility, Touch, Back Tap", cift: "Double Tap", uclu: "Triple Tap", eylem: "Settings, Action Button, Shortcut", paylas: "Show in Share Sheet", metin: "Text", giris: "Shortcut Input", otomasyon: "Automation", baglan: "Is Connected", hemen: "Run Immediately", eger: "If", icermez: "does not contain", calistir: "Run Shortcut", degilse: "Otherwise" }
 };
 const kapiDili = () => oku().dil || (/^tr/i.test(navigator.language || "") ? "tr" : "en");
 export function kapiDilSec(d) { yaz({ dil: d === "en" ? "en" : "tr" }); window.kkPanel("jarviskapi"); }
@@ -214,8 +214,9 @@ panelEkle("jarviskapi", () => {
       <li><b>${T.dikte}</b> eylemini ekle. Oka dokun, <b>${T.dil}</b> için <b>${T.turkce}</b> seç.</li>
       <li><b>${T.al}</b> ekle, adresi yapıştır. Oka dokun: <b>${T.yontem}</b> POST, <b>${T.govde}</b> <b>${T.dosya}</b>, <b>${T.dosya}</b> alanına <b>${T.dikteMetin}</b>.</li>
       <li><b>${T.oku}</b> ekle, içi <b>${T.icerik}</b> olsun. Oka dokun, <b>${T.dil}</b> için <b>${T.turkce}</b> seç.</li>
-      <li>${eylem ? `${T.eylem}, <b>Jarvis</b>.` : `${T.arka}, <b>${T.cift}</b>, <b>Jarvis</b>.`}</li></ol>
-      <small>Kulaklıkta ve arabada “Hey Siri, Jarvis” aynı kestirmeyi çalıştırır.</small></details>
+      <li>${eylem ? `${T.eylem}, <b>Jarvis</b>.` : `${T.arka}, <b>${T.cift}</b>, <b>Jarvis</b>.`}</li>
+      <li>Arka arkaya konuşmak için en alta <b>${T.eger}</b> ekle: <b>${T.icerik}</b> <b>${T.icermez}</b> <b>Görüşürüz</b>. İçine <b>${T.calistir}</b> ekle, <b>Jarvis</b>'i seç. <b>${T.degilse}</b> bölümünü boş bırak.</li></ol>
+      <small>O cevap verince yeniden dinler. Bitirmek için “görüşürüz” ya da “bu kadar” de. Kulaklıkta ve arabada “Hey Siri, Jarvis” aynı kestirmeyi çalıştırır.</small></details>
     <details class="jk-adim"><summary><b>2. Göster</b> SMS, mail, WhatsApp, afiş: arkasına 3 dokunuş</summary><ol>
       <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
       <li>Yeni kestirme, adı <b>Jarvis bak</b>.</li>
