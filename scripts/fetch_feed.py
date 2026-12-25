@@ -10,6 +10,7 @@ ArslanLife 0 TL Limitsiz Akış & Haber Derleyici (GitHub Actions)
   gerektiğinde İki Açı (bothSides), Zaman Çizelgesi (timeline), Bana Etkisi (personalImpact)
   ve Teknik Terim Sözlüğü (glossary) üretir.
 """
+import ast
 import concurrent.futures
 import email.utils
 import hashlib
@@ -27,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import gemini_sor
+from olay import olaylari_topla
 from suzgec import kart_mi, konu_mu
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -283,6 +285,19 @@ def fallback_highlights_from_text(title, desc, body):
     return picks if picks else [source_txt[:220]]
 
 
+def duz_metin(x):
+    """Gemini bazen düz cümle yerine {"date": ..., "event": ...} döndürür; ekrana kod değil "tarih: olay" yazılır."""
+    if isinstance(x, dict):
+        return ": ".join(str(v).strip() for v in x.values() if isinstance(v, (str, int, float)) and str(v).strip())
+    s = str(x or "").strip()
+    if s.startswith("{"):
+        try:
+            return duz_metin(ast.literal_eval(s))
+        except (ValueError, SyntaxError):
+            return " ".join(re.findall(r":\s*['\"](.+?)['\"]\s*[,}]", s))
+    return s
+
+
 def enrich_single_candidate(raw_item):
     og_img, body_text = fetch_article_body_and_og(raw_item["url"])
     img = raw_item["rss_img"] or og_img
@@ -319,7 +334,7 @@ def enrich_single_candidate(raw_item):
     }
 
 
-def fetch_rss_cards(max_per_source=22):
+def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
     ham = []
     gorulen = set()
     now_ms = int(time.time() * 1000)
@@ -351,21 +366,22 @@ def fetch_rss_cards(max_per_source=22):
     ham = [h for h in ham if now_ms - h["publishedAt"] < 5 * 86400000]
     ham.sort(key=lambda h: h["publishedAt"], reverse=True)
     raw_candidates = []
-    for kume in kumele(ham):
-        uyeler = [ham[i] for i in kume]
+    olaylar, hafiza = olaylari_topla(ham, kumele(ham), list(hafiza), api_key)
+    for olay in olaylar:
+        uyeler = [ham[i] for i in olay["uyeler"]]
         bas = max(uyeler, key=lambda h: (len(h["desc"]) > 80, h["publishedAt"]))
         kaynaklar = list(dict.fromkeys(h["source"] for h in uyeler))
         parcalar = [{"source": h["source"], "title": h["title"][:140], "ozet": h["desc"][:320], "url": h["url"], "img": h["rss_img"], "publishedAt": h["publishedAt"]} for h in uyeler]
-        raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else []})
+        raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else [], "olay": olay["id"], "uyeler": olay["u"]})
 
     print(f"Collected {len(ham)} news, {len(raw_candidates)} separate events across {len(RSS_SOURCES)} sources.")
     cards = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         for card, ham_kart in zip(ex.map(enrich_single_candidate, raw_candidates), raw_candidates):
-            card["parcalar"] = ham_kart["parcalar"]
+            card.update({k: ham_kart[k] for k in ("parcalar", "olay", "uyeler")})
             cards.append(card)
     cards.sort(key=lambda c: c.get("publishedAt", 0), reverse=True)
-    return cards
+    return cards, hafiza
 
 
 def kisa_videolar(eski):
@@ -414,7 +430,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- deep: Tüm önemli arka planı, rakamları ve sonucu anlatan 4-5 cümlelik tam okuma özeti\n"
         "- why: 1 kısa cümle 'Neden Önemli?' (gereksizse boş)\n"
         "- bothSides: SADECE tartışmalı ekonomi/politika/dünya haberi ise {\"pro\":\"Destekleyen görüş (1 cümle)\",\"con\":\"Eleştiren görüş (1 cümle)\"}, değilse null\n"
-        "- timeline: SADECE süregelen büyük bir olay ise son 2-3 kısa kronolojik dönüm noktası dizisi, değilse []\n"
+        "- timeline: SADECE süregelen büyük bir olay ise son 2-3 kısa kronolojik dönüm noktası; her biri düz metin \"tarih: olay\", nesne değil; değilse []\n"
         "- personalImpact: SADECE Türkiye/Ankara günlük hayatı veya aile bütçesini etkiliyorsa 1 net cümle, değilse \"\"\n"
         "- glossary: Metinde geçen 1-2 teknik/ekonomik/bilimsel terim varsa [{\"term\":\"...\",\"def\":\"1 cümle sade açıklama\"}], yoksa []\n"
         "- category: turkiye, dunya, ekonomi, teknoloji, bilim, spor, tarih, ilginc içinden konuya en uyanı\n"
@@ -454,7 +470,7 @@ def polish_with_gemini(cards, api_key):
             if p.get("title"):
                 c["title"] = str(p["title"]).strip()[:120]
             if isinstance(p.get("highlights"), list):
-                hl = [str(x).strip() for x in p["highlights"] if str(x).strip()][:5]
+                hl = [t for t in map(duz_metin, p["highlights"]) if t][:5]
                 if hl:
                     c["highlights"] = hl
             if p.get("summary"):
@@ -467,7 +483,7 @@ def polish_with_gemini(cards, api_key):
             if isinstance(bs, dict) and bs.get("pro") and bs.get("con"):
                 c["bothSides"] = {"pro": str(bs["pro"]).strip()[:200], "con": str(bs["con"]).strip()[:200]}
             if isinstance(p.get("timeline"), list) and p["timeline"]:
-                c["timeline"] = [str(x).strip()[:160] for x in p["timeline"][:3] if str(x).strip()]
+                c["timeline"] = [t for t in (duz_metin(x)[:160] for x in p["timeline"][:3]) if t]
             if p.get("personalImpact"):
                 c["personalImpact"] = str(p["personalImpact"]).strip()[:220]
             if isinstance(p.get("glossary"), list) and p["glossary"]:
@@ -497,13 +513,14 @@ def main():
         except Exception:
             existing_seeds = []
 
-    news = fetch_rss_cards(max_per_source=22)
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    news, olaylar = fetch_rss_cards(max_per_source=22, hafiza=prev.get("olaylar") or [], api_key=api_key)
     # Önceki turda işlenen haber yeniden sorulmaz; olaya yeni parça eklendiyse sorulur.
     for i, c in enumerate(news):
         e = islenmis.get(c["id"])
         if e and len(e.get("parcalar") or []) == len(c["parcalar"]):
-            news[i] = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", "")}
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            news[i] = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", ""),
+                       **{k: c[k] for k in ("olay", "uyeler", "parcalar", "sources", "sourceCount")}, "timeline": [t for t in map(duz_metin, e.get("timeline") or []) if t]}
     if api_key and news:
         news = polish_with_gemini(news, api_key)
     elif not api_key:
@@ -518,8 +535,10 @@ def main():
     if deneme:
         for v in videolar:
             print("VİDEO", v["kanal"], v["video"], v["title"])
-        for c in [c for c in news if len(c["parcalar"]) > 1][:25]:
+        for c in [c for c in news if len(c["parcalar"]) > 1][:40]:
             print("OLAY", c["sourceCount"], len(c["parcalar"]), c["title"][:80], c["sources"])
+            for p in c["parcalar"]:
+                print("     ", p["source"], "|", p["title"][:110])
         print("Deneme: dosya yazılmadı.", {k: sum(c["category"] == k for c in news) for k in sorted({c["category"] for c in news})})
         return
     if not news:
@@ -535,6 +554,7 @@ def main():
                 "count": len(merged),
                 "cards": merged,
                 "videolar": videolar,
+                "olaylar": olaylar,
             },
             ensure_ascii=False,
             indent=2,

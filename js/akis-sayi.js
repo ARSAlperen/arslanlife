@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=8.90.2";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.90.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.90.2";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.90.2";
+import { dil } from "./akis-dil.js?v=8.90.3";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=8.90.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.90.3";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.90.3";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -21,6 +21,29 @@ export const agirMi = (c) => AGIR.test(`${c?.title} ${c?.summary}`);
 const DUR = new Set("için ile gibi daha kadar sonra önce olan oldu olarak ancak göre bugün yeni türkiye türk açıkladı açıklama dedi etti eden bir bu ilk son yıl gün aralık ocak".split(" "));
 export const kokler = (m) => [...new Set((String(m || "").toLocaleLowerCase("tr").match(/[a-zçğıöşü0-9]{3,}/g) || []).filter(w => !DUR.has(w)).map(w => w.slice(0, 5)))];
 export function ayniOlay(a, b) { const o = a.filter(w => b.includes(w)).length; return o >= 3 || (o >= 2 && o / Math.min(a.length, b.length) >= 0.4); }
+
+// ---- olay: bir haber bir kez görünür ----
+// Derleyici (scripts/olay.py) aynı olayı yazan haberlere ortak `olay` kimliği verir; `uyeler` o haberlerin kimlikleridir.
+let olayAdi = new Map(); // haber kimliği -> olay kimliği
+export function olaylariKur(kartlar) { olayAdi = new Map(kartlar.filter(c => c.olay).flatMap(c => [c.id, ...(c.uyeler || [])].map(u => [u, c.olay]))); }
+export const olayKimligi = (c) => c?.olay || olayAdi.get(c?.id) || "";
+export const olayGoruldu = (c, gordu) => gordu.has(c.id) || gordu.has(olayKimligi(c)) || (c.uyeler || []).some(u => gordu.has(u));
+// Olay kimliği olmayan eski kart için başlık karşılaştırması. Yanlış eşleşme haberi gizler, o yüzden ayniOlay'dan sıkıdır.
+const GENEL_KOK = new Set(["haber", "açıkl", "dünya", "yılın", "büyük", "karşı", "yapay", "zeka", "2026", "2027"]);
+const kokBellek = new Map();
+const baslikKok = (c) => { if (!kokBellek.has(c.title)) { if (kokBellek.size > 1500) kokBellek.clear(); kokBellek.set(c.title, kokler(c.title).filter(w => !GENEL_KOK.has(w))); } return kokBellek.get(c.title); };
+export function ayniHaber(x, y) {
+  const p = olayKimligi(x), q = olayKimligi(y);
+  if (p && q) return p === q;
+  const a = baslikKok(x), b = baslikKok(y), o = a.filter(w => b.includes(w)).length;
+  return o >= 3 && o / Math.min(a.length, b.length) >= 0.5 && Math.abs((x.publishedAt || 0) - (y.publishedAt || 0)) < 4 * 86400000;
+}
+// Zaman çizgisi satırı: eski kartlarda {'date': …, 'event': …} diye kod kalmış olabilir, "tarih: olay" olarak okunur.
+export function zamanSatiri(m) {
+  if (m && typeof m === "object") return Object.values(m).filter(Boolean).join(": ");
+  const s = String(m || "").trim();
+  return /^\{\s*['"]/.test(s) ? [...s.matchAll(/:\s*(?:'(.*?)'|"(.*?)")\s*(?=,\s*['"]|\}|$)/g)].map(x => x[1] ?? x[2]).filter(Boolean).join(": ") : s;
+}
 
 // ---- kişisel alanlar ----
 export function akisAlan() {

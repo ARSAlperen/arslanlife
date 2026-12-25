@@ -1,13 +1,13 @@
 // Eller serbest kipler: mutfakta tarif, salonda koç. Ses canli.js'ten gelir; ses yoksa düğmeler aynı işi yapar.
-import { escapeHtml } from "./state.js?v=8.90.2";
-import { showToast } from "./ui.js?v=8.90.2";
-import { canliAc, canliKip, canliKipi, canliHaber, canliCiz } from "./canli.js?v=8.90.2";
-import { tarifGetir, tarifBul } from "./mutfak.js?v=8.90.2";
-import { gecHaberEkle } from "./notify.js?v=8.90.2";
-import { registerKocHooks, isKocActive, kocDurum, canliOzet, kocPuan } from "./koc.js?v=8.90.2";
-import { odakYaz, odakBitti, siradakiSetler } from "./odak.js?v=8.90.2";
-import { kocDinlen } from "./spor.js?v=8.90.2";
-import { huyOku } from "./jarvis-huy.js?v=8.90.2";
+import { escapeHtml } from "./state.js?v=8.90.3";
+import { showToast } from "./ui.js?v=8.90.3";
+import { canliAc, canliKip, canliKipi, canliHaber, canliCiz } from "./canli.js?v=8.90.3";
+import { tarifGetir, tarifBul } from "./mutfak.js?v=8.90.3";
+import { gecHaberEkle } from "./notify.js?v=8.90.3";
+import { registerKocHooks, isKocActive, kocDurum, canliOzet, kocPuan } from "./koc.js?v=8.90.3";
+import { odakYaz, odakBitti, siradakiSetler } from "./odak.js?v=8.90.3";
+import { kocDinlen } from "./spor.js?v=8.90.3";
+import { huyOku } from "./jarvis-huy.js?v=8.90.3";
 
 const KAYIT = "arslanlife_mutfak";
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);

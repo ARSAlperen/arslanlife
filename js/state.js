@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.90.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.90.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.90.2 (25 Ara 11:13 — Gezi fotoğrafları doğru yeri gösteriyor)";
+export const APP_VERSION = "8.90.3 (25 Ara 11:56 — Akış: bir haber bir kez)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

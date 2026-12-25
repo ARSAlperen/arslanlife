@@ -1,9 +1,9 @@
 // JARVIS'in ekibi: uzmanlara soru iletir, cevabı getirir; kişinin rutinlerini tutar.
-import { state } from "./state.js?v=8.90.2";
-import { askDytMia, getProfileGoal } from "./beslenme.js?v=8.90.2";
-import { sendSporCoachMessage } from "./spor.js?v=8.90.2";
-import { sendBobMessage, getActiveProject } from "./ustabob.js?v=8.90.2";
-import { djSoyle } from "./dinle.js?v=8.90.2";
+import { state } from "./state.js?v=8.90.3";
+import { askDytMia, getProfileGoal } from "./beslenme.js?v=8.90.3";
+import { sendSporCoachMessage } from "./spor.js?v=8.90.3";
+import { sendBobMessage, getActiveProject } from "./ustabob.js?v=8.90.3";
+import { djSoyle } from "./dinle.js?v=8.90.3";
 
 let bildir = () => {};
 export const ekipHook = (cb) => { bildir = cb; };
