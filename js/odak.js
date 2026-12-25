@@ -1,10 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.92.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.92.0";
-import { kirmaNotu } from "./gelisim.js?v=8.92.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.92.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=8.92.1";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=8.92.1";
+import { kirmaNotu } from "./gelisim.js?v=8.92.1";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=8.92.1";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -229,6 +229,14 @@ export function odakSec(bIdx) {
   saveLocal();
   hooks.render();
   document.getElementById("odak")?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// Koç kartı seti bitiren düğmenin üstüne biniyorsa sayfa, düğme görünecek kadar kayar.
+export function odakGorunur() {
+  requestAnimationFrame(() => {
+    const b = document.querySelector("#odak [onclick^='odakBitti']")?.getBoundingClientRect(), k = document.querySelector(".koc-dock")?.getBoundingClientRect();
+    if (b?.height && k?.height && b.bottom + 12 > k.top) window.scrollBy({ top: b.bottom + 12 - k.top, behavior: "smooth" });
+  });
 }
 
 export function kocGitSonraki() {

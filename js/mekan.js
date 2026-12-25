@@ -1,9 +1,9 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO } from "./state.js?v=8.92.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.92.0";
-import { simdikiHava } from "./hava.js?v=8.92.0";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.92.1";
+import { simdikiHava } from "./hava.js?v=8.92.1";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -663,7 +663,7 @@ export function renderPlaces() {
         : `<div><p>${places.length ? "Yakınında kayıtlı bir yer yok." : "Rehberin henüz boş."} Keşfet yeni yer bulur.</p><button class="kapa" onclick="setMekanTab('kesfet')">Keşfet'i aç</button></div>` : ""}
       </div>
       <div class="chip-row">${[["Tümü", "Hepsi", places.length], ["wishlist", "Gideceğiz", sayi("wishlist")], ["visited", "Gittik", sayi("visited")]].map(([k, ad, n]) => `<div class="chip ${currentPlaceStatusFilter === k ? "active" : ""}" onclick="setPlaceStatusFilter('${k}')">${ad} ${n}</div>`).join("")}</div>
-      ${countries.length > 2 ? `<div class="chip-row">${countries.map(c => `<div class="chip ${currentPlaceCountryFilter === c ? "active" : ""}" onclick="setPlaceFilterEncoded('${encodeURIComponent(c)}')">${c === "Tümü" ? "Bütün ülkeler" : escapeHtml(c)}</div>`).join("")}</div>` : ""}
+      ${countries.length > 2 ? `<div class="chip-row">${countries.map(c => `<div class="chip ${currentPlaceCountryFilter === c ? "active" : ""}" onclick="setPlaceFilterEncoded('${tirnakKod(c)}')">${c === "Tümü" ? "Bütün ülkeler" : escapeHtml(c)}</div>`).join("")}</div>` : ""}
       ${filtered.length ? `<div class="card mk-liste">${filtered.map(satir).join("")}</div>` : `<div class="card muted">Burada kayıt yok. + ile ekle ya da Keşfet'te yakınındaki yerlere bak.</div>`}
       ${formAcik ? "" : `<button class="mk-link" onclick="mekanForm(true);document.getElementById('mMap').focus()"><span>🔗</span><div><b>Google Haritalar linki yapıştır</b><small>Adı ve yeri kendi doldurur</small></div></button>`}`;
   } else if (currentMekanTab === "harita") {

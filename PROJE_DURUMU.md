@@ -10,6 +10,13 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Hata düzeltmeleri (v8.92.1)
+
+- **Fatura**: `faturaVadesi` ödenmemiş geçen ayı da döndürür, ay değişince borç kaybolmaz. Koşul: bir önceki ay işaretli ya da fatura geçen ay eklenmiş; ödemelerini hiç işaretlemeyen kişide her fatura gecikmiş görünmez.
+- **onclick içindeki yazı**: tek tırnaklı değere `encodeURIComponent` değil `tirnakKod` (state.js) koy. Kesme işareti olan adlar ("Ocean's Eleven", "90'lar") düğmeyi bozuyordu.
+- **Yeni görev kutuları**: ana ekrandaki not ve gün kutuları da `gorevOku` ile gün ve saati ayırır; `gorev_ekle` isteğe bağlı `saat` alır.
+- `odakGorunur()` (odak.js): koç kartı set düğmesini örtüyorsa sayfayı kaydırır.
+
 ## Sade düzen (v8.46.0)
 
 - `js/suzgec.js` ortak metin süzgecidir: kayıt, haber kartı, önbellek ve yapay zekâ çıktısı buradan geçer. **Dokunma, kaldırma, gevşetme.** `scripts/suzgec.py` kalıpları aynı dosyadan okur.

@@ -1,11 +1,11 @@
 // Eşe not: yazı ya da ses, hemen ya da seçilen saatte. shared.jarvisPosta kaydına `an` (görüneceği ms) ve `ses` {id, sn} eklenir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.0";
-import { showToast } from "./ui.js?v=8.92.0";
-import { panelEkle } from "./panel.js?v=8.92.0";
-import { postaListe, eseBildir, notKimlik } from "./jarvis-beyin.js?v=8.92.0";
-import { pushSil } from "./bildirim.js?v=8.92.0";
-import { sesHtml, sesKutusu, sesBasla } from "./sesnot.js?v=8.92.0";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { showToast } from "./ui.js?v=8.92.1";
+import { panelEkle } from "./panel.js?v=8.92.1";
+import { postaListe, eseBildir, notKimlik } from "./jarvis-beyin.js?v=8.92.1";
+import { pushSil } from "./bildirim.js?v=8.92.1";
+import { sesHtml, sesKutusu, sesBasla } from "./sesnot.js?v=8.92.1";
 
 const EN_UZAK = 7 * 86400000; // bildirim sunucusu en çok sekiz gün sonrasını kabul eder
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
