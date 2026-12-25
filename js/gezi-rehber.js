@@ -142,7 +142,8 @@ SADECE JSON: {"gelis":[{"tip":"ucuz","ad":"","nasil":"","sure":"","fiyat":"","ar
 
 // Yer önce gezi sitesindeki listede, sonra Google'da, en son açık haritada aranır.
 async function dogrula(y, L, s) {
-  const x = L.find(z => z.lat && (benzer(y.orj, z.ad, 0.8) || benzer(z.ad, y.orj, 0.8)) && metre(z, s) < 60000);
+  // Aynı türden ve adı iki yönden de tutan kayıt: "Naschmarkt" pazarı, "Naschmarkt Deli" lokantasıyla karışmaz.
+  const ayni = (z) => sadeYazi(z.ad) === sadeYazi(y.orj), x = [...L.filter(ayni), ...L.filter(z => benzer(y.orj, z.ad, 0.8) && benzer(z.ad, y.orj, 0.8))].find(z => z.lat && z.tur === y.tur && metre(z, s) < 60000);
   if (x) { y.lat = x.lat; y.lng = x.lng; if (!y.site && x.site) y.site = x.site; }
   if (mapsKey() && (y.tur !== "gor" || !x)) {
     const g = await dene(googleBul(y.orj, s));
@@ -200,7 +201,7 @@ export async function rehberHazirla(id) {
     adimYaz(6, "suruyor");
     // Önceki rehberde beğenilen fotoğraf, görüldü ve sevilmedi işaretleri taşınır.
     g.yer.forEach(y => { const z = eski?.yer.find(q => sadeYazi(q.orj) === sadeYazi(y.orj)); if (z) ["foto", "sevmedik", "gordu", "alindi"].forEach(k => { if (z[k]) y[k] = z[k]; }); });
-    const F = [...g.yer.filter(y => !y.foto?.length).map(y => [y, y.orj, g.sehir[y.s].en, y.tur, y.tur === "gor" ? 4 : 2]), ...g.tabak.map(t => [t, t.en || t.ad, g.sehir[t.s].en, "tabak", 2]), ...g.ulasim.flatMap((u, i) => (u?.gelis || []).filter(x => x.ara).map(x => [x, x.ara, "", "gor", 1])), ...g.sehir.map(s => [s, `${s.en} skyline`, "", "semt", 2])];
+    const F = [...g.yer.filter(y => !y.foto?.length).map(y => [y, y.orj, g.sehir[y.s], y.tur, y.tur === "gor" ? 4 : 2]), ...g.tabak.map(t => [t, t.en || t.ad, g.sehir[t.s], "tabak", 2]), ...g.ulasim.flatMap((u, i) => (u?.gelis || []).filter(x => x.ara).map(x => [x, x.ara, g.sehir[i], "arac", 1])), ...g.sehir.map(s => [s, s.en, s, "semt", 2])];
     let i6 = 0;
     await sirayla(F, 4, async ([x, ad, sehir, tur, kac]) => { x.foto = await fotoBul(ad, sehir, tur, kac); adimYaz(6, "suruyor", `${++i6} / ${F.length}`); });
     const fotolu = F.filter(([x]) => x.foto.length).length;
