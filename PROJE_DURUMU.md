@@ -16,6 +16,13 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Kim konuşuyor (v8.98.0, `js/ses-izi.js`)
+
+- Aynı telefonda iki kişi: panel `sesizi` ile herkes sesini bir kez öğretir. İz (13 sayının ortalaması ve dağılımı) yalnız o telefonda, `arslanlife_sesizi` içinde durur; buluta ve Gemini'ye yazma.
+- Canlı konuşmada model `kim_konustu` aracını çağırır. Konuşma sürerken modele yazı gönderme: araya giren yazı cevabı erken başlatabilir.
+- Eş kendi kaydına yazılacak bir şey söylerse (`KISISEL`, canli.js) iş `kapi-ver` ile onun kuyruğuna gider, telefonun sahibine yazılmaz.
+- Mikrofon izni: ana ekrana eklenen uygulamada iPhone her açılışta sorar (WebKit 327237). Tek çare Ayarlar, Uygulamalar, Safari, Mikrofon, İzin Ver; bütün siteler için geçerlidir.
+
 ## JARVIS paketi (v8.97.0)
 
 - **Kapı** (`bildirim/jarvis.js` sunucuda, `js/jarvis-kapi.js` telefonda): kestirme `POST /j/{kişi}/{izin}` adresine söz (ya da `/bak` ile ekrandaki yazı, `/araba` ile boş) yollar, düz yazı cevap okunur. Sunucu kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri `kuyruk` tablosuna koyar; uygulama açılınca `jarvisKapidan` onları asıl yetki kurallarıyla yapar. Gemini cevap vermezse söz `-bekle` olarak saklanır ve uygulamada baştan sorulur. `/bak` yazısından kendiliğinden yalnız `PAYLASIMDA_SERBEST` işleri yapılır, gerisi onay bekler. Doğrulama kodu taşıyan yazı Gemini'ye gitmez.

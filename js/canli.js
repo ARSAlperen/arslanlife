@@ -1,18 +1,20 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.97.2";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.97.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.97.2";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.97.2";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.97.2";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.97.2";
-import { macCevabi } from "./mac.js?v=8.97.2";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.97.2";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.97.2";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.97.2";
-import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.97.2";
+import { KONU_KURALI } from "./suzgec.js?v=8.98.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.98.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.0";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.98.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.98.0";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.98.0";
+import { macCevabi } from "./mac.js?v=8.98.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.0";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.98.0";
+import { izDinle } from "./ses-izi.js?v=8.98.0";
+import { esineVer } from "./jarvis-kapi.js?v=8.98.0";
+import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.98.0";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -27,6 +29,7 @@ export const canliKipi = () => o?.tur || "";
 let ekranAdi = () => "home";
 export function canliHook(ekran) { ekranAdi = ekran; }
 
+const KISISEL = ["yemek_ekle", "yemek_porsiyon", "yemek_sil", "su_ekle", "spor_kaydet", "uyku_kaydet", "kilo_kaydet", "film_ekle", "hatirlat", "hatirla", "unut", "defter_yaz", "ozel_gorev_ekle", "not_ekle", "hediye_ekle", "surpriz_ekle", "surpriz_not", "hedef_koy", "hedef_ilerle", "is_birak", "haber_bekle"];
 const el = (id) => document.getElementById(id);
 export const canliAcik = () => Boolean(o);
 export const bugunKonusuldu = () => (state.jarvis?.sohbetler || []).some(s => s.tarih === todayISO());
@@ -49,7 +52,15 @@ export function ornekle(f, hiz) {
   return out;
 }
 
-async function talimat(tur) {
+// Aynı telefonda eş de konuşabilir: uygulama sesi telefonda tanır, model kim_konustu aracıyla sorar.
+const kisiAdi = (k) => (k ? profileDisplayName(k) : "");
+const esKonusuyor = (s) => s.iz?.kim() === partnerProfileId();
+function sesKurali(ad, es, tanir) {
+  return `- BU TELEFON ${ad} ADLI KİŞİNİN, ama yanındaki eşi ${es} de konuşabilir. Konuşanı ${ad} sanma.
+- ${tanir ? `Konuşmanın başındaki ilk sözde, ses ya da konuşma biçimi değişince ve "ben kimim", "bana", "benim", "yedim", "içtim" gibi konuşana bağlı her sözde ÖNCE kim_konustu aracını çağır, cevabı ona göre ver.` : `Ses belirgin biçimde değişirse ya da konuşan kendini tanıtırsa bunu dikkate al; konuşana bağlı bir sözde emin değilsen "Kiminle konuşuyorum?" diye sor. "Ben kimim" sorusuna emin değilken ad söyleme.`}
+- Konuşan ${es} ise ona adıyla seslen, "siz ${ad}" deme, aşağıdaki kişisel bilgiler onun değildir. ${ad} adlı kişinin sürprizlerini, hediyelerini, defterini, özel notlarını, sağlığını ve parasını ona söyleme; sorarsa "bunu ${ad} ile konuş" de. ${es} kendisi için iş isterse yine isleri_yap ile yaz, uygulama doğru kişiye iletir; görevlerde kime alanına konuşanı koy.`;
+}
+async function talimat(tur, tanir) {
   const j = ensureJarvisState(), ad = profileDisplayName(), es = profileDisplayName(partnerProfileId()), beraber = tur === "beraber";
   if (KIP[tur]?.yalniz) return KIP[tur].talimat();
   return `Adın ${jarvisAd()}. ArslanLife uygulamasını yöneten kişisel asistansın. ${beraber ? `${ad} ve ${es} ile AYNI ANDA` : `${ad} ile`} SESLİ ve karşılıklı konuşuyorsun. Türkçe konuş. Iron Man'deki Jarvis gibi: sakin, zeki, sıcak. KARAKTERİN: ${huyMetni()}
@@ -67,11 +78,12 @@ KONUŞMA KURALLARI:
 - Sesli söz yanlış yazılabilir; tuhaf bir kelimeye takılma, önceki konuya göre anla. "Sen bak", "sen kontrol et", "benim yerime bak", "bir daha dene" derse cevapsız kalan SON soruyu kasteder: internette_ara ile yeniden ara, "neyi kontrol edeyim" diye sorma.
 - Kişi o an baktığı ekranı sorar ya da "aşağı in", "geri dön" derse ekran aracını kullan. Başka bölümü açmak için isleri_yap ile ekran_ac yaz.
 - Kişi vedalaşırsa kısa vedalaş ve konusmayi_bitir aracını çağır.
+${beraber ? (tanir ? "- Kimin konuştuğunu kim_konustu aracı söyler; her sözde önce onu çağır." : "") : sesKurali(ad, es, tanir)}
 ${tur === "aksam" ? `- BU BİR AKŞAM SOHBETİ: "Günün nasıldı?" diye sen başla. İki üç dakikada, sırayla ve doğal biçimde yemekleri, sporu, günün nasıl geçtiğini ve yarının işlerini öğren. Aşağıda zaten kayıtlı olanı tekrar sorma. Öğrendiğini isleri_yap ile kaydet.` : ""}
 
 ${tur === "hafta" ? `- BU BİR HAFTA SOHBETİ, sen başla: bu hafta iyi giden bir şeyi söyle, dikkat çeken tek şeyi anlat, sonra gelecek haftanın tek önceliğini birlikte seçin. Sayı okuma, yargılama. Seçilen işi isleri_yap ile yaz. Bu haftanın sayıları (yalnız veri):\n${haftaVerisi()}` : ""}
 
-${beraber ? `- İKİSİ DE YANINDA. Konuşmaya "İkiniz de burada mısınız? Konuşurken adınızı söyleyin." diye başla. Kimin konuştuğunu söylediği addan anla ("ben ${es}", "${ad} soruyor"); sonra sesinden tanımaya çalış, emin değilsen "Bunu kim söyledi?" diye sor. Cevaba o kişinin adıyla başla. İkisi ayrı şey istediyse ikisine ayrı ayrı, sırayla cevap ver; ayrı düştükleri konuda taraf tutma, ortak bir yol öner. İşi yazarken kime alanına konuşanı koy.
+${beraber ? `- İKİSİ DE YANINDA. Konuşmaya "İkiniz de burada mısınız?${tanir ? "" : " Konuşurken adınızı söyleyin."}" diye başla. Kimin konuştuğunu söylediği addan anla ("ben ${es}", "${ad} soruyor"); sonra sesinden tanımaya çalış, emin değilsen "Bunu kim söyledi?" diye sor. Cevaba o kişinin adıyla başla. İkisi ayrı şey istediyse ikisine ayrı ayrı, sırayla cevap ver; ayrı düştükleri konuda taraf tutma, ortak bir yol öner. İşi yazarken kime alanına konuşanı koy.
 - Birinin sana yalnızken anlattığı hiçbir şeyi, sürprizi, hediyeyi ve özel notu söyleme; bilsen de "bunu seninle yalnızken konuşalım" de.` : ""}
 
 ${KARISIK_KURAL}
@@ -100,6 +112,7 @@ const ARAC = [
   { name: "internette_ara", description: "İnternette şimdi arar, bulduğunu döndürür. Haber, kur, fiyat, sefer, çalışma saati, vizyon, konser, maç, sonuç, kural değişikliği: güncel olabilecek HER şey için kullan.", parameters: { type: "OBJECT", properties: { soru: { type: "STRING", description: "Tek başına anlaşılır tam soru, örneğin: Fenerbahçe'nin sıradaki maçı hangi gün saat kaçta, rakibi kim?" } }, required: ["soru"] } },
   { name: "ekran", description: "Kişinin baktığı ekranı okur, kaydırır ya da geri döner.", parameters: { type: "OBJECT", properties: { islem: { type: "STRING", description: "oku, asagi, yukari, geri" } }, required: ["islem"] } },
   { name: "dugme_goster", description: "Kamerada görülen şeye uygun en çok üç düğmeyi ekrana koyar. Kamera açıkken kişi bir şey gösterince çağır.", parameters: { type: "OBJECT", properties: { ne: { type: "STRING", description: "gördüğün şey, en çok 6 kelime" }, dugmeler: { type: "STRING", description: "JSON dizisi: [{\"etiket\":\"en çok 4 kelime\",\"is\":{iş nesnesi}}, {\"etiket\":\"...\",\"sor\":\"kişinin ağzından soru\"}]" } }, required: ["dugmeler"] } },
+  { name: "kim_konustu", description: "Son sözü kimin söylediğini telefonun ses tanımasından öğrenir. Konuşana bağlı sözlerde ve ses değişince cevap vermeden önce çağır." },
   { name: "konusmayi_bitir", description: "Kişi vedalaşınca konuşmayı kapatır." }
 ];
 const araclar = (s) => [{ functionDeclarations: [...(KIP[s.tur]?.yalniz ? [] : ARAC), ...(KIP[s.tur]?.araclar || [])] }];
@@ -141,6 +154,7 @@ async function mikrofonKur(s) {
     for (let i = 0; i < f.length; i += 8) t += f[i] * f[i];
     s.seviye = Math.min(1, Math.sqrt(t / (f.length / 8)) * 6);
     if (!s.sessiz && (geceMi() || s.fis)) { const y = s.izle(f, s.ses.sampleRate); if (y !== Boolean(s.fis) && !s.fisEl) fisilda(s, y); }
+    if (!s.sessiz) s.iz?.ver(f, s.ses.sampleRate, s.calacak > s.ses.currentTime);
     if (s.hazir && !s.sessiz && s.ws.readyState === 1) s.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(ornekle(f, s.ses.sampleRate).buffer), mimeType: "audio/pcm;rate=16000" } } }));
   };
   kaynak.connect(al);
@@ -212,6 +226,7 @@ function baglan(s, i = 0) {
       if (c.interrupted) sus(s);
       (c.modelTurn?.parts || []).forEach(p => { if (p.inlineData?.data) cal(s, p.inlineData.data); });
       if (c.inputTranscription?.text) soz(s, "ben", c.inputTranscription.text);
+      if (c.outputTranscription?.text) kisiYaz(s);
       if (c.outputTranscription?.text) soz(s, "jarvis", c.outputTranscription.text);
       if (c.turnComplete) sozBitti(s);
       if (c.turnComplete && s.bitecek) setTimeout(() => canliKapat(), Math.max(0, (s.calacak - s.ses.currentTime) * 1000) + 300);
@@ -229,6 +244,11 @@ function baglan(s, i = 0) {
   };
 }
 const yolla = (s, metin) => s.ws?.readyState === 1 && s.ws.send(JSON.stringify({ realtimeInput: { text: metin } }));
+// Son söze söyleyenin adı yazılır: ekranda görünür, konuşma özeti de kimin ne dediğini böyle bilir.
+function kisiYaz(s) {
+  const x = s.sozler.filter(y => y.kim === "ben").at(-1), k = s.iz?.kim();
+  if (x && k && !x.kisi && !x.yazili) { x.kisi = k; cizSoz(); }
+}
 function soz(s, kim, metin) {
   const son = s.sozler.at(-1);
   clearTimeout(s.bosSoz);
@@ -291,10 +311,15 @@ function sozBitti(s) {
 }
 async function arac(s, f) {
   let sonuc = "";
+  kisiYaz(s);
   if (f.name === "dugme_goster") {
     try { s.dugmeler = window.dugmeleriOku(JSON.parse(String(f.args?.dugmeler || "[]"))); s.gordu = String(f.args?.ne || "").slice(0, 60); sonuc = s.dugmeler.length ? "Düğmeler ekranda. Kişi dokununca sonucu sana bildirilecek." : "Uygun düğme çıkmadı."; } catch { sonuc = "Düğmeler okunamadı."; }
     s.kucuk = false;
     ciz();
+  }
+  else if (f.name === "kim_konustu") {
+    const k = s.iz?.kim(), son = s.sozler.filter(x => x.kim === "ben").at(-1);
+    sonuc = son?.yazili ? "Bu söz yazıyla geldi, söyleyen belli değil." : k ? `Konuşan ${kisiAdi(k)}.${esKonusuyor(s) ? " Bu telefonun sahibi DEĞİL; telefonun sahibine ait özel bilgileri söyleme." : ""}` : s.iz?.hazir ? "Sesten emin olamadım. Gerekiyorsa kiminle konuştuğunu sor." : "Ses tanıma kurulmamış. Emin değilsen kiminle konuştuğunu sor.";
   }
   else if (f.name === "ekran") sonuc = ekranIsi(String(f.args?.islem || "oku"));
   else if (KIP[s.tur]?.araclar.some(a => a.name === f.name)) { try { sonuc = KIP[s.tur].yap(f.name, f.args || {}); } catch (e) { sonuc = `Olmadı: ${String(e?.message || e).slice(0, 160)}`; } ciz(); }
@@ -308,10 +333,17 @@ async function arac(s, f) {
       const l = JSON.parse(String(f.args?.isler || "[]")), gizli = s.sozler.some(x => x.kim === "ben" && SURPRIZ_SOZ.test(x.metin));
       // Arama isleri_yap içinden de gelebilir; aynı yoldan geçer ki sonucu ve nedeni ekranda görünsün.
       const hepsi = Array.isArray(l) ? l : [l], aranan = hepsi.filter(x => x?.is === "internette_ara"), kalan = hepsi.filter(x => x?.is !== "internette_ara");
-      if (kalan.length || !aranan.length) {
+      // Eşin kendi kaydı bu telefonun sahibine yazılmaz, eşin uygulamasına gider.
+      const onun = esKonusuyor(s) ? kalan.filter(x => KISISEL.includes(x?.is)) : [];
+      if (onun.length) {
+        onun.forEach(x => kalan.splice(kalan.indexOf(x), 1));
+        const es = kisiAdi(partnerProfileId()), tamam = await esineVer(onun, s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "");
+        sonuc = tamam ? `Yapıldı: ${es} için ${onun.length} iş onun telefonuna iletildi, uygulamasını açınca kaydına geçer.` : `Olmadı: bunlar ${es} adlı kişinin kendi kaydı ve onun telefonunda "Telefonda JARVIS" açılmamış. Oradan açmasını ya da kendi telefonundan söylemesini öner.`;
+      }
+      if (kalan.length || (!aranan.length && !onun.length)) {
         const r = await jarvisCanliIs(kalan, gizli, s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "");
         s.mesajlar.push(r.ts);
-        sonuc = r.sonuc;
+        sonuc = [sonuc, r.sonuc].filter(Boolean).join("\n");
       }
       for (const x of aranan) sonuc += `\n${await ara(s, String(x.soru || x.metin || ""))}`;
     } catch (e) { sonuc = `Olmadı: ${String(e?.message || e).slice(0, 160)}`; }
@@ -332,7 +364,7 @@ export async function canliAc(tur = "", kendi = false) {
   if (!state.config.geminiKey && KIP[tur]) { o = { tur, kopuk: true, calacak: 0, sozler: [], mesajlar: [], durum: "Düğmelerle devam" }; ekranTut(o); ciz(); return; }
   if (!state.config.geminiKey) { window.showToast?.("Konuşmak için Ayarlar'a Gemini anahtarı gerekli."); window.openApp("jarvis"); return; }
   const Ses = window.AudioContext || window.webkitAudioContext;
-  const s = o = { tur, kendi, ses: new Ses(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, kucuk: KIP[tur] ? Boolean(KIP[tur].kucuk) : !["home", "jarvis"].includes(ekranAdi()), seviye: 0, durum: "Bağlanıyorum…" };
+  const s = o = { tur, kendi, iz: izDinle(), ses: new Ses(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, kucuk: KIP[tur] ? Boolean(KIP[tur].kucuk) : !["home", "jarvis"].includes(ekranAdi()), seviye: 0, durum: "Bağlanıyorum…" };
   ekranTut(s);
   await sesAc(s);
 }
@@ -383,7 +415,7 @@ async function sesAc(s) {
     if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
     s.ses.resume();
     const izin = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    [s.akis, s.talimat] = await Promise.all([izin, talimat(tur)]);
+    [s.akis, s.talimat] = await Promise.all([izin, talimat(tur, s.iz?.hazir)]);
     if (o !== s) { s.akis.getTracks().forEach(t => t.stop()); return; }
     // Mikrofon açılınca telefonun ses hızı değişmiş olabilir; eski hızda kalan ses cızırdar.
     const Ses = window.AudioContext || window.webkitAudioContext, yeni = new Ses();
@@ -436,6 +468,7 @@ export function canliYaz() {
   i.value = "";
   sus(o);
   soz(o, "ben", m);
+  o.sozler.at(-1).yazili = true;
   yolla(o, m);
 }
 // Göster ve sor: kamera saniyede bir kare gönderir; kapatınca görüntü durur.
@@ -465,7 +498,7 @@ export async function canliKamera() {
 // ---- tanıma: konuşma bitince kalıcı bilgiler ayrılır ----
 let bitis = null; // { ozet, notlar: [{ id, metin, ortakId }], mesajlar, hata, mesgul }
 async function ogren(s) {
-  const beraber = s.tur === "beraber", yazi = s.sozler.map(x => `${x.kim === "ben" ? (beraber ? "KONUŞAN (ikisinden biri)" : profileDisplayName()) : "JARVIS"}: ${x.metin.trim()}`).join("\n").slice(-12000), benden = s.sozler.filter(x => x.kim === "ben").map(x => x.metin).join(" ");
+  const iki = s.sozler.some(x => x.kisi === partnerProfileId()), beraber = s.tur === "beraber" || iki, yazi = s.sozler.map(x => `${x.kim === "ben" ? (x.kisi ? kisiAdi(x.kisi) : beraber ? "KONUŞAN (ikisinden biri)" : profileDisplayName()) : "JARVIS"}: ${x.metin.trim()}`).join("\n").slice(-12000), benden = s.sozler.filter(x => x.kim === "ben").map(x => x.metin).join(" ");
   bitis = { mesajlar: s.mesajlar, notlar: [], mesgul: benden.trim().length > 12 };
   ciz();
   if (!bitis.mesgul) { bitis = s.mesajlar.length ? bitis : null; ciz(); return; }
@@ -518,7 +551,7 @@ function top(s) {
 }
 function cizSoz() {
   const k = el("canliSoz");
-  if (k && o) { k.innerHTML = o.sozler.slice(-4).map(x => `<div class="${x.kim}">${escapeHtml(x.metin.trim())}</div>`).join("") + (o.kaynak?.length ? `<div class="jv-kaynak">${o.kaynak.map(x => `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.ad)}</a>`).join("")}</div>` : "") + (o.neden ? `<small class="cn-neden">Arama neden açılmadı: ${escapeHtml(o.neden)}</small>` : ""); k.scrollTop = k.scrollHeight; }
+  if (k && o) { k.innerHTML = o.sozler.slice(-4).map(x => `<div class="${x.kim}">${x.kisi ? `<small class="cn-kim">${escapeHtml(kisiAdi(x.kisi))}</small> ` : ""}${escapeHtml(x.metin.trim())}</div>`).join("") + (o.kaynak?.length ? `<div class="jv-kaynak">${o.kaynak.map(x => `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.ad)}</a>`).join("")}</div>` : "") + (o.neden ? `<small class="cn-neden">Arama neden açılmadı: ${escapeHtml(o.neden)}</small>` : ""); k.scrollTop = k.scrollHeight; }
 }
 const isler = (l) => l.map(ts => ensureJarvisState().messages.find(m => m.ts === ts)).filter(Boolean).map(islerHtml).join("");
 function ciz() {

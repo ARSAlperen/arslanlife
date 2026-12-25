@@ -1,20 +1,20 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.97.2";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.97.2";
-import { pushPersonalToCloud } from "./firebase.js?v=8.97.2";
-import { showToast } from "./ui.js?v=8.97.2";
-import { sendSmartHomeCommand } from "./ev.js?v=8.97.2";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.97.2";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.97.2";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.97.2";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=8.97.2";
-import { internetteAra, googleBag } from "./internet.js?v=8.97.2";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.97.2";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.97.2";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.97.2";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.97.2";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=8.97.2";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=8.97.2";
-import { hatirlatmaGecti } from "./brifing.js?v=8.97.2";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.98.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.98.0";
+import { pushPersonalToCloud } from "./firebase.js?v=8.98.0";
+import { showToast } from "./ui.js?v=8.98.0";
+import { sendSmartHomeCommand } from "./ev.js?v=8.98.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.98.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.98.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=8.98.0";
+import { internetteAra, googleBag } from "./internet.js?v=8.98.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.98.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.98.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.0";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=8.98.0";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=8.98.0";
+import { hatirlatmaGecti } from "./brifing.js?v=8.98.0";
 
 let mesgul = false;
 let taslak = "";
@@ -630,7 +630,7 @@ export function renderJarvis() {
     </div>
     ${panelHtml()}
     ${kapHtml()}
-    <div class="chip-row"><button class="chip active-cyan" onclick="kkPanel('jarviskapi')">📱 Telefonda</button><button class="chip" onclick="isKap(true)">🙋 Listemden iş kap</button><button class="chip active-cyan" onclick="kkPanel('haller')">🎭 Haller</button><button class="chip" onclick="kkPanel('goster')">📷 Göster, anlat</button><button class="chip" onclick="kkPanel('prova')">📞 Prova</button>${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı özetle", "Haftamı planla", "Bugün en önemli 2 iş ne?", "Akşam ne yiyeyim?", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
+    <div class="chip-row"><button class="chip active-cyan" onclick="kkPanel('jarviskapi')">📱 Telefonda</button><button class="chip" onclick="kkPanel('sesizi')">👥 Seslerimiz</button><button class="chip" onclick="isKap(true)">🙋 Listemden iş kap</button><button class="chip active-cyan" onclick="kkPanel('haller')">🎭 Haller</button><button class="chip" onclick="kkPanel('goster')">📷 Göster, anlat</button><button class="chip" onclick="kkPanel('prova')">📞 Prova</button>${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı özetle", "Haftamı planla", "Bugün en önemli 2 iş ne?", "Akşam ne yiyeyim?", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
     ${halSatiri()}
     <div id="jarvisChatScroll" class="jv-akis jv-uzun">${l.map(mesajHtml).join("") || `<div class="muted" style="text-align:center;padding:26px 10px;">Emrindeyim ${escapeHtml(profileDisplayName())}.<br />Birkaç işi tek cümlede söyleyebilirsin: “Süt ve yumurta al, yarına kargoyu yaz, 500 ml su içtim.”</div>`}${bekleHtml()}</div>
     ${girisHtml("jarvis", "Mesaj yaz")}

@@ -60,6 +60,21 @@ export function kapiAl(k, kisi) {
   const es = k.sql.exec("SELECT id, isler FROM kuyruk WHERE kisi <> ? AND alindi = 0", kisi).toArray().map(r => ({ id: r.id, isler: oku(r.isler, []).filter(i => i.is === "alisveris_ekle" && !i._onay) })).filter(r => r.isler.length);
   return { acik: Boolean(v?.izin), ts: v?.ts || 0, l, es, birak: k.sql.exec("SELECT * FROM birak WHERE kisi = ? ORDER BY ts DESC LIMIT 40", kisi).toArray().map(birakCoz), kota: Object.fromEntries(k.sql.exec("SELECT ad, n FROM kota WHERE gun = ?", trParca(Date.now()).gun).toArray().map(x => [x.ad, x.n])) };
 }
+// Eşinin telefonunda kendi adına söylediği işler: kişinin kapısı açıksa sıraya girer, uygulaması açılınca yapılır.
+export async function kapiVer(k, kisi, { soz, isler }) {
+  const l = (Array.isArray(isler) ? isler : []).filter(i => i && typeof i === "object").slice(0, 12).map(i => isDuzelt(i, Date.now()));
+  if (!satir(k, kisi) || !l.length) return false;
+  const id = kimlik();
+  k.sql.exec("INSERT INTO kuyruk VALUES (?, ?, ?, 'soz', ?, ?, ?, 0)", id, kisi, Date.now(), yazi(soz, 300), "Eşinin telefonunda söylediğini senin kaydına yazdım.", JSON.stringify(l));
+  for (const [n, i] of l.entries()) await hatirlatKur(k, kisi, i, `kapi-${id}-${n}`);
+  await k.kur();
+  return true;
+}
+async function hatirlatKur(k, kisi, i, id) {
+  if (i.is !== "hatirlat" || !i.saat || i.tekrar) return;
+  const an = anOku(i.tarih || trParca(Date.now()).gun, String(i.saat).replace(".", ":").padStart(5, "0"));
+  if (an > Date.now() && an < Date.now() + 8 * GUN_MS) await k.bildir(kisi, "⏰ Hatırlatma", yazi(i.metin, 200), { id, an: Math.round(an / 1000), git: "jarvis" });
+}
 export function kapiTamam(k, kisi, l = [], es = []) {
   l.forEach(id => {
     k.sql.exec("UPDATE kuyruk SET alindi = ? WHERE id = ? AND kisi = ?", Date.now(), id, kisi);
@@ -217,10 +232,7 @@ export async function konus(k, kisi, izinli, kip, ham) {
       if (r.hata) ek.push(`${r.hata}.`);
       continue;
     }
-    if (i.is === "hatirlat" && i.saat && !i.tekrar) {
-      const an = anOku(i.tarih || bugun, String(i.saat).replace(".", ":").padStart(5, "0"));
-      if (an > simdi && an < simdi + 8 * GUN_MS) await k.bildir(kisi, "⏰ Hatırlatma", yazi(i.metin, 200), { id: `kapi-${id}-${isler.length}`, an: Math.round(an / 1000), git: "jarvis" });
-    }
+    await hatirlatKur(k, kisi, i, `kapi-${id}-${isler.length}`);
     if ((i.is === "esine_yaz" || i.is === "esine_sor") && a.es && !i.saat) {
       const ne = yazi(i.metin || i.soru, 400);
       if (ne) i._gitti = await k.bildir(a.es, `${i.is === "esine_sor" ? "❓" : "💬"} ${a.kisi || kisi}`, ne, { git: "jarvis", an: sessizBitis(a.esSessiz, simdi) });
