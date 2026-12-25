@@ -1,11 +1,11 @@
 // Hafta sohbeti: pazar akşamı kutusu ve JARVIS'in "Haftamı özetle" isteğine verdiği veri. Özeti JARVIS anlatır (yazılı ya da sesli).
-import { state, saveLocal, todayISO, getStartOfWeekISO } from "./state.js?v=8.90.2";
-import { pushPersonalToCloud } from "./firebase.js?v=8.90.2";
-import { getWeeklyStats } from "./spor.js?v=8.90.2";
-import { getHaftaRaporu } from "./program.js?v=8.90.2";
-import { getPendingTasks } from "./liste.js?v=8.90.2";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.90.2";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.90.2";
+import { state, saveLocal, todayISO, getStartOfWeekISO } from "./state.js?v=8.90.3";
+import { pushPersonalToCloud } from "./firebase.js?v=8.90.3";
+import { getWeeklyStats } from "./spor.js?v=8.90.3";
+import { getHaftaRaporu } from "./program.js?v=8.90.3";
+import { getPendingTasks } from "./liste.js?v=8.90.3";
+import { getUpcomingEvAlerts } from "./ev.js?v=8.90.3";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.90.3";
 
 export function checkSundaySummaryBanner() {
   const simdi = new Date(), pazar = simdi.getDay() === 0 && simdi.getHours() >= 18;
