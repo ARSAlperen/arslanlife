@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=8.90.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.90.0";
+import { state } from "./state.js?v=8.90.1";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.90.1";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
