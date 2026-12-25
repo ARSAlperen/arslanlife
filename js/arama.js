@@ -1,8 +1,9 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { ozelKapali } from "./security.js?v=8.89.0";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.89.0";
-import { sadeYazi } from "./ui.js?v=8.89.0";
-import { isPs5EnabledForProfile } from "./ps5.js?v=8.89.0";
+import { rehberOku } from "./gezi-rehber.js?v=8.90.0";
+import { ozelKapali } from "./security.js?v=8.90.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=8.90.0";
+import { sadeYazi } from "./ui.js?v=8.90.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=8.90.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -55,6 +56,7 @@ function* kayitlar() {
     yield ["✈️", t.title, `${formatShortDate(t.startDate)} – ${formatShortDate(t.endDate)}`, t.destination, ["seyahat", "plan", "", { gezi: t.id }]];
     for (const b of t.bookings || []) yield [b.kind === "Otel" ? "🏨" : "🛫", b.title, [b.dateInfo, t.title].filter(Boolean).join(" • "), `${b.code || ""} ${b.note || ""}`, ["seyahat", b.kind === "Otel" ? "otel" : "ucus", `rez-${b.id}`, { gezi: t.id }]];
     for (const i of t.itinerary || []) yield ["🗺️", i.text, `${t.title} • ${i.day}. gün`, "", ["seyahat", "rota", `rota-${i.id}`, { gezi: t.id }]];
+    for (const y of rehberOku(t.id)?.yer || []) yield [{ gor: "🏛️", ye: "🍽️", ic: "🍷" }[y.tur], y.ad, `${t.title} rehberi`, `${y.orj} ${y.tabak || ""}`, ["seyahat", "plan", "", { gezi: t.id, yer: y.id }]];
     for (const p of t.packing || []) yield ["🧳", p.text, `${t.title} valizi • ${p.who || "İkimiz"}`, "", ["seyahat", "valiz", `valiz-${p.id}`, { gezi: t.id }]];
   }
   for (const x of canli(s.dunyam)) if (x.ad) yield ["🌍", x.ad, x.durum === "hayal" ? "Hayaliniz" : "Gezdiğiniz şehir", "", ["seyahat", "dunyam"]];

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.89.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.90.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.89.0 (24 Ara 22:27 — Uygulama taraması, hız göstergesi, hata günlüğü)";
+export const APP_VERSION = "8.90.0 (25 Ara 07:28 — Fotoğraflı seyahat rehberi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -50,6 +50,7 @@ export const DEFAULT_STATE = {
     tmdbKey: "",
     omdbKey: "",
     tavilyKey: "",
+    mapsKey: "",
     geminiKey: "",
     appleMusicGym: "",
     appleMusicVolleyball: "",
@@ -337,7 +338,7 @@ export function profileGec(p) {
 }
 
 // Yedek dosyası WhatsApp'tan ya da postayla gidebilir: anahtar, parola ve kilit bilgisi içine girmez.
-const GIZLI_AYAR = ["firebaseRaw", "authEmail", "authPass", "tmdbKey", "omdbKey", "tavilyKey", "geminiKey", "ntfyTopic"];
+const GIZLI_AYAR = ["firebaseRaw", "authEmail", "authPass", "tmdbKey", "omdbKey", "tavilyKey", "mapsKey", "geminiKey", "ntfyTopic"];
 export function yedekHazirla() {
   const y = JSON.parse(JSON.stringify(state));
   GIZLI_AYAR.forEach(k => { delete y.config[k]; });

@@ -1,13 +1,13 @@
 // İki telefonu eşleştirme: ayarlar karekodla ya da kopyalanan kodla taşınır, kod on dakikada geçersiz olur.
 // Anahtarlar hiçbir sunucuya yazılmaz. Karekod parçalara bölünür ve sırayla döner: her kare seyrek kaldığından kolay okunur, tek karenin fotoğrafı işe yaramaz.
-import { state, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.89.0";
-import { parseFirebaseConfig } from "./firebase.js?v=8.89.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.89.0";
-import { showToast } from "./ui.js?v=8.89.0";
+import { state, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.90.0";
+import { parseFirebaseConfig } from "./firebase.js?v=8.90.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.90.0";
+import { showToast } from "./ui.js?v=8.90.0";
 
 export const ESLESTIR_OMUR = 10 * 60000;
 const ON = "ARSLAN-PAIR:", PARCA_BOY = 230;
-const ALAN = { r: "room", f: "firebaseRaw", t: "tmdbKey", o: "omdbKey", v: "tavilyKey", g: "geminiKey", mg: "appleMusicGym", mv: "appleMusicVolleyball" };
+const ALAN = { r: "room", f: "firebaseRaw", t: "tmdbKey", o: "omdbKey", v: "tavilyKey", h: "mapsKey", g: "geminiKey", mg: "appleMusicGym", mv: "appleMusicVolleyball" };
 // Yalnız aynı kişinin yeni telefonuna giden alanlar; eşin telefonu kendi girişini ve bildirim kanalını kullanır.
 const KISISEL = { e: "authEmail", s: "authPass", n: "ntfyTopic" };
 const KITAPLIK = {
