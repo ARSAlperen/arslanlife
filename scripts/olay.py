@@ -1,7 +1,7 @@
 """Aynı olayı anlatan haberleri bir araya getirir ve her olaya günler boyu değişmeyen bir kimlik verir.
 
 Kelime benzerliği (fetch_feed.kumele) başlıkları farklı yazılmış haberleri kaçırıyor, benzer kalıplı ayrı haberleri de karıştırıyor.
-Burada Gemini önce adayları bulur, sonra her aday grubu ayrıca denetler.
+Burada Gemini önce adayları bulur, sonra her aday çifti ayrıca denetler.
 Kartın `olay` alanı olayın kimliği, `uyeler` ise o olayı yazan haberlerin kimlikleridir. Telefon görülen olayı bir daha göstermez.
 """
 import re
@@ -12,6 +12,7 @@ import gemini_sor
 GUN = 86400000
 OMUR = 8 * GUN
 EN_COK = 320
+EN_COK_CIFT = 140
 GENEL = {"türki", "haber", "yılın", "açıkl", "sonra", "yılba", "dünya", "nedir", "neden", "nasıl", "devam", "karşı", "büyük"}
 
 
@@ -25,7 +26,7 @@ def _satir(o):
 
 
 def _adaylar(birimler, yeni_bas, anahtar):
-    """Aynı olayı anlatıyor olabilecek sıra grupları. Yalnız adaydır, _ayir ayrıca denetler."""
+    """Aynı olayı anlatıyor olabilecek sıra grupları. Yalnız adaydır, _denetle ayrıca sorar."""
     istem = (
         "Aşağıda numaralı haber başlıkları var. AYNI OLAYI anlatan başlıkları bul. Okur bir olayı yalnız bir kez görmek istiyor.\n"
         "Aynı olay: aynı gelişmenin başka kaynakta, başka sözcüklerle ya da İngilizce yazılmış hali; o gelişmenin görüntüleri, tepkileri, yorumları.\n"
@@ -52,39 +53,28 @@ def _sozcukten(birimler, yeni_bas):
             ortak = [w for w in tum[i] & tum[j] if gecen[w] <= 14]
             if len(ad) >= 2 or (ad and len(ortak) >= 3):
                 cift.append((sum(1 / gecen[w] for w in ortak), i, j))
-    # Güçlü çiftten başlanır; grup on haberi geçmesin ki denetim her birine bakabilsin.
-    grup = {i: [i] for i in range(len(birimler))}
-    for _, i, j in sorted(cift, reverse=True):
-        if grup[i] is not grup[j] and len(grup[i]) + len(grup[j]) <= 10:
-            yeni = grup[i] + grup[j]
-            for x in yeni:
-                grup[x] = yeni
-    return list({id(g): g for g in grup.values() if len(g) > 1}.values())
+    return [(i, j) for _, i, j in sorted(cift, reverse=True)]
 
 
-def _ayir(gruplar, birimler, anahtar):
-    """Aday grupları içlerindeki haberlere tek tek bakarak böler. Cevap gelmeyen grup None döner."""
-    sonuc = [None] * len(gruplar)
-    for b in range(0, len(gruplar), 12):
-        dilim = gruplar[b : b + 12]
+def _denetle(ciftler, birimler, anahtar):
+    """Her çift ayrı ayrı sorulur. {çift: aynı mı} döndürür; cevabı gelmeyen çift sözlükte olmaz."""
+    sonuc = {}
+    for b in range(0, len(ciftler), 35):
+        dilim = ciftler[b : b + 35]
         istem = (
-            "Her grupta aynı olayı anlattığı SANILAN haberler var; bazıları yanlış eşleşti. Her grubu gerçekten aynı olayı anlatanlara böl.\n"
-            "Aynı olay: aynı kişi, yer ya da kurumun AYNI gelişmesi; o gelişmenin görüntüleri, tepkileri, yorumları, güncellenen sayıları. "
-            "'KAAN ilk uçuşunu yaptı' ile 'KAAN'ın yeni görüntüleri paylaşıldı' aynı olaydır.\n"
-            "Ayrı olay: yalnız türü ya da konusu benzeyen haberler (iki ayrı şirketin yatırım alması, iki ayrı ülkeye siber saldırı, iki ayrı kurumun cezaları), "
-            "aynı davada ya da süreçte yeni bir karar veya sonuç. Emin değilsen ayır.\n"
-            "k: grup numarası. g: harflerin bölünmüş hali; gruptaki her harf tam bir kez geçsin, tek kalan da kendi listesinde olsun.\n"
-            'SADECE JSON: {"l":[{"k":0,"g":[["a","b"],["c"]]}]}\n\n'
-            + "\n\n".join(f"GRUP {k}\n" + "\n".join(f"{chr(97 + j)}) {_satir(birimler[i])}" for j, i in enumerate(g)) for k, g in enumerate(dilim))
+            "Aşağıda haber çiftleri var. Her çift için A ile B AYNI OLAYI mı anlatıyor karar ver. Okur aynı olayı ikinci kez görmek istemiyor ama ayrı bir haberi de kaçırmamalı.\n"
+            "Aynı: aynı kişi, yer ya da kurumun AYNI gelişmesi; o gelişmenin görüntüleri, tepkileri, yorumları, güncellenen sayıları. "
+            "Örnek: 'KAAN ilk uçuşunu yaptı' ile 'KAAN'ın yeni görüntüleri paylaşıldı' aynıdır; 'Şehirde patlama' ile 'Bakanlık patlamayı kınadı' aynıdır.\n"
+            "Ayrı: yalnız ülkesi, kurumu, türü ya da konusu ortak olanlar (aynı ülkede bir kutlama ile bir patlama, iki ayrı şirketin yatırım alması, "
+            "aynı ülkede siyaset haberi ile iş kazası); aynı davada ya da süreçte yeni bir karar veya sonuç. Emin değilsen ayrı.\n"
+            "Her çift için önce iki olayı kısaca yaz (a, b; en çok 6 sözcük), sonra ayni: 1 ya da 0. Hiçbir çifti atlama.\n"
+            'SADECE JSON: {"l":[{"c":0,"a":"...","b":"...","ayni":0}]}\n\n'
+            + "\n".join(f"{k}. A: {_satir(birimler[i])}\n   B: {_satir(birimler[j])}" for k, (i, j) in enumerate(dilim))
         )
-        r = gemini_sor.sor(istem, anahtar, {"temperature": 0, "maxOutputTokens": 4000}, zaman_asimi=90)
+        r = gemini_sor.sor(istem, anahtar, {"temperature": 0, "maxOutputTokens": 8000}, zaman_asimi=90, guclu=True)
         for x in (r.get("l") if isinstance(r, dict) else r) or []:
-            if not (isinstance(x, dict) and isinstance(x.get("k"), int) and 0 <= x["k"] < len(dilim) and isinstance(x.get("g"), list)):
-                continue
-            g, harf = dilim[x["k"]], [[h for h in y if isinstance(h, str) and len(h) == 1] for y in x["g"] if isinstance(y, list)]
-            parca = [[ord(h) - 97 for h in y if 0 <= ord(h) - 97 < len(g)] for y in harf]
-            if sorted(i for y in parca for i in y) == list(range(len(g))):  # eksik ya da iki kez yazılmış cevap alınmaz
-                sonuc[b + x["k"]] = [[g[i] for i in y] for y in parca]
+            if isinstance(x, dict) and isinstance(x.get("c"), int) and 0 <= x["c"] < len(dilim) and "ayni" in x:
+                sonuc[dilim[x["c"]]] = x["ayni"] in (1, True, "1")
     return sonuc
 
 
@@ -126,13 +116,13 @@ def olaylari_topla(haberler, kumeler, hafiza, anahtar):
     birim.update({i: n + s for s, i in enumerate(yeniler)})
     bag = [[birim[i] for i in k] for k in kumeler if len(k) > 1]
     if anahtar and yeniler:
-        gemini = [g for g in _adaylar(birimler, n, anahtar) if len(g) > 1]
-        aday = [g[:20] for g in _bilesenler(len(birimler), bag + gemini + _sozcukten(birimler, n)) if len(g) > 1 and max(g) >= n]
-        bag = []
-        for g, parca in zip(aday, _ayir(aday, birimler, anahtar)):
-            # Denetim cevabı gelmediyse yalnız başlığı belirgin benzeyenler birleşir.
-            bag += parca if parca is not None else [[a, b] for a in g for b in g if a < b and _benzer(birimler[a], birimler[b])]
-        print(f"Olay eşleme: Gemini {len(gemini)} aday, denetlenen {len(aday)} grup ({max(map(len, aday), default=0)} haberlik en büyüğü), kalan {sum(len(b) > 1 for b in bag)} birleşme.")
+        gemini = [g for g in _adaylar(birimler, n, anahtar) if 1 < len(g) <= 8]
+        ciftler = [(min(a, b), max(a, b)) for g in bag + gemini for x, a in enumerate(g) for b in g[x + 1 :] if a != b]
+        ciftler = [c for c in dict.fromkeys(ciftler + _sozcukten(birimler, n)) if c[1] >= n][:EN_COK_CIFT]
+        karar = _denetle(ciftler, birimler, anahtar)
+        # Denetim cevabı gelmeyen çift yalnız başlıkları belirgin benziyorsa birleşir.
+        bag = [list(c) for c in ciftler if karar.get(c, _benzer(birimler[c[0]], birimler[c[1]]))]
+        print(f"Olay eşleme: Gemini {len(gemini)} aday, {len(ciftler)} çiftin {len(karar)} tanesi denetlendi, {len(bag)} çift aynı.")
     cikan, kalan = [], []
     for g in _bilesenler(len(birimler), [b for b in bag if len(b) > 1]):
         eski, uyeler = [hafiza[i] for i in g if i < n], sorted(i for i, b in birim.items() if b in g)
