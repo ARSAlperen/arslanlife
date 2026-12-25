@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.95.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.96.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.95.0 (25 Ara 17:20 — Pencerede Ra ve Luna atışıyor; dokununca uygulama açılır)";
+export const APP_VERSION = "8.96.0 (25 Ara 17:45 — Penceredeki kedilere yeni hareketler, dokunma için kestirme yolu)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
