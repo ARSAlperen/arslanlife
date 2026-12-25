@@ -1,7 +1,7 @@
 // Bugünün tabağı: yazılan öğünler tek tabakta dilim olur, eksik kalan grup boş dilim olarak görünür.
 // Yalnız çizim ve metin üretir; veriyi beslenme.js verir.
-import { escapeHtml } from "./state.js?v=8.97.2";
-import { katla } from "./mikro.js?v=8.97.2";
+import { escapeHtml } from "./state.js?v=8.98.0";
+import { katla } from "./mikro.js?v=8.98.0";
 
 // Sıra önemli: bir yemeğin rengi ilk uyan satırdan gelir.
 const TUR = [

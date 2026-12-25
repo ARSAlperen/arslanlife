@@ -43,8 +43,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.97.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.97.2";
+} from "./state.js?v=8.98.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.98.0";
 
 let db = null;
 let authUid = "";

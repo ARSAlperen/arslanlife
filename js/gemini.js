@@ -1,7 +1,7 @@
-import { state } from "./state.js?v=8.97.2";
-import { fetchWithTimeout } from "./ui.js?v=8.97.2";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=8.97.2";
-import { KONU_KURALI } from "./suzgec.js?v=8.97.2";
+import { state } from "./state.js?v=8.98.0";
+import { fetchWithTimeout } from "./ui.js?v=8.98.0";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=8.98.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.98.0";
 
 let cachedKey = "";
 let discoveredModels = [];

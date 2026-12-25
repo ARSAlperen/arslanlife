@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.97.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.98.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.97.2 (25 Ara 19:50 — İki dokunuşla JARVIS canlı konuşması açılır, kestirmeyle arka arkaya konuşma)";
+export const APP_VERSION = "8.98.0 (25 Ara 20:19 — JARVIS aynı telefonda kimin konuştuğunu ayırt eder, Hey Siri Jarvis programı açar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
