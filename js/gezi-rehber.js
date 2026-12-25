@@ -1,18 +1,18 @@
 // Gezi rehberi: yalnız yer ve tarihten görülecekleri, yemekleri, barları, ulaşımı ve gün gün planı fotoğraflarıyla hazırlar.
 // Kayıt ortaktır: rooms/{oda}/radar/gezi_{gezi}; telefonda da kopyası durur, internetsiz açılır. Geziye yalnız trip.rehber (son değişiklik) yazılır.
 // Hiçbir yer kontrol edilmeden plana girmez: haritada bulunmayan ayrı listelenir, saati bir sayfada geçmeyen "doğrulanmadı" diye yazılır.
-import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=8.90.1";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.90.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.90.1";
-import { internetteAra } from "./internet.js?v=8.90.1";
-import { sadeYazi, showToast } from "./ui.js?v=8.90.1";
-import { geziSehirleri } from "./gezi-kapak.js?v=8.90.1";
-import { eseBildir } from "./jarvis-beyin.js?v=8.90.1";
-import { oku } from "./eller.js?v=8.90.1";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.90.1";
-import { metre } from "./yer.js?v=8.90.1";
-import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=8.90.1";
-import { planla, ilerlet, dk, haftaGun, gunEkle, yurume } from "./gezi-plan.js?v=8.90.1";
+import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=8.90.2";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.90.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.90.2";
+import { internetteAra } from "./internet.js?v=8.90.2";
+import { sadeYazi, showToast } from "./ui.js?v=8.90.2";
+import { geziSehirleri } from "./gezi-kapak.js?v=8.90.2";
+import { eseBildir } from "./jarvis-beyin.js?v=8.90.2";
+import { oku } from "./eller.js?v=8.90.2";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.90.2";
+import { metre } from "./yer.js?v=8.90.2";
+import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=8.90.2";
+import { planla, ilerlet, dk, haftaGun, gunEkle, yurume } from "./gezi-plan.js?v=8.90.2";
 
 export const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
 const yerel = (id) => `arslanlife_gezi_${id}`, bellek = new Map(), bakildi = new Map();
@@ -142,7 +142,8 @@ SADECE JSON: {"gelis":[{"tip":"ucuz","ad":"","nasil":"","sure":"","fiyat":"","ar
 
 // Yer önce gezi sitesindeki listede, sonra Google'da, en son açık haritada aranır.
 async function dogrula(y, L, s) {
-  const x = L.find(z => z.lat && (benzer(y.orj, z.ad, 0.8) || benzer(z.ad, y.orj, 0.8)) && metre(z, s) < 60000);
+  // Aynı türden ve adı iki yönden de tutan kayıt: "Naschmarkt" pazarı, "Naschmarkt Deli" lokantasıyla karışmaz.
+  const ayni = (z) => sadeYazi(z.ad) === sadeYazi(y.orj), x = [...L.filter(ayni), ...L.filter(z => benzer(y.orj, z.ad, 0.8) && benzer(z.ad, y.orj, 0.8))].find(z => z.lat && z.tur === y.tur && metre(z, s) < 60000);
   if (x) { y.lat = x.lat; y.lng = x.lng; if (!y.site && x.site) y.site = x.site; }
   if (mapsKey() && (y.tur !== "gor" || !x)) {
     const g = await dene(googleBul(y.orj, s));
@@ -151,7 +152,8 @@ async function dogrula(y, L, s) {
   if (!y.lat) {
     let o = null;
     try { o = await osmBul(y.orj, s) || (y.ad !== y.orj ? await osmBul(y.ad, s) : null); } catch { y.bilinmez = 1; } // sunucuya ulaşılamadı: yok sayılmaz
-    if (o) { y.lat = o.lat; y.lng = o.lng; if (o.site) y.site = o.site; if (o.saatHam && !y.saat) { y.saat = kisa(o.saatHam, 110); y.sk = { ad: "OpenStreetMap", url: "https://www.openstreetmap.org" }; } }
+    if (!o && y.tur === "gor") o = await dene(sayfaKonumu(y.orj, s)); // haritada adı farklı yazılmış ünlü yer
+    if (o) { delete y.bilinmez; y.lat = o.lat; y.lng = o.lng; if (o.site) y.site = o.site; if (o.saatHam && !y.saat) { y.saat = kisa(o.saatHam, 110); y.sk = { ad: "OpenStreetMap", url: "https://www.openstreetmap.org" }; } }
   }
 }
 
@@ -200,7 +202,7 @@ export async function rehberHazirla(id) {
     adimYaz(6, "suruyor");
     // Önceki rehberde beğenilen fotoğraf, görüldü ve sevilmedi işaretleri taşınır.
     g.yer.forEach(y => { const z = eski?.yer.find(q => sadeYazi(q.orj) === sadeYazi(y.orj)); if (z) ["foto", "sevmedik", "gordu", "alindi"].forEach(k => { if (z[k]) y[k] = z[k]; }); });
-    const F = [...g.yer.filter(y => !y.foto?.length).map(y => [y, y.orj, g.sehir[y.s].en, y.tur, y.tur === "gor" ? 4 : 2]), ...g.tabak.map(t => [t, t.en || t.ad, g.sehir[t.s].en, "tabak", 2]), ...g.ulasim.flatMap((u, i) => (u?.gelis || []).filter(x => x.ara).map(x => [x, x.ara, "", "gor", 1])), ...g.sehir.map(s => [s, `${s.en} skyline`, "", "semt", 2])];
+    const F = [...g.yer.filter(y => !y.foto?.length).map(y => [y, y.orj, g.sehir[y.s], y.tur, y.tur === "gor" ? 4 : 2]), ...g.tabak.map(t => [t, t.en || t.ad, g.sehir[t.s], "tabak", 2]), ...g.ulasim.flatMap((u, i) => (u?.gelis || []).filter(x => x.ara).map(x => [x, x.ara, g.sehir[i], "arac", 1])), ...g.sehir.map(s => [s, s.en, s, "semt", 2])];
     let i6 = 0;
     await sirayla(F, 4, async ([x, ad, sehir, tur, kac]) => { x.foto = await fotoBul(ad, sehir, tur, kac); adimYaz(6, "suruyor", `${++i6} / ${F.length}`); });
     const fotolu = F.filter(([x]) => x.foto.length).length;
