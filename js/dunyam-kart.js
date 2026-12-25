@@ -1,10 +1,10 @@
 // "Biliyor muydun" destesi: önde soru, arkada cevap. Bilgiler Vikipedi yazılarından çıkarılır, her kartın kaynağı yazılıdır.
 // Deste telefonda durur (arslanlife_dunyam_kart); yalnız sevilen bilgi ortak şehir kaydına (`bilgi`) yazılır.
-import { state, escapeHtml } from "./state.js?v=8.97.0";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.0";
-import { konuMu } from "./suzgec.js?v=8.97.0";
-import { ulkeAdi, bayrak } from "./dunya.js?v=8.97.0";
+import { state, escapeHtml } from "./state.js?v=8.97.1";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.1";
+import { konuMu } from "./suzgec.js?v=8.97.1";
+import { ulkeAdi, bayrak } from "./dunya.js?v=8.97.1";
 
 const DEPO = "arslanlife_dunyam_kart", SINIR = 700;
 // { kart: [{ id, sehir, tur, soru, cevap, konu, url, ok }], konu: { "<şehir>": [bakılmış konular] } }
