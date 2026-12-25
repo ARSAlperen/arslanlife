@@ -173,6 +173,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.93.0 | 25 Ara 2026 | Claude | Yedi yenilik: iki parmakla buzdolabından dünyaya yakınlaşma, Scriptable ile ana ekranda ev penceresi, simgede kalan iş sayısı, evin üstünden geçen gerçek uçak, kar küresi, Fenerbahçe maç akşamı, zaman çizgisinde film, gezi, mekân, müzik ve etkinlik. 8.92.2 bu sürümün içindedir |
 | 8.95.0 | 25 Ara 2026 | Claude | Ana ekran penceresinin yeni görünüşü: Ra sıradaki işi söyler, Luna cevap verir. Pencereye dokununca kurulu uygulama açılır (`webapp://`), pencere kodu yeni görünüşü yayından alır. Kar küresi ve üst çubuktaki 🌍 düğmesi kaldırıldı, iki parmakla yakınlaşma duruyor |
 | 8.96.0 | 25 Ara 2026 | Claude | Ana ekran penceresinde kedilere 28 poz: halter, mama, laptop, kutu, mektup, robot süpürge ve ötekiler; poz ve söz yarım saatte bir ve işe göre değişir. Dokununca açma, Kestirmeler üzerinden isteğe bağlı |
+| 8.98.2 | 26 Ara 2026 | Claude | Akış'ta haber sayacı: üst çubuğun altında `#akisIndexPill` ("3 / 160"), kaydırınca `attachAkisObservers` günceller |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

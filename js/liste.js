@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.98.1";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.98.2";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId, tirnakKod
-} from "./state.js?v=8.98.1";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.98.1";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.98.1";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.98.1";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.98.1";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.98.1";
-import { copeAt } from "./cop.js?v=8.98.1";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.98.1";
-import { logOlay } from "./olaylar.js?v=8.98.1";
-import { callGemini } from "./gemini.js?v=8.98.1";
+} from "./state.js?v=8.98.2";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.98.2";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.98.2";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.98.2";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.98.2";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.98.2";
+import { copeAt } from "./cop.js?v=8.98.2";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.98.2";
+import { logOlay } from "./olaylar.js?v=8.98.2";
+import { callGemini } from "./gemini.js?v=8.98.2";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];

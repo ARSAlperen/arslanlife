@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.98.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.98.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.98.1 (25 Ara 20:46 — JARVIS canlı konuşmasına Temiz ses (cızırtı için))";
+export const APP_VERSION = "8.98.2 (25 Ara 21:14 — Akış'ta haber sayacı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

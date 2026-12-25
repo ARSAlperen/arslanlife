@@ -1,12 +1,12 @@
 // Gizli görev: JARVIS ara sıra ikinizden yalnız birine, öbürü için küçük bir sürpriz fısıldar.
 // jarvis.fisilti [{ id, hafta, ad, ipucu, durum: "acik|bitti|gec", degisti, tepki }] yalnız kişisel kayıttadır:
 // ortak veriye, bildirime, iş günlüğüne ve sohbet bilgisine yazılmaz.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.98.1";
-import { pushPersonalToCloud } from "./firebase.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { haftaBasi } from "./macera.js?v=8.98.1";
-import { gunEkle } from "./brifing.js?v=8.98.1";
-import { kisiler } from "./jarvis-zihin.js?v=8.98.1";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.98.2";
+import { pushPersonalToCloud } from "./firebase.js?v=8.98.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.2";
+import { haftaBasi } from "./macera.js?v=8.98.2";
+import { gunEkle } from "./brifing.js?v=8.98.2";
+import { kisiler } from "./jarvis-zihin.js?v=8.98.2";
 
 let mesgul = false, cizCb = () => {};
 export function fisiltiHook(cb) { cizCb = cb; }

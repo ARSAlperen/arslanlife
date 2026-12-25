@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.98.1";
-import { showToast } from "./ui.js?v=8.98.1";
-import { alisveriseEkle } from "./liste.js?v=8.98.1";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.98.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.2";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.98.2";
+import { showToast } from "./ui.js?v=8.98.2";
+import { alisveriseEkle } from "./liste.js?v=8.98.2";
 
 let bobBusy = false;
 let bobDraftText = "";
