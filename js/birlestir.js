@@ -1,18 +1,18 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
-import { showToast } from "./ui.js?v=8.92.1";
-import { panelEkle } from "./panel.js?v=8.92.1";
-import { ruhKur } from "./yolculuk.js?v=8.92.1";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.92.1";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.92.1";
-import { getPendingTasks } from "./liste.js?v=8.92.1";
-import { getCoupleFilmMatches } from "./film.js?v=8.92.1";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.92.1";
-import { gunEkle, faturaVadesi } from "./brifing.js?v=8.92.1";
-import { simdikiYer } from "./ev-hayat.js?v=8.92.1";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.92.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.2";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.2";
+import { showToast } from "./ui.js?v=8.92.2";
+import { panelEkle } from "./panel.js?v=8.92.2";
+import { ruhKur } from "./yolculuk.js?v=8.92.2";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=8.92.2";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=8.92.2";
+import { getPendingTasks } from "./liste.js?v=8.92.2";
+import { getCoupleFilmMatches } from "./film.js?v=8.92.2";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=8.92.2";
+import { gunEkle, faturaVadesi } from "./brifing.js?v=8.92.2";
+import { simdikiYer } from "./ev-hayat.js?v=8.92.2";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.92.2";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
