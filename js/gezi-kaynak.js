@@ -1,28 +1,50 @@
 // Gezi rehberinin kaynakları: şehrin yeri ve havası, gezi sitesindeki yer listesi, haritada var mı kontrolü, fotoğraflar, Google Haritalar, gün batımı.
 // Dışarıya yalnız yer adları gider; kişinin adı, biletleri ve kayıtları gönderilmez.
 // Google'dan gelen puan, saat, yorum ve fotoğraf saklanmaz (kullanım kuralı); her açılışta canlı istenir, yalnız o an bellekte durur.
-import { state } from "./state.js?v=8.90.1";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=8.90.1";
-import { aramaGorsel } from "./internet.js?v=8.90.1";
-import { metre } from "./yer.js?v=8.90.1";
+import { state } from "./state.js?v=8.90.2";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=8.90.2";
+import { aramaGorsel } from "./internet.js?v=8.90.2";
+import { metre } from "./yer.js?v=8.90.2";
 
-const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status }); return r.json(); };
+const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status, bekle: Math.min(20, Number(r.headers.get("retry-after")) || 0) * 1000 }); return r.json(); };
 const bekle = (ms) => new Promise(r => setTimeout(r, ms));
-const wiki = (kok, p) => json(`https://${kok}/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p })}`);
+// Vikipedi ailesi arka arkaya gelen soruları sınırlar: sırayla sorulur, "çok istek" derse biraz beklenip yeniden denenir.
+let wikiSira = Promise.resolve();
+const wiki = (kok, p) => {
+  const sor = async (kalan) => {
+    try {
+      const j = await json(`https://${kok}/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p })}`);
+      if (j?.error && !j.query) throw Object.assign(new Error(j.error.code), { kod: /busy|limit|lag/.test(j.error.code) ? 429 : 0 });
+      return j;
+    } catch (h) {
+      if (h.kod !== 429 || !kalan) throw h;
+      await bekle(h.bekle || 6000);
+      return sor(kalan - 1);
+    }
+  };
+  const r = wikiSira.then(() => sor(3));
+  wikiSira = r.catch(() => {});
+  return r;
+};
 export const kelimeler = (s) => sadeYazi(s).split(" ").filter(w => w.length > 2 && !["the", "and", "der", "die", "das", "von", "del", "les", "des"].includes(w));
-// İki ad aynı yer mi? Ekler ve sıra farkı önemsenmez.
+// İki ad aynı yer mi? "Saray", "kilise" gibi genel sözler tek başına eşleşme saymaz; ekler ve sıra farkı önemsenmez.
+const GENEL = new Set("schloss palace palazzo palais saray sarayi church kirche basilica basilika cathedral katedrali katedral dom duomo museum museo musee muze muzesi cami camii mosque medresesi manastiri monastery kloster abbey castle kale kalesi tower turm torre kule kulesi bridge kopru koprusu square platz piazza place meydani market markt mercato pazar pazari park garden garten street strasse restaurant restoran gasthaus osteria trattoria ristorante cafe kafe caffe kaffee kahvesi bar pub konagi saint san santa sankt old new great grand national".split(" "));
+const ayirt = (s) => { const l = kelimeler(s), o = l.filter(w => !GENEL.has(w)); return o.length ? o : l; };
 export function benzer(a, b, oran = 0.6) {
-  const x = kelimeler(a), m = ` ${sadeYazi(b)} `;
-  return x.length > 0 && x.filter(w => m.includes(w.slice(0, Math.max(4, w.length - 2)))).length / x.length >= oran;
+  const x = ayirt(a), m = ` ${sadeYazi(b)} `;
+  return x.length > 0 && x.filter(w => m.includes(` ${w.slice(0, Math.max(4, w.length - 2))}`)).length / x.length >= oran;
 }
 
 // ---- şehir ----
+const DIL = { TR: "tr", AT: "de", DE: "de", CH: "de", IT: "it", FR: "fr", BE: "fr", ES: "es", PT: "pt", NL: "nl", CZ: "cs", PL: "pl", HU: "hu", GR: "el", HR: "hr", RO: "ro", BG: "bg", RS: "sr", SE: "sv", NO: "no", DK: "da", FI: "fi", JP: "ja", RU: "ru", UA: "uk", MX: "es", AR: "es", BR: "pt" };
 export async function sehirBul(ad) {
   const ara = (dil) => json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ad)}&count=1&language=${dil}&format=json`).then(j => j?.results?.[0]);
   const tr = await ara("tr");
   if (!tr) return null;
   const en = await json(`https://geocoding-api.open-meteo.com/v1/get?id=${tr.id}&language=en`).catch(() => null);
-  return { ad: tr.name, en: en?.name || tr.name, ulke: tr.country || "", ulkeEn: en?.country || "", kod: tr.country_code || "", lat: tr.latitude, lng: tr.longitude, dilim: tr.timezone || "Europe/Istanbul" };
+  // Fotoğraf ararken şehrin kendi dilindeki adı da gerekir: Wien, Bologna, Praha.
+  const dil = DIL[tr.country_code] || "", kendi = dil && dil !== "tr" ? await json(`https://geocoding-api.open-meteo.com/v1/get?id=${tr.id}&language=${dil}`).catch(() => null) : null;
+  return { ad: tr.name, en: en?.name || tr.name, dil, yerel: kendi?.name || "", ulke: tr.country || "", ulkeEn: en?.country || "", kod: tr.country_code || "", lat: tr.latitude, lng: tr.longitude, dilim: tr.timezone || "Europe/Istanbul" };
 }
 export async function gunHavasi(s, bas, son) {
   const j = await json(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16`), d = j?.daily || {};
@@ -67,6 +89,8 @@ export async function geziSitesi(s) {
 }
 
 // ---- haritada var mı? ----
+const GUN_TR = { Mo: "Pzt", Tu: "Sal", We: "Çar", Th: "Per", Fr: "Cum", Sa: "Cmt", Su: "Paz", PH: "resmî tatil", off: "kapalı", closed: "kapalı", Jan: "Oca", Feb: "Şub", Mar: "Mar", Apr: "Nis", May: "May", Jun: "Haz", Jul: "Tem", Aug: "Ağu", Sep: "Eyl", Oct: "Eki", Nov: "Kas", Dec: "Ara" };
+const saatTr = (s) => String(s || "").replace(/\b[A-Za-z]{2,6}\b/g, w => GUN_TR[w] || w).replace(/,(?=\S)/g, ", ");
 let sonSoru = 0;
 export async function osmBul(ad, s) {
   const d = 0.35, ara = async (q) => {
@@ -76,7 +100,7 @@ export async function osmBul(ad, s) {
     return json(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: "jsonv2", limit: "3", extratags: "1", namedetails: "1", bounded: "1", "accept-language": "tr,en", viewbox: `${s.lng - d},${s.lat + d},${s.lng + d},${s.lat - d}`, q })}`);
   };
   const x = (await ara(ad)).find(y => [y.name, ...Object.values(y.namedetails || {})].some(n => n && (benzer(ad, n, 0.5) || benzer(n, ad, 0.7))));
-  return x ? { lat: Number(x.lat), lng: Number(x.lon), saatHam: x.extratags?.opening_hours || "", site: x.extratags?.website || "" } : null;
+  return x ? { lat: Number(x.lat), lng: Number(x.lon), saatHam: saatTr(x.extratags?.opening_hours), site: x.extratags?.website || "" } : null;
 }
 
 // ---- Google Haritalar ----
@@ -148,32 +172,55 @@ export function gomuluHarita(l) {
 }
 
 // ---- fotoğraf ----
-const RESIM = /^https:\/\/[^\s"'<>]+$/, KOTU = /\b(map|plan|logo|coat of arms|flag|locator|icon|seal|diagram|wappen|karte)\b|\.svg|\.pdf|\.tiff?$/i;
-// Vikipedi ve ortak fotoğraf deposu: ünlü yerler ve yemekler için en doğru kaynak.
-async function depodan(ad, sehir, n) {
-  const j = await wiki("commons.wikimedia.org", { action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "12", gsrsearch: `${ad} ${sehir} filetype:bitmap`, prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: "960" });
-  return (j?.query?.pages || []).sort((a, b) => a.index - b.index).map(p => ({ t: p.title.replace(/^File:/, ""), i: p.imageinfo?.[0] })).filter(({ t, i }) => i?.thumburl && !KOTU.test(t) && benzer(ad, t, 0.6) && i.width >= 700 && i.width / i.height > 0.55)
-    .slice(0, n).map(({ i }) => ({ u: i.thumburl, k: `${soy(i.extmetadata?.Artist?.value).slice(0, 40)}${i.extmetadata?.LicenseShortName?.value ? `, ${i.extmetadata.LicenseShortName.value}` : ""}`.replace(/^, /, ""), s: i.descriptionurl }));
+const RESIM = /^https:\/\/[^\s"'<>]+$/, KOTU = /(?:^|\D)(?:1[5-8]\d\d|19[0-6]\d)(?!\d)|\b(google art project|kitabe|kitabesi|plaque|inscription|sundial|postcard|painting|engraving|floor|organ|orgel|map|plan|logo|coat of arms|flag|locator|icon|seal|diagram|wappen|karte)\b|\.svg|\.pdf|\.tiff?$/i;
+const sadeAdres = (u) => String(u).split("?")[0], dosya = (u) => decodeURIComponent(u.split("/").pop()).replace(/^\d+px-/, ""); // aynı fotoğraf iki kaynaktan gelirse bir kez
+// Vikipedi: adın kendisi ya da yönlendirmesi doğru sayfaya götürür ("Stephansdom" gibi). Yerlerde sayfanın konumu şehrin içinde olmalı.
+const SAYFA = { prop: "pageimages|info|coordinates", inprop: "url", piprop: "thumbnail", pithumbsize: "960", colimit: "20" };
+const sayfaBellek = new Map(); // yer hem kontrol hem fotoğraf için sorulur, internete bir kez gidilir
+function ansiklopediden(ad, s, yer) {
+  const k = `${ad}|${s?.en}|${yer}`;
+  if (!sayfaBellek.has(k)) sayfaBellek.set(k, sayfaBul(ad, s, yer).then(x => { if (!x) sayfaBellek.delete(k); return x; }));
+  return sayfaBellek.get(k);
 }
-async function ansiklopediden(ad, sehir) {
-  const j = await wiki("en.wikipedia.org", { action: "query", generator: "search", gsrlimit: "3", gsrsearch: `${ad} ${sehir}`, prop: "pageimages|info", inprop: "url", piprop: "thumbnail", pithumbsize: "960" });
-  const p = (j?.query?.pages || []).sort((a, b) => a.index - b.index).find(x => x.thumbnail?.source && !KOTU.test(x.thumbnail.source) && (benzer(ad, x.title) || benzer(x.title, ad, 0.8)));
-  return p ? [{ u: p.thumbnail.source, k: "Vikipedi", s: p.fullurl }] : [];
+export const sayfaKonumu = async (ad, s) => (await ansiklopediden(ad, s, true))?.konum || null;
+async function sayfaBul(ad, s, yer) {
+  const uygun = (x) => {
+    if (!x || x.missing || !x.thumbnail?.source || KOTU.test(decodeURIComponent(x.thumbnail.source).replace(/_/g, " "))) return false;
+    if (!yer && /mutfa[ğg]ı|cuisine|küche|cucina|kuchyně|kuchnia|cocina|\blist of\b|listesi/i.test(x.title)) return false; // yemek adı mutfak sayfasına yönlenmiş, resmi o yemeğin değil
+    const k = x.coordinates?.[0];
+    return !yer || (k ? metre({ lat: k.lat, lng: k.lon }, s) < 60000 : false);
+  };
+  const al = (x, dil) => ({ f: [{ u: sadeAdres(x.thumbnail.source), k: "Vikipedi", s: x.fullurl }], ad: x.title, dil, konum: x.coordinates?.[0] ? { lat: x.coordinates[0].lat, lng: x.coordinates[0].lon } : null });
+  for (const dil of new Set(["en", s?.dil].filter(Boolean))) {
+    const t = await wiki(`${dil}.wikipedia.org`, { action: "query", titles: ad, redirects: "1", ...SAYFA }).catch(() => null), x = t?.query?.pages?.[0];
+    if (uygun(x)) return al(x, dil);
+    const a = await wiki(`${dil}.wikipedia.org`, { action: "query", generator: "search", gsrlimit: "4", gsrsearch: `${ad}${yer ? ` ${s.en}` : ""}`, ...SAYFA }).catch(() => null);
+    const y = (a?.query?.pages || []).sort((p, q) => p.index - q.index).find(z => benzer(ad, z.title, 0.8) && uygun(z));
+    if (y) return al(y, dil);
+  }
+  return null;
 }
+const BILGI = { prop: "imageinfo", iiprop: "url|size|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: "960" };
+// Dosya adında yerin adı geçmeyen, küçük ya da şerit gibi olan alınmaz.
+const secFoto = (j, adlar) => (j?.query?.pages || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => ({ t: p.title.replace(/^[^:]+:/, ""), i: p.imageinfo?.[0] })).filter(({ t, i }) => i?.thumburl && !KOTU.test(t) && adlar.some(a => benzer(a, t, 0.8)) && i.width >= 700 && i.width / i.height > 0.55 && i.width / i.height < 2.6)
+  .map(({ i }) => ({ u: sadeAdres(i.thumburl), k: `${soy(i.extmetadata?.Artist?.value).slice(0, 40)}${i.extmetadata?.LicenseShortName?.value ? `, ${i.extmetadata.LicenseShortName.value}` : ""}`.replace(/^, /, ""), s: i.descriptionurl }));
+// Aynı yerin başka açıları: önce yerin kendi Vikipedi sayfasındaki fotoğraflar, yetmezse ortak depoda arama.
+const sayfadan = async (x, ad) => secFoto(await wiki(`${x.dil}.wikipedia.org`, { action: "query", generator: "images", titles: x.ad, gimlimit: "50", ...BILGI }), [ad, x.ad]);
+const depodan = async (ad, s) => secFoto(await wiki("commons.wikimedia.org", { action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "20", gsrsearch: `${ad.replace(/,.*$/, "")}${s ? ` ${s.yerel || s.en}` : ""} filetype:bitmap`, ...BILGI }), [ad]);
 // Webden gelen görselde açıklaması ya da adresi yerin adıyla tutan öne alınır.
 async function webden(ad, sehir, ek, n) {
   const l = (await aramaGorsel(`${ad} ${sehir} ${ek}`)).filter(x => RESIM.test(x.url) && !KOTU.test(x.url.split("/").pop()));
   const puan = (x) => (benzer(ad, x.soz || "", 0.5) ? 2 : 0) + (benzer(ad, decodeURIComponent(x.url.replace(/%(?![0-9a-f]{2})/gi, "")), 0.5) ? 1 : 0);
   return l.map(x => ({ ...x, p: puan(x) })).sort((a, b) => b.p - a.p).filter((x, i) => x.p > 0 || i === 0).slice(0, n).map(x => ({ u: x.url, k: new URL(x.url).hostname.replace(/^www\./, "").slice(0, 40), ...(x.p ? {} : { belki: 1 }) }));
 }
-// tur: gor | ye | ic | tabak | semt
-export async function fotoBul(ad, sehir, tur, n = 3) {
-  const l = [], ekle = async (f) => { if (l.length >= n) return; try { (await f()).forEach(x => { if (l.length < n && RESIM.test(x.u) && !l.some(y => y.u === x.u)) l.push(x); }); } catch (e) { console.warn("Gezi fotoğrafı:", e?.message); } };
-  const s = tur === "tabak" ? "" : sehir;
-  if (tur === "tabak") await ekle(() => ansiklopediden(ad, "dish"));
-  if (tur !== "ye" && tur !== "ic") await ekle(() => depodan(ad, s, n));
-  if (tur === "gor" && !l.length) await ekle(() => ansiklopediden(ad, s));
-  if (!l.length) await ekle(() => webden(ad, sehir, tur === "tabak" ? "food" : tur === "gor" || tur === "semt" ? "" : "restaurant interior", n));
+// s: şehir; tur: gor | ye | ic | tabak | arac | semt
+export async function fotoBul(ad, s, tur, n = 3) {
+  const l = [], sehir = s?.en || "", ekle = async (f) => { if (l.length >= n) return; try { ((await f()) || []).forEach(x => { if (l.length < n && RESIM.test(x.u) && !l.some(y => dosya(y.u) === dosya(x.u))) l.push(x); }); } catch (e) { console.warn("Gezi fotoğrafı:", e?.message); } };
+  let x = null;
+  if (["gor", "tabak", "semt"].includes(tur)) await ekle(async () => (x = await ansiklopediden(ad, s, tur === "gor"))?.f);
+  if (x && tur !== "semt") await ekle(() => sayfadan(x, ad));
+  if (["gor", "tabak", "arac"].includes(tur) && l.length < Math.min(2, n)) await ekle(() => depodan(ad, tur === "gor" ? s : null));
+  if (!l.length) await ekle(() => webden(ad, sehir, { tabak: "food", ye: "restaurant", ic: "bar cafe" }[tur] || "", n));
   return l;
 }
 // Fotoğraflar telefona iner; yurt dışında internet yokken de açılır.
