@@ -1,15 +1,16 @@
-import { eseHaber } from "./notify.js?v=8.96.0";
+import { eseHaber } from "./notify.js?v=8.97.0";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.96.0";
-import { getForecastForDate } from "./hava.js?v=8.96.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.96.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.96.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.96.0";
-import { fileToBase64Resized } from "./ev.js?v=8.96.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.96.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.96.0";
-import { konuMu } from "./suzgec.js?v=8.96.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.96.0";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.97.0";
+import { getForecastForDate } from "./hava.js?v=8.97.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.97.0";
+import { RANDEVU_TUR } from "./randevu.js?v=8.97.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.0";
+import { fileToBase64Resized } from "./ev.js?v=8.97.0";
+import { ozelAc, ozelKapali } from "./security.js?v=8.97.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.97.0";
+import { konuMu } from "./suzgec.js?v=8.97.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.97.0";
+import { kunyeHtml } from "./jarvis-yol.js?v=8.97.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -713,7 +714,7 @@ function etkinlikSatiri(ev, tarihli) {
   return `<div class="mk-satir" data-kayit="etkinlik-${ev.id}">
     <div class="mk-bas" onclick="etkinlikAc(${ev.id})"><span>${catIcon(ev.cat)}</span><div><b>${escapeHtml([tarihli ? kisaGun(ev.date) : "", ev.time, ev.title].filter(Boolean).join(" "))}</b><small>${escapeHtml(alt)}</small></div></div>
     ${acikEtkinlik === ev.id ? `<div class="mk-detay"><p>${escapeHtml([ev.cat, `${kisaGun(ev.date)} ${ev.time || ""}`, ev.venue].filter(Boolean).join(", "))}</p>${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ""}
-      <div class="mk-dugme">${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div></div>` : ""}
+      ${kunyeHtml(ev)}<div class="mk-dugme">${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div></div>` : ""}
   </div>`;
 }
 // Etkinlik, özel gün ve seyahat tek sırada. Yakın iki hafta gün gün, sonrası ay ay başlık alır.

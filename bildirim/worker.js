@@ -10,7 +10,10 @@
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
 //   { is: "pencere", kisi, izin, ad }         pencereyi okur. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
+//   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-tamam|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
+// POST /j/{kişi}/{izin}: telefon kestirmesi. Gövdesi düz yazıdır, cevabı da; "anahtar" istemez, izin yalnız konuşmayı açar.
 import { DurableObject } from "cloudflare:workers";
+import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, birakEkle, birakSil, birakAn, birakCalistir, konus } from "./jarvis.js";
 
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
 const PUSH_YERI = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -62,6 +65,7 @@ export class Kutu extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS telefon (uc TEXT PRIMARY KEY, kisi TEXT, p256dh TEXT, auth TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pencere (ad TEXT PRIMARY KEY, govde TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sira (id TEXT PRIMARY KEY, kime TEXT, an INTEGER, govde TEXT, deneme INTEGER)");
+    tabloKur(this.sql);
   }
   telefonlar(kime) { return (kime === "herkes" ? this.sql.exec("SELECT * FROM telefon") : this.sql.exec("SELECT * FROM telefon WHERE kisi = ?", kime)).toArray(); }
   kaydol(kisi, a) {
@@ -78,8 +82,8 @@ export class Kutu extends DurableObject {
   }
   async sil(l) { l.forEach(id => this.sql.exec("DELETE FROM sira WHERE id = ?", id)); await this.kur(); }
   async kur() {
-    const an = this.sql.exec("SELECT MIN(an) AS an FROM sira").one().an;
-    if (an == null) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Math.max(Date.now(), an * 1000));
+    const l = [this.sql.exec("SELECT MIN(an) AS an FROM sira").one().an * 1000 || null, birakAn(this)].filter(Boolean);
+    if (!l.length) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...l)));
   }
   async yolla(l) {
     const simdi = Date.now() / 1000;
@@ -114,7 +118,30 @@ export class Kutu extends DurableObject {
       const s = await this.gonder(b.kime, b.govde);
       if (!s.alan && s.sonra && b.deneme < 3) this.sql.exec("INSERT OR IGNORE INTO sira VALUES (?, ?, ?, ?, ?)", b.id, b.kime, Math.round(Date.now() / 1000) + 60 * (b.deneme + 1), b.govde, b.deneme + 1);
     }));
+    // Araştırma uzun sürebilir; sıradaki bildirimler onu beklemesin diye alarm önce yeniden kurulur.
     await this.kur();
+    await birakCalistir(this);
+    await this.kur();
+  }
+  // Tek kişiye bildirim; ulaştıysa ya da sıraya girdiyse true.
+  async bildir(kime, baslik, metin, { id = "", an = 0, git = "" } = {}) {
+    const b = duzenle({ kime, baslik, metin, id, an, adres: git ? `?open=${git}` : "" }, Date.now() / 1000);
+    return Boolean(b && (await this.yolla([b]))[0]);
+  }
+  async kapi(g) {
+    if (g.is === "kapi-ac") return { ok: true, izin: kapiAc(this, g.kisi, g) };
+    if (g.is === "kapi-kapat") kapiKapat(this, g.kisi);
+    if (g.is === "kapi-yaz") return { ok: kapiYaz(this, g.kisi, g) };
+    if (g.is === "kapi-al") return { ok: true, ...kapiAl(this, g.kisi) };
+    if (g.is === "kapi-tamam") kapiTamam(this, g.kisi, g.l, g.es);
+    if (g.is === "birak-ekle") { const r = birakEkle(this, g.kisi, g); await this.kur(); return { ok: !r.hata, ...r }; }
+    if (g.is === "birak-sil") birakSil(this, g.kisi, String(g.id));
+    await this.kur();
+    return { ok: true };
+  }
+  async konus(kisi, izin, kip, soz) {
+    const uyar = await ayniMi(izin, this.sql.exec("SELECT izin FROM kapi WHERE kisi = ?", kisi).toArray()[0]?.izin || crypto.randomUUID());
+    return konus(this, kisi, () => uyar, kip, soz);
   }
 }
 
@@ -149,6 +176,18 @@ async function ucaklar(lat, lon) {
   return null;
 }
 
+// Kestirme sözü düz yazı, form ya da JSON olarak yollayabilir; hepsinden yazı alınır.
+async function sozOku(istek) {
+  if (Number(istek.headers.get("content-length")) > 200000) return "";
+  const tur = istek.headers.get("content-type") || "";
+  try {
+    if (/multipart|urlencoded/.test(tur)) return (await Promise.all([...(await istek.formData()).values()].map(x => typeof x === "string" ? x : /^text\//.test(x.type) ? x.text() : ""))).join("\n").trim();
+    const m = (await istek.text()).slice(0, 20000);
+    if (/json/.test(tur)) { const o = JSON.parse(m); return typeof o === "string" ? o : Object.values(o || {}).filter(x => typeof x === "string").join("\n"); }
+    return m;
+  } catch { return ""; }
+}
+
 function duzenle(b, simdi) {
   const baslik = kisalt(b?.baslik, 120), metin = kisalt(b?.metin, 900), an = Math.round(Number(b?.an) || 0);
   if (!(b?.kime === "herkes" || kisiMi(b?.kime)) || !(baslik || metin) || an > simdi + EN_UZAK) return null;
@@ -165,6 +204,11 @@ export default {
     const cevap = (o, status = 200) => Response.json(o, { status, headers: BASLIK });
     if (istek.method === "OPTIONS") return new Response(null, { headers: BASLIK });
     if (istek.method !== "POST") return cevap({ ok: false }, 405);
+    const j = new URL(istek.url).pathname.match(/^\/j\/([a-z]{2,20})\/([\w-]{16,40})(?:\/(bak|araba))?\/?$/);
+    if (j) {
+      const soz = await sozOku(istek);
+      return new Response(await env.KUTU.get(env.KUTU.idFromName("ev")).konus(j[1], j[2], j[3] || "soz", soz), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     const ham = await istek.text();
     if (ham.length > EN_COK_GOVDE) return cevap({ ok: false }, 413);
     let g = null;
@@ -189,6 +233,7 @@ export default {
       const c = await ucaklar(lat, lon);
       return cevap(c ? { ok: true, ...c } : { ok: false, hata: "kaynak" });
     }
+    if (/^(kapi|birak)-[a-z]+$/.test(g.is)) return kisiMi(g.kisi) ? cevap(await kutu.kapi(g)) : cevap({ ok: false }, 400);
     if (g.is === "pencere-izin") return kisiMi(g.kisi) ? cevap({ ok: true, izin: await pencereIzni(env, g.kisi) }) : cevap({ ok: false }, 400);
     if (g.is === "pencere-yaz") {
       if (!kisiMi(g.kisi) || !PENCERE.includes(g.ad) || typeof g.govde !== "string") return cevap({ ok: false, hata: "pencere" }, 400);

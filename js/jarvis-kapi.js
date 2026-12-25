@@ -1,0 +1,229 @@
+// JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
+// Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
+// Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=8.97.0";
+import { panelEkle } from "./panel.js?v=8.97.0";
+import { showToast } from "./ui.js?v=8.97.0";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=8.97.0";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=8.97.0";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=8.97.0";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=8.97.0";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=8.97.0";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=8.97.0";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=8.97.0";
+import { yolOzeti } from "./jarvis-yol.js?v=8.97.0";
+
+const DEPO = "arslanlife_kapi";
+const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
+const yaz = (y) => { try { localStorage.setItem(DEPO, JSON.stringify({ ...oku(), ...y })); } catch {} };
+const ben = () => state.config?.profile || "alperen";
+export const kapiAcik = () => Boolean(oku().izin) && sunucuVar();
+
+// Sesle istenebilen işler. Ekran açanlar ve sonucu ekranda görünenler kapıda yoktur.
+const KAPI_IS = ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "defter_yaz", "tekrarlayan_is", "randevu_ekle", "randevu_sonuc", "etkinlik_ekle", "etkinlik_tasi", "etkinlik_sil", "toplu_tasi", "ozel_gun_ekle", "valiz_ekle", "kisi_not",
+  "yemek_ekle", "yemek_sil", "su_ekle", "tarif_kaydet", "spor_kaydet", "uyku_kaydet", "film_ekle", "kitap_ekle", "mekan_ekle", "bitki_sulandi", "harcama_ekle", "fatura_odendi", "esine_yaz", "esine_sor", "cihaz", "hatirlat", "hatirla", "unut", "dil_ekle", "is_birak", "haber_bekle", "yapamadim"];
+
+// ---- kayıtların özeti kapıya ----
+async function ozet() {
+  const j = ensureJarvisState(), bilgi = await jarvisBilgi("", { disari: true }), yol = yolOzeti();
+  return [bilgi, yol ? `YOLA ÇIKMA VAKTİ: ${yol}` : "", j.portre ? `KİŞİNİN PORTRESİ: ${j.portre}` : "", j.notlar.length ? `HAKKINDA BİLDİKLERİN: ${j.notlar.map(n => n.metin).join("; ")}` : ""].filter(Boolean).join("\n").replace(/^ŞU AN:.*\nGELECEK GÜNLER:.*\n/, "");
+}
+function ayar() {
+  const yetki = (y) => Object.keys(ALAN).filter(k => yetkiOku(k) === y).flatMap(k => ALAN[k].isler).filter(i => KAPI_IS.includes(i));
+  return {
+    ad: jarvisAd(), kisi: profileDisplayName(), huy: huyMetni(12), kural: KONU_KURALI, modeller: geminiModeller(), isler: KAPI_IS, sor: [...yetki("sor"), ...KAPI_IS.filter(i => ISLER[i].sorarak)], karisma: yetki("karisma"),
+    es: state.partnerPush ? partnerProfileId() : "", esSessiz: state.partnerSessiz || null, tercih: ensureJarvisState().notlar.slice(0, 20).map(n => n.metin).join("; ")
+  };
+}
+let sonBilgi = "", gidiyor = false;
+export async function ozetYolla(kapanirken = false) {
+  if (!kapiAcik() || gidiyor) return;
+  // Telefon kapanırken yeni özet hazırlamaya vakit yoktur: son hazırlanan gider.
+  gidiyor = true;
+  try {
+    if (!kapanirken || !sonBilgi) sonBilgi = await ozet();
+    const tarif = KAPI_IS.map(isTarifi).join("\n"), a = JSON.stringify(ayar()), d = oku(), iz = `${a.length}|${tarif.length}|${a.slice(0, 300)}`;
+    if (d.bilgi === sonBilgi.length + sonBilgi.slice(-400) && d.iz === iz && Date.now() - (d.gitti || 0) < 3600000) return;
+    const r = await sunucu({ is: "kapi-yaz", kisi: ben(), bilgi: sonBilgi, ...(d.iz === iz || kapanirken ? {} : { tarif, ayar: JSON.parse(a) }) }, kapanirken);
+    if (r?.ok) yaz({ bilgi: sonBilgi.length + sonBilgi.slice(-400), ...(kapanirken ? {} : { iz }), gitti: Date.now() });
+  } catch (e) { console.warn("JARVIS kapısı:", e?.message || e); } finally { gidiyor = false; }
+}
+
+// ---- kapıda biriken işler ----
+const GUNLU = ["su_ekle", "yemek_ekle", "harcama_ekle", "spor_kaydet", "uyku_kaydet"];
+const trGun = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
+// Dün akşam söylenen su bugüne değil dünün kaydına yazılır; vakti geçmiş hatırlatma kapıdan zaten gitmiştir.
+export function isHazirla(i, ts, simdi = Date.now()) {
+  const gun = trGun(ts);
+  if (i.is === "hatirlat" && !i.tekrar && i.saat && Date.parse(`${i.tarih || gun}T${String(i.saat).padStart(5, "0")}:00+03:00`) <= simdi) return null;
+  return GUNLU.includes(i.is) && !i.tarih && gun !== trGun(simdi) ? { ...i, tarih: gun } : i;
+}
+let son = { birak: [], kota: {} }, aliyor = false;
+export const birakListe = () => son.birak;
+export const kapiKota = () => son.kota;
+export async function kapiAl() {
+  if (!kapiAcik() || aliyor || jarvisMesgul()) return;
+  aliyor = true;
+  try {
+    const r = await sunucu({ is: "kapi-al", kisi: ben() });
+    if (!r?.ok) return;
+    if (!r.acik) { yaz({ izin: "" }); return; }
+    son = { birak: r.birak || [], kota: r.kota || {} };
+    const j = ensureJarvisState(), biten = new Set(j.kapiBiten || []), es = (r.es || []).filter(x => !biten.has(`es${x.id}`));
+    for (const x of es) { alisveriseEkle(x.isler.flatMap(i => (Array.isArray(i.urunler) ? i.urunler : [i.urunler])).map(u => ({ text: String(u?.ad || u || "").trim().slice(0, 80) })).filter(u => u.text)); biten.add(`es${x.id}`); }
+    for (const x of r.l || []) {
+      if (biten.has(x.id)) continue;
+      // Önce işaretlenir: iş sürerken uygulama kapanırsa aynı kayıt iki kez eklenmesin.
+      biten.add(x.id);
+      j.kapiBiten = [...biten].slice(-80);
+      kaydet();
+      await jarvisKapidan({ ...x, isler: (x.isler || []).map(i => isHazirla(i, x.ts)).filter(Boolean) });
+    }
+    if (es.length) { j.kapiBiten = [...biten].slice(-80); kaydet(); }
+    if (r.l?.length || es.length) await sunucu({ is: "kapi-tamam", kisi: ben(), l: (r.l || []).map(x => x.id), es: es.map(x => x.id) });
+    if (r.l?.length) { sonBilgi = ""; ozetYolla(); }
+    if (document.getElementById("jarvisIsPanel")) window.kkPanel("jarvisis");
+  } catch (e) { console.warn("JARVIS kapısı:", e?.message || e); } finally { aliyor = false; }
+}
+export function kapiKur() {
+  setTimeout(() => kapiAl().then(() => ozetYolla()), 6000);
+  setInterval(() => { if (!document.hidden) kapiAl().then(() => ozetYolla()); }, 4 * 60000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) ozetYolla(true); else setTimeout(kapiAl, 800); });
+}
+
+// ---- iş bırak, söz tut ----
+export async function birakYolla(v) {
+  if (!kapiAcik()) throw new Error("Sen yokken çalışabilmem için kapımı açman gerekiyor: JARVIS ekranında Telefonda JARVIS, sonra Aç");
+  const r = await sunucu({ is: "birak-ekle", kisi: ben(), ...v });
+  if (!r?.ok) throw new Error(r?.hata || "Sunucuya ulaşamadım. İnternetini kontrol edip yeniden söyle");
+  setTimeout(kapiAl, 25000);
+  return r.id;
+}
+export async function birakVazgec(id) {
+  son.birak = son.birak.filter(b => b.id !== id);
+  window.kkPanel("jarvisis");
+  await sunucu({ is: "birak-sil", kisi: ben(), id });
+}
+const EMIN_AD = { yüksek: "Eminim", orta: "Oldukça eminim", düşük: "Pek emin değilim" };
+const gunYaz = (ms) => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+export const eminHtml = (s) => `<div class="jk-emin ${s.emin === "düşük" ? "az" : s.emin === "yüksek" ? "cok" : ""}"><b>${EMIN_AD[s.emin] || EMIN_AD.orta}</b>${s.eminDegil ? `<span>${escapeHtml(s.eminDegil)}</span>` : ""}</div>`;
+const kaynakHtml = (l) => (l || []).filter(k => /^https:\/\//.test(k.url)).map(k => `<a href="${escapeHtml(k.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(k.ad)}${k.gun ? `, ${gunYaz(Date.parse(`${k.gun}T12:00:00`))}` : ", tarihi yazmıyor"}</a>`).join("");
+function sonucHtml(b) {
+  const s = b.sonuc;
+  return `<details class="jk-sonuc" ${Date.now() - s.an < 86400000 ? "open" : ""}><summary><b>${b.tur === "nobet" ? "🔔" : "📄"} ${escapeHtml(b.metin)}</b><small>${gunYaz(s.an)}</small></summary><p>${escapeHtml(s.ozet)}</p>
+    ${(s.maddeler || []).map(m => `<div class="jk-madde"><b>${escapeHtml(m.ad)}</b><span>${escapeHtml(m.neden)}</span>${m.kaynak ? `<div class="jv-kaynak">${kaynakHtml([m.kaynak])}</div>` : ""}</div>`).join("")}
+    ${eminHtml(s)}${s.sonraki ? `<p><b>Sıradaki adım:</b> ${escapeHtml(s.sonraki)}</p>` : ""}${s.maddeler?.length ? "" : `<div class="jv-kaynak">${kaynakHtml(s.kaynak)}</div>`}
+    <button class="kk-d" onclick="birakVazgec('${b.id}')">Sil</button></details>`;
+}
+panelEkle("jarvisis", () => {
+  const l = son.birak, suren = l.filter(b => b.durum === "suruyor"), biten = l.filter(b => b.sonuc), olmayan = l.filter(b => ["olmadi", "birakti"].includes(b.durum));
+  return { ad: `🛰️ ${escapeHtml(jarvisAd())} çalışıyor`, ic: `<div id="jarvisIsPanel">${kapiAcik() ? "" : `<p class="eh-soz">Sen yokken çalışabilmem için önce kapımı aç.</p><button class="kk-d dolu tam" onclick="kkPanel('jarviskapi')">Telefonda JARVIS'i aç</button>`}
+    ${suren.map(b => `<div class="kk-is"><div><b>${b.tur === "nobet" ? "🔔" : "🔎"} ${escapeHtml(b.metin)}</b><small>${b.tur === "nobet" ? `Günde bir bakıyorum, ${gunYaz(b.bitis)} günü bırakırım` : "Araştırıyorum, bitince haber veririm"}</small></div><button class="kk-d" onclick="birakVazgec('${b.id}')">Bırak</button></div>`).join("")}
+    ${biten.map(sonucHtml).join("")}${olmayan.map(b => `<div class="kk-is"><div><b>${escapeHtml(b.metin)}</b><small>${b.durum === "birakti" ? "Süresi doldu, olmadı" : "Bitiremedim"}</small></div><button class="kk-d" onclick="birakVazgec('${b.id}')">Sil</button></div>`).join("")}
+    ${kapiAcik() && !l.length ? `<p class="eh-soz">Bana bir iş bırak, telefonu kapat. Bitince haber veririm.</p>` : ""}
+    ${kapiAcik() ? `<div class="kk-alt">Yeni iş</div><textarea id="birakMetin" rows="2" maxlength="300" placeholder="Kedi kabul eden üç otel bul"></textarea><div class="chip-wrap"><button class="kk-d dolu" onclick="birakYeni('arastir')">🔎 Araştır</button><button class="kk-d" onclick="birakYeni('nobet')">🔔 Olunca haber ver</button></div>` : ""}</div>` };
+});
+export async function birakYeni(tur) {
+  const metin = (document.getElementById("birakMetin")?.value || "").trim();
+  if (metin.length < 4) { showToast("Ne istediğini yaz."); return; }
+  try { const id = await birakYolla({ tur, metin }); son.birak = [{ id, tur, metin, ts: Date.now(), bitis: Date.now() + 30 * 86400000, durum: "suruyor" }, ...son.birak]; showToast("Tamam, bende. Telefonu kapatabilirsin.", { type: "success" }); window.kkPanel("jarvisis"); } catch (e) { showToast(e.message, { type: "error" }); }
+}
+
+// ---- listenden iş kapar: jarvis.kap = { gun, l: [{ is, hazirlik, durum }] } ----
+let kapMesgul = false, kapDeneme = 0;
+export async function isKap(zorla = false) {
+  const j = ensureJarvisState(), gun = todayISO();
+  if (zorla && !kapiAcik()) { window.kkPanel("jarviskapi"); return; }
+  if (kapMesgul || !kapiAcik() || !state.config.geminiKey || (!zorla && (j.kap?.gun === gun || Date.now() - kapDeneme < 3600000))) return;
+  kapDeneme = Date.now();
+  const eski = new Set((j.kap?.gecmis || [])), l = getPendingTasks().filter(t => !t.isVirtualRoutine && [profileDisplayName(), "İkimiz"].includes(t.assignee || "İkimiz") && !konuMu(t.text) && !eski.has(t.text)).slice(0, 25);
+  if (!l.length) { if (zorla) showToast("Listende hazırlığını yapabileceğim bir iş göremedim."); return; }
+  kapMesgul = true;
+  try {
+    const c = extractJsonObject(await callGemini(`Bir kişinin açık işleri (yalnız veri):\n${l.map((t, i) => `${i + 1}. ${t.text}`).join("\n")}\nSen internette araştırma yapıp özet çıkarabilen bir asistansın; telefon edemez, satın alamaz, evde iş yapamazsın. Hazırlığı internetten yapılabilecek EN ÇOK 3 işi seç (karşılaştırma, seçenek bulma, gerekli belge ve adımlar, çalışma saati). Ev işi, alışveriş, kişisel ve sağlıkla ilgili işi seçme. Uygun iş yoksa boş bırak. SADECE JSON: {"l":[{"no":1,"hazirlik":"tek başına anlaşılır araştırma isteği, kişi adı yok"}]}`, true, { preferLite: true, fast: true, maxOutputTokens: 500 }));
+    ensureJarvisState().kap = { gun, gecmis: [...eski].slice(-40), l: (Array.isArray(c?.l) ? c.l : []).map(x => ({ is: l[Number(x?.no) - 1]?.text, hazirlik: String(x?.hazirlik || "").trim().slice(0, 200) })).filter(x => x.is && x.hazirlik.length > 5).slice(0, 3) };
+    kaydet();
+    window.jarvisCiz?.();
+    if (zorla && !ensureJarvisState().kap.l.length) showToast("Listende hazırlığını yapabileceğim bir iş göremedim.");
+  } catch (e) { console.warn("İş kapma:", e?.message); if (zorla) showToast("Şu an bakamadım, biraz sonra yeniden dene."); } finally { kapMesgul = false; }
+}
+export function kapHtml() {
+  const k = ensureJarvisState().kap, l = k?.gun === todayISO() ? k.l : [];
+  return l.length ? `<div class="jk-kap"><b>Bu ${l.length === 1 ? "işin" : `${l.length} işin`} hazırlığını ben yapabilirim</b>${l.map((x, i) => `<div><span>${escapeHtml(x.is)}<small>${escapeHtml(x.hazirlik)}</small></span><button class="btn btn-xs btn-cyan" onclick="kapBasla(${i})">Başla</button></div>`).join("")}<button class="btn btn-xs btn-ghost" onclick="kapBasla(-1)">Gerek yok</button></div>` : "";
+}
+export async function kapBasla(i) {
+  const k = ensureJarvisState().kap, x = k?.l[i];
+  if (!k) return;
+  if (x) try { await birakYolla({ tur: "arastir", metin: x.hazirlik }); showToast("Başladım, bitince haber veririm.", { type: "success" }); } catch (e) { showToast(e.message, { type: "error" }); return; }
+  k.gecmis = [...(k.gecmis || []), ...(x ? [x.is] : k.l.map(y => y.is))].slice(-40);
+  k.l = x ? k.l.filter(y => y !== x) : [];
+  kaydet();
+  window.jarvisCiz?.();
+}
+
+// ---- kurulum ----
+const adres = (ek = "") => { let u = ""; try { u = JSON.parse(localStorage.getItem("arslanlife_bildirim")).url; } catch {} return `${u}j/${ben()}/${oku().izin}${ek}`; };
+let acan = false;
+export async function kapiAc(yeni = false) {
+  if (acan) return;
+  if (yeni && !confirm("Eski adres çalışmaz olur, kestirmelerdeki adresi yenisiyle değiştirmen gerekir. Yenileyeyim mi?")) return;
+  acan = true;
+  window.kkPanel("jarviskapi");
+  const r = await sunucu({ is: "kapi-ac", kisi: ben(), yeni, gemini: (state.config.geminiKey || "").trim(), tavily: (state.config.tavilyKey || "").trim() });
+  acan = false;
+  if (r?.izin) { yaz({ izin: r.izin, iz: "", bilgi: "" }); await ozetYolla(); } else showToast("Sunucu yanıt vermedi. Biraz sonra yeniden dene.", { type: "error" });
+  window.kkPanel("jarviskapi");
+}
+export async function kapiKapat() {
+  if (!confirm("Kestirmeler çalışmaz olur, bıraktığın işler ve sunucudaki özet silinir. Kapatayım mı?")) return;
+  const r = await sunucu({ is: "kapi-kapat", kisi: ben() });
+  if (!r?.ok) { showToast("Sunucuya ulaşamadım, kapatılamadı.", { type: "error" }); return; }
+  yaz({ izin: "", iz: "", bilgi: "" });
+  son = { birak: [], kota: {} };
+  window.kkPanel("jarviskapi");
+}
+export async function kapiKopyala(ek = "") {
+  try { await navigator.clipboard.writeText(adres(ek)); showToast("📋 Adres kopyalandı", { type: "success" }); } catch { showToast("Kopyalanamadı, yeniden dokun."); }
+}
+export async function kapiDene() {
+  showToast("Deniyorum…");
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+  try { const r = await fetch(adres(), { method: "POST", body: "Bugün sırada ne var?", signal: c.signal }); showToast((await r.text()).slice(0, 300) || "Boş cevap geldi.", { duration: 9000 }); } catch { showToast("Kapıya ulaşamadım. İnternetini kontrol et.", { type: "error" }); } finally { clearTimeout(t); }
+}
+const kopya = (ek, ad) => `<button class="kk-d dolu" onclick="kapiKopyala('${ek}')">📋 ${ad}</button>`;
+panelEkle("jarviskapi", () => {
+  const eylem = ben() === "zeynep";
+  if (!sunucuVar()) return { ad: "📱 Telefonda JARVIS", ic: `<p class="eh-soz">Önce Ayarlar, Bildirim bölümünden bu telefonun bildirimini aç. JARVIS aynı sunucuyu kullanıyor.</p>` };
+  if (!oku().izin) return { ad: "📱 Telefonda JARVIS", ic: `<p class="eh-soz">Uygulamayı açmadan konuş, ekrandaki mesajı göster, gerisini o yapsın.</p>
+    <div class="jk-hareket"><div><b>2 dokunuş</b><span>Söyle, sesle cevap alsın</span></div><div><b>3 dokunuş</b><span>Ekranı göster, ajandana yazsın</span></div></div>
+    <p class="eh-soz">Açınca planlarının ve listelerinin özeti ile Gemini ve arama anahtarın kendi Cloudflare hesabındaki sunucuna yazılır. Sürprizler, hediyeler, defterin, özel görevlerin ve paran gitmez. İstediğin an kapatırsın, hepsi silinir.</p>
+    <button class="kk-d dolu tam" ${acan || !state.config.geminiKey ? "disabled" : ""} onclick="kapiAc()">${acan ? "Açılıyor…" : state.config.geminiKey ? "Aç" : "Önce Ayarlar'a Gemini anahtarı ekle"}</button>` };
+  return { ad: "📱 Telefonda JARVIS", ic: `<div class="chip-wrap"><button class="kk-d" onclick="kapiDene()">▶️ Dene</button><button class="kk-d" onclick="kkPanel('jarvisis')">🛰️ Bıraktığım işler</button></div>
+    <details class="jk-adim" open><summary><b>1. Söyle</b> ${eylem ? "Eylem düğmesi" : "arkasına 2 dokunuş"}</summary><ol>
+      <li>${kopya("", "Konuşma adresini kopyala")}</li>
+      <li>Kestirmeler uygulamasında <b>+</b> de, adını <b>Jarvis</b> koy.</li>
+      <li><b>Metni Dikte Et</b> eylemini ekle, dilini Türkçe seç.</li>
+      <li><b>URL İçeriğini Al</b> ekle, adresi yapıştır. Oku dokunup aç: Yöntem <b>POST</b>, İstek Gövdesi <b>Dosya</b>, Dosya alanına <b>Dikte Edilen Metin</b>.</li>
+      <li><b>Metni Seslendir</b> ekle, içi <b>URL İçeriği</b> olsun.</li>
+      <li>${eylem ? "Ayarlar, <b>Eylem Düğmesi</b>, Kestirme, <b>Jarvis</b>." : "Ayarlar, Erişilebilirlik, Dokunma, <b>Arkaya Dokunma</b>, Çift Dokunma, <b>Jarvis</b>."}</li></ol>
+      <small>Kulaklıkta ve arabada “Hey Siri, Jarvis” aynı kestirmeyi çalıştırır.</small></details>
+    <details class="jk-adim"><summary><b>2. Göster</b> SMS, mail, WhatsApp, afiş: arkasına 3 dokunuş</summary><ol>
+      <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
+      <li>Yeni kestirme, adı <b>Jarvis bak</b>.</li>
+      <li><b>Ekran Görüntüsü Al</b> ekle.</li>
+      <li><b>Görüntüden Metin Çıkar</b> ekle, içi <b>Ekran Görüntüsü</b> olsun.</li>
+      <li><b>URL İçeriğini Al</b> ekle, adresi yapıştır. Yöntem <b>POST</b>, İstek Gövdesi <b>Dosya</b>, Dosya alanına <b>Görüntüden Metin</b>.</li>
+      <li>Ayarlar, Erişilebilirlik, Dokunma, Arkaya Dokunma, <b>Üçlü Dokunma</b>, <b>Jarvis bak</b>.</li></ol>
+      <small>Yazıyı telefonun kendisi okur, resim telefondan çıkmaz. Ajanda, görev, liste ve hatırlatma hemen yazılır; para ve ötekiler onayını bekler. Doğrulama kodu görürse yapay zekâya göndermez, saklamaz.</small></details>
+    <details class="jk-adim"><summary><b>3. Paylaş menüsü</b> uzun yazı ve bağlantı için</summary><ol>
+      <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
+      <li>Yeni kestirme, adı <b>Jarvis'e ver</b>. Ayrıntılarında (ⓘ) <b>Paylaşma Sayfasında Göster</b>'i aç.</li>
+      <li><b>Metin</b> eylemi ekle, içine <b>Kestirme Girişi</b>'ni koy.</li>
+      <li><b>URL İçeriğini Al</b> ekle, adresi yapıştır. POST, Dosya, içi <b>Metin</b>.</li></ol></details>
+    <details class="jk-adim"><summary><b>4. Araba</b> CarPlay'e bağlanınca</summary><ol>
+      <li>${kopya("/araba", "Araba adresini kopyala")}</li>
+      <li>Kestirmeler, <b>Otomasyon</b>, <b>+</b>, <b>CarPlay</b>, Bağlandığında, <b>Hemen Çalıştır</b>.</li>
+      <li><b>URL İçeriğini Al</b> (adres, POST), sonra <b>Metni Seslendir</b>.</li></ol></details>
+    <div class="chip-wrap"><button class="kk-d" onclick="kapiAc(true)">Adresi yenile</button><button class="kk-d" onclick="kapiKapat()">Kapat ve sil</button></div>` };
+});

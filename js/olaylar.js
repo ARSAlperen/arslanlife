@@ -2,10 +2,10 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.96.0";
-import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=8.96.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.96.0";
-import { konuMu } from "./suzgec.js?v=8.96.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.97.0";
+import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=8.97.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.97.0";
+import { konuMu } from "./suzgec.js?v=8.97.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {

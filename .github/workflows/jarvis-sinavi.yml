@@ -1,0 +1,35 @@
+name: JARVIS sınavı
+
+# JARVIS'in anladığı işler ya da kuralları değişince elli örnek cümleyi gerçek modele sorar.
+on:
+  pull_request:
+    paths:
+      - "js/jarvis-is.js"
+      - "js/jarvis.js"
+      - "tools/jarvis_sinavi.mjs"
+      - ".github/workflows/jarvis-sinavi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Art arda gelen değişikliklerde yalnız sonuncusu sınanır, günlük hak boşa gitmez.
+concurrency:
+  group: jarvis-sinavi
+  cancel-in-progress: true
+
+jobs:
+  sinav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Elli cümle
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node --import ./tools/bolum_testi/reg.mjs tools/jarvis_sinavi.mjs

@@ -159,7 +159,7 @@ export function siradakiler(simdiMs, bugun, ayar = {}, saat = 40) {
 }
 
 // ---- uyarılar: günde en çok 3, önemli olan önce. Bildirimler önceden sıraya konur, gerek kalmayınca sıradan çıkar.
-export const UYARI_TUR = { etkinlik: "📅 Etkinlik yaklaşınca", odeme: "💡 Ödeme günü", hafta: "🗓️ Pazar: haftalık plan", spor: "🏋️ Haftalık salon", buz: "🧊 Sabah buz ve kar", yagmur: "🌧️ Dönüş yolunda yağmur", protein: "🍗 Protein geride", su: "💧 Su geride" };
+export const UYARI_TUR = { etkinlik: "📅 Etkinlik yaklaşınca", odeme: "💡 Ödeme günü", hafta: "🗓️ Pazar: haftalık plan", spor: "🏋️ Haftalık salon", buz: "🧊 Sabah buz ve kar", yagmur: "🌧️ Dönüş yolunda yağmur", protein: "🍗 Protein geride", su: "💧 Su geride", yol: "🚗 Yola çıkma vakti" };
 const GUNLUK_UYARI = 3;
 const dakika = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const saatYaz = (d) => `${iki(Math.floor(d / 60))}:${iki(d % 60)}`;
