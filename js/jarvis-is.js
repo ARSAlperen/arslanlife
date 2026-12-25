@@ -641,6 +641,12 @@ export const ISLER = {
     if (!l?.length) hata("Bununla şarkıyı çıkaramadım, bir ayrıntı daha söyle");
     return { metin: `🎶 Üç adayım: ${l.map(x => `${x.title}, ${x.artist}`).join("; ")}. Ekranda dinleyebilirsin`.replace("Üç adayım", l.length === 3 ? "Üç adayım" : "Adayım") };
   } },
+  haber_bekle: { tarif: `{"is":"haber_bekle","soz":"yeni F1 takvimi açıklanınca"}  ("... olunca / açıklanınca bana haber ver": haberlerde gerçekleşince bir kez bildirim gider; saatli hatırlatma için kullanma)`, async yap(a) {
+    const s = yazi(a.soz, 160);
+    if (s.length < 6) hata("Ne olunca haber vereceğimi anlayamadım");
+    if (!await window.akisIstekEkle(s)) hata("İsteği ekleyemedim");
+    return { metin: `🔔 Aklımda: ${s}. Olunca haber veririm` };
+  } },
   haber_sustur: { tarif: `{"is":"haber_sustur","konu":"Formula 1","geri":false}  ("şu konudan bıktım": Akış'ta o konu bir hafta susar, sonra kendi geri gelir; geri true ise hemen açar)`, yap(a) {
     const s = sade(a.konu), ad = KONULAR.find(k => sade(k) === s) || KONULAR.find(k => sade(k).includes(s) || s.includes(sade(k))) || yazi(a.konu, 40);
     if (s.length < 2) hata("Hangi konuyu susturacağımı anlayamadım");

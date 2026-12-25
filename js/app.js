@@ -115,7 +115,7 @@ import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.j
 import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.92.0";
 import { brifingBasla } from "./brifing-kur.js?v=8.92.0";
 import {
-  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek
+  renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisIstekEkle, akisIstekSil, akisSonra, akisFoto, akisGeceAc, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek
 } from "./akis.js?v=8.92.0";
 import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum } from "./akis-dergi.js?v=8.92.0";
 import { akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap } from "./akis-ek.js?v=8.92.0";
@@ -180,7 +180,7 @@ import {
 } from "./enabiz.js?v=8.92.0";
 
 
-const APP_VERSION = "8.92.0 (25 Ara 16:40 — Veri bölme 3. aşama)"
+const APP_VERSION = "8.92.0 (25 Ara 16:45 — Veri bölme 3. aşama)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
@@ -511,6 +511,7 @@ function handleShortcutDeepLink() {
     if (openTarget === "panel" && ["gizem", "oyunlar", "yarimkare", "buzdolabi", "pazarlik", "miknatis", "tombala", "evposta", "asci", "sepet", "dublaj", "atisma", "kapiresim", "kedikosesi", "defter", "cuzdan", "bitkisesi", "lunavet", "aletkutusu", "ustapazarlik", "miril", "muze", "disari"].includes(params.get("ad"))) { goHome(); kkPanel(params.get("ad")); return; }
     const kayit = params.get("kayit") || "";
     if (openTarget === "akis" && /^kart-[\w-]+$/.test(kayit)) { openApp("akis"); akisKartiAc(kayit.slice(5)); return; }
+    if (openTarget === "akis" && tab === "istek") { openApp("akis"); akisPano("istek"); return; }
     if (UYARI_SEKME[openTarget] && openTarget !== "film" && (tab || kayit)) {
       aramadanGit([openTarget, tab, /^[a-z]+-[\w-]+$/.test(kayit) ? kayit : "", /^\d{4}-\d\d-\d\d$/.test(gun) ? { tarih: gun } : {}], 60);
       return;
@@ -1616,7 +1617,7 @@ Object.assign(window, {
   grEski, grAn, grOzet, grAc, grGit, grGeri, grYer, grFoto, grAyar, grNasil, grGun, grMuze, grKendi, grDinle, grDegis, grSil, grYenile, grHazirla, grBitti, grSaat, grEkle, grGunKur, grSehir, grSevme, grBilet,
   kkPanelAdi, muzeAc, muzeSec, muzeListe, muzeHazirla, muzeSure, muzeEser, muzeGordu, muzeDinle, muzeFoto, muzeSor, muzeOner, muzeOneriSec, muzeYenile,
   mirilAc, mirilBul, mirilCal, mirilSira, mirilSus, mirilBuldum, mirilKaydet, mirilListe, agacAc, agacTazele, agacSec, agacEkleAc, agacKisiEkle, agacKisiSil, agacSayfa, kahramanSec, kahramanKapat, kahramanSor, kahramanSes,
-  akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek, akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum,
+  akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisIstekEkle, akisIstekSil, akisSonra, akisFoto, akisGeceAc, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek, akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum,
   toggleDynamicTheme,
   dunyamKim, dunyamUlke, dunyamSehir, dunyamSehirSil, dunyamIsaret, dunyamEkle, dunyamDoldur, dunyamAra, dunyamHazir, dunyamSehirAra, dunyamSec, dunyamListe, dunyamListeden, dunyamYakin, dunyamGittik, dunyamAc, dunyamRota, dunyamRotaAyar, dunyamRotaBul, dunyamOy, dunyamGeziyeCevir, geziTaslagi, kartCevir, kartGit, kartSev, kartYenile, kartBastan,
   hepsiGit, kardeseGit, ayarKapi, ayarKaydet, profilSec, bildirimAc,

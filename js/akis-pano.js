@@ -29,3 +29,12 @@ export function kapiCiz() {
     <div class="ak-cipler"><button onclick="akisKopyala('webapp://${ADRES}&dk=5')">Adresi kopyala</button></div>
     <p class="ai-aciklama">Bazı iOS sürümleri bu adresi açmıyor. "Adres geçersiz" derse <b>URL Aç</b> yerine <b>Ana Ekrana Git</b> koy: Instagram kapanır, ArslanLife simgesine sen dokunursun. Bu kurulum gerçek telefonda henüz denenmedi.</p>`);
 }
+
+// "Bana haber ver": kişinin kendi cümlesiyle yazdığı, gerçekleşince bildirilecek istekler.
+export function istekCiz(l, mesgul) {
+  const acik = l.filter(x => !x.bitti), biten = l.filter(x => x.bitti).slice(0, 10), gun = (t) => new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  return sayfa(`<h3>Bana haber ver</h3><p class="ai-aciklama">Neyi beklediğini kendi sözünle yaz. Her haber taramasında bakarım, olunca bir kez bildiririm.</p>
+    <form class="ai-ekle" onsubmit="event.preventDefault();akisIstekEkle()"><input id="akIstekYeni" maxlength="160" placeholder="Yeni F1 takvimi açıklanınca söyle" aria-label="Neyi bekliyorsun?" /><button${mesgul ? " disabled" : ""}>${mesgul ? "Ekleniyor" : "Ekle"}</button></form>
+    ${acik.length ? `<h4>Beklediklerim</h4>${acik.map(x => `<div class="ai-istek"><div><b>${e(x.soz)}</b><span>${gun(x.ts)} yazdın</span></div><button onclick="akisIstekSil('${e(x.id)}')" aria-label="Kaldır">✕</button></div>`).join("")}` : ""}
+    ${biten.length ? `<h4>Oldu</h4>${biten.map(x => `<div class="ai-istek"><div><b>${e(x.m || x.soz)}</b><span>${gun(x.bitti)}, isteğin: ${e(x.soz)}${x.u ? ` <a href="${e(x.u)}" target="_blank" rel="noopener">Haberi aç</a>` : ""}</span></div><button onclick="akisIstekSil('${e(x.id)}')" aria-label="Kaldır">✕</button></div>`).join("")}` : ""}`);
+}

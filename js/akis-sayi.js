@@ -63,8 +63,11 @@ const yabanci = (c) => (c.dil === "en" || (!c.dil && c.source === "ScienceDaily"
 let ceviri = null;
 const ceviriler = () => (ceviri ||= oku(CEVIRI, {}));
 export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return t || d ? { ...c, ...(yabanci(c) ? { en: { title: c.title, summary: c.summary, deep: c.deep, highlights: c.highlights } } : {}), ...t, ...d, dil: "tr" } : c; }
-// Çevirisi yoldaki kart hazır olunca akışa girer; anahtar yoksa İngilizce hali görünür.
-export const okunurMu = (c) => !yabanci(c) || !aiVar() || dil() === "en" || Boolean(ceviriler()[c.id]);
+// Türkçesi hazır olmayan kart akışa girmez; çevrilince kendiliğinden gelir.
+// Türkçe diye gelen ama İngilizce kalmış metin (eski taramalar): sık İngilizce kelimelerin oranı.
+const INGILIZCE = /\b(?:the|and|of|with|for|from|that|has|have|was|were|are|says|said|after|over|to|by|an|is)\b/gi;
+const ingilizceKaldi = (c) => { const m = `${c.title} ${c.summary}`; return c.isNews && (m.match(INGILIZCE) || []).length / Math.max(4, m.split(/\s+/).length) > 0.12; };
+export const okunurMu = (c) => dil() === "en" || Boolean(ceviriler()[c.id]) || !(yabanci(c) || ingilizceKaldi(c));
 async function cevir(kartlar) {
   const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || y.publishedAt - x.publishedAt).slice(0, 12);
   if (!l.length || !aiVar()) return false;
