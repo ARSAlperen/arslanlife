@@ -1,11 +1,11 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.90.0";
-import { turAdi } from "./akis-dergi.js?v=8.90.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.90.0";
-import { gecmisOku } from "./akis-sayi.js?v=8.90.0";
-import { metinHtml, yarimSatir } from "./akis-yarim.js?v=8.90.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.90.0";
+import { escapeHtml as e } from "./state.js?v=8.90.1";
+import { turAdi } from "./akis-dergi.js?v=8.90.1";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.90.1";
+import { gecmisOku } from "./akis-sayi.js?v=8.90.1";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=8.90.1";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.90.1";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -58,32 +58,64 @@ const isler = (c, o) => `<div class="ai-isler">
       <button onclick="openAkisShareSheet('${c.id}')" aria-label="Gönder">${simge("gonder")}</button>
       <button onclick="dislikeAkisCard('${c.id}')" aria-label="Böylesini azalt">${simge("azalt")}</button>
     </div>`;
+// Yeniden bulunan fotoğraflar: kart boşalıp yeniden dolunca bozuk adrese dönülmesin.
+const onarilan = new Map();
+export const gorselOnar = (id, url) => onarilan.set(id, url);
 // Video kartı: oynatıcı yalnız ekrandayken kurulur (akis.js videoOynat). Üstteki saydam katman kaydırmayı bizde tutar, dokununca sesi açar.
-function videoHtml(c, idx, o) {
-  return `<article class="ai-kart ai-video" data-akis-card-id="${c.id}" data-akis-index="${idx}" data-video="${e(c.video)}">
-    <img class="akis-bg-img" src="${e(c.image)}" alt="" referrerpolicy="no-referrer" loading="lazy" /><div class="ai-oynat"></div><div class="ai-perde"></div>
+function videoIci(c, o) {
+  return `<img class="akis-bg-img" src="${e(c.image)}" alt="" referrerpolicy="no-referrer" loading="lazy" /><div class="ai-oynat"></div><div class="ai-perde"></div>
     <button class="ai-dokun" onclick="akisVideoDokun('${c.id}')" aria-label="Sesi aç ya da durdur"></button>
     <div class="ai-yazi"><small>${turAdi(c.category)}, ${e(c.kanal)}</small><h3>${e(c.title)}</h3><p class="ai-bag"><span data-video-soz>Ses için dokun</span> <a href="${e(c.url)}" target="_blank" rel="noopener">YouTube'da aç</a></p></div>
-    ${isler(c, o)}
-  </article>`;
+    ${isler(c, o)}`;
 }
-function kartHtml(c, idx, o) {
-  if (c.video) return videoHtml(c, idx, o);
+// Yan sayfalar geniş bir katman tutar; yalnız ekrandaki kartta bulunur, komşu kartlarda ilk sayfa yeter.
+const yanHtml = (c, o, ilk) => { const l = yanSayfalar(c, o.aiVar); return l.map((ad, i) => (ilk === !i ? sayfaHtml(ad, i, l, c, { ...o, durum: o.gecmisDurum[c.id] }) : "")).join(""); };
+function kartIci(c, idx, o, tam) {
+  if (c.video) return videoIci(c, o);
   c = dildeGoster(c);
-  const l = yanSayfalar(c, o.aiVar), g = c.image ? e(c.image) : "", yukle = idx < 3 ? "eager" : "lazy";
-  return `<article class="ai-kart" data-akis-card-id="${c.id}" data-akis-index="${idx}" onclick="handleAkisCardTap('${c.id}', event)" style="background:${(o.meta[c.category] || o.meta.ilginc).grad}">
-    ${g ? `<img class="akis-bg-img${o.gece ? " akis-night-img" : ""}" src="${g}" alt="" referrerpolicy="no-referrer" loading="${yukle}" onerror="this.style.display='none';repairAkisCardImage('${c.id}')" /><div class="ai-renk"><img src="${g}" alt="" referrerpolicy="no-referrer" loading="${yukle}" onerror="this.style.display='none'" /></div>` : ""}
+  const g = e(onarilan.get(c.id) || c.image || "");
+  return `${g ? `<img class="akis-bg-img${o.gece ? " akis-night-img" : ""}" src="${g}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';repairAkisCardImage('${c.id}')" /><div class="ai-renk"><img src="${g}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></div>` : ""}
     <div class="ai-perde"></div>${o.yarim && !idx ? yarimSatir() : ""}
-    <div class="ai-yan" onscroll="akisYan(this)">${l.map((ad, i) => sayfaHtml(ad, i, l, c, { ...o, durum: o.gecmisDurum[c.id] })).join("")}</div>
-    ${isler(c, o)}
-  </article>`;
+    <div class="ai-yan" onscroll="akisYan(this)">${yanHtml(c, o, true)}${tam ? yanHtml(c, o, false) : ""}</div>
+    ${isler(c, o)}`;
+}
+// Akışta 170'ten çok kart var; hepsi birden çizilince iPhone'un belleği taşıyor ve sayfa çöküyordu.
+// Her kartın boş kabuğu durur (kaydırma yeri değişmez), içi yalnız ekrandaki kart ile bir öncesi ve bir sonrası için çizilir.
+const YAKIN = 1;
+let son = { cards: [], ortak: {} };
+function ayar(a) {
+  let ipucu = false;
+  try { ipucu = !localStorage.getItem(YAN_IPUCU); } catch {}
+  return { ...son.ortak, saklanan: new Set(a.saved.map(x => x.id)), begenilen: new Set(a.likedIds), ipucu };
+}
+const icerik = (c, i, o, tam) => kartIci(c, i, { ...o, ipucu: o.ipucu && i < 3 }, tam);
+function kabuk(c, i, o, uzak) {
+  const bas = c.video ? `class="ai-kart ai-video" data-video="${e(c.video)}"` : `class="ai-kart" onclick="handleAkisCardTap('${c.id}', event)" style="background:${(o.meta[c.category] || o.meta.ilginc).grad}"`;
+  return `<article ${bas} data-akis-card-id="${c.id}" data-akis-index="${i}">${uzak <= YAKIN ? icerik(c, i, o, !uzak) : ""}</article>`;
+}
+// Ekrandaki kart değişince çağrılır: yakındakiler dolar, uzaklaşanlar boşalır.
+export function pencereCiz(merkez, a) {
+  let o = null;
+  const sifirla = (el) => { el.classList.remove("derin", "goz", "oynuyor", "sesli", "durdu"); delete el.dataset.sayfa; };
+  document.querySelectorAll("#akisReelsFeed > .ai-kart").forEach((el, i) => {
+    const c = son.cards[i], uzak = Math.abs(i - merkez), dolu = Boolean(el.firstElementChild);
+    if (!c) return;
+    if (uzak > YAKIN) { if (dolu) { el.replaceChildren(); sifirla(el); } return; }
+    if (!dolu) { el.innerHTML = icerik(c, i, o ||= ayar(a), !uzak); return; }
+    const yan = el.querySelector(".ai-yan");
+    if (!yan) return;
+    if (!uzak && yan.children.length === 1) yan.insertAdjacentHTML("beforeend", yanHtml(dildeGoster(c), o ||= ayar(a), false));
+    else if (uzak && yan.children.length > 1) { while (yan.children.length > 1) yan.lastElementChild.remove(); sifirla(el); }
+  });
+  // Sıradaki fotoğraf çizilmeden yalnız indirilir, hızlı geçişte hazır olsun.
+  const s = son.cards[merkez + YAKIN + 1], u = s && (onarilan.get(s.id) || s.image);
+  if (u) { const r = new Image(); r.referrerPolicy = "no-referrer"; r.src = u; }
 }
 
-export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure }) {
-  let ipucu = false;
+export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure, merkez = 0 }) {
   const yarim = activeFilter === "ozel" && !activeCustomTopic;
-  try { ipucu = !localStorage.getItem(YAN_IPUCU); } catch {}
-  const o = { saklanan: new Set(a.saved.map(x => x.id)), begenilen: new Set(a.likedIds), gece, meta, aiVar, sozluk, gecmisDurum }, kazanc = kazancSozu();
+  son = { cards, ortak: { gece, meta, aiVar, sozluk, gecmisDurum, yarim } };
+  const o = ayar(a), kazanc = kazancSozu();
   const diger = !["ozel", "haberler"].includes(activeFilter) ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
   const sekme = (acik, islev, yazi) => `<button${acik ? ' class="acik"' : ""} onclick="${islev}">${e(yazi)}</button>`;
   const bitti = !activeCustomTopic && !last6hOnly && ["ozel", "bilgi"].includes(activeFilter); // boşsa hepsi görülmüştür: görülen kart geri gelmez
@@ -95,7 +127,7 @@ export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activ
       ${activeCustomTopic ? "" : sekme(secili(diger), `setAkisFilter('${diger}')`, ad(diger))}
       ${sekme(false, "akisSec('dergi')", "Dergi")}
     </nav><button class="ai-dil" onclick="akisDil()" aria-label="${dil() === "en" ? "Türkçe oku" : "İngilizce oku"}"><b>${dil() === "en" ? "EN" : "TR"}</b></button><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}</header>
-    <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kartHtml(c, i, { ...o, ipucu: ipucu && i < 3, yarim })).join("")}
+    <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kabuk(c, i, o, Math.abs(i - merkez))).join("")}
       <article class="ai-son">${yarim && !cards.length ? yarimSatir() : ""}${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
     : `<h3>${cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
         ${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
