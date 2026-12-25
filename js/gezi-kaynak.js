@@ -1,10 +1,10 @@
 // Gezi rehberinin kaynakları: şehrin yeri ve havası, gezi sitesindeki yer listesi, haritada var mı kontrolü, fotoğraflar, Google Haritalar, gün batımı.
 // Dışarıya yalnız yer adları gider; kişinin adı, biletleri ve kayıtları gönderilmez.
 // Google'dan gelen puan, saat, yorum ve fotoğraf saklanmaz (kullanım kuralı); her açılışta canlı istenir, yalnız o an bellekte durur.
-import { state } from "./state.js?v=8.94.1";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=8.94.1";
-import { aramaGorsel } from "./internet.js?v=8.94.1";
-import { metre } from "./yer.js?v=8.94.1";
+import { state } from "./state.js?v=8.95.0";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=8.95.0";
+import { aramaGorsel } from "./internet.js?v=8.95.0";
+import { metre } from "./yer.js?v=8.95.0";
 
 const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status, bekle: Math.min(20, Number(r.headers.get("retry-after")) || 0) * 1000 }); return r.json(); };
 const bekle = (ms) => new Promise(r => setTimeout(r, ms));

@@ -1,5 +1,5 @@
 // Scriptable'a yapıştırılan kod (js/ev-pencere.js kopyalar). Uygulamada çalışmaz: iPhone'daki Scriptable'ın kendi nesnelerini kullanır.
-// Sırada ne olduğu ve hangi resmin çıkacağı orada, saate göre seçilir; uygulama açılmasa da üç gün boyunca doğru kalır.
+// Sırada ne olduğu ve kedilerin ne diyeceği orada, saate göre seçilir; uygulama açılmasa da üç gün boyunca doğru kalır.
 // Yapıştırılan metin bu dosyanın yayındaki hâline de bakar (YUKLE): görünüş değişince yeniden yapıştırmak gerekmez. İşaretler arasındaki bölüm düz metin olarak okunur, içine ters tırnak yazma.
 const SITE = "https://arsalperen.github.io/arslanlife/";
 const KOD = String.raw`//<KOD>
@@ -27,74 +27,117 @@ const isoGun = (d) => d.getFullYear() + "-" + iki(d.getMonth() + 1) + "-" + iki(
 const saatYaz = (m) => iki(Math.floor(m / 60)) + ":" + iki(m % 60);
 const veri = json(await al("veri")) || { gunler: [] }, not = json(await al("not"));
 const g = veri.gunes || [480, 1080], d = veri.duzen || [450, 1410];
+// Gece kediler uyur.
 const vakit = dk >= g[0] && dk < g[1] ? "gunduz" : dk >= g[1] && dk < d[1] ? "aksam" : dk < g[0] && dk >= d[0] ? "aksam" : "gece";
-const ham = await al(vakit, 6), resim = ham ? Image.fromData(Data.fromBase64String(ham)) : null;
-
 const bugun = isoGun(simdi), yarin = isoGun(new Date(simdi.getTime() + 86400000));
-const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const sira = [];
-for (const x of veri.gunler) if (x.t >= bugun) for (const y of x.l) if (x.t > bugun || y.b >= dk) sira.push({ gun: x.t === bugun ? "" : x.t === yarin ? "Yarın " : GUN[new Date(x.t + "T12:00:00").getDay()] + " ", t: x.t, b: y.b, ikon: y.ikon, ad: y.ad });
+for (const x of veri.gunler) if (x.t >= bugun) for (const y of x.l) if (x.t > bugun || y.b >= dk) sira.push({ gun: x.t === bugun ? "" : x.t === yarin ? "Yarın " : GUN[new Date(x.t + "T12:00:00").getDay()] + " ", t: x.t, b: y.b, ikon: y.ikon, ad: y.ad.replace(/ *\([^)]*\)$/, "") });
 const gunVeri = veri.gunler.find(x => x.t === bugun), kalan = gunVeri ? gunVeri.is : 0;
-const notVar = not && not.metin && Date.now() - not.ts < 48 * 3600000;
+const notVar = not && not.metin && Date.now() - not.ts < 48 * 3600000, uyku = vakit === "gece";
 
-const w = new ListWidget(), boy = config.widgetFamily || "large", beyaz = Color.white(), soluk = new Color("#ffffff", 0.72);
-const renk = { gunduz: ["#4aa3e0", "#bfe3f7"], aksam: ["#3a2a6b", "#c9607a"], gece: ["#0a0f2e", "#27305f"] }[vakit];
-const ger = new LinearGradient();
-ger.colors = [new Color(renk[0]), new Color(renk[1])];
-ger.locations = [0, 1];
-w.backgroundGradient = ger;
-const metin = (k, s, p, kalin, r, satir) => { const t = k.addText(s); t.font = kalin ? Font.boldSystemFont(p) : Font.systemFont(p); t.textColor = r || beyaz; t.lineLimit = satir || 1; t.minimumScaleFactor = 0.75; if (vakit === "gunduz") { t.shadowColor = new Color("#0b2a45", 0.55); t.shadowRadius = 2; } return t; };
-const ev = (k, en) => { if (!resim) return; const i = k.addImage(resim); i.imageSize = new Size(en, Math.round(en * 352 / 390)); };
-function siradaki(k, kac, buyuk) {
-  if (!sira.length) { metin(k, veri.gunler.length ? "Önün açık" : "Uygulamayı bir kez aç", buyuk, true, beyaz, 2); return; }
-  sira.slice(0, kac).forEach((x, i) => {
-    if (i) k.addSpacer(4);
-    if (i) { metin(k, x.gun + saatYaz(x.b) + "  " + x.ad, 13, false, soluk, 1); return; }
-    metin(k, x.gun + saatYaz(x.b), buyuk, true);
-    metin(k, x.ikon + " " + x.ad, 14, true, beyaz, 2);
-  });
+// ---- sözler: Ra planı söyler, Luna cevap verir ----
+const tur = (x) => !x ? "bos" : /🏋|🤸/.test(x.ikon) ? "spor" : x.ikon === "🍽️" ? "yemek" : x.ikon === "✅" ? "gorev" : x.ikon === "💼" ? "toplanti" : "etkinlik";
+const LAF = {
+  spor: ["Bana ne.", "Sen git, ben uyurum.", "Havlunu unutma.", "Ben ısındım bile.", "Sayması benden.", "Terli gelme."],
+  yemek: ["Asıl konu bu.", "Bana da koy.", "Masada yerim hazır.", "Kokusu geldi.", "Tabağı ben yalarım.", "Nihayet."],
+  gorev: ["Hemen bitir.", "Ben denetlerim.", "Kolay gelsin.", "Yarına kalmasın.", "Ben olsam uyurdum."],
+  toplanti: ["Yine mi?", "Kısa kes.", "Klavyeye yatarım.", "Kamerada ben varım.", "Sıkıcı."],
+  etkinlik: ["Geç kalma.", "Bizi de götür.", "Güzel giyin.", "Bize ne getireceksin?", "Evi biz bekleriz."],
+  bos: ["Oh, uyuyalım.", "O zaman oyun.", "Koltuk benim.", "Keyfimize bakalım."]
+};
+const laf = (x) => { const l = LAF[tur(x)], a = bugun + (x ? x.b + x.ad : ""); let n = 0; for (const c of a) n = (n * 31 + c.charCodeAt(0)) % 9973; return l[n % l.length]; };
+// 18:30'da, 19:35'te, 20:00'de: ek, okunan son sayıya uyar.
+const ek = (b) => { const n = b % 60 || Math.floor(b / 60); return n === 0 ? "da" : n % 10 ? ["", "de", "de", "te", "te", "te", "da", "de", "de", "da"][n % 10] : { 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" }[n]; };
+const kucuk = (x) => ["spor", "yemek"].includes(tur(x)) ? x.ad.charAt(0).toLocaleLowerCase("tr") + x.ad.slice(1) : x.ad;
+const ilk = sira[0], ikinci = sira[1] && ilk.t === sira[1].t ? sira[1] : null, isler = kalan ? kalan + " iş kaldı" : gunVeri && gunVeri.l.length ? "Bugünün işi bitti" : "";
+const bosSoz = !veri.gunler.length ? "ArslanLife'ı bir kez aç." : kalan ? "Plan yok ama " + kalan + " iş duruyor." : "Önümüz bomboş.";
+const raSoz = ilk ? ilk.gun + saatYaz(ilk.b) + "'" + ek(ilk.b) + " " + kucuk(ilk) + " var." : bosSoz;
+const kisa = (x) => (tur(x) === "yemek" ? "yemek" : kucuk(x)), ikinciSoz = ikinci ? saatYaz(ikinci.b) + " " + kisa(ikinci) : "";
+const lunaSoz = notVar ? not.kimden + ": " + not.metin : uyku ? "Zzz…" : ikinci ? ikinciSoz + "." + (ikinciSoz.length < 20 ? " " + laf(ikinci) : "") : laf(ilk);
+
+// ---- resimler: site bir kez verir, telefonda kalır ----
+async function kediResmi(ad) {
+  const p = yol(ad + ".png");
+  if (fm.fileExists(p)) return fm.readImage(p);
+  try {
+    const r = new Request("https://arsalperen.github.io/arslanlife/kedi/" + ad + ".png");
+    r.timeoutInterval = 8;
+    const i = await r.loadImage();
+    fm.writeImage(p, i);
+    return i;
+  } catch (e) { return null; }
 }
-function kagit(k, satir) {
-  if (!notVar) return;
-  const s = k.addStack();
-  s.backgroundColor = new Color("#fde68a");
-  s.cornerRadius = 7;
-  s.setPadding(5, 8, 5, 8);
-  const t = s.addText(not.kimden + ": " + not.metin);
-  t.font = Font.mediumSystemFont(12);
-  t.textColor = new Color("#3b2a1a");
-  t.lineLimit = satir;
+const poz = uyku ? "kivrik" : "otur", ra = await kediResmi("pencere-ra-" + poz), luna = await kediResmi("pencere-luna-" + poz);
+const boy = config.widgetFamily || "large", ekran = Device.screenSize(), orta = Math.min(ekran.width, ekran.height) * 0.862;
+const H = boy === "large" ? orta * 1.047 : orta * 0.467, W = boy === "small" ? H : orta;
+const ZEMIN = new Color("#fbfaf7"), KOYU = new Color("#1b1f2a"), GRI = new Color("#6b7280"), SARI = new Color("#ffe3a6"), MAVI = new Color("#d5ecfb");
+const kediBoy = (boy === "large" ? 0.36 : boy === "medium" ? 0.54 : 0.37) * H;
+// Kediler zemin resminin içindedir: pencere kenar boşluğu bıraksa da alt kenara otururlar.
+function zemin() {
+  const c = new DrawContext();
+  c.size = new Size(W, H);
+  c.respectScreenScale = true;
+  c.opaque = true;
+  c.setFillColor(ZEMIN);
+  c.fillRect(new Rect(0, 0, W, H));
+  const koy = (i, sag, oran) => { if (!i) return; const h = kediBoy * oran * (uyku ? 0.55 : 1), en = h * i.size.width / i.size.height, kenar = W * (boy === "small" ? 0.1 : 0.045); c.drawImageInRect(i, new Rect(sag ? W - kenar - en : kenar, H - h, en, h)); };
+  koy(ra, false, 1);
+  koy(luna, true, 0.96);
+  return c.getImage();
 }
-const isler = kalan ? kalan + " iş kaldı" : gunVeri ? "Bugünün işi bitti" : "";
+function uc(renk, en, h, n) {
+  const c = new DrawContext(), p = new Path();
+  c.size = new Size(en, h);
+  c.respectScreenScale = true;
+  c.opaque = false;
+  p.move(new Point(n[0][0], n[0][1]));
+  p.addLine(new Point(n[1][0], n[1][1]));
+  p.addLine(new Point(n[2][0], n[2][1]));
+  p.closeSubpath();
+  c.addPath(p);
+  c.setFillColor(renk);
+  c.fillPath();
+  return c.getImage();
+}
+const UC = { ra: () => uc(SARI, 18, 11, [[0, 0], [18, 0], [3, 11]]), luna: () => uc(MAVI, 18, 11, [[0, 0], [18, 0], [15, 11]]), yan: () => uc(MAVI, 11, 16, [[0, 0], [11, 9], [0, 15]]) };
+const w = new ListWidget();
+w.backgroundImage = zemin();
+const sat = (k) => { const s = k.addStack(); s.centerAlignContent(); return s; };
+const yazi = (k, s, p, r, satir, kalin) => { const t = k.addText(s); t.font = kalin === 0 ? Font.semiboldSystemFont(p) : Font.boldSystemFont(p); t.textColor = r; t.lineLimit = satir; t.minimumScaleFactor = 0.75; return t; };
+const balon = (k, s, p, renk, satir) => { const b = k.addStack(); b.backgroundColor = renk; b.cornerRadius = p; b.setPadding(p * 0.55, p * 0.85, p * 0.55, p * 0.85); yazi(b, s, p, KOYU, satir); };
+const resimKoy = (k, i, en, h) => { const x = k.addImage(i); x.imageSize = new Size(en, h); };
+const raSatiri = (sol, soz, p, satir) => { let s = sat(w); s.addSpacer(sol); balon(s, soz, p, SARI, satir); s.addSpacer(); s = sat(w); s.addSpacer(sol + 12); resimKoy(s, UC.ra(), 18, 11); s.addSpacer(); };
+const lunaSatiri = (sol, soz, p, satir) => { let s = sat(w); s.addSpacer(sol); s.addSpacer(); balon(s, soz, p, MAVI, satir); s = sat(w); s.addSpacer(); resimKoy(s, UC.luna(), 18, 11); s.addSpacer(boy === "large" ? 34 : 20); };
 if (boy === "small") {
-  w.setPadding(8, 10, 10, 10);
-  const u = w.addStack(); u.addSpacer(); ev(u, 104); u.addSpacer();
-  w.addSpacer(2);
-  if (notVar) kagit(w, 2);
-  else if (sira[0]) { metin(w, sira[0].gun + saatYaz(sira[0].b), 15, true); metin(w, sira[0].ad, 12, false); }
-  else metin(w, isler || "Önün açık", 13, true);
+  w.setPadding(H * 0.065, 10, 0, 10);
+  raSatiri(0, ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : bosSoz, 13, 2);
+  lunaSatiri(0, notVar ? not.kimden + " not bıraktı" : uyku ? "Zzz…" : laf(ilk), 12, 1);
+  w.addSpacer();
 } else if (boy === "medium") {
-  w.setPadding(8, 8, 8, 14);
-  const y = w.addStack();
-  y.centerAlignContent();
-  ev(y, 156);
-  y.addSpacer(8);
-  const s = y.addStack();
-  s.layoutVertically();
-  metin(s, simdi.getDate() + " " + AY[simdi.getMonth()] + " " + GUN[simdi.getDay()], 11, false, soluk);
-  siradaki(s, notVar ? 1 : 2, 24);
-  s.addSpacer(5);
-  if (notVar) kagit(s, 2);
-  if (isler) { s.addSpacer(3); metin(s, isler, 11, false, soluk); }
-  y.addSpacer();
+  w.setPadding(H * 0.075, 12, 8, 12);
+  raSatiri(W * 0.17, raSoz, 15, notVar && lunaSoz.length > 40 ? 1 : 2);
+  const s = sat(w);
+  s.addSpacer(W * 0.215);
+  s.addSpacer();
+  balon(s, lunaSoz, 13.5, MAVI, notVar ? 3 : 2);
+  resimKoy(s, UC.yan(), 11, 16);
+  s.addSpacer(W * 0.215);
+  w.addSpacer();
+  const alt = [notVar ? ikinciSoz : "", isler.replace(" kaldı", notVar && ikinci ? "" : " kaldı")].filter(Boolean).join(" · ");
+  if (alt) { const a = sat(w); a.addSpacer(W * 0.24); a.addSpacer(); yazi(a, alt, 11.5, GRI, 1, 0); a.addSpacer(); a.addSpacer(W * 0.24); }
 } else {
-  w.setPadding(10, 14, 14, 14);
-  const u = w.addStack(); u.addSpacer(); ev(u, 256); u.addSpacer();
-  w.addSpacer(6);
-  siradaki(w, notVar ? 2 : 3, 24);
-  w.addSpacer(6);
-  kagit(w, 2);
-  if (isler) { w.addSpacer(4); metin(w, isler, 12, false, soluk); }
+  w.setPadding(16, 16, 0, 16);
+  const u = sat(w);
+  yazi(u, GUN[simdi.getDay()] + " " + simdi.getDate(), 14, new Color("#d9412f"), 1);
+  u.addSpacer();
+  if (isler) yazi(u, isler, 13, GRI, 1, 0);
+  w.addSpacer(8);
+  sira.slice(1, notVar ? 3 : 4).forEach((x, i) => { const s = sat(w), a = x.gun + saatYaz(x.b), z = sat(s); z.size = new Size(a.length * 8.6 + 4, 20); yazi(z, a, 14.5, new Color(["#2f8f66", "#2563eb", "#9d3a66"][i]), 1); z.addSpacer(); s.addSpacer(6); yazi(s, x.ad, 15, KOYU, 1); s.addSpacer(); w.addSpacer(5); });
+  w.addSpacer();
+  raSatiri(0, raSoz, 17, 2);
+  lunaSatiri(50, notVar || uyku ? lunaSoz : laf(ilk), 15.5, 3);
+  w.addSpacer(kediBoy * (uyku ? 0.6 : 1) + 2);
 }
 // iPhone pencereyi kendi istediği zaman tazeler; bu yalnız en erken ne zaman olacağını söyler.
 const sonraki = sira[0] && sira[0].t === bugun ? new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate(), 0, sira[0].b + 1).getTime() : Infinity;
