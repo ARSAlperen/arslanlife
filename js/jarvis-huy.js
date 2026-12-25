@@ -1,6 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=8.92.1";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.92.1";
+import { kilikRol } from "./kostum.js?v=8.92.2";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.92.2";
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {

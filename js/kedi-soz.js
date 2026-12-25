@@ -70,6 +70,10 @@ export function yardimSozleri(o) {
   const l = [], ek = (onem, kim, soz, d, i) => l.push({ onem, kim, soz, d, i }), s = o.saat, gunduz = s >= 9 && s < 22;
   if (o.kus) ek(10, "luna", `${o.kus > 1 ? "İki gündür yoksun. Sana sırtımı dönüyorum, bunu bil." : "Yumuşamadım. Biraz yumuşadım. Bir kere daha dokun."}`);
   if (o.calinti) ek(8, "ra", "Yerde sürünen bir iş buldum, ağzımda duruyor. Dokun da bakalım.", "🐾 Ne getirmişsin?", "kkPanel('calinti')");
+  if (o.mac) (o.mac.durum === "once"
+    ? [["luna", `Bu akşam ${o.mac.rakip} maçı var, saat ${o.mac.saat}. Atkımı kendim bağladım.`], ["ra", "Sarı benim, lacivert de benim. Koltuğun ortası zaten benim."], ["luna", "Perde indi, çerezler tezgâhta. Bir kısmı tezgâhta."]]
+    : [["ra", "Topu gördüm. Yeşilin üstünde kaçıyor. Birazdan perdeye atlayacağım."], ["luna", "Hakem bana bakmadı. Bu maçı protesto ediyorum, ama izleyerek."], ["ra", "Bağırmayın. Tamam, gol olursa bağırın."]]
+  ).forEach(([kim, soz]) => ek(7, kim, soz));
   (GUN_SOZ[o.gun] || []).forEach(([kim, soz]) => ek(7, kim, soz));
   if (o.geceEs) ek(10, "luna", `${o.es} iyi geceler dedi, kendi ışığını söndürdü. Sen de deyince bütün ev birlikte sönecek.`, "🌙 İyi geceler", "yuUyku()");
   if (o.kacak) ek(9, "luna", "Ra bugün ortada yok. Aşağıdaki kutulardan birinin arkasından hışırtı geliyor. Ben bir şey demedim.");

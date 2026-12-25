@@ -1,8 +1,8 @@
 // Arslan Şehri: ikinizin kayıtlarından kendiliğinden büyüyen ortak şehir. Hiçbir şey ayrıca girilmez.
 // Kişisel sayılar shared.sehir [{ id: profil, updatedAt, spor, sporSon, ogun, ogunSon, film, is }] içinde yalnız toplam olarak durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
-import { panelEkle } from "./panel.js?v=8.92.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.2";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.2";
+import { panelEkle } from "./panel.js?v=8.92.2";
 
 const BAKIS = "arslanlife_sehir";
 const ben = () => state.config.profile || "alperen";
@@ -44,10 +44,11 @@ function kule(x, kat, renk, yanik, ad) {
   for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) p += pencere(x + 7 + j * 12, y + 10 + i * 11, 7, 6, yanik && (i * 7 + j * 5) % 4 !== 0);
   return `<g><rect x="${x}" y="${y}" width="57" height="${h}" rx="4" fill="${yanik ? renk : "#2b3350"}"/>${p}<path d="M${x + 28} ${y}v-14" stroke="#94a3b8" stroke-width="2"/><circle cx="${x + 28}" cy="${y - 15}" r="3" fill="${yanik ? "#f43f5e" : "#475569"}"/><text x="${x + 28}" y="${Z + 15}">${ad}</text></g>`;
 }
-function sahne(s) {
+export function sahne(s, { genis = false } = {}) {
   const saat = new Date().getHours(), gece = saat < 6 || saat >= 19, gok = gece ? ["#0b1233", "#3a2a63"] : saat < 9 || saat >= 17 ? ["#27396f", "#d2795a"] : ["#2673b8", "#9fd0e6"];
   const ev = Math.min(26, Math.floor(s.is / 4)), agac = Math.min(12, Math.ceil(s.ogun / 4)), dukkan = Math.min(5, s.mekan), kp = Math.min(20, s.kitap), balon = Math.min(5, s.macera);
-  let o = `<defs><linearGradient id="shGok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gok[0]}"/><stop offset="1" stop-color="${gok[1]}"/></linearGradient></defs><rect width="760" height="230" fill="url(#shGok)"/>`;
+  const o0 = genis ? `<rect x="-3000" y="-3000" width="7000" height="3001" fill="${gok[0]}"/><rect x="-3000" y="0" width="3001" height="${Z}" fill="url(#shGok)"/><rect x="759" y="0" width="3000" height="${Z}" fill="url(#shGok)"/><rect x="-3000" y="${Z}" width="7000" height="3000" fill="#232a45"/>` : "";
+  let o = `<defs><linearGradient id="shGok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gok[0]}"/><stop offset="1" stop-color="${gok[1]}"/></linearGradient></defs>${o0}<rect width="760" height="230" fill="url(#shGok)"/>`;
   if (gece) o += Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 137) % 760}" cy="${(i * 53) % 95}" r="${i % 5 ? 0.9 : 1.6}" fill="#fff" opacity=".75"/>`).join("");
   o += gece ? `<circle cx="700" cy="36" r="15" fill="#fef3c7"/>` : `<circle cx="700" cy="40" r="19" fill="#fde047"/>`;
   o += `<path d="M0 ${Z}V150Q90 118 180 146T360 138T560 148T760 128V${Z}Z" fill="${gece ? "#1a1f42" : "#3f6f63"}" opacity=".75"/>`;

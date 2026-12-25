@@ -1,15 +1,15 @@
-import { eseHaber } from "./notify.js?v=8.92.1";
+import { eseHaber } from "./notify.js?v=8.92.2";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.92.1";
-import { getForecastForDate } from "./hava.js?v=8.92.1";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.92.1";
-import { RANDEVU_TUR } from "./randevu.js?v=8.92.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
-import { fileToBase64Resized } from "./ev.js?v=8.92.1";
-import { ozelAc, ozelKapali } from "./security.js?v=8.92.1";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.92.1";
-import { konuMu } from "./suzgec.js?v=8.92.1";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.92.1";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.92.2";
+import { getForecastForDate } from "./hava.js?v=8.92.2";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.92.2";
+import { RANDEVU_TUR } from "./randevu.js?v=8.92.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.2";
+import { fileToBase64Resized } from "./ev.js?v=8.92.2";
+import { ozelAc, ozelKapali } from "./security.js?v=8.92.2";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.92.2";
+import { konuMu } from "./suzgec.js?v=8.92.2";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.92.2";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -382,6 +382,7 @@ export function transferCinemaEventToFilm(eventId, stars) {
   const hit = state.films.find(f => (f.title || "").toLowerCase() === (ev.title || "").toLowerCase());
   if (hit) {
     hit.status = "izledim";
+    hit.izlendi = ev.date || todayISO();
     hit.myRate = rating;
   } else {
     state.films.unshift({
@@ -392,6 +393,7 @@ export function transferCinemaEventToFilm(eventId, stars) {
       poster: "",
       vote: "-",
       status: "izledim",
+      izlendi: ev.date || todayISO(),
       myRate: rating
     });
   }
@@ -414,6 +416,7 @@ export function transferRestaurantEventToPlace(eventId) {
   const now = Date.now();
   if (hit) {
     hit.status = "visited";
+    hit.gidildi = ev.date || todayISO();
     hit.updatedAt = now;
   } else {
     state.places.unshift({
@@ -425,7 +428,8 @@ export function transferRestaurantEventToPlace(eventId) {
       city: "",
       note: ev.note || `${formatShortDate(ev.date)} etkinliğinden aktarıldı`,
       rate: 4,
-      status: "visited"
+      status: "visited",
+      gidildi: ev.date || todayISO()
     });
   }
   ev.transferred = true;

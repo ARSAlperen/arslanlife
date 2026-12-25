@@ -1,14 +1,14 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v8.92.1";
+const CACHE_NAME = "arslanlife-netfirst-v8.92.2";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8.92.1"
+  "./css/style.css?v=8.92.2"
 ];
 
 self.addEventListener("install", (event) => {
@@ -128,13 +128,15 @@ self.addEventListener("fetch", (event) => {
 });
 
 // ---- Uygulamanın kendi bildirimi ----
-// Gövde bildirim/worker.js'ten gelir: { notification: { title, body, navigate, silent, tag } }
+// Gövde bildirim/worker.js'ten gelir: { notification: { title, body, navigate, silent, tag, app_badge } }
 self.addEventListener("push", (event) => {
   let n = {};
   try { n = event.data.json().notification || {}; } catch {}
-  event.waitUntil(self.registration.showNotification(n.title || "ArslanLife", {
+  // app_badge: ana ekrandaki simgenin köşesindeki sayı (js/simge.js).
+  const rozet = n.app_badge == null || !("setAppBadge" in self.navigator) ? null : (Number(n.app_badge) > 0 ? self.navigator.setAppBadge(Number(n.app_badge)) : self.navigator.clearAppBadge()).catch(() => {});
+  event.waitUntil(Promise.all([rozet, self.registration.showNotification(n.title || "ArslanLife", {
     body: n.body || "", icon: "icon-japonya.png", lang: "tr", silent: Boolean(n.silent), ...(n.tag ? { tag: n.tag } : {}), data: { adres: n.navigate || "" }
-  }));
+  })]));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

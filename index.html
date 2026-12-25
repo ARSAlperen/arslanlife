@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.92.1" />
+  <link rel="stylesheet" href="css/style.css?v=8.92.2" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -322,6 +322,11 @@
       </div>
       <div data-kapi="gorunum" class="hidden">
       <div class="section-box">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">🖼️ Telefonun ana ekranında ev</div>
+        <div class="muted" style="margin-bottom:8px;">Ev, sıradaki iş ve eşinin notu uygulamayı açmadan görünür.</div>
+        <button type="button" class="btn btn-sm btn-cyan" style="width:100%;" onclick="closeSettings();pencereAc()">Kur</button>
+      </div>
+      <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Uygulama simgesi</div>
         <div class="muted" style="margin-bottom:8px;">Üst bar, kilit ekranı ve sekme ikonu anında değişir. iPhone ana ekran ikonunu değiştirmek için seçtikten sonra Safari'den yeniden "Ana Ekrana Ekle" yapabilirsin.</div>
         <div class="grid-2" style="gap:8px;">
@@ -538,7 +543,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.92.1 (25 Ara 13:52 — Hata düzeltmeleri: fatura, not, düğmeler)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.92.2 (25 Ara 16:43 — ara)</span>
     </div>
   </div>
 
@@ -926,7 +931,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.92.1" : "./js/app.js?v=8.92.1&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.92.2" : "./js/app.js?v=8.92.2&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -937,7 +942,7 @@
     bootApp(0).catch(function(err) {
       window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.92.1", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.92.2", err && err.stack);
       }
       var pill = document.getElementById("bootErrPill");
       if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }

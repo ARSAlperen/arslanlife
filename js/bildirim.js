@@ -1,7 +1,8 @@
 // Uygulamanın kendi bildirimi (web push). Göndermeyi ve saatli sırayı bildirim/worker.js yapar;
 // adresi ve anahtarı rooms/{oda}/radar/bildirim belgesinden gelir, bu telefonda saklanır.
-import { state, saveLocal } from "./state.js?v=8.92.1";
-import { radarOku, pushPersonalToCloud } from "./firebase.js?v=8.92.1";
+import { state, saveLocal } from "./state.js?v=8.92.2";
+import { radarOku, pushPersonalToCloud } from "./firebase.js?v=8.92.2";
+import { kalanIs } from "./simge.js?v=8.92.2";
 
 const DEPO = "arslanlife_bildirim", HAFTA = 7 * 86400000;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -21,9 +22,10 @@ export async function sunucu(veri, keepalive = false) {
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }
-// Ulaşan telefon varsa true. l: [{ kime, baslik, metin, id?, an? (sn), git?, sessiz? }]
+// Ulaşan telefon varsa true. l: [{ kime, baslik, metin, id?, an? (sn), git?, sessiz?, rozet? }]
+// rozet: simgedeki sayı. Hemen gidene kendiliğinden eklenir; saatli bildirimde eskimiş olabileceği için yalnız çağıran verirse gider.
 export async function pushYolla(l, keepalive = false) {
-  const r = await sunucu({ is: "yolla", l: l.map(({ git, ...b }) => ({ ...b, adres: git ? `?open=${git}` : "" })) }, keepalive);
+  const r = await sunucu({ is: "yolla", l: l.map(({ git, ...b }) => ({ ...(b.an || b.kime === "herkes" ? {} : { rozet: kalanIs(undefined, b.kime) }), ...b, adres: git ? `?open=${git}` : "" })) }, keepalive);
   return (r?.alan || []).some(n => n > 0);
 }
 export const pushSil = (l, keepalive = false) => sunucu({ is: "sil", l }, keepalive).then(r => Boolean(r?.ok));

@@ -1,7 +1,7 @@
-import { pencereHtml } from "./pencere.js?v=8.92.1";
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.92.1";
-import { pushPersonalToCloud } from "./firebase.js?v=8.92.1";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.92.1";
+import { pencereHtml } from "./pencere.js?v=8.92.2";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=8.92.2";
+import { pushPersonalToCloud } from "./firebase.js?v=8.92.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.92.2";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -14,6 +14,8 @@ let searchResults = [];
 let searchingLoc = false;
 let onHomeRefresh = () => {};
 
+// Evin üstündeki gökyüzü için: { lat, lng } ya da null
+export const havaKonumu = () => { const l = getActiveLocationObj(); return l && Number.isFinite(Number(l.lat)) ? { lat: Number(l.lat), lng: Number(l.lng) } : null; };
 export function registerHavaHook(cb) {
   onHomeRefresh = cb;
 }

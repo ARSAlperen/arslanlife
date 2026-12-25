@@ -1,18 +1,18 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=8.92.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
-import { showToast } from "./ui.js?v=8.92.1";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.92.1";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=8.92.1";
-import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=8.92.1";
-import { sonKare, romanAlt } from "./roman.js?v=8.92.1";
-import { odakGoster } from "./ev-oyun.js?v=8.92.1";
-import { sepetCiz, simdiSoner, geceDe } from "./ev-nese.js?v=8.92.1";
-import { alkisAl, romanOzel } from "./kedi-oyun.js?v=8.92.1";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.92.1";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.92.1";
-import { kediGiydir, OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.92.1";
+import { state, escapeHtml, todayISO } from "./state.js?v=8.92.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.2";
+import { showToast } from "./ui.js?v=8.92.2";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=8.92.2";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=8.92.2";
+import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=8.92.2";
+import { sonKare, romanAlt } from "./roman.js?v=8.92.2";
+import { odakGoster } from "./ev-oyun.js?v=8.92.2";
+import { sepetCiz, simdiSoner, geceDe } from "./ev-nese.js?v=8.92.2";
+import { alkisAl, romanOzel } from "./kedi-oyun.js?v=8.92.2";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=8.92.2";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=8.92.2";
+import { kediGiydir, OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=8.92.2";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -108,6 +108,8 @@ const balonIc = (s) => `<i class="yu-yuz ${s.kim}">${s.kim === "jarvis" ? s.ikon
 function hareket(kim, sinif) {
   document.querySelectorAll(`#yuKediler [data-kedi="${kim}"]`).forEach(g => { g.classList.remove(sinif); g.getBoundingClientRect(); g.classList.add(sinif); setTimeout(() => g.classList.remove(sinif), 1300); });
 }
+// Kedinin ağzından dışarıdan söz (js/ucak.js). Balon yoksa (çizgi roman, oyun) bir şey olmaz.
+export function yuSoyle(s) { if (veri && el("yuBalon")) { kuyruk = []; konus(s); } }
 export function yuKonus(kim = "") { if (veri) konus(sonrakiSoz(kim)); }
 
 // Günde bir kez taze sözler istenir; cevap gelmezse hazır sözler yeter.
@@ -166,7 +168,7 @@ function evYaz() {
   if (veri.kisiler.some(x => x.oda === "yatak")) lamba.yatak = 0;
   ["calisma", "mutfak", "salon", "spor", "okuma"].forEach(o => {
     const l = veri.kisiler.filter(x => x.oda === o);
-    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (i ? (o === "mutfak" ? -32 : o === "salon" ? 42 : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !veri.nazik ? "halter" : "")).join("") };
+    if (l.length) oda[o] = { kisi: l.map((x, i) => kisi(x.kim, kisiYeri[o] + (o === "salon" && veri.mac ? 21 : 0) + (i ? (o === "mutfak" ? -32 : o === "salon" ? (veri.mac ? 25 : 42) : 26) : 0), { salon: 66, mutfak: 69, spor: 65 }[o] || 68, o === "spor" && !veri.nazik ? "halter" : "")).join("") };
   });
   oda.yatak = { yatanlar: yatakta(veri.kisiler.filter(x => x.oda === "yatak").map(x => x.kim)) };
   oda.mutfak = { ...(oda.mutfak || {}), buhar: Boolean(oda.mutfak) || veri.parlak === "mutfak" };
@@ -177,7 +179,7 @@ const ustYenile = () => { imza = ""; if (veri) yasayanCiz(veri); };
 export function yasayanCiz(v) {
   const kutu = el("kkUst");
   veri = v;
-  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, pansiyonVeri(), v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, v.firtina, v.uykuda, v.kacak, v.duman, v.giyim, v.nese, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
+  const mod = ustMod(), sabit = oku(AYAR).sabit, yeniImza = JSON.stringify([mod, sabit, pansiyonVeri(), v.hayat, { ...v.esya, foto: 0 }, v.s, v.tarih, v.kilik?.ad, v.parlak, v.etiket, v.kisiler, v.nazik, v.mamaAz, v.kar, v.yagmur, v.bulut, v.birikim, v.gece, v.sis, v.olgu.kapak, v.olgu.ziyaretci, v.firtina, v.uykuda, v.kacak, v.duman, v.giyim, v.mac, v.nese, mod === "roman" ? [bastan, new Date().getHours(), v.sirada, v.roman] : 0]);
   if (yeniImza === imza && el("yuSahne")) return;
   imza = yeniImza;
   kediGiydir(v.giyim);
@@ -190,7 +192,7 @@ export function yasayanCiz(v) {
   // Önemli olan önce: açılışta ve o anın cümlesi değişince ilk söz odur.
   if (!soz || ilk !== v.s.soz) { ilk = v.s.soz; soz = v.kilik ? { kim: "jarvis", ikon: v.kilik.ikon, ad: v.kilik.ad, soz: v.kilikSoz } : { kim: v.gece ? "ra" : "luna", soz: v.s.soz }; sozSn = 0; sozAn = Date.now(); son.push(soz.soz); kuyruk = []; }
   const ikinci = v.s.d2 ? [v.s.d2, v.s.i2] : v.s.i === "jarvisGunAc()" ? ["🎲 Ne yapsam?", "askJarvisQuick('Şimdi ne yapsam? Benim yerime karar ver', 'ev')"] : ["☀️ Günüm", "jarvisGunAc()"];
-  kutu.innerHTML = `<div class="yu-ust"><span class="kk-tarih">${escapeHtml(v.tarih)}${v.kilik ? ` <button class="kl-rozet" onclick="kilikGor()">${v.kilik.ikon} ${escapeHtml(v.kilik.ad)}</button>` : ""}</span><span class="yu-sec">${mod === "roman" ? `<button title="Baştan çiz" onclick="yuBastan()">🎲</button>` : `<button title="Lazer oyunu" onclick="lazerAc()">🔴</button><button title="Odak nöbeti" onclick="kkPanel('odaknobeti')">⏳</button>`}<button class="${mod === "ev" ? "acik" : ""}" title="Ev" onclick="yuMod('ev')">🏠</button><button class="${mod === "roman" ? "acik" : ""}" title="Çizgi roman" onclick="yuMod('roman')">💥</button><button class="${sabit ? "acik" : ""}" title="${sabit ? "Sabitlemeyi kaldır" : "Bunu sabitle"}" onclick="yuSabitle()">📌</button></span></div>
+  kutu.innerHTML = `<div class="yu-ust"><span class="kk-tarih">${escapeHtml(v.tarih)}${v.kilik ? ` <button class="kl-rozet" onclick="kilikGor()">${v.kilik.ikon} ${escapeHtml(v.kilik.ad)}</button>` : ""}</span><span class="yu-sec">${mod === "roman" ? `<button title="Baştan çiz" onclick="yuBastan()">🎲</button>` : `<button title="Lazer oyunu" onclick="lazerAc()">🔴</button><button title="Kar küresi" onclick="kureAc()">🔮</button><button title="Odak nöbeti" onclick="kkPanel('odaknobeti')">⏳</button><button title="Yakınlaş, uzaklaş" onclick="yakinAc(3)">🌍</button>`}<button class="${mod === "ev" ? "acik" : ""}" title="Ev" onclick="yuMod('ev')">🏠</button><button class="${mod === "roman" ? "acik" : ""}" title="Çizgi roman" onclick="yuMod('roman')">💥</button><button class="${sabit ? "acik" : ""}" title="${sabit ? "Sabitlemeyi kaldır" : "Bunu sabitle"}" onclick="yuSabitle()">📌</button></span></div>
     <div class="yu ${mod}">${mod === "ev" ? `<div id="yuBalon" class="yu-balon ${soz.kim}" onclick="yuKonus()">${balonIc(soz)}</div>` : ""}<div id="yuSahne"></div>${mod === "roman" ? romanAlt(v.sirada, v.nazik) : ""}</div>
     <div class="kk-an"><button onclick="${v.s.i}">${escapeHtml(v.s.d)}</button><button class="ikinci" onclick="${ikinci[1]}">${ikinci[0]}</button></div>`;
   if (mod === "ev") { evYaz(); odakGoster(); }
@@ -212,6 +214,8 @@ function kutla() {
 
 // ---- saat: yalnız ana ekran görünürken çalışır ----
 let kuruldu = false;
+export const evGorunur = () => Boolean(gorunur() && el("yuBalon") && !document.querySelector(".lz, .od, .yu-kutla"));
+export const ustVerisi = () => veri;
 const gorunur = () => !document.hidden && ["home", undefined].includes(document.body.dataset.ekran) && el("yuSahne") && window.scrollY < 460 && !document.body.classList.contains("kk-panel-acik");
 function baslat() {
   if (kuruldu) return;
