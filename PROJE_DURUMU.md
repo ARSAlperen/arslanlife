@@ -10,6 +10,12 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Açılış uyarısı ve hata metni (v8.92.2)
+
+- 3,5 saniyede açılmayan uygulama artık "Açılış Hatası" demez, "Yükleniyor…" der. Kırmızı uyarı yalnız modül yüklenemeyince (`__arslanAcilamadi`) ya da gerçek hatada çıkar; açılış bitince `__arslanAcildi` düğmeyi kaldırır.
+- Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
+- Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
+
 ## Hata düzeltmeleri (v8.92.1)
 
 - **Fatura**: `faturaVadesi` ödenmemiş geçen ayı da döndürür, ay değişince borç kaybolmaz. Koşul: bir önceki ay işaretli ya da fatura geçen ay eklenmiş; ödemelerini hiç işaretlemeyen kişide her fatura gecikmiş görünmez.

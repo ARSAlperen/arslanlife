@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.92.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.92.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.92.1 (25 Ara 13:52 — Hata düzeltmeleri: fatura, not, düğmeler)";
+export const APP_VERSION = "8.92.2 (25 Ara 16:33 — Açılış uyarısı yavaş internette yanlış alarm vermez; hata metni tek düğmeyle kopyalanır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
