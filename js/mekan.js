@@ -1,9 +1,9 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=8.92.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=8.92.2";
-import { simdikiHava } from "./hava.js?v=8.92.2";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=8.93.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.93.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.93.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=8.93.0";
+import { simdikiHava } from "./hava.js?v=8.93.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -184,6 +184,7 @@ export async function addPlace() {
   pendingCoords = null;
   sonHaritaLinki = "";
   formAcik = false; duzenlenen = null;
+  if (alan.status === "visited" && eski?.status !== "visited") kayit.gidildi = todayISO();
   Object.assign(kayit, alan, { updatedAt: now });
   if (!eski) state.places.unshift(kayit);
   if (tasindi) Object.assign(kayit, { map: rawMap && rawMap !== eski?.map ? rawMap : aramaLinki(alan, hazir), lat: hazir?.lat ?? null, lng: hazir?.lng ?? null });
@@ -242,6 +243,7 @@ export function togglePlaceStatus(id) {
   const p = state.places.find(x => x.id === id);
   if (!p) return;
   p.status = p.status === "wishlist" ? "visited" : "wishlist";
+  if (p.status === "visited") p.gidildi = todayISO();
   p.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();

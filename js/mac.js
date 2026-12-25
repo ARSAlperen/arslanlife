@@ -1,6 +1,6 @@
 // Takımların sıradaki futbol maçları. scripts/fikstur.py günde birkaç kez data/fikstur.json dosyasını yazar, telefon yalnız onu okur:
 // ESPN bazı tarayıcıları geri çeviriyor, Google araması da kapalı olabiliyor. Bu dosya uygulamanın kendi adresinden gelir.
-import { fetchWithTimeout } from "./ui.js?v=8.92.2";
+import { fetchWithTimeout } from "./ui.js?v=8.93.0";
 
 const TAKIM = [
   [436, "Fenerbahçe", "fenerbahce|fener(?!li|ler)"], [432, "Galatasaray", "galatasaray|cimbom"], [1895, "Beşiktaş", "besiktas"], [997, "Trabzonspor", "trabzonspor"],
@@ -68,4 +68,25 @@ export async function macCevabi(soru) {
 export async function takimBilgisi(metinler) {
   const l = [...TAKIM.filter(t => takimim().includes(t.id)), ...metinler.flatMap(takimBul)].filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
   return l.length ? (await yazdir(l))?.metin || "" : "";
+}
+
+// ---- maç akşamı: Fenerbahçe'nin maçı olan gün ev süslenir (js/ev-cizim.js macSusu) ----
+// Fikstür dosyası başlayan maçı düşürebilir; o günün maçı bu telefonda ayrıca saklanır ki süs maç sürerken sönmesin.
+const AKSAM = "arslanlife_mac_aksam", FB = 436, SAAT = 3600000;
+let soruldu = 0, bugunku;
+function fbSec(simdi) {
+  const l = maclariCoz(dosya?.takim?.[FB], simdi).filter(m => m.saatli && new Date(m.an).toDateString() === new Date(simdi).toDateString());
+  if (l[0]) { bugunku = l[0]; try { localStorage.setItem(AKSAM, JSON.stringify(l[0])); } catch {} }
+  else if (bugunku === undefined) try { bugunku = JSON.parse(localStorage.getItem(AKSAM)); } catch { bugunku = null; }
+  return bugunku;
+}
+// Süs maçtan üç saat önce, geç maçta 17.00'de başlar; maçın bitişine kadar durur. Saati açıklanmamış maç için süslenmez.
+export function macAksami(simdi = Date.now(), hazir = () => {}) {
+  if (simdi - soruldu > 3 * SAAT) { soruldu = simdi; fikstur().then(() => { if (macAksami()) hazir(); }).catch(() => {}); }
+  const m = fbSec(simdi);
+  if (!m?.an) return null;
+  const bes = new Date(m.an).setHours(17, 0, 0, 0), bas = m.an > bes ? Math.min(m.an - 3 * SAAT, bes) : m.an - 3 * SAAT;
+  if (simdi < bas || simdi > m.an + 2.25 * SAAT) return null;
+  const evde = m.ev === "Fenerbahçe";
+  return { durum: simdi < m.an ? "once" : "oyun", rakip: evde ? m.dep : m.ev, evde, lig: m.lig, saat: new Date(m.an).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) };
 }

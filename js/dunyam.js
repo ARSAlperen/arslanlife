@@ -2,14 +2,14 @@
 // shared.dunyam [{ id: "u-IT", kod, durum: "gittim"|"hayal", kim: { alperen, zeynep } }
 //   | { id: "s-IT-roma", kod, ad, durum, kim, yer: [{ ad, ne, g }], tat: [{ ad, ne, g }], bilgi: [sevilen bilgi] }      g ve kim: { alperen: 1, zeynep: 1 }
 //   | { id: "r-<an>-<sıra>", rota: { ad, kod, sehirler, neden, yer, tat, ay }, gun, oy: { alperen: 1|-1 } }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.92.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.2";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.92.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.2";
-import { konuMu } from "./suzgec.js?v=8.92.2";
-import { ulkeAdi, bayrak } from "./dunya.js?v=8.92.2";
-import { kartKur, kartKapsam, kartHtml } from "./dunyam-kart.js?v=8.92.2";
-import { eseBildir } from "./jarvis-beyin.js?v=8.92.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.93.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.93.0";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.93.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.93.0";
+import { konuMu } from "./suzgec.js?v=8.93.0";
+import { ulkeAdi, bayrak } from "./dunya.js?v=8.93.0";
+import { kartKur, kartKapsam, kartHtml } from "./dunyam-kart.js?v=8.93.0";
+import { eseBildir } from "./jarvis-beyin.js?v=8.93.0";
 
 // İşaretlemeyi hızlandıran bilinen şehirler; burada olmayan şehir yazılarak eklenir.
 const SEHIRLER = Object.fromEntries(`TR|İstanbul,Ankara,İzmir,Antalya,Kapadokya,Gaziantep,Trabzon,Bursa,Bodrum,Mardin,Çanakkale,Eskişehir,Konya,Fethiye,Kaş,Safranbolu,Rize,Van,Hatay,Şanlıurfa,Diyarbakır,Edirne,Amasra,Pamukkale
@@ -257,7 +257,7 @@ function haritaKur() {
 }
 function haritaHtml() {
   if (!harita) {
-    if (!haritaIstendi) { haritaIstendi = true; import("./dunya-harita.js?v=8.92.2").then(m => { harita = m.HARITA; ciz(); }).catch(() => { haritaIstendi = false; }); }
+    if (!haritaIstendi) { haritaIstendi = true; import("./dunya-harita.js?v=8.93.0").then(m => { harita = m.HARITA; ciz(); }).catch(() => { haritaIstendi = false; }); }
     return `<div class="dm-harita bos">Harita açılıyor…</div>`;
   }
   bakis ||= sinir(AVRUPA);
@@ -298,6 +298,18 @@ function ulkeHtml() {
     <div class="row" style="gap:6px;"><input id="dmSehir" style="margin:0;flex:1;" placeholder="Başka bir şehir yaz" enterkeyhint="done" onkeydown="if(event.key==='Enter')dunyamSehirAra('${k}')" /><button class="btn btn-sm btn-ghost" onclick="dunyamSehirAra('${k}')">Ekle</button></div></div>`;
 }
 export function dunyamAc(id) { const e = bul(id); if (!e) return; seciliUlke = e.kod; seciliSehir = seciliSehir === id ? "" : id; ciz(); if (seciliSehir) dunyamDoldur(id); }
+
+// Yakınlaşma haritası için (js/yakinlas.js): ülke başına durum ve o ülkeye yapılmış ya da planlanmış geziler, yenisi önce.
+export function dunyamGezileri() {
+  const yer = new Map([...Object.entries(SEHIRLER).flatMap(([k, s]) => s.map(x => [sadeYazi(x), k])), ...kodlar().map(k => [sadeYazi(ulkeAdi(k)), k])]), o = {};
+  ulkeler().forEach(u => { o[u.kod] = { durum: u.durum, gezi: [] }; });
+  (state.shared.trips || []).filter(t => t && !t.deleted && t.startDate).sort((a, b) => String(b.startDate).localeCompare(String(a.startDate))).forEach(t => {
+    const l = new Set(`${t.destination || ""},${t.title || ""}`.split(/[,&/+]|\sve\s|\s-\s/).map(x => yer.get(sadeYazi(x))).filter(Boolean));
+    l.forEach(k => { (o[k] ||= { durum: "", gezi: [] }).gezi.push({ id: t.id, ad: t.title || t.destination, bas: t.startDate }); if (t.startDate <= todayISO()) o[k].durum = "gittim"; });
+  });
+  return o;
+}
+export function dunyamGoster(kod) { seciliUlke = kod; seciliSehir = ""; arama = ""; ciz(); document.getElementById("dmUlke")?.scrollIntoView({ block: "nearest" }); }
 
 // Mekanlardaki ve biten gezilerdeki ülkelerden henüz işaretlenmemiş olanlar.
 function bulunanlar() {

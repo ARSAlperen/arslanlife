@@ -16,6 +16,17 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Yedi yenilik (v8.93.0)
+
+- **Import sırası**: `app.js` içinde yeni modüller import listesinin SONUNA eklenir. Başa eklenince döngüsel importlar farklı sırada çalışıyor ve uygulama açılmıyor (`Cannot access 'KIP' before initialization`).
+- **Zaman çizgisi** (`js/cizgi.js`): film, gezi, mekân, müzik, etkinlik ve ortak liste kayıtları `c-` ile başlayan sabit kimliklerle `olaylar`a eklenir; yeniden tarama çoğaltmaz. Geri alınan kayıt `deleted: true` olur. JARVIS öğrenmesi `c-` olaylarını saymaz.
+- **Simge sayısı** (`js/simge.js`): `kalanIs(gun, kisi)`. Uygulama kapalıyken sayı ancak bildirim gelince değişir (`rozet` alanı, Worker `app_badge` yazar, `sw.js` uygular).
+- **Maç akşamı**: `macAksami()` (mac.js) maçtan 3 saat önce ya da 17.00'de başlar, başlama saatinden 2 saat 15 dakika sonra biter.
+- **Kar küresi** (`js/kar-kure.js`): hareket izni yalnız dokununca istenir; izin o oturum boyunca odalara derinlik de verir.
+- **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.fi, adsb.lol (airplanes.live artık anahtar istiyor). Yanıt gelmezse 15 dakika susar.
+- **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Kod değişirse telefondaki metin yeniden yapıştırılmalıdır.
+- **Yakınlaşma** (`js/yakinlas.js`): tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
+
 ## Hata düzeltmeleri (v8.92.1)
 
 - **Fatura**: `faturaVadesi` ödenmemiş geçen ayı da döndürür, ay değişince borç kaybolmaz. Koşul: bir önceki ay işaretli ya da fatura geçen ay eklenmiş; ödemelerini hiç işaretlemeyen kişide her fatura gecikmiş görünmez.
@@ -134,6 +145,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.3 (PR #1) | 20 Ara 2026 | Claude | Token buluttan kaldırıldı, anonim giriş, taslak kurallar |
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
+| 8.93.0 | 25 Ara 2026 | Claude | Yedi yenilik: iki parmakla buzdolabından dünyaya yakınlaşma, Scriptable ile ana ekranda ev penceresi, simgede kalan iş sayısı, evin üstünden geçen gerçek uçak, kar küresi, Fenerbahçe maç akşamı, zaman çizgisinde film, gezi, mekân, müzik ve etkinlik. 8.92.2 bu sürümün içindedir |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

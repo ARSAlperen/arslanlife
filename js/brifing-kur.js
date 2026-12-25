@@ -1,12 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.92.2";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=8.92.2";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.92.2";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.92.2";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.92.2";
-import { loadSmartHomeData } from "./ev.js?v=8.92.2";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.92.2";
+import { kalanIs } from "./simge.js?v=8.93.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=8.93.0";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=8.93.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.93.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.93.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=8.93.0";
+import { loadSmartHomeData } from "./ev.js?v=8.93.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=8.93.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -42,7 +43,7 @@ const ntfyGonder = (b) => fetch("https://ntfy.sh/", {
 // Gönderildiyse kullanılan kanal, gitmediyse boş döner.
 async function gonder(b) {
   const metin = b.metin.slice(0, 900);
-  if (pushAcik() && await pushYolla([{ id: b.kimlik, kime: state.config.profile || "alperen", an: b.an, baslik: b.baslik, metin, git: b.git || "jarvis" }], true)) return PUSH;
+  if (pushAcik() && await pushYolla([{ id: b.kimlik, kime: state.config.profile || "alperen", an: b.an, baslik: b.baslik, metin, git: b.git || "jarvis", ...(b.rozet == null ? {} : { rozet: b.rozet }) }], true)) return PUSH;
   return getNtfyTopic() && await ntfyGonder(b) ? getNtfyTopic() : "";
 }
 const siradanCikar = (kimlik, kanal) => kanal === PUSH ? pushSil([kimlik]) : fetch(`https://ntfy.sh/${encodeURIComponent(kanal)}/${encodeURIComponent(kimlik)}/delete`).then(r => r.ok, () => false);
@@ -50,7 +51,7 @@ const siradanCikar = (kimlik, kanal) => kanal === PUSH ? pushSil([kimlik]) : fet
 // Şu an sırada olması gereken her şey: brifingler, uyarılar, hatırlatmalar.
 function siraKur(simdi, kayit) {
   const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), hafif = Boolean(getProfileGoal().hafif);
-  const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...brifingHazirla(b.dilim, b.tarih) }));
+  const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...(b.dilim === "sabah" ? { rozet: kalanIs(b.tarih) } : {}), ...brifingHazirla(b.dilim, b.tarih) }));
   [bugun, gunEkle(bugun, 1)].forEach(tarih => {
     const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
@@ -95,7 +96,7 @@ async function sirala() {
     if (await siradanCikar(k, kayit[k].kanal)) delete kayit[k];
   }));
   await Promise.all(istek.map(async b => {
-    const iz = `${b.an}|${kanal}|${b.baslik}|${b.metin}`;
+    const iz = `${b.an}|${kanal}|${b.baslik}|${b.metin}${b.rozet == null ? "" : `|${b.rozet}`}`;
     const eski = kayit[b.kimlik];
     if (eski?.iz === iz) return;
     const giden = await gonder(b);
