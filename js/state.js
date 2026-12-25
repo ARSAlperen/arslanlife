@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.97.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.97.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.97.1 (25 Ara 19:41 — JARVIS kurulum adımları İngilizce iPhone için de)";
+export const APP_VERSION = "8.97.2 (25 Ara 19:50 — İki dokunuşla JARVIS canlı konuşması açılır, kestirmeyle arka arkaya konuşma)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

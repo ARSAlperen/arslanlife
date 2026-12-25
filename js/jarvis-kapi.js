@@ -1,18 +1,18 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.1";
-import { sunucu, sunucuVar } from "./bildirim.js?v=8.97.1";
-import { panelEkle } from "./panel.js?v=8.97.1";
-import { showToast } from "./ui.js?v=8.97.1";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=8.97.1";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=8.97.1";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=8.97.1";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=8.97.1";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=8.97.1";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=8.97.1";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=8.97.1";
-import { yolOzeti } from "./jarvis-yol.js?v=8.97.1";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.2";
+import { sunucu, sunucuVar } from "./bildirim.js?v=8.97.2";
+import { panelEkle } from "./panel.js?v=8.97.2";
+import { showToast } from "./ui.js?v=8.97.2";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=8.97.2";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=8.97.2";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=8.97.2";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=8.97.2";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=8.97.2";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=8.97.2";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=8.97.2";
+import { yolOzeti } from "./jarvis-yol.js?v=8.97.2";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -86,10 +86,19 @@ export async function kapiAl() {
     if (document.getElementById("jarvisIsPanel")) window.kkPanel("jarvisis");
   } catch (e) { console.warn("JARVIS kapısı:", e?.message || e); } finally { aliyor = false; }
 }
+// "2 dokunuş" kestirmesi önce kapıya haber verir, sonra uygulamayı açar: açılınca canlı konuşma kendiliğinden başlar.
+let cagriAn = 0;
+async function cagriBak() {
+  if (document.hidden || !kapiAcik() || Date.now() - cagriAn < 1500) return;
+  cagriAn = Date.now();
+  try { if ((await sunucu({ is: "kapi-cagri", kisi: ben() }))?.cagri) window.jarvisCagir(); } catch {}
+}
 export function kapiKur() {
+  cagriBak();
+  window.addEventListener("focus", cagriBak);
   setTimeout(() => kapiAl().then(() => ozetYolla()), 6000);
   setInterval(() => { if (!document.hidden) kapiAl().then(() => ozetYolla()); }, 4 * 60000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) ozetYolla(true); else setTimeout(kapiAl, 800); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { ozetYolla(true); return; } cagriBak(); setTimeout(kapiAl, 800); });
 }
 
 // ---- iş bırak, söz tut ----
@@ -184,7 +193,7 @@ export async function kapiKapat() {
   window.kkPanel("jarviskapi");
 }
 export async function kapiKopyala(ek = "") {
-  try { await navigator.clipboard.writeText(adres(ek)); showToast("📋 Adres kopyalandı", { type: "success" }); } catch { showToast("Kopyalanamadı, yeniden dokun."); }
+  try { await navigator.clipboard.writeText(ek === "uygulama" ? "webapp://arsalperen.github.io/arslanlife/" : adres(ek)); showToast("📋 Adres kopyalandı", { type: "success" }); } catch { showToast("Kopyalanamadı, yeniden dokun."); }
 }
 export async function kapiDene() {
   showToast("Deniyorum…");
@@ -193,8 +202,8 @@ export async function kapiDene() {
 }
 // Adımlardaki eylem adları iPhone'un diline göre yazılır.
 const TERIM = {
-  tr: { uygulama: "Kestirmeler", dikte: "Metni Dikte Et", dil: "Dil", turkce: "Türkçe", al: "URL İçeriğini Al", yontem: "Yöntem", govde: "İstek Gövdesi", dosya: "Dosya", dikteMetin: "Dikte Edilen Metin", oku: "Metni Seslendir", icerik: "URL İçeriği", ekran: "Ekran Görüntüsü Al", ekranAd: "Ekran Görüntüsü", cikar: "Görüntüden Metin Çıkar", resimMetin: "Görüntüden Metin", arka: "Ayarlar, Erişilebilirlik, Dokunma, Arkaya Dokunma", cift: "Çift Dokunma", uclu: "Üçlü Dokunma", eylem: "Ayarlar, Eylem Düğmesi, Kestirme", paylas: "Paylaşma Sayfasında Göster", metin: "Metin", giris: "Kestirme Girişi", otomasyon: "Otomasyon", baglan: "Bağlandığında", hemen: "Hemen Çalıştır", eger: "Eğer", icermez: "içermiyorsa", calistir: "Kestirmeyi Çalıştır", degilse: "Aksi Takdirde" },
-  en: { uygulama: "Shortcuts", dikte: "Dictate Text", dil: "Language", turkce: "Turkish", al: "Get Contents of URL", yontem: "Method", govde: "Request Body", dosya: "File", dikteMetin: "Dictated Text", oku: "Speak Text", icerik: "Contents of URL", ekran: "Take Screenshot", ekranAd: "Screenshot", cikar: "Extract Text from Image", resimMetin: "Text from Image", arka: "Settings, Accessibility, Touch, Back Tap", cift: "Double Tap", uclu: "Triple Tap", eylem: "Settings, Action Button, Shortcut", paylas: "Show in Share Sheet", metin: "Text", giris: "Shortcut Input", otomasyon: "Automation", baglan: "Is Connected", hemen: "Run Immediately", eger: "If", icermez: "does not contain", calistir: "Run Shortcut", degilse: "Otherwise" }
+  tr: { uygulama: "Kestirmeler", dikte: "Metni Dikte Et", dil: "Dil", turkce: "Türkçe", al: "URL İçeriğini Al", yontem: "Yöntem", govde: "İstek Gövdesi", dosya: "Dosya", dikteMetin: "Dikte Edilen Metin", oku: "Metni Seslendir", icerik: "URL İçeriği", ekran: "Ekran Görüntüsü Al", ekranAd: "Ekran Görüntüsü", cikar: "Görüntüden Metin Çıkar", resimMetin: "Görüntüden Metin", arka: "Ayarlar, Erişilebilirlik, Dokunma, Arkaya Dokunma", cift: "Çift Dokunma", uclu: "Üçlü Dokunma", eylem: "Ayarlar, Eylem Düğmesi, Kestirme", paylas: "Paylaşma Sayfasında Göster", metin: "Metin", giris: "Kestirme Girişi", otomasyon: "Otomasyon", baglan: "Bağlandığında", hemen: "Hemen Çalıştır", urlAc: "URL'leri Aç", eger: "Eğer", icermez: "içermiyorsa", calistir: "Kestirmeyi Çalıştır", degilse: "Aksi Takdirde" },
+  en: { uygulama: "Shortcuts", dikte: "Dictate Text", dil: "Language", turkce: "Turkish", al: "Get Contents of URL", yontem: "Method", govde: "Request Body", dosya: "File", dikteMetin: "Dictated Text", oku: "Speak Text", icerik: "Contents of URL", ekran: "Take Screenshot", ekranAd: "Screenshot", cikar: "Extract Text from Image", resimMetin: "Text from Image", arka: "Settings, Accessibility, Touch, Back Tap", cift: "Double Tap", uclu: "Triple Tap", eylem: "Settings, Action Button, Shortcut", paylas: "Show in Share Sheet", metin: "Text", giris: "Shortcut Input", otomasyon: "Automation", baglan: "Is Connected", hemen: "Run Immediately", urlAc: "Open URLs", eger: "If", icermez: "does not contain", calistir: "Run Shortcut", degilse: "Otherwise" }
 };
 const kapiDili = () => oku().dil || (/^tr/i.test(navigator.language || "") ? "tr" : "en");
 export function kapiDilSec(d) { yaz({ dil: d === "en" ? "en" : "tr" }); window.kkPanel("jarviskapi"); }
@@ -202,22 +211,29 @@ const kopya = (ek, ad) => `<button class="kk-d dolu" onclick="kapiKopyala('${ek}
 panelEkle("jarviskapi", () => {
   const eylem = ben() === "zeynep", T = TERIM[kapiDili()];
   if (!sunucuVar()) return { ad: "📱 Telefonda JARVIS", ic: `<p class="eh-soz">Önce Ayarlar, Bildirim bölümünden bu telefonun bildirimini aç. JARVIS aynı sunucuyu kullanıyor.</p>` };
-  if (!oku().izin) return { ad: "📱 Telefonda JARVIS", ic: `<p class="eh-soz">Uygulamayı açmadan konuş, ekrandaki mesajı göster, gerisini o yapsın.</p>
-    <div class="jk-hareket"><div><b>2 dokunuş</b><span>Söyle, sesle cevap alsın</span></div><div><b>3 dokunuş</b><span>Ekranı göster, ajandana yazsın</span></div></div>
+  if (!oku().izin) return { ad: "📱 Telefonda JARVIS", ic: `<p class="eh-soz">Bir hareketle JARVIS’i çağır, ekrandaki mesajı göster, gerisini o yapsın.</p>
+    <div class="jk-hareket"><div><b>2 dokunuş</b><span>JARVIS ekranı açılsın, konuş</span></div><div><b>3 dokunuş</b><span>Ekranı göster, ajandana yazsın</span></div></div>
     <p class="eh-soz">Açınca planlarının ve listelerinin özeti ile Gemini ve arama anahtarın kendi Cloudflare hesabındaki sunucuna yazılır. Sürprizler, hediyeler, defterin, özel görevlerin ve paran gitmez. İstediğin an kapatırsın, hepsi silinir.</p>
     <button class="kk-d dolu tam" ${acan || !state.config.geminiKey ? "disabled" : ""} onclick="kapiAc()">${acan ? "Açılıyor…" : state.config.geminiKey ? "Aç" : "Önce Ayarlar'a Gemini anahtarı ekle"}</button>` };
   return { ad: "📱 Telefonda JARVIS", ic: `<div class="chip-wrap"><button class="kk-d" onclick="kapiDene()">▶️ Dene</button><button class="kk-d" onclick="kkPanel('jarvisis')">🛰️ Bıraktığım işler</button></div>
     <div class="chip-wrap" style="align-items:center;"><small class="muted">iPhone dili</small>${["tr", "en"].map(d => `<button class="kk-d ${kapiDili() === d ? "dolu" : ""}" onclick="kapiDilSec('${d}')">${d === "tr" ? "Türkçe" : "English"}</button>`).join("")}</div>
-    <details class="jk-adim" open><summary><b>1. Söyle</b> ${eylem ? "Eylem düğmesi" : "arkasına 2 dokunuş"}</summary><ol>
+    <details class="jk-adim" open><summary><b>1. JARVIS ekranı</b> ${eylem ? "Eylem düğmesi" : "arkasına 2 dokunuş"}</summary><ol>
+      <li><b>${T.uygulama}</b> uygulamasında <b>+</b> de, adını <b>Jarvis ekranı</b> koy.</li>
+      <li>${kopya("/ac", "Çağırma adresini kopyala")}</li>
+      <li><b>${T.al}</b> ekle, adresi yapıştır. Oka dokun: <b>${T.yontem}</b> POST.</li>
+      <li>${kopya("uygulama", "Uygulama adresini kopyala")}</li>
+      <li>Altına <b>${T.urlAc}</b> ekle, adresi yapıştır.</li>
+      <li>${eylem ? `${T.eylem}, <b>Jarvis ekranı</b>.` : `${T.arka}, <b>${T.cift}</b>, <b>Jarvis ekranı</b>.`}</li></ol>
+      <small>Uygulama açılır ve canlı konuşma başlar, arka arkaya konuşursun. Telefon ilk seferinde mikrofon için sorabilir.</small></details>
+    <details class="jk-adim"><summary><b>2. Yalnız ses</b> kulaklık, araba, “Hey Siri, Jarvis”</summary><ol>
       <li>${kopya("", "Konuşma adresini kopyala")}</li>
       <li><b>${T.uygulama}</b> uygulamasında <b>+</b> de, adını <b>Jarvis</b> koy.</li>
       <li><b>${T.dikte}</b> eylemini ekle. Oka dokun, <b>${T.dil}</b> için <b>${T.turkce}</b> seç.</li>
       <li><b>${T.al}</b> ekle, adresi yapıştır. Oka dokun: <b>${T.yontem}</b> POST, <b>${T.govde}</b> <b>${T.dosya}</b>, <b>${T.dosya}</b> alanına <b>${T.dikteMetin}</b>.</li>
       <li><b>${T.oku}</b> ekle, içi <b>${T.icerik}</b> olsun. Oka dokun, <b>${T.dil}</b> için <b>${T.turkce}</b> seç.</li>
-      <li>${eylem ? `${T.eylem}, <b>Jarvis</b>.` : `${T.arka}, <b>${T.cift}</b>, <b>Jarvis</b>.`}</li>
       <li>Arka arkaya konuşmak için en alta <b>${T.eger}</b> ekle: <b>${T.icerik}</b> <b>${T.icermez}</b> <b>Görüşürüz</b>. İçine <b>${T.calistir}</b> ekle, <b>Jarvis</b>'i seç. <b>${T.degilse}</b> bölümünü boş bırak.</li></ol>
-      <small>O cevap verince yeniden dinler. Bitirmek için “görüşürüz” ya da “bu kadar” de. Kulaklıkta ve arabada “Hey Siri, Jarvis” aynı kestirmeyi çalıştırır.</small></details>
-    <details class="jk-adim"><summary><b>2. Göster</b> SMS, mail, WhatsApp, afiş: arkasına 3 dokunuş</summary><ol>
+      <small>O cevap verince yeniden dinler. Bitirmek için “görüşürüz” ya da “bu kadar” de.</small></details>
+    <details class="jk-adim"><summary><b>3. Göster</b> SMS, mail, WhatsApp, afiş: arkasına 3 dokunuş</summary><ol>
       <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
       <li>Yeni kestirme, adı <b>Jarvis bak</b>.</li>
       <li><b>${T.ekran}</b> ekle.</li>
@@ -225,12 +241,12 @@ panelEkle("jarviskapi", () => {
       <li><b>${T.al}</b> ekle, adresi yapıştır. <b>${T.yontem}</b> POST, <b>${T.govde}</b> <b>${T.dosya}</b>, <b>${T.dosya}</b> alanına <b>${T.resimMetin}</b>.</li>
       <li>${T.arka}, <b>${T.uclu}</b>, <b>Jarvis bak</b>.</li></ol>
       <small>Yazıyı telefonun kendisi okur, resim telefondan çıkmaz. Ajanda, görev, liste ve hatırlatma hemen yazılır; para ve ötekiler onayını bekler. Doğrulama kodu görürse yapay zekâya göndermez, saklamaz.</small></details>
-    <details class="jk-adim"><summary><b>3. Paylaş menüsü</b> uzun yazı ve bağlantı için</summary><ol>
+    <details class="jk-adim"><summary><b>4. Paylaş menüsü</b> uzun yazı ve bağlantı için</summary><ol>
       <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
       <li>Yeni kestirme, adı <b>Jarvis'e ver</b>. Ayrıntılarında (ⓘ) <b>${T.paylas}</b> anahtarını aç.</li>
       <li><b>${T.metin}</b> eylemi ekle, içine <b>${T.giris}</b> koy.</li>
       <li><b>${T.al}</b> ekle, adresi yapıştır. <b>${T.yontem}</b> POST, <b>${T.govde}</b> <b>${T.dosya}</b>, içi <b>${T.metin}</b>.</li></ol></details>
-    <details class="jk-adim"><summary><b>4. Araba</b> CarPlay'e bağlanınca</summary><ol>
+    <details class="jk-adim"><summary><b>5. Araba</b> CarPlay'e bağlanınca</summary><ol>
       <li>${kopya("/araba", "Araba adresini kopyala")}</li>
       <li>${T.uygulama}, <b>${T.otomasyon}</b>, <b>+</b>, <b>CarPlay</b>, <b>${T.baglan}</b>, <b>${T.hemen}</b>.</li>
       <li><b>${T.al}</b> (adres, POST), sonra <b>${T.oku}</b> (dili ${T.turkce}).</li></ol></details>

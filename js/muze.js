@@ -1,16 +1,16 @@
 // Müze rehberi: hangi müzeye gidildiği seçilir; ne görmeli, neden, neye dikkat etmeli tek listede gelir. Eserin fotoğrafı çekilince hikâyesi okunur.
 // Eserler internet aramasına dayanır; adı kaynaklarda geçmeyen eser işaretlenir, saat ve bilet bilgisi kaynağıyla yazılır.
 // Kayıt ortaktır: rooms/{oda}/radar/muze_{kimlik}; liste radar/muzeler. İkisinin de telefonda kopyası durur, müzede internet olmasa da açılır.
-import { state, escapeHtml as e, todayISO } from "./state.js?v=8.97.1";
-import { radarOku, radarYaz } from "./firebase.js?v=8.97.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.1";
-import { internetteAra } from "./internet.js?v=8.97.1";
-import { panelEkle } from "./panel.js?v=8.97.1";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.1";
-import { fotografKucult } from "./tarayici.js?v=8.97.1";
-import { geziSehirleri } from "./gezi-kapak.js?v=8.97.1";
-import { oku } from "./eller.js?v=8.97.1";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.97.1";
+import { state, escapeHtml as e, todayISO } from "./state.js?v=8.97.2";
+import { radarOku, radarYaz } from "./firebase.js?v=8.97.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
+import { internetteAra } from "./internet.js?v=8.97.2";
+import { panelEkle } from "./panel.js?v=8.97.2";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.2";
+import { fotografKucult } from "./tarayici.js?v=8.97.2";
+import { geziSehirleri } from "./gezi-kapak.js?v=8.97.2";
+import { oku } from "./eller.js?v=8.97.2";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.97.2";
 
 const LISTE = "arslanlife_muzeler", yerel = (id) => `arslanlife_muze_${id}`;
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");

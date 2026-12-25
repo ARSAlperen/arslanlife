@@ -2,14 +2,14 @@
 // shared.dunyam [{ id: "u-IT", kod, durum: "gittim"|"hayal", kim: { alperen, zeynep } }
 //   | { id: "s-IT-roma", kod, ad, durum, kim, yer: [{ ad, ne, g }], tat: [{ ad, ne, g }], bilgi: [sevilen bilgi] }      g ve kim: { alperen: 1, zeynep: 1 }
 //   | { id: "r-<an>-<sıra>", rota: { ad, kod, sehirler, neden, yer, tat, ay }, gun, oy: { alperen: 1|-1 } }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.97.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.97.1";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.1";
-import { konuMu } from "./suzgec.js?v=8.97.1";
-import { ulkeAdi, bayrak } from "./dunya.js?v=8.97.1";
-import { kartKur, kartKapsam, kartHtml } from "./dunyam-kart.js?v=8.97.1";
-import { eseBildir } from "./jarvis-beyin.js?v=8.97.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.97.2";
+import { pushSharedToCloud } from "./firebase.js?v=8.97.2";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=8.97.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
+import { konuMu } from "./suzgec.js?v=8.97.2";
+import { ulkeAdi, bayrak } from "./dunya.js?v=8.97.2";
+import { kartKur, kartKapsam, kartHtml } from "./dunyam-kart.js?v=8.97.2";
+import { eseBildir } from "./jarvis-beyin.js?v=8.97.2";
 
 // İşaretlemeyi hızlandıran bilinen şehirler; burada olmayan şehir yazılarak eklenir.
 const SEHIRLER = Object.fromEntries(`TR|İstanbul,Ankara,İzmir,Antalya,Kapadokya,Gaziantep,Trabzon,Bursa,Bodrum,Mardin,Çanakkale,Eskişehir,Konya,Fethiye,Kaş,Safranbolu,Rize,Van,Hatay,Şanlıurfa,Diyarbakır,Edirne,Amasra,Pamukkale
@@ -257,7 +257,7 @@ function haritaKur() {
 }
 function haritaHtml() {
   if (!harita) {
-    if (!haritaIstendi) { haritaIstendi = true; import("./dunya-harita.js?v=8.97.1").then(m => { harita = m.HARITA; ciz(); }).catch(() => { haritaIstendi = false; }); }
+    if (!haritaIstendi) { haritaIstendi = true; import("./dunya-harita.js?v=8.97.2").then(m => { harita = m.HARITA; ciz(); }).catch(() => { haritaIstendi = false; }); }
     return `<div class="dm-harita bos">Harita açılıyor…</div>`;
   }
   bakis ||= sinir(AVRUPA);

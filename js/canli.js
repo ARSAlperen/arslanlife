@@ -1,18 +1,18 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.97.1";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.97.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.1";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.97.1";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.97.1";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.97.1";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.97.1";
-import { macCevabi } from "./mac.js?v=8.97.1";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.97.1";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.97.1";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.97.1";
-import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.97.1";
+import { KONU_KURALI } from "./suzgec.js?v=8.97.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.2";
+import { pushSharedToCloud } from "./firebase.js?v=8.97.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.97.2";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.97.2";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.97.2";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.97.2";
+import { macCevabi } from "./mac.js?v=8.97.2";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.97.2";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.97.2";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.97.2";
+import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.97.2";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -321,12 +321,18 @@ async function arac(s, f) {
 }
 
 // ---- aç, kapat ----
-export async function canliAc(tur = "") {
+// Arkaya dokununca ekran açılır açılmaz başlar. iPhone dokunmadan ses vermezse "Sesi aç" düğmesi kalır.
+export function canliCagir() {
+  if (o?.kopuk) return;
+  if (o) { if (o.kucuk) canliKucult(); return; }
+  canliAc("", true);
+}
+export async function canliAc(tur = "", kendi = false) {
   if (o) return;
   if (!state.config.geminiKey && KIP[tur]) { o = { tur, kopuk: true, calacak: 0, sozler: [], mesajlar: [], durum: "Düğmelerle devam" }; ekranTut(o); ciz(); return; }
   if (!state.config.geminiKey) { window.showToast?.("Konuşmak için Ayarlar'a Gemini anahtarı gerekli."); window.openApp("jarvis"); return; }
   const Ses = window.AudioContext || window.webkitAudioContext;
-  const s = o = { tur, ses: new Ses(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, kucuk: KIP[tur] ? Boolean(KIP[tur].kucuk) : !["home", "jarvis"].includes(ekranAdi()), seviye: 0, durum: "Bağlanıyorum…" };
+  const s = o = { tur, kendi, ses: new Ses(), calacak: 0, sozler: [], mesajlar: [], kopma: 0, kucuk: KIP[tur] ? Boolean(KIP[tur].kucuk) : !["home", "jarvis"].includes(ekranAdi()), seviye: 0, durum: "Bağlanıyorum…" };
   ekranTut(s);
   await sesAc(s);
 }
@@ -383,10 +389,18 @@ async function sesAc(s) {
     const Ses = window.AudioContext || window.webkitAudioContext, yeni = new Ses();
     if (yeni.sampleRate !== s.ses.sampleRate) { s.ses.close().catch(() => {}); s.ses = yeni; yeni.resume(); } else yeni.close().catch(() => {});
     await mikrofonKur(s);
+    if (s.kendi && s.ses.state !== "running") {
+      s.ses.resume().catch(() => {});
+      await new Promise(r => setTimeout(r, 700));
+      if (o !== s) return;
+      if (s.ses.state !== "running") { s.kendi = false; kopar(s, "Hazırım. Bir kez dokun, konuşalım."); return; }
+    }
+    s.kendi = false;
     baglan(s);
     if (!s.dongu) { s.dongu = true; top(s); }
   } catch (e) {
     console.warn("Canlı konuşma:", e);
+    if (s.kendi && o === s) { s.kendi = false; kopar(s, "Hazırım. Bir kez dokun, konuşalım."); return; }
     kapat(s, e?.name === "NotAllowedError" ? "Mikrofon izni kapalı. iPhone Ayarlar'dan açabilir ya da yazarak devam edebilirsin." : "Mikrofon açılamadı. Yazarak devam edebilirsin.");
   }
 }

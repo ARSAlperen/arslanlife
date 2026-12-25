@@ -1,9 +1,9 @@
 // Akış'ın öğreten tarafı: her gün 15 kaynaklı bilgi kartı (Vikipedi), haberin arkasındaki bilgi, derinleşen konu; ayrıca okunan olayın yalnız yeni kısmı.
 // Metin her zaman Vikipedi maddesinden gelir; Gemini yalnız konu seçer ve o metni kısaltır. Gemini yoksa kartlar maddenin girişiyle çıkar.
-import { state } from "./state.js?v=8.97.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.1";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.97.1";
-import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.97.1";
+import { state } from "./state.js?v=8.97.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.97.2";
+import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=8.97.2";
 
 const DEPO = "arslanlife_akis_bilgi", YENI = "arslanlife_akis_yeni", GUNLUK = 15, GUN = 86400000;
 const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "ilginc"];
