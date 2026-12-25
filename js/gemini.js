@@ -1,6 +1,6 @@
-import { state } from "./state.js?v=8.89.0";
-import { fetchWithTimeout } from "./ui.js?v=8.89.0";
-import { KONU_KURALI } from "./suzgec.js?v=8.89.0";
+import { state } from "./state.js?v=8.90.0";
+import { fetchWithTimeout } from "./ui.js?v=8.90.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.90.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -269,7 +269,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const quick = Boolean(opts && opts.quick);
   const onText = opts && typeof opts.onText === "function" ? opts.onText : null;
   const hasImage = parts.some(p => Boolean(p && p.inlineData));
-  const reqTimeout = fastMode ? 12000 : 22000;
+  const reqTimeout = Number(opts?.sure) || (fastMode ? 12000 : 22000);
 
   // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
   let models = await discoverAvailableModels(key, false);

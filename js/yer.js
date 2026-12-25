@@ -1,7 +1,7 @@
 // Yer bilinci: kayıtlı bir yerdeyken uygulama açılınca işe yarayan ekran öne gelir.
 // Koordinatlar yalnız bu telefonda (localStorage) durur: buluta, Gemini'ye ve depoya gitmez.
-import { state, todayISO, escapeHtml } from "./state.js?v=8.89.0";
-import { showToast } from "./ui.js?v=8.89.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.90.0";
+import { showToast } from "./ui.js?v=8.90.0";
 
 const SAKLA = "arslanlife_yerler", MENZIL = 150, SESSIZ = 3 * 3600000;
 export const YER_TUR = { market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" } };
@@ -14,6 +14,7 @@ const konum = (kesin) => new Promise((ok, no) => {
   navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, sapma: p.coords.accuracy || 0 }),
     e => no(new Error(e.code === 1 ? "Konum izni kapalı. iPhone Ayarlar'dan izin vermelisin" : "Konum alınamadı, biraz sonra tekrar dene")), { enableHighAccuracy: kesin, timeout: 9000, maximumAge: kesin ? 0 : 20000 });
 });
+export const konumAl = () => konum(false);
 export function metre(a, b) {
   const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
   return Math.sqrt(x * x + y * y) * 6371000;

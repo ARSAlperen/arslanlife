@@ -1,13 +1,14 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v8.89.0";
+const CACHE_NAME = "arslanlife-netfirst-v8.90.0";
+const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=8.89.0"
+  "./css/style.css?v=8.90.0"
 ];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +22,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== GEZI).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -82,6 +83,11 @@ function isImmutableVersionedAsset(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  // Rehber için indirilmiş fotoğraf telefondan verilir, gerisi her zamanki yoldan gider.
+  if (request.method === "GET" && request.destination === "image" && !request.url.startsWith(self.location.origin)) {
+    event.respondWith(caches.open(GEZI).then((d) => d.match(request.url)).then((x) => x || fetch(request)));
+    return;
+  }
   if (!isCacheableAppAsset(request)) return;
 
   event.respondWith((async () => {
