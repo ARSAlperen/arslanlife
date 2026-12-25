@@ -10,7 +10,7 @@ import urllib.request
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 YETER = 900  # bu yükseklikten sonrası gözle ayırt edilmez, ilk aday (haberin kendi fotoğrafı) kalır
-EN_COK_PIKSEL = 9_000_000  # daha büyüğü telefonun belleğini zorlar
+EN_COK_PIKSEL = 4_000_000  # daha büyüğü telefonun belleğini zorlar
 # Üstüne kaynak logosu ya da yazı basılmış paylaşım görselleri
 DAMGALI = re.compile(r"branded_news|overlay-base64|/overlay|social-?share|default[-_]?(?:og|image)|logo", re.I)
 

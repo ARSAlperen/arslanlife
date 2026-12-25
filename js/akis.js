@@ -705,7 +705,7 @@ export function akisSonra(el) { const y = el.closest(".ai-yan"); y?.scrollTo({ l
 
 // ---- net fotoğraf ve yalnız fotoğraf ----
 // Tam ekrana büyütülünce bulanık duracak küçük fotoğraf kendi oranında, net gösterilir; kalan yer onun renkleriyle dolar.
-const NET_YUKSEKLIK = 560;
+const NET_YUKSEKLIK = 700;
 export function akisFoto(img) {
   const y = img.naturalHeight, g = img.naturalWidth;
   img.closest(".ai-kart")?.classList.toggle("kucukfoto", y > 1 && y < NET_YUKSEKLIK && g / y > 0.9);

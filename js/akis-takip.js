@@ -19,7 +19,7 @@ const gunAdi = (t = Date.now()) => { const d = new Date(t); return `${d.getFullY
 const BASAMAK = { iddia: 1, aciklama: 2, dogrulandi: 3, yalanlandi: 3 };
 const ASAMA_ADI = { iddia: "İddia", aciklama: "Açıklama", dogrulandi: "Doğrulandı", yalanlandi: "Yalanlandı" };
 export function asamaGoruldu(c) {
-  if (!c?.isNews || !BASAMAK[c.asama] || c.merdiven) return;
+  if (!c?.isNews || c.asama !== "iddia") return;
   const a = akisAlan(), k = olayKimligi(c) || c.id;
   a.asama = a.asama && typeof a.asama === "object" ? a.asama : {};
   if (a.asama[k]) return;
@@ -31,11 +31,11 @@ export function asamaKarti(c) {
   return once && BASAMAK[c.asama] > BASAMAK[once] ? { ...c, id: `${c.id}-asama-${c.asama}`, merdiven: once } : null;
 }
 export function merdivenHtml(c) {
-  if (!c.isNews || !BASAMAK[c.asama] || (!c.merdiven && BASAMAK[c.asama] > 2)) return "";
+  if (!c.isNews || !(c.asama === "iddia" || (c.merdiven && BASAMAK[c.asama]))) return "";
   const n = BASAMAK[c.asama], l = ["iddia", "aciklama", c.asama === "yalanlandi" ? "yalanlandi" : "dogrulandi"];
   return `<div class="ai-merdiven" role="img" aria-label="Haberin aşaması: ${ASAMA_ADI[c.asama]}">${l.map((x, i) => `<i class="${i + 1 === n ? "simdi" : i + 1 < n ? "gecti" : ""}">${ASAMA_ADI[x]}</i>`).join("")}</div>`;
 }
-export const merdivenSozu = (c) => (c.merdiven ? `Okuduğunda ${{ iddia: "iddiaydı", aciklama: "yalnız açıklamaydı" }[c.merdiven]}, şimdi ${{ aciklama: "resmî açıklama geldi", dogrulandi: "doğrulandı", yalanlandi: "yalanlandı" }[c.asama]}` : "");
+export const merdivenSozu = (c) => (c.merdiven ? `Okuduğunda iddiaydı, şimdi ${{ aciklama: "resmî açıklama geldi", dogrulandi: "doğrulandı", yalanlandi: "yalanlandı" }[c.asama]}` : "");
 
 // ---- sonra ne oldu: haftada bir, okunan üç haberin sonu ----
 export function sonraKarti() {

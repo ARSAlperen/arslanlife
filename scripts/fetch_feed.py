@@ -437,6 +437,7 @@ def polish_batch_with_gemini(batch, api_key):
             "cat": c["category"],
             "title": c["title"],
             "body": (c.get("_rawBody") or c.get("deep") or c.get("summary") or "")[:1500],
+            **({"onceki": c["_once"]} if c.get("_once") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
         }
         for c in batch
@@ -455,7 +456,8 @@ def polish_batch_with_gemini(batch, api_key):
         "- glossary: Metinde geçen 1-2 teknik/ekonomik/bilimsel terim varsa [{\"term\":\"...\",\"def\":\"1 cümle sade açıklama\"}], yoksa []\n"
         "- category: turkiye, dunya, ekonomi, teknoloji, bilim, spor, tarih, ilginc içinden konuya en uyanı\n"
         "- fark: SADECE 'kaynaklar' verilmişse ve kaynaklar rakamda, vurguda veya iddiada gerçekten ayrışıyorsa 1 cümle, değilse \"\"\n"
-        "- asama: SADECE bir iddia, söylenti, sızıntı, suçlama ya da henüz kesinleşmemiş bir olay haberiyse: 'iddia' (yalnız iddia ya da adı verilmeyen kaynak var), 'aciklama' (ilgili kurum ya da kişi resmen konuştu ama kesinleşmedi), 'dogrulandi' (resmî karar, belge ya da bağımsız kaynaklarla kesinleşti), 'yalanlandi' (resmen yalanlandı ya da yanlış çıktı). Zaten kesin olan sıradan haberde \"\"\n"
+        "- asama: Haberlerin çoğunda \"\". 'iddia': haberin ANA olgusu kesinleşmemişse ve metin bunu iddia, söylenti, sızıntı ya da adı verilmeyen kaynağa dayandırıyorsa; tahmin, tehdit, görüş, dava ve suç haberi iddia sayılmaz. "
+        "Yalnız 'onceki' alanı verilen haberde ayrıca: 'aciklama' (ilgili kurum ya da kişi bu iddia için resmen konuştu), 'dogrulandi' (metin iddianın doğru çıktığını açıkça yazıyor), 'yalanlandi' (iddia resmen yalanlandı ya da yanlış çıktı); bunlar yoksa 'onceki' değerini aynen yaz\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
         'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","tags":["..."]}]}\n\n'
@@ -500,7 +502,8 @@ def polish_with_gemini(cards, api_key):
                 c["category"] = p["category"]
             if p.get("fark") and c.get("parcalar"):
                 c["fark"] = str(p["fark"]).strip()[:240]
-            if p.get("asama") in ASAMALAR:
+            # İddia olarak başlamamış haberde öteki aşamaların anlamı yok
+            if p.get("asama") in ASAMALAR and (p["asama"] == "iddia" or c.get("_once")):
                 c["asama"] = p["asama"]
             if p.get("title"):
                 c["title"] = str(p["title"]).strip()[:120]
@@ -556,6 +559,9 @@ def main():
         if e and len(e.get("parcalar") or []) == len(c["parcalar"]):
             news[i] = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", ""), "_og": c.get("_og"),
                        **{k: c[k] for k in ("olay", "uyeler", "parcalar", "sources", "sourceCount")}, "timeline": [t for t in map(duz_metin, e.get("timeline") or []) if t]}
+    once = {c["olay"]: c["asama"] for c in prev.get("cards", []) if c.get("olay") and c.get("asama")}
+    for c in news:
+        c["_once"] = once.get(c.get("olay"))
     if api_key and news:
         news = polish_with_gemini(news, api_key)
     elif not api_key:
@@ -564,7 +570,7 @@ def main():
     asama_koru(news, prev.get("cards", []))
     foto.hepsine(news, {c["id"]: c.get("_og") for c in news}, {} if deneme else {c["id"]: c for c in prev.get("cards", [])})
     for c in news:
-        for k in ("_rawBody", "_og", "_soruldu2"):
+        for k in ("_rawBody", "_og", "_soruldu2", "_once"):
             c.pop(k, None)
     news = [c for c in news if not kart_mi(c)]
 
