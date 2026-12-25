@@ -1,14 +1,14 @@
 // Buzdolabındaki yedi günlük tahtanın bütün ayı: aynı kapı, aynı beyaz kâğıt. Güne dokununca kayıtları takvimin altında açılır.
 // Ana ekrandaki tahta olduğu gibi kalır; burası "Bütün ay" düğmesiyle açılan ayrı penceredir.
-import { state, todayISO, escapeHtml } from "./state.js?v=8.98.0";
-import { getPendingTasks } from "./liste.js?v=8.98.0";
-import { gunEkle, rutinGunuMu } from "./brifing.js?v=8.98.0";
-import { panelEkle } from "./panel.js?v=8.98.0";
-import { kapiTema, kapiUst } from "./kapi-tema.js?v=8.98.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.98.0";
-import { catIcon } from "./etkinlik.js?v=8.98.0";
-import { isSatiri, kimeAdi, uyariOku } from "./anaekran.js?v=8.98.0";
-import { bdGunSec, isRengi, isResmi, kisaSoz } from "./buzdolabi.js?v=8.98.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.98.1";
+import { getPendingTasks } from "./liste.js?v=8.98.1";
+import { gunEkle, rutinGunuMu } from "./brifing.js?v=8.98.1";
+import { panelEkle } from "./panel.js?v=8.98.1";
+import { kapiTema, kapiUst } from "./kapi-tema.js?v=8.98.1";
+import { RANDEVU_TUR } from "./randevu.js?v=8.98.1";
+import { catIcon } from "./etkinlik.js?v=8.98.1";
+import { isSatiri, kimeAdi, uyariOku } from "./anaekran.js?v=8.98.1";
+import { bdGunSec, isRengi, isResmi, kisaSoz } from "./buzdolabi.js?v=8.98.1";
 
 let ay = "", secili = "";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);

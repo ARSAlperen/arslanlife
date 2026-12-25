@@ -1,197 +1,197 @@
-import { aramaAnahtariDene } from "./internet.js?v=8.98.0";
-import { olayGitKur, olayaGit, olayKalp, setOlayGun, openZamanCizgisi, closeZamanCizgisi, setOlayFilter, flushOlaylar } from "./olaylar.js?v=8.98.0";
+import { aramaAnahtariDene } from "./internet.js?v=8.98.1";
+import { olayGitKur, olayaGit, olayKalp, setOlayGun, openZamanCizgisi, closeZamanCizgisi, setOlayFilter, flushOlaylar } from "./olaylar.js?v=8.98.1";
 import {
   NAV_MODULES, state, saveLocal, profileDisplayName, todayISO, escapeHtml,
   merakTasi, kisiselVeriVar, profileGec, yedekHazirla, yedekYukle
-} from "./state.js?v=8.98.0";
+} from "./state.js?v=8.98.1";
 import {
   showToast, triggerToastUndo
-} from "./ui.js?v=8.98.0";
+} from "./ui.js?v=8.98.1";
 import {
   testNtfyNotification, notifyDailyUrgentOnce
-} from "./notify.js?v=8.98.0";
+} from "./notify.js?v=8.98.1";
 import {
   syncLocalErrorsToShared, updateSettingsErrorBadge, openErrorLogModal, closeErrorLogModal, setErrorLogFilter, toggleNtfyErrorsSetting, triggerTestErrorLog, hataSil, clearSharedErrorLogs, copyErrorLogReport, renderErrorLogModal
-} from "./diagnostics.js?v=8.98.0";
+} from "./diagnostics.js?v=8.98.1";
 import {
   testGeminiKey, testTmdbKey
-} from "./gemini.js?v=8.98.0";
+} from "./gemini.js?v=8.98.1";
 import {
   registerFirebaseCallbacks, initFirebase, pushSharedToCloud, pushPersonalToCloud, diagnoseCloudConnection
-} from "./firebase.js?v=8.98.0";
-import { bildirimBasla } from "./bildirim.js?v=8.98.0";
-import { eslestirKur, eslestirGoster, eslestirOkut, eslestirKopyala, eslestirYapistir, eslestirKapat } from "./eslestir.js?v=8.98.0";
-import { taraFoto, taraSayfaSil, taraBaslat, taraIlan, taraAc, taraKopyala, taraGonder, taraSil } from "./tarayici.js?v=8.98.0";
-import { eyZaman, eySes, eySesSil, eyBirak, eyVazgec, eseSesGeldi } from "./eseyaz.js?v=8.98.0";
-import { sesKur, sesBasla, sesBitir, sesVazgec, sesGonder, sesCal } from "./sesnot.js?v=8.98.0";
-import { aramaKur, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, aramadanSor } from "./arama.js?v=8.98.0";
+} from "./firebase.js?v=8.98.1";
+import { bildirimBasla } from "./bildirim.js?v=8.98.1";
+import { eslestirKur, eslestirGoster, eslestirOkut, eslestirKopyala, eslestirYapistir, eslestirKapat } from "./eslestir.js?v=8.98.1";
+import { taraFoto, taraSayfaSil, taraBaslat, taraIlan, taraAc, taraKopyala, taraGonder, taraSil } from "./tarayici.js?v=8.98.1";
+import { eyZaman, eySes, eySesSil, eyBirak, eyVazgec, eseSesGeldi } from "./eseyaz.js?v=8.98.1";
+import { sesKur, sesBasla, sesBitir, sesVazgec, sesGonder, sesCal } from "./sesnot.js?v=8.98.1";
+import { aramaKur, openGlobalSearch, closeGlobalSearch, runGlobalSearch, jumpFromSearch, aramadanSor } from "./arama.js?v=8.98.1";
 import {
   isWebAuthnSupported, setupSecurityLock, disableSecurityLock, kimlikDogrula, setLockDelay, setLockAlan, ozelAc, ozelKapali, kilitVazgec, KILIT_SURELERI, showLockScreen, triggerFaceIdUnlock, lockKeyPress, initSecurityListeners
-} from "./security.js?v=8.98.0";
+} from "./security.js?v=8.98.1";
 import {
   openKoc, closeKoc, kocHizli, kocSor, kocGit, kocPuan, kocKisalt, kocSureKapat, kocVakit, kocDegistir, kocSonraya, kocKucult, kocSes
-} from "./koc.js?v=8.98.0";
-import { halSec, hareketSure, hareketOnay, hareketOynat, hareketGec, hareketGeri, hareketSes } from "./hareket.js?v=8.98.0";
+} from "./koc.js?v=8.98.1";
+import { halSec, hareketSure, hareketOnay, hareketOynat, hareketGec, hareketGeri, hareketSes } from "./hareket.js?v=8.98.1";
 import {
   odakYaz, odakAdim, odakBitti, odakDuzelt, odakSec, odakAdimAc, odakAdimSec, odakIsinma, odakListe, odakGorunur, kocGitSonraki
-} from "./odak.js?v=8.98.0";
+} from "./odak.js?v=8.98.1";
 import {
   registerSporHooks, trackPassiveSleepActivity, recordSleepFromShortcut, uykuArkaPlandan, uykuAdresKopyala, adjustSleepForDate, setSleepCardOpen, vucutHepsiAc, vucutUyku, vucutOlcum, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, hafifKaydet, hafifBasla, hafifBitir, updateActiveSet, toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, kocDinlen, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setVucutSubTab, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
-} from "./spor.js?v=8.98.0";
+} from "./spor.js?v=8.98.1";
 import {
   registerBeslenmeHook, gunTurDegistir, gunAyarAc, renderBeslenme, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, tabakOner, setMealDraftText, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, adjustMealQty, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, setCesitAcik, togglePaylas, eseGonder, ogunKutusuAl, saveMealEdit, recalcMeal, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat
-} from "./beslenme.js?v=8.98.0";
-import { setMikroGorunum, toggleMikroHepsi, secMikro } from "./mikro.js?v=8.98.0";
-import { sanatciAc, muzikEkranOku, muzikEkranSec, muzikEkranKapat, muzikEkranKaydet, eslesmeBaslat, eslesmeOy, eslesmeIsle, yeniCikanTazele, kapakTamamla } from "./dj.js?v=8.98.0";
-import { favoriTani, hazirBaslat, hazirKur, hazirDegistir, ruhSec, ruhCevap, yenilikDegistir, havuzDoldur, havuzHazirla, havuzEk, djSoyle, djKuralSil, haftalikKur, haftalikAc } from "./dinle.js?v=8.98.0";
-import { tadimAc, tadimDevam, tadimKapat, tadimCal, tadimKarar, tadimGeri, tadimSevilenCal, ozDuzeltAc, ozDuzelt } from "./tanima.js?v=8.98.0";
-import { ruhPanel, ruhAnla, ruhOzelKaydet, ruhOzelDuzelt, ruhOzelSil, gecisAc, gecisAyarla, yolAc, yolCiz, yolKal, yolDur, yolCal, yolListe, yolRuhYap } from "./yolculuk.js?v=8.98.0";
-import { kayitIste, kayitYapistir, unutulanAc, kanalGonder, konserTazele, konserEkle } from "./kayit.js?v=8.98.0";
-import { registerMutfakHook, mutfakPanel, mutfakPlanAyar, mutfakYemekAc, mutfakListeAc, mutfakMalzemeSec, planOlustur, planDegistir, planCikar, tarifGetir, yemekYendi, planListeyeEkle, dolapEksikEkle, dolapFotoEkle, dolapTemizle, dolapOner, dolapPlanaKoy, menuFoto, menuYendi } from "./mutfak.js?v=8.98.0";
-import { registerKiloHook, kcalAyarUygula } from "./kilo.js?v=8.98.0";
+} from "./beslenme.js?v=8.98.1";
+import { setMikroGorunum, toggleMikroHepsi, secMikro } from "./mikro.js?v=8.98.1";
+import { sanatciAc, muzikEkranOku, muzikEkranSec, muzikEkranKapat, muzikEkranKaydet, eslesmeBaslat, eslesmeOy, eslesmeIsle, yeniCikanTazele, kapakTamamla } from "./dj.js?v=8.98.1";
+import { favoriTani, hazirBaslat, hazirKur, hazirDegistir, ruhSec, ruhCevap, yenilikDegistir, havuzDoldur, havuzHazirla, havuzEk, djSoyle, djKuralSil, haftalikKur, haftalikAc } from "./dinle.js?v=8.98.1";
+import { tadimAc, tadimDevam, tadimKapat, tadimCal, tadimKarar, tadimGeri, tadimSevilenCal, ozDuzeltAc, ozDuzelt } from "./tanima.js?v=8.98.1";
+import { ruhPanel, ruhAnla, ruhOzelKaydet, ruhOzelDuzelt, ruhOzelSil, gecisAc, gecisAyarla, yolAc, yolCiz, yolKal, yolDur, yolCal, yolListe, yolRuhYap } from "./yolculuk.js?v=8.98.1";
+import { kayitIste, kayitYapistir, unutulanAc, kanalGonder, konserTazele, konserEkle } from "./kayit.js?v=8.98.1";
+import { registerMutfakHook, mutfakPanel, mutfakPlanAyar, mutfakYemekAc, mutfakListeAc, mutfakMalzemeSec, planOlustur, planDegistir, planCikar, tarifGetir, yemekYendi, planListeyeEkle, dolapEksikEkle, dolapFotoEkle, dolapTemizle, dolapOner, dolapPlanaKoy, menuFoto, menuYendi } from "./mutfak.js?v=8.98.1";
+import { registerKiloHook, kcalAyarUygula } from "./kilo.js?v=8.98.1";
 import {
   registerJarvisHooks, renderJarvis, askJarvisQuick, setJarvisDraft, toggleJarvisAutoSpeak, clearJarvisChat, handleJarvisPhotoSelect, clearJarvisPhoto, confirmJarvisSmartHomeCmd, openJarvisWithCard,
   jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanodan, jarvisPaylas, jarvisSirOrt, jarvisKarar, jarvisOnayla, jarvisVazgec, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisPencereAcik,
   jarvisUzmanAc
-} from "./jarvis.js?v=8.98.0";
-import { ps5Oyna, ps5OynaNot, ps5OynaBitir } from "./ps5.js?v=8.98.0";
-import { copCiz, copGeri, copDaha } from "./cop.js?v=8.98.0";
-import { kkOzelBitir } from "./anaekran.js?v=8.98.0";
-import { hediyeEkle, hediyeDurum, hediyeSil } from "./hediye.js?v=8.98.0";
-import { jarvisAdYaz, jarvisSesSec, jarvisDilSil, hediyeDefteriAc, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.98.0";
-import { postaCiz, postaCevapla, postaSec, postaGoruldu, sistemBak, sistemUyarilari } from "./jarvis-beyin.js?v=8.98.0";
-import { randevuUyarilari } from "./randevu.js?v=8.98.0";
-import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "./aksam.js?v=8.98.0";
-import { tarifListeye, tarifSil } from "./mutfak.js?v=8.98.0";
-import { halDegis, halGun, yarimDevam, yarimBitti, gosterFoto, gosterYap, dugmeleriOku, dugmelerHtml, dugmeCalistir, provaAyar, provaBasla, provaYaz, provaBitir, provaYine, kisaYolKur } from "./haller.js?v=8.98.0";
-import { bilgeGordum } from "./bilge.js?v=8.98.0";
-import { rekorAc, rekorCal, rekorSus, rekorSarkiAra, rekorSarkiSec, kartAyi, gelisimSekme, kirmaSec, kirmaBirak, doluAlet, doluSec, doluSonra } from "./gelisim.js?v=8.98.0";
-import { getHedef as kocHedef } from "./koc.js?v=8.98.0";
-import { itunesGetir } from "./muzik.js?v=8.98.0";
-import { ocakHtml, ikiAsciAc, ikiAsciBasla, ikiAsciBitti, ikiAsciKapat, ikiAsciYedik, sofraYazi, sofraSaati, sofraKur, sofraBitti, sofraKaydir, sofraKapat, kurtarYazi, kurtar } from "./ocakbasi.js?v=8.98.0";
-import { isirikYazi, isirikYaz, aksamYedim, acikmaYedim, acikmaHaber, ikiTabakBak, ikiTabakAyar, ikiTabakYer, ikiTabakVazgec, ikiTabakYaz } from "./ogun-zeka.js?v=8.98.0";
-import { kokpitCiz, jarvisHali, kkEseYaz, kalpGonder, kkCiz, ortakPanelCiz, kkPanel, kkPanelKapat, kkPanelAcik, kkPanelAdi, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal } from "./anaekran.js?v=8.98.0";
-import { bugunGorunumDegistir, bdDevret, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi } from "./buzdolabi.js?v=8.98.0";
-import { yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku } from "./yasayan-ev.js?v=8.98.0";
-import { sehirYaz } from "./sehir.js?v=8.98.0";
-import { anlatanHook, anlatanSatirlari, seyirHazirla } from "./anlatan.js?v=8.98.0";
-import { sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, sahneAcik, pazarlikIstek, pazarlikBaslat, pazarlikTakvim } from "./sahne.js?v=8.98.0";
-import { lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir } from "./ev-oyun.js?v=8.98.0";
-import { ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat } from "./ev-sir.js?v=8.98.0";
-import { sayiHazirla, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz } from "./roman.js?v=8.98.0";
-import { evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle } from "./ev-esya.js?v=8.98.0";
-import { pcHohla } from "./pencere.js?v=8.98.0";
-import { pansiyonGec, pansiyonSehir, pansiyonKart } from "./pansiyon.js?v=8.98.0";
-import { tmDiz, tmTikla, tmOdulYaz, tmOdulSec, tmOdulDegis, tmOdulKoy, tmOnay } from "./tombala.js?v=8.98.0";
-import { teraziAc } from "./terazi.js?v=8.98.0";
-import { mkTopla, mkBirak } from "./miknatis.js?v=8.98.0";
-import { sepetKip, sepetAc, sepetSozKoy, sepetSarkiAra, sepetSarkiKoy, sepetFotoKoy, sepetCal, kokuSal, kokuSor, geceDe, kapiKalem, kapiGeri, kapiResimYaz } from "./ev-nese.js?v=8.98.0";
-import { defterAl, defterIsle, defterHamAyir, defterSayfa, defterAc, defterBitir, defterTasi, defterDuzelt, defterKonu, defterGun, defterIsYap, defterOrtak, defterSil, defterGordum, defterGonder, defterToparla, defterUyan, kuluckaKoy, kuluckaSec, kuluckaBeklet } from "./defter.js?v=8.98.0";
-import { bitkiPencere, bitkiSuVer, bitkiHasta, bitkiTaburcu, hastaFoto, hastaHal, bitkiBalkon, bitkiTasindi, bitkiUst, bitkiEk } from "./bitki-bakim.js?v=8.98.0";
-import { bobEller, bobGit, bobTekrar, bobKararSor, bobEksikListeye, pazarlikSor, teklifSil, aletFoto, aletTik, aletKaydet, aletEkle, aletCikar } from "./bob-ek.js?v=8.98.0";
-import { lunaBelirti, lunaNotYaz, lunaPaylas } from "./luna-saglik.js?v=8.98.0";
-import { mirilAc, mirilBul, mirilCal, mirilSira, mirilSus, mirilBuldum, mirilKaydet, mirilListe } from "./miril.js?v=8.98.0";
-import { taramaKur, uygulamaTara, hizAcilis, hizOlc, hizYerAc } from "./tarama.js?v=8.98.0";
-import { disariAc, disariGoster, cesaretBul, cesaretKarar, sirBul, sirGittik, romaBul, zarfAc, zarfGonder, zarfIslem, kutlamaBul } from "./disari.js?v=8.98.0";
-import { paraAc, gezMenuFoto, menuAdet, menuNot, menuTemizle, menuKart, menuSoyle, etiketFoto, ulkeKural, paraHesap, bozukBul, olcuEkle, olcuSil } from "./para.js?v=8.98.0";
-import { muzeAc, muzeSec, muzeListe, muzeHazirla, muzeSure, muzeEser, muzeGordu, muzeDinle, muzeFoto, muzeSor, muzeOner, muzeOneriSec, muzeYenile } from "./muze.js?v=8.98.0";
-import { agacAc, agacTazele, agacSec, agacEkleAc, agacKisiEkle, agacKisiSil, agacSayfa, kahramanSec, kahramanKapat, kahramanSor, kahramanSes } from "./kitap-agac.js?v=8.98.0";
-import "./defter-ses.js?v=8.98.0";
-import { cuzdanAc, cuzdanSerit, cuzdanCevap, cuzdanHedef, cuzdanYorum, ekstreSec, ekstreSifre, ekstreTik, ekstreGrup, ekstreAc, ekstreYerSor, ekstreKaydet, ekstreVazgec } from "./cuzdan.js?v=8.98.0";
-import { dava, davaKarar, dubYaz, dubGul, tarafTut, falBak, kacakBul } from "./kedi-oyun.js?v=8.98.0";
-import { kapiTemaDegis } from "./kapi-tema.js?v=8.98.0";
-import { kutlamaBak, calintiYap, evPostaCevap, evPostaSec } from "./ev-hayat.js?v=8.98.0";
-import { suruklemeKur, gunDurumuYaz, birlesimYap, gozAc, gozYaz, gozUstlen } from "./birlestir.js?v=8.98.0";
-import { mutfakEller, mutfakAdim, mutfakSayac, mutfakSayacSil, mutfakBitir, mutfakYarim, kocCanli } from "./eller.js?v=8.98.0";
-import { dunyaDegis, dunyaYedik, dunyaEkle, dunyaSil, dunyaTarif, dunyaListe, dunyaBuyut, dunyaSec } from "./dunya.js?v=8.98.0";
-import { oyunSatiri, oyunTelepati, oyunEmoji, oyunHarf, oyunHizBasla, oyunHizDokun, oyunHizYeter, oyunCizSec, oyunKalem, oyunCizGeri, oyunCizGonder, oyunCizTahmin, oyunYuru, oyunHarita } from "./oyunlar.js?v=8.98.0";
-import { gizemHazirla, gizemSec, gizemEle, gizemJoker, gizemSatiri, gizemGordum } from "./gizem.js?v=8.98.0";
-import { kilik, kilikHook, kilikYokla, kilikBirak, kilikGor } from "./kostum.js?v=8.98.0";
-import { evYaz, evDedikodu, evGrubuKarti } from "./konusan-ev.js?v=8.98.0";
-import { haftaKonus, canliCagir, canliAc, canliKapat, canliAcik, canliSessiz, canliKisik, canliYaz, canliKamera, canliUnut, canliDevam, canliKucult, canliHook, canliFisilda, canliDugme } from "./canli.js?v=8.98.0";
-import { deneyUyarisi } from "./dedektif.js?v=8.98.0";
-import { ayAc, ayGit, ayGun } from "./ay-takvim.js?v=8.98.0";
-import { ustalikHazirla, ustalikSatiri, ustalikSec, ustalikOyla, ustalikGetir, ustalikBirak, ustalikYeniUc, ustalikYaptik, ustalikBaskaGun, ustalikBuAksam, ustalikFoto, ustalikFotoSil, ustalikBak } from "./ustalik.js?v=8.98.0";
-import { maceraHook, maceraHazirla, maceraBitti, maceraDegistir, maceraIste, maceraSatiri } from "./macera.js?v=8.98.0";
-import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.js?v=8.98.0";
-import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.98.0";
-import { brifingBasla } from "./brifing-kur.js?v=8.98.0";
+} from "./jarvis.js?v=8.98.1";
+import { ps5Oyna, ps5OynaNot, ps5OynaBitir } from "./ps5.js?v=8.98.1";
+import { copCiz, copGeri, copDaha } from "./cop.js?v=8.98.1";
+import { kkOzelBitir } from "./anaekran.js?v=8.98.1";
+import { hediyeEkle, hediyeDurum, hediyeSil } from "./hediye.js?v=8.98.1";
+import { jarvisAdYaz, jarvisSesSec, jarvisDilSil, hediyeDefteriAc, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, jarvisMaceraAc, jarvisFisiltiAc, jarvisYerEkle, jarvisGelecek } from "./jarvis-panel.js?v=8.98.1";
+import { postaCiz, postaCevapla, postaSec, postaGoruldu, sistemBak, sistemUyarilari } from "./jarvis-beyin.js?v=8.98.1";
+import { randevuUyarilari } from "./randevu.js?v=8.98.1";
+import { aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, aksamCiz } from "./aksam.js?v=8.98.1";
+import { tarifListeye, tarifSil } from "./mutfak.js?v=8.98.1";
+import { halDegis, halGun, yarimDevam, yarimBitti, gosterFoto, gosterYap, dugmeleriOku, dugmelerHtml, dugmeCalistir, provaAyar, provaBasla, provaYaz, provaBitir, provaYine, kisaYolKur } from "./haller.js?v=8.98.1";
+import { bilgeGordum } from "./bilge.js?v=8.98.1";
+import { rekorAc, rekorCal, rekorSus, rekorSarkiAra, rekorSarkiSec, kartAyi, gelisimSekme, kirmaSec, kirmaBirak, doluAlet, doluSec, doluSonra } from "./gelisim.js?v=8.98.1";
+import { getHedef as kocHedef } from "./koc.js?v=8.98.1";
+import { itunesGetir } from "./muzik.js?v=8.98.1";
+import { ocakHtml, ikiAsciAc, ikiAsciBasla, ikiAsciBitti, ikiAsciKapat, ikiAsciYedik, sofraYazi, sofraSaati, sofraKur, sofraBitti, sofraKaydir, sofraKapat, kurtarYazi, kurtar } from "./ocakbasi.js?v=8.98.1";
+import { isirikYazi, isirikYaz, aksamYedim, acikmaYedim, acikmaHaber, ikiTabakBak, ikiTabakAyar, ikiTabakYer, ikiTabakVazgec, ikiTabakYaz } from "./ogun-zeka.js?v=8.98.1";
+import { kokpitCiz, jarvisHali, kkEseYaz, kalpGonder, kkCiz, ortakPanelCiz, kkPanel, kkPanelKapat, kkPanelAcik, kkPanelAdi, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal } from "./anaekran.js?v=8.98.1";
+import { bugunGorunumDegistir, bdDevret, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi } from "./buzdolabi.js?v=8.98.1";
+import { yuMod, yuSabitle, yuKonus, yuBastan, yuCizYeniden, yuUyku } from "./yasayan-ev.js?v=8.98.1";
+import { sehirYaz } from "./sehir.js?v=8.98.1";
+import { anlatanHook, anlatanSatirlari, seyirHazirla } from "./anlatan.js?v=8.98.1";
+import { sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, sahneAcik, pazarlikIstek, pazarlikBaslat, pazarlikTakvim } from "./sahne.js?v=8.98.1";
+import { lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir } from "./ev-oyun.js?v=8.98.1";
+import { ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat } from "./ev-sir.js?v=8.98.1";
+import { sayiHazirla, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz } from "./roman.js?v=8.98.1";
+import { evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle } from "./ev-esya.js?v=8.98.1";
+import { pcHohla } from "./pencere.js?v=8.98.1";
+import { pansiyonGec, pansiyonSehir, pansiyonKart } from "./pansiyon.js?v=8.98.1";
+import { tmDiz, tmTikla, tmOdulYaz, tmOdulSec, tmOdulDegis, tmOdulKoy, tmOnay } from "./tombala.js?v=8.98.1";
+import { teraziAc } from "./terazi.js?v=8.98.1";
+import { mkTopla, mkBirak } from "./miknatis.js?v=8.98.1";
+import { sepetKip, sepetAc, sepetSozKoy, sepetSarkiAra, sepetSarkiKoy, sepetFotoKoy, sepetCal, kokuSal, kokuSor, geceDe, kapiKalem, kapiGeri, kapiResimYaz } from "./ev-nese.js?v=8.98.1";
+import { defterAl, defterIsle, defterHamAyir, defterSayfa, defterAc, defterBitir, defterTasi, defterDuzelt, defterKonu, defterGun, defterIsYap, defterOrtak, defterSil, defterGordum, defterGonder, defterToparla, defterUyan, kuluckaKoy, kuluckaSec, kuluckaBeklet } from "./defter.js?v=8.98.1";
+import { bitkiPencere, bitkiSuVer, bitkiHasta, bitkiTaburcu, hastaFoto, hastaHal, bitkiBalkon, bitkiTasindi, bitkiUst, bitkiEk } from "./bitki-bakim.js?v=8.98.1";
+import { bobEller, bobGit, bobTekrar, bobKararSor, bobEksikListeye, pazarlikSor, teklifSil, aletFoto, aletTik, aletKaydet, aletEkle, aletCikar } from "./bob-ek.js?v=8.98.1";
+import { lunaBelirti, lunaNotYaz, lunaPaylas } from "./luna-saglik.js?v=8.98.1";
+import { mirilAc, mirilBul, mirilCal, mirilSira, mirilSus, mirilBuldum, mirilKaydet, mirilListe } from "./miril.js?v=8.98.1";
+import { taramaKur, uygulamaTara, hizAcilis, hizOlc, hizYerAc } from "./tarama.js?v=8.98.1";
+import { disariAc, disariGoster, cesaretBul, cesaretKarar, sirBul, sirGittik, romaBul, zarfAc, zarfGonder, zarfIslem, kutlamaBul } from "./disari.js?v=8.98.1";
+import { paraAc, gezMenuFoto, menuAdet, menuNot, menuTemizle, menuKart, menuSoyle, etiketFoto, ulkeKural, paraHesap, bozukBul, olcuEkle, olcuSil } from "./para.js?v=8.98.1";
+import { muzeAc, muzeSec, muzeListe, muzeHazirla, muzeSure, muzeEser, muzeGordu, muzeDinle, muzeFoto, muzeSor, muzeOner, muzeOneriSec, muzeYenile } from "./muze.js?v=8.98.1";
+import { agacAc, agacTazele, agacSec, agacEkleAc, agacKisiEkle, agacKisiSil, agacSayfa, kahramanSec, kahramanKapat, kahramanSor, kahramanSes } from "./kitap-agac.js?v=8.98.1";
+import "./defter-ses.js?v=8.98.1";
+import { cuzdanAc, cuzdanSerit, cuzdanCevap, cuzdanHedef, cuzdanYorum, ekstreSec, ekstreSifre, ekstreTik, ekstreGrup, ekstreAc, ekstreYerSor, ekstreKaydet, ekstreVazgec } from "./cuzdan.js?v=8.98.1";
+import { dava, davaKarar, dubYaz, dubGul, tarafTut, falBak, kacakBul } from "./kedi-oyun.js?v=8.98.1";
+import { kapiTemaDegis } from "./kapi-tema.js?v=8.98.1";
+import { kutlamaBak, calintiYap, evPostaCevap, evPostaSec } from "./ev-hayat.js?v=8.98.1";
+import { suruklemeKur, gunDurumuYaz, birlesimYap, gozAc, gozYaz, gozUstlen } from "./birlestir.js?v=8.98.1";
+import { mutfakEller, mutfakAdim, mutfakSayac, mutfakSayacSil, mutfakBitir, mutfakYarim, kocCanli } from "./eller.js?v=8.98.1";
+import { dunyaDegis, dunyaYedik, dunyaEkle, dunyaSil, dunyaTarif, dunyaListe, dunyaBuyut, dunyaSec } from "./dunya.js?v=8.98.1";
+import { oyunSatiri, oyunTelepati, oyunEmoji, oyunHarf, oyunHizBasla, oyunHizDokun, oyunHizYeter, oyunCizSec, oyunKalem, oyunCizGeri, oyunCizGonder, oyunCizTahmin, oyunYuru, oyunHarita } from "./oyunlar.js?v=8.98.1";
+import { gizemHazirla, gizemSec, gizemEle, gizemJoker, gizemSatiri, gizemGordum } from "./gizem.js?v=8.98.1";
+import { kilik, kilikHook, kilikYokla, kilikBirak, kilikGor } from "./kostum.js?v=8.98.1";
+import { evYaz, evDedikodu, evGrubuKarti } from "./konusan-ev.js?v=8.98.1";
+import { haftaKonus, canliCagir, canliAc, canliKapat, canliAcik, canliSessiz, canliKisik, canliKes, canliTemiz, canliYaz, canliKamera, canliUnut, canliDevam, canliKucult, canliHook, canliFisilda, canliDugme } from "./canli.js?v=8.98.1";
+import { deneyUyarisi } from "./dedektif.js?v=8.98.1";
+import { ayAc, ayGit, ayGun } from "./ay-takvim.js?v=8.98.1";
+import { ustalikHazirla, ustalikSatiri, ustalikSec, ustalikOyla, ustalikGetir, ustalikBirak, ustalikYeniUc, ustalikYaptik, ustalikBaskaGun, ustalikBuAksam, ustalikFoto, ustalikFotoSil, ustalikBak } from "./ustalik.js?v=8.98.1";
+import { maceraHook, maceraHazirla, maceraBitti, maceraDegistir, maceraIste, maceraSatiri } from "./macera.js?v=8.98.1";
+import { fisiltiHook, fisiltiAl, fisiltiBitir, fisiltiSatiri } from "./fisilti.js?v=8.98.1";
+import { yerHook, yerBak, yerAc, yerSil, yerCiz } from "./yer.js?v=8.98.1";
+import { brifingBasla } from "./brifing-kur.js?v=8.98.1";
 import {
   renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, registerAkisHooks, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, renderAkisMuteListInSettings, handleAkisBack, akisGit, akisDil, akisBirak, akisSure, akisPano, akisKonu, akisKonuEkle, akisIstekEkle, akisIstekSil, akisSonra, akisFoto, akisGeceAc, akisKanal, akisKopyala, akisVideoDokun, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek
-} from "./akis.js?v=8.98.0";
-import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum } from "./akis-dergi.js?v=8.98.0";
-import { akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap } from "./akis-ek.js?v=8.98.0";
+} from "./akis.js?v=8.98.1";
+import { akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum } from "./akis-dergi.js?v=8.98.1";
+import { akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap } from "./akis-ek.js?v=8.98.1";
 import {
   bobAdim, bobAlet, bobOnceSonra, selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage
-} from "./ustabob.js?v=8.98.0";
+} from "./ustabob.js?v=8.98.1";
 import {
   filmBaska, filmBasla, filmBitti, filmDaha, filmAraAc, filmSuzAc, filmDetay, filmDetayKapat,
-  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, loadTrending, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, dizileriTazele, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped } from "./film.js?v=8.98.0";
+  getCurrentFilmTab, renderFilm, setFilmTab, setFilmRecMode, setFilmRecMood, setFilmRecMaxMin, setFilmRecPlatform, toggleFilmHiddenGem, toggleFilmFilters, toggleFilmBlindMode, revealFilmBlindCard, setFilmListFilter, setFilmPlatformFilter, setFilmListQuery, setFilmListSort, toggleOwnedPlatform, openFilmTrailer, refreshAllMissingFilmMeta, clearFilmSearch, searchTMDB, searchTMDBPerson, addFilmManualEncoded, saveFilm, updateFilmRate, toggleFilmFavorite, setFilmStatus, toggleFilmStatus, removeFilm, sendFilmToPartner, respondFilmShare, runFilmQuickScenario, findSimilarFilms, getRecommendations, replaceFilmRec, loadTrending, spinTonightWheel, startTonightDuel, pickDuelWinner, resetTonightPicker, refreshFilmMeta, stepTvProgress, getUpcomingTvAlerts, dizileriTazele, setTasteMode, setTasteFilter, dismissCoupleMatchBanner, rateTasteCard, wantTasteCard, skipTasteCard, undoTasteCard, resetTasteSkipped } from "./film.js?v=8.98.1";
 import {
   renderPlaces, setMekanTab, haritaTekrar, setPlaceStatusFilter, setPlaceFilterEncoded, fillPlaceFormWithGPS, fillPlaceFromMapLink, mekanForm, mekanAc, mekanPuan, simdiNereye, nereyeKapat, addPlace, togglePlaceStatus, editPlace, removePlace, locateNearMeOnMap, showOnMap, setDiscoverRadius, setDiscoverCategory, setDiscoverMode, setDiscoverCenterGPS, setDiscoverCenterManual, runDiscoverSearch, addDiscoveredToWishlist
-} from "./mekan.js?v=8.98.0";
+} from "./mekan.js?v=8.98.1";
 import {
   detectAisle, getPendingTasks, registerSmartHomeTaskProvider, completeTaskFromHome, renderSharedList, setListDate, setTaskRangeMode, shiftTaskPeriod, toggleTaskForDate, setListMode, setTaskFilter, selectTaskAssignee, toggleRoutineForm, quickAddFrequentItem, addSharedItem, cycleItemAisle, cycleTaskAssignee, toggleSharedItem, editSharedItem, deleteSharedItem, clearCompletedShopping, moveOverdueTasksToToday, ucIs, ucSec, moveBacklogToToday, addRoutineTask, deleteRoutineTask, rutinDuzenle, dunkuRutin, onRoutineFreqChange, toggleSupermarketMode, shareShoppingWhatsApp, setKisiselSubTab, setKisiselNoteFilter, selectKisiselNoteTag, selectKisiselTaskTag, addPersonalNote, editPersonalNote, cyclePersonalNoteTag, deletePersonalNote, noteToTask, copyPersonalNotes, addPersonalTask, togglePersonalTask, editPersonalTask, deletePersonalTask, clearCompletedPersonalTasks, clearPersonalAiBox, copyPersonalAiBox, generatePersonalAiPlan
-, sesliGorevEkle } from "./liste.js?v=8.98.0";
+, sesliGorevEkle } from "./liste.js?v=8.98.1";
 import {
   renderMuzik, setMusicNote, setManualSearchQuery, setMuzikTab, secMuzik, muzikSarkiMenu, muzikListeMenu, sanatciOnerme, antrenmanListesi, setMusicStyle, setMusicLang, setMusicEra, setMusicArc, setGymSubtype, setMusicCount, setMusicHours, setFavMoodFilter, toggleBlindMode, revealBlindTrack, runMusicQuickScenario, renameMusicPlaylist, copyMusicPlaylist, generateMusicRecommendations, extendMusicPlaylist, generateCoupleBlend, generateSimilarPlaylist, replaceMusicTrack, dislikeMusicTrack, restoreDislikedTrack, loadHistoryPlaylist, deleteHistoryPlaylist, saveCurrentPlaylist, saveHistoryPlaylist, loadSavedPlaylist, renameSavedPlaylist, deleteSavedPlaylist, exportSavedPlaylistToAppleMusic, toggleFavoriteTrack, toggleCoupleTrack, saveShareToFavorites, addShareToCouple, sendTrackToPartner, dismissMusicShare, searchManualTrack, clearManualSearch, addManualSearchResult, exportToAppleMusicShortcut, playTrackPreview, togglePlaylistPreview, stepPlaylistPreview, stopPlaylistPreview
-} from "./muzik.js?v=8.98.0";
+} from "./muzik.js?v=8.98.1";
 import {
   renderSeyahat, setSeyahatTab, geziTaslagi, selectTrip, toggleNewTripForm, createTrip, deleteTrip, addTripBooking, deleteTripBooking, addItineraryItem, toggleItineraryItem, deleteItineraryItem, setPackingOwner, addPackingItem, applyPackingTemplate, generateSmartPackingList, applySmartPackingSuggestions, clearSmartPackingSuggestions, togglePackingItem, deletePackingItem, fetchLiveRates, updateFxAmountLive, updateFxCalc, swapFxCurrencies, sharePackingWhatsApp,
   toggleTripEdit, saveTripEdit, handleBookingPhoto
-} from "./seyahat.js?v=8.98.0";
-import { grEski, grAn, grOzet, grAc, grGit, grGeri, grYer, grFoto, grAyar, grNasil, grGun, grMuze, grKendi, grDinle, grDegis, grSil, grYenile, grHazirla, grBitti, grSaat, grEkle, grGunKur, grSehir, grSevme, grBilet } from "./gezi-gor.js?v=8.98.0";
-import { googleDene } from "./gezi-kaynak.js?v=8.98.0";
-import { dunyamKim, dunyamUlke, dunyamSehir, dunyamSehirSil, dunyamIsaret, dunyamEkle, dunyamDoldur, dunyamAra, dunyamHazir, dunyamSehirAra, dunyamSec, dunyamListe, dunyamListeden, dunyamYakin, dunyamGittik, dunyamAc, dunyamRota, dunyamRotaAyar, dunyamRotaBul, dunyamOy, dunyamGeziyeCevir } from "./dunyam.js?v=8.98.0";
-import { kartCevir, kartGit, kartSev, kartYenile, kartBastan } from "./dunyam-kart.js?v=8.98.0";
-import { aracSec, aracIsSec, aracKayitSec, aracKaydi, aracDuzenle, aracRenk, aracKaydet, aracEkle, aracSil, aracHatirlat, editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged, addVehicleItem, deleteVehicleItem } from "./arac.js?v=8.98.0";
-import { kararMod, kararIs, kararDuzen, kararYenile, kararEkle, kararCikar, kararFikir, kararCevir, kararTamam } from "./karar.js?v=8.98.0";
-import { renderHepsi, hepsiGit, seritCiz, kardeseGit, gezinmeKur } from "./gezinme.js?v=8.98.0";
-import { ayarlarKur, ayarlarCiz, ayarKapi, ayarKapiAcik, bildirimAc, bildirimPush, sessizYaz, haberTurYaz } from "./ayarlar.js?v=8.98.0";
-import { renderIkimiz, ikHal, ikSoz, planOlur, planBaska } from "./ikimiz.js?v=8.98.0";
-import { sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni } from "./gezi-kapak.js?v=8.98.0";
+} from "./seyahat.js?v=8.98.1";
+import { grEski, grAn, grOzet, grAc, grGit, grGeri, grYer, grFoto, grAyar, grNasil, grGun, grMuze, grKendi, grDinle, grDegis, grSil, grYenile, grHazirla, grBitti, grSaat, grEkle, grGunKur, grSehir, grSevme, grBilet } from "./gezi-gor.js?v=8.98.1";
+import { googleDene } from "./gezi-kaynak.js?v=8.98.1";
+import { dunyamKim, dunyamUlke, dunyamSehir, dunyamSehirSil, dunyamIsaret, dunyamEkle, dunyamDoldur, dunyamAra, dunyamHazir, dunyamSehirAra, dunyamSec, dunyamListe, dunyamListeden, dunyamYakin, dunyamGittik, dunyamAc, dunyamRota, dunyamRotaAyar, dunyamRotaBul, dunyamOy, dunyamGeziyeCevir } from "./dunyam.js?v=8.98.1";
+import { kartCevir, kartGit, kartSev, kartYenile, kartBastan } from "./dunyam-kart.js?v=8.98.1";
+import { aracSec, aracIsSec, aracKayitSec, aracKaydi, aracDuzenle, aracRenk, aracKaydet, aracEkle, aracSil, aracHatirlat, editVehicleItem, saveVehicleKm, vehicleDone, vehicleTypeChanged, addVehicleItem, deleteVehicleItem } from "./arac.js?v=8.98.1";
+import { kararMod, kararIs, kararDuzen, kararYenile, kararEkle, kararCikar, kararFikir, kararCevir, kararTamam } from "./karar.js?v=8.98.1";
+import { renderHepsi, hepsiGit, seritCiz, kardeseGit, gezinmeKur } from "./gezinme.js?v=8.98.1";
+import { ayarlarKur, ayarlarCiz, ayarKapi, ayarKapiAcik, bildirimAc, bildirimPush, sessizYaz, haberTurYaz } from "./ayarlar.js?v=8.98.1";
+import { renderIkimiz, ikHal, ikSoz, planOlur, planBaska } from "./ikimiz.js?v=8.98.1";
+import { sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni } from "./gezi-kapak.js?v=8.98.1";
 import {
   renderEv, setEvTab, setExpenseMonth, kestirmeHarcama, editCategoryBudget, handleBankScreenshotImport, handleReceiptPhotoImport, registerEvHooks, deleteExpenseItem, shareExpenseSummaryWhatsApp, addBill, toggleBillPaid, editBill, deleteBill, getUpcomingEvAlerts, loadPriceWatchData, radarLinkYaz, radarYapistir, getPriceWatchAlerts, searchProductCandidates, clearRadarCandidates, toggleManualRadarForm, selectProductCandidate, addManualPriceWatch, editPriceWatchTarget, deletePriceWatch, loadSmartHomeData, getSmartHomeAlerts, resetDeviceCare, editDeviceCareCycle, setSmartHomeSubTab, setSmartHomeTrendMetric, evSahneAc, evSahneAdim, evSahneCalistir, evOdaSec, evOdaAdi, evOdaSupur, sendCatSummaryNtfy, triggerLiveSmartHomeFetch, sendSmartHomeCommand, saveSmartHomePat, clearSmartHomePat, renderSmartHomeView, openSmartHomeConfirmModal, closeSmartHomeConfirmModal, confirmSmartHomeAction, completeSmartHomeTask, selectPetZeroPortion,
   addQuickExpense, toggleExpenseCategory, setExpenseCategory, handleBillPhoto, billKindChanged
-} from "./ev.js?v=8.98.0";
+} from "./ev.js?v=8.98.1";
 import {
   renderEtkinlik, setEtkinlikTab, ikimizKancasi, etkinlikForm, etkinlikAc, setEventFilter, addEvent, editEvent, deleteEvent, exportEventToICS, getUpcomingEventAlerts, loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList, transferCinemaEventToFilm, transferRestaurantEventToPlace, dismissEventTransfer, shareEventWhatsApp, addSpecialDay, editSpecialDay, handleEventPhoto, editSpecialDayGift, dogumGunuEkle, dogumGunuGec, deleteSpecialDay, addTimeCapsule, openTimeCapsule, deleteTimeCapsule, setIkimizSubTab, setPulseScoreDraft, submitCouplePulse, toggleHuntCreateForm, createTreasureHunt, submitHuntStageAnswer, deleteTreasureHunt, loadAnkaraRadarData, addAnkaraRadarKeyword, removeAnkaraRadarKeyword, addAnkaraEventToAgenda
-} from "./etkinlik.js?v=8.98.0";
+} from "./etkinlik.js?v=8.98.1";
 import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, initHomeWeatherSilent, renderHomeWeatherStrip
-} from "./hava.js?v=8.98.0";
-import { checkSundaySummaryBanner } from "./komuta.js?v=8.98.0";
+} from "./hava.js?v=8.98.1";
+import { checkSundaySummaryBanner } from "./komuta.js?v=8.98.1";
 import {
   registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, ps5Daha, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, findPs5ReleaseDate, getPs5DealAlerts, generatePs5Recommendations, renderPs5
-} from "./ps5.js?v=8.98.0";
+} from "./ps5.js?v=8.98.1";
 import {
   openToolsModal, closeToolsModal, setToolsTab, addQuickCard, editQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, parkAc, parkSec, parkFotoSec
-} from "./araclar.js?v=8.98.0";
+} from "./araclar.js?v=8.98.1";
 import {
   okuBasla, okuBitir, okuSayfaAc, okuVazgec, okuKaydet, okuSec, kitapEkleAc, kitapKapakAc, renderKitap, setKitapTab, setKitapFilter, setKitapSearch, toggleBookAddPanel, searchBooksOnline, addBookFromSearch, addBookManual, handleShelfPhotoSelect, toggleShelfCandidate, confirmShelfBooks, startBookIsbnCamera, stopBookIsbnCamera, lookupBookIsbn, openBookDetail, closeBookDetail, toggleBookOwned, setBookStatus, setBookYear, updateBookPage, rateBook, editBookLentTo, sendBookToPriceRadar, deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist, addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl, handleBookQuotePhoto, addBookQuoteManual, deleteBookQuote
-} from "./kitap.js?v=8.98.0";
+} from "./kitap.js?v=8.98.1";
 import {
   setMedSymptomFilter, setMedSearchQuery, toggleMedAddForm, addMedicineManual, handleMedPhotoScan, editMedicineExpiry, deleteMedicine, toggleMedDose, saveMedDose, stopMedDose, openMedBox, editMedPlace, askMedSymptom, addMedToList, toggleTravelPouch, setPouchDays, pouchToSuitcase, getExpiringMedicineAlerts
-} from "./ilac.js?v=8.98.0";
+} from "./ilac.js?v=8.98.1";
 import {
   registerBitkiHooks, togglePlantAddForm, addPlantManual, handleIdentifyPlantPhoto, handleLeafDoctorPhoto, logPlantAction, deletePlant, getPlantAlerts,
   setPlantWatered, waterAllPlants, toprakTesti
-} from "./bitki.js?v=8.98.0";
+} from "./bitki.js?v=8.98.1";
 import {
   selectLabMarker, toggleLabPlain, explainLabNames, makeDoctorQuestions, copyDoctorQuestions, questionsToAppointment, toggleLabManualForm, toggleLabTextImport, addLabTestManual, saveLabDraft, cancelLabDraft, dropLabRow, handleLabPhotoImport, handleLabTextImport, deleteLabTest
-} from "./enabiz.js?v=8.98.0";
-import { cizgiKur, cizgiTara } from "./cizgi.js?v=8.98.0";
-import { simgeKur } from "./simge.js?v=8.98.0";
-import { yakinKur, yakinAcik, yakinKapat, yakinGit, yakinOda, yakinSehir, yakinBitir } from "./yakinlas.js?v=8.98.0";
-import { ucakKur, ucakSor } from "./ucak.js?v=8.98.0";
-import { kapiKur, kapiAc, kapiKapat, kapiKopyala, kapiDene, kapiDilSec, birakVazgec, birakYeni, isKap, kapBasla } from "./jarvis-kapi.js?v=8.98.0";
-import { sesIziBasla, sesIziSil } from "./ses-izi.js?v=8.98.0";
-import { yolKur, etkinlikKunye } from "./jarvis-yol.js?v=8.98.0";
-import { jarvisAlan, jarvisAlanBak, istekUyarisi } from "./jarvis-guven.js?v=8.98.0";
-import { pencereKur, pencereAc, pencereKopyala, pencereKapat, pencereAdres, pencereTazele } from "./ev-pencere.js?v=8.98.0";
+} from "./enabiz.js?v=8.98.1";
+import { cizgiKur, cizgiTara } from "./cizgi.js?v=8.98.1";
+import { simgeKur } from "./simge.js?v=8.98.1";
+import { yakinKur, yakinAcik, yakinKapat, yakinGit, yakinOda, yakinSehir, yakinBitir } from "./yakinlas.js?v=8.98.1";
+import { ucakKur, ucakSor } from "./ucak.js?v=8.98.1";
+import { kapiKur, kapiAc, kapiKapat, kapiKopyala, kapiDene, kapiDilSec, birakVazgec, birakYeni, isKap, kapBasla } from "./jarvis-kapi.js?v=8.98.1";
+import { sesIziBasla, sesIziSil } from "./ses-izi.js?v=8.98.1";
+import { yolKur, etkinlikKunye } from "./jarvis-yol.js?v=8.98.1";
+import { jarvisAlan, jarvisAlanBak, istekUyarisi } from "./jarvis-guven.js?v=8.98.1";
+import { pencereKur, pencereAc, pencereKopyala, pencereKapat, pencereAdres, pencereTazele } from "./ev-pencere.js?v=8.98.1";
 
 
-const APP_VERSION = "8.98.0 (25 Ara 20:19 — JARVIS aynı telefonda kimin konuştuğunu ayırt eder, Hey Siri Jarvis programı açar)"
+const APP_VERSION = "8.98.1 (25 Ara 20:46 — JARVIS canlı konuşmasına Temiz ses (cızırtı için))"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
@@ -1751,7 +1751,7 @@ Object.assign(window, {
   dunyaDegis, dunyaYedik, dunyaEkle, dunyaSil, dunyaTarif, dunyaListe, dunyaBuyut, dunyaSec,
   oyunTelepati, oyunEmoji, oyunHarf, oyunHizBasla, oyunHizDokun, oyunHizYeter, oyunCizSec, oyunKalem, oyunCizGeri, oyunCizGonder, oyunCizTahmin, oyunYuru, oyunHarita, gizemSec, gizemEle, gizemJoker, gizemGordum, kilikBirak, kilikGor, evYaz, evGrubuKarti,
   mutfakEller, mutfakAdim, mutfakSayac, mutfakSayacSil, mutfakBitir, mutfakYarim, kocCanli, canliDevam, canliKucult,
-  pcHohla, pansiyonGec, pansiyonSehir, pansiyonKart, tmDiz, tmTikla, tmOdulYaz, tmOdulSec, tmOdulDegis, tmOdulKoy, tmOnay, teraziAc, tabakOner, mkTopla, mkBirak, uyariyaGit, gunDurumuYaz, calintiYap, evPostaCevap, evPostaSec, postaSec, lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir, ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz, evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle, jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisUzmanAc, jarvisOnayla, jarvisVazgec, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, kkCiz, sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, pazarlikIstek, pazarlikBaslat, pazarlikTakvim, birlesimYap, gozAc, gozYaz, gozUstlen, kkEseYaz, kalpGonder, kkPanel, kkPanelKapat, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal, canliAc, canliKapat, canliSessiz, canliKisik, canliYaz, canliKamera, canliUnut,
+  pcHohla, pansiyonGec, pansiyonSehir, pansiyonKart, tmDiz, tmTikla, tmOdulYaz, tmOdulSec, tmOdulDegis, tmOdulKoy, tmOnay, teraziAc, tabakOner, mkTopla, mkBirak, uyariyaGit, gunDurumuYaz, calintiYap, evPostaCevap, evPostaSec, postaSec, lazerAc, lazerKapat, lazerTekrar, nobetSec, nobetBasla, nobetUyut, nobetBitir, ziyaretci, bodrumDokun, bodrumKol, bodrumDisko, bodrumListeye, filmAc, filmOynat, sayiAc, romanCevir, romanSonSec, romanPaylas, romanGonder, yarimYaz, evSula, evNotYaz, evMiknatis, cerceveBak, cerceveSil, cerceveEkle, jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanel, jarvisNotEkle, jarvisNotDuzelt, jarvisNotSil, jarvisBrifingAyar, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisUzmanAc, jarvisOnayla, jarvisVazgec, jarvisHedefSil, jarvisYetki, jarvisTakvimAl, jarvisTakvimSil, jarvisTakvimAd, jarvisSistemBak, jarvisKisiSil, jarvisAliskanlik, jarvisIstekKopyala, jarvisIstekSil, jarvisRandevuKaydet, jarvisRandevuSil, jarvisGunDegis, jarvisGunAc, jarvisDuzen, jarvisHuy, jarvisSurprizAdim, jarvisSurprizSil, kkCiz, sahneIste, sahneListe, sahneTakvim, sahneMuzik, sahneSil, sahneBaslat, sahneKapat, pazarlikIstek, pazarlikBaslat, pazarlikTakvim, birlesimYap, gozAc, gozYaz, gozUstlen, kkEseYaz, kalpGonder, kkPanel, kkPanelKapat, kkTam, kkIsBitir, kkBugune, kkAc, kkKime, kkIsEkle, kkUrunEkle, kkAlindi, kkFatura, kkYedim, kkSu, kkSpor, kkCal, canliAc, canliKapat, canliSessiz, canliKisik, canliKes, canliTemiz, canliYaz, canliKamera, canliUnut,
   sesIziBasla, sesIziSil, jarvisCagir: canliCagir, jarvisCiz: renderJarvis, etkinlikCiz: renderEtkinlik, jarvisAdYaz, jarvisSesSec, jarvisDilSil, jarvisAlan, jarvisAlanBak, kapiAc, kapiKapat, kapiKopyala, kapiDene, kapiDilSec, birakVazgec, birakYeni, isKap, kapBasla, etkinlikKunye,
   jarvisMaceraAc, jarvisFisiltiAc, fisiltiAl, fisiltiBitir, jarvisYerEkle, jarvisGelecek, jarvisKarar, maceraBitti, maceraDegistir, maceraIste, yerAc, yerSil: (id) => { yerSil(id); renderJarvis(); }, jarvisPanodan, aksamAc, aksamKapat, aksamYeni, aksamOy, aksamPlanla, tarifListeye, tarifSil, postaCevapla, postaGoruldu, jarvisUyariAyar, jarvisHatirlatmaSil, jarvisRutinKaydet, jarvisRutinDuzelt, jarvisRutinSil,
   haftaKonus, aramadanSor, setLockDelay, renderSecurityStatusInSettings,

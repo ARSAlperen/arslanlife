@@ -1,20 +1,20 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.98.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.98.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.98.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.98.0";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.98.0";
-import { macCevabi } from "./mac.js?v=8.98.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.0";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.98.0";
-import { izDinle } from "./ses-izi.js?v=8.98.0";
-import { esineVer } from "./jarvis-kapi.js?v=8.98.0";
-import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.98.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.98.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.98.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.1";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.98.1";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.98.1";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.98.1";
+import { macCevabi } from "./mac.js?v=8.98.1";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.1";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.1";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.98.1";
+import { izDinle, temizSes, temizSesSec, mikKosul } from "./ses-izi.js?v=8.98.1";
+import { esineVer } from "./jarvis-kapi.js?v=8.98.1";
+import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.98.1";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -148,8 +148,9 @@ const ISCI = `registerProcessor("al", class extends AudioWorkletProcessor { cons
 async function mikrofonKur(s) {
   const url = URL.createObjectURL(new Blob([CALAR, "\n", ISCI], { type: "text/javascript" }));
   try { await s.ses.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
-  const kaynak = s.ses.createMediaStreamSource(s.akis), al = new AudioWorkletNode(s.ses, "al");
+  const al = s.al = new AudioWorkletNode(s.ses, "al");
   al.port.onmessage = ({ data: f }) => {
+    if (s.temiz) for (let i = 0; i < f.length; i++) f[i] = Math.max(-1, Math.min(1, f[i] * 2.5)); // İşlenmemiş mikrofon sesi kısıktır.
     let t = 0;
     for (let i = 0; i < f.length; i += 8) t += f[i] * f[i];
     s.seviye = Math.min(1, Math.sqrt(t / (f.length / 8)) * 6);
@@ -157,25 +158,93 @@ async function mikrofonKur(s) {
     if (!s.sessiz) s.iz?.ver(f, s.ses.sampleRate, s.calacak > s.ses.currentTime);
     if (s.hazir && !s.sessiz && s.ws.readyState === 1) s.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(ornekle(f, s.ses.sampleRate).buffer), mimeType: "audio/pcm;rate=16000" } } }));
   };
-  kaynak.connect(al);
+  mikBagla(s);
   s.hoparlor = new AudioWorkletNode(s.ses, "cal", { numberOfInputs: 0, outputChannelCount: [1] });
   s.kazanc = s.ses.createGain();
   s.izle = fisiltiIzle();
   s.kazanc.gain.value = sesKat(s);
-  s.hoparlor.connect(s.kazanc).connect(s.ses.destination);
+  // Temiz seste telefon hoparlörünün veremediği kalın sesler kesilir; iOS'un ses düzeyini oynatmasını azaltır.
+  s.suzgec = s.ses.createBiquadFilter();
+  s.suzgec.type = "highpass";
+  s.suzgec.frequency.value = temizSes() ? 150 : 10;
+  s.hoparlor.connect(s.suzgec).connect(s.kazanc).connect(s.ses.destination);
+}
+// ---- temiz ses ----
+// iOS 27'de yankı önleme açıkken hoparlör cızırdıyor (WebKit 326286); kapalıyken de mikrofon açık olduğu sürece ses ahizeye gidiyor.
+// Bu yüzden temiz seste yankı önleme hiç açılmaz ve JARVIS konuşurken mikrofon tamamen bırakılır, söz bitince yeniden açılır.
+function mikBagla(s) {
+  s.kaynak = s.ses.createMediaStreamSource(s.akis);
+  s.kaynak.connect(s.al);
+}
+function mikBirak(s) {
+  if (!s.akis) return;
+  s.kaynak?.disconnect();
+  s.akis.getTracks().forEach(t => t.stop());
+  s.akis = s.kaynak = null;
+  s.seviye = 0;
+  if (s.ws?.readyState === 1) s.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+}
+// Tur sunucudan bitti bilgisi gelmeden kapanırsa mikrofon en geç altı saniyede yine açılır.
+const jarvisKonusuyor = (s) => Date.now() < s.calBit + (s.turAcik ? 6000 : 300);
+async function mikDon(s) {
+  if (!s.temiz || s.akis || s.mikAciliyor || !s.hazir || jarvisKonusuyor(s)) return;
+  s.mikAciliyor = true;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+    const akis = await navigator.mediaDevices.getUserMedia({ audio: mikKosul() });
+    if (o !== s || s.kopuk || !s.temiz || jarvisKonusuyor(s)) { akis.getTracks().forEach(t => t.stop()); if (o === s && !s.kopuk && navigator.audioSession) navigator.audioSession.type = "playback"; return; }
+    s.akis = akis;
+    if (s.ses.state !== "running") s.ses.resume().catch(() => {});
+    mikBagla(s);
+    s.durum = "Dinliyorum";
+    ciz();
+  } catch (e) { console.warn("Mikrofon dönmedi:", e?.name); if (o === s) kopar(s, "Mikrofon kapandı. Bir kez dokun, devam edelim."); }
+  finally { s.mikAciliyor = false; }
+}
+// Mikrofon kapalıyken JARVIS'in sözü sesle kesilemez; topa dokununca susar.
+export function canliKes() {
+  const s = o;
+  if (!s?.temiz || s.akis || !jarvisKonusuyor(s)) return;
+  s.kes = s.turAcik;
+  s.turAcik = false;
+  sus(s);
+}
+export function canliTemiz() {
+  temizSesSec(!temizSes());
+  const s = o;
+  window.showToast?.(temizSes() ? "Temiz ses açık. JARVIS konuşurken seni duymaz, susturmak için ortadaki topa dokun." : "Temiz ses kapandı.", { duration: 6000 });
+  if (!s || s.kopuk || !s.hazir) { ciz(); return; }
+  // Eski ses yolu telefonda kalmasın diye ses baştan kurulur; konuşma kaldığı yerden sürer.
+  const { tutamac, basladi } = s;
+  kopar(s, "Bağlanıyorum…");
+  s.iz = izDinle();
+  canliDevam();
+  if (tutamac) Object.assign(s, { tutamac, basladi });
 }
 function cal(s, veri) {
   const ham = atob(veri), n = ham.length >> 1, f = new Float32Array(n);
   for (let i = 0; i < n; i++) { let v = ham.charCodeAt(2 * i) | (ham.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
-  if (!n || !s.hoparlor) return;
-  s.hoparlor.port.postMessage(f, [f.buffer]);
-  s.calacak = Math.max(s.calacak, s.ses.currentTime + 0.15) + n / 24000;
+  if (!n || !s.hoparlor || s.kes) return;
+  s.turAcik = true;
+  let gec = 0.15;
+  if (s.temiz && s.akis) {
+    mikBirak(s);
+    s.durum = "Topa dokun, susayım";
+    ciz();
+    // Telefon hoparlöre geçerken ilk hece yutulmasın.
+    s.tut = [];
+    setTimeout(() => { const l = s.tut || []; s.tut = null; if (o === s && !s.kopuk) l.forEach(x => s.hoparlor.port.postMessage(x, [x.buffer])); }, 250);
+  }
+  if (s.tut) { s.tut.push(f); gec = 0.4; } else s.hoparlor.port.postMessage(f, [f.buffer]);
+  s.calacak = Math.max(s.calacak, s.ses.currentTime + gec) + n / 24000;
+  s.calBit = Math.max(s.calBit || 0, Date.now() + gec * 1000) + n / 24;
 }
-function sus(s) { s.hoparlor?.port.postMessage("sus"); s.calacak = 0; }
+function sus(s) { s.hoparlor?.port.postMessage("sus"); if (s.tut) s.tut = []; s.calacak = 0; s.calBit = 0; }
 // Kısık ses: iOS 27.0'da mikrofon açıkken hoparlörden gelen cızırtı yüksek seste artıyor (WebKit 326286). Seçim bu telefonda kalır.
 const YUMUSAK = "arslanlife_canli_kisik";
 const yumusakMi = () => { try { return localStorage.getItem(YUMUSAK) === "1"; } catch { return false; } };
-const sesKat = (s) => (s.fis ? 0.22 : yumusakMi() ? 0.45 : 1);
+const sesKat = (s) => (s.fis ? 0.22 : yumusakMi() ? 0.45 : temizSes() ? 0.75 : 1);
 // Fısıltı: ses kısılır, ekran kararır. Model kısık sesi kendisi duyar; düğmeyle açılırsa uygulama söyler.
 function fisilda(s, acik) {
   s.fis = acik;
@@ -223,12 +292,12 @@ function baglan(s, i = 0) {
     if (m.goAway) { s.yenile = true; ws.close(); }
     const c = m.serverContent;
     if (c) {
-      if (c.interrupted) sus(s);
+      if (c.interrupted) { sus(s); s.turAcik = s.kes = false; }
       (c.modelTurn?.parts || []).forEach(p => { if (p.inlineData?.data) cal(s, p.inlineData.data); });
       if (c.inputTranscription?.text) soz(s, "ben", c.inputTranscription.text);
       if (c.outputTranscription?.text) kisiYaz(s);
       if (c.outputTranscription?.text) soz(s, "jarvis", c.outputTranscription.text);
-      if (c.turnComplete) sozBitti(s);
+      if (c.turnComplete) { s.turAcik = s.kes = false; sozBitti(s); }
       if (c.turnComplete && s.bitecek) setTimeout(() => canliKapat(), Math.max(0, (s.calacak - s.ses.currentTime) * 1000) + 300);
     }
     if (m.toolCall) { clearTimeout(s.bosSoz); s.aracli = true; const x = s.sozler.at(-1); if (x) x.kapali = true; }
@@ -414,7 +483,8 @@ async function sesAc(s) {
   try {
     if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
     s.ses.resume();
-    const izin = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const izin = navigator.mediaDevices.getUserMedia({ audio: mikKosul() });
+    Object.assign(s, { temiz: temizSes(), turAcik: false, kes: false, tut: null, calBit: 0 });
     [s.akis, s.talimat] = await Promise.all([izin, talimat(tur, s.iz?.hazir)]);
     if (o !== s) { s.akis.getTracks().forEach(t => t.stop()); return; }
     // Mikrofon açılınca telefonun ses hızı değişmiş olabilir; eski hızda kalan ses cızırdar.
@@ -428,7 +498,7 @@ async function sesAc(s) {
       if (s.ses.state !== "running") { s.kendi = false; kopar(s, "Hazırım. Bir kez dokun, konuşalım."); return; }
     }
     s.kendi = false;
-    baglan(s);
+    baglan(s, s.tutamac ? s.model : 0);
     if (!s.dongu) { s.dongu = true; top(s); }
   } catch (e) {
     console.warn("Canlı konuşma:", e);
@@ -545,6 +615,7 @@ export function canliUnut(id) {
 // ---- ekran ----
 function top(s) {
   if (o !== s) return;
+  mikDon(s);
   const t = el("canliTop"), konusuyor = Boolean(s.ses) && !s.kopuk && s.calacak > s.ses.currentTime;
   if (t) { t.style.transform = `scale(${1 + (konusuyor ? 0.12 + Math.sin(Date.now() / 130) * 0.06 : s.sessiz ? 0 : s.seviye * 0.35)})`; t.classList.toggle("konusuyor", konusuyor); }
   requestAnimationFrame(() => top(s));
@@ -563,10 +634,10 @@ function ciz() {
     const kip = KIP[o.tur];
     k.classList.toggle("kucuk", Boolean(o.kucuk));
     k.classList.toggle("fisilti", Boolean(o.fis));
-    k.innerHTML = `<div class="cn-ust"><b>${kip?.ad || (o.tur === "beraber" ? `${escapeHtml(jarvisAd())}, ikinizle` : escapeHtml(jarvisAd()))}</b><span>${o.sessiz ? "Mikrofon kapalı" : o.fis ? "🤫 Fısıldıyorum" : o.durum}</span>${kip ? "" : `<button class="kk-d" onclick="canliKapat();canliKapat();jarvisPencereAc()">⌨️ Yazış</button>`}<button class="kk-d" onclick="canliKucult()">${o.kucuk ? "Büyüt" : "Küçült"}</button></div>${kip ? `<div class="cn-kip">${kip.html()}</div>` : ""}${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta ${kip ? "ufak" : ""}"><div id="canliTop"></div></div>`}
+    k.innerHTML = `<div class="cn-ust"><b>${kip?.ad || (o.tur === "beraber" ? `${escapeHtml(jarvisAd())}, ikinizle` : escapeHtml(jarvisAd()))}</b><span>${o.sessiz ? "Mikrofon kapalı" : o.fis ? "🤫 Fısıldıyorum" : o.durum}</span>${kip ? "" : `<button class="kk-d" onclick="canliKapat();canliKapat();jarvisPencereAc()">⌨️ Yazış</button>`}<button class="kk-d" onclick="canliKucult()">${o.kucuk ? "Büyüt" : "Küçült"}</button></div>${kip ? `<div class="cn-kip">${kip.html()}</div>` : ""}${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta ${kip ? "ufak" : ""}" onclick="canliKes()"><div id="canliTop"></div></div>`}
       <div id="canliSoz"></div>${o.dugmeler?.length ? `<div class="cn-dugme">${window.dugmelerHtml(o.dugmeler, "canliDugme")}</div>` : ""}<div class="cn-is">${isler(o.mesajlar.slice(-2))}</div>
       <div class="kk-ekle"><input id="canliMetin" placeholder="Yazarak da söyleyebilirsin" enterkeyhint="send" onkeydown="if(event.key==='Enter')canliYaz()" /><button class="kk-d dolu" onclick="canliYaz()">Gönder</button></div>
-      <div class="cn-alt">${o.kopuk ? `<button class="devam" onclick="canliDevam()">🎙️ Sesi aç</button><button class="bitir" onclick="canliKapat()">Bitir</button>` : `<button title="Mikrofon" class="${o.sessiz ? "kapali" : ""}" onclick="canliSessiz()">${o.sessiz ? "🔇" : "🎙️"}</button><button class="bitir" onclick="canliKapat()">Bitir</button><button title="Ses düzeyi" class="${yumusakMi() ? "acik" : ""}" onclick="canliKisik()">${yumusakMi() ? "🔈" : "🔊"}</button><button title="Fısılda" class="${o.fis ? "acik" : ""}" onclick="canliFisilda()">🤫</button><button title="Göster ve sor" class="${o.kamera ? "acik" : ""}" onclick="canliKamera()">📷</button>`}</div>`;
+      <div class="cn-alt">${o.kopuk ? `<button class="devam" onclick="canliDevam()">🎙️ Sesi aç</button><button class="bitir" onclick="canliKapat()">Bitir</button>` : `<button title="Mikrofon" class="${o.sessiz ? "kapali" : ""}" onclick="canliSessiz()">${o.sessiz ? "🔇" : "🎙️"}</button><button class="bitir" onclick="canliKapat()">Bitir</button><button title="Ses düzeyi" class="${yumusakMi() ? "acik" : ""}" onclick="canliKisik()">${yumusakMi() ? "🔈" : "🔊"}</button><button title="Fısılda" class="${o.fis ? "acik" : ""}" onclick="canliFisilda()">🤫</button><button title="Göster ve sor" class="${o.kamera ? "acik" : ""}" onclick="canliKamera()">📷</button>`}</div><button class="cn-temiz" onclick="canliTemiz()">${temizSes() ? "✓ Temiz ses açık" : "Ses cızırdıyor mu? Temiz sesi aç"}</button>`;
     if (o.kamera) el("canliVideo").srcObject = o.kamera;
     const i = el("canliMetin");
     i.value = yazili;
