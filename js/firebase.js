@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.85.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.85.0";
+} from "./state.js?v=8.89.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.89.0";
 
 let db = null;
 let authUid = "";
@@ -291,7 +291,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala", "ikiAsci", "evNese", "lunaNot"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala", "ikiAsci", "evNese", "lunaNot", "olcu", "zarf", "sehirSirri"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
@@ -422,7 +422,7 @@ export async function radarOku(ad) {
 }
 
 export async function radarYaz(ad, veri) {
-  if (!db || !fbSdk) return false;
+  if (!db || !fbSdk || window.__arslanTarama) return false;
   try { await fbSdk.setDoc(fbSdk.doc(db, "rooms", getRoomCode(), "radar", ad), veri); return true; } catch (e) { console.warn("Buluta yazılamadı:", ad, e?.code || e); return false; }
 }
 
@@ -534,8 +534,17 @@ async function flushPersonalNow() {
   }
 }
 
+// Uygulama taraması ekranları çizerken buluta bir şey yazılmaz; çizim dışından gelen istek tarama bitince gönderilir.
+function taramaTutar(ne) {
+  const t = window.__arslanTarama;
+  if (!t) return false;
+  if (!t.ciziyor) t.bekleyen.add(ne);
+  return true;
+}
+
 // 500ms debounced by default to batch rapid clicks & save Firestore quota
 export function pushSharedToCloud(immediate = false) {
+  if (taramaTutar("ortak")) return Promise.resolve({ ok: true, queued: true });
   state.meta.dirtyShared = true;
   saveLocal();
   if (immediate) {
@@ -548,6 +557,7 @@ export function pushSharedToCloud(immediate = false) {
 }
 
 export function pushPersonalToCloud(immediate = false) {
+  if (taramaTutar("kisisel")) return Promise.resolve({ ok: true, queued: true });
   state.meta.dirtyPersonal = true;
   saveLocal();
   if (immediate) {

@@ -1,6 +1,6 @@
 // Kedi oyunlarının resimleri: mahkeme, dublaj kareleri, atışma ve fal fincanı. Yalnız SVG metni üretir.
-import { escapeHtml } from "./state.js?v=8.85.0";
-import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=8.85.0";
+import { escapeHtml } from "./state.js?v=8.89.0";
+import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=8.89.0";
 
 const svg = (ad, ic, boy = 352) => `<svg class="yu-svg" viewBox="0 0 390 ${boy}" role="img" aria-label="${ad}" font-family="Inter,sans-serif">${ic}<rect x="2.5" y="2.5" width="385" height="${boy - 5}" fill="none" stroke="#111" stroke-width="5"/></svg>`;
 const fon = (id, [a, b], boy = 352) => `<defs><pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.2" fill="${b}"/></pattern></defs><rect width="390" height="${boy}" fill="${a}"/><rect width="390" height="${boy}" fill="url(#${id})" opacity=".7"/>`;

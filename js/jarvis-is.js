@@ -1,42 +1,43 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.85.0";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.85.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.85.0";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.85.0";
-import { yerelTahmin } from "./mikro.js?v=8.85.0";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.85.0";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.85.0";
-import { filmAra } from "./film.js?v=8.85.0";
-import { addOrMergeBook } from "./kitap.js?v=8.85.0";
-import { geocodeNominatim } from "./mekan.js?v=8.85.0";
-import { showToast } from "./ui.js?v=8.85.0";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.85.0";
-import { djListe, listeKuruluyor } from "./muzik.js?v=8.85.0";
-import { KONULAR } from "./akis-ilgi.js?v=8.85.0";
-import { logOlay } from "./olaylar.js?v=8.85.0";
-import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.85.0";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.85.0";
-import { internetteAra } from "./internet.js?v=8.85.0";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.85.0";
+import { liraya, tlYaz, bizimOlcu } from "./para.js?v=8.89.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=8.89.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey } from "./state.js?v=8.89.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.89.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=8.89.0";
+import { yerelTahmin } from "./mikro.js?v=8.89.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=8.89.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=8.89.0";
+import { filmAra } from "./film.js?v=8.89.0";
+import { addOrMergeBook } from "./kitap.js?v=8.89.0";
+import { geocodeNominatim } from "./mekan.js?v=8.89.0";
+import { showToast } from "./ui.js?v=8.89.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=8.89.0";
+import { djListe, listeKuruluyor } from "./muzik.js?v=8.89.0";
+import { KONULAR } from "./akis-ilgi.js?v=8.89.0";
+import { logOlay } from "./olaylar.js?v=8.89.0";
+import { gunEkle, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=8.89.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=8.89.0";
+import { internetteAra } from "./internet.js?v=8.89.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=8.89.0";
 
-import { pushSil } from "./bildirim.js?v=8.85.0";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.85.0";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.85.0";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.85.0";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.85.0";
-import { aksamAc } from "./aksam.js?v=8.85.0";
-import { fiyatIzle, linktenAd } from "./ev.js?v=8.85.0";
-import { ozelKapali } from "./security.js?v=8.85.0";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.85.0";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.85.0";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.85.0";
-import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.85.0";
-import { fisiltiAl } from "./fisilti.js?v=8.85.0";
-import { yerKaydet, YER_TUR } from "./yer.js?v=8.85.0";
-import { sahneUret } from "./sahne.js?v=8.85.0";
-import { planOlustur } from "./mutfak.js?v=8.85.0";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.85.0";
+import { pushSil } from "./bildirim.js?v=8.89.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=8.89.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=8.89.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=8.89.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=8.89.0";
+import { aksamAc } from "./aksam.js?v=8.89.0";
+import { fiyatIzle, linktenAd } from "./ev.js?v=8.89.0";
+import { ozelKapali } from "./security.js?v=8.89.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=8.89.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI } from "./jarvis-huy.js?v=8.89.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=8.89.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=8.89.0";
+import { fisiltiAl } from "./fisilti.js?v=8.89.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=8.89.0";
+import { sahneUret } from "./sahne.js?v=8.89.0";
+import { planOlustur } from "./mutfak.js?v=8.89.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=8.89.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -627,6 +628,25 @@ export const ISLER = {
     if (s.length < 2) hata("Hangi konuyu susturacağımı anlayamadım");
     window.akisKonu(ad, a.geri === true ? "orucboz" : "oruc");
     return { metin: a.geri === true ? `📰 ${ad} haberleri geri açıldı` : `🤐 ${ad} haberleri bir hafta sustu, sonra kendi geri gelir` };
+  } },
+  fiyat_cevir: { sessiz: true, tarif: `{"is":"fiyat_cevir","tutar":28,"para":"EUR"}  (yurt dışı fiyatını liraya ve evin kendi ölçüsüne çevirir)`, yap(a) {
+    const t = sayi(a.tutar), p = yazi(a.para, 3).toUpperCase() || "EUR", tl = t > 0 ? liraya(t, p) : null;
+    if (tl == null) hata("Kayıtlı kur yok ya da tutarı anlayamadım");
+    return { metin: `💶 ${t.toLocaleString("tr-TR")} ${p}, yaklaşık ${tlYaz(tl)}. ${bizimOlcu(tl)}`.trim() };
+  } },
+  uygulama_tara: { sessiz: true, tarif: `{"is":"uygulama_tara"}  (uygulamanın kendisini yokla: her şey çalışıyor mu, neden yavaş, hata var mı)`, yap() {
+    window.openErrorLogModal();
+    window.uygulamaTara();
+    return { metin: "🩺 Uygulamayı tarıyorum, sonuç ekranda" };
+  } },
+  disari: { sessiz: true, tarif: `{"is":"disari","bolum":"cesaret|zarf|sir|roma|kutlama","sehir":""}  (cesaret: bu akşam son dakika etkinlik; zarf: eşe kapalı zarfla buluşma; sir: Ankara'nın bilinmeyen yeri; roma: gidilen bir şehri özleyince Ankara'da benzeri, sehir yaz; kutlama: para harcamadan kutlama)`, yap(a) {
+    window.disariGoster(sade(a.bolum), yazi(a.sehir, 40));
+    return { metin: "🎭 Dışarısı açıldı" };
+  } },
+  muze_rehberi: { tarif: `{"is":"muze_rehberi","muze":"Topkapı Sarayı, İstanbul"}  (müze gezisi: ne görmeli, neden, neye dikkat etmeli; müze adı söylenmediyse boş bırak)`, yap(a) {
+    const m = yazi(a.muze, 80);
+    window.muzeAc(m);
+    return { metin: m ? `🖼️ ${m} rehberi açılıyor` : "🖼️ Müze rehberi açıldı" };
   } },
   kitap_kisiler: { tarif: `{"is":"kitap_kisiler","kitap":"Anna Karenina","kisi":"Vronski","konus":false}  (romanda kim kimdi, karakter ağacı; konus true: "Vronski'yle konuşmak istiyorum". Okunmamış yerden bilgi verme, bu işi çağır)`, yap(a) {
     const b = bul((state.shared.books || []).filter(x => x && !x.deleted), a.kitap, x => x.title, "kitap");
