@@ -1,14 +1,14 @@
 // Romanda kim kimdi: karakter ağacı ve kahramanla konuşma. İkisi de kişinin okuduğu sayfayla sınırlıdır.
 // Önce büyük model yalnız okunan bölümün özetini ve kişilerini çıkarır; ağaç da sohbet de SADECE bu kayıttan beslenir, böylece ileriyi ele veremez.
 // Kayıt kişiseldir (eş başka sayfada olabilir): rooms/{oda}/radar/agac_{kişi}_{kitap} = { id, sayfa, toplam, ozet, kisiler, baglar, sohbet, ts }. Telefonda da kopyası durur.
-import { state, escapeHtml as e } from "./state.js?v=8.97.0";
-import { radarOku, radarYaz } from "./firebase.js?v=8.97.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.0";
-import { panelEkle } from "./panel.js?v=8.97.0";
-import { showToast, sadeYazi } from "./ui.js?v=8.97.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=8.97.0";
-import { kitapSayfa } from "./kitap.js?v=8.97.0";
-import { canliAc, canliKip } from "./canli.js?v=8.97.0";
+import { state, escapeHtml as e } from "./state.js?v=8.97.2";
+import { radarOku, radarYaz } from "./firebase.js?v=8.97.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.2";
+import { panelEkle } from "./panel.js?v=8.97.2";
+import { showToast, sadeYazi } from "./ui.js?v=8.97.2";
+import { konuMu, metinSuz } from "./suzgec.js?v=8.97.2";
+import { kitapSayfa } from "./kitap.js?v=8.97.2";
+import { canliAc, canliKip } from "./canli.js?v=8.97.2";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);

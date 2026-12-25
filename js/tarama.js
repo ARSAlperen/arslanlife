@@ -1,13 +1,13 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml } from "./state.js?v=8.97.0";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=8.97.0";
-import { extractJsonObject } from "./gemini.js?v=8.97.0";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=8.97.0";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=8.97.0";
-import { evPanelleri } from "./anaekran.js?v=8.97.0";
-import { ISLER } from "./jarvis-is.js?v=8.97.0";
-import { showToast } from "./ui.js?v=8.97.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=8.97.2";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=8.97.2";
+import { extractJsonObject } from "./gemini.js?v=8.97.2";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=8.97.2";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=8.97.2";
+import { evPanelleri } from "./anaekran.js?v=8.97.2";
+import { ISLER } from "./jarvis-is.js?v=8.97.2";
+import { showToast } from "./ui.js?v=8.97.2";
 
 const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Etkinlik", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.

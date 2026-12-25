@@ -31,6 +31,9 @@ let g0=istemler.length;T('kod',/doğrulama kodu/.test(await J(`alperen/${izin}/b
 gem=[{yanit:'Randevu yazdım.',isler:[{is:'etkinlik_ekle',baslik:'Diş',tarih:'yarın'},{is:'esine_yaz',metin:'para yolla'}]}];push=0;
 await J(`alperen/${izin}/bak`,'Randevunuz yarın 14:00');a=await P({is:'kapi-al',kisi:'alperen'});T('bak',a.l[0].kip==='bak'&&/^\d{4}/.test(a.l[0].isler[0].tarih)&&a.l[0].isler[1]._onay&&push===1);
 gem=[{yanit:'Konsere gidiyorsun.',isler:[{is:'alisveris_ekle'}]}];T('araba',await J(`alperen/${izin}/araba`)==='Konsere gidiyorsun.');T('araba kuyruksuz',(await P({is:'kapi-al',kisi:'alperen'})).l.length===1);
+g0=istemler.length;for(const s of ['görüşürüz','Tamam bu kadar.','Teşekkürler Jarvis','','Tamam, görüşürüz Jarvis'])T('veda '+s,await J(`alperen/${izin}`,s)==='Görüşürüz.');T('veda sessiz',istemler.length===g0);
+gem=[{yanit:'Kapattım, görüşürüz',isler:[]}];T('yanlış veda',!/görüşürüz/i.test(await J(`alperen/${izin}`,'süpürgeyi kapat'))&&istemler.length===g0+1);
+T('çağrı yok',(await P({is:'kapi-cagri',kisi:'alperen'})).cagri===false);await J('alperen/'+'a'.repeat(24)+'/ac');T('yanlış izinle çağrı yok',(await P({is:'kapi-cagri',kisi:'alperen'})).cagri===false);await J(`alperen/${izin}/ac`);T('çağrı eşe gitmez',(await P({is:'kapi-cagri',kisi:'zeynep'})).cagri===false);T('çağrı',(await P({is:'kapi-cagri',kisi:'alperen'})).cagri===true);T('çağrı bir kez',(await P({is:'kapi-cagri',kisi:'alperen'})).cagri===false);
 gemHata=9;T('429',/hakkım dolmuş/.test(await J(`alperen/${izin}`,'ekmek ekle')));gemHata=0;a=await P({is:'kapi-al',kisi:'alperen'});T('bekle',a.l.at(-1).kip==='soz-bekle');
 gem=[{yanit:'',isler:[],ara:'hava'},{yanit:'Güneşli.',isler:[]}];T('arama',await J(`alperen/${izin}`,'hava')==='Güneşli.'&&arama===1);
 const fd=new FormData();fd.append('a',new File(['form sözü'],'a.txt',{type:'text/plain'}));gem=[{yanit:'ok',isler:[]}];

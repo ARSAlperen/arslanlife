@@ -10,7 +10,7 @@
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
 //   { is: "pencere", kisi, izin, ad }         pencereyi okur. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
-//   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-tamam|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
+//   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-cagri|kapi-tamam|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
 // POST /j/{kişi}/{izin}: telefon kestirmesi. Gövdesi düz yazıdır, cevabı da; "anahtar" istemez, izin yalnız konuşmayı açar.
 import { DurableObject } from "cloudflare:workers";
 import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, birakEkle, birakSil, birakAn, birakCalistir, konus } from "./jarvis.js";
@@ -133,6 +133,11 @@ export class Kutu extends DurableObject {
     if (g.is === "kapi-kapat") kapiKapat(this, g.kisi);
     if (g.is === "kapi-yaz") return { ok: kapiYaz(this, g.kisi, g) };
     if (g.is === "kapi-al") return { ok: true, ...kapiAl(this, g.kisi) };
+    if (g.is === "kapi-cagri") {
+      const x = this.pencereOku(`${g.kisi}:cagri`);
+      if (x) this.sql.exec("DELETE FROM pencere WHERE ad = ?", `${g.kisi}:cagri`);
+      return { ok: true, cagri: Boolean(x && Date.now() - x.ts < 45000) };
+    }
     if (g.is === "kapi-tamam") kapiTamam(this, g.kisi, g.l, g.es);
     if (g.is === "birak-ekle") { const r = birakEkle(this, g.kisi, g); await this.kur(); return { ok: !r.hata, ...r }; }
     if (g.is === "birak-sil") birakSil(this, g.kisi, String(g.id));
@@ -141,6 +146,8 @@ export class Kutu extends DurableObject {
   }
   async konus(kisi, izin, kip, soz) {
     const uyar = await ayniMi(izin, this.sql.exec("SELECT izin FROM kapi WHERE kisi = ?", kisi).toArray()[0]?.izin || crypto.randomUUID());
+    // Çağrı: kestirme hemen ardından uygulamayı açar, uygulama açılınca bunu görüp canlı konuşmayı başlatır.
+    if (kip === "ac") { if (uyar) this.pencereYaz(`${kisi}:cagri`, ""); return uyar ? "Tamam" : "Bu adres artık geçmiyor."; }
     return konus(this, kisi, () => uyar, kip, soz);
   }
 }
@@ -204,7 +211,7 @@ export default {
     const cevap = (o, status = 200) => Response.json(o, { status, headers: BASLIK });
     if (istek.method === "OPTIONS") return new Response(null, { headers: BASLIK });
     if (istek.method !== "POST") return cevap({ ok: false }, 405);
-    const j = new URL(istek.url).pathname.match(/^\/j\/([a-z]{2,20})\/([\w-]{16,40})(?:\/(bak|araba))?\/?$/);
+    const j = new URL(istek.url).pathname.match(/^\/j\/([a-z]{2,20})\/([\w-]{16,40})(?:\/(bak|araba|ac))?\/?$/);
     if (j) {
       const soz = await sozOku(istek);
       return new Response(await env.KUTU.get(env.KUTU.idFromName("ev")).konus(j[1], j[2], j[3] || "soz", soz), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
