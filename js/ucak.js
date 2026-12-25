@@ -1,10 +1,10 @@
 // O an evin üstünden geçen gerçek uçak. Ev görünürken dakikada bir sorulur; uçak evin göğünden bir kez geçer, dokununca adı ve yüksekliği çıkar.
 // Uçuş ağları tarayıcıdan okunamıyor: soruyu bildirim sunucusu iletir (bildirim/worker.js "ucak"). Sunucuya yuvarlanmış konum gider.
-import { escapeHtml, haversineKm } from "./state.js?v=8.94.0";
-import { havaKonumu } from "./hava.js?v=8.94.0";
-import { sunucu, sunucuVar } from "./bildirim.js?v=8.94.0";
-import { evGorunur, yuSoyle } from "./yasayan-ev.js?v=8.94.0";
-import { panelEkle } from "./panel.js?v=8.94.0";
+import { escapeHtml, haversineKm } from "./state.js?v=8.95.0";
+import { havaKonumu } from "./hava.js?v=8.95.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=8.95.0";
+import { evGorunur, yuSoyle } from "./yasayan-ev.js?v=8.95.0";
+import { panelEkle } from "./panel.js?v=8.95.0";
 
 const ARA = 60000, YAKIN = 25, YENIDEN = 20 * 60000, SURE = 30000;
 const SITE = { "adsb.lol": "https://adsb.lol", "adsb.fi": "https://adsb.fi" };

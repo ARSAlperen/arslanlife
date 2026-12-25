@@ -28,10 +28,10 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Zaman çizgisi** (`js/cizgi.js`): film, gezi, mekân, müzik, etkinlik ve ortak liste kayıtları `c-` ile başlayan sabit kimliklerle `olaylar`a eklenir; yeniden tarama çoğaltmaz. Geri alınan kayıt `deleted: true` olur. JARVIS öğrenmesi `c-` olaylarını saymaz.
 - **Simge sayısı** (`js/simge.js`): `kalanIs(gun, kisi)`. Uygulama kapalıyken sayı ancak bildirim gelince değişir (`rozet` alanı, Worker `app_badge` yazar, `sw.js` uygular).
 - **Maç akşamı**: `macAksami()` (mac.js) maçtan 3 saat önce ya da 17.00'de başlar, başlama saatinden 2 saat 15 dakika sonra biter.
-- **Kar küresi** (`js/kar-kure.js`): hareket izni yalnız dokununca istenir; izin o oturum boyunca odalara derinlik de verir.
+- **Kar küresi** v8.95.0'da kaldırıldı: iPhone hareket iznini her açılışta dokunuşla ister, "dokunmadan sallama" yapılamaz. Yeniden önerme.
 - **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.fi, adsb.lol (airplanes.live artık anahtar istiyor). Yanıt gelmezse 15 dakika susar.
-- **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Kod değişirse telefondaki metin yeniden yapıştırılmalıdır.
-- **Yakınlaşma** (`js/yakinlas.js`): tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
+- **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu, görünüş "İkisi atışıyor" (kullanıcının seçimi): Ra sıradaki işi, Luna eşin notunu ya da cevabını söyler, gece uyurlar. Kedi resimleri `kedi/pencere-*.png` siteden iner; pozu değişen resme yeni ad ver, telefon eskisini saklar. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Telefondaki metin `//<KOD>` işaretleri arasını yayından kendisi alır (2 saatte bir); yalnız `YUKLE` bölümü değişirse yeniden yapıştırılır. Dokununca `webapp://` ile kurulu uygulama açılır (iOS 26).
+- **Yakınlaşma** (`js/yakinlas.js`): yalnız iki parmakla açılır, üst çubukta düğmesi yok; tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
 
 ## Hata düzeltmeleri (v8.92.1)
 
@@ -152,6 +152,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.2 | 20 Ara 2026 | Gemini | Akış tam ekran iPhone ölçekleme |
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 | 8.93.0 | 25 Ara 2026 | Claude | Yedi yenilik: iki parmakla buzdolabından dünyaya yakınlaşma, Scriptable ile ana ekranda ev penceresi, simgede kalan iş sayısı, evin üstünden geçen gerçek uçak, kar küresi, Fenerbahçe maç akşamı, zaman çizgisinde film, gezi, mekân, müzik ve etkinlik. 8.92.2 bu sürümün içindedir |
+| 8.95.0 | 25 Ara 2026 | Claude | Ana ekran penceresinin yeni görünüşü: Ra sıradaki işi söyler, Luna cevap verir. Pencereye dokununca kurulu uygulama açılır (`webapp://`), pencere kodu yeni görünüşü yayından alır. Kar küresi ve üst çubuktaki 🌍 düğmesi kaldırıldı, iki parmakla yakınlaşma duruyor |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
