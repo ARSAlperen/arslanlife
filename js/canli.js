@@ -230,7 +230,7 @@ function cal(s, veri) {
   let gec = 0.15;
   if (s.temiz && s.akis) {
     mikBirak(s);
-    s.durum = "Konuşuyorum, susturmak için topa dokun";
+    s.durum = "Topa dokun, susayım";
     ciz();
     // Telefon hoparlöre geçerken ilk hece yutulmasın.
     s.tut = [];
