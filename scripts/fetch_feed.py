@@ -421,14 +421,12 @@ SURE_SINIRI = 14 * 60  # saniye: yapay zeka yoğunken derleme sonsuza dek sürme
 
 
 def asama_koru(kartlar, eskiler):
-    """Aynı olay daha önce yüksek bir basamaktaysa geri inmez; ilk basamağı `asamaIlk` alanında durur."""
+    """Aynı olay daha önce yüksek bir basamaktaysa geri inmez."""
     once = {c["olay"]: c for c in eskiler if c.get("olay") and c.get("asama")}
     for c in kartlar:
         e = once.get(c.get("olay"))
         if e and ASAMALAR.get(c.get("asama"), 0) < ASAMALAR[e["asama"]]:
             c["asama"] = e["asama"]
-        if c.get("asama"):
-            c["asamaIlk"] = (e or {}).get("asamaIlk") or (e or {}).get("asama") or c["asama"]
     return kartlar
 
 

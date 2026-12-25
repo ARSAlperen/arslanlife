@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=8.90.3";
-import { showToast } from "./ui.js?v=8.90.3";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.90.3";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=8.91.0";
+import { showToast } from "./ui.js?v=8.91.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=8.91.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");

@@ -1,11 +1,13 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=8.90.3";
-import { turAdi } from "./akis-dergi.js?v=8.90.3";
-import { dil, dildeGoster } from "./akis-dil.js?v=8.90.3";
-import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=8.90.3";
-import { metinHtml, yarimSatir } from "./akis-yarim.js?v=8.90.3";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.90.3";
+import { escapeHtml as e } from "./state.js?v=8.91.0";
+import { turAdi } from "./akis-dergi.js?v=8.91.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=8.91.0";
+import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=8.91.0";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=8.91.0";
+import { boyHtml, rakamHtml } from "./akis-olcu.js?v=8.91.0";
+import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=8.91.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=8.91.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -22,6 +24,7 @@ export const YAN_IPUCU = "arslanlife_akis_yan";
 // Yan sayfalar: devamı her kartta (metin varsa), geçmişi haberlerde, kaynaklar olayı birden çok yer yazdıysa.
 export function yanSayfalar(c, aiVar) {
   const l = ["ozet"];
+  if (c.sonra) return ["ozet", "sonra"];
   if (duz(c.deep).length > duz(c.summary).length + 60 || c.why) l.push("devam");
   if ((c.timeline || []).length || (c.isNews && (aiVar || gecmisOku(c.id)))) l.push("gecmis");
   if ((c.parcalar || []).length > 1) l.push("kaynak");
@@ -40,13 +43,13 @@ export function gecmisHtml(c, durum = "") {
 function sayfaHtml(ad, i, l, c, { sozluk, ipucu, durum, aiVar }) {
   const cizgi = l.length > 1 ? `<div class="ai-cizgi" aria-hidden="true">${l.map((_, k) => `<i${k === i ? ' class="dolu"' : ""}></i>`).join("")}</div>` : "";
   const p = c._sharedMeta, y = yuvalar.get(c.id);
-  const ust = c.hatirla ? `${c.gunOnce} gün önce sevmiştin` : y?.y === "bes" ? `Günün ilk beşi, ${y.sira}` : c.dizi ? `${e(c.dizi.ad)}, ${c.dizi.n}. gün` : c.haberAd ? "Haberin arkasındaki bilgi" : `${turAdi(c.category)}${c.seviye && c.seviye !== "başlangıç" ? `, ${c.seviye} seviye` : ""}`;
+  const ust = c.sonra ? "Haftada bir" : c.merdiven ? merdivenSozu(c) : c.hatirla ? `${c.gunOnce} gün önce sevmiştin` : y?.y === "bes" ? `Günün ilk beşi, ${y.sira}` : c.dizi ? `${e(c.dizi.ad)}, ${c.dizi.n}. gün` : c.haberAd ? "Haberin arkasındaki bilgi" : `${turAdi(c.category)}${c.seviye && c.seviye !== "başlangıç" ? `, ${c.seviye} seviye` : ""}`;
   if (ad === "ozet") return `<section class="ai-sayfa"><div class="ai-yazi">
     ${p ? `<div class="ak-not"><i>${e(p.fromName[0])}</i><span>${e(p.fromName)}${p.note ? `: “${e(p.note)}”` : " sana bunu gönderdi"}</span><button data-akis-no-dbl="1" onclick="event.stopPropagation();dismissSharedAkisCard('${p.shareId}')" aria-label="Okudum">✓</button></div>` : ""}
-    ${cizgi}<div onclick="event.stopPropagation();openAkisDetail('${c.id}')"><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}</div>
+    ${cizgi}${okuduHtml(c)}<div onclick="event.stopPropagation();${c.sonra ? "akisSonra(this)" : `openAkisDetail('${c.id}')`}"><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}${c.dil === "en" ? "" : boyHtml(c) || merdivenHtml(c) || rakamHtml(c)}</div>
     ${ipucu && l.length > 1 ? `<p class="ai-ipucu">Yana kaydır, haberin devamı orada.</p>` : ""}</div></section>`;
-  const bas = { devam: "Devamı", gecmis: "Nasıl başladı?", kaynak: "Kim ne yazdı?" }[ad];
-  const ic = ad === "devam" ? `${metinHtml(c, sozluk)}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
+  const bas = { devam: "Devamı", gecmis: "Nasıl başladı?", sonra: "Sonra ne oldu?", kaynak: "Kim ne yazdı?" }[ad];
+  const ic = ad === "sonra" ? sonraHtml(c) : ad === "devam" ? `${c.dil !== "en" && boyHtml(c) ? merdivenHtml(c) + rakamHtml(c) : ""}${metinHtml(c, sozluk)}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
     : ad === "gecmis" ? `<div data-ai-gecmis="${c.id}">${gecmisHtml(c, durum)}</div>`
     : `${c.parcalar.map(x => `<div class="ai-parca"><b>${x.url ? `<a href="${e(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${e(x.source)}</a>` : e(x.source)}</b><p>${e(x.title)}</p></div>`).join("")}${c.fark ? `<div class="ai-parca"><b>Ayrıştıkları yer</b><p>${e(c.fark)}</p></div>` : ""}`;
   return `<section class="ai-sayfa" data-ai-ad="${ad}"><div class="ai-yazi">${cizgi}<small>${bas}</small><h4>${e(c.title)}</h4><div class="ai-kay">${ic}</div></div></section>`;
@@ -74,7 +77,7 @@ function kartIci(c, idx, o, tam) {
   if (c.video) return videoIci(c, o);
   c = dildeGoster(c);
   const g = e(onarilan.get(c.id) || c.image || "");
-  return `${g ? `<img class="akis-bg-img${o.gece ? " akis-night-img" : ""}" src="${g}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';repairAkisCardImage('${c.id}')" /><div class="ai-renk"><img src="${g}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></div>` : ""}
+  return `${g ? `<img class="akis-bg-img${o.gece ? " akis-night-img" : ""}" src="${g}" alt="" referrerpolicy="no-referrer" onload="akisFoto(this)" onerror="this.style.display='none';repairAkisCardImage('${c.id}')" /><div class="ai-renk"><img src="${g}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" /></div>` : ""}
     <div class="ai-perde"></div>${o.yarim && !idx ? yarimSatir() : ""}
     <div class="ai-yan" onscroll="akisYan(this)">${yanHtml(c, o, true)}${tam ? yanHtml(c, o, false) : ""}</div>
     ${isler(c, o)}`;
@@ -96,7 +99,7 @@ function kabuk(c, i, o, uzak) {
 // Ekrandaki kart değişince çağrılır: yakındakiler dolar, uzaklaşanlar boşalır.
 export function pencereCiz(merkez, a) {
   let o = null;
-  const sifirla = (el) => { el.classList.remove("derin", "goz", "oynuyor", "sesli", "durdu"); delete el.dataset.sayfa; };
+  const sifirla = (el) => { el.classList.remove("derin", "goz", "kucukfoto", "oynuyor", "sesli", "durdu"); delete el.dataset.sayfa; };
   document.querySelectorAll("#akisReelsFeed > .ai-kart").forEach((el, i) => {
     const c = son.cards[i], uzak = Math.abs(i - merkez), dolu = Boolean(el.firstElementChild);
     if (!c) return;
@@ -112,7 +115,7 @@ export function pencereCiz(merkez, a) {
   if (u) { const r = new Image(); r.referrerPolicy = "no-referrer"; r.src = u; }
 }
 
-export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure, merkez = 0 }) {
+export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure, merkez = 0, geceBekleyen = 0 }) {
   const yarim = activeFilter === "ozel" && !activeCustomTopic;
   son = { cards, ortak: { gece, meta, aiVar, sozluk, gecmisDurum, yarim } };
   const o = ayar(a), kazanc = kazancSozu();
@@ -130,6 +133,6 @@ export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activ
     <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kabuk(c, i, o, Math.abs(i - merkez))).join("")}
       <article class="ai-son">${yarim && !cards.length ? yarimSatir() : ""}${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
     : `<h3>${cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
-        ${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
+        ${geceBekleyen ? `<button onclick="akisGeceAc()">Sabaha kalan ${geceBekleyen} ağır haberi göster</button>` : ""}${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
     </div>`;
 }

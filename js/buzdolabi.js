@@ -1,18 +1,18 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.90.3";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit } from "./liste.js?v=8.90.3";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.90.3";
-import { getSmartHomeAlerts } from "./ev.js?v=8.90.3";
-import { kedi } from "./ev-cizim.js?v=8.90.3";
-import { panelEkle } from "./panel.js?v=8.90.3";
-import { pushSharedToCloud } from "./firebase.js?v=8.90.3";
-import { eseHaber } from "./notify.js?v=8.90.3";
-import { showToast } from "./ui.js?v=8.90.3";
-import { miknatisKapi } from "./miknatis.js?v=8.90.3";
-import { kapiResmi } from "./ev-nese.js?v=8.90.3";
-import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=8.90.3";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.90.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.91.0";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit } from "./liste.js?v=8.91.0";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=8.91.0";
+import { getSmartHomeAlerts } from "./ev.js?v=8.91.0";
+import { kedi } from "./ev-cizim.js?v=8.91.0";
+import { panelEkle } from "./panel.js?v=8.91.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.91.0";
+import { eseHaber } from "./notify.js?v=8.91.0";
+import { showToast } from "./ui.js?v=8.91.0";
+import { miknatisKapi } from "./miknatis.js?v=8.91.0";
+import { kapiResmi } from "./ev-nese.js?v=8.91.0";
+import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=8.91.0";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=8.91.0";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };

@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=8.90.3";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.90.3";
+import { state } from "./state.js?v=8.91.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=8.91.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -127,7 +127,8 @@ const IDDIA = /iddia(?!name|s[ıi]yla|lar[ıi]yla|s[ıi]ndan)|öne sür|ileri s�
 export function guvenSozu(c) {
   if (!c.isNews) return c.source || "ArslanLife";
   const n = Number(c.sourceCount) || 1, kim = n > 1 ? `${n} kaynak yazdı` : `yalnız ${c.source || "bir kaynak"} yazdı`;
-  return IDDIA.test(`${c.title} ${c.summary}`) ? `iddia, ${kim}` : kim;
+  if (["aciklama", "dogrulandi", "yalanlandi"].includes(c.asama)) return kim; // aşaması ayrıca gösterilir
+  return c.asama === "iddia" || IDDIA.test(`${c.title} ${c.summary}`) ? `iddia, ${kim}` : kim;
 }
 
 // ---- günün ilk beşi: zevkten bağımsız, kaç kaynağın yazdığına ve tazeliğe göre ----
@@ -145,8 +146,9 @@ export function ilkBes(kartlar) {
 
 // ---- sıralama: önce ilk beş, sonra her on kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz ----
 const KALIP = ["T", "D", "I", "T", "D", "B", "I", "T", "D", "S"];
+const KALIP_GECE = ["B", "I", "S", "T", "B", "D", "I", "B", "S", "T"]; // 22.00'den sonra bilgi ve hafif haber öne geçer
 export const yuvalar = new Map(); // kart kimliği -> { y, konu, sira }
-export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once = [] } = {}) {
+export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once = [], gece = false } = {}) {
   const a = akisAlan(), gordu = new Set(seen), uyg = uygulamaKonulari(), bes = ilkBes([...once, ...kartlar]), out = [], alindi = new Set();
   const gorulmemis = kartlar.filter(c => !gordu.has(c.id)), havuz = gorulmemis; // görülen kart geri gelmez; hepsi bitince akış da biter
   const say = {}; a.okunan.forEach(x => { say[x.k] = (say[x.k] || 0) + 1; });
@@ -163,6 +165,8 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
   bes.forEach((c, i) => { if (gecti.has(c.id)) { alindi.add(c.id); yuvalar.set(c.id, { y: "bes", sira: i + 1, konu: konulari(c)[0] || "" }); } else if (!gordu.has(c.id)) koy(c, "bes", { sira: i + 1 }); });
   const dizi = kartlar.filter(c => c.dizi && !gordu.has(c.id) && !gecti.has(c.id)).sort((x, y) => x.dizi.n - y.dizi.n)[0];
   if (dizi) koy(dizi, "dizi");
+  const sonra = kartlar.find(c => c.sonra && !gordu.has(c.id) && !gecti.has(c.id));
+  if (sonra) koy(sonra, "sonra");
   const sirali = havuz.filter(c => !alindi.has(c.id) && temel.get(c.id).i > -40).sort((x, y) => deger(y) - deger(x));
   const bagli = new Map(sirali.filter(c => c.haberId).map(c => [c.haberId, c]));
   const uygun = {
@@ -173,7 +177,7 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
   arka();
   let sonKonu = "";
   for (let i = 0; alindi.size < sirali.length + bes.length + 1 && i < 400; i++) {
-    const y = KALIP[i % KALIP.length], bos = sirali.filter(c => !alindi.has(c.id));
+    const y = (gece ? KALIP_GECE : KALIP)[i % KALIP.length], bos = sirali.filter(c => !alindi.has(c.id));
     if (!bos.length) break;
     const l = bos.filter(uygun[y]), aday = y === "I" ? [...l].sort((p, q) => temel.get(q.id).i + temel.get(q.id).t - temel.get(p.id).i - temel.get(p.id).t) : l;
     const c = aday.find(x => (konulari(x)[0] || x.id) !== sonKonu) || aday[0] || bos[0]; // aynı konu art arda gelmesin
@@ -195,6 +199,8 @@ export function nedenSozu(c) {
   if (c._sharedMeta) return `${c._sharedMeta.fromName} sana gönderdi.`;
   const y = yuvalar.get(c.id) || {}, konu = y.konu || konulari(c)[0] || "", k = konu ? konuAlan()[konu] : null, uyg = konu ? uygulamaKonulari().get(konu) : null;
   if (y.y === "bes") return `Günün en çok yazılan ${y.sira}. haberi. Bunu zevkine bakmadan gösteriyorum.`;
+  if (c.sonra) return "Günler önce okuduğun, o gün sonucu belli olmayan haberler. Haftada bir kez gelir.";
+  if (c.merdiven) return "Bu haberi okumuştun. Durumu değiştiği için bir kez daha geldi.";
   if (c.dizi) return `Beş günlük merak dizin: ${c.dizi.ad}. En çok okuduğun konulardan seçtim.`;
   if (y.y === "arka") return `Az önceki haberin arkasındaki bilgi: "${y.haber}"`;
   if (y.y === "hatirla") return "Daha önce sevdiğin bir bilgi, unutma diye geri geldi.";
@@ -236,6 +242,8 @@ export function kazancSozu() {
 // ---- hatırlayan JARVIS: okunanların özeti bu telefonda durur ----
 const ARSIV = "arslanlife_akis_arsiv";
 const arsiv = () => { try { return JSON.parse(localStorage.getItem(ARSIV)) || []; } catch { return []; } };
+// Okunan haberler, yeniden eskiye: { i: kimlik, t: başlık, m: özet, u: adres, ts }.
+export const arsivListesi = () => arsiv();
 export function arsivle(c) {
   if (!c?.title || c.hatirla) return;
   const l = arsiv();
