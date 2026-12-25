@@ -23,7 +23,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Simge sayısı** (`js/simge.js`): `kalanIs(gun, kisi)`. Uygulama kapalıyken sayı ancak bildirim gelince değişir (`rozet` alanı, Worker `app_badge` yazar, `sw.js` uygular).
 - **Maç akşamı**: `macAksami()` (mac.js) maçtan 3 saat önce ya da 17.00'de başlar, başlama saatinden 2 saat 15 dakika sonra biter.
 - **Kar küresi** (`js/kar-kure.js`): hareket izni yalnız dokununca istenir; izin o oturum boyunca odalara derinlik de verir.
-- **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.lol, airplanes.live, adsb.fi. Yanıt gelmezse 15 dakika susar.
+- **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.fi, adsb.lol (airplanes.live artık anahtar istiyor). Yanıt gelmezse 15 dakika susar.
 - **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Kod değişirse telefondaki metin yeniden yapıştırılmalıdır.
 - **Yakınlaşma** (`js/yakinlas.js`): tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
 

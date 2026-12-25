@@ -125,9 +125,8 @@ const pencereIzni = async (env, kisi) => b64(await crypto.subtle.digest("SHA-256
 // ---- evin üstünden geçen uçaklar ----
 // Sırayla denenir; ilk cevap veren yeter. Kaynak adı cevapta gider, uygulama gösterir. Konum 0,1 dereceye yuvarlanır (yaklaşık 10 km).
 const GOK = [
-  ["adsb.lol", (a, b) => `https://api.adsb.lol/v2/point/${a}/${b}/25`],
-  ["airplanes.live", (a, b) => `https://api.airplanes.live/v2/point/${a}/${b}/25`],
-  ["adsb.fi", (a, b) => `https://opendata.adsb.fi/api/v3/lat/${a}/lon/${b}/dist/25`]
+  ["adsb.fi", (a, b) => `https://opendata.adsb.fi/api/v3/lat/${a}/lon/${b}/dist/25`],
+  ["adsb.lol", (a, b) => `https://api.adsb.lol/v2/point/${a}/${b}/25`]
 ];
 const gokBellek = new Map();
 async function ucaklar(lat, lon) {
