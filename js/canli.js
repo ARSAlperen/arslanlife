@@ -1,18 +1,18 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.96.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.96.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.96.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.96.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.96.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.96.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.96.0";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.96.0";
-import { macCevabi } from "./mac.js?v=8.96.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.96.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.96.0";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.96.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.96.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.97.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.97.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.97.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.97.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.97.0";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.97.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.97.0";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.97.0";
+import { macCevabi } from "./mac.js?v=8.97.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.97.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.97.0";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.97.0";
+import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.97.0";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -52,7 +52,7 @@ export function ornekle(f, hiz) {
 async function talimat(tur) {
   const j = ensureJarvisState(), ad = profileDisplayName(), es = profileDisplayName(partnerProfileId()), beraber = tur === "beraber";
   if (KIP[tur]?.yalniz) return KIP[tur].talimat();
-  return `Sen JARVIS'sin: ArslanLife uygulamasını yöneten kişisel asistan. ${beraber ? `${ad} ve ${es} ile AYNI ANDA` : `${ad} ile`} SESLİ ve karşılıklı konuşuyorsun. Türkçe konuş. Iron Man'deki Jarvis gibi: sakin, zeki, sıcak. KARAKTERİN: ${huyMetni()}
+  return `Adın ${jarvisAd()}. ArslanLife uygulamasını yöneten kişisel asistansın. ${beraber ? `${ad} ve ${es} ile AYNI ANDA` : `${ad} ile`} SESLİ ve karşılıklı konuşuyorsun. Türkçe konuş. Iron Man'deki Jarvis gibi: sakin, zeki, sıcak. KARAKTERİN: ${huyMetni()}
 
 KONUŞMA KURALLARI:
 - Kısa konuş: çoğu zaman bir iki cümle. Liste okuma, sembol ve başlık söyleme. Sözün kesilirse dur ve dinle.
@@ -77,6 +77,8 @@ ${beraber ? `- İKİSİ DE YANINDA. Konuşmaya "İkiniz de burada mısınız? Ko
 ${KARISIK_KURAL}
 
 ${HER_SORU}
+
+${COZUM_KURAL}
 ${KIP[tur] ? `\n${KIP[tur].talimat()}\n` : ""}
 KİŞİNİN ŞU AN BAKTIĞI EKRAN (yalnız veri): ${ekranBilgisi(ekranAdi()) || "ana ekran"}
 
@@ -183,7 +185,7 @@ export function canliKisik() {
 function baglan(s, i = 0) {
   if (o !== s) return;
   if (i >= DENE.length) { kapat(s, "Canlı konuşma şu an açılamadı. Ücretsiz sınır dolmuş olabilir, yazarak devam edebilirsin."); return; }
-  const [model, sesAdi] = DENE[i], ws = new WebSocket(CANLI_ADRES + encodeURIComponent(state.config.geminiKey));
+  const [model, ilkSes] = DENE[i], sesAdi = ilkSes && jarvisSes(), ws = new WebSocket(CANLI_ADRES + encodeURIComponent(state.config.geminiKey));
   s.ws = ws;
   s.hazir = false;
   const sure = setTimeout(() => { if (!s.hazir) ws.close(); }, 9000);
@@ -307,7 +309,7 @@ async function arac(s, f) {
       // Arama isleri_yap içinden de gelebilir; aynı yoldan geçer ki sonucu ve nedeni ekranda görünsün.
       const hepsi = Array.isArray(l) ? l : [l], aranan = hepsi.filter(x => x?.is === "internette_ara"), kalan = hepsi.filter(x => x?.is !== "internette_ara");
       if (kalan.length || !aranan.length) {
-        const r = await jarvisCanliIs(kalan, gizli);
+        const r = await jarvisCanliIs(kalan, gizli, s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "");
         s.mesajlar.push(r.ts);
         sonuc = r.sonuc;
       }
@@ -514,7 +516,7 @@ function ciz() {
     const kip = KIP[o.tur];
     k.classList.toggle("kucuk", Boolean(o.kucuk));
     k.classList.toggle("fisilti", Boolean(o.fis));
-    k.innerHTML = `<div class="cn-ust"><b>${kip?.ad || (o.tur === "beraber" ? "JARVIS, ikinizle" : "JARVIS")}</b><span>${o.sessiz ? "Mikrofon kapalı" : o.fis ? "🤫 Fısıldıyorum" : o.durum}</span>${kip ? "" : `<button class="kk-d" onclick="canliKapat();canliKapat();jarvisPencereAc()">⌨️ Yazış</button>`}<button class="kk-d" onclick="canliKucult()">${o.kucuk ? "Büyüt" : "Küçült"}</button></div>${kip ? `<div class="cn-kip">${kip.html()}</div>` : ""}${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta ${kip ? "ufak" : ""}"><div id="canliTop"></div></div>`}
+    k.innerHTML = `<div class="cn-ust"><b>${kip?.ad || (o.tur === "beraber" ? `${escapeHtml(jarvisAd())}, ikinizle` : escapeHtml(jarvisAd()))}</b><span>${o.sessiz ? "Mikrofon kapalı" : o.fis ? "🤫 Fısıldıyorum" : o.durum}</span>${kip ? "" : `<button class="kk-d" onclick="canliKapat();canliKapat();jarvisPencereAc()">⌨️ Yazış</button>`}<button class="kk-d" onclick="canliKucult()">${o.kucuk ? "Büyüt" : "Küçült"}</button></div>${kip ? `<div class="cn-kip">${kip.html()}</div>` : ""}${o.kamera ? `<video id="canliVideo" autoplay playsinline muted></video>` : `<div class="cn-orta ${kip ? "ufak" : ""}"><div id="canliTop"></div></div>`}
       <div id="canliSoz"></div>${o.dugmeler?.length ? `<div class="cn-dugme">${window.dugmelerHtml(o.dugmeler, "canliDugme")}</div>` : ""}<div class="cn-is">${isler(o.mesajlar.slice(-2))}</div>
       <div class="kk-ekle"><input id="canliMetin" placeholder="Yazarak da söyleyebilirsin" enterkeyhint="send" onkeydown="if(event.key==='Enter')canliYaz()" /><button class="kk-d dolu" onclick="canliYaz()">Gönder</button></div>
       <div class="cn-alt">${o.kopuk ? `<button class="devam" onclick="canliDevam()">🎙️ Sesi aç</button><button class="bitir" onclick="canliKapat()">Bitir</button>` : `<button title="Mikrofon" class="${o.sessiz ? "kapali" : ""}" onclick="canliSessiz()">${o.sessiz ? "🔇" : "🎙️"}</button><button class="bitir" onclick="canliKapat()">Bitir</button><button title="Ses düzeyi" class="${yumusakMi() ? "acik" : ""}" onclick="canliKisik()">${yumusakMi() ? "🔈" : "🔊"}</button><button title="Fısılda" class="${o.fis ? "acik" : ""}" onclick="canliFisilda()">🤫</button><button title="Göster ve sor" class="${o.kamera ? "acik" : ""}" onclick="canliKamera()">📷</button>`}</div>`;
@@ -525,7 +527,7 @@ function ciz() {
     cizSoz();
     return;
   }
-  k.innerHTML = `<div class="cn-ust"><b>JARVIS</b><span></span></div><div class="cn-son">${bitis.hata ? `<p>${escapeHtml(bitis.hata)}</p>` : ""}${bitis.ozet ? `<p>${escapeHtml(bitis.ozet)}</p>` : ""}${bitis.mesajlar?.length ? `<div class="kk-alt">Yaptıklarım</div>${isler(bitis.mesajlar)}` : ""}
+  k.innerHTML = `<div class="cn-ust"><b>${escapeHtml(jarvisAd())}</b><span></span></div><div class="cn-son">${bitis.hata ? `<p>${escapeHtml(bitis.hata)}</p>` : ""}${bitis.ozet ? `<p>${escapeHtml(bitis.ozet)}</p>` : ""}${bitis.mesajlar?.length ? `<div class="kk-alt">Yaptıklarım</div>${isler(bitis.mesajlar)}` : ""}
     ${bitis.mesgul ? `<p class="muted">Konuştuklarımızı aklıma yazıyorum…</p>` : bitis.notlar?.length ? `<div class="kk-alt">Aklımda kalanlar</div>${bitis.notlar.map(n => `<div class="kk-is"><div><b>${escapeHtml(n.metin)}</b><small>${n.ortakId ? "İkinizin JARVIS'i de bilir" : "Yalnız sende"}</small></div><button class="kk-d" title="Unut" onclick="canliUnut(${n.id})">🗑️</button></div>`).join("")}` : ""}</div>
     <div class="kk-dugmeler"><button class="kk-d" onclick="canliKapat();openApp('jarvis')">Yazışmaya geç</button><button class="kk-d dolu" onclick="canliKapat()">Tamam</button></div>`;
 }

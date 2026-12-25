@@ -1,6 +1,19 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=8.96.0";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.96.0";
+import { kilikRol } from "./kostum.js?v=8.97.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=8.97.0";
+
+// ---- adı ve sesi kişiye özel: jarvis.ad, jarvis.ses ----
+export const jarvisAd = () => String(state.jarvis?.ad || "").trim().slice(0, 20) || "JARVIS";
+export const SESLER = { Charon: "Tok", Puck: "Neşeli", Kore: "Net", Aoede: "Hafif", Fenrir: "Heyecanlı", Leda: "Genç" };
+export const jarvisSes = () => (SESLER[state.jarvis?.ses] ? state.jarvis.ses : "Charon");
+const adHtml = () => `<b>🪪 Adım ve sesim</b><div class="muted" style="margin-top:4px;">Yalnız sende değişir, eşinin asistanı kendi adıyla kalır.</div>
+  <div class="row" style="gap:6px;margin:8px 0;"><input id="jarvisAdInput" maxlength="20" value="${escapeHtml(jarvisAd())}" aria-label="Asistanın adı" style="margin:0;flex:1;" /><button class="btn btn-sm btn-cyan" onclick="jarvisAdYaz()">Kaydet</button></div>
+  <div class="chip-wrap" style="margin:5px 0 14px;">${Object.entries(SESLER).map(([k, a]) => `<button class="chip ${jarvisSes() === k ? "active-cyan" : ""}" onclick="jarvisSesSec('${k}')">${a}</button>`).join("")}</div>`;
+// ---- ikinizin dili: shared.jarvisDil [{ id, updatedAt, soz, anlam }] ----
+export const ikiDil = () => (Array.isArray(state.shared.jarvisDil) ? state.shared.jarvisDil : []).filter(d => d && !d.deleted);
+export function dilHtml() {
+  return `<b>🗝️ İkinizin dili</b><div class="muted" style="margin-top:4px;">Aranızdaki lakap ve şakalar. Söylemen yeter: “Bizim yer deyince Kuğulu’daki kafeyi kastediyoruz”.</div>${ikiDil().map(d => `<div class="jv-not"><span><b>${escapeHtml(d.soz)}</b><br /><small class="muted">${escapeHtml(d.anlam)}</small></span><button class="btn btn-xs btn-ghost" title="Sil" onclick="jarvisDilSil(${Number(d.id)})">🗑️</button></div>`).join("")}`;
+}
 
 // ---- karakter: jarvis.karakter = { mizah, itme, soz, aksamSakin }, her biri 0-2 ----
 export const HUY = {
@@ -15,7 +28,7 @@ export function huyMetni(saat = new Date().getHours()) {
 }
 export function huyHtml() {
   const h = huyOku();
-  return `<b>🎭 Karakterim</b>${Object.entries(HUY).map(([k, a]) => `<div style="margin-top:10px;">${a.ad}<div class="chip-wrap" style="margin:5px 0 0;">${a.secenek.map((s, i) => `<button class="chip ${h[k] === i ? "active-cyan" : ""}" onclick="jarvisHuy('${k}', ${i})">${s}</button>`).join("")}</div></div>`).join("")}
+  return `${adHtml()}<b>🎭 Karakterim</b>${Object.entries(HUY).map(([k, a]) => `<div style="margin-top:10px;">${a.ad}<div class="chip-wrap" style="margin:5px 0 0;">${a.secenek.map((s, i) => `<button class="chip ${h[k] === i ? "active-cyan" : ""}" onclick="jarvisHuy('${k}', ${i})">${s}</button>`).join("")}</div></div>`).join("")}
     <label class="row" style="gap:8px;margin-top:12px;"><input type="checkbox" style="width:auto;margin:0;" ${h.aksamSakin ? "checked" : ""} onchange="jarvisHuy('aksamSakin', this.checked)" /><span style="flex:1;">Akşam 8’den sonra sakin ol</span></label>`;
 }
 

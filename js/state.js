@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.96.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.97.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.96.0 (25 Ara 17:45 — Penceredeki kedilere yeni hareketler, dokunma için kestirme yolu)";
+export const APP_VERSION = "8.97.0 (25 Ara 18:19 — JARVIS paketi: uygulamayı açmadan konuşma ve ekran gösterme, sen yokken araştırma, güven ayarları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

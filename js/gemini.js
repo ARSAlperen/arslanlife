@@ -1,6 +1,7 @@
-import { state } from "./state.js?v=8.96.0";
-import { fetchWithTimeout } from "./ui.js?v=8.96.0";
-import { KONU_KURALI } from "./suzgec.js?v=8.96.0";
+import { state } from "./state.js?v=8.97.0";
+import { fetchWithTimeout } from "./ui.js?v=8.97.0";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=8.97.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.97.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -75,6 +76,12 @@ async function discoverAvailableModels(key, force = false) {
   } catch {
     return [];
   }
+}
+
+// JARVIS kapısının deneyeceği modeller: iki hafif, bir büyük (bildirim/jarvis.js).
+export function geminiModeller() {
+  const l = discoveredModels.filter(m => /^gemini-/.test(m)), hafif = l.filter(m => /flash-lite/.test(m)), buyuk = l.filter(m => /flash/.test(m) && !/lite/.test(m));
+  return hafif.length ? [...hafif.slice(0, 2), ...buyuk.slice(0, 1)] : [];
 }
 
 // Model listesini önceden hazırlar; ilk soru beklemeden gider.
@@ -275,6 +282,8 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   let models = await discoverAvailableModels(key, false);
   if (models.length) {
     models = [...models].sort((a, b) => rankGeminiModel(b, preferLite) - rankGeminiModel(a, preferLite));
+    // Büyük modelin günlük hakkı azaldıysa sona alınır; hafif model işi sürdürür.
+    if (!hasImage) models = [...models.filter(m => !kotaAz(m)), ...models.filter(kotaAz)];
   } else {
     models = preferLite
       ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
@@ -296,6 +305,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
     let bozuk = 0;
     while (sira.length) {
       const model = sira.shift();
+      kotaSay(model);
       try {
         const send = async (thinking) => {
           const body = { contents: [{ parts }] };
@@ -325,6 +335,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
           if (r.status === 404) saw404 = true;
           const errJson = await r.json().catch(() => ({}));
           // Günlük hak bittiyse bir saat, dakikalık sınırsa bir buçuk dakika bu modele gidilmez.
+          if (r.status === 429 && /PerDay/i.test(JSON.stringify(errJson))) kotaDoldu(model, errJson);
           if (r.status === 429) rateLimitedUntil[model] = Date.now() + (/PerDay/i.test(JSON.stringify(errJson)) ? 3600000 : 90000);
           const detail = errJson?.error?.message ? ` - ${errJson.error.message.slice(0, 80)}` : "";
           lastErr = new Error(`HTTP ${r.status}${detail}`);

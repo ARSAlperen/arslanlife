@@ -16,6 +16,17 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## JARVIS paketi (v8.97.0)
+
+- **Kapı** (`bildirim/jarvis.js` sunucuda, `js/jarvis-kapi.js` telefonda): kestirme `POST /j/{kişi}/{izin}` adresine söz (ya da `/bak` ile ekrandaki yazı, `/araba` ile boş) yollar, düz yazı cevap okunur. Sunucu kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri `kuyruk` tablosuna koyar; uygulama açılınca `jarvisKapidan` onları asıl yetki kurallarıyla yapar. Gemini cevap vermezse söz `-bekle` olarak saklanır ve uygulamada baştan sorulur. `/bak` yazısından kendiliğinden yalnız `PAYLASIMDA_SERBEST` işleri yapılır, gerisi onay bekler. Doğrulama kodu taşıyan yazı Gemini'ye gitmez.
+- Özet `jarvisBilgi("", { disari: true })` ile hazırlanır; `KAPIDA_YOK` bölümleri (sürpriz, hediye, defter, özel iş, para) hiç çıkmaz. Yeni özel bölüm eklenince bu listeye de bak. Yeni iş sesle de istenebilsin diye `KAPI_IS` listesine eklenir.
+- **Sen yokken** (`birak` tablosu, panel `jarvisis`): `is_birak` araştırır, `haber_bekle` günde bir bakar, süresi dolunca bıraktığını söyler. Sonuçta kaynak, tarih ve ne kadar emin olduğu durur.
+- **Yola çıkma vakti ve künye** (`js/jarvis-yol.js`): yalnız saati ve yeri olan kayıtta; konum buluta yazılmaz. Google anahtarı varsa trafikli süre, yoksa OSRM ve saat payı.
+- **Yeni işler**: `toplu_tasi`, `eksik_tamamla`, `esine_sor`, `dil_ekle`. `paket: true` gelen cevapta bütün işler tek onaya çıkar. `kart` yanıtın altına harita, tablo ya da afiş koyar (`js/jarvis-kart.js`).
+- **Güven** (`js/jarvis-guven.js`, `js/kota.js`): işin nedeni günlükte, hak göstergesi, alan alan "Gemini'ye ne gidiyor" (`DIS_ALAN`, `jarvis.kapali`), yapılamayanların ilk üçü.
+- **Ad ve ses** kişiye özel: `jarvisAd()`, `jarvisSes()`. Ekrana yazarken "JARVIS" yerine `jarvisAd()` kullan.
+- **Testler**: `tools/jarvis_sinavi.mjs` elli cümleyi gerçek modele sorar (JARVIS dosyaları değişen istekte kendiliğinden çalışır, beşten çok yanlışta kırmızı); yeni işe bir cümle ekle. `tools/kapi_testi.mjs` sunucuyu sahte servislerle dener.
+
 ## Bütün ay, sade kutular, ayın ustalığı (v8.94.0)
 
 - **Kutular** (`anaekran.js > kutularHtml`): sade görünüm, üç başlık (`GRUP`), yerleri sabittir. `GRUP` içinde adı olmayan yeni kutu "Ev ve plan" sonuna kendiliğinden eklenir. O an önemli olan kutu üstte düğmesiyle tek satırdır. Kullanıma göre büyüyüp küçülme kalktı.

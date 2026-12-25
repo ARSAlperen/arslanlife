@@ -1,10 +1,10 @@
 // Yer bilinci: kayıtlı bir yerdeyken uygulama açılınca işe yarayan ekran öne gelir.
 // Koordinatlar yalnız bu telefonda (localStorage) durur: buluta, Gemini'ye ve depoya gitmez.
-import { state, todayISO, escapeHtml } from "./state.js?v=8.96.0";
-import { showToast } from "./ui.js?v=8.96.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=8.97.0";
+import { showToast } from "./ui.js?v=8.97.0";
 
 const SAKLA = "arslanlife_yerler", MENZIL = 150, SESSIZ = 3 * 3600000;
-export const YER_TUR = { market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" } };
+export const YER_TUR = { ev: { ikon: "🏠", ad: "Ev", ekran: "home" }, market: { ikon: "🛒", ad: "Market", ekran: "liste" }, salon: { ikon: "🏋️", ad: "Spor salonu", ekran: "spor" } };
 let burasi = null, acBak = () => {};
 export function yerHook(cb) { acBak = cb; }
 export function yerler() { try { const l = JSON.parse(localStorage.getItem(SAKLA)); return Array.isArray(l) ? l.filter(y => y && YER_TUR[y.tur]) : []; } catch { return []; } }
@@ -43,7 +43,7 @@ function soz(y) {
 // Kayıtlı yer yoksa konum hiç istenmez. anaEkran: kişi ana ekranda bekliyorsa ilgili ekran kendiliğinden açılır.
 let sonBakis = 0;
 export async function yerBak(anaEkran) {
-  const l = yerler();
+  const l = yerler().filter(y => y.tur !== "ev"); // evdeyken gösterecek bir şey yok, konum boşuna sorulmasın
   if (!l.length || Date.now() - sonBakis < 60000) return;
   sonBakis = Date.now();
   let k = null;
