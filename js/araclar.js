@@ -1,12 +1,12 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.90.3";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=8.91.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=8.90.3";
-import { pushSharedToCloud } from "./firebase.js?v=8.90.3";
-import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=8.90.3";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=8.90.3";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.90.3";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.90.3";
+} from "./state.js?v=8.91.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.91.0";
+import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=8.91.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=8.91.0";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=8.91.0";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=8.91.0";
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"

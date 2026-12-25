@@ -42,8 +42,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.90.3";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.90.3";
+} from "./state.js?v=8.91.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.91.0";
 
 let db = null;
 let authUid = "";
@@ -178,7 +178,7 @@ export function akisOrtakBirlestir(a, b) {
   });
   const l = [...m.values()].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0) || String(p.id).localeCompare(q.id));
   // Kalıcı olanlar (ev haberi, seçilen kapak) yıl sonu kitabına kalır; günlük oyun ve sorular kısa tutulur.
-  const kalici = { muhabir: 120, kapak: 60 }, say = {};
+  const kalici = { muhabir: 120, kapak: 60, okudu: 3 }, say = {};
   return l.filter(x => { const k = kalici[x.tur] ? x.tur : "gunluk"; return (say[k] = (say[k] || 0) + 1) <= (kalici[k] || 90); });
 }
 
