@@ -1,9 +1,9 @@
 import {
   APP_VERSION, state, saveLocal, profileDisplayName, escapeHtml
-} from "./state.js?v=8.92.2";
-import { pushSharedToCloud } from "./firebase.js?v=8.92.2";
-import { showToast } from "./ui.js?v=8.92.2";
-import { sendNtfy } from "./notify.js?v=8.92.2";
+} from "./state.js?v=8.93.0";
+import { pushSharedToCloud } from "./firebase.js?v=8.93.0";
+import { showToast } from "./ui.js?v=8.93.0";
+import { sendNtfy } from "./notify.js?v=8.93.0";
 
 const LOCAL_ERR_KEY = "arslanlife_error_log";
 const MAX_SHARED_ERRORS = 40;
@@ -31,15 +31,15 @@ console.warn = (...a) => {
 const SOZ = [
   [/tarama-kapali/, "Tarama sırasında durduruldu, sorun değil."],
   [/quota|QuotaExceeded|storage.*full/i, "Telefonda uygulamaya ayrılan yer doldu. Hız bölümünden yer aç."],
-  [/failed to fetch|load failed|networkerror|network connection|timed? ?out|abort/i, "İnternete ya da servise ulaşılamadı. Genelde kendiliğinden geçer."],
+  [/failed to fetch|load failed|could not reach|code=unavailable|networkerror|network connection|timed? ?out|abort/i, "İnternete ya da servise ulaşılamadı. Genelde kendiliğinden geçer."],
   [/\b429\b|resource.?exhausted|rate limit/i, "Yapay zekânın günlük hakkı doldu ya da çok hızlı soruldu. Bir süre sonra düzelir."],
   [/permission|insufficient|unauthor|\b40[13]\b|izin/i, "Yetki sorunu. Bulut oturumu ya da anahtar yenilenmeli."],
   [/importing a module|dynamically imported|module script/i, "Uygulama yarım güncellendi. Ayarlardan uygulamayı yenile."],
   [/json|unexpected token|unexpected end/i, "Gelen cevap bozuk ya da yarım."],
-  [/is not a function|is not defined|undefined is not|cannot read|null is not|can't find variable/i, "Programda hata var. Raporu kopyala, sohbette bana gönder."]
+  [/is not a function|is not defined|undefined is not|cannot read|null is not|can't find variable/i, "Programda hata var. Tüm metni kopyala, sohbette bana gönder."]
 ];
 const surumNo = (s) => String(s).replace(/^v/, "").split(" ")[0];
-export const hataSozu = (e) => (e.source === "tarama" ? "Taramada çıktı. Raporu kopyala, sohbette bana gönder." : SOZ.find(([k]) => k.test(e.message))?.[1] || "");
+export const hataSozu = (e) => (e.source === "tarama" ? "Taramada çıktı. Tüm metni kopyala, sohbette bana gönder." : SOZ.find(([k]) => k.test(e.message))?.[1] || "");
 
 function readLocalErrorBuffer() {
   try {
@@ -253,22 +253,20 @@ export async function copyErrorLogReport() {
     `Tarih: ${new Date().toLocaleString("tr-TR")}`,
     "---"
   ];
-  items.slice(0, 15).forEach((e, i) => {
+  items.forEach((e, i) => {
     const dt = new Date(e.ts || e.id).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     lines.push(`${i + 1}. [${dt}] ${e.profile || "?"} (${e.device || "?"}) • ${e.source || "err"} • ${e.version || ""}`);
     lines.push(`   Mesaj: ${e.message}`);
     if (e.adet > 1) lines.push(`   ${e.adet} kez, ilki ${new Date(e.ilk).toLocaleString("tr-TR")}`);
     if (e.ekran || e.iz) lines.push(`   Ekran: ${e.ekran || "?"}${e.iz ? ` • Son dokunuşlar: ${e.iz}` : ""}${e.cevrimdisi ? " • internet yoktu" : ""}`);
     if (e.location) lines.push(`   Konum: ${e.location}`);
-    if (e.stack) lines.push(`   Stack: ${e.stack.split("\n").slice(0, 2).join(" | ")}`);
+    if (e.stack) lines.push(`   Stack: ${e.stack.split("\n").join(" | ")}`);
   });
+  const kucuk = kucukOku();
+  if (kucuk.length) lines.push("---", "Bu telefondaki küçük aksamalar:", ...kucuk.map(x => `[${new Date(x.t).toLocaleString("tr-TR")}] ${x.n > 1 ? `${x.n} kez: ` : ""}${x.m}`));
   const text = lines.join("\n");
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast("📋 Hata raporu kopyalandı! Direkt sohbete yapıştırabilirsin.", { type: "success", duration: 3800 });
-  } catch {
-    prompt("Hata raporunu kopyala:", text);
-  }
+  if (await window.__arslanKopyala(text)) showToast("Tüm metin kopyalandı, sohbete yapıştırabilirsin.", { type: "success", duration: 3800 });
+  else window.__arslanMetinPaneli("Hata raporu", "Telefon panoya izin vermedi. Düğmeye bir daha dokun.", text);
 }
 
 export function renderErrorLogModal() {
@@ -280,7 +278,7 @@ export function renderErrorLogModal() {
     : all.filter(e => String(e.profile || "").toLowerCase() === currentErrFilter.toLowerCase());
   const ntfyOn = state.config?.ntfyErrors !== false;
 
-  body.innerHTML = `${ekPanel()}
+  body.innerHTML = `${all.length ? `<button class="btn btn-green" style="width:100%;min-height:50px;margin-bottom:14px;font-size:16px;" onclick="copyErrorLogReport()">Tüm metni kopyala (${all.length} hata)</button>` : ""}${ekPanel()}
     <div class="kk-alt">Hatalar</div>
     <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.4;">
       İki telefonda çıkan hatalar burada toplanır (son ${MAX_SHARED_ERRORS} kayıt). Yineleyen hata tek satırda sayılır.
@@ -294,7 +292,6 @@ export function renderErrorLogModal() {
     </div>
 
     <div class="row" style="gap:6px;margin-bottom:12px;">
-      <button class="btn btn-xs btn-green" style="flex:1;" onclick="copyErrorLogReport()">📋 Raporu Kopyala</button>
       <button class="btn btn-xs btn-ghost" onclick="triggerTestErrorLog()">🧪 Test</button>
       <button class="btn btn-xs btn-rose" onclick="clearSharedErrorLogs()">🧹 Temizle</button>
     </div>

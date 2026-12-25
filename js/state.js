@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.92.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.93.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.92.2 (25 Ara 16:43 — ara)";
+export const APP_VERSION = "8.93.0 (25 Ara 16:43 — Yedi yenilik: yakınlaşma, ana ekran penceresi, simge sayısı, uçak, kar küresi, maç akşamı, zaman çizgisi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

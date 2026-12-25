@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.92.2" />
+  <link rel="stylesheet" href="css/style.css?v=8.93.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -543,7 +543,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v8.92.2 (25 Ara 16:43 — ara)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v8.93.0 (25 Ara 16:43 — Yedi yenilik: yakınlaşma, ana ekran penceresi, simge sayısı, uçak, kar küresi, maç akşamı, zaman çizgisi)</span>
     </div>
   </div>
 
@@ -764,6 +764,14 @@
   <script>
   (function(){
     var KEY = "arslanlife_error_log";
+    var ACILIS = Date.now(), acilistaHata = 0;
+    function hapGoster(yazi, sakin){
+      var h = document.getElementById("bootErrPill");
+      if (!h) return;
+      h.textContent = yazi;
+      h.style.background = sakin ? "#334155" : "#e11d48";
+      h.style.display = "block";
+    }
     function getProfile(){
       try {
         var s = JSON.parse(localStorage.getItem("arslanlife_state") || "{}");
@@ -803,8 +811,6 @@
         if (!Array.isArray(arr)) arr = [];
         var now = Date.now();
         if (arr[0] && arr[0].message === msg && (now - (arr[0].ts || 0)) < 60000) {
-          var pillDup = document.getElementById("bootErrPill");
-          if (pillDup && !window.__arslanBootOk) { pillDup.textContent = "⚠️ Hata (" + arr.length + ")"; pillDup.style.display = "block"; }
           return;
         }
         var entry = {
@@ -827,11 +833,8 @@
         if (typeof window.__onArslanRuntimeError === "function") {
           window.__onArslanRuntimeError(entry);
         }
-        var pill = document.getElementById("bootErrPill");
-        if (pill && (!window.__arslanBootOk || source === "onerror" || source === "unhandledrejection")) {
-          pill.textContent = "⚠️ Hata (" + arr.length + ")";
-          pill.style.display = "block";
-        }
+        // Yalnız gerçek hata düğmeyi gösterir; sayı bu açılışta çıkanlardır, eski kayıtlar sayılmaz.
+        if (source === "onerror" || source === "unhandledrejection") hapGoster("⚠️ Hata (" + (++acilistaHata) + ")");
       } catch(e) {}
     }
     window.__arslanLogError = pushErr;
@@ -852,6 +855,49 @@
       window.__forceClearArslanCache();
       return;
     }
+    // Tek dokunuşla kopyalama. iPhone pano iznini vermezse eski yol denenir.
+    window.__arslanKopyala = async function(metin){
+      try { await navigator.clipboard.writeText(metin); return true; } catch(e) {}
+      var k = document.createElement("textarea");
+      k.value = metin;
+      k.readOnly = true;
+      k.style.cssText = "position:fixed;left:0;top:0;opacity:0;font-size:16px;";
+      document.body.appendChild(k);
+      k.focus({ preventScroll: true });
+      k.setSelectionRange(0, metin.length);
+      var oldu = false;
+      try { oldu = document.execCommand("copy"); } catch(e) {}
+      k.remove();
+      return oldu;
+    };
+    // Uygulama açılmasa da çalışan metin paneli.
+    window.__arslanMetinPaneli = function(baslik, aciklama, metin, yenile){
+      var eski = document.getElementById("metinPaneli");
+      if (eski) eski.remove();
+      function kur(tag, stil, yazi){ var e = document.createElement(tag); e.style.cssText = stil; if (yazi) e.textContent = yazi; return e; }
+      function dugme(yazi, renk, is){
+        var b = kur("button", "display:block;width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;font:700 16px system-ui,sans-serif;color:#fff;background:" + renk, yazi);
+        b.type = "button"; b.addEventListener("click", is); return b;
+      }
+      var arka = kur("div", "position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:16px;");
+      arka.id = "metinPaneli";
+      var kutu = kur("div", "width:100%;max-width:460px;max-height:90vh;overflow:auto;box-sizing:border-box;padding:18px;border-radius:20px;background:#0f172a;color:#f1f5f9;font:15px/1.45 system-ui,sans-serif;");
+      kutu.setAttribute("role", "dialog");
+      kutu.setAttribute("aria-label", baslik);
+      var alan = kur("textarea", "display:block;width:100%;height:30vh;box-sizing:border-box;margin-top:12px;padding:10px;border:1px solid #475569;border-radius:12px;background:#020617;color:#cbd5e1;font:16px/1.4 system-ui,sans-serif;");
+      alan.readOnly = true;
+      alan.value = metin;
+      var kopya = dugme("Tüm metni kopyala", "#047857", async function(){
+        if (await window.__arslanKopyala(metin)) { kopya.textContent = "Kopyalandı ✓"; return; }
+        alan.focus(); alan.setSelectionRange(0, metin.length);
+        kopya.textContent = "Metin seçildi, üstündeki Kopyala'ya dokun";
+      });
+      kutu.append(kur("div", "font-size:18px;font-weight:700;margin-bottom:4px;", baslik), kur("div", "color:#cbd5e1;", aciklama), kopya);
+      if (yenile) kutu.append(dugme("Uygulamayı yenile", "#1d4ed8", window.__forceClearArslanCache));
+      kutu.append(dugme("Kapat", "#334155", function(){ arka.remove(); }), alan);
+      arka.append(kutu);
+      document.body.append(arka);
+    };
     window.__openBootErrorOverlay = function(){
       if (typeof window.openErrorLogModal === "function") {
         window.openErrorLogModal();
@@ -859,14 +905,16 @@
       }
       var arr = [];
       try { arr = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) {}
-      var txt = arr.slice(0, 10).map(function(x, i){
-        return (i+1) + ". [" + new Date(x.ts).toLocaleTimeString("tr-TR") + "] " + x.source + ": " + x.message + (x.location ? " (" + x.location + ")" : "");
-      }).join("\n\n") || "Hata kaydı yok.";
-      if (confirm("Açılış hatası algılandı. Önbelleği temizleyip uygulamayı zorla yenileyeyim mi?\n\n(İptal dersen hata metnini kopyalayabilirsin)")) {
-        window.__forceClearArslanCache();
-      } else {
-        prompt("Açılış Hatası (Kopyalayıp paylaşabilirsin):", txt);
+      function satir(x, i){
+        return (i + 1) + ". [" + new Date(x.ts).toLocaleString("tr-TR") + "] " + (x.version || "") + " " + x.source + ": " + x.message + (x.location ? " (" + x.location + ")" : "") + (x.cevrimdisi ? " • internet yoktu" : "") + (x.stack ? "\n" + x.stack : "");
       }
+      var yeni = arr.filter(function(x){ return x.ts >= ACILIS; }), onceki = arr.filter(function(x){ return !(x.ts >= ACILIS); });
+      var coktu = window.__arslanBootFailed;
+      var txt = ["ArslanLife açılış raporu " + surum(), new Date().toLocaleString("tr-TR") + " • " + getDevice() + " • " + (navigator.onLine === false ? "internet yok" : "internet var"),
+        (coktu ? "Uygulama açılamadı" : "Uygulama hâlâ yükleniyor") + ", geçen süre " + Math.round((Date.now() - ACILIS) / 1000) + " sn",
+        "", "Bu açılışta:", yeni.map(satir).join("\n\n") || "Hata kaydı yok."].concat(onceki.length ? ["", "Önceki kayıtlar:", onceki.map(satir).join("\n\n")] : []).join("\n");
+      window.__arslanMetinPaneli(coktu ? "Uygulama açılamadı" : "Açılış uzun sürüyor",
+        coktu ? "Önce yenilemeyi dene, kayıtların silinmez. Düzelmezse metni kopyalayıp sohbete yapıştır." : "Dosyalar hâlâ iniyor, genelde yavaş internettendir. Biraz bekle, açılmazsa yenile.", txt, true);
     };
     window.addEventListener("error", function(ev){
       var loc = ev.filename ? (ev.filename.split("/").pop() + ":" + ev.lineno) : "";
@@ -885,6 +933,8 @@
           if (typeof a === "object") { try { return JSON.stringify(a); } catch(e) { return String(a); } }
           return String(a);
         }).join(" ");
+        // Bulut bağlantısının bir an kopması hata değildir: uygulama telefondaki kayıtla sürer, bağlantı kendiliğinden döner.
+        if (/Could not reach Cloud Firestore backend/i.test(msg)) { console.warn("Buluta bir an ulaşılamadı, uygulama telefondaki kayıtla sürdü."); return; }
         pushErr("console.error", msg, "", "");
       } catch(e) {}
       if (origErr) return origErr.apply(console, arguments);
@@ -916,22 +966,27 @@
         } catch(e) {}
       });
     };
-    setTimeout(function(){
-      if (!window.__arslanBootOk) {
-        window.__arslanBootFailed = true;
-        var pillW = document.getElementById("bootErrPill");
-        if (pillW) {
-          pillW.textContent = "⚠️ Açılış Hatası (Dokun)";
-          pillW.style.display = "block";
-        }
-      }
-    }, 3500);
+    // Yavaş açılış hata değildir: dosyalar inerken sakin bir yazı durur, dokunuşlar sıraya alınır.
+    function yavas(yazi){ if (!window.__arslanBootOk && !window.__arslanBootFailed && !acilistaHata) hapGoster(yazi, true); }
+    setTimeout(yavas, 3500, "Yükleniyor…");
+    setTimeout(yavas, 15000, "Açılış uzun sürüyor (Dokun)");
+    window.__arslanAcildi = function(){
+      window.__arslanBootOk = true;
+      window.__arslanBootFailed = false;
+      var h = document.getElementById("bootErrPill"), p = document.getElementById("metinPaneli");
+      if (h && !acilistaHata) h.style.display = "none";
+      if (p) p.remove();
+    };
+    window.__arslanAcilamadi = function(){
+      window.__arslanBootFailed = true;
+      hapGoster("⚠️ Uygulama açılamadı (Dokun)");
+    };
   })();
   </script>
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=8.92.2" : "./js/app.js?v=8.92.2&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=8.93.0" : "./js/app.js?v=8.93.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -940,12 +995,10 @@
       });
     }
     bootApp(0).catch(function(err) {
-      window.__arslanBootFailed = true;
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.92.2", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=8.93.0", err && err.stack);
       }
-      var pill = document.getElementById("bootErrPill");
-      if (pill) { pill.textContent = "⚠️ Açılış Hatası (Dokun)"; pill.style.display = "block"; }
+      window.__arslanAcilamadi();
     });
   </script>
 </body>
