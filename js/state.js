@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.91.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.92.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.91.0 (25 Ara 13:33 — Akış: on yenilik)";
+export const APP_VERSION = "8.92.1 (25 Ara 13:52 — Hata düzeltmeleri: fatura, not, düğmeler)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -429,6 +429,9 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+// onclick içindeki tek tırnaklı değere konacak yazı: encodeURIComponent kesme işaretini kodlamaz ("Ocean's Eleven" düğmeyi bozar).
+export const tirnakKod = (s) => encodeURIComponent(s).replace(/'/g, "%27");
 
 export function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371;

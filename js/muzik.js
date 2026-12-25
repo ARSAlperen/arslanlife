@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.91.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=8.91.0";
-import { eseHaber } from "./notify.js?v=8.91.0";
-import { getGunProgrami } from "./program.js?v=8.91.0";
-import { getHareketProgrami } from "./hareket.js?v=8.91.0";
-import { getProfileGoal } from "./beslenme.js?v=8.91.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.91.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.91.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=8.91.0";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.91.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=8.92.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { showToast, preserveInputsDuring } from "./ui.js?v=8.92.1";
+import { eseHaber } from "./notify.js?v=8.92.1";
+import { getGunProgrami } from "./program.js?v=8.92.1";
+import { getHareketProgrami } from "./hareket.js?v=8.92.1";
+import { getProfileGoal } from "./beslenme.js?v=8.92.1";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=8.92.1";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=8.92.1";
+import { telefonHtml, konserHtml } from "./kayit.js?v=8.92.1";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=8.92.1";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -2086,7 +2086,7 @@ function muzikCiz(box) {
             ${STYLES.map(s => `<div class="chip ${selectedStyle === s ? 'active-purple' : ''}" onclick="setMusicStyle('${s}')">${s}</div>`).join("")}
           </div>
           <div class="chip-wrap">
-            ${ERAS.map(e => `<div class="chip ${selectedEra === e ? 'active-cyan' : ''}" onclick="setMusicEra(decodeURIComponent('${encodeURIComponent(e)}'))">${escapeHtml(e)}</div>`).join("")}
+            ${ERAS.map(e => `<div class="chip ${selectedEra === e ? 'active-cyan' : ''}" onclick="setMusicEra(decodeURIComponent('${tirnakKod(e)}'))">${escapeHtml(e)}</div>`).join("")}
           </div>
 
           <div class="muted" style="margin-bottom:6px;">Akış Eğrisi</div>

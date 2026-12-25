@@ -1,8 +1,8 @@
-import { internetteAra } from "./internet.js?v=8.91.0";
-import { state, saveLocal, todayISO, escapeHtml, uzunTarih } from "./state.js?v=8.91.0";
-import { pushPersonalToCloud } from "./firebase.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.91.0";
+import { internetteAra } from "./internet.js?v=8.92.1";
+import { state, saveLocal, todayISO, escapeHtml, uzunTarih, tirnakKod } from "./state.js?v=8.92.1";
+import { pushPersonalToCloud } from "./firebase.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.92.1";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };
@@ -631,7 +631,7 @@ SADECE şu JSON formatında yanıt ver:
           ${g.matchReason ? `<div style="font-size:11.5px;color:#c4b5fd;margin-top:5px;">🔗 ${escapeHtml(g.matchReason)}</div>` : ""}
           ${g.why ? `<div class="rec-why">${escapeHtml(g.why)}</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-            <button class="btn btn-xs btn-green" onclick="addPs5GameFromDeal('${encodeURIComponent(g.name)}', ${liveDeal ? Math.round(liveDeal.discountedPrice) : 0})">+ Takibe Al</button>
+            <button class="btn btn-xs btn-green" onclick="addPs5GameFromDeal('${tirnakKod(g.name)}', ${liveDeal ? Math.round(liveDeal.discountedPrice) : 0})">+ Takibe Al</button>
             <a href="${storeUrl}" target="_blank" class="btn btn-xs btn-ghost">🛒 PS Store TR</a>
           </div>
         </div>`;
@@ -809,7 +809,7 @@ export function renderPs5() {
         ${ps.ignored.map(name => `
           <div class="list-item">
             <span style="font-size:13px;">${escapeHtml(name)}</span>
-            <button class="btn btn-xs btn-ghost" onclick="unignorePs5Deal('${encodeURIComponent(name)}')">👁️ Geri Al</button>
+            <button class="btn btn-xs btn-ghost" onclick="unignorePs5Deal('${tirnakKod(name)}')">👁️ Geri Al</button>
           </div>`).join("")}
       </div>` : ""}
 
@@ -889,7 +889,7 @@ export function renderPs5() {
                 <div class="muted" style="font-size:11.5px;margin-top:2px;">📅 ${uzunTarih(r.date)}${r.note ? ` • ${escapeHtml(r.note)}` : ""}</div>
               </div>
               <div style="display:flex;gap:4px;">
-                <button class="btn btn-xs btn-green" onclick="addPs5GameFromDeal('${encodeURIComponent(r.name)}', 0)" title="Takibe Al">+</button>
+                <button class="btn btn-xs btn-green" onclick="addPs5GameFromDeal('${tirnakKod(r.name)}', 0)" title="Takibe Al">+</button>
                 <button class="btn btn-xs btn-danger" onclick="deletePs5Release(${r.id})">✕</button>
               </div>
             </div>`;

@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.91.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=8.92.1";
 import {
-  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId
-} from "./state.js?v=8.91.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.91.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=8.91.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.91.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=8.91.0";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.91.0";
-import { copeAt } from "./cop.js?v=8.91.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.91.0";
-import { logOlay } from "./olaylar.js?v=8.91.0";
-import { callGemini } from "./gemini.js?v=8.91.0";
+  state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId, tirnakKod
+} from "./state.js?v=8.92.1";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=8.92.1";
+import { eseHaber, bildirimOlur } from "./notify.js?v=8.92.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.92.1";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=8.92.1";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=8.92.1";
+import { copeAt } from "./cop.js?v=8.92.1";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=8.92.1";
+import { logOlay } from "./olaylar.js?v=8.92.1";
+import { callGemini } from "./gemini.js?v=8.92.1";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -607,7 +607,7 @@ export function quickAddFrequentItem(encodedText, encodedAisle) {
 }
 
 // Saatli iş eklenince, bitince ya da silinince telefondaki bildirim sırası yenilenir (brifing-kur.js dinler).
-const sirayiYenile = () => document.dispatchEvent(new Event("arslan:sira"));
+export const sirayiYenile = () => document.dispatchEvent(new Event("arslan:sira"));
 
 // "süt, ekmek ve 6 yumurta" üç ayrı üründür.
 export const urunleriAyir = (s) => String(s || "").split(/\s*(?:[,;\n]|\sve\s)\s*/i).map(x => x.trim()).filter(Boolean);
@@ -1189,11 +1189,11 @@ function renderSharedListInner(box) {
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
         ${biten.length ? `<div class="muted" style="margin:10px 0 6px;">⏳ Bitmek üzere olabilir</div>
-        <div class="chip-row" style="margin-bottom:0;">${biten.map(f => `<div class="chip" onclick="quickAddFrequentItem('${encodeURIComponent(f.text)}','${encodeURIComponent(f.aisle || "")}')">+ ${escapeHtml(f.text)} <span class="muted">${f.gecen} gün oldu</span></div>`).join("")}</div>` : ""}
+        <div class="chip-row" style="margin-bottom:0;">${biten.map(f => `<div class="chip" onclick="quickAddFrequentItem('${tirnakKod(f.text)}','${tirnakKod(f.aisle || "")}')">+ ${escapeHtml(f.text)} <span class="muted">${f.gecen} gün oldu</span></div>`).join("")}</div>` : ""}
         <div class="muted" style="margin:10px 0 6px;">⚡ Sık Alınanlar (Tek Dokunuş)</div>
         <div class="chip-row" style="margin-bottom:0;">
           ${mergedFreq.slice(0, 12).map(f => `
-            <div class="chip" onclick="quickAddFrequentItem('${encodeURIComponent(f.text)}','${encodeURIComponent(f.aisle || '')}')">+ ${escapeHtml(f.text)}</div>
+            <div class="chip" onclick="quickAddFrequentItem('${tirnakKod(f.text)}','${tirnakKod(f.aisle || '')}')">+ ${escapeHtml(f.text)}</div>
           `).join("")}
         </div>
       </div>

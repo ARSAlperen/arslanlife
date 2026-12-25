@@ -1,14 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.91.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.91.0";
-import { evKancasi } from "./akilliev.js?v=8.91.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=8.92.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.92.1";
+import { evKancasi } from "./akilliev.js?v=8.92.1";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi } from "./state.js?v=8.91.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.91.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.91.0";
-import { logOlay } from "./olaylar.js?v=8.91.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.91.0";
+  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=8.92.1";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=8.92.1";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=8.92.1";
+import { logOlay } from "./olaylar.js?v=8.92.1";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=8.92.1";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
 let selectedExpenseMonth = currentMonthKey();
@@ -413,7 +413,7 @@ export function toggleBillPaid(id, ay = "") {
   const mk = ay || currentMonthKey();
   if (!Array.isArray(b.paidMonths)) b.paidMonths = [];
   if (b.paidMonths.includes(mk)) b.paidMonths = b.paidMonths.filter(m => m !== mk);
-  else { b.paidMonths.push(mk); logOlay("ev", "fatura", b.name || "Fatura", mk === currentMonthKey() ? "Bu ay ödendi" : "Gelecek ay için ödendi"); }
+  else { b.paidMonths.push(mk); logOlay("ev", "fatura", b.name || "Fatura", mk === currentMonthKey() ? "Bu ay ödendi" : mk < currentMonthKey() ? `${ayAdi(mk)} ödendi` : "Gelecek ay için ödendi"); }
   b.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
@@ -489,7 +489,7 @@ export function renderEv() {
     const totalMonthly = buAyki.reduce((s, b) => s + faturaTutari(b, mk), 0);
     const paidTotal = buAyki.filter(b => (b.paidMonths || []).includes(mk)).reduce((s, b) => s + faturaTutari(b, mk), 0);
     const duz = bills.find(b => b.id === duzenlenenFatura), taslak = faturaTaslak, tur = duz?.kind || "Fatura";
-    const ayAdi = new Date((taslak?.ay || mk) + "-15T12:00:00").toLocaleDateString("tr-TR", { month: "long" });
+    const formAyi = new Date((taslak?.ay || mk) + "-15T12:00:00").toLocaleDateString("tr-TR", { month: "long" });
     const remainTotal = Math.max(0, totalMonthly - paidTotal);
     const pct = totalMonthly > 0 ? Math.min(100, Math.round((paidTotal / totalMonthly) * 100)) : 0;
 
@@ -497,7 +497,7 @@ export function renderEv() {
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div style="font-weight:700;">💰 Aylık Sabit Gider Özeti</div>
-          <span class="badge">${mk} • %${pct}</span>
+          <span class="badge">${ayAdi(mk)} • %${pct}</span>
         </div>
         <div class="grid-3">
           <div class="macro-box"><div class="macro-lbl">Toplam</div><div class="macro-val">${totalMonthly.toLocaleString("tr-TR")} ₺</div></div>
@@ -523,14 +523,14 @@ export function renderEv() {
           <input id="billDueDayInput" type="number" min="1" max="31" placeholder="Ödeme günü (1-31)" value="${taslak?.gun || duz?.dueDay || ""}" />
         </div>
         <input id="billTaksitInput" class="${tur === "Taksit" ? "" : "hidden"}" type="number" min="1" max="120" placeholder="Kaç taksit kaldı?" value="${duz?.sonAy ? kalanTaksit(duz, mk) : ""}" />
-        ${duz || taslak ? `<div class="muted" style="font-size:11.5px;">${ayAdi} ayında gelen gerçek tutar (değişiyorsa)</div><input id="billMonthInput" inputmode="decimal" placeholder="Boş kalırsa aylık tutar sayılır" value="${taslak?.tutar || duz?.tutarlar?.[mk] || ""}" />` : ""}
+        ${duz || taslak ? `<div class="muted" style="font-size:11.5px;">${formAyi} ayında gelen gerçek tutar (değişiyorsa)</div><input id="billMonthInput" inputmode="decimal" placeholder="Boş kalırsa aylık tutar sayılır" value="${taslak?.tutar || duz?.tutarlar?.[mk] || ""}" />` : ""}
         <button class="btn btn-green" onclick="addBill()">${duz ? "Değişikliği Kaydet" : "Kaydet"}</button>
       </div>
 
       <div class="card">
         <div style="font-weight:700;margin-bottom:6px;">Sabit Ödemeler (${bills.length})</div>
         ${bills.length ? bills.map(b => {
-          const isPaid = (b.paidMonths || []).includes(mk);
+          const isPaid = (b.paidMonths || []).includes(mk), v = faturaVadesi(b, todayISO()), eskiAy = v && v.ay < mk ? v.ay : "";
           return `
             <div class="list-item" data-kayit="fatura-${b.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleBillPaid(${b.id})">
@@ -538,6 +538,7 @@ export function renderEv() {
                 <div style="min-width:0;">
                   <div class="${isPaid ? 'strike' : ''}" style="font-weight:600;font-size:14px;">${escapeHtml(b.name)}</div>
                   <div class="muted">${escapeHtml(b.kind)} • Her ayın ${b.dueDay}. günü${b.sonAy ? ` • ${kalanTaksit(b, mk) ? `${kalanTaksit(b, mk)} taksit kaldı` : "bitti 🎉"}` : ""}</div>
+                  ${eskiAy ? `<button class="btn btn-xs btn-amber" style="margin-top:6px;" onclick="event.stopPropagation();toggleBillPaid(${b.id}, '${eskiAy}')">${ayAdi(eskiAy)} ödenmedi, ödendi yap</button>` : ""}
                 </div>
               </div>
               <span class="badge ${isPaid ? 'green' : 'amber'}">${faturaTutari(b, mk) ? faturaTutari(b, mk).toLocaleString("tr-TR") + " ₺" : "-"}</span>
@@ -629,7 +630,7 @@ export function renderEv() {
             ? `${Math.round(amt).toLocaleString("tr-TR")} / ${limit.toLocaleString("tr-TR")} ₺ <span style="color:${budgetPct >= 100 ? "#fda4af" : (budgetPct >= 80 ? "#fcd34d" : "#6ee7b7")};">(%${budgetPct}${budgetPct >= 100 ? " ⚠️" : ""})</span>`
             : `${Math.round(amt).toLocaleString("tr-TR")} ₺ <span class="muted">(%${sharePct})</span>`;
           return `
-            <div style="margin-bottom:5px;padding:4px 0;cursor:pointer;" title="Aylık bütçe limiti belirlemek için dokun" onclick="editCategoryBudget('${encodeURIComponent(cat)}')">
+            <div style="margin-bottom:5px;padding:4px 0;cursor:pointer;" title="Aylık bütçe limiti belirlemek için dokun" onclick="editCategoryBudget('${tirnakKod(cat)}')">
               <div class="row" style="font-size:12px;margin-bottom:3px;">
                 <span>${meta.icon} ${escapeHtml(cat)} <span class="muted" style="font-size:10px;">${limit > 0 ? "🎯" : "+ limit"}</span></span>
                 <span style="font-weight:700;">${rightText}</span>
@@ -1325,4 +1326,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=8.91.0";
+export * from "./akilliev.js?v=8.92.1";

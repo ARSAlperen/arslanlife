@@ -19,6 +19,7 @@ async function ensureFirebaseSdk() {
           setDoc: fsMod.setDoc,
           getDoc: fsMod.getDoc,
           runTransaction: fsMod.runTransaction,
+          writeBatch: fsMod.writeBatch,
           onSnapshot: fsMod.onSnapshot,
           collection: fsMod.collection,
           query: fsMod.query,
@@ -42,8 +43,8 @@ async function ensureFirebaseSdk() {
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.91.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.91.0";
+} from "./state.js?v=8.92.1";
+import { ayikla, arsivYolla } from "./suzgec.js?v=8.92.1";
 
 let db = null;
 let authUid = "";
@@ -339,10 +340,15 @@ function mergeSharedPayload(cloudData) {
 }
 
 
-// ---- Bölümlü veri (Faz 0, aşama 1) ----
-// Aynı veri, eski büyük belgeye ek olarak rooms/{room}/bolumler/{sahip}__{bolum} belgelerine de yazılır.
-// Okuma henüz eski belgeden yapılır; bölümler aşama 2'de okumaya geçirilmeden önce doğrulanır.
-const bolumSon = {};
+// ---- Bölümlü veri (Faz 0, aşama 3) ----
+// Veri rooms/{room}/bolumler/{sahip}__{bolum} belgelerinde durur; her bölüm ayrı belge olduğu için hiçbiri 1 MB sınırına
+// yaklaşmaz. Eski büyük belgeler (rooms/{room} ve profiles/{kişi}) artık büyümez: içlerindeki eski kopya dokunulmadan kalır,
+// yalnız küçük alanlar (bildirim ayarları, Mi Scale kutusu, bolumlu işareti) yazılır. bolumlu: true taşıyan belgede okuma
+// her zaman bölümlerden yapılır; bölümü olmayan alan eski kopyadan gelir (geri dönüş).
+const bolumSon = {}; // bölüm kimliği -> buluttaki son değerin imzası (yazdığımız ya da dinleyiciden gelen)
+// Eski belge henüz bolumlu işaretini taşımıyorsa ilk yazımda bütün bölümler yeniden yazılır (geçiş anında hiçbir
+// bölüm eski belgeden geride kalmasın).
+const gecti = { oda: false, profil: false };
 let bolumHata = "";
 // Anahtar sırasından bağımsız, undefined/NaN'dan etkilenmeyen kıyas biçimi (Firestore anahtarları sıralı döndürür).
 function kanonik(v) {
@@ -355,32 +361,36 @@ function kanonik(v) {
   if (typeof v === "number" && !Number.isFinite(v)) return null;
   return v === undefined ? null : v;
 }
+const imza = (v) => JSON.stringify(kanonik(v));
 function bolumId(sahip, anahtar) { return `${sahip}__${anahtar}`; }
-function writeSections(room, sahip, bolumler, ts) {
-  // Bölüm yazımı asla ana kaydı bozmamalı: hata yutulur, sadece teşhiste görünür.
-  return (async () => {
-    try {
-      for (const [anahtar, deger] of Object.entries(bolumler)) {
-        if (deger === undefined) continue;
-        const json = JSON.stringify(deger === undefined ? null : deger);
-        const id = bolumId(sahip, anahtar);
-        if (bolumSon[room + "/" + id] === json) continue;
-        await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "bolumler", id), { v: deger, sahip, bolum: anahtar, updatedAt: ts || Date.now() });
-        bolumSon[room + "/" + id] = json;
-      }
-      bolumHata = "";
-    } catch (e) {
-      bolumHata = e.code || e.message || "hata";
-      console.warn("Bölüm yazma hatası:", e);
-    }
-  })();
+const bolumRef = (room, sahip, anahtar) => fbSdk.doc(db, "rooms", room, "bolumler", bolumId(sahip, anahtar));
+// Buluttakinden farklı olan bölümler (ilk açılışta dinleyici gelmeden hepsi farklı sayılır; fazladan yazmak zarar vermez).
+function degisenBolumler(room, sahip, bolumler, hepsi = false) {
+  return Object.keys(bolumler).filter(k => bolumler[k] !== undefined && (hepsi || bolumSon[room + "/" + bolumId(sahip, k)] !== imza(bolumler[k])));
+}
+// Kişisel bölümler tek seferde (hepsi ya da hiçbiri) yazılır. Hata fırlatır: çağıran kaydı kuyrukta tutar.
+async function kisiselBolumYaz(room, sahip, bolumler, ts, hepsi = false) {
+  const degisen = degisenBolumler(room, sahip, bolumler, hepsi);
+  if (!degisen.length) return 0;
+  try {
+    const batch = fbSdk.writeBatch(db);
+    degisen.forEach(k => batch.set(bolumRef(room, sahip, k), { v: kanonik(bolumler[k]), sahip, bolum: k, updatedAt: ts }));
+    await batch.commit();
+    degisen.forEach(k => { bolumSon[room + "/" + bolumId(sahip, k)] = imza(bolumler[k]); });
+    bolumHata = "";
+    return degisen.length;
+  } catch (e) {
+    bolumHata = e.code || e.message || "hata";
+    throw e;
+  }
 }
 
-// Bölüm belgeleri ile cihazdaki veriyi karşılaştırır (aşama 2 öncesi güvenlik kontrolü).
+// Bölüm belgeleri ile cihazdaki veriyi karşılaştırır (Tanılama ekranı). Önce bekleyen kayıtlar gönderilir; kendisi yazmaz.
 export async function verifySections() {
   if (!db || !fbSdk) return { ok: false, mesaj: "Bulut bağlı değil" };
   const room = getRoomCode();
   const profileId = state.config.profile || "alperen";
+  try { await flushSharedNow(); await flushPersonalNow(); } catch {}
   const kontrol = [
     [profileId, { spor: state.spor, films: state.films, music: state.music, ps5: state.ps5, personalNotes: state.personalNotes || [], personalTasks: state.personalTasks || [], bloodTests: state.bloodTests || [], akis: state.akis || null, jarvis: state.jarvis || null }],
     ["ortak", { places: state.places, ...state.shared, ghControlPat: "" }]
@@ -388,12 +398,12 @@ export async function verifySections() {
   let esit = 0, farkli = 0, yok = 0;
   const farkAdlari = [];
   try {
-    for (const [sahip, bolumler] of kontrol) await writeSections(room, sahip, bolumler);
     for (const [sahip, bolumler] of kontrol) {
       for (const [anahtar, deger] of Object.entries(bolumler)) {
-        const snap = await fbSdk.getDoc(fbSdk.doc(db, "rooms", room, "bolumler", bolumId(sahip, anahtar)));
+        if (deger === undefined) continue;
+        const snap = await fbSdk.getDoc(bolumRef(room, sahip, anahtar));
         if (!snap.exists()) { yok++; continue; }
-        if (JSON.stringify(kanonik(snap.data().v)) === JSON.stringify(kanonik(deger))) esit++; else { farkli++; farkAdlari.push(`${sahip}/${anahtar}`); }
+        if (imza(snap.data().v) === imza(deger)) esit++; else { farkli++; farkAdlari.push(`${sahip}/${anahtar}`); }
       }
     }
   } catch (e) { return { ok: false, mesaj: e.code || e.message }; }
@@ -446,22 +456,44 @@ async function flushSharedNow() {
   try {
     if (!fbSdk) return;
     const roomRef = fbSdk.doc(db, "rooms", room);
-    // Okuma, birleştirme ve yazma tek işlemdir: arada eş yazarsa Firestore baştan okutur, kimse diğerinin kaydını ezmez.
-    const sharedPayload = await fbSdk.runTransaction(db, async (tx) => {
-      const snap = await tx.get(roomRef);
-      if (snap.exists()) mergeSharedPayload(snap.data());
-      // GitHub token'ı asla buluta yazılmaz; eski sürümlerden kalan değer boşaltılarak silinir.
-      const yuk = { places: state.places, shared: { ...state.shared, ghControlPat: "" }, updatedAt: now };
-      tx.set(roomRef, yuk, { merge: true });
-      return yuk;
-    });
-    writeSections(room, "ortak", { places: sharedPayload.places, ...sharedPayload.shared }, now);
+    // GitHub token'ı asla buluta yazılmaz.
+    const ortakVeri = () => { const { ghControlPat: _p, ...shared } = state.shared; return { places: state.places, ...shared }; };
+    const adaylar = degisenBolumler(room, "ortak", ortakVeri(), !gecti.oda);
+    // Okuma, birleştirme ve yazma tek işlemdir: değişen bölümler buluttan okunur, eşin yazdığıyla birleşir, sonra yazılır.
+    // Arada eş aynı bölüme yazarsa Firestore işlemi baştan okutur, kimse diğerinin kaydını ezmez.
+    if (adaylar.length) {
+      const yazilan = await fbSdk.runTransaction(db, async (tx) => {
+        const [oda, ...snaps] = await Promise.all([tx.get(roomRef), ...adaylar.map(k => tx.get(bolumRef(room, "ortak", k)))]);
+        // Geçiş anı: eski belge son kez birleşir, ondaki her şey bölümlere taşınır.
+        if (oda.exists() && !oda.data().bolumlu) mergeSharedPayload(oda.data());
+        const bulut = { shared: {} };
+        snaps.forEach((s, i) => {
+          if (!s.exists()) return;
+          if (adaylar[i] === "places") bulut.places = s.data().v; else bulut.shared[adaylar[i]] = s.data().v;
+        });
+        mergeSharedPayload(bulut);
+        const veri = ortakVeri();
+        const out = {};
+        adaylar.forEach(k => {
+          if (veri[k] === undefined) return;
+          out[k] = veri[k];
+          tx.set(bolumRef(room, "ortak", k), { v: kanonik(veri[k]), sahip: "ortak", bolum: k, updatedAt: now });
+        });
+        // Eski büyük belge artık büyümez; yalnız "okuma bölümlerden" işareti bir kez yazılır.
+        if (!oda.exists() || !oda.data().bolumlu) tx.set(roomRef, { bolumlu: true }, { merge: true });
+        return out;
+      });
+      Object.entries(yazilan).forEach(([k, v]) => { bolumSon[room + "/" + bolumId("ortak", k)] = imza(v); });
+      gecti.oda = true;
+      bolumHata = "";
+    }
     state.meta.dirtyShared = false;
     saveLocal();
     updateSyncBadge("online", "Bulut");
     return { ok: true };
   } catch (e) {
     console.error("Shared push error:", e);
+    bolumHata = e.code || e.message || "hata";
     state.meta.dirtyShared = true;
     saveLocal();
     updateSyncBadge("error", `Yazma Hatası (${e.code || "izin"})`);
@@ -474,6 +506,9 @@ async function flushSharedNow() {
     }
   }
 }
+
+// Eski profil belgesine yazılmaya devam eden küçük alanlar (scripts/bildirim.py, akis_takip.py ve eşin telefonu okur).
+const PROFIL_KUCUK = ["bottomTabs", "hiddenModules", "appIcon", "ntfyTopic", "webBildirim", "sessiz", "bildirimKapali", "lastWeeklySummary"];
 
 async function flushPersonalNow() {
   if (!db) return { ok: false, error: "Bulut bağlı değil." };
@@ -520,9 +555,15 @@ async function flushPersonalNow() {
       lastWeeklySummary: state.meta.lastWeeklySummary || null,
       updatedAt: now
     };
-    await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), personalPayload, { merge: true });
     const { updatedAt: _u, ...personalSections } = personalPayload;
-    writeSections(room, profileId, personalSections, now);
+    // Önce bölümler (tek seferde); başarısız olursa kayıt kuyrukta kalır, eski belgeye de dokunulmaz.
+    await kisiselBolumYaz(room, profileId, personalSections, now, !gecti.profil);
+    // Eski profil belgesine yalnız küçük alanlar gider: GitHub betikleri ve Mi Scale kestirmesi bunları buradan okur.
+    // Büyük alanların (spor, akış, JARVIS ...) eski kopyası belgede dokunulmadan kalır ama artık büyümez.
+    const kucuk = {};
+    PROFIL_KUCUK.forEach(k => { if (personalPayload[k] !== undefined) kucuk[k] = personalPayload[k]; });
+    await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), { ...kucuk, bolumlu: true, updatedAt: now }, { merge: true });
+    gecti.profil = true;
     state.meta.dirtyPersonal = false;
     saveLocal();
     return { ok: true };
@@ -575,9 +616,9 @@ let ortakIsle = null; // buluttan gelen ortak kaydı işler (initFirebase kurar)
 let sonTazeleme = 0;
 // iPhone arka plandaki uygulamanın canlı bağlantısını koparır; ekrana dönünce ortak kayıt bir kez elden okunur.
 async function ortakTazele() {
-  if (!db || !fbSdk || !ortakIsle || navigator.onLine === false || Date.now() - sonTazeleme < 5000) return;
+  if (!db || !fbSdk || !ortakIsle || navigator.onLine === false || Date.now() - sonTazeleme < 30000) return;
   sonTazeleme = Date.now();
-  try { ortakIsle(await fbSdk.getDoc(fbSdk.doc(db, "rooms", getRoomCode()))); } catch (e) { console.warn("Ortak kayıt tazelenemedi:", e?.code || e); }
+  try { await ortakIsle(); } catch (e) { console.warn("Ortak kayıt tazelenemedi:", e?.code || e); }
 }
 function bindOnlineListener() {
   if (onlineListenerBound) return;
@@ -598,6 +639,7 @@ export async function initFirebase() {
   if (unsubScaleInbox) { unsubScaleInbox(); unsubScaleInbox = null; }
   db = null;
   ortakIsle = null;
+  gecti.oda = false; gecti.profil = false;
   profileSyncReady = false;
   sharedSyncReady = false;
 
@@ -677,7 +719,6 @@ export async function initFirebase() {
         if (hasShared) flushSharedNow();
       }
     };
-    ortakIsle = roomCb;
     const roomErr = (err) => {
       console.error("Room snapshot error:", err);
       updateSyncBadge("error", `Bulut Hatası (${err.code || "izin"})`);
@@ -874,12 +915,16 @@ export async function initFirebase() {
       }
       return { veri, ts, var: var_ };
     };
+    let bolumlerHazir = false;
     const birlestir = (docSnap, sahip) => {
+      // Aşama 3'teki belgenin büyük alanları donmuş eski kopyadır: bölümler gelmeden hiçbir şey işlenmez.
+      if (!bolumlerHazir && docSnap && docSnap.exists() && docSnap.data().bolumlu) return null;
       const bv = bolumVeri(sahip);
       if (!bv.var) return docSnap;
       const base = docSnap && docSnap.exists() ? docSnap.data() : {};
-      // Bölümler ana belgeden eskiyse (ör. bölüm yazımı başarısız oldu) eski belge kullanılır: veri kaybı olmaz.
-      if (bv.ts < (base.updatedAt || 0)) return docSnap;
+      // Aşama 3'e geçmiş belgede (bolumlu) bölümler her zaman geçerlidir. Geçmemişse ve bölümler ana belgeden eskiyse
+      // (ör. eski sürüm bölüm yazamadı) eski belge kullanılır: veri kaybı olmaz.
+      if (!base.bolumlu && bv.ts < (base.updatedAt || 0)) return docSnap;
       let merged;
       if (sahip === "ortak") {
         const { places, ...rest } = bv.veri;
@@ -891,26 +936,43 @@ export async function initFirebase() {
       return { exists: () => true, data: () => merged, metadata: (docSnap && docSnap.metadata) || {} };
     };
     let sonRoom = null, sonProfile = null, sonPartner = null;
+    const ver = (cb, snap) => { if (snap) cb(snap); };
     const unsubs = [];
     unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room), (snap) => {
       sonRoom = snap;
-      // Bölümler eski kalmış olabilir: ana belge her zaman ayrıca birleşir.
-      if (!snap.metadata?.hasPendingWrites && snap.exists()) mergeSharedPayload(snap.data());
-      roomCb(birlestir(snap, "ortak"));
+      if (snap.exists() && snap.data().bolumlu) gecti.oda = true;
+      // Aşama 3 öncesi bölümler eski kalmış olabilir: o durumda ana belge ayrıca birleşir. Sonrasında ana belgedeki
+      // donmuş eski kopya birleştirilmez (silinen bir şey geri gelmesin).
+      if (!snap.metadata?.hasPendingWrites && snap.exists() && !snap.data().bolumlu) mergeSharedPayload(snap.data());
+      ver(roomCb, birlestir(snap, "ortak"));
     }, roomErr));
-    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => { sonProfile = snap; profileCb(birlestir(snap, profileId)); }, profileErr));
-    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => { sonPartner = snap; partnerCb(birlestir(snap, partnerId)); }, partnerErr));
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", profileId), (snap) => { sonProfile = snap; if (snap.exists() && snap.data().bolumlu) gecti.profil = true; ver(profileCb, birlestir(snap, profileId)); }, profileErr));
+    unsubs.push(sdk.onSnapshot(sdk.doc(db, "rooms", room, "profiles", partnerId), (snap) => { sonPartner = snap; ver(partnerCb, birlestir(snap, partnerId)); }, partnerErr));
     unsubs.push(sdk.onSnapshot(sdk.collection(db, "rooms", room, "bolumler"), (qs) => {
       // Önbellek her zaman güncellenir (kendi yazımlarımız dahil); sadece geri çağırmalar bekleyen yazımda atlanır.
       qs.docChanges().forEach((ch) => {
-        if (ch.type === "removed") delete bolumler[ch.doc.id]; else bolumler[ch.doc.id] = ch.doc.data();
+        if (ch.type === "removed") { delete bolumler[ch.doc.id]; delete bolumSon[room + "/" + ch.doc.id]; return; }
+        bolumler[ch.doc.id] = ch.doc.data();
+        // Buluttaki değer bilinir: yalnız ondan farklılaşan bölümler yeniden yazılır.
+        if (!ch.doc.metadata?.hasPendingWrites) bolumSon[room + "/" + ch.doc.id] = imza(ch.doc.data().v);
       });
+      bolumlerHazir = true;
       if (qs.metadata && qs.metadata.hasPendingWrites) return;
-      if (sonRoom) roomCb(birlestir(sonRoom, "ortak"));
-      if (sonProfile) profileCb(birlestir(sonProfile, profileId));
-      if (sonPartner) partnerCb(birlestir(sonPartner, partnerId));
+      if (sonRoom) ver(roomCb, birlestir(sonRoom, "ortak"));
+      if (sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
+      if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
     }, (err) => { console.warn("Bölüm okuma uyarısı:", err); }));
     unsubRoom = () => { unsubs.forEach((u) => { try { u(); } catch {} }); };
+    // iPhone arka plandaki canlı bağlantıyı koparır: ekrana dönünce ana belge ve bölümler bir kez elden okunur.
+    ortakIsle = async () => {
+      const [odaSnap, qs] = await Promise.all([sdk.getDoc(sdk.doc(db, "rooms", room)), sdk.getDocs(sdk.collection(db, "rooms", room, "bolumler"))]);
+      qs.forEach((d) => { bolumler[d.id] = d.data(); bolumSon[room + "/" + d.id] = imza(d.data().v); });
+      bolumlerHazir = true;
+      sonRoom = odaSnap;
+      ver(roomCb, birlestir(odaSnap, "ortak"));
+      if (sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
+      if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
+    };
 
     // Scale inbox fields (w, f, l) are read directly from rooms/{room}/profiles/{profileId} above.
 
@@ -942,7 +1004,7 @@ export async function diagnoseCloudConnection() {
     await fbSdk.setDoc(roomRef, { lastPingAt: Date.now(), lastPingBy: profileDisplayName() }, { merge: true });
     const boyut = estimateCloudDocSizes();
     const bol = await verifySections();
-    const boyutNotu = ` • ${bol.mesaj}` + ` • Veri boyutu: ortak ${boyut.ortak} KB, kişisel ${boyut.kisisel} KB (sınır ~${boyut.sinir} KB)${Math.max(boyut.ortak, boyut.kisisel) > 600 ? " ⚠️ sınıra yaklaşıyor" : ""}`;
+    const boyutNotu = ` • ${bol.mesaj}` + ` • En büyük bölüm: ortak ${boyut.ortakBolum} ${boyut.ortak} KB, kişisel ${boyut.kisiselBolum} ${boyut.kisisel} KB (her biri için sınır ~${boyut.sinir} KB; toplam ${boyut.toplamOrtak} + ${boyut.toplamKisisel} KB)${Math.max(boyut.ortak, boyut.kisisel) > 600 ? " ⚠️ sınıra yaklaşıyor" : ""}`;
     return {
       ok: true,
       message: `✅ Bağlantı sağlıklı! Proje: ${cfg.projectId} • Oda: ${room} • Profil: ${profileDisplayName()} • Bulut kaydı: ${snap.exists() ? "Mevcut" : "Yeni oluşturuldu"} • Kimlik: ${authEmail ? "E-posta " + authEmail : (authUid ? "Anonim UID " + authUid : "Yok (" + (authError || "giriş yapılmadı") + ")")}${authEmail || !authError ? "" : " [" + authError + "]"}${boyutNotu}.`
@@ -956,20 +1018,23 @@ export async function diagnoseCloudConnection() {
   }
 }
 
-// Firestore belge sınırı 1 MiB'dir. Bu fonksiyon cihazdaki ortak ve kişisel verinin yaklaşık
-// boyutunu (KB) döndürür; sınıra yaklaşınca veri bölme aciliyet kazanır.
+// Firestore belge sınırı 1 MiB'dir. Veri bölüm bölüm ayrı belgelerde durduğu için sınır her bölüm için ayrı işler:
+// ortak ve kisisel, en büyük bölümün yaklaşık boyutudur (KB); toplamlar yalnız bilgi içindir.
 export function estimateCloudDocSizes() {
   const kb = (obj) => {
-    try { return Math.round(new TextEncoder().encode(JSON.stringify(obj)).length / 1024); } catch { return 0; }
+    try { return Math.round(new TextEncoder().encode(JSON.stringify(obj ?? null)).length / 1024); } catch { return 0; }
   };
-  const ortak = kb({ places: state.places, shared: state.shared });
-  const kisisel = kb({
+  const enBuyuk = (o) => Object.entries(o).map(([k, v]) => [k, kb(v)]).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+  const { ghControlPat: _p, ...shared } = state.shared;
+  const ortakB = { places: state.places, ...shared };
+  const kisiselB = {
     spor: state.spor, films: state.films, music: state.music, weather: state.weather, ps5: state.ps5,
     personalNotes: state.personalNotes, personalTasks: state.personalTasks, bloodTests: state.bloodTests,
     curiosity: state.curiosity, akis: state.akis, jarvis: state.jarvis
-  });
-  const enBuyuk = Object.entries(state.spor || {}).map(([k, v]) => [k, kb(v)]).sort((a, b) => b[1] - a[1])[0];
-  return { ortak, kisisel, sinir: 1024, enBuyukSpor: enBuyuk ? `${enBuyuk[0]} ${enBuyuk[1]} KB` : "" };
+  };
+  const [oAd, oKb] = enBuyuk(ortakB), [kAd, kKb] = enBuyuk(kisiselB);
+  const sporEn = enBuyuk(state.spor || {});
+  return { ortak: oKb, kisisel: kKb, ortakBolum: oAd, kisiselBolum: kAd, toplamOrtak: kb(ortakB), toplamKisisel: kb(kisiselB), sinir: 1024, enBuyukSpor: sporEn[0] ? `${sporEn[0]} ${sporEn[1]} KB` : "" };
 }
 
 export function getScaleBackgroundRestUrl(alanlar = ["w", "f", "l"]) {

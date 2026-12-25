@@ -10,6 +10,13 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Hata düzeltmeleri (v8.92.1)
+
+- **Fatura**: `faturaVadesi` ödenmemiş geçen ayı da döndürür, ay değişince borç kaybolmaz. Koşul: bir önceki ay işaretli ya da fatura geçen ay eklenmiş; ödemelerini hiç işaretlemeyen kişide her fatura gecikmiş görünmez.
+- **onclick içindeki yazı**: tek tırnaklı değere `encodeURIComponent` değil `tirnakKod` (state.js) koy. Kesme işareti olan adlar ("Ocean's Eleven", "90'lar") düğmeyi bozuyordu.
+- **Yeni görev kutuları**: ana ekrandaki not ve gün kutuları da `gorevOku` ile gün ve saati ayırır; `gorev_ekle` isteğe bağlı `saat` alır.
+- `odakGorunur()` (odak.js): koç kartı set düğmesini örtüyorsa sayfayı kaydırır.
+
 ## Sade düzen (v8.46.0)
 
 - `js/suzgec.js` ortak metin süzgecidir: kayıt, haber kartı, önbellek ve yapay zekâ çıktısı buradan geçer. **Dokunma, kaldırma, gevşetme.** `scripts/suzgec.py` kalıpları aynı dosyadan okur.
@@ -54,7 +61,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - [x] Actions betikleri servis hesabıyla okur, Mi Scale kestirmesi için dar kural istisnası (#3)
 - [x] Firestore kuralları yayında: üyelik kalıcı e-posta girişiyle (UID'ye bağlı değil), kayıt olma kapalı
 - [x] Gecelik şifreli Firestore yedeği (#3; secret'lar eklenince çalışır)
-- [ ] Veri bölme: ortak verinin tek belgeden modül başına belgelere taşınması (`shared` her pushta baştan yazılmasın)
+- [x] Veri bölme (v8.92.0, aşama 3): veri yalnız `rooms/{oda}/bolumler/{sahip}__{bölüm}` belgelerine yazılır. Ortak bölümler işlemle (transaction) okunup birleşerek yazılır, kişisel bölümler tek seferde (batch). Eski `rooms/{oda}` ve `profiles/{kişi}` belgeleri `bolumlu: true` taşır ve artık büyümez; içlerindeki eski kopya silinmez. Profil belgesine yalnız küçük alanlar (`PROFIL_KUCUK`, firebase.js) ve Mi Scale kutusu yazılır. Betikler ortak veriyi `firestore_erisim.ortak_alan()` ile okur. Test: `tools/bolum_testi` (CI'da çalışır)
 - [x] `olaylar` koleksiyonu + Zaman Çizgisi ekranı (v8.3.0): `js/olaylar.js` içindeki `logOlay(modul, tip, baslik, ayrinti)` ile her modül kayıt yazar. Şu an bağlı: spor (antrenman), beslenme (manuel öğün), liste (görev). Sıradakiler: ev harcamaları, film, kitap, ilaç. Yeni modül eklerken önemli eylemlere `logOlay` ekle.
 - [ ] "Bugün" ekranı v1: görevler, ilaçlar, etkinlikler, hava, akıllı ev uyarıları tek kartta
 
@@ -63,8 +70,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 - `js/app.js` içinde ikinci, eski bir `APP_VERSION` (8.1.0) var; Ayarlar'daki rozet yanlış sürüm gösteriyor. `surum_ver.py` ikisini de günceller, kalıcı çözüm app.js'in state.js'ten import etmesi.
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
-- `scripts/fetch_smarthome (1).py` eski bir kopya; kullanılmıyor, silinebilir.
-- Ortak verinin tamamı tek belgede ve her değişiklikte baştan yazılıyor (Faz 0 veri bölme).
 - Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar duruyor.
 - `spor.js` 3.700+ satır; bölünmesi bakım kolaylığı sağlar.
 
@@ -88,6 +93,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.90.0 | 25 Ara 2026 | Claude | Fotoğraflı seyahat rehberi: yalnız yer ve tarih verilir; görülecekler, yemekler, barlar, ulaşım, uyarılar, gün batımı ve gün gün plan hazırlanır (js/gezi-kaynak, gezi-rehber, gezi-plan, gezi-gor). Google Haritalar anahtarı isteğe bağlı, Google verisi saklanmaz |
 | 8.90.1 | 25 Ara 2026 | Claude | Akış çökmesi: ilk tasarımda kartların yalnız boş kabuğu durur, içi ekrandaki kart ile bir öncesi ve bir sonrası için çizilir (`pencereCiz`, akis-ilk.js); yan sayfalar yalnız ekrandaki kartta. Akış'tan çıkınca kartlar kaldırılır (`akisBirak`). Haber inmezse yeniden deneme en erken bir dakika sonra (`FEED_ARA`), internet gelince hemen. Kartın içini arayan kod, kart uzaktaysa boş bulabilir |
 | 8.90.2 | 25 Ara 2026 | Claude | Gezi rehberi gerçek veriyle düzeltildi: fotoğraf Vikipedi sayfasının adı ve konumuyla eşleşir, yerel dildeki Vikipedi de denenir, yer eşleşmesi türe bakar |
+| 8.92.0 | 25 Ara 2026 | Claude | Veri bölme aşama 3: eski büyük belgelere tam yazma bitti, veri bölüm belgelerinde (1 MB sınırı artık her bölüm için ayrı). Geçişte bütün bölümler bir kez yeniden yazılır; bölüm yazılamazsa kayıt kuyrukta kalır. Yeni alan eklerken: ortak alan `state.shared` içinde kendiliğinden bölüm olur; kişisel alan `flushPersonalNow` yüküne ve profileCb okumasına eklenir. Tanılama en büyük bölümün boyunu gösterir |
 | 8.90.3 | 25 Ara 2026 | Claude | Akış'ta bir haber bir kez: derleyici aynı olayı yazan haberleri Gemini ile eşler (`scripts/olay.py`), karta `olay` ve `uyeler` yazar, olayları sekiz gün hatırlar (`feed.json` `olaylar`). Telefon görülen olayı `akis.seenIds` içine yazar, `birKez` (akis.js) eşlerini ve görüleni bütün türlerde eler; olay kimliği yoksa başlığa bakar (`ayniHaber`). Zaman çizgisindeki kod kalıntısı iki tarafta da temizlenir (`duz_metin`, `zamanSatiri`) |
 | 8.91.0 | 25 Ara 2026 | Claude | Akış'a on yenilik. Fotoğraf: `scripts/foto.py` adayları ölçüp en yüksek çözünürlüklüsünü seçer (`gh` = genişlik, yükseklik); telefonda 700 pikselden kısa fotoğraf kırpılmadan, net gösterilir (`akisFoto`, `.kucukfoto`). Dil: derleyici bütün kartları işler, İngilizce kalan karta `ai` yazmaz; `okunurMu` Türkçesi hazır olmayan haberi hiç göstermez. `js/akis-olcu.js`: rakamın tanıdık karşılığı ve gerçek boy çizimi, yapay zekâsız, sayı kartın metninden okunur. `js/akis-takip.js`: iddia merdiveni (`asama`, kişinin gördüğü aşama `akis.asama`; yükselince kart `-asama-…` kimliğiyle bir kez döner), haftalık "sonra ne oldu" (`akis.sonra`), "bana haber ver" (`akis.haberVer`; `scripts/akis_takip.py` bakar, `radar/akis_bildirim` içine `{kişi}_istek` yazar), eşin okudukları (`akisOrtak` tür `okudu`, günde bir kayıt, son üç gün), gece kapısı (22.00 ile 06.00 arası ağır haber beklesin). Ekrana basılı tutunca yalnız fotoğraf kalır |
 | 8.76.0 | 24 Ara 2026 | Claude | Klasik ana ekran kaldırıldı (`#klasikEv`, odak süzgeci, ortak eşleşme penceresi); tek ana ekran `js/anaekran.js` |

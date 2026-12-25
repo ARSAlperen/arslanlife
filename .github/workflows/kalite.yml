@@ -26,6 +26,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Bölümlü veri testi (sahte Firestore)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/bolum_testi/test.mjs
+
       - name: Playwright ve Chromium kur
         run: |
           pip install --quiet playwright

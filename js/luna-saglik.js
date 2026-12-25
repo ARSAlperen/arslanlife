@@ -1,11 +1,11 @@
 // Luna'nın sağlık fısıltısı: 14 günün düzeni ve veterinere gösterilecek özet. Hepsi ölçümden, yapay zekâ yok.
 // shared.lunaNot [{ id, updatedAt, gun, belirti: [..], metin, deleted }]
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=8.91.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.91.0";
-import { panelEkle } from "./panel.js?v=8.91.0";
-import { showToast } from "./ui.js?v=8.91.0";
-import { gunEkle } from "./brifing.js?v=8.91.0";
-import { evGecmisi, lunaDurumu } from "./akilliev.js?v=8.91.0";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=8.92.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { panelEkle } from "./panel.js?v=8.92.1";
+import { showToast } from "./ui.js?v=8.92.1";
+import { gunEkle } from "./brifing.js?v=8.92.1";
+import { evGecmisi, lunaDurumu } from "./akilliev.js?v=8.92.1";
 
 const tr = (n, k = 1) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
 const BELIRTI = ["Kusma", "Az yiyor", "Çok su içiyor", "Halsiz", "Saklanıyor", "Kumda uzun kalıyor", "Kum dışına yapıyor", "Kabız", "İshal", "Tüy döküyor"];

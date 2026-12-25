@@ -1,6 +1,6 @@
 // Akış'ın iki ayar sayfası: ilgi panosu (öğrendiği konular ve video kanalları) ve Instagram kapısı. Yalnız çizer.
-import { escapeHtml as e } from "./state.js?v=8.91.0";
-import { pano, KONULAR, kazancSozu } from "./akis-ilgi.js?v=8.91.0";
+import { escapeHtml as e } from "./state.js?v=8.92.1";
+import { pano, KONULAR, kazancSozu } from "./akis-ilgi.js?v=8.92.1";
 
 const yol = (ad) => e(ad).replace(/&#0?39;|'/g, "\\'");
 const sayfa = (ic) => `<div class="ak-ortu koyu" onclick="if(event.target===this)akisPano('')"><div class="ak-sayfa">${ic}</div></div>`;

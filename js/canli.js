@@ -1,18 +1,18 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.91.0";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.91.0";
-import { pushSharedToCloud } from "./firebase.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.91.0";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.91.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.91.0";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.91.0";
-import { macCevabi } from "./mac.js?v=8.91.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.91.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.91.0";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.91.0";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.91.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.92.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.1";
+import { pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.92.1";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.92.1";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU } from "./jarvis.js?v=8.92.1";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.92.1";
+import { macCevabi } from "./mac.js?v=8.92.1";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.92.1";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.92.1";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.92.1";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=8.92.1";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).

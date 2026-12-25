@@ -39,13 +39,16 @@ export function gununEtkinlikleri(shared, iso) {
 }
 
 // Faturanın sıradaki son ödeme günü. Bu ay ödendiyse ya da fatura bu ayın gününden sonra eklendiyse gelecek aya bakar.
+// Geçen ay ödenmediyse önce o gelir. Ödemelerini işaretlemeyen kişide her fatura gecikmiş görünmesin: ondan önceki ay işaretli ya da fatura geçen ay eklenmiş olmalı.
 export function faturaVadesi(b, iso) {
   const [y, a] = iso.split("-").map(Number), eklendi = Number(b?.id) > 1e12 ? gunEkle(new Date(Number(b.id)).toISOString().slice(0, 10), 0) : "";
-  for (let k = 0; k < 2; k++) {
-    const ay = new Date(Date.UTC(y, a - 1 + k, 1)).toISOString().slice(0, 7), son = new Date(Date.UTC(y, a + k, 0)).getUTCDate();
+  const ayi = (k) => new Date(Date.UTC(y, a - 1 + k, 1)).toISOString().slice(0, 7), odenen = b.paidMonths || [];
+  for (let k = odenen.includes(ayi(-2)) || eklendi.slice(0, 7) === ayi(-1) ? -1 : 0; k < 2; k++) {
+    const ay = ayi(k), son = new Date(Date.UTC(y, a + k, 0)).getUTCDate();
     const gun = `${ay}-${iki(Math.min(Math.max(1, Number(b.dueDay) || 1), son))}`;
     if (b.sonAy && ay > b.sonAy) return null; // taksit bitti
-    if (!(b.paidMonths || []).includes(ay) && !(gun < iso && gun < eklendi)) return { gun, ay, kalan: gunFarki(iso, gun) };
+    if (k < 0 && b.ilkAy && ay < b.ilkAy) continue;
+    if (!odenen.includes(ay) && !(gun < iso && gun < eklendi)) return { gun, ay, kalan: gunFarki(iso, gun) };
   }
   return null;
 }

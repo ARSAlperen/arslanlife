@@ -47,11 +47,8 @@ def fetch_firestore_keywords():
     if not firestore_erisim.proje_id():
         return []
     try:
-        doc = firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}") or {}
-        fields = doc.get("fields", {}).get("shared", {}).get("mapValue", {}).get("fields", {})
-        radar = fields.get("ankaraRadar", {}).get("mapValue", {}).get("fields", {})
-        vals = radar.get("keywords", {}).get("arrayValue", {}).get("values", [])
-        kws = [v.get("stringValue", "").strip() for v in vals if v.get("stringValue")]
+        radar = firestore_erisim.ortak_alan(ROOM_CODE, "ankaraRadar") or {}
+        kws = [str(k).strip() for k in (radar.get("keywords") or []) if isinstance(k, str)]
         return [k for k in kws if k]
     except Exception as e:
         print("Firestore keyword fetch skipped:", e)

@@ -163,6 +163,15 @@ def belge_coz(belge):
     return {k: coz(v) for k, v in (belge.get("fields") or {}).items()}
 
 
+def ortak_alan(oda, ad):
+    """Ortak verinin bir alanı. Önce bölüm belgesi (rooms/{oda}/bolumler/ortak__{ad}), yoksa eski büyük belgedeki kopya.
+    Uygulama v8.92.0'dan beri ortak veriyi yalnız bölümlere yazar; eski belge donmuş bir yedektir."""
+    b = belge_coz(belge_oku(f"rooms/{oda}/bolumler/ortak__{ad}"))
+    if b.get("v") is not None:
+        return b["v"]
+    return (belge_coz(belge_oku(f"rooms/{oda}")).get("shared") or {}).get(ad)
+
+
 def alt_koleksiyonlar(belge_yolu):
     """Bir belgenin alt koleksiyon adlarını döndürür (servis hesabı gerekir)."""
     tok = _token()

@@ -1,15 +1,15 @@
-import { eseHaber } from "./notify.js?v=8.91.0";
+import { eseHaber } from "./notify.js?v=8.92.1";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi } from "./state.js?v=8.91.0";
-import { getForecastForDate } from "./hava.js?v=8.91.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.91.0";
-import { RANDEVU_TUR } from "./randevu.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { fileToBase64Resized } from "./ev.js?v=8.91.0";
-import { ozelAc, ozelKapali } from "./security.js?v=8.91.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.91.0";
-import { konuMu } from "./suzgec.js?v=8.91.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.91.0";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.92.1";
+import { getForecastForDate } from "./hava.js?v=8.92.1";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.92.1";
+import { RANDEVU_TUR } from "./randevu.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { fileToBase64Resized } from "./ev.js?v=8.92.1";
+import { ozelAc, ozelKapali } from "./security.js?v=8.92.1";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.92.1";
+import { konuMu } from "./suzgec.js?v=8.92.1";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.92.1";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -1251,7 +1251,7 @@ function renderAnkaraRadarTab() {
       </div>
       <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı ya da oyunu ekle. Her sabah bakılır, yeni etkinlik çıkınca haber gelir. Son bakış: ${escapeHtml(upd)}.</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-        ${kws.map(k => `<span class="chip" style="display:inline-flex;align-items:center;padding:0 12px;color:#ddd6fe;">${escapeHtml(k)} <span class="sil-x" role="button" aria-label="Takibi bırak" onclick="removeAnkaraRadarKeyword('${encodeURIComponent(k)}')">✕</span></span>`).join("")}
+        ${kws.map(k => `<span class="chip" style="display:inline-flex;align-items:center;padding:0 12px;color:#ddd6fe;">${escapeHtml(k)} <span class="sil-x" role="button" aria-label="Takibi bırak" onclick="removeAnkaraRadarKeyword('${tirnakKod(k)}')">✕</span></span>`).join("")}
       </div>
       <div class="row" style="gap:6px;">
         <input id="ankaraKwInput" placeholder="Sanatçı, oyun veya mekan (örn: Fazıl Say, CSO Ada)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addAnkaraRadarKeyword()" />

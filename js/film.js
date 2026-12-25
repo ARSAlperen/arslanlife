@@ -1,12 +1,12 @@
-import { copeAt } from "./cop.js?v=8.91.0";
+import { copeAt } from "./cop.js?v=8.92.1";
 import {
-  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO
-} from "./state.js?v=8.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.91.0";
-import { haberKonuMu } from "./suzgec.js?v=8.91.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.91.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.91.0";
-import { eseBildir } from "./jarvis-beyin.js?v=8.91.0";
+  state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod
+} from "./state.js?v=8.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.1";
+import { haberKonuMu } from "./suzgec.js?v=8.92.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=8.92.1";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=8.92.1";
+import { eseBildir } from "./jarvis-beyin.js?v=8.92.1";
 
 let currentFilmTab = "listem"; // "listem" | "oner" | "zevk"
 let filmRecMode = "joint"; // "joint" | "solo"
@@ -591,7 +591,7 @@ export async function searchTMDB() {
   if (!q) return;
   filmSearchOpen = true;
   if (!state.config.tmdbKey) {
-    filmSearchHtml = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya manuel kaydet.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">"${escapeHtml(q)}" Manuel Ekle</button></div></div>`;
+    filmSearchHtml = `<div class="card muted">TMDB API anahtarı girilmemiş. Ayarlar'dan ekle veya manuel kaydet.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${tirnakKod(q)}')">"${escapeHtml(q)}" Manuel Ekle</button></div></div>`;
     renderFilm();
     return;
   }
@@ -605,7 +605,7 @@ export async function searchTMDB() {
     const items = raw.filter(x => x.media_type === "movie" || x.media_type === "tv").slice(0, 7);
 
     if (!items.length && !people.length) {
-      filmSearchHtml = `<div class="card muted">Sonuç bulunamadı.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${encodeURIComponent(q)}')">Manuel Ekle</button></div></div>`;
+      filmSearchHtml = `<div class="card muted">Sonuç bulunamadı.<div style="margin-top:8px;"><button class="btn btn-sm" onclick="addFilmManualEncoded('${tirnakKod(q)}')">Manuel Ekle</button></div></div>`;
       renderFilm();
       return;
     }
@@ -619,7 +619,7 @@ export async function searchTMDB() {
       <div class="card" style="padding:10px 12px;">
         <div class="muted" style="font-size:11px;margin-bottom:6px;">🎬 Yönetmen / Oyuncu</div>
         <div class="chip-row">
-          ${people.map(p => `<div class="chip" onclick="searchTMDBPerson(${p.id}, '${encodeURIComponent(p.name)}')">👤 ${escapeHtml(p.name)}</div>`).join("")}
+          ${people.map(p => `<div class="chip" onclick="searchTMDBPerson(${p.id}, '${tirnakKod(p.name)}')">👤 ${escapeHtml(p.name)}</div>`).join("")}
         </div>
       </div>` : "";
 
@@ -695,7 +695,7 @@ function aramaKaydi(it, det) {
 
 function renderSearchResultCard(it, det) {
   const payloadObj = aramaKaydi(it, det), { title, year, poster } = payloadObj;
-  const payload = encodeURIComponent(JSON.stringify(payloadObj));
+  const payload = tirnakKod(JSON.stringify(payloadObj));
   const metaBits = [
     year,
     it.media_type === "tv" ? "Dizi" : "Film",
@@ -715,7 +715,7 @@ function renderSearchResultCard(it, det) {
           <div class="row" style="margin-top:8px;justify-content:flex-start;gap:5px;flex-wrap:wrap;">
             <button class="btn btn-xs btn-cyan" onclick="saveFilm('${payload}','izleyecegim')">+ İzleyeceğim</button>
             <button class="btn btn-xs btn-green" onclick="saveFilm('${payload}','izledim')">✓ İzledim</button>
-            <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(det?.trailerKey || "")}','${encodeURIComponent(title)}','${escapeHtml(year)}')">▶️ Fragman</button>
+            <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(det?.trailerKey || "")}','${tirnakKod(title)}','${escapeHtml(year)}')">▶️ Fragman</button>
             <button class="btn btn-xs btn-purple" onclick="sendFilmToPartner('${payload}')">💌 Gönder</button>
           </div>
         </div>
@@ -891,7 +891,7 @@ export function respondFilmShare(shareId, action) {
   const sh = state.shared.filmShares.find(x => x.id === shareId);
   if (!sh) return;
   if (action === "tonight" || action === "list") {
-    const encoded = encodeURIComponent(JSON.stringify(sh.item));
+    const encoded = tirnakKod(JSON.stringify(sh.item));
     saveFilm(encoded, "izleyecegim");
     sh.reply = action === "tonight" ? "👍 Bu Akşam İzleyelim!" : "📌 Listeye Aldım";
     showToast(action === "tonight" ? `🎬 "${sh.item.title}" bu akşam için onaylandı!` : `📌 "${sh.item.title}" listene eklendi.`, { type: "success" });
@@ -1573,7 +1573,7 @@ function filmDetayHtml(f, origIdx) {
         const rateSteps = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
         const isTv = f.media_type === "tv";
         const epStats = isTv && f.progress ? calcWatchedEpisodes(f.progress) : null;
-        const payload = encodeURIComponent(JSON.stringify(f));
+        const payload = tirnakKod(JSON.stringify(f));
         const metaLine = [
           f.year,
           isTv ? "Dizi" : "Film",
@@ -1597,8 +1597,8 @@ function filmDetayHtml(f, origIdx) {
                 ${f.genres?.length ? `<div class="muted" style="font-size:11px;margin-top:3px;">${escapeHtml(f.genres.join(" • "))}</div>` : ""}
                 ${f.director?.id ? `
                   <div class="row" style="justify-content:flex-start;gap:4px;margin-top:4px;flex-wrap:wrap;">
-                    <button class="film-person-pill" onclick="searchTMDBPerson(${f.director.id},'${encodeURIComponent(f.director.name)}')">🎬 ${escapeHtml(f.director.name)}</button>
-                    ${(f.cast || []).slice(0, 2).map(c => `<button class="film-person-pill" onclick="searchTMDBPerson(${c.id},'${encodeURIComponent(c.name)}')">🎭 ${escapeHtml(c.name)}</button>`).join("")}
+                    <button class="film-person-pill" onclick="searchTMDBPerson(${f.director.id},'${tirnakKod(f.director.name)}')">🎬 ${escapeHtml(f.director.name)}</button>
+                    ${(f.cast || []).slice(0, 2).map(c => `<button class="film-person-pill" onclick="searchTMDBPerson(${c.id},'${tirnakKod(c.name)}')">🎭 ${escapeHtml(c.name)}</button>`).join("")}
                   </div>` : ""}
                 ${renderProvidersHtml(f.providers)}
                 ${isTv ? `
@@ -1619,8 +1619,8 @@ function filmDetayHtml(f, origIdx) {
                     ${rateSteps.map(s => `<option value="${s}" ${Number(f.myRate) === s ? "selected" : ""}>${s === 0 ? "☆ Puanla" : `★ ${s.toFixed(s % 1 ? 1 : 0)}`}</option>`).join("")}
                   </select>
                   <button class="btn btn-xs ${f.favorite ? "btn-rose" : "btn-ghost"}" onclick="toggleFilmFavorite(${origIdx})" title="Başucu Favori">${f.favorite ? "❤️" : "🤍"}</button>
-                  <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(f.trailerKey || "")}','${encodeURIComponent(f.title)}','${escapeHtml(f.year || "")}')">▶️</button>
-                  <button class="btn btn-xs btn-purple" onclick="findSimilarFilms('${encodeURIComponent(f.title)}')">✨ Benzeri</button>
+                  <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(f.trailerKey || "")}','${tirnakKod(f.title)}','${escapeHtml(f.year || "")}')">▶️</button>
+                  <button class="btn btn-xs btn-purple" onclick="findSimilarFilms('${tirnakKod(f.title)}')">✨ Benzeri</button>
                   <button class="btn btn-xs btn-ghost" onclick="sendFilmToPartner('${payload}')" title="Partner'e Gönder">💌</button>
                   <select onchange="setFilmStatus(${origIdx}, this.value)" style="margin:0;width:auto;padding:4px 6px;font-size:11px;border-radius:8px;">
                     <option value="izleyecegim" ${f.status === "izleyecegim" ? "selected" : ""}>📌 İzlenecek</option>
@@ -1803,7 +1803,7 @@ export function renderFilm() {
           ${renderScoreBadgesHtml(w)}
           ${renderProvidersHtml(w.providers)}
           <div class="row" style="margin-top:8px;gap:6px;">
-            <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${encodeURIComponent(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
+            <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${tirnakKod(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
             <button class="btn btn-xs btn-purple" style="flex:1;" onclick="spinTonightWheel()">🎲 Tekrar Çevir</button>
             <button class="btn btn-xs btn-ghost" onclick="resetTonightPicker()">✕</button>
           </div>
@@ -1817,7 +1817,7 @@ export function renderFilm() {
             <div style="font-weight:800;font-size:16px;margin:3px 0;">${escapeHtml(w.title)}</div>
             ${renderScoreBadgesHtml(w)}
             <div class="row" style="margin-top:8px;gap:6px;">
-              <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${encodeURIComponent(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
+              <button class="btn btn-xs btn-cyan" style="flex:1;" onclick="openFilmTrailer('${escapeHtml(w.trailerKey || "")}','${tirnakKod(w.title)}','${escapeHtml(w.year || "")}')">▶️ Fragman</button>
               <button class="btn btn-xs btn-ghost" onclick="resetTonightPicker()">Kapat</button>
             </div>
           </div>`;
@@ -1927,7 +1927,7 @@ export function renderFilm() {
         ${savedRecs.map((r, idx) => {
           const isMasked = filmBlindMode && !filmBlindRevealed.has(String(r.id || idx));
           const title = r.displayTitle || r.title;
-          const payload = encodeURIComponent(JSON.stringify({
+          const payload = tirnakKod(JSON.stringify({
             id: r.id, title, year: r.year, media_type: r.media_type, poster: r.poster,
             vote: r.vote, overview: r.overview || r.reason, providers: r.providers,
             runtime: r.runtime, genres: r.genres, imdbId: r.imdbId, imdbScore: r.imdbScore, imdbVotes: r.imdbVotes,
@@ -1958,7 +1958,7 @@ export function renderFilm() {
                   <div style="font-size:12px;line-height:1.45;margin-top:5px;color:#cbd5e1;">${escapeHtml(r.reason)}</div>
                   <div class="row" style="margin-top:8px;gap:5px;justify-content:flex-start;flex-wrap:wrap;">
                     <button class="btn btn-xs btn-cyan" onclick="saveFilm('${payload}','izleyecegim')">+ İzleyeceğim</button>
-                    <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(r.trailerKey || "")}','${encodeURIComponent(title)}','${escapeHtml(r.year || "")}')">▶️ Fragman</button>
+                    <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(r.trailerKey || "")}','${tirnakKod(title)}','${escapeHtml(r.year || "")}')">▶️ Fragman</button>
                     <button class="btn btn-xs btn-purple" onclick="sendFilmToPartner('${payload}')">💌</button>
                     <button class="btn btn-xs btn-ghost" onclick="replaceFilmRec(${idx}, false)" title="Başka Öner">🔄</button>
                     <button class="btn btn-xs btn-rose" onclick="replaceFilmRec(${idx}, true)" title="Beğenmedim & Değiştir">👎</button>
@@ -1980,7 +1980,7 @@ export function renderFilm() {
             activeFeed.length ? `
               <div class="film-hscroll">
                 ${activeFeed.map(it => {
-                  const p = encodeURIComponent(JSON.stringify(it));
+                  const p = tirnakKod(JSON.stringify(it));
                   return `
                     <div class="film-trend-card">
                       ${it.poster ? `<img src="${escapeHtml(it.poster)}" alt="" />` : `<div style="height:130px;display:flex;align-items:center;justify-content:center;font-size:28px;">🎬</div>`}
@@ -1988,7 +1988,7 @@ export function renderFilm() {
                       <div class="muted" style="font-size:10.5px;margin:2px 0 5px;">${escapeHtml(it.year)} • ★ ${escapeHtml(it.vote)}</div>
                       <div class="row" style="gap:4px;">
                         <button class="btn btn-xs btn-cyan" style="flex:1;padding:4px;" onclick="saveFilm('${p}','izleyecegim')">+ Ekle</button>
-                        <button class="btn btn-xs btn-ghost" style="padding:4px 6px;" onclick="openFilmTrailer('','${encodeURIComponent(it.title)}','${escapeHtml(it.year)}')">▶️</button>
+                        <button class="btn btn-xs btn-ghost" style="padding:4px 6px;" onclick="openFilmTrailer('','${tirnakKod(it.title)}','${escapeHtml(it.year)}')">▶️</button>
                       </div>
                     </div>`;
                 }).join("")}
@@ -2010,7 +2010,7 @@ export function renderFilm() {
         <div style="font-weight:800;font-size:15px;margin:2px 0;">EŞLEŞTİNİZ!</div>
         <div style="font-size:13px;margin-bottom:8px;"><b>${escapeHtml(recentCoupleMatch.title)}</b> ikinizin de İzleyeceğim listesinde!</div>
         <div class="row" style="gap:6px;justify-content:center;">
-          <button class="btn btn-xs btn-cyan" onclick="openFilmTrailer('','${encodeURIComponent(recentCoupleMatch.title)}','${escapeHtml(recentCoupleMatch.year || "")}')">▶️ Fragman</button>
+          <button class="btn btn-xs btn-cyan" onclick="openFilmTrailer('','${tirnakKod(recentCoupleMatch.title)}','${escapeHtml(recentCoupleMatch.year || "")}')">▶️ Fragman</button>
           <button class="btn btn-xs btn-ghost" onclick="dismissCoupleMatchBanner()">Harika!</button>
         </div>
       </div>` : "";
@@ -2062,7 +2062,7 @@ export function renderFilm() {
                 </div>` : ""}
               <div class="row" style="gap:8px;margin-top:10px;">
                 <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="skipTasteCard()">👎 Pas (←)</button>
-                <button class="btn btn-sm btn-ghost" onclick="openFilmTrailer('','${encodeURIComponent(card.title)}','${escapeHtml(card.year || "")}')">▶️</button>
+                <button class="btn btn-sm btn-ghost" onclick="openFilmTrailer('','${tirnakKod(card.title)}','${escapeHtml(card.year || "")}')">▶️</button>
                 <button class="btn btn-sm btn-green" style="flex:1;" onclick="wantTasteCard()">👍 İzlerim (→)</button>
               </div>
             </div>
@@ -2077,7 +2077,7 @@ export function renderFilm() {
             ${matches.slice(0, 8).map(m => `
               <div class="list-item" style="padding:6px 0;">
                 <span style="font-size:12.5px;">🎬 ${escapeHtml(m.title)} <span class="muted">(${escapeHtml(m.year || "")})</span></span>
-                <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(m.trailerKey || "")}','${encodeURIComponent(m.title)}','${escapeHtml(m.year || "")}')">▶️</button>
+                <button class="btn btn-xs btn-ghost" onclick="openFilmTrailer('${escapeHtml(m.trailerKey || "")}','${tirnakKod(m.title)}','${escapeHtml(m.year || "")}')">▶️</button>
               </div>`).join("")}
           </div>` : ""}
       `;
