@@ -1,12 +1,18 @@
 // Ses izi: aynı telefonda kimin konuştuğunu ayırt eder. Hesap telefonda yapılır, iz yalnız bu telefonda durur; buluta ve Gemini'ye gitmez.
 // İz, 40 ms'lik ses parçalarının ortalaması ve dağılımıdır: perde (sesin kalınlığı) ve 12 tını sayısı. Ses kaydı saklanmaz.
-import { state, escapeHtml, profileDisplayName } from "./state.js?v=8.98.0";
-import { panelEkle } from "./panel.js?v=8.98.0";
-import { showToast } from "./ui.js?v=8.98.0";
-import { ornekle } from "./canli.js?v=8.98.0";
+import { state, escapeHtml, profileDisplayName } from "./state.js?v=8.98.1";
+import { panelEkle } from "./panel.js?v=8.98.1";
+import { showToast } from "./ui.js?v=8.98.1";
+import { ornekle } from "./canli.js?v=8.98.1";
 
 const DEPO = "arslanlife_sesizi", KISILER = ["alperen", "zeynep"], N = 512, BANT = 20, EN_AZ = 12, PENCERE = 45, FARK = 0.6, YABANCI = 9;
-const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
+// Temiz ses (bu telefonun seçimi): mikrofon telefonun ses işlemesi olmadan açılır. İşlenmemiş ses farklı tınladığı için izi de ayrı saklanır.
+const TEMIZ = "arslanlife_temiz_ses";
+export const temizSes = () => { try { return localStorage.getItem(TEMIZ) === "1"; } catch { return false; } };
+export const temizSesSec = (acik) => { try { localStorage.setItem(TEMIZ, acik ? "1" : "0"); } catch {} };
+export const mikKosul = () => { const v = !temizSes(); return { echoCancellation: v, noiseSuppression: v, autoGainControl: v }; };
+const depo = () => DEPO + (temizSes() ? "_temiz" : "");
+const oku = () => { try { return JSON.parse(localStorage.getItem(depo())) || {}; } catch { return {}; } };
 export const izHazir = (iz = oku()) => KISILER.every(k => iz[k]?.m?.length);
 
 // ---- öznitelik ----
@@ -93,7 +99,7 @@ export async function sesIziBasla(kim) {
   ciz();
   try {
     k.ses.resume();
-    k.akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    k.akis = await navigator.mediaDevices.getUserMedia({ audio: mikKosul() });
     if (kayit !== k) { k.akis.getTracks().forEach(t => t.stop()); return; }
     const url = URL.createObjectURL(new Blob([`registerProcessor("iz", class extends AudioWorkletProcessor { constructor() { super(); this.f = new Float32Array(2048); this.n = 0; } process([[c]]) { if (c) for (const v of c) { this.f[this.n++] = v; if (this.n === 2048) { this.port.postMessage(this.f.slice()); this.n = 0; } } return true; } });`], { type: "text/javascript" }));
     try { await k.ses.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
@@ -119,11 +125,11 @@ function bitti(k) {
   // İki iz birbirinden ayırt edilemiyorsa (aynı kişi iki kez okuduysa) yenisi alınmaz.
   const es = KISILER.find(x => x !== k.kim);
   if (iz[es] && izKim(k.l, iz) !== k.kim) { showToast(`Bu ses ${profileDisplayName(es)} için öğrendiğim sese çok benziyor. ${profileDisplayName(k.kim)} okusun.`, { type: "error", duration: 6000 }); ciz(); return; }
-  try { localStorage.setItem(DEPO, JSON.stringify(iz)); } catch {}
+  try { localStorage.setItem(depo(), JSON.stringify(iz)); } catch {}
   showToast(izHazir(iz) ? "👥 Artık ikinizi ayırt ediyorum." : `${profileDisplayName(k.kim)} tamam, sıra ${profileDisplayName(es)} için.`, { type: "success" });
   ciz();
 }
-export function sesIziSil() { birak(); try { localStorage.removeItem(DEPO); } catch {} showToast("Ses izleri silindi."); ciz(); }
+export function sesIziSil() { birak(); try { localStorage.removeItem(DEPO); localStorage.removeItem(`${DEPO}_temiz`); } catch {} showToast("Ses izleri silindi."); ciz(); }
 panelEkle("sesizi", () => {
   const iz = oku();
   return { ad: "👥 Seslerimizi tanı", ic: `<div id="sesIziPanel"><p class="eh-soz">Aynı telefondan ikiniz de konuşunca kimin konuştuğunu bileyim. Herkes kendi metnini bir kez okusun, on saniye yeter.</p>
