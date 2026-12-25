@@ -1,19 +1,19 @@
 // Dergi'nin ek bölümleri: evden haberler, muhabirlik, eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi, yılın kitabı, haberi işe çevirme.
 // Ortak kayıtlar shared.akisOrtak içindedir (tur: muhabir | kapak | uydurma); fotoğraflar rooms/{oda}/radar/foto_* belgelerinde durur.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.92.2";
-import { radarOku, radarYaz } from "./firebase.js?v=8.92.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.92.2";
-import { showToast } from "./ui.js?v=8.92.2";
-import { olaylariGetir } from "./olaylar.js?v=8.92.2";
-import { resimAc, kucult } from "./ev-esya.js?v=8.92.2";
-import { fiyatIzle } from "./ev.js?v=8.92.2";
-import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=8.92.2";
-import { HARITA } from "./dunya-harita.js?v=8.92.2";
-import { eskiOlaylar } from "./akis-bilgi.js?v=8.92.2";
-import { haberKonuMu } from "./suzgec.js?v=8.92.2";
-import { sevdikleri } from "./akis-ilgi.js?v=8.92.2";
-import { yarimSatir } from "./akis-yarim.js?v=8.92.2";
-import * as S from "./akis-sayi.js?v=8.92.2";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=8.94.0";
+import { radarOku, radarYaz } from "./firebase.js?v=8.94.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=8.94.0";
+import { showToast } from "./ui.js?v=8.94.0";
+import { olaylariGetir } from "./olaylar.js?v=8.94.0";
+import { resimAc, kucult } from "./ev-esya.js?v=8.94.0";
+import { fiyatIzle } from "./ev.js?v=8.94.0";
+import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=8.94.0";
+import { HARITA } from "./dunya-harita.js?v=8.94.0";
+import { eskiOlaylar } from "./akis-bilgi.js?v=8.94.0";
+import { haberKonuMu } from "./suzgec.js?v=8.94.0";
+import { sevdikleri } from "./akis-ilgi.js?v=8.94.0";
+import { yarimSatir } from "./akis-yarim.js?v=8.94.0";
+import * as S from "./akis-sayi.js?v=8.94.0";
 
 let api = {};
 export const ekHook = (o) => { api = o; };

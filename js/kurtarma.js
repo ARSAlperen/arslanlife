@@ -1,5 +1,5 @@
 // Mutfak kazalarının hazır cevapları. Hem kurtarma hattı (js/ocakbasi.js) hem JARVIS buradan okur.
-import { katla } from "./mikro.js?v=8.92.2";
+import { katla } from "./mikro.js?v=8.94.0";
 
 // Sık kazaların cevabı hazırdır: ocak başında internet ve kota beklenmez.
 const KURTAR = [
