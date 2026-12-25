@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=8.98.1";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=8.98.1";
-import { showToast } from "./ui.js?v=8.98.1";
-import { sendNtfy } from "./notify.js?v=8.98.1";
-import { renderBitkiPanelHtml } from "./bitki.js?v=8.98.1";
-import { alisveriseEkle } from "./liste.js?v=8.98.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.0.0";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.0.0";
+import { showToast } from "./ui.js?v=9.0.0";
+import { sendNtfy } from "./notify.js?v=9.0.0";
+import { renderBitkiPanelHtml } from "./bitki.js?v=9.0.0";
+import { alisveriseEkle } from "./liste.js?v=9.0.0";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },

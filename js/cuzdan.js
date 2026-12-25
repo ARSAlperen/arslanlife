@@ -1,16 +1,16 @@
 // Harcama havası: ekstre yüklenir, JARVIS kişiyi harcamasından tanır, sorar, uygulamayı ona göre ayarlar, küçük hedef önerir.
 // Hesap telefonda yapılır. Kayıtlar shared.expenses içindedir; cevaplar ve hedef jarvis.cuzdan içinde kişiye özeldir.
-import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=8.98.1";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.98.1";
-import { showToast, sadeYazi } from "./ui.js?v=8.98.1";
-import { gunEkle } from "./brifing.js?v=8.98.1";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=8.98.1";
-import { logOlay } from "./olaylar.js?v=8.98.1";
-import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=8.98.1";
-import { ekstreOku } from "./ekstre-oku.js?v=8.98.1";
-import { konuMu } from "./suzgec.js?v=8.98.1";
+import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.0.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.0.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.0.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.0.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.0.0";
+import { gunEkle } from "./brifing.js?v=9.0.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.0.0";
+import { logOlay } from "./olaylar.js?v=9.0.0";
+import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.0.0";
+import { ekstreOku } from "./ekstre-oku.js?v=9.0.0";
+import { konuMu } from "./suzgec.js?v=9.0.0";
 
 const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
 const yuvarla = (n) => { const b = n >= 5000 ? 500 : n >= 1000 ? 100 : 50; return Math.round(n / b) * b; };

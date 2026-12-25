@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.98.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.0.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.98.1 (25 Ara 20:46 — JARVIS canlı konuşmasına Temiz ses (cızırtı için))";
+export const APP_VERSION = "9.0.0 (25 Ara 21:34 — Film bölümü baştan)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -140,6 +140,7 @@ export const DEFAULT_STATE = {
     couplePlaylist: [],
     musicShares: [],
     filmShares: [],
+    filmOrtak: [],
     akisShares: [],
     smartHomeCare: {},
     medicines: [],

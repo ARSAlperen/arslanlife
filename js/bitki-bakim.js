@@ -1,14 +1,14 @@
 // Bitki sesi (susayan bitkinin odaya bakan penceresi), parmak testi, hasta odası ve taşınma haftası.
 // Bitkinin ek alanları: toprak (bitki.js), hasta { bas, gunler: [{ gun, hal, soz }] }, balkon true|false, tasindi.
 // Hasta fotoğrafları ortak belgeyi şişirmesin diye rooms/{oda}/radar/bitki_<id> içindedir: { fotolar: [{ gun, foto }] }.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=8.98.1";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { panelEkle, kutuEkle } from "./panel.js?v=8.98.1";
-import { showToast, sadeYazi } from "./ui.js?v=8.98.1";
-import { gunEkle } from "./brifing.js?v=8.98.1";
-import { resimAc, kucult } from "./ev-esya.js?v=8.98.1";
-import { activePlants, sulamaKalan, triggerRender, daysSince } from "./bitki.js?v=8.98.1";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.0.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.0.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.0.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.0.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.0.0";
+import { gunEkle } from "./brifing.js?v=9.0.0";
+import { resimAc, kucult } from "./ev-esya.js?v=9.0.0";
+import { activePlants, sulamaKalan, triggerRender, daysSince } from "./bitki.js?v=9.0.0";
 
 const bul = (id) => activePlants().find(p => p.id === id);
 const kaydet = (p) => { p.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); };

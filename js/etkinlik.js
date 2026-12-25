@@ -1,16 +1,17 @@
-import { eseHaber } from "./notify.js?v=8.98.1";
+import { eseHaber } from "./notify.js?v=9.0.0";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=8.98.1";
-import { getForecastForDate } from "./hava.js?v=8.98.1";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=8.98.1";
-import { RANDEVU_TUR } from "./randevu.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { fileToBase64Resized } from "./ev.js?v=8.98.1";
-import { ozelAc, ozelKapali } from "./security.js?v=8.98.1";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=8.98.1";
-import { konuMu } from "./suzgec.js?v=8.98.1";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=8.98.1";
-import { kunyeHtml } from "./jarvis-yol.js?v=8.98.1";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.0.0";
+import { getForecastForDate } from "./hava.js?v=9.0.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.0.0";
+import { RANDEVU_TUR } from "./randevu.js?v=9.0.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.0.0";
+import { fileToBase64Resized } from "./ev.js?v=9.0.0";
+import { ozelAc, ozelKapali } from "./security.js?v=9.0.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.0.0";
+import { konuMu } from "./suzgec.js?v=9.0.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.0.0";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.0.0";
+import { filmIzlendi } from "./film.js?v=9.0.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -380,25 +381,7 @@ export function transferCinemaEventToFilm(eventId, stars) {
   const ev = state.shared.events.find(x => x.id === eventId);
   if (!ev) return;
   const rating = Math.max(1, Math.min(5, Number(stars) || 4));
-  if (!Array.isArray(state.films)) state.films = [];
-  const hit = state.films.find(f => (f.title || "").toLowerCase() === (ev.title || "").toLowerCase());
-  if (hit) {
-    hit.status = "izledim";
-    hit.izlendi = ev.date || todayISO();
-    hit.myRate = rating;
-  } else {
-    state.films.unshift({
-      id: Date.now(),
-      media_type: "movie",
-      title: ev.title,
-      year: (ev.date || "").slice(0, 4),
-      poster: "",
-      vote: "-",
-      status: "izledim",
-      izlendi: ev.date || todayISO(),
-      myRate: rating
-    });
-  }
+  filmIzlendi({ title: ev.title, year: "", media_type: "movie", vote: "-" }, { t: ev.date || todayISO(), yer: "sinema", puan: rating });
   ev.transferred = true;
   ev.updatedAt = Date.now();
   saveLocal();
