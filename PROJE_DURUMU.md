@@ -63,7 +63,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 - `js/app.js` içinde ikinci, eski bir `APP_VERSION` (8.1.0) var; Ayarlar'daki rozet yanlış sürüm gösteriyor. `surum_ver.py` ikisini de günceller, kalıcı çözüm app.js'in state.js'ten import etmesi.
 - `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
-- `scripts/fetch_smarthome (1).py` eski bir kopya; kullanılmıyor, silinebilir.
 - Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar duruyor.
 - `spor.js` 3.700+ satır; bölünmesi bakım kolaylığı sağlar.
 
