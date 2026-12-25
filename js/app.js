@@ -196,7 +196,7 @@ import "./film-kesif.js?v=9.0.0";
 import { filmAcilis } from "./film-akil.js?v=9.0.0";
 
 
-const APP_VERSION = "9.0.0 (25 Ara 21:34 — Film bölümü baştan)"
+const APP_VERSION = "9.0.0 (25 Ara 21:40 — Film bölümü baştan, Akış'ta haber sayacı)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
