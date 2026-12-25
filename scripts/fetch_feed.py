@@ -334,7 +334,7 @@ def enrich_single_candidate(raw_item):
     }
 
 
-def fetch_rss_cards(max_per_source=22):
+def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
     ham = []
     gorulen = set()
     now_ms = int(time.time() * 1000)
@@ -366,21 +366,22 @@ def fetch_rss_cards(max_per_source=22):
     ham = [h for h in ham if now_ms - h["publishedAt"] < 5 * 86400000]
     ham.sort(key=lambda h: h["publishedAt"], reverse=True)
     raw_candidates = []
-    for kume in kumele(ham):
-        uyeler = [ham[i] for i in kume]
+    olaylar, hafiza = olaylari_topla(ham, kumele(ham), list(hafiza), api_key)
+    for olay in olaylar:
+        uyeler = [ham[i] for i in olay["uyeler"]]
         bas = max(uyeler, key=lambda h: (len(h["desc"]) > 80, h["publishedAt"]))
         kaynaklar = list(dict.fromkeys(h["source"] for h in uyeler))
         parcalar = [{"source": h["source"], "title": h["title"][:140], "ozet": h["desc"][:320], "url": h["url"], "img": h["rss_img"], "publishedAt": h["publishedAt"]} for h in uyeler]
-        raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else [], "uyeler": [h["id"] for h in uyeler]})
+        raw_candidates.append({**bas, "sources": kaynaklar, "publishedAt": uyeler[0]["publishedAt"], "parcalar": parcalar[:8] if len(parcalar) > 1 else [], "olay": olay["id"], "uyeler": olay["u"]})
 
     print(f"Collected {len(ham)} news, {len(raw_candidates)} separate events across {len(RSS_SOURCES)} sources.")
     cards = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         for card, ham_kart in zip(ex.map(enrich_single_candidate, raw_candidates), raw_candidates):
-            card["parcalar"], card["uyeler"] = ham_kart["parcalar"], ham_kart["uyeler"]
+            card.update({k: ham_kart[k] for k in ("parcalar", "olay", "uyeler")})
             cards.append(card)
     cards.sort(key=lambda c: c.get("publishedAt", 0), reverse=True)
-    return cards
+    return cards, hafiza
 
 
 def kisa_videolar(eski):
@@ -512,11 +513,8 @@ def main():
         except Exception:
             existing_seeds = []
 
-    news = fetch_rss_cards(max_per_source=22)
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    ayri = len(news)
-    news, olaylar = olaylari_topla(news, prev.get("olaylar") or [], api_key)
-    print(f"Olaylar: {ayri} karttan {len(news)} olay kaldı, hafızada {len(olaylar)} olay var.")
+    news, olaylar = fetch_rss_cards(max_per_source=22, hafiza=prev.get("olaylar") or [], api_key=api_key)
     # Önceki turda işlenen haber yeniden sorulmaz; olaya yeni parça eklendiyse sorulur.
     for i, c in enumerate(news):
         e = islenmis.get(c["id"])
