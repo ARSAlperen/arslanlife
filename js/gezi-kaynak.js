@@ -172,17 +172,25 @@ export function gomuluHarita(l) {
 }
 
 // ---- fotoğraf ----
-const RESIM = /^https:\/\/[^\s"'<>]+$/, KOTU = /(?:^|\D)(?:1[5-8]\d\d|19[0-6]\d)(?!\d)|\b(sundial|postcard|painting|engraving|floor|organ|orgel|map|plan|logo|coat of arms|flag|locator|icon|seal|diagram|wappen|karte)\b|\.svg|\.pdf|\.tiff?$/i;
+const RESIM = /^https:\/\/[^\s"'<>]+$/, KOTU = /(?:^|\D)(?:1[5-8]\d\d|19[0-6]\d)(?!\d)|\b(google art project|kitabe|kitabesi|plaque|inscription|sundial|postcard|painting|engraving|floor|organ|orgel|map|plan|logo|coat of arms|flag|locator|icon|seal|diagram|wappen|karte)\b|\.svg|\.pdf|\.tiff?$/i;
 const sadeAdres = (u) => String(u).split("?")[0], dosya = (u) => decodeURIComponent(u.split("/").pop()).replace(/^\d+px-/, ""); // aynı fotoğraf iki kaynaktan gelirse bir kez
 // Vikipedi: adın kendisi ya da yönlendirmesi doğru sayfaya götürür ("Stephansdom" gibi). Yerlerde sayfanın konumu şehrin içinde olmalı.
 const SAYFA = { prop: "pageimages|info|coordinates", inprop: "url", piprop: "thumbnail", pithumbsize: "960", colimit: "20" };
-async function ansiklopediden(ad, s, yer) {
+const sayfaBellek = new Map(); // yer hem kontrol hem fotoğraf için sorulur, internete bir kez gidilir
+function ansiklopediden(ad, s, yer) {
+  const k = `${ad}|${s?.en}|${yer}`;
+  if (!sayfaBellek.has(k)) sayfaBellek.set(k, sayfaBul(ad, s, yer).then(x => { if (!x) sayfaBellek.delete(k); return x; }));
+  return sayfaBellek.get(k);
+}
+export const sayfaKonumu = async (ad, s) => (await ansiklopediden(ad, s, true))?.konum || null;
+async function sayfaBul(ad, s, yer) {
   const uygun = (x) => {
-    if (!x || x.missing || !x.thumbnail?.source || KOTU.test(x.thumbnail.source)) return false;
+    if (!x || x.missing || !x.thumbnail?.source || KOTU.test(decodeURIComponent(x.thumbnail.source).replace(/_/g, " "))) return false;
+    if (!yer && /mutfa[ğg]ı|cuisine|küche|cucina|kuchyně|kuchnia|cocina|\blist of\b|listesi/i.test(x.title)) return false; // yemek adı mutfak sayfasına yönlenmiş, resmi o yemeğin değil
     const k = x.coordinates?.[0];
     return !yer || (k ? metre({ lat: k.lat, lng: k.lon }, s) < 60000 : false);
   };
-  const al = (x, dil) => ({ f: [{ u: sadeAdres(x.thumbnail.source), k: "Vikipedi", s: x.fullurl }], ad: x.title, dil });
+  const al = (x, dil) => ({ f: [{ u: sadeAdres(x.thumbnail.source), k: "Vikipedi", s: x.fullurl }], ad: x.title, dil, konum: x.coordinates?.[0] ? { lat: x.coordinates[0].lat, lng: x.coordinates[0].lon } : null });
   for (const dil of new Set(["en", s?.dil].filter(Boolean))) {
     const t = await wiki(`${dil}.wikipedia.org`, { action: "query", titles: ad, redirects: "1", ...SAYFA }).catch(() => null), x = t?.query?.pages?.[0];
     if (uygun(x)) return al(x, dil);

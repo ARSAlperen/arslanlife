@@ -11,7 +11,7 @@ import { eseBildir } from "./jarvis-beyin.js?v=8.90.0";
 import { oku } from "./eller.js?v=8.90.0";
 import { konuMu, metinSuz } from "./suzgec.js?v=8.90.0";
 import { metre } from "./yer.js?v=8.90.0";
-import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=8.90.0";
+import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=8.90.0";
 import { planla, ilerlet, dk, haftaGun, gunEkle, yurume } from "./gezi-plan.js?v=8.90.0";
 
 export const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
@@ -152,7 +152,8 @@ async function dogrula(y, L, s) {
   if (!y.lat) {
     let o = null;
     try { o = await osmBul(y.orj, s) || (y.ad !== y.orj ? await osmBul(y.ad, s) : null); } catch { y.bilinmez = 1; } // sunucuya ulaşılamadı: yok sayılmaz
-    if (o) { y.lat = o.lat; y.lng = o.lng; if (o.site) y.site = o.site; if (o.saatHam && !y.saat) { y.saat = kisa(o.saatHam, 110); y.sk = { ad: "OpenStreetMap", url: "https://www.openstreetmap.org" }; } }
+    if (!o && y.tur === "gor") o = await dene(sayfaKonumu(y.orj, s)); // haritada adı farklı yazılmış ünlü yer
+    if (o) { delete y.bilinmez; y.lat = o.lat; y.lng = o.lng; if (o.site) y.site = o.site; if (o.saatHam && !y.saat) { y.saat = kisa(o.saatHam, 110); y.sk = { ad: "OpenStreetMap", url: "https://www.openstreetmap.org" }; } }
   }
 }
 
