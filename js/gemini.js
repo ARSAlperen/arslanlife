@@ -1,6 +1,6 @@
-import { state } from "./state.js?v=8.90.3";
-import { fetchWithTimeout } from "./ui.js?v=8.90.3";
-import { KONU_KURALI } from "./suzgec.js?v=8.90.3";
+import { state } from "./state.js?v=8.92.0";
+import { fetchWithTimeout } from "./ui.js?v=8.92.0";
+import { KONU_KURALI } from "./suzgec.js?v=8.92.0";
 
 let cachedKey = "";
 let discoveredModels = [];

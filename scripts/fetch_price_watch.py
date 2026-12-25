@@ -70,11 +70,9 @@ def load_targets():
         ad, _, link = DENEME.partition("|")
         return [{"id": "deneme", "name": ad, "url": link or (ad if ad.startswith("http") else "")}]
     try:
-        oda = firestore_erisim.belge_coz(firestore_erisim.belge_oku(f"rooms/{ROOM_CODE}"))
+        l = firestore_erisim.ortak_alan(ROOM_CODE, "priceWatch") or []
     except Exception as e:
         raise SystemExit(f"Ürün listesi okunamadı: {type(e).__name__}")
-    ortak = oda.get("shared") if isinstance(oda.get("shared"), dict) else {}
-    l = ortak.get("priceWatch") or oda.get("priceWatch") or []
     l = [it for it in l if isinstance(it, dict) and it.get("name") and not it.get("deleted")]
     print(f"{len(l)} ürün takipte")
     return l

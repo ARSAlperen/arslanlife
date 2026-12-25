@@ -1,15 +1,15 @@
 // Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
 // Çizim js/ev-cizim.js içindedir; burada yalnız sayılar, paneller ve kayıtlar durur.
 // Fotoğraf: shared.cerceve [{ id, updatedAt, kim }] yalnız dizin; görüntü rooms/{oda}/radar/foto_<id> { v, k } belgesindedir (k: evdeki küçük boy).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.90.3";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.90.3";
-import { showToast } from "./ui.js?v=8.90.3";
-import { panelEkle } from "./panel.js?v=8.90.3";
-import { sehirOku } from "./sehir.js?v=8.90.3";
-import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.90.3";
-import { activePlants, getPlantAlerts } from "./bitki.js?v=8.90.3";
-import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.90.3";
-import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.90.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.92.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.92.0";
+import { showToast } from "./ui.js?v=8.92.0";
+import { panelEkle } from "./panel.js?v=8.92.0";
+import { sehirOku } from "./sehir.js?v=8.92.0";
+import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.92.0";
+import { activePlants, getPlantAlerts } from "./bitki.js?v=8.92.0";
+import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.92.0";
+import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.92.0";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
