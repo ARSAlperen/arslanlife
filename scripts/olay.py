@@ -29,12 +29,37 @@ def _adaylar(birimler, yeni_bas, anahtar):
     istem = (
         "Aşağıda numaralı haber başlıkları var. AYNI OLAYI anlatan başlıkları bul. Okur bir olayı yalnız bir kez görmek istiyor.\n"
         "Aynı olay: aynı gelişmenin başka kaynakta, başka sözcüklerle ya da İngilizce yazılmış hali; o gelişmenin görüntüleri, tepkileri, yorumları.\n"
-        f"Her grup için önce olayı 3-6 sözcükle yaz (olay), sonra numaraları (n). Her grupta en az iki numara ve {yeni_bas} ya da daha büyük en az bir numara olsun.\n"
+        f"Her grup için önce olayı 3-6 sözcükle yaz (olay), sonra numaraları (n). En çok 40 grup yaz. Her grupta en az iki numara ve {yeni_bas} ya da daha büyük en az bir numara olsun.\n"
         'SADECE JSON: {"l":[{"olay":"KAAN\'ın ilk uçuşu","n":[3,41]}]}\n\n' + "\n".join(f"{i}. {b['title']}" for i, b in enumerate(birimler))
     )
     r = gemini_sor.sor(istem, anahtar, {"temperature": 0.1, "maxOutputTokens": 6000}, zaman_asimi=90)
     l = r.get("l") if isinstance(r, dict) else r
     return [[i for i in x["n"] if isinstance(i, int) and 0 <= i < len(birimler)] for x in l if isinstance(x, dict) and isinstance(x.get("n"), list)] if isinstance(l, list) else []
+
+
+def _sozcukten(birimler, yeni_bas):
+    """Az geçen ortak sözcüklere göre aday çiftler; Gemini adayları kaçırsa da KAAN gibi özel adlar burada yakalanır."""
+    baslik = [_kok(b["title"]) for b in birimler]
+    tum = [k | _kok(b.get("desc", "")[:260]) for k, b in zip(baslik, birimler)]
+    gecen = {}
+    for k in tum:
+        for w in k:
+            gecen[w] = gecen.get(w, 0) + 1
+    cift = []
+    for j in range(yeni_bas, len(birimler)):
+        for i in range(j):
+            ad = [w for w in baslik[i] & baslik[j] if gecen[w] <= 8]
+            ortak = [w for w in tum[i] & tum[j] if gecen[w] <= 14]
+            if len(ad) >= 2 or (ad and len(ortak) >= 3):
+                cift.append((sum(1 / gecen[w] for w in ortak), i, j))
+    # Güçlü çiftten başlanır; grup on haberi geçmesin ki denetim her birine bakabilsin.
+    grup = {i: [i] for i in range(len(birimler))}
+    for _, i, j in sorted(cift, reverse=True):
+        if grup[i] is not grup[j] and len(grup[i]) + len(grup[j]) <= 10:
+            yeni = grup[i] + grup[j]
+            for x in yeni:
+                grup[x] = yeni
+    return list({id(g): g for g in grup.values() if len(g) > 1}.values())
 
 
 def _ayir(gruplar, birimler, anahtar):
@@ -101,12 +126,13 @@ def olaylari_topla(haberler, kumeler, hafiza, anahtar):
     birim.update({i: n + s for s, i in enumerate(yeniler)})
     bag = [[birim[i] for i in k] for k in kumeler if len(k) > 1]
     if anahtar and yeniler:
-        aday = [g for g in _bilesenler(len(birimler), bag + [g for g in _adaylar(birimler, n, anahtar) if len(g) > 1]) if len(g) > 1 and max(g) >= n]
-        aday = [g[:24] for g in aday]
+        gemini = [g for g in _adaylar(birimler, n, anahtar) if len(g) > 1]
+        aday = [g[:20] for g in _bilesenler(len(birimler), bag + gemini + _sozcukten(birimler, n)) if len(g) > 1 and max(g) >= n]
         bag = []
         for g, parca in zip(aday, _ayir(aday, birimler, anahtar)):
             # Denetim cevabı gelmediyse yalnız başlığı belirgin benzeyenler birleşir.
             bag += parca if parca is not None else [[a, b] for a in g for b in g if a < b and _benzer(birimler[a], birimler[b])]
+        print(f"Olay eşleme: Gemini {len(gemini)} aday, denetlenen {len(aday)} grup ({max(map(len, aday), default=0)} haberlik en büyüğü), kalan {sum(len(b) > 1 for b in bag)} birleşme.")
     cikan, kalan = [], []
     for g in _bilesenler(len(birimler), [b for b in bag if len(b) > 1]):
         eski, uyeler = [hafiza[i] for i in g if i < n], sorted(i for i, b in birim.items() if b in g)
