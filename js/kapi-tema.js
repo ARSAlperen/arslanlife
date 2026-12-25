@@ -1,6 +1,6 @@
 // Buzdolabı kapısının mevsim süsleri. Renk css/style.css > .bd.t-<tema> içindedir; kapının işleyişine dokunmaz, Ayarlar'dan sadeye dönülür.
-import { todayISO } from "./state.js?v=8.93.0";
-import { showToast } from "./ui.js?v=8.93.0";
+import { todayISO } from "./state.js?v=8.94.0";
+import { showToast } from "./ui.js?v=8.94.0";
 
 const SAKLA = "arslanlife_kapi_sade";
 const sadeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };

@@ -16,6 +16,12 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Bütün ay, sade kutular, ayın ustalığı (v8.94.0)
+
+- **Kutular** (`anaekran.js > kutularHtml`): sade görünüm, üç başlık (`GRUP`), yerleri sabittir. `GRUP` içinde adı olmayan yeni kutu "Ev ve plan" sonuna kendiliğinden eklenir. O an önemli olan kutu üstte düğmesiyle tek satırdır. Kullanıma göre büyüyüp küçülme kalktı.
+- **Bütün ay** (`js/ay-takvim.js`, panel `ay`): buzdolabı tahtasının ayı; ana ekrandaki 7 gün değişmedi. Kayıtlar `ayKayitlari(ay)` içinde toplanır.
+- **Ayın ustalığı** (`js/ustalik.js`, `js/ustalik-havuz.js`, `shared.ustalik`, panel `ustalik`): üç öneriden herkes ikisini seçer, ortak olan kazanır. Akşamın günü `shared.events` içindedir; `aksamSec` boş akşamı bulur, akşam dolarsa taşır, elle taşınan akşama dokunmaz. Kaçan haftanın cezası yoktur. Fotoğraflar `radar/foto_<id>`; diploma okuma köşesinin duvarında.
+
 ## Yedi yenilik (v8.93.0)
 
 - **Import sırası**: `app.js` içinde yeni modüller import listesinin SONUNA eklenir. Başa eklenince döngüsel importlar farklı sırada çalışıyor ve uygulama açılmıyor (`Cannot access 'KIP' before initialization`).
@@ -56,7 +62,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 | PR | Konu | Dokunduğu yerler |
 |---|---|---|
-| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
+| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=8.92.2), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
 | #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 

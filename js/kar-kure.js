@@ -1,7 +1,7 @@
 // Kar küresi: ev cam bir kürenin içine girer. Telefon sallanınca (ya da parmakla savrulunca) kar kalkar, telefonun eğimine göre düşer, kediler tanelerin peşine düşer.
 // Hareket algılayıcısı iPhone'da yalnız dokunuşla ve sorarak açılır; izin yoksa parmak ve "Salla" düğmesi yeter.
 // İzin verildiği oturumda ana ekrandaki odalar da eğime göre derinleşir (derinlik).
-import { kedi } from "./ev-cizim.js?v=8.93.0";
+import { kedi } from "./ev-cizim.js?v=8.94.0";
 
 const el = (id) => document.getElementById(id), sinir = (x, a, b) => Math.max(a, Math.min(b, x));
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), TANE = 170;
