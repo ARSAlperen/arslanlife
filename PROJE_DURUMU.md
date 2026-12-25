@@ -30,7 +30,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Maç akşamı**: `macAksami()` (mac.js) maçtan 3 saat önce ya da 17.00'de başlar, başlama saatinden 2 saat 15 dakika sonra biter.
 - **Kar küresi** v8.95.0'da kaldırıldı: iPhone hareket iznini her açılışta dokunuşla ister, "dokunmadan sallama" yapılamaz. Yeniden önerme.
 - **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.fi, adsb.lol (airplanes.live artık anahtar istiyor). Yanıt gelmezse 15 dakika susar.
-- **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu, görünüş "İkisi atışıyor" (kullanıcının seçimi): Ra sıradaki işi, Luna eşin notunu ya da cevabını söyler, gece uyurlar. Kedi resimleri `kedi/pencere-*.png` siteden iner; pozu değişen resme yeni ad ver, telefon eskisini saklar. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Telefondaki metin `//<KOD>` işaretleri arasını yayından kendisi alır (2 saatte bir); yalnız `YUKLE` bölümü değişirse yeniden yapıştırılır. Dokununca `webapp://` ile kurulu uygulama açılır (iOS 26).
+- **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu, görünüş "İkisi atışıyor" (kullanıcının seçimi): Ra sıradaki işi, Luna eşin notunu ya da cevabını söyler, gece uyurlar. Kedi resimleri `kedi/pencere-*.png` siteden iner; `tools/pencere_ciz.py` çizer (28 poz), `pozSec` işe ve yarım saatlik dilime göre seçer; değişen resme yeni ad ver, telefon eskisini saklar. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Telefondaki metin `//<KOD>` işaretleri arasını yayından kendisi alır (2 saatte bir); yalnız `YUKLE` bölümü değişirse yeniden yapıştırılır. Dokunma: `webapp://` gerçek iPhone'da Scriptable'dan açılmadı; onun yerine kişinin kurduğu "ArslanLife" kestirmesi çalışır (`shortcuts://run-shortcut`), kestirmenin açması henüz doğrulanmadı.
 - **Yakınlaşma** (`js/yakinlas.js`): yalnız iki parmakla açılır, üst çubukta düğmesi yok; tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
 
 ## Hata düzeltmeleri (v8.92.1)
@@ -153,6 +153,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.2.0 | 20 Ara 2026 | Gemini | Akış 2.0 |
 | 8.93.0 | 25 Ara 2026 | Claude | Yedi yenilik: iki parmakla buzdolabından dünyaya yakınlaşma, Scriptable ile ana ekranda ev penceresi, simgede kalan iş sayısı, evin üstünden geçen gerçek uçak, kar küresi, Fenerbahçe maç akşamı, zaman çizgisinde film, gezi, mekân, müzik ve etkinlik. 8.92.2 bu sürümün içindedir |
 | 8.95.0 | 25 Ara 2026 | Claude | Ana ekran penceresinin yeni görünüşü: Ra sıradaki işi söyler, Luna cevap verir. Pencereye dokununca kurulu uygulama açılır (`webapp://`), pencere kodu yeni görünüşü yayından alır. Kar küresi ve üst çubuktaki 🌍 düğmesi kaldırıldı, iki parmakla yakınlaşma duruyor |
+| 8.96.0 | 25 Ara 2026 | Claude | Ana ekran penceresinde kedilere 28 poz: halter, mama, laptop, kutu, mektup, robot süpürge ve ötekiler; poz ve söz yarım saatte bir ve işe göre değişir. Dokununca açma, Kestirmeler üzerinden isteğe bağlı |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

@@ -1,16 +1,16 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.95.0";
-import { konuMu } from "./suzgec.js?v=8.95.0";
-import { gunEkle } from "./brifing.js?v=8.95.0";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=8.95.0";
-import { gunesSaati } from "./hava.js?v=8.95.0";
-import { kalanIs } from "./simge.js?v=8.95.0";
-import { sunucu, sunucuVar } from "./bildirim.js?v=8.95.0";
-import { pencereKodu } from "./ev-pencere-kod.js?v=8.95.0";
-import { panelEkle } from "./panel.js?v=8.95.0";
-import { showToast } from "./ui.js?v=8.95.0";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.96.0";
+import { konuMu } from "./suzgec.js?v=8.96.0";
+import { gunEkle } from "./brifing.js?v=8.96.0";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=8.96.0";
+import { gunesSaati } from "./hava.js?v=8.96.0";
+import { kalanIs } from "./simge.js?v=8.96.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=8.96.0";
+import { pencereKodu } from "./ev-pencere-kod.js?v=8.96.0";
+import { panelEkle } from "./panel.js?v=8.96.0";
+import { showToast } from "./ui.js?v=8.96.0";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -32,7 +32,7 @@ function gunPlani(iso) {
 }
 export function pencereVerisi() {
   const d = duzenOku(), b = todayISO();
-  return { gunler: [0, 1, 2].map(n => gunEkle(b, n)).map(t => ({ t, l: gunPlani(t), is: kalanIs(t) })), gunes: gunesSaati(), duzen: [dk(d.uyan) ?? 450, Math.max(1200, dk(d.yat) || 1410)], dokun: oku().dokunma === "kapali" ? 0 : 1 };
+  return { gunler: [0, 1, 2].map(n => gunEkle(b, n)).map(t => ({ t, l: gunPlani(t), is: kalanIs(t) })), gunes: gunesSaati(), duzen: [dk(d.uyan) ?? 450, Math.max(1200, dk(d.yat) || 1410)], dokun: oku().dokunma === "kestirme" ? "kestirme" : "" };
 }
 // Eşin son notu. İki kişininki de yazılır: not gönderen uygulamadan çıkınca eşinin penceresi onun uygulaması açılmadan yenilenir.
 export function pencereNotu(kime, simdi = Date.now()) {
@@ -79,7 +79,11 @@ panelEkle("evpencere", () => {
     <li>Scriptable'da sağ üstteki <b>+</b> işaretine dokun, kodu yapıştır, adını <b>Ev</b> yap, <b>Done</b> de.</li>
     <li>Telefonun ana ekranına basılı tut, sol üstten <b>Düzenle</b>, <b>Araç Takımı Ekle</b>, <b>Scriptable</b>. Orta ya da büyük boyu seç.</li>
     <li>Eklenen kareye basılı tut, <b>Araç Takımını Düzenle</b> de, <b>Script</b> satırından <b>Ev</b>'i seç.</li></ol>
-    <label class="row ep-secim"><span>Dokununca ArslanLife açılsın<small>iOS 26 ve sonrası ister. Kapalıyken Scriptable açılır.</small></span><input type="checkbox" class="ay-anahtar" ${d.dokunma === "kapali" ? "" : "checked"} onchange="pencereTazele(this.checked)" /></label>
+    <b>Dokununca ArslanLife açılsın</b><p class="eh-soz">iPhone bunu Scriptable'dan yaptırmıyor. Kestirmeler (Shortcuts) üzerinden deneyebilirsin:</p>
+    <ol class="ep-adim"><li><button class="kk-d tam" onclick="pencereAdres()">📋 Adresi kopyala</button></li>
+    <li>Kestirmeler'de <b>+</b> de, <b>URL'leri Aç</b> (Open URLs) işlemini ekle, adresi yapıştır, adını <b>ArslanLife</b> yap.</li>
+    <li><a href="shortcuts://run-shortcut?name=ArslanLife">Dene</a>: ArslanLife açılıyorsa aşağıdakini aç.</li></ol>
+    <label class="row ep-secim"><span>Pencere kestirmeyi çalıştırsın<small>Kapalıyken Scriptable açılır. Yeniden yapıştırmak gerekmez.</small></span><input type="checkbox" class="ay-anahtar" ${d.dokunma === "kestirme" ? "checked" : ""} onchange="pencereTazele(this.checked)" /></label>
     ${d.acik ? `<p class="eh-soz">Bu telefonda açık. iPhone pencereyi genellikle 15 ile 60 dakikada bir tazeler.</p><button class="kk-d tam" onclick="pencereKapat()">Göndermeyi durdur</button>` : ""}</div>` };
 });
 export function pencereAc() { window.goHome(); window.kkPanel("evpencere"); izinAl(); }
@@ -91,5 +95,6 @@ export async function pencereKopyala() {
   window.kkPanel("evpencere");
   yenile();
 }
-export function pencereTazele(acik) { yaz({ dokunma: acik ? "" : "kapali" }); yenile(); }
+export async function pencereAdres() { try { await navigator.clipboard.writeText("webapp://arsalperen.github.io/arslanlife/"); showToast("Adres kopyalandı.", { type: "success" }); } catch { showToast("Kopyalanamadı, yeniden dokun."); } }
+export function pencereTazele(acik) { yaz({ dokunma: acik ? "kestirme" : "" }); yenile(); }
 export function pencereKapat() { yaz({ acik: 0 }); window.kkPanel("evpencere"); showToast("Pencereye artık yeni bilgi gitmez."); }

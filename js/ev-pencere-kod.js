@@ -39,22 +39,24 @@ const notVar = not && not.metin && Date.now() - not.ts < 48 * 3600000, uyku = va
 // ---- sözler: Ra planı söyler, Luna cevap verir ----
 const tur = (x) => !x ? "bos" : /🏋|🤸/.test(x.ikon) ? "spor" : x.ikon === "🍽️" ? "yemek" : x.ikon === "✅" ? "gorev" : x.ikon === "💼" ? "toplanti" : "etkinlik";
 const LAF = {
-  spor: ["Bana ne.", "Sen git, ben uyurum.", "Havlunu unutma.", "Ben ısındım bile.", "Sayması benden.", "Terli gelme."],
-  yemek: ["Asıl konu bu.", "Bana da koy.", "Masada yerim hazır.", "Kokusu geldi.", "Tabağı ben yalarım.", "Nihayet."],
+  spor: ["Bana ne.", "Sen git, uyurum.", "Havlunu unutma.", "Ben ısındım bile.", "Sayması benden.", "Terli gelme."],
+  yemek: ["Asıl konu bu.", "Bana da koy.", "Yerim hazır.", "Kokusu geldi.", "Tabak benim.", "Nihayet."],
   gorev: ["Hemen bitir.", "Ben denetlerim.", "Kolay gelsin.", "Yarına kalmasın.", "Ben olsam uyurdum."],
-  toplanti: ["Yine mi?", "Kısa kes.", "Klavyeye yatarım.", "Kamerada ben varım.", "Sıkıcı."],
-  etkinlik: ["Geç kalma.", "Bizi de götür.", "Güzel giyin.", "Bize ne getireceksin?", "Evi biz bekleriz."],
+  toplanti: ["Yine mi?", "Kısa kes.", "Klavyeye yatarım.", "Kamera benim.", "Sıkıcı."],
+  etkinlik: ["Geç kalma.", "Bizi de götür.", "Güzel giyin.", "Bana da al.", "Evi biz bekleriz."],
   bos: ["Oh, uyuyalım.", "O zaman oyun.", "Koltuk benim.", "Keyfimize bakalım."]
 };
-const laf = (x) => { const l = LAF[tur(x)], a = bugun + (x ? x.b + x.ad : ""); let n = 0; for (const c of a) n = (n * 31 + c.charCodeAt(0)) % 9973; return l[n % l.length]; };
+// Pencere her yenilendiğinde söz ve poz değişsin diye gün yarım saatlik dilimlere bölünür.
+const dilim = Math.floor(simdi.getTime() / 1800000), karma = (a) => { let n = 0; for (const c of a) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
+const laf = (x) => { const l = LAF[tur(x)], a = bugun + (x ? x.b + x.ad : ""); return l[(karma(a) + dilim) % l.length]; };
 // 18:30'da, 19:35'te, 20:00'de: ek, okunan son sayıya uyar.
 const ek = (b) => { const n = b % 60 || Math.floor(b / 60); return n === 0 ? "da" : n % 10 ? ["", "de", "de", "te", "te", "te", "da", "de", "de", "da"][n % 10] : { 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" }[n]; };
-const kucuk = (x) => ["spor", "yemek"].includes(tur(x)) ? x.ad.charAt(0).toLocaleLowerCase("tr") + x.ad.slice(1) : x.ad;
+const kucuk = (x) => ["spor", "yemek"].includes(tur(x)) ? x.ad.toLocaleLowerCase("tr") : x.ad;
 const ilk = sira[0], ikinci = sira[1] && ilk.t === sira[1].t ? sira[1] : null, isler = kalan ? kalan + " iş kaldı" : gunVeri && gunVeri.l.length ? "Bugünün işi bitti" : "";
 const bosSoz = !veri.gunler.length ? "ArslanLife'ı bir kez aç." : kalan ? "Plan yok ama " + kalan + " iş duruyor." : "Önümüz bomboş.";
 const raSoz = ilk ? ilk.gun + saatYaz(ilk.b) + "'" + ek(ilk.b) + " " + kucuk(ilk) + " var." : bosSoz;
 const kisa = (x) => (tur(x) === "yemek" ? "yemek" : kucuk(x)), ikinciSoz = ikinci ? saatYaz(ikinci.b) + " " + kisa(ikinci) : "";
-const lunaSoz = notVar ? not.kimden + ": " + not.metin : uyku ? "Zzz…" : ikinci ? ikinciSoz + "." + (ikinciSoz.length < 20 ? " " + laf(ikinci) : "") : laf(ilk);
+const lunaSoz = notVar ? not.kimden + ": " + not.metin : uyku ? ["Zzz…", "Mırrr…", "Işığı kapat."][dilim % 3] : ikinci ? ikinciSoz + "." + (ikinciSoz.length < 20 ? " " + laf(ikinci) : "") : laf(ilk);
 
 // ---- resimler: site bir kez verir, telefonda kalır ----
 async function kediResmi(ad) {
@@ -68,7 +70,22 @@ async function kediResmi(ad) {
     return i;
   } catch (e) { return null; }
 }
-const poz = uyku ? "kivrik" : "otur", ra = await kediResmi("pencere-ra-" + poz), luna = await kediResmi("pencere-luna-" + poz);
+// Poz sıradaki işe göre seçilir: listenin başındakiler o işin pozudur, sonrakiler her zamanki hâlleri. Sayılar resmin boy oranı (tools/pencere_ciz.py yazar).
+const POZ = {"ra-otur": 1.0, "ra-kivrik": 0.5, "ra-minder": 0.55, "ra-tostum": 0.69, "ra-arka": 1.0, "ra-kos": 0.64, "ra-kutu": 0.89, "ra-kase": 1.0, "ra-laptop": 1.0, "ra-gozluk": 1.0, "ra-atki": 1.0, "ra-pati": 1.02, "ra-halter": 1.02, "ra-supurge": 1.09, "luna-otur": 0.93, "luna-kivrik": 0.44, "luna-minder": 0.5, "luna-tostum": 0.62, "luna-arka": 0.93, "luna-kos": 0.59, "luna-kutu": 0.82, "luna-kase": 0.93, "luna-laptop": 0.93, "luna-gozluk": 0.93, "luna-atki": 0.93, "luna-pati": 0.96, "luna-mektup": 0.93, "luna-yumak": 0.96};
+const HER = { ra: ["otur", "kutu", "pati", "supurge", "tostum", "kos", "gozluk", "arka"], luna: ["yumak", "otur", "arka", "kutu", "pati", "tostum", "kos", "gozluk"] };
+const ISE = {
+  spor: { ra: ["halter", "atki"], luna: ["tostum", "arka"] }, yemek: { ra: ["kase"], luna: ["kase"] }, gorev: { ra: ["laptop"], luna: ["otur"] },
+  toplanti: { ra: ["laptop"], luna: ["laptop"] }, etkinlik: { ra: ["gozluk"], luna: ["gozluk", "atki"] }, bos: { ra: ["tostum"], luna: ["yumak"] }
+};
+// İşin pozu iki dilimde bir gelir, arada başka hâlleri görünür. Not varsa Luna mektubu taşır.
+function pozSec(kim) {
+  if (uyku) return ["minder", "kivrik"][(dilim + (kim === "ra" ? 0 : 1)) % 2];
+  if (kim === "luna" && notVar) return "mektup";
+  const ise = ISE[tur(kim === "luna" && ikinci ? ikinci : ilk)][kim], n = Math.floor(dilim / 2) + (kim === "ra" ? 0 : 3);
+  return dilim % 2 ? HER[kim].filter(p => !ise.includes(p))[n % (HER[kim].filter(p => !ise.includes(p)).length)] : ise[n % ise.length];
+}
+const pozlar = { ra: "ra-" + pozSec("ra"), luna: "luna-" + pozSec("luna") };
+const ra = await kediResmi("pencere-" + pozlar.ra), luna = await kediResmi("pencere-" + pozlar.luna);
 const boy = config.widgetFamily || "large", ekran = Device.screenSize(), orta = Math.min(ekran.width, ekran.height) * 0.862;
 const H = boy === "large" ? orta * 1.047 : orta * 0.467, W = boy === "small" ? H : orta;
 const ZEMIN = new Color("#fbfaf7"), KOYU = new Color("#1b1f2a"), GRI = new Color("#6b7280"), SARI = new Color("#ffe3a6"), MAVI = new Color("#d5ecfb");
@@ -81,9 +98,9 @@ function zemin() {
   c.opaque = true;
   c.setFillColor(ZEMIN);
   c.fillRect(new Rect(0, 0, W, H));
-  const koy = (i, sag, oran) => { if (!i) return; const h = kediBoy * oran * (uyku ? 0.55 : 1), en = h * i.size.width / i.size.height, kenar = W * (boy === "small" ? 0.1 : 0.045); c.drawImageInRect(i, new Rect(sag ? W - kenar - en : kenar, H - h, en, h)); };
-  koy(ra, false, 1);
-  koy(luna, true, 0.96);
+  const koy = (i, sag, ad) => { if (!i) return; const enCok = W * (boy === "small" ? 0.4 : boy === "medium" ? 0.25 : 0.34), dogal = kediBoy * POZ[ad], en = Math.min(enCok, dogal * i.size.width / i.size.height), h = en * i.size.height / i.size.width, kenar = W * (boy === "small" ? 0.1 : 0.045); c.drawImageInRect(i, new Rect(sag ? W - kenar - en : kenar, H - h, en, h)); };
+  koy(ra, false, pozlar.ra);
+  koy(luna, true, pozlar.luna);
   return c.getImage();
 }
 function uc(renk, en, h, n) {
@@ -142,8 +159,8 @@ if (boy === "small") {
 // iPhone pencereyi kendi istediği zaman tazeler; bu yalnız en erken ne zaman olacağını söyler.
 const sonraki = sira[0] && sira[0].t === bugun ? new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate(), 0, sira[0].b + 1).getTime() : Infinity;
 w.refreshAfterDate = new Date(Math.min(Date.now() + 20 * 60000, Math.max(Date.now() + 5 * 60000, sonraki)));
-// iOS 26: webapp:// ana ekrana eklenmiş uygulamayı açar, https:// Safari'yi açar. Adres verilmezse dokununca Scriptable açılır.
-if (veri.dokun !== 0) w.url = "webapp://arsalperen.github.io/arslanlife/";
+// iPhone ana ekrana eklenmiş web uygulamasını Scriptable'dan açtırmıyor (webapp:// denendi, 25 Ara 2026). Kestirmeler'deki "ArslanLife" kestirmesi açmayı üstlenir.
+if (veri.dokun === "kestirme") w.url = "shortcuts://run-shortcut?name=ArslanLife";
 if (config.runsInWidget) Script.setWidget(w);
 else await w.presentLarge();
 Script.complete();
