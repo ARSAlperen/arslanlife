@@ -1,7 +1,8 @@
 // Scriptable'a yapıştırılan kod (js/ev-pencere.js kopyalar). Uygulamada çalışmaz: iPhone'daki Scriptable'ın kendi nesnelerini kullanır.
 // Sırada ne olduğu ve hangi resmin çıkacağı orada, saate göre seçilir; uygulama açılmasa da üç gün boyunca doğru kalır.
-const KOD = String.raw`
-const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
+// Yapıştırılan metin bu dosyanın yayındaki hâline de bakar (YUKLE): görünüş değişince yeniden yapıştırmak gerekmez. İşaretler arasındaki bölüm düz metin olarak okunur, içine ters tırnak yazma.
+const SITE = "https://arsalperen.github.io/arslanlife/";
+const KOD = String.raw`//<KOD>
 const fm = FileManager.local(), dizin = fm.joinPath(fm.cacheDirectory(), "arslanlife-pencere");
 if (!fm.fileExists(dizin)) fm.createDirectory(dizin);
 const yol = (ad) => fm.joinPath(dizin, ad);
@@ -98,12 +99,34 @@ if (boy === "small") {
 // iPhone pencereyi kendi istediği zaman tazeler; bu yalnız en erken ne zaman olacağını söyler.
 const sonraki = sira[0] && sira[0].t === bugun ? new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate(), 0, sira[0].b + 1).getTime() : Infinity;
 w.refreshAfterDate = new Date(Math.min(Date.now() + 20 * 60000, Math.max(Date.now() + 5 * 60000, sonraki)));
+// iOS 26: webapp:// ana ekrana eklenmiş uygulamayı açar, https:// Safari'yi açar. Adres verilmezse dokununca Scriptable açılır.
+if (veri.dokun !== 0) w.url = "webapp://arsalperen.github.io/arslanlife/";
 if (config.runsInWidget) Script.setWidget(w);
-else {
-  if (DOKUNUNCA === "uygulama") { try { Safari.open(UYGULAMA.replace("https:", "webapp:")); } catch (e) {} }
-  await w.presentLarge();
-}
+else await w.presentLarge();
 Script.complete();
+//</KOD>`;
+const YUKLE = String.raw`
+// Yayındaki yeni görünüşü alır; alamazsa bu metindeki görünüşle devam eder.
+const Kos = Object.getPrototypeOf(async function () {}).constructor;
+async function yeniKod() {
+  const f = FileManager.local(), p = f.joinPath(f.cacheDirectory(), "arslanlife-pencere-kod.txt");
+  if (f.fileExists(p) && Date.now() - f.modificationDate(p).getTime() < 2 * 3600000) return f.readString(p);
+  try {
+    const r = new Request(SITE + "js/ev-pencere-kod.js?t=" + Date.now());
+    r.timeoutInterval = 6;
+    const s = (await r.loadString()).split("//<" + "KOD>")[1].split("//</" + "KOD>")[0];
+    if (s.length > 1000) { f.writeString(p, s); return s; }
+  } catch (e) {}
+  return f.fileExists(p) ? f.readString(p) : null;
+}
+let tamam = false;
+try {
+  const s = await yeniKod();
+  if (s) { await new Kos("ADRES", "KISI", "IZIN", s)(ADRES, KISI, IZIN); tamam = true; }
+} catch (e) { console.warn(String(e)); }
+if (!tamam) await (async () => {`;
+export const pencereKodu = ({ adres, kisi, izin }) => `// ArslanLife ev penceresi. Bu kodda yalnız pencereyi okuyan bir anahtar var, yine de kimseyle paylaşma.
+const ADRES = ${JSON.stringify(adres)}, KISI = ${JSON.stringify(kisi)}, IZIN = ${JSON.stringify(izin)}, SITE = ${JSON.stringify(SITE)};${YUKLE}
+${KOD}
+})();
 `;
-export const pencereKodu = ({ adres, kisi, izin, dokun }) => `// ArslanLife ev penceresi. Bu kodda yalnız pencereyi okuyan bir anahtar var, yine de kimseyle paylaşma.
-const ADRES = ${JSON.stringify(adres)}, KISI = ${JSON.stringify(kisi)}, IZIN = ${JSON.stringify(izin)}, DOKUNUNCA = ${JSON.stringify(dokun)};${KOD}`;

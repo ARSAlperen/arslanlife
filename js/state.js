@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=8.94.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=8.94.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "8.94.0 (25 Ara 16:56 — Bütün ay takvimi, sade kutular, ayın ustalığı)";
+export const APP_VERSION = "8.94.1 (25 Ara 17:13 — Pencereye dokununca uygulama açılır; kar küresi ve dünya düğmesi kaldırıldı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
