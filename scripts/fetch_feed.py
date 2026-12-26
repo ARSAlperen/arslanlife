@@ -134,7 +134,16 @@ def xml_oku(metin):
         metin = re.sub(r"<enclosure\b[^>]*?url=[\"']([^\"']+)[\"'][^>]*>(?:\s*</enclosure>)?", r'<enclosure url="\1"/>', metin)
         parca = re.split(r"(<!\[CDATA\[[\s\S]*?\]\]>)", metin)
         parca[::2] = [re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)", "&amp;", p) for p in parca[::2]]
-        return ET.fromstring("".join(parca))
+        # Haberler tek tek okunur: belgenin geri kalanı ya da bir haber bozuk olsa da ötekiler gelir
+        kok_el = ET.Element("rss")
+        for ham in re.findall(r"<item\b[\s\S]*?</item>", "".join(parca)):
+            try:
+                kok_el.extend(ET.fromstring(f'<k xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">{ham}</k>'))
+            except ET.ParseError:
+                continue
+        if not len(kok_el):
+            raise
+        return kok_el
 
 
 def strip_html(text):
