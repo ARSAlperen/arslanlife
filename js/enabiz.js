@@ -1,9 +1,9 @@
-import { state, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.3.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
-import { konuMu } from "./suzgec.js?v=9.3.3";
-import { randevular } from "./randevu.js?v=9.3.3";
-import { showToast, sadeYazi } from "./ui.js?v=9.3.3";
+import { state, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.3.4";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.4";
+import { konuMu } from "./suzgec.js?v=9.3.4";
+import { randevular } from "./randevu.js?v=9.3.4";
+import { showToast, sadeYazi } from "./ui.js?v=9.3.4";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },

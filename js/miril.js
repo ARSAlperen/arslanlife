@@ -1,12 +1,12 @@
 // Mırıldan bul: kişi aklındaki şarkının sözünü ya da havasını anlatır, JARVIS üç aday bulur ve önizlemelerini sırayla çalar.
 // Önce hafif model sorulur; emin değilse ya da kişi "hiçbiri" derse internetteki söz sonuçlarıyla büyük model bir kez daha dener.
-import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.3.3";
-import { pushPersonalToCloud } from "./firebase.js?v=9.3.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
-import { panelEkle } from "./panel.js?v=9.3.3";
-import { showToast } from "./ui.js?v=9.3.3";
-import { internetteAra } from "./internet.js?v=9.3.3";
-import { sarkiBilgi, sarkiAnahtar, stopPlaylistPreview, djListe } from "./muzik.js?v=9.3.3";
+import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.3.4";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.4";
+import { panelEkle } from "./panel.js?v=9.3.4";
+import { showToast } from "./ui.js?v=9.3.4";
+import { internetteAra } from "./internet.js?v=9.3.4";
+import { sarkiBilgi, sarkiAnahtar, stopPlaylistPreview, djListe } from "./muzik.js?v=9.3.4";
 
 let o = { tarif: "", aday: [], elenen: [], durum: "", hata: "", calan: -1, sira: false, bulundu: -1 }, ses = null, is = 0;
 const ciz = () => window.kkCiz?.();

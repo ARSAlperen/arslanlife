@@ -1,16 +1,16 @@
 // Dışarısı: bu akşam için tek etkinlik (yirmi dakikada karar), haftanın Ankara sırrı, özlenen şehrin Ankara'daki köşesi, kapalı zarf ve hediyesiz kutlama.
 // Ortak kayıtlar: shared.sehirSirri [{ id: pazartesi, ad, semt, sir, bak, kaynak, gittik }], shared.zarf [{ id, by, gun, saat, giy, not, ic, acildi }].
 // Zarfın içi (ic) düz yazı durmaz; aramada ya da JARVIS'in okuduğu kayıtlarda eşe görünmesin diye kodlanır ve yalnız vakti gelince gösterilir.
-import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.3";
-import { pushSharedToCloud } from "./firebase.js?v=9.3.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
-import { internetteAra } from "./internet.js?v=9.3.3";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.3.3";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=9.3.3";
-import { radarSuz, ozelGunSirasi } from "./etkinlik.js?v=9.3.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.3.3";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.3.3";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.3.3";
+import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.4";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.4";
+import { internetteAra } from "./internet.js?v=9.3.4";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.3.4";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=9.3.4";
+import { radarSuz, ozelGunSirasi } from "./etkinlik.js?v=9.3.4";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.4";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.3.4";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.3.4";
 
 const KARAR_DK = 20;
 const ben = () => profileDisplayName(), es = () => profileDisplayName(partnerProfileId());

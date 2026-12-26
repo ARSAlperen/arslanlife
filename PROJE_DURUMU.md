@@ -20,6 +20,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 - "Her pazar 10'da pilates" gibi düzenli kayıtların kuralı `shared.seriler` içindedir; önündeki günler (62 gün, her gün ve hafta içi olanlarda 21) `shared.events` içine gerçek kayıt olarak yazılır (`seri`, `seriGun`). Ajandayı okuyan her yer böylece kendiliğinden çalışır. `seriEsle` aynı durumda yeniden çalışınca hiçbir şey değiştirmez; kimlik ve zaman kuraldan çıkar, iki telefon ikilemez.
 - Serinin tek günü değişirse kayıt `seriOzel: true` alır; tek günü silinirse gün `atla` listesine de yazılır (silme işareti 30 günde ayıklanır). Seri değişince `updatedAt` yenilenip `seriEsle(s)` çağrılır; olayı doğrudan silme.
+- Saati farklı günler ayrı seridir ama ad ve kişi aynıysa tek plan sayılır (`kardesler`): yer, süre, kişi ve silme hepsine uygulanır, `hangiGun` yalnız birini seçer. Söylenip yazılmayan gün `eksikGunler` ile bulunur, model bir kez uyarılır.
 - Liste gösteren ekran `tekil(liste)` kullanır: aynı seriden yalnız sıradaki gün görünür. Simge `catIcon(e.cat, e)`, kimin olduğu `kimin(e)`.
 - JARVIS işleri: `plan_ekle` (kişinin kendi dersi, kursu, toplantısı), `randevu_ekle`, `etkinlik_ekle` (gidilen maç, konser). Üçü de `tekrar`, `gunler`, `bitis` alır. Model tekrarı unutursa `tekrarTamamla` kişinin sözünden tamamlar. Test: `tools/takvim_testi.mjs`.
 
@@ -141,6 +142,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
 | 9.2.4 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |

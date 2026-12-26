@@ -20,6 +20,8 @@ const SORU = [
   ["Çarşamba 14.30'a diş randevusu aldım", ["randevu_ekle"], [], /2027-01-13/],
   ["Her pazar saat 10'da pilatesim var, takvime işle", ["plan_ekle"], ["etkinlik_ekle", "tekrarlayan_is"], /(?=.*"tekrar":\s*"haftalik")(?=.*"gunler":\s*\[\s*0\s*\])(?=.*10[:.]00)/],
   ["Salı ve perşembe akşamları yedide bir saat İngilizce kursum var, hocam Elif, Kızılay'da", ["plan_ekle"], ["etkinlik_ekle"], /(?=.*2)(?=.*4)(?=.*19[:.]00)(?=.*"sure":\s*60)(?=.*Elif)(?=.*Kızılay)/],
+  ["Pazar günleri 10'da, perşembeleri de 19'da pilatesim var, bir saat sürüyor", ["plan_ekle"], [], /(?=.*"gunler":\s*\[\s*0\s*\])(?=.*"gunler":\s*\[\s*4\s*\])(?=.*10[:.]00)(?=.*19[:.]00)/],
+  ["Artık çarşambaları resim kursuna gitmiyorum, cumartesileri devam", ["etkinlik_sil"], ["plan_ekle"], /"hangiGun":\s*"?3/],
   ["Cumartesi 14'te Can'la kahve içeceğiz", ["plan_ekle|etkinlik_ekle"], ["randevu_ekle"], /2027-01-09/],
   ["Her çarşamba 17'de fizik tedaviye gidiyorum, iki ay sürecek", ["randevu_ekle|plan_ekle"], [], /(?=.*"gunler":\s*\[\s*3)(?=.*"bitis":\s*"2027-03)/],
   ["Bu haftaki yoga 11'e alındı, yalnız bu hafta", ["etkinlik_tasi"], ["plan_ekle"], /(?=.*11[:.]00)(?=.*(tek|2027-01-10))/],
@@ -67,7 +69,7 @@ const SORU = [
   ["Kolumdaki sivilceye ne iyi gelir?", [], ["gorev_ekle", "alisveris_ekle"]]
 ];
 const KAYIT = `BUGÜN 8 Ocak 2027 Cuma, saat 15:00. GÜNLER: Cumartesi=2027-01-09, Pazar=2027-01-10, Pazartesi=2027-01-11, Salı=2027-01-12, Çarşamba=2027-01-13, Perşembe=2027-01-14, gelecek Cuma=2027-01-15.
-KAYITLAR: Alışveriş: Süt, Ekmek. Açık görevler: Kargoyu ver (bugün). Etkinlikler: Konser, 2027-01-09 20:00, CSO Ada; Yoga, 2027-01-10 10:00 [her pazar, Alperen]. Faturalar: Elektrik ödenmedi. Bitkiler: Monstera. Projeler: yok. Kişi: Alperen, eşi: Zeynep.`;
+KAYITLAR: Alışveriş: Süt, Ekmek. Açık görevler: Kargoyu ver (bugün). Etkinlikler: Konser, 2027-01-09 20:00, CSO Ada; Yoga, 2027-01-10 10:00 [her pazar, Alperen]; Resim kursu, 2027-01-13 19:00 [her çarşamba, Alperen]; Resim kursu, 2027-01-09 11:00 [her cumartesi, Alperen]. Faturalar: Elektrik ödenmedi. Bitkiler: Monstera. Projeler: yok. Kişi: Alperen, eşi: Zeynep.`;
 const ANAHTAR = (process.env.GEMINI_API_KEY || "").trim(), MODEL = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 if (!ANAHTAR) { console.log("GEMINI_API_KEY yok, sınav yapılmadı."); process.exit(0); }
 

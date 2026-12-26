@@ -1,15 +1,15 @@
 // Akıllı defter: kişi karışık konuşur ya da yazar; JARVIS sözü parçalara ayırıp iş, ev, hayat diye konu başlıklarına dizer.
 // Ayrı depo açılmaz: düşünceler personalNotes, yapılacaklar personalTasks içindedir. Ek alanlar: alan, konu, tur, gun, saat, yeni, kul.
 // jarvis.defterHam: henüz ayrılmamış sözler (internet yokken söylenen kaybolmasın). jarvis.defterOgren: kişinin düzelttiği yerler.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.3.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.3.3";
-import { showToast, sadeYazi } from "./ui.js?v=9.3.3";
-import { gunEkle } from "./brifing.js?v=9.3.3";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.3.3";
-import { copeAt } from "./cop.js?v=9.3.3";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.3.3";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.3.4";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.4";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.3.4";
+import { showToast, sadeYazi } from "./ui.js?v=9.3.4";
+import { gunEkle } from "./brifing.js?v=9.3.4";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.3.4";
+import { copeAt } from "./cop.js?v=9.3.4";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.3.4";
 
 export const DEFTER_ALAN = {
   is: { ad: "İş", ikon: "💼", ne: "meslek, toplantı, müdür, müşteri, proje, iş arkadaşı" },
