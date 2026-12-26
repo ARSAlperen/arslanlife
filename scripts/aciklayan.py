@@ -100,6 +100,18 @@ def video_sec(konular, anahtar):
     return {x["i"]: x.get("v") for x in l or [] if isinstance(x, dict) and isinstance(x.get("i"), int)}
 
 
+GENEL = set("video short haber trail offic yeni son dakik gamep fragm resmi news how the and for with bir olan için".split())
+
+
+def kokler(s):
+    return {w[:5] for w in re.findall(r"\w{3,}", str(s or "").replace("İ", "i").replace("I", "ı").lower())} - GENEL
+
+
+def ortak(c, baslik):
+    """Haberle videonun başlığında kaç kelime kökü ortak: ikiden azsa video başka bir şeyi gösteriyordur."""
+    return len(kokler(" ".join(str(c.get(k) or "") for k in ("title", "summary", "gorsel", "gorselEn"))) & kokler(baslik))
+
+
 def haber_videolari(kartlar, anahtar, en_cok=36):
     """Görüntüsü asıl olan habere (olay anı, fragman, oyun görüntüsü) aynı olayı gösteren kısa video: kart["kisaVideo"]. Her haber bir kez aranır."""
     sira = sorted((c for c in kartlar if c.get("gorsel") and not c.get("kisaVideo") and c.get("videoArandi", 0) < 2), key=lambda c: -c["publishedAt"])[:en_cok]
@@ -110,14 +122,14 @@ def haber_videolari(kartlar, anahtar, en_cok=36):
             adaylar = list(ex.map(lambda c: ara({"tr": c["gorsel"], "en": c.get("gorselEn")}, 300, HABER_YAS), sira))
         for c in sira:
             c["videoArandi"] = c.get("videoArandi", 0) + 1
-        l = [(c, a) for c, a in zip(sira, adaylar) if a]
+        l = [(c, a) for c, a in ((c, [x for x in a if ortak(c, x["b"]) >= 2]) for c, a in zip(sira, adaylar)) if a]
         n = 0
         for i in range(0, len(l), 10):
             r = gemini_sor.sor(
                 "Her haber için adaylardan, haberdeki OLAYIN ya da ürünün KENDİSİNİ gösteren tek kısa videoyu seç.\n"
                 "gun: videonun kaç günlük olduğu. Aynı yer, kişi, hayvan, film ya da oyun ve AYNI OLAY olmalı; konuşma, analiz ve yorum haberine video seçme; benzer ama başka olay, eski tarihli olay, yorumcu tepkisi, söylenti ve hayran montajı olmaz. En ufak kuşkuda v boş kalsın: yanlış video hiç video olmamasından kötüdür.\n"
                 'SADECE JSON: {"l":[{"i":0,"v":""}]}\n' + json.dumps([{"i": j, "haber": f"{c['title']}. {c['summary'][:220]}", "adaylar": a} for j, (c, a) in enumerate(l[i:i + 10])], ensure_ascii=False),
-                anahtar, {"temperature": 0, "maxOutputTokens": 2500})
+                anahtar, {"temperature": 0, "maxOutputTokens": 6000}, guclu=True)
             r = r.get("l") if isinstance(r, dict) else r
             for x in r or []:
                 if not isinstance(x, dict) or not isinstance(x.get("i"), int) or not 0 <= x["i"] < len(l[i:i + 10]):
