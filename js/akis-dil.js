@@ -1,7 +1,7 @@
 // Akış'ın dili: TR ya da EN. EN'de dünya basını kendi metniyle gelir; Türkçe kartları Gemini çevirir (sıradaki altı kart, telefonda saklanır).
 // Yalnız kartın metni değişir: konu öğrenme, sıralama ve arşiv hep Türkçe karttan yürür.
-import { state } from "./state.js?v=9.3.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.5";
+import { state } from "./state.js?v=9.3.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.6";
 
 const SECIM = "arslanlife_akis_dil", DEPO = "arslanlife_akis_en";
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -15,7 +15,7 @@ const enMetni = (c) => c.en || (c.dil === "en" ? { title: c.title, summary: c.su
 export function dildeGoster(c) {
   if (!c || c.video || dil() !== "en") return c;
   const t = enMetni(c);
-  return t ? { ...c, ...t, highlights: t.highlights || [], timeline: [], why: "", icebreaker: "", glossary: [], devami: "", fark: "", dil: "en" } : { ...c, enYok: 1 };
+  return t ? { ...c, ...t, highlights: t.highlights || [], timeline: [], liste: [], why: "", icebreaker: "", glossary: [], devami: "", fark: "", dil: "en" } : { ...c, enYok: 1 };
 }
 
 // Verilen kartlardan İngilizcesi olmayan ilk altısını çevirir; çevrilen kart kimliklerini döndürür.

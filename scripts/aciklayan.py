@@ -27,7 +27,7 @@ def al(url):
 
 
 def izlenme(s):
-    m = re.search(r"([\d.,]+)\s*(milyar|milyon|mn|bin|[bkm])?\s*(?:görüntüleme|views)", s or "", re.I)
+    m = re.search(r"(\d[\d.,]*)\s*(milyar|milyon|mn|bin|[bkm])?\s*(?:görüntüleme|views)", s or "", re.I)
     if not m:
         return 0
     n, kat = m[1], KAT.get((m[2] or "").lower(), 1)
@@ -47,15 +47,17 @@ def coz(sayfa):
     return list(out.values())
 
 
-def ara(konu):
+def ara(konu, en_az=EN_AZ_IZLENME):
     l = []
     for dil, soz in (("tr", konu["tr"]), ("en", konu["en"])):
+        if not soz:
+            continue
         try:
             bulunan = coz(al("https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": f"{soz} #shorts", "sp": "EgIYAQ=="})))
         except Exception as e:
             print(f"[WARN] Video araması ({soz}): {type(e).__name__}")
             continue
-        l += [{"v": v, "b": b, "iz": iz, "dil": dil} for v, b, iz in bulunan[:14] if iz >= EN_AZ_IZLENME and not konu_mu(b)]
+        l += [{"v": v, "b": b, "iz": iz, "dil": dil} for v, b, iz in bulunan[:14] if iz >= en_az and not konu_mu(b)]
     return list({x["v"]: x for x in l}.values())
 
 
@@ -72,7 +74,8 @@ def konu_sec(var, haberler, n, anahtar):
         f"Meraklı bir yetişkine bir dakikalık videoyla öğretilebilecek {n} konu seç: 'nedir', 'nasıl çalışır', 'neden olur' sorusuna görüntüyle cevap verilen somut şeyler (manyetik raylı tren, jet motoru, yeşil perde, kara delik gibi).\n"
         "- Yarısı aşağıdaki haberlerin arkasındaki kavram, alet, yöntem ya da olay; öteki yarısı sinema ve dizi yapımı, oyun teknolojisi, havacılık, uzay, Formula 1, müzik, mimari, mutfak bilimi, doğa ve insan bedeninden karışık.\n"
         "- ad: Türkçe Vikipedi'de kendi maddesi olan başlık, aynen. tr ve en: YouTube'da aranacak kısa söz ('jet motoru nasıl çalışır', 'how a jet engine works').\n"
-        "- Kişi, ülke, şirket, siyaset, savaş, hastalık ve hamilelik konusu seçme.\n"
+        "- Tek ve somut bir şey olsun; 'uzay keşfi', 'mutfak bilimi', 'orta çağ müziği' gibi geniş alan adı seçme.\n"
+        "- Kişi, ülke, şirket, siyaset, savaş, silah, hastalık, tıbbi test ve hamilelik konusu seçme.\n"
         f"ZATEN VAR, seçme: {', '.join(var[-400:]) or 'yok'}\nHABERLER: {json.dumps(haberler[:60], ensure_ascii=False)}\n"
         'SADECE JSON: {"l":[{"ad":"","tr":"","en":""}]}', anahtar, {"temperature": 0.9, "maxOutputTokens": 4000})
     l = r.get("l") if isinstance(r, dict) else r
@@ -83,11 +86,45 @@ def konu_sec(var, haberler, n, anahtar):
 def video_sec(konular, anahtar):
     r = gemini_sor.sor(
         "Her konu için adaylardan, konunun ne olduğunu ya da nasıl çalıştığını GERÇEKTEN anlatan tek kısa videoyu seç.\n"
-        "Başlık doğrudan konuyu anlatmalı; şaka, meme, reklam, ürün satışı, tepki videosu, oyun görüntüsü ve başka konu olmaz. Türkçesi iyiyse Türkçeyi, yoksa İngilizceyi seç; yakın adaylarda çok izleneni al. Uygun aday yoksa v boş kalsın.\n"
+        "Başlık doğrudan KONUNUN KENDİSİNİ anlatmalı, yakın ya da daha geniş bir konuyu değil; şaka, meme, reklam, ürün satışı, tepki videosu, oyun görüntüsü ve başka konu olmaz. Türkçesi iyiyse Türkçeyi, yoksa İngilizceyi seç; yakın adaylarda çok izleneni al. Uygun aday yoksa v boş kalsın.\n"
         'SADECE JSON: {"l":[{"i":0,"v":""}]}\n' + json.dumps([{"i": i, "konu": k["ad"], "adaylar": k["aday"]} for i, k in enumerate(konular)], ensure_ascii=False),
         anahtar, {"temperature": 0.1, "maxOutputTokens": 2500})
     l = r.get("l") if isinstance(r, dict) else r
     return {x["i"]: x.get("v") for x in l or [] if isinstance(x, dict) and isinstance(x.get("i"), int)}
+
+
+def haber_videolari(kartlar, anahtar, en_cok=36):
+    """Görüntüsü asıl olan habere (olay anı, fragman, oyun görüntüsü) aynı olayı gösteren kısa video: kart["kisaVideo"]. Her haber bir kez aranır."""
+    sira = sorted((c for c in kartlar if c.get("gorsel") and not c.get("kisaVideo") and c.get("videoArandi", 0) < 2), key=lambda c: -c["publishedAt"])[:en_cok]
+    if not anahtar or not sira:
+        return
+    try:
+        with concurrent.futures.ThreadPoolExecutor(4) as ex:
+            adaylar = list(ex.map(lambda c: ara({"tr": c["gorsel"], "en": c.get("gorselEn")}, 300), sira))
+        for c in sira:
+            c["videoArandi"] = c.get("videoArandi", 0) + 1
+        l = [(c, a) for c, a in zip(sira, adaylar) if a]
+        n = 0
+        for i in range(0, len(l), 10):
+            r = gemini_sor.sor(
+                "Her haber için adaylardan, haberdeki OLAYIN ya da ürünün KENDİSİNİ gösteren tek kısa videoyu seç.\n"
+                "Aynı yer, kişi, hayvan, film ya da oyun ve aynı olay olmalı; benzer ama başka olay, eski tarihli olay, yorumcu tepkisi, söylenti ve hayran montajı olmaz. En ufak kuşkuda v boş kalsın: yanlış video hiç video olmamasından kötüdür.\n"
+                'SADECE JSON: {"l":[{"i":0,"v":""}]}\n' + json.dumps([{"i": j, "haber": f"{c['title']}. {c['summary'][:220]}", "adaylar": a} for j, (c, a) in enumerate(l[i:i + 10])], ensure_ascii=False),
+                anahtar, {"temperature": 0, "maxOutputTokens": 2500})
+            r = r.get("l") if isinstance(r, dict) else r
+            for x in r or []:
+                if not isinstance(x, dict) or not isinstance(x.get("i"), int) or not 0 <= x["i"] < len(l[i:i + 10]):
+                    continue
+                c, a = l[i + x["i"]]
+                v = next((y for y in a if y["v"] == x.get("v")), None)
+                kanal = gomulur(v["v"]) if v else ""
+                if kanal:
+                    c["kisaVideo"] = {"video": v["v"], "baslik": v["b"], "kanal": kanal[:60]}
+                    n += 1
+                    print("HABER VİDEOSU", c["title"], "|", kanal, "|", v["b"], "|", v["v"])
+        print(f"Haber videosu: {len(sira)} haberde arandı, {n} bulundu")
+    except Exception as e:
+        print(f"[WARN] Haber videoları: {type(e).__name__} {e}")
 
 
 def buyut(eski, haberler, anahtar):
