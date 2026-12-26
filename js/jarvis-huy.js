@@ -1,6 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=9.1.2";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.1.2";
+import { kilikRol } from "./kostum.js?v=9.1.3";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.1.3";
 
 // ---- adı ve sesi kişiye özel: jarvis.ad, jarvis.ses ----
 export const jarvisAd = () => String(state.jarvis?.ad || "").trim().slice(0, 20) || "JARVIS";

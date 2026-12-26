@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.1.2 (26 Ara 12:41 — Film: gerçek platform logoları)";
+export const APP_VERSION = "9.1.3 (26 Ara 12:47 — Film: Crunchyroll ve puhutv)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,10 +1,10 @@
 // Sporun oyun tarafı: dağ rotası, aylık kart, sıradaki rekor, takılma noktaları, bir yıl önceki sen, rekorun şarkısı, paslanan kaslar.
 // Veri hesabı burada, ekran spor.js içindedir. Hafif düzende hiçbiri görünmez (spor.js çağırmaz).
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.1.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.1.2";
-import { showToast } from "./ui.js?v=9.1.2";
-import { panelEkle } from "./panel.js?v=9.1.2";
-import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, WEEKLY_SETS } from "./antrenor.js?v=9.1.2";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.1.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.3";
+import { showToast } from "./ui.js?v=9.1.3";
+import { panelEkle } from "./panel.js?v=9.1.3";
+import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, WEEKLY_SETS } from "./antrenor.js?v=9.1.3";
 
 const num = (v) => parseFloat(v) || 0;
 const sayi = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 1 }), kilo = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 2 });

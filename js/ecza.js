@@ -1,7 +1,7 @@
 // İlaç dolabının aklı: şikâyetten evdeki kutuyu bulma, aynı etken maddeyi yakalama, seyahat kesesi. Ekran js/ilac.js'tedir.
 // Yalnız dolapta kayıtlı kutuları sıralar. Doz söylemez, evde olmayan ilacın adını önermez, antibiyotiği şikâyete göre göstermez.
-import { state, todayISO, daysUntil, profileDisplayName } from "./state.js?v=9.1.2";
-import { sadeYazi } from "./ui.js?v=9.1.2";
+import { state, todayISO, daysUntil, profileDisplayName } from "./state.js?v=9.1.3";
+import { sadeYazi } from "./ui.js?v=9.1.3";
 
 export const ilaclar = () => (state.shared.medicines || []).filter(m => m && !m.deleted);
 export const tarihiGecti = (m) => Boolean(m.expiryDate) && daysUntil(m.expiryDate) < 0;

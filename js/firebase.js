@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.1.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.1.3";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.1.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.1.2";
+} from "./state.js?v=9.1.3";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.1.3";
 
 let db = null;
 let authUid = "";

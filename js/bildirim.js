@@ -1,8 +1,8 @@
 // Uygulamanın kendi bildirimi (web push). Göndermeyi ve saatli sırayı bildirim/worker.js yapar;
 // adresi ve anahtarı rooms/{oda}/radar/bildirim belgesinden gelir, bu telefonda saklanır.
-import { state, saveLocal } from "./state.js?v=9.1.2";
-import { radarOku, pushPersonalToCloud } from "./firebase.js?v=9.1.2";
-import { kalanIs } from "./simge.js?v=9.1.2";
+import { state, saveLocal } from "./state.js?v=9.1.3";
+import { radarOku, pushPersonalToCloud } from "./firebase.js?v=9.1.3";
+import { kalanIs } from "./simge.js?v=9.1.3";
 
 const DEPO = "arslanlife_bildirim", HAFTA = 7 * 86400000;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };

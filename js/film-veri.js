@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.2";
-import { haberKonuMu } from "./suzgec.js?v=9.1.2";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.2";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR } from "./film-ortak.js?v=9.1.2";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.3";
+import { haberKonuMu } from "./suzgec.js?v=9.1.3";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.3";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.3";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.3";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.3";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -105,15 +105,15 @@ export function abonelikYaz(ad, yeni) {
 }
 // Yayınlandığı abonelik platformları: önce bizim aboneliklerimiz.
 export const platformlar = (f) => {
-  const l = abonelikler(), ad = [...new Set((f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).filter(Boolean))];
+  const l = [...abonelikler(), ...UCRETSIZ], ad = [...new Set((f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).filter(Boolean))];
   return { biz: ad.filter(p => l.includes(p)), oteki: ad.filter(p => !l.includes(p)) };
 };
 export const bizimPlatform = (f) => platformlar(f).biz[0] || "";
 // Platformların logoları uygulamanın içinde durur (icons/platform). Listede olmayan bir platform baş harfiyle görünür.
-const PLATFORM_LOGO = { "Netflix": "netflix", "Disney+": "disney", "Amazon Prime Video": "prime", "HBO Max": "hbomax", "MUBI": "mubi", "Apple TV": "appletv", "GAIN": "gain", "Exxen": "exxen", "TOD": "tod", "tabii": "tabii", "TV+": "tvplus" };
+const PLATFORM_LOGO = { "Netflix": "netflix", "Disney+": "disney", "Amazon Prime Video": "prime", "HBO Max": "hbomax", "MUBI": "mubi", "Apple TV": "appletv", "GAIN": "gain", "Exxen": "exxen", "TOD": "tod", "tabii": "tabii", "TV+": "tvplus", "Crunchyroll": "crunchyroll", "puhutv": "puhutv" };
 export const platformSimge = (p, gri = false) => `<i class="pl ${gri ? "gri" : ""}" role="img" aria-label="${escapeHtml(p)}${gri ? ", aboneliğiniz yok" : ""}" title="${escapeHtml(p)}">${PLATFORM_LOGO[p] ? `<img src="icons/platform/${PLATFORM_LOGO[p]}.png" alt="" />` : escapeHtml(p[0].toUpperCase())}</i>`;
 // Bizdekiler renkli, abone olmadıklarımız gri. En çok üç simge, film sayfasında hepsi.
-export const platformSimgeler = (f, sinif = "") => { const { biz, oteki } = platformlar(f), l = [...biz.map(p => platformSimge(p)), ...oteki.map(p => platformSimge(p, true))].slice(0, sinif === "buyuk" ? 11 : 3); return l.length ? `<span class="pls ${sinif}">${l.join("")}</span>` : ""; };
+export const platformSimgeler = (f, sinif = "") => { const { biz, oteki } = platformlar(f), l = [...biz.map(p => platformSimge(p)), ...oteki.map(p => platformSimge(p, true))].slice(0, sinif === "buyuk" ? 13 : 3); return l.length ? `<span class="pls ${sinif}">${l.join("")}</span>` : ""; };
 export const platformsuz = (f) => Boolean(f?.metaUpdatedAt && f.providers && !platformlar(f).biz.length && !platformlar(f).oteki.length);
 
 // ---------- TMDB, OMDb ----------
@@ -163,7 +163,7 @@ export async function detayGetir(f, { puan = true } = {}) {
   const imdbId = d.external_ids?.imdb_id || d.imdb_id || "";
   return {
     title: d.title || d.name || f.title, originalTitle: d.original_title || d.original_name || "", year: (d.release_date || d.first_air_date || "").slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : "", arka: d.backdrop_path || "",
-    providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8),
+    providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan([...(tr.free || []), ...(tr.ads || [])], "ucretsiz"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8),
     runtime: tv ? d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || 0 : Number(d.runtime) || 0, genres: [...new Set((d.genres || []).map(g => turSade(g.name)))].slice(0, 3), imdbId,
     trailerKey: fragman?.key || "", director: yon ? { id: yon.id, name: yon.name } : null, cast: (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name })), overview: d.overview || "", vote: d.vote_average ? d.vote_average.toFixed(1) : "",
     ...(tv ? { tvMeta: { totalSeasons: d.number_of_seasons || sezon.length || 1, totalEpisodes: d.number_of_episodes || sezon.reduce((a, b) => a + b.episodes, 0) || 1, seasons: sezon, nextEpisodeDate: sonraki?.air_date || "", nextEpisodeCode: sonraki ? `S${sonraki.season_number}B${sonraki.episode_number}` : "" } } : {}),
@@ -397,4 +397,4 @@ export function fikirBirligi(sinir = () => true) {
   const l = filmler().filter(f => f.status === "izledim" && f.myRate > 0 && sinir(f)).map(f => ({ f, a: Number(f.myRate), b: Number(esBul(f)?.status === "izledim" && esBul(f).myRate) || 0 })).filter(x => x.b);
   return { l, yuzde: l.length ? Math.round(100 - l.reduce((t, x) => t + Math.abs(x.a - x.b), 0) / l.length * 25) : null };
 }
-export { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, normTitle, platformAdi, PLATFORMLAR, showToast, escapeHtml, todayISO, state, saveLocal, tirnakKod, fetchWithTimeout };
+export { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, normTitle, platformAdi, PLATFORMLAR, UCRETSIZ, showToast, escapeHtml, todayISO, state, saveLocal, tirnakKod, fetchWithTimeout };
