@@ -46,7 +46,7 @@ RSS_SOURCES = [
     ("ekonomi", "Bloomberg HT", "https://www.bloomberght.com/rss"),
     ("teknoloji", "NTV Teknoloji", "https://www.ntv.com.tr/teknoloji.rss"),
     ("spor", "TRT Haber", "https://www.trthaber.com/spor_articles.rss"),
-    ("teknoloji", "TRT Haber", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
+    ("teknoloji", "TRT Haber Bilim", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
     ("teknoloji", "Webrazzi", "https://webrazzi.com/feed/"),
     ("bilim", "ScienceDaily", "https://www.sciencedaily.com/rss/top/science.xml"),
     # Dünya basını: İngilizce gelir, derleyici ya da telefon Türkçeye çevirir.
@@ -67,7 +67,23 @@ RSS_SOURCES = [
     ("teknoloji", "PlayStation Blog", "https://blog.playstation.com/feed/"),
     ("ilginc", "Polygon", "https://www.polygon.com/feed/"),
     ("teknoloji", "Oyungezer", "https://oyungezer.com.tr/rss"),
-    ("spor", "Motorsport", "https://tr.motorsport.com/rss/f1/news/"),
+    ("spor", "Motorsport", "https://www.motorsport.com/rss/f1/news/"),
+    ("spor", "BBC Sport", "https://feeds.bbci.co.uk/sport/formula1/rss.xml"),
+    ("teknoloji", "The Verge", "https://www.theverge.com/rss/index.xml"),
+    ("teknoloji", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
+    ("teknoloji", "Wired", "https://www.wired.com/feed/rss"),
+    ("teknoloji", "MIT Technology Review", "https://www.technologyreview.com/feed/"),
+    ("bilim", "Quanta Magazine", "https://www.quantamagazine.org/feed/"),
+    ("bilim", "New Scientist", "https://www.newscientist.com/feed/home/"),
+    ("bilim", "NASA", "https://www.nasa.gov/feed/"),
+    ("bilim", "Nature", "https://www.nature.com/nature.rss"),
+    ("ilginc", "Pitchfork", "https://pitchfork.com/feed/feed-news/rss"),
+    ("ilginc", "The Guardian Kitap", "https://www.theguardian.com/books/rss"),
+    ("ilginc", "Atlas Obscura", "https://www.atlasobscura.com/feeds/latest"),
+    ("ilginc", "The Guardian Seyahat", "https://www.theguardian.com/uk/travel/rss"),
+    ("ilginc", "Eater", "https://www.eater.com/rss/index.xml"),
+    ("ilginc", "Dezeen", "https://www.dezeen.com/feed/"),
+    ("teknoloji", "The Aviationist", "https://theaviationist.com/feed/"),
     ("ilginc", "TRT Haber Kültür Sanat", "https://www.trthaber.com/kultur_sanat_articles.rss"),
 ]
 
@@ -83,15 +99,22 @@ LOW_VALUE_PATTERNS = (
 
 # Yabancı kaynaktan alınacak en çok haber; hepsi çevrilmesi gereken metin olduğu için sınırlı.
 YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7,
-           "Variety": 6, "Deadline": 4, "The Guardian Film": 5, "IGN": 10, "Eurogamer": 10, "PlayStation Blog": 5, "Polygon": 6}
+           "Variety": 6, "Deadline": 4, "The Guardian Film": 5, "IGN": 10, "Eurogamer": 10, "PlayStation Blog": 5, "Polygon": 6,
+           "Motorsport": 8, "BBC Sport": 4, "The Verge": 6, "Ars Technica": 5, "Wired": 4, "MIT Technology Review": 4,
+           "Quanta Magazine": 3, "New Scientist": 5, "NASA": 3, "Nature": 3, "Pitchfork": 4, "The Guardian Kitap": 3,
+           "Atlas Obscura": 4, "The Guardian Seyahat": 3, "Eater": 3, "Dezeen": 3, "The Aviationist": 4}
 
 # Hobi kaynağı: (en çok haber, kartın konusu). Konu adı js/akis-ilgi.js SOZLUK ile aynı yazılır; boşsa telefon metinden bulur.
 HOBI = {
-    # Film, dizi ve oyunda ağırlık yabancı basında; Türk siteleri yerli yapımlar ve vizyon için az sayıda kalır.
+    # İlgi alanlarında ağırlık büyük dünya kaynaklarında; Türk siteleri yerli gelişmeler için az sayıda kalır.
     **{ad: (YABANCI[ad], konu) for ad, konu in (
         ("Variety", "Sinema ve dizi"), ("Deadline", "Sinema ve dizi"), ("The Guardian Film", "Sinema ve dizi"),
-        ("IGN", "Oyunlar"), ("Eurogamer", "Oyunlar"), ("PlayStation Blog", "Oyunlar"), ("Polygon", ""))},
-    "Beyazperde": (5, "Sinema ve dizi"), "Oyungezer": (4, "Oyunlar"), "Motorsport": (10, "Formula 1"), "TRT Haber Kültür Sanat": (8, ""),
+        ("IGN", "Oyunlar"), ("Eurogamer", "Oyunlar"), ("PlayStation Blog", "Oyunlar"), ("Polygon", ""),
+        ("Motorsport", "Formula 1"), ("BBC Sport", "Formula 1"), ("The Verge", ""), ("Ars Technica", ""), ("Wired", ""), ("MIT Technology Review", ""),
+        ("Quanta Magazine", ""), ("New Scientist", ""), ("NASA", "Uzay"), ("Nature", ""), ("Pitchfork", "Müzik"), ("The Guardian Kitap", "Kitap ve edebiyat"),
+        ("Atlas Obscura", "Seyahat"), ("The Guardian Seyahat", "Seyahat"), ("Eater", "Yemek"), ("Dezeen", "Mimari"), ("The Aviationist", "Havacılık ve savunma"))},
+    "Beyazperde": (5, "Sinema ve dizi"), "Oyungezer": (4, "Oyunlar"), "TRT Haber Kültür Sanat": (5, ""),
+    "NTV Teknoloji": (6, ""), "TRT Haber Bilim": (6, ""), "Webrazzi": (8, ""),
 }
 # Oyun ve film sitelerinin haber olmayan yazıları
 HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?"
@@ -538,7 +561,7 @@ def polish_with_gemini(cards, api_key):
         return cards
     polished_total = 0
     # Önce çevrilmesi gereken yabancı haberler: Türkçesi hazır olmayan kart akışa giremez.
-    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:200]
+    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:230]
     bas = time.time()
     # İkinci tur: cevabı eksik gelen ya da İngilizce kalan kartlar küçük kümelerle yeniden sorulur.
     kumeler = [sira[i : i + 8] for i in range(0, len(sira), 8)]
