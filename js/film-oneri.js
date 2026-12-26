@@ -65,10 +65,10 @@ export async function havuzTazele(zorla = false) {
 }
 
 // Bir tür ya da tema için TMDB'den, yapay zekâsız liste.
-export async function turdenGetir(turAdlari, adet = 8, ek = "") {
-  const no = turAdlari.map(t => TUR_NO[t]?.[0]).filter(Boolean).join("|"), sayfa = 1 + Math.floor(Math.random() * 3);
-  const d = await tmdb("discover/movie", `&sort_by=vote_average.desc&vote_count.gte=1200&page=${sayfa}${no ? `&with_genres=${encodeURIComponent(no)}` : ""}${ek}`);
-  const l = (d?.results || []).map(x => listeKaydi(x, "movie")).filter(x => uygun(x) && !taniyor(x)).map(x => ({ x, u: ortakUyum(x) })).sort((a, b) => b.u - a.u).slice(0, adet).map(k => k.x);
+export async function turdenGetir(turAdlari, adet = 8, ek = "", tip = "movie") {
+  const no = turAdlari.map(t => TUR_NO[t]?.[tip === "tv" ? 1 : 0]).filter(Boolean).join("|"), sayfa = 1 + Math.floor(Math.random() * 3);
+  const d = await tmdb(`discover/${tip}`, `&sort_by=vote_average.desc&vote_count.gte=${tip === "tv" ? 700 : 1200}&page=${sayfa}${no ? `&with_genres=${encodeURIComponent(no)}` : ""}${ek}`);
+  const l = (d?.results || []).map(x => listeKaydi(x, tip)).filter(x => uygun(x) && !taniyor(x)).map(x => ({ x, u: ortakUyum(x) })).sort((a, b) => b.u - a.u).slice(0, adet).map(k => k.x);
   return tamamla(l);
 }
 export { adi, es, escapeHtml, ayniFilm };

@@ -12,20 +12,21 @@ const rozet = (kim) => `<i class="fv-kisi ${kim}">${adi(kim)[0]}</i>`;
 const kediResim = (poz, boy = 86) => `<svg viewBox="-70 -110 140 114" width="${boy * 1.2}" height="${boy}" aria-hidden="true">${kedi(poz, 0, 0, 100)}</svg>`;
 
 // ---------- 3.1 üç dokunuş ----------
-let sec = { vakit: "120", hava: "sen", kim: "ikimiz" }, araniyor = false;
+let sec = { ne: "hepsi", vakit: "120", hava: "sen", kim: "ikimiz" }, araniyor = false;
+const NE = { hepsi: ["🍿", "Fark etmez"], movie: ["🎬", "Film"], tv: ["📺", "Dizi"] };
 const KIM = { ikimiz: ["💞", "İkimiz"], ben: ["🙋", "Yalnız ben"], jarvis: ["🎩", "JARVIS"] };
 const soru = (ad, alan, l) => `<h3>${ad}</h3><div class="ft-secenek">${l.map(([k, ikon, yazi]) => `<button class="${sec[alan] === k ? "sec" : ""}" aria-pressed="${sec[alan] === k}" ${tik("geceSec", alan, k)}><span>${ikon}</span>${yazi}</button>`).join("")}</div>`;
-const sorular = () => `${tamBaslik("Ne izlesek?", "Bu akşam")}<div class="ft-ic">${soru("Ne kadar vaktiniz var?", "vakit", ["90", "120", "0"].map(k => [k, VAKIT[k][0], VAKIT[k][1]]))}${soru("Nasıl bir hava?", "hava", Object.entries(HAVA).map(([k, v]) => [k, v[0], v[1]]))}${soru("Kim seçiyor?", "kim", Object.entries(KIM).map(([k, v]) => [k, ...v]))}<button class="ft-sari" ${tik("geceGetir")} ${araniyor ? "disabled" : ""}>${araniyor ? "Seçiyorum…" : sec.kim === "jarvis" ? "Bir film seç" : "Beş film getir"}</button></div>`;
+const sorular = () => `${tamBaslik("Ne izlesek?", "Bu akşam")}<div class="ft-ic">${soru("Film mi, dizi mi?", "ne", Object.entries(NE).map(([k, v]) => [k, ...v]))}${soru("Ne kadar vaktiniz var?", "vakit", ["90", "120", "0"].map(k => [k, VAKIT[k][0], VAKIT[k][1]]))}${soru("Nasıl bir hava?", "hava", Object.entries(HAVA).map(([k, v]) => [k, v[0], v[1]]))}${soru("Kim seçiyor?", "kim", Object.entries(KIM).map(([k, v]) => [k, ...v]))}<button class="ft-sari" ${tik("geceGetir")} ${araniyor ? "disabled" : ""}>${araniyor ? "Seçiyorum…" : sec.kim === "jarvis" ? "Bir tane seç" : "Beş seçenek getir"}</button></div>`;
 
 // Önce ikinizin listesi, eksik kalırsa zevkinize uyan yeniler.
 async function besFilm() {
-  const uyar = (f) => filmTur(f) !== "tv" && vakteUyar(f, Number(sec.vakit)) && havayaUyar(f, sec.hava), l = [], ekle = (x) => { if (x && !l.some(y => ayniFilm(y, x))) l.push(x); };
+  const tur = sec.ne, uyar = (f) => (tur === "hepsi" || filmTur(f) === tur) && vakteUyar(f, Number(sec.vakit)) && havayaUyar(f, sec.hava), l = [], ekle = (x) => { if (x && !l.some(y => ayniFilm(y, x))) l.push(x); };
   const tek = sec.kim === "ben", puan = (f) => (tek ? uyum(f, benimZevk()) : ortakUyum(f)) + (bizimPlatform(f) ? 12 : 0) + (Math.random() * 14);
   const bekleyen = [...filmler().filter(f => f.status === "izleyecegim"), ...(tek ? [] : esFilmler().filter(f => f.status === "izleyecegim" && !filmBul(f)))].filter(uyar).map(f => [f, puan(f)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   bekleyen.slice(0, 4).forEach(ekle);
   havuzL().filter(uyar).map(f => [f, puan(f)]).sort((a, b) => b[1] - a[1]).slice(0, 5 - l.length).forEach(x => ekle(x[0]));
-  if (l.length < 5) try { (await turdenGetir(HAVA[sec.hava][2], 8, Number(sec.vakit) ? `&with_runtime.lte=${VAKIT[sec.vakit][2]}` : "")).filter(uyar).slice(0, 5 - l.length).forEach(ekle); } catch {}
-  if (l.length < 5 && state.config.geminiKey) try { (await aiSor(`Bu akşam ${tek ? "tek başına" : "iki kişi"} izlenecek film. ${Number(sec.vakit) ? `En çok ${VAKIT[sec.vakit][2]} dakika.` : ""} ${HAVA[sec.hava][3] ? `Hava: ${HAVA[sec.hava][3]}.` : ""} Dizi olmasın.`, { adet: 6 })).yeni.filter(f => filmTur(f) !== "tv").slice(0, 5 - l.length).forEach(ekle); } catch (e) { console.warn("Beş film:", e?.message); }
+  if (l.length < 5) try { (await turdenGetir(HAVA[sec.hava][2], 8, Number(sec.vakit) ? `&with_runtime.lte=${VAKIT[sec.vakit][2]}` : "", tur === "tv" ? "tv" : "movie")).filter(uyar).slice(0, 5 - l.length).forEach(ekle); } catch {}
+  if (l.length < 5 && state.config.geminiKey) try { (await aiSor(`Bu akşam ${tek ? "tek başına" : "iki kişi"} izlenecek ${tur === "tv" ? "dizi" : tur === "movie" ? "film" : "film ya da dizi"}. ${Number(sec.vakit) ? `En çok ${VAKIT[sec.vakit][2]} dakika.` : ""} ${HAVA[sec.hava][3] ? `Hava: ${HAVA[sec.hava][3]}.` : ""} ${tur === "tv" ? "Film olmasın." : tur === "movie" ? "Dizi olmasın." : ""}`, { adet: 6 })).yeni.filter(f => tur === "hepsi" || filmTur(f) === tur).slice(0, 5 - l.length).forEach(ekle); } catch (e) { console.warn("Beş film:", e?.message); }
   bekleyen.slice(4).slice(0, 5 - l.length).forEach(ekle);
   return l.slice(0, 5);
 }
@@ -35,7 +36,7 @@ async function getir() {
   let l = [];
   try { l = await besFilm(); } finally { araniyor = false; }
   if (tamAd() !== "gece") return;
-  if (!l.length) { tamCiz(); showToast("Buna uyan film bulamadım. Süreyi ya da havayı değiştirir misin?", { type: "info" }); return; }
+  if (!l.length) { tamCiz(); showToast("Buna uyan bir şey bulamadım. Süreyi ya da havayı değiştirir misin?", { type: "info" }); return; }
   const id = `sc-${yeniId()}`, kayit = { id, tur: "secim", kuran: ben(), gun: todayISO(), hava: sec.hava, kim: sec.kim, filmler: l.map(ozFilm), kisi: {} };
   if (sec.kim === "jarvis") {
     const f = [...l].sort((a, b) => ortakUyum(b) - ortakUyum(a))[0];
@@ -45,7 +46,7 @@ async function getir() {
   if (sec.kim === "ben") { yerel = kayit; oylama(kayit); return; }
   secimler().forEach(s => Object.assign(s, { deleted: true, updatedAt: Date.now() }));
   ortakYaz(kayit);
-  eseBildir("💞 Bu akşamın filmini seçelim", `${adi(ben())} beş film ayırdı. Seçimin gizli, ikiniz de bitirince perde açılır.`, { git: "film&tab=secim" });
+  eseBildir("💞 Bu akşam ne izlesek?", `${adi(ben())} beş seçenek ayırdı. Seçimin gizli, ikiniz de bitirince perde açılır.`, { git: "film&tab=secim" });
   oylama(kayit);
 }
 
@@ -63,10 +64,10 @@ function oylama(s) {
     if (!o) return `${tamBaslik("Seçim kapandı")}<div class="ft-ic orta"><p>Yeni bir seçim başlatılmış.</p><button class="ft-sari" ${tik("gece")}>Yeniden başla</button></div>`;
     const n = oylar(o).length, f = o.filmler[n], tek = o === yerel;
     if (!f) return bekle(o);
-    const e = tek ? "" : bitirdi(o, es()) ? `${adi(es())} seçti, seni bekliyor` : oylar(o, es()).length ? `${adi(es())} de seçiyor, ${oylar(o, es()).length + 1}. filmde` : `${adi(es())} henüz başlamadı`;
-    return `${tamBaslik(`${n + 1}. film`, tek ? "Yalnız sen seçiyorsun" : "Oylar gizli", `<span class="ft-nokta">${o.filmler.map((_, i) => `<i class="${i < n ? "dolu" : ""}"></i>`).join("")}</span>`)}
+    const e = tek ? "" : bitirdi(o, es()) ? `${adi(es())} seçti, seni bekliyor` : oylar(o, es()).length ? `${adi(es())} de seçiyor, ${oylar(o, es()).length + 1}. seçenekte` : `${adi(es())} henüz başlamadı`;
+    return `${tamBaslik(`${n + 1}. seçenek`, tek ? "Yalnız sen seçiyorsun" : "Oylar gizli", `<span class="ft-nokta">${o.filmler.map((_, i) => `<i class="${i < n ? "dolu" : ""}"></i>`).join("")}</span>`)}
       <div class="ft-ic"><div class="ft-deste">${o.filmler[n + 1] ? `<div class="ft-kart arka" style="background:${afisRenk(o.filmler[n + 1].title)}"></div>` : ""}<div class="ft-kart" id="ftKart" style="background:${afisRenk(f.title)}">${afisIc(f, "w500")}<strong class="ev">İSTERİM</strong><strong class="ha">GEÇ</strong></div></div>
-      <div class="ft-alt"><b>${escapeHtml(f.title)}</b><p>${[f.year, f.runtime ? sureYaz(f.runtime) : "", bizimPlatform(f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(f))}</p></div>
+      <div class="ft-alt"><b>${escapeHtml(f.title)}</b><p>${[f.year, filmTur(f) === "tv" ? "Dizi" : "Film", f.runtime ? sureYaz(f.runtime) : "", bizimPlatform(f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(f))}</p></div>
       <div class="fv-ikili"><button ${tik("oy", 0)}>‹ Bu akşam değil</button><button class="dolu" ${tik("oy", 1)}>İsterim ›</button></div>
       <button class="fv-genis" ${tik("fragmanAc", anahtar(f))}>▶ Fragmanına bak</button>${e ? `<p class="ft-es">${rozet(es())} ${e}</p>` : ""}</div>`;
   });
@@ -79,10 +80,10 @@ function oyVer(v) {
   if (s === yerel) yerel.kisi = { [ben()]: { oy } }; else benimYaz(s, { oy });
   if (oy.length < s.filmler.length) { tamCiz(); return; }
   if (s === yerel) { perdeAc(yerel); return; }
-  eseBildir(bitirdi(s, es()) ? "🎭 Perde açılıyor" : `💞 ${adi(ben())} seçimini yaptı`, bitirdi(s, es()) ? "İkiniz de seçtiniz, sonuca bak." : "Sıra sende. Beş film, beş kaydırma.", { git: "film&tab=secim" });
+  eseBildir(bitirdi(s, es()) ? "🎭 Perde açılıyor" : `💞 ${adi(ben())} seçimini yaptı`, bitirdi(s, es()) ? "İkiniz de seçtiniz, sonuca bak." : "Sıra sende. Beş seçenek, beş kaydırma.", { git: "film&tab=secim" });
   if (bitirdi(s, es())) perdeAc(s); else tamCiz();
 }
-const bekle = (s) => (bitirdi(s, es()) ? `${tamBaslik("Hazır")}<div class="ft-ic orta"><button class="ft-sari" ${tik("perde", s.id)}>Perdeyi aç</button></div>` : `${tamBaslik("Perde kapalı", "Senin seçimin tamam")}<div class="ft-ic orta"><div class="ft-kedi">${kediResim("luna-otur", 110)}${kediResim("ra-otur", 110)}</div><h2>${adi(es())} seçince perde açılacak</h2><p>${oylar(s, es()).length ? `${oylar(s, es()).length} filme baktı.` : "Haber gitti, henüz başlamadı."} Bu ekranı kapatabilirsin.</p><button class="fv-genis" ${tik("perdeTek", s.id)}>Beklemeden benim seçimimle aç</button></div>`);
+const bekle = (s) => (bitirdi(s, es()) ? `${tamBaslik("Hazır")}<div class="ft-ic orta"><button class="ft-sari" ${tik("perde", s.id)}>Perdeyi aç</button></div>` : `${tamBaslik("Perde kapalı", "Senin seçimin tamam")}<div class="ft-ic orta"><div class="ft-kedi">${kediResim("luna-otur", 110)}${kediResim("ra-otur", 110)}</div><h2>${adi(es())} seçince perde açılacak</h2><p>${oylar(s, es()).length ? `${oylar(s, es()).length} seçeneğe baktı.` : "Haber gitti, henüz başlamadı."} Bu ekranı kapatabilirsin.</p><button class="fv-genis" ${tik("perdeTek", s.id)}>Beklemeden benim seçimimle aç</button></div>`);
 
 // ---------- 3.3 perde ----------
 export function kazanan(s, tekBasina = false) {
@@ -95,20 +96,20 @@ export function kazanan(s, tekBasina = false) {
 }
 let perdeSaat = 0;
 function perdeAc(s, tekBasina = false) {
-  const k = kazanan(s, tekBasina), BAS = { ikiniz: "İkiniz de istediniz!", uzlasma: "Uzlaşma filmi", tek: "Senin seçimin", jarvis: "JARVIS bunu seçti", yok: "Bu sefer olmadı" }, tekMi = s.tek || s.kim === "ben";
+  const k = kazanan(s, tekBasina), BAS = { ikiniz: "İkiniz de istediniz!", uzlasma: "Uzlaşma", tek: "Senin seçimin", jarvis: "JARVIS bunu seçti", yok: "Bu sefer olmadı" }, tekMi = s.tek || s.kim === "ben";
   if (!tekMi && !tekBasina && !filmAyar().gordum.includes(s.id)) { filmAyar().gordum = [s.id, ...filmAyar().gordum].slice(0, 200); kaydet(); }
   clearTimeout(perdeSaat);
   tamAc("perde", () => `<div class="ft-perde" aria-hidden="true"><i></i><i></i></div>${k.tur === "ikiniz" ? `<div class="ft-konfeti" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="left:${(i * 73) % 100}%;animation-delay:${(i % 11) * 0.12 + 1.2}s;background:${["#f5b84b", "#ff5fa2", "#5ad1ff", "#7cf08a", "#fff"][i % 5]}"></i>`).join("")}</div>` : ""}
     <button class="ft-x" aria-label="Kapat" ${tik("tamKapat")}>✕</button><div class="ft-ic orta sahne"><h1>${BAS[k.tur]}</h1>${k.f ? `<button class="ft-kazanan" style="background:${afisRenk(k.f.title)}" ${tik("detay", anahtar(k.f))}>${afisIc(k.f, "w500")}</button><h2>${escapeHtml(k.f.title)}</h2>
-    <p>${[k.f.runtime ? `${sureYaz(k.f.runtime)}, ${saatYaz(Date.now() + k.f.runtime * 60000)} gibi biter` : "", bizimPlatform(k.f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(k.f))}</p>
+    <p>${[filmTur(k.f) === "tv" ? "Dizi" : "Film", k.f.runtime ? `${sureYaz(k.f.runtime)}, ${saatYaz(Date.now() + k.f.runtime * 60000)} gibi biter` : "", bizimPlatform(k.f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(k.f))}</p>
     ${k.tur === "uzlasma" ? "<p>Ortak bir isteğiniz çıkmadı. Birinizin istediği, ikinizin zevkine en yakın olanı bu.</p>" : k.tur === "jarvis" ? `<p>${escapeHtml(nedenSize(k.f) || "Listenizde, sürenize uyuyor.")}</p>` : ""}
-    <div class="fv-ikili"><button class="dolu" ${tik("basla", anahtar(k.f), s.kim !== "ben")}>Başlıyoruz</button><button ${tik("hafta", anahtar(k.f))}>Cumartesiye yaz</button></div>` : `<p>Beş filmin hiçbirini istemediniz.</p>`}
+    <div class="fv-ikili"><button class="dolu" ${tik("basla", anahtar(k.f), s.kim !== "ben")}>Başlıyoruz</button><button ${tik("hafta", anahtar(k.f))}>Cumartesiye yaz</button></div>` : `<p>Beş seçeneğin hiçbirini istemediniz.</p>`}
     ${tekMi || tekBasina ? "" : `<div class="ft-oylar"><small>Oylar açıldı</small><div>${s.filmler.map((f, i) => `<button ${tik("detay", anahtar(f))}><span style="background:${afisRenk(f.title)}">${afisIc(f, "w154")}</span><em>${oylar(s, ben())[i] ? rozet(ben()) : ""}${oylar(s, es())[i] ? rozet(es()) : ""}</em></button>`).join("")}</div></div>`}
-    <button class="fv-genis" ${tik("gece")}>Beş yeni film getir</button></div>`);
+    <button class="fv-genis" ${tik("gece")}>Beş yeni seçenek getir</button></div>`);
 }
 
 // ---------- 4.1 puanlar birlikte açılır ----------
-const puanliMi = (s, kim) => Number(s.kisi?.[kim]?.puan) > 0, puanBeklenen = (s) => s.bitti && !s.bolum && !s.yarimDk && s.kim?.includes(ben()) && Date.now() - s.bitti < 4 * 86400000;
+const puanliMi = (s, kim) => Number(s.kisi?.[kim]?.puan) > 0, puanBeklenen = (s) => s.bitti && (!s.bolum || s.son) && !s.yarimDk && s.kim?.includes(ben()) && Date.now() - s.bitti < 4 * 86400000;
 const puanBekleyen = () => seanslar().filter(s => puanBeklenen(s) && !puanliMi(s, ben()) && !s.kisi?.[ben()]?.gec);
 const acilacak = () => seanslar().filter(s => puanBeklenen(s) && s.kim.length > 1 && puanliMi(s, ben()) && puanliMi(s, es()) && !filmAyar().gordum.includes(s.id));
 let taslak = { id: "", puan: 0 };
@@ -148,7 +149,7 @@ function geceKart() {
   const s = acikSecim(), l = [], satir = (ikon, ad, alt, is) => `<button class="fv-satirdugme haber" onclick="${is}"><span>${ikon}</span><div><b>${ad}</b><small>${alt}</small></div><em>›</em></button>`;
   if (s && !filmAyar().gordum.includes(s.id)) {
     const a = bitirdi(s, ben()), b = bitirdi(s, es());
-    l.push(a && b ? satir("🎭", "Perde hazır", "İkiniz de seçtiniz, sonucu açın.", cagir("perde", s.id)) : a ? satir("🤫", "Seçimin zarfta", `${adi(es())} seçince perde açılacak.`, cagir("secimAc")) : satir("💞", b ? `${adi(es())} seçti, sıra sende` : "Gizli seçim başladı", "Beş film, beş kaydırma.", cagir("secimAc")));
+    l.push(a && b ? satir("🎭", "Perde hazır", "İkiniz de seçtiniz, sonucu açın.", cagir("perde", s.id)) : a ? satir("🤫", "Seçimin zarfta", `${adi(es())} seçince perde açılacak.`, cagir("secimAc")) : satir("💞", b ? `${adi(es())} seçti, sıra sende` : "Gizli seçim başladı", "Beş seçenek, beş kaydırma.", cagir("secimAc")));
   }
   acilacak().slice(0, 2).forEach(x => l.push(satir("✉️", "Puanlar açılıyor", escapeHtml(x.film.title), cagir("puanAc", x.id))));
   puanBekleyen().slice(0, 2).forEach(x => l.push(satir("⭐", `${escapeHtml(x.film.title)} nasıldı?`, x.kim.length > 1 && puanliMi(x, es()) ? `${adi(es())} puanını verdi, seninkini bekliyor.` : "Puanını ver.", cagir("puanAc", x.id))));
