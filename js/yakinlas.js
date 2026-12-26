@@ -1,15 +1,15 @@
 // Buzdolabından dünyaya: ev iki parmakla (ya da 🌍 düğmesiyle) açılır, tek hareketle dolabın notlarına, odaya, eve, Arslan Şehri'ne ve dünya haritasına gidilir.
 // Tek bir kamera vardır: p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. Ev şehrin, şehir haritanın içinde kendi yerinde ve kendi ölçeğinde durur.
 // Katmanlar büyütülmez, yalnız viewBox değişir: iPhone büyütülmüş katmanı tek parça saklamaya çalışıp belleği doldurabilir.
-import { state, todayISO, escapeHtml, tirnakKod, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
-import { ODA, ODA_AD } from "./ev-cizim.js?v=9.3.1";
-import { sahne, sehirOku } from "./sehir.js?v=9.3.1";
-import { bayrak } from "./dunya.js?v=9.3.1";
-import { dunyamGezileri, dunyamGoster } from "./dunyam.js?v=9.3.1";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.3.1";
-import { benimMi } from "./anaekran.js?v=9.3.1";
-import { postaBana } from "./jarvis-beyin.js?v=9.3.1";
-import { konuMu } from "./suzgec.js?v=9.3.1";
+import { state, todayISO, escapeHtml, tirnakKod, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.3";
+import { ODA, ODA_AD } from "./ev-cizim.js?v=9.3.3";
+import { sahne, sehirOku } from "./sehir.js?v=9.3.3";
+import { bayrak } from "./dunya.js?v=9.3.3";
+import { dunyamGezileri, dunyamGoster } from "./dunyam.js?v=9.3.3";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.3.3";
+import { benimMi } from "./anaekran.js?v=9.3.3";
+import { postaBana } from "./jarvis-beyin.js?v=9.3.3";
+import { konuMu } from "./suzgec.js?v=9.3.3";
 
 const el = (id) => document.getElementById(id), sinir = (x, a, b) => Math.max(a, Math.min(b, x)), yumusak = (x) => { const t = sinir(x, 0, 1); return t * t * (3 - 2 * t); };
 const DURAK = [["🧲", "Dolap"], ["🚪", "Oda"], ["🏠", "Ev"], ["🏙️", "Şehir"], ["🌍", "Dünya"]], EN = 4.8;
@@ -73,7 +73,7 @@ export function yakinKapat() {
 
 // ---- katmanlar ----
 async function dunyaCiz() {
-  const { HARITA } = await import("./dunya-harita.js?v=9.3.1");
+  const { HARITA } = await import("./dunya-harita.js?v=9.3.3");
   if (!y) return;
   const renk = (k) => (k === "TR" ? "#f59e0b" : y.gezi[k]?.durum === "gittim" ? "#38bdf8" : y.gezi[k]?.durum === "hayal" ? "#e879a6" : "#2b3f70");
   el("ykDunya").innerHTML = `<rect x="-3000" y="-3000" width="7000" height="7000" fill="#0c1836"/>${Object.entries(HARITA).map(([k, [, , d]]) => `<path d="${d}" fill="${renk(k)}" ${k[0] === "_" ? "" : `data-k="${k}"`}/>`).join("")}<g id="ykIgne">${Object.entries(y.gezi).filter(([k, g]) => g.gezi.length && HARITA[k] && k !== "TR").map(([k]) => `<g class="yk-igne" data-k="${k}" data-x="${HARITA[k][0]}" data-y="${HARITA[k][1]}"><circle r="19" fill="transparent"/><circle r="12" fill="#fff"/><text y="5" text-anchor="middle" font-size="14">${bayrak(k)}</text></g>`).join("")}<g class="yk-igne" data-ev="1" data-x="${SEHIR.x}" data-y="${SEHIR.y}"><circle r="22" fill="transparent"/><circle r="14" fill="#fde047"/><text y="5.5" text-anchor="middle" font-size="16">🏠</text></g></g>`;

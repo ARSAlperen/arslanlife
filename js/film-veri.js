@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.3.1";
-import { haberKonuMu } from "./suzgec.js?v=9.3.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.1";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.3.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.3.1";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.3.1";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.3.3";
+import { haberKonuMu } from "./suzgec.js?v=9.3.3";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.3";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.3.3";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.3";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.3.3";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -80,7 +80,7 @@ export function disPuanLink(f) {
   const ad = `${f.originalTitle || f.title}${f.year ? ` ${f.year}` : ""}`, i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst, yok = `<em>–</em>`, tv = filmTur(f) === "tv", ek = (k, v, u) => (sayiMi(v) ? `<a href="${u}" target="_blank" rel="noopener">${puanSimge(k)}${v}</a>` : "");
   const imdb = f.imdbId ? `https://www.imdb.com/title/${encodeURIComponent(f.imdbId)}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(ad)}`;
   const rt = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(f.originalTitle || f.title)}`;
-  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener">${puanSimge("imdb")}${sayiMi(i) ? escapeHtml(puanYaz(i)) : yok}</a><a href="${rt}" target="_blank" rel="noopener">${puanSimge(rtSimge(r))}${sayiMi(r) ? `%${escapeHtml(puanYaz(r))}` : yok}</a>${ek(parseInt(f.rtSeyirci, 10) < 60 ? "az" : "seyirci", f.rtSeyirci ? `%${Number(f.rtSeyirci)}` : "", rt)}${ek("lb", f.letterboxd ? puanYaz(Number(f.letterboxd)) : "", `https://letterboxd.com/tmdb/${Number(f.id) || 0}`)}${ek("mc", Number(f.metascore) || "", `https://www.metacritic.com/search/${encodeURIComponent(f.originalTitle || f.title)}/?category=${tv ? 1 : 2}`)}</div>${f.awardBadge ? `<div class="fv-odul">${String(f.awardBadge).split("|").map(x => `<span>🏆 ${escapeHtml(x.replace("🏆", "").trim())}</span>`).join("")}</div>` : ""}`;
+  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener">${puanSimge("imdb")}${sayiMi(i) ? escapeHtml(puanYaz(i)) : yok}</a><a href="${rt}" target="_blank" rel="noopener">${puanSimge(rtSimge(r))}${sayiMi(r) ? `%${escapeHtml(puanYaz(r))}` : yok}</a>${ek(parseInt(f.rtSeyirci, 10) < 60 ? "az" : "seyirci", f.rtSeyirci ? `%${Number(f.rtSeyirci)}` : "", rt)}${ek("lb", f.letterboxd ? puanYaz(Number(f.letterboxd)) : "", `https://letterboxd.com/tmdb/${Number(f.id) || 0}`)}${ek("mc", Number(f.metascore) || "", `https://www.metacritic.com/search/${encodeURIComponent(f.originalTitle || f.title)}/?category=${tv ? 1 : 2}`)}</div>${f.awardBadge ? `<div class="fv-odul">🏆 ${String(f.awardBadge).split("|").map(x => escapeHtml(x.replace("🏆", "").trim())).join(" · ")}</div>` : ""}`;
 }
 const AFIS_RENK = [["#b45309", "#1c1917"], ["#4338ca", "#be185d"], ["#0f766e", "#164e63"], ["#991b1b", "#111827"], ["#0369a1", "#0f172a"], ["#6d28d9", "#1e1b4b"]];
 export const afisRenk = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `linear-gradient(160deg,${AFIS_RENK[h % 6].join(",")})`; };

@@ -1,19 +1,19 @@
 // Dergi'nin ek bölümleri: evden haberler, muhabirlik, eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi, yılın kitabı, haberi işe çevirme.
 // Ortak kayıtlar shared.akisOrtak içindedir (tur: muhabir | kapak | uydurma); fotoğraflar rooms/{oda}/radar/foto_* belgelerinde durur.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.3.1";
-import { radarOku, radarYaz } from "./firebase.js?v=9.3.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { olaylariGetir } from "./olaylar.js?v=9.3.1";
-import { resimAc, kucult } from "./ev-esya.js?v=9.3.1";
-import { fiyatIzle } from "./ev.js?v=9.3.1";
-import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.3.1";
-import { HARITA } from "./dunya-harita.js?v=9.3.1";
-import { eskiOlaylar } from "./akis-bilgi.js?v=9.3.1";
-import { haberKonuMu } from "./suzgec.js?v=9.3.1";
-import { sevdikleri } from "./akis-ilgi.js?v=9.3.1";
-import { yarimSatir } from "./akis-yarim.js?v=9.3.1";
-import * as S from "./akis-sayi.js?v=9.3.1";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.3.3";
+import { radarOku, radarYaz } from "./firebase.js?v=9.3.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
+import { showToast } from "./ui.js?v=9.3.3";
+import { olaylariGetir } from "./olaylar.js?v=9.3.3";
+import { resimAc, kucult } from "./ev-esya.js?v=9.3.3";
+import { fiyatIzle } from "./ev.js?v=9.3.3";
+import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.3.3";
+import { HARITA } from "./dunya-harita.js?v=9.3.3";
+import { eskiOlaylar } from "./akis-bilgi.js?v=9.3.3";
+import { haberKonuMu } from "./suzgec.js?v=9.3.3";
+import { sevdikleri } from "./akis-ilgi.js?v=9.3.3";
+import { yarimSatir } from "./akis-yarim.js?v=9.3.3";
+import * as S from "./akis-sayi.js?v=9.3.3";
 
 let api = {};
 export const ekHook = (o) => { api = o; };

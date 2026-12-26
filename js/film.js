@@ -1,17 +1,17 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.3.1";
-import { callGemini } from "./gemini.js?v=9.3.1";
-import { metinSuz } from "./suzgec.js?v=9.3.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.3.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.3.1";
+import { copeAt } from "./cop.js?v=9.3.3";
+import { callGemini } from "./gemini.js?v=9.3.3";
+import { metinSuz } from "./suzgec.js?v=9.3.3";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.3";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.3";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur
-} from "./film-veri.js?v=9.3.1";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.3.1";
-import { tamKapat, tamAd, tamCiz } from "./film-tam.js?v=9.3.1";
+} from "./film-veri.js?v=9.3.3";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.3.3";
+import { tamKapat, tamAd, tamCiz } from "./film-tam.js?v=9.3.3";
 
 export { getCoupleFilmMatches };
 
@@ -208,6 +208,7 @@ export function filmAcId(id) { const f = filmler().find(x => String(x.id) === St
 const govde = () => document.getElementById("filmDetayBody");
 export function filmDetay(k) {
   sayfa = k; menuAcik = false; notAcik = "";
+  if (document.activeElement?.id === "filmAra") document.activeElement.blur();
   sayfaCiz();
   const m = document.getElementById("filmDetayModal");
   m?.classList.remove("hidden");
@@ -245,9 +246,9 @@ function sayfaHtml(f) {
     <h2>${escapeHtml(f.title)}</h2>${f.originalTitle && f.originalTitle !== f.title ? `<p class="ozgun">${escapeHtml(f.originalTitle)}</p>` : ""}
     <p class="kunye">${[f.year, tv ? (f.progress?.totalSeasons ? `${f.progress.totalSeasons} sezon` : "Dizi") : "", f.runtime ? `${f.runtime} dakika${tv ? "lık bölümler" : ""}` : "", turler(f).slice(0, 2).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</p>
     ${disPuanLink(f)}
+    <p class="fp-nerede">${platformSimgeler(f, "buyuk") || (yerler.length ? `${yerler.slice(0, 3).map(([ad, p]) => `${escapeHtml(ad)}${p.type === "kiralik" ? " (kiralık)" : ""}`).join(", ")}` : f.metaUpdatedAt ? bekle && !bekle.b ? "" : "Türkiye’de yayın bilgisi bulunamadı" : "")}</p>
     <div class="fp-durum">${durumSatiri(f, e, benim)}</div>
     ${buyuk}
-    <p class="fp-nerede">${platformSimgeler(f, "buyuk") || (yerler.length ? `${yerler.slice(0, 3).map(([ad, p]) => `${escapeHtml(ad)}${p.type === "kiralik" ? " (kiralık)" : ""}`).join(", ")}` : f.metaUpdatedAt ? bekle && !bekle.b ? "" : "Türkiye’de yayın bilgisi bulunamadı" : "")}</p>
     <div class="fv-uclu"><button ${tik("fragmanAc", k)}>▶ Fragman</button>${bekle && !izledim ? `<button ${tik("takvimAc", k)}>📅 Takvime</button>` : `<button ${tik(tv ? (b ? "bolumArti" : "izledik") : "izledik", k)}>${tv && b ? "✓ Bölüm bitti" : izledim ? "✓ Yine izledik" : "✓ İzledik"}</button>`}<button ${tik("sor", k)}>${escapeHtml(adi(es()))}’e sor</button></div>
     ${izledim ? kart(`<b>Puanın</b>${yildizSec(Number(benim.myRate) || 0, n => cagir("puanla", k, n))}<small>${benim.myRate ? "Aynı yıldıza bir daha dokunursan yarım iner." : "Yıldıza dokun."}${izlemeler(benim).length > 1 ? ` ${izlemeler(benim).length} kez izledin.` : benim.izlendi ? ` ${gunYaz(benim.izlendi, { day: "numeric", month: "long", year: "numeric" })} günü izledin.` : ""}</small>`) : ""}
     ${neden ? kart(`<small>Neden size göre</small><p>${escapeHtml(neden)}</p>`) : ""}
