@@ -193,6 +193,7 @@ import { geceIsle } from "./film-gece.js?v=9.0.0";
 import "./film-deste.js?v=9.0.0";
 import "./film-defter.js?v=9.0.0";
 import "./film-kesif.js?v=9.0.0";
+import "./film-gecmis.js?v=9.0.0";
 import { filmAcilis } from "./film-akil.js?v=9.0.0";
 
 

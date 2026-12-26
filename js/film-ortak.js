@@ -21,8 +21,8 @@ export function izlemeler(f) {
   return f?.izlendi ? [{ t: f.izlendi }] : [];
 }
 
-export const PLATFORMLAR = ["Netflix", "Disney+", "Amazon Prime Video", "HBO Max", "MUBI", "Apple TV", "GAIN", "Exxen", "TOD", "tabii"];
-const PLATFORM_DESEN = [[/netflix/, 0], [/disney/, 1], [/prime/, 2], [/\bmax\b|blutv/, 3], [/mubi/, 4], [/apple tv/, 5], [/\bgain\b/, 6], [/exxen/, 7], [/\btod\b|bein/, 8], [/\btabii\b/, 9]];
+export const PLATFORMLAR = ["Netflix", "Disney+", "Amazon Prime Video", "HBO Max", "MUBI", "Apple TV", "GAIN", "Exxen", "TOD", "tabii", "TV+"];
+const PLATFORM_DESEN = [[/netflix/, 0], [/disney/, 1], [/prime/, 2], [/\bmax\b|blutv/, 3], [/mubi/, 4], [/apple tv/, 5], [/\bgain\b/, 6], [/exxen/, 7], [/\btod\b|bein/, 8], [/\btabii\b/, 9], [/^tv ?\+|^tv ?plus|turkcell/, 10]];
 // Sağlayıcının adından bizim listedeki ad. "MUBI Amazon Channel" gibi ek paketler ayrı satılır, sayılmaz.
 export function platformAdi(ad) {
   const s = String(ad || "").toLocaleLowerCase("en-US");
