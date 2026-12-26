@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=9.0.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.0.0";
+import { state } from "./state.js?v=9.1.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.1.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -13,7 +13,7 @@ const SOZLUK = [
   ["Altın ve döviz", "ekonomi", "altın(?! madalya| küre)|dolar|euro(?!news|pe|league)|döviz|kur "], ["Borsa ve yatırım", "ekonomi", "borsa|bist|hisse|yatırımcı|tahvil|nasdaq|s&p"], ["Kripto para", "ekonomi", "bitcoin|kripto|ethereum|stablecoin|blokzincir"],
   ["Faiz ve merkez bankası", "ekonomi", "faiz|merkez bankası|tcmb|fed |ecb"], ["Konut ve kira", "ekonomi", "konut|kira|emlak|tapu|toki"], ["Vergi", "ekonomi", "vergi|kdv|ötv|mtv"], ["Enerji", "ekonomi", "petrol|doğal gaz|doğalgaz|elektrik üret|nükleer sant|akkuyu|güneş enerji|rüzgar enerji"],
   ["Girişimler", "teknoloji", "girişim|startup|yatırım turu|fintech|unicorn"], ["Yapay zeka", "teknoloji", "yapay zek|openai|chatgpt|gemini|anthropic|claude|deepmind|dil model|nvidia"], ["Telefon ve cihaz", "teknoloji", "iphone|samsung|android|akıllı telefon|akıllı saat|xiaomi|apple"],
-  ["Sosyal medya", "teknoloji", "instagram|tiktok|youtube|whatsapp|sosyal medya|meta "], ["Siber güvenlik", "teknoloji", "siber|hacker|veri sızıntı|fidye yazılım"], ["Oyunlar", "teknoloji", "playstation|ps5|ps6|xbox|nintendo|video oyun|steam|gta"],
+  ["Sosyal medya", "teknoloji", "instagram|tiktok|youtube|whatsapp|sosyal medya|meta "], ["Siber güvenlik", "teknoloji", "siber|hacker|veri sızıntı|fidye yazılım"], ["Oyunlar", "teknoloji", "playstation|ps5|ps6|xbox|nintendo|video oyun|bilgisayar oyun|oyun dünya|oyun stüdyo|oyuncular[ıi]n|steam|epic games|ubisoft|rockstar|rol yapma oyun|dlc|gta"],
   ["Robotlar", "teknoloji", "robot|insansı"], ["Elektrikli araç", "teknoloji", "elektrikli araç|elektrikli otomobil|tesla|togg|byd|şarj istasyon"], ["Otomobil", "teknoloji", "otomobil|araba|otomotiv|trafik|sürücü"],
   ["Havacılık ve savunma", "teknoloji", "tusaş|kaan|f-35|f-16|savaş uçağı|baykar|bayraktar|savunma sanayi|aselsan|roketsan|havacılık|uçak|helikopter|iha |siha"], ["Uzay", "bilim", "uzay|nasa|spacex|roket|gezegen|galaksi|gökada|yıldız|astronot|teleskop|ay'a|mars|asteroit|karadelik|kara delik"],
   ["Fizik", "bilim", "fizik|kuantum|parçacık|cern|foton|atom"], ["Beyin ve psikoloji", "bilim", "beyin|psikoloj|nöro|bilinç|hafıza|depresyon|uyku"], ["Sağlık", "bilim", "sağlık|hastalık|kanser|kalp|aşı|virüs|ilaç|doktor|tedavi|bağışıklık|obezite"],
@@ -22,7 +22,7 @@ const SOZLUK = [
   ["Eğitim", "turkiye", "meb |okul|öğrenci|üniversite|yks|lgs|öğretmen"], ["Ankara", "turkiye", "ankara|mansur yavaş|ego "], ["İstanbul", "turkiye", "istanbul|marmaray|iett"], ["Ulaşım", "turkiye", "metro|hızlı tren|havalimanı|köprü|otoyol"],
   ["Orta Doğu", "dunya", "israil|gazze|filistin|iran|suriye|lübnan|irak|yemen|husi|hizbullah|hamas|netanyahu"], ["Rusya ve Ukrayna", "dunya", "ukrayna|rusya|putin|zelenski|kremlin|kiev|moskova"], ["ABD", "dunya", "abd|trump|beyaz saray|washington|kongre|new york|pentagon"],
   ["Avrupa", "dunya", "avrupa birliği|ab |almanya|fransa|macron|ingiltere|italya|ispanya|yunanistan|brüksel|nato"], ["Çin ve Asya", "dunya", "çin|pekin|tayvan|japonya|kore|hindistan|pakistan|endonezya"], ["Göç", "dunya", "göçmen|mülteci|sığınmacı|göç "],
-  ["Sinema ve dizi", "ilginc", "film|sinema|dizi|netflix|oscar|yönetmen|oyuncu|marvel"], ["Müzik", "ilginc", "müzik|şarkı|albüm|konser|spotify|grammy|besteci"], ["Kitap ve edebiyat", "ilginc", "kitap|roman|yazar|edebiyat|şair|nobel edebiyat"], ["Yemek", "ilginc", "yemek|mutfak|tarif|restoran|lezzet|kahve|çikolata|gastronomi"],
+  ["Sinema ve dizi", "ilginc", "film|sinema|(?<!bir )dizi(?!l)|netflix|disney|hbo|prime video|oscar|yönetmen|oyuncu kadro|oyuncusu|marvel|fragman|gişe"], ["Müzik", "ilginc", "müzik|şarkı|albüm|konser|spotify|grammy|besteci"], ["Kitap ve edebiyat", "ilginc", "kitap|roman|yazar|edebiyat|şair|nobel edebiyat"], ["Yemek", "ilginc", "yemek|mutfak|tarif|restoran|lezzet|kahve|çikolata|gastronomi"],
   ["Seyahat", "ilginc", "seyahat|turizm|turist|vize|tatil|otel|gezi"], ["Sanat ve müze", "ilginc", "sanat|müze|resim sergi|heykel|ressam|tablo"], ["Mimari", "ilginc", "mimar|gökdelen|katedral|saray"], ["Arkeoloji", "tarih", "arkeoloj|antik|kazı |höyük|mezar|göbeklitepe|hitit|roma imparator"],
   ["Osmanlı tarihi", "tarih", "osmanlı|padişah|sultan |fatih sultan|sadrazam"], ["Cumhuriyet tarihi", "tarih", "atatürk|cumhuriyetin ilan|kurtuluş savaşı|çanakkale|lozan"], ["Dünya savaşları", "tarih", "dünya savaşı|nazi|hitler|normandiya|hiroşima"], ["Tarih", "tarih", "yılında bugün|yüzyıl|imparatorlu|tarihte|ortaçağ|orta çağ"]
 ].map(([ad, tur, r]) => ({ ad, tur, r: new RegExp(`(?<![\\p{L}\\d])(?:${r})`, "u") }));
@@ -48,8 +48,10 @@ export function konulari(c) {
 }
 
 // ---- uygulamanın bildikleri: yalnız konu adı üretir, ayrıntı taşımaz ----
+export const SOYLEDI = "hobin olduğunu söyledin";
 export function uygulamaKonulari() {
   const s = state.shared || {}, canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted), out = new Map(), ekle = (k, neden, p = 1.2) => { if (k && !out.has(k)) out.set(k, { neden, p }); };
+  if ((state.config?.profile || "alperen") === "alperen") { ekle("Sinema ve dizi", SOYLEDI, 1.6); ekle("Oyunlar", SOYLEDI, 1.6); }
   if ((state.spor?.history || []).length > 3) ekle("Fitness", "antrenmanlarından");
   const f = canli(state.films), tur = {};
   f.forEach(x => (x.genres || []).forEach(g => { tur[g] = (tur[g] || 0) + 1; }));
@@ -104,6 +106,8 @@ export function konuAyarla(ad, yon) {
   if (yon === "sil") delete alan[ad];
   else if (yon === "oruc") alan[ad] = { p: 0, n: 0, ts: Date.now(), ...k, oruc: Date.now() + ORUC_GUN * GUN };
   else if (yon === "orucboz") { if (k) delete k.oruc; }
+  else if (yon === "hobi") alan[ad] = { n: k?.n || 0, p: Math.max(3, guncel(k)), ts: Date.now(), elle: 1 };
+  else if (yon === "hobidegil") alan[ad] = { n: k?.n || 0, p: -1.5, ts: Date.now(), elle: 1 };
   else if (yon === "kapat") alan[ad] = { ...k, p: 0, n: k?.n || 0, ts: Date.now(), kapali: 1 };
   else alan[ad] = { n: k?.n || 0, p: Math.max(-6, Math.min(12, (k?.kapali ? 0 : guncel(k)) + yon)), ts: Date.now(), elle: 1 };
 }
@@ -113,6 +117,9 @@ export function pano() {
   return [...new Set([...Object.keys(alan), ...uyg.keys()])].map(ad => ({ ad, p: konuPuani(ad, uyg), n: alan[ad]?.n || 0, kapali: Boolean(alan[ad]?.kapali), oruc: orucGun(ad), neden: uyg.get(ad)?.neden || "", seviye: seviye(ad) })).sort((x, y) => Number(x.kapali || x.oruc > 0) - Number(y.kapali || y.oruc > 0) || y.p - x.p);
 }
 export const sevdikleri = (n = 8) => pano().filter(k => !k.kapali && !k.oruc && k.p > 0.7).slice(0, n);
+
+// Hobi sayılan konular: puanı artıda olanlar günün kartlarında kendi payını alır.
+export const HOBILER = ["Sinema ve dizi", "Oyunlar", "Müzik", "Kitap ve edebiyat", "Formula 1", "Futbol", "Basketbol", "Voleybol", "Tenis", "Fitness", "Yemek", "Seyahat", "Otomobil", "Sanat ve müze", "Mimari", "Uzay", "Hayvanlar", "Yapay zeka", "Havacılık ve savunma", "Telefon ve cihaz"];
 
 // ---- haberin niteliği ----
 const YURT = /(?<!\p{L})(?:türkiye|türk |ankara|istanbul|izmir|konya|tbmm|bakan(?:ı|lığı)|cumhurbaşkan|chp|ak parti|mhp|tcmb|tüik|imamoğlu|erdoğan|gaziantep|antalya|bursa|adana|diyarbakır|trabzon|hatay)/u;
@@ -144,21 +151,32 @@ export function ilkBes(kartlar) {
   return l;
 }
 
-// ---- sıralama: önce ilk beş, sonra her on kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz ----
-const KALIP = ["T", "D", "I", "T", "D", "B", "I", "T", "D", "S"];
-const KALIP_GECE = ["B", "I", "S", "T", "B", "D", "I", "B", "S", "T"]; // 22.00'den sonra bilgi ve hafif haber öne geçer
+// Bilinmesi ne kadar gerekli (0-10): kişiye göre puan, yoksa derleyicinin puanı, o da yoksa kaç kaynağın yazdığı.
+export function onemi(c, z) {
+  if (!c.isNews) return 0;
+  const n = Number(c.sourceCount) || 1, p = z ? (Number.isFinite(c.onem) ? (z.b + c.onem) / 2 : z.b) : c.onem;
+  return Number.isFinite(p) ? Math.min(10, p + Math.min(2, (n - 1) * 0.6)) : Math.min(10, 2.5 + n * 1.5);
+}
+
+// ---- sıralama: önce ilk beş, sonra her on kartta 3 önemli (O), 3 hobi (H), 2 ilgi (I), 1 bilgi (B), 1 sürpriz (S) ----
+const KALIP = ["O", "H", "I", "O", "B", "H", "I", "O", "S", "H"];
+const KALIP_GECE = ["B", "H", "S", "I", "H", "B", "O", "I", "H", "S"]; // 22.00'den sonra bilgi ve hafif haber öne geçer
 export const yuvalar = new Map(); // kart kimliği -> { y, konu, sira }
-export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once = [], gece = false } = {}) {
+export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once = [], gece = false, zevk = {} } = {}) {
   const a = akisAlan(), gordu = new Set(seen), uyg = uygulamaKonulari(), bes = ilkBes([...once, ...kartlar]), out = [], alindi = new Set();
   const gorulmemis = kartlar.filter(c => !gordu.has(c.id)), havuz = gorulmemis; // görülen kart geri gelmez; hepsi bitince akış da biter
   const say = {}; a.okunan.forEach(x => { say[x.k] = (say[x.k] || 0) + 1; });
   const ilgi = (c) => {
     const k = konulari(c), p = k.map(x => konuPuani(x, uyg));
     if (p.some(x => x <= -20)) return -50;
-    return (p[0] || 0) + (p[1] || 0) * 0.4 + Math.log(Math.max(0.3, Number(a.weights?.[c.category]) || 1)) * 0.8;
+    const s = (p[0] || 0) + (p[1] || 0) * 0.4 + Math.log(Math.max(0.3, Number(a.weights?.[c.category]) || 1)) * 0.8, z = zevk[c.id];
+    return z ? s * 0.5 + (z.s - 5) * 0.8 : s; // kart puanlandıysa konu yarı ağırlıkta kalır: sevilen konunun sıkıcı haberi öne geçmesin
   };
-  const temel = new Map(havuz.map(c => [c.id, { i: ilgi(c), t: c.publishedAt ? Math.max(0, 1.5 - (Date.now() - c.publishedAt) / (36 * 3600000)) : 0.4 }]));
-  const deger = (c) => { const x = temel.get(c.id); return x.i * 0.5 + x.t + Math.min(3, Number(c.sourceCount) || 1) * 0.35 + (c.image ? 0.2 : -0.6); };
+  const temel = new Map(havuz.map(c => [c.id, { i: ilgi(c), o: onemi(c, zevk[c.id]), t: c.publishedAt ? Math.max(0, 1.5 - (Date.now() - c.publishedAt) / (36 * 3600000)) : 0.4 }]));
+  const deger = (c) => { const x = temel.get(c.id); return x.i * 0.5 + x.t + x.o * 0.22 + (c.image ? 0.2 : -0.6); };
+  // Ne bilinmesi gereken ne sevilecek olan haber en sona kalır.
+  const bosuna = (c) => { const x = temel.get(c.id); return c.isNews && x.o < 5.5 && x.i < 0.6; };
+  const hobi = (c) => konulari(c).slice(0, 2).find(k => HOBILER.includes(k) && konuPuani(k, uyg) > 0.4);
   const koy = (c, y, ek = {}) => { alindi.add(c.id); yuvalar.set(c.id, { y, konu: konulari(c)[0] || "", ...ek }); out.push(c); };
   // once: kişinin bu oturumda geçtiği kartlar; ilk beşteki sıraları korunur ama yeniden dizilmezler.
   const gecti = new Set(once.map(c => c.id));
@@ -170,19 +188,20 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
   const sirali = havuz.filter(c => !alindi.has(c.id) && temel.get(c.id).i > -40).sort((x, y) => deger(y) - deger(x));
   const bagli = new Map(sirali.filter(c => c.haberId).map(c => [c.haberId, c]));
   const uygun = {
-    T: (c) => c.isNews && bolge(c) === "turkiye", D: (c) => c.isNews && bolge(c) === "dunya", B: (c) => !c.isNews && !c.dizi && !(c.haberId && !alindi.has(c.haberId) && temel.has(c.haberId)),
-    I: (c) => temel.get(c.id).i > 0.9, S: (c) => !agirMi(c) && temel.get(c.id).i < 0.9 && (say[c.category] || 0) <= (a.okunan.length / 9 || 1)
+    O: (c) => c.isNews && temel.get(c.id).o >= 6.5, H: (c) => Boolean(hobi(c)) && temel.get(c.id).i > 0, B: (c) => !c.isNews && !c.dizi && !(c.haberId && !alindi.has(c.haberId) && temel.has(c.haberId)),
+    I: (c) => temel.get(c.id).i > 0.9, S: (c) => !agirMi(c) && temel.get(c.id).i < 0.9 && (zevk[c.id]?.s ?? 5) >= 5 && (say[c.category] || 0) <= (a.okunan.length / 9 || 1)
   };
   const arka = () => { const c = out.at(-1), b = c && bagli.get(c.id); if (b && !alindi.has(b.id)) koy(b, "arka", { haber: c.title }); };
   arka();
-  let sonKonu = "";
+  const son = []; // son kartların konuları: aynı konu art arda gelmez, on kartta yinelendikçe geriye düşer
   for (let i = 0; alindi.size < sirali.length + bes.length + 1 && i < 400; i++) {
     const y = (gece ? KALIP_GECE : KALIP)[i % KALIP.length], bos = sirali.filter(c => !alindi.has(c.id));
     if (!bos.length) break;
-    const l = bos.filter(uygun[y]), aday = y === "I" ? [...l].sort((p, q) => temel.get(q.id).i + temel.get(q.id).t - temel.get(p.id).i - temel.get(p.id).t) : l;
-    const c = aday.find(x => (konulari(x)[0] || x.id) !== sonKonu) || aday[0] || bos[0]; // aynı konu art arda gelmesin
-    koy(c, aday.length ? { T: "gundem", D: "gundem", I: "ilgi", B: "bilgi", S: "surpriz" }[y] : temel.get(c.id).i > 0.9 ? "ilgi" : c.isNews ? "gundem" : "bilgi");
-    sonKonu = konulari(c)[0] || c.id;
+    const uyan = bos.filter(c => !bosuna(c)), l = uyan.filter(uygun[y]), aday = l.length ? l : uyan.length ? uyan : bos;
+    const puan = (c) => { const x = temel.get(c.id), k = konulari(c)[0]; return (y === "O" ? x.o * 0.6 + x.t : y === "I" || y === "H" ? x.i + x.t : deger(c)) - (k ? son.filter(z => z === k).length * 1.1 + (son.at(-1) === k ? 6 : 0) : 0); };
+    const c = aday.map(x => [x, puan(x)]).reduce((p, q) => (q[1] > p[1] ? q : p))[0], x = temel.get(c.id);
+    koy(c, l.length ? { O: "onemli", H: "hobi", I: "ilgi", B: "bilgi", S: "surpriz" }[y] : hobi(c) && x.i > 0 ? "hobi" : x.i > 0.9 ? "ilgi" : c.isNews ? (x.o >= 6.5 ? "onemli" : "gundem") : "bilgi", y === "H" || !l.length ? { hobi: hobi(c) } : {});
+    son.push(konulari(c)[0] || ""); if (son.length > 10) son.shift();
     arka();
   }
   const sonuc = [...out], kapali = a.videoKapali || [], v = videolar.filter(x => !gordu.has(x.id) && !kapali.includes(x.kanal) && konuPuaniKart(x, uyg) > -10), kanal = [];
@@ -205,12 +224,15 @@ export function nedenSozu(c) {
   if (y.y === "arka") return `Az önceki haberin arkasındaki bilgi: "${y.haber}"`;
   if (y.y === "hatirla") return "Daha önce sevdiğin bir bilgi, unutma diye geri geldi.";
   if (y.y === "video") return `${c.kanal} kanalı açık. Kanalları ilgi panosundan seçebilirsin.`;
+  if (y.y === "onemli") return `Bilmen gerektiğini düşündüğüm bir haber${Number(c.sourceCount) > 1 ? `, ${c.sourceCount} kaynak yazdı` : ""}.`;
+  if (y.y === "hobi" && y.hobi) return `Hobilerinden: ${y.hobi}.`;
   if (k?.elle && k.p > 0) return `"${konu}" konusunu sen artırdın.`;
   if (k && k.n >= 2 && guncel(k) > 0.5) return `"${konu}" yazılarını sık okuyorsun (${k.n} kez).`;
+  if (uyg?.neden === SOYLEDI) return `"${konu}" hobin olduğunu söylemiştin.`;
   if (uyg) return `"${konu}" konusunu ${uyg.neden} tahmin ettim.`;
   if (y.y === "surpriz") return "Az baktığın bir alandan sürpriz.";
   if (y.y === "bilgi" || !c.isNews) return "Günün taze bilgilerinden.";
-  return "Gündem dengesi için: her on kartın üçü Türkiye, üçü dünya.";
+  return "Bugünün öteki haberlerinden.";
 }
 
 // ---- unutturmaz: beğenilen ya da saklanan bilgi 3, 10 ve 30 gün sonra tek cümleyle döner ----

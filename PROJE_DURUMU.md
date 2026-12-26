@@ -187,6 +187,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.96.0 | 25 Ara 2026 | Claude | Ana ekran penceresinde kedilere 28 poz: halter, mama, laptop, kutu, mektup, robot süpürge ve ötekiler; poz ve söz yarım saatte bir ve işe göre değişir. Dokununca açma, Kestirmeler üzerinden isteğe bağlı |
 | 8.98.2 | 26 Ara 2026 | Claude | Akış'ta haber sayacı: üst çubuğun altında `#akisIndexPill` ("3 / 160"), kaydırınca `attachAkisObservers` günceller |
 | 9.0.0 | 26 Ara 2026 | Claude | Film bölümü baştan: tek sayfa, ortak ve bireysel favori rafları, tek arama, yeni film ve dizi sayfası, izlenenleri kaydırarak puanlama, üç dokunuşta seçim, iki telefonda gizli oylama, perde, birlikte açılan puanlar, film defteri, biletler, Zevkimiz, Arslan Ödülleri, fragman akışı, mini festival, yönetmen yolu, abonelik karnesi, resimden ekleme (JARVIS: `film_listesi`), yayın ve bölüm haberleri. Sekmeler, çark, düello ve kör mod kalktı. |
+| 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -352,7 +353,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `scripts/akis_takip.py` (feed.yml): takipteki olayda gerçek gelişme varsa kişinin ntfy kanalına bildirim, günde en çok üç. Gönderilenler `radar/akis_bildirim` belgesinde. Kayda başlık yazma, çalıştırmalar herkese açık.
 
 ## Akış: 20 öneri (v8.42.0)
-- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz; araya video), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
+- `akis-zevk.js`: günün payı (`elliKes` yalnız `renderAkis` içinde uygulanır; Haber sekmesi, 5 dakika ve dergi tam listeyi görür) ve öğrenme. Beğenilen ve hızla geçilen başlıklar (`akis.sevdigi`, `akis.gectigi`), film puanları ve oyunlar Gemini'ye gider, kart başına sevme (s) ve bilme gereği (b) puanı döner; telefonda 5 gün saklanır. Gemini yoksa konu puanı ve kaynak sayısı yeter.
+- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 önemli, 3 hobi, 2 ilgi, 1 bilgi, 1 sürpriz; araya video; ne önemli ne sevilecek haber en sona), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
 - Sana özel sırası oturumda sabittir (`ozelSira`): geçilen kartlar yerinde kalır, yeni kart gelince yalnız ilerisi yeniden dizilir.
 - `akis-bilgi.js`: günde 15 kart, Türkçe Vikipedi'den TELEFONDA alınır. Derleyici alamaz: Vikipedi GitHub Actions adreslerine 429 veriyor, bunu aşmaya çalışma. Gemini yalnız konu seçer ve maddeyi kısaltır. `yeniBul` okunan olayın yalnız yeni kısmını yazar.
 - Derleyici: dünya basını (`YABANCI`, `dil: "en"`, telefon ya da secret çevirir), `KANALLAR` ile kısa videolar (`feed.json` içinde `videolar`). Kanal eklemek için `KANALLAR` listesine kanal kimliği yaz.

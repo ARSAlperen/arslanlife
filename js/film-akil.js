@@ -1,14 +1,14 @@
 // Film bölümünün yardımcıları: abonelik karnesi, ekran görüntüsünden ekleme, doğru anda haber.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.0.0";
-import { fotoKucult, tutarOku } from "./ui.js?v=9.0.0";
-import { sendNtfy } from "./notify.js?v=9.0.0";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.0.0";
-import { state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.0.0";
-import { tmdbBul, tamamla } from "./film-oneri.js?v=9.0.0";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.0.0";
-import { izlemeDefteri } from "./film-defter.js?v=9.0.0";
-import { festivalYaz } from "./film-kesif.js?v=9.0.0";
-import { satir, getUpcomingTvAlerts } from "./film.js?v=9.0.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.0";
+import { fotoKucult, tutarOku } from "./ui.js?v=9.1.0";
+import { sendNtfy } from "./notify.js?v=9.1.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.0";
+import { state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.0";
+import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.0";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.0";
+import { izlemeDefteri } from "./film-defter.js?v=9.1.0";
+import { festivalYaz } from "./film-kesif.js?v=9.1.0";
+import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.0";
 
 // ---------- 6.1 abonelik karnesi ----------
 const RENK = { "Netflix": "#b1121b", "Disney+": "#113ccf", "Amazon Prime Video": "#0f79af", "HBO Max": "#5b21b6", "MUBI": "#1d4ed8", "Apple TV": "#374151", "GAIN": "#047857", "Exxen": "#a16207", "TOD": "#6d28d9", "tabii": "#0e7490" };

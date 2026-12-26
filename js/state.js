@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.0.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.0.0 (25 Ara 21:40 — Film bölümü baştan, Akış'ta haber sayacı)";
+export const APP_VERSION = "9.1.0 (26 Ara 12:20 — Akış'ta günün 50 kartı, hobiler, seni öğrenen sıra)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,13 +1,13 @@
 // Beslenmenin dört kolaylığı: tek ısırık kaydı, akşamı kurtar, acıkma saati, aynı tabak iki kişi.
 // Isırıklar günde tek öğünde toplanır (source "isirik", lokma: [{ t, saat, ad, kcal, ... }]); kişisel kayıttadır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.0.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.0.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.0.0";
-import { showToast } from "./ui.js?v=9.0.0";
-import { gecHaberEkle } from "./notify.js?v=9.0.0";
-import { katla, lokmaTahmin, mikroCarp } from "./mikro.js?v=9.0.0";
-import { getDayNutrition, getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy, ogunFotosu, clearMealPhoto, ogunTazele } from "./beslenme.js?v=9.0.0";
-import { getYemekPlani } from "./mutfak.js?v=9.0.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.0";
+import { showToast } from "./ui.js?v=9.1.0";
+import { gecHaberEkle } from "./notify.js?v=9.1.0";
+import { katla, lokmaTahmin, mikroCarp } from "./mikro.js?v=9.1.0";
+import { getDayNutrition, getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy, ogunFotosu, clearMealPhoto, ogunTazele } from "./beslenme.js?v=9.1.0";
+import { getYemekPlani } from "./mutfak.js?v=9.1.0";
 
 const MAKRO = ["kcal", "protein", "carbs", "fat"];
 const ben = () => state.config?.profile || "alperen";
