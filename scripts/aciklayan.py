@@ -17,6 +17,7 @@ from suzgec import konu_mu
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 DOLU, HIZLI, YAVAS = 360, 24, 6  # havuz dolana kadar her taramada 24, sonra 6 yeni konu
 EN_AZ_IZLENME = 3000
+HABER_YAS = 14  # gün: daha eski video, benzeyen başka bir olayın görüntüsüdür
 KAT = {"bin": 1e3, "b": 1e3, "k": 1e3, "mn": 1e6, "milyon": 1e6, "m": 1e6, "milyar": 1e9}
 
 
@@ -34,8 +35,14 @@ def izlenme(s):
     return int(float(n.replace(".", "").replace(",", ".")) * kat)
 
 
+def yas(s):
+    """Videonun kaç günlük olduğu; yazmıyorsa çok eski sayılır."""
+    m = re.search(r"(\d+)\s*(saniye|dakika|saat|gün|hafta|ay|yıl)\s+önce", s or "", re.I)
+    return int(m[1]) * {"gün": 1, "hafta": 7, "ay": 30, "yıl": 365}.get(m[2].lower(), 0) if m else 9999
+
+
 def coz(sayfa):
-    """Arama sayfasındaki kısa videolar: (kimlik, başlık, izlenme)."""
+    """Arama sayfasındaki kısa videolar: (kimlik, başlık, izlenme, kaç günlük)."""
     out = {}
     for parca in sayfa.split('"shortsLockupViewModel":')[1:]:
         kimlik, yazi = re.search(r"/shorts/([\w-]{11})", parca), re.search(r'"accessibilityText":("(?:[^"\\]|\\.)*")', parca)
@@ -43,11 +50,11 @@ def coz(sayfa):
             continue
         yazi = json.loads(yazi[1])
         baslik = re.split(r",\s*(?:[\d.,]+\s*\w*\s+görüntüleme|Görüntüleme yok)", yazi, flags=re.I)[0]
-        out[kimlik[1]] = (kimlik[1], html.unescape(baslik)[:120], izlenme(yazi))
+        out[kimlik[1]] = (kimlik[1], html.unescape(baslik)[:120], izlenme(yazi), yas(yazi))
     return list(out.values())
 
 
-def ara(konu, en_az=EN_AZ_IZLENME):
+def ara(konu, en_az=EN_AZ_IZLENME, en_eski=99999):
     l = []
     for dil, soz in (("tr", konu["tr"]), ("en", konu["en"])):
         if not soz:
@@ -57,7 +64,7 @@ def ara(konu, en_az=EN_AZ_IZLENME):
         except Exception as e:
             print(f"[WARN] Video araması ({soz}): {type(e).__name__}")
             continue
-        l += [{"v": v, "b": b, "iz": iz, "dil": dil} for v, b, iz in bulunan[:14] if iz >= en_az and not konu_mu(b)]
+        l += [{"v": v, "b": b, "iz": iz, "gun": g, "dil": dil} for v, b, iz, g in bulunan[:20] if iz >= en_az and g <= en_eski and not konu_mu(b)]
     return list({x["v"]: x for x in l}.values())
 
 
@@ -93,6 +100,18 @@ def video_sec(konular, anahtar):
     return {x["i"]: x.get("v") for x in l or [] if isinstance(x, dict) and isinstance(x.get("i"), int)}
 
 
+GENEL = set("video short haber trail offic yeni son dakik gamep fragm resmi news how the and for with bir olan için".split())
+
+
+def kokler(s):
+    return {w[:5] for w in re.findall(r"\w{3,}", str(s or "").replace("İ", "i").replace("I", "ı").lower())} - GENEL
+
+
+def ortak(c, baslik):
+    """Haberle videonun başlığında kaç kelime kökü ortak: ikiden azsa video başka bir şeyi gösteriyordur."""
+    return len(kokler(" ".join(str(c.get(k) or "") for k in ("title", "summary", "gorsel", "gorselEn"))) & kokler(baslik))
+
+
 def haber_videolari(kartlar, anahtar, en_cok=36):
     """Görüntüsü asıl olan habere (olay anı, fragman, oyun görüntüsü) aynı olayı gösteren kısa video: kart["kisaVideo"]. Her haber bir kez aranır."""
     sira = sorted((c for c in kartlar if c.get("gorsel") and not c.get("kisaVideo") and c.get("videoArandi", 0) < 2), key=lambda c: -c["publishedAt"])[:en_cok]
@@ -100,17 +119,17 @@ def haber_videolari(kartlar, anahtar, en_cok=36):
         return
     try:
         with concurrent.futures.ThreadPoolExecutor(4) as ex:
-            adaylar = list(ex.map(lambda c: ara({"tr": c["gorsel"], "en": c.get("gorselEn")}, 300), sira))
+            adaylar = list(ex.map(lambda c: ara({"tr": c["gorsel"], "en": c.get("gorselEn")}, 300, HABER_YAS), sira))
         for c in sira:
             c["videoArandi"] = c.get("videoArandi", 0) + 1
-        l = [(c, a) for c, a in zip(sira, adaylar) if a]
+        l = [(c, a) for c, a in ((c, [x for x in a if ortak(c, x["b"]) >= 2]) for c, a in zip(sira, adaylar)) if a]
         n = 0
         for i in range(0, len(l), 10):
             r = gemini_sor.sor(
                 "Her haber için adaylardan, haberdeki OLAYIN ya da ürünün KENDİSİNİ gösteren tek kısa videoyu seç.\n"
-                "Aynı yer, kişi, hayvan, film ya da oyun ve aynı olay olmalı; benzer ama başka olay, eski tarihli olay, yorumcu tepkisi, söylenti ve hayran montajı olmaz. En ufak kuşkuda v boş kalsın: yanlış video hiç video olmamasından kötüdür.\n"
+                "gun: videonun kaç günlük olduğu. Aynı yer, kişi, hayvan, film ya da oyun ve AYNI OLAY olmalı; konuşma, analiz ve yorum haberine video seçme; benzer ama başka olay, eski tarihli olay, yorumcu tepkisi, söylenti ve hayran montajı olmaz. En ufak kuşkuda v boş kalsın: yanlış video hiç video olmamasından kötüdür.\n"
                 'SADECE JSON: {"l":[{"i":0,"v":""}]}\n' + json.dumps([{"i": j, "haber": f"{c['title']}. {c['summary'][:220]}", "adaylar": a} for j, (c, a) in enumerate(l[i:i + 10])], ensure_ascii=False),
-                anahtar, {"temperature": 0, "maxOutputTokens": 2500})
+                anahtar, {"temperature": 0, "maxOutputTokens": 6000}, guclu=True)
             r = r.get("l") if isinstance(r, dict) else r
             for x in r or []:
                 if not isinstance(x, dict) or not isinstance(x.get("i"), int) or not 0 <= x["i"] < len(l[i:i + 10]):
