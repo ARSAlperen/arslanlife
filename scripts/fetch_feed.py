@@ -121,6 +121,20 @@ def oge_oku(root):
                "pub": it.findtext(f"{ATOM}published") or it.findtext(f"{ATOM}updated") or ""}
 
 
+def xml_oku(metin):
+    """Bazı siteler başlıkta kaçışsız & ya da görünmez karakter bırakır; bozuk çıkan metin onarılıp bir kez daha okunur."""
+    metin = metin.lstrip("\ufeff \r\n")
+    try:
+        return ET.fromstring(metin)
+    except ET.ParseError as hata:
+        sutun = hata.position[1]
+        print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[hata.position[0] - 1][max(0, sutun - 40):sutun + 20]!r}")
+        metin = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", metin)
+        parca = re.split(r"(<!\[CDATA\[[\s\S]*?\]\]>)", metin)
+        parca[::2] = [re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)", "&amp;", p) for p in parca[::2]]
+        return ET.fromstring("".join(parca))
+
+
 def strip_html(text):
     if not text:
         return ""
@@ -358,7 +372,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
     for s_idx, (cat, source_name, url) in enumerate(RSS_SOURCES):
         sinir, konu = HOBI.get(source_name, (max_per_source, ""))
         try:
-            root = ET.fromstring(http_get(url, timeout=13).lstrip("\ufeff \r\n"))
+            root = xml_oku(http_get(url, timeout=13))
             added = 0
             for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
                 if added >= sinir:
