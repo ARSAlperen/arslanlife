@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const J = new URL("../../js/", import.meta.url).href;
 const V = "?v=" + readFileSync(new URL("state.js", J), "utf8").match(/APP_VERSION = "([\d.]+)/)[1];
 const { state } = await import(J + "state.js" + V);
+const olay = {}, belge = globalThis.document;
+globalThis.document = new Proxy(function () {}, { get: (t, p) => p === "addEventListener" ? (ad, f) => { olay[ad] = f; } : p === "hidden" ? false : belge[p] });
 const fb = await import(J + "firebase.js" + V);
 const S = globalThis.__STORE = new Map(); globalThis.__STATS = { writes: 0, reads: 0 };
 const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
@@ -55,5 +57,14 @@ globalThis.__FAIL = true; state.spor.history.push({ id: 3 }); const rr = await f
 ok(!rr.ok && state.meta.dirtyPersonal === true && S.get(R + "/profiles/alperen").updatedAt === onceki, "7: bölüm yazılamayınca kayıt kuyrukta kaldı, profil belgesine dokunulmadı");
 await fb.pushPersonalToCloud(true); await wait();
 ok(S.get(B + "alperen__spor").v.history.length === 3 && !state.meta.dirtyPersonal, "7: bir sonraki denemede yazıldı");
+// tartı kutusu: kestirme uygulama arka plandayken yazar (dinleyici haber almaz), ekrana dönünce okunmalı
+const yediGun = ["20", "21", "22", "23", "24", "25", "26"].map(g => `2026-12-${g} 07:41|81.${g[1]}`).join("\n");
+let kutu = null;
+fb.registerFirebaseCallbacks({ onScaleInbox: (x) => { kutu = x; } });
+S.set(R + "/profiles/alperen", { ...S.get(R + "/profiles/alperen"), w: yediGun });
+await olay.visibilitychange(); await wait();
+ok(kutu?.w === yediGun, "8: arka planda gelen 7 günlük tartı ekrana dönünce okundu");
+const sinir = Number(readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8").match(/size\(\) <= (\d+)/)[1]);
+ok(sinir >= yediGun.length * 4, "8: kural 7 günlük tartı metnine izin veriyor (" + yediGun.length + " / " + sinir + ")");
 console.log("yazma:", globalThis.__STATS.writes, "okuma:", globalThis.__STATS.reads);
 process.exit();

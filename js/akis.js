@@ -1,20 +1,20 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.5";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.1.5";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.1.5";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.1.5";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.1.5";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=9.1.5";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.1.5";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=9.1.5";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.1.5";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.1.5";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.1.5";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.1.5";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.1.5";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.1.5";
-import { kartKonuMu } from "./suzgec.js?v=9.1.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.6";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.1.6";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.1.6";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.1.6";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.1.6";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=9.1.6";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.1.6";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=9.1.6";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.1.6";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.1.6";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.1.6";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.1.6";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.1.6";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.1.6";
+import { kartKonuMu } from "./suzgec.js?v=9.1.6";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },

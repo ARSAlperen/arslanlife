@@ -14,9 +14,11 @@ service cloud.firestore {
 
     // Mi Scale kestirmesi (iOS Kestirmeler) giriş yapamaz; profil belgesine kimliksiz REST PATCH ile
     // yalnızca tartı alanlarını (w, f, l, batch) yazabilir. Başka alan değiştiremez, okuyamaz, silemez.
+    // Kestirme son 7 günü alt alta tek metin olarak yollar ("tarih saat|kilo" satırları, 150-1000 karakter):
+    // sınır 64 iken yazım sessizce reddediliyordu.
     function scaleValue(k) {
       return !(k in request.resource.data)
-        || (request.resource.data[k] is string && request.resource.data[k].size() <= 64)
+        || (request.resource.data[k] is string && request.resource.data[k].size() <= 4000)
         || request.resource.data[k] is number;
     }
     function isScaleInboxWrite() {

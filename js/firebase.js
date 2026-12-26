@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.1.5";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.1.6";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.1.5";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.1.5";
+} from "./state.js?v=9.1.6";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.1.6";
 
 let db = null;
 let authUid = "";
@@ -965,12 +965,13 @@ export async function initFirebase() {
       if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
     }, (err) => { console.warn("Bölüm okuma uyarısı:", err); }));
     unsubRoom = () => { unsubs.forEach((u) => { try { u(); } catch {} }); };
-    // iPhone arka plandaki canlı bağlantıyı koparır: ekrana dönünce ana belge ve bölümler bir kez elden okunur.
+    // iPhone arka plandaki canlı bağlantıyı koparır: ekrana dönünce ana belge, profil (tartı ve uyku kutusu) ve bölümler bir kez elden okunur.
     ortakIsle = async () => {
-      const [odaSnap, qs] = await Promise.all([sdk.getDoc(sdk.doc(db, "rooms", room)), sdk.getDocs(sdk.collection(db, "rooms", room, "bolumler"))]);
+      const [odaSnap, profilSnap, qs] = await Promise.all([sdk.getDoc(sdk.doc(db, "rooms", room)), sdk.getDoc(sdk.doc(db, "rooms", room, "profiles", profileId)), sdk.getDocs(sdk.collection(db, "rooms", room, "bolumler"))]);
       qs.forEach((d) => { bolumler[d.id] = d.data(); bolumSon[room + "/" + d.id] = imza(d.data().v); });
       bolumlerHazir = true;
       sonRoom = odaSnap;
+      sonProfile = profilSnap;
       ver(roomCb, birlestir(odaSnap, "ortak"));
       if (sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
       if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));

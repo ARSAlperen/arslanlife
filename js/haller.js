@@ -1,15 +1,15 @@
 // JARVIS'in halleri paneli, "Göster, anlat", telefon provası ve kısa yol öğretmeni.
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
-import { panelEkle } from "./panel.js?v=9.1.5";
-import { showToast } from "./ui.js?v=9.1.5";
-import { fotografKucult } from "./tarayici.js?v=9.1.5";
-import { isTarifleri, isSozu, isleriYap, yeniId } from "./jarvis-is.js?v=9.1.5";
-import { ensureJarvisState, kaydet, jarvisOneriYap, jarvisSoruKoy, askJarvisQuick, jarvisTaslak } from "./jarvis.js?v=9.1.5";
-import { canliAc, canliKip, canliCiz, canliKapat } from "./canli.js?v=9.1.5";
-import { halOku, halYaz, halGunYaz, kisaMi, tersMi, ingilizceMi, yarimSoru, yarimKapat } from "./jarvis-hal.js?v=9.1.5";
-import { bilgeBugun, bilgeHtml } from "./bilge.js?v=9.1.5";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.1.5";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
+import { panelEkle } from "./panel.js?v=9.1.6";
+import { showToast } from "./ui.js?v=9.1.6";
+import { fotografKucult } from "./tarayici.js?v=9.1.6";
+import { isTarifleri, isSozu, isleriYap, yeniId } from "./jarvis-is.js?v=9.1.6";
+import { ensureJarvisState, kaydet, jarvisOneriYap, jarvisSoruKoy, askJarvisQuick, jarvisTaslak } from "./jarvis.js?v=9.1.6";
+import { canliAc, canliKip, canliCiz, canliKapat } from "./canli.js?v=9.1.6";
+import { halOku, halYaz, halGunYaz, kisaMi, tersMi, ingilizceMi, yarimSoru, yarimKapat } from "./jarvis-hal.js?v=9.1.6";
+import { bilgeBugun, bilgeHtml } from "./bilge.js?v=9.1.6";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.1.6";
 
 const el = (id) => document.getElementById(id);
 const ciz = () => window.kkCiz?.();
