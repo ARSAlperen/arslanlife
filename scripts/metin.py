@@ -29,8 +29,8 @@ def htmlden(parca, sinir=7000):
                 continue
             t = "## " + t
         elif ad == "li":
-            # Menü ve paylaşım listeleri kısa bağlantılardan oluşur
-            if not 12 <= len(t) <= 600 or re.fullmatch(r"\s*<a\b[^>]*>[^<]*</a>\s*", ic):
+            # Menü ve "ilgili haberler" listeleri bağlantılardan oluşur
+            if not 12 <= len(t) <= 1600 or len(duz(re.sub(r"<a\b[^>]*>[\s\S]*?</a>", " ", ic))) < max(12, 0.4 * len(t)):
                 continue
             t = "- " + t
         elif ad == "figcaption" and len(t) < 60 or len(t) < 30 or len(t) > 1600:
@@ -42,6 +42,8 @@ def htmlden(parca, sinir=7000):
             break
     while out and out[-1].startswith("## "):  # altı boş kalan başlık
         out.pop()
+    while out and out[0].startswith("## "):  # metinden önceki başlık yazarın adıdır
+        out.pop(0)
     return "\n".join(out)[:sinir]
 
 
