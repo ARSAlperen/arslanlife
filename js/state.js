@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.2.4";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.3.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.2.4 (26 Ara 14:01 — Ayarlar: Tartı satırı iki telefonda da)";
+export const APP_VERSION = "9.3.1 (26 Ara 19:09 — Doğrulama kodunda önce sorar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

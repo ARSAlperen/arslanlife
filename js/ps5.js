@@ -1,8 +1,8 @@
-import { internetteAra } from "./internet.js?v=9.2.4";
-import { state, saveLocal, todayISO, escapeHtml, uzunTarih, tirnakKod } from "./state.js?v=9.2.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=9.2.4";
+import { internetteAra } from "./internet.js?v=9.3.1";
+import { state, saveLocal, todayISO, escapeHtml, uzunTarih, tirnakKod } from "./state.js?v=9.3.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
+import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=9.3.1";
 
 let currentPs5Tab = "takip"; // "takip" | "firsat" | "oner"
 let ps5DealsData = { updatedAt: null, source: "PlayStation Store TR", deals: [] };

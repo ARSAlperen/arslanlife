@@ -1,16 +1,17 @@
 // Ajandadaki yere dair iki iş: yola çıkma vakti (J23) ve eksik bilgiyi tamamlama (J72).
 // Çıkış noktası: kişi izin verdiyse o anki konumu, yoksa bu telefonda kayıtlı "Ev". Konum buluta ve Gemini'ye gitmez;
 // yalnız iki nokta arasındaki süre için yol sunucusuna sorulur.
-import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.2.4";
-import { gunEkle, brifingAni } from "./brifing.js?v=9.2.4";
-import { getForecastForDate } from "./hava.js?v=9.2.4";
-import { fetchWithTimeout, showToast } from "./ui.js?v=9.2.4";
-import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.2.4";
-import { yerler } from "./yer.js?v=9.2.4";
-import { internetteAra } from "./internet.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
+import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
+import { kimin, kunyeYaz, tekil } from "./tekrar.js?v=9.3.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.1";
+import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.3.1";
+import { gunEkle, brifingAni } from "./brifing.js?v=9.3.1";
+import { getForecastForDate } from "./hava.js?v=9.3.1";
+import { fetchWithTimeout, showToast } from "./ui.js?v=9.3.1";
+import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.3.1";
+import { yerler } from "./yer.js?v=9.3.1";
+import { internetteAra } from "./internet.js?v=9.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
 
 const DEPO = "arslanlife_yol", PARK = 10, ERKEN = 5;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -18,7 +19,7 @@ const yaz = (o) => { try { localStorage.setItem(DEPO, JSON.stringify(o)); } catc
 const ben = () => state.config.profile || "alperen";
 const yazi = (s, n = 160) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const saatYaz = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
-const benimMi = (e) => !e.randevu || e.randevu.kime !== profileDisplayName(partnerProfileId());
+const benimMi = (e) => kimin(e) !== profileDisplayName(partnerProfileId());
 
 // ---- yerin künyesi: e.kunye = { adres, tel, saat, lat, lng, kaynak, an } ----
 let sonSoru = 0;
@@ -53,16 +54,16 @@ export async function etkinlikKunye(id) {
   const e = (state.shared.events || []).find(x => x.id === id);
   if (!e) return;
   showToast("📍 Bakıyorum…");
-  try { e.kunye = await eksikTamamla(e); e.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); window.kkCiz?.(); window.etkinlikCiz?.(); showToast("📍 Eklendi", { type: "success" }); } catch (h) { showToast(h.message, { type: "error" }); }
+  try { kunyeYaz(e, await eksikTamamla(e)); saveLocal(); pushSharedToCloud(); window.kkCiz?.(); window.etkinlikCiz?.(); showToast("📍 Eklendi", { type: "success" }); } catch (h) { showToast(h.message, { type: "error" }); }
 }
 // Günde en çok iki kayıt kendiliğinden tamamlanır; bulunamayan yeniden denenmez, düğmesi durur.
 async function kendindenTamamla() {
   const o = oku(), bugun = todayISO(), n = o.gun === bugun ? o.n || 0 : 0, denendi = o.denendi || [];
   if (n >= 2 || !state.config.geminiKey) return;
-  const e = (state.shared.events || []).filter(x => x && !x.deleted && !x.kunye && yazi(x.venue).length > 2 && x.date >= bugun && x.date <= gunEkle(bugun, 14) && !denendi.includes(`${x.id}|${x.venue}`)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const e = tekil(state.shared.events || []).filter(x => x && !x.deleted && !x.kunye && yazi(x.venue).length > 2 && x.date >= bugun && x.date <= gunEkle(bugun, 14) && !denendi.includes(`${x.seri || x.id}|${x.venue}`)).sort((a, b) => a.date.localeCompare(b.date))[0];
   if (!e) return;
-  yaz({ ...o, gun: bugun, n: n + 1, denendi: [...denendi, `${e.id}|${e.venue}`].slice(-60) });
-  try { const k = await eksikTamamla(e); if (!e.kunye && !e.deleted) { e.kunye = k; e.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); } } catch {}
+  yaz({ ...o, gun: bugun, n: n + 1, denendi: [...denendi, `${e.seri || e.id}|${e.venue}`].slice(-60) });
+  try { const k = await eksikTamamla(e); if (!e.kunye && !e.deleted) { kunyeYaz(e, k); saveLocal(); pushSharedToCloud(); } } catch {}
 }
 
 // ---- yola çıkma vakti ----

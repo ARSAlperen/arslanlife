@@ -1,9 +1,9 @@
 // Zaman çizgisinin kaynakları: film, gezi, mekan, müzik ve etkinlik kayıtları çizgiye buradan düşer.
 // Kayıtların kendisine bakılır, düğmelere kanca takılmaz: JARVIS'in eklediği, eşin eklediği ve elle eklenen aynı yoldan geçer.
 // Kimlik kayıttan kurulur ("c-gezi-<id>-git"). İki telefon aynı ortak olayı yazarsa aynı belgenin üstüne yazar, çift satır olmaz.
-import { state, todayISO } from "./state.js?v=9.2.4";
-import { olaylariIsle } from "./olaylar.js?v=9.2.4";
-import { izlemeler } from "./film-ortak.js?v=9.2.4";
+import { state, todayISO } from "./state.js?v=9.3.1";
+import { olaylariIsle } from "./olaylar.js?v=9.3.1";
+import { izlemeler } from "./film-ortak.js?v=9.3.1";
 
 const DEFTER = "arslanlife_cizgi", GUN = 86400000, GERI = 60, GEZI_GERI = 365;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEFTER)) || {}; } catch { return {}; } };
@@ -29,8 +29,8 @@ export function cizgiOlaylari(s = state, simdi = Date.now()) {
     l.push({ ...ortak, id: `c-gezi-${g.id}-don`, var: !g.deleted && !!bit, ts: an(bit || g.startDate, "20:00"), baslik: ad, ayrinti: bit ? `Eve dönüldü • ${Math.round((an(bit) - an(g.startDate)) / GUN) + 1} gün` : "" });
   }
   for (const p of canli(s.places)) if (gunMu(p.gidildi)) l.push({ id: `c-mekan-${p.id}`, var: !p.deleted && p.status !== "wishlist", ts: an(p.gidildi, "19:00"), by: "ikimiz", modul: "mekan", tip: "gidildi", baslik: p.name || "Mekan", ayrinti: ["Gidildi", p.city].filter(Boolean).join(" • ") });
-  // Doktor ve benzeri randevular kişiseldir, çizgiye düşmez.
-  for (const e of canli(s.shared?.events)) if (gunMu(e.date) && !e.randevu) l.push({ id: `c-etk-${e.id}`, var: !e.deleted, ts: an(e.date, e.time || "20:00"), by: "ikimiz", modul: "etkinlik", tip: "etkinlik", baslik: e.title || "Etkinlik", ayrinti: [e.cat === e.title ? "" : e.cat, e.venue].filter(Boolean).join(" • ") });
+  // Doktor ve benzeri randevular ile düzenli planlar kişiseldir, çizgiye düşmez.
+  for (const e of canli(s.shared?.events)) if (gunMu(e.date) && !e.randevu && !e.plan) l.push({ id: `c-etk-${e.id}`, var: !e.deleted, ts: an(e.date, e.time || "20:00"), by: "ikimiz", modul: "etkinlik", tip: "etkinlik", baslik: e.title || "Etkinlik", ayrinti: [e.cat === e.title ? "" : e.cat, e.venue].filter(Boolean).join(" • ") });
   for (const m of canli(s.shared?.musicShares)) if (kisi(m.from) === ben && m.ts && m.track) l.push({ id: `c-sarki-${m.id}`, var: true, ts: Number(m.ts), by: ben, modul: "muzik", tip: "gonderdi", baslik: sarkiAdi(m.track) || "Şarkı", ayrinti: `${m.to}'e şarkı gönderildi` });
   const gunler = {};
   for (const t of canli(s.shared?.couplePlaylist)) if (!t.deleted && t.addedAt && t.addedBy && kisi(t.addedBy) === ben) { const g = new Date(t.addedAt).toLocaleDateString("sv-SE"); (gunler[g] ||= []).push(t); }

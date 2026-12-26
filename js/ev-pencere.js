@@ -1,16 +1,17 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { konuMu } from "./suzgec.js?v=9.2.4";
-import { gunEkle } from "./brifing.js?v=9.2.4";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=9.2.4";
-import { gunesSaati } from "./hava.js?v=9.2.4";
-import { kalanIs } from "./simge.js?v=9.2.4";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.2.4";
-import { pencereKodu } from "./ev-pencere-kod.js?v=9.2.4";
-import { panelEkle } from "./panel.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
+import { kimin, kayitIkon } from "./tekrar.js?v=9.3.1";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
+import { konuMu } from "./suzgec.js?v=9.3.1";
+import { gunEkle } from "./brifing.js?v=9.3.1";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=9.3.1";
+import { gunesSaati } from "./hava.js?v=9.3.1";
+import { kalanIs } from "./simge.js?v=9.3.1";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.3.1";
+import { pencereKodu } from "./ev-pencere-kod.js?v=9.3.1";
+import { panelEkle } from "./panel.js?v=9.3.1";
+import { showToast } from "./ui.js?v=9.3.1";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -24,7 +25,7 @@ function gunPlani(iso) {
   const ekle = (b, ikon, ne) => { if (b != null && ne && !konuMu(ne)) l.push({ b, ikon, ad: String(ne).slice(0, 60) }); };
   if (iso === todayISO()) akisKur().akis.filter(x => !["is", "mesgul", "hatirlatma", "gorev"].includes(x.tur)).forEach(x => ekle(x.b, x.ikon, x.ad));
   else {
-    (state.shared.events || []).filter(e => e && !e.deleted && e.date === iso && (!e.randevu || e.randevu.kime === ad)).forEach(e => ekle(dk(e.time), "📅", e.title));
+    (state.shared.events || []).filter(e => e && !e.deleted && e.date === iso && (!e.randevu && !e.plan || [ad, "İkimiz"].includes(kimin(e)))).forEach(e => ekle(dk(e.time), kayitIkon(e, "📅"), e.title));
     (state.jarvis?.takvim || []).filter(t => t.gun === iso).forEach(t => ekle(dk(t.bas), "💼", t.ad || "Takvimde dolu"));
   }
   (state.shared.gorev?.[iso] || []).filter(t => t && !t.done && !t.deleted && t.saat && (!t.assignee || t.assignee === "İkimiz" || t.assignee === ad)).forEach(t => ekle(dk(t.saat), "✅", t.text));

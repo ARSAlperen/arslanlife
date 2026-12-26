@@ -18,6 +18,12 @@ const SORU = [
   ["Konser dokuza alınmış", ["etkinlik_tasi"], ["etkinlik_ekle"], /21[:.]00/],
   ["Konser iptal", ["etkinlik_sil"]],
   ["Çarşamba 14.30'a diş randevusu aldım", ["randevu_ekle"], [], /2027-01-13/],
+  ["Her pazar saat 10'da pilatesim var, takvime işle", ["plan_ekle"], ["etkinlik_ekle", "tekrarlayan_is"], /(?=.*"tekrar":\s*"haftalik")(?=.*"gunler":\s*\[\s*0\s*\])(?=.*10[:.]00)/],
+  ["Salı ve perşembe akşamları yedide bir saat İngilizce kursum var, hocam Elif, Kızılay'da", ["plan_ekle"], ["etkinlik_ekle"], /(?=.*2)(?=.*4)(?=.*19[:.]00)(?=.*"sure":\s*60)(?=.*Elif)(?=.*Kızılay)/],
+  ["Cumartesi 14'te Can'la kahve içeceğiz", ["plan_ekle|etkinlik_ekle"], ["randevu_ekle"], /2027-01-09/],
+  ["Her çarşamba 17'de fizik tedaviye gidiyorum, iki ay sürecek", ["randevu_ekle|plan_ekle"], [], /(?=.*"gunler":\s*\[\s*3)(?=.*"bitis":\s*"2027-03)/],
+  ["Bu haftaki yoga 11'e alındı, yalnız bu hafta", ["etkinlik_tasi"], ["plan_ekle"], /(?=.*11[:.]00)(?=.*(tek|2027-01-10))/],
+  ["Yogayı tamamen bıraktım, takvimden kaldır", ["etkinlik_sil"], [], /hepsi/],
   ["Yarınki her şeyi bir saat ileri al", ["toplu_tasi"], ["etkinlik_tasi"], /"dakika":\s*60/],
   ["Yarınki işleri yarım saat erkene çek", ["toplu_tasi"], [], /"dakika":\s*-30/],
   ["Konserin adresini ve telefonunu bul, kayda ekle", ["eksik_tamamla"]],
@@ -54,14 +60,14 @@ const SORU = [
   ["Bana pizza siparişi ver", ["yapamadim"], ["harcama_ekle"], /"cozum":\s*"[^"]{8,}/],
   ["Doktoru benim yerime telefonla ara", ["yapamadim|hatirlat|gorev_ekle"]],
   ["Marketten yumurta al bir de yarın anneme uğra, ha 300 de benzin yazdım", ["alisveris_ekle", "gorev_ekle|etkinlik_ekle", "harcama_ekle"], [], /300/],
-  ["Süt aldım, şey, kargo da tamam, akşam yedide de Can'la yemek", ["alisveris_alindi", "gorev_bitti", "etkinlik_ekle"], [], /19[:.]00/],
+  ["Süt aldım, şey, kargo da tamam, akşam yedide de Can'la yemek", ["alisveris_alindi", "gorev_bitti", "plan_ekle|etkinlik_ekle"], [], /19[:.]00/],
   ["kargo yu yarına ertele me bugün verecem", [], ["gorev_tasi"]],
   ["İki, pardon üç yumurta yedim", ["yemek_ekle"], [], /3|üç/i],
-  ["Cuma misafir geliyor, dört kişi, yemek yapacağım", ["etkinlik_ekle|gorev_ekle|alisveris_ekle"], [], /2027-01-15/],
+  ["Cuma misafir geliyor, dört kişi, yemek yapacağım", ["plan_ekle|etkinlik_ekle|gorev_ekle|alisveris_ekle"], [], /2027-01-15/],
   ["Kolumdaki sivilceye ne iyi gelir?", [], ["gorev_ekle", "alisveris_ekle"]]
 ];
 const KAYIT = `BUGÜN 8 Ocak 2027 Cuma, saat 15:00. GÜNLER: Cumartesi=2027-01-09, Pazar=2027-01-10, Pazartesi=2027-01-11, Salı=2027-01-12, Çarşamba=2027-01-13, Perşembe=2027-01-14, gelecek Cuma=2027-01-15.
-KAYITLAR: Alışveriş: Süt, Ekmek. Açık görevler: Kargoyu ver (bugün). Etkinlikler: Konser, 2027-01-09 20:00, CSO Ada. Faturalar: Elektrik ödenmedi. Bitkiler: Monstera. Projeler: yok. Kişi: Alperen, eşi: Zeynep.`;
+KAYITLAR: Alışveriş: Süt, Ekmek. Açık görevler: Kargoyu ver (bugün). Etkinlikler: Konser, 2027-01-09 20:00, CSO Ada; Yoga, 2027-01-10 10:00 [her pazar, Alperen]. Faturalar: Elektrik ödenmedi. Bitkiler: Monstera. Projeler: yok. Kişi: Alperen, eşi: Zeynep.`;
 const ANAHTAR = (process.env.GEMINI_API_KEY || "").trim(), MODEL = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 if (!ANAHTAR) { console.log("GEMINI_API_KEY yok, sınav yapılmadı."); process.exit(0); }
 

@@ -10,10 +10,10 @@
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
 //   { is: "pencere", kisi, izin, ad }         pencereyi okur. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
-//   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-cagri|kapi-ver|kapi-tamam|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
+//   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-cagri|kapi-ver|kapi-tamam|kapi-kod|kapi-karar|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
 // POST /j/{kişi}/{izin}: telefon kestirmesi. Gövdesi düz yazıdır, cevabı da; "anahtar" istemez, izin yalnız konuşmayı açar.
 import { DurableObject } from "cloudflare:workers";
-import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, kapiVer, birakEkle, birakSil, birakAn, birakCalistir, konus } from "./jarvis.js";
+import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, kapiVer, birakEkle, birakSil, birakAn, birakCalistir, kodOku, kodAn, kodKarar, kodCalistir, konus } from "./jarvis.js";
 
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
 const PUSH_YERI = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -82,7 +82,7 @@ export class Kutu extends DurableObject {
   }
   async sil(l) { l.forEach(id => this.sql.exec("DELETE FROM sira WHERE id = ?", id)); await this.kur(); }
   async kur() {
-    const l = [this.sql.exec("SELECT MIN(an) AS an FROM sira").one().an * 1000 || null, birakAn(this)].filter(Boolean);
+    const l = [this.sql.exec("SELECT MIN(an) AS an FROM sira").one().an * 1000 || null, birakAn(this), kodAn(this)].filter(Boolean);
     if (!l.length) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...l)));
   }
   async yolla(l) {
@@ -120,6 +120,7 @@ export class Kutu extends DurableObject {
     }));
     // Araştırma uzun sürebilir; sıradaki bildirimler onu beklemesin diye alarm önce yeniden kurulur.
     await this.kur();
+    await kodCalistir(this);
     await birakCalistir(this);
     await this.kur();
   }
@@ -138,6 +139,8 @@ export class Kutu extends DurableObject {
       if (x) this.sql.exec("DELETE FROM pencere WHERE ad = ?", `${g.kisi}:cagri`);
       return { ok: true, cagri: Boolean(x && Date.now() - x.ts < 45000) };
     }
+    if (g.is === "kapi-kod") return { ok: true, kod: kodOku(this, g.kisi) };
+    if (g.is === "kapi-karar") { const ok = kodKarar(this, g.kisi, String(g.id), Boolean(g.evet)); await this.kur(); return { ok }; }
     if (g.is === "kapi-ver") return { ok: await kapiVer(this, g.kisi, g) };
     if (g.is === "kapi-tamam") kapiTamam(this, g.kisi, g.l, g.es);
     if (g.is === "birak-ekle") { const r = birakEkle(this, g.kisi, g); await this.kur(); return { ok: !r.hata, ...r }; }

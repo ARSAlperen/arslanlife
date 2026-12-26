@@ -1,14 +1,14 @@
 // Karar ver: tek büyük çark, üç soru. Parmakla çevrilir; hangi dilimin geleceği çevrilmeden önce eşit olasılıkla seçilir.
 // shared.karar: { id, tur: "yap"|"yiyelim", e, ad } kişinin kendi dilimi; { id: "gizle-…", gizle: ad } bir daha çıkmasın istenen.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { konuMu } from "./suzgec.js?v=9.2.4";
-import { eseBildir } from "./jarvis-beyin.js?v=9.2.4";
-import { aksamBosMu } from "./randevu.js?v=9.2.4";
-import { planOnerileri } from "./ikimiz.js?v=9.2.4";
-import { dunyaHafta } from "./dunya.js?v=9.2.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
+import { showToast } from "./ui.js?v=9.3.1";
+import { konuMu } from "./suzgec.js?v=9.3.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.1";
+import { aksamBosMu } from "./randevu.js?v=9.3.1";
+import { planOnerileri } from "./ikimiz.js?v=9.3.1";
+import { dunyaHafta } from "./dunya.js?v=9.3.1";
 
 let ciz = () => {};
 export function kararKancasi(cb) { ciz = cb; }

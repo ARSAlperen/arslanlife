@@ -1,14 +1,14 @@
 // Anlatanlar: geçen ayki sen (hayalet) ve JARVIS'in haftalık günlüğü.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { panelEkle } from "./panel.js?v=9.2.4";
-import { gunEkle } from "./brifing.js?v=9.2.4";
-import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=9.2.4";
-import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=9.2.4";
-import { hedefAdaylari } from "./program.js?v=9.2.4";
-import { haftaBasi } from "./macera.js?v=9.2.4";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.2.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
+import { panelEkle } from "./panel.js?v=9.3.1";
+import { gunEkle } from "./brifing.js?v=9.3.1";
+import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=9.3.1";
+import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=9.3.1";
+import { hedefAdaylari } from "./program.js?v=9.3.1";
+import { haftaBasi } from "./macera.js?v=9.3.1";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.3.1";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");
@@ -54,7 +54,7 @@ function haftaVerisi(bas) {
   ekle("Bitirdiği işler", g.filter(t => t.done).map(t => t.text));
   ekle("Yapmadığı işler", g.filter(t => !t.done).map(t => t.text));
   ekle("Alışveriş listesi", Object.entries(state.shared.alisveris || {}).filter(([x]) => ic(x)).flatMap(([, v]) => canli(v)).filter(x => acik(x.text)).map(x => x.text));
-  ekle("Etkinlikler", canli(state.shared.events).filter(e => ic(e.date) && !e.randevu && acik(e.title)).map(e => e.title));
+  ekle("Etkinlikler", canli(state.shared.events).filter(e => ic(e.date) && !e.randevu && !e.plan && acik(e.title)).map(e => e.title));
   ekle("Senin (JARVIS) yaptıkların", (state.jarvis.gunluk || []).filter(x => !x.geriAlindi && ic(new Date(x.ts).toISOString().slice(0, 10)) && acik(x.metin) && !/randevu|doktor|₺|kg/i.test(x.metin)).map(x => x.metin));
   return l;
 }

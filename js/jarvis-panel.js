@@ -1,27 +1,28 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.2.4";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=9.2.4";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=9.2.4";
-import { rutinler } from "./jarvis-ekip.js?v=9.2.4";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=9.2.4";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=9.2.4";
-import { randevuHtml } from "./randevu.js?v=9.2.4";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=9.2.4";
-import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=9.2.4";
-import { sessizAyar, HABER_TUR, haberIster } from "./notify.js?v=9.2.4";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.2.4";
-import { huyHtml, huyMetni, surprizler, surprizHtml, dilHtml, ikiDil, SESLER } from "./jarvis-huy.js?v=9.2.4";
-import { yolHtml } from "./jarvis-yol.js?v=9.2.4";
-import { disariHtml, kotaHtml, ilkUcHtml, istekGoruldu } from "./jarvis-guven.js?v=9.2.4";
-import { fisiltiHtml } from "./fisilti.js?v=9.2.4";
-import { maceraHtml } from "./macera.js?v=9.2.4";
-import { yerHtml, yerKaydet } from "./yer.js?v=9.2.4";
-import { gelecekVeri } from "./dedektif.js?v=9.2.4";
-import { callGemini } from "./gemini.js?v=9.2.4";
-import { UYARI_TUR, TEKRAR } from "./brifing.js?v=9.2.4";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=9.2.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.3.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.1";
+import { showToast } from "./ui.js?v=9.3.1";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=9.3.1";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=9.3.1";
+import { rutinler } from "./jarvis-ekip.js?v=9.3.1";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=9.3.1";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=9.3.1";
+import { randevuHtml } from "./randevu.js?v=9.3.1";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=9.3.1";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=9.3.1";
+import { sessizAyar, HABER_TUR, haberIster } from "./notify.js?v=9.3.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.3.1";
+import { huyHtml, huyMetni, surprizler, surprizHtml, dilHtml, ikiDil, SESLER } from "./jarvis-huy.js?v=9.3.1";
+import { yolHtml } from "./jarvis-yol.js?v=9.3.1";
+import { disariHtml, kotaHtml, ilkUcHtml, istekGoruldu } from "./jarvis-guven.js?v=9.3.1";
+import { fisiltiHtml } from "./fisilti.js?v=9.3.1";
+import { maceraHtml } from "./macera.js?v=9.3.1";
+import { yerHtml, yerKaydet } from "./yer.js?v=9.3.1";
+import { gelecekVeri } from "./dedektif.js?v=9.3.1";
+import { callGemini } from "./gemini.js?v=9.3.1";
+import { seriBul, tekil } from "./tekrar.js?v=9.3.1";
+import { UYARI_TUR, TEKRAR } from "./brifing.js?v=9.3.1";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=9.3.1";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -78,6 +79,7 @@ export function jarvisRandevuKaydet() {
 export function jarvisRandevuSil(id) {
   const e = (state.shared.events || []).find(x => x.id === id);
   if (!e) return;
+  if (seriBul(e)) { window.openApp("etkinlik"); window.setEtkinlikTab("ajanda"); window.etkinlikAc(tekil((state.shared.events || []).filter(x => x && !x.deleted && x.seri === e.seri))[0]?.id ?? id, true); return; } // tek gün mü hepsi mi, orada seçilir
   const yaz = (sil) => { e.deleted = sil; e.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); renderJarvis(); };
   yaz(true);
   showToast(`"${e.title}" silindi.`, { undoLabel: "Geri Al", onUndo: () => yaz(false) });
