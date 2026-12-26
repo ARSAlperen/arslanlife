@@ -1,10 +1,10 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.2.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.2.2";
-import { logOlay } from "./olaylar.js?v=9.2.2";
+} from "./state.js?v=9.2.3";
+import { pushSharedToCloud } from "./firebase.js?v=9.2.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.3";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.2.3";
+import { logOlay } from "./olaylar.js?v=9.2.3";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",

@@ -194,6 +194,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
 | 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 | 9.2.2 | 26 Ara 2026 | Claude | Film: puanlar tek satırda, Letterboxd ve RT seyirci (`mdblist`, Ayarlar'da `mdblistKey`), Oscar ve Emmy; bölüm gün ve saatleri TVmaze'den (`mazeIsle`, TMDB yedek), çıkmamış bölüm ve filmler (`cikmadi`, `bolumBekle`), kanaldan platform (`kanalEkle`), IMDb ve Rotten Tomatoes simgeleri (`icons/puan/`) |
+| 9.2.3 | 26 Ara 2026 | Claude | Ayarlar: anahtar kutusu doluysa köşesinde "Aktif", boşsa "Ücretsiz Al" yazar; OMDb, MDBList ve Tavily anahtarı geri çevirirse "Hatalı" olur (`anahtarRozetleri`, `anahtarlariSor`) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
