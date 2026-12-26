@@ -36,6 +36,7 @@ import { hediyeOzeti } from "./hediye.js?v=9.3.5";
 import { takimBilgisi } from "./mac.js?v=9.3.5";
 import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=9.3.5";
 import { EKRANLAR } from "./jarvis-is.js?v=9.3.5";
+import { psSozu } from "./ps-sor.js?v=9.3.5";
 import { platformAdi } from "./film-ortak.js?v=9.3.5";
 
 const KILITLI = "(kilitli, içeriğini bilmiyorsun; kişi Bana Özel'in kilidini açınca görürsün)";
@@ -100,7 +101,7 @@ const BOLUM = {
   },
   "İKİNİZİN DİLİ (aralarındaki lakap ve şakalar; söylerlerse anla, yerinde ve seyrek kullan)": () => say(ikiDil(), 20, d => `"${kisa(d.soz, 40)}" = ${kisa(d.anlam, 90)}`),
   "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => { const p = [...new Set((f.providers || []).filter(x => x?.type !== "kiralik").map(x => platformAdi(x.name)).filter(Boolean))]; return `${kisa(f.title, 40)}${p.length ? ` (${p.join(", ")})` : ""}`; }),
-  "ŞU AN OYNADIĞI OYUN": () => say((state.ps5?.oynanan || []).filter(o => o && !o.durum), 3, o => `${kisa(o.ad, 50)}${o.not ? `, kaldığı yer: ${kisa(o.not, 80)}` : ""}`),
+  "PLAYSTATION (oyun, fiyat, PS Plus soruları; bir oyunun ayrıntısı gerekirse oyun_sor)": () => psSozu(),
   "BİLGİ KARTLARI (yalnız başlıkları, içeriğini bilmezsin; istenirse kart_kopyala)": () => say((state.shared.quickCards || []).filter(c => c && !c.deleted), 20, c => kisa(c.label, 40)),
   "KİTAPLAR": () => say((state.shared.books || []).filter(b => b && !b.deleted), 6, b => kisa(b.title, 40)),
   "GİDİLECEK MEKANLAR": () => say((state.places || []).filter(p => p && !p.deleted && p.status === "wishlist"), 8, p => `${kisa(p.name, 40)}${p.city ? ` (${p.city})` : ""}`),

@@ -794,7 +794,9 @@ export async function initFirebase() {
               games: Array.isArray(data.ps5.games) ? data.ps5.games : [],
               ignored: Array.isArray(data.ps5.ignored) ? data.ps5.ignored : [],
               releases: Array.isArray(data.ps5.releases) ? data.ps5.releases : (state.ps5?.releases || []),
-              oynanan: Array.isArray(data.ps5.oynanan) ? data.ps5.oynanan : (state.ps5?.oynanan || [])
+              oynanan: Array.isArray(data.ps5.oynanan) ? data.ps5.oynanan : (state.ps5?.oynanan || []),
+              gec: Array.isArray(data.ps5.gec) ? data.ps5.gec : (state.ps5?.gec || []),
+              ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar"].map(k => [k, data.ps5[k] && typeof data.ps5[k] === "object" ? data.ps5[k] : (state.ps5?.[k] || {})]))
             };
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;

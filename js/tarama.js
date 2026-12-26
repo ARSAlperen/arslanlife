@@ -101,6 +101,7 @@ const YOKLA = [
   ["Etkinlik listesi", (f) => dosya(f, "ankara-events.json", "updatedAt", 72)],
   ["Maç fikstürü", (f) => dosya(f, "fikstur.json", "guncel", 72)],
   ["PS5 fiyatları", (f) => dosya(f, "ps5-prices.json", "", 0)],
+  ["PS Plus listesi", (f) => dosya(f, "ps-plus.json", "updatedAt", 72)],
   ["Yapay zekâ cevabını okuma", () => (extractJsonObject('```json\n{"a":[1,2]}\n```')?.a?.[1] === 2 ? "" : "Cevap çözülemedi")],
   ["Fotoğraf hazırlama", () => { const c = document.createElement("canvas"); c.width = c.height = 8; c.getContext("2d").fillRect(0, 0, 8, 8); return c.toDataURL("image/jpeg", 0.7).startsWith("data:image/jpeg") ? "" : "Fotoğraf küçültülemiyor"; }],
   ["JARVIS'in işleri", () => { const b = Object.entries(ISLER).filter(([, i]) => typeof i?.yap !== "function" || !i.tarif).map(([k]) => k); return b.length ? `Eksik iş: ${b.slice(0, 5).join(", ")}` : ""; }],

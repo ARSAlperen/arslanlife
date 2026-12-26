@@ -256,7 +256,7 @@ const KUCUK = {
   kitap: () => { const b = (state.shared.books || []).filter(x => x && !x.deleted).find(x => x[ben()]?.status === "reading"); return ["📚", "Kitaplık", b ? b.title : "Raflarım"]; },
   seyahat: () => { const s = (state.shared.trips || []).filter(x => x && !x.deleted && (x.endDate || x.startDate || "") >= todayISO()).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0]; return ["✈️", "Seyahat", s ? s.title : "Plan yok"]; },
   ikimiz: () => { const h = (state.shared.hal || []).find(x => x?.id === partnerProfileId() && Date.now() - x.updatedAt < 18 * 3600000); return ["💞", "İkimiz", h ? { yorgun: "Eşin yorgun", sakin: "Eşin sakin", keyifli: "Eşin keyifli", sana: "Seni istiyor" }[h.hal] || "Aç" : "Nasılsın?"]; },
-  akis: () => ["⚡", "Akış", akisKutuSozu()], hava: () => { const h = simdikiHava(); return [h?.ikon || "⛅", "Hava", h ? `${h.derece}°` : "Bak"]; }, ps5: () => ["🎮", "PS5", ps5Oynanan()[0] ? ps5Oynanan()[0].ad : "Radar"], jarvis: () => ["🤖", "JARVIS", "Sohbet"]
+  akis: () => ["⚡", "Akış", akisKutuSozu()], hava: () => { const h = simdikiHava(); return [h?.ikon || "⛅", "Hava", h ? `${h.derece}°` : "Bak"]; }, ps5: () => ["🎮", "PlayStation", ps5Oynanan()[0] ? ps5Oynanan()[0].ad : "Radar"], jarvis: () => ["🤖", "JARVIS", "Sohbet"]
 };
 // O an önemli olan kutu en üstte düğmesiyle tek satır olur; kutuların yeri hiç değişmez.
 function buyukKutu() {

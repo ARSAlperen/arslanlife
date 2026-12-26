@@ -7,6 +7,7 @@ import { panelEkle } from "./panel.js?v=9.3.5";
 import { kapiTema, kapiUst } from "./kapi-tema.js?v=9.3.5";
 import { catIcon } from "./etkinlik.js?v=9.3.5";
 import { isSatiri, kimeAdi, uyariOku } from "./anaekran.js?v=9.3.5";
+import { psGunler } from "./ps-veri.js?v=9.3.5";
 import { bdGunSec, isRengi, isResmi, kisaSoz } from "./buzdolabi.js?v=9.3.5";
 
 let ay = "", secili = "";
@@ -39,6 +40,7 @@ export function ayKayitlari(a) {
     const t = acik.get(`${g}|${x.id}`) || { ...x, date: g };
     ekle(g, { ikon: isResmi(x.text), ad: x.text, renk: isRengi(x), bitti: Boolean(x.done), is: t });
   }));
+  psGunler().forEach(g => ekle(g.gun, { ikon: g.ikon, ad: g.ad, alt: g.alt, renk: g.acil ? "acil" : "plan", tik: "kkPanelKapat();openApp('ps5')" }));
   // Dizi bölümü, ilaç, araç bakımı gibi hatırlatmalar: yukarıda zaten yazılı olan ikinci kez girmez.
   uyariOku().forEach((u, i) => {
     const g = typeof u.date === "string" ? u.date.slice(0, 10) : "";

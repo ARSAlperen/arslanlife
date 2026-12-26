@@ -22,7 +22,7 @@ export const kapiAcik = () => Boolean(oku().izin) && sunucuVar();
 
 // Sesle istenebilen işler. Ekran açanlar ve sonucu ekranda görünenler kapıda yoktur.
 const KAPI_IS = ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "defter_yaz", "tekrarlayan_is", "randevu_ekle", "randevu_sonuc", "plan_ekle", "etkinlik_ekle", "etkinlik_tasi", "etkinlik_sil", "toplu_tasi", "ozel_gun_ekle", "valiz_ekle", "kisi_not",
-  "yemek_ekle", "yemek_sil", "su_ekle", "tarif_kaydet", "spor_kaydet", "uyku_kaydet", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "bitki_sulandi", "harcama_ekle", "fatura_odendi", "esine_yaz", "esine_sor", "cihaz", "hatirlat", "hatirla", "unut", "dil_ekle", "is_birak", "haber_bekle", "yapamadim"];
+  "yemek_ekle", "yemek_sil", "su_ekle", "tarif_kaydet", "spor_kaydet", "uyku_kaydet", "film_ekle", "film_listesi", "oyun_durum", "oyun_takip", "ps_ekledim", "kitap_ekle", "mekan_ekle", "bitki_sulandi", "harcama_ekle", "fatura_odendi", "esine_yaz", "esine_sor", "cihaz", "hatirlat", "hatirla", "unut", "dil_ekle", "is_birak", "haber_bekle", "yapamadim"];
 
 // ---- kayıtların özeti kapıya ----
 async function ozet() {

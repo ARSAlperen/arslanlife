@@ -50,6 +50,7 @@ export const DEFAULT_STATE = {
     tmdbKey: "",
     omdbKey: "",
     mdblistKey: "",
+    platKey: "",
     tavilyKey: "",
     mapsKey: "",
     geminiKey: "",
@@ -105,7 +106,8 @@ export const DEFAULT_STATE = {
   ps5: {
     games: [],
     ignored: [],
-    releases: []
+    releases: [],
+    oynanan: [], gec: [], kayit: {}, plusAl: {}, aksam: {}, ayar: {}
   },
   personalNotes: [],
   personalTasks: [],
@@ -210,7 +212,9 @@ export function normalizeState(saved) {
       games: Array.isArray(savedPs5.games) ? savedPs5.games : [],
       ignored: Array.isArray(savedPs5.ignored) ? savedPs5.ignored : [],
       releases: Array.isArray(savedPs5.releases) ? savedPs5.releases : [],
-      oynanan: Array.isArray(savedPs5.oynanan) ? savedPs5.oynanan : []
+      oynanan: Array.isArray(savedPs5.oynanan) ? savedPs5.oynanan : [],
+      gec: Array.isArray(savedPs5.gec) ? savedPs5.gec : [],
+      ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar"].map(k => [k, savedPs5[k] && typeof savedPs5[k] === "object" ? savedPs5[k] : {}]))
     },
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },
@@ -340,7 +344,7 @@ export function profileGec(p) {
 }
 
 // Yedek dosyası WhatsApp'tan ya da postayla gidebilir: anahtar, parola ve kilit bilgisi içine girmez.
-const GIZLI_AYAR = ["firebaseRaw", "authEmail", "authPass", "tmdbKey", "omdbKey", "mdblistKey", "tavilyKey", "mapsKey", "geminiKey", "ntfyTopic"];
+const GIZLI_AYAR = ["firebaseRaw", "authEmail", "authPass", "tmdbKey", "omdbKey", "mdblistKey", "platKey", "tavilyKey", "mapsKey", "geminiKey", "ntfyTopic"];
 export function yedekHazirla() {
   const y = JSON.parse(JSON.stringify(state));
   GIZLI_AYAR.forEach(k => { delete y.config[k]; });

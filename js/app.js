@@ -54,7 +54,6 @@ import {
   jarvisYaptir, jarvisGonder, jarvisDinle, jarvisGeriAl, jarvisTekrar, jarvisPanodan, jarvisPaylas, jarvisSirOrt, jarvisKarar, jarvisOnayla, jarvisVazgec, jarvisEvKapat, jarvisPencereAc, jarvisPencereKapat, jarvisPencereAcik,
   jarvisUzmanAc
 } from "./jarvis.js?v=9.3.5";
-import { ps5Oyna, ps5OynaNot, ps5OynaBitir } from "./ps5.js?v=9.3.5";
 import { copCiz, copGeri, copDaha } from "./cop.js?v=9.3.5";
 import { kkOzelBitir } from "./anaekran.js?v=9.3.5";
 import { hediyeEkle, hediyeDurum, hediyeSil } from "./hediye.js?v=9.3.5";
@@ -160,9 +159,7 @@ import {
   registerHavaHook, renderHava, refreshWeather, useMyLocationWeather, searchWeatherCity, addWeatherLocationFromSearch, selectWeatherLocation, removeWeatherLocation, initHomeWeatherSilent, renderHomeWeatherStrip
 } from "./hava.js?v=9.3.5";
 import { checkSundaySummaryBanner } from "./komuta.js?v=9.3.5";
-import {
-  registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, setPs5DealFilter, ps5Daha, setPs5DealSearch, togglePs5HideAddOns, togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal, bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace, addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game, addPs5Release, deletePs5Release, findPs5ReleaseDate, getPs5DealAlerts, generatePs5Recommendations, renderPs5
-} from "./ps5.js?v=9.3.5";
+import { registerPs5Hook, isPs5EnabledForProfile, loadPs5Deals, setPs5Tab, renderPs5, getPs5DealAlerts } from "./ps5.js?v=9.3.5";
 import {
   openToolsModal, closeToolsModal, setToolsTab, addQuickCard, editQuickCard, copyQuickCard, deleteQuickCard, saveParkingPinGPS, clearParkingPin, setCarkSubTab, startCoupleBracket, pickBracketChoice, resetCoupleBracket, updateBillSplitField, shareBillSplitWhatsApp, parkAc, parkSec, parkFotoSec
 } from "./araclar.js?v=9.3.5";
@@ -196,6 +193,9 @@ import "./film-defter.js?v=9.3.5";
 import "./film-kesif.js?v=9.3.5";
 import "./film-gecmis.js?v=9.3.5";
 import { filmAcilis } from "./film-akil.js?v=9.3.5";
+import { psFotoOku } from "./ps-liste.js?v=9.3.5";
+import { psIsKur } from "./ps-oyun.js?v=9.3.5";
+import { isleriYap } from "./jarvis-is.js?v=9.3.5";
 
 
 const APP_VERSION = "9.3.5 (26 Ara 20:05 — Akış: fotoğraf bütün, dokununca sonraki sayfa)"
@@ -971,6 +971,7 @@ const anahtarBakildi = {}; // { alan: bu açılışta sorulan anahtar }
 const ANAHTAR_SOR = {
   // OMDb günlük sınır dolunca da 401 döner; o anahtarın hatası değildir.
   omdbKey: async (k) => { const r = await fetch(`https://www.omdbapi.com/?i=tt0111161&apikey=${encodeURIComponent(k)}`); return r.status === 401 && !/limit/i.test(await r.text()); },
+  platKey: async (k) => [401, 403].includes((await fetch("https://platprices.com/api/v2/account", { headers: { "X-API-Key": k } })).status),
   mdblistKey: async (k) => [401, 403].includes((await fetch(`https://api.mdblist.com/user?apikey=${encodeURIComponent(k)}`)).status),
   tavilyKey: async (k) => (await fetch("https://api.tavily.com/usage", { headers: { Authorization: `Bearer ${k}` } })).status === 401
 };
@@ -1077,6 +1078,7 @@ function openSettings() {
   document.getElementById("cfgTmdb").value = state.config.tmdbKey || "";
     if (document.getElementById("cfgOmdb")) document.getElementById("cfgOmdb").value = state.config.omdbKey || "";
     if (document.getElementById("cfgMdblist")) document.getElementById("cfgMdblist").value = state.config.mdblistKey || "";
+    if (document.getElementById("cfgPlat")) document.getElementById("cfgPlat").value = state.config.platKey || "";
     if (document.getElementById("cfgMaps")) document.getElementById("cfgMaps").value = state.config.mapsKey || "";
     if (document.getElementById("cfgTavily")) document.getElementById("cfgTavily").value = state.config.tavilyKey || "";
   document.getElementById("cfgGemini").value = state.config.geminiKey || "";
@@ -1100,7 +1102,7 @@ function profilSec(p) {
   saveSettings();
 }
 // Tek alanı yazınca kaydeder. Bulut bilgileri birlikte anlamlı olduğundan onlar düğmeyle kaydedilir.
-const AYAR_ALAN = { cfgMusicGym: "appleMusicGym", cfgMusicVolley: "appleMusicVolleyball", cfgTmdb: "tmdbKey", cfgOmdb: "omdbKey", cfgMdblist: "mdblistKey", cfgTavily: "tavilyKey", cfgGemini: "geminiKey", cfgMaps: "mapsKey", cfgNtfyTopic: "ntfyTopic" };
+const AYAR_ALAN = { cfgMusicGym: "appleMusicGym", cfgMusicVolley: "appleMusicVolleyball", cfgTmdb: "tmdbKey", cfgOmdb: "omdbKey", cfgMdblist: "mdblistKey", cfgPlat: "platKey", cfgTavily: "tavilyKey", cfgGemini: "geminiKey", cfgMaps: "mapsKey", cfgNtfyTopic: "ntfyTopic" };
 function ayarKaydet(el) {
   const alan = AYAR_ALAN[el?.id];
   if (!alan) return;
@@ -1150,6 +1152,7 @@ async function saveSettings() {
   state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
   if (document.getElementById("cfgOmdb")) state.config.omdbKey = document.getElementById("cfgOmdb").value.trim();
   if (document.getElementById("cfgMdblist")) state.config.mdblistKey = document.getElementById("cfgMdblist").value.trim();
+  if (document.getElementById("cfgPlat")) state.config.platKey = document.getElementById("cfgPlat").value.trim();
   if (document.getElementById("cfgMaps")) state.config.mapsKey = document.getElementById("cfgMaps").value.trim();
   if (document.getElementById("cfgTavily")) state.config.tavilyKey = document.getElementById("cfgTavily").value.trim();
   state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
@@ -1186,6 +1189,7 @@ async function runCloudDiagnostics() {
   state.config.tmdbKey = document.getElementById("cfgTmdb").value.trim();
   if (document.getElementById("cfgOmdb")) state.config.omdbKey = document.getElementById("cfgOmdb").value.trim();
   if (document.getElementById("cfgMdblist")) state.config.mdblistKey = document.getElementById("cfgMdblist").value.trim();
+  if (document.getElementById("cfgPlat")) state.config.platKey = document.getElementById("cfgPlat").value.trim();
   if (document.getElementById("cfgMaps")) state.config.mapsKey = document.getElementById("cfgMaps").value.trim();
   if (document.getElementById("cfgTavily")) state.config.tavilyKey = document.getElementById("cfgTavily").value.trim();
   state.config.geminiKey = document.getElementById("cfgGemini").value.trim();
@@ -1581,6 +1585,7 @@ registerAkisHooks({
 // Hava sonradan gelince gökyüzü, ev ve öneri cümlesi de yenilenir.
 registerHavaHook(() => { renderHomeWeatherStrip(); if (evdeBekliyor()) renderHomeAlerts(); });
 registerPs5Hook(renderHomeAlerts);
+psIsKur(isleriYap);
 registerBitkiHooks({ onChange: () => { renderEv(); renderSmartHomeView(); } });
 registerSmartHomeTaskProvider(() => getSmartHomeAlerts());
 registerEvHooks({ onReceiptSynced: () => { renderSharedList(); updateHome(); }, onSmartHomeUpdate: () => { renderHomeAlerts(); if (currentView === "liste") renderSharedList(); if (currentView === "akilliev") renderSmartHomeView(); } });
@@ -1776,11 +1781,7 @@ Object.assign(window, {
   deleteBook, setBookAiTarget, setBookAiMode, generateBookRecommendations, addRecBookToWishlist,
   addRecBookToRadar, editBookGoal, refreshMissingBookCovers, editBookCoverUrl,
   // PS5 Radar
-  loadPs5Deals, setPs5Tab, setPs5DealFilter, ps5Daha, setPs5DealSearch, togglePs5HideAddOns,
-  togglePs5IgnoredBox, togglePs5OwnedBox, markPs5DealOwned, ignorePs5Deal, unignorePs5Deal,
-  bulkAddPs5Owned, setPs5RecGenre, setPs5RecPace,
-  addPs5Game, addPs5GameFromDeal, editPs5Game, togglePs5Owned, deletePs5Game,
-  addPs5Release, deletePs5Release, findPs5ReleaseDate, generatePs5Recommendations,
+  setPs5Tab, psFotoOku,
   // Hızlı Araçlar, AI Koç & Aylık Karne
   openToolsModal, closeToolsModal, setToolsTab, addQuickCard, editQuickCard, copyQuickCard, deleteQuickCard,
   saveParkingPinGPS, clearParkingPin,   // JARVIS AI
@@ -1798,7 +1799,7 @@ Object.assign(window, {
   ayAc, ayGit, ayGun, ustalikSec, ustalikOyla, ustalikGetir, ustalikBirak, ustalikYeniUc, ustalikYaptik, ustalikBaskaGun, ustalikBuAksam, ustalikFoto, ustalikFotoSil, ustalikBak,
   ucIs, ucSec, bugunGorunumDegistir, bdDevret, bdBitir, bdGun, bdGunEkle, bdNot, bdPanelBitir, bdTasi,
   hediyeEkle, hediyeDurum, hediyeSil, hediyeDefteriAc, dogumGunuEkle, dogumGunuGec,
-  ps5Oyna, ps5OynaNot, ps5OynaBitir, olayaGit, olayKalp, setOlayGun,
+  olayaGit, olayKalp, setOlayGun,
   bobAdim, bobAlet, bobOnceSonra,
   copGeri, copDaha, kkOzelBitir,
   ozelAc, kilitVazgec, kilitAlani, sesBasla, sesBitir, sesVazgec, sesGonder, sesCal,

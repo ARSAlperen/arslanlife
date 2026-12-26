@@ -254,12 +254,6 @@
 
     <!-- PS5 RADAR APP (ALPEREN ONLY) -->
     <div id="view-ps5" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" id="ps5Tab-takip" onclick="setPs5Tab('takip')">🎯 Takip</button>
-        <button class="tab-btn" id="ps5Tab-firsat" onclick="setPs5Tab('firsat')">🔥 Fırsatlar</button>
-        <button class="tab-btn" id="ps5Tab-takvim" onclick="setPs5Tab('takvim')">📅 Çıkışlar</button>
-        <button class="tab-btn" id="ps5Tab-oner" onclick="setPs5Tab('oner')">✨ AI</button>
-      </div>
       <div id="ps5-content"></div>
     </div>
 
@@ -506,6 +500,12 @@
           <a data-anahtar="mdblistKey" href="https://mdblist.com/preferences/" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgMdblist" placeholder="Opsiyonel MDBList anahtarı" autocomplete="off" />
+
+        <div class="row" style="margin-bottom:4px;">
+          <span class="muted">PlatPrices anahtarı (PS oyunlarının en düşük fiyatı, süresi ve platin zorluğu)</span>
+          <a data-anahtar="platKey" href="https://platprices.com/developers.php" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
+        </div>
+        <input onchange="ayarKaydet(this)" id="cfgPlat" placeholder="Opsiyonel PlatPrices anahtarı" autocomplete="off" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Arama anahtarı (JARVIS'in internete bakması, Tavily)</span>

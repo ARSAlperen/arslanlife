@@ -7,7 +7,7 @@ import { showToast } from "./ui.js?v=9.3.5";
 
 export const ESLESTIR_OMUR = 10 * 60000;
 const ON = "ARSLAN-PAIR:", PARCA_BOY = 230;
-const ALAN = { r: "room", f: "firebaseRaw", t: "tmdbKey", o: "omdbKey", l: "mdblistKey", v: "tavilyKey", h: "mapsKey", g: "geminiKey", mg: "appleMusicGym", mv: "appleMusicVolleyball" };
+const ALAN = { r: "room", f: "firebaseRaw", t: "tmdbKey", o: "omdbKey", l: "mdblistKey", pp: "platKey", v: "tavilyKey", h: "mapsKey", g: "geminiKey", mg: "appleMusicGym", mv: "appleMusicVolleyball" };
 // Yalnız aynı kişinin yeni telefonuna giden alanlar; eşin telefonu kendi girişini ve bildirim kanalını kullanır.
 const KISISEL = { e: "authEmail", s: "authPass", n: "ntfyTopic" };
 const KITAPLIK = {
