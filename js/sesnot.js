@@ -1,6 +1,6 @@
 // Göreve ya da eşe bırakılan nota ses: en çok 60 saniye. Ses rooms/{oda}/radar/ses_<id> içinde durur, görevde yalnız { id, sn } yazar.
-import { radarOku, radarYaz } from "./firebase.js?v=9.2.2";
-import { showToast } from "./ui.js?v=9.2.2";
+import { radarOku, radarYaz } from "./firebase.js?v=9.2.4";
+import { showToast } from "./ui.js?v=9.2.4";
 
 const EN_COK = 60;
 let kayit = null, bekleyen = null, ciz = () => {};

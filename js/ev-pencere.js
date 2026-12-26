@@ -1,16 +1,16 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.2";
-import { konuMu } from "./suzgec.js?v=9.2.2";
-import { gunEkle } from "./brifing.js?v=9.2.2";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=9.2.2";
-import { gunesSaati } from "./hava.js?v=9.2.2";
-import { kalanIs } from "./simge.js?v=9.2.2";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.2.2";
-import { pencereKodu } from "./ev-pencere-kod.js?v=9.2.2";
-import { panelEkle } from "./panel.js?v=9.2.2";
-import { showToast } from "./ui.js?v=9.2.2";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
+import { konuMu } from "./suzgec.js?v=9.2.4";
+import { gunEkle } from "./brifing.js?v=9.2.4";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=9.2.4";
+import { gunesSaati } from "./hava.js?v=9.2.4";
+import { kalanIs } from "./simge.js?v=9.2.4";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.2.4";
+import { pencereKodu } from "./ev-pencere-kod.js?v=9.2.4";
+import { panelEkle } from "./panel.js?v=9.2.4";
+import { showToast } from "./ui.js?v=9.2.4";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };

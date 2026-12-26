@@ -1,7 +1,7 @@
 // Akış'ın dili: TR ya da EN. EN'de dünya basını kendi metniyle gelir; Türkçe kartları Gemini çevirir (sıradaki altı kart, telefonda saklanır).
 // Yalnız kartın metni değişir: konu öğrenme, sıralama ve arşiv hep Türkçe karttan yürür.
-import { state } from "./state.js?v=9.2.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
+import { state } from "./state.js?v=9.2.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
 
 const SECIM = "arslanlife_akis_dil", DEPO = "arslanlife_akis_en";
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);

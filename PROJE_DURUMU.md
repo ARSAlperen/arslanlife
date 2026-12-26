@@ -134,6 +134,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.2.4 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |
 | 9.1.6 | 26 Ara 2026 | Claude | Tartı yeniden akıyor: kural sınırı 7 günlük metne göre, ekrana dönünce tartı kutusu da okunur, okunamayan tartı uyarı verir |
 | 8.77.0 | 24 Ara 2026 | Claude | İlaç dolabı: şikâyetle arama (`js/ecza.js`, yalnız evdeki kutular, doz yok, antibiyotik önerilmez), raflı dolap, seyahat kesesi, aynı etken madde. Tahlil: düz dille açıklama, doktora üç soru (sayılar gönderilmez) |
 | 8.78.0 | 24 Ara 2026 | Claude | Beslenme (`js/ogun-zeka.js`): tek ısırık kaydı, akşam önerisi (hafif düzende yok), acıkma saati, tek fotoğraftan iki porsiyon. Mutfak (`js/ocakbasi.js`): iki telefonda aşçı ve yamak (`shared.ikiAsci`), geriye doğru sofra saati, kurtarma hattı |
@@ -194,6 +195,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py; ilgi alanlarında ağırlık büyük dünya kaynaklarında), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
 | 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 | 9.2.2 | 26 Ara 2026 | Claude | Film: puanlar tek satırda, Letterboxd ve RT seyirci (`mdblist`, Ayarlar'da `mdblistKey`), Oscar ve Emmy; bölüm gün ve saatleri TVmaze'den (`mazeIsle`, TMDB yedek), çıkmamış bölüm ve filmler (`cikmadi`, `bolumBekle`), kanaldan platform (`kanalEkle`), IMDb ve Rotten Tomatoes simgeleri (`icons/puan/`) |
+| 9.2.3 | 26 Ara 2026 | Claude | Ayarlar: anahtar kutusu doluysa köşesinde "Aktif", boşsa "Ücretsiz Al" yazar; OMDb, MDBList ve Tavily anahtarı geri çevirirse "Hatalı" olur (`anahtarRozetleri`, `anahtarlariSor`) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

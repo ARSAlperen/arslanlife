@@ -1,7 +1,7 @@
 // Banka ve kart ekstresini telefonda okur: PDF, Excel (xlsx), Excel görünümlü HTML (xls), CSV, düz yazı.
 // Dosya hiçbir yere gönderilmez. Çıktı: { tip: "kart"|"hesap", satirlar: [{ date, merchant, amount, tur, taksit }], sonOdeme, borc }
 // tur: harcama | iade | odeme (kart borcu) | transfer | nakit | birikim | gelen
-import { sadeYazi, parseTrNumber } from "./ui.js?v=9.2.2";
+import { sadeYazi, parseTrNumber } from "./ui.js?v=9.2.4";
 
 const AYLAR = ["oca", "sub", "mar", "nis", "may", "haz", "tem", "agu", "eyl", "eki", "kas", "ara"];
 const iki = (n) => String(n).padStart(2, "0");
