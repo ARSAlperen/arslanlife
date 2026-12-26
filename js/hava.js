@@ -1,7 +1,7 @@
-import { pencereHtml } from "./pencere.js?v=9.3.4";
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.3.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.3.4";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.3.4";
+import { pencereHtml } from "./pencere.js?v=9.3.5";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.3.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.3.5";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
