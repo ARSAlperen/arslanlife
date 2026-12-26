@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.1.6";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.1.6";
-import { logOlay } from "./olaylar.js?v=9.1.6";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.2.2";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.2.2";
+import { logOlay } from "./olaylar.js?v=9.2.2";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.1.6";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.1.6";
-import { tabakHtml } from "./tabak.js?v=9.1.6";
-import { mutfakHtml } from "./mutfak.js?v=9.1.6";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.1.6";
+} from "./mikro.js?v=9.2.2";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.2.2";
+import { tabakHtml } from "./tabak.js?v=9.2.2";
+import { mutfakHtml } from "./mutfak.js?v=9.2.2";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.2.2";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).

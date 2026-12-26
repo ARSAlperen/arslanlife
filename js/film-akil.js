@@ -1,14 +1,14 @@
 // Film bölümünün yardımcıları: abonelik karnesi, ekran görüntüsünden ekleme, doğru anda haber.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { fotoKucult, tutarOku } from "./ui.js?v=9.1.6";
-import { sendNtfy } from "./notify.js?v=9.1.6";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.6";
-import { platformSimge, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, UCRETSIZ, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.6";
-import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.6";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.6";
-import { izlemeDefteri } from "./film-defter.js?v=9.1.6";
-import { festivalYaz } from "./film-kesif.js?v=9.1.6";
-import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
+import { fotoKucult, tutarOku } from "./ui.js?v=9.2.2";
+import { sendNtfy } from "./notify.js?v=9.2.2";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.2.2";
+import { platformSimge, mazeIsle, diziMeta, kanalEkle, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, UCRETSIZ, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.2.2";
+import { tmdbBul, tamamla } from "./film-oneri.js?v=9.2.2";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.2.2";
+import { izlemeDefteri } from "./film-defter.js?v=9.2.2";
+import { festivalYaz } from "./film-kesif.js?v=9.2.2";
+import { satir, getUpcomingTvAlerts } from "./film.js?v=9.2.2";
 
 // ---------- 6.1 abonelik karnesi ----------
 let duzenle = false;
@@ -44,22 +44,23 @@ async function bolumHaberleri() {
   if (!l.length) return;
   const ok = await pushYolla(l.map(f => {
     const e = esBul(f), geri = e?.progress && bolumSira(e.progress) < bolumSira(f.progress);
-    return { id: `dizi-${ben()}-${f.id}`, kime: ben(), an: saniye(f.progress.nextEpisodeDate, "20:00"), baslik: `📺 ${f.title} bu akşam`, metin: `Yeni bölüm yayında.${geri ? ` ${adi(es())} ${e.progress.season}. sezon ${e.progress.episode}. bölümde, bekle istersen.` : ""}`, git: "film" };
+    return { id: `dizi-${ben()}-${f.id}`, kime: ben(), an: saniye(f.progress.nextEpisodeDate, "20:00"), baslik: `📺 ${f.title} bu akşam`, metin: `${f.progress.nextEpisodeSaat > "20.00" ? `Yeni bölüm saat ${f.progress.nextEpisodeSaat}.` : "Yeni bölüm yayında."}${geri ? ` ${adi(es())} ${e.progress.season}. sezon ${e.progress.episode}. bölümde, bekle istersen.` : ""}`, git: "film" };
   })).then(() => true, () => false);
   if (ok) { p.haber.sira = { ...Object.fromEntries(Object.entries(sira).filter(([, g]) => g >= todayISO())), ...Object.fromEntries(l.map(f => [f.id, f.progress.nextEpisodeDate])) }; kaydet(); }
 }
 const HER = 20 * 3600000;
 // Takipteki dizilerin sıradaki bölümü günde bir kendiliğinden yenilenir.
 export async function dizileriTazele() {
-  const simdi = Date.now(), l = filmler().filter(f => filmTur(f) === "tv" && tmdbVar(f) && f.status === "izleyecegim" && simdi - (f.bolumBakildi || 0) > HER).sort((a, b) => (a.bolumBakildi || 0) - (b.bolumBakildi || 0)).slice(0, 12);
+  const simdi = Date.now(), l = filmler().filter(f => filmTur(f) === "tv" && tmdbVar(f) && f.status === "izleyecegim" && (simdi - (f.bolumBakildi || 0) > HER || f.progress?.sonYayinSaat === undefined)).sort((a, b) => (a.bolumBakildi || 0) - (b.bolumBakildi || 0)).slice(0, 12);
   let n = 0;
   for (const f of l) {
-    const v = await tmdb(`tv/${f.id}`);
+    const v = await tmdb(`tv/${f.id}`, "&append_to_response=external_ids");
     if (!v) continue;
-    const s = v.next_episode_to_air, tarih = s?.air_date || "", kod = s ? `S${s.season_number}B${s.episode_number}` : "", sezon = (v.seasons || []).filter(x => x.season_number > 0).map(x => ({ number: x.season_number, episodes: x.episode_count || 1 }));
+    const m = await mazeIsle(diziMeta(v), f.imdbId || v.external_ids?.imdb_id, f.progress?.mazeId);
     f.bolumBakildi = simdi;
-    if (f.progress?.nextEpisodeDate === tarih && f.progress?.nextEpisodeCode === kod) continue;
-    f.progress = { season: 1, episode: 0, ...(f.progress || {}), ...(sezon.length ? { seasons: sezon, totalSeasons: v.number_of_seasons || sezon.length, totalEpisodes: v.number_of_episodes || f.progress?.totalEpisodes || 1 } : {}), nextEpisodeDate: tarih, nextEpisodeCode: kod };
+    if (f.metaUpdatedAt) f.providers = kanalEkle(f.providers, v);
+    if (["nextEpisodeDate", "nextEpisodeCode", "nextEpisodeSaat", "sonYayin", "sonYayinGun", "mazeId"].every(k => f.progress?.[k] === m[k])) continue;
+    f.progress = { season: 1, episode: 0, ...(f.progress || {}), ...m };
     n++;
   }
   if (l.length) kaydet();

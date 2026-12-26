@@ -1,9 +1,9 @@
 // Film defteri: izleme takvimi, bilet kutusu, zevkimiz (iki daire), yılımız ve Arslan Ödülleri.
-import { radarOku, radarYaz } from "./firebase.js?v=9.1.6";
-import { fotoKucult } from "./ui.js?v=9.1.6";
-import { escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, kaydet, ben, es, adi, filmler, esFilmler, gunYaz, puanSayi, yildizlar, afisRenk, afisIc, filmBul, esBul, filmKod, filmTur, izlemeler, izlemeSil, seanslar, ortakBul, benimYaz, benimZevk, esZevk, fikirBirligi, turler } from "./film-veri.js?v=9.1.6";
-import { tamAc, tamCiz, tamBaslik } from "./film-tam.js?v=9.1.6";
-import { kedi } from "./ev-cizim.js?v=9.1.6";
+import { radarOku, radarYaz } from "./firebase.js?v=9.2.2";
+import { fotoKucult } from "./ui.js?v=9.2.2";
+import { escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, kaydet, ben, es, adi, filmler, esFilmler, gunYaz, puanSayi, yildizlar, afisRenk, afisIc, filmBul, esBul, filmKod, filmTur, izlemeler, izlemeSil, seanslar, ortakBul, benimYaz, benimZevk, esZevk, fikirBirligi, turler } from "./film-veri.js?v=9.2.2";
+import { tamAc, tamCiz, tamBaslik } from "./film-tam.js?v=9.2.2";
+import { kedi } from "./ev-cizim.js?v=9.2.2";
 
 const rozet = (kim) => `<i class="fv-kisi ${kim}">${adi(kim)[0]}</i>`;
 let sekme = "takvim", ay = "", gun = "", bilet = "", biletAdet = 20, tik_ = 0;

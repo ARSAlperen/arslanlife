@@ -1,7 +1,7 @@
 // Puanlama destesi: izlenmiş yüzlerce yapımı hızla öğretmek için. En çok izlenen yapımlardan başlar, puanlar geldikçe sevilenlerin benzerlerini de karıştırır.
 // Sağa = sevdim (4 yıldız), aşağı = sevmedim (2 yıldız), sola = izlemedim, yukarı = izlemek isterim. Yıldıza dokunmak tam puandır.
-import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.1.6";
-import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.6";
+import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.2.2";
+import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.2.2";
 
 // Kartı parmakla sürükler. y: { sag, sol, yukari, asagi }; olmayan yöne kart gitmez.
 export function surukle(k, y) {
@@ -69,7 +69,7 @@ const ust = () => { while (deste.length && elendi(deste[0])) deste.shift(); retu
 function puanGetir(x) {
   clearTimeout(cizSaat);
   if (x.metaUpdatedAt || !x.id) return;
-  cizSaat = setTimeout(async () => { if (ust() !== x || tamAd() !== "deste") return; const d = await detayGetir(x); if (d) { detayIsle(x, d); const e = document.getElementById("dsPuan"); if (e && ust() === x) e.textContent = disPuan(x); } }, 900);
+  cizSaat = setTimeout(async () => { if (ust() !== x || tamAd() !== "deste") return; const d = await detayGetir(x); if (d) { detayIsle(x, d); const e = document.getElementById("dsPuan"); if (e && ust() === x) e.innerHTML = disPuan(x); } }, 900);
 }
 function ogrendim() {
   const z = benimZevk(), l = Object.entries(z.tur).filter(([, o]) => o.n >= 4).sort((a, b) => b[1].ort - a[1].ort);
@@ -83,7 +83,7 @@ function ekran() {
     <div class="ft-ic ds"><div class="ds-yol"><i style="width:${Math.min(100, Math.round(z.n / basamak * 100))}%"></i></div><p class="soluk">${escapeHtml(ogrendim())} Sıradaki basamak ${basamak}.</p>
     <div class="fv-cip">${Object.entries(SUZ).filter(([k]) => k !== "benim" || suz === "benim" || filmler().some(puanBekler)).map(([k, [ad]]) => `<button class="${k === suz ? "sec" : ""}" ${tik("desteSuz", k)}>${ad}</button>`).join("")}</div>
     ${x ? `<div class="ft-deste">${deste[1] ? `<div class="ft-kart arka" style="background:${afisRenk(deste[1].title)}">${afisIc(deste[1], "w500")}</div>` : ""}<div class="ft-kart" id="dsKart" style="background:${afisRenk(x.title)}">${afisIc(x, "w500")}<strong class="ev">SEVDİM</strong><strong class="ha">${suz === "benim" ? "GEÇ" : "İZLEMEDİM"}</strong><strong class="yu">${suz === "benim" ? "" : "İSTERİM"}</strong><strong class="as">SEVMEDİM</strong></div></div>
-    <div class="ft-alt"><b>${escapeHtml(x.title)}</b><p>${[x.year, filmTur(x) === "tv" ? "Dizi" : "Film", turler(x).slice(0, 2).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan" id="dsPuan">${escapeHtml(disPuan(x))}</p>${e?.status === "izledim" ? `<p class="soluk">${adi(es())} izlemiş. Puanını sen verince defterde görürsün.</p>` : esIstiyor(x) ? `<p class="soluk">💞 ${adi(es())} bunu istiyor.</p>` : ""}</div>
+    <div class="ft-alt"><b>${escapeHtml(x.title)}</b><p>${[x.year, filmTur(x) === "tv" ? "Dizi" : "Film", turler(x).slice(0, 2).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan" id="dsPuan">${disPuan(x)}</p>${e?.status === "izledim" ? `<p class="soluk">${adi(es())} izlemiş. Puanını sen verince defterde görürsün.</p>` : esIstiyor(x) ? `<p class="soluk">💞 ${adi(es())} bunu istiyor.</p>` : ""}</div>
     <div class="ds-yildiz" role="group" aria-label="İzledim, puanım">${[1, 2, 3, 4, 5].map(n => `<button aria-label="${n} yıldız" ${tik("destePuan", n)}>★<small>${n}</small></button>`).join("")}</div>
     <div class="fv-ikili">${suz === "benim" ? `<button ${tik("desteYok")}>Hatırlamıyorum, geç</button>` : `<button ${tik("desteYok")}>İzlemedim</button><button ${tik("desteIster")}>📌 İsterim</button>`}</div>`
     : `<div class="fv-kart orta"><b>${yukleniyor ? "Kartlar geliyor…" : !tmdbAcik() ? "Kartlar için TMDB anahtarı gerekiyor" : suz === "benim" ? "İzlediklerinin hepsi puanlı 🎉" : "Bu türün kartları bitti"}</b><p>${yukleniyor ? "" : !tmdbAcik() ? "Ayarlar'dan ekleyebilirsin." : "Yukarıdan başka bir tür seç."}</p></div>`}</div>`;
