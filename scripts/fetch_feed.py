@@ -389,6 +389,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
             for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
                 if added >= sinir:
                     break
+                it["link"] = urllib.parse.urljoin(url, it["link"])  # "//site/haber" gibi eksik adres
                 title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
                 if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
                     continue
