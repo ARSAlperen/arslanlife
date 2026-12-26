@@ -1,12 +1,12 @@
 // Karar gecesi ve sonrası: üç dokunuş, iki telefonda gizli seçim, perde; film bitince birlikte açılan puanlar.
 // Ortak kayıtlar shared.filmOrtak içinde: tur "secim" { filmler: [5], kisi: { alperen: { oy: [1,0,…], bitti } } } ve tur "seans" { film, kim, kisi: { alperen: { puan, soz, savunma } } }.
-import { eseBildir } from "./jarvis-beyin.js?v=9.3.1";
-import { platformSimgeler, state, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, sureYaz, saatYaz, gunYaz, puanSayi, yildizlar, disPuan, afisRenk, afisIc, bizimPlatform, ozFilm, filmBul, ortaklar, ortakBul, ortakYaz, benimYaz, yeniId, ortakUyum, uyum, benimZevk, nedenSize, ayniFilm, filmTur, seanslar, izlemeYaz } from "./film-veri.js?v=9.3.1";
-import { HAVA, VAKIT, vakteUyar, havayaUyar, aiSor, turdenGetir, havuzL } from "./film-oneri.js?v=9.3.1";
-import { tamAc, tamCiz, tamKapat, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.3.1";
-import { yildizSec } from "./film.js?v=9.3.1";
-import { surukle } from "./film-deste.js?v=9.3.1";
-import { kedi } from "./ev-cizim.js?v=9.3.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.3";
+import { platformSimgeler, state, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, sureYaz, saatYaz, gunYaz, puanSayi, yildizlar, disPuan, afisRenk, afisIc, bizimPlatform, ozFilm, filmBul, ortaklar, ortakBul, ortakYaz, benimYaz, yeniId, ortakUyum, uyum, benimZevk, nedenSize, ayniFilm, filmTur, seanslar, izlemeYaz } from "./film-veri.js?v=9.3.3";
+import { HAVA, VAKIT, vakteUyar, havayaUyar, aiSor, turdenGetir, havuzL } from "./film-oneri.js?v=9.3.3";
+import { tamAc, tamCiz, tamKapat, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.3.3";
+import { yildizSec } from "./film.js?v=9.3.3";
+import { surukle } from "./film-deste.js?v=9.3.3";
+import { kedi } from "./ev-cizim.js?v=9.3.3";
 
 const rozet = (kim) => `<i class="fv-kisi ${kim}">${adi(kim)[0]}</i>`;
 const kediResim = (poz, boy = 86) => `<svg viewBox="-70 -110 140 114" width="${boy * 1.2}" height="${boy}" aria-hidden="true">${kedi(poz, 0, 0, 100)}</svg>`;

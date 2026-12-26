@@ -1,18 +1,18 @@
 // Evin yaşayan yanı: özel günler, kim gerçekte ne yapıyor, Ra'nın çaldığı iş, Luna'nın getirdiği not, küsme ve iki telefonda kutlama.
 // Çizim js/ev-cizim.js, sahne ve söz js/yasayan-ev.js içindedir; burada yalnız kararlar ve paneller durur.
 // shared.kutlama [{ id: "<profil>-<tür>", updatedAt, tarih, kim, tur }], shared.gunDurum içinde yer ve yerAn (js/birlestir.js yazar).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { panelEkle } from "./panel.js?v=9.3.1";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.3.1";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.3.1";
-import { canliKipi } from "./canli.js?v=9.3.1";
-import { sahneAcik } from "./sahne.js?v=9.3.1";
-import { postaBana, postaCevapla, postaSecenek } from "./jarvis-beyin.js?v=9.3.1";
-import { sesHtml } from "./sesnot.js?v=9.3.1";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.3.1";
-import { uykudaMi } from "./ev-nese.js?v=9.3.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.3";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.3";
+import { showToast } from "./ui.js?v=9.3.3";
+import { panelEkle } from "./panel.js?v=9.3.3";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.3.3";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.3.3";
+import { canliKipi } from "./canli.js?v=9.3.3";
+import { sahneAcik } from "./sahne.js?v=9.3.3";
+import { postaBana, postaCevapla, postaSecenek } from "./jarvis-beyin.js?v=9.3.3";
+import { sesHtml } from "./sesnot.js?v=9.3.3";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.3.3";
+import { uykudaMi } from "./ev-nese.js?v=9.3.3";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);

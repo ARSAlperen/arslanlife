@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=9.3.1";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.3.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.1";
+import { dil } from "./akis-dil.js?v=9.3.3";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.3.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.3";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.3";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;

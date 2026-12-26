@@ -1,9 +1,9 @@
 // Ses izi: aynı telefonda kimin konuştuğunu ayırt eder. Hesap telefonda yapılır, iz yalnız bu telefonda durur; buluta ve Gemini'ye gitmez.
 // İz, 40 ms'lik ses parçalarının ortalaması ve dağılımıdır: perde (sesin kalınlığı) ve 12 tını sayısı. Ses kaydı saklanmaz.
-import { state, escapeHtml, profileDisplayName } from "./state.js?v=9.3.1";
-import { panelEkle } from "./panel.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { ornekle } from "./canli.js?v=9.3.1";
+import { state, escapeHtml, profileDisplayName } from "./state.js?v=9.3.3";
+import { panelEkle } from "./panel.js?v=9.3.3";
+import { showToast } from "./ui.js?v=9.3.3";
+import { ornekle } from "./canli.js?v=9.3.3";
 
 const DEPO = "arslanlife_sesizi", KISILER = ["alperen", "zeynep"], N = 512, BANT = 20, EN_AZ = 12, PENCERE = 45, FARK = 0.6, YABANCI = 9;
 // Temiz ses (bu telefonun seçimi): mikrofon telefonun ses işlemesi olmadan açılır. İşlenmemiş ses farklı tınladığı için izi de ayrı saklanır.

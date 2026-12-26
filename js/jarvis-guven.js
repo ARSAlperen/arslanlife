@@ -1,10 +1,10 @@
 // JARVIS'in güven tarafı: ne dışarı çıkıyor (J100), günlük hak göstergesi (J98), yapamadıklarından öğrenme (J99).
-import { state, escapeHtml, todayISO } from "./state.js?v=9.3.1";
-import { ensureJarvisState, kaydet, renderJarvis } from "./jarvis.js?v=9.3.1";
-import { DIS_ALAN, disAlanMetni } from "./jarvis-bilgi.js?v=9.3.1";
-import { kotaListe } from "./kota.js?v=9.3.1";
-import { kapiKota, ozetYolla } from "./jarvis-kapi.js?v=9.3.1";
-import { sade } from "./jarvis-is.js?v=9.3.1";
+import { state, escapeHtml, todayISO } from "./state.js?v=9.3.3";
+import { ensureJarvisState, kaydet, renderJarvis } from "./jarvis.js?v=9.3.3";
+import { DIS_ALAN, disAlanMetni } from "./jarvis-bilgi.js?v=9.3.3";
+import { kotaListe } from "./kota.js?v=9.3.3";
+import { kapiKota, ozetYolla } from "./jarvis-kapi.js?v=9.3.3";
+import { sade } from "./jarvis-is.js?v=9.3.3";
 
 // ---- ne dışarı çıkıyor ----
 let acikAlan = "", acikMetin = "";

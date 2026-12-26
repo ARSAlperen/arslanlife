@@ -1,9 +1,9 @@
 // Eski izlemeleri toplu aktarma: Netflix'in izleme dosyası (CSV) telefonda okunur, dosya hiçbir yere gönderilmez; adlar TMDB'de aranır.
 // Döküm vermeyen platformlar için ekran görüntüsü yolu film-akil.js'tedir (resimGecmis).
-import { state, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, filmler, filmBul, filmEkle, izlemeYaz, izlemeler, normTitle, filmTur, tmdbAcik, uygun, detayGetir, detayIsle, bolumSay, bolumSira, gunYaz, todayISO, IS } from "./film-veri.js?v=9.3.1";
-import { tmdbBul } from "./film-oneri.js?v=9.3.1";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.3.1";
-import { satir } from "./film.js?v=9.3.1";
+import { state, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, filmler, filmBul, filmEkle, izlemeYaz, izlemeler, normTitle, filmTur, tmdbAcik, uygun, detayGetir, detayIsle, bolumSay, bolumSira, gunYaz, todayISO, IS } from "./film-veri.js?v=9.3.3";
+import { tmdbBul } from "./film-oneri.js?v=9.3.3";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.3.3";
+import { satir } from "./film.js?v=9.3.3";
 
 // ---------- dosya okuma ----------
 export function csvOku(metin) {
