@@ -1,14 +1,14 @@
 // Anlatanlar: geçen ayki sen (hayalet) ve JARVIS'in haftalık günlüğü.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.6";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.1.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { panelEkle } from "./panel.js?v=9.1.6";
-import { gunEkle } from "./brifing.js?v=9.1.6";
-import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=9.1.6";
-import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=9.1.6";
-import { hedefAdaylari } from "./program.js?v=9.1.6";
-import { haftaBasi } from "./macera.js?v=9.1.6";
-import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.1.6";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.2.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.0";
+import { panelEkle } from "./panel.js?v=9.2.0";
+import { gunEkle } from "./brifing.js?v=9.2.0";
+import { getDayNutrition, getProfileGoal } from "./beslenme.js?v=9.2.0";
+import { getExerciseLogs, calcEpley1RM } from "./antrenor.js?v=9.2.0";
+import { hedefAdaylari } from "./program.js?v=9.2.0";
+import { haftaBasi } from "./macera.js?v=9.2.0";
+import { huyMetni, SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.2.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");

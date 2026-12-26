@@ -1,8 +1,8 @@
 // ================= HAFİF HAREKET: GÜNE GÖRE KISA PROGRAM VE ADIM ADIM EKRAN =================
 // Sakin ve kısa hareketler: nefes tutma, karın sıkıştırma ve ağır kaldırma yok; ağrıda dur. Hedef ve seri baskısı yok.
-import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=9.1.6";
-import { ensureCoach } from "./antrenor.js?v=9.1.6";
-import { soyle } from "./koc.js?v=9.1.6";
+import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=9.2.0";
+import { ensureCoach } from "./antrenor.js?v=9.2.0";
+import { soyle } from "./koc.js?v=9.2.0";
 
 const HAFTA_GUC = 2;
 const GECIS_SN = 8;              // iki hareket arası hazırlanma

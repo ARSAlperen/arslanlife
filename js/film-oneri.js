@@ -1,13 +1,14 @@
 // Yeni yapım bulmak: TMDB'nin benzerleri (yapay zekâsız), Gemini'nin seçtikleri, hava ve süreye göre süzme.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.0";
+import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.2.0";
 
 export const HAVA = {
   guldur: ["😂", "Güldürsün", ["Komedi"], "güldüren, yormayan"], ger: ["🕵️", "Gersin", ["Gerilim", "Gizem", "Suç", "Korku"], "geren, merak ettiren"], sakin: ["🫠", "Sakin olsun", ["Dram", "Romantik", "Belgesel"], "sakin, ağır akan, huzurlu"],
   dokun: ["🥹", "Dokunsun", ["Dram", "Romantik", "Müzik"], "duygulandıran"], sasirt: ["🤯", "Şaşırtsın", ["Bilim kurgu", "Gizem", "Fantastik"], "şaşırtan, ters köşe yapan"], sen: ["🎲", "Sen seç", [], ""]
 };
 export const VAKIT = { 90: ["⏱️", "90 dakika", 100], 120: ["🌙", "2 saat", 130], 0: ["♾️", "Fark etmez", 0] };
-export const vakteUyar = (f, dk) => !dk || (f.runtime ? f.runtime <= (VAKIT[dk]?.[2] || dk) : false);
+// Daha çıkmamış yapım ya da bölüm bu akşam için önerilmez.
+export const vakteUyar = (f, dk) => !cikmadi(f) && (!dk || (f.runtime ? f.runtime <= (VAKIT[dk]?.[2] || dk) : false));
 export const havayaUyar = (f, h) => { const l = HAVA[h]?.[2] || []; return !l.length || turler(f).some(g => l.includes(g)); };
 
 // Daha önce izlenen, listede olan ya da istenmeyen yapım yeniden önerilmez.

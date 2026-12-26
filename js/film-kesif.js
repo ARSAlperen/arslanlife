@@ -1,11 +1,11 @@
 // Keşif: tam ekran fragman akışı, ayın mini festivali, yönetmen yolu ve oyuncu sayfası.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { konuMu } from "./suzgec.js?v=9.1.6";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.6";
-import { platformSimgeler, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, uygun, sureYaz, gunYaz, disPuan, puanSayi, afisRenk, ozFilm, filmBul, esBul, filmEkle, izlemeler, ortaklar, ortakBul, ortakYaz, yeniId, ortakUyum, nedenSize, ayniFilm, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, IS } from "./film-veri.js?v=9.1.6";
-import { aiSor, havuzL, havuzTazele, tamamla, turdenGetir } from "./film-oneri.js?v=9.1.6";
-import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.6";
-import { satir, cumartesi } from "./film.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.0";
+import { konuMu } from "./suzgec.js?v=9.2.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.0";
+import { platformSimgeler, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, uygun, sureYaz, gunYaz, disPuan, puanSayi, afisRenk, ozFilm, filmBul, esBul, filmEkle, izlemeler, ortaklar, ortakBul, ortakYaz, yeniId, ortakUyum, nedenSize, ayniFilm, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, IS } from "./film-veri.js?v=9.2.0";
+import { aiSor, havuzL, havuzTazele, tamamla, turdenGetir } from "./film-oneri.js?v=9.2.0";
+import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.2.0";
+import { satir, cumartesi } from "./film.js?v=9.2.0";
 
 const izlediMi = (f) => filmBul(f)?.status === "izledim", esIzledi = (f) => esBul(f)?.status === "izledim";
 
@@ -22,7 +22,7 @@ function fragmanEkran() {
     const neden = nedenSize(f), var_ = filmBul(f);
     return `<section class="fr-sayfa" data-i="${i}" data-v="${escapeHtml(f.trailerKey)}" style="background:${afisRenk(f.title)}">${f.poster ? `<img src="${escapeHtml(f.poster.replace(/\/w\d+\//, "/w500/"))}" alt="" loading="lazy" onerror="this.remove()" />` : ""}<div class="fr-video"></div>
       <aside><button ${tik("frIster", anahtar(f))}><span>${var_ ? "✅" : "➕"}</span>${var_ ? "Listende" : "İsterim"}</button><button ${tik("sor", anahtar(f))}><span>💌</span>${escapeHtml(adi(es()))}’e</button><button ${tik("frGec", anahtar(f))}><span>🙅</span>Bana göre değil</button><button ${tik("frSes")}><span>${sesli ? "🔊" : "🔇"}</span>Ses</button></aside>
-      <div class="fr-yazi" ${tik("detay", anahtar(f))}><small>${escapeHtml(neden)}</small><b>${escapeHtml(f.title)}</b><p class="puan">${escapeHtml(disPuan(f))}</p><p>${[f.year, f.runtime ? sureYaz(f.runtime) : ""].filter(Boolean).map(escapeHtml).join(" · ")}</p>${platformSimgeler(f)}</div></section>`;
+      <div class="fr-yazi" ${tik("detay", anahtar(f))}><small>${escapeHtml(neden)}</small><b>${escapeHtml(f.title)}</b><p class="puan">${disPuan(f)}</p><p>${[f.year, f.runtime ? sureYaz(f.runtime) : ""].filter(Boolean).map(escapeHtml).join(" · ")}</p>${platformSimgeler(f)}</div></section>`;
   }).join("")}</div>`;
 }
 // Yalnız ekrandaki fragman yüklenir; ötekiler afiş olarak bekler.

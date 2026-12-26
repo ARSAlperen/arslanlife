@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.6";
-import { haberKonuMu } from "./suzgec.js?v=9.1.6";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.6";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.6";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.6";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.6";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.2.0";
+import { haberKonuMu } from "./suzgec.js?v=9.2.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.2.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.0";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.2.0";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -64,18 +64,22 @@ export const gunYaz = (iso, o = { day: "numeric", month: "long" }) => new Date(`
 export const puanSayi = (n) => String(Number(n) || 0).replace(".", ",");
 export const yildizlar = (n) => { const t = Math.floor(n), y = n % 1 >= 0.5; return `<span class="fv-yildiz" aria-label="${puanSayi(n)} yıldız">${"★".repeat(t)}${y ? "½" : ""}<s>${"★".repeat(5 - t - (y ? 1 : 0))}</s></span>`; };
 const sayiMi = (x) => /\d/.test(String(x || ""));
-// Dış puanlar tek satır düz yazıdır: "IMDb 8,0 · RT %92". Yapay zekânın tahmini "~" ya da "?" ile ayrılır.
-export function disPuan(f, kisa = false) {
+// Dış puanlar kendi simgeleriyle görünür. Domates 60 ve üstünde kırmızı, altında yeşil lekedir; yapay zekânın tahmini "?" ile ayrılır.
+const PUAN_SIMGE = { imdb: ["imdb.png", "IMDb"], taze: ["taze.svg", "Rotten Tomatoes"], curuk: ["curuk.svg", "Rotten Tomatoes"], mc: ["metacritic.svg", "Metacritic"], tmdb: ["tmdb.svg", "TMDB"] };
+const puanSimge = (k) => `<img class="ps ${k}" src="icons/puan/${PUAN_SIMGE[k][0]}" alt="${PUAN_SIMGE[k][1]}" />`;
+const rtSimge = (r) => (sayiMi(r) && parseInt(String(r).replace(/\D/g, ""), 10) < 60 ? "curuk" : "taze");
+const puanYaz = (x) => `${String(x).replace(".", ",").replace(/[%~]/g, "")}${String(x).startsWith("~") ? "?" : ""}`;
+export function disPuan(f) {
   const i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst, l = [];
-  if (sayiMi(i)) l.push(`${kisa ? "" : "IMDb "}${String(i).replace(".", ",")}`);
-  if (sayiMi(r)) l.push(`${kisa ? "🍅" : "RT "}%${String(r).replace("%", "").replace("~", "") }${String(r).startsWith("~") ? "?" : ""}`);
-  if (l.length) return kisa ? `${sayiMi(i) ? "★" : ""}${l.join(" ")}` : l.join(" · ");
-  return sayiMi(f.vote) && parseFloat(f.vote) > 0 ? (kisa ? `TMDB ${String(f.vote).replace(".", ",")}` : `TMDB ${String(f.vote).replace(".", ",")}`) : "";
+  if (sayiMi(i)) l.push(`<span>${puanSimge("imdb")}${escapeHtml(puanYaz(i))}</span>`);
+  if (sayiMi(r)) l.push(`<span>${puanSimge(rtSimge(r))}%${escapeHtml(puanYaz(r))}</span>`);
+  if (!l.length && parseFloat(f.vote) > 0) l.push(`<span>${puanSimge("tmdb")}${escapeHtml(puanYaz(f.vote))}</span>`);
+  return l.length ? `<span class="dp">${l.join("")}</span>` : "";
 }
 export function disPuanLink(f) {
-  const ad = `${f.originalTitle || f.title}${f.year ? ` ${f.year}` : ""}`, i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst;
+  const ad = `${f.originalTitle || f.title}${f.year ? ` ${f.year}` : ""}`, i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst, yok = `<em>${f.metaUpdatedAt && state.config.omdbKey ? "puan yok" : "bak"}</em>`;
   const imdb = f.imdbId ? `https://www.imdb.com/title/${encodeURIComponent(f.imdbId)}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(ad)}`;
-  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener"><b>IMDb</b> ${sayiMi(i) ? escapeHtml(String(i).replace(".", ",")) : "bak"}</a><a href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(f.originalTitle || f.title)}" target="_blank" rel="noopener"><b>RT</b> ${sayiMi(r) ? `%${escapeHtml(String(r).replace("%", ""))}` : "bak"}</a>${Number(f.metascore) ? `<span><b>MC</b> ${Number(f.metascore)}</span>` : ""}${f.awardBadge ? `<span>${escapeHtml(f.awardBadge)}</span>` : ""}</div>`;
+  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener">${puanSimge("imdb")}${sayiMi(i) ? escapeHtml(puanYaz(i)) : yok}</a><a href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(f.originalTitle || f.title)}" target="_blank" rel="noopener">${puanSimge(rtSimge(r))}${sayiMi(r) ? `%${escapeHtml(puanYaz(r))}` : yok}</a>${Number(f.metascore) ? `<span>${puanSimge("mc")}${Number(f.metascore)}</span>` : ""}${f.awardBadge ? `<span>${escapeHtml(f.awardBadge)}</span>` : ""}</div>`;
 }
 const AFIS_RENK = [["#b45309", "#1c1917"], ["#4338ca", "#be185d"], ["#0f766e", "#164e63"], ["#991b1b", "#111827"], ["#0369a1", "#0f172a"], ["#6d28d9", "#1e1b4b"]];
 export const afisRenk = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `linear-gradient(160deg,${AFIS_RENK[h % 6].join(",")})`; };
@@ -131,11 +135,12 @@ const TUR_AD = { 28: "Aksiyon", 12: "Macera", 16: "Animasyon", 35: "Komedi", 80:
 export const TUR_NO = { "Aksiyon": [28, 10759], "Macera": [12, 10759], "Animasyon": [16, 16], "Komedi": [35, 35], "Suç": [80, 80], "Belgesel": [99, 99], "Dram": [18, 18], "Fantastik": [14, 10765], "Tarih": [36, 18], "Korku": [27, 9648], "Müzik": [10402, 35], "Gizem": [9648, 9648], "Romantik": [10749, 18], "Bilim kurgu": [878, 10765], "Gerilim": [53, 9648], "Savaş": [10752, 10768] };
 export const turSade = (g) => { const s = String(g || "").replace("Bilim-Kurgu", "Bilim kurgu").replace("Bilim Kurgu", "Bilim kurgu"); return s.split("&")[0].trim(); };
 export const turler = (f) => [...new Set((f.genres || []).map(turSade))].filter(g => g && !["Aile", "Çocuklar", "TV film", "TV Film"].includes(g));
+const gelecek = (t) => (t && t > todayISO() ? t : "");
 export function listeKaydi(x, tur = "") {
   return {
     id: x.id, title: x.title || x.name || x.original_title || "", originalTitle: x.original_title || x.original_name || "", year: (x.release_date || x.first_air_date || "").slice(0, 4),
     media_type: x.media_type === "tv" || x.media_type === "movie" ? x.media_type : tur || "movie", poster: x.poster_path ? `https://image.tmdb.org/t/p/w342${x.poster_path}` : "",
-    vote: x.vote_average ? x.vote_average.toFixed(1) : "-", oy: x.vote_count || 0, genres: [...new Set((x.genre_ids || []).map(n => TUR_AD[n]).filter(Boolean))].slice(0, 3), overview: x.overview || ""
+    vote: x.vote_average ? x.vote_average.toFixed(1) : "-", oy: x.vote_count || 0, ...(gelecek(x.release_date) ? { cikis: x.release_date } : {}), genres: [...new Set((x.genre_ids || []).map(n => TUR_AD[n]).filter(Boolean))].slice(0, 3), overview: x.overview || ""
   };
 }
 
@@ -153,6 +158,22 @@ async function omdb(imdbId) {
     return { imdbScore: var_(d.imdbRating), imdbVotes: kisaOy(d.imdbVotes), rtScore: var_((d.Ratings || []).find(x => x.Source === "Rotten Tomatoes")?.Value), metascore: var_(d.Metascore), awardBadge: odulYaz(d.Awards) };
   } catch { return null; }
 }
+// HBO'nun yeni bölümü Amerika'da gece yayınlanır, burada ertesi sabah açılır: günü bir ileri yazılır.
+const GEC_KANAL = ["HBO", "HBO Max", "Max"];
+const gunEkle = (iso, n) => { if (!iso || !n) return iso || ""; const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const yayinGunu = (iso, p) => gunEkle(iso, p?.gec);
+// Kanalın kendi yapımı o platformdadır. Türkiye listesi yeni dizide geç kaldığında ve hiç tutmadığı platformlarda bu kullanılır.
+const KANAL = { "HBO": "HBO Max", "HBO Max": "HBO Max", "Max": "HBO Max", "BluTV": "HBO Max", "Netflix": "Netflix", "Disney+": "Disney+", "Prime Video": "Amazon Prime Video", "Amazon Prime Video": "Amazon Prime Video", "Apple TV": "Apple TV", "Apple TV+": "Apple TV", "GAİN": "GAIN", "GAIN": "GAIN", "Exxen": "Exxen", "tabii": "tabii", "Tabii": "tabii", "TOD": "TOD", "puhutv": "puhutv", "puhuTV": "puhutv" };
+export function kanalEkle(l, d) {
+  if (!d.last_episode_to_air || (l || []).some(p => p.type !== "kiralik" && platformAdi(p.name))) return l || [];
+  return [...new Set((d.networks || []).map(n => KANAL[n.name]).filter(Boolean))].map(name => ({ name, type: "kanal" })).concat(l || []);
+}
+// Dizinin sezonları, en son çıkan ve sıradaki bölümü. TMDB açıklanmış ama yayınlanmamış bölümleri de sayar; hangisi çıktı bununla bilinir.
+const bolumKod = (x) => (x ? `S${x.season_number}B${x.episode_number}` : "");
+export function diziMeta(d) {
+  const sezon = (d.seasons || []).filter(s => s.season_number > 0).map(s => ({ number: s.season_number, episodes: s.episode_count || 1 })), gec = (d.networks || []).some(n => GEC_KANAL.includes(n.name)) ? 1 : 0, son = d.last_episode_to_air, sonra = d.next_episode_to_air;
+  return { ...(sezon.length ? { seasons: sezon, totalSeasons: d.number_of_seasons || sezon.length, totalEpisodes: d.number_of_episodes || sezon.reduce((a, b) => a + b.episodes, 0) || 1 } : {}), gec, sonYayin: bolumKod(son), sonYayinGun: gunEkle(son?.air_date, gec), nextEpisodeDate: gunEkle(sonra?.air_date, gec), nextEpisodeCode: bolumKod(sonra) };
+}
 // Yapımın bütün bilgisi. Bağlantı kurulamazsa null döner; providers [] ise gerçekten hiçbir yerde yok demektir.
 export async function detayGetir(f, { puan = true } = {}) {
   if (!tmdbVar(f)) return null;
@@ -161,16 +182,18 @@ export async function detayGetir(f, { puan = true } = {}) {
   const tr = d["watch/providers"]?.results?.TR || {}, gorulen = new Set();
   const saglayan = (l, type) => (l || []).map(p => ({ name: p.provider_name, type }));
   const video = (d.videos?.results || []).filter(v => v.site === "YouTube"), fragman = video.find(v => v.type === "Trailer" && v.official) || video.find(v => v.type === "Trailer") || video.find(v => v.type === "Teaser") || video[0];
-  const yon = tv ? d.created_by?.[0] : (d.credits?.crew || []).find(c => c.job === "Director"), sezon = (d.seasons || []).filter(s => s.season_number > 0).map(s => ({ number: s.season_number, episodes: s.episode_count || 1 })), sonraki = d.next_episode_to_air;
+  const yon = tv ? d.created_by?.[0] : (d.credits?.crew || []).find(c => c.job === "Director");
   const imdbId = d.external_ids?.imdb_id || d.imdb_id || "";
-  return {
+  const donen = {
     title: d.title || d.name || f.title, originalTitle: d.original_title || d.original_name || "", year: (d.release_date || d.first_air_date || "").slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : "", arka: d.backdrop_path || "",
-    providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan([...(tr.free || []), ...(tr.ads || [])], "ucretsiz"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8),
+    providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan([...(tr.free || []), ...(tr.ads || [])], "ucretsiz"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8), cikis: tv ? "" : gelecek(d.release_date),
     runtime: tv ? d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || 0 : Number(d.runtime) || 0, genres: [...new Set((d.genres || []).map(g => turSade(g.name)))].slice(0, 3), imdbId,
     trailerKey: fragman?.key || "", director: yon ? { id: yon.id, name: yon.name } : null, cast: (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name })), overview: d.overview || "", vote: d.vote_average ? d.vote_average.toFixed(1) : "",
-    ...(tv ? { tvMeta: { totalSeasons: d.number_of_seasons || sezon.length || 1, totalEpisodes: d.number_of_episodes || sezon.reduce((a, b) => a + b.episodes, 0) || 1, seasons: sezon, nextEpisodeDate: sonraki?.air_date || "", nextEpisodeCode: sonraki ? `S${sonraki.season_number}B${sonraki.episode_number}` : "" } } : {}),
+    ...(tv ? { tvMeta: diziMeta(d) } : {}),
     ...((puan && await omdb(imdbId)) || {})
   };
+  if (tv) donen.providers = kanalEkle(donen.providers, d);
+  return donen;
 }
 // Gelen bilgiyi kayda işler. Platform listesi her seferinde baştan yazılır: yayından kalkan film "aboneliğinizde" görünmez.
 export function detayIsle(f, d) {
@@ -182,15 +205,16 @@ export function detayIsle(f, d) {
   if (!f.poster && d.poster) f.poster = d.poster;
   if (!f.year && d.year) f.year = d.year;
   f.providers = d.providers;
+  if (d.cikis) f.cikis = d.cikis; else delete f.cikis;
   const simdi = bizimPlatform(f);
   if (!simdi) delete f.geldi;
-  else if (bakildi && !once) f.geldi = { t: Date.now(), p: simdi };
+  else if (bakildi && !once && !f.providers.some(p => p.type === "kanal")) f.geldi = { t: Date.now(), p: simdi };
   if (d.tvMeta) f.progress = { ...(f.progress || {}), season: f.progress?.season || 1, episode: f.progress?.episode || 0, ...d.tvMeta };
   f.metaUpdatedAt = Date.now();
   return f;
 }
 // Ortak kayıtta ve teklifte taşınan küçük hâl.
-export const ozFilm = (f) => Object.fromEntries(Object.entries({ id: f.id, title: f.title, originalTitle: f.originalTitle, year: f.year, media_type: filmTur(f), poster: f.poster, vote: f.vote, runtime: f.runtime, genres: turler(f), imdbId: f.imdbId, imdbScore: f.imdbScore, rtScore: f.rtScore, trailerKey: f.trailerKey, director: f.director, providers: (f.providers || []).slice(0, 5) }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+export const ozFilm = (f) => Object.fromEntries(Object.entries({ id: f.id, title: f.title, originalTitle: f.originalTitle, year: f.year, cikis: f.cikis, media_type: filmTur(f), poster: f.poster, vote: f.vote, runtime: f.runtime, genres: turler(f), imdbId: f.imdbId, imdbScore: f.imdbScore, rtScore: f.rtScore, trailerKey: f.trailerKey, director: f.director, providers: (f.providers || []).slice(0, 5) }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
 const HER = 7 * 86400000;
 let tazeleniyor = false;
@@ -275,6 +299,26 @@ export function bolumSay(p) {
   return { izlenen, toplam, yuzde: toplam ? Math.min(100, Math.round(izlenen / toplam * 100)) : 0 };
 }
 export const bolumSira = (p) => (p?.season || 1) * 1000 + (p?.episode || 0);
+export const kodOku = (k) => { const m = String(k || "").match(/S(\d+)B(\d+)/); return m ? { season: Number(m[1]), episode: Number(m[2]) } : null; };
+// Bölümün çıkış günü biliniyorsa odur, bilinmiyorsa "". Bölüm çıktıysa null döner.
+export function bolumBekle(p, b) {
+  if (!p || p.sonYayin === undefined) {
+    const n = kodOku(p?.nextEpisodeCode);
+    return n && p.nextEpisodeDate > todayISO() && bolumSira({ season: b.s, episode: b.b }) >= bolumSira(n) ? (bolumSira({ season: b.s, episode: b.b }) === bolumSira(n) ? p.nextEpisodeDate : "") : null;
+  }
+  const no = bolumSira({ season: b.s, episode: b.b }), son = kodOku(p.sonYayin), sonra = kodOku(p.nextEpisodeCode);
+  if (son && no < bolumSira(son)) return null;
+  const gun = son && no === bolumSira(son) ? p.sonYayinGun : sonra && no === bolumSira(sonra) ? p.nextEpisodeDate : undefined;
+  return gun === undefined ? "" : son && no === bolumSira(son) && !gun ? null : gun && gun <= todayISO() ? null : gun || "";
+}
+// Şu an izlenemeyen yapım: sıradaki bölümü ya da kendisi daha çıkmadı. { t: gün ya da "", b: bölüm }
+export function cikmadi(f) {
+  if (filmTur(f) !== "tv") return f?.cikis && f.cikis > todayISO() ? { t: f.cikis } : null;
+  const b = sonrakiBolum(f.progress), t = b ? bolumBekle(f.progress, b) : null;
+  return t === null ? null : { t, b };
+}
+// Bütün bölümleri çıkmış mı: çıkmadıysa sezon ya da dizi "bitti" diye işaretlenemez.
+export const hepsiCikti = (p, s = p?.totalSeasons || 1) => bolumBekle(p, { s, b: sezonBolum(p, s) }) === null;
 // Diziyi verilen bölüme getirir; son bölümse dizi izlenmiş olur.
 export function bolumYaz(f, s, b, v = {}) {
   f.progress = { totalSeasons: 1, totalEpisodes: 0, seasons: [], ...(f.progress || {}), season: s, episode: b };

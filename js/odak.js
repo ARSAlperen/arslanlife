@@ -1,10 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.1.6";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.1.6";
-import { kirmaNotu } from "./gelisim.js?v=9.1.6";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.1.6";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.2.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.2.0";
+import { kirmaNotu } from "./gelisim.js?v=9.2.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.2.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };

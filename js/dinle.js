@@ -1,18 +1,18 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.1.6";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.1.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
-import { showToast } from "./ui.js?v=9.1.6";
-import { getProfileGoal } from "./beslenme.js?v=9.1.6";
-import { addDaysISO } from "./antrenor.js?v=9.1.6";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.1.6";
-import { unutulanHtml } from "./kayit.js?v=9.1.6";
-import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.1.6";
-import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.1.6";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.2.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.2.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.0";
+import { showToast } from "./ui.js?v=9.2.0";
+import { getProfileGoal } from "./beslenme.js?v=9.2.0";
+import { addDaysISO } from "./antrenor.js?v=9.2.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.2.0";
+import { unutulanHtml } from "./kayit.js?v=9.2.0";
+import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.2.0";
+import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.2.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=9.1.6";
+} from "./muzik.js?v=9.2.0";
 
 export const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 export const satir = (t) => `${t.artist} - ${t.title}`;
