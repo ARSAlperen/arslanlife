@@ -24,7 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import foto
@@ -54,6 +54,14 @@ RSS_SOURCES = [
     ("dunya", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
     ("dunya", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
     ("dunya", "France 24", "https://www.france24.com/en/rss"),
+    # Hobi kaynakları: sınırları ve konuları HOBI tablosunda.
+    ("ilginc", "Beyazperde", "https://www.beyazperde.com/rss/haberler.xml"),
+    ("ilginc", "FRPNET", "https://frpnet.net/feed"),
+    ("teknoloji", "Oyungezer", "https://oyungezer.com.tr/rss"),
+    ("teknoloji", "Atarita", "https://www.atarita.com/feed/"),
+    ("teknoloji", "Merlin'in Kazanı", "https://www.merlininkazani.com/rss"),
+    ("spor", "Motorsport", "https://tr.motorsport.com/rss/f1/news/"),
+    ("ilginc", "TRT Haber Kültür Sanat", "https://www.trthaber.com/kultur_sanat_articles.rss"),
 ]
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -68,6 +76,14 @@ LOW_VALUE_PATTERNS = (
 
 # Yabancı kaynaktan alınacak en çok haber; hepsi çevrilmesi gereken metin olduğu için sınırlı.
 YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7}
+
+# Hobi kaynağı: (en çok haber, kartın konusu). Konu adı js/akis-ilgi.js SOZLUK ile aynı yazılır; boşsa telefon metinden bulur.
+HOBI = {
+    "Beyazperde": (12, "Sinema ve dizi"), "FRPNET": (10, ""), "Oyungezer": (10, "Oyunlar"), "Atarita": (8, "Oyunlar"),
+    "Merlin'in Kazanı": (6, "Oyunlar"), "Motorsport": (10, "Formula 1"), "TRT Haber Kültür Sanat": (8, ""),
+}
+# Oyun ve film sitelerinin haber olmayan yazıları
+HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür)
 KANALLAR = [
@@ -121,6 +137,8 @@ def parse_pubdate_ms(pub_str, fallback_ms):
         pub_str = pub_str.strip()
         if re.match(r"\d{4}-\d\d-\d\dT", pub_str):
             dt = datetime.fromisoformat(pub_str.replace("Z", "+00:00"))
+        elif re.match(r"\d{4}-\d\d-\d\d \d", pub_str):  # Türk siteleri: dilimi yazılmamış yerel saat
+            dt = datetime.fromisoformat(pub_str).replace(tzinfo=timezone(timedelta(hours=3)))
         else:
             dt = email.utils.parsedate_to_datetime(pub_str)
         if dt.tzinfo is None:
@@ -307,6 +325,7 @@ def enrich_single_candidate(raw_item):
         "id": raw_item["id"],
         "isNews": True,
         "category": raw_item["category"],
+        **({"konu": raw_item["konu"]} if raw_item["konu"] else {}),
         "tags": [raw_item["category"], raw_item["source"].lower()],
         "title": title[:120],
         "highlights": highlights,
@@ -337,18 +356,24 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
     now_ms = int(time.time() * 1000)
 
     for s_idx, (cat, source_name, url) in enumerate(RSS_SOURCES):
+        sinir, konu = HOBI.get(source_name, (max_per_source, ""))
         try:
             root = ET.fromstring(http_get(url, timeout=13).lstrip("\ufeff \r\n"))
             added = 0
-            for it in list(oge_oku(root))[:YABANCI.get(source_name, max_per_source)]:
+            for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
+                if added >= sinir:
+                    break
                 title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
                 if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
+                    continue
+                if source_name in HOBI and HOBI_DEGIL.search(title):
                     continue
                 gorulen.update((title.lower(), it["link"] or title.lower()))
                 ham.append({
                     "id": "news-" + hashlib.md5(f"{source_name}:{title}".encode("utf-8")).hexdigest()[:10],
                     "category": tur_bul(cat, it["link"]),
                     "source": source_name,
+                    "konu": konu,
                     "title": title,
                     "desc": desc,
                     "url": it["link"],
@@ -458,9 +483,10 @@ def polish_batch_with_gemini(batch, api_key):
         "- fark: SADECE 'kaynaklar' verilmişse ve kaynaklar rakamda, vurguda veya iddiada gerçekten ayrışıyorsa 1 cümle, değilse \"\"\n"
         "- asama: Haberlerin çoğunda \"\". 'iddia': haberin ANA olgusu kesinleşmemişse ve metin bunu iddia, söylenti, sızıntı ya da adı verilmeyen kaynağa dayandırıyorsa; tahmin, tehdit, görüş, dava ve suç haberi iddia sayılmaz. "
         "Yalnız 'onceki' alanı verilen haberde ayrıca: 'aciklama' (ilgili kurum ya da kişi bu iddia için resmen konuştu), 'dogrulandi' (metin iddianın doğru çıktığını açıkça yazıyor), 'yalanlandi' (iddia resmen yalanlandı ya da yanlış çıktı); bunlar yoksa 'onceki' değerini aynen yaz\n"
+        "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 8000})
@@ -474,7 +500,7 @@ def polish_with_gemini(cards, api_key):
         return cards
     polished_total = 0
     # Önce çevrilmesi gereken yabancı haberler: Türkçesi hazır olmayan kart akışa giremez.
-    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:160]
+    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:200]
     bas = time.time()
     # İkinci tur: cevabı eksik gelen ya da İngilizce kalan kartlar küçük kümelerle yeniden sorulur.
     kumeler = [sira[i : i + 8] for i in range(0, len(sira), 8)]
@@ -505,6 +531,8 @@ def polish_with_gemini(cards, api_key):
             # İddia olarak başlamamış haberde öteki aşamaların anlamı yok
             if p.get("asama") in ASAMALAR and (p["asama"] == "iddia" or c.get("_once")):
                 c["asama"] = p["asama"]
+            if isinstance(p.get("onem"), (int, float)):
+                c["onem"] = max(0, min(10, round(p["onem"])))
             if p.get("title"):
                 c["title"] = str(p["title"]).strip()[:120]
             if isinstance(p.get("highlights"), list):
@@ -589,6 +617,8 @@ def main():
         print("DİL", {d: sum(c["dil"] == d for c in news) for d in ("tr", "en")}, "yapay zekasız", sum(not c.get("ai") for c in news))
         for c in [c for c in news if c.get("asama")]:
             print("AŞAMA", c["asama"], "|", c["title"][:110])
+        for c in sorted(news, key=lambda c: -c.get("onem", -1)):
+            print("ÖNEM", c.get("onem", "-"), "|", c["source"], "|", c.get("konu", ""), "|", c["title"][:100])
         print("Deneme: dosya yazılmadı.", {k: sum(c["category"] == k for c in news) for k in sorted({c["category"] for c in news})})
         return
     if not news:
