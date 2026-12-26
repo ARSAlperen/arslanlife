@@ -32,6 +32,9 @@ jobs:
       - name: Takvim testi (tekrarlayan planlar)
         run: node --import ./tools/bolum_testi/reg.mjs tools/takvim_testi.mjs
 
+      - name: Labirent testi (bir yılın her günü çözülüyor mu)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/labirent_testi.mjs
+
       - name: Playwright ve Chromium kur
         run: |
           pip install --quiet playwright

@@ -1,14 +1,15 @@
 // Günün oyunları: gizemin yanında her gün altı oyundan dördü. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.4.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.4.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.4.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.4.0";
-import { gunEkle } from "./brifing.js?v=9.4.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.4.0";
-import { gizemDurumu } from "./gizem.js?v=9.4.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.4.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.5.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.5.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.5.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.5.0";
+import { gunEkle } from "./brifing.js?v=9.5.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.5.0";
+import { gizemDurumu } from "./gizem.js?v=9.5.0";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.5.0";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.5.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -21,7 +22,7 @@ export const OYUN = {
   kelime: { ikon: "🔤", ad: "Kelime düellosu", alt: "Aynı gizli kelime, altı hak" },
   hiz: { ikon: "⚡", ad: "Hız düellosu", alt: "Sayıları sırayla bul, üç hak" },
   cizim: { ikon: "🎨", ad: "Çiz ve tahmin et", alt: "Sen çiz, o bilsin; o çizsin, sen bil" },
-  labirent: { ikon: "🧭", ad: "Kör labirent", alt: "Duvarları yalnız eşin görür, yolu o tarif eder" }
+  labirent: { ikon: "🧭", ad: "Kör labirent", alt: "Karanlıkta anahtarı bul, haritan eşinde" }
 };
 const AD = Object.keys(OYUN);
 // Altıdan dördü: dışarıda kalan ikili 15 gün boyunca tekrar etmez.
@@ -286,48 +287,8 @@ function kalemKur() {
 }
 kalemKur();
 
-// ---- labirent: duvarı yalnız eş görür. yarım { x, y, carp, duvar: ["x,y,yön"], iz } ----
-const BOY = 6, YON = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const lab = {};
-export function labirent(t, k) {
-  const ad = `${t}-${k}`;
-  if (lab[ad]) return lab[ad];
-  const z = zar(`labirent-${ad}`), acik = Array.from({ length: BOY * BOY }, () => [0, 0, 0, 0]), gor = new Set([0]), yig = [0];
-  while (yig.length) {
-    const c = yig.at(-1), x = c % BOY, y = Math.floor(c / BOY), l = YON.map(([a, b], d) => [x + a, y + b, d]).filter(([a, b]) => a >= 0 && b >= 0 && a < BOY && b < BOY && !gor.has(b * BOY + a));
-    if (!l.length) { yig.pop(); continue; }
-    const [a, b, d] = l[z(l.length)], n = b * BOY + a;
-    acik[c][d] = 1; acik[n][(d + 2) % 4] = 1;
-    gor.add(n); yig.push(n);
-  }
-  return (lab[ad] = acik);
-}
-export function oyunYuru(d) {
-  const t = todayISO(), y = { x: 0, y: 0, carp: 0, duvar: [], iz: ["0,0"], ...yarim("labirent") };
-  if (bitti(t, "labirent", ben()) || !YON[d]) return;
-  const [a, b] = YON[d], X = y.x + a, Y = y.y + b, ad = `${y.x},${y.y},${d}`;
-  if (X < 0 || Y < 0 || X >= BOY || Y >= BOY) return;
-  if (!labirent(t, ben())[y.y * BOY + y.x][d]) { if (!y.duvar.includes(ad)) { y.duvar.push(ad); y.carp++; navigator.vibrate?.(60); } y.vurdu = true; } else { y.x = X; y.y = Y; y.vurdu = false; if (!y.iz.includes(`${X},${Y}`)) y.iz.push(`${X},${Y}`); }
-  yarimYaz("labirent", y);
-  if (y.x === BOY - 1 && y.y === BOY - 1) bitir("labirent", y.carp <= 1 ? 3 : y.carp <= 4 ? 2 : 1, y.carp); else cizPanel();
-}
-const K = 50, duvarYol = (x, y, d) => `M${x * K + (d === 1 ? K : 0)} ${y * K + (d === 2 ? K : 0)}${d % 2 ? "v" : "h"}${K}`;
-function labSvg(duvar, ic = "") {
-  return `<svg class="oy-lab" viewBox="-4 -4 ${BOY * K + 8} ${BOY * K + 8}"><rect width="${BOY * K}" height="${BOY * K}" rx="6" fill="#0f172a"/>${Array.from({ length: BOY * BOY }, (_, i) => `<circle cx="${(i % BOY) * K + K / 2}" cy="${Math.floor(i / BOY) * K + K / 2}" r="2.5" fill="#475569"/>`).join("")}<text x="${(BOY - 0.5) * K}" y="${(BOY - 0.5) * K + 10}" font-size="28" text-anchor="middle">🏁</text>${ic}<path d="${duvar}" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" fill="none"/><rect width="${BOY * K}" height="${BOY * K}" rx="6" fill="none" stroke="#94a3b8" stroke-width="5"/></svg>`;
-}
-const KEDI = (x, y) => `<text x="${(x + 0.5) * K}" y="${(y + 0.5) * K + 10}" font-size="28" text-anchor="middle">🐈</text>`;
-let harita = false;
-export function oyunHarita(v) { harita = Boolean(v); cizPanel(); }
-const tamDuvar = (l) => l.map((c, i) => [1, 2].filter(d => !c[d]).map(d => duvarYol(i % BOY, Math.floor(i / BOY), d)).join("")).join("");
-function labirentHtml(t) {
-  const a = oku(t, "labirent", ben()), b = oku(t, "labirent", esId()), y = { x: 0, y: 0, carp: 0, duvar: [], iz: ["0,0"], ...yarim("labirent") };
-  const sekme = `<div class="oy-sekme"><button class="${harita ? "" : "sec"}" onclick="oyunHarita(0)">Benim yolum</button><button class="${harita ? "sec" : ""}" onclick="oyunHarita(1)">${kod(es())} için harita</button></div>`;
-  if (harita) return `${sekme}${labSvg(tamDuvar(labirent(t, esId())), KEDI(0, 0))}<p class="oy-soru">${b ? `${kod(es())} çıktı, ${b.v} kez çarptı.` : `${kod(es())} bu duvarları görmüyor. Sol üstten bayrağa kadar yolu ona sen söyle.`}</p>`;
-  if (a) return `${sekme}${labSvg(tamDuvar(labirent(t, ben())), KEDI(BOY - 1, BOY - 1))}<div class="kk-tamam">Çıktın! ${a.v ? `${a.v} kez duvara çarptın.` : "Hiç çarpmadın."}</div>`;
-  const iz = y.iz.map(s => s.split(",").map(Number)).map(([p, q]) => `<rect x="${p * K + 4}" y="${q * K + 4}" width="${K - 8}" height="${K - 8}" rx="9" fill="#1d4ed8" opacity=".45"/>`).join("");
-  return `${sekme}${labSvg(y.duvar.map(s => { const [p, q, d] = s.split(",").map(Number); return duvarYol(p, q, d); }).join(""), iz + KEDI(y.x, y.y))}
-    <div class="oy-adim ${y.vurdu ? "carpti" : ""}">${y.vurdu ? "Güm! Duvar. " : ""}${y.carp} çarpma</div><div class="oy-ok">${["⬆️", "➡️", "⬇️", "⬅️"].map((o, d) => `<button title="${["Yukarı", "Sağ", "Aşağı", "Sol"][d]}" onclick="oyunYuru(${d})">${o}</button>`).join("")}</div><small class="muted">Duvarları yalnız ${kod(es())} görür: “${kod(profileDisplayName())} için harita” onun telefonunda. Yolu sana tarif etsin.</small>`;
-}
+// ---- labirent: js/labirent.js. yarım { hak, iyi: { n, sn, b }, son }, kayıtta v "yıldız|saniye|balık" ----
+labirentKur({ ben, esId, es, oku, yarim, yarimYaz, bitir, bitti: (t) => bitti(t, "labirent", ben()), ciz: cizPanel });
 
 // ---- paneller ----
 const bekle = (m) => `<div class="kk-tamam">${kod(m)}</div>`;

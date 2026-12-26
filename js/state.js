@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.4.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.5.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.4.0 (26 Ara 21:41 — PlayStation bölümü baştan: tek sayfa, PS Plus uyarıları, oyun sayfası ve kaydırarak tanıma)";
+export const APP_VERSION = "9.5.0 (26 Ara 21:44 — PlayStation bölümü baştan, kör labirent yeniden)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

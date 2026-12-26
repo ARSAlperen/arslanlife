@@ -78,12 +78,12 @@ export function yardimSozleri(o) {
   if (o.geceEs) ek(10, "luna", `${o.es} iyi geceler dedi, kendi ışığını söndürdü. Sen de deyince bütün ev birlikte sönecek.`, "🌙 İyi geceler", "yuUyku()");
   if (o.kacak) ek(9, "luna", "Ra bugün ortada yok. Aşağıdaki kutulardan birinin arkasından hışırtı geliyor. Ben bir şey demedim.");
   if (o.sepet) ek(8, "luna", `Çatıdan sepet indi. ${o.es} bir şey koymuş, kokladım, mama değil.`, "🧺 Sepete bak", "kkPanel('sepet')");
-  if (o.dubGul) ek(7, "luna", `${o.es} günün karesini seslendirmiş. Gülersen alkış ona gidecek, dikkatli ol.`, "🎙️ Dinle", "kkPanel('dublaj')");
+  if (o.dubSira) ek(7, "luna", o.dubSira === "gul" ? `Dublajda iki söz de açıldı. ${o.es} ne yazmış, bir bak.` : `${o.es} günün karesine bir söz yazmış ama göstermiyor. Önce sen yazacakmışsın.`, "🎙️ Dublaj", "kkPanel('dublaj')");
   if (o.dava) ek(7, "ra", `Bir iş ${o.dava} gündür bekliyor. Dava açtım. Avukatı Luna, hâkim sensin.`, "⚖️ Duruşmaya gir", "kkPanel('mahkeme')");
   if (o.atisma) ek(5, "ra", `Luna'yla kavga ettik. ${o.es} tarafını seçti. Sen de seç, doğru olanı seç.`, "🥊 Kim haklı?", "kkPanel('atisma')");
   if (o.koku) ek(4, "ra", `Bacadan ${o.koku} kokusu yükseliyor. Kapağı ben açmadım, ama açabilirim.`);
   if (o.fal && s >= 9 && s < 22) ek(3, "luna", "Kahve fincanını getir, patimi sokayım. Geleceğini gördüm, biraz köpüklü.", "☕ Falıma bak", "kkPanel('fal')");
-  if (o.dubBos && s >= 12) ek(3, "luna", "Bugünkü karenin balonu boş. Benim ağzımdan konuş, ama akıllıca olsun.", "🎙️ Seslendir", "kkPanel('dublaj')");
+  if (o.dubBos && !o.dubSira && s >= 12) ek(3, "luna", "Bugünkü karenin balonu boş. Benim ağzımdan konuş, ama akıllıca olsun.", "🎙️ Seslendir", "kkPanel('dublaj')");
   if (o.lunaUyari) ek(9, "luna", `${o.lunaUyari}. Bugün düzelmezse veterinere danışın.`, "Ayrıntıya bak", "openApp('akilliev')");
   if (o.evAcil) ek(8, "luna", `Evden haber: ${o.evAcil}.`, "Bakalım", "openApp('akilliev')");
   if (o.kapakYeni) ek(9, "ra", "Bahçedeki kapaktan bir klik sesi geldi. Ben açmadım. Yani… git bak.", "🔓 Kapağa bak", "bodrumDokun()");

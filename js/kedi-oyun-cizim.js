@@ -1,6 +1,6 @@
 // Kedi oyunlarının resimleri: mahkeme, dublaj kareleri, atışma ve fal fincanı. Yalnız SVG metni üretir.
-import { escapeHtml } from "./state.js?v=9.4.0";
-import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=9.4.0";
+import { escapeHtml } from "./state.js?v=9.5.0";
+import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=9.5.0";
 
 const svg = (ad, ic, boy = 352) => `<svg class="yu-svg" viewBox="0 0 390 ${boy}" role="img" aria-label="${ad}" font-family="Inter,sans-serif">${ic}<rect x="2.5" y="2.5" width="385" height="${boy - 5}" fill="none" stroke="#111" stroke-width="5"/></svg>`;
 const fon = (id, [a, b], boy = 352) => `<defs><pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.2" fill="${b}"/></pattern></defs><rect width="390" height="${boy}" fill="${a}"/><rect width="390" height="${boy}" fill="url(#${id})" opacity=".7"/>`;
@@ -28,7 +28,7 @@ export const DUB = [
   { ad: "Kargo açıldı. İçinden ürün değil, müdür çıktı.", uc: 196, ciz: () => `${yer()}<path d="M96 214H296V336H96Z" fill="#c69460" stroke="#111" stroke-width="3"/><path d="M96 214L66 184H140M296 214L326 184H252" fill="#dcb07c" stroke="#111" stroke-width="3"/>${kedi("luna-bakan", 196, 214, 100)}<path d="M96 215H296" stroke="#111" stroke-width="3"/>` },
   { ad: "Alperen tam oturacaktı ki yer dolmuş.", uc: 96, ciz: () => `${yer()}<rect x="150" y="196" width="226" height="118" rx="22" fill="#c4525f" stroke="#111" stroke-width="3"/>${kedi("ra-tostum", 262, 290, 112)}<rect x="142" y="270" width="242" height="44" rx="14" fill="#a63f4d" stroke="#111" stroke-width="3"/>${yuz("alperen", 78, 236, 1.4)}` },
   { ad: "Zeynep kitabın en heyecanlı yerinde.", uc: 100, ciz: () => `${yer()}${yuz("zeynep", 96, 230, 1.4)}<path d="M190 300L276 282L364 300V336L276 318L190 336Z" fill="#fff" stroke="#111" stroke-width="3"/><path d="M276 282V318" stroke="#111" stroke-width="2.5"/>${kedi("luna-tostum", 278, 306, 104)}` },
-  { ad: "Buzdolabının ışığı yandı. Gece 03:12.", uc: 130, ciz: () => `<rect width="390" height="352" fill="#111a3a"/>${yer(306, "#26304f")}<path d="M230 96H366V322H230Z" fill="#fff8d8" stroke="#111" stroke-width="3"/><path d="M230 150H366M230 206H366M230 262H366" stroke="#d8cfa2" stroke-width="4"/><circle cx="262" cy="136" r="12" fill="#ef4444"/><path d="M306 148L320 116L342 148Z" fill="#fbbf24"/><rect x="250" y="176" width="26" height="30" fill="#38bdf8"/><path d="M296 262Q316 226 344 262Z" fill="#f472b6"/><path d="M230 96L60 60V352H230Z" fill="#fef9c3" opacity=".16"/>${kedi("ra-otur", 132, 330, 162, { ters: 1 })}` },
+  { ad: "Buzdolabının ışığı yandı. Gece 03:12.", uc: 130, ciz: () => `<rect y="-200" width="390" height="552" fill="#111a3a"/>${yer(306, "#26304f")}<path d="M230 96H366V322H230Z" fill="#fff8d8" stroke="#111" stroke-width="3"/><path d="M230 150H366M230 206H366M230 262H366" stroke="#d8cfa2" stroke-width="4"/><circle cx="262" cy="136" r="12" fill="#ef4444"/><path d="M306 148L320 116L342 148Z" fill="#fbbf24"/><rect x="250" y="176" width="26" height="30" fill="#38bdf8"/><path d="M296 262Q316 226 344 262Z" fill="#f472b6"/><path d="M230 96L60 60V352H230Z" fill="#fef9c3" opacity=".16"/>${kedi("ra-otur", 132, 330, 162, { ters: 1 })}` },
   { ad: "İkisi aynı anda aynı mindere bakıyor.", uc: 116, ciz: () => `${yer()}<ellipse cx="196" cy="322" rx="66" ry="16" fill="#b5475a" stroke="#111" stroke-width="3"/>${kedi("luna-otur", 88, 326, 150)}${kedi("ra-otur", 306, 326, 158, { ters: 1 })}` },
   { ad: "Plan şuydu: beş dakika uzanıp kalkmak.", uc: 208, ciz: () => `${yer()}<rect x="40" y="236" width="312" height="84" rx="14" fill="#d9c7f7" stroke="#111" stroke-width="3"/><rect x="52" y="214" width="96" height="44" rx="18" fill="#fff" stroke="#111" stroke-width="3"/>${kedi("luna-kivrik", 218, 262, 80)}` },
   { ad: "Bavul hazırlanıyor. Biri çoktan binmiş.", uc: 200, ciz: () => `${yer()}<path d="M70 250H330V334H70Z" fill="#0ea5e9" stroke="#111" stroke-width="3"/><path d="M70 250L92 168H308L330 250Z" fill="#7dd3fc" stroke="#111" stroke-width="3"/>${kedi("ra-bakan", 200, 250, 104)}<path d="M70 251H330" stroke="#111" stroke-width="4"/><path d="M168 334V350H232V334" fill="none" stroke="#111" stroke-width="5"/>` },
@@ -36,9 +36,17 @@ export const DUB = [
   { ad: "Pencerede bir kuş. Arada bir cam var.", uc: 120, ciz: () => `<rect x="196" y="98" width="164" height="150" fill="#bae6fd" stroke="#111" stroke-width="4"/><path d="M278 98V248M196 172H360" stroke="#fff" stroke-width="7"/><path d="M300 214q14 -26 34 -10l14 -6l-8 14q-8 18 -30 14Z" fill="#f97316" stroke="#111" stroke-width="2.5"/><circle cx="330" cy="206" r="2.5" fill="#111"/>${yer()}${kedi("luna-pati", 122, 330, 164, { ters: 1 })}` },
   { ad: "Bitki dün yerindeydi.", uc: 270, ciz: () => `${yer()}<g class="yu-yer" transform="translate(110 316) rotate(72)"><path d="M-22 0L-28 -46H28L22 0Z" fill="#d9643a" stroke="#111" stroke-width="3"/><path d="M0 -46Q-46 -72 -34 -118Q-2 -96 0 -46ZM0 -46Q46 -78 34 -122Q2 -96 0 -46Z" fill="#3f9d57" stroke="#111" stroke-width="2.5"/></g><path d="M96 330q34 -22 62 0Z" fill="#5b3a24"/>${kedi("ra-otur", 272, 330, 164)}` }
 ];
-export function dubCiz(no, soz) {
-  const s = DUB[no % DUB.length];
-  return svg(s.ad, `${fon("dbN", ZEMIN[no % ZEMIN.length])}${s.ciz()}${kutuYazi(s.ad, 8, 344, 374, 1, null)}${soz ? kutuYazi(soz, 14, 14, 362, 0, s.uc) : `<rect x="14" y="14" width="362" height="58" rx="14" fill="#fff" fill-opacity=".8" stroke="#111" stroke-width="2.4" stroke-dasharray="7 6"/><path d="M${s.uc - 9} 72L${s.uc} 90L${s.uc + 9} 72" fill="#fff" fill-opacity=".8" stroke="#111" stroke-width="2.4"/><text x="195" y="50" text-anchor="middle" font-size="17" font-weight="900" fill="#475569">Bu balon boş</text>`}`);
+// sozler: [{ ad, soz, renk }]. Boş sözde kesik çizgili balon ve `bos` yazısı çıkar. İki balon alt alta sığsın diye resim yukarı doğru uzar.
+export function dubCiz(no, sozler) {
+  const s = DUB[no % DUB.length], cift = sozler.length > 1, w = cift ? 304 : 362;
+  let y = 22;
+  const balon = sozler.map((b, i) => {
+    const x = i ? 72 : 14, h = b.soz ? satirla(b.soz, Math.floor((w - 16) / 7.7)).slice(0, 4).length * 17 + 13 : 40, uc = i === sozler.length - 1 ? s.uc : 40, ust = y;
+    y += h + 32;
+    const uclu = Math.max(x + 24, Math.min(x + w - 24, uc));
+    return `${b.soz ? kutuYazi(b.soz, x, ust, w, 0, uclu) : `<rect x="${x}" y="${ust}" width="${w}" height="${h}" rx="12" fill="#fff" fill-opacity=".85" stroke="#111" stroke-width="2.2" stroke-dasharray="7 6"/><text x="${x + w / 2}" y="${ust + 25}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#475569">${escapeHtml(b.bos)}</text>`}<g transform="translate(${i ? x + w - 84 : x + 12} ${ust - 14})"><rect width="72" height="17" rx="8.5" fill="${b.renk}" stroke="#111" stroke-width="1.8"/><text x="36" y="12.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff">${escapeHtml(b.ad)}</text></g>`;
+  }).join(""), ek = cift ? Math.max(0, y - 74) : 0;
+  return svg(s.ad, `${fon("dbN", ZEMIN[no % ZEMIN.length], 352 + ek)}<g transform="translate(0 ${ek})">${s.ciz()}${kutuYazi(s.ad, 8, 344, 374, 1, null)}</g>${balon}`, 352 + ek);
 }
 
 // ---- atışma ----

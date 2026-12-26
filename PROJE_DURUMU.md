@@ -24,7 +24,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Liste gösteren ekran `tekil(liste)` kullanır: aynı seriden yalnız sıradaki gün görünür. Simge `catIcon(e.cat, e)`, kimin olduğu `kimin(e)`.
 - JARVIS işleri: `plan_ekle` (kişinin kendi dersi, kursu, toplantısı), `randevu_ekle`, `etkinlik_ekle` (gidilen maç, konser). Üçü de `tekrar`, `gunler`, `bitis` alır. Model tekrarı unutursa `tekrarTamamla` kişinin sözünden tamamlar. Test: `tools/takvim_testi.mjs`.
 
-## PlayStation bölümü (v9.4.0)
+## PlayStation bölümü (v9.5.0)
 
 - **Veri (betikler)**: `scripts/ps_magaza.py` TR mağazasını okur, `ps_veri.py` herkese açık listeleri yazar (`data/ps5-prices.json`, `ps5-history.json`, `ps-plus.json`, `ps-katalog.json`, `ps-cikis.json`), `ps_psn.py` hesabı okur, `ps_kisisel.py` kişiye ait sonucu yalnız Firestore'a yazar (`radar/psn`, `radar/ps-fiyat`, `radar/ps-raf`, `radar/ps-durum`) ve kademeli bildirimleri kurar. İş akışı `ps5-prices.yml`, günde iki kez. Oyun adı ve hesap bilgisi iş kaydına yazılmaz.
 - **Hesap**: GitHub Secret `PSN_NPSSO`. Parola kadar gizlidir, yaklaşık 60 günde bir yenilenir; süresi dolunca `radar/psn.hata` dolar, eski veri durur. Yoksa bölüm eski oynanan listesiyle (`ps5-owned.json`) çalışır.
@@ -222,7 +222,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.3.3 | 26 Ara 2026 | Claude | Film sayfası: iOS klavyeden sonra pencereyi kısa bildirince sayfa saatin altına kayıyordu, artık üstten hizalanır (`#filmDetayModal`, `#filmTam`); ödüller tek satırda, platformlar ana düğmenin üstünde, boş aralık kalktı |
 | 9.3.5 | 26 Ara 2026 | Claude | Akış: yatay fotoğraf kırpılmadan kendi oranında (`fotoOrani`, `--oran`), dokunarak sayfa geçişi (`yanDokun`: sol %35 önceki, kalanı sonraki; sayfalar bitince komşu kart). Haber penceresi "Devamı" sayfasındaki düğmeden açılır, bu görünümde çift dokunuş yok |
 | 9.3.6 | 26 Ara 2026 | Claude | Akış: haberin sayfası bütün okunur (`scripts/metin.py`; önceden ilk 150 bin harfte kesiliyordu), kartta `liste`/`sirali` sayfası, vadettiğini anlatmayan (`bos`) ve resimsiz haber alınmaz, `OZET_SURUM` artınca eski özetler yenilenir. Kısa video: `scripts/aciklayan.py` bilgi konuları için havuz (`aciklayan`) ve görüntülü haber için `kisaVideo` bulur, `akisIzle` kartta oynatır, sayfalar arasında durmaz. Bilgi kartı maddenin tamamından yazılır, resmi yoksa İngilizce madde ve ortak depodan bulunur (`resimBul`). Çift dokununca kalp geri geldi |
-| 9.4.0 | 27 Ara 2026 | Claude | PlayStation bölümü baştan: dört sekme yerine tek sayfa ve kapaklı raflar; ayın PS Plus oyunları için son gün kartı ve kademeli bildirim; aranabilir katalog, paketten çıkanlar, denemeler, klasikler; al ya da bekle kararı, hedef fiyat, sürümler; kaydırarak puanlama destesi, bu akşam ne oynasak, birlikte rafı; çıkış takvimi, bütçe, JARVIS işleri (`oyun_sor`, `oyun_durum`, `oyun_takip`, `ps_ekledim`). Takip edilen oyunların fiyatsız kalması ve yanlış ad eşlemesi düzeldi. Ayrıntı: "PlayStation bölümü" |
+| 9.4.0 | 27 Ara 2026 | Claude | Kör labirent baştan yazıldı (`js/labirent.js`: süre, anahtar, çukur, süpürge, her gün başka kural); dublajda ikisi de yazar, sözler aynı resimde birlikte açılır; alttan açılan pencerenin altındaki boşluk örtüldü |
+| 9.5.0 | 27 Ara 2026 | Claude | PlayStation bölümü baştan: dört sekme yerine tek sayfa ve kapaklı raflar; ayın PS Plus oyunları için son gün kartı ve kademeli bildirim; aranabilir katalog, paketten çıkanlar, denemeler, klasikler; al ya da bekle kararı, hedef fiyat, sürümler; kaydırarak puanlama destesi, bu akşam ne oynasak, birlikte rafı; çıkış takvimi, bütçe, JARVIS işleri (`oyun_sor`, `oyun_durum`, `oyun_takip`, `ps_ekledim`). Takip edilen oyunların fiyatsız kalması ve yanlış ad eşlemesi düzeldi. Ayrıntı: "PlayStation bölümü" |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -495,10 +496,12 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Brifing**: metni `js/brifing.js` kurar ve hiçbir şey import etmez, çünkü telefon ve GitHub Actions aynı kodu çalıştırır. Bildirim ntfy sırasına önceden konur (`delay` + `sequence_id`), saatinde gelir. Telefon hazırladığını `jarvis.brifingSira` içine yazar, sunucu ona dokunmaz. Brifing metnini Actions günlüğüne yazma.
 
 ### Günün oyunları (v8.45.0)
-- `oyunlar.js` + `oyun-havuz.js`: gizemin yanında her gün altı oyundan dördü (`gununOyunlari(t)`): telepati, emoji, kelime, hız, çizim, labirent. Oyunlar ve sorular tarihten hesaplanır, iki telefonda aynıdır; havuza ekleme yapınca sıra değişir, bu yüzden iki telefon aynı sürümde olmalıdır.
+- `oyunlar.js` + `oyun-havuz.js`: gizemin yanında her gün altı oyundan dördü (`gununOyunlari(t)`): telepati, emoji, kelime, hız, çizim, labirent (`labirent.js`). Oyunlar ve sorular tarihten hesaplanır, iki telefonda aynıdır; havuza ekleme yapınca sıra değişir, bu yüzden iki telefon aynı sürümde olmalıdır.
 - Kayıt `shared.oyun`, halka kimlik: `<gün no % 14>-<oyun>-<profil>`, çizim `cizim-<gün no % 2>-<profil>`. Kayıt büyümez; okurken `t` tarihi denetlenir. Çizim en çok 2,6 KB yazıdır. Yarım kalan oyun yalnız telefonda (`arslanlife_oyun`).
 - Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Günde en çok iki oyun bildirimi, ayrıca çizim gelince bir tane.
 - Yeni oyun eklemek: `OYUN`, `HTML`, `oyunPuani`. Ana ekranda tek satır (`oyunSatiri`) ve "Günün oyunları" kutusu vardır; gizem kutusu buraya taşındı.
+- **Kör labirent (v9.4.0)**: 8x8, 150 saniye, üç can, üç hak; anahtar alınmadan kapı açılmaz, süpürge 0,85 saniyede bir yürür. Günün kuralı `gunNo % 5` (`KURAL`): yürüyen duvarlar, ayna, buz, hayvan dili, unutkan kedi. Yıldız: çıkmak, üç balık, can kaybetmemek. Üretim tuzağa ve süpürge yoluna girmeyen tam çözüm bulunana kadar dener; `tools/labirent_testi.mjs` bir yılı dener, CI'da çalışır. Üretimi değiştirince iki telefon aynı sürümde olmalıdır. Eşin konumu canlı gönderilmez, kareler harf ve sayıyla söylenir (C4).
+- **Dublaj (v9.4.0)**: iki kişi de yazar, eşin sözü sen yazana kadar kapalıdır, ikisi yazılınca aynı resimde açılır ve kilitlenir. `gul-*` kaydı "bu kişi eşinin sözüne güldü" demektir. Alttan açılan pencerenin altındaki boşluk (iOS klavyesi) `.kk-cek` gölgesi ve `.kk-perde` taşmasıyla örtülür.
 
 ### JARVIS internet ve her soru (v8.44.0)
 - `HER_SORU` (jarvis.js) yazılı ve sesli konuşmada ortak kural: kişisel soru kayıtlardan, genel soru modelin bilgisinden, güncel soru internetten.
