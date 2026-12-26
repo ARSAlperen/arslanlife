@@ -1,14 +1,14 @@
 // İkimiz ekranı: iki kişinin o anki hâli yan yana, ortada ikisine uyan plan.
 // shared.hal [{ id: "alperen"|"zeynep", hal, soz, updatedAt }]; herkes yalnız kendi kaydını yazar.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName, escapeHtml, formatShortDate, daysUntil } from "./state.js?v=9.1.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.6";
-import { showToast } from "./ui.js?v=9.1.6";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.6";
-import { getCoupleFilmMatches } from "./film.js?v=9.1.6";
-import { getForecastForDate } from "./hava.js?v=9.1.6";
-import { ikimizAltHtml, ozelGunSirasi } from "./etkinlik.js?v=9.1.6";
-import { aksamBosMu } from "./randevu.js?v=9.1.6";
-import { aksamSeti, aksamEslesen } from "./aksam.js?v=9.1.6";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName, escapeHtml, formatShortDate, daysUntil } from "./state.js?v=9.2.2";
+import { pushSharedToCloud } from "./firebase.js?v=9.2.2";
+import { showToast } from "./ui.js?v=9.2.2";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.2";
+import { getCoupleFilmMatches } from "./film.js?v=9.2.2";
+import { getForecastForDate } from "./hava.js?v=9.2.2";
+import { ikimizAltHtml, ozelGunSirasi } from "./etkinlik.js?v=9.2.2";
+import { aksamBosMu } from "./randevu.js?v=9.2.2";
+import { aksamSeti, aksamEslesen } from "./aksam.js?v=9.2.2";
 
 const HAL = { yorgun: ["😴", "Yorgun", 1], sakin: ["😌", "Sakin", 2], keyifli: ["😄", "Keyifli", 3], sana: ["🫂", "Sana lazım", 0] };
 const OMUR = 18 * 3600000; // bir gün önceki hâl bugünün hâli sayılmaz
