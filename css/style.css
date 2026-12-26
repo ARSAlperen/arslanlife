@@ -2012,6 +2012,7 @@ body::before { content: ""; position: fixed; z-index: 44; top: 0; left: 0; right
 .fv-cip { display: flex; gap: 8px; margin: 0 -14px 12px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
 .fv-cip::-webkit-scrollbar, .fv-sira::-webkit-scrollbar { display: none; }
 .fv-cip button, .fv-cip select { flex-shrink: 0; width: auto; min-height: 38px; margin: 0; padding: 0 14px; border: 0; border-radius: 12px; background: #1f2942; color: #dbe2f0; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.fv-cip select[aria-label="Süre"] { width: 78px; padding: 0 2px 0 10px; }
 .fv-cip button.sec { background: #fff; color: #111827; }
 .fv-cip button.secelim { background: #f5b84b; color: #1f1503; }
 .fv-hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 372px; margin-bottom: 18px; padding: 16px; overflow: hidden; border-radius: 24px; color: #fff; }

@@ -274,6 +274,9 @@ export function bolumYaz(f, s, b, v = {}) {
   return false;
 }
 
+// Dizinin son bölümü bitince film gibi puan sorulur.
+const sonBolumMu = (f, b) => Boolean(b && f?.progress?.seasons?.length && !f.progress.nextEpisodeDate && !sonrakiBolum({ ...f.progress, season: b.s, episode: b.b }));
+
 // ---------- seanslar: kim başlattıysa ikinizin de defterine işlenir ----------
 export const seanslar = () => ortaklar("seans");
 export const acikSeans = () => seanslar().find(s => !s.bitti && s.kim?.includes(ben()) && Date.now() - s.basladi < 36 * 3600000);
@@ -283,19 +286,19 @@ export function seansBasla(f, { birlikte = true, yer = "ev", p = bizimPlatform(f
   const bolum = filmTur(f) === "tv" ? sonrakiBolum(f.progress) : null, s = { id: `sn-${yeniId()}`, tur: "seans", film: ozFilm(f), kim: birlikte ? [ben(), es()] : [ben()], kuran: ben(), basladi: t, gun: todayISO(), yer, ...(p ? { p } : {}), ...(bolum ? { bolum } : {}), kisi: {} };
   if (!filmBul(f)) { filmEkle(f); kaydet(); }
   ortakYaz(s);
-  if (birlikte) eseBildir("🎬 Film başlıyor", `${adi(ben())}: ${f.title}${f.runtime ? `, ${saatYaz(t + f.runtime * 60000)} gibi biter` : ""}`, { git: "film" });
+  if (birlikte) eseBildir(bolum ? "📺 Dizi başlıyor" : "🎬 Film başlıyor", `${adi(ben())}: ${f.title}${f.runtime ? `, ${saatYaz(t + f.runtime * 60000)} gibi biter` : ""}`, { git: "film" });
   return s;
 }
 export const seansSil = (s) => ortakYaz(s, { deleted: true });
 export function seansBitir(s, ek = {}) {
-  ortakYaz(s, { bitti: Date.now(), ...ek });
+  ortakYaz(s, { bitti: Date.now(), ...ek, ...(sonBolumMu(filmBul(s.film), s.bolum) ? { son: true } : {}) });
   seansIsle();
 }
 // Aynı bölümdeyseniz "+1 bölüm" ikinizi birden ilerletir.
 export function bolumBirlikte(f) {
   const bolum = sonrakiBolum(f.progress);
   if (!bolum) return;
-  ortakYaz({ id: `sn-${yeniId()}`, tur: "seans", film: ozFilm(f), kim: [ben(), es()], kuran: ben(), basladi: Date.now(), bitti: Date.now(), gun: todayISO(), yer: "ev", p: bizimPlatform(f), bolum, kisi: {} });
+  ortakYaz({ id: `sn-${yeniId()}`, tur: "seans", film: ozFilm(f), kim: [ben(), es()], kuran: ben(), basladi: Date.now(), bitti: Date.now(), gun: todayISO(), yer: "ev", p: bizimPlatform(f), bolum, ...(sonBolumMu(f, bolum) ? { son: true } : {}), kisi: {} });
   seansIsle();
 }
 // Sonradan işaretlenen izleme de aynı yoldan gider, eşin telefonu da bilsin.
