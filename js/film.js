@@ -7,7 +7,7 @@ import { eseBildir } from "./jarvis-beyin.js?v=9.1.0";
 import { pushSharedToCloud } from "./firebase.js?v=9.1.0";
 import {
   state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
-  afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
+  afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformYazi, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur
 } from "./film-veri.js?v=9.1.0";
 import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.1.0";
@@ -27,7 +27,7 @@ const kart = (ic, sinif = "") => `<div class="fv-kart ${sinif}">${ic}</div>`;
 const bitisYaz = (f) => (f.runtime ? `${saatYaz(Date.now() + f.runtime * 60000)} gibi biter` : "");
 
 // ---------- raflar ----------
-export const afisDugme = (f, { etiket = "", alt = disPuan(f, true), sinif = "" } = {}) => `<button class="fv-afis ${sinif}" data-kayit="film-${f.id}" ${tik("detay", anahtar(f))} aria-label="${escapeHtml(f.title)}"><span style="background:${afisRenk(f.title)}">${afisIc(f)}${etiket ? `<i>${etiket}</i>` : ""}</span>${alt ? `<small>${escapeHtml(alt)}</small>` : ""}</button>`;
+export const afisDugme = (f, { etiket = "", alt = disPuan(f, true), sinif = "" } = {}) => `<button class="fv-afis ${sinif}" data-kayit="film-${f.id}" ${tik("detay", anahtar(f))} aria-label="${escapeHtml(f.title)}"><span style="background:${afisRenk(f.title)}">${afisIc(f)}${etiket ? `<i>${etiket}</i>` : ""}</span>${alt ? `<small>${escapeHtml(alt)}</small>` : ""}${sinif !== "kaset" && platformYazi(f) ? `<small class="yer ${bizimPlatform(f) ? "biz" : ""}">${escapeHtml(platformYazi(f))}</small>` : ""}</button>`;
 const tipte = (l) => (tip ? l.filter(f => filmTur(f) === tip) : l), neAdi = () => ({ tv: "dizi", movie: "film" })[tip] || "film ya da dizi";
 const raf = (ad, l, { sag = "", secenek = () => ({}) } = {}) => (l.length ? `<section class="fv-raf"><h3>${ad}${sag ? `<span>${sag}</span>` : ""}</h3><div class="fv-sira" data-kaymaz>${l.map(f => afisDugme(f, secenek(f))).join("")}</div></section>` : "");
 
@@ -90,17 +90,20 @@ function kapilar() {
   const n = benimZevk().n;
   return `<section class="fv-kapilar">
     <button class="genis" ${tik("deste")}><span>🃏</span><div><b>İzlediklerini puanla</b><small>${n ? `${n} puan öğrendim. ${n < 100 ? `${100 - n} tane daha verirsen öneriler iyice size benzer.` : "Kartlar artık zevkine göre geliyor."}` : "Kaydır, yıldız ver. Yüzlercesini hızla öğret."}</small></div><em>›</em></button>
+    <button class="genis ince" ${tik("gecmis")}><span>🗂️</span><div><b>Eski izlediklerini getir</b><small>Netflix dosyasından ya da ekran görüntüsünden, toplu.</small></div><em>›</em></button>
     <button ${tik("fragman")}><span>▶️</span><b>Fragman akışı</b></button><button ${tik("festival")}><span>🎪</span><b>Mini festival</b></button><button ${tik("yollar")}><span>🎬</span><b>Yönetmen yolu</b></button>
     <button ${tik("defter", "takvim")}><span>📅</span><b>Film defteri</b></button><button ${tik("defter", "zevk")}><span>💞</span><b>Zevkimiz</b></button><button ${tik("abone")}><span>📺</span><b>Abonelikler</b></button></section>`;
 }
 
 // ---------- bütün liste ----------
 const LISTE = { izleyecegim: ["İzlenecek", f => f.status === "izleyecegim"], izledim: ["İzlenen", f => f.status === "izledim"], platform: ["Bizim abonelikler", f => f.status === "izleyecegim" && bizimPlatform(f)], kisa: ["Kısa olan", f => f.status === "izleyecegim" && f.runtime && f.runtime <= (filmTur(f) === "tv" ? 35 : 100)], favori: ["Kalpliler", f => f.favorite], biraktim: ["Yarım bıraktığım", f => f.status === "biraktim"] };
+const listeKur = () => ({ izleyecegim: LISTE.izleyecegim, izledim: LISTE.izledim, ...Object.fromEntries(abonelikler().map(p => [`p:${p}`, [p, f => f.status === "izleyecegim" && platformlar(f).biz.includes(p)]])), ...LISTE });
 const SIRALA = { yeni: ["Son eklenen", (a, b) => (b.addedAt || 0) - (a.addedAt || 0)], puan: ["Puanım", (a, b) => (Number(b.myRate) || 0) - (Number(a.myRate) || 0)], imdb: ["IMDb", (a, b) => (parseFloat(b.imdbScore) || parseFloat(b.vote) || 0) - (parseFloat(a.imdbScore) || parseFloat(a.vote) || 0)], rt: ["Rotten Tomatoes", (a, b) => (parseInt(b.rtScore, 10) || 0) - (parseInt(a.rtScore, 10) || 0)], kisa: ["En kısa", (a, b) => (a.runtime || 999) - (b.runtime || 999)], uyum: ["Bize uyan", (a, b) => ortakUyum(b) - ortakUyum(a)] };
 function listeHtml() {
-  const hepsi = tipte(filmler()), l = hepsi.filter(LISTE[listeSec][1]).sort(SIRALA[listeSira][1]), say = (k) => hepsi.filter(LISTE[k][1]).length;
+  const L = listeKur(); if (!L[listeSec]) listeSec = "izleyecegim";
+  const hepsi = tipte(filmler()), l = hepsi.filter(L[listeSec][1]).sort(SIRALA[listeSira][1]), say = (k) => hepsi.filter(L[k][1]).length;
   return `<section class="fv-raf"><h3>Bütün liste<span>${say("izleyecegim")} izlenecek, ${say("izledim")} izlendi</span></h3>
-    <div class="fv-cip" data-kaymaz>${Object.keys(LISTE).filter(k => k === listeSec || say(k)).map(k => cip(LISTE[k][0], k === listeSec, cagir("liste", k))).join("")}<select aria-label="Sırala" onchange="flm('sirala',this.value)">${Object.entries(SIRALA).map(([k, [ad]]) => `<option value="${k}" ${k === listeSira ? "selected" : ""}>${ad}</option>`).join("")}</select></div>
+    <div class="fv-cip" data-kaymaz>${Object.keys(L).filter(k => k === listeSec || say(k)).map(k => cip(`${L[k][0]}${k.startsWith("p:") ? ` ${say(k)}` : ""}`, k === listeSec, cagir("liste", k))).join("")}<select aria-label="Sırala" onchange="flm('sirala',this.value)">${Object.entries(SIRALA).map(([k, [ad]]) => `<option value="${k}" ${k === listeSira ? "selected" : ""}>${ad}</option>`).join("")}</select></div>
     ${l.length ? `<div class="fv-duvar">${l.slice(0, listeAdet).map(f => afisDugme(f, { etiket: f.status === "izledim" && f.myRate ? `★ ${puanSayi(f.myRate)}` : f.status === "izleyecegim" && esIstiyor(f) ? "💞" : "" })).join("")}</div>${l.length > listeAdet ? `<button class="fv-genis" ${tik("daha")}>${l.length - listeAdet} tane daha</button>` : ""}` : kart("Burada henüz kayıt yok.", "orta soluk")}</section>`;
 }
 
@@ -108,7 +111,7 @@ function listeHtml() {
 const HIS = /gibi|kısa|uzun|komik|eğlen|güldür|hüzün|ağlat|yağmur|karlı|sakin|ger(gin|ilim)|korku|roman|aşk|akşam|gece|hafif|düşündür|ters köşe|bir şey|öner|izle(yelim|sek)|havası|geçen|hakkında|yılbaşı|tatil/i;
 const hisMi = (s) => s.trim().split(/\s+/).length >= 4 || (s.trim().split(/\s+/).length >= 2 && HIS.test(s));
 const sade = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
-export const satir = (f, sag = "", alt = "") => `<div class="fv-satir" data-kayit="film-${f.id}"><div class="ac" ${tik("detay", anahtar(f))}>${kucukAfis(f)}<span><b>${escapeHtml(f.title)}</b><small>${alt ? escapeHtml(alt) : [f.year, filmTur(f) === "tv" ? "Dizi" : "", f.runtime ? `${f.runtime} dakika` : "", turler(f).slice(0, 2).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</small>${disPuan(f) ? `<small class="puan">${escapeHtml(disPuan(f))}</small>` : ""}</span></div>${sag}</div>`;
+export const satir = (f, sag = "", alt = "") => `<div class="fv-satir" data-kayit="film-${f.id}"><div class="ac" ${tik("detay", anahtar(f))}>${kucukAfis(f)}<span><b>${escapeHtml(f.title)}</b><small>${alt ? escapeHtml(alt) : [f.year, filmTur(f) === "tv" ? "Dizi" : "", f.runtime ? `${f.runtime} dakika` : "", turler(f).slice(0, 2).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</small>${disPuan(f) ? `<small class="puan">${escapeHtml(disPuan(f))}</small>` : ""}${platformYazi(f) ? `<small class="yer ${bizimPlatform(f) ? "biz" : ""}">${escapeHtml(platformYazi(f))}</small>` : ""}</span></div>${sag}</div>`;
 const ekleDugme = (f) => { const x = filmBul(f); return x ? `<em class="var">${x.status === "izledim" ? `İzlendi${x.myRate ? ` ★ ${puanSayi(x.myRate)}` : ""}` : x.status === "biraktim" ? "Bırakıldı" : "Listende"}</em>` : `<button ${tik("ekle", anahtar(f))}>+ Ekle</button>`; };
 function aramaHtml() {
   const q = sade(soz), yerel = [...filmler(), ...esFilmler().filter(f => !filmBul(f))].filter(f => sade(`${f.title} ${f.originalTitle || ""} ${f.director?.name || ""} ${(f.cast || []).map(c => c.name).join(" ")} ${turler(f).join(" ")}`).includes(q)).slice(0, 8);
@@ -243,7 +246,7 @@ function sayfaHtml(f) {
     ${disPuanLink(f)}
     <div class="fp-durum">${durumSatiri(f, e, benim)}</div>
     ${buyuk}
-    <p class="fp-nerede">${plat ? `✓ ${escapeHtml(plat)} aboneliğinizde` : yerler.length ? `${yerler.slice(0, 3).map(([ad, p]) => `${escapeHtml(ad)}${p.type === "kiralik" ? " (kiralık)" : ""}`).join(", ")}` : f.metaUpdatedAt ? "Şu an hiçbir platformda görünmüyor" : ""}</p>
+    <p class="fp-nerede">${plat ? `✓ ${platformlar(f).biz.map(escapeHtml).join(", ")} aboneliğinizde${platformlar(f).oteki.length ? `. Ayrıca ${platformlar(f).oteki.map(escapeHtml).join(", ")}` : ""}` : yerler.length ? `${yerler.slice(0, 3).map(([ad, p]) => `${escapeHtml(ad)}${p.type === "kiralik" ? " (kiralık)" : ""}`).join(", ")}` : f.metaUpdatedAt ? "Şu an hiçbir platformda görünmüyor" : ""}</p>
     <div class="fv-uclu"><button ${tik("fragmanAc", k)}>▶ Fragman</button><button ${tik(tv ? (b ? "bolumArti" : "izledik") : "izledik", k)}>${tv && b ? "✓ Bölüm bitti" : izledim ? "✓ Yine izledik" : "✓ İzledik"}</button><button ${tik("sor", k)}>${escapeHtml(adi(es()))}’e sor</button></div>
     ${izledim ? kart(`<b>Puanın</b>${yildizSec(Number(benim.myRate) || 0, n => cagir("puanla", k, n))}<small>${benim.myRate ? "Aynı yıldıza bir daha dokunursan yarım iner." : "Yıldıza dokun."}${izlemeler(benim).length > 1 ? ` ${izlemeler(benim).length} kez izledin.` : benim.izlendi ? ` ${gunYaz(benim.izlendi, { day: "numeric", month: "long", year: "numeric" })} günü izledin.` : ""}</small>`) : ""}
     ${neden ? kart(`<small>Neden size göre</small><p>${escapeHtml(neden)}</p>`) : ""}

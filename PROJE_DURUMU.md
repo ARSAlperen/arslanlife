@@ -26,6 +26,8 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Ortak kayıt** `shared.filmOrtak`, `tur`: `seans`, `secim`, `festival`, `odul`, `abone`. Kişiye ait alanlar `kisi.{profil}` altında, `t` ile ayrı birleşir (`filmOrtakBirlestir`); yeni kişisel alanı oraya koy. Seans kim başlattıysa ikisinin listesine bir kez işlenir (`seansIsle`, `filmPrefs.islenen`).
 - **Gizlilik**: seçim ve puan ikisi de bitmeden ekranda gösterilmez; yeni ekran `kisi` içindeki öteki oyu erken göstermesin.
 - **Bilgi tazeleme**: bağlantı yoksa eski kayıt korunur; bağlantı varsa platform listesi baştan yazılır, böylece yayından kalkan film "aboneliğinizde" görünmez. İzlenmiş kayıtlarda platform ve oyuncu tutulmaz (puanlı bir kayıt 450 bayt kadar).
+- **Platform**: `platformlar(f)` bizdekileri ve ötekileri verir, `platformYazi(f)` her afişin altındaki satırdır. Yeni platform `PLATFORMLAR` ve `PLATFORM_DESEN` (film-ortak.js) ile `RENK` (film-akil.js) içine eklenir.
+- **Eski izlemeler** (`film-gecmis.js`): Netflix'in CSV dosyası telefonda okunur, aynı dosya ikinci kez kayıt çoğaltmaz. Döküm vermeyen platformlar için ekran görüntüsü (`resimGecmis`), bunlarda gün yazılmaz. Aktarılanlar destede "Puansızlarım" altında puanlanır.
 - **Dış puan**: `disPuan(f)` tek satır "IMDb 8,0 · RT %92". OMDb hakkı günde 1.000: destede puan yalnız kartta durunca istenir.
 - Dışarıdan gelen her yapım `uygun(x)` süzgecinden, yapay zekâ metni `metinSuz`'dan geçer.
 

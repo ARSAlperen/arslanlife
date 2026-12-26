@@ -35,6 +35,7 @@ import { hediyeOzeti } from "./hediye.js?v=9.1.0";
 import { takimBilgisi } from "./mac.js?v=9.1.0";
 import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=9.1.0";
 import { EKRANLAR } from "./jarvis-is.js?v=9.1.0";
+import { platformAdi } from "./film-ortak.js?v=9.1.0";
 
 const KILITLI = "(kilitli, içeriğini bilmiyorsun; kişi Bana Özel'in kilidini açınca görürsün)";
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -97,7 +98,7 @@ const BOLUM = {
     return m.length ? `${profileDisplayName(partnerProfileId())}: ${m.reduce((t, x) => t + (Number(x.kcal) || 0), 0)} kcal, ${m.reduce((t, x) => t + (Number(x.protein) || 0), 0)} g protein (${say(m, 5, x => kisa(x.name, 30))})` : "";
   },
   "İKİNİZİN DİLİ (aralarındaki lakap ve şakalar; söylerlerse anla, yerinde ve seyrek kullan)": () => say(ikiDil(), 20, d => `"${kisa(d.soz, 40)}" = ${kisa(d.anlam, 90)}`),
-  "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => kisa(f.title, 40)),
+  "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => { const p = [...new Set((f.providers || []).filter(x => x?.type !== "kiralik").map(x => platformAdi(x.name)).filter(Boolean))]; return `${kisa(f.title, 40)}${p.length ? ` (${p.join(", ")})` : ""}`; }),
   "ŞU AN OYNADIĞI OYUN": () => say((state.ps5?.oynanan || []).filter(o => o && !o.durum), 3, o => `${kisa(o.ad, 50)}${o.not ? `, kaldığı yer: ${kisa(o.not, 80)}` : ""}`),
   "BİLGİ KARTLARI (yalnız başlıkları, içeriğini bilmezsin; istenirse kart_kopyala)": () => say((state.shared.quickCards || []).filter(c => c && !c.deleted), 20, c => kisa(c.label, 40)),
   "KİTAPLAR": () => say((state.shared.books || []).filter(b => b && !b.deleted), 6, b => kisa(b.title, 40)),

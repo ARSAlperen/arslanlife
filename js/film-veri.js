@@ -29,7 +29,7 @@ export const esFilmler = () => canli(state.partnerFilms);
 export const uygun = (x) => !haberKonuMu(`${x.title || x.name || ""}. ${x.original_title || x.original_name || x.originalTitle || ""}. ${x.overview || ""}`);
 export function filmAyar() {
   const p = state.filmPrefs && typeof state.filmPrefs === "object" ? state.filmPrefs : (state.filmPrefs = {});
-  for (const k of ["ownedPlatforms", "lastRecs", "recHistory", "disliked", "islenen", "gordum", "yollar"]) if (!Array.isArray(p[k])) p[k] = [];
+  for (const k of ["ownedPlatforms", "lastRecs", "recHistory", "disliked", "islenen", "gordum", "yollar", "puansizGec"]) if (!Array.isArray(p[k])) p[k] = [];
   if (!p.haber || typeof p.haber !== "object") p.haber = {};
   p.lastRecTitle ||= "";
   if (!Array.isArray(state.shared.filmShares)) state.shared.filmShares = [];
@@ -103,10 +103,14 @@ export function abonelikYaz(ad, yeni) {
   filmAyar().ownedPlatforms = abonelikler();
   kaydet();
 }
-export const bizimPlatform = (f) => {
-  const l = abonelikler();
-  return (f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).find(p => p && l.includes(p)) || "";
+// Yayınlandığı abonelik platformları: önce bizim aboneliklerimiz.
+export const platformlar = (f) => {
+  const l = abonelikler(), ad = [...new Set((f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).filter(Boolean))];
+  return { biz: ad.filter(p => l.includes(p)), oteki: ad.filter(p => !l.includes(p)) };
 };
+export const bizimPlatform = (f) => platformlar(f).biz[0] || "";
+// Afişin altındaki kısa yazı: "✓ Netflix, HBO Max" bizde var, "MUBI" yalnız orada var demektir.
+export const platformYazi = (f) => { const { biz, oteki } = platformlar(f); return biz.length ? `✓ ${biz.join(", ")}` : oteki.length ? oteki.slice(0, 2).join(", ") : f?.metaUpdatedAt && f.providers ? "Platformda yok" : ""; };
 
 // ---------- TMDB, OMDb ----------
 export const tmdbAcik = () => Boolean(state.config.tmdbKey);

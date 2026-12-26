@@ -2,7 +2,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.1.0 (26 Ara 12:30 — Akış'ta günün 50 kartı, hobiler, seni öğrenen sıra)";
+export const APP_VERSION = "9.1.0 (26 Ara 12:34 — Akış'ta günün 50 kartı, hobiler, seni öğrenen sıra)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
