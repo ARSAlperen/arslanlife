@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.5";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.6";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.1.5 (26 Ara 12:52 — Film: puhutv yalnız başka yerde yoksa)";
+export const APP_VERSION = "9.1.6 (26 Ara 13:08 — Tartı yeniden akıyor)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

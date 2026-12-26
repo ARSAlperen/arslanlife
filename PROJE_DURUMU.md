@@ -134,6 +134,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.1.6 | 26 Ara 2026 | Claude | Tartı yeniden akıyor: kural sınırı 7 günlük metne göre, ekrana dönünce tartı kutusu da okunur, okunamayan tartı uyarı verir |
 | 8.77.0 | 24 Ara 2026 | Claude | İlaç dolabı: şikâyetle arama (`js/ecza.js`, yalnız evdeki kutular, doz yok, antibiyotik önerilmez), raflı dolap, seyahat kesesi, aynı etken madde. Tahlil: düz dille açıklama, doktora üç soru (sayılar gönderilmez) |
 | 8.78.0 | 24 Ara 2026 | Claude | Beslenme (`js/ogun-zeka.js`): tek ısırık kaydı, akşam önerisi (hafif düzende yok), acıkma saati, tek fotoğraftan iki porsiyon. Mutfak (`js/ocakbasi.js`): iki telefonda aşçı ve yamak (`shared.ikiAsci`), geriye doğru sofra saati, kurtarma hattı |
 | 8.79.0 | 24 Ara 2026 | Claude | Spor (`js/gelisim.js`): dağ rotası, ayın kartı, sıradaki rekor, takılma yolları (`coach.kirma`), güçlü günün sırrı, eski ve yeni sen, paslanan kaslar, rekor duvarı ve şarkısı (`history[].sarki`), 15 dakikalık kısa gün, dolu alet |
@@ -628,6 +629,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **"İkimiz de yedik"**: `shared.ogunKutusu` kuyruğu. Alıcının telefonu `ogunKutusuAl()` ile kendi günlüğüne ekler; kimse eşinin kişisel belgesine yazmaz.
 - **Hedefler** tek tartıdan değil 7 günlük ortalamadan (`getPlanWeightRecord`). Elle yazılan hedef otomatik güncellemeyi kapatır.
 - **Kilo hızı** (`kilo.js`): 21 günlük eğim; düzeltme en çok ±150 kcal, onayla, iki haftada bir (`profileGoal.kcalAyar`).
+- Tartı kestirmesi profil belgesine `w`/`f`/`l` alanlarını yazar; her alan son 7 günün `tarih saat|değer` satırlarıdır (150+ karakter). `firestore.rules` sınırı bundan küçük olursa yazım 403 alır ve telefonda hiçbir şey görünmez (21 Ara 2026 kuralındaki 64 sınırı böyle bozmuştu, v9.1.6 ile 4000).
 - Silinen tartı `spor.silinenTarti` ile işaretlenir, kestirmenin 7 günlük paketi geri getirmez.
 - `state.js normalizeState` artık bilinmeyen ortak alanları da korur; `spor.*` için firebase.js okuma listesine ekleme kuralı sürer.
 

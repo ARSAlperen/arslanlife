@@ -1,14 +1,14 @@
 // Ev grubu: cihazlar, kedi ve bitkiler bir sohbet grubundadır. Sözler gerçek veriye dayanır; veri eskiyse bunu kendileri söyler.
 // Gruba yazınca ilgili olan cevap verir, iş gerekiyorsa JARVIS'in onay düğmesi çıkar (cihaz kendi başına çalışmaz).
 // shared.evSohbet [{ id, updatedAt, gun, kim, metin }], son 60 söz.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.1.5";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=9.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.1.5";
-import { evVerisi, smartHomeYasi } from "./ev.js?v=9.1.5";
-import { getPlantAlerts, activePlants } from "./bitki.js?v=9.1.5";
-import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=9.1.5";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.1.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.1.6";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.1.6";
+import { evVerisi, smartHomeYasi } from "./ev.js?v=9.1.6";
+import { getPlantAlerts, activePlants } from "./bitki.js?v=9.1.6";
+import { jarvisCanliIs, ensureJarvisState, islerHtml } from "./jarvis.js?v=9.1.6";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.1.6";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const kisa = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
