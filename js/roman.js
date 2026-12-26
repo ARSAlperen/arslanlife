@@ -1,16 +1,16 @@
 // Çizgi romanın işleri: pazar sayısı ve arşiv, sonunu seç, yarım kare ve sayfayı resim olarak paylaşma.
 // shared.romanSayi [{ id: "s-<pazar>", updatedAt, no, baslik }] yalnız dizin; sayfalar rooms/{oda}/radar/sayi_<pazar> { sayfalar: [{ kareler }], yarim } belgesinde.
 // shared.yarimKare [{ id: "<gün>-<profil>", updatedAt, tarih, kim, soz }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.4";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.1.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.4";
-import { showToast } from "./ui.js?v=9.1.4";
-import { panelEkle } from "./panel.js?v=9.1.4";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.4";
-import { ulkeAdi } from "./dunya.js?v=9.1.4";
-import { romanCiz } from "./ev-cizim.js?v=9.1.4";
-import { konuMu } from "./suzgec.js?v=9.1.4";
-import { kapakCiz, yarimCiz } from "./roman-cizim.js?v=9.1.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.5";
+import { ulkeAdi } from "./dunya.js?v=9.1.5";
+import { romanCiz } from "./ev-cizim.js?v=9.1.5";
+import { konuMu } from "./suzgec.js?v=9.1.5";
+import { kapakCiz, yarimCiz } from "./roman-cizim.js?v=9.1.5";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId()), el = (id) => document.getElementById(id);
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);

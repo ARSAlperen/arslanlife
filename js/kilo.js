@@ -1,8 +1,8 @@
 // Kilo hızı: tek tartıma değil eğilime bakar; hedefe göre haftalık hız ve kalori düzeltmesi. Hafif düzende gösterilmez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.1.4";
-import { showToast } from "./ui.js?v=9.1.4";
-import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.1.4";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.1.5";
 
 let yenile = () => {};
 export function registerKiloHook(cb) { yenile = cb; }

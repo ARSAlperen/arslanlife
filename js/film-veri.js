@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.4";
-import { haberKonuMu } from "./suzgec.js?v=9.1.4";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.4";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.4";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.4";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.4";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.5";
+import { haberKonuMu } from "./suzgec.js?v=9.1.5";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.5";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.5";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.5";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.5";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -105,8 +105,10 @@ export function abonelikYaz(ad, yeni) {
 }
 // Yayınlandığı abonelik platformları: önce bizim aboneliklerimiz.
 export const platformlar = (f) => {
-  const l = [...abonelikler(), ...UCRETSIZ], ad = [...new Set((f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).filter(Boolean))];
-  return { biz: ad.filter(p => l.includes(p)), oteki: ad.filter(p => !l.includes(p)) };
+  const l = abonelikler(), ad = [...new Set((f?.providers || []).filter(p => p?.type !== "kiralik").map(p => platformAdi(p.name)).filter(Boolean))];
+  // Ücretsiz platform yalnız aboneliklerimizin hiçbirinde yoksa sayılır.
+  const abone = ad.filter(p => l.includes(p)), biz = abone.length ? abone : ad.filter(p => UCRETSIZ.includes(p));
+  return { biz, oteki: ad.filter(p => !biz.includes(p) && !UCRETSIZ.includes(p)) };
 };
 export const bizimPlatform = (f) => platformlar(f).biz[0] || "";
 // Platformların logoları uygulamanın içinde durur (icons/platform). Listede olmayan bir platform baş harfiyle görünür.

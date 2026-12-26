@@ -1,13 +1,13 @@
 // Buzdolabı kapısındaki kelime mıknatısları: her gün iki telefonda aynı on iki kelime, sürüklenince cümle olur.
 // shared.miknatis [{ id: "<gün>-<profil>", updatedAt, gun, kim, soz: [kelime sırası] }]; herkes yalnız kendi cümlesini yazar.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.4";
-import { gunEkle } from "./brifing.js?v=9.1.4";
-import { konuMu } from "./suzgec.js?v=9.1.4";
-import { panelEkle } from "./panel.js?v=9.1.4";
-import { showToast } from "./ui.js?v=9.1.4";
-import { eseHaber } from "./notify.js?v=9.1.4";
-import { kedi } from "./ev-cizim.js?v=9.1.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.5";
+import { gunEkle } from "./brifing.js?v=9.1.5";
+import { konuMu } from "./suzgec.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { eseHaber } from "./notify.js?v=9.1.5";
+import { kedi } from "./ev-cizim.js?v=9.1.5";
 
 // Her türden belli sayıda kelime gelir; böylece hangi gün olursa olsun cümle kurulabilir.
 const HAVUZ = [

@@ -1,9 +1,9 @@
 // Araç: her arabanın kendi kilometresi, park yeri ve işleri vardır.
 // shared.araclar [{ id, ad, plaka, renk, km: { km, tarih, onceki }, park, updatedAt }]; shared.vehicle kaydındaki `arac` hangi araba olduğunu söyler.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, daysUntil, profileDisplayName } from "./state.js?v=9.1.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.4";
-import { showToast } from "./ui.js?v=9.1.4";
-import { ayEkle } from "./randevu.js?v=9.1.4";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, daysUntil, profileDisplayName } from "./state.js?v=9.1.5";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { ayEkle } from "./randevu.js?v=9.1.5";
 
 let ciz = () => {};
 export function aracKancasi(cb) { ciz = cb; }

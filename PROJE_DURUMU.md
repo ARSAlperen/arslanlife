@@ -191,7 +191,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.98.2 | 26 Ara 2026 | Claude | Akış'ta haber sayacı: üst çubuğun altında `#akisIndexPill` ("3 / 160"), kaydırınca `attachAkisObservers` günceller |
 | 9.0.0 | 26 Ara 2026 | Claude | Film bölümü baştan: tek sayfa, ortak ve bireysel favori rafları, tek arama, yeni film ve dizi sayfası, izlenenleri kaydırarak puanlama, üç dokunuşta seçim, iki telefonda gizli oylama, perde, birlikte açılan puanlar, film defteri, biletler, Zevkimiz, Arslan Ödülleri, fragman akışı, mini festival, yönetmen yolu, abonelik karnesi, resimden ekleme (JARVIS: `film_listesi`), yayın ve bölüm haberleri. Sekmeler, çark, düello ve kör mod kalktı. |
 | 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
-| 9.1.4 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, hep renkli) |
+| 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

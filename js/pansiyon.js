@@ -1,7 +1,7 @@
 // Gezideyken ana ekrandaki ev gidilen şehrin pansiyonuna döner: şehrin saati, havası ve simgesi; altta kedilerin evden attığı kart.
-import { state, todayISO, daysUntil, escapeHtml } from "./state.js?v=9.1.4";
-import { geziSehirleri, sehirBilgisi, siluet, simgeCiz } from "./gezi-kapak.js?v=9.1.4";
-import { kedi, kisi } from "./ev-cizim.js?v=9.1.4";
+import { state, todayISO, daysUntil, escapeHtml } from "./state.js?v=9.1.5";
+import { geziSehirleri, sehirBilgisi, siluet, simgeCiz } from "./gezi-kapak.js?v=9.1.5";
+import { kedi, kisi } from "./ev-cizim.js?v=9.1.5";
 
 const TABELA = { IT: "PENSIONE", FR: "PENSION", ES: "PENSIÓN", PT: "PENSÃO", CZ: "PENZION", SK: "PENZIÓN", HU: "PANZIÓ", GR: "ΠΑΝΣΙΟΝ", JP: "旅館", KR: "여관", CN: "旅馆", GB: "GUEST HOUSE", IE: "GUEST HOUSE", US: "INN", HR: "PANSION", BA: "PANSION", RS: "PANSION", BG: "ПАНСИОН", AL: "BUJTINË", DE: "PENSION", AT: "PENSION", NL: "PENSION", RO: "PENSIUNE", PL: "PENSJONAT" };
 // Duvar, çatı ve kapı renkleri; şehir adına göre hep aynısı gelir.

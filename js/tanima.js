@@ -1,10 +1,10 @@
 // Kişiyi daha derinden tanıma: şarkıların özellikleri (vokal, çalgı, yapı, his, dil) ve kaydırmalı hızlı tadım.
 // Zevk puanları dj.js, şarkı havuzu dinle.js içindedir.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.1.4";
-import { zevk, zevkIsaret } from "./dj.js?v=9.1.4";
-import { havuzDoldur, havuzYeni, havuzDurumu, duyulduYaz, calBaslat, grupOku, GRUPLAR } from "./dinle.js?v=9.1.4";
-import { renderMuzik, sarkiAnahtar, playTrackPreview, stopPlaylistPreview, calmaDurumu } from "./muzik.js?v=9.1.4";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.5";
+import { zevk, zevkIsaret } from "./dj.js?v=9.1.5";
+import { havuzDoldur, havuzYeni, havuzDurumu, duyulduYaz, calBaslat, grupOku, GRUPLAR } from "./dinle.js?v=9.1.5";
+import { renderMuzik, sarkiAnahtar, playTrackPreview, stopPlaylistPreview, calmaDurumu } from "./muzik.js?v=9.1.5";
 
 // ================= ŞARKI ÖZELLİKLERİ =================
 // Etiketler sabit bir sözlükten gelir ki şarkılar birbiriyle karşılaştırılabilsin. Şarkıda t.oz dizisi olarak durur.
