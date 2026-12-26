@@ -3,8 +3,8 @@
 // kural: { tip: "hafta", ara: 1|2, gunler: [0 pazar … 6 cumartesi] } ya da { tip: "ay", ayGunu }.
 // Önündeki günler shared.events içine gerçek kayıt olarak yazılır (e.seri, e.seriGun); ajanda, ay, brifing, bildirim ve yol süresi
 // kendiliğinden çalışır. Kimlikler gün ve seriden çıktığı için iki telefon aynı kaydı iki kez yazmaz.
-import { state, todayISO } from "./state.js?v=9.3.2";
-import { gunEkle } from "./brifing.js?v=9.3.2";
+import { state, todayISO } from "./state.js?v=9.3.4";
+import { gunEkle } from "./brifing.js?v=9.3.4";
 
 const GUN_AD = ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"];
 export const PLAN_TUR = { "Spor dersi": "🏃", "Kurs / Ders": "📚", "Toplantı": "💼", "Buluşma": "☕", "Plan": "🗓️" };

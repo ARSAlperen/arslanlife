@@ -1,8 +1,8 @@
 // Randevular: doktordan kuaföre her tür. Kayıt shared.events içindedir (cat "Randevu"), böylece ajanda, brifing,
 // Yaklaşanlar ve 2 saat önceki uyarı kendiliğinden çalışır. Ek bilgi: ev.randevu = { tur, kime, kisi, hazirlik, aralikAy, sonuc }.
-import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.2";
-import { tekil, seriSozu } from "./tekrar.js?v=9.3.2";
-import { gunEkle } from "./brifing.js?v=9.3.2";
+import { state, todayISO, escapeHtml, ASSIGNEES, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.4";
+import { tekil, seriSozu } from "./tekrar.js?v=9.3.4";
+import { gunEkle } from "./brifing.js?v=9.3.4";
 
 export const RANDEVU_TUR = { Doktor: "🩺", Diş: "🦷", Tahlil: "🧪", Veteriner: "🐈", Kuaför: "💇", Araç: "🚗", "Resmî işlem": "🏛️", Usta: "🔧", Diğer: "📅" };
 export const randevular = () => (state.shared.events || []).filter(e => e && !e.deleted && e.randevu);

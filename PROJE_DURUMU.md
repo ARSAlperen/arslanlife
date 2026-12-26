@@ -142,7 +142,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 9.3.2 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
+| 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
 | 9.2.4 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |
@@ -207,6 +207,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 | 9.2.2 | 26 Ara 2026 | Claude | Film: puanlar tek satırda, Letterboxd ve RT seyirci (`mdblist`, Ayarlar'da `mdblistKey`), Oscar ve Emmy; bölüm gün ve saatleri TVmaze'den (`mazeIsle`, TMDB yedek), çıkmamış bölüm ve filmler (`cikmadi`, `bolumBekle`), kanaldan platform (`kanalEkle`), IMDb ve Rotten Tomatoes simgeleri (`icons/puan/`) |
 | 9.2.3 | 26 Ara 2026 | Claude | Ayarlar: anahtar kutusu doluysa köşesinde "Aktif", boşsa "Ücretsiz Al" yazar; OMDb, MDBList ve Tavily anahtarı geri çevirirse "Hatalı" olur (`anahtarRozetleri`, `anahtarlariSor`) |
+| 9.3.3 | 26 Ara 2026 | Claude | Film sayfası: iOS klavyeden sonra pencereyi kısa bildirince sayfa saatin altına kayıyordu, artık üstten hizalanır (`#filmDetayModal`, `#filmTam`); ödüller tek satırda, platformlar ana düğmenin üstünde, boş aralık kalktı |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

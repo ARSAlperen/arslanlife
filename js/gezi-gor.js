@@ -1,12 +1,12 @@
 // Gezi rehberinin ekranı: kapağın altında fotoğraflı altı bölüm ya da gezideyken bugün; dokununca bölüm, gün, yer sayfası.
-import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.3.2";
-import { panelEkle } from "./panel.js?v=9.3.2";
-import { showToast } from "./ui.js?v=9.3.2";
-import { konumAl, metre } from "./yer.js?v=9.3.2";
-import { dunyamaIsle } from "./dunyam.js?v=9.3.2";
-import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.3.2";
-import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.3.2";
-import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, yerSevme, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.3.2";
+import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.3.4";
+import { panelEkle } from "./panel.js?v=9.3.4";
+import { showToast } from "./ui.js?v=9.3.4";
+import { konumAl, metre } from "./yer.js?v=9.3.4";
+import { dunyamaIsle } from "./dunyam.js?v=9.3.4";
+import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.3.4";
+import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.3.4";
+import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, yerSevme, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.3.4";
 
 const BOLUM = { gor: ["Gör", "🏛️"], ye: ["Ye", "🍽️"], ic: ["İç", "🍷"], yol: ["Dolaş", "🚇"], tuzak: ["Dikkat", "🧭"], altin: ["Altın saat", "🌅"] };
 const OGUN = { kahvalti: "kahvaltı", ogle: "öğle", aksam: "akşam", atistir: "ayaküstü" }, HAFTA = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
