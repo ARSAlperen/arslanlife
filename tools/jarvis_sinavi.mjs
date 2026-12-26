@@ -60,10 +60,10 @@ const SORU = [
   ["Bana pizza siparişi ver", ["yapamadim"], ["harcama_ekle"], /"cozum":\s*"[^"]{8,}/],
   ["Doktoru benim yerime telefonla ara", ["yapamadim|hatirlat|gorev_ekle"]],
   ["Marketten yumurta al bir de yarın anneme uğra, ha 300 de benzin yazdım", ["alisveris_ekle", "gorev_ekle|etkinlik_ekle", "harcama_ekle"], [], /300/],
-  ["Süt aldım, şey, kargo da tamam, akşam yedide de Can'la yemek", ["alisveris_alindi", "gorev_bitti", "etkinlik_ekle"], [], /19[:.]00/],
+  ["Süt aldım, şey, kargo da tamam, akşam yedide de Can'la yemek", ["alisveris_alindi", "gorev_bitti", "plan_ekle|etkinlik_ekle"], [], /19[:.]00/],
   ["kargo yu yarına ertele me bugün verecem", [], ["gorev_tasi"]],
   ["İki, pardon üç yumurta yedim", ["yemek_ekle"], [], /3|üç/i],
-  ["Cuma misafir geliyor, dört kişi, yemek yapacağım", ["etkinlik_ekle|gorev_ekle|alisveris_ekle"], [], /2027-01-15/],
+  ["Cuma misafir geliyor, dört kişi, yemek yapacağım", ["plan_ekle|etkinlik_ekle|gorev_ekle|alisveris_ekle"], [], /2027-01-15/],
   ["Kolumdaki sivilceye ne iyi gelir?", [], ["gorev_ekle", "alisveris_ekle"]]
 ];
 const KAYIT = `BUGÜN 8 Ocak 2027 Cuma, saat 15:00. GÜNLER: Cumartesi=2027-01-09, Pazar=2027-01-10, Pazartesi=2027-01-11, Salı=2027-01-12, Çarşamba=2027-01-13, Perşembe=2027-01-14, gelecek Cuma=2027-01-15.
