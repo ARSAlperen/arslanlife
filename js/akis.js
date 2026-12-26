@@ -1,20 +1,20 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.4";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.4";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.3.4";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.3.4";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.3.4";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.3.4";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, YAN_IPUCU } from "./akis-ilk.js?v=9.3.4";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.3.4";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=9.3.4";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.3.4";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.3.4";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.3.4";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.3.4";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.3.4";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.3.4";
-import { kartKonuMu } from "./suzgec.js?v=9.3.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.5";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.5";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.3.5";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.3.5";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.3.5";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.3.5";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.3.5";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.3.5";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart } from "./akis-bilgi.js?v=9.3.5";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.3.5";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.3.5";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.3.5";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.3.5";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.3.5";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.3.5";
+import { kartKonuMu } from "./suzgec.js?v=9.3.5";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -713,12 +713,8 @@ export function akisIstekSil(id) { istekSil(id); renderAkisModeOverlay(); }
 export function akisSonra(el) { const y = el.closest(".ai-yan"); y?.scrollTo({ left: y.clientWidth, behavior: "smooth" }); }
 
 // ---- net fotoğraf ve yalnız fotoğraf ----
-// Tam ekrana büyütülünce bulanık duracak küçük fotoğraf kendi oranında, net gösterilir; kalan yer onun renkleriyle dolar.
-const NET_YUKSEKLIK = 700;
-export function akisFoto(img) {
-  const y = img.naturalHeight, g = img.naturalWidth;
-  img.closest(".ai-kart")?.classList.toggle("kucukfoto", y > 1 && y < NET_YUKSEKLIK && g / y > 0.9);
-}
+// Yatay fotoğraf dik ekranı doldursun diye büyütülürse dörtte üçü ekran dışında kalır; kendi oranında gösterilir, kalan yer onun renkleriyle dolar.
+export function akisFoto(img) { fotoOrani(img.closest(".ai-kart"), [img.naturalWidth, img.naturalHeight]); }
 // Ekrana basılı tutunca bütün yazılar kaybolur, parmak kalkınca döner. Kaydırma başlarsa basma sayılmaz.
 let basim = null;
 const basimBitir = () => { clearTimeout(basim?.saat); if (basim?.acik) { document.getElementById("akisShell")?.classList.remove("yalniz"); basim = { bitti: Date.now() }; } else basim = null; };
@@ -1156,8 +1152,21 @@ export function toggleAkisLikeCard(cardId, forceLike = false) {
   else if (badge) { badge.classList.toggle("acik", nowLiked); badge.textContent = nowLiked ? "Beğendin" : "Beğen"; }
 }
 
+// Hikâye gibi: sağa dokununca kartın sonraki sayfası, sola dokununca önceki; sayfalar bitince komşu karta geçilir.
+let kartGecisTs = 0;
+function yanDokun(ev) {
+  const kart = ev?.target?.closest?.(".ai-kart"), yan = kart?.querySelector(".ai-yan"), feed = document.getElementById("akisReelsFeed");
+  if (!yan || !feed || Date.now() - kartGecisTs < 400) return;
+  const k = kart.getBoundingClientRect(), yon = ev.clientX - k.left < k.width * 0.35 ? -1 : 1, i = Math.round(yan.scrollLeft / (yan.clientWidth || 1)) + yon;
+  if (i >= 0 && i < yan.children.length) { yan.scrollTo({ left: i * yan.clientWidth, behavior: "instant" }); return; }
+  const n = Number(kart.dataset.akisIndex) + yon;
+  if (n < 0) return;
+  kartGecisTs = Date.now();
+  feed.scrollTo({ top: n * feed.clientHeight, behavior: "smooth" });
+}
 export function handleAkisCardTap(cardId, ev) {
   if (ev && ev.target && ev.target.closest("button, a, input, [data-akis-no-dbl]")) return;
+  if (gorunum === "ilk") { yanDokun(ev); return; }
   const now = Date.now();
   if (_lastTapCardId === cardId && now - _lastTapTs < 340) {
     _lastTapCardId = "";

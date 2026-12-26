@@ -1,13 +1,13 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=9.3.4";
-import { turAdi } from "./akis-dergi.js?v=9.3.4";
-import { dil, dildeGoster } from "./akis-dil.js?v=9.3.4";
-import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.3.4";
-import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.3.4";
-import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.3.4";
-import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.3.4";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.3.4";
+import { escapeHtml as e } from "./state.js?v=9.3.5";
+import { turAdi } from "./akis-dergi.js?v=9.3.5";
+import { dil, dildeGoster } from "./akis-dil.js?v=9.3.5";
+import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.3.5";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.3.5";
+import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.3.5";
+import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.3.5";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.3.5";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -20,6 +20,13 @@ const simge = (ad) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${YO
 const sade = (s) => String(s || "").replace(/^[^\p{L}\d]+/u, "");
 const duz = (s) => String(s || "").replace(/\s+/g, " ").trim();
 export const YAN_IPUCU = "arslanlife_akis_yan";
+// boy: [genişlik, yükseklik]. Dik olmayan fotoğraf kırpılmadan, kendi oranında durur (.kucukfoto).
+export function fotoOrani(kart, boy) {
+  const [g, y] = boy || [];
+  if (!kart || !(g > 1 && y > 1)) return;
+  kart.classList.toggle("kucukfoto", g / y > 0.7);
+  kart.style.setProperty("--oran", (g / y).toFixed(3));
+}
 
 // Yan sayfalar: devamı her kartta (metin varsa), geçmişi haberlerde, kaynaklar olayı birden çok yer yazdıysa.
 export function yanSayfalar(c, aiVar) {
@@ -46,8 +53,8 @@ function sayfaHtml(ad, i, l, c, { sozluk, ipucu, durum, aiVar }) {
   const ust = c.sonra ? "Haftada bir" : c.merdiven ? merdivenSozu(c) : c.hatirla ? `${c.gunOnce} gün önce sevmiştin` : y?.y === "bes" ? `Günün ilk beşi, ${y.sira}` : c.dizi ? `${e(c.dizi.ad)}, ${c.dizi.n}. gün` : c.haberAd ? "Haberin arkasındaki bilgi" : `${turAdi(c.category)}${c.seviye && c.seviye !== "başlangıç" ? `, ${c.seviye} seviye` : ""}`;
   if (ad === "ozet") return `<section class="ai-sayfa"><div class="ai-yazi">
     ${p ? `<div class="ak-not"><i>${e(p.fromName[0])}</i><span>${e(p.fromName)}${p.note ? `: “${e(p.note)}”` : " sana bunu gönderdi"}</span><button data-akis-no-dbl="1" onclick="event.stopPropagation();dismissSharedAkisCard('${p.shareId}')" aria-label="Okudum">✓</button></div>` : ""}
-    ${cizgi}${okuduHtml(c)}<div onclick="event.stopPropagation();${c.sonra ? "akisSonra(this)" : `openAkisDetail('${c.id}')`}"><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}${c.dil === "en" ? "" : boyHtml(c) || merdivenHtml(c) || rakamHtml(c)}</div>
-    ${ipucu && l.length > 1 ? `<p class="ai-ipucu">Yana kaydır, haberin devamı orada.</p>` : ""}</div></section>`;
+    ${cizgi}${okuduHtml(c)}<div><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}${c.dil === "en" ? "" : boyHtml(c) || merdivenHtml(c) || rakamHtml(c)}</div>${l.includes("devam") || c.sonra ? "" : `<button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`}
+    ${ipucu && l.length > 1 ? `<p class="ai-ipucu">Sağa dokun, haberin devamı orada.</p>` : ""}</div></section>`;
   const bas = { devam: "Devamı", gecmis: "Nasıl başladı?", sonra: "Sonra ne oldu?", kaynak: "Kim ne yazdı?" }[ad];
   const ic = ad === "sonra" ? sonraHtml(c) : ad === "devam" ? `${c.dil !== "en" && boyHtml(c) ? merdivenHtml(c) + rakamHtml(c) : ""}${metinHtml(c, sozluk)}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
     : ad === "gecmis" ? `<div data-ai-gecmis="${c.id}">${gecmisHtml(c, durum)}</div>`
@@ -93,18 +100,20 @@ function ayar(a) {
 }
 const icerik = (c, i, o, tam) => kartIci(c, i, { ...o, ipucu: o.ipucu && i < 3 }, tam);
 function kabuk(c, i, o, uzak) {
-  const bas = c.video ? `class="ai-kart ai-video" data-video="${e(c.video)}"` : `class="ai-kart" onclick="handleAkisCardTap('${c.id}', event)" style="background:${(o.meta[c.category] || o.meta.ilginc).grad}"`;
+  let bas = c.video ? `class="ai-kart ai-video" data-video="${e(c.video)}"` : `class="ai-kart" onclick="handleAkisCardTap('${c.id}', event)" style="background:${(o.meta[c.category] || o.meta.ilginc).grad}"`;
+  const [g, y] = c.gh || [];
+  if (!c.video && g / y > 0.7) bas = bas.replace('ai-kart"', 'ai-kart kucukfoto"').replace('style="', `style="--oran:${(g / y).toFixed(3)};`);
   return `<article ${bas} data-akis-card-id="${c.id}" data-akis-index="${i}">${uzak <= YAKIN ? icerik(c, i, o, !uzak) : ""}</article>`;
 }
 // Ekrandaki kart değişince çağrılır: yakındakiler dolar, uzaklaşanlar boşalır.
 export function pencereCiz(merkez, a) {
   let o = null;
-  const sifirla = (el) => { el.classList.remove("derin", "goz", "kucukfoto", "oynuyor", "sesli", "durdu"); delete el.dataset.sayfa; };
+  const sifirla = (el) => { el.classList.remove("derin", "goz", "oynuyor", "sesli", "durdu"); delete el.dataset.sayfa; };
   document.querySelectorAll("#akisReelsFeed > .ai-kart").forEach((el, i) => {
     const c = son.cards[i], uzak = Math.abs(i - merkez), dolu = Boolean(el.firstElementChild);
     if (!c) return;
     if (uzak > YAKIN) { if (dolu) { el.replaceChildren(); sifirla(el); } return; }
-    if (!dolu) { el.innerHTML = icerik(c, i, o ||= ayar(a), !uzak); return; }
+    if (!dolu) { fotoOrani(el, c.gh); el.innerHTML = icerik(c, i, o ||= ayar(a), !uzak); return; }
     const yan = el.querySelector(".ai-yan");
     if (!yan) return;
     if (!uzak && yan.children.length === 1) yan.insertAdjacentHTML("beforeend", yanHtml(dildeGoster(c), o ||= ayar(a), false));
