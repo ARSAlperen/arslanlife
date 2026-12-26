@@ -1,9 +1,9 @@
 // Akış'ın günlük payı ve kişiyi öğrenmesi: "Sana özel" günde 50 kartta biter; Gemini her kartı bu kişiye göre bir kez puanlar.
 // state.akis.elli = { gun, sinir, gorulen: [kart kimliği], ogren: { konu: günün toplamı } }. Puanlar bu telefonda durur: { kart kimliği: { s, b, ts } }.
-import { state } from "./state.js?v=9.2.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.1";
-import { akisAlan } from "./akis-sayi.js?v=9.2.1";
-import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.2.1";
+import { state } from "./state.js?v=9.2.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
+import { akisAlan } from "./akis-sayi.js?v=9.2.2";
+import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.2.2";
 
 export const PAY = 50;
 const DEPO = "arslanlife_akis_zevk", KUME = 50, OMUR = 5 * 86400000;

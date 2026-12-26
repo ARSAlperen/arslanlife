@@ -1,6 +1,6 @@
 // Kılık değiştiren JARVIS: haber vermeden gelir, bir iki saat kalır, kendiliğinden geçer. Yalnız bu telefonda olur.
 // Ne zaman geleceği kişiye söylenmez ve ayarda görünmez; yalnız geldiğinde "normale dön" düğmesi vardır.
-import { state, escapeHtml } from "./state.js?v=9.2.1";
+import { state, escapeHtml } from "./state.js?v=9.2.2";
 
 const KAYIT = "arslanlife_kilik";
 const KILIK = {

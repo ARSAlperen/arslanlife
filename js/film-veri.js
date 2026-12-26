@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.2.1";
-import { haberKonuMu } from "./suzgec.js?v=9.2.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.1";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.2.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.2.1";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.2.1";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.2.2";
+import { haberKonuMu } from "./suzgec.js?v=9.2.2";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.2";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.2.2";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.2";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.2.2";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -65,7 +65,7 @@ export const puanSayi = (n) => String(Number(n) || 0).replace(".", ",");
 export const yildizlar = (n) => { const t = Math.floor(n), y = n % 1 >= 0.5; return `<span class="fv-yildiz" aria-label="${puanSayi(n)} yıldız">${"★".repeat(t)}${y ? "½" : ""}<s>${"★".repeat(5 - t - (y ? 1 : 0))}</s></span>`; };
 const sayiMi = (x) => /\d/.test(String(x || ""));
 // Dış puanlar kendi simgeleriyle görünür. Domates 60 ve üstünde kırmızı, altında yeşil lekedir; yapay zekânın tahmini "?" ile ayrılır.
-const PUAN_SIMGE = { imdb: ["imdb.png", "IMDb"], taze: ["taze.svg", "Rotten Tomatoes"], curuk: ["curuk.svg", "Rotten Tomatoes"], mc: ["metacritic.svg", "Metacritic"], tmdb: ["tmdb.svg", "TMDB"] };
+const PUAN_SIMGE = { imdb: ["imdb.png", "IMDb"], taze: ["taze.svg", "Rotten Tomatoes"], curuk: ["curuk.svg", "Rotten Tomatoes"], mc: ["metacritic.svg", "Metacritic"], seyirci: ["seyirci.svg", "Rotten Tomatoes seyirci"], az: ["seyirci-dusuk.svg", "Rotten Tomatoes seyirci"], lb: ["letterboxd.svg", "Letterboxd"], tmdb: ["tmdb.svg", "TMDB"] };
 const puanSimge = (k) => `<img class="ps ${k}" src="icons/puan/${PUAN_SIMGE[k][0]}" alt="${PUAN_SIMGE[k][1]}" />`;
 const rtSimge = (r) => (sayiMi(r) && parseInt(String(r).replace(/\D/g, ""), 10) < 60 ? "curuk" : "taze");
 const puanYaz = (x) => `${String(x).replace(".", ",").replace(/[%~]/g, "")}${String(x).startsWith("~") ? "?" : ""}`;
@@ -77,9 +77,10 @@ export function disPuan(f) {
   return l.length ? `<span class="dp">${l.join("")}</span>` : "";
 }
 export function disPuanLink(f) {
-  const ad = `${f.originalTitle || f.title}${f.year ? ` ${f.year}` : ""}`, i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst, yok = `<em>${f.metaUpdatedAt && state.config.omdbKey ? "puan yok" : "bak"}</em>`;
+  const ad = `${f.originalTitle || f.title}${f.year ? ` ${f.year}` : ""}`, i = f.imdbScore || f.imdbEst, r = f.rtScore || f.rtEst, yok = `<em>–</em>`, tv = filmTur(f) === "tv", ek = (k, v, u) => (sayiMi(v) ? `<a href="${u}" target="_blank" rel="noopener">${puanSimge(k)}${v}</a>` : "");
   const imdb = f.imdbId ? `https://www.imdb.com/title/${encodeURIComponent(f.imdbId)}/` : `https://www.imdb.com/find/?q=${encodeURIComponent(ad)}`;
-  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener">${puanSimge("imdb")}${sayiMi(i) ? escapeHtml(puanYaz(i)) : yok}</a><a href="https://www.rottentomatoes.com/search?search=${encodeURIComponent(f.originalTitle || f.title)}" target="_blank" rel="noopener">${puanSimge(rtSimge(r))}${sayiMi(r) ? `%${escapeHtml(puanYaz(r))}` : yok}</a>${Number(f.metascore) ? `<span>${puanSimge("mc")}${Number(f.metascore)}</span>` : ""}${f.awardBadge ? `<span>${escapeHtml(f.awardBadge)}</span>` : ""}</div>`;
+  const rt = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(f.originalTitle || f.title)}`;
+  return `<div class="fv-puan"><a href="${imdb}" target="_blank" rel="noopener">${puanSimge("imdb")}${sayiMi(i) ? escapeHtml(puanYaz(i)) : yok}</a><a href="${rt}" target="_blank" rel="noopener">${puanSimge(rtSimge(r))}${sayiMi(r) ? `%${escapeHtml(puanYaz(r))}` : yok}</a>${ek(parseInt(f.rtSeyirci, 10) < 60 ? "az" : "seyirci", f.rtSeyirci ? `%${Number(f.rtSeyirci)}` : "", rt)}${ek("lb", f.letterboxd ? puanYaz(Number(f.letterboxd)) : "", `https://letterboxd.com/tmdb/${Number(f.id) || 0}`)}${ek("mc", Number(f.metascore) || "", `https://www.metacritic.com/search/${encodeURIComponent(f.originalTitle || f.title)}/?category=${tv ? 1 : 2}`)}</div>${f.awardBadge ? `<div class="fv-odul">${String(f.awardBadge).split("|").map(x => `<span>🏆 ${escapeHtml(x.replace("🏆", "").trim())}</span>`).join("")}</div>` : ""}`;
 }
 const AFIS_RENK = [["#b45309", "#1c1917"], ["#4338ca", "#be185d"], ["#0f766e", "#164e63"], ["#991b1b", "#111827"], ["#0369a1", "#0f172a"], ["#6d28d9", "#1e1b4b"]];
 export const afisRenk = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `linear-gradient(160deg,${AFIS_RENK[h % 6].join(",")})`; };
@@ -145,9 +146,29 @@ export function listeKaydi(x, tur = "") {
 }
 
 const kisaOy = (raw) => { const n = parseInt(String(raw || "").replace(/\D/g, ""), 10); return !n || n < 100 ? "" : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : String(n); };
+// "Won 2 Oscars. 129 wins & 298 nominations total" → "2 Oscar|129 ödül"
 function odulYaz(s) {
-  for (const [d, ad] of [[/Won\s+(\d+)\s+Oscars?/i, "Oscar"], [/Nominated\s+for\s+(\d+)\s+Oscars?/i, "Oscar adaylığı"], [/Won\s+(\d+)\s+(?:Primetime\s+)?Emmys?/i, "Emmy"], [/Won\s+(\d+)\s+Golden\s+Globes?/i, "Altın Küre"]]) { const m = String(s || "").match(d); if (m) return `🏆 ${m[1]} ${ad}`; }
-  return "";
+  const l = [], t = String(s || "");
+  for (const [d, ad] of [[/Won\s+(\d+)\s+Oscars?/i, "Oscar"], [/Nominated\s+for\s+(\d+)\s+Oscars?/i, "Oscar adaylığı"], [/Won\s+(\d+)\s+(?:Primetime\s+)?Emmys?/i, "Emmy"], [/Nominated\s+for\s+(\d+)\s+(?:Primetime\s+)?Emmys?/i, "Emmy adaylığı"], [/Won\s+(\d+)\s+Golden\s+Globes?/i, "Altın Küre"]]) { const m = t.match(d); if (m) l.push(`${m[1]} ${ad}`); }
+  const n = t.match(/(\d+)\s+wins?/i);
+  if (n) l.push(`${l.length ? "toplam " : ""}${n[1]} ödül`);
+  return l.join("|");
+}
+// Letterboxd ve Rotten Tomatoes seyirci puanı MDBList'ten gelir (kişinin kendi ücretsiz anahtarı, günde 1.000 istek).
+async function mdblist(f) {
+  const key = (state.config.mdblistKey || "").trim();
+  if (!key) return null;
+  try {
+    const r = await fetchWithTimeout(`https://api.mdblist.com/tmdb/${filmTur(f) === "tv" ? "show" : "movie"}/${Number(f.id)}?apikey=${encodeURIComponent(key)}`, {}, 6000), d = r.ok ? await r.json() : null;
+    if (!Array.isArray(d?.ratings)) return null;
+    const p = (ad) => { const v = Number(d.ratings.find(x => String(x.source).toLowerCase() === ad)?.value); return v > 0 ? v : 0; }, lb = p("letterboxd");
+    return { imdb: p("imdb"), rt: p("tomatoes"), mc: p("metacritic"), rtSeyirci: p("popcorn") || "", letterboxd: lb ? (lb > 5 ? lb / 2 : lb).toFixed(1) : "" };
+  } catch { return null; }
+}
+async function disPuanGetir(f, imdbId) {
+  const [o, m] = await Promise.all([omdb(imdbId), mdblist(f)]);
+  if (!m) return o || {};
+  return { ...(o || {}), imdbScore: o?.imdbScore || (m.imdb ? m.imdb.toFixed(1) : ""), rtScore: o?.rtScore || (m.rt ? `${m.rt}%` : ""), metascore: o?.metascore || (m.mc ? String(m.mc) : ""), rtSeyirci: m.rtSeyirci, letterboxd: m.letterboxd, mdb: 1 };
 }
 async function omdb(imdbId) {
   const key = (state.config.omdbKey || "").trim();
@@ -217,7 +238,7 @@ export async function detayGetir(f, { puan = true } = {}) {
     runtime: tv ? d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || 0 : Number(d.runtime) || 0, genres: [...new Set((d.genres || []).map(g => turSade(g.name)))].slice(0, 3), imdbId,
     trailerKey: fragman?.key || "", director: yon ? { id: yon.id, name: yon.name } : null, cast: (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name })), overview: d.overview || "", vote: d.vote_average ? d.vote_average.toFixed(1) : "",
     ...(tv ? { tvMeta: await mazeIsle(diziMeta(d), imdbId, f.progress?.mazeId) } : {}),
-    ...((puan && await omdb(imdbId)) || {})
+    ...((puan && await disPuanGetir(f, imdbId)) || {})
   };
   if (tv) donen.providers = kanalEkle(donen.providers, d);
   return donen;
@@ -226,7 +247,7 @@ export async function detayGetir(f, { puan = true } = {}) {
 export function detayIsle(f, d) {
   if (!d) return f;
   const once = bizimPlatform(f), bakildi = Boolean(f.metaUpdatedAt);
-  for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
+  for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "rtSeyirci", "letterboxd", "mdb", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
   if (d.genres?.length) f.genres = d.genres;
   if (d.cast?.length) f.cast = d.cast;
   if (!f.poster && d.poster) f.poster = d.poster;

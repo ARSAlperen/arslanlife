@@ -1,6 +1,6 @@
 // Ne kaldırdın? Antrenmanın toplam kilosu gerçek şeylerle tartılır. Ağırlıklar yaklaşık, yaygın değerlerdir (kg).
-import { state, escapeHtml } from "./state.js?v=9.2.1";
-import { panelEkle } from "./panel.js?v=9.2.1";
+import { state, escapeHtml } from "./state.js?v=9.2.2";
+import { panelEkle } from "./panel.js?v=9.2.2";
 
 const tr = (n) => Math.round(Number(n) || 0).toLocaleString("tr-TR");
 // ad: tek, cok: sayıyla birlikte (Türkçede ek almaz); h: kefedeki yüksekliği
