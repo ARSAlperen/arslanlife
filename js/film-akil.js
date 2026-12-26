@@ -1,14 +1,14 @@
 // Film bölümünün yardımcıları: abonelik karnesi, ekran görüntüsünden ekleme, doğru anda haber.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.1";
-import { fotoKucult, tutarOku } from "./ui.js?v=9.1.1";
-import { sendNtfy } from "./notify.js?v=9.1.1";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.1";
-import { platformSimge, simgeTazele, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.1";
-import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.1";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.1";
-import { izlemeDefteri } from "./film-defter.js?v=9.1.1";
-import { festivalYaz } from "./film-kesif.js?v=9.1.1";
-import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.2";
+import { fotoKucult, tutarOku } from "./ui.js?v=9.1.2";
+import { sendNtfy } from "./notify.js?v=9.1.2";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.2";
+import { platformSimge, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.2";
+import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.2";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.2";
+import { izlemeDefteri } from "./film-defter.js?v=9.1.2";
+import { festivalYaz } from "./film-kesif.js?v=9.1.2";
+import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.2";
 
 // ---------- 6.1 abonelik karnesi ----------
 let duzenle = false;
@@ -126,7 +126,7 @@ function izlenenYaz(l) {
   kaydet(); showToast(`${l.length} yapım izlediklerinde.`, { type: "success" }); IS.desteBenim();
 }
 filmIs({
-  abone: () => { duzenle = false; simgeTazele(); tamAc("abone", aboneEkran, { kapan: () => setTimeout(filmCiz, 0) }); }, aboneDuzen: (v) => { duzenle = v; tamCiz(); }, aboneSec: (p, v) => { duzenle = true; abonelikYaz(p, { var: v }); tamCiz(); },
+  abone: () => { duzenle = false; tamAc("abone", aboneEkran, { kapan: () => setTimeout(filmCiz, 0) }); }, aboneDuzen: (v) => { duzenle = v; tamCiz(); }, aboneSec: (p, v) => { duzenle = true; abonelikYaz(p, { var: v }); tamCiz(); },
   aboneUcret: (p, v) => { abonelikYaz(p, { var: true, fiyat: Math.max(0, Math.min(99999, tutarOku(v) || 0)) }); }, aboneKalsin: (p) => { abonelikYaz(p, { kalsin: todayISO().slice(0, 7) }); tamCiz(); showToast("Bu ay bir daha sormam."); },
   haberAyar: (k) => { const p = filmAyar(); p.haber[k] = !haberAcik(k); if (!p.haber[k] && pushAcik()) { if (k === "bolum") { pushSil(Object.keys(p.haber.sira || {}).map(id => `dizi-${ben()}-${id}`)); p.haber.sira = {}; } if (k === "yarim") pushSil([`yarim-${ben()}`]); } kaydet(); tamCiz(); },
   yarimHaber,

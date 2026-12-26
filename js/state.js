@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.1.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.1.1 (26 Ara 12:37 — Film: platform simgeleri)";
+export const APP_VERSION = "9.1.2 (26 Ara 12:41 — Film: gerçek platform logoları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
