@@ -59,6 +59,16 @@ def olc(url):
         return 0, 0
 
 
+def neden(url):
+    """Ölçülemeyen fotoğraf için deneme çıktısı: sunucunun cevabı ve dosyanın ilk baytları."""
+    try:
+        r = urllib.request.Request(url, headers={"User-Agent": UA, "Range": "bytes=0-1023"})
+        with urllib.request.urlopen(r, timeout=8) as y:
+            return y.status, y.headers.get("Content-Type"), y.read(24)
+    except Exception as e:
+        return f"{type(e).__name__} {e}"
+
+
 def buyukleri(u):
     """Aynı fotoğrafın bilinen geniş adresleri, büyükten küçüğe; sonda adresin kendisi. Tutmayan adres ölçümde elenir."""
     l = []
