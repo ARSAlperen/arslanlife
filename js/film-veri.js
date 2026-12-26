@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.0";
-import { haberKonuMu } from "./suzgec.js?v=9.1.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.0";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR } from "./film-ortak.js?v=9.1.0";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.1";
+import { haberKonuMu } from "./suzgec.js?v=9.1.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.1";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR } from "./film-ortak.js?v=9.1.1";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -109,8 +109,26 @@ export const platformlar = (f) => {
   return { biz: ad.filter(p => l.includes(p)), oteki: ad.filter(p => !l.includes(p)) };
 };
 export const bizimPlatform = (f) => platformlar(f).biz[0] || "";
-// Afişin altındaki kısa yazı: "✓ Netflix, HBO Max" bizde var, "MUBI" yalnız orada var demektir.
-export const platformYazi = (f) => { const { biz, oteki } = platformlar(f); return biz.length ? `✓ ${biz.join(", ")}` : oteki.length ? oteki.slice(0, 2).join(", ") : f?.metaUpdatedAt && f.providers ? "Platformda yok" : ""; };
+// Platformların kendi simgeleri TMDB'den bir kez alınır, adresleri bu telefonda durur. Simge gelene kadar renkli harf görünür.
+const PLATFORM_RENK = { "Netflix": "#b1121b", "Disney+": "#113ccf", "Amazon Prime Video": "#0f79af", "HBO Max": "#5b21b6", "MUBI": "#1d4ed8", "Apple TV": "#374151", "GAIN": "#047857", "Exxen": "#a16207", "TOD": "#6d28d9", "tabii": "#0e7490", "TV+": "#1e3a8a" }, SIMGE_DEPO = "arslanlife_platform_simge";
+let simgeler = null, simgeMesgul = false;
+const simgeOku = () => { if (!simgeler) { try { simgeler = JSON.parse(localStorage.getItem(SIMGE_DEPO)) || {}; } catch { simgeler = {}; } } return simgeler; };
+export async function simgeTazele() {
+  if (simgeMesgul || !tmdbAcik() || Date.now() - (simgeOku().t || 0) < 30 * 86400000) return;
+  simgeMesgul = true;
+  try {
+    const l = {};
+    for (const tur of ["movie", "tv"]) for (const p of (await tmdb(`watch/providers/${tur}`, "&watch_region=TR"))?.results || []) { const ad = platformAdi(p.provider_name); if (ad && p.logo_path && !l[ad]) l[ad] = p.logo_path; }
+    if (!Object.keys(l).length) return;
+    simgeler = { t: Date.now(), l };
+    try { localStorage.setItem(SIMGE_DEPO, JSON.stringify(simgeler)); } catch {}
+    filmCiz();
+  } finally { simgeMesgul = false; }
+}
+export const platformSimge = (p, gri = false) => { const u = simgeOku().l?.[p]; return `<i class="pl ${gri ? "gri" : ""}" role="img" aria-label="${escapeHtml(p)}${gri ? ", aboneliğiniz yok" : ""}" title="${escapeHtml(p)}" style="background:${PLATFORM_RENK[p] || "#374151"}">${escapeHtml(p[0].toUpperCase())}${u ? `<img src="https://image.tmdb.org/t/p/w92${escapeHtml(u)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}</i>`; };
+// Bizdekiler renkli, abone olmadıklarımız gri. En çok dört simge.
+export const platformSimgeler = (f, sinif = "") => { const { biz, oteki } = platformlar(f), l = [...biz.map(p => platformSimge(p)), ...oteki.map(p => platformSimge(p, true))].slice(0, 4); return l.length ? `<span class="pls ${sinif}">${l.join("")}</span>` : ""; };
+export const platformsuz = (f) => Boolean(f?.metaUpdatedAt && f.providers && !platformlar(f).biz.length && !platformlar(f).oteki.length);
 
 // ---------- TMDB, OMDb ----------
 export const tmdbAcik = () => Boolean(state.config.tmdbKey);

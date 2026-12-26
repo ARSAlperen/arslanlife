@@ -1,7 +1,7 @@
 // JARVIS'in halleri: kısa cevap, karşı görüş, İngilizce gün, fısıltı ve yarım kalan konuşma. Yazılı ve sesli konuşma aynı kuralları kullanır.
 // jarvis.hal = { kisa: bitiş anı, ters: bitiş anı, ing: "YYYY-MM-DD", ingGun: haftanın günü (0-6) ya da null }
-import { state, todayISO } from "./state.js?v=9.1.0";
-import { konuMu } from "./suzgec.js?v=9.1.0";
+import { state, todayISO } from "./state.js?v=9.1.1";
+import { konuMu } from "./suzgec.js?v=9.1.1";
 
 const KISA_SURE = 3600000, TERS_SURE = 1800000;
 export const halOku = () => (state.jarvis.hal && typeof state.jarvis.hal === "object" ? state.jarvis.hal : (state.jarvis.hal = {}));
