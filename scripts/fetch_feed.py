@@ -22,6 +22,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -127,14 +128,23 @@ def xml_oku(metin):
     try:
         return ET.fromstring(metin)
     except ET.ParseError as hata:
-        sutun = hata.position[1]
-        print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[hata.position[0] - 1][max(0, sutun - 40):sutun + 20]!r}")
+        satir, sutun = hata.position
+        print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[satir - 1][max(0, sutun - 160):sutun + 20]!r}")
         metin = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", metin)
         # Tırnaksız ve kapatılmamış <enclosure url="…" type=image/jpeg>: yalnız resim adresi alınır
         metin = re.sub(r"<enclosure\b[^>]*?url=[\"']([^\"']+)[\"'][^>]*>(?:\s*</enclosure>)?", r'<enclosure url="\1"/>', metin)
         parca = re.split(r"(<!\[CDATA\[[\s\S]*?\]\]>)", metin)
         parca[::2] = [re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)", "&amp;", p) for p in parca[::2]]
-        return ET.fromstring("".join(parca))
+        # Haberler tek tek okunur: belgenin geri kalanı ya da bir haber bozuk olsa da ötekiler gelir
+        kok_el = ET.Element("rss")
+        for ham in re.findall(r"<item\b[\s\S]*?</item>", "".join(parca)):
+            try:
+                kok_el.extend(ET.fromstring(f'<k xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">{ham}</k>'))
+            except ET.ParseError:
+                continue
+        if not len(kok_el):
+            raise
+        return kok_el
 
 
 def strip_html(text):
@@ -239,11 +249,11 @@ def is_worthy_news(title, desc):
     return True
 
 
-def extract_item_image(item):
+def extract_item_image(item, adres=""):
     adaylar = []
     for tag in ("{http://search.yahoo.com/mrss/}content", "{http://search.yahoo.com/mrss/}thumbnail", "enclosure"):
         for el in item.iter(tag):
-            u = (el.attrib.get("url") or "").strip()
+            u = urllib.parse.urljoin(adres, html.unescape(el.attrib.get("url") or "").strip())  # bazı siteler yalnız yolu yazar
             if u.startswith("http") and not el.attrib.get("type", "image").startswith(("video", "audio")):
                 adaylar.append((int(el.attrib["width"]) if el.attrib.get("width", "").isdigit() else 0, u))
     if adaylar:
@@ -379,6 +389,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
             for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
                 if added >= sinir:
                     break
+                it["link"] = urllib.parse.urljoin(url, it["link"])  # "//site/haber" gibi eksik adres
                 title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
                 if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
                     continue
@@ -393,7 +404,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
                     "title": title,
                     "desc": desc,
                     "url": it["link"],
-                    "rss_img": extract_item_image(it["el"]),
+                    "rss_img": extract_item_image(it["el"], it["link"]),
                     "publishedAt": min(now_ms, parse_pubdate_ms(it["pub"], now_ms - (added * 60000) - (s_idx * 5000))),
                 })
                 added += 1
@@ -630,6 +641,8 @@ def main():
         for ad in dict.fromkeys(c["source"] for c in news):
             y = sorted(c["gh"][1] if c.get("gh") else 0 for c in news if c["source"] == ad)
             print("FOTO", ad, "yükseklikler", y)
+        for c in [c for c in news if not c.get("gh")][:8]:
+            print("ÖLÇÜLEMEDİ", c["source"], c["url"], c["image"] or "adres yok", foto.neden(c["image"]) if c["image"] else "")
         print("DİL", {d: sum(c["dil"] == d for c in news) for d in ("tr", "en")}, "yapay zekasız", sum(not c.get("ai") for c in news))
         for c in [c for c in news if c.get("asama")]:
             print("AŞAMA", c["asama"], "|", c["title"][:110])
