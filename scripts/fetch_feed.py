@@ -639,6 +639,8 @@ def main():
         for ad in dict.fromkeys(c["source"] for c in news):
             y = sorted(c["gh"][1] if c.get("gh") else 0 for c in news if c["source"] == ad)
             print("FOTO", ad, "yükseklikler", y)
+        for c in [c for c in news if c.get("image") and not c.get("gh")][:8]:
+            print("ÖLÇÜLEMEDİ", c["source"], c["image"], foto.neden(c["image"]))
         print("DİL", {d: sum(c["dil"] == d for c in news) for d in ("tr", "en")}, "yapay zekasız", sum(not c.get("ai") for c in news))
         for c in [c for c in news if c.get("asama")]:
             print("AŞAMA", c["asama"], "|", c["title"][:110])
