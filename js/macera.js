@@ -1,11 +1,11 @@
 // Haftanın görevi: çifte her hafta küçük, beklenmedik bir görev. Üst üste yapıldıkça zorlaşır.
 // shared.macera [{ id: "m-<pazartesi>", hafta, seviye, ikon, ad, ipucu, durum: "acik|bitti|gec", degisti, ani }]
-import { state, saveLocal, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=9.1.5";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=9.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
-import { showToast } from "./ui.js?v=9.1.5";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.5";
-import { gunEkle } from "./brifing.js?v=9.1.5";
+import { state, saveLocal, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=9.1.6";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
+import { showToast } from "./ui.js?v=9.1.6";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.6";
+import { gunEkle } from "./brifing.js?v=9.1.6";
 
 let mesgul = false, cizCb = () => {};
 export function maceraHook(cb) { cizCb = cb; }

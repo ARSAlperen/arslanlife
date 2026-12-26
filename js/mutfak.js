@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.5";
-import { showToast, fotoKucult } from "./ui.js?v=9.1.5";
-import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.1.5";
-import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.1.5";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.1.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.6";
+import { showToast, fotoKucult } from "./ui.js?v=9.1.6";
+import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.1.6";
+import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.1.6";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.1.6";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
