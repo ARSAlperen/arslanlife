@@ -1,6 +1,6 @@
 // Çizgi romanın sayfaları: pazar kapağı ve yarım kare. Yalnız SVG metni üretir; paylaşılabilsin diye biçem sınıfına yaslanmaz.
-import { escapeHtml } from "./state.js?v=9.3.0";
-import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=9.3.0";
+import { escapeHtml } from "./state.js?v=9.3.1";
+import { kedi, yuz, kutuYazi, satirla, ZEMIN } from "./ev-cizim.js?v=9.3.1";
 
 const svg = (ad, ic) => `<svg class="yu-svg" viewBox="0 0 390 352" role="img" aria-label="${ad}" font-family="Inter,sans-serif">${ic}</svg>`;
 const nokta = (id, renk) => `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.2" fill="${renk}"/></pattern>`;

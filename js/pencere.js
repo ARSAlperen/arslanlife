@@ -1,6 +1,6 @@
 // Hava ekranının tepesindeki buğulu cam: parmakla silinen yerde ilerleyen saatler görünür. Veriyi hava.js verir.
-import { escapeHtml } from "./state.js?v=9.3.0";
-import { kedi } from "./ev-cizim.js?v=9.3.0";
+import { escapeHtml } from "./state.js?v=9.3.1";
+import { kedi } from "./ev-cizim.js?v=9.3.1";
 
 const BOY = 292, KALIN = 46;
 const karMi = (k) => [71, 73, 75, 77, 85, 86].includes(k), yagmurMu = (k) => (k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95;

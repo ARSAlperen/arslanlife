@@ -1,18 +1,18 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.0";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.3.0";
-import { panelEkle } from "./panel.js?v=9.3.0";
-import { showToast } from "./ui.js?v=9.3.0";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.3.0";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.3.0";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.3.0";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.3.0";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.3.0";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.3.0";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.3.0";
-import { yolOzeti } from "./jarvis-yol.js?v=9.3.0";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.3.1";
+import { panelEkle } from "./panel.js?v=9.3.1";
+import { showToast } from "./ui.js?v=9.3.1";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.3.1";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.3.1";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.3.1";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.3.1";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.3.1";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.3.1";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.3.1";
+import { yolOzeti } from "./jarvis-yol.js?v=9.3.1";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -70,6 +70,8 @@ export async function kapiAl() {
     if (!r?.ok) return;
     if (!r.acik) { yaz({ izin: "" }); return; }
     son = { birak: r.birak || [], kota: r.kota || {} };
+    // Bildirimi görmeden uygulamayı açtıysa soru burada da çıkar; açık panelin ya da yazılan yazının üstüne gelmez.
+    if (r.kod && r.kod.id !== kodSorulan && !document.getElementById("kkPanel") && !document.activeElement?.matches("input,textarea,select")) window.kkPanel("jarviskod");
     const j = ensureJarvisState(), biten = new Set(j.kapiBiten || []), es = (r.es || []).filter(x => !biten.has(`es${x.id}`));
     for (const x of es) { alisveriseEkle(x.isler.flatMap(i => (Array.isArray(i.urunler) ? i.urunler : [i.urunler])).map(u => ({ text: String(u?.ad || u || "").trim().slice(0, 80) })).filter(u => u.text)); biten.add(`es${x.id}`); }
     for (const x of r.l || []) {
@@ -86,6 +88,39 @@ export async function kapiAl() {
     if (document.getElementById("jarvisIsPanel")) window.kkPanel("jarvisis");
   } catch (e) { console.warn("JARVIS kapısı:", e?.message || e); } finally { aliyor = false; }
 }
+// ---- doğrulama kodu görünen ekran: göndermeden önce sorulur ----
+// kod: undefined bakılmadı, null bekleyen yok, false sunucuya ulaşılamadı
+let kod, kodSorulan = "", kodCizim = false;
+const kodCiz = () => { if (document.getElementById("jarvisKodPanel")) { kodCizim = true; window.kkPanel("jarviskod"); kodCizim = false; } };
+async function kodGetir() {
+  const r = await sunucu({ is: "kapi-kod", kisi: ben() });
+  kod = r?.ok ? r.kod || null : false;
+  if (kod) kodSorulan = kod.id;
+  kodCiz();
+}
+panelEkle("jarviskod", () => {
+  if (!kodCizim) { kod = undefined; kodGetir(); }
+  const ic = kod === undefined ? `<p class="eh-soz">Bakıyorum…</p>`
+    : kod === false ? `<p class="eh-soz">Sunucuya ulaşamadım.</p><button class="kk-d dolu tam" onclick="kkPanel('jarviskod')">Yeniden dene</button>`
+    : !kod ? `<p class="eh-soz">Bekleyen yazı yok. Yarım saat içinde cevaplanmayan yazıyı silerim. Gerekirse mesajı açıp yeniden göster.</p>`
+    : `<p class="eh-soz">Bu yazıda doğrulama kodu var gibi, henüz göndermedim. Evet dersen yapay zekâ (Gemini) okur, gereken işi yaparım.</p>
+    <div class="jk-kod">${escapeHtml(kod.soz)}</div>
+    <div class="jk-karar"><button class="kk-d" onclick="kodKarar(false)">Hayır, sil</button><button class="kk-d dolu" onclick="kodKarar(true)">Evet, gönder</button></div>`;
+  return { ad: "🔐 Göndereyim mi?", ic: `<div id="jarvisKodPanel">${ic}</div>` };
+});
+export async function kodKarar(evet) {
+  if (!kod) return;
+  const id = kod.id;
+  kod = undefined;
+  kodCiz();
+  const r = await sunucu({ is: "kapi-karar", kisi: ben(), id, evet });
+  if (!r) { kod = false; kodCiz(); return; }
+  if (document.getElementById("jarvisKodPanel")) window.kkPanelKapat();
+  if (!r.ok) { showToast("Süresi dolmuş, yazıyı sildim. Mesajı açıp yeniden göster.", { type: "error" }); return; }
+  showToast(evet ? "Okuyorum, bitince haber veririm." : "Göndermedim, sildim.", { type: "success" });
+  if (evet) [6000, 14000, 30000].forEach(ms => setTimeout(kapiAl, ms));
+}
+
 // "2 dokunuş" kestirmesi önce kapıya haber verir, sonra uygulamayı açar: açılınca canlı konuşma kendiliğinden başlar.
 let cagriAn = 0;
 async function cagriBak() {
@@ -245,7 +280,7 @@ panelEkle("jarviskapi", () => {
       <li><b>${T.cikar}</b> ekle, içi <b>${T.ekranAd}</b> olsun.</li>
       <li><b>${T.al}</b> ekle, adresi yapıştır. <b>${T.yontem}</b> POST, <b>${T.govde}</b> <b>${T.dosya}</b>, <b>${T.dosya}</b> alanına <b>${T.resimMetin}</b>.</li>
       <li>${T.arka}, <b>${T.uclu}</b>, <b>Jarvis bak</b>.</li></ol>
-      <small>Yazıyı telefonun kendisi okur, resim telefondan çıkmaz. Ajanda, görev, liste ve hatırlatma hemen yazılır; para ve ötekiler onayını bekler. Doğrulama kodu görürse yapay zekâya göndermez, saklamaz.</small></details>
+      <small>Yazıyı telefonun kendisi okur, resim telefondan çıkmaz. Ajanda, görev, liste ve hatırlatma hemen yazılır; para ve ötekiler onayını bekler. Doğrulama kodu görürse önce sana sorar: evet dersen gönderir, hayır dersen siler.</small></details>
     <details class="jk-adim"><summary><b>4. Paylaş menüsü</b> uzun yazı ve bağlantı için</summary><ol>
       <li>${kopya("/bak", "Gösterme adresini kopyala")}</li>
       <li>Yeni kestirme, adı <b>Jarvis'e ver</b>. Ayrıntılarında (ⓘ) <b>${T.paylas}</b> anahtarını aç.</li>

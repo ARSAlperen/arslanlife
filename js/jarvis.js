@@ -1,20 +1,20 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.3.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.3.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.3.0";
-import { showToast } from "./ui.js?v=9.3.0";
-import { sendSmartHomeCommand } from "./ev.js?v=9.3.0";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.3.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.3.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.3.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.3.0";
-import { internetteAra, googleBag } from "./internet.js?v=9.3.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.3.0";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.3.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.3.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.3.0";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.3.0";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.3.0";
-import { hatirlatmaGecti } from "./brifing.js?v=9.3.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.3.1";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.3.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.1";
+import { showToast } from "./ui.js?v=9.3.1";
+import { sendSmartHomeCommand } from "./ev.js?v=9.3.1";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.3.1";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.3.1";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.3.1";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.3.1";
+import { internetteAra, googleBag } from "./internet.js?v=9.3.1";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.3.1";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.3.1";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.3.1";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.3.1";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.3.1";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.3.1";
+import { hatirlatmaGecti } from "./brifing.js?v=9.3.1";
 
 let mesgul = false;
 let taslak = "";
@@ -410,7 +410,7 @@ export async function jarvisPanodan(yer = "jarvis") {
 export async function jarvisPaylas(metin, resim, yer = "jarvis") {
   metin = String(metin || "").trim().slice(0, 6000);
   if (!metin && !resim) { showToast("Panoda bir şey yok. Önce mesajı ya da linki kopyala.", { type: "error" }); return; }
-  if (KOD.test(metin)) { showToast("Bu bir doğrulama kodu gibi duruyor, hiçbir yere göndermedim.", { type: "error", duration: 5000 }); return; }
+  if (KOD.test(metin) && !confirm("Bu yazıda doğrulama kodu var gibi. Yine de yapay zekâya göndereyim mi?")) { showToast("Göndermedim."); return; }
   if (resim) await fotoYukle(resim);
   jarvisSor(metin, yer, { paylasim: true });
 }

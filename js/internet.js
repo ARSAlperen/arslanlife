@@ -1,10 +1,10 @@
 // JARVIS'in internet araması. Maç fikstürden, geri kalan her soru önce Tavily'den; olmazsa Gemini'nin Google araması ve canlı modelin araması denenir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=9.3.0";
-import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.3.0";
-import { kotaSay } from "./kota.js?v=9.3.0";
-import { konuMu } from "./suzgec.js?v=9.3.0";
-import { macCevabi } from "./mac.js?v=9.3.0";
+import { state } from "./state.js?v=9.3.1";
+import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.3.1";
+import { kotaSay } from "./kota.js?v=9.3.1";
+import { konuMu } from "./suzgec.js?v=9.3.1";
+import { macCevabi } from "./mac.js?v=9.3.1";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const simdi = () => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati.`;

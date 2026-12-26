@@ -47,7 +47,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 ## JARVIS paketi (v8.97.0)
 
-- **Kapı** (`bildirim/jarvis.js` sunucuda, `js/jarvis-kapi.js` telefonda): kestirme `POST /j/{kişi}/{izin}` adresine söz (ya da `/bak` ile ekrandaki yazı, `/araba` ile boş) yollar, düz yazı cevap okunur. Sunucu kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri `kuyruk` tablosuna koyar; uygulama açılınca `jarvisKapidan` onları asıl yetki kurallarıyla yapar. Gemini cevap vermezse söz `-bekle` olarak saklanır ve uygulamada baştan sorulur. `/bak` yazısından kendiliğinden yalnız `PAYLASIMDA_SERBEST` işleri yapılır, gerisi onay bekler. Doğrulama kodu taşıyan yazı Gemini'ye gitmez.
+- **Kapı** (`bildirim/jarvis.js` sunucuda, `js/jarvis-kapi.js` telefonda): kestirme `POST /j/{kişi}/{izin}` adresine söz (ya da `/bak` ile ekrandaki yazı, `/araba` ile boş) yollar, düz yazı cevap okunur. Sunucu kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri `kuyruk` tablosuna koyar; uygulama açılınca `jarvisKapidan` onları asıl yetki kurallarıyla yapar. Gemini cevap vermezse söz `-bekle` olarak saklanır ve uygulamada baştan sorulur. `/bak` yazısından kendiliğinden yalnız `PAYLASIMDA_SERBEST` işleri yapılır, gerisi onay bekler. Doğrulama kodu taşıyan yazı (`KOD`) sormadan Gemini'ye gitmez (v9.3.1): `kod` tablosunda bekler, bildirim `jarviskod` panelini açar. Evet denince iş alarmda yapılır (`kodCalistir`), hayırda ya da yarım saatte silinir; sohbet kaydında rakamları gizlidir. Sesli konuşmada soru da cevap da sesledir.
 - **2 dokunuş**: kestirme önce `/ac` ile kapıya haber verir, sonra `webapp://arsalperen.github.io/arslanlife/` açar; uygulama öne gelince `kapi-cagri` sorar ve `canliCagir()` çalışır. Adrese `?open=` eklenmez: iPhone'un `webapp://` adresindeki yolu yok saydığı bildiriliyor. Ses dokunmadan başlamazsa "Sesi aç" düğmesi kalır.
 - Özet `jarvisBilgi("", { disari: true })` ile hazırlanır; `KAPIDA_YOK` bölümleri (sürpriz, hediye, defter, özel iş, para) hiç çıkmaz. Yeni özel bölüm eklenince bu listeye de bak. Yeni iş sesle de istenebilsin diye `KAPI_IS` listesine eklenir.
 - **Sen yokken** (`birak` tablosu, panel `jarvisis`): `is_birak` araştırır, `haber_bekle` günde bir bakar, süresi dolunca bıraktığını söyler. Sonuçta kaynak, tarih ve ne kadar emin olduğu durur.
@@ -141,6 +141,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
 | 9.2.4 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |
 | 9.1.6 | 26 Ara 2026 | Claude | Tartı yeniden akıyor: kural sınırı 7 günlük metne göre, ekrana dönünce tartı kutusu da okunur, okunamayan tartı uyarı verir |
@@ -588,7 +589,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - **Gelecekteki sen**: sayılar uygulamadan (`gelecekVeri`), metin Gemini'den; `imza` değişince kendiliğinden yenilenir.
 
 ### Paylaş, yaşayan gün, bu akşam, sürpriz, karakter (v8.24.0)
-- **Paylaş**: 📥 düğmesi panoyu okur (`jarvisPanodan`), kestirme yalnız "Copy to Clipboard" yapar. Paylaşılan yazı başkasınındır: istemde veri olarak verilir ve çıkan bütün işler onaya düşer. Doğrulama kodu içeren yazı Gemini'ye gönderilmez. Bağlantıyı `geminiLinkOku` (`url_context`) okur; okunamazsa içerik uydurulmaz.
+- **Paylaş**: 📥 düğmesi panoyu okur (`jarvisPanodan`), kestirme yalnız "Copy to Clipboard" yapar. Paylaşılan yazı başkasınındır: istemde veri olarak verilir ve çıkan bütün işler onaya düşer. Doğrulama kodu içeren yazıda önce onay sorulur. Bağlantıyı `geminiLinkOku` (`url_context`) okur; okunamazsa içerik uydurulmaz.
 - **Tarif defteri** `shared.tarifler`, Mutfak'ta "Tarifler" sekmesi (kayıt yoksa görünmez).
 - **Yaşayan gün** (`gun-akisi.js`): akış saklanmaz, `akisKur()` her seferinde kurar. Saklanan: `jarvis.duzen` (kişinin saatleri) ve `jarvis.gun` (yalnız o günün değişiklikleri). `gun.sporDk` ve `gun.yorgun` antrenman programını da kısaltır (`program.js`).
 - **Bu akşam** (`aksam.js`): `shared.aksam` (gün başına numaralı set) ve `shared.aksamOy` (her oy ayrı kayıt). Ana ekrandaki kart yalnız eş seçim yaptıysa ya da eşleşme varsa görünür.
