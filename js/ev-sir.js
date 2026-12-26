@@ -2,12 +2,12 @@
 // Bahçedeki kapağın neyle açıldığını ve içinde ne olduğunu kişiye önceden söyleme; sürpriz olması istendi.
 // shared.ziyaret [{ id: tür, updatedAt, ilk, kez, son }], shared.sir [{ id: "bodrum", updatedAt, bas, acildi }]
 // Film kareleri radar/film_<yıl-ay> { g: { "22": {…} } } belgelerindedir, günde bir kare.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.3";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.2.3";
-import { showToast } from "./ui.js?v=9.2.3";
-import { panelEkle } from "./panel.js?v=9.2.3";
-import { sehirOku } from "./sehir.js?v=9.2.3";
-import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=9.2.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.2.4";
+import { showToast } from "./ui.js?v=9.2.4";
+import { panelEkle } from "./panel.js?v=9.2.4";
+import { sehirOku } from "./sehir.js?v=9.2.4";
+import { kedi, evCiz, yagis, OLAY, olayCiz } from "./ev-cizim.js?v=9.2.4";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted), el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };

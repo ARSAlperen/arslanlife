@@ -1,17 +1,17 @@
-import { eseHaber } from "./notify.js?v=9.2.3";
+import { eseHaber } from "./notify.js?v=9.2.4";
 import {
-  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.2.3";
-import { getForecastForDate } from "./hava.js?v=9.2.3";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.2.3";
-import { RANDEVU_TUR } from "./randevu.js?v=9.2.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.3";
-import { fileToBase64Resized } from "./ev.js?v=9.2.3";
-import { ozelAc, ozelKapali } from "./security.js?v=9.2.3";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.2.3";
-import { konuMu } from "./suzgec.js?v=9.2.3";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.2.3";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.2.3";
-import { filmIzlendi } from "./film.js?v=9.2.3";
+  state, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.2.4";
+import { getForecastForDate } from "./hava.js?v=9.2.4";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.2.4";
+import { RANDEVU_TUR } from "./randevu.js?v=9.2.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
+import { fileToBase64Resized } from "./ev.js?v=9.2.4";
+import { ozelAc, ozelKapali } from "./security.js?v=9.2.4";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.2.4";
+import { konuMu } from "./suzgec.js?v=9.2.4";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.2.4";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.2.4";
+import { filmIzlendi } from "./film.js?v=9.2.4";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek

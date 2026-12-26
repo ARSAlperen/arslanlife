@@ -1,5 +1,5 @@
 // Gezinin günlerini kurar: yakın yerler aynı güne düşer, kapalı olan güne konmaz, gün batımı en güzel noktaya denk gelir. Hesap burada, yapay zekaya sorulmaz.
-import { metre } from "./yer.js?v=9.2.3";
+import { metre } from "./yer.js?v=9.2.4";
 
 export const dk = (s) => { const m = String(s || "").match(/^(\d{1,2}):(\d\d)$/); return m ? m[1] * 60 + Number(m[2]) : null; };
 export const saat = (d) => { const x = ((Math.round(d) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };

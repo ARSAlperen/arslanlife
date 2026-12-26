@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.2.3" />
+  <link rel="stylesheet" href="css/style.css?v=9.2.4" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -497,25 +497,25 @@
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">OMDb API Key (Ücretsiz — Canlı IMDb &amp; 🍅 RT)</span>
-          <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="omdbKey" href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgOmdb" placeholder="Opsiyonel OMDb anahtarı (örn. 1a2b3c4d)" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">MDBList anahtarı (Letterboxd ve Rotten Tomatoes seyirci puanı)</span>
-          <a href="https://mdblist.com/preferences/" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="mdblistKey" href="https://mdblist.com/preferences/" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgMdblist" placeholder="Opsiyonel MDBList anahtarı" autocomplete="off" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Arama anahtarı (JARVIS'in internete bakması, Tavily)</span>
-          <a href="https://app.tavily.com/home" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="tavilyKey" href="https://app.tavily.com/home" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgTavily" placeholder="tvly-..." autocomplete="off" autocapitalize="off" spellcheck="false" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Google Haritalar anahtarı (gezi rehberi, isteğe bağlı)</span>
-          <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Google'da aç →</a>
+          <a data-anahtar="mapsKey" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;text-decoration:none;">Google'da aç →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgMaps" placeholder="AIza... (Gemini anahtarından ayrı)" autocomplete="off" autocapitalize="off" spellcheck="false" />
 
@@ -544,7 +544,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.2.3 (26 Ara 14:00 — Ayarlar: Tartı satırı iki telefonda da)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.2.4 (26 Ara 14:01 — Ayarlar: Tartı satırı iki telefonda da)</span>
     </div>
   </div>
 
@@ -985,7 +985,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.2.3" : "./js/app.js?v=9.2.3&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.2.4" : "./js/app.js?v=9.2.4&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -995,7 +995,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.2.3", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.2.4", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

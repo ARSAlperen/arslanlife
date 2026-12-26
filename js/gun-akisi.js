@@ -1,9 +1,9 @@
 // Yaşayan gün: sabit saatleri (iş, etkinlik, takvim) alır, sporu, yemeği ve işleri boşluklara dizer.
 // Akış saklanmaz, her seferinde yeniden kurulur. Yalnız değişenler durur: jarvis.gun = { tarih, mesgul, yorgun, atla, sporDk }.
-import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=9.2.3";
-import { getGunProgrami } from "./program.js?v=9.2.3";
-import { getWeeklyStats } from "./spor.js?v=9.2.3";
-import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=9.2.3";
+import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=9.2.4";
+import { getGunProgrami } from "./program.js?v=9.2.4";
+import { getWeeklyStats } from "./spor.js?v=9.2.4";
+import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=9.2.4";
 
 export const DUZEN = { uyan: "07:30", isBas: "09:00", isBit: "18:00", yat: "23:30", isGun: [1, 2, 3, 4, 5] };
 export const duzenOku = () => ({ ...DUZEN, ...(state.jarvis?.duzen || {}) });
