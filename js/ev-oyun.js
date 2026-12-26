@@ -1,11 +1,11 @@
 // Evdeki oyunlar: lazer (iki kedi parmağını kovalar) ve odak nöbeti (25 dakika Luna kucağında uyur, uygulamadan çıkınca uyanır).
 // İkisi de evin üstüne perde olarak açılır; ev yeniden çizilirse yasayan-ev.js odakGoster() ile perdeyi geri koyar.
-import { state, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.1.3";
-import { showToast } from "./ui.js?v=9.1.3";
-import { panelEkle } from "./panel.js?v=9.1.3";
-import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.1.3";
-import { logOlay } from "./olaylar.js?v=9.1.3";
-import { kedi } from "./ev-cizim.js?v=9.1.3";
+import { state, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.1.4";
+import { showToast } from "./ui.js?v=9.1.4";
+import { panelEkle } from "./panel.js?v=9.1.4";
+import { getPendingTasks, completeTaskFromHome } from "./liste.js?v=9.1.4";
+import { logOlay } from "./olaylar.js?v=9.1.4";
+import { kedi } from "./ev-cizim.js?v=9.1.4";
 
 const el = (id) => document.getElementById(id), sahne = () => document.querySelector("#kkUst .yu");
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };

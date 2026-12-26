@@ -1,14 +1,14 @@
 // Günün oyunları: gizemin yanında her gün altı oyundan dördü. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.3";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.3";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.1.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.3";
-import { gunEkle } from "./brifing.js?v=9.1.3";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.1.3";
-import { gizemDurumu } from "./gizem.js?v=9.1.3";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.1.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.4";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.4";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.1.4";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.4";
+import { gunEkle } from "./brifing.js?v=9.1.4";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.1.4";
+import { gizemDurumu } from "./gizem.js?v=9.1.4";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.1.4";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];

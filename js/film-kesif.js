@@ -1,11 +1,11 @@
 // Keşif: tam ekran fragman akışı, ayın mini festivali, yönetmen yolu ve oyuncu sayfası.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.3";
-import { konuMu } from "./suzgec.js?v=9.1.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.3";
-import { platformSimgeler, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, uygun, sureYaz, gunYaz, disPuan, puanSayi, afisRenk, ozFilm, filmBul, esBul, filmEkle, izlemeler, ortaklar, ortakBul, ortakYaz, yeniId, ortakUyum, nedenSize, ayniFilm, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, IS } from "./film-veri.js?v=9.1.3";
-import { aiSor, havuzL, havuzTazele, tamamla, turdenGetir } from "./film-oneri.js?v=9.1.3";
-import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.3";
-import { satir, cumartesi } from "./film.js?v=9.1.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.4";
+import { konuMu } from "./suzgec.js?v=9.1.4";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.4";
+import { platformSimgeler, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, uygun, sureYaz, gunYaz, disPuan, puanSayi, afisRenk, ozFilm, filmBul, esBul, filmEkle, izlemeler, ortaklar, ortakBul, ortakYaz, yeniId, ortakUyum, nedenSize, ayniFilm, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, IS } from "./film-veri.js?v=9.1.4";
+import { aiSor, havuzL, havuzTazele, tamamla, turdenGetir } from "./film-oneri.js?v=9.1.4";
+import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.4";
+import { satir, cumartesi } from "./film.js?v=9.1.4";
 
 const izlediMi = (f) => filmBul(f)?.status === "izledim", esIzledi = (f) => esBul(f)?.status === "izledim";
 

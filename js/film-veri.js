@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.3";
-import { haberKonuMu } from "./suzgec.js?v=9.1.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.3";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.3";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.3";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.1.4";
+import { haberKonuMu } from "./suzgec.js?v=9.1.4";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.1.4";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.1.4";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.4";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.1.4";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -112,8 +112,8 @@ export const bizimPlatform = (f) => platformlar(f).biz[0] || "";
 // Platformların logoları uygulamanın içinde durur (icons/platform). Listede olmayan bir platform baş harfiyle görünür.
 const PLATFORM_LOGO = { "Netflix": "netflix", "Disney+": "disney", "Amazon Prime Video": "prime", "HBO Max": "hbomax", "MUBI": "mubi", "Apple TV": "appletv", "GAIN": "gain", "Exxen": "exxen", "TOD": "tod", "tabii": "tabii", "TV+": "tvplus", "Crunchyroll": "crunchyroll", "puhutv": "puhutv" };
 export const platformSimge = (p, gri = false) => `<i class="pl ${gri ? "gri" : ""}" role="img" aria-label="${escapeHtml(p)}${gri ? ", aboneliğiniz yok" : ""}" title="${escapeHtml(p)}">${PLATFORM_LOGO[p] ? `<img src="icons/platform/${PLATFORM_LOGO[p]}.png" alt="" />` : escapeHtml(p[0].toUpperCase())}</i>`;
-// Bizdekiler renkli, abone olmadıklarımız gri. En çok üç simge, film sayfasında hepsi.
-export const platformSimgeler = (f, sinif = "") => { const { biz, oteki } = platformlar(f), l = [...biz.map(p => platformSimge(p)), ...oteki.map(p => platformSimge(p, true))].slice(0, sinif === "buyuk" ? 13 : 3); return l.length ? `<span class="pls ${sinif}">${l.join("")}</span>` : ""; };
+// Bizde olan varsa yalnız onlar, renkli. Hiçbiri bizde değilse nerede olduğu gri simgeyle görünür. En çok üç simge, film sayfasında hepsi.
+export const platformSimgeler = (f, sinif = "") => { const { biz, oteki } = platformlar(f), l = (biz.length ? biz.map(p => platformSimge(p)) : oteki.map(p => platformSimge(p, true))).slice(0, sinif === "buyuk" ? 13 : 3); return l.length ? `<span class="pls ${sinif}">${l.join("")}</span>` : ""; };
 export const platformsuz = (f) => Boolean(f?.metaUpdatedAt && f.providers && !platformlar(f).biz.length && !platformlar(f).oteki.length);
 
 // ---------- TMDB, OMDb ----------
