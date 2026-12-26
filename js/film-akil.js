@@ -1,17 +1,16 @@
 // Film bölümünün yardımcıları: abonelik karnesi, ekran görüntüsünden ekleme, doğru anda haber.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.0";
-import { fotoKucult, tutarOku } from "./ui.js?v=9.1.0";
-import { sendNtfy } from "./notify.js?v=9.1.0";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.0";
-import { state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.0";
-import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.0";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.0";
-import { izlemeDefteri } from "./film-defter.js?v=9.1.0";
-import { festivalYaz } from "./film-kesif.js?v=9.1.0";
-import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
+import { fotoKucult, tutarOku } from "./ui.js?v=9.1.5";
+import { sendNtfy } from "./notify.js?v=9.1.5";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.1.5";
+import { platformSimge, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, UCRETSIZ, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.1.5";
+import { tmdbBul, tamamla } from "./film-oneri.js?v=9.1.5";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.1.5";
+import { izlemeDefteri } from "./film-defter.js?v=9.1.5";
+import { festivalYaz } from "./film-kesif.js?v=9.1.5";
+import { satir, getUpcomingTvAlerts } from "./film.js?v=9.1.5";
 
 // ---------- 6.1 abonelik karnesi ----------
-const RENK = { "Netflix": "#b1121b", "Disney+": "#113ccf", "Amazon Prime Video": "#0f79af", "HBO Max": "#5b21b6", "MUBI": "#1d4ed8", "Apple TV": "#374151", "GAIN": "#047857", "Exxen": "#a16207", "TOD": "#6d28d9", "tabii": "#0e7490", "TV+": "#1e3a8a" };
 let duzenle = false;
 const gunOnce = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 // Ücret elle yazılmadıysa Ev bölümündeki aynı adlı ödemeden okunur.
@@ -25,8 +24,8 @@ export function karne() {
 }
 function aboneEkran() {
   const l = karne(), ayAdi = todayISO().slice(0, 7), tpl = l.reduce((t, x) => t + x.ucret, 0), izlemeVar = izlemeDefteri().some(o => o.t >= gunOnce(30)), bos = izlemeVar ? l.find(x => !x.n && aboneKaydi()?.platform?.[x.p]?.kalsin !== ayAdi) : null, film = bos && [...bos.bekleyen].sort((a, b) => ortakUyum(b) - ortakUyum(a))[0];
-  if (duzenle || !l.length) return `${tamBaslik("Aboneliklerimiz", "İkinizin ortak listesi")}<div class="ft-ic"><p class="soluk">Hangileri var? Bir kez seçin, ikinizde de geçerli olur.</p>${PLATFORMLAR.map(p => { const a = abonelikler().includes(p); return `<div class="ab-sec"><button class="${a ? "sec" : ""}" aria-pressed="${a}" ${tik("aboneSec", p, !a)}><i style="background:${RENK[p]}">${p[0].toUpperCase()}</i>${escapeHtml(p)}<em>${a ? "✓" : "+"}</em></button>${a ? `<label>Aylık<input inputmode="decimal" value="${ucret(p) || ""}" placeholder="TL" onchange="flm('aboneUcret','${encodeURIComponent(p)}',encodeURIComponent(this.value))" /></label>` : ""}</div>`; }).join("")}${l.length ? `<button class="ft-sari" ${tik("aboneDuzen", false)}>Karneye bak</button>` : ""}</div>`;
-  return `${tamBaslik("Son 30 gün değdi mi?", tpl ? `Ayda ${tpl.toLocaleString("tr-TR")} TL` : "Ücretleri bir kez yazarsınız")}<div class="ft-ic">${l.map(x => `<div class="ab-kart ${x.hal[1]}"><i style="background:${RENK[x.p]}">${x.p[0].toUpperCase()}</i><div><b>${escapeHtml(x.p)}<span>${x.ucret ? `${x.ucret.toLocaleString("tr-TR")} TL` : ""}</span></b><small>${x.n} izleme, listenizde ${x.bekleyen.length} yapım<span>${izlemeVar ? x.hal[0] : ""}</span></small><u><i style="width:${Math.min(100, x.n * 20)}%"></i></u>${x.ucret && x.n ? `<small>İzleme başına ${Math.round(x.ucret / x.n).toLocaleString("tr-TR")} TL</small>` : ""}</div></div>`).join("")}
+  if (duzenle || !l.length) return `${tamBaslik("Aboneliklerimiz", "İkinizin ortak listesi")}<div class="ft-ic"><p class="soluk">Hangileri var? Bir kez seçin, ikinizde de geçerli olur.</p>${PLATFORMLAR.filter(p => !UCRETSIZ.includes(p)).map(p => { const a = abonelikler().includes(p); return `<div class="ab-sec"><button class="${a ? "sec" : ""}" aria-pressed="${a}" ${tik("aboneSec", p, !a)}>${platformSimge(p)}${escapeHtml(p)}<em>${a ? "✓" : "+"}</em></button>${a ? `<label>Aylık<input inputmode="decimal" value="${ucret(p) || ""}" placeholder="TL" onchange="flm('aboneUcret','${encodeURIComponent(p)}',encodeURIComponent(this.value))" /></label>` : ""}</div>`; }).join("")}${l.length ? `<button class="ft-sari" ${tik("aboneDuzen", false)}>Karneye bak</button>` : ""}</div>`;
+  return `${tamBaslik("Son 30 gün değdi mi?", tpl ? `Ayda ${tpl.toLocaleString("tr-TR")} TL` : "Ücretleri bir kez yazarsınız")}<div class="ft-ic">${l.map(x => `<div class="ab-kart ${x.hal[1]}">${platformSimge(x.p)}<div><b>${escapeHtml(x.p)}<span>${x.ucret ? `${x.ucret.toLocaleString("tr-TR")} TL` : ""}</span></b><small>${x.n} izleme, listenizde ${x.bekleyen.length} yapım<span>${izlemeVar ? x.hal[0] : ""}</span></small><u><i style="width:${Math.min(100, x.n * 20)}%"></i></u>${x.ucret && x.n ? `<small>İzleme başına ${Math.round(x.ucret / x.n).toLocaleString("tr-TR")} TL</small>` : ""}</div></div>`).join("")}
     ${bos ? `<div class="ab-oneri"><b>${escapeHtml(bos.p)} bu ay durabilir</b><p>${film ? `30 gündür açmadınız. Listenizdeki ${bos.bekleyen.length > 1 ? `${bos.bekleyen.length} yapımdan “${escapeHtml(film.title)}”` : `“${escapeHtml(film.title)}”`} orada: önce onu izleyin, sonra durdurun.` : "30 gündür açmadınız, listenizde de orada bekleyen yok."}</p><div class="fv-ikili">${film ? `<button class="dolu" ${tik("hafta", anahtar(film))}>Cumartesiye yaz</button>` : ""}<button ${tik("aboneKalsin", bos.p)}>Kalsın</button></div></div>` : ""}
     ${izlemeVar ? "" : `<div class="fv-kart orta soluk">Karne, izledikçe dolar. Film sayfasındaki “Başlıyoruz” hangi platformda izlediğinizi de yazar.</div>`}
     <button class="fv-genis" ${tik("aboneDuzen", true)}>Abonelikleri ve ücretleri düzenle</button><h3>Haberler</h3>${haberAyar()}<p class="fv-dip">Yayın bilgisi JustWatch’tan gelir. Aboneliği durdurmak platformun kendi sayfasından yapılır.</p></div>`;

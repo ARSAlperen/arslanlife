@@ -1,14 +1,14 @@
 // Usta Bob'un ekleri: eller dolu kipi (adımlar sesli), ustayla pazarlık, alet kutusu.
-import { state, saveLocal, escapeHtml, formatShortDate, todayISO } from "./state.js?v=9.1.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.1.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.0";
-import { panelEkle } from "./panel.js?v=9.1.0";
-import { showToast, parseTrNumber, sadeYazi } from "./ui.js?v=9.1.0";
-import { canliAc, canliKip, canliCiz, canliKipi } from "./canli.js?v=9.1.0";
-import { oku } from "./eller.js?v=9.1.0";
-import { alisveriseEkle } from "./liste.js?v=9.1.0";
-import { resimAc, kucult } from "./ev-esya.js?v=9.1.0";
-import { getActiveProject, bobSonAdimlar, bobSiradaki, bobAdim, bobFoto, isaretliFoto, aletler, aletVar, bobAlet, askBobQuick } from "./ustabob.js?v=9.1.0";
+import { state, saveLocal, escapeHtml, formatShortDate, todayISO } from "./state.js?v=9.1.5";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
+import { showToast, parseTrNumber, sadeYazi } from "./ui.js?v=9.1.5";
+import { canliAc, canliKip, canliCiz, canliKipi } from "./canli.js?v=9.1.5";
+import { oku } from "./eller.js?v=9.1.5";
+import { alisveriseEkle } from "./liste.js?v=9.1.5";
+import { resimAc, kucult } from "./ev-esya.js?v=9.1.5";
+import { getActiveProject, bobSonAdimlar, bobSiradaki, bobAdim, bobFoto, isaretliFoto, aletler, aletVar, bobAlet, askBobQuick } from "./ustabob.js?v=9.1.5";
 
 const ciz = () => { window.kkCiz?.(); window.renderEv?.(); };
 const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;

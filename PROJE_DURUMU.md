@@ -26,7 +26,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Ortak kayıt** `shared.filmOrtak`, `tur`: `seans`, `secim`, `festival`, `odul`, `abone`. Kişiye ait alanlar `kisi.{profil}` altında, `t` ile ayrı birleşir (`filmOrtakBirlestir`); yeni kişisel alanı oraya koy. Seans kim başlattıysa ikisinin listesine bir kez işlenir (`seansIsle`, `filmPrefs.islenen`).
 - **Gizlilik**: seçim ve puan ikisi de bitmeden ekranda gösterilmez; yeni ekran `kisi` içindeki öteki oyu erken göstermesin.
 - **Bilgi tazeleme**: bağlantı yoksa eski kayıt korunur; bağlantı varsa platform listesi baştan yazılır, böylece yayından kalkan film "aboneliğinizde" görünmez. İzlenmiş kayıtlarda platform ve oyuncu tutulmaz (puanlı bir kayıt 450 bayt kadar).
-- **Platform**: `platformlar(f)` bizdekileri ve ötekileri verir, `platformYazi(f)` her afişin altındaki satırdır. Yeni platform `PLATFORMLAR` ve `PLATFORM_DESEN` (film-ortak.js) ile `RENK` (film-akil.js) içine eklenir.
+- **Platform**: `platformlar(f)` bizdekileri ve ötekileri verir, `platformSimgeler(f)` her afişin altındaki simge sırasıdır (bizde olan varsa yalnız onlar, yoksa ötekiler gri; logolar `icons/platform/` içinde). Yeni platform `PLATFORMLAR` ve `PLATFORM_DESEN` (film-ortak.js) ile `PLATFORM_LOGO` (film-veri.js) içine (resmi `icons/platform/` klasörüne) eklenir.
 - **Eski izlemeler** (`film-gecmis.js`): Netflix'in CSV dosyası telefonda okunur, aynı dosya ikinci kez kayıt çoğaltmaz. Döküm vermeyen platformlar için ekran görüntüsü (`resimGecmis`), bunlarda gün yazılmaz. Aktarılanlar destede "Puansızlarım" altında puanlanır.
 - **Dış puan**: `disPuan(f)` tek satır "IMDb 8,0 · RT %92". OMDb hakkı günde 1.000: destede puan yalnız kartta durunca istenir.
 - Dışarıdan gelen her yapım `uygun(x)` süzgecinden, yapay zekâ metni `metinSuz`'dan geçer.
@@ -191,6 +191,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.98.2 | 26 Ara 2026 | Claude | Akış'ta haber sayacı: üst çubuğun altında `#akisIndexPill` ("3 / 160"), kaydırınca `attachAkisObservers` günceller |
 | 9.0.0 | 26 Ara 2026 | Claude | Film bölümü baştan: tek sayfa, ortak ve bireysel favori rafları, tek arama, yeni film ve dizi sayfası, izlenenleri kaydırarak puanlama, üç dokunuşta seçim, iki telefonda gizli oylama, perde, birlikte açılan puanlar, film defteri, biletler, Zevkimiz, Arslan Ödülleri, fragman akışı, mini festival, yönetmen yolu, abonelik karnesi, resimden ekleme (JARVIS: `film_listesi`), yayın ve bölüm haberleri. Sekmeler, çark, düello ve kör mod kalktı. |
 | 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
+| 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

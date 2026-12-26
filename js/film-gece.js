@@ -1,12 +1,12 @@
 // Karar gecesi ve sonrası: üç dokunuş, iki telefonda gizli seçim, perde; film bitince birlikte açılan puanlar.
 // Ortak kayıtlar shared.filmOrtak içinde: tur "secim" { filmler: [5], kisi: { alperen: { oy: [1,0,…], bitti } } } ve tur "seans" { film, kim, kisi: { alperen: { puan, soz, savunma } } }.
-import { eseBildir } from "./jarvis-beyin.js?v=9.1.0";
-import { state, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, sureYaz, saatYaz, gunYaz, puanSayi, yildizlar, disPuan, afisRenk, afisIc, bizimPlatform, ozFilm, filmBul, ortaklar, ortakBul, ortakYaz, benimYaz, yeniId, ortakUyum, uyum, benimZevk, nedenSize, ayniFilm, filmTur, seanslar, izlemeYaz } from "./film-veri.js?v=9.1.0";
-import { HAVA, VAKIT, vakteUyar, havayaUyar, aiSor, turdenGetir, havuzL } from "./film-oneri.js?v=9.1.0";
-import { tamAc, tamCiz, tamKapat, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.0";
-import { yildizSec } from "./film.js?v=9.1.0";
-import { surukle } from "./film-deste.js?v=9.1.0";
-import { kedi } from "./ev-cizim.js?v=9.1.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.5";
+import { platformSimgeler, state, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, filmler, esFilmler, sureYaz, saatYaz, gunYaz, puanSayi, yildizlar, disPuan, afisRenk, afisIc, bizimPlatform, ozFilm, filmBul, ortaklar, ortakBul, ortakYaz, benimYaz, yeniId, ortakUyum, uyum, benimZevk, nedenSize, ayniFilm, filmTur, seanslar, izlemeYaz } from "./film-veri.js?v=9.1.5";
+import { HAVA, VAKIT, vakteUyar, havayaUyar, aiSor, turdenGetir, havuzL } from "./film-oneri.js?v=9.1.5";
+import { tamAc, tamCiz, tamKapat, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.1.5";
+import { yildizSec } from "./film.js?v=9.1.5";
+import { surukle } from "./film-deste.js?v=9.1.5";
+import { kedi } from "./ev-cizim.js?v=9.1.5";
 
 const rozet = (kim) => `<i class="fv-kisi ${kim}">${adi(kim)[0]}</i>`;
 const kediResim = (poz, boy = 86) => `<svg viewBox="-70 -110 140 114" width="${boy * 1.2}" height="${boy}" aria-hidden="true">${kedi(poz, 0, 0, 100)}</svg>`;
@@ -67,7 +67,7 @@ function oylama(s) {
     const e = tek ? "" : bitirdi(o, es()) ? `${adi(es())} seçti, seni bekliyor` : oylar(o, es()).length ? `${adi(es())} de seçiyor, ${oylar(o, es()).length + 1}. seçenekte` : `${adi(es())} henüz başlamadı`;
     return `${tamBaslik(`${n + 1}. seçenek`, tek ? "Yalnız sen seçiyorsun" : "Oylar gizli", `<span class="ft-nokta">${o.filmler.map((_, i) => `<i class="${i < n ? "dolu" : ""}"></i>`).join("")}</span>`)}
       <div class="ft-ic"><div class="ft-deste">${o.filmler[n + 1] ? `<div class="ft-kart arka" style="background:${afisRenk(o.filmler[n + 1].title)}"></div>` : ""}<div class="ft-kart" id="ftKart" style="background:${afisRenk(f.title)}">${afisIc(f, "w500")}<strong class="ev">İSTERİM</strong><strong class="ha">GEÇ</strong></div></div>
-      <div class="ft-alt"><b>${escapeHtml(f.title)}</b><p>${[f.year, filmTur(f) === "tv" ? "Dizi" : "Film", f.runtime ? sureYaz(f.runtime) : "", bizimPlatform(f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(f))}</p></div>
+      <div class="ft-alt"><b>${escapeHtml(f.title)}</b><p>${[f.year, filmTur(f) === "tv" ? "Dizi" : "Film", f.runtime ? sureYaz(f.runtime) : ""].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(f))}</p>${platformSimgeler(f, "orta")}</div>
       <div class="fv-ikili"><button ${tik("oy", 0)}>‹ Bu akşam değil</button><button class="dolu" ${tik("oy", 1)}>İsterim ›</button></div>
       <button class="fv-genis" ${tik("fragmanAc", anahtar(f))}>▶ Fragmanına bak</button>${e ? `<p class="ft-es">${rozet(es())} ${e}</p>` : ""}</div>`;
   });
@@ -101,7 +101,7 @@ function perdeAc(s, tekBasina = false) {
   clearTimeout(perdeSaat);
   tamAc("perde", () => `<div class="ft-perde" aria-hidden="true"><i></i><i></i></div>${k.tur === "ikiniz" ? `<div class="ft-konfeti" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="left:${(i * 73) % 100}%;animation-delay:${(i % 11) * 0.12 + 1.2}s;background:${["#f5b84b", "#ff5fa2", "#5ad1ff", "#7cf08a", "#fff"][i % 5]}"></i>`).join("")}</div>` : ""}
     <button class="ft-x" aria-label="Kapat" ${tik("tamKapat")}>✕</button><div class="ft-ic orta sahne"><h1>${BAS[k.tur]}</h1>${k.f ? `<button class="ft-kazanan" style="background:${afisRenk(k.f.title)}" ${tik("detay", anahtar(k.f))}>${afisIc(k.f, "w500")}</button><h2>${escapeHtml(k.f.title)}</h2>
-    <p>${[filmTur(k.f) === "tv" ? "Dizi" : "Film", k.f.runtime ? `${sureYaz(k.f.runtime)}, ${saatYaz(Date.now() + k.f.runtime * 60000)} gibi biter` : "", bizimPlatform(k.f)].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(k.f))}</p>
+    <p>${[filmTur(k.f) === "tv" ? "Dizi" : "Film", k.f.runtime ? `${sureYaz(k.f.runtime)}, ${saatYaz(Date.now() + k.f.runtime * 60000)} gibi biter` : ""].filter(Boolean).map(escapeHtml).join(" · ")}</p><p class="puan">${escapeHtml(disPuan(k.f))}</p>${platformSimgeler(k.f, "orta")}
     ${k.tur === "uzlasma" ? "<p>Ortak bir isteğiniz çıkmadı. Birinizin istediği, ikinizin zevkine en yakın olanı bu.</p>" : k.tur === "jarvis" ? `<p>${escapeHtml(nedenSize(k.f) || "Listenizde, sürenize uyuyor.")}</p>` : ""}
     <div class="fv-ikili"><button class="dolu" ${tik("basla", anahtar(k.f), s.kim !== "ben")}>Başlıyoruz</button><button ${tik("hafta", anahtar(k.f))}>Cumartesiye yaz</button></div>` : `<p>Beş seçeneğin hiçbirini istemediniz.</p>`}
     ${tekMi || tekBasina ? "" : `<div class="ft-oylar"><small>Oylar açıldı</small><div>${s.filmler.map((f, i) => `<button ${tik("detay", anahtar(f))}><span style="background:${afisRenk(f.title)}">${afisIc(f, "w154")}</span><em>${oylar(s, ben())[i] ? rozet(ben()) : ""}${oylar(s, es())[i] ? rozet(es()) : ""}</em></button>`).join("")}</div></div>`}

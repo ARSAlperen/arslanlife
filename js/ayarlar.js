@@ -1,14 +1,14 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.1.0";
-import { copCiz } from "./cop.js?v=9.1.0";
-import { showToast } from "./ui.js?v=9.1.0";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.1.0";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.1.0";
-import { getProfileGoal } from "./beslenme.js?v=9.1.0";
-import { smartHomeYasi } from "./akilliev.js?v=9.1.0";
-import { brifingSirala } from "./brifing-kur.js?v=9.1.0";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.1.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.1.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.5";
+import { copCiz } from "./cop.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.1.5";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.1.5";
+import { getProfileGoal } from "./beslenme.js?v=9.1.5";
+import { smartHomeYasi } from "./akilliev.js?v=9.1.5";
+import { brifingSirala } from "./brifing-kur.js?v=9.1.5";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.1.5";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});

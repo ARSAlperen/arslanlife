@@ -1,9 +1,9 @@
 // Zaman çizgisinin kaynakları: film, gezi, mekan, müzik ve etkinlik kayıtları çizgiye buradan düşer.
 // Kayıtların kendisine bakılır, düğmelere kanca takılmaz: JARVIS'in eklediği, eşin eklediği ve elle eklenen aynı yoldan geçer.
 // Kimlik kayıttan kurulur ("c-gezi-<id>-git"). İki telefon aynı ortak olayı yazarsa aynı belgenin üstüne yazar, çift satır olmaz.
-import { state, todayISO } from "./state.js?v=9.1.0";
-import { olaylariIsle } from "./olaylar.js?v=9.1.0";
-import { izlemeler } from "./film-ortak.js?v=9.1.0";
+import { state, todayISO } from "./state.js?v=9.1.5";
+import { olaylariIsle } from "./olaylar.js?v=9.1.5";
+import { izlemeler } from "./film-ortak.js?v=9.1.5";
 
 const DEFTER = "arslanlife_cizgi", GUN = 86400000, GERI = 60, GEZI_GERI = 365;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEFTER)) || {}; } catch { return {}; } };
