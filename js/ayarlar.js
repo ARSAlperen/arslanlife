@@ -1,14 +1,13 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.2.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.2.2";
-import { copCiz } from "./cop.js?v=9.2.2";
-import { showToast } from "./ui.js?v=9.2.2";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.2.2";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.2.2";
-import { getProfileGoal } from "./beslenme.js?v=9.2.2";
-import { smartHomeYasi } from "./akilliev.js?v=9.2.2";
-import { brifingSirala } from "./brifing-kur.js?v=9.2.2";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.2.2";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.2.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.2.3";
+import { copCiz } from "./cop.js?v=9.2.3";
+import { showToast } from "./ui.js?v=9.2.3";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.2.3";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.2.3";
+import { smartHomeYasi } from "./akilliev.js?v=9.2.3";
+import { brifingSirala } from "./brifing-kur.js?v=9.2.3";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.2.3";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
@@ -27,8 +26,9 @@ function saglik() {
   l.push(["Bulut", bulut === "online" ? 1 : bulut === "error" ? -1 : 0, esitSozu(bulut), "ayarKapi('baglanti',true)"]);
   l.push(["Yapay zekâ", { online: 1, error: -1 }[ai] || 0, { online: "çalışıyor", error: "yanıt vermiyor", checking: "deneniyor" }[ai] || "anahtar yok", "ayarKapi('baglanti',true)"]);
   l.push(["Bildirim", bildirimOlur() ? 1 : 0, bildirimOlur() ? (pushAcik() ? "açık" : "ntfy ile") : "kapalı", "ayarKapi('bildirim')"]);
-  const t = getProfileGoal().hafif ? null : (state.spor.bodyLogs || []).filter(x => Number(x?.kg) > 0).at(-1);
-  if (t?.date) { const g = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${t.date}T12:00:00`)) / 86400000); l.push(["Tartı", g > 10 ? 0 : 1, g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`, "closeSettings();openApp('vucut')"]); }
+  // Tartı satırı iki telefonda da durur: kayıt yoksa bağlantının kurulu olmadığı buradan anlaşılır.
+  const t = (state.spor.bodyLogs || []).filter(x => x?.date && Number(x.kg) > 0).at(-1), g = t ? Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${t.date}T12:00:00`)) / 86400000) : null;
+  l.push(["Tartı", g == null || g > 10 ? 0 : 1, g == null ? "henüz ölçüm yok" : g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`, "closeSettings();openApp('vucut')"]);
   l.push(["Akıllı ev taraması", ev == null ? 0 : ev < 180 ? 1 : ev < 720 ? 0 : -1, sure(ev), "closeSettings();openApp('akilliev')"]);
   return l;
 }

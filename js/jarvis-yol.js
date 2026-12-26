@@ -1,16 +1,16 @@
 // Ajandadaki yere dair iki iş: yola çıkma vakti (J23) ve eksik bilgiyi tamamlama (J72).
 // Çıkış noktası: kişi izin verdiyse o anki konumu, yoksa bu telefonda kayıtlı "Ev". Konum buluta ve Gemini'ye gitmez;
 // yalnız iki nokta arasındaki süre için yol sunucusuna sorulur.
-import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.2";
-import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.2.2";
-import { gunEkle, brifingAni } from "./brifing.js?v=9.2.2";
-import { getForecastForDate } from "./hava.js?v=9.2.2";
-import { fetchWithTimeout, showToast } from "./ui.js?v=9.2.2";
-import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.2.2";
-import { yerler } from "./yer.js?v=9.2.2";
-import { internetteAra } from "./internet.js?v=9.2.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.2";
+import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.3";
+import { pushSharedToCloud } from "./firebase.js?v=9.2.3";
+import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.2.3";
+import { gunEkle, brifingAni } from "./brifing.js?v=9.2.3";
+import { getForecastForDate } from "./hava.js?v=9.2.3";
+import { fetchWithTimeout, showToast } from "./ui.js?v=9.2.3";
+import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.2.3";
+import { yerler } from "./yer.js?v=9.2.3";
+import { internetteAra } from "./internet.js?v=9.2.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.3";
 
 const DEPO = "arslanlife_yol", PARK = 10, ERKEN = 5;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };

@@ -134,6 +134,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.2.3 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |
 | 9.1.6 | 26 Ara 2026 | Claude | Tartı yeniden akıyor: kural sınırı 7 günlük metne göre, ekrana dönünce tartı kutusu da okunur, okunamayan tartı uyarı verir |
 | 8.77.0 | 24 Ara 2026 | Claude | İlaç dolabı: şikâyetle arama (`js/ecza.js`, yalnız evdeki kutular, doz yok, antibiyotik önerilmez), raflı dolap, seyahat kesesi, aynı etken madde. Tahlil: düz dille açıklama, doktora üç soru (sayılar gönderilmez) |
 | 8.78.0 | 24 Ara 2026 | Claude | Beslenme (`js/ogun-zeka.js`): tek ısırık kaydı, akşam önerisi (hafif düzende yok), acıkma saati, tek fotoğraftan iki porsiyon. Mutfak (`js/ocakbasi.js`): iki telefonda aşçı ve yamak (`shared.ikiAsci`), geriye doğru sofra saati, kurtarma hattı |

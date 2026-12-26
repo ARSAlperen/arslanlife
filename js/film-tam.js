@@ -1,5 +1,5 @@
 // Film bölümünün tam ekranı: kart destesi, gizli seçim, fragman akışı, defter gibi sayfalar aynı kutuda açılır.
-import { cagir, filmIs } from "./film-veri.js?v=9.2.2";
+import { cagir, filmIs } from "./film-veri.js?v=9.2.3";
 
 let acik = null; // { ad, ciz, kapan }
 const kutu = () => document.getElementById("filmTam");
