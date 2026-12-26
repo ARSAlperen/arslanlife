@@ -130,6 +130,8 @@ def xml_oku(metin):
         sutun = hata.position[1]
         print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[hata.position[0] - 1][max(0, sutun - 40):sutun + 20]!r}")
         metin = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", metin)
+        # Tırnaksız ve kapatılmamış <enclosure url="…" type=image/jpeg>: yalnız resim adresi alınır
+        metin = re.sub(r"<enclosure\b[^>]*?url=[\"']([^\"']+)[\"'][^>]*>(?:\s*</enclosure>)?", r'<enclosure url="\1"/>', metin)
         parca = re.split(r"(<!\[CDATA\[[\s\S]*?\]\]>)", metin)
         parca[::2] = [re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)", "&amp;", p) for p in parca[::2]]
         return ET.fromstring("".join(parca))
