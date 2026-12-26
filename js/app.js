@@ -196,7 +196,7 @@ import "./film-kesif.js?v=9.1.0";
 import { filmAcilis } from "./film-akil.js?v=9.1.0";
 
 
-const APP_VERSION = "9.1.0 (26 Ara 12:20 — Akış'ta günün 50 kartı, hobiler, seni öğrenen sıra)"
+const APP_VERSION = "9.1.0 (26 Ara 12:30 — Akış'ta günün 50 kartı, hobiler, seni öğrenen sıra)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
