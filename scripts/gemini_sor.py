@@ -41,7 +41,7 @@ def sor(istem, anahtar, ayar=None, tur=2, zaman_asimi=60, guclu=False):
                 return json.loads("".join(p.get("text", "") for p in parca if not p.get("thought")))
             except urllib.error.HTTPError as e:
                 print(f"[WARN] Gemini ({model}): {e.code}")
-                if e.code == 404:
+                if e.code == 404 and model in _modeller:
                     _modeller.remove(model)
                 elif e.code in (400, 401, 403):
                     return None

@@ -209,6 +209,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.2.3 | 26 Ara 2026 | Claude | Ayarlar: anahtar kutusu doluysa köşesinde "Aktif", boşsa "Ücretsiz Al" yazar; OMDb, MDBList ve Tavily anahtarı geri çevirirse "Hatalı" olur (`anahtarRozetleri`, `anahtarlariSor`) |
 | 9.3.3 | 26 Ara 2026 | Claude | Film sayfası: iOS klavyeden sonra pencereyi kısa bildirince sayfa saatin altına kayıyordu, artık üstten hizalanır (`#filmDetayModal`, `#filmTam`); ödüller tek satırda, platformlar ana düğmenin üstünde, boş aralık kalktı |
 | 9.3.5 | 26 Ara 2026 | Claude | Akış: yatay fotoğraf kırpılmadan kendi oranında (`fotoOrani`, `--oran`), dokunarak sayfa geçişi (`yanDokun`: sol %35 önceki, kalanı sonraki; sayfalar bitince komşu kart). Haber penceresi "Devamı" sayfasındaki düğmeden açılır, bu görünümde çift dokunuş yok |
+| 9.3.6 | 26 Ara 2026 | Claude | Akış: haberin sayfası bütün okunur (`scripts/metin.py`; önceden ilk 150 bin harfte kesiliyordu), kartta `liste`/`sirali` sayfası, vadettiğini anlatmayan (`bos`) ve resimsiz haber alınmaz, `OZET_SURUM` artınca eski özetler yenilenir. Kısa video: `scripts/aciklayan.py` bilgi konuları için havuz (`aciklayan`) ve görüntülü haber için `kisaVideo` bulur, `akisIzle` kartta oynatır, sayfalar arasında durmaz. Bilgi kartı maddenin tamamından yazılır, resmi yoksa İngilizce madde ve ortak depodan bulunur (`resimBul`). Çift dokununca kalp geri geldi |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
