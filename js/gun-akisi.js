@@ -1,9 +1,10 @@
 // Yaşayan gün: sabit saatleri (iş, etkinlik, takvim) alır, sporu, yemeği ve işleri boşluklara dizer.
 // Akış saklanmaz, her seferinde yeniden kurulur. Yalnız değişenler durur: jarvis.gun = { tarih, mesgul, yorgun, atla, sporDk }.
-import { state, todayISO, profileDisplayName, escapeHtml } from "./state.js?v=9.2.4";
-import { getGunProgrami } from "./program.js?v=9.2.4";
-import { getWeeklyStats } from "./spor.js?v=9.2.4";
-import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=9.2.4";
+import { kayitIkon } from "./tekrar.js?v=9.3.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.3.0";
+import { getGunProgrami } from "./program.js?v=9.3.0";
+import { getWeeklyStats } from "./spor.js?v=9.3.0";
+import { gunEkle, acikGorevler, hatirlatmaGecti } from "./brifing.js?v=9.3.0";
 
 export const DUZEN = { uyan: "07:30", isBas: "09:00", isBit: "18:00", yat: "23:30", isGun: [1, 2, 3, 4, 5] };
 export const duzenOku = () => ({ ...DUZEN, ...(state.jarvis?.duzen || {}) });
@@ -25,7 +26,7 @@ export function akisKur(simdi = simdiDk()) {
   const yat = dk(d.yat) < 300 ? 1435 : dk(d.yat), bas = Math.max(simdi, dk(d.uyan)), isVar = d.isGun.includes(dow), l = [], sigmayan = [];
   const ekle = (b, e, ikon, ad, tur) => l.push({ b, e: Math.min(e, 1439), ikon, ad, tur });
   if (isVar) ekle(dk(d.isBas), dk(d.isBit), "💼", "İş", "is");
-  (state.shared.events || []).filter(e => e && !e.deleted && e.date === iso && dk(e.time) != null).forEach(e => ekle(dk(e.time), dk(e.time) + (e.randevu ? 60 : 120), "📅", `${e.title}${e.venue ? ` (${e.venue})` : ""}`, "etkinlik"));
+  (state.shared.events || []).filter(e => e && !e.deleted && e.date === iso && dk(e.time) != null && (!e.plan || e.kime !== profileDisplayName(partnerProfileId()))).forEach(e => ekle(dk(e.time), dk(e.time) + (e.sure || (e.randevu || e.plan ? 60 : 120)), kayitIkon(e, "📅"), `${e.title}${e.venue ? ` (${e.venue})` : ""}`, "etkinlik"));
   // İş saatlerinin içindeki takvim kaydı "İş" bloğunda zaten doludur; taşan kısmı ayrı gösterilir.
   (state.jarvis?.takvim || []).filter(t => t.gun === iso && dk(t.bas) != null && dk(t.bit) > dk(t.bas) && !(isVar && dk(t.bas) >= dk(d.isBas) && dk(t.bit) <= dk(d.isBit))).forEach(t => ekle(dk(t.bas), dk(t.bit), "💼", t.ad || "Takvimde dolu", "takvim"));
   (g.mesgul || []).forEach(m => ekle(dk(m.bas), dk(m.bit), "⏳", m.ad || "Meşgul", "mesgul"));

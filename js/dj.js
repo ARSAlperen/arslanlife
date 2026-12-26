@@ -1,14 +1,14 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.2.4";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { showToast, fotoKucult } from "./ui.js?v=9.2.4";
-import { eseHaber } from "./notify.js?v=9.2.4";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.3.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.0";
+import { showToast, fotoKucult } from "./ui.js?v=9.3.0";
+import { eseHaber } from "./notify.js?v=9.3.0";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=9.2.4";
-import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=9.2.4";
+} from "./muzik.js?v=9.3.0";
+import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=9.3.0";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);

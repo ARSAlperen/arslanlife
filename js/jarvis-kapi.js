@@ -1,18 +1,18 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.2.4";
-import { panelEkle } from "./panel.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.2.4";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.2.4";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.2.4";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.2.4";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.2.4";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.2.4";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.2.4";
-import { yolOzeti } from "./jarvis-yol.js?v=9.2.4";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.3.0";
+import { panelEkle } from "./panel.js?v=9.3.0";
+import { showToast } from "./ui.js?v=9.3.0";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.3.0";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.3.0";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.3.0";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.3.0";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.3.0";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.3.0";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.3.0";
+import { yolOzeti } from "./jarvis-yol.js?v=9.3.0";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -21,7 +21,7 @@ const ben = () => state.config?.profile || "alperen";
 export const kapiAcik = () => Boolean(oku().izin) && sunucuVar();
 
 // Sesle istenebilen işler. Ekran açanlar ve sonucu ekranda görünenler kapıda yoktur.
-const KAPI_IS = ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "defter_yaz", "tekrarlayan_is", "randevu_ekle", "randevu_sonuc", "etkinlik_ekle", "etkinlik_tasi", "etkinlik_sil", "toplu_tasi", "ozel_gun_ekle", "valiz_ekle", "kisi_not",
+const KAPI_IS = ["alisveris_ekle", "alisveris_alindi", "alisveris_sil", "gorev_ekle", "gorev_bitti", "gorev_tasi", "gorev_sil", "fikir_ekle", "defter_yaz", "tekrarlayan_is", "randevu_ekle", "randevu_sonuc", "plan_ekle", "etkinlik_ekle", "etkinlik_tasi", "etkinlik_sil", "toplu_tasi", "ozel_gun_ekle", "valiz_ekle", "kisi_not",
   "yemek_ekle", "yemek_sil", "su_ekle", "tarif_kaydet", "spor_kaydet", "uyku_kaydet", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "bitki_sulandi", "harcama_ekle", "fatura_odendi", "esine_yaz", "esine_sor", "cihaz", "hatirlat", "hatirla", "unut", "dil_ekle", "is_birak", "haber_bekle", "yapamadim"];
 
 // ---- kayıtların özeti kapıya ----

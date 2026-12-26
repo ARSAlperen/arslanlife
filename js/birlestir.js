@@ -1,18 +1,19 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.2.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { panelEkle } from "./panel.js?v=9.2.4";
-import { ruhKur } from "./yolculuk.js?v=9.2.4";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=9.2.4";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.2.4";
-import { getPendingTasks } from "./liste.js?v=9.2.4";
-import { getCoupleFilmMatches } from "./film.js?v=9.2.4";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=9.2.4";
-import { gunEkle, faturaVadesi } from "./brifing.js?v=9.2.4";
-import { simdikiYer } from "./ev-hayat.js?v=9.2.4";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.2.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.0";
+import { kimin } from "./tekrar.js?v=9.3.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.0";
+import { showToast } from "./ui.js?v=9.3.0";
+import { panelEkle } from "./panel.js?v=9.3.0";
+import { ruhKur } from "./yolculuk.js?v=9.3.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=9.3.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.3.0";
+import { getPendingTasks } from "./liste.js?v=9.3.0";
+import { getCoupleFilmMatches } from "./film.js?v=9.3.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=9.3.0";
+import { gunEkle, faturaVadesi } from "./brifing.js?v=9.3.0";
+import { simdikiYer } from "./ev-hayat.js?v=9.3.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.3.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
@@ -21,7 +22,7 @@ const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const film = () => getCoupleFilmMatches()[0]?.title || (state.films || []).find(f => f.status === "izleyecegim")?.title || "";
 const mekan = () => canli(state.places).find(p => p.status === "wishlist")?.name || "";
 const urunler = () => Object.values(state.shared.alisveris || {}).flatMap(l => canli(l).filter(x => !x.done).map(x => x.text));
-const etkinlik = () => canli(state.shared.events).filter(e => e.date >= todayISO()).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`))[0];
+const etkinlik = () => canli(state.shared.events).filter(e => !e.plan && e.date >= todayISO()).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`))[0];
 const fatura = () => canli(state.shared.bills).map(f => ({ ...f, vade: faturaVadesi(f, todayISO()) })).filter(f => f.vade).sort((a, b) => a.vade.kalan - b.vade.kalan)[0];
 
 // ---- birleşimler: her biri { ikon, ad, alt, yap } listesi döndürür ----
@@ -151,7 +152,7 @@ export function gunDurumuYaz() {
 }
 const acikSoz = (s) => !SURPRIZ_SOZ.test(String(s || ""));
 const esIsler = () => getPendingTasks().filter(t => t.date <= todayISO() && (t.assignee === es() || !t.assignee || t.assignee === "İkimiz") && acikSoz(t.text)).sort((a, b) => (b.assignee === es()) - (a.assignee === es()));
-const esRandevu = () => canli(state.shared.events).filter(e => e.date >= todayISO() && e.date <= gunEkle(todayISO(), 7) && e.randevu?.kime !== profileDisplayName() && acikSoz(e.title)).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`));
+const esRandevu = () => canli(state.shared.events).filter(e => e.date >= todayISO() && e.date <= gunEkle(todayISO(), 7) && kimin(e) !== profileDisplayName() && acikSoz(e.title)).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`));
 export function gozAc() { kkPanel("goz"); }
 panelEkle("goz", () => {
   const ad = escapeHtml(es()), b = todayISO(), saat = new Date().getHours(), d = canli(state.shared.gunDurum).find(x => x.id === partnerProfileId() && x.tarih === b), isler = esIsler(), r = esRandevu(), kendi = isler.filter(t => t.assignee === es()).length, ilk = r.find(e => e.date === b);

@@ -2,20 +2,20 @@
 // Kayıtlar shared.evNese içindedir (js/ev-nese.js): dub-<gün % 4>-<profil> { tarih, soz }, gul-<gün % 4>-<profil> { tarih },
 // taraf-<gün % 2>-<profil> { tarih, t }, kacak-<hafta % 3> { hafta, kim }. Mahkeme kararı ve fal yalnız bu telefonda durur.
 // Kaçağın hangi gün ve nerede saklandığı, hangi günün sözsüz ya da kedilerin ağzından olduğu kişiye önceden söylenmez.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.2.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { panelEkle } from "./panel.js?v=9.2.4";
-import { konuMu } from "./suzgec.js?v=9.2.4";
-import { eseHaber } from "./notify.js?v=9.2.4";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.2.4";
-import { gunEkle } from "./brifing.js?v=9.2.4";
-import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.2.4";
-import { bekleyenIsler } from "./ev-hayat.js?v=9.2.4";
-import { kedi, konukSec } from "./ev-cizim.js?v=9.2.4";
-import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.2.4";
-import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.2.4";
-import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.2.4";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.3.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.0";
+import { showToast } from "./ui.js?v=9.3.0";
+import { panelEkle } from "./panel.js?v=9.3.0";
+import { konuMu } from "./suzgec.js?v=9.3.0";
+import { eseHaber } from "./notify.js?v=9.3.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.3.0";
+import { gunEkle } from "./brifing.js?v=9.3.0";
+import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.3.0";
+import { bekleyenIsler } from "./ev-hayat.js?v=9.3.0";
+import { kedi, konukSec } from "./ev-cizim.js?v=9.3.0";
+import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.3.0";
+import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.3.0";
+import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.3.0";
 
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };

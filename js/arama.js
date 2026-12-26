@@ -1,9 +1,10 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { rehberOku } from "./gezi-rehber.js?v=9.2.4";
-import { ozelKapali } from "./security.js?v=9.2.4";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.2.4";
-import { sadeYazi } from "./ui.js?v=9.2.4";
-import { isPs5EnabledForProfile } from "./ps5.js?v=9.2.4";
+import { rehberOku } from "./gezi-rehber.js?v=9.3.0";
+import { ozelKapali } from "./security.js?v=9.3.0";
+import { tekil } from "./tekrar.js?v=9.3.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.3.0";
+import { sadeYazi } from "./ui.js?v=9.3.0";
+import { isPs5EnabledForProfile } from "./ps5.js?v=9.3.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -50,7 +51,7 @@ function* kayitlar() {
   for (const v of canli(s.vehicle)) yield ["🚗", v.type, `${formatShortDate(v.dueDate)}${v.note ? ` • ${v.note}` : ""}`, v.note, ["ev", "arac", `arac-${v.id}`]];
   for (const p of canli(s.priceWatch)) yield ["📉", p.name, `Hedef ${p.targetPrice || "-"} ₺`, p.specs, ["ev", "radar", `radar-${p.id}`]];
   if (!ozelKapali()) for (const e of canli(s.expenses)) yield ["💳", e.merchant, `${e.amount} ₺ • ${formatShortDate(e.date)} • ${e.category}`, e.category, ["ev", "harcama", `harcama-${e.id}`, { ay: String(e.date || "").slice(0, 7) }]];
-  for (const e of canli(s.events)) yield ["🎟️", e.title, `${formatShortDate(e.date)}${e.venue ? ` • ${e.venue}` : ""}`, `${e.venue || ""} ${e.note || ""}`, ["etkinlik", "ajanda", `etkinlik-${e.id}`]];
+  for (const e of tekil(canli(s.events))) yield ["🎟️", e.title, `${formatShortDate(e.date)}${e.venue ? ` • ${e.venue}` : ""}`, `${e.venue || ""} ${e.note || ""}`, ["etkinlik", "ajanda", `etkinlik-${e.id}`]];
   for (const o of canli(s.specialDays)) yield ["🎂", o.name, o.kind || "Özel gün", o.kind, ["etkinlik", "ozel", `ozel-${o.id}`]];
   for (const t of canli(s.trips)) {
     yield ["✈️", t.title, `${formatShortDate(t.startDate)} – ${formatShortDate(t.endDate)}`, t.destination, ["seyahat", "plan", "", { gezi: t.id }]];

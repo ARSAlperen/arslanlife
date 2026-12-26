@@ -1,13 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { kalanIs } from "./simge.js?v=9.2.4";
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.2.4";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.2.4";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.2.4";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.2.4";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.2.4";
-import { loadSmartHomeData } from "./ev.js?v=9.2.4";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.2.4";
+import { kalanIs } from "./simge.js?v=9.3.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.3.0";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.3.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.3.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.3.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.3.0";
+import { loadSmartHomeData } from "./ev.js?v=9.3.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.3.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -53,7 +53,7 @@ function siraKur(simdi, kayit) {
   const profil = state.config.profile || "alperen", bugun = todayISO(), j = state.jarvis || {}, h = gunHedefi(), hafif = Boolean(getProfileGoal().hafif);
   const l = siradakiler(simdi, bugun, brifingAyar()).map(b => ({ kimlik: brifingKimlik(profil, b.tarih, b.dilim), an: b.an, etiket: b.dilim === "sabah" ? "sunrise" : "crescent_moon", ...(b.dilim === "sabah" ? { rozet: kalanIs(b.tarih) } : {}), ...brifingHazirla(b.dilim, b.tarih) }));
   [bugun, gunEkle(bugun, 1)].forEach(tarih => {
-    const u = uyarilar({ tarih, bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
+    const u = uyarilar({ tarih, ben: profileDisplayName(), bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
   return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi)];

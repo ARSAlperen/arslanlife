@@ -1,14 +1,14 @@
 // Para cebi: Döviz ve Menü sekmesinin gezide işe yarayan yarısı. Menüyü okuyup sipariş kartı yapar, etikete lira yazar, bahşiş ve kasa kuralını söyler,
 // kalan bozukluğa iş bulur, fiyatı evin kendi ölçüsüne çevirir. Kur seyahat.js ile aynı kayıttan okunur (arslanlife_fx_cache) ve internetsiz de durur.
 // Kendi ölçüleriniz shared.olcu içindedir: [{ id, ad, tl, updatedAt }].
-import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.2.4";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { internetteAra } from "./internet.js?v=9.2.4";
-import { fotografKucult } from "./tarayici.js?v=9.2.4";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.2.4";
-import { sadeYazi, showToast } from "./ui.js?v=9.2.4";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.2.4";
+import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.3.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.3.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.0";
+import { internetteAra } from "./internet.js?v=9.3.0";
+import { fotografKucult } from "./tarayici.js?v=9.3.0";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.3.0";
+import { sadeYazi, showToast } from "./ui.js?v=9.3.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.3.0";
 
 const KUR = "arslanlife_fx_cache", MENU = "arslanlife_menu", KURAL = "arslanlife_ulke_kural";
 let ciz = () => {};

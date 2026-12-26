@@ -1,41 +1,42 @@
 // JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
 // Gemini'ye ham sağlık ve para kaydı değil, özet gider.
-import { rehberOku } from "./gezi-rehber.js?v=9.2.4";
-import { eczaSozu } from "./ecza.js?v=9.2.4";
-import { kurtarSozu } from "./kurtarma.js?v=9.2.4";
-import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=9.2.4";
-import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=9.2.4";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=9.2.4";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=9.2.4";
-import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=9.2.4";
-import { getYemekPlani } from "./mutfak.js?v=9.2.4";
-import { getUpcomingEvAlerts } from "./ev.js?v=9.2.4";
-import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=9.2.4";
-import { getPendingTasks } from "./liste.js?v=9.2.4";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=9.2.4";
-import { getForecastForDate } from "./hava.js?v=9.2.4";
-import { bitkiOzeti } from "./bitki-bakim.js?v=9.2.4";
-import { getPlantAlerts } from "./bitki.js?v=9.2.4";
-import { getExpiringMedicineAlerts } from "./ilac.js?v=9.2.4";
-import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=9.2.4";
-import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=9.2.4";
-import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=9.2.4";
-import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=9.2.4";
-import { randevular, randevuSozu } from "./randevu.js?v=9.2.4";
-import { akisSozu } from "./gun-akisi.js?v=9.2.4";
-import { okuduklari } from "./akis-ilgi.js?v=9.2.4";
-import { deneyDurumu } from "./dedektif.js?v=9.2.4";
-import { maceraBu, maceraSeri } from "./macera.js?v=9.2.4";
-import { ustalikSozu } from "./ustalik.js?v=9.2.4";
-import { bobSiradaki } from "./ustabob.js?v=9.2.4";
-import { ozelKapali } from "./security.js?v=9.2.4";
-import { cuzdanOzeti } from "./cuzdan.js?v=9.2.4";
-import { defterOzeti } from "./defter.js?v=9.2.4";
-import { hediyeOzeti } from "./hediye.js?v=9.2.4";
-import { takimBilgisi } from "./mac.js?v=9.2.4";
-import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=9.2.4";
-import { EKRANLAR } from "./jarvis-is.js?v=9.2.4";
-import { platformAdi } from "./film-ortak.js?v=9.2.4";
+import { rehberOku } from "./gezi-rehber.js?v=9.3.0";
+import { eczaSozu } from "./ecza.js?v=9.3.0";
+import { kurtarSozu } from "./kurtarma.js?v=9.3.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=9.3.0";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=9.3.0";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=9.3.0";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=9.3.0";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=9.3.0";
+import { getYemekPlani } from "./mutfak.js?v=9.3.0";
+import { getUpcomingEvAlerts } from "./ev.js?v=9.3.0";
+import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=9.3.0";
+import { getPendingTasks } from "./liste.js?v=9.3.0";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=9.3.0";
+import { getForecastForDate } from "./hava.js?v=9.3.0";
+import { bitkiOzeti } from "./bitki-bakim.js?v=9.3.0";
+import { getPlantAlerts } from "./bitki.js?v=9.3.0";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=9.3.0";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=9.3.0";
+import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=9.3.0";
+import { tekil, seriSozu } from "./tekrar.js?v=9.3.0";
+import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=9.3.0";
+import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=9.3.0";
+import { randevular, randevuSozu } from "./randevu.js?v=9.3.0";
+import { akisSozu } from "./gun-akisi.js?v=9.3.0";
+import { okuduklari } from "./akis-ilgi.js?v=9.3.0";
+import { deneyDurumu } from "./dedektif.js?v=9.3.0";
+import { maceraBu, maceraSeri } from "./macera.js?v=9.3.0";
+import { ustalikSozu } from "./ustalik.js?v=9.3.0";
+import { bobSiradaki } from "./ustabob.js?v=9.3.0";
+import { ozelKapali } from "./security.js?v=9.3.0";
+import { cuzdanOzeti } from "./cuzdan.js?v=9.3.0";
+import { defterOzeti } from "./defter.js?v=9.3.0";
+import { hediyeOzeti } from "./hediye.js?v=9.3.0";
+import { takimBilgisi } from "./mac.js?v=9.3.0";
+import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=9.3.0";
+import { EKRANLAR } from "./jarvis-is.js?v=9.3.0";
+import { platformAdi } from "./film-ortak.js?v=9.3.0";
 
 const KILITLI = "(kilitli, içeriğini bilmiyorsun; kişi Bana Özel'in kilidini açınca görürsün)";
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -88,8 +89,8 @@ const BOLUM = {
   "ÖZEL GÖREVLER": () => ozelKapali() ? KILITLI : say((state.personalTasks || []).filter(t => t && !t.done && !t.deleted), 8, t => kisa(t.text)),
   "KİŞİNİN HARCAMA ALIŞKANLIĞI": () => ozelKapali() ? KILITLI : cuzdanOzeti(),
   "KİŞİNİN DEFTERİ (açık konular || satırlar)": () => ozelKapali() ? KILITLI : defterOzeti(20),
-  "RANDEVULAR": () => randevular().filter(e => e.date >= gunEkle(todayISO(), -30)).sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map(randevuSozu).join("; "),
-  "ETKİNLİKLER": () => say((state.shared.events || []).filter(e => e && !e.deleted && !e.randevu && e.date >= todayISO()).sort((a, b) => a.date.localeCompare(b.date)), 8, e => `${e.date} ${e.time || ""} ${kisa(e.title)}`),
+  "RANDEVULAR": () => tekil(randevular()).filter(e => e.date >= gunEkle(todayISO(), -30)).sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map(e => `${randevuSozu(e)}${seriSozu(e) ? ` [${seriSozu(e)}]` : ""}`).join("; "),
+  "PLANLAR VE ETKİNLİKLER (tekrarlayanın yalnız sıradaki günü yazılı)": () => say(tekil((state.shared.events || []).filter(e => e && !e.deleted && !e.randevu && e.date >= todayISO())).sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`)), 14, e => `${e.date} ${e.time || ""} ${kisa(e.title)}${[seriSozu(e), e.kime, e.sure ? `${e.sure} dk` : "", kisa(e.venue || "", 40), kisa(e.kisi || "", 40)].filter(Boolean).map((x, i) => `${i ? ", " : " ["}${x}`).join("")}${seriSozu(e) || e.kime || e.sure || e.venue || e.kisi ? "]" : ""}`),
   "BİTKİLER": () => bitkiOzeti(),
   "YAKLAŞANLAR": () => say([...getUpcomingEvAlerts(), ...getUpcomingEventAlerts(), ...getExpiringMedicineAlerts(), ...getPlantAlerts(), ...getSmartHomeAlerts()], 12, a => `${kisa((a.title || a.text || "").replace(/\s*\([\d.,]+ ₺\)/, ""), 70)} (${a.badge || ""})`),
   "BU AYIN HARCAMASI": () => { if (ozelKapali()) return KILITLI; const t = (state.shared.expenses || []).filter(e => e && !e.deleted && String(e.date || "").startsWith(currentMonthKey())).reduce((s, e) => s + (Number(e.amount) || 0), 0); return t ? `yaklaşık ${Math.round(t / 100) * 100} ₺` : ""; },
@@ -125,7 +126,7 @@ const KAPIDA_YOK = /^(GİZLİ|HEDİYE|ÖZEL|KİŞİNİN (HARCAMA|DEFTERİ)|BU AY
 export const DIS_ALAN = {
   beden: { ad: "🏋️ Beden, spor, uyku, beslenme", re: /^(VÜCUT|BESLENME|BUGÜNKÜ YEMEK|SPOR|UYKU|SÜREN DENEME|GÖZLENEN)/ },
   para: { ad: "💳 Para", re: /^(KİŞİNİN HARCAMA|BU AYIN HARCAMASI)/ },
-  plan: { ad: "📅 Ajanda, görev, liste", re: /^(BUGÜNÜN KALAN|İPHONE|HATIRLATMA|ALIŞVERİŞ|AÇIK GÖREV|RANDEVU|ETKİNLİK|YAKLAŞAN|PROJE|GEZİ|HEDEFLER|ALIŞKANLIK)/ },
+  plan: { ad: "📅 Ajanda, görev, liste", re: /^(BUGÜNÜN KALAN|İPHONE|HATIRLATMA|ALIŞVERİŞ|AÇIK GÖREV|RANDEVU|ETKİNLİK|PLANLAR VE|YAKLAŞAN|PROJE|GEZİ|HEDEFLER|ALIŞKANLIK)/ },
   ozel: { ad: "🔒 Sürpriz, hediye, defter, özel görev", re: /^(GİZLİ|HEDİYE|ÖZEL|KİŞİNİN DEFTERİ)/ },
   es: { ad: "💞 Eşin günü ve notlar", re: /^(EŞİN|EŞİNE|İKİNİZİN|HAFTANIN GÖREVİ|AYIN USTALIĞI)/ },
   ev: { ad: "🏠 Ev, cihazlar, bitkiler", re: /^(EV CİHAZ|BİTKİ|TADİLAT|BİLGİ KART|TARİF)/ },

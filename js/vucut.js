@@ -1,6 +1,6 @@
 // Vücut ekranının üstü: tek cümle, hedefe uzanan çizgi ve dört sayı. Hafif düzende kullanılmaz.
-import { escapeHtml, formatShortDate, todayISO } from "./state.js?v=9.2.4";
-import { kiloEgim } from "./kilo.js?v=9.2.4";
+import { escapeHtml, formatShortDate, todayISO } from "./state.js?v=9.3.0";
+import { kiloEgim } from "./kilo.js?v=9.3.0";
 
 const GUN = 86400000;
 const an = (iso) => Date.parse(`${iso}T12:00:00Z`);

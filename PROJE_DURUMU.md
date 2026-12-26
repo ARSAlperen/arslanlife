@@ -16,6 +16,13 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Tekrarlayan planlar (v9.3.0, `js/tekrar.js`)
+
+- "Her pazar 10'da pilates" gibi düzenli kayıtların kuralı `shared.seriler` içindedir; önündeki günler (62 gün, her gün ve hafta içi olanlarda 21) `shared.events` içine gerçek kayıt olarak yazılır (`seri`, `seriGun`). Ajandayı okuyan her yer böylece kendiliğinden çalışır. `seriEsle` aynı durumda yeniden çalışınca hiçbir şey değiştirmez; kimlik ve zaman kuraldan çıkar, iki telefon ikilemez.
+- Serinin tek günü değişirse kayıt `seriOzel: true` alır; tek günü silinirse gün `atla` listesine de yazılır (silme işareti 30 günde ayıklanır). Seri değişince `updatedAt` yenilenip `seriEsle(s)` çağrılır; olayı doğrudan silme.
+- Liste gösteren ekran `tekil(liste)` kullanır: aynı seriden yalnız sıradaki gün görünür. Simge `catIcon(e.cat, e)`, kimin olduğu `kimin(e)`.
+- JARVIS işleri: `plan_ekle` (kişinin kendi dersi, kursu, toplantısı), `randevu_ekle`, `etkinlik_ekle` (gidilen maç, konser). Üçü de `tekrar`, `gunler`, `bitis` alır. Model tekrarı unutursa `tekrarTamamla` kişinin sözünden tamamlar. Test: `tools/takvim_testi.mjs`.
+
 ## Film bölümü (v9.0.0)
 
 - **Dosyalar**: `film-ortak.js` (saf yardımcılar, import almaz), `film-veri.js` (TMDB, OMDb, liste, seans, zevk hesabı; ekran çizmez), `film-oneri.js` (öneri havuzu, Gemini), `film.js` (ana sayfa, arama, film ve dizi sayfası), `film-tam.js` (tam ekran kabı `#filmTam`), `film-gece.js` (gizli seçim, perde, ortak puan), `film-deste.js` (kaydırarak puanlama), `film-defter.js` (takvim, bilet, Zevkimiz, ödüller), `film-kesif.js` (fragman, festival, yönetmen yolu), `film-akil.js` (abonelik, resimden ekleme, haberler). Stil `css/style.css` "Film" başlığı altında.
@@ -134,6 +141,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
 | 9.2.4 | 26 Ara 2026 | Claude | Ayarlar'daki Tartı satırı iki telefonda da görünür; ölçüm yoksa bunu söyler |
 | 9.1.6 | 26 Ara 2026 | Claude | Tartı yeniden akıyor: kural sınırı 7 günlük metne göre, ekrana dönünce tartı kutusu da okunur, okunamayan tartı uyarı verir |
 | 8.77.0 | 24 Ara 2026 | Claude | İlaç dolabı: şikâyetle arama (`js/ecza.js`, yalnız evdeki kutular, doz yok, antibiyotik önerilmez), raflı dolap, seyahat kesesi, aynı etken madde. Tahlil: düz dille açıklama, doktora üç soru (sayılar gönderilmez) |

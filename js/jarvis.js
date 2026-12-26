@@ -1,20 +1,20 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.2.4";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.2.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.2.4";
-import { showToast } from "./ui.js?v=9.2.4";
-import { sendSmartHomeCommand } from "./ev.js?v=9.2.4";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.2.4";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.2.4";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.2.4";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.2.4";
-import { internetteAra, googleBag } from "./internet.js?v=9.2.4";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.2.4";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.2.4";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.2.4";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.2.4";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.2.4";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.2.4";
-import { hatirlatmaGecti } from "./brifing.js?v=9.2.4";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.3.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.3.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.0";
+import { showToast } from "./ui.js?v=9.3.0";
+import { sendSmartHomeCommand } from "./ev.js?v=9.3.0";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.3.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.3.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.3.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.3.0";
+import { internetteAra, googleBag } from "./internet.js?v=9.3.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.3.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.3.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.3.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.3.0";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.3.0";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.3.0";
+import { hatirlatmaGecti } from "./brifing.js?v=9.3.0";
 
 let mesgul = false;
 let taslak = "";
@@ -88,13 +88,14 @@ export const KARISIK_KURAL = `KARIŞIK KONUŞMAYI ANLA (kişi hep böyle konuşu
 - Sözü önce sessizce parçalara ayır: konu değişse, araya başka şey girse, dolgu sözler ("şey", "ya", "bir de", "neyse") olsa da HER parçayı ele al. Sona doğru söylenen ve araya sıkışan küçük işleri de yakala.
 - Kişi kendini düzeltirse ("yarın, yok yok cumaya", "iki, pardon üç") yalnız SON hâli geçerlidir. "Boş ver", "vazgeçtim", "onu yapma" dediği işi hiç yazma.
 - "O", "onu", "ona da", "aynısından" sözlerini konuşmanın önceki yerine bağla. Sonradan gelen gün, saat, miktar ve kişi bilgisini ait olduğu işe ekle.
-- Olmuş şeyi (kayıt), yapılacak işi (görev), alınacak ürünü (liste), belirli saatli buluşmayı (etkinlik) ve yalnız dertleşmeyi birbirinden ayır. Dertleşmeyi işe çevirme, bir cümleyle karşılık ver.
+- Olmuş şeyi (kayıt), yapılacak işi (görev), alınacak ürünü (liste), kişinin kendi saatli planını (pilates, kurs, toplantı, buluşma: plan_ekle), alınan randevuyu (randevu_ekle), gidilecek maç ya da konseri (etkinlik_ekle) ve yalnız dertleşmeyi birbirinden ayır. Dertleşmeyi işe çevirme, bir cümleyle karşılık ver.
+- "Her pazar", "salıları", "ayda bir" gibi düzenli olanı tek güne yazma: saati varsa takvime tekrar ve gunler ile bir kez yaz, saati olmayan ev işiyse tekrarlayan_is. Söylenen her ayrıntıyı (saat, süre, yer, kişi, not, bitiş) kendi alanına koy; kişi sonradan ayrıntı eklerse yeni kayıt açma, etkinlik_tasi ile tamamla.
 - Sesle yazıldığı için bozuk çıkan sözcüğü cümleden anla ("kargo yu ara ma" = kargoyu arama).
 - Anladıklarını hemen yap. Yalnız sonucu değiştirecek bir belirsizlik kaldıysa sonunda TEK kısa soru sor; belirsiz bir parça yüzünden diğerlerini bekletme.`;
 const uzunMu = (m) => m.length > 160 || (m.match(/[.,;\n]|\s(ve|bir de|ayrıca|sonra|neyse|ha|bu arada)\s/gi) || []).length >= 4;
 const PAYLAS_KURAL = `
 BU BİR PAYLAŞIM (SMS, mesaj, sayfa ya da ekran görüntüsü). Ne olduğunu anla ve gereken işleri yaz; hepsi kişiye onay için gösterilecek:
-- Randevu ya da davet: randevu_ekle ya da etkinlik_ekle. Kimin olduğu yazmıyorsa paylaşan kişinindir. İçinde "aç gelin" gibi hazırlık varsa hazirlik alanına yaz.
+- Randevu, ders ya da davet: randevu_ekle, plan_ekle ya da etkinlik_ekle; düzenliyse tekrarıyla. Kimin olduğu yazmıyorsa paylaşan kişinindir. İçinde "aç gelin" gibi hazırlık varsa hazirlik alanına yaz.
 - Kargo, sipariş, teslim: gorev_ekle, teslim gününe. Fatura ya da ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
 - Yemek tarifi: tarif_kaydet, bütün malzemelerle. Film, kitap, mekan önerisi: film_ekle, kitap_ekle, mekan_ekle. Birden çok film ya da dizi varsa (öneri listesi, "10 film"): hepsi tek film_listesi içinde.
 - Mağazadaki ürün linki: fiyat_izle, linki url alanına aynen yaz.
@@ -126,7 +127,7 @@ export const COZUM_KURAL = `ÇÖZÜMSÜZ BIRAKMA (en önemli kuralın):
 - Emin olmadığın bilgide ne kadar emin olduğunu ve neyle doğrulanacağını tek cümleyle ekle.`;
 // Tek cümleden bütün hazırlık çıkar: "Cuma Eskişehir'e gidiyoruz".
 const PAKET_KURAL = `- TEK CÜMLE, BÜTÜN HAZIRLIK: kişi hazırlık isteyen bir olay söylerse (yola çıkma, misafir, taşınma, tatil, doğum günü yemeği) JSON'a "paket":true yaz ve gereken her şeyi "isler"e birlikte koy. Yolculukta: gezi_kur (tek günlükse etkinlik_ekle), valiz_ekle (gün sayısına ve havaya göre), kedilerin maması, suyu ve kumu, bitkiler, araba (yakıt, lastik basıncı) için gorev_ekle, çıkış için hatirlat. Misafirde: alışveriş, yemek, ev işi, saat. Kayıtlarda zaten olanı yazma, en çok 12 iş. Hepsi tek onayla kurulacak; "yanit" tek cümle olsun.`;
-const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
+const ARAMA_SONRASI = ["etkinlik_ekle", "plan_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
 
 // Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
 const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
@@ -160,7 +161,7 @@ Yukarıdaki söze bu bilgiyle cevap ver; ad, gün, saat ve yeri açıkça yaz. i
 KURALLAR:
 - Kişi bir şey yapılmasını istiyorsa ya da olmuş bir şeyi bildiriyorsa ("2 yumurta yedim", "250 lira kahve") gereken bütün işleri "isler" dizisine sırayla yaz. Bir cümlede birden çok iş olabilir, hiçbirini atlama.
 - Yalnız soru soruyorsa ya da fikir istiyorsa "isler" boş kalsın.
-- Kişi işi, evi ya da hayatı hakkında düşünüyorsa, bir şey öğrendiyse, karar verdiyse ya da aklında tutmak istiyorsa defter_yaz ile ayırıp yaz: söylemesini bekleme, her ayrı düşünceyi doğru alana ve açık konunun başlığına koy. İş yerindeki iş ortak listeye değil deftere gider; evde birlikte yapılacak iş gorev_ekle, saatli buluşma etkinlik_ekle ya da randevu_ekle olur. Aynı şeyi iki yere yazma. Yalnız sohbet ve anlık dert deftere yazılmaz.
+- Kişi işi, evi ya da hayatı hakkında düşünüyorsa, bir şey öğrendiyse, karar verdiyse ya da aklında tutmak istiyorsa defter_yaz ile ayırıp yaz: söylemesini bekleme, her ayrı düşünceyi doğru alana ve açık konunun başlığına koy. İş yerindeki iş ortak listeye değil deftere gider; evde birlikte yapılacak iş gorev_ekle, saatli buluşma ya da ders plan_ekle, alınan randevu randevu_ekle olur. Aynı şeyi iki yere yazma. Yalnız sohbet ve anlık dert deftere yazılmaz.
 - Var olan bir kaydı değiştirirken adını bilgideki gibi yaz. Tarihleri yukarıdaki takvimden al.
 - "yanit" içinde bir işin yapıldığını söyleme: uygulama her işin gerçek sonucunu altında gösterir. İş varsa yanıt tek kısa cümle olsun.
 - Listede olmayan bir iş istenirse yapmış gibi davranma, "yapamadim" işini "cozum" alanıyla ekle.
@@ -169,7 +170,7 @@ ${KART_KURAL}
 - Her işe "neden" alanı ekle: bunu niçin yazdığın, en çok 8 kelime.
 - "En son ne zaman", "kaç kez", "ne kadar harcadım" gibi geçmiş sorularında cevap yukarıda yoksa "ara" işini kullan; sonucu uygulama gösterir, "yanit" boş kalsın.
 - "Ya şöyle olursa" sorusunda hiçbir kaydı değiştirme. Kilo, birikim, harcama ve hedef hesabını "ya_olursa" ile yaptır; diğerlerinde bilgideki plana göre neyin etkileneceğini söyle.
-- Randevu söylenirse kimin olduğunu, günü, saati ve yeri bil. Bunlardan söylenmeyen varsa kaydetmeden önce hepsini TEK soruda sor, sonraki cevapla birleştirip randevu_ekle yaz. "Bilmiyorum" derse boş bırakıp kaydet. "Benim" derse konuşan kişidir.
+- Randevu (doktor, kuaför, usta gibi) söylenirse kimin olduğunu, günü, saati ve yeri bil. Bunlardan söylenmeyen varsa kaydetmeden önce hepsini TEK soruda sor, sonraki cevapla birleştirip randevu_ekle yaz. "Bilmiyorum" derse boş bırakıp kaydet. "Benim" derse konuşan kişidir.
 - Geçen randevuyu anlatırsa randevu_sonuc yaz; yeni kontrol günü, ilaç ya da yapılacak iş söylediyse onları da ekle.
 - "Toplantı uzadı", "gecikiyorum", "yorgunum", "bugün spor yok" gibi bugünü bozan sözlerde gun_degisti yaz. "Bugün ne yapmalıyım" derse bugünün kalan akışından cevapla.
 - "Neden yorgunum", "neden güçlenemiyorum" gibi sorularda dedektif işini yaz, sebep uydurma; "yanit" boş kalsın.

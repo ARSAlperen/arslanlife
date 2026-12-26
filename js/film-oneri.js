@@ -1,6 +1,6 @@
 // Yeni yapım bulmak: TMDB'nin benzerleri (yapay zekâsız), Gemini'nin seçtikleri, hava ve süreye göre süzme.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.2.4";
-import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.2.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.0";
+import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.3.0";
 
 export const HAVA = {
   guldur: ["😂", "Güldürsün", ["Komedi"], "güldüren, yormayan"], ger: ["🕵️", "Gersin", ["Gerilim", "Gizem", "Suç", "Korku"], "geren, merak ettiren"], sakin: ["🫠", "Sakin olsun", ["Dram", "Romantik", "Belgesel"], "sakin, ağır akan, huzurlu"],
