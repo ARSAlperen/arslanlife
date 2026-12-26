@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.2.0";
-import { haberKonuMu } from "./suzgec.js?v=9.2.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.2.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.2.0";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.2.0";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.2.1";
+import { haberKonuMu } from "./suzgec.js?v=9.2.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.2.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.2.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.1";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.2.1";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -172,7 +172,34 @@ export function kanalEkle(l, d) {
 const bolumKod = (x) => (x ? `S${x.season_number}B${x.episode_number}` : "");
 export function diziMeta(d) {
   const sezon = (d.seasons || []).filter(s => s.season_number > 0).map(s => ({ number: s.season_number, episodes: s.episode_count || 1 })), gec = (d.networks || []).some(n => GEC_KANAL.includes(n.name)) ? 1 : 0, son = d.last_episode_to_air, sonra = d.next_episode_to_air;
-  return { ...(sezon.length ? { seasons: sezon, totalSeasons: d.number_of_seasons || sezon.length, totalEpisodes: d.number_of_episodes || sezon.reduce((a, b) => a + b.episodes, 0) || 1 } : {}), gec, sonYayin: bolumKod(son), sonYayinGun: gunEkle(son?.air_date, gec), nextEpisodeDate: gunEkle(sonra?.air_date, gec), nextEpisodeCode: bolumKod(sonra) };
+  return { ...(sezon.length ? { seasons: sezon, totalSeasons: d.number_of_seasons || sezon.length, totalEpisodes: d.number_of_episodes || sezon.reduce((a, b) => a + b.episodes, 0) || 1 } : {}), gec, sonYayin: bolumKod(son), sonYayinGun: gunEkle(son?.air_date, gec), sonYayinSaat: "", nextEpisodeDate: gunEkle(sonra?.air_date, gec), nextEpisodeCode: bolumKod(sonra), nextEpisodeSaat: "" };
+}
+// Bölüm günleri TVmaze'den doğrulanır: ücretsiz, anahtarsız, yerli dizileri de bilir ve yayın saatini verir. Saat telefonun saatine çevrilir.
+// Numaralaması TMDB ile uyuşmayan dizide ve bağlantı yoksa TMDB'nin günü kalır.
+async function maze(yol) {
+  try { const r = await fetchWithTimeout(`https://api.tvmaze.com/${yol}`, {}, 6000); return r.ok ? await r.json() : null; } catch { return null; }
+}
+const ikiHane = (n) => String(n).padStart(2, "0");
+export async function mazeIsle(m, imdbId, mazeId = 0) {
+  const id = mazeId || (imdbId && (await maze(`lookup/shows?imdb=${encodeURIComponent(imdbId)}`))?.id);
+  if (!id) return m;
+  m = { ...m, mazeId: id };
+  const e = (await maze(`shows/${id}?embed[]=nextepisode&embed[]=previousepisode`))?._embedded;
+  if (!e) return m;
+  const oku = (x) => {
+    if (!x?.season || !x.number || !x.airdate) return null;
+    const d = x.airtime && x.airstamp ? new Date(x.airstamp) : null, t = d ? `${d.getFullYear()}-${ikiHane(d.getMonth() + 1)}-${ikiHane(d.getDate())}` : gunEkle(x.airdate, m.gec);
+    return { kod: `S${x.season}B${x.number}`, t, saat: d ? `${ikiHane(d.getHours())}.${ikiHane(d.getMinutes())}` : "", ...(d ? { gec: Math.round((Date.parse(t) - Date.parse(x.airdate)) / 86400000) } : {}) };
+  };
+  const once = oku(e.previousepisode), sonra = oku(e.nextepisode), no = (k) => bolumSira(kodOku(k) || { season: 0 }), son = (x) => Object.assign(m, { sonYayin: x.kod, sonYayinGun: x.t, sonYayinSaat: x.saat }), sirada = (x) => Object.assign(m, { nextEpisodeCode: x?.kod || "", nextEpisodeDate: x?.t || "", nextEpisodeSaat: x?.saat || "" });
+  if (once && once.kod === m.nextEpisodeCode) { son(once); sirada(sonra); }
+  else if (sonra && sonra.kod === m.sonYayin) son(sonra);
+  else {
+    if (once && once.kod === m.sonYayin) son(once);
+    if (sonra && (sonra.kod === m.nextEpisodeCode || (!m.nextEpisodeCode && once?.kod === m.sonYayin && no(sonra.kod) > no(m.sonYayin)))) sirada(sonra);
+  }
+  const g = (sonra || once)?.gec;
+  return g === undefined ? m : { ...m, gec: g };
 }
 // Yapımın bütün bilgisi. Bağlantı kurulamazsa null döner; providers [] ise gerçekten hiçbir yerde yok demektir.
 export async function detayGetir(f, { puan = true } = {}) {
@@ -189,7 +216,7 @@ export async function detayGetir(f, { puan = true } = {}) {
     providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan([...(tr.free || []), ...(tr.ads || [])], "ucretsiz"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8), cikis: tv ? "" : gelecek(d.release_date),
     runtime: tv ? d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || 0 : Number(d.runtime) || 0, genres: [...new Set((d.genres || []).map(g => turSade(g.name)))].slice(0, 3), imdbId,
     trailerKey: fragman?.key || "", director: yon ? { id: yon.id, name: yon.name } : null, cast: (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name })), overview: d.overview || "", vote: d.vote_average ? d.vote_average.toFixed(1) : "",
-    ...(tv ? { tvMeta: diziMeta(d) } : {}),
+    ...(tv ? { tvMeta: await mazeIsle(diziMeta(d), imdbId, f.progress?.mazeId) } : {}),
     ...((puan && await omdb(imdbId)) || {})
   };
   if (tv) donen.providers = kanalEkle(donen.providers, d);
@@ -308,14 +335,18 @@ export function bolumBekle(p, b) {
   }
   const no = bolumSira({ season: b.s, episode: b.b }), son = kodOku(p.sonYayin), sonra = kodOku(p.nextEpisodeCode);
   if (son && no < bolumSira(son)) return null;
-  const gun = son && no === bolumSira(son) ? p.sonYayinGun : sonra && no === bolumSira(sonra) ? p.nextEpisodeDate : undefined;
-  return gun === undefined ? "" : son && no === bolumSira(son) && !gun ? null : gun && gun <= todayISO() ? null : gun || "";
+  const sonMu = son && no === bolumSira(son), sonraMi = sonra && no === bolumSira(sonra);
+  if (!sonMu && !sonraMi) return "";
+  const gun = sonMu ? p.sonYayinGun : p.nextEpisodeDate, saat = (sonMu ? p.sonYayinSaat : p.nextEpisodeSaat) || "";
+  if (!gun) return sonMu ? null : "";
+  const d = new Date(), simdi = `${ikiHane(d.getHours())}.${ikiHane(d.getMinutes())}`;
+  return gun < todayISO() || (gun === todayISO() && (!saat || saat <= simdi)) ? null : gun;
 }
 // Şu an izlenemeyen yapım: sıradaki bölümü ya da kendisi daha çıkmadı. { t: gün ya da "", b: bölüm }
 export function cikmadi(f) {
   if (filmTur(f) !== "tv") return f?.cikis && f.cikis > todayISO() ? { t: f.cikis } : null;
   const b = sonrakiBolum(f.progress), t = b ? bolumBekle(f.progress, b) : null;
-  return t === null ? null : { t, b };
+  return t === null ? null : { t, b, saat: t === f.progress.nextEpisodeDate ? f.progress.nextEpisodeSaat || "" : t === f.progress.sonYayinGun ? f.progress.sonYayinSaat || "" : "" };
 }
 // Bütün bölümleri çıkmış mı: çıkmadıysa sezon ya da dizi "bitti" diye işaretlenemez.
 export const hepsiCikti = (p, s = p?.totalSeasons || 1) => bolumBekle(p, { s, b: sezonBolum(p, s) }) === null;

@@ -1,6 +1,6 @@
 // Akış'ta rakamı ve boyu hissettiren satırlar. Yapay zekâ kullanmaz: sayı kartın kendi metninden okunur, hesap burada yapılır.
-import { escapeHtml as e } from "./state.js?v=9.2.0";
-import { agirMi } from "./akis-sayi.js?v=9.2.0";
+import { escapeHtml as e } from "./state.js?v=9.2.1";
+import { agirMi } from "./akis-sayi.js?v=9.2.1";
 
 // Ölçüler: TÜİK ADNKS 31 Aralık 2025 (Ankara 5.910.320, Türkiye 86.092.168); Eryaman Stadyumu yaklaşık 20.560 kişi; futbol sahası 105 x 68 m;
 // Ankara ili 25.632 km², Türkiye 783.562 km²; Ankara İstanbul kara yolu yaklaşık 450 km; Dünya'nın çevresi 40.075 km; Ay 384.400 km.

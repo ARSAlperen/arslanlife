@@ -1,17 +1,17 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.2.0";
-import { callGemini } from "./gemini.js?v=9.2.0";
-import { metinSuz } from "./suzgec.js?v=9.2.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.2.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.2.0";
+import { copeAt } from "./cop.js?v=9.2.1";
+import { callGemini } from "./gemini.js?v=9.2.1";
+import { metinSuz } from "./suzgec.js?v=9.2.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.2.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.2.1";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur
-} from "./film-veri.js?v=9.2.0";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.2.0";
-import { tamKapat, tamAd, tamCiz } from "./film-tam.js?v=9.2.0";
+} from "./film-veri.js?v=9.2.1";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.2.1";
+import { tamKapat, tamAd, tamCiz } from "./film-tam.js?v=9.2.1";
 
 export { getCoupleFilmMatches };
 
@@ -67,13 +67,14 @@ function heroHtml() {
 }
 
 // ---------- kaldığınız yer ----------
-const cikisGun = (t) => (t === yayinGunu(todayISO(), { gec: 1 }) ? "yarın" : gunYaz(t, { day: "numeric", month: "long", weekday: "long", ...(t.slice(0, 4) !== todayISO().slice(0, 4) && Date.parse(t) - Date.now() > 180 * 86400000 ? { year: "numeric" } : {}) }));
+const cikisGun = (t, saat = "") => `${gunAdi(t)}${saat ? ` ${saat}` : ""}`;
+const gunAdi = (t) => (t === todayISO() ? "bugün" : t === yayinGunu(todayISO(), { gec: 1 }) ? "yarın" : gunYaz(t, { day: "numeric", month: "long", weekday: "long", ...(t.slice(0, 4) !== todayISO().slice(0, 4) && Date.parse(t) - Date.now() > 180 * 86400000 ? { year: "numeric" } : {}) }));
 const suren = () => tipte(filmler()).filter(f => filmTur(f) === "tv" && f.status === "izleyecegim" && (f.progress?.episode > 0 || f.progress?.season > 1)).sort((a, b) => String(b.sonBolum || "").localeCompare(String(a.sonBolum || "")));
 function kaldigimiz() {
   const l = suren();
   return l.length ? `<section class="fv-raf"><h3>Kaldığınız yer</h3>${l.slice(0, 3).map(f => {
     const p = f.progress, b = sonrakiBolum(p), y = bolumSay(p), bekle = cikmadi(f);
-    return `<div class="fv-satir kutu" data-kayit="film-${f.id}"><div class="ac" ${tik("detay", anahtar(f))}>${kucukAfis(f)}<span><b>${escapeHtml(f.title)}</b><small>${bekle ? (bekle.t ? `Yeni bölüm: ${cikisGun(bekle.t)}` : "Çıkan bölümler bitti, yenisi bekleniyor") : b ? `Sırada ${b.s}. sezon ${b.b}. bölüm` : "Bütün bölümler izlendi"}</small>${platformSimgeler(f)}<u><i style="width:${y.yuzde}%"></i></u></span></div>${b && !bekle ? `<button ${tik("bolumArti", anahtar(f))}>+1 bölüm</button>` : ""}</div>`;
+    return `<div class="fv-satir kutu" data-kayit="film-${f.id}"><div class="ac" ${tik("detay", anahtar(f))}>${kucukAfis(f)}<span><b>${escapeHtml(f.title)}</b><small>${bekle ? (bekle.t ? `Yeni bölüm: ${cikisGun(bekle.t, bekle.saat)}` : "Çıkan bölümler bitti, yenisi bekleniyor") : b ? `Sırada ${b.s}. sezon ${b.b}. bölüm` : "Bütün bölümler izlendi"}</small>${platformSimgeler(f)}<u><i style="width:${y.yuzde}%"></i></u></span></div>${b && !bekle ? `<button ${tik("bolumArti", anahtar(f))}>+1 bölüm</button>` : ""}</div>`;
   }).join("")}</section>` : "";
 }
 
@@ -212,7 +213,7 @@ export function filmDetay(k) {
   m?.classList.remove("hidden");
   if (m?.firstElementChild) m.firstElementChild.scrollTop = 0;
   const f = filmAl(k);
-  if (f && tmdbVar(f) && (!f.providers || Date.now() - (f.metaUpdatedAt || 0) > 86400000 || (filmTur(f) === "tv" && f.progress?.sonYayin === undefined) || (f.progress?.nextEpisodeDate && f.progress.nextEpisodeDate <= todayISO() && Date.now() - (f.metaUpdatedAt || 0) > 3600000))) {
+  if (f && tmdbVar(f) && (!f.providers || Date.now() - (f.metaUpdatedAt || 0) > 86400000 || (filmTur(f) === "tv" && f.progress?.sonYayinSaat === undefined) || (f.progress?.nextEpisodeDate && f.progress.nextEpisodeDate <= todayISO() && Date.now() - (f.metaUpdatedAt || 0) > 3600000))) {
     if (filmBul(f)) filmTazele(f); else detayGetir(f).then(d => { if (d) { detayIsle(f, d); f.overview ||= d.overview; sayfaCiz(); } });
   }
   if (f && filmTur(f) === "tv") bolumGetir(f);
@@ -236,7 +237,7 @@ export const yildizSec = (n, is) => `<div class="fv-sec" role="group" aria-label
 function sayfaHtml(f) {
   const benim = filmBul(f), e = esBul(f), tv = filmTur(f) === "tv", k = anahtar(f), izledim = benim?.status === "izledim", neden = nedenSize(f), konu = f.overview && uygun(f) ? f.overview : "", b = tv ? sonrakiBolum(f.progress) : null, bekle = cikmadi(f), bitebilir = tv ? hepsiCikti(f.progress) : !bekle;
   const yerler = [...new Map((f.providers || []).map(p => [platformAdi(p.name) || p.name, p])).entries()];
-  const buyuk = !benim ? `<button class="fv-buyuk" ${tik("ekle", k)}>+ Listeme ekle</button>` : bekle && !izledim ? `<div class="fp-bekle"><b>${bekle.b ? `${bekle.b.s}. sezon ${bekle.b.b}. bölüm` : "Henüz çıkmadı"}${bekle.t ? `: ${cikisGun(bekle.t)}` : ""}</b><small>${bekle.b ? `${f.progress?.episode || f.progress?.season > 1 ? "Çıkan bölümlerin hepsini izledin. " : ""}${bekle.t ? "Çıktığı gün buradan başlatırsın." : "Günü daha açıklanmadı."}` : "Çıkana kadar bu akşam için önerilmez."}</small></div>` : `<button class="fv-buyuk" ${tik("basla", k, true)}>${izledim ? "Yeniden izliyoruz" : b ? `${b.s}. sezon ${b.b}. bölümü başlat` : f.yarim ? `${f.yarim.dk}. dakikadan sürüyoruz` : "Başlıyoruz"}${f.runtime ? `, ${bitisYaz(f)}` : ""}</button>`;
+  const buyuk = !benim ? `<button class="fv-buyuk" ${tik("ekle", k)}>+ Listeme ekle</button>` : bekle && !izledim ? `<div class="fp-bekle"><b>${bekle.b ? `${bekle.b.s}. sezon ${bekle.b.b}. bölüm` : "Henüz çıkmadı"}${bekle.t ? `: ${cikisGun(bekle.t, bekle.saat)}` : ""}</b><small>${bekle.b ? `${f.progress?.episode || f.progress?.season > 1 ? "Çıkan bölümlerin hepsini izledin. " : ""}${bekle.t ? "Çıktığı gün buradan başlatırsın." : "Günü daha açıklanmadı."}` : "Çıkana kadar bu akşam için önerilmez."}</small></div>` : `<button class="fv-buyuk" ${tik("basla", k, true)}>${izledim ? "Yeniden izliyoruz" : b ? `${b.s}. sezon ${b.b}. bölümü başlat` : f.yarim ? `${f.yarim.dk}. dakikadan sürüyoruz` : "Başlıyoruz"}${f.runtime ? `, ${bitisYaz(f)}` : ""}</button>`;
   const menu = [["favori", benim?.favorite ? "💔 Favoriden çıkar" : "❤️ Favorime koy"], ["benzer", "✨ Benzerlerini bul"], ["takvimAc", "📅 Takvime koy"], ...(bitebilir ? [["yalniz", tv ? "🙋 Yalnız ben bitirdim" : "🙋 Yalnız ben izledim"]] : []), ...(tv || bekle ? [] : [["sinema", "🎟️ Sinemada izledik"]]), ...(bitebilir ? [["gecmis", "🗓️ Başka bir gün izledik"]] : []), ...(izledim ? [["geriAl", "↩️ İzlenecekler listesine al"]] : []), ...(benim ? [["birak", "🚫 Yarım bıraktım"], ["yenile", "🔄 Bilgilerini yenile"], ["filmSil", "🗑️ Listemden sil"]] : [])];
   return `<div class="fp-ust" style="background:${afisRenk(f.title)}">${f.poster ? `<img src="${escapeHtml(buyukAfis(f.poster, "w780"))}" alt="" onerror="this.remove()" />` : ""}<nav><button onclick="filmDetayKapat()">‹ Film</button><button aria-label="Diğer işler" aria-expanded="${menuAcik}" ${tik("menu")}>•••</button></nav></div>
   <div class="fp-ic">
@@ -254,7 +255,7 @@ function sayfaHtml(f) {
     ${konu ? `<details class="fv-kart"><summary>Konusu</summary><p>${escapeHtml(konu)}</p></details>` : ""}
     ${f.director?.id ? `<button class="fv-satirdugme" ${tik("kisi", f.director.id, f.director.name, "yon")}><span>🎬</span><div><b>${escapeHtml(f.director.name)}</b><small>${tv ? "Yaratıcısı, öteki işleri" : `Yönetmen yolu${yonSay(f) > 1 ? `, ${yonSay(f)} filmini izlediniz` : ""}`}</small></div><em>›</em></button>` : ""}
     ${(f.cast || []).length ? `<div class="fv-cip">${f.cast.map(c => cip(`🎭 ${escapeHtml(c.name)}`, false, cagir("kisi", c.id, c.name, "oyn"))).join("")}</div>` : ""}
-    ${yerler.some(([, p]) => p.type !== "kanal") ? `<p class="fv-dip">Yayın bilgisi JustWatch’tan gelir.</p>` : ""}
+    ${yerler.some(([, p]) => p.type !== "kanal") ? `<p class="fv-dip">Yayın bilgisi JustWatch’tan gelir.</p>` : ""}${tv && f.progress?.mazeId ? `<p class="fv-dip">Bölüm günleri <a href="https://www.tvmaze.com/shows/${Number(f.progress.mazeId)}" target="_blank" rel="noopener">TVmaze</a>’den gelir.</p>` : ""}
   </div>`;
 }
 const yonSay = (f) => new Set([...filmler(), ...esFilmler()].filter(x => x.status === "izledim" && x.director?.id === f.director.id).map(x => x.id)).size;
@@ -278,8 +279,8 @@ function diziHtml(f, e, benim, k) {
     <h3 class="fp-sezon">${s}. sezon<span>${son} bölüm${hepsiCikti(p, s) || p.sonYayin === undefined ? "" : `, ${cikanSay(p, s)} tanesi çıktı`}</span></h3>
     ${no.map(n => {
     const gectim = bolumSira({ season: s, episode: n }) <= bolumSira(p), x = bilgi?.find(y => y.n === n), eNot = e?.bolumNot?.[`${s}-${n}`], benNot = benim.bolumNot?.[`${s}-${n}`], o = ep && bolumSira({ season: s, episode: n }) <= bolumSira(ep);
-    const bekler = bolumBekle(p, { s, b: n }), gun = x?.t > todayISO() ? x.t : bekler, yayinda = gectim || (x?.t ? x.t <= todayISO() : bekler === null);
-    return `<div class="fp-bolum ${n === merkez && !gectim ? "sirada" : ""}"><i>${n}</i><div><b>${gectim && x?.ad ? escapeHtml(x.ad) : `${n}. bölüm`}</b><small>${!yayinda ? (gun ? `Çıkış: ${cikisGun(gun)}` : "Daha çıkmadı") : gectim ? "İzledin" : n === merkez ? `Sırada${x?.dk ? `, ${x.dk} dakika` : ""}` : ""}${yayinda && !gectim && o ? `${n === merkez ? ", " : ""}${adi(es())} izledi` : ""}</small>${gectim && eNot ? `<small class="not">${adi(es())}: ${escapeHtml(eNot)}</small>` : ""}${gectim && benNot ? `<small class="not">Sen: ${escapeHtml(benNot)}</small>` : ""}${notAcik === `${s}-${n}` ? `<input id="fpNot" maxlength="140" placeholder="Bu bölüme notun" value="${escapeHtml(benNot || "")}" onkeydown="if(event.key==='Enter')this.blur()" onblur="flm('bolumNot','${encodeURIComponent(k)}','${s}-${n}',encodeURIComponent(this.value))" />` : ""}</div>${!gectim && eNot ? `<span class="perdeli" role="img" aria-label="${adi(es())} bir not bıraktı, sen izleyince açılır">🤫</span>` : gectim ? `<button aria-label="Not yaz" ${tik("notAc", `${s}-${n}`)}>✍️</button>` : yayinda ? `<button aria-label="${n}. bölüme kadar izledim" ${tik("bolumSec", k, s, n)}>✓</button>` : ""}</div>`;
+    const bekler = bolumBekle(p, { s, b: n }), gun = bekler || (x?.t > todayISO() ? x.t : ""), yayinda = gectim || (p.sonYayin === undefined && x?.t ? x.t <= todayISO() : bekler === null || (!bekler && Boolean(x?.t) && x.t <= todayISO()));
+    return `<div class="fp-bolum ${n === merkez && !gectim ? "sirada" : ""}"><i>${n}</i><div><b>${gectim && x?.ad ? escapeHtml(x.ad) : `${n}. bölüm`}</b><small>${!yayinda ? (gun ? `Çıkış: ${cikisGun(gun, gun === p.nextEpisodeDate ? p.nextEpisodeSaat : "")}` : "Daha çıkmadı") : gectim ? "İzledin" : n === merkez ? `Sırada${x?.dk ? `, ${x.dk} dakika` : ""}` : ""}${yayinda && !gectim && o ? `${n === merkez ? ", " : ""}${adi(es())} izledi` : ""}</small>${gectim && eNot ? `<small class="not">${adi(es())}: ${escapeHtml(eNot)}</small>` : ""}${gectim && benNot ? `<small class="not">Sen: ${escapeHtml(benNot)}</small>` : ""}${notAcik === `${s}-${n}` ? `<input id="fpNot" maxlength="140" placeholder="Bu bölüme notun" value="${escapeHtml(benNot || "")}" onkeydown="if(event.key==='Enter')this.blur()" onblur="flm('bolumNot','${encodeURIComponent(k)}','${s}-${n}',encodeURIComponent(this.value))" />` : ""}</div>${!gectim && eNot ? `<span class="perdeli" role="img" aria-label="${adi(es())} bir not bıraktı, sen izleyince açılır">🤫</span>` : gectim ? `<button aria-label="Not yaz" ${tik("notAc", `${s}-${n}`)}>✍️</button>` : yayinda ? `<button aria-label="${n}. bölüme kadar izledim" ${tik("bolumSec", k, s, n)}>✓</button>` : ""}</div>`;
   }).join("")}
     <div class="fv-uclu"><button ${tik("bolumGeri", k)}>−1 bölüm</button>${hepsiCikti(p, s) ? `<button ${tik("sezonBitti", k)}>Sezon bitti</button>` : ""}${hepsiCikti(p) ? `<button ${tik("izledik", k)}>Dizi bitti</button>` : ""}</div>`;
 }
@@ -295,7 +296,7 @@ async function ozetGetir(f) {
 }
 
 // ---------- işler ----------
-const cikmadiDe = (f) => { const c = cikmadi(f); showToast(`${c.b ? `${c.b.s}. sezon ${c.b.b}. bölüm` : `“${f.title}”`} daha çıkmadı${c.t ? `, ${cikisGun(c.t)}` : ""}.`); };
+const cikmadiDe = (f) => { const c = cikmadi(f); showToast(`${c.b ? `${c.b.s}. sezon ${c.b.b}. bölüm` : `“${f.title}”`} daha çıkmadı${c.t ? `, ${cikisGun(c.t, c.saat)}` : ""}.`); };
 const bitince = (son, f) => { if (son) showToast(`🎉 ${f.title} bitti, izlediklerine geçti.`, { type: "success" }); };
 function takvimeYaz(f, gun, saat = "21:00") {
   const id = yeniId();
