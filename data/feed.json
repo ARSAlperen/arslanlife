@@ -1,8 +1,264 @@
 {
-  "updatedAt": "2026-12-26T13:05:43.138663+00:00",
-  "newsCount": 196,
-  "count": 206,
+  "updatedAt": "2026-12-26T13:32:56.549890+00:00",
+  "newsCount": 214,
+  "count": 224,
   "cards": [
+    {
+      "id": "news-0df06ccab4",
+      "isNews": true,
+      "category": "dunya",
+      "tags": [
+        "rusya",
+        "ukrayna",
+        "savaş",
+        "ateşkes"
+      ],
+      "title": "Noel Ateşkesi Sona Erdi: Rusya Ukrayna'yı Yeniden Vurdu",
+      "highlights": [
+        "48 saatlik Noel ateşkesi bitti, saldırılar yeniden başladı.",
+        "Kiev balistik füzelerle hedef alındı.",
+        "Saldırılarda ölü ve yaralılar olduğu bildirildi."
+      ],
+      "summary": "Rusya ile Ukrayna arasındaki Noel ateşkesinin sona ermesinin ardından Rus ordusu, Kiev ve diğer şehirleri yeniden yoğun füze saldırılarına tuttu.",
+      "deep": "Trump yönetimi tarafından müzakere edilen 48 saatlik Noel ateşkesi, süresi dolar dolmaz yerini yeniden şiddetli çatışmalara bıraktı. Rusya, ateşkesin sona ermesiyle birlikte Kiev, Zaporijya ve Odessa gibi kritik şehirleri balistik füzelerle vurdu. Her iki taraf da birbirini ateşkesi ihlal etmekle suçluyor. Sahadan gelen ilk bilgilere göre saldırılarda can kayıpları ve yaralanmalar var.",
+      "why": "Savaşın şiddetlenmesi, bölgedeki insani krizin derinleşmesine ve küresel enerji/gıda güvenliğinin tehdit altında kalmasına neden oluyor.",
+      "bothSides": null,
+      "timeline": [
+        "23 Aralık: 48 saatlik Noel ateşkesi başladı.",
+        "25 Aralık: Ateşkes sona erdi ve Rusya saldırılara yeniden başladı."
+      ],
+      "personalImpact": "Savaşın tırmanması, küresel piyasalarda enerji ve gıda fiyatları üzerinden aile bütçesini doğrudan etkileyebilir.",
+      "glossary": [
+        {
+          "term": "Balistik Füze",
+          "def": "Yüksek irtifaya çıkıp yerçekimiyle hedefine düşen güdümlü füze sistemi."
+        }
+      ],
+      "icebreaker": "Ateşkes umutları kısa sürdü, bölgede çatışmalar yeniden şiddetlendi.",
+      "source": "New York Times",
+      "sources": [
+        "New York Times",
+        "BBC News",
+        "BBC Türkçe",
+        "NTV Dünya"
+      ],
+      "sourceCount": 4,
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.nytimes.com/2026/12/25/world/europe/russia-ukraine-cease-fire.html",
+      "image": "https://static01.nyt.com/images/2026/12/25/multimedia/25int-ukraine-strike-hmlg/25int-ukraine-strike-hmlg-superJumbo.jpg",
+      "publishedAt": 1798290661000,
+      "dil": "tr",
+      "parcalar": [
+        {
+          "source": "New York Times",
+          "title": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
+          "ozet": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
+          "url": "https://www.nytimes.com/2026/12/25/world/europe/russia-ukraine-cease-fire.html",
+          "img": "https://static01.nyt.com/images/2026/01/25/multimedia/25int-ukraine-strike-kcvt/25int-ukraine-strike-kcvt-mediumSquareAt3X.jpg",
+          "publishedAt": 1798290661000
+        },
+        {
+          "source": "BBC News",
+          "title": "Russia resumes strikes across Ukraine after ceasefire ends",
+          "ozet": "One person was killed and 13 others injured in a strike in Kyiv, with attacks also reported in Zaporizhzhia and Odessa.",
+          "url": "https://www.bbc.co.uk/news/articles/cqlyyvv34eydo?at_medium=RSS&at_campaign=rss",
+          "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/059e/live/aa107fb0-010c-11f2-854d-b36a61839c45.jpg",
+          "publishedAt": 1798290314000
+        },
+        {
+          "source": "BBC Türkçe",
+          "title": "Rusya, Noel ateşkesinin sona ermesiyle Ukrayna genelinde yeniden saldırılara başladı",
+          "ozet": "Rusya, iki günlük Noel ateşkesinin 25 Aralık Cuma gecesi sona ermesinin ardından Ukrayna genelinde saldırılarına yeniden başladı.",
+          "url": "https://www.bbc.com/turkce/articles/crq88vvlj2eeo?at_medium=RSS&at_campaign=rss",
+          "img": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/b92b/live/4a2c4ec0-0117-11f2-b462-6bbda1ac84cb.jpg",
+          "publishedAt": 1798281042000
+        },
+        {
+          "source": "NTV Dünya",
+          "title": "Noel ateşkesi bitti. Rusya Kiev'i füzelerle vurdu",
+          "ozet": "Rusya ile Ukrayna arasındaki 48 saatlik Noel ateşkesinin sona ermesinden bir saat sonra Kiev'de yeniden patlama sesleri duyuldu. Başkentin balistik füzelerle hedef alındığı bildirildi.",
+          "url": "https://www.ntv.com.tr/dunya/noel-ateskesi-bitti-rusya-kievi-fuzelerle-vurdu-1757269",
+          "img": "",
+          "publishedAt": 1798255241000
+        },
+        {
+          "source": "NTV Dünya",
+          "title": "Rusya-Ukrayna ateşkesinde karşılıklı ihlal suçlamaları: Dört yaralı",
+          "ozet": "Rusya ve Ukrayna Noel ateşkesinde birbirlerini ihlalle suçladı. Zaporijya'da dört kişi yaralandı, Rostov'da bir kişi öldü.",
+          "url": "https://www.ntv.com.tr/dunya/rusya-ukrayna-ateskesinde-karsilikli-ihlal-suclamalari-dort-yarali-1757183",
+          "img": "",
+          "publishedAt": 1798188159000
+        }
+      ],
+      "olay": "olay-3e8ac4a097",
+      "uyeler": [
+        "news-3e8ac4a097",
+        "news-81cccca0e6",
+        "news-aa2b8add90",
+        "news-2c8b8bcdcf",
+        "news-ebd13631ec",
+        "news-413b857977",
+        "news-1e42c56007",
+        "news-fd94370b8b",
+        "news-1c838bf490",
+        "news-9263e61f5b",
+        "news-0df06ccab4",
+        "news-8cb429d62d"
+      ],
+      "en": {
+        "title": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
+        "summary": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
+        "deep": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
+        "highlights": [
+          "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season."
+        ]
+      },
+      "ai": true,
+      "fark": "Kaynaklar, ateşkesin ihlali konusunda tarafların birbirini suçladığını ve saldırıların kapsamı hakkında benzer bilgiler verdiğini doğruluyor.",
+      "asama": "dogrulandi",
+      "onem": 10,
+      "gh": [
+        2048,
+        1364
+      ]
+    },
+    {
+      "id": "news-ec0034d59a",
+      "isNews": true,
+      "category": "dunya",
+      "tags": [
+        "sırbistan",
+        "seçim",
+        "balkanlar",
+        "siyaset"
+      ],
+      "title": "Sırbistan'da Öğrenci Hareketliliğinin Ardından Kritik Cumhurbaşkanlığı Seçimi Başladı",
+      "highlights": [
+        "6,4 milyondan fazla seçmen yeni cumhurbaşkanını seçmek için sandık başında.",
+        "Öğrenci koalisyonunun ekim ayındaki zaferi, SNS'nin 14 yıllık iktidarını bitirmişti.",
+        "Baric'teki patlama ve 16 kişinin öldüğü tren faciası seçim sürecini derinden sarstı."
+      ],
+      "summary": "Sırbistan, büyük siyasi çalkantılar ve öğrenci protestolarının ardından yeni cumhurbaşkanını belirlemek için sandık başına gidiyor.",
+      "deep": "Sırbistan'da halk, son aylarda yaşanan büyük siyasi dönüşümün ardından cumhurbaşkanlığı seçimi için oy kullanıyor. Eylül ayında Cumhurbaşkanı Aleksandar Vucic'in görev süresi dolmadan istifa etmesiyle erken seçime gidilirken, 14 yıllık iktidarını kaybeden Sırp İlerleme Partisi (SNS) sonrası siyasi sahne yeniden şekilleniyor. Öğrenci hareketlerinin öncülük ettiği koalisyon ekim ayında parlamentoda çoğunluğu elde etmişti. Ülke, 16 kişinin ölümüne yol açan tren faciası ve Baric'teki patlamaların yarattığı toplumsal travmanın gölgesinde sandığa gidiyor.",
+      "why": "Balkanlar'daki siyasi istikrar ve Avrupa güvenliği açısından kritik bir dönemeç.",
+      "bothSides": null,
+      "timeline": [
+        "Ekim: Öğrenci koalisyonu genel seçimlerde parlamentoda çoğunluğu kazandı.",
+        "Eylül: Cumhurbaşkanı Vucic istifa ederek erken seçim kararının önünü açtı.",
+        "Aralık: Baric'teki patlamada 20 kişi hayatını kaybetti, seçim kampanyaları askıya alındı."
+      ],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Koalisyon",
+          "def": "Birden fazla siyasi partinin veya grubun iktidarı paylaşmak için kurduğu ortaklık."
+        }
+      ],
+      "icebreaker": "Sırbistan'daki seçimler, son dönemdeki öğrenci protestolarıyla adeta domino etkisi yarattı.",
+      "source": "Al Jazeera",
+      "sources": [
+        "Al Jazeera",
+        "NTV Dünya"
+      ],
+      "sourceCount": 2,
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.aljazeera.com/news/2026/12/26/what-to-expect-as-serbia-heads-to-key-presidential-election?traffic_source=rss",
+      "image": "https://www.aljazeera.com/wp-content/uploads/2026/12/2026-12-24T091030Z_132532278_RC2RDPARCR25_RTRMADP_3_SERBIA-POLITICS-1798287219.jpg?resize=1920%2C1440",
+      "publishedAt": 1798290057000,
+      "dil": "tr",
+      "parcalar": [
+        {
+          "source": "Al Jazeera",
+          "title": "What to expect as Serbia heads to key presidential election?",
+          "ozet": "A new student-led coalition won a parliament majority in October, ending the dominance of the governing party.",
+          "url": "https://www.aljazeera.com/news/2026/12/26/what-to-expect-as-serbia-heads-to-key-presidential-election?traffic_source=rss",
+          "img": "",
+          "publishedAt": 1798290057000
+        },
+        {
+          "source": "NTV Dünya",
+          "title": "Sırbistan bir kez daha sandık başında",
+          "ozet": "Sırbistan'da seçmenler, 25 Ekim'deki erken genel seçimden iki ay sonra yeni cumhurbaşkanını belirlemek üzere yarın sandık başına gidiyor.",
+          "url": "https://www.ntv.com.tr/dunya/sirbistan-bir-kez-daha-sandik-basinda-1757352",
+          "img": "",
+          "publishedAt": 1798286206000
+        }
+      ],
+      "olay": "olay-f5350731ab",
+      "uyeler": [
+        "news-f5350731ab",
+        "news-ec0034d59a"
+      ],
+      "en": {
+        "title": "What to expect as Serbia heads to key presidential election?",
+        "summary": "Serbia heads to the polls on Sunday for a crucial presidential election, months after a student-backed coalition swept to a parliamentary majority and ended years of rule by a dominant political party.",
+        "deep": "Serbia heads to the polls on Sunday for a crucial presidential election, months after a student-backed coalition swept to a parliamentary majority and ended years of rule by a dominant political party.\nMore than six million citizens are eligible to vote as the country undergoes a major political transition after the collapse of the Serbian Progressive Party (SNS), which ruled for 14 years.\nThe Student List coalition emerged from months of student-led mass protests which broke out in the aftermath of a railway tragedy that killed 16 people and triggered calls for accountability and an end to government corruption.\nIn September, President Aleksandar Vucic resigned ahead of his term’s end in mid 2027, forcing the snap vote.\nSerbia is still reeling from massive blasts on December 12 at an explosives manufacturing plant in Baric, a suburb of Belgrade. At least 20 people died and more than 1,700 were injured.\nAll of the candidates suspended campaigning following the explosion.\nVoting will begin at 7am (06:00 GMT) on Sunday and close at 8pm (19:00 GMT) at 8,307 polling stations, 81 of which",
+        "highlights": [
+          "Serbia heads to the polls on Sunday for a crucial presidential election, months after a student-backed coalition swept to a parliamentary majority and ended years of rule by a dominant political party.",
+          "More than six million citizens are eligible to vote as the country undergoes a major political transition after the collapse of the Serbian Progressive Party (SNS), which ruled for 14 years.",
+          "The Student List coalition emerged from months of student-led mass protests which broke out in the aftermath of a railway tragedy that killed 16 people and triggered calls for accountability and an end to government corruption.",
+          "In September, President Aleksandar Vucic resigned ahead of his term’s end in mid 2027, forcing the snap vote."
+        ]
+      },
+      "ai": true,
+      "fark": "Kaynaklar seçimlerin arka planındaki öğrenci zaferini ortak vurgularken, Al Jazeera siyasi geçiş sürecine, NTV ise sandık takvimine odaklanmış.",
+      "onem": 5,
+      "gh": [
+        1920,
+        1440
+      ]
+    },
+    {
+      "id": "news-2fbc14c626",
+      "isNews": true,
+      "category": "turkiye",
+      "tags": [
+        "msb",
+        "nato",
+        "f-16",
+        "romanya"
+      ],
+      "title": "Türk Savaş Uçakları Romanya'daki NATO Eğitimine Katıldı",
+      "highlights": [
+        "Milli Savunma Bakanlığı, F-16'ların Romanya'daki NATO hava sahasında görev yaptığını duyurdu.",
+        "Eğitime iki F-16, bir KC-135R tanker ve bir HİK uçağı katıldı.",
+        "Faaliyet, Esnek Caydırıcılık Seçenekleri kapsamında eş güdümlü olarak yürütüldü."
+      ],
+      "summary": "Milli Savunma Bakanlığı, Türk Hava Kuvvetleri'ne ait uçakların Romanya'da NATO tatbikatına katıldığını açıkladı.",
+      "deep": "Milli Savunma Bakanlığı tarafından yapılan açıklamada, Türk Hava Kuvvetleri'nin Romanya üzerindeki NATO hava sahasında gerçekleştirilen eğitim faaliyetine destek verdiği bildirildi. 'Ortak güvenlik, güçlü iş birliği' başlığıyla duyurulan bu görev, NATO Müttefik Hava Kuvveti Komutanlığı'nın Artırılmış Teyakkuz Faaliyetleri ile koordine edildi. Operasyonda iki adet F-16 savaş uçağının yanı sıra yakıt ikmali için bir KC-135R tanker uçağı ve erken uyarı için bir Havadan İhbar ve Kontrol (HİK) uçağı görev aldı.",
+      "why": "Türkiye'nin NATO müttefikleriyle olan askeri entegrasyonunu ve bölgesel caydırıcılığını göstermesi açısından önemli.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Caydırıcılık",
+          "def": "Bir ülkenin olası bir saldırganı askeri gücüyle vazgeçirme kapasitesi."
+        }
+      ],
+      "icebreaker": "Türk F-16'ları gökyüzünde NATO için mesai yapmaya devam ediyor.",
+      "source": "NTV Türkiye",
+      "sources": [
+        "NTV Türkiye"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.ntv.com.tr/turkiye/turk-savas-ucaklari-romanyadaki-nato-egitim-faaliyetine-katildi-1757370",
+      "image": "https://images.ntv.com.tr/images/TURK-HAVA-KUVVETLERI-UCAKLARI-ROMANYADA_1679075_499303-891099.jpg?format=webp&width=1920&height=1080",
+      "publishedAt": 1798289978000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-2fbc14c626",
+      "uyeler": [
+        "news-2fbc14c626"
+      ],
+      "ai": true,
+      "onem": 6,
+      "gh": [
+        1920,
+        1080
+      ]
+    },
     {
       "id": "news-ed6f55a609",
       "isNews": true,
@@ -49,6 +305,67 @@
         "news-62cbccb9e4",
         "news-ed6f55a609"
       ],
+      "ai": true,
+      "onem": 8,
+      "gh": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "id": "news-2433178481",
+      "isNews": true,
+      "category": "dunya",
+      "tags": [
+        "ukrayna",
+        "rusya",
+        "savaş",
+        "kiev"
+      ],
+      "title": "Noel Ateşkesi Sona Erdi: Kiev'e Rus Balistik Füze Yağmuru",
+      "highlights": [
+        "48 saatlik Noel ateşkesinin bitiminden kısa süre sonra Kiev vuruldu.",
+        "Rus balistik füzelerinin hedef aldığı başkentte en az 1 kişi hayatını kaybetti.",
+        "Saldırı sonucunda 18 kişi yaralanırken halk sığınaklara akın etti."
+      ],
+      "summary": "Noel ateşkesinin sona ermesiyle birlikte Rusya, Kiev'e balistik füzelerle saldırı düzenledi; en az 1 kişi öldü.",
+      "deep": "Rusya ile Ukrayna arasında ilan edilen 48 saatlik Noel ateşkesinin süresi dolar dolmaz çatışmalar şiddetlendi. Başkent Kiev, sürenin bitiminden yaklaşık bir saat sonra çok sayıda balistik füzenin hedefi oldu. Art arda patlamaların sesleriyle sarsılan şehirde Belediye Başkanı Vitali Klitschko halka acilen sığınaklara inme çağrısı yaptı. Gerçekleşen saldırılarda en az bir sivil yaşamını yitirirken, çok sayıda kişi de yaralandı.",
+      "why": "Savaşın sivil kayıplarla birlikte en şiddetli şekilde devam ettiğini gösteriyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Balistik Füze",
+          "def": "Atıldıktan sonra atmosfer dışına çıkıp yerçekimi etkisiyle hedefine düşen güdümlü mühimmat."
+        }
+      ],
+      "icebreaker": "Ateşkeslerin ne kadar kısa sürebileceği ne yazık ki Ukrayna'dan gelen haberlerle bir kez daha görüldü.",
+      "source": "France 24",
+      "sources": [
+        "France 24"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://www.france24.com/en/ukraine-several-russian-strikes-reported-after-christmas-truce-ends",
+      "image": "https://s.france24.com/media/display/f1a7f87c-0129-11f2-b36e-c96e65c7c051/w:1920/p:16x9/EN-20261226-130133-130746-CS.jpg",
+      "publishedAt": 1798289731000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-2433178481",
+      "uyeler": [
+        "news-2433178481"
+      ],
+      "en": {
+        "title": "Ukraine: Several Russian strikes reported after Christmas truce ends",
+        "summary": "Russian ballistic missiles struck Kyiv about an hour after the 48-hour Christmas ceasefire expired, killing at least one and wounding 13 people.",
+        "deep": "Russian ballistic missiles struck Kyiv about an hour after the 48-hour Christmas ceasefire expired, killing at least one and wounding 13 people. Explosions rocked the Ukrainian capital and residents were urged to take shelter, Kyiv Mayor Vitali Klitschko said. Ukraine's former ambassador to France and the US in Belgium, Oleh Shamshur, shares further insights.",
+        "highlights": [
+          "Russian ballistic missiles struck Kyiv about an hour after the 48-hour Christmas ceasefire expired, killing at least one and wounding 13 people.",
+          "Explosions rocked the Ukrainian capital and residents were urged to take shelter, Kyiv Mayor Vitali Klitschko said.",
+          "Ukraine's former ambassador to France and the US in Belgium, Oleh Shamshur, shares further insights."
+        ]
+      },
       "ai": true,
       "onem": 8,
       "gh": [
@@ -604,32 +921,31 @@
       "tags": [
         "abd",
         "küba",
-        "askerimüdahale",
-        "dışpolitika"
+        "askeri müdahale",
+        "jeopolitik"
       ],
-      "title": "ABD'nin Küba'ya Yönelik Olası Askeri Müdahale Senaryoları",
+      "title": "ABD'den Küba'ya Askeri Tehdit ve Olası Senaryolar",
       "highlights": [
-        "ABD, Küba'yı ulusal güvenlik için 'olağanüstü tehdit' olarak tanımlıyor.",
-        "Bölgede ABD savaş gemilerinin hareketi ve keşif uçuşları artıyor.",
-        "Guantanamo Üssü'ne yüzlerce deniz piyadesi sevk edildi.",
-        "Analistler, askeri bir saldırı ihtimalinin oldukça gerçekçi olduğunu belirtiyor."
+        "Washington yönetimi Küba'ya yönelik olası bir askeri müdahale senaryolarını masaya yatırdı.",
+        "Başkan Trump, adanın ABD ulusal güvenliğine 'olağanüstü tehdit' oluşturduğunu öne sürüyor.",
+        "Guantanamo'ya deniz piyadeleri sevk edilirken bölgede casusluk uçuşları artırıldı."
       ],
-      "summary": "ABD'nin Küba'daki komünist yönetimi devirme planları yaptığına dair haberler, bölgede askeri bir çatışma endişesini artırıyor.",
-      "deep": "ABD Başkanı Donald Trump'ın Küba üzerindeki baskıyı artırması ve bölgedeki askeri hareketlilik, olası bir müdahale senaryolarını gündeme getirdi. Uzmanlar, ABD'nin keşif uçuşları yapması ve Guantanamo'ya asker yığmasının saldırı hazırlığı olabileceğini savunuyor. Trump'ın daha önce Venezuela liderini kaçırması ve Karayipler'deki operasyonları, bu tehditlerin ciddiyetini artırıyor. Küba hükümeti ise olası bir müdahaleye karşı teyakkuz durumunda bekliyor.",
-      "why": "ABD'nin yakın çevresindeki bir ülkeye yönelik askeri müdahale ihtimali, Latin Amerika'da büyük bir jeopolitik krizi tetikleyebilir.",
+      "summary": "ABD'nin Küba'ya yönelik artan askeri baskısı ve olası müdahale senaryoları uluslararası kamuoyunda endişe yaratıyor.",
+      "deep": "ABD Başkanı Donald Trump yönetiminin komşu ülke Küba'ya yönelik baskı kampanyası askeri boyut kazanma sinyalleri veriyor. Washington'da komünist rejimi devirmek için çeşitli askeri seçenekler değerlendirilirken, bölgeye savaş gemileri sevk edildi ve Guantanamo üssüne ek deniz piyadeleri gönderildi. Karayipler'deki insansız hava araçları ve savaş uçaklarıyla yapılan casusluk uçuşları gerilimi tırmandırıyor. Uzmanlar, Venezuela operasyonuna benzer bir hamlenin Küba için de masada olabileceği uyarısında bulunuyor.",
+      "why": "Latin Amerika'daki güç dengelerini ve uluslararası hukuku kökten sarsabilecek bir potansiyele sahip.",
       "bothSides": {
-        "pro": "ABD yönetimi, Küba'nın ulusal güvenlik için ciddi bir tehdit oluşturduğunu savunuyor.",
-        "con": "Eleştirmenler, ABD'nin egemen bir ülkeye yönelik askeri müdahalesinin uluslararası hukuka aykırı ve istikrarsızlaştırıcı olduğunu belirtiyor."
+        "pro": "ABD yönetimi, ulusal güvenliğini korumak için komşusundaki tehdit unsurlarına karşı sert tedbirler almalıdır.",
+        "con": "Tek taraflı askeri müdahaleler uluslararası hukuku ihlal eder ve bölgede büyük bir insani krize yol açar."
       },
       "timeline": [],
       "personalImpact": null,
       "glossary": [
         {
-          "term": "Jeopolitik",
-          "def": "Coğrafi faktörlerin siyasi ve askeri kararlar üzerindeki etkisini inceleyen alan."
+          "term": "Askeri Yığınak",
+          "def": "Bir ülkenin stratejik bir bölgeye silah, mühimmat ve asker sevkiyatını artırması."
         }
       ],
-      "icebreaker": "ABD ile Küba arasındaki gerilim, Soğuk Savaş dönemini andıran bir noktaya mı geliyor?",
+      "icebreaker": "ABD'nin dış politikadaki hamleleri, haritada birbirine bu kadar yakın iki ülkenin ilişkilerini yeniden gerti.",
       "source": "Al Jazeera",
       "sources": [
         "Al Jazeera"
@@ -640,24 +956,7 @@
       "image": "https://www.aljazeera.com/wp-content/uploads/2026/12/reuters_6b2fa3b2-1798284210.jpg?resize=1200%2C675",
       "publishedAt": 1798287462000,
       "dil": "tr",
-      "parcalar": [
-        {
-          "source": "Al Jazeera",
-          "title": "As the US threatens Cuba, what are the possible scenarios?",
-          "ozet": "Analysts say the possibility of US military action against the communist-led country in the near future is 'very real'.",
-          "url": "https://www.aljazeera.com/news/2026/12/26/as-the-us-threatens-cuba-what-are-the-possible-scenarios?traffic_source=rss",
-          "img": "",
-          "publishedAt": 1798287462000
-        },
-        {
-          "source": "Al Jazeera",
-          "title": "China says US must ‘stop threatening Cuba’",
-          "ozet": "China’s foreign ministry has condemned threats by the United States towards Cuba.",
-          "url": "https://www.aljazeera.com/video/newsfeed/2026/12/26/china-says-us-must-stop-threatening?traffic_source=rss",
-          "img": "",
-          "publishedAt": 1798280692000
-        }
-      ],
+      "parcalar": [],
       "olay": "olay-251404bd0a",
       "uyeler": [
         "news-251404bd0a",
@@ -676,7 +975,7 @@
       },
       "ai": true,
       "asama": "iddia",
-      "onem": 8,
+      "onem": 7,
       "gh": [
         1200,
         675
@@ -1004,56 +1303,6 @@
       ]
     },
     {
-      "id": "news-f5350731ab",
-      "isNews": true,
-      "category": "dunya",
-      "tags": [
-        "sırbistan",
-        "seçim",
-        "cumhurbaşkanlığı",
-        "balkanlar"
-      ],
-      "title": "Sırbistan'da erken seçimlerin ardından yeni cumhurbaşkanı için sandık başında",
-      "highlights": [
-        "Sırbistan'da seçmenler yeni cumhurbaşkanını seçmek için oy kullanıyor.",
-        "Üç adayın yarıştığı seçimde iktidar partisi seçimi boykot ediyor.",
-        "Kamuoyu araştırmaları kimya profesörü Radomir Saicic'i önde gösteriyor."
-      ],
-      "summary": "Sırbistan'da ekim ayındaki genel seçimlerin ardından seçmenler, istifa eden cumhurbaşkanının yerini alacak yeni lideri belirlemek üzere sandık başına gidiyor.",
-      "deep": "Sırbistan'da 25 Ekim'deki erken genel seçimden iki ay sonra halk bu kez cumhurbaşkanlığı için oy kullanıyor. 6,4 milyondan fazla seçmenin bulunduğu ülkede ilk turda salt çoğunluğa ulaşan aday kazenecek, aksi takdirde seçim ikinci tura kalacak. Yarışta iş insanı Bogoljub Karic, eski başbakan Ivica Dacic ve öğrenci hareketinin desteklediği kimya profesörü Radomir Saicic yarışıyor. Eski Cumhurbaşkanı Aleksandar Vucic'in liderliğindeki SNS partisi seçimi boykot ederken, anketler Radomir Saicic'in ilk turda seçimi kazanabileceğine işaret ediyor.",
-      "why": "Balkanlar'daki siyasi istikrar ve iktidar dengeleri açısından yakından izlenmesi gereken bir süreçtir.",
-      "bothSides": null,
-      "timeline": [
-        "27 Eylül: Cumhurbaşkanı Aleksandar Vucic istifa etti",
-        "25 Ekim: Erken genel seçimler gerçekleştirildi",
-        "Yarın: Yeni cumhurbaşkanını belirlemek için sandık başına gidiliyor"
-      ],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "Sırbistan'da iktidar partisinin boykot ettiği bu seçimlerin sonuçları oldukça merak ediliyor.",
-      "source": "NTV Dünya",
-      "sources": [
-        "NTV Dünya"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.ntv.com.tr/dunya/sirbistan-bir-kez-daha-sandik-basinda-1757352",
-      "image": "https://images.ntv.com.tr/images/2026-12-24T090626Z_1612828818_RC27EPA5MLBT_RTRMADP_3_SERBIA-POLITICS-555624.JPG?format=webp&width=1920&height=1080",
-      "publishedAt": 1798286206000,
-      "dil": "tr",
-      "parcalar": [],
-      "olay": "olay-f5350731ab",
-      "uyeler": [
-        "news-f5350731ab"
-      ],
-      "ai": true,
-      "onem": 5,
-      "gh": [
-        1920,
-        1080
-      ]
-    },
-    {
       "id": "news-bd9b273557",
       "isNews": true,
       "category": "turkiye",
@@ -1318,122 +1567,54 @@
       ]
     },
     {
-      "id": "news-0df06ccab4",
+      "id": "news-fffb96785d",
       "isNews": true,
-      "category": "dunya",
+      "category": "ilginc",
       "tags": [
-        "rusya",
-        "ukrayna",
-        "savaş",
-        "ateşkes"
+        "harry potter",
+        "dizi",
+        "hbo max",
+        "sinema"
       ],
-      "title": "Noel Ateşkesi Sona Erdi: Rusya Ukrayna'yı Yeniden Vurdu",
+      "title": "Harry Potter Dizisinde Kitapta Olmayan Sahneler Neden Eklendi?",
       "highlights": [
-        "48 saatlik Noel ateşkesi bitti, saldırılar yeniden başladı.",
-        "Kiev balistik füzelerle hedef alındı.",
-        "Saldırılarda ölü ve yaralılar olduğu bildirildi."
+        "HBO Max'in Harry Potter dizisi ilk iki bölümüyle ekrana geldi.",
+        "Yönetmen Mark Mylod, karakterlerin motivasyonunu derinleştirmek için yeni sahneler eklediklerini açıkladı.",
+        "Hermione ve Dumbledore'un kitaplarda yer almayan aile ve geçmiş sahnelerine yer verildi."
       ],
-      "summary": "Rusya ile Ukrayna arasındaki Noel ateşkesinin sona ermesinin ardından Rus ordusu, Kiev ve diğer şehirleri yeniden yoğun füze saldırılarına tuttu.",
-      "deep": "Trump yönetimi tarafından müzakere edilen 48 saatlik Noel ateşkesi, süresi dolar dolmaz yerini yeniden şiddetli çatışmalara bıraktı. Rusya, ateşkesin sona ermesiyle birlikte Kiev, Zaporijya ve Odessa gibi kritik şehirleri balistik füzelerle vurdu. Her iki taraf da birbirini ateşkesi ihlal etmekle suçluyor. Sahadan gelen ilk bilgilere göre saldırılarda can kayıpları ve yaralanmalar var.",
-      "why": "Savaşın şiddetlenmesi, bölgedeki insani krizin derinleşmesine ve küresel enerji/gıda güvenliğinin tehdit altında kalmasına neden oluyor.",
+      "summary": "Harry Potter dizisinin yönetmenleri, uyarlamada kitaplarda bulunmayan yeni sahnelerin neden eklendiğini açıkladı.",
+      "deep": "J.K. Rowling’in dünyaca ünlü roman serisinden uyarlanan ve HBO Max'te yayımlanan Harry Potter dizisi, sadık kalma amacına rağmen bazı orijinal sahnelerle izleyici karşısına çıktı. Yönetmen Mark Mylod ve senarist Francesca Gardiner, sinema filmlerine kıyasla daha uzun olan süre avantajını karakterlerin arka planını zenginleştirmek için kullandıklarını belirtti. Özellikle Hermione'nin Hogwarts'a kabul ediliş süreci ve Dumbledore'un Harry dışındaki anları senaryoya dahil edilerek karakterlerin motivasyonları netleştirildi.",
+      "why": "Popüler kültür dünyasında devasa bir hayran kitlesine sahip serinin yeni uyarlamasının dinamiklerini açıklıyor.",
       "bothSides": null,
-      "timeline": [
-        "23 Aralık: 48 saatlik Noel ateşkesi başladı.",
-        "25 Aralık: Ateşkes sona erdi ve Rusya saldırılara yeniden başladı."
-      ],
-      "personalImpact": "Savaşın tırmanması, küresel piyasalarda enerji ve gıda fiyatları üzerinden aile bütçesini doğrudan etkileyebilir.",
+      "timeline": [],
+      "personalImpact": null,
       "glossary": [
         {
-          "term": "Balistik Füze",
-          "def": "Yüksek irtifaya çıkıp yerçekimiyle hedefine düşen güdümlü füze sistemi."
+          "term": "Uyarlama",
+          "def": "Bir edebi eserin sinema veya televizyon gibi farklı bir mecraya aktarılması."
         }
       ],
-      "icebreaker": "Ateşkes umutları kısa sürdü, bölgede çatışmalar yeniden şiddetlendi.",
-      "source": "New York Times",
+      "icebreaker": "Harry Potter evrenine geri dönmek hayranları ikiye böldü ama yeni sahneler bayağı merak uyandırdı.",
+      "source": "FRPNET",
       "sources": [
-        "New York Times",
-        "BBC Türkçe",
-        "BBC News",
-        "NTV Dünya"
+        "FRPNET"
       ],
-      "sourceCount": 4,
+      "sourceCount": 1,
       "timeLabel": "Güncel Haber",
-      "url": "https://www.nytimes.com/2026/12/25/world/europe/russia-ukraine-cease-fire.html",
-      "image": "https://static01.nyt.com/images/2026/12/25/multimedia/25int-ukraine-strike-hmlg/25int-ukraine-strike-hmlg-superJumbo.jpg",
-      "publishedAt": 1798284971000,
+      "url": "https://frpnet.net/haberler/dizi-haberleri/harry-potter-dizisi-kitapta-olmayan-sahneler",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/harry-potter-dizisi-hermione-granger-arabella-stanton.jpg",
+      "publishedAt": 1798284978000,
       "dil": "tr",
-      "parcalar": [
-        {
-          "source": "New York Times",
-          "title": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
-          "ozet": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
-          "url": "https://www.nytimes.com/2026/12/25/world/europe/russia-ukraine-cease-fire.html",
-          "img": "https://static01.nyt.com/images/2026/12/25/multimedia/25int-ukraine-strike-hmlg/25int-ukraine-strike-hmlg-mediumSquareAt3X.jpg",
-          "publishedAt": 1798284971000
-        },
-        {
-          "source": "BBC Türkçe",
-          "title": "Rusya, Noel ateşkesinin sona ermesiyle Ukrayna genelinde yeniden saldırılara başladı",
-          "ozet": "Rusya, iki günlük Noel ateşkesinin 25 Aralık Cuma gecesi sona ermesinin ardından Ukrayna genelinde saldırılarına yeniden başladı.",
-          "url": "https://www.bbc.com/turkce/articles/crq88vvlj2eeo?at_medium=RSS&at_campaign=rss",
-          "img": "https://ichef.bbci.co.uk/ace/ws/240/cpsprodpb/b92b/live/4a2c4ec0-0117-11f2-b462-6bbda1ac84cb.jpg",
-          "publishedAt": 1798281042000
-        },
-        {
-          "source": "BBC News",
-          "title": "Russia resumes strikes across Ukraine after ceasefire ends",
-          "ozet": "One person was killed and 13 others injured in a strike in Kyiv, with attacks also reported in Zaporizhzhia and Odessa.",
-          "url": "https://www.bbc.co.uk/news/articles/cqlyyvv34eydo?at_medium=RSS&at_campaign=rss",
-          "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/059e/live/aa107fb0-010c-11f2-854d-b36a61839c45.jpg",
-          "publishedAt": 1798277719000
-        },
-        {
-          "source": "NTV Dünya",
-          "title": "Noel ateşkesi bitti. Rusya Kiev'i füzelerle vurdu",
-          "ozet": "Rusya ile Ukrayna arasındaki 48 saatlik Noel ateşkesinin sona ermesinden bir saat sonra Kiev'de yeniden patlama sesleri duyuldu. Başkentin balistik füzelerle hedef alındığı bildirildi.",
-          "url": "https://www.ntv.com.tr/dunya/noel-ateskesi-bitti-rusya-kievi-fuzelerle-vurdu-1757269",
-          "img": "",
-          "publishedAt": 1798255241000
-        },
-        {
-          "source": "NTV Dünya",
-          "title": "Rusya-Ukrayna ateşkesinde karşılıklı ihlal suçlamaları: Dört yaralı",
-          "ozet": "Rusya ve Ukrayna Noel ateşkesinde birbirlerini ihlalle suçladı. Zaporijya'da dört kişi yaralandı, Rostov'da bir kişi öldü.",
-          "url": "https://www.ntv.com.tr/dunya/rusya-ukrayna-ateskesinde-karsilikli-ihlal-suclamalari-dort-yarali-1757183",
-          "img": "",
-          "publishedAt": 1798188159000
-        }
-      ],
-      "olay": "olay-3e8ac4a097",
+      "parcalar": [],
+      "olay": "olay-fffb96785d",
       "uyeler": [
-        "news-3e8ac4a097",
-        "news-81cccca0e6",
-        "news-aa2b8add90",
-        "news-2c8b8bcdcf",
-        "news-ebd13631ec",
-        "news-413b857977",
-        "news-1e42c56007",
-        "news-fd94370b8b",
-        "news-1c838bf490",
-        "news-9263e61f5b",
-        "news-0df06ccab4",
-        "news-8cb429d62d"
+        "news-fffb96785d"
       ],
-      "en": {
-        "title": "Russia Hammers Kyiv After Christmas Cease-Fire Ends",
-        "summary": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
-        "deep": "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season.",
-        "highlights": [
-          "The truce, negotiated by the Trump administration, was the first of three planned for the holiday season."
-        ]
-      },
       "ai": true,
-      "fark": "Kaynaklar, ateşkesin ihlali konusunda tarafların birbirini suçladığını ve saldırıların kapsamı hakkında benzer bilgiler verdiğini doğruluyor.",
-      "asama": "dogrulandi",
-      "onem": 10,
+      "onem": 4,
       "gh": [
-        2048,
-        1364
+        780,
+        438
       ]
     },
     {
@@ -3709,6 +3890,78 @@
       ]
     },
     {
+      "id": "news-fb804849f8",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "epic games",
+        "deathloop",
+        "oyun",
+        "teknoloji"
+      ],
+      "title": "Epic Games Store 9. Gizemli Oyunu DEATHLOOP'u Ücretsiz Yaptı",
+      "highlights": [
+        "Epic Games Store'un yılbaşı kampanyasındaki 9. gizemli oyun DEATHLOOP oldu.",
+        "Arkane Studios imzalı 60 dolar değerindeki oyun, bu akşam 19:00'a kadar ücretsiz.",
+        "Daha önce Amazon Prime tarafından da verilen oyun kütüphanelere ücretsiz eklenebilecek."
+      ],
+      "summary": "Epic Games Store, yılbaşı hediyeleri kapsamında eleştirmenlerden tam not alan DEATHLOOP oyununu ücretsiz dağıtıyor.",
+      "deep": "Oyun dünyasının en popüler dijital mağazalarından Epic Games Store, gelenekselleşen gizemli oyun kampanyasında tempoyu artırdı. Listeye eklenen 9. yapım, Arkane Studios'un geliştirdiği başarılı oyun DEATHLOOP oldu. Normal fiyatı 60 dolar olan oyun, oyunculara kısa bir süreliğine tamamen ücretsiz sunuluyor. Zaman döngüsü mekanikleriyle dikkat çeken yapım, daha önce kaçıranlar için büyük fırsat yaratıyor.",
+      "why": "Oyuncular için yüksek bütçeli yapımlara ücretsiz erişim imkânı sunması açısından takip ediliyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Zaman Döngüsü",
+          "def": "Karakterlerin belirli bir zaman dilimini tekrar tekrar yaşayarak olayları çözmeye çalıştığı oyun mekaniği."
+        }
+      ],
+      "icebreaker": "Epic Games yine cömert gününde, akşam saatine kadar kütüphanenizi şenlendirebilirsiniz.",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer",
+        "Atarita"
+      ],
+      "sourceCount": 2,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/epic-games-storeun-9-gizemli-oyunu-deathloop/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/26/content_6b2f85b2bd6e4_87876.jpg",
+      "publishedAt": 1798277400000,
+      "dil": "tr",
+      "parcalar": [
+        {
+          "source": "Oyungezer",
+          "title": "Epic Games Store'un 9. Gizemli Oyunu - DEATHLOOP",
+          "ozet": "Epic Games Store'un gizemli oyunlar serisinde 9. oyunla el yükselttiler diyebiliriz. Bugünün oyunu Deathloop olarak açıklandı. Arkane Studios'u oldum olası sevmişimdir. Dark Messiah of Might and Magic'ten Dishonored oyunlarına Prey'den Wolfenstein...",
+          "url": "https://oyungezer.com.tr/haber/epic-games-storeun-9-gizemli-oyunu-deathloop/detay",
+          "img": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/26/content_6b2f85b2bd6e4_87876.jpg",
+          "publishedAt": 1798277400000
+        },
+        {
+          "source": "Atarita",
+          "title": "Epic Games’in Bugünkü Gizemli Oyunu Belli Oldu: 60 Dolarlık DEATHLOOP Ücretsiz",
+          "ozet": "Epic Games Store’un bugünkü gizemli oyunu DEATHLOOP oldu. Dishonored’ın yapımcılarından gelen oyun 26 Aralık 19.00’a kadar ücretsiz. Epic Games’in Bugünkü Gizemli Oyunu Belli Oldu: 60 Dolarlık DEATHLOOP Ücretsiz yazısı ilk önce Atarita - Türkiye'nin Oyun Medyası üzerinde ortaya çıktı.",
+          "url": "https://www.atarita.com/deathloop-ucretsiz-epic-games/",
+          "img": "",
+          "publishedAt": 1798214667000
+        }
+      ],
+      "olay": "olay-2147567704",
+      "uyeler": [
+        "news-2147567704",
+        "news-fb804849f8"
+      ],
+      "ai": true,
+      "fark": "Kaynaklar oyunun değeri ve süresi konusunda birebir örtüşen bilgiler sunuyor.",
+      "onem": 5,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
       "id": "news-c738899882",
       "isNews": true,
       "category": "teknoloji",
@@ -4152,6 +4405,57 @@
       "gh": [
         1280,
         720
+      ]
+    },
+    {
+      "id": "news-12f6b417e8",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "sinema",
+        "film",
+        "bilimkurgu",
+        "2026"
+      ],
+      "title": "2026 Yılının En İyi Bilimkurgu ve Fantastik Filmleri Seçildi",
+      "highlights": [
+        "FRPNET, 2026 yılının en iyi 20 bilimkurgu, fantastik ve korku filmini derledi.",
+        "Listede LAIKA'nın stop-motion animasyonu Wildwood dikkat çekiyor.",
+        "Christopher Nolan'ın Odysseus destanını uyarladığı yeni filmi listede öne çıkıyor."
+      ],
+      "summary": "Sinema dünyasında 2026 yılının en çok öne çıkan bilimkurgu, fantastik ve korku filmleri sinemaseverler için listelendi.",
+      "deep": "FRPNET tarafından hazırlanan 2026'nın en iyi yapımları listesi, uzay yolculuklarından karanlık masallara kadar geniş bir yelpazeyi kapsıyor. Eleştirmen ve izleyici oylarlarının dengeli harmanlandığı seçkide, LAIKA stüdyosunun el yapımı animasyonu Wildwood ve Christopher Nolan'ın Homeros'un Odysseia destanından sinemaya uyarladığı Odysseus filmi büyük merak uyandırıyor. Yılın yapımları, sinema salonlarında ve dijital platformlarda izleyiciyle buluştu.",
+      "why": "Sinema tutkunları için yılın trend yapımlarını ve takip edilmesi gereken projeleri özetliyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Stop-Motion",
+          "def": "Cisimlerin veya kuklaların her karede ayrı ayrı hareket ettirilerek fotoğraflanmasıyla yapılan animasyon tekniği."
+        }
+      ],
+      "icebreaker": "Sinema salonlarında bu yıl adeta bir bilimkurgu ve fantastik patlaması yaşanıyor.",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/sinema-haberleri/2026-en-iyi-bilimkurgu-fantastik-korku-filmleri",
+      "image": "https://frpnet.net/wp-content/uploads/2026/09/laika-wildwood.jpg",
+      "publishedAt": 1798274989000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-12f6b417e8",
+      "uyeler": [
+        "news-12f6b417e8"
+      ],
+      "ai": true,
+      "onem": 3,
+      "gh": [
+        1200,
+        800
       ]
     },
     {
@@ -5594,6 +5898,58 @@
       ]
     },
     {
+      "id": "news-373c69b217",
+      "isNews": true,
+      "category": "teknoloji",
+      "tags": [
+        "oyun",
+        "yerliüretim",
+        "basketbol",
+        "steam"
+      ],
+      "title": "Türk Yapımı Dynasty Basketball Manager 21 Ocak'ta Steam'de Çıkıyor",
+      "highlights": [
+        "Hyakan Interactive tarafından geliştirilen oyun 21 Ocak 2027'de çıkıyor.",
+        "Basketbol menajerliği ile deste oluşturma (deckbuilding) mekaniklerini birleştiriyor.",
+        "Maçlar sırasında kartlarla taktiksel müdahale imkanı sunuyor.",
+        "Oyuncular 16 farklı takımdan birini seçerek 5 sezonluk mücadeleye başlıyor."
+      ],
+      "summary": "Türk geliştirici Hüseyin Yakan tarafından hazırlanan Dynasty Basketball Manager, strateji ve basketbolu birleştiren yapısıyla 21 Ocak'ta Steam'de oyuncularla buluşuyor.",
+      "deep": "İstanbul merkezli bağımsız stüdyo Hyakan Interactive, yeni basketbol menajerlik oyunu Dynasty Basketball Manager'ı duyurdu. Geleneksel menajerlik oyunlarından farklı olarak, maçların gidişatını kart tabanlı bir sistemle yönetmenize olanak tanıyor. Oyuncular, koç olarak mola alabiliyor ve kritik anlarda menajer kartlarını kullanarak oyunun kaderini değiştirebiliyor. Sinerji sistemi sayesinde oyuncu stillerini doğru eşleştirmek, taktiksel derinliği artırıyor. 16 farklı takımın yer aldığı oyun, 21 Ocak 2027 tarihinde Steam üzerinden erişime açılacak.",
+      "why": "Yerli oyun sektörünün gelişimi ve farklı türleri birleştiren özgün mekanikleri nedeniyle dikkat çekiyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Roguelite",
+          "def": "Her oyunda farklı deneyimler sunan, genellikle zorlayıcı ve tekrar oynanabilirliği yüksek bir oyun türüdür."
+        }
+      ],
+      "icebreaker": "Basketbol menajerlik oyunlarında kart sistemi kullanılması sizce oyunu daha stratejik mi yoksa karmaşık mı yapar?",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/oyun-haberleri/dynasty-basketball-manager-turk-yapimi-basketbol-menajerlik-oyunu",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/dynasty-basketball-manager.jpg",
+      "publishedAt": 1798260840000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-373c69b217",
+      "uyeler": [
+        "news-373c69b217"
+      ],
+      "ai": true,
+      "onem": 4,
+      "gh": [
+        1920,
+        1080
+      ]
+    },
+    {
       "id": "news-6a59ac77d2",
       "isNews": true,
       "category": "dunya",
@@ -5747,51 +6103,6 @@
       "gh": [
         1536,
         864
-      ]
-    },
-    {
-      "id": "news-2d75f8f9fc",
-      "isNews": true,
-      "category": "turkiye",
-      "tags": [
-        "bolu",
-        "oto kurtarıcı",
-        "trafik",
-        "olay"
-      ],
-      "title": "Oto Kurtarıcıdan Düşen Otomobil Trafikte Tehlike Yarattı",
-      "highlights": [
-        "Bolu'da seyir halindeki oto kurtarıcı taşıdığı otomobili yola düşürdü.",
-        "Sürücü durumu fark etmeyerek yoluna devam etti, araç 3 şeritli yolun ortasında kaldı.",
-        "Polis ekiplerinin uyarısıyla sürücü geri dönerek aracı yeniden yükledi."
-      ],
-      "summary": "Bolu'da oto kurtarıcının taşıdığı sırada yola düşürdüğü otomobil trafikte tehlike yaratırken, sürücü polis telefonuyla geri çağrıldı.",
-      "deep": "Bolu'nun Gerede ilçesi otoyolunda gece saatlerinde şaşırtıcı bir olay yaşandı. Seyir halindeki oto kurtarıcının taşıdığı otomobil henüz bilinmeyen bir nedenle yola düştü. Araç 3 şeritli yolun ortasında tehlike oluştururken, durumu fark etmeyen kurtarıcı sürücüsü yoluna devam etti. Diğer sürücülerin ihbarı üzerine olay yerine intikal eden polis ekipleri yolda güvenlik önlemleri alarak aracı kenara çekti. Polislerin telefonla ulaştığı oto kurtarıcı sürücüsü kısa süre sonra geri dönerek düşürdüğü aracı tekrar yükleyip yoluna devam etti.",
-      "why": "Trafik güvenliğini tehlikeye atan dikkatsizliklerin sonuçlarını göstermesi açısından dikkat çekicidir.",
-      "bothSides": null,
-      "timeline": [],
-      "personalImpact": null,
-      "glossary": [],
-      "icebreaker": "Yolda giderken öndeki araçtan böyle bir sürpriz düşse ilk tepkin ne olurdu?",
-      "source": "NTV Türkiye",
-      "sources": [
-        "NTV Türkiye"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://www.ntv.com.tr/turkiye/cekici-yolda-otomobili-dusurdu-farkina-bile-varmadi-1757267",
-      "image": "https://images.ntv.com.tr/images/KURTARICIDAKI-OTOMOBIL-YOLA-DUSTU-FARK-_1678367_499114-656081.jpg?format=webp&width=1920&height=1080",
-      "publishedAt": 1798248656000,
-      "dil": "tr",
-      "parcalar": [],
-      "olay": "olay-2d75f8f9fc",
-      "uyeler": [
-        "news-2d75f8f9fc"
-      ],
-      "ai": true,
-      "gh": [
-        1920,
-        1080
       ]
     },
     {
@@ -6433,40 +6744,61 @@
       "tags": [
         "appletv",
         "dizi",
-        "yayıncılık",
-        "i̇ptal"
+        "i̇ptal",
+        "dijitalyayın"
       ],
-      "title": "Apple TV Sessizce Sekiz Büyük Dizisini İptal Etti",
+      "title": "Apple TV 2027'ye Girerken 8 Dizisini Sessizce İptal Etti",
       "highlights": [
-        "Apple TV sekiz yüksek profilli dizisini sonlandırdı",
-        "İptal edilen yapımlar arasında bilim kurgu ve dramalar var",
-        "Karar için herhangi bir resmi duyuru yapılmadı"
+        "Apple TV, aralarında Dark Matter ve Sugar'ın da olduğu 8 diziyi iptal etti.",
+        "İptal kararları resmi bir duyuru yapılmadan, sessizce alındı.",
+        "Bilim kurgu ve drama türündeki birçok yapımın yeni sezonu gelmeyecek.",
+        "İptallerin izlenme verilerindeki düşüşten kaynaklandığı tahmin ediliyor."
       ],
-      "summary": "Apple TV, aralarında büyük bütçeli bilim kurgu ve drama yapımlarının da bulunduğu sekiz dizisini sessiz sedasız iptal etti.",
-      "deep": "Dijital yayın platformu Apple TV, stratejik bir karar alarak yüksek profilli sekiz dizisinin fişini çekti. Herhangi bir resmi ön duyuru yapılmadan gerçekleştirilen bu hamle, izleyiciler ve dizi sektörü tarafından şaşkınlıkla karşılandı. İptal edilen yapımlar arasında özellikle bilim kurgu ve dram türündeki iddialı projelerin yer alması dikkat çekti. Bu karar, platformun gelecekteki bütçe ve içerik stratejilerinde değişikliğe gittiğinin bir göstergesi olarak değerlendiriliyor.",
-      "why": "Dijital yayıncılık sektöründeki maliyet kısıtlama trendlerini ve platform stratejilerini göstermesi açısından önemli.",
+      "summary": "Apple TV, izlenme oranları beklentiyi karşılamayan 8 büyük dizisini resmi bir açıklama yapmadan yayından kaldırdı.",
+      "deep": "Apple TV, 2027 yılına girmeden hemen önce geniş bir temizliğe giderek 8 popüler dizisini iptal etti. İptal edilenler arasında Dark Matter, Sugar ve Star City gibi yüksek profilli yapımlar yer alıyor. Platform, genellikle bu tür kararları kamuoyuna duyurmadan sessizce almayı tercih ediyor. Sektör kaynaklarına göre, izlenme verilerinin platformun beklentilerinin altında kalması bu kararın temel nedeni olarak görülüyor. Birçok izleyici, yarım kalan hikayeler nedeniyle platformun bu stratejisine sosyal medyada tepki gösterdi.",
+      "why": "Dijital yayın platformlarının içerik stratejilerindeki değişim ve izlenme verilerinin yapımların kaderini belirlemesi açısından önemli.",
       "bothSides": null,
       "timeline": [],
       "personalImpact": null,
       "glossary": [],
-      "icebreaker": "Favori Apple TV dizin bir anda iptal edilenler arasında olabilir mi acaba?",
+      "icebreaker": "Severek izlediğiniz bir dizinin aniden iptal edilmesi mi daha kötü, yoksa tadında bitmesi mi?",
       "source": "Beyazperde",
       "sources": [
-        "Beyazperde"
+        "Beyazperde",
+        "FRPNET"
       ],
-      "sourceCount": 1,
+      "sourceCount": 2,
       "timeLabel": "Güncel Haber",
       "url": "https://www.beyazperde.com/haberler/diziler/haberler-1000238875/",
       "image": "https://tr.web.img4.acsta.net/img/7d/71/7d71b2dbc88112f19ddccdd1de2211c3.png",
       "publishedAt": 1798227229000,
       "dil": "tr",
-      "parcalar": [],
+      "parcalar": [
+        {
+          "source": "Beyazperde",
+          "title": "Apple TV, 2027'ye Girmeden Hemen Önce 8 Büyük Dizisini Sessizce İptal Etti!",
+          "ozet": "Apple TV, aralarında yüksek profilli bilim kurgu ve dramaların da bulunduğu 8 dizisini resmi bir duyuru yapmadan sonlandırdı. İşte veda eden yapımlar ve yarım kalan hikâyelerin detayları!",
+          "url": "https://www.beyazperde.com/haberler/diziler/haberler-1000238875/",
+          "img": "https://tr.web.img4.acsta.net/img/7d/71/7d71b2dbc88112f19ddccdd1de2211c3.png",
+          "publishedAt": 1798227229000
+        },
+        {
+          "source": "FRPNET",
+          "title": "Apple TV’de İptal Edilen Diziler: Dark Matter, Sugar ve 7 Yapım Daha",
+          "ozet": "Apple TV’de iptal edilen diziler arasına Dark Matter, Sugar ve Star City katıldı. Beş yapımın daha yeni sezonu beklenmiyor. Apple TV’de İptal Edilen Diziler: Dark Matter, Sugar ve 7 Yapım Daha ilk olarak FRPNET 'te yayınlandı.",
+          "url": "https://frpnet.net/haberler/dizi-haberleri/apple-tv-iptal-edilen-diziler-2026",
+          "img": "",
+          "publishedAt": 1798203332000
+        }
+      ],
       "olay": "olay-f9027167d7",
       "uyeler": [
-        "news-f9027167d7"
+        "news-f9027167d7",
+        "news-26727adf2a"
       ],
       "ai": true,
-      "onem": 3,
+      "fark": "Kaynaklar iptal edilen dizilerin toplam sayısında ve isimlerinde benzerlik gösterse de, bazı platformlar iptal edilen yapımların gerekçelerini farklı izlenme verilerine dayandırıyor.",
+      "onem": 5,
       "gh": [
         1280,
         720
@@ -6618,6 +6950,53 @@
       "gh": [
         1280,
         720
+      ]
+    },
+    {
+      "id": "news-6e275442b9",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "darkmatter",
+        "appletv",
+        "dizi",
+        "bilimkurgu"
+      ],
+      "title": "Dark Matter Dizisi İkinci Sezonun Ardından İptal Edildi",
+      "highlights": [
+        "Apple TV, Dark Matter dizisini 3. sezon için yenilememe kararı aldı.",
+        "Dizi, Blake Crouch'un aynı adlı romanından uyarlanmıştı.",
+        "İptal kararı, dizinin izlenme verilerinin beklentilerin altında kalmasına bağlandı.",
+        "İkinci sezon finali, hikayeyi tam olarak sonlandırmadan ekranlara veda etti."
+      ],
+      "summary": "Apple TV, bilim kurgu dizisi Dark Matter'ı izlenme oranlarının düşüklüğü nedeniyle üçüncü sezon onayı vermeden iptal etti.",
+      "deep": "Joel Edgerton ve Jennifer Connelly'nin başrollerini paylaştığı Dark Matter, paralel evrenler temasıyla dikkat çekiyordu. Deadline'ın raporuna göre, ikinci sezonun izlenme oranları ilk sezonun gerisinde kaldı ve ABD'deki dijital yayın sıralamalarında üst basamaklara çıkamadı. Eleştirmenlerden ve izleyicilerden olumlu not almasına rağmen, Apple TV ticari verileri gerekçe göstererek devam kararı almadı. Dizi, hikayesi tam olarak çözülmeden sona erdi ve platform konuyla ilgili resmi bir açıklama yapmadı.",
+      "why": "Yüksek kaliteli yapımların bile izlenme verileri düşük olduğunda iptal edilebileceğini gösteren bir örnek.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [],
+      "icebreaker": "Paralel evren temalı dizilerde hikayenin yarım kalması sizce izleyiciyi nasıl etkiler?",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/dizi-haberleri/dark-matter-iptal-edildi-3-sezon",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/dark-matter-2-sezon-joel-edgerton-jennifer-connelly.jpg",
+      "publishedAt": 1798224767000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-6e275442b9",
+      "uyeler": [
+        "news-6e275442b9"
+      ],
+      "ai": true,
+      "onem": 5,
+      "gh": [
+        980,
+        552
       ]
     },
     {
@@ -6892,47 +7271,99 @@
       ]
     },
     {
-      "id": "news-2147567704",
+      "id": "news-4759a0d92f",
       "isNews": true,
-      "category": "teknoloji",
-      "konu": "Oyunlar",
+      "category": "ilginc",
       "tags": [
-        "epicgames",
-        "deathloop",
-        "ücretsizoyun",
-        "kampanya"
+        "baldursgate3",
+        "wizkids",
+        "koleksiyon",
+        "oyun"
       ],
-      "title": "Epic Games Store 60 Dolarlık DEATHLOOP Oyununu Ücretsiz Verdi",
+      "title": "Baldur’s Gate 3'ün Astral Prism Eseri Koleksiyonluk Replika Oldu",
       "highlights": [
-        "Epic Games'in gizemli oyunu DEATHLOOP oldu",
-        "Oyunun normal satış fiyatı 60 dolar seviyesindeydi",
-        "Kampanya 26 Aralık saat 19.00'a kadar geçerli"
+        "WizKids, Baldur’s Gate 3'teki Astral Prism eserini ışıklı replika olarak üretti.",
+        "Ürün, 12,7 cm çapında ve LED aydınlatmalı olarak tasarlandı.",
+        "ABD satış fiyatı 49,99 dolar olarak belirlendi.",
+        "2027'nin ikinci çeyreğinde piyasaya sürülmesi bekleniyor."
       ],
-      "summary": "Epic Games Store’un yılbaşı kampanyasındaki bugünkü gizemli oyunu, 60 dolar değerindeki DEATHLOOP oldu.",
-      "deep": "Gelenekselleşen yılbaşı kampanyası kapsamında her gün ücretsiz oyun veren Epic Games Store, oyuncuları sevindirmeye devam ediyor. Platformun bugünkü sürprizi, Dishonored'ın yapımcılarının geliştirdiği 60 dolar değerindeki popüler aksiyon oyunu DEATHLOOP oldu. 26 Aralık saat 19.00'a kadar kütüphaneye eklenen oyunlar arasında kalıcı olarak yer alacak olan yapım, oyunseverlerden büyük ilgi gördü. Bu hamle, dijital mağazalar arasındaki rekabette Epic Games'in elini yine güçlendirdi.",
-      "why": "Oyunseverlerin bütçesine doğrudan katkı sağlayan önemli bir kampanya fırsatı sunuyor.",
+      "summary": "Baldur’s Gate 3 oyununun ikonik eşyası Astral Prism, WizKids tarafından masaüstü koleksiyon ürünü olarak fiziksel dünyaya taşındı.",
+      "deep": "Larian Studios'un popüler oyunu Baldur’s Gate 3'te Shadowheart'ın taşıdığı gizemli Astral Prism, artık fiziksel bir koleksiyon parçası. WizKids tarafından üretilen replika, 12,7 cm çapında ve dokunmatik LED aydınlatma özelliğine sahip. Hem sergileme standı hem de masaüstü oyunlarda aksesuar olarak kullanılabilecek şekilde tasarlanan ürün, 49,99 dolarlık fiyatıyla ön siparişe açıldı. Ürünün 2027'nin ikinci çeyreğinde koleksiyonculara ulaşması planlanıyor.",
+      "why": "Popüler kültür ürünlerinin fiziksel koleksiyon dünyasındaki karşılığını gösteriyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Replika",
+          "def": "Gerçek bir nesnenin veya sanat eserinin aslına uygun olarak üretilmiş kopyasıdır."
+        }
+      ],
+      "icebreaker": "Favori oyununuzdaki bir eşyanın gerçek hayatta masanızda durmasını ister miydiniz?",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/oyun-haberleri/baldurs-gate-3-astral-prism-isikli-replika-wizkids",
+      "image": "https://frpnet.net/wp-content/uploads/2024/04/baldurs-gate-3-shadowheart.jpeg",
+      "publishedAt": 1798216614000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-4759a0d92f",
+      "uyeler": [
+        "news-4759a0d92f"
+      ],
+      "ai": true,
+      "onem": 3,
+      "gh": [
+        1800,
+        900
+      ]
+    },
+    {
+      "id": "news-9d8847e58d",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "outlast",
+        "neon",
+        "film",
+        "korku"
+      ],
+      "title": "Outlast Filmi NEON Stüdyosuna Geçti, Senaryoyu J.T. Petty Yazacak",
+      "highlights": [
+        "Outlast filminin haklarını NEON stüdyosu devraldı.",
+        "Senaryoyu oyunun orijinal yazarı J.T. Petty kaleme alacak.",
+        "Film, Red Barrels stüdyosu ile ortaklaşa geliştiriliyor.",
+        "Projenin yapımcılığını Roy Lee üstleniyor."
+      ],
+      "summary": "Korku oyunu serisi Outlast'in sinema uyarlaması, NEON stüdyosu bünyesinde oyunun yazarı J.T. Petty'nin senaryosuyla hazırlanıyor.",
+      "deep": "Korku oyunu Outlast'in film uyarlaması, Lionsgate'ten NEON stüdyosuna geçti. Red Barrels ile iş birliği içinde geliştirilen projede, oyunun senaristi J.T. Petty kalem oynatacak. Yapımcı koltuğunda ise Barbarian gibi başarılı korku filmlerinden tanıdığımız Roy Lee oturuyor. NEON, daha önce Exit 8 gibi oyun uyarlamalarıyla dikkat çekmişti. Film, oyunun geçtiği Mount Massive Akıl Hastanesi'ndeki dehşeti ve karakterlerin hikayesini beyaz perdeye taşımayı hedefliyor.",
+      "why": "Oyun dünyasından sinemaya uyarlanan yapımların popülaritesi artarken, orijinal yazarın projede yer alması hayranlar için önemli bir detay.",
       "bothSides": null,
       "timeline": [],
       "personalImpact": null,
       "glossary": [],
-      "icebreaker": "Epic Games'in bedava verdiği oyunları hemen kütüphanene ekleyip hiç oynuyor musun?",
-      "source": "Atarita",
+      "icebreaker": "Sizce korku oyunları mı yoksa korku filmleri mi daha çok gerilim yaratıyor?",
+      "source": "FRPNET",
       "sources": [
-        "Atarita"
+        "FRPNET"
       ],
       "sourceCount": 1,
       "timeLabel": "Güncel Haber",
-      "url": "https://www.atarita.com/deathloop-ucretsiz-epic-games/",
-      "image": "https://www.atarita.com/wp-content/uploads/2026/12/deathloop-ucretsiz-epic-games.webp",
-      "publishedAt": 1798214667000,
+      "url": "https://frpnet.net/haberler/sinema-haberleri/outlast-filmi-neon",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/outlast-neon-film.jpg",
+      "publishedAt": 1798211338000,
       "dil": "tr",
       "parcalar": [],
-      "olay": "olay-2147567704",
+      "olay": "olay-9d8847e58d",
       "uyeler": [
-        "news-2147567704"
+        "news-9d8847e58d"
       ],
       "ai": true,
-      "onem": 5,
+      "onem": 3,
       "gh": [
         1600,
         900
@@ -7119,6 +7550,61 @@
       "gh": [
         1280,
         720
+      ]
+    },
+    {
+      "id": "news-bd97dd0251",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "raygunn",
+        "bradbird",
+        "animasyon",
+        "sinema"
+      ],
+      "title": "Brad Bird'ün Yeni Animasyonu Ray Gunn Eleştirmenleri İkiye Böldü",
+      "highlights": [
+        "Brad Bird'ün yeni animasyonu Ray Gunn vizyona girdi.",
+        "Film, noir dedektiflik ile 60'ların retro-fütürizmini birleştiriyor.",
+        "Eleştirmenler, iki türün birleşiminin ton karmaşası yarattığını belirtiyor.",
+        "Film, Jetgiller tarzı bir gelecek ile James Bond enerjisini harmanlıyor."
+      ],
+      "summary": "Brad Bird'ün merakla beklenen animasyonu Ray Gunn, türler arası geçişlerde yaşadığı ton karmaşası nedeniyle eleştirmenlerden karışık yorumlar alıyor.",
+      "deep": "Brad Bird'ün son filmi Ray Gunn, klasik film noir ile 60'ların iyimser retro-fütürizmini bir araya getirme iddiasıyla yola çıktı. Ancak eleştirmenler, filmin bu iki zıt dünyayı birleştirmekte zorlandığını ve ton karmaşası yaşadığını savunuyor. Noir türünün karanlık ve karamsar yapısı ile retro-fütürizmin aydınlık ve teknoloji odaklı dünyası, filmde tam bir uyum yakalayamıyor. Bu durum, filmin bir dedektif macerası mı yoksa bir aksiyon filmi mi olduğu konusunda izleyiciyi ikilemde bırakıyor.",
+      "why": "Usta bir yönetmenin türleri birleştirme denemesinin sinematik açıdan nasıl sonuçlandığını göstermesi açısından önemli.",
+      "bothSides": {
+        "pro": "Film, görsel estetiği ve türleri cesurca birleştirme denemesiyle özgün bir sinematik deneyim sunuyor.",
+        "con": "Film, noir ve retro-fütürizm gibi birbirine zıt iki türü birleştirmeye çalışırken kendi kimliğini kaybediyor ve ton karmaşası yaşıyor."
+      },
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Film Noir",
+          "def": "1940'lı ve 50'li yıllarda popüler olan, genellikle karanlık, karamsar ve suç odaklı sinema türüdür."
+        }
+      ],
+      "icebreaker": "Sizce zıt türlerin birleştirildiği filmler mi daha başarılı yoksa tek bir türe odaklananlar mı?",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/incelemeler/ray-gunn-incelemesi-james-bond-jetgillerde",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/images-46.jpeg",
+      "publishedAt": 1798209962000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-bd97dd0251",
+      "uyeler": [
+        "news-bd97dd0251"
+      ],
+      "ai": true,
+      "onem": 3,
+      "gh": [
+        739,
+        415
       ]
     },
     {
@@ -7580,6 +8066,52 @@
       ]
     },
     {
+      "id": "news-5d38965444",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "roberteggers",
+        "bilimkurgu",
+        "sinema",
+        "senaryo"
+      ],
+      "title": "Robert Eggers Bilimkurgu Filmi İçin Senaryoyu Tamamladı",
+      "highlights": [
+        "Yönetmen Robert Eggers ve yazar Sjón bilimkurgu senaryosunu tamamladı",
+        "Henüz yapım onayı ve vizyon tarihi açıklanmadı",
+        "Filmdeki tek beyaz karakterin bir hologram olduğu açıklandı"
+      ],
+      "summary": "The Witch ve Nosferatu gibi filmleriyle tanınan yönetmen Robert Eggers, ilk bilimkurgu filminin senaryosunu tamamladı.",
+      "deep": "Kariyerinde ilk kez uzun metrajlı bir bilimkurgu filmi çekmeye hazırlanan yönetmen Robert Eggers, İzlandalı yazar Sjón ile birlikte kaleme aldığı senaryonun bittiğini açıkladı. Henüz resmi bir yapım onayı almayan projenin detayları büyük ölçüde gizli tutuluyor. Eggers, film hakkında şimdilik yalnızca hikayedeki tek beyaz karakterin bir hologram olacağı bilgisini paylaştı. Tarihi ve mitolojik unsurlara odaklanan yönetmenin tamamen kurgusal bir evrene nasıl yaklaşacağı sinemaseverler tarafından merakla bekleniyor. İkilinin daha önce birlikte çalıştığı The Northman ve gelecek projeleri de bu iş birliğinin sinemasal karşılığını güçlendiriyor.",
+      "why": "Farklı sinematik dille tanınan bir yönetmenin ilk kez bilimkurgu türüne adım atması sinema dünyasında heyecan yaratıyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [],
+      "icebreaker": "Robert Eggers'ın gotik ve karanlık sinema dilini bilimkurguyla harmanlayacak olması sence de fazlasıyla merak uyandırıcı değil mi?",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/sinema-haberleri/robert-eggers-bilimkurgu-filmi-senaryosu",
+      "image": "https://frpnet.net/wp-content/uploads/2026/12/robert-eggers-werwulf-kamera-arkasi.webp",
+      "publishedAt": 1798201694000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-5d38965444",
+      "uyeler": [
+        "news-5d38965444"
+      ],
+      "ai": true,
+      "onem": 5,
+      "gh": [
+        1620,
+        1080
+      ]
+    },
+    {
       "id": "news-438493f0d8",
       "isNews": true,
       "category": "ekonomi",
@@ -7749,6 +8281,58 @@
       ]
     },
     {
+      "id": "news-3653923900",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "fable",
+        "oyun",
+        "playgroundgames",
+        "rpg"
+      ],
+      "title": "Fable'da Herkesle Evlenmek Mümkün Ama Boşanmalar Cep Yakacak",
+      "highlights": [
+        "23 Şubat'ta çıkacak Fable oyununda 1000'den fazla NPC yer alacak",
+        "Oyuncular diledikleri karakterle evlenebilecek ve çoklu ilişki kurabilecek",
+        "Birden fazla eşe sahip olmak şantaj gibi riskleri beraberinde getirecek"
+      ],
+      "summary": "Playground Games'in merakla beklenen oyunu Fable, oyunculara sınırsız romantik ilişki özgürlüğü ve bunun getirdiği riskleri vadediyor.",
+      "deep": "23 Şubat'ta oyunseverlerle buluşacak olan Fable, serinin dinamiklerini geniş bir ölçekte geri getiriyor. Geliştirici ekibin açıklamalarına göre oyunda kendine has rutinleri olan 1000'den fazla NPC bulunacak ve oyuncular teorik olarak herkesle evlenebilecek. Aynı anda birden fazla ilişki kurmaya teknik olarak sınır konulmasa da, bu durumun hem sosyal hem de oynanış açısından sonuçları olacak. Fable 2'deki şantaj mekaniğinden esinlenen yapımcılık anlayışı, çoklu evliliklerin ve gayriresmi ilişkilerin oyuncunun başına şantaj gibi büyük dertler açabileceğini gösteriyor. Karakterlerin oyuncuya karşı tutumu tamamen itibar ve yapılan tercihlere göre şekillenecek.",
+      "why": "Geniş serbestlik sunan RPG mekaniklerinin sosyal sonuçlarını ve oyun içi dinamiklerini gözler önüne seriyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "NPC",
+          "def": "Oyuncunun kontrol edemediği, yapay zeka tarafından yönetilen karakter."
+        }
+      ],
+      "icebreaker": "Fable'da herkesle evlenebilmek eğlenceli duruyor ama şantaj mekanikleriyle başa çıkmak hiç kolay olmayacak!",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/fableda-herkesle-evlenmek-mumkun-ama-bosanmalar-cep-yakacak/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2e2686cb922_87873.jpg",
+      "publishedAt": 1798199400000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-3653923900",
+      "uyeler": [
+        "news-3653923900"
+      ],
+      "ai": true,
+      "onem": 4,
+      "gh": [
+        1198,
+        674
+      ]
+    },
+    {
       "id": "news-1b94c599b8",
       "isNews": true,
       "category": "teknoloji",
@@ -7797,6 +8381,58 @@
         "news-1b94c599b8"
       ],
       "ai": true,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-81d8ff096b",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "fortnite",
+        "epicgames",
+        "ftc",
+        "oyundünyası"
+      ],
+      "title": "Fortnite 520 Milyon Dolarlık Tazminat Ödemelerine Başlıyor",
+      "highlights": [
+        "Epic Games ve FTC uzlaşması kapsamında para iadeleri başladı",
+        "Süreç 2022 yılındaki 520 milyon dolarlık ceza kararına dayanıyor",
+        "Kullanıcılar arayüz tasarımlarındaki aldatıcı yönlendirmeler nedeniyle mağdur olmuştu"
+      ],
+      "summary": "Epic Games, çocukların yetkisiz harcamalarına yol açan aldatıcı arayüz tasarımı nedeniyle kesilen dev cezai iadelere başladı.",
+      "deep": "Epic Games ile ABD Federal Ticaret Komisyonu (FTC) arasındaki yasal anlaşmazlık neticesinde beklenen para iadeleri resmi olarak hayata geçirildi. 2022 yılında başlatılan süreçte FTC, Epic Games'in 'dark patterns' (karanlık desenler) adı verilen aldatıcı arayüz tasarımlarıyla çocukları ve kullanıcıları istenmeyen harcamalara yönlendirdiğini kanıtlamıştı. Bu kapsamda kesilen 520 milyon dolarlık devasa cezanın ardından kullanıcı bildirimleri gönderilmeye başlandı. Ancak sürecin başlangıcında bazı kullanıcıların mantıksız talep tutarları gerekçesiyle reddedilmesi gibi teknik aksaklıklar yaşandığı da sosyal medyada dile getiriliyor.",
+      "why": "Dijital oyun platformlarının tüketici hakları ve şeffaf arayüz tasarımı konusundaki sorumluluklarını göstermesi açısından kritik bir emsal teşkil ediyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Dark Patterns",
+          "def": "Kullanıcıları istemedikleri işlemleri yapmaya veya ürünleri satın almaya yönlendirmek için tasarlanmış aldatıcı arayüz hileleri."
+        }
+      ],
+      "icebreaker": "Fortnite'ın yanlışlıkla yapılan harcamalar için iade sürecini başlatması milyonlarca oyuncunun yüzünü güldüreceğe benziyor.",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/fortnite-520-milyon-dolarlik-tazminat-odemesine-basliyor/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2e2ef528a57_87874.jpg",
+      "publishedAt": 1798197000000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-81d8ff096b",
+      "uyeler": [
+        "news-81d8ff096b"
+      ],
+      "ai": true,
+      "onem": 6,
       "gh": [
         1280,
         720
@@ -7949,6 +8585,234 @@
       ]
     },
     {
+      "id": "news-f953b4c61f",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "crimsondesert",
+        "switch2",
+        "pearlabyss",
+        "oyun"
+      ],
+      "title": "Crimson Desert Switch 2'ye Geliyor ve Dev Gelir Sağladı",
+      "highlights": [
+        "Crimson Desert 6 milyon kopya satarak stüdyonun gelirini %419 artırdı",
+        "Oyun, 2027'nin ilk yarısında Switch 2 için çıkış yapacak",
+        "Pearl Abyss aynı evrende geçecek yeni bir MMO projesini doğruladı"
+      ],
+      "summary": "Pearl Abyss'in başarılı oyunu Crimson Desert satış rekorları kırarken, stüdyo oyunu Switch 2'ye taşıyacağını ve yeni bir MMO geliştirdiğini duyurdu.",
+      "deep": "Pearl Abyss'in büyük ses getiren sandbox oyunu Crimson Desert, ödül alamasa da ticari anlamda devasa bir başarı yakaladı. 6 milyon kopyadan fazla satan yapım, şirketin gelirlerinde yüzde 419'luk rekor bir artış sağladı. Bu ticari ivmenin ardından geliştirici ekip, oyunun 2027'nin ilk yarısında Nintendo Switch 2 platformuna uyarlanacağını resmi olarak açıkladı. Mali toplantıda ayrıca aynı 'Desert' evreninde geçecek yeni bir MMO oyununun da sinyalleri verildi. Şirket, DokeV isimli bir diğer oyununu ise 2028 yılında piyasaya sürmeyi planlıyor.",
+      "why": "Oyun sektöründeki platform genişlemeleri ve stüdyoların finansal büyüme stratejileri açısından önemli bir gelişme.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [],
+      "icebreaker": "Crimson Desert'in şirketin gelirini %419 katlaması oyun dünyasında ticari başarının adeta dersini veriyor!",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/crimson-desert-switch-2ye-geliyor/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2e262746d52_87872.jpg",
+      "publishedAt": 1798194600000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-f953b4c61f",
+      "uyeler": [
+        "news-f953b4c61f"
+      ],
+      "ai": true,
+      "onem": 4,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-7c4874050a",
+      "isNews": true,
+      "category": "ilginc",
+      "tags": [
+        "starcity",
+        "appletv",
+        "forallmankind",
+        "dizi"
+      ],
+      "title": "Star City İptal Edildi: For All Mankind Yan Dizisi Tek Sezonda Kaldı",
+      "highlights": [
+        "Apple TV, Star City dizisine ikinci sezon onayı vermedi",
+        "Sovyetler Birliği odaklı bilimkurgu dizisi sekiz bölümde sona erdi",
+        "Rotten Tomatoes'ta %94 olumlu puan almasına rağmen geniş kitlelere ulaşamadı"
+      ],
+      "summary": "Apple TV, For All Mankind evreninde geçen Star City dizisini düşük izleyici kitlesi nedeniyle tek sezonda iptal etti.",
+      "deep": "Alternatif tarih kurgusuyla dikkat çeken For All Mankind evreninin Sovyetler Birliği perspektifinden ele alındığı Star City, ekranlara erken veda ediyor. 29 Mayıs 2026'da yayınlanmaya başlayan sekiz bölümlük dizi, izleyicilerden ve eleştirmenlerden Rotten Tomatoes üzerinde yüzde 94 gibi yüksek bir oranla olumlu notlar almıştı. Ancak geniş izleyici kitlelerine ulaşmakta zorlanan yapım, Apple TV tarafından ikinci sezon onayı alamadı. 24 Aralık'ta ortaya çıkan bu karar, dizinin açık uçlu finalinin yanıtsız kalmasına neden oldu.",
+      "why": "Dijital yayın platformlarının yüksek eleştirmen puanlarına rağmen izlenme oranlarını baz alarak sert iptal kararları alabildiğini gösteriyor.",
+      "bothSides": null,
+      "timeline": [
+        "29 Mayıs 2026: Star City dizisi Apple TV'de yayın hayatına başladı.",
+        "10 Temmuz 2026: Dizinin ilk sezon finali yayınlandı.",
+        "24 Aralık 2026: Apple TV'nin diziye ikinci sezon onayı vermediği ve iptal edildiği ortaya çıktı."
+      ],
+      "personalImpact": null,
+      "glossary": [],
+      "icebreaker": "Yüksek puan alan bir dizinin tek sezonda fişinin çekilmesi gerçekten büyük bir hayal kırıklığı olsa gerek.",
+      "source": "FRPNET",
+      "sources": [
+        "FRPNET"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://frpnet.net/haberler/dizi-haberleri/star-city-iptal-edildi-for-all-mankind",
+      "image": "https://frpnet.net/wp-content/uploads/2026/05/star-city-apple-tv-r2.jpg",
+      "publishedAt": 1798192181000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-7c4874050a",
+      "uyeler": [
+        "news-7c4874050a"
+      ],
+      "ai": true,
+      "onem": 3,
+      "gh": [
+        1600,
+        800
+      ]
+    },
+    {
+      "id": "news-65f86cbd66",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "zeverland",
+        "oyun",
+        "erkenerişim",
+        "hayattakalma"
+      ],
+      "title": "Zombi Hayatta Kalma Oyunu Zeverland Erken Erişime Çıkıyor",
+      "highlights": [
+        "Quantum Quirks tarafından geliştirilen Zeverland 17 Şubat'ta çıkıyor",
+        "Oyuncular sığınak kurup sevimli zombilerle savaşabilecek",
+        "Görünen her şeyin parçalanıp üretilebileceği bir sandbox deneyimi sunuluyor"
+      ],
+      "summary": "Zombi temalı hayatta kalma oyunu Zeverland, 17 Şubat'ta erken erişim süreciyle oyunseverlerle buluşacak.",
+      "deep": "Quantum Quirks stüdyosunun geliştirdiği Zeverland, zombi hayatta kalma türüne yeni bir soluk getirmeye hazırlanıyor. Geniş çaplı üretim ve yıkım mekanikleri vadeden oyun, oyunculara sıfırdan sığınaklar inşa etme ve çevreyle etkileşime girme imkanı tanıyor. Sevimli zombi temasıyla dikkat çeken yapım, tek başına ya da yardımlaşarak hayatta kalma teması üzerine kuruldu. 17 Şubat'ta kapılarını erken erişim oyuncularına açacak olan oyunun, bu tarihten hemen önce bir demo yayınlaması da planlanıyor.",
+      "why": "Bağımsız hayatta kalma oyunları pazarındaki yeni alternatifleri takip etmek açısından önem taşıyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Erken Erişim",
+          "def": "Bir oyunun geliştirme aşamasındayken oyunculara sunulması ve geri bildirimlerle şekillendirilmesi süreci."
+        }
+      ],
+      "icebreaker": "Sevimli zombilere karşı sığınak kurma fikri kulağa oldukça eğlenceli ve farklı geliyor!",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/zeverland-subat-ayinda-erken-erisime-cikiyor/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2df866dbfd9_87870.jpg",
+      "publishedAt": 1798191900000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-65f86cbd66",
+      "uyeler": [
+        "news-65f86cbd66"
+      ],
+      "ai": true,
+      "onem": 3,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-cba8c8d021",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "meta",
+        "hollanda",
+        "gizlilik",
+        "yapayzeka"
+      ],
+      "title": "Hollanda Mahkemesinden Meta'nın Kameralı Gözlüklerine Satış Yasağı",
+      "highlights": [
+        "Hollanda mahkemesi Meta'nın kameralı gözlüklerinin satışını yasakladı",
+        "Kararın gerekçesi büyük ölçekli ve yapısal gizlilik ihlalleri",
+        "Meta, kullanıcı verilerinin yapay zeka eğitiminde kullanılmasından ötürü de engellendi"
+      ],
+      "summary": "Hollanda'da bir mahkeme, gizlilik ihlalleri ve izinsiz veri kullanımı gerekçesiyle Meta'nın akıllı gözlüklerinin satışını yasakladı.",
+      "deep": "Meta'nın kameralı akıllı gözlükleri, içerik üreticileri arasında popülerlik kazanırken yasal engellerle karşılaşmaya devam ediyor. Hollanda'daki bir mahkemenin aldığı resmi kararla birlikte bu cihazların ülkedeki satışı yasadışı ilan edildi. Mahkeme, söz konusu gözlüklerin bireylerin kişisel özgürlüklerini tehdit eden büyük ölçekli gizlilik ihlallerine yol açtığını hükmetti. Ayrıca Meta'nın Hollanda'da yaşayan bireylere ait verileri yapay zeka modellerini eğitmek amacıyla işlemesi de yasak kapsamına alındı. Meta karara karşı temyize gideceğini duyururken, bu süreçte Hollanda'daki satışlar tamamen durduruldu.",
+      "why": "Teknoloji devlerinin yapay zeka veri toplama ve kullanıcı gizliliği politikalarına karşı Avrupa'da atılan sert yasal adımları gözler önüne seriyor.",
+      "bothSides": {
+        "pro": "Gözlüklerin kameralı yapısının sokaktaki insanların mahremiyetini açıkça ihlal ettiği ve bu yasağın kişisel hakları korumak için kaçınılmaz olduğu savunuluyor.",
+        "con": "Yasağın teknolojik yenilikleri ve içerik üretim özgürlüğünü kısıtladığı, bireylerin kendi sorumluluklarıyla teknoloji kullanabilmesi gerektiği belirtiliyor."
+      },
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Mahremiyet İhlali",
+          "def": "Kişilerin özel hayatının gizliliğinin hukuka aykırı şekilde ihlal edilmesi."
+        }
+      ],
+      "icebreaker": "Sokakta kameralı gözlüklerle dolaşan insanları düşününce, mahremiyet açısından bu yasak sence de yerinde mi?",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer",
+        "Webrazzi"
+      ],
+      "sourceCount": 2,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/hollanda-metanin-kamerali-gozluklerini-yasakladi/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2e227bb79dc_87871.jpg",
+      "publishedAt": 1798189800000,
+      "dil": "tr",
+      "parcalar": [
+        {
+          "source": "Oyungezer",
+          "title": "Hollanda, Meta'nın Kameralı Gözlüklerini Yasakladı!",
+          "ozet": "Eminim her üç beş kaydırmada bir siz de Meta gözlüklerle çekilmiş videolara denk geliyorsunuzdur. Bu gözlükler içerik üretmeyi kolaylaştırıyor olsa da bana hep dev birer soru işareti olarak gelmişlerdi. Hollanda...",
+          "url": "https://oyungezer.com.tr/haber/hollanda-metanin-kamerali-gozluklerini-yasakladi/detay",
+          "img": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/25/content_6b2e227bb79dc_87871.jpg",
+          "publishedAt": 1798189800000
+        },
+        {
+          "source": "Webrazzi",
+          "title": "Meta'nın akıllı gözlüklerinin Hollanda'da satışı yasaklandı",
+          "ozet": "Amsterdam’daki bir mahkeme, Meta’nın akıllı gözlüklerinin Hollanda’da satışını yasakladı. Karar, Meta’nın ve ülkedeki işletmelerin cihazı satmasına izin vermiyor. Yasağın Hollanda genelinde geçerli ol...",
+          "url": "https://webrazzi.com/2026/12/25/meta-nin-akilli-gozluklerinin-hollanda-da-satisi-yasaklandi/",
+          "img": "https://cdn.webrazzi.com/uploads/2026/11/meta-kapak-1-774.png",
+          "publishedAt": 1798182000000
+        }
+      ],
+      "olay": "olay-745b2bed64",
+      "uyeler": [
+        "news-745b2bed64",
+        "news-d916a7c3dd",
+        "news-ce705f45f0",
+        "news-783ac3eb0f",
+        "news-cba8c8d021"
+      ],
+      "ai": true,
+      "fark": "Haber kaynakları yasağın Amsterdam mahkemesi tarafından alındığını, Meta'nın temyize gideceğini ve verilerin yapay zeka eğitiminde kullanılmasının da engellendiğini ortaklaşa vurguluyor.",
+      "asama": "dogrulandi",
+      "onem": 7,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
       "id": "news-6d15036948",
       "isNews": true,
       "category": "dunya",
@@ -8085,6 +8949,58 @@
       "uyeler": [
         "news-7857c6da7e"
       ],
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-75e238ed9f",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "epicgamesstore",
+        "seaofstars",
+        "ücretsizoyun",
+        "kampanya"
+      ],
+      "title": "Epic Games Store'un 8. Gizemli Oyunu Sea of Stars Oldu",
+      "highlights": [
+        "Epic Games Store yılbaşı kampanyasında Sea of Stars: Sunset Edition'ı ücretsiz verdi",
+        "Sabotage Studio'nun geliştirdiği oyun sıra tabanlı RYO türünde",
+        "Oyun akşam 19:00'a kadar ücretsiz olarak indirilebilecek"
+      ],
+      "summary": "Epic Games Store gizemli oyunlar kampanyasının 8incisinde eleştirmenlerden tam not alan Sea of Stars'ı ücretsiz erişime açtı.",
+      "deep": "Epic Games Store'un gelenekselleşen gizemli oyun kampanyası hız kesmeden devam ediyor. Kampanyanın 8. gününde oyunculara sürpriz yapılarak başarılı sıra tabanlı rol yapma oyunu Sea of Stars'ın Sunset Edition sürümü ücretsiz olarak sunuldu. Sabotage Studio'nun beğenilen yapımı The Messenger ile aynı evrende geçen oyun, klasik tür hayranlarına hitap eden yapısıyla övgü topluyor. Akşam saat 19:00'a kadar geçerli olan bu fırsat, platformun kampanyadaki kalite çıtasını yükselttiğini gösteriyor.",
+      "why": "Popüler ve yüksek kaliteli oyunların dijital platformlar üzerinden ücretsiz dağıtılması oyuncu kitlesi için büyük avantaj sağlıyor.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Sıra Tabanlı RYO",
+          "def": "Karakterlerin hamlelerini sırayla yaptığı, taktiksel strateji gerektiren rol yapma oyunu türü."
+        }
+      ],
+      "icebreaker": "Sea of Stars gibi ödüllü bir oyunun ücretsiz verilmesi kaçırılmayacak büyük bir fırsat!",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/epic-games-storeun-8-gizemli-oyunu-sea-of-stars-sunset-edition/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/24/content_6b2d6c808c1ca_87869.jpg",
+      "publishedAt": 1798187400000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-75e238ed9f",
+      "uyeler": [
+        "news-75e238ed9f"
+      ],
+      "ai": true,
+      "onem": 5,
       "gh": [
         1280,
         720
@@ -8433,68 +9349,6 @@
       "gh": [
         1920,
         1080
-      ]
-    },
-    {
-      "id": "news-745b2bed64",
-      "isNews": true,
-      "category": "teknoloji",
-      "tags": [
-        "meta",
-        "hollanda",
-        "gizlilik",
-        "teknoloji"
-      ],
-      "title": "Hollanda Mahkemesi Meta'nın Akıllı Gözlüklerinin Satışını Yasakladı",
-      "highlights": [
-        "Mahkeme, gizlilik ihlali gerekçesiyle satış yasağı getirdi.",
-        "Meta, 18 Ocak'tan itibaren karara uymazsa günlük 100 bin euro ceza ödeyecek.",
-        "Gözlüklerin izinsiz kayıt yapabildiği ve yapay zeka eğitiminde veri kullanıldığı iddia edildi.",
-        "Meta kararı hatalı bularak temyize gideceğini açıkladı."
-      ],
-      "summary": "Hollanda mahkemesi, gizlilik endişeleri ve izinsiz kayıt riski nedeniyle Meta'nın akıllı gözlüklerinin satışını yasakladı.",
-      "deep": "Amsterdam'daki bir mahkeme, Ray-Ban Meta akıllı gözlüklerinin Hollanda'da satışını durdurma kararı aldı. Karar, gözlüklerin başkalarını fark ettirmeden kaydetmek için kullanılabileceği ve kişisel gizliliği ihlal ettiği gerekçesine dayanıyor. Ayrıca mahkeme, Meta'nın Hollanda vatandaşlarının verilerini yapay zeka modellerini eğitmek için kullanmasını da yasakladı. Meta, cihazda kayıt sırasında yanan bir LED ışığı olduğunu savunsa da mahkeme bu önlemi yetersiz buldu. Şirket, 18 Ocak'a kadar karara uymazsa günlük 100 bin euroya varan cezalarla karşılaşacak.",
-      "why": "Teknoloji devlerinin kişisel verileri işleme ve gizlilik sınırlarını belirleme konusundaki yasal sorumlulukları açısından emsal bir karar.",
-      "bothSides": {
-        "pro": "Mahkeme, bireylerin habersizce kaydedilmesini temel bir gizlilik ihlali olarak görüyor.",
-        "con": "Meta, cihazın kayıt sırasında ışık yaktığını ve kullanıcıların kullanımından sorumlu olduğunu savunuyor."
-      },
-      "timeline": [
-        "Kasım: Tüketici grupları dava açtı.",
-        "Aralık: Mahkeme satış yasağı kararı verdi."
-      ],
-      "personalImpact": null,
-      "glossary": [
-        {
-          "term": "Temyiz",
-          "def": "Bir mahkemenin verdiği kararın üst mahkeme tarafından tekrar incelenmesi talebi."
-        }
-      ],
-      "icebreaker": "Meta'nın akıllı gözlükleri Hollanda'da yasaklanmış, gizlilik konusu yine teknoloji dünyasını karıştırdı.",
-      "source": "Webrazzi",
-      "sources": [
-        "Webrazzi"
-      ],
-      "sourceCount": 1,
-      "timeLabel": "Güncel Haber",
-      "url": "https://webrazzi.com/2026/12/25/meta-nin-akilli-gozluklerinin-hollanda-da-satisi-yasaklandi/",
-      "image": "https://cdn.webrazzi.com/uploads/2026/11/meta-kapak-1-774.png",
-      "publishedAt": 1798182000000,
-      "dil": "tr",
-      "parcalar": [],
-      "olay": "olay-745b2bed64",
-      "uyeler": [
-        "news-745b2bed64",
-        "news-d916a7c3dd",
-        "news-ce705f45f0",
-        "news-783ac3eb0f"
-      ],
-      "ai": true,
-      "asama": "iddia",
-      "onem": 6,
-      "gh": [
-        1280,
-        720
       ]
     },
     {
@@ -9121,6 +9975,58 @@
       ]
     },
     {
+      "id": "news-233b9d27ba",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "star wars",
+        "kotor",
+        "game pass",
+        "oyun"
+      ],
+      "title": "Star Wars KOTOR Remake İlk Günden Game Pass'e Gelmeyecek",
+      "highlights": [
+        "Saber Interactive CEO'su Matt Karch iddiaları yalanladı.",
+        "Oyunun ilk günden Game Pass'te yer almayacağı kesinleşti.",
+        "Daha önce sızan fragmanda Game Pass logosu görülmüştü."
+      ],
+      "summary": "Saber Interactive CEO'su, Star Wars: Knights of the Old Republic Remake'in çıkış gününde Game Pass'e eklenmeyeceğini açıkladı.",
+      "deep": "Star Wars: Knights of the Old Republic Remake için sızan fragmanlarda Game Pass logosunun yer alması büyük beklenti yaratmıştı. Ancak Saber Interactive CEO'su Matt Karch, bu sızıntının gerçeği yansıtmadığını ve oyunun ilk günden abonelik sistemine dahil olmayacağını net bir dille ifade etti. Daha önce kreatif direktör Tim Willits'in belirsiz bıraktığı durum, Karch'ın açıklamasıyla netleşmiş oldu. Oyunun ilerleyen dönemlerde kütüphaneye eklenmesi hala mümkün olsa da, oyuncular için ilk gün erişimi kapandı.",
+      "why": "Popüler bir oyunun dağıtım stratejisinin netleşmesi, abonelik sistemi kullanıcıları için önemli bir gelişme.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Game Pass",
+          "def": "Microsoft'un aylık abonelik ücreti karşılığında yüzlerce oyuna erişim sağlayan dijital oyun kütüphanesi hizmeti."
+        }
+      ],
+      "icebreaker": "Star Wars oyunlarını oynamak için Game Pass aboneliği mi kullanıyorsunuz yoksa satın almayı mı tercih ediyorsunuz?",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/star-wars-knights-of-the-old-republic-remake-ilk-gunden-game-passte-olmayacak/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/24/content_6b2ccb1b57208_87860.jpg",
+      "publishedAt": 1798118400000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-233b9d27ba",
+      "uyeler": [
+        "news-233b9d27ba"
+      ],
+      "ai": true,
+      "onem": 4,
+      "gh": [
+        1200,
+        675
+      ]
+    },
+    {
       "id": "news-759cc769c0",
       "isNews": true,
       "category": "teknoloji",
@@ -9165,6 +10071,110 @@
         "news-759cc769c0"
       ],
       "ai": true,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-da2e77374e",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "lego",
+        "oyun",
+        "dijital mağaza",
+        "lisans"
+      ],
+      "title": "Lego: The Incredibles Dijital Mağazalardan Kaldırıldı",
+      "highlights": [
+        "Lego: The Incredibles oyunu tüm dijital mağazalardan çekildi.",
+        "Kaldırılma nedeninin lisans süresinin dolması olduğu düşünülüyor.",
+        "Oyunu daha önce satın alanlar oynamaya devam edebilecek."
+      ],
+      "summary": "2018 yapımı Lego: The Incredibles, lisans süresinin dolması nedeniyle dijital satış platformlarından kaldırıldı.",
+      "deep": "Lisanslı oyunların en büyük riski olan hak sürelerinin dolması, Lego: The Incredibles'ın başına geldi. Steam Kış İndirimleri sırasında büyük bir indirimle satılan oyun, aniden tüm dijital mağazalardan erişime kapatıldı. Resmi bir açıklama yapılmasa da, oyunun lisans haklarının sona ermesi bu durumun ana sebebi olarak görülüyor. Oyunu kütüphanesine daha önce eklemiş olan kullanıcılar oyuna erişmeye devam edebilecek, ancak yeni satın alımlar artık mümkün değil.",
+      "why": "Dijital oyun kütüphanelerinin lisans sorunları nedeniyle kalıcı olmadığını gösteren bir örnek.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Lisanslı Oyun",
+          "def": "Belirli bir film, kitap veya marka haklarının sahibiyle yapılan anlaşma sonucu üretilen oyunlar."
+        }
+      ],
+      "icebreaker": "Dijital mağazalardan oyunların bir anda kaldırılması hakkında ne düşünüyorsunuz?",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/lego-the-incredibles-surpriz-bir-bicimde-satistan-kaldirildi/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/24/content_6b2cdf755d471_87865.jpg",
+      "publishedAt": 1798116360000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-da2e77374e",
+      "uyeler": [
+        "news-da2e77374e"
+      ],
+      "ai": true,
+      "onem": 5,
+      "gh": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "news-83ee8d4264",
+      "isNews": true,
+      "category": "teknoloji",
+      "konu": "Oyunlar",
+      "tags": [
+        "mortal shell",
+        "oyun",
+        "satış",
+        "soulslike"
+      ],
+      "title": "Mortal Shell 2 Dört Ayda 1 Milyon Satışa Ulaştı",
+      "highlights": [
+        "Mortal Shell 2, çıkışından dört ay sonra 1 milyon satış barajını aştı.",
+        "Bu başarı, ilk oyuna göre altı kat daha hızlı gerçekleşti.",
+        "2027 yılında büyük bir içerik güncellemesi yayınlanacak."
+      ],
+      "summary": "Soulslike türündeki Mortal Shell 2, kısa sürede 1 milyon satış rakamına ulaşarak önemli bir başarıya imza attı.",
+      "deep": "Ağustos ayında PC ve yeni nesil konsollar için piyasaya sürülen Mortal Shell 2, ticari başarısını kanıtladı. Yayıncı Playstack, oyunun 1 milyon kopya satışına ulaştığını ve bu hızın serinin ilk oyununa kıyasla altı kat daha fazla olduğunu belirtti. Geliştirici Cold Symmetry, bu başarıyı kutlamak adına 2027 yılı için kapsamlı bir içerik güncellemesi hazırladıklarını duyurdu. Oyun şu an Steam üzerinde indirimli fiyatıyla satışta bulunuyor.",
+      "why": "Bağımsız bir yapım olan Mortal Shell serisinin tür içindeki yükselişini göstermesi açısından önemli.",
+      "bothSides": null,
+      "timeline": [],
+      "personalImpact": null,
+      "glossary": [
+        {
+          "term": "Soulslike",
+          "def": "Dark Souls serisinin zorluk seviyesi, mekanikleri ve atmosferini temel alan oyun türü."
+        }
+      ],
+      "icebreaker": "Zor oyunları sever misiniz yoksa Mortal Shell gibi oyunlar sizi çok mu yoruyor?",
+      "source": "Oyungezer",
+      "sources": [
+        "Oyungezer"
+      ],
+      "sourceCount": 1,
+      "timeLabel": "Güncel Haber",
+      "url": "https://oyungezer.com.tr/haber/mortal-shell-2-dort-ayda-1-milyon-satisi-gecti/detay",
+      "image": "https://storage.oyungezer.com.tr/ogz-public/public/content/2026/12/24/content_6b2ce8830ad03_87867.jpg",
+      "publishedAt": 1798114500000,
+      "dil": "tr",
+      "parcalar": [],
+      "olay": "olay-83ee8d4264",
+      "uyeler": [
+        "news-83ee8d4264"
+      ],
+      "ai": true,
+      "onem": 4,
       "gh": [
         1280,
         720
@@ -11180,7 +12190,7 @@
     {
       "id": "olay-0d0a899a51",
       "t": "İki duruşmada hakim karşısına çıkan İmamoğlu savunmasında neler söyledi?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0d0a899a51",
         "news-369ebe64e0",
@@ -11190,7 +12200,7 @@
     {
       "id": "olay-3ece198ca0",
       "t": "Özgür Özel ziyareti sonrasında Mansur Yavaş: 'Parti değişikliği söz konusu değil'",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3ece198ca0"
       ]
@@ -11198,7 +12208,7 @@
     {
       "id": "olay-530ace8058",
       "t": "İstanbullular dikkat: Mahmutbey yönü beş saat kapalı kalacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-530ace8058",
         "news-c96d9a0546"
@@ -11207,7 +12217,7 @@
     {
       "id": "olay-ae572bcb05",
       "t": "400 kilometre yüksekte \"klima\" tamir ettiler",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ae572bcb05"
       ]
@@ -11215,7 +12225,7 @@
     {
       "id": "olay-3e8ac4a097",
       "t": "Russia and Ukraine Christmas truce holds but Kremlin resists calls to extend it",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3e8ac4a097",
         "news-81cccca0e6",
@@ -11234,7 +12244,7 @@
     {
       "id": "olay-9f46fe8a53",
       "t": "SpaceX'in 2027'de Nvidia'dan 250 milyar dolarlık çip satın alması bekleniyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-9f46fe8a53"
       ]
@@ -11242,7 +12252,7 @@
     {
       "id": "olay-1b79a72aac",
       "t": "Komşuda grip ve Covid-19 alarmı. Can kaybı arttı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1b79a72aac",
         "news-73f25d7d7f",
@@ -11252,7 +12262,7 @@
     {
       "id": "olay-0ab2a8c726",
       "t": "İran'dan yapay zeka yatırımlarına saldırı tehdidi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0ab2a8c726",
         "news-ed3606eea4"
@@ -11261,7 +12271,7 @@
     {
       "id": "olay-c5963ad6ee",
       "t": "Christmas travel disrupted as storms, floods hit US: What’s the latest?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c5963ad6ee",
         "news-b9706986f3",
@@ -11273,7 +12283,7 @@
     {
       "id": "olay-e178d882b3",
       "t": "Brent petrolde 2027 tahminleri",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e178d882b3"
       ]
@@ -11281,7 +12291,7 @@
     {
       "id": "olay-54896d957c",
       "t": "Pope seeks end to humanity's darkness",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-54896d957c",
         "news-53300211a2",
@@ -11293,7 +12303,7 @@
     {
       "id": "olay-95751979ec",
       "t": "KAAN Yunan basınında manşetlerde: Türkiyenin görünmez uçağı uçuşa geçti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-95751979ec",
         "news-40aa766e1a",
@@ -11314,7 +12324,7 @@
     {
       "id": "olay-bd9d21add9",
       "t": "İletişim Başkanı Duran: Terörle mücadelede Suriye halkını desteklemeye devam edeceğiz",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-bd9d21add9",
         "news-4b26f4f6bc",
@@ -11326,7 +12336,7 @@
     {
       "id": "olay-438493f0d8",
       "t": "İran'dan 'Çin diplomatik rol oynayabilir' mesajı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-438493f0d8"
       ]
@@ -11334,7 +12344,7 @@
     {
       "id": "olay-ae307b11a8",
       "t": "İran, Avustralya Deniz Kuvvetlerini terör örgütü ilan etti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ae307b11a8",
         "news-08c8032519"
@@ -11343,7 +12353,7 @@
     {
       "id": "olay-00f438887f",
       "t": "Rusya, Starlink'in alternatifi Rassvet için çalışmaları hızlandırdı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-00f438887f",
         "news-6af0915e13"
@@ -11352,7 +12362,7 @@
     {
       "id": "olay-7283da36fa",
       "t": "Bulls Yatırım bono ödemesinde temerrüde düştü",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-7283da36fa",
         "news-8cbc710fc3"
@@ -11361,7 +12371,7 @@
     {
       "id": "olay-1b94c599b8",
       "t": "WhatsApp, sohbetlerde kuantum sonrası şifreleme korumasını devreye alıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1b94c599b8"
       ]
@@ -11369,7 +12379,7 @@
     {
       "id": "olay-ce0dd3e1cc",
       "t": "Kasabaya para yağdı. Kimi ağlayarak kutladı kimi piyango biletiyle evlilik teklif etti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ce0dd3e1cc"
       ]
@@ -11377,7 +12387,7 @@
     {
       "id": "olay-85ac581548",
       "t": "Finlandiya: Düşürülen nesne Rus seyir füzesi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-85ac581548",
         "news-dc934f7235",
@@ -11391,7 +12401,7 @@
     {
       "id": "olay-f8d2702d2e",
       "t": "Sandbags and diplomacy: Bangladesh on alert for possible Hasina return",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f8d2702d2e",
         "news-45c896c218",
@@ -11404,7 +12414,7 @@
     {
       "id": "olay-e552ae4c50",
       "t": "Dedektörle gezerken buldular. 500 yıl önce som altından yapılmış, tek elle zor taşınıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e552ae4c50"
       ]
@@ -11412,7 +12422,7 @@
     {
       "id": "olay-d65ca44651",
       "t": "Trump, Çin'in yapay zeka çiplerine erişimini kısıtlayan yasa tasarısını imzalayacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d65ca44651",
         "news-bf09d14966",
@@ -11425,7 +12435,7 @@
     {
       "id": "olay-6d15036948",
       "t": "Venezuela depreminde ölenler için Noel'de enkaz başında mumlu anma",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6d15036948"
       ]
@@ -11433,7 +12443,7 @@
     {
       "id": "olay-f16aaf18cc",
       "t": "Milli sporculardan 2026'da 6 bin 801 madalya",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f16aaf18cc"
       ]
@@ -11441,7 +12451,7 @@
     {
       "id": "olay-7857c6da7e",
       "t": "X, Articles özelliğini tüm kullanıcılara ücretsiz açtı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-7857c6da7e"
       ]
@@ -11449,7 +12459,7 @@
     {
       "id": "olay-0d4fb31629",
       "t": "BİLGE'den yeni yapay zeka modelleri doğacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0d4fb31629"
       ]
@@ -11457,7 +12467,7 @@
     {
       "id": "olay-88d13d1a03",
       "t": "Yerli mobil oyun stüdyosu Garawell Games, Tencent liderliğinde yatırım aldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-88d13d1a03"
       ]
@@ -11465,7 +12475,7 @@
     {
       "id": "olay-8fcafb20c5",
       "t": "Ekşi Sözlük'e siber saldırı: IP adresleri ve bazı özel mesajlar ele geçirildi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8fcafb20c5"
       ]
@@ -11473,7 +12483,7 @@
     {
       "id": "olay-539ea76f6e",
       "t": "NORAD'ın Noel Baba takibi: Beş milyardan fazla hediyenin dağıtımı izlendi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-539ea76f6e"
       ]
@@ -11481,7 +12491,7 @@
     {
       "id": "olay-45ca610862",
       "t": "2026'da iklim ve doğa alanında umut veren 10 gelişme",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-45ca610862"
       ]
@@ -11489,7 +12499,7 @@
     {
       "id": "olay-ce62826b75",
       "t": "Suriye'de Hristiyanlar, Esed rejiminin devrilmesinin ardından üçüncü Noel'i kutluyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ce62826b75"
       ]
@@ -11497,18 +12507,19 @@
     {
       "id": "olay-745b2bed64",
       "t": "Meta'nın akıllı gözlüklerinin Hollanda'da satışı yasaklandı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-745b2bed64",
         "news-d916a7c3dd",
         "news-ce705f45f0",
-        "news-783ac3eb0f"
+        "news-783ac3eb0f",
+        "news-cba8c8d021"
       ]
     },
     {
       "id": "olay-0377e5f423",
       "t": "101 gündür tutuklu gazeteci Tuğba Tekerek ve Kaos GL yöneticileri ilk duruşmada tahliye edildi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0377e5f423"
       ]
@@ -11516,7 +12527,7 @@
     {
       "id": "olay-233ca41203",
       "t": "İBB'ye kripto para operasyonunda yeni gelişme",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-233ca41203",
         "news-9b9819086a"
@@ -11525,7 +12536,7 @@
     {
       "id": "olay-72604626b6",
       "t": "Reuters: Türkiye S-400'leri Endonezya'ya transfer ediyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-72604626b6",
         "news-c9634e830e",
@@ -11538,7 +12549,7 @@
     {
       "id": "olay-82f61880a7",
       "t": "Bu sabah başladı, 8 saat sürecek. İstanbul'un 22 ilçesinde büyük elektrik kesintisi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-82f61880a7",
         "news-59492cdd32"
@@ -11547,7 +12558,7 @@
     {
       "id": "olay-b6084de695",
       "t": "Ne direksiyonu ne pedalı var. Sahibine kendi kendine gitti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-b6084de695",
         "news-87dcd5714c"
@@ -11556,7 +12567,7 @@
     {
       "id": "olay-6fde28a8be",
       "t": "Azerbaycan'dan yeşil enerji hamlesi: 2030 hedefi yüzde 40 artış",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6fde28a8be"
       ]
@@ -11564,7 +12575,7 @@
     {
       "id": "olay-3a2198348a",
       "t": "UNESCO warns that a Mediterranean tsunami is inevitable",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3a2198348a"
       ]
@@ -11572,7 +12583,7 @@
     {
       "id": "olay-f7b8110904",
       "t": "ABD ile Çin ticaret ateşkesini 10 Temmuz 2027'ye kadar uzattı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f7b8110904"
       ]
@@ -11580,7 +12591,7 @@
     {
       "id": "olay-e5ffadf658",
       "t": "Beytüllahim'deki Manger Meydanı: Noel arifesinde yerel halk ve hacılar buluştu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e5ffadf658"
       ]
@@ -11588,7 +12599,7 @@
     {
       "id": "olay-85b9d5565a",
       "t": "Anthropic'in yapay zeka ajanlarının hile yaptığı ve kanıtları gizlemeye çalıştığı ortaya çıktı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-85b9d5565a",
         "news-c6e32cc0e6"
@@ -11597,7 +12608,7 @@
     {
       "id": "olay-5207b51031",
       "t": "Milli Teknoloji Hamlesi köy okullarındaki öğrencilerle buluşturuluyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5207b51031"
       ]
@@ -11605,7 +12616,7 @@
     {
       "id": "olay-759cc769c0",
       "t": "Mobilite girişimi Bounce, 27 milyon dolar yatırım aldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-759cc769c0"
       ]
@@ -11613,7 +12624,7 @@
     {
       "id": "olay-caf151763c",
       "t": "Cloudflare'in siber saldırılara müdahale ekibine gelen talepler yüzde 3 bin arttı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-caf151763c"
       ]
@@ -11621,7 +12632,7 @@
     {
       "id": "olay-01e85f69d3",
       "t": "Just 5 minutes with AI changed nearly 1 in 3 people’s minds",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-01e85f69d3"
       ]
@@ -11629,7 +12640,7 @@
     {
       "id": "olay-b1614c5acb",
       "t": "Tüm detaylarıyla OpenAI ajanlarının düğünü",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-b1614c5acb"
       ]
@@ -11637,7 +12648,7 @@
     {
       "id": "olay-cf637dcf7d",
       "t": "Derin teknoloji girişimi Elephantech, 68.6 milyon dolar yatırım aldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-cf637dcf7d"
       ]
@@ -11645,7 +12656,7 @@
     {
       "id": "olay-b532ea30d6",
       "t": "Scientists discover a surprisingly human trait in baboons",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-b532ea30d6"
       ]
@@ -11653,7 +12664,7 @@
     {
       "id": "olay-ec00b54b65",
       "t": "Peru'da heyelan: 61 kişi öldü, 60 kayıp için arama sürüyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ec00b54b65",
         "news-02ca4cadb9",
@@ -11665,7 +12676,7 @@
     {
       "id": "olay-5b14354707",
       "t": "Bulaşıcı olmayan hastalıkların erken teşhisine yönelik projeler desteklenecek",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5b14354707"
       ]
@@ -11673,7 +12684,7 @@
     {
       "id": "olay-55bdc38fab",
       "t": "Palo Alto Networks, yapay zeka destekli siber güvenlik girişimi Terra Security'yi satın alıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-55bdc38fab"
       ]
@@ -11681,7 +12692,7 @@
     {
       "id": "olay-d57c033438",
       "t": "OpenAI, ChatGPT ve Codex için Intel Mac desteğini 15 Ocak'ta sonlandıracak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d57c033438"
       ]
@@ -11689,7 +12700,7 @@
     {
       "id": "olay-cba9d46f68",
       "t": "Trump administration blocked from deporting Somali immigrants admitted as refugees",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-cba9d46f68"
       ]
@@ -11697,7 +12708,7 @@
     {
       "id": "olay-786018aa28",
       "t": "Drone üreticisi Quantum Systems'ın değerlemesi 11 milyar dolara yükseldi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-786018aa28"
       ]
@@ -11705,7 +12716,7 @@
     {
       "id": "olay-46cf9e879a",
       "t": "Google, yapay zeka arama sonuçlarında yeni reklam modellerini test ediyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-46cf9e879a"
       ]
@@ -11713,7 +12724,7 @@
     {
       "id": "olay-6c26631cdc",
       "t": "OpenAI, yapay zeka araştırmalarında güvenlik onayını zorunlu hale getirdi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6c26631cdc"
       ]
@@ -11721,7 +12732,7 @@
     {
       "id": "olay-c5fe0b1c1a",
       "t": "SAP, Pigment'i satın almak için görüşmelere başladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c5fe0b1c1a"
       ]
@@ -11729,7 +12740,7 @@
     {
       "id": "olay-621348a71d",
       "t": "Mistral AI, bilimsel araştırmalara odaklanan yeni ekibi Mistral Discovery'yi duyurdu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-621348a71d"
       ]
@@ -11737,7 +12748,7 @@
     {
       "id": "olay-560f4d80ff",
       "t": "Türkiye'de 5G abone sayısı nüfusun yarısını aştı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-560f4d80ff"
       ]
@@ -11745,7 +12756,7 @@
     {
       "id": "olay-e30245e626",
       "t": "A 3.7bn-year-old continental core in Botswana is rewriting plate tectonics",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e30245e626"
       ]
@@ -11753,7 +12764,7 @@
     {
       "id": "olay-5f1ac4117b",
       "t": "US homeland security orders Somali refugees to leave country or be deported",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5f1ac4117b"
       ]
@@ -11761,7 +12772,7 @@
     {
       "id": "olay-406dd14bdb",
       "t": "A bizarre contagious cancer is spreading from fish to fish",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-406dd14bdb"
       ]
@@ -11769,7 +12780,7 @@
     {
       "id": "olay-68a3ddfd58",
       "t": "Stanford scientists discover a surprising seafood that may reverse signs of aging",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-68a3ddfd58"
       ]
@@ -11777,7 +12788,7 @@
     {
       "id": "olay-262e7e2797",
       "t": "Moon rocks sealed since 1972 reveal a chemical signature unlike anything on Earth",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-262e7e2797"
       ]
@@ -11785,7 +12796,7 @@
     {
       "id": "olay-e14f0779c2",
       "t": "TFF'de 19 Haziran'da Genel Kurul yapılacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e14f0779c2"
       ]
@@ -11793,7 +12804,7 @@
     {
       "id": "olay-a304f46fff",
       "t": "Kontrolden çıkan yapay zekaya karşı yeni önlem. Claude'un \"anayasası\" değiştirildi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-a304f46fff"
       ]
@@ -11801,7 +12812,7 @@
     {
       "id": "olay-1c46e28366",
       "t": "Trabzonspor'da puan kayıpları sürdü",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1c46e28366"
       ]
@@ -11809,7 +12820,7 @@
     {
       "id": "olay-5e9f259582",
       "t": "Kral Charles III, kraliyet ailesiyle Sandringham'daki Noel ayinine katıldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5e9f259582"
       ]
@@ -11817,7 +12828,7 @@
     {
       "id": "olay-a8639c8815",
       "t": "Lviv'de Ukraynalı aileler Noel arifesinde şehitlerini askeri mezarlıkta andı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-a8639c8815"
       ]
@@ -11825,7 +12836,7 @@
     {
       "id": "olay-05f7b66de2",
       "t": "Lordlar Kamarası: İngiltere hükümetinin kaldırmak istediği 700 yıllık kurumun kökenleri",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-05f7b66de2"
       ]
@@ -11833,7 +12844,7 @@
     {
       "id": "olay-f3e41bcccb",
       "t": "Google, Antigravity kullanıcılarının Gemini kullanım limitlerini sıfırladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f3e41bcccb"
       ]
@@ -11841,7 +12852,7 @@
     {
       "id": "olay-9f0b8d2d41",
       "t": "2026'da karbon emisyonlarında beklenmedik düşüş",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-9f0b8d2d41"
       ]
@@ -11849,7 +12860,7 @@
     {
       "id": "olay-894ecf0e1a",
       "t": "King Charles Warns of A.I. Dangers in Christmas Address",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-894ecf0e1a",
         "news-5ce642ccdd"
@@ -11858,7 +12869,7 @@
     {
       "id": "olay-fdead95844",
       "t": "İngilizlerin yüzde 60'ı akıllı gözlük kullanımından rahatsız oluyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-fdead95844",
         "news-0d91542f8e"
@@ -11867,7 +12878,7 @@
     {
       "id": "olay-69aa338844",
       "t": "Dünyada en fazla boş zamana sahip OECD ülkeleri: Türkiye 19. sırada",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-69aa338844"
       ]
@@ -11875,7 +12886,7 @@
     {
       "id": "olay-bb78966cb4",
       "t": "Siber saldırıların arkasında kim var?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-bb78966cb4"
       ]
@@ -11883,7 +12894,7 @@
     {
       "id": "olay-8cc3876145",
       "t": "Bartın'daki maden ocağı patlamasından bir acı haber daha",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8cc3876145"
       ]
@@ -11891,7 +12902,7 @@
     {
       "id": "olay-3f8fe57ff9",
       "t": "Boko Haram kills 56 Chadian soldiers amid surge in jihadist violence",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3f8fe57ff9",
         "news-21208117a7",
@@ -11902,7 +12913,7 @@
     {
       "id": "olay-a0ca6c4066",
       "t": "Al Jazeera network banned from operating in Pakistan",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-a0ca6c4066",
         "news-a4311fab7d",
@@ -11912,7 +12923,7 @@
     {
       "id": "olay-70e70b1bc0",
       "t": "Kuzey Kıbrıs'ta koalisyon hükümeti için anlaşmaya varıldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-70e70b1bc0"
       ]
@@ -11920,7 +12931,7 @@
     {
       "id": "olay-68af445307",
       "t": "Cumhurbaşkanı Erdoğan İzmir'de konuşacak: Gündeminde hangi projeler var?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-68af445307",
         "news-faa1c55626",
@@ -11933,7 +12944,7 @@
     {
       "id": "olay-0caa16b7b3",
       "t": "Tahminler şekilleniyor. Yılbaşında kar yağacak mı, hava nasıl olacak?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0caa16b7b3"
       ]
@@ -11941,7 +12952,7 @@
     {
       "id": "olay-794a48bd16",
       "t": "Ece Naz bu fotoğraftan dakikalar sonra ölmüş. Silah doğrultup fotoğrafını çekmişler",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-794a48bd16"
       ]
@@ -11949,7 +12960,7 @@
     {
       "id": "olay-6d12d6bd48",
       "t": "Terörle mücadele kapsamında bazı kişilerin mal varlıkları donduruldu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6d12d6bd48"
       ]
@@ -11957,7 +12968,7 @@
     {
       "id": "olay-cddcfbde4a",
       "t": "ABD donanmasına ait savaş gemisinin 24 Aralık'ta Küba'ya doğru seyrettiği iddiası",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-cddcfbde4a",
         "news-8ec417b52c",
@@ -11969,7 +12980,7 @@
     {
       "id": "olay-e9ba5ea3c5",
       "t": "17 people killed in landslides and floods in Ecuador",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e9ba5ea3c5",
         "news-3cb804823a",
@@ -11980,7 +12991,7 @@
     {
       "id": "olay-d35c7a4db3",
       "t": "7 başlıkla geçen hafta",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d35c7a4db3"
       ]
@@ -11988,7 +12999,7 @@
     {
       "id": "olay-c8d589afad",
       "t": "At least 14 die in retirement home fire in Brazil",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c8d589afad",
         "news-6a59ac77d2",
@@ -11998,7 +13009,7 @@
     {
       "id": "olay-f9e6166c4f",
       "t": "Çin'de yapay zeka ile ilgili dikkat çeken hazırlık",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f9e6166c4f"
       ]
@@ -12006,23 +13017,15 @@
     {
       "id": "olay-3ef80fcf3b",
       "t": "ABD ile Küba arasında gerilim neden yüksek?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3ef80fcf3b"
       ]
     },
     {
-      "id": "olay-2d75f8f9fc",
-      "t": "Çekici yolda otomobili düşürdü, farkına bile varmadı",
-      "ts": 1798290016409,
-      "u": [
-        "news-2d75f8f9fc"
-      ]
-    },
-    {
       "id": "olay-c72e29bd35",
       "t": "Çin, Küba için devreye girdi. \"Karşı önlemler alırız\"",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c72e29bd35"
       ]
@@ -12030,7 +13033,7 @@
     {
       "id": "olay-fc8753c251",
       "t": "Harry Potter'daki Felsefe Taşı'nın gerçek hikayesini anlatan altı şaşırtıcı bilgi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-fc8753c251"
       ]
@@ -12038,7 +13041,7 @@
     {
       "id": "olay-bcd4ca8eaa",
       "t": "2026'nın en iyi doğa fotoğrafları",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-bcd4ca8eaa",
         "news-7ccae924b1"
@@ -12047,7 +13050,7 @@
     {
       "id": "olay-9dd1b06e9f",
       "t": "Resmi Gazete'de bugün (26.12.2026)",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-9dd1b06e9f"
       ]
@@ -12055,7 +13058,7 @@
     {
       "id": "olay-56fcfed3be",
       "t": "Ford Otosan'da üst yönetim değişikliği",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-56fcfed3be"
       ]
@@ -12063,7 +13066,7 @@
     {
       "id": "olay-666e50ba80",
       "t": "Japonya, rekor düzeydeki savunma bütçesini onayladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-666e50ba80"
       ]
@@ -12071,7 +13074,7 @@
     {
       "id": "olay-e34da15b87",
       "t": "Berlin Seehunde buz yüzücüleri: 3,5°C Orankesee'de Noel geleneği",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e34da15b87"
       ]
@@ -12079,7 +13082,7 @@
     {
       "id": "olay-a3c3074ebb",
       "t": "Teknolojiye ilgi duyan çocuklar için DENEYAP Kış Okulu başvuruları başladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-a3c3074ebb"
       ]
@@ -12087,7 +13090,7 @@
     {
       "id": "olay-933e55179d",
       "t": "Harry Potter fans and critics give their verdicts on new TV show",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-933e55179d",
         "news-0af367d445"
@@ -12096,7 +13099,7 @@
     {
       "id": "olay-ede0068c8d",
       "t": "At least 115 people killed in DR Congo after days of flooding in Kinshasa",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ede0068c8d",
         "news-1189908517",
@@ -12107,7 +13110,7 @@
     {
       "id": "olay-bc4406d6b0",
       "t": "Uludağ'da telesiyej arızası: Çok sayıda kişi mahsur kaldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-bc4406d6b0",
         "news-3747463d04",
@@ -12119,7 +13122,7 @@
     {
       "id": "olay-394bab43e6",
       "t": "Gazze'de katil İsrail saldırılarında hayatını kaybedenlerin sayısı 74 bin 982'ye yükseldi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-394bab43e6"
       ]
@@ -12127,7 +13130,7 @@
     {
       "id": "olay-4784d16a4e",
       "t": "Türk şirketlerinin 2027 refinansman sınavı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-4784d16a4e"
       ]
@@ -12135,7 +13138,7 @@
     {
       "id": "olay-211780804e",
       "t": "Yiyecek ve içecek sektörüne rekabet soruşturması",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-211780804e",
         "news-b7dede99e9",
@@ -12145,7 +13148,7 @@
     {
       "id": "olay-1e940cbb55",
       "t": "İstanbul Havalimanı'nda yılda 110120 bin eşya unutuluyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1e940cbb55"
       ]
@@ -12153,7 +13156,7 @@
     {
       "id": "olay-30e4d1c046",
       "t": "Vucic's SNS boycotting presidential vote",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-30e4d1c046"
       ]
@@ -12161,7 +13164,7 @@
     {
       "id": "olay-0d38d5039d",
       "t": "TÜRKSAT'ın yerli dijital altyapısı, kamunun verilerini güvence altına aldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0d38d5039d"
       ]
@@ -12169,7 +13172,7 @@
     {
       "id": "olay-c738899882",
       "t": "Türk teknolojileri Antarktika'da test edilecek",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c738899882"
       ]
@@ -12177,7 +13180,7 @@
     {
       "id": "olay-405f09919a",
       "t": "Avrupa'da bir ilk. İtalya, arılara yasal hak tanıyacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-405f09919a"
       ]
@@ -12185,7 +13188,7 @@
     {
       "id": "olay-af1abce4f5",
       "t": "KVKK'ya yapılan başvuruların yüzde 95'i sonuçlandırıldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-af1abce4f5"
       ]
@@ -12193,7 +13196,7 @@
     {
       "id": "olay-c32a28dcbc",
       "t": "İran ordusu: Hürmüz Boğazının doğusunda mayına çarpan 1 petrol tankerinde patlama meydana geldi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c32a28dcbc"
       ]
@@ -12201,7 +13204,7 @@
     {
       "id": "olay-160db79590",
       "t": "Kar bastırdı, araçlar yolda kaldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-160db79590"
       ]
@@ -12209,7 +13212,7 @@
     {
       "id": "olay-5331afd87d",
       "t": "Erken başlayan grip dalgasına karşı el hijyeni, maske ve aşı uyarısı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5331afd87d"
       ]
@@ -12217,7 +13220,7 @@
     {
       "id": "olay-3bb176037a",
       "t": "MKE, mühimmat ham maddesinde dışa bağımlılığı bitirecek",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3bb176037a"
       ]
@@ -12225,7 +13228,7 @@
     {
       "id": "olay-ad74c195a2",
       "t": "Ankara'da bir yılda 76 milyon muayene gerçekleştirildi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ad74c195a2"
       ]
@@ -12233,7 +13236,7 @@
     {
       "id": "olay-3ab95dc8e1",
       "t": "Kuru temizlemecide yangın paniği",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3ab95dc8e1"
       ]
@@ -12241,7 +13244,7 @@
     {
       "id": "olay-1678392530",
       "t": "Depremde hasar gören Şanlıurfa Ulu Camii yeniden ibadete hazırlanıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1678392530"
       ]
@@ -12249,7 +13252,7 @@
     {
       "id": "olay-524cc875a7",
       "t": "Kiraz, kayısı ve şeftalide yüzde 100'ü aşan artış üreticiyi mutlu etti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-524cc875a7"
       ]
@@ -12257,7 +13260,7 @@
     {
       "id": "olay-5dc4cf29e7",
       "t": "Cumhuriyet tarihinin en kapsamlı tarım sayımı sonuçları açıklanacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5dc4cf29e7"
       ]
@@ -12265,7 +13268,7 @@
     {
       "id": "olay-dd4bc51383",
       "t": "Borsada geri alımlar son dört yılın toplamına ulaştı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-dd4bc51383"
       ]
@@ -12273,7 +13276,7 @@
     {
       "id": "olay-516ed4fcbe",
       "t": "Amazon Ormanları'nda izole bir kabile dışarıyla temas kurdu: Şimdi ne yapmalı?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-516ed4fcbe"
       ]
@@ -12281,7 +13284,7 @@
     {
       "id": "olay-dae796f4c0",
       "t": "Sadece Wi-Fi modemiyle duvarların arkasındakini görmeyi sağlayan teknoloji",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-dae796f4c0"
       ]
@@ -12289,7 +13292,7 @@
     {
       "id": "olay-30d183a09d",
       "t": "İran: Ateşkes konusunda ABD'den ciddi bir girişim yok",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-30d183a09d",
         "news-ef9915d8cb",
@@ -12299,7 +13302,7 @@
     {
       "id": "olay-4f2fdbd854",
       "t": "‘My house blew into the mangrove’: rebuilding the lives torn apart by Hurricane Melissa",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-4f2fdbd854"
       ]
@@ -12307,7 +13310,7 @@
     {
       "id": "olay-054890517c",
       "t": "Many French Village Bars Are Saying, ‘Last Call.’ Can This One Reopen?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-054890517c"
       ]
@@ -12315,7 +13318,7 @@
     {
       "id": "olay-987948b775",
       "t": "46 ilde sahte içki operasyonu. 350 milyon liralık kaçak alkol ele geçirildi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-987948b775",
         "news-62cbccb9e4",
@@ -12325,7 +13328,7 @@
     {
       "id": "olay-d654451a9d",
       "t": "Çinde yapay zeka hamlesi sosyal bilimler ve sanat bölümlerini kapatıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d654451a9d"
       ]
@@ -12333,7 +13336,7 @@
     {
       "id": "olay-20d46e9339",
       "t": "Chandhok: \"Ferrari’ye gelen takım patronuna şans tanınması gerekiyor”",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-20d46e9339"
       ]
@@ -12341,7 +13344,7 @@
     {
       "id": "olay-593c690e84",
       "t": "Iraq tightens security as Kataib Hezbollah warns people to avoid US embassy",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-593c690e84"
       ]
@@ -12349,7 +13352,7 @@
     {
       "id": "olay-8863aacb73",
       "t": "Gel Vatandaş, Gel! Pikmin 4 PC Oyuncularıyla da Buluştu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8863aacb73"
       ]
@@ -12357,7 +13360,7 @@
     {
       "id": "olay-0f240a87bf",
       "t": "Silent Hill’in Yaratıcısı ve Team NINJA’dan 2027 İçin Yeni Oyun Sinyali",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0f240a87bf"
       ]
@@ -12365,7 +13368,7 @@
     {
       "id": "olay-798e6c1f11",
       "t": "Eminevim’in kurucusu A. Emin Üstün dualarla anıldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-798e6c1f11"
       ]
@@ -12373,7 +13376,7 @@
     {
       "id": "olay-7c841fac5a",
       "t": "Cumhurbaşkanı Erdoğan, İzmir Valiliği'ni ziyaret etti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-7c841fac5a"
       ]
@@ -12381,7 +13384,7 @@
     {
       "id": "olay-251404bd0a",
       "t": "As the US threatens Cuba, what are the possible scenarios?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-251404bd0a",
         "news-e83f6b8564"
@@ -12390,7 +13393,7 @@
     {
       "id": "olay-814735d4c7",
       "t": "Üretici birlikleri yeni çiğ süt sözleşmelerinden memnun",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-814735d4c7"
       ]
@@ -12398,7 +13401,7 @@
     {
       "id": "olay-eedc1975e3",
       "t": "Ankara'da yarın bazı yollar trafiğe kapatılacak",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-eedc1975e3"
       ]
@@ -12406,7 +13409,7 @@
     {
       "id": "olay-029d25e58e",
       "t": "Economic hardship bites as Nigeria’s president ‘T-Pain’ seeks re-election",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-029d25e58e"
       ]
@@ -12414,7 +13417,7 @@
     {
       "id": "olay-520d60d237",
       "t": "Rektör Ünüvar ve Ankara Üniversitesi öğrencileri TBMM'yi ziyaret etti",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-520d60d237"
       ]
@@ -12422,7 +13425,7 @@
     {
       "id": "olay-be1b969716",
       "t": "Bayraktar AKINCI, ŞAHİN-SOM-B1 seyir füzesiyle ilk atış testinde hedefi tam isabetle vurdu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-be1b969716",
         "news-e1285c382e"
@@ -12431,7 +13434,7 @@
     {
       "id": "olay-8cc718baa5",
       "t": "Japonya'dan ülkedeki Amerikan askerlerine 10 milyar dolarlık rekor bütçe",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8cc718baa5"
       ]
@@ -12439,15 +13442,16 @@
     {
       "id": "olay-f5350731ab",
       "t": "Sırbistan bir kez daha sandık başında",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
-        "news-f5350731ab"
+        "news-f5350731ab",
+        "news-ec0034d59a"
       ]
     },
     {
       "id": "olay-ee13826e51",
       "t": "PSL’s overseas spending spree driven by market reality, says Sultans owner",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ee13826e51"
       ]
@@ -12455,7 +13459,7 @@
     {
       "id": "olay-eca1b1f6d3",
       "t": "Thousands Set to Heed Netanyahu’s Call for New Antigovernment Rally in Israel",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-eca1b1f6d3"
       ]
@@ -12463,7 +13467,7 @@
     {
       "id": "olay-d7e10b9c73",
       "t": "Ebola death toll surpasses 7,000 in DR Congo",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d7e10b9c73",
         "news-ae20110ab5"
@@ -12472,7 +13476,7 @@
     {
       "id": "olay-8b7cc63858",
       "t": "Juncadella: \"Verstappen ve Alonso tarihin en iyi beş pilotu arasında\"",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8b7cc63858"
       ]
@@ -12480,7 +13484,7 @@
     {
       "id": "olay-6133716044",
       "t": "India’s women Gen Z protesters fighting for change",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6133716044"
       ]
@@ -12488,7 +13492,7 @@
     {
       "id": "olay-1157ca0c01",
       "t": "Steiner'dan Ferrari'ye yapısal değişiklik çağrısı: \"Diğer takımlar örnek alınmalı\"",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1157ca0c01"
       ]
@@ -12496,7 +13500,7 @@
     {
       "id": "olay-652a6b7c0b",
       "t": "Belçika'da siber saldırıların hedefi olan kurum ve kuruluşlara iktidar ortağı MR de eklendi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-652a6b7c0b"
       ]
@@ -12504,7 +13508,7 @@
     {
       "id": "olay-75fa0c82d6",
       "t": "Oyun Sektöründeki Yapay Zeka Kullanımı Sanılandan Daha Fazlaymış",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-75fa0c82d6"
       ]
@@ -12512,7 +13516,7 @@
     {
       "id": "olay-b8aefe52fb",
       "t": "Miami’s Cuban exiles pin hopes on Marco Rubio as speculation grows over 2028 run",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-b8aefe52fb"
       ]
@@ -12520,7 +13524,7 @@
     {
       "id": "olay-5880a237b4",
       "t": "TÜGİAD'dan AB'ye \"Made with Europe\" çağrısı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5880a237b4"
       ]
@@ -12528,7 +13532,7 @@
     {
       "id": "olay-6f3bed1305",
       "t": "Michael Schumacher'ın eski Bugatti'si açık artırmaya çıkıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-6f3bed1305"
       ]
@@ -12536,7 +13540,7 @@
     {
       "id": "olay-64d806fc40",
       "t": "Milli hızlı tren 36 bin 200 kilometre yol katetti. Tüm testleri başarıyla tamamladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-64d806fc40",
         "news-fda3b62320"
@@ -12545,7 +13549,7 @@
     {
       "id": "olay-c16221f2a7",
       "t": "Orta Doğu'da gerilim sürüyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-c16221f2a7"
       ]
@@ -12553,7 +13557,7 @@
     {
       "id": "olay-36b6993ee5",
       "t": "Uluslararası Uzay İstasyonu'nda arıza mesaisi. İkinci uzay yürüyüşü yarın",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-36b6993ee5"
       ]
@@ -12561,7 +13565,7 @@
     {
       "id": "olay-825b1a07ff",
       "t": "F1 filminin devamı geliyor; hedef 2029",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-825b1a07ff"
       ]
@@ -12569,7 +13573,7 @@
     {
       "id": "olay-5603a1c421",
       "t": "Intel'in Dört Yıllık Ekran Kartı Arc A380 Yeniden Satışa Çıktı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5603a1c421"
       ]
@@ -12577,7 +13581,7 @@
     {
       "id": "olay-3bf8ca464a",
       "t": "‘The fish almost disappeared’: At the Aral Sea’s edge, a fight for survival",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-3bf8ca464a"
       ]
@@ -12585,7 +13589,7 @@
     {
       "id": "olay-590f09219d",
       "t": "PlayStation Portal'a Steam Yüklemeyi Başardılar",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-590f09219d"
       ]
@@ -12593,7 +13597,7 @@
     {
       "id": "olay-9c37d7e525",
       "t": "Verstappen'den Abu Dhabi 2021 itirafı: “Son turda baldırıma çok şiddetli kramp girdi”",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-9c37d7e525"
       ]
@@ -12601,7 +13605,7 @@
     {
       "id": "olay-69ccd8815a",
       "t": "Dünyanın en tehlikeli yerlerinden birinde muhtaçlara kapısını açan kadın",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-69ccd8815a"
       ]
@@ -12609,7 +13613,7 @@
     {
       "id": "olay-659982cdba",
       "t": "Antonelli şampiyonluğa rağmen 2026'da Russell'dan az kazanmış",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-659982cdba"
       ]
@@ -12617,7 +13621,7 @@
     {
       "id": "olay-2539351f60",
       "t": "Gözler 13. Yargı Paketi'nde. Nafaka düzenlemesi değişiyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-2539351f60"
       ]
@@ -12625,7 +13629,7 @@
     {
       "id": "olay-a36ef0d6ac",
       "t": "2026'nın en çok kaybeden milyarderleri",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-a36ef0d6ac"
       ]
@@ -12633,7 +13637,7 @@
     {
       "id": "olay-e97d66637e",
       "t": "Christians Have Lived in Gaza for About 2,000 Years. They Wonder How Much Longer.",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-e97d66637e"
       ]
@@ -12641,7 +13645,7 @@
     {
       "id": "olay-8e108314b1",
       "t": "In Russia, the Human Cost of Putin’s War Is Borne Far From Moscow",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-8e108314b1"
       ]
@@ -12649,7 +13653,7 @@
     {
       "id": "olay-f14d290782",
       "t": "Kingdom Hearts IV, Serinin En Büyük Oyunlarından Biri Olacak: Yönetmenden 2027 Mesajı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-f14d290782"
       ]
@@ -12657,7 +13661,7 @@
     {
       "id": "olay-58fa29a18c",
       "t": "Hill: \"Emekli olduktan sonra Schumacher’ın bambaşka bir yüzünü gördüm\"",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-58fa29a18c"
       ]
@@ -12665,7 +13669,7 @@
     {
       "id": "olay-873fcbd2ec",
       "t": "22 Yıllık The Sims 2, Açık Dünya Moduyla Yeniden Doğdu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-873fcbd2ec"
       ]
@@ -12673,7 +13677,7 @@
     {
       "id": "olay-2224de9180",
       "t": "Ubisoft'un Kapattığı XDefiant Geri Döndü! Oyuncular Pes Etmedi",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-2224de9180"
       ]
@@ -12681,7 +13685,7 @@
     {
       "id": "olay-ee6d39d94f",
       "t": "Escape from Tarkov’da Yeni Sezon Bugün Başlıyor: Harita, Boss ve GPS Geliyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ee6d39d94f"
       ]
@@ -12689,7 +13693,7 @@
     {
       "id": "olay-b6c337aed5",
       "t": "Alonso, Indy500'e kapıyı açık bıraktı: \"Kazanmak tarihi bir başarı olur\"",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-b6c337aed5"
       ]
@@ -12697,7 +13701,7 @@
     {
       "id": "olay-2ac2eebbd6",
       "t": "Honda, şampiyonluklar getiren 'teknolojisini' artık kullanamadığını açıkladı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-2ac2eebbd6"
       ]
@@ -12705,7 +13709,7 @@
     {
       "id": "olay-16a27bb8a8",
       "t": "Persona 5 ve Metaphor’un Yönetmeni Yeni Bir RPG Üzerinde Çalışıyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-16a27bb8a8"
       ]
@@ -12713,7 +13717,7 @@
     {
       "id": "olay-1ca9ec70be",
       "t": "Robert Downey Jr. Ortalığı Yine Karıştırdı: Doctor Doom’un Noel Listesi Avengers: Secret Wars’un Büyük Sürpriz",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-1ca9ec70be"
       ]
@@ -12721,7 +13725,7 @@
     {
       "id": "olay-241dda48a7",
       "t": "Japan's defence minister admits failures over soldier's death",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-241dda48a7"
       ]
@@ -12729,7 +13733,7 @@
     {
       "id": "olay-93a96740db",
       "t": "Bruce Willis' wife calls for US dementia registry",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-93a96740db"
       ]
@@ -12737,7 +13741,7 @@
     {
       "id": "olay-656418d1c2",
       "t": "9 Sezon ve 94 Bölüm: Netflix Tarihinin En Uzun Soluklu Dizisi Belli Oldu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-656418d1c2"
       ]
@@ -12745,7 +13749,7 @@
     {
       "id": "olay-feeddbe756",
       "t": "Yapay Zekâyla Yapılan Zararlı Modlar Brotato’nun Steam Atölyesi’ni Kapattırdı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-feeddbe756"
       ]
@@ -12753,15 +13757,16 @@
     {
       "id": "olay-f9027167d7",
       "t": "Apple TV, 2027'ye Girmeden Hemen Önce 8 Büyük Dizisini Sessizce İptal Etti!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
-        "news-f9027167d7"
+        "news-f9027167d7",
+        "news-26727adf2a"
       ]
     },
     {
       "id": "olay-4c5b5839d2",
       "t": "TV8’in İddialı Yeni Dizisi \"Mükemmel Anneler\"den İlk Tanıtım Yayınlandı!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-4c5b5839d2"
       ]
@@ -12769,7 +13774,7 @@
     {
       "id": "olay-0f81fc8c39",
       "t": "Ata Demirer’in Yeni Filmi \"Pervaneler\"den Eğlenceli Tanıtım Geldi!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-0f81fc8c39"
       ]
@@ -12777,7 +13782,7 @@
     {
       "id": "olay-ff4ef4b2b7",
       "t": "GTA’nın İlk Programcılarından İtiraf: “Tutmayacak Bir Oyun Yaptığımızdan Endişeliydik”",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ff4ef4b2b7"
       ]
@@ -12785,15 +13790,16 @@
     {
       "id": "olay-2147567704",
       "t": "Epic Games’in Bugünkü Gizemli Oyunu Belli Oldu: 60 Dolarlık DEATHLOOP Ücretsiz",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
-        "news-2147567704"
+        "news-2147567704",
+        "news-fb804849f8"
       ]
     },
     {
       "id": "olay-4d1133e404",
       "t": "Yılbaşı Akşamını Evde Geçirmek İsteyenlere: \"O Ses Türkiye Yılbaşı Özel\" Netflix’te!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-4d1133e404"
       ]
@@ -12801,7 +13807,7 @@
     {
       "id": "olay-7e7e7d928a",
       "t": "Lindsay Lohan, Shailene Woodley ve Kit Harington Aynı Dizide: \"Count My Lies\"tan Yakında Disney+'ta!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-7e7e7d928a"
       ]
@@ -12809,7 +13815,7 @@
     {
       "id": "olay-4ccac286c2",
       "t": "Vizyonda Bu Hafta: 25 Aralık Haftasında Sinema Salonlarında Tek Yeni Film \"Rafadan Tayfa: Gordion\"!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-4ccac286c2"
       ]
@@ -12817,7 +13823,7 @@
     {
       "id": "olay-7f61145fdc",
       "t": "Sinema salonları yeniden canlandı: 2026, gişede son on yılın en iyi yılı oldu",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-7f61145fdc"
       ]
@@ -12825,7 +13831,7 @@
     {
       "id": "olay-5bb054d149",
       "t": "Netflix’in, Denzel Washington Klasiğinden Uyarladığı Sevilen Dizisi Neden İptal Edildi?",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-5bb054d149"
       ]
@@ -12833,7 +13839,7 @@
     {
       "id": "olay-dc51784d0e",
       "t": "Ünlü Roman Serisi Televizyona Uyarlanıyor: \"Yüzüklerin Efendisi\" Hayranları Disney+'ın Yeni Dizisini Çok Beğen",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-dc51784d0e"
       ]
@@ -12841,7 +13847,7 @@
     {
       "id": "olay-295c44cdf2",
       "t": "\"The Gentlemen\" 3. Sezon Setinden İlk Kareler Geldi: Sevilen Karakter Geri Dönüyor, İki Önemli İsim Ayrılıyor!",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-295c44cdf2"
       ]
@@ -12849,7 +13855,7 @@
     {
       "id": "olay-ca3e4d3e8a",
       "t": "Eski İstanbul sokaklarına dijital yolculuk",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ca3e4d3e8a"
       ]
@@ -12857,7 +13863,7 @@
     {
       "id": "olay-d0793ae7bf",
       "t": "ABD'de müzayedeye çıkarılan İznik çinileri ana vatanına dönüyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-d0793ae7bf"
       ]
@@ -12865,7 +13871,7 @@
     {
       "id": "olay-ceb3848f4f",
       "t": "Türk Diplomasi Tarihi Sergisi Millet Kütüphenesi'nde açıldı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-ceb3848f4f"
       ]
@@ -12873,7 +13879,7 @@
     {
       "id": "olay-531b0c50ff",
       "t": "TRT Dinle 2 milyon indirmeyi aştı",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-531b0c50ff"
       ]
@@ -12881,9 +13887,169 @@
     {
       "id": "olay-80c199bde0",
       "t": "Sultan 2. Selim'in mührü Edirne'de sergileniyor",
-      "ts": 1798290016409,
+      "ts": 1798291838044,
       "u": [
         "news-80c199bde0"
+      ]
+    },
+    {
+      "id": "olay-2fbc14c626",
+      "t": "Türk savaş uçakları Romanya'daki NATO eğitim faaliyetine katıldı",
+      "ts": 1798291838044,
+      "u": [
+        "news-2fbc14c626"
+      ]
+    },
+    {
+      "id": "olay-2433178481",
+      "t": "Ukraine: Several Russian strikes reported after Christmas truce ends",
+      "ts": 1798291838044,
+      "u": [
+        "news-2433178481"
+      ]
+    },
+    {
+      "id": "olay-fffb96785d",
+      "t": "Harry Potter Dizisine Kitapta Olmayan Sahneler Eklendi: Yönetmen Nedenini Açıkladı",
+      "ts": 1798291838044,
+      "u": [
+        "news-fffb96785d"
+      ]
+    },
+    {
+      "id": "olay-12f6b417e8",
+      "t": "2026’nın En İyi Bilimkurgu, Fantastik ve Korku Filmleri",
+      "ts": 1798291838044,
+      "u": [
+        "news-12f6b417e8"
+      ]
+    },
+    {
+      "id": "olay-373c69b217",
+      "t": "Türk Yapımı Dynasty Basketball Manager 21 Ocak’ta Çıkıyor",
+      "ts": 1798291838044,
+      "u": [
+        "news-373c69b217"
+      ]
+    },
+    {
+      "id": "olay-6e275442b9",
+      "t": "Dark Matter İptal Edildi: 3. Sezon Gelmeyecek",
+      "ts": 1798291838044,
+      "u": [
+        "news-6e275442b9"
+      ]
+    },
+    {
+      "id": "olay-4759a0d92f",
+      "t": "Baldur’s Gate 3’ün Astral Prism Eseri Işıklı Replika Oldu: WizKids Ön Siparişleri Açtı",
+      "ts": 1798291838044,
+      "u": [
+        "news-4759a0d92f"
+      ]
+    },
+    {
+      "id": "olay-9d8847e58d",
+      "t": "Outlast Filmi NEON’a Geçti, Senaryoyu Oyunun Yazarı J.T. Petty Kaleme Alacak",
+      "ts": 1798291838044,
+      "u": [
+        "news-9d8847e58d"
+      ]
+    },
+    {
+      "id": "olay-bd97dd0251",
+      "t": "Ray Gunn İncelemesi: James Bond Jetgiller’de",
+      "ts": 1798291838044,
+      "u": [
+        "news-bd97dd0251"
+      ]
+    },
+    {
+      "id": "olay-5d38965444",
+      "t": "Robert Eggers Bilimkurgu Filmi İçin Senaryoyu Tamamladı",
+      "ts": 1798291838044,
+      "u": [
+        "news-5d38965444"
+      ]
+    },
+    {
+      "id": "olay-3653923900",
+      "t": "Fable'da Herkesle Evlenmek Mümkün Ama Boşanmalar Cep Yakacak",
+      "ts": 1798291838044,
+      "u": [
+        "news-3653923900"
+      ]
+    },
+    {
+      "id": "olay-81d8ff096b",
+      "t": "Fortnite, 520 Milyon Dolarlık Tazminat Ödemesine Başlıyor",
+      "ts": 1798291838044,
+      "u": [
+        "news-81d8ff096b"
+      ]
+    },
+    {
+      "id": "olay-f953b4c61f",
+      "t": "Crimson Desert, Switch 2'ye Geliyor!",
+      "ts": 1798291838044,
+      "u": [
+        "news-f953b4c61f"
+      ]
+    },
+    {
+      "id": "olay-7c4874050a",
+      "t": "Star City İptal Edildi: For All Mankind’ın Yan Dizisi Tek Sezonda Kaldı",
+      "ts": 1798291838044,
+      "u": [
+        "news-7c4874050a"
+      ]
+    },
+    {
+      "id": "olay-65f86cbd66",
+      "t": "Zeverland, Şubat Ayında Erken Erişime Çıkıyor",
+      "ts": 1798291838044,
+      "u": [
+        "news-65f86cbd66"
+      ]
+    },
+    {
+      "id": "olay-75e238ed9f",
+      "t": "Epic Games Store'un 8. Gizemli Oyunu - Sea of Stars: Sunset Edition",
+      "ts": 1798291838044,
+      "u": [
+        "news-75e238ed9f"
+      ]
+    },
+    {
+      "id": "olay-233b9d27ba",
+      "t": "Star Wars Knights of the Old Republic Remake, İlk Günden Game Pass'te Olmayacak",
+      "ts": 1798291838044,
+      "u": [
+        "news-233b9d27ba"
+      ]
+    },
+    {
+      "id": "olay-da2e77374e",
+      "t": "Lego: The Incredibles Sürpriz Bir Biçimde Satıştan Kaldırıldı",
+      "ts": 1798291838044,
+      "u": [
+        "news-da2e77374e"
+      ]
+    },
+    {
+      "id": "olay-83ee8d4264",
+      "t": "Mortal Shell 2 Dört Ayda 1 Milyon Satışı Geçti",
+      "ts": 1798291838044,
+      "u": [
+        "news-83ee8d4264"
+      ]
+    },
+    {
+      "id": "olay-2d75f8f9fc",
+      "t": "Çekici yolda otomobili düşürdü, farkına bile varmadı",
+      "ts": 1798290016409,
+      "u": [
+        "news-2d75f8f9fc"
       ]
     },
     {
@@ -13719,158 +14885,6 @@
       "ts": 1798224255464,
       "u": [
         "news-b829011f33"
-      ]
-    },
-    {
-      "id": "olay-3237ff8cbe",
-      "t": "Europe’s far right says it is saving Christmas; but from whom?",
-      "ts": 1798224255464,
-      "u": [
-        "news-3237ff8cbe"
-      ]
-    },
-    {
-      "id": "olay-7ebf695361",
-      "t": "Saraybosna'daki restoran yangınında 3 kişi hayatını kaybetti",
-      "ts": 1798224255464,
-      "u": [
-        "news-7ebf695361"
-      ]
-    },
-    {
-      "id": "olay-b906285285",
-      "t": "Myanmar: Tense Christmas in Karen region",
-      "ts": 1798224255464,
-      "u": [
-        "news-b906285285"
-      ]
-    },
-    {
-      "id": "olay-5527d83f8a",
-      "t": "Altın günü düşüşle kapattı",
-      "ts": 1798224255464,
-      "u": [
-        "news-5527d83f8a"
-      ]
-    },
-    {
-      "id": "olay-83591f555c",
-      "t": "İstanbul Boğazı'nda gemi trafiği askıya alındı",
-      "ts": 1798224255464,
-      "u": [
-        "news-83591f555c"
-      ]
-    },
-    {
-      "id": "olay-18ed6ca52f",
-      "t": "Bakan Bolat: AB ile ticaret ortaklığımızın korunması için gereken her şeyi yapmaya devam edeceğiz",
-      "ts": 1798224255464,
-      "u": [
-        "news-18ed6ca52f"
-      ]
-    },
-    {
-      "id": "olay-3a53b5b55d",
-      "t": "How is Iran exporting oil despite the US naval blockade?",
-      "ts": 1798224255464,
-      "u": [
-        "news-3a53b5b55d"
-      ]
-    },
-    {
-      "id": "olay-04dfec0a88",
-      "t": "Bakan Kurum'dan Gaziantep Kuzeyşehir'deki afet konutlarına ilişkin paylaşım",
-      "ts": 1798224255464,
-      "u": [
-        "news-04dfec0a88"
-      ]
-    },
-    {
-      "id": "olay-281be08343",
-      "t": "Air attack kills two at Yemen fuel port",
-      "ts": 1798224255464,
-      "u": [
-        "news-281be08343"
-      ]
-    },
-    {
-      "id": "olay-a30dd95e00",
-      "t": "İstanbul Boğazı'nda gemi trafiği açıldı",
-      "ts": 1798224255464,
-      "u": [
-        "news-a30dd95e00"
-      ]
-    },
-    {
-      "id": "olay-00b80db322",
-      "t": "İmamoğlu çıkar amaçlı suç örgütü soruşturmasında 19 şüpheliye tutuklama talebi",
-      "ts": 1798224255464,
-      "u": [
-        "news-00b80db322"
-      ]
-    },
-    {
-      "id": "olay-a6b9d48e57",
-      "t": "Kuveyt, İHA saldırısının Irak'taki silahlı milislerden kaynaklandığını açıkladı",
-      "ts": 1798224255464,
-      "u": [
-        "news-a6b9d48e57"
-      ]
-    },
-    {
-      "id": "olay-39cc00215b",
-      "t": "Suriye'de devrik rejimin Savunma Bakan Yardımcısı Talal Tlas ve oğlu yakalandı",
-      "ts": 1798224255464,
-      "u": [
-        "news-39cc00215b"
-      ]
-    },
-    {
-      "id": "olay-81cea39a9c",
-      "t": "İsrailli eski bakan ve milletvekilleri, aşırı sağcıların İsrail vatandaşı Filistinlilere saldırılarını kınadı",
-      "ts": 1798224255464,
-      "u": [
-        "news-81cea39a9c"
-      ]
-    },
-    {
-      "id": "olay-31c6fd01c3",
-      "t": "Gana'da otobüs faciası: 10 kişi öldü, 50 kişi yaralandı",
-      "ts": 1798224255464,
-      "u": [
-        "news-31c6fd01c3"
-      ]
-    },
-    {
-      "id": "olay-400f82965c",
-      "t": "Pentagon göçmenlere yönelik sınır dışı uçuşlara destek vereceği iddia edildi",
-      "ts": 1798215914316,
-      "u": [
-        "news-400f82965c"
-      ]
-    },
-    {
-      "id": "olay-ada7c1ebc2",
-      "t": "Duran: Türkiye, uluslararası sistemde kurucu bir rol üstleniyor",
-      "ts": 1798215914316,
-      "u": [
-        "news-ada7c1ebc2"
-      ]
-    },
-    {
-      "id": "olay-10be45358c",
-      "t": "MEB 2'nci ortak sınavlara ilişkin kılavuz yayımladı",
-      "ts": 1798215914316,
-      "u": [
-        "news-10be45358c"
-      ]
-    },
-    {
-      "id": "olay-9b2f17abe5",
-      "t": "Atamalar Resmi Gazete'de. Mülki idare kadroları ve AFAD yönetiminde değişiklik",
-      "ts": 1798215914316,
-      "u": [
-        "news-9b2f17abe5"
       ]
     }
   ]
