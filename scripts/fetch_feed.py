@@ -57,10 +57,16 @@ RSS_SOURCES = [
     ("dunya", "France 24", "https://www.france24.com/en/rss"),
     # Hobi kaynakları: sınırları ve konuları HOBI tablosunda.
     ("ilginc", "Beyazperde", "https://www.beyazperde.com/rss/haberler.xml"),
-    ("ilginc", "FRPNET", "https://frpnet.net/feed"),
+    ("ilginc", "Variety", "https://variety.com/v/film/feed/"),
+    ("ilginc", "Variety", "https://variety.com/v/tv/feed/"),
+    ("ilginc", "Deadline", "https://deadline.com/v/film/feed/"),
+    ("ilginc", "Deadline", "https://deadline.com/v/tv/feed/"),
+    ("ilginc", "The Guardian Film", "https://www.theguardian.com/film/rss"),
+    ("teknoloji", "IGN", "https://feeds.feedburner.com/ign/games-all"),
+    ("teknoloji", "Eurogamer", "https://www.eurogamer.net/feed"),
+    ("teknoloji", "PlayStation Blog", "https://blog.playstation.com/feed/"),
+    ("ilginc", "Polygon", "https://www.polygon.com/feed/"),
     ("teknoloji", "Oyungezer", "https://oyungezer.com.tr/rss"),
-    ("teknoloji", "Atarita", "https://www.atarita.com/feed/"),
-    ("teknoloji", "Merlin'in Kazanı", "https://www.merlininkazani.com/rss"),
     ("spor", "Motorsport", "https://tr.motorsport.com/rss/f1/news/"),
     ("ilginc", "TRT Haber Kültür Sanat", "https://www.trthaber.com/kultur_sanat_articles.rss"),
 ]
@@ -76,15 +82,20 @@ LOW_VALUE_PATTERNS = (
 
 
 # Yabancı kaynaktan alınacak en çok haber; hepsi çevrilmesi gereken metin olduğu için sınırlı.
-YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7}
+YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7,
+           "Variety": 6, "Deadline": 4, "The Guardian Film": 5, "IGN": 10, "Eurogamer": 10, "PlayStation Blog": 5, "Polygon": 6}
 
 # Hobi kaynağı: (en çok haber, kartın konusu). Konu adı js/akis-ilgi.js SOZLUK ile aynı yazılır; boşsa telefon metinden bulur.
 HOBI = {
-    "Beyazperde": (12, "Sinema ve dizi"), "FRPNET": (10, ""), "Oyungezer": (10, "Oyunlar"), "Atarita": (8, "Oyunlar"),
-    "Merlin'in Kazanı": (6, "Oyunlar"), "Motorsport": (10, "Formula 1"), "TRT Haber Kültür Sanat": (8, ""),
+    # Film, dizi ve oyunda ağırlık yabancı basında; Türk siteleri yerli yapımlar ve vizyon için az sayıda kalır.
+    **{ad: (YABANCI[ad], konu) for ad, konu in (
+        ("Variety", "Sinema ve dizi"), ("Deadline", "Sinema ve dizi"), ("The Guardian Film", "Sinema ve dizi"),
+        ("IGN", "Oyunlar"), ("Eurogamer", "Oyunlar"), ("PlayStation Blog", "Oyunlar"), ("Polygon", ""))},
+    "Beyazperde": (5, "Sinema ve dizi"), "Oyungezer": (4, "Oyunlar"), "Motorsport": (10, "Formula 1"), "TRT Haber Kültür Sanat": (8, ""),
 }
 # Oyun ve film sitelerinin haber olmayan yazıları
-HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?", re.I)
+HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?"
+                       r"|\b(?:how to|guide|walkthrough|wordle|connections|hints?|codes?|deals?|discounts?|% off|save \$|gift|quiz|tier list|where to (?:watch|buy)|best .*\b(?:20\d\d|\d+)|\d+ (?:best|classic|great|old)|podcast|newsletter)\b", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür)
 KANALLAR = [
@@ -386,7 +397,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
         try:
             root = xml_oku(http_get(url, timeout=13))
             added = 0
-            for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
+            for it in list(oge_oku(root))[:3 * sinir if source_name in HOBI else YABANCI.get(source_name, sinir)]:
                 if added >= sinir:
                     break
                 it["link"] = urllib.parse.urljoin(url, it["link"])  # "//site/haber" gibi eksik adres
@@ -497,7 +508,7 @@ def polish_batch_with_gemini(batch, api_key):
     prompt = (
         "Aşağıdaki güncel haberlerin TAM METNİNİ oku ve okuyucunun dış siteye gitmesine gerek kalmayacak şekilde Türkçe özetle.\n"
         "Her haber için:\n"
-        "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir)\n"
+        "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir; film, dizi, oyun ve kişi adları özgün haliyle kalsın)\n"
         "- highlights: Haberin bilgi yoğunluğuna göre 2 ila 5 kısa, somut, vurucu madde (kim/ne/rakam/karar/sonuç net)\n"
         "- summary: 1-2 cümlelik net özet\n"
         "- deep: Tüm önemli arka planı, rakamları ve sonucu anlatan 4-5 cümlelik tam okuma özeti\n"
