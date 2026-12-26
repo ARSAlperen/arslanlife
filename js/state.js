@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.3.6";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.4.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.3.6 (26 Ara 20:36 — Akış: haberde adlar, liste ve rakamlar; kısa video; resimsiz kart yok)";
+export const APP_VERSION = "9.4.0 (26 Ara 21:39 — Kör labirent yeniden, dublajda iki balon)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
