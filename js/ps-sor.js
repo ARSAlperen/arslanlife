@@ -1,7 +1,7 @@
 // JARVIS'in PlayStation bilgisi ve işleri: bir oyunu anlatma, akşama oyun seçme, durum, fiyat izleme, ayın oyunları.
-import { V, ps, kaydet, hepsi, oyunBul, oyunYa, oyunKod, aylikDurum, plusEkle, alinirMi, indirimde, uyum, paketli, tl, tarih, kalanGun, sonGunu, yetisir, isPs5EnabledForProfile, kayitYaz, DURUM, oynadiMi } from "./ps-veri.js?v=9.3.5";
-import { durumYaz, izle, bekle } from "./ps-oyun.js?v=9.3.5";
-import { aksamSec } from "./ps-deste.js?v=9.3.5";
+import { V, ps, kaydet, hepsi, oyunBul, oyunYa, oyunKod, aylikDurum, plusEkle, alinirMi, indirimde, uyum, paketli, tl, tarih, kalanGun, sonGunu, yetisir, isPs5EnabledForProfile, kayitYaz, DURUM, oynadiMi } from "./ps-veri.js?v=9.4.0";
+import { durumYaz, izle, bekle } from "./ps-oyun.js?v=9.4.0";
+import { aksamSec } from "./ps-deste.js?v=9.4.0";
 
 const ara = (ad) => { const o = oyunBul(ad); if (o) return o; const k = oyunKod(ad); return (k.length > 3 && hepsi().filter(x => x.kod.startsWith(k) || x.kod.includes(` ${k}`)).sort((a, b) => Boolean(b.sahip) - Boolean(a.sahip) || a.kod.length - b.kod.length)[0]) || null; };
 export function psSozu() {
@@ -21,7 +21,7 @@ export function oyunSozu(ad) {
   const o = ara(ad);
   if (!o) return `🎮 ${ad} mağazada indirimde ya da pakette görünmüyor. Fiyatını izlememi istersen söyle.`;
   const a = alinirMi(o), u = uyum(o);
-  return `🎮 ${o.ad}: ${[`${a.ad}. ${a.soz}`, indirimde(o) && a.k !== "alma" && !a.soz.includes("₺") ? `Şimdi ${tl(o.f.fiyat)}, normali ${tl(o.f.taban)}${o.f.bitis ? `, ${tarih(sonGunu(o.f.bitis))} son gün` : ""}.` : "", o.saat > 0 ? `Yaklaşık ${o.saat} saat sürüyor.` : "", o.gidis && !/çıkıyor|gidiyor/.test(a.soz) ? `${tarih(o.gidis)} günü paketten çıkıyor. ${yetisir(o)}.` : "", oynadiMi(o) ? "Bunu oynadın." : u.p >= 65 ? `${u.neden}.` : ""].filter(Boolean).join(" ")}`;
+  return `🎮 ${oyunBul(ad) ? "" : "Bunu tam bulamadım, en yakını "}${o.ad}: ${[`${a.ad}. ${a.soz}`, indirimde(o) && a.k !== "alma" && !a.soz.includes("₺") ? `Şimdi ${tl(o.f.fiyat)}, normali ${tl(o.f.taban)}${o.f.bitis ? `, ${tarih(sonGunu(o.f.bitis))} son gün` : ""}.` : "", o.saat > 0 ? `Yaklaşık ${o.saat} saat sürüyor.` : "", o.gidis && !/çıkıyor|gidiyor/.test(a.soz) ? `${tarih(o.gidis)} günü paketten çıkıyor. ${yetisir(o)}.` : "", oynadiMi(o) ? "Bunu oynadın." : u.p >= 65 ? `${u.neden}.` : ""].filter(Boolean).join(" ")}`;
 }
 export function aksamSozu(a) {
   const s = aksamSec({ vakit: ["kisa", "orta", "uzun"].includes(a.vakit) ? a.vakit : "orta", kafa: ["yorgun", "hikaye", "aksiyon", "zor"].includes(a.kafa) ? a.kafa : "yorgun", kim: a.kim === "iki" ? "iki" : "tek" });

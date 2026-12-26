@@ -5,6 +5,7 @@ ArslanLife 0 TL Limitsiz Akış & Haber Derleyici (GitHub Actions)
 - Türkiye & Dünya güvenilir RSS kaynaklarından göstermeye layık TÜM güncel haberleri çeker.
 - Aynı olayı anlatan haberleri tek kartta toplar (parcalar), kaynakları sayar (sourceCount).
 - Gerçek yayın tarihini (<pubDate>) okur (Son 6 saat filtresi için).
+- Bilgi kartlarına "nasıl çalışır" videosu havuzu büyütür (aciklayan.py).
 - Seçili kanalların kısa videolarını (kisa_videolar) ekler. Günlük bilgi kartlarını telefon Vikipedi'den alır (js/akis-bilgi.js); Vikipedi sunucudan gelen isteği geri çeviriyor.
 - GEMINI_API_KEY tanımlıysa: 2-5 vurucu madde (highlights), tam okuma özeti (deep),
   gerektiğinde İki Açı (bothSides), Zaman Çizelgesi (timeline), Bana Etkisi (personalImpact)
@@ -28,8 +29,10 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import aciklayan
 import foto
 import gemini_sor
+import metin
 from olay import olaylari_topla
 from suzgec import kart_mi, konu_mu
 
@@ -303,7 +306,7 @@ def fetch_article_body_and_og(url):
     if not url or not url.startswith("http"):
         return "", ""
     try:
-        page = http_get(url, timeout=7)[:150000]
+        page = http_get(url, timeout=9)[:3_000_000]  # bazı sitelerde haber metni sayfanın 600 bininci harfinden sonra başlar
     except Exception:
         return "", ""
 
@@ -316,30 +319,7 @@ def fetch_article_body_and_og(url):
         if m:
             og_img = html.unescape(m.group(1))
             break
-
-    cleaned = re.sub(r"<(script|style|noscript|svg|header|footer|nav|aside|form)[^>]*>[\s\S]*?</\1>", " ", page, flags=re.I)
-    art_m = re.search(r"<article[^>]*>([\s\S]*?)</article>", cleaned, re.I)
-    scope = art_m.group(1) if art_m else cleaned
-
-    paras = []
-    seen_p = set()
-    noise_words = ("çerez", "cookie", "abone ol", "tüm hakları saklıdır", "copyright", "reklam", "bizi takip edin", "gizlilik politikası")
-    for pm in re.finditer(r"<p[^>]*>([\s\S]*?)</p>", scope, re.I):
-        ptxt = strip_html(pm.group(1))
-        if len(ptxt) < 42 or len(ptxt) > 850:
-            continue
-        low = ptxt.lower()
-        if any(nw in low for nw in noise_words):
-            continue
-        if low in seen_p:
-            continue
-        seen_p.add(low)
-        paras.append(ptxt)
-        if sum(len(x) for x in paras) >= 2400 or len(paras) >= 10:
-            break
-
-    body_text = metin_temizle("\n".join(paras))[:2600]
-    return og_img, body_text
+    return og_img, metin_temizle(metin.sayfadan(page))
 
 
 def fallback_highlights_from_text(title, desc, body):
@@ -373,7 +353,8 @@ def duz_metin(x):
 
 
 def enrich_single_candidate(raw_item):
-    og_img, body_text = fetch_article_body_and_og(raw_item["url"])
+    og_img, tam_metin = fetch_article_body_and_og(raw_item["url"])
+    body_text = metin.isaretsiz(tam_metin)
     img = raw_item["rss_img"] or og_img
     desc = raw_item["desc"]
     title = raw_item["title"]
@@ -406,7 +387,7 @@ def enrich_single_candidate(raw_item):
         "_og": og_img,
         "publishedAt": raw_item["publishedAt"],
         "dil": "en" if raw_item["source"] in YABANCI else "tr",
-        "_rawBody": body_text or desc,
+        "_rawBody": tam_metin if len(tam_metin) > len(desc) else desc,
     }
 
 
@@ -503,6 +484,7 @@ def ingilizce_mi(metin):
 
 
 ASAMALAR = {"iddia": 1, "aciklama": 2, "dogrulandi": 3, "yalanlandi": 3}
+OZET_SURUM = 2  # istem değişince artar: eski özetler sırası gelince yeniden yazılır
 SURE_SINIRI = 14 * 60  # saniye: yapay zeka yoğunken derleme sonsuza dek sürmesin
 
 
@@ -516,13 +498,33 @@ def asama_koru(kartlar, eskiler):
     return kartlar
 
 
+def govde(c, sinir=5600):
+    """Yapay zekaya giden metin. Uzun liste yazısı baştan kesilmez: her bölümün başlığı ve ilk cümleleri gider ki son sıradakiler de bilinsin."""
+    m = c.get("_rawBody") or c.get("deep") or c.get("summary") or ""
+    if len(m) <= sinir:
+        return m
+    bolum = re.split(r"\n(?=## |- )", m)
+    if len(bolum) < 5:
+        return m[:sinir]
+    pay = max(140, sinir // min(len(bolum), 30))
+    return "\n".join(b if len(b) <= pay else b[:pay].rsplit(" ", 1)[0] + "…" for b in bolum)[: sinir + 1500]
+
+
+def liste_oku(x):
+    """[{"ad", "not"}]: sıralama, öneri, alıntı ya da olay listesinin satırları."""
+    if not isinstance(x, list):
+        return []
+    satir = [{"ad": duz_metin(m.get("ad"))[:110], "not": duz_metin(m.get("not"))[:260]} for m in x if isinstance(m, dict) and duz_metin(m.get("ad"))]
+    return satir[:12] if len(satir) > 1 else []
+
+
 def polish_batch_with_gemini(batch, api_key):
     compact = [
         {
             "id": c["id"],
             "cat": c["category"],
             "title": c["title"],
-            "body": (c.get("_rawBody") or c.get("deep") or c.get("summary") or "")[:1500],
+            "body": govde(c),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
         }
@@ -530,10 +532,18 @@ def polish_batch_with_gemini(batch, api_key):
     ]
     prompt = (
         "Aşağıdaki güncel haberlerin TAM METNİNİ oku ve okuyucunun dış siteye gitmesine gerek kalmayacak şekilde Türkçe özetle.\n"
+        "EN ÖNEMLİ KURAL: Başlığın merak ettirdiği şeyin KENDİSİNİ yaz. 'Oyun önerileri paylaşıldı' değil hangi oyunlar; 'en komik sözler derlendi' değil sözlerin kendisi; 'öne çıkan olaylar' değil o olaylar; 'gizli göndermeler var' değil kimlere, nerede. "
+        "'X sitesi derledi, listeledi, masaya yatırdı' gibi haberin kendisini anlatan boş cümle yazma. Sıralama haberinde yalnız birinciyi değil, metindeki ikinci, üçüncü, dördüncü ve sonrakileri de yaz.\n"
+        "RAKAM: Metindeki tutar, puan, yüzde, tarih, süre, adet ve karşılaştırmaları çekinmeden yaz; yuvarlak söz ('büyük artış') yerine sayıyı ver. Metinde olmayan sayı, ad ya da sıra UYDURMA.\n"
         "Her haber için:\n"
         "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir; film, dizi, oyun ve kişi adları özgün haliyle kalsın)\n"
         "- highlights: Haberin bilgi yoğunluğuna göre 2 ila 5 kısa, somut, vurucu madde (kim/ne/rakam/karar/sonuç net)\n"
-        "- summary: 1-2 cümlelik net özet\n"
+        "- summary: 1-2 cümle, en çok 260 harf; en can alıcı bilgi burada olsun: liste haberinde en az ilk üç ad, sıralamada ilk üçü ve rakamları, alıntı haberinde en iyi sözün kendisi\n"
+        "- liste: haber bir sıralama, öneri, alıntı, aday, kadro, sonuç ya da olay listesi içeriyorsa satırları, en çok 12: [{\"ad\":\"oyun, film, kişi ya da olay adı\",\"not\":\"rakamı ya da bir cümlelik özü; alıntıysa Türkçe söz\"}]. Gişe, puan durumu ve yarış sonucu da listedir. Bütün satırlar AYNI TÜRDEN olsun; tek bir şeyin yayın tarihi, fiyatı, yazarı gibi özellikleri liste değildir, onları deep'e yaz. Değilse []\n"
+        "- sirali: liste gerçek bir sıralamaysa (birinci, ikinci, üçüncü… ya da en çoktan en aza) true ve satırlar birinciden başlar; tarih sırası, aday ya da öneri listesi için false\n"
+        "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
+        "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
+        "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
         "- deep: Tüm önemli arka planı, rakamları ve sonucu anlatan 4-5 cümlelik tam okuma özeti\n"
         "- why: 1 kısa cümle 'Neden Önemli?' (gereksizse boş)\n"
         "- bothSides: SADECE tartışmalı ekonomi/politika/dünya haberi ise {\"pro\":\"Destekleyen görüş (1 cümle)\",\"con\":\"Eleştiren görüş (1 cümle)\"}, değilse null\n"
@@ -547,10 +557,10 @@ def polish_batch_with_gemini(batch, api_key):
         "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[],"sirali":false,"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
-    r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 8000})
+    r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 12000}, zaman_asimi=90)
     # Model bazen {"items": [...]} yerine düz liste döndürür.
     items = r.get("items") if isinstance(r, dict) else r
     return {it["id"]: it for it in items if isinstance(it, dict) and it.get("id")} if isinstance(items, list) else {}
@@ -560,11 +570,11 @@ def polish_with_gemini(cards, api_key):
     if not api_key or not cards:
         return cards
     polished_total = 0
-    # Önce çevrilmesi gereken yabancı haberler: Türkçesi hazır olmayan kart akışa giremez.
-    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:230]
+    # Önce çevrilmesi gereken yabancı haberler: Türkçesi hazır olmayan kart akışa giremez. Eski özeti olan en sona kalır.
+    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: (bool(c.get("_eski")), c.get("dil") != "en"))[:230]
     bas = time.time()
     # İkinci tur: cevabı eksik gelen ya da İngilizce kalan kartlar küçük kümelerle yeniden sorulur.
-    kumeler = [sira[i : i + 8] for i in range(0, len(sira), 8)]
+    kumeler = [sira[i : i + 6] for i in range(0, len(sira), 6)]
     for tur, batch in [(1, b) for b in kumeler] + [(2, None)] * 12:
         if time.time() - bas > SURE_SINIRI:
             print("[WARN] Süre doldu, kalan haberler sonraki turda işlenir.")
@@ -583,8 +593,14 @@ def polish_with_gemini(cards, api_key):
             polished_total += 1
             if c.get("dil") == "en":  # Akış'ta EN seçilince haberin aslı gösterilir
                 c["en"] = {k: c.get(k) for k in ("title", "summary", "deep", "highlights") if c.get(k)}
-            c["ai"] = True
+            c["ai"] = OZET_SURUM
             c["dil"] = "tr"
+            c["bos"] = p.get("bos") is True
+            for k in ("gorsel", "gorselEn"):
+                if p.get(k):
+                    c[k] = duz_metin(p[k])[:80]
+            c["liste"] = liste_oku(p.get("liste"))
+            c["sirali"] = bool(c["liste"]) and p.get("sirali") is True
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
                 c["category"] = p["category"]
             if p.get("fark") and c.get("parcalar"):
@@ -601,7 +617,7 @@ def polish_with_gemini(cards, api_key):
                 if hl:
                     c["highlights"] = hl
             if p.get("summary"):
-                c["summary"] = str(p["summary"]).strip()[:300]
+                c["summary"] = str(p["summary"]).strip()[:340]
             if p.get("deep"):
                 c["deep"] = str(p["deep"]).strip()[:1300]
             if p.get("why"):
@@ -623,6 +639,7 @@ def polish_with_gemini(cards, api_key):
                 c["icebreaker"] = str(p["icebreaker"]).strip()[:220]
             if isinstance(p.get("tags"), list) and p["tags"]:
                 c["tags"] = [str(t).strip().lower() for t in p["tags"][:4] if str(t).strip()]
+    print(f"Yapay zeka {time.time() - bas:.0f} saniye sürdü.")
     print(f"Polished {polished_total}/{len(cards)} news cards with Gemini.")
     return cards
 
@@ -646,8 +663,15 @@ def main():
     for i, c in enumerate(news):
         e = islenmis.get(c["id"])
         if e and len(e.get("parcalar") or []) == len(c["parcalar"]):
-            news[i] = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", ""), "_og": c.get("_og"),
+            hazir = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", ""), "_og": c.get("_og"),
                        **{k: c[k] for k in ("olay", "uyeler", "parcalar", "sources", "sourceCount")}, "timeline": [t for t in map(duz_metin, e.get("timeline") or []) if t]}
+            if e["ai"] == OZET_SURUM:
+                news[i] = hazir
+            else:
+                c["_eski"] = hazir
+    # Boş çıkmış haber her taramada yeniden sorulmaz
+    bos_bilinen = [c["id"] for c in news if c["id"] in set(prev.get("boslar") or [])]
+    news = [c for c in news if c["id"] not in bos_bilinen]
     once = {c["olay"]: c["asama"] for c in prev.get("cards", []) if c.get("olay") and c.get("asama")}
     for c in news:
         c["_once"] = once.get(c.get("olay"))
@@ -656,16 +680,34 @@ def main():
     elif not api_key:
         print("[WARN] GEMINI_API_KEY boş: haberler yapay zekadan geçmedi. Uygulama bu işi telefonda yapar.")
 
+    news = [c["_eski"] if c.get("_eski") and not c.get("ai") else c for c in news]
+    bos = [c for c in news if c.get("bos")]
+    print(f"Vadettiğini anlatmayan {len(bos)} haber akışa alınmadı:", " | ".join(f"{c['source']}: {c['title'][:70]}" for c in bos[:15]))
+    boslar = [*bos_bilinen, *(c["id"] for c in bos)]
+    news = [c for c in news if not c.get("bos")]
+
     asama_koru(news, prev.get("cards", []))
     foto.hepsine(news, {c["id"]: c.get("_og") for c in news}, {} if deneme else {c["id"]: c for c in prev.get("cards", [])})
     for c in news:
-        for k in ("_rawBody", "_og", "_soruldu2", "_once"):
+        c["_boy"] = len(c.get("_rawBody") or "")
+        for k in ("_rawBody", "_og", "_soruldu2", "_once", "_eski", "bos"):
             c.pop(k, None)
     news = [c for c in news if not kart_mi(c)]
 
+    resimsiz = [c for c in news if not c.get("image") and c.get("onem", 0) < 7]
+    print(f"Resmi olmayan {len(resimsiz)} haber alınmadı.")
+    news = [c for c in news if c not in resimsiz]
+
     videolar = kisa_videolar(prev.get("videolar") or [])
 
+    aciklayan.haber_videolari([c for c in news if c.get("ai")], api_key)
+    aciklayanlar = aciklayan.buyut(prev.get("aciklayan") or [], [c["title"] for c in news if not c.get("dil") == "en"], api_key)
+
     if deneme:
+        for c in [c for c in news if c["source"] in ("Deadline", "Eurogamer", "IGN", "NTV Türkiye")]:
+            print("KART", c["source"], "|", c["title"], "|", c["summary"], "|", c.get("gorsel", ""), "|", c["deep"][:500])
+        for c in [c for c in news if c.get("liste")]:
+            print("LİSTE", c["source"], "|", c["title"], "|", c["summary"], "|", c["sirali"], "|", " ; ".join(f"{x['ad']}: {x['not']}" for x in c["liste"]))
         for v in videolar:
             print("VİDEO", v["kanal"], v["video"], v["title"])
         for c in [c for c in news if len(c["parcalar"]) > 1][:40]:
@@ -674,6 +716,7 @@ def main():
                 print("     ", p["source"], "|", p["title"][:110])
         for ad in dict.fromkeys(c["source"] for c in news):
             y = sorted(c["gh"][1] if c.get("gh") else 0 for c in news if c["source"] == ad)
+            print("METİN", ad, sorted(c.get("_boy", 0) for c in news if c["source"] == ad))
             print("FOTO", ad, "yükseklikler", y)
         for c in [c for c in news if not c.get("gh")][:8]:
             print("ÖLÇÜLEMEDİ", c["source"], c["url"], c["image"] or "adres yok", foto.neden(c["image"]) if c["image"] else "")
@@ -684,6 +727,8 @@ def main():
             print("ÖNEM", c.get("onem", "-"), "|", c["source"], "|", c.get("konu", ""), "|", c["title"][:100])
         print("Deneme: dosya yazılmadı.", {k: sum(c["category"] == k for c in news) for k in sorted({c["category"] for c in news})})
         return
+    for c in news:
+        c.pop("_boy", None)
     if not news:
         print("[WARN] Hiç haber gelmedi, eski dosya korunuyor.")
         return
@@ -697,7 +742,9 @@ def main():
                 "count": len(merged),
                 "cards": merged,
                 "videolar": videolar,
+                "aciklayan": aciklayanlar,
                 "olaylar": olaylar,
+                "boslar": boslar,
             },
             ensure_ascii=False,
             indent=2,
