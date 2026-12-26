@@ -84,6 +84,10 @@ def buyukleri(u):
         l = [re.sub(r"width=\d+&height=\d+", "width=1920&height=1080", u)]
     elif "geoim.bloomberght.com" in u:
         l = [re.sub(r"/\d+x\d+$", "/1920x1080", u)]
+    elif re.search(r"(?:variety|deadline)\.com/wp-content/", u):  # aslı bazen 6000 piksel
+        l = [re.sub(r"\?.*$", "", u) + "?w=1600"]
+    elif "newscientist.com/wp-content/" in u:
+        l = [re.sub(r"//\w+\.newscientist|\?.*$", lambda m: "//images.newscientist" if m[0].startswith("//") else "", u) + "?width=1600"]
     return list(dict.fromkeys([*l, u]))
 
 
@@ -92,11 +96,13 @@ def sec(adaylar):
     temiz = list(dict.fromkeys(html.unescape(u) for u in adaylar if u and u.startswith("http")))
     if not temiz:
         return "", 0, 0
-    en_iyi = ("", 0, 0)
+    en_iyi, dev = ("", 0, 0), set()
     # Damgalı görseller yalnız başka fotoğraf yoksa ya da ötekiler çok küçükse kullanılır.
     for u in sorted(temiz, key=lambda x: bool(DAMGALI.search(x))):
         for b in buyukleri(u):
             g, y = olc(b)
+            if g * y > 3 * EN_COK_PIKSEL:
+                dev.add(u)
             if not g or g * y > EN_COK_PIKSEL or not 0.4 <= g / y <= 3.2:
                 continue
             esik = 2 if DAMGALI.search(b) else 1.25 if en_iyi[0] else 0
@@ -105,7 +111,8 @@ def sec(adaylar):
             break
         if en_iyi[2] >= YETER:
             break
-    return en_iyi if en_iyi[0] else (temiz[0], 0, 0)
+    # Küçüğü bulunamayan dev fotoğraf hiç gösterilmez: birkaçı telefonda uygulamayı kapattırabilir.
+    return en_iyi if en_iyi[0] else (next((u for u in temiz if u not in dev), ""), 0, 0)
 
 
 def hepsine(kartlar, og=None, eski=None):

@@ -46,7 +46,7 @@ RSS_SOURCES = [
     ("ekonomi", "Bloomberg HT", "https://www.bloomberght.com/rss"),
     ("teknoloji", "NTV Teknoloji", "https://www.ntv.com.tr/teknoloji.rss"),
     ("spor", "TRT Haber", "https://www.trthaber.com/spor_articles.rss"),
-    ("teknoloji", "TRT Haber", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
+    ("teknoloji", "TRT Haber Bilim", "https://www.trthaber.com/bilim_teknoloji_articles.rss"),
     ("teknoloji", "Webrazzi", "https://webrazzi.com/feed/"),
     ("bilim", "ScienceDaily", "https://www.sciencedaily.com/rss/top/science.xml"),
     # Dünya basını: İngilizce gelir, derleyici ya da telefon Türkçeye çevirir.
@@ -57,11 +57,33 @@ RSS_SOURCES = [
     ("dunya", "France 24", "https://www.france24.com/en/rss"),
     # Hobi kaynakları: sınırları ve konuları HOBI tablosunda.
     ("ilginc", "Beyazperde", "https://www.beyazperde.com/rss/haberler.xml"),
-    ("ilginc", "FRPNET", "https://frpnet.net/feed"),
+    ("ilginc", "Variety", "https://variety.com/v/film/feed/"),
+    ("ilginc", "Variety", "https://variety.com/v/tv/feed/"),
+    ("ilginc", "Deadline", "https://deadline.com/v/film/feed/"),
+    ("ilginc", "Deadline", "https://deadline.com/v/tv/feed/"),
+    ("ilginc", "The Guardian Film", "https://www.theguardian.com/film/rss"),
+    ("teknoloji", "IGN", "https://feeds.feedburner.com/ign/games-all"),
+    ("teknoloji", "Eurogamer", "https://www.eurogamer.net/feed"),
+    ("teknoloji", "PlayStation Blog", "https://blog.playstation.com/feed/"),
+    ("ilginc", "Polygon", "https://www.polygon.com/feed/"),
     ("teknoloji", "Oyungezer", "https://oyungezer.com.tr/rss"),
-    ("teknoloji", "Atarita", "https://www.atarita.com/feed/"),
-    ("teknoloji", "Merlin'in Kazanı", "https://www.merlininkazani.com/rss"),
-    ("spor", "Motorsport", "https://tr.motorsport.com/rss/f1/news/"),
+    ("spor", "Motorsport", "https://www.motorsport.com/rss/f1/news/"),
+    ("spor", "BBC Sport", "https://feeds.bbci.co.uk/sport/formula1/rss.xml"),
+    ("teknoloji", "The Verge", "https://www.theverge.com/rss/index.xml"),
+    ("teknoloji", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
+    ("teknoloji", "Wired", "https://www.wired.com/feed/rss"),
+    ("teknoloji", "MIT Technology Review", "https://www.technologyreview.com/feed/"),
+    ("bilim", "Quanta Magazine", "https://www.quantamagazine.org/feed/"),
+    ("bilim", "New Scientist", "https://www.newscientist.com/feed/home/"),
+    ("bilim", "NASA", "https://www.nasa.gov/feed/"),
+    ("bilim", "Nature", "https://www.nature.com/nature.rss"),
+    ("ilginc", "Pitchfork", "https://pitchfork.com/feed/feed-news/rss"),
+    ("ilginc", "The Guardian Kitap", "https://www.theguardian.com/books/rss"),
+    ("ilginc", "Atlas Obscura", "https://www.atlasobscura.com/feeds/latest"),
+    ("ilginc", "The Guardian Seyahat", "https://www.theguardian.com/uk/travel/rss"),
+    ("ilginc", "Eater", "https://www.eater.com/rss/index.xml"),
+    ("ilginc", "Dezeen", "https://www.dezeen.com/feed/"),
+    ("teknoloji", "The Aviationist", "https://theaviationist.com/feed/"),
     ("ilginc", "TRT Haber Kültür Sanat", "https://www.trthaber.com/kultur_sanat_articles.rss"),
 ]
 
@@ -76,15 +98,27 @@ LOW_VALUE_PATTERNS = (
 
 
 # Yabancı kaynaktan alınacak en çok haber; hepsi çevrilmesi gereken metin olduğu için sınırlı.
-YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7}
+YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8, "New York Times": 7, "France 24": 7,
+           "Variety": 6, "Deadline": 4, "The Guardian Film": 5, "IGN": 10, "Eurogamer": 10, "PlayStation Blog": 5, "Polygon": 6,
+           "Motorsport": 8, "BBC Sport": 4, "The Verge": 6, "Ars Technica": 5, "Wired": 4, "MIT Technology Review": 4,
+           "Quanta Magazine": 3, "New Scientist": 5, "NASA": 3, "Nature": 3, "Pitchfork": 4, "The Guardian Kitap": 3,
+           "Atlas Obscura": 4, "The Guardian Seyahat": 3, "Eater": 3, "Dezeen": 3, "The Aviationist": 4}
 
 # Hobi kaynağı: (en çok haber, kartın konusu). Konu adı js/akis-ilgi.js SOZLUK ile aynı yazılır; boşsa telefon metinden bulur.
 HOBI = {
-    "Beyazperde": (12, "Sinema ve dizi"), "FRPNET": (10, ""), "Oyungezer": (10, "Oyunlar"), "Atarita": (8, "Oyunlar"),
-    "Merlin'in Kazanı": (6, "Oyunlar"), "Motorsport": (10, "Formula 1"), "TRT Haber Kültür Sanat": (8, ""),
+    # İlgi alanlarında ağırlık büyük dünya kaynaklarında; Türk siteleri yerli gelişmeler için az sayıda kalır.
+    **{ad: (YABANCI[ad], konu) for ad, konu in (
+        ("Variety", "Sinema ve dizi"), ("Deadline", "Sinema ve dizi"), ("The Guardian Film", "Sinema ve dizi"),
+        ("IGN", "Oyunlar"), ("Eurogamer", "Oyunlar"), ("PlayStation Blog", "Oyunlar"), ("Polygon", ""),
+        ("Motorsport", "Formula 1"), ("BBC Sport", "Formula 1"), ("The Verge", ""), ("Ars Technica", ""), ("Wired", ""), ("MIT Technology Review", ""),
+        ("Quanta Magazine", ""), ("New Scientist", ""), ("NASA", "Uzay"), ("Nature", ""), ("Pitchfork", "Müzik"), ("The Guardian Kitap", "Kitap ve edebiyat"),
+        ("Atlas Obscura", "Seyahat"), ("The Guardian Seyahat", "Seyahat"), ("Eater", "Yemek"), ("Dezeen", "Mimari"), ("The Aviationist", "Havacılık ve savunma"))},
+    "Beyazperde": (5, "Sinema ve dizi"), "Oyungezer": (4, "Oyunlar"), "TRT Haber Kültür Sanat": (5, ""),
+    "NTV Teknoloji": (6, ""), "TRT Haber Bilim": (6, ""), "Webrazzi": (8, ""),
 }
 # Oyun ve film sitelerinin haber olmayan yazıları
-HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?", re.I)
+HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?"
+                       r"|\b(?:how to|guide|walkthrough|wordle|connections|hints?|codes?|deals?|discounts?|% off|save \$|gift|quiz|tier list|where to (?:watch|buy)|best .*\b(?:20\d\d|\d+)|\d+ (?:best|classic|great|old)|podcast|newsletter)\b", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür)
 KANALLAR = [
@@ -386,7 +420,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
         try:
             root = xml_oku(http_get(url, timeout=13))
             added = 0
-            for it in list(oge_oku(root))[:YABANCI.get(source_name, 3 * sinir if source_name in HOBI else sinir)]:
+            for it in list(oge_oku(root))[:3 * sinir if source_name in HOBI else YABANCI.get(source_name, sinir)]:
                 if added >= sinir:
                     break
                 it["link"] = urllib.parse.urljoin(url, it["link"])  # "//site/haber" gibi eksik adres
@@ -497,7 +531,7 @@ def polish_batch_with_gemini(batch, api_key):
     prompt = (
         "Aşağıdaki güncel haberlerin TAM METNİNİ oku ve okuyucunun dış siteye gitmesine gerek kalmayacak şekilde Türkçe özetle.\n"
         "Her haber için:\n"
-        "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir)\n"
+        "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir; film, dizi, oyun ve kişi adları özgün haliyle kalsın)\n"
         "- highlights: Haberin bilgi yoğunluğuna göre 2 ila 5 kısa, somut, vurucu madde (kim/ne/rakam/karar/sonuç net)\n"
         "- summary: 1-2 cümlelik net özet\n"
         "- deep: Tüm önemli arka planı, rakamları ve sonucu anlatan 4-5 cümlelik tam okuma özeti\n"
@@ -527,7 +561,7 @@ def polish_with_gemini(cards, api_key):
         return cards
     polished_total = 0
     # Önce çevrilmesi gereken yabancı haberler: Türkçesi hazır olmayan kart akışa giremez.
-    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:200]
+    sira = sorted((c for c in cards if not c.get("ai")), key=lambda c: c.get("dil") != "en")[:230]
     bas = time.time()
     # İkinci tur: cevabı eksik gelen ya da İngilizce kalan kartlar küçük kümelerle yeniden sorulur.
     kumeler = [sira[i : i + 8] for i in range(0, len(sira), 8)]
