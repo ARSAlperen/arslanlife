@@ -1,8 +1,9 @@
 // Zaman çizgisinin kaynakları: film, gezi, mekan, müzik ve etkinlik kayıtları çizgiye buradan düşer.
 // Kayıtların kendisine bakılır, düğmelere kanca takılmaz: JARVIS'in eklediği, eşin eklediği ve elle eklenen aynı yoldan geçer.
 // Kimlik kayıttan kurulur ("c-gezi-<id>-git"). İki telefon aynı ortak olayı yazarsa aynı belgenin üstüne yazar, çift satır olmaz.
-import { state, todayISO } from "./state.js?v=8.98.1";
-import { olaylariIsle } from "./olaylar.js?v=8.98.1";
+import { state, todayISO } from "./state.js?v=9.1.5";
+import { olaylariIsle } from "./olaylar.js?v=9.1.5";
+import { izlemeler } from "./film-ortak.js?v=9.1.5";
 
 const DEFTER = "arslanlife_cizgi", GUN = 86400000, GERI = 60, GEZI_GERI = 365;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEFTER)) || {}; } catch { return {}; } };
@@ -19,6 +20,8 @@ export function cizgiOlaylari(s = state, simdi = Date.now()) {
   for (const f of canli(s.films)) if (gunMu(f.izlendi)) {
     const dizi = f.media_type === "tv";
     l.push({ id: `c-film-${ben}-${f.id}`, var: !f.deleted && f.status === "izledim", ts: an(f.izlendi, "21:00"), by: ben, modul: "film", tip: "izlendi", baslik: f.title || "Film", ayrinti: [dizi ? "Dizi izlendi" : "Film izlendi", yildiz(Number(f.myRate))].filter(Boolean).join(" • ") });
+    // Yeniden izlenen yapımın eski günleri de çizgide kalır.
+    izlemeler(f).filter(v => gunMu(v.t) && v.t !== f.izlendi).forEach(v => l.push({ id: `c-film-${ben}-${f.id}-${v.t}`, var: !f.deleted, ts: an(v.t, "21:00"), by: ben, modul: "film", tip: "izlendi", baslik: f.title || "Film", ayrinti: "Film izlendi" }));
   }
   for (const g of canli(s.shared?.trips)) if (gunMu(g.startDate)) {
     const ad = g.destination || g.title || "Gezi", bit = gunMu(g.endDate) && g.endDate > g.startDate ? g.endDate : "", ortak = { by: "ikimiz", modul: "seyahat", tip: "gezi", uzun: true };

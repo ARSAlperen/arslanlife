@@ -1,40 +1,41 @@
 // JARVIS'in uygulamadan okuduğu her şey. Her bölüm ayrı korunur: biri hata verse de diğerleri gelir.
 // Gemini'ye ham sağlık ve para kaydı değil, özet gider.
-import { rehberOku } from "./gezi-rehber.js?v=8.98.1";
-import { eczaSozu } from "./ecza.js?v=8.98.1";
-import { kurtarSozu } from "./kurtarma.js?v=8.98.1";
-import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=8.98.1";
-import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.98.1";
-import { mikroOzet, kisiTuru } from "./mikro.js?v=8.98.1";
-import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=8.98.1";
-import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=8.98.1";
-import { getYemekPlani } from "./mutfak.js?v=8.98.1";
-import { getUpcomingEvAlerts } from "./ev.js?v=8.98.1";
-import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=8.98.1";
-import { getPendingTasks } from "./liste.js?v=8.98.1";
-import { getUpcomingEventAlerts } from "./etkinlik.js?v=8.98.1";
-import { getForecastForDate } from "./hava.js?v=8.98.1";
-import { bitkiOzeti } from "./bitki-bakim.js?v=8.98.1";
-import { getPlantAlerts } from "./bitki.js?v=8.98.1";
-import { getExpiringMedicineAlerts } from "./ilac.js?v=8.98.1";
-import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=8.98.1";
-import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=8.98.1";
-import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=8.98.1";
-import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=8.98.1";
-import { randevular, randevuSozu } from "./randevu.js?v=8.98.1";
-import { akisSozu } from "./gun-akisi.js?v=8.98.1";
-import { okuduklari } from "./akis-ilgi.js?v=8.98.1";
-import { deneyDurumu } from "./dedektif.js?v=8.98.1";
-import { maceraBu, maceraSeri } from "./macera.js?v=8.98.1";
-import { ustalikSozu } from "./ustalik.js?v=8.98.1";
-import { bobSiradaki } from "./ustabob.js?v=8.98.1";
-import { ozelKapali } from "./security.js?v=8.98.1";
-import { cuzdanOzeti } from "./cuzdan.js?v=8.98.1";
-import { defterOzeti } from "./defter.js?v=8.98.1";
-import { hediyeOzeti } from "./hediye.js?v=8.98.1";
-import { takimBilgisi } from "./mac.js?v=8.98.1";
-import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=8.98.1";
-import { EKRANLAR } from "./jarvis-is.js?v=8.98.1";
+import { rehberOku } from "./gezi-rehber.js?v=9.1.5";
+import { eczaSozu } from "./ecza.js?v=9.1.5";
+import { kurtarSozu } from "./kurtarma.js?v=9.1.5";
+import { state, todayISO, profileDisplayName, partnerProfileId, currentMonthKey } from "./state.js?v=9.1.5";
+import { getDayNutrition, gunHedefi, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=9.1.5";
+import { mikroOzet, kisiTuru } from "./mikro.js?v=9.1.5";
+import { getWeeklyStats, getWeeklySleepStats } from "./spor.js?v=9.1.5";
+import { getGunProgrami, getHazirlik, getHedefDurumu } from "./program.js?v=9.1.5";
+import { getYemekPlani } from "./mutfak.js?v=9.1.5";
+import { getUpcomingEvAlerts } from "./ev.js?v=9.1.5";
+import { loadSmartHomeData, getSmartHomeAlerts, smartHomeYasi, evOzeti, lunaDurumu, bakimTahmini, odaAdlari } from "./akilliev.js?v=9.1.5";
+import { getPendingTasks } from "./liste.js?v=9.1.5";
+import { getUpcomingEventAlerts } from "./etkinlik.js?v=9.1.5";
+import { getForecastForDate } from "./hava.js?v=9.1.5";
+import { bitkiOzeti } from "./bitki-bakim.js?v=9.1.5";
+import { getPlantAlerts } from "./bitki.js?v=9.1.5";
+import { getExpiringMedicineAlerts } from "./ilac.js?v=9.1.5";
+import { ruhlar, ruhTanim, simdiNe } from "./dinle.js?v=9.1.5";
+import { gunEkle, hatirlatmaGecti, TEKRAR } from "./brifing.js?v=9.1.5";
+import { hedefSozu, baglantilar, postaListe, sistemDurumu } from "./jarvis-beyin.js?v=9.1.5";
+import { projeler, projeSozu, aliskanliklar, kisiOzeti } from "./jarvis-zihin.js?v=9.1.5";
+import { randevular, randevuSozu } from "./randevu.js?v=9.1.5";
+import { akisSozu } from "./gun-akisi.js?v=9.1.5";
+import { okuduklari } from "./akis-ilgi.js?v=9.1.5";
+import { deneyDurumu } from "./dedektif.js?v=9.1.5";
+import { maceraBu, maceraSeri } from "./macera.js?v=9.1.5";
+import { ustalikSozu } from "./ustalik.js?v=9.1.5";
+import { bobSiradaki } from "./ustabob.js?v=9.1.5";
+import { ozelKapali } from "./security.js?v=9.1.5";
+import { cuzdanOzeti } from "./cuzdan.js?v=9.1.5";
+import { defterOzeti } from "./defter.js?v=9.1.5";
+import { hediyeOzeti } from "./hediye.js?v=9.1.5";
+import { takimBilgisi } from "./mac.js?v=9.1.5";
+import { surprizOzeti, kararGecmisi, ikiDil } from "./jarvis-huy.js?v=9.1.5";
+import { EKRANLAR } from "./jarvis-is.js?v=9.1.5";
+import { platformAdi } from "./film-ortak.js?v=9.1.5";
 
 const KILITLI = "(kilitli, içeriğini bilmiyorsun; kişi Bana Özel'in kilidini açınca görürsün)";
 const kisa = (s, n = 60) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -97,7 +98,7 @@ const BOLUM = {
     return m.length ? `${profileDisplayName(partnerProfileId())}: ${m.reduce((t, x) => t + (Number(x.kcal) || 0), 0)} kcal, ${m.reduce((t, x) => t + (Number(x.protein) || 0), 0)} g protein (${say(m, 5, x => kisa(x.name, 30))})` : "";
   },
   "İKİNİZİN DİLİ (aralarındaki lakap ve şakalar; söylerlerse anla, yerinde ve seyrek kullan)": () => say(ikiDil(), 20, d => `"${kisa(d.soz, 40)}" = ${kisa(d.anlam, 90)}`),
-  "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => kisa(f.title, 40)),
+  "FİLM LİSTESİ": () => say((state.films || []).filter(f => f.status === "izleyecegim"), 8, f => { const p = [...new Set((f.providers || []).filter(x => x?.type !== "kiralik").map(x => platformAdi(x.name)).filter(Boolean))]; return `${kisa(f.title, 40)}${p.length ? ` (${p.join(", ")})` : ""}`; }),
   "ŞU AN OYNADIĞI OYUN": () => say((state.ps5?.oynanan || []).filter(o => o && !o.durum), 3, o => `${kisa(o.ad, 50)}${o.not ? `, kaldığı yer: ${kisa(o.not, 80)}` : ""}`),
   "BİLGİ KARTLARI (yalnız başlıkları, içeriğini bilmezsin; istenirse kart_kopyala)": () => say((state.shared.quickCards || []).filter(c => c && !c.deleted), 20, c => kisa(c.label, 40)),
   "KİTAPLAR": () => say((state.shared.books || []).filter(b => b && !b.deleted), 6, b => kisa(b.title, 40)),

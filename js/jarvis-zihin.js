@@ -1,9 +1,9 @@
 // JARVIS'in belleği ve hesabı: geçmişte arama, alışkanlıklar, projeler, "ya şöyle olursa" hesapları, kişiler.
-import { ozelKapali } from "./security.js?v=8.98.1";
-import { state, todayISO } from "./state.js?v=8.98.1";
-import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=8.98.1";
-import { hedefOlc } from "./jarvis-beyin.js?v=8.98.1";
-import { gunEkle } from "./brifing.js?v=8.98.1";
+import { ozelKapali } from "./security.js?v=9.1.5";
+import { state, todayISO } from "./state.js?v=9.1.5";
+import { getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=9.1.5";
+import { hedefOlc } from "./jarvis-beyin.js?v=9.1.5";
+import { gunEkle } from "./brifing.js?v=9.1.5";
 
 const sadeSoz = (s) => String(s || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 const tr = (n, k = 0) => (Math.round(n * 10 ** k) / 10 ** k).toLocaleString("tr-TR");

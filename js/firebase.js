@@ -40,11 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.1.5";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=8.98.1";
-import { ayikla, arsivYolla } from "./suzgec.js?v=8.98.1";
+} from "./state.js?v=9.1.5";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.1.5";
 
 let db = null;
 let authUid = "";
@@ -267,6 +268,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.akisOrtak = akisOrtakBirlestir(state.shared.akisOrtak, cs.akisOrtak);
   state.shared.musicShares = birlestirYeni("musicShares").sort(yeniOnce("ts")).slice(0, 40);
   state.shared.filmShares = birlestirYeni("filmShares").sort(yeniOnce("createdAt")).slice(0, 40);
+  state.shared.filmOrtak = filmOrtakBirlestir(state.shared.filmOrtak, cs.filmOrtak);
   state.shared.smartHomeActionLogs = birlestirYeni("smartHomeActionLogs").sort(yeniOnce("ts")).slice(0, 60);
   if (cs.ustaBob && Array.isArray(cs.ustaBob.projects)) {
     const ub = state.shared.ustaBob || {};

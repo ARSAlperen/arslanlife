@@ -1,8 +1,8 @@
 // Günün kokteyli: su, protein, hareket ve uyku tek bardakta katman olur; ad ve ipucu o anki doluluktan çıkar.
 // Uygulamaya adım sayısı gelmediği için dördüncü katman hareket süresidir (antrenman ya da kısa hareketler).
-import { state, todayISO } from "./state.js?v=8.98.1";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=8.98.1";
-import { panelEkle } from "./panel.js?v=8.98.1";
+import { state, todayISO } from "./state.js?v=9.1.5";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
 
 const tr = (n, k = 0) => Number(n || 0).toLocaleString("tr-TR", { maximumFractionDigits: k });
 // Katmanlar alttan üste; renk adı günün adında kullanılır.

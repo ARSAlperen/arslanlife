@@ -16,6 +16,21 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Film bölümü (v9.0.0)
+
+- **Dosyalar**: `film-ortak.js` (saf yardımcılar, import almaz), `film-veri.js` (TMDB, OMDb, liste, seans, zevk hesabı; ekran çizmez), `film-oneri.js` (öneri havuzu, Gemini), `film.js` (ana sayfa, arama, film ve dizi sayfası), `film-tam.js` (tam ekran kabı `#filmTam`), `film-gece.js` (gizli seçim, perde, ortak puan), `film-deste.js` (kaydırarak puanlama), `film-defter.js` (takvim, bilet, Zevkimiz, ödüller), `film-kesif.js` (fragman, festival, yönetmen yolu), `film-akil.js` (abonelik, resimden ekleme, haberler). Stil `css/style.css` "Film" başlığı altında.
+- **Düğmeler** window'a tek tek açılmaz: `${tik("ad", …)}` yazılır, işi `filmIs({ ad: … })` ile kaydedilir, hepsi `flm()` üstünden geçer.
+- **Film ve dizi aynı sayfada, aynı işlevlerle**: üstteki `tip` seçimi (Hepsi, Film, Dizi) öneriyi, rafları ve listeyi birlikte süzer (`tipte()`); yeni raf da ondan geçer. Yeni işlev ikisinde de çalışmalı. Dizinin son bölümü bitince (`seans.son`) film gibi ortak puan sorulur.
+- **Aynı film mi?** Yalnız `ayniFilm(a, b)`: tür ve TMDB numarası, numara yoksa ad ve yıl. Film ile dizi numaraları çakışabilir, yalnız `id` karşılaştırma.
+- **İzlemeler** `f.izlenmeler` listesidir (`{t, yer, koltuk, not, p, s}`); `f.izlendi` son gündür. Okurken `izlemeler(f)`, yazarken `izlemeYaz` kullan. Desteden puanlananın günü yoktur, takvime ve biletlere girmez.
+- **Ortak kayıt** `shared.filmOrtak`, `tur`: `seans`, `secim`, `festival`, `odul`, `abone`. Kişiye ait alanlar `kisi.{profil}` altında, `t` ile ayrı birleşir (`filmOrtakBirlestir`); yeni kişisel alanı oraya koy. Seans kim başlattıysa ikisinin listesine bir kez işlenir (`seansIsle`, `filmPrefs.islenen`).
+- **Gizlilik**: seçim ve puan ikisi de bitmeden ekranda gösterilmez; yeni ekran `kisi` içindeki öteki oyu erken göstermesin.
+- **Bilgi tazeleme**: bağlantı yoksa eski kayıt korunur; bağlantı varsa platform listesi baştan yazılır, böylece yayından kalkan film "aboneliğinizde" görünmez. İzlenmiş kayıtlarda platform ve oyuncu tutulmaz (puanlı bir kayıt 450 bayt kadar).
+- **Platform**: `platformlar(f)` bizdekileri ve ötekileri verir, `platformSimgeler(f)` her afişin altındaki simge sırasıdır (bizde olan varsa yalnız onlar, yoksa ötekiler gri; logolar `icons/platform/` içinde). Yeni platform `PLATFORMLAR` ve `PLATFORM_DESEN` (film-ortak.js) ile `PLATFORM_LOGO` (film-veri.js) içine (resmi `icons/platform/` klasörüne) eklenir.
+- **Eski izlemeler** (`film-gecmis.js`): Netflix'in CSV dosyası telefonda okunur, aynı dosya ikinci kez kayıt çoğaltmaz. Döküm vermeyen platformlar için ekran görüntüsü (`resimGecmis`), bunlarda gün yazılmaz. Aktarılanlar destede "Puansızlarım" altında puanlanır.
+- **Dış puan**: `disPuan(f)` tek satır "IMDb 8,0 · RT %92". OMDb hakkı günde 1.000: destede puan yalnız kartta durunca istenir.
+- Dışarıdan gelen her yapım `uygun(x)` süzgecinden, yapay zekâ metni `metinSuz`'dan geçer.
+
 ## Kim konuşuyor (v8.98.0, `js/ses-izi.js`)
 
 - Aynı telefonda iki kişi: panel `sesizi` ile herkes sesini bir kez öğretir. İz (13 sayının ortalaması ve dağılımı) yalnız o telefonda, `arslanlife_sesizi` içinde durur; buluta ve Gemini'ye yazma.
@@ -173,6 +188,10 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 8.93.0 | 25 Ara 2026 | Claude | Yedi yenilik: iki parmakla buzdolabından dünyaya yakınlaşma, Scriptable ile ana ekranda ev penceresi, simgede kalan iş sayısı, evin üstünden geçen gerçek uçak, kar küresi, Fenerbahçe maç akşamı, zaman çizgisinde film, gezi, mekân, müzik ve etkinlik. 8.92.2 bu sürümün içindedir |
 | 8.95.0 | 25 Ara 2026 | Claude | Ana ekran penceresinin yeni görünüşü: Ra sıradaki işi söyler, Luna cevap verir. Pencereye dokununca kurulu uygulama açılır (`webapp://`), pencere kodu yeni görünüşü yayından alır. Kar küresi ve üst çubuktaki 🌍 düğmesi kaldırıldı, iki parmakla yakınlaşma duruyor |
 | 8.96.0 | 25 Ara 2026 | Claude | Ana ekran penceresinde kedilere 28 poz: halter, mama, laptop, kutu, mektup, robot süpürge ve ötekiler; poz ve söz yarım saatte bir ve işe göre değişir. Dokununca açma, Kestirmeler üzerinden isteğe bağlı |
+| 8.98.2 | 26 Ara 2026 | Claude | Akış'ta haber sayacı: üst çubuğun altında `#akisIndexPill` ("3 / 160"), kaydırınca `attachAkisObservers` günceller |
+| 9.0.0 | 26 Ara 2026 | Claude | Film bölümü baştan: tek sayfa, ortak ve bireysel favori rafları, tek arama, yeni film ve dizi sayfası, izlenenleri kaydırarak puanlama, üç dokunuşta seçim, iki telefonda gizli oylama, perde, birlikte açılan puanlar, film defteri, biletler, Zevkimiz, Arslan Ödülleri, fragman akışı, mini festival, yönetmen yolu, abonelik karnesi, resimden ekleme (JARVIS: `film_listesi`), yayın ve bölüm haberleri. Sekmeler, çark, düello ve kör mod kalktı. |
+| 9.1.0 | 26 Ara 2026 | Claude | Akış: "Sana özel" günde 50 kart (`akis.elli`, gün 04.00'te döner, "50 kart daha" payı artırır), hobi kaynakları (`HOBI`, fetch_feed.py), derleyicinin önem puanı (`onem`), kişiye göre kart puanı (akis-zevk.js), panoda "Hobilerin" |
+| 9.1.5 | 26 Ara 2026 | Claude | Film: platform adları yerine platformların kendi logoları. Bizde olan varsa yalnız onlar, yoksa ötekiler gri. Crunchyroll ve ücretsiz puhutv eklendi (`UCRETSIZ`: abonelik sorulmaz, yalnız aboneliklerimizde olmayan yapımda görünür) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -253,7 +272,6 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `js/arac.js`: `shared.araclar` her arabanın adı, plakası, rengi, kilometresi (`km`) ve park yeridir (`park`). `a1` ve `a2` kayda geçmeden de görünür. `shared.vehicle` kaydındaki `arac` hangi araba olduğunu söyler, yazmıyorsa birincidir. Eski `aracKm` ve `parkingPin` yalnız birinci araba için okunur. Park fotoğrafı buluta gitmez, `arslanlife_park_foto` anahtarındadır.
 - `js/karar.js`: üç soru, tek çark. Sonuç dönüşten önce eşit olasılıkla seçilir. `shared.karar` kişinin kendi dilimleri ve bir daha çıkmasın dedikleridir. Turnuva ve hesap bölme `araclar.js` içinde kaldı. iPhone Safari titreşime izin vermez, orada yalnız tık sesi ve ok hareketi vardır.
 - `js/vucut.js`: üst cümle iki uçta yedi günlük ortalamaları karşılaştırır. Hedef tarihi yalnız hız belirginse ve doğru yöndeyse yazılır. Hafif düzen eski ekranı kullanır, değiştirme.
-- Film: `f.basladi` izlemenin başladığı andır; bitiş saati geçince puan sorulur. Bütün düğmeler `filmDetayModal` içindedir.
 - Kitap: sayaç `arslanlife_okuma` anahtarındadır. Kişi kaydındaki `dk` ve `dkSayfa` toplam süre ve o sürede okunan sayfadır; üç saati aşan sayaç sayılmaz.
 
 ## Dünyam (v8.56.0)
@@ -295,7 +313,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `gorevOku` görev cümlesinden gün ve saati ayırır (yalnız baştaki ya da sondaki gün adı sayılır), saat görevde `saat` alanında durur. `urunleriAyir` tek cümledeki ürünleri böler.
 - Saatli görevler ve ilaç saatleri mevcut ntfy sırasına `kayitHatirlatmalari` ile eklenir, kayıt değişince `arslan:sira` olayı sırayı yeniler. Bildirimde ilaç adı yazmaz. Sıra her telefonda uygulama açılınca kurulur.
 - Tahlil: okunan değerler `labTaslak` onayından geçmeden kaydedilmez. Kâğıttaki aralık `t.ref`, listede olmayan ya da birimi farklı değerler `t.diger` içinde. Aralık yoksa "genel aralık" yazılır.
-- Kitap: kişiye özel `basladi`, `bitti`, `left`; yılı bilinmeyen kitap yıllık hedefe sayılmaz. Film: `dizileriTazele` günde bir kez. PS5: `sanaGoreBes`, `tarihBul`.
+- Kitap: kişiye özel `basladi`, `bitti`, `left`; yılı bilinmeyen kitap yıllık hedefe sayılmaz. Film: `dizileriTazele` (film-akil.js) günde bir kez. PS5: `sanaGoreBes`, `tarihBul`.
 
 ## Yıldızlı düzeltmeler 2: para, kartlar, ilaç (v8.51.0)
 
@@ -339,7 +357,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - `scripts/akis_takip.py` (feed.yml): takipteki olayda gerçek gelişme varsa kişinin ntfy kanalına bildirim, günde en çok üç. Gönderilenler `radar/akis_bildirim` belgesinde. Kayda başlık yazma, çalıştırmalar herkese açık.
 
 ## Akış: 20 öneri (v8.42.0)
-- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 Türkiye, 3 dünya, 2 ilgi, 1 bilgi, 1 sürpriz; araya video), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
+- `akis-zevk.js`: günün payı (`elliKes` yalnız `renderAkis` içinde uygulanır; Haber sekmesi, 5 dakika ve dergi tam listeyi görür) ve öğrenme. Beğenilen ve hızla geçilen başlıklar (`akis.sevdigi`, `akis.gectigi`), film puanları ve oyunlar Gemini'ye gider, kart başına sevme (s) ve bilme gereği (b) puanı döner; telefonda 5 gün saklanır. Gemini yoksa konu puanı ve kaynak sayısı yeter.
+- `akis-ilgi.js` ağ kullanmaz, ekran çizmez: konu sözlüğü, `akis.konu` puanları (yarı ömür 45 gün), `ilkBes`, `sirala` (ilk beş, sonra her 10 kartta 3 önemli, 3 hobi, 2 ilgi, 1 bilgi, 1 sürpriz; araya video; ne önemli ne sevilecek haber en sona), `nedenSozu`, `guvenSozu`, hatırlatma (3/10/30 gün), okuma arşivi. `akis-pano.js` ilgi panosu ve Instagram kapısı.
 - Sana özel sırası oturumda sabittir (`ozelSira`): geçilen kartlar yerinde kalır, yeni kart gelince yalnız ilerisi yeniden dizilir.
 - `akis-bilgi.js`: günde 15 kart, Türkçe Vikipedi'den TELEFONDA alınır. Derleyici alamaz: Vikipedi GitHub Actions adreslerine 429 veriyor, bunu aşmaya çalışma. Gemini yalnız konu seçer ve maddeyi kısaltır. `yeniBul` okunan olayın yalnız yeni kısmını yazar.
 - Derleyici: dünya basını (`YABANCI`, `dil: "en"`, telefon ya da secret çevirir), `KANALLAR` ile kısa videolar (`feed.json` içinde `videolar`). Kanal eklemek için `KANALLAR` listesine kanal kimliği yaz.

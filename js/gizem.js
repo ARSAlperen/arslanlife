@@ -1,13 +1,13 @@
 // Günün gizemi: her gün kısa bir olay. İpuçları iki telefona bölünür, ikiniz konuşmadan çözülmez.
 // Bulmaca tarihten hesaplanır (yenisi gizem-bulmaca.js, eskisi aşağıda). Yapay zekâ yalnız hikâyeyi yazar, mantığa karışmaz.
 // shared.gizem [{ id: tarih, updatedAt, v: 2, ikon, baslik, olay, kisiler: [10 ad], son }], shared.gizemOy [{ id: "<tarih>-<profil>", updatedAt, secim, joker }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.1";
-import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { panelEkle } from "./panel.js?v=8.98.1";
-import { eseBildir } from "./jarvis-beyin.js?v=8.98.1";
-import { gunEkle } from "./brifing.js?v=8.98.1";
-import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=8.98.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
+import { pushSharedToCloud, ortakHazir } from "./firebase.js?v=9.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
+import { eseBildir } from "./jarvis-beyin.js?v=9.1.5";
+import { gunEkle } from "./brifing.js?v=9.1.5";
+import { bulmaca2, supheliCiz, YENI_GUN, OZELLIK as OZELLIK2, gunNo, zar } from "./gizem-bulmaca.js?v=9.1.5";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());

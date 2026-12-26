@@ -1,15 +1,15 @@
 // Emekle dolan ev: spor eşyaları, kitap sırtları, film afişleri, buzdolabı kapısı, fotoğraf çerçevesi, saksı, evin havası ve Luna'nın gerçek tuvalet anı.
 // Çizim js/ev-cizim.js içindedir; burada yalnız sayılar, paneller ve kayıtlar durur.
 // Fotoğraf: shared.cerceve [{ id, updatedAt, kim }] yalnız dizin; görüntü rooms/{oda}/radar/foto_<id> { v, k } belgesindedir (k: evdeki küçük boy).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.1";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=8.98.1";
-import { showToast } from "./ui.js?v=8.98.1";
-import { panelEkle } from "./panel.js?v=8.98.1";
-import { sehirOku } from "./sehir.js?v=8.98.1";
-import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=8.98.1";
-import { activePlants, getPlantAlerts } from "./bitki.js?v=8.98.1";
-import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=8.98.1";
-import { postaBana, eseBildir } from "./jarvis-beyin.js?v=8.98.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { panelEkle } from "./panel.js?v=9.1.5";
+import { sehirOku } from "./sehir.js?v=9.1.5";
+import { dunyaSayi, bayrak, ulkeAdi } from "./dunya.js?v=9.1.5";
+import { activePlants, getPlantAlerts } from "./bitki.js?v=9.1.5";
+import { evVerisi, smartHomeYasi, lunaDurumu } from "./akilliev.js?v=9.1.5";
+import { postaBana, eseBildir } from "./jarvis-beyin.js?v=9.1.5";
 
 const ben = () => state.config.profile || "alperen", es = () => profileDisplayName(partnerProfileId());
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -158,7 +158,10 @@ export async function cerceveEkle(girdi) {
 // ---- hepsi ----
 export function esyaVeri() {
   const s = sehirOku(), b = susuz(), film = new Map();
-  [...canli(state.films), ...canli(state.partnerFilms)].filter(f => f.status === "izledim" && f.title).sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0)).forEach(f => { if (!film.has(f.title)) film.set(f.title, { ad: f.title, afis: /^https:\/\/image\.tmdb\.org\//.test(f.poster || "") ? f.poster : "" }); });
+  // Madalyası alınan son mini festivalin afişi duvarda ilk sıradadır.
+  const fest = canli(state.shared.filmOrtak).filter(x => x.tur === "festival" && x.kapandi === "madalya").sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0))[0];
+  if (fest) film.set(`fest-${fest.id}`, { ad: fest.ad, afis: "" });
+  [...canli(state.films), ...canli(state.partnerFilms)].filter(f => f.status === "izledim" && f.title).sort((x, y) => String(y.izlendi || "").localeCompare(String(x.izlendi || "")) || (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0)).forEach(f => { if (!film.has(f.title)) film.set(f.title, { ad: f.title, afis: /^https:\/\/image\.tmdb\.org\//.test(f.poster || "") ? f.poster : "" }); });
   return {
     ...hava(), ...duvarFotosu(), spor: s.a + s.z, kitap: canli(state.shared.books).filter(k => ["alperen", "zeynep"].some(p => k[p]?.status === "read")).length, film: [...film.values()].slice(0, 3),
     miknatis: Object.keys(dunyaSayi()).map(bayrak), not: postaBana().length > 0, urun: urunler().length, bitki: b?.p ? { ad: b.p.name, durum: b.gec ? 2 : 1 } : activePlants().length ? { ad: "", durum: 0 } : null

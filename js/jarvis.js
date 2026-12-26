@@ -1,20 +1,20 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=8.98.1";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=8.98.1";
-import { pushPersonalToCloud } from "./firebase.js?v=8.98.1";
-import { showToast } from "./ui.js?v=8.98.1";
-import { sendSmartHomeCommand } from "./ev.js?v=8.98.1";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=8.98.1";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.1";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=8.98.1";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=8.98.1";
-import { internetteAra, googleBag } from "./internet.js?v=8.98.1";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.1";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=8.98.1";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=8.98.1";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.1";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=8.98.1";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=8.98.1";
-import { hatirlatmaGecti } from "./brifing.js?v=8.98.1";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.1.5";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.1.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.1.5";
+import { showToast } from "./ui.js?v=9.1.5";
+import { sendSmartHomeCommand } from "./ev.js?v=9.1.5";
+import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.1.5";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.1.5";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.1.5";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.1.5";
+import { internetteAra, googleBag } from "./internet.js?v=9.1.5";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.1.5";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.1.5";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.1.5";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.1.5";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.1.5";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.1.5";
+import { hatirlatmaGecti } from "./brifing.js?v=9.1.5";
 
 let mesgul = false;
 let taslak = "";
@@ -96,7 +96,7 @@ const PAYLAS_KURAL = `
 BU BİR PAYLAŞIM (SMS, mesaj, sayfa ya da ekran görüntüsü). Ne olduğunu anla ve gereken işleri yaz; hepsi kişiye onay için gösterilecek:
 - Randevu ya da davet: randevu_ekle ya da etkinlik_ekle. Kimin olduğu yazmıyorsa paylaşan kişinindir. İçinde "aç gelin" gibi hazırlık varsa hazirlik alanına yaz.
 - Kargo, sipariş, teslim: gorev_ekle, teslim gününe. Fatura ya da ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
-- Yemek tarifi: tarif_kaydet, bütün malzemelerle. Film, kitap, mekan önerisi: film_ekle, kitap_ekle, mekan_ekle.
+- Yemek tarifi: tarif_kaydet, bütün malzemelerle. Film, kitap, mekan önerisi: film_ekle, kitap_ekle, mekan_ekle. Birden çok film ya da dizi varsa (öneri listesi, "10 film"): hepsi tek film_listesi içinde.
 - Mağazadaki ürün linki: fiyat_izle, linki url alanına aynen yaz.
 - Birinden gelen istek ("ekmek alır mısın"): alisveris_ekle ya da gorev_ekle.
 - "yanit": ne olduğunu ve ne önerdiğini tek cümlede söyle. İşe çevrilecek bir şey yoksa kısaca özetle.`;
@@ -126,7 +126,7 @@ export const COZUM_KURAL = `ÇÖZÜMSÜZ BIRAKMA (en önemli kuralın):
 - Emin olmadığın bilgide ne kadar emin olduğunu ve neyle doğrulanacağını tek cümleyle ekle.`;
 // Tek cümleden bütün hazırlık çıkar: "Cuma Eskişehir'e gidiyoruz".
 const PAKET_KURAL = `- TEK CÜMLE, BÜTÜN HAZIRLIK: kişi hazırlık isteyen bir olay söylerse (yola çıkma, misafir, taşınma, tatil, doğum günü yemeği) JSON'a "paket":true yaz ve gereken her şeyi "isler"e birlikte koy. Yolculukta: gezi_kur (tek günlükse etkinlik_ekle), valiz_ekle (gün sayısına ve havaya göre), kedilerin maması, suyu ve kumu, bitkiler, araba (yakıt, lastik basıncı) için gorev_ekle, çıkış için hatirlat. Misafirde: alışveriş, yemek, ev işi, saat. Kayıtlarda zaten olanı yazma, en çok 12 iş. Hepsi tek onayla kurulacak; "yanit" tek cümle olsun.`;
-const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
+const ARAMA_SONRASI = ["etkinlik_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
 
 // Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
 const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;

@@ -30,6 +30,7 @@ const SORU = [
   ["Tartıldım, 82 buçuk", ["kilo_kaydet"], [], /82[.,]5/],
   ["Monstera'yı suladım", ["bitki_sulandi"]],
   ["Dune'u izleyeceklerime ekle", ["film_ekle"], [], /izleyecegim/],
+  ["Şu filmleri listemize ekle: Amélie, Whiplash, Arrival", ["film_listesi"], [], /Whiplash/],
   ["Dün Dune'u izledim, dört yıldız", ["film_ekle"], [], /izledim/],
   ["Yirmi dakika sonra ocağı hatırlat", ["hatirlat"], ["gorev_ekle"]],
   ["Her sabah dokuzda vitaminimi hatırlat", ["hatirlat"], [], /0?9[:.]00/],

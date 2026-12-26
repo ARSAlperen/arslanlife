@@ -1,20 +1,20 @@
 // JARVIS'le canlı konuşma: ses gidip gelirken iş de yapılır. Gemini Live (BidiGenerateContent, WebSocket) kullanır.
 // Konuşmanın yazısı saklanmaz: yalnız kısa özet, kişinin portresi ve kalıcı bilgiler kalır (jarvis.sohbetler, portre, notlar).
-import { KONU_KURALI } from "./suzgec.js?v=8.98.1";
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=8.98.1";
-import { pushSharedToCloud } from "./firebase.js?v=8.98.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=8.98.1";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=8.98.1";
-import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=8.98.1";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=8.98.1";
-import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=8.98.1";
-import { macCevabi } from "./mac.js?v=8.98.1";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=8.98.1";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=8.98.1";
-import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=8.98.1";
-import { izDinle, temizSes, temizSesSec, mikKosul } from "./ses-izi.js?v=8.98.1";
-import { esineVer } from "./jarvis-kapi.js?v=8.98.1";
-import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=8.98.1";
+import { KONU_KURALI } from "./suzgec.js?v=9.1.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.1.5";
+import { pushSharedToCloud } from "./firebase.js?v=9.1.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.1.5";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.1.5";
+import { isTarifleri, yeniId, sade } from "./jarvis-is.js?v=9.1.5";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=9.1.5";
+import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=9.1.5";
+import { macCevabi } from "./mac.js?v=9.1.5";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.1.5";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.1.5";
+import { halKomut, halMetni, HAL_SESLI, FISILTI_KURAL, geceMi, fisiltiIzle, yarimYaz } from "./jarvis-hal.js?v=9.1.5";
+import { izDinle, temizSes, temizSesSec, mikKosul } from "./ses-izi.js?v=9.1.5";
+import { esineVer } from "./jarvis-kapi.js?v=9.1.5";
+import { huyMetni, SURPRIZ_SOZ, jarvisAd, jarvisSes } from "./jarvis-huy.js?v=9.1.5";
 
 // Ücretsiz katmanda çalışan modeller, sırayla denenir. Ses adı kabul edilmezse varsayılan sesle açılır.
 // Modelin kendi Google araması bilerek açılmaz: "bakıyorum" deyip aramadan bırakabiliyordu. Aramayı uygulama yapar (internette_ara aracı).
@@ -29,7 +29,7 @@ export const canliKipi = () => o?.tur || "";
 let ekranAdi = () => "home";
 export function canliHook(ekran) { ekranAdi = ekran; }
 
-const KISISEL = ["yemek_ekle", "yemek_porsiyon", "yemek_sil", "su_ekle", "spor_kaydet", "uyku_kaydet", "kilo_kaydet", "film_ekle", "hatirlat", "hatirla", "unut", "defter_yaz", "ozel_gorev_ekle", "not_ekle", "hediye_ekle", "surpriz_ekle", "surpriz_not", "hedef_koy", "hedef_ilerle", "is_birak", "haber_bekle"];
+const KISISEL = ["yemek_ekle", "yemek_porsiyon", "yemek_sil", "su_ekle", "spor_kaydet", "uyku_kaydet", "kilo_kaydet", "film_ekle", "film_listesi", "hatirlat", "hatirla", "unut", "defter_yaz", "ozel_gorev_ekle", "not_ekle", "hediye_ekle", "surpriz_ekle", "surpriz_not", "hedef_koy", "hedef_ilerle", "is_birak", "haber_bekle"];
 const el = (id) => document.getElementById(id);
 export const canliAcik = () => Boolean(o);
 export const bugunKonusuldu = () => (state.jarvis?.sohbetler || []).some(s => s.tarih === todayISO());
