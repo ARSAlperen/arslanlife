@@ -22,6 +22,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -127,8 +128,8 @@ def xml_oku(metin):
     try:
         return ET.fromstring(metin)
     except ET.ParseError as hata:
-        sutun = hata.position[1]
-        print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[hata.position[0] - 1][max(0, sutun - 40):sutun + 20]!r}")
+        satir, sutun = hata.position
+        print(f"[WARN] Bozuk RSS onarılıyor: {hata} {metin.splitlines()[satir - 1][max(0, sutun - 160):sutun + 20]!r}")
         metin = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", metin)
         # Tırnaksız ve kapatılmamış <enclosure url="…" type=image/jpeg>: yalnız resim adresi alınır
         metin = re.sub(r"<enclosure\b[^>]*?url=[\"']([^\"']+)[\"'][^>]*>(?:\s*</enclosure>)?", r'<enclosure url="\1"/>', metin)
@@ -248,11 +249,11 @@ def is_worthy_news(title, desc):
     return True
 
 
-def extract_item_image(item):
+def extract_item_image(item, adres=""):
     adaylar = []
     for tag in ("{http://search.yahoo.com/mrss/}content", "{http://search.yahoo.com/mrss/}thumbnail", "enclosure"):
         for el in item.iter(tag):
-            u = (el.attrib.get("url") or "").strip()
+            u = urllib.parse.urljoin(adres, html.unescape(el.attrib.get("url") or "").strip())  # bazı siteler yalnız yolu yazar
             if u.startswith("http") and not el.attrib.get("type", "image").startswith(("video", "audio")):
                 adaylar.append((int(el.attrib["width"]) if el.attrib.get("width", "").isdigit() else 0, u))
     if adaylar:
@@ -402,7 +403,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
                     "title": title,
                     "desc": desc,
                     "url": it["link"],
-                    "rss_img": extract_item_image(it["el"]),
+                    "rss_img": extract_item_image(it["el"], it["link"]),
                     "publishedAt": min(now_ms, parse_pubdate_ms(it["pub"], now_ms - (added * 60000) - (s_idx * 5000))),
                 })
                 added += 1
@@ -639,8 +640,8 @@ def main():
         for ad in dict.fromkeys(c["source"] for c in news):
             y = sorted(c["gh"][1] if c.get("gh") else 0 for c in news if c["source"] == ad)
             print("FOTO", ad, "yükseklikler", y)
-        for c in [c for c in news if c.get("image") and not c.get("gh")][:8]:
-            print("ÖLÇÜLEMEDİ", c["source"], c["image"], foto.neden(c["image"]))
+        for c in [c for c in news if not c.get("gh")][:8]:
+            print("ÖLÇÜLEMEDİ", c["source"], c["url"], c["image"] or "adres yok", foto.neden(c["image"]) if c["image"] else "")
         print("DİL", {d: sum(c["dil"] == d for c in news) for d in ("tr", "en")}, "yapay zekasız", sum(not c.get("ai") for c in news))
         for c in [c for c in news if c.get("asama")]:
             print("AŞAMA", c["asama"], "|", c["title"][:110])
