@@ -1,7 +1,7 @@
 // Puanlama destesi: izlenmiş yüzlerce yapımı hızla öğretmek için. En çok izlenen yapımlardan başlar, puanlar geldikçe sevilenlerin benzerlerini de karıştırır.
 // Sağa = sevdim (4 yıldız), aşağı = sevmedim (2 yıldız), sola = izlemedim, yukarı = izlemek isterim. Yıldıza dokunmak tam puandır.
-import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.3.4";
-import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.3.4";
+import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.3.5";
+import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.3.5";
 
 // Kartı parmakla sürükler. y: { sag, sol, yukari, asagi }; olmayan yöne kart gitmez.
 export function surukle(k, y) {
