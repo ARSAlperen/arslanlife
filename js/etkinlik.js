@@ -1,17 +1,17 @@
-import { eseHaber } from "./notify.js?v=9.3.1";
+import { eseHaber } from "./notify.js?v=9.3.2";
 import {
-  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.3.1";
-import { getForecastForDate } from "./hava.js?v=9.3.1";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.3.1";
-import { PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.3.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { fileToBase64Resized } from "./ev.js?v=9.3.1";
-import { ozelAc, ozelKapali } from "./security.js?v=9.3.1";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.3.1";
-import { konuMu } from "./suzgec.js?v=9.3.1";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.3.1";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.3.1";
-import { filmIzlendi } from "./film.js?v=9.3.1";
+  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.3.2";
+import { getForecastForDate } from "./hava.js?v=9.3.2";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.3.2";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.3.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.2";
+import { fileToBase64Resized } from "./ev.js?v=9.3.2";
+import { ozelAc, ozelKapali } from "./security.js?v=9.3.2";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.3.2";
+import { konuMu } from "./suzgec.js?v=9.3.2";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.3.2";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.3.2";
+import { filmIzlendi } from "./film.js?v=9.3.2";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
@@ -454,7 +454,7 @@ export function addEvent() {
   const title = al("evTitleInput"), date = al("evDateInput") || todayISO(), time = al("evTimeInput") || "20:00", venue = al("evVenueInput"), cat = al("evCatSelect") || "Konser", note = al("evNoteInput");
   const sure = Math.min(720, Math.max(0, Math.round(Number(al("evSureInput")) || 0))), kisi = al("evKisiInput"), tekrar = al("evTekrarSelect"), bitis = al("evBitisInput");
   if (!title) { showToast("Etkinliğin adını yaz."); return; }
-  const now = Date.now(), eski = activeEvents().find(e => e.id === duzenlenenEtkinlik), seri = eski && seriBul(eski), plan = Boolean(PLAN_TUR[cat]);
+  const now = Date.now(), eski = activeEvents().find(e => e.id === duzenlenenEtkinlik), seri = eski && seriBul(eski), kardes = al("evKapsamSelect") === "kardes" && tekrar ? kardesler(seri).filter(x => x !== seri && !x.sablon.randevu) : [], plan = Boolean(PLAN_TUR[cat]);
   const alan = { title, time, venue, cat, note, sure, plan, ...(eski?.randevu ? { randevu: { ...eski.randevu, kisi } } : { kime: al("evKimeSelect") || "İkimiz", kisi }), ...(eski && eski.venue !== venue ? { kunye: null } : {}) };
   const kural = tekrar === "ayni" ? seri?.kural : tekrar ? kuralKur(tekrar, [], date) : null;
   if (seri && al("evKapsamSelect") !== "tek") {
@@ -468,6 +468,7 @@ export function addEvent() {
       state.shared.events.unshift({ ...seri.sablon, ...alan, id: now, updatedAt: now, date });
     }
     seriEsle(seri);
+    kardes.forEach(x => { Object.assign(x, { sablon: { ...x.sablon, venue, sure, kisi, note, ...(alan.kime ? { kime: alan.kime } : {}), ...("kunye" in alan ? { kunye: null } : {}) }, updatedAt: now }); seriEsle(x); });
   } else if (kural && !seri) {
     if (eski) Object.assign(eski, { deleted: true, updatedAt: now });
     const { id, updatedAt, date: _, deleted, seri: _s, seriGun, seriOzel, ...kalan } = eski || {}, s = seriKaydi(now, { ...kalan, ...alan }, kural, ilkGun(kural, date, time), bitis);
@@ -536,19 +537,19 @@ export function deleteEvent(id, kapsam = "") {
   if (!ev) return;
   if (s && !kapsam) { silSor = silSor === id ? null : id; renderEtkinlik(); return; }
   silSor = null;
-  const atla = s?.atla || [], bitir = () => { saveLocal(); pushSharedToCloud(); renderEtkinlik(); };
+  const atla = s?.atla || [], grup = !s ? [] : kapsam === "plan" ? kardesler(s) : [s], bitir = () => { saveLocal(); pushSharedToCloud(); renderEtkinlik(); };
   const yap = (sil) => {
     const now = Date.now();
-    if (s && kapsam === "hepsi") Object.assign(s, { deleted: sil, updatedAt: now });
+    if (s && kapsam !== "tek") grup.forEach(x => { Object.assign(x, { deleted: sil, updatedAt: now }); seriEsle(x); });
     else {
       if (s) Object.assign(s, { atla: sil ? [...atla, ev.seriGun] : atla, updatedAt: now });
       Object.assign(ev, { deleted: sil, updatedAt: now });
     }
-    if (s) seriEsle(s);
+    if (s && kapsam === "tek") seriEsle(s);
     bitir();
   };
   yap(true);
-  showToast(`"${ev.title}" ${s && kapsam === "hepsi" ? "bütün günleriyle silindi" : "silindi"}.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => yap(false) });
+  showToast(`"${ev.title}" ${s && kapsam !== "tek" ? "bütün günleriyle silindi" : "silindi"}.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => yap(false) });
 }
 
 // One-tap Apple Calendar (.ics) export (RFC 5545)
@@ -709,7 +710,7 @@ function renderAjandaTab() {
         ${pf.randevu ? `<div class="muted" style="align-self:center;">${escapeHtml(pf.randevu.kime || "")}</div>` : `<select id="evKimeSelect" aria-label="Kimin">${ASSIGNEES.map(x => `<option value="${x}" ${(pf.kime || "İkimiz") === x ? "selected" : ""}>${x}</option>`).join("")}</select>`}
       </div>
       <label id="evBitisKutu" class="muted ${pfSeri ? "" : "hidden"}">Bitiş günü (boşsa sürer)<input id="evBitisInput" type="date" value="${pfSeri?.bitis || ""}" /></label>
-      ${pfSeri ? `<select id="evKapsamSelect" aria-label="Neye uygulansın"><option value="hepsi">Değişiklik bütün tekrarlara</option><option value="tek">Yalnız ${kisaGun(pf.date)} gününe</option></select>` : ""}
+      ${pfSeri ? `<select id="evKapsamSelect" aria-label="Neye uygulansın">${kardesler(pfSeri).length > 1 ? `<option value="kardes">Yer, süre ve kişi bütün günlere (${escapeHtml(planSozu(kardesler(pfSeri)))})</option><option value="hepsi">Yalnız ${escapeHtml(kuralSozu(pfSeri.kural))} olana</option>` : `<option value="hepsi">Değişiklik bütün tekrarlara</option>`}<option value="tek">Yalnız ${kisaGun(pf.date)} gününe</option></select>` : ""}
       <input id="evVenueInput" value="${escapeHtml(pf.venue || "")}" placeholder="Yer (örn. pilates stüdyosu, CSO Ada)" />
       <input id="evNoteInput" value="${escapeHtml(pf.note || "")}" placeholder="Not (koltuk, yanına alınacak, seans)" />
       <input id="evKisiInput" value="${escapeHtml(pf.kisi || "")}" placeholder="Hoca, doktor ya da buluşulacak kişi" />
@@ -730,7 +731,7 @@ function etkinlikSatiri(ev, tarihli) {
   return `<div class="mk-satir" data-kayit="etkinlik-${ev.id}">
     <div class="mk-bas" onclick="etkinlikAc(${ev.id})"><span>${catIcon(ev.cat, ev)}</span><div><b>${escapeHtml([tarihli ? kisaGun(ev.date) : "", ev.time, ev.title].filter(Boolean).join(" "))}</b><small>${escapeHtml(alt)}</small></div></div>
     ${acikEtkinlik === ev.id ? `<div class="mk-detay"><p>${escapeHtml([ev.cat, `${kisaGun(ev.date)} ${ev.time || ""}`.trim(), ev.sure ? `${ev.sure} dakika` : "", ev.venue].filter(Boolean).join(", "))}</p>${tekrar ? `<p>🔁 ${escapeHtml(tekrar)}${ev.seriOzel ? ", bu günü ayrıca değiştirildi" : ""}${seriBul(ev)?.bitis ? `, son gün ${kisaGun(seriBul(ev).bitis)}` : ""}</p>` : ""}${kimin(ev) || ev.kisi ? `<p>👤 ${escapeHtml([kimin(ev), ev.kisi].filter(Boolean).join(", "))}</p>` : ""}${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ""}
-      ${kunyeHtml(ev)}<div class="mk-dugme">${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="mk-dugme" style="margin-top:8px;"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">Bütün tekrarları sil</button></div>` : ""}</div>` : ""}
+      ${kunyeHtml(ev)}<div class="mk-dugme">${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="mk-dugme" style="margin-top:8px;"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">${kardesler(seriBul(ev)).length > 1 ? `Yalnız ${escapeHtml(tekrar)} olanlar` : "Bütün tekrarları sil"}</button>${kardesler(seriBul(ev)).length > 1 ? `<button onclick="deleteEvent(${ev.id},'plan')">Bütün ${escapeHtml(ev.title)} günleri</button>` : ""}</div>` : ""}</div>` : ""}
   </div>`;
 }
 // Etkinlik, özel gün ve seyahat tek sırada. Yakın iki hafta gün gün, sonrası ay ay başlık alır.

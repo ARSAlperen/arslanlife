@@ -1,8 +1,8 @@
 // Deftere sesle anlatma kipi. Model yalnız dinler; ayırma işi konuşma bitince tek seferde yapılır (js/defter.js).
-import { canliKip } from "./canli.js?v=9.3.1";
-import { profileDisplayName } from "./state.js?v=9.3.1";
-import { defterAl } from "./defter.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
+import { canliKip } from "./canli.js?v=9.3.2";
+import { profileDisplayName } from "./state.js?v=9.3.2";
+import { defterAl } from "./defter.js?v=9.3.2";
+import { showToast } from "./ui.js?v=9.3.2";
 
 canliKip("defter", {
   ad: "📓 Defter", yalniz: true,

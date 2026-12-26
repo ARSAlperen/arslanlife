@@ -1,10 +1,10 @@
 // Hediye defteri: jarvis.hediye [{ id, kim, metin, durum: "fikir"|"alindi"|"verildi", tutar, gun, verildi }]
 // Yalnız kişisel kayıtta durur; eşin telefonundaki uygulama bu alanı okumaz ve göstermez.
-import { state, saveLocal, todayISO, daysUntil, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { konuMu } from "./suzgec.js?v=9.3.1";
-import { kisiler } from "./jarvis-zihin.js?v=9.3.1";
+import { state, saveLocal, todayISO, daysUntil, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.2";
+import { showToast } from "./ui.js?v=9.3.2";
+import { konuMu } from "./suzgec.js?v=9.3.2";
+import { kisiler } from "./jarvis-zihin.js?v=9.3.2";
 
 export const HEDIYE_DURUM = { fikir: "💡 Fikir", alindi: "🛍️ Alındı", verildi: "🎀 Verildi" };
 const AY = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];

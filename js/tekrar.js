@@ -3,8 +3,8 @@
 // kural: { tip: "hafta", ara: 1|2, gunler: [0 pazar … 6 cumartesi] } ya da { tip: "ay", ayGunu }.
 // Önündeki günler shared.events içine gerçek kayıt olarak yazılır (e.seri, e.seriGun); ajanda, ay, brifing, bildirim ve yol süresi
 // kendiliğinden çalışır. Kimlikler gün ve seriden çıktığı için iki telefon aynı kaydı iki kez yazmaz.
-import { state, todayISO } from "./state.js?v=9.3.1";
-import { gunEkle } from "./brifing.js?v=9.3.1";
+import { state, todayISO } from "./state.js?v=9.3.2";
+import { gunEkle } from "./brifing.js?v=9.3.2";
 
 const GUN_AD = ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"];
 export const PLAN_TUR = { "Spor dersi": "🏃", "Kurs / Ders": "📚", "Toplantı": "💼", "Buluşma": "☕", "Plan": "🗓️" };
@@ -49,6 +49,18 @@ export function sozdenTekrar(soz) {
   if (/\bher ay(in)?\b|\bayda bir\b/.test(s) && !/\b(\d+|iki|uc|dort|bes|alti|on|on iki) ayda bir\b/.test(s)) return { tekrar: "aylik", gunler: [] };
   return null;
 }
+// Sözde adı geçen bütün haftanın günleri: "pazar 10'da, perşembeleri 19'da" → [0, 4].
+const GUN_SOZ = /\b(pazartesi|sali|carsamba|persembe|cumartesi|cuma|pazar)(?:lari|leri|lara|lere|yi|ya|ye|i|a|e|da|de|dan|den)?\b/g;
+export const sozdekiGunler = (soz) => [...new Set([...sade(soz).matchAll(GUN_SOZ)].map(x => GUN_SADE.indexOf(x[1])))];
+// Düzenli bir şey anlatılırken adı geçip hiçbir işe yazılmayan günler. Yalnız uyarı içindir: kişi o günden vazgeçmiş de olabilir.
+export function eksikGunler(isler, soz) {
+  const l = (Array.isArray(isler) ? isler : []).filter(x => x?.is), duzenli = l.filter(x => ["plan_ekle", "randevu_ekle", "etkinlik_ekle"].includes(x.is) && x.tekrar || x.is === "tekrarlayan_is");
+  const soylenen = sozdekiGunler(soz);
+  if (!duzenli.length || soylenen.length < 2 || duzenli.some(x => ["haftaici", "gunluk", "aylik"].includes(x.tekrar) || x.gun === "her")) return [];
+  const var_ = new Set(l.flatMap(x => [...(Array.isArray(x.gunler) ? x.gunler : [x.gunler]), x.hangiGun, x.is === "tekrarlayan_is" ? x.gun : null, ...[x.tarih, x.gun].map(t => (/^\d{4}-\d{2}-\d{2}$/.test(t || "") ? haftaGunu(t) : null))]).filter(n => n != null && n !== "").map(gunSay));
+  return soylenen.filter(n => !var_.has(n));
+}
+export const gunAdlari = (l) => l.map(n => GUN_AD[n]).join(", ").replace(/, ([^,]*)$/, " ve $1");
 export function kuralSozu(k) {
   if (!k) return "";
   if (k.tip === "ay") return `her ayın ${k.ayGunu}. günü`;
@@ -75,6 +87,9 @@ export function ilkGun(k, tarih = "", saat = "", simdi = new Date()) {
 // ---- seri ve günleri ----
 export const seriler = () => (Array.isArray(state.shared.seriler) ? state.shared.seriler : []).filter(s => s?.kural && s.sablon);
 export const seriBul = (e) => (e?.seri ? seriler().find(s => s.id === e.seri && !s.deleted) || null : null);
+// Aynı planın saati farklı günleri ayrı serilerde durur ("pazar 10, perşembe 19"); adı ve kişisi aynı olanlar tek plan sayılır.
+export const kardesler = (s) => (s ? seriler().filter(x => !x.deleted && sade(x.sablon.title) === sade(s.sablon.title) && kimin(x.sablon) === kimin(s.sablon)) : []);
+export const planSozu = (l) => l.map(s => `${kuralSozu(s.kural)}${s.sablon.time ? ` ${s.sablon.time}` : ""}`).join(", ");
 export const seriSozu = (e) => kuralSozu(seriBul(e)?.kural);
 const olayNo = (s, gun) => s.id * 4000 + (gunNo(gun) % 4000);
 const olayi = (s, gun) => ({ ...JSON.parse(JSON.stringify(s.sablon)), id: olayNo(s, gun), updatedAt: s.updatedAt, date: gun, seri: s.id, seriGun: gun });

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.3.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.3.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.3.1 (26 Ara 19:09 — Doğrulama kodunda önce sorar)";
+export const APP_VERSION = "9.3.2 (26 Ara 19:50 — Takvim pürüzleri)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

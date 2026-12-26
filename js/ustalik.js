@@ -2,16 +2,16 @@
 // üçten ikişer seçilince en az biri hep ortaktır. Dört kısa akşamı JARVIS boş akşamlardan seçip takvime yazar, son akşam finaldir.
 // shared.ustalik: { id: "m-<ay>-<sıra>", tur: "ay", ay, v, oneri } | { tur: "oy", m, kim, v, sec } | { tur: "aksam", m, n, tarih } | { tur: "olmaz", m, tarih } | { tur: "foto", m, n, kim }
 // Akşamın günü yalnız shared.events içindedir (ustalik: { m, n, tarih }); etkinlik elle taşınırsa JARVIS bir daha yerini değiştirmez.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.1";
-import { pushSharedToCloud, ortakHazir, radarOku, radarYaz } from "./firebase.js?v=9.3.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { gunEkle, acikGorevler } from "./brifing.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.3.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.3.1";
-import { resimAc, kucult } from "./ev-esya.js?v=9.3.1";
-import { logOlay } from "./olaylar.js?v=9.3.1";
-import { HAVUZ } from "./ustalik-havuz.js?v=9.3.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.3.2";
+import { pushSharedToCloud, ortakHazir, radarOku, radarYaz } from "./firebase.js?v=9.3.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.2";
+import { gunEkle, acikGorevler } from "./brifing.js?v=9.3.2";
+import { showToast } from "./ui.js?v=9.3.2";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.3.2";
+import { eseBildir } from "./jarvis-beyin.js?v=9.3.2";
+import { resimAc, kucult } from "./ev-esya.js?v=9.3.2";
+import { logOlay } from "./olaylar.js?v=9.3.2";
+import { HAVUZ } from "./ustalik-havuz.js?v=9.3.2";
 
 const SAAT = "20:30", AKSAM = 4, FOTO_SINIR = 3;
 const ben = () => state.config.profile || "alperen";

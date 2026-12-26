@@ -1,18 +1,18 @@
 // Ana ekranın üst bölümü: yaşayan ev ve günün çizgi romanı. Luna ile Ra evde gezer, yaramazlık yapar, konuşur ve iş önerir.
 // 07:00-10:00 ve 18:00-21:00 arası çizgi roman, kalan saatlerde ev görünür. Kaydırınca elle geçilir, 📌 birini sabitler (bu telefonda).
-import { state, escapeHtml, todayISO } from "./state.js?v=9.3.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=9.3.1";
-import { lunaTuvaletBitti } from "./ev-esya.js?v=9.3.1";
-import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=9.3.1";
-import { sonKare, romanAlt } from "./roman.js?v=9.3.1";
-import { odakGoster } from "./ev-oyun.js?v=9.3.1";
-import { sepetCiz, simdiSoner, geceDe } from "./ev-nese.js?v=9.3.1";
-import { alkisAl, romanOzel } from "./kedi-oyun.js?v=9.3.1";
-import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=9.3.1";
-import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=9.3.1";
-import { kediGiydir, OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=9.3.1";
+import { state, escapeHtml, todayISO } from "./state.js?v=9.3.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.2";
+import { showToast } from "./ui.js?v=9.3.2";
+import { kutlamaAl, kusDokun } from "./ev-hayat.js?v=9.3.2";
+import { lunaTuvaletBitti } from "./ev-esya.js?v=9.3.2";
+import { pansiyonVeri, pansiyonCiz, pansiyonEvde, yoldakiGezi } from "./pansiyon.js?v=9.3.2";
+import { sonKare, romanAlt } from "./roman.js?v=9.3.2";
+import { odakGoster } from "./ev-oyun.js?v=9.3.2";
+import { sepetCiz, simdiSoner, geceDe } from "./ev-nese.js?v=9.3.2";
+import { alkisAl, romanOzel } from "./kedi-oyun.js?v=9.3.2";
+import { sirCiz, bodrumBak, kareSakla } from "./ev-sir.js?v=9.3.2";
+import { KEDI, OLAY_SOZ, KEDI_ATISMA, yardimSozleri, kediIstem, kediCevap } from "./kedi-soz.js?v=9.3.2";
+import { kediGiydir, OLAY, HAYAT, kutlamaCiz, kediGorselleri, olayCiz, evCiz, romanCiz, kisi, kisiYeri, yatakta, disarida } from "./ev-cizim.js?v=9.3.2";
 
 const AYAR = "arslanlife_ust", TAZE = "arslanlife_kedi_soz", el = (id) => document.getElementById(id);
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };

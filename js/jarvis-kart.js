@@ -1,8 +1,8 @@
 // JARVIS cevabının altındaki kart: yer sorulunca harita, karşılaştırınca tablo, film sorulunca afiş.
 // Model yalnız ne gösterileceğini söyler ({tur:"yer|tablo|film"}); konum ve afiş kaynağından alınır, uydurulmaz.
-import { escapeHtml } from "./state.js?v=9.3.1";
-import { geocodeNominatim } from "./mekan.js?v=9.3.1";
-import { filmAra } from "./film.js?v=9.3.1";
+import { escapeHtml } from "./state.js?v=9.3.2";
+import { geocodeNominatim } from "./mekan.js?v=9.3.2";
+import { filmAra } from "./film.js?v=9.3.2";
 
 export const KART_KURAL = `- "kart" (yalnız işe yarıyorsa, yoksa null): yer öneriyor ya da bir yeri anlatıyorsan {"tur":"yer","yerler":[{"ad":"CerModern","sehir":"Ankara","not":"en çok 6 kelime"}]} (en çok 3, yalnız gerçekten var olan yerler); iki ya da daha çok şeyi karşılaştırıyorsan {"tur":"tablo","basliklar":["","A","B"],"satirlar":[["Fiyat","...","..."]]} (en çok 4 sütun, 6 satır, hücreler kısa); belli bir film ya da diziden söz ediyorsan {"tur":"film","adlar":["Dune"]} (en çok 3). Kart varsa "yanit" kısa olsun, karttakini tekrarlama.`;
 const yazi = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);

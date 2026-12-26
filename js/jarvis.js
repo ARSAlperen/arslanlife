@@ -1,20 +1,21 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.3.1";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.3.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.3.1";
-import { showToast } from "./ui.js?v=9.3.1";
-import { sendSmartHomeCommand } from "./ev.js?v=9.3.1";
-import { isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.3.1";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.3.1";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.3.1";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.3.1";
-import { internetteAra, googleBag } from "./internet.js?v=9.3.1";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.3.1";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.3.1";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.3.1";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.3.1";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.3.1";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.3.1";
-import { hatirlatmaGecti } from "./brifing.js?v=9.3.1";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.3.2";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.3.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.3.2";
+import { showToast } from "./ui.js?v=9.3.2";
+import { sendSmartHomeCommand } from "./ev.js?v=9.3.2";
+import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.3.2";
+import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.3.2";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.3.2";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.3.2";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.3.2";
+import { internetteAra, googleBag } from "./internet.js?v=9.3.2";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.3.2";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.3.2";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.3.2";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.3.2";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.3.2";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.3.2";
+import { hatirlatmaGecti } from "./brifing.js?v=9.3.2";
 
 let mesgul = false;
 let taslak = "";
@@ -89,7 +90,7 @@ export const KARISIK_KURAL = `KARIŞIK KONUŞMAYI ANLA (kişi hep böyle konuşu
 - Kişi kendini düzeltirse ("yarın, yok yok cumaya", "iki, pardon üç") yalnız SON hâli geçerlidir. "Boş ver", "vazgeçtim", "onu yapma" dediği işi hiç yazma.
 - "O", "onu", "ona da", "aynısından" sözlerini konuşmanın önceki yerine bağla. Sonradan gelen gün, saat, miktar ve kişi bilgisini ait olduğu işe ekle.
 - Olmuş şeyi (kayıt), yapılacak işi (görev), alınacak ürünü (liste), kişinin kendi saatli planını (pilates, kurs, toplantı, buluşma: plan_ekle), alınan randevuyu (randevu_ekle), gidilecek maç ya da konseri (etkinlik_ekle) ve yalnız dertleşmeyi birbirinden ayır. Dertleşmeyi işe çevirme, bir cümleyle karşılık ver.
-- "Her pazar", "salıları", "ayda bir" gibi düzenli olanı tek güne yazma: saati varsa takvime tekrar ve gunler ile bir kez yaz, saati olmayan ev işiyse tekrarlayan_is. Söylenen her ayrıntıyı (saat, süre, yer, kişi, not, bitiş) kendi alanına koy; kişi sonradan ayrıntı eklerse yeni kayıt açma, etkinlik_tasi ile tamamla.
+- "Her pazar", "salıları", "ayda bir" gibi düzenli olanı tek güne yazma: saati varsa takvime tekrar ve gunler ile bir kez yaz, saati olmayan ev işiyse tekrarlayan_is. Birden çok gün söylendiyse HER günü yaz; saatleri farklıysa her saat için ayrı iş, ad aynı. Söylenen her ayrıntıyı (saat, süre, yer, kişi, not, bitiş) kendi alanına koy; kişi sonradan ayrıntı eklerse yeni kayıt açma, etkinlik_tasi ile tamamla.
 - Sesle yazıldığı için bozuk çıkan sözcüğü cümleden anla ("kargo yu ara ma" = kargoyu arama).
 - Anladıklarını hemen yap. Yalnız sonucu değiştirecek bir belirsizlik kaldıysa sonunda TEK kısa soru sor; belirsiz bir parça yüzünden diğerlerini bekletme.`;
 const uzunMu = (m) => m.length > 160 || (m.match(/[.,;\n]|\s(ve|bir de|ayrıca|sonra|neyse|ha|bu arada)\s/gi) || []).length >= 4;
@@ -247,6 +248,12 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
       durum = "";
     }
     cevap = await geminiSor(icerik, resim, ekran, onceki, paylasim, null, hal);
+    // Söylenip yazılmayan gün varsa ("pazar 10, perşembe 19") hiçbir iş yapılmadan bir kez daha sorulur.
+    const atlanan = paylasim ? [] : eksikGunler(tekrarTamamla(cevap.isler, metin), metin);
+    if (atlanan.length) try {
+      const y = await geminiSor(`${icerik}\n\n[UYGULAMA BİLGİSİ, kişi söylemedi: ilk denemende ${gunAdlari(atlanan)} gününü yazmayı atladın. Kişi o günden vazgeçmediyse bütün işleri eksiksiz yeniden yaz.]`, resim, ekran, onceki, false, null, hal);
+      if (y.isler.length && eksikGunler(tekrarTamamla(y.isler, metin), metin).length < atlanan.length) cevap = y;
+    } catch (e) { console.warn("Atlanan gün:", e?.message); }
     const aranan = paylasim ? [] : cevap.isler.filter(i => i?.is === "internette_ara").slice(0, 2);
     if (aranan.length) {
       durum = "İnternete bakıyorum…";

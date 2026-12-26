@@ -54,6 +54,23 @@ ok(canli().length === 1 && !canli()[0].seri && !canli()[0].plan, "tek konser tek
 await yap({ is: "etkinlik_tasi", baslik: "Konser", tekrar: "haftalik", gunler: [2] }); ok(canli().length === 9, "tek kayıt düzenliye çevrilir");
 sifirla(); await yap([{ is: "plan_ekle", baslik: "Pilates", tarih: "2026-12-27", saat: "10:00" }, { is: "plan_ekle", baslik: "Kahve", tarih: "2026-12-28", saat: "15:00" }], "her pazar pilates, yarın değil pazartesi kahve");
 ok(canli().filter(e => e.title === "Kahve").length === 1, "birden çok kayıtta tahmin edilmez");
+// Saati farklı günler: tek plan sayılır
+const saatler = () => T.planSozu(T.seriler().filter(s => !s.deleted).sort((a, b) => a.kural.gunler[0] - b.kural.gunler[0]));
+sifirla(); const iki = "Her pazar saat 10'da ve perşembe 19'da pilatesim var";
+ok(T.eksikGunler([{ is: "plan_ekle", tekrar: "haftalik", gunler: [0] }], iki).join() === "4", "atlanan perşembe fark edilir");
+ok(!T.eksikGunler([{ is: "plan_ekle", tekrar: "haftalik", gunler: [0] }, { is: "plan_ekle", tekrar: "haftalik", gunler: [4] }], iki).length, "ikisi de yazıldıysa uyarı yok");
+ok(!T.eksikGunler([{ is: "plan_ekle", tekrar: "haftalik", gunler: [0] }, { is: "gorev_ekle", tarih: "2026-12-28" }], "her pazar pilates var, pazartesi de kargoyu ver").length, "başka işin günü eksik sayılmaz");
+await yap([{ is: "plan_ekle", baslik: "Pilates", saat: "10:00", tekrar: "haftalik", gunler: [0], sure: 60 }, { is: "plan_ekle", baslik: "Pilates", saat: "19:00", tekrar: "haftalik", gunler: [4] }]);
+ok(saatler() === "her pazar 10:00, her perşembe 19:00" && canli().every(e => e.sure === 60), "ikinci gün süreyi ilkinden alır");
+r = await yap({ is: "etkinlik_tasi", baslik: "Pilates", yer: "Studio" }); ok(r.ok && canli().every(e => e.venue === "Studio"), "yer bütün günlere yazılır: " + r.metin);
+geri(); ok(canli().every(e => !e.venue), "geri alınca ikisinden de çıkar");
+r = await yap({ is: "etkinlik_tasi", baslik: "Pilates", saat: "20:00" }); ok(!r.ok && /Hangi günü/.test(r.metin), "saat değişirken hangi gün olduğunu sorar");
+await yap({ is: "etkinlik_tasi", baslik: "Pilates", saat: "20:00", hangiGun: 4 }); ok(saatler() === "her pazar 10:00, her perşembe 20:00", "yalnız perşembenin saati değişir");
+await yap({ is: "etkinlik_sil", baslik: "Pilates", kapsam: "hepsi", hangiGun: 4 }); ok(saatler() === "her pazar 10:00" && canli().every(e => T.haftaGunu(e.date) === 0), "yalnız perşembeler kalkar");
+geri(); await yap({ is: "etkinlik_sil", baslik: "Pilates", kapsam: "hepsi" }); ok(!canli().length, "bırakınca iki gün de kalkar"); geri(); ok(saatler() === "her pazar 10:00, her perşembe 20:00", "geri alınca ikisi de döner");
+await yap({ is: "plan_ekle", baslik: "Pilates", saat: "10:00", tekrar: "haftalik", gunler: [0, 2] }); ok(T.seriler().filter(s => !s.deleted).length === 3 && canli().filter(e => e.date === "2026-12-27").length === 1, "yazılı gün ikilenmez, yeni gün eklenir");
+sifirla(); await yap({ is: "plan_ekle", baslik: "Kurs", saat: "19:00", tekrar: "haftalik", gunler: [2, 4] }); await yap({ is: "etkinlik_tasi", baslik: "Kurs", saat: "18:00", hangiGun: 4 });
+ok(saatler() === "her salı 19:00, her perşembe 18:00", "birlikte yazılan iki günden biri ayrılır"); geri(); ok(saatler() === "her salı ve perşembe 19:00" && canli().length === new Set(canli().map(e => e.date)).size, "geri alınca yeniden tek olur, gün ikilenmez");
 const S = (s) => { const t = T.sozdenTekrar(s); return t ? `${t.tekrar}:${t.gunler}` : ""; };
 [["Her pazar 10'da", "haftalik:0"], ["her pazartesi ve çarşamba yedide", "haftalik:1,3"], ["salı günleri kurs", "haftalik:2"], ["cumaları dans", "haftalik:5"], ["iki haftada bir cumartesi", "ikihaftada:"], ["hafta içi her gün", "haftaici:"], ["her gün yedide", "gunluk:"], ["her ayın 15'inde", "aylik:"], ["pazar günü pilates var", ""], ["altı ayda bir kontrol", ""], ["cuma konser var", ""]].forEach(([s, b]) => ok(S(s) === b, `söz: ${s} → ${S(s) || "tek sefer"}`));
 const say = (k, bas) => { sifirla(); const s = T.seriKaydi(1e12, { title: "x", time: "" }, k, bas); state.shared.seriler = [s]; T.seriEsle(s); return canli().map(e => e.date).join(); };

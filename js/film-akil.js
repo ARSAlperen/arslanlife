@@ -1,14 +1,14 @@
 // Film bölümünün yardımcıları: abonelik karnesi, ekran görüntüsünden ekleme, doğru anda haber.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.1";
-import { fotoKucult, tutarOku } from "./ui.js?v=9.3.1";
-import { sendNtfy } from "./notify.js?v=9.3.1";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.3.1";
-import { platformSimge, mazeIsle, diziMeta, kanalEkle, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, UCRETSIZ, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.3.1";
-import { tmdbBul, tamamla } from "./film-oneri.js?v=9.3.1";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.3.1";
-import { izlemeDefteri } from "./film-defter.js?v=9.3.1";
-import { festivalYaz } from "./film-kesif.js?v=9.3.1";
-import { satir, getUpcomingTvAlerts } from "./film.js?v=9.3.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.2";
+import { fotoKucult, tutarOku } from "./ui.js?v=9.3.2";
+import { sendNtfy } from "./notify.js?v=9.3.2";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.3.2";
+import { platformSimge, mazeIsle, diziMeta, kanalEkle, state, escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, filmAyar, kaydet, ben, es, adi, canli, filmler, bizimPlatform, abonelikler, aboneKaydi, abonelikYaz, platformAdi, PLATFORMLAR, UCRETSIZ, filmBul, esBul, filmEkle, filmTur, tmdb, tmdbVar, bolumSira, filmleriTazele, ortakUyum, sureYaz, IS } from "./film-veri.js?v=9.3.2";
+import { tmdbBul, tamamla } from "./film-oneri.js?v=9.3.2";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.3.2";
+import { izlemeDefteri } from "./film-defter.js?v=9.3.2";
+import { festivalYaz } from "./film-kesif.js?v=9.3.2";
+import { satir, getUpcomingTvAlerts } from "./film.js?v=9.3.2";
 
 // ---------- 6.1 abonelik karnesi ----------
 let duzenle = false;
