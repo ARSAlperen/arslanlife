@@ -123,9 +123,14 @@ def takip_tara(liste, onceki):
             i = songkick_kimlik(liste[k]["ad"], bilinen)
             if i is not None:
                 bilinen[k] = i
+    bos = []
     def avrupa(k):
-        return [songkick_olay(x) for x in ld(al(f"{SK}/artists/{bilinen[k]}/calendar")) if x.get("@type") == "MusicEvent"] if bilinen.get(k) else []
+        sayfa = al(f"{SK}/artists/{bilinen[k]}/calendar") if bilinen.get(k) else ""
+        if bilinen.get(k) and not sayfa:
+            bos.append(k)
+        return [songkick_olay(x) for x in ld(sayfa) if x.get("@type") == "MusicEvent"]
     eu = dict(zip(liste, paralel(avrupa, list(liste), 3)))
+    print(f"Takip kaynağı: {sum(bool(bilinen.get(k)) for k in liste)} sayfa bulundu, {sum(k not in bilinen for k in liste)} yanıtsız, {len(bos)} sayfa açılmadı; dünyada {sum(map(len, eu.values()))}, Türkiye'de {sum(map(len, tr.values()))} tarih.")
     out = []
     for k, o in liste.items():
         gorulen = set()
@@ -235,6 +240,7 @@ SADECE JSON: {{"sec":[{{"i":sıra,"neden":"neden bu ikisine uygun, tek somut Tü
 def gezi_tara(trips, liste, gise, onceki):
     anahtar, eski = os.environ.get("GEMINI_API_KEY", "").strip(), {x["id"]: x for x in onceki.get("l") or []}
     yakin = sorted([t for t in canli(trips) if t.get("startDate") and (t.get("endDate") or t["startDate"]) >= BUGUN.isoformat() and t["startDate"] <= (BUGUN + timedelta(days=330)).isoformat()], key=lambda t: t["startDate"])[:5]
+    print(f"Seyahat kaydı: {len(canli(trips))}, tarihi gelmemiş {len(yakin)}.")
     cozulen = {}
     for t in yakin:
         for ad in sehirler(t):
