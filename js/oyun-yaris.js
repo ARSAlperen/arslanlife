@@ -1,19 +1,27 @@
 // Yarışlı oyunlar: iğneyi batır, Ra'yı yakala, kaç tane, kedi kulesi. Sorular iki telefonda aynıdır, sonuç ikisi de bitince açılır.
-import { zar } from "./gizem-bulmaca.js?v=9.31.4";
-import { D, YENI, dugme, yaris, skor } from "./oyun-kap.js?v=9.31.4";
-import { KAC, YER_TR, YER_DUNYA } from "./oyun-havuz-2.js?v=9.31.4";
+import { zar } from "./gizem-bulmaca.js?v=9.32.1";
+import { D, YENI, dugme, yaris, skor } from "./oyun-kap.js?v=9.32.1";
+import { KAC, YER_TR, YER_DUNYA } from "./oyun-havuz-2.js?v=9.32.1";
 
 const el = (i) => document.getElementById(i);
 const kazanan = (a, b, es) => (Number(a.v) === Number(b.v) ? "Berabere!" : Number(a.v) > Number(b.v) ? "Kazandın! 🎉" : `${es} kazandı.`);
 
-// ---- iğne: yarım { l: [[boylam, enlem, km]], igne: [boylam, enlem], goster }, v "boylam,enlem,km;…" ----
-let HARITA = null, istendi = false, buyuk = null;
-const haritaYukle = () => { if (HARITA || istendi) return; istendi = true; import("./igne-harita.js?v=9.31.4").then(m => { HARITA = m; D.ciz(); }).catch(() => { istendi = false; }); };
+// ---- iğne: yarım "igne8" { l: [[boylam, enlem, km]], igne: [boylam, enlem], goster }, v "boylam,enlem,km;…" ----
+let HARITA = null, BILGI = {}, istendi = false, buyuk = null;
+const haritaYukle = () => { if (HARITA || istendi) return; istendi = true; Promise.all([import("./igne-harita.js?v=9.32.1"), import("./igne-bilgi.js?v=9.32.1")]).then(([m, b]) => { BILGI = b.BILGI; HARITA = m; D.ciz(); }).catch(() => { istendi = false; }); };
 export function uzaklik([a, b], [c, d]) { const r = Math.PI / 180, h = Math.sin((d - b) * r / 2) ** 2 + Math.cos(b * r) * Math.cos(d * r) * Math.sin((c - a) * r / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(h))); }
-// Her gün üçü Türkiye'den, ikisi dünyadan.
-export const igneSoru = (t) => [...D.sec("igneTr", YER_TR, t, 3).map(x => ["TURKIYE", ...x]), ...D.sec("igneDunya", YER_DUNYA, t, 2).map(x => ["DUNYA", ...x])].map(([h, ad, e, l]) => ({ h, ad, yer: [Number(l), Number(e)] }));
+// Her gün beşi Türkiye'den, üçü dünyadan. n === 5: eski sürümde oynanmış sonucun soruları (üç + iki).
+export const IGNE = 8;
+export const igneSoru = (t, n = IGNE) => [...D.sec("igneTr", YER_TR, t, n === 5 ? 3 : 5).map(x => ["TURKIYE", ...x]), ...D.sec("igneDunya", YER_DUNYA, t, n === 5 ? 2 : 3).map(x => ["DUNYA", ...x])].map(([h, ad, e, l]) => ({ h, ad, yer: [Number(l), Number(e)] }));
 const kmOku = (v) => String(v).split(";").map(x => x.split(",").map(Number));
 const toplam = (v) => kmOku(v).reduce((s, x) => s + x[2], 0);
+const ortalama = (v) => toplam(v) / kmOku(v).length; // iki telefon farklı sürümdeyse yer sayısı da farklı olabilir
+export function yerKarti(ad) {
+  const [foto, soz] = BILGI[ad] || [];
+  if (!soz) return "";
+  const dosya = foto.split("/").at(-2);
+  return `<figure class="ig-kart">${foto ? `<img src="${foto}" alt="${D.kod(ad)}" onerror="this.parentNode.classList.add('fotosuz')" /><a href="https://commons.wikimedia.org/wiki/File:${dosya}" target="_blank" rel="noopener">Fotoğraf: Wikimedia</a>` : ""}<figcaption>${D.kod(soz)}</figcaption></figure>`;
+}
 const km = (n) => `${n.toLocaleString("tr-TR")} km`;
 function harita(h, igneler, tik) {
   if (!HARITA) { haritaYukle(); return D.bekle("Harita açılıyor…"); }
@@ -22,28 +30,28 @@ function harita(h, igneler, tik) {
   return `<svg class="ig-harita" data-h="${h}" data-kutu="${x0},${y0},${w},${y}" viewBox="${x0} ${y0} ${w} ${y}" ${tik ? `onclick="oyunYap('igne','dokun',event)"` : ""}><path d="${m.kara}" fill="#15803d" stroke="#bbf7d0" stroke-width="${1.5 * o}" fill-rule="evenodd"/>${m.sinir ? `<path d="${m.sinir}" fill="none" stroke="#bbf7d0" stroke-width="${o}" opacity=".5"/>` : ""}${cizgi}${igneler.map(i => { const [x, z] = m.yer(...i.yer); return `<g transform="translate(${x} ${z}) scale(${o * 1.6})"><path d="M0 0L-9 -20A11 11 0 1 1 9 -20Z" fill="${i.renk}" stroke="#111" stroke-width="2"/><circle cy="-25" r="4" fill="#fff"/></g>`; }).join("")}</svg>`;
 }
 YENI.igne = {
-  ikon: "📍", ad: "İğneyi batır", alt: "Beş yer, haritada bul",
-  puan: (a, b) => (b?.puan === undefined ? 1 : toplam(a.v) <= toplam(b.v) ? 3 : 1),
+  ikon: "📍", ad: "İğneyi batır", alt: "Sekiz yer, resimli anlatım",
+  puan: (a, b) => (b?.puan === undefined ? 1 : ortalama(a.v) <= ortalama(b.v) ? 3 : 1),
   yap: {
     dokun(e) {
       const s = e.currentTarget, r = s.getBoundingClientRect(), [x, y, w, h] = s.dataset.kutu.split(",").map(Number), yer = HARITA[s.dataset.h].geri(x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h).map(n => Math.round(n * 100) / 100);
-      D.yarimYaz("igne", { ...D.yarim("igne"), igne: yer });
+      D.yarimYaz("igne8", { ...D.yarim("igne8"), igne: yer });
       if (s.dataset.h === "DUNYA") buyuk ||= yer; // Türkiye zaten ekranı doldurur
       D.ciz();
     },
     uzaklas() { buyuk = null; D.ciz(); },
-    batir() { const y = D.yarim("igne"), l = y.l || [], q = igneSoru(D.bugun())[l.length]; if (!y.igne || !q || y.goster) return; buyuk = null; D.yarimYaz("igne", { l: [...l, [...y.igne, uzaklik(y.igne, q.yer)]], goster: 1 }); D.ciz(); },
-    sonraki() { const l = D.yarim("igne").l || []; if (l.length >= 5) { D.bitir("igne", 1, l.map(x => x.join(",")).join(";")); return; } D.yarimYaz("igne", { l }); D.ciz(); }
+    batir() { const y = D.yarim("igne8"), l = y.l || [], q = igneSoru(D.bugun())[l.length]; if (!y.igne || !q || y.goster) return; buyuk = null; D.yarimYaz("igne8", { l: [...l, [...y.igne, uzaklik(y.igne, q.yer)]], goster: 1 }); D.ciz(); },
+    sonraki() { const l = D.yarim("igne8").l || []; if (l.length >= IGNE) { D.bitir("igne", 1, l.map(x => x.join(",")).join(";")); return; } D.yarimYaz("igne8", { l }); D.ciz(); }
   },
   html(t) {
-    const q = igneSoru(t), a = D.oku(t, "igne", D.ben()), b = D.oku(t, "igne", D.esId()), es = D.kod(D.es());
+    const a = D.oku(t, "igne", D.ben()), q = igneSoru(t, a ? kmOku(a.v).length : IGNE), b = D.oku(t, "igne", D.esId()), es = D.kod(D.es());
     if (a) {
-      const x = kmOku(a.v), y = b ? kmOku(b.v) : null, i = toplam(a.v), j = b && toplam(b.v);
-      return `${skor(km(i), b ? km(j) : "?", es)}<div class="kk-tamam">${b ? (i === j ? "Berabere!" : i < j ? "Kazandın, iğnelerin daha yakın! 🎉" : `${es} daha yakına batırdı.`) : `Toplam sapman bu. ${es} de oynayınca kazanan belli olacak.`}</div>${y ? q.map((s, n) => `<div class="kk-alt">${D.kod(s.ad)}: sen ${km(x[n][2])}, ${es} ${km(y[n][2])}</div>${harita(s.h, [{ yer: s.yer, renk: "#facc15" }, { yer: x[n], renk: "#3b82f6" }, { yer: y[n], renk: "#ec4899" }].map(p => ({ ...p, yer: p.yer.slice(0, 2) })))}`).join("") + `<small class="muted">Sarı doğru yer, mavi senin, pembe ${es}'in iğnesi.</small>` : q.map((s, n) => `<div class="kk-is"><span class="kk-ik">📍</span><div><b>${D.kod(s.ad)}</b><small>${km(x[n][2])} uzağa batırdın</small></div></div>`).join("")}`;
+      const x = kmOku(a.v), y = b ? kmOku(b.v) : null, i = toplam(a.v), j = b && toplam(b.v), esit = y?.length === x.length, fark = b && ortalama(a.v) - ortalama(b.v);
+      return `${skor(km(i), b ? km(j) : "?", es)}<div class="kk-tamam">${b ? (!fark ? "Berabere!" : fark < 0 ? "Kazandın, iğnelerin daha yakın! 🎉" : `${es} daha yakına batırdı.`) : `Toplam sapman bu. ${es} de oynayınca kazanan belli olacak.`}</div>${esit ? q.map((s, n) => `<div class="kk-alt">${D.kod(s.ad)}: sen ${km(x[n][2])}, ${es} ${km(y[n][2])}</div>${harita(s.h, [{ yer: s.yer, renk: "#facc15" }, { yer: x[n], renk: "#3b82f6" }, { yer: y[n], renk: "#ec4899" }].map(p => ({ ...p, yer: p.yer.slice(0, 2) })))}${yerKarti(s.ad)}`).join("") + `<small class="muted">Sarı doğru yer, mavi senin, pembe ${es}'in iğnesi.</small>` : q.map((s, n) => `<div class="kk-is"><span class="kk-ik">📍</span><div><b>${D.kod(s.ad)}</b><small>${km(x[n][2])} uzağa batırdın</small></div></div>${yerKarti(s.ad)}`).join("")}`;
     }
-    const y = D.yarim("igne"), l = y.l || [], n = y.goster ? l.length - 1 : l.length, s = q[n];
-    if (y.goster) return `<div class="oy-adim">${n + 1} / 5</div><p class="oy-soru">${D.kod(s.ad)}</p>${harita(s.h, [{ yer: s.yer, renk: "#facc15" }, { yer: l[n].slice(0, 2), renk: "#3b82f6" }])}<div class="kk-tamam">${km(l[n][2])} uzakta${l[n][2] < (s.h === "DUNYA" ? 250 : 40) ? ". Tam isabet! 🎯" : "."}</div>${dugme("igne", "sonraki", n < 4 ? "Sıradaki yer" : "Bitir")}`;
-    return `<div class="oy-adim">${n + 1} / 5</div><p class="oy-soru"><b>${D.kod(s.ad)}</b> nerede?</p>${harita(s.h, y.igne ? [{ yer: y.igne, renk: "#3b82f6" }] : [], 1)}<div class="ig-alt">${y.igne ? dugme("igne", "batir", "Buraya batır", "", "dolu") : ""}${buyuk ? dugme("igne", "uzaklas", "Haritanın bütünü", "", "") : ""}</div><small class="muted">${s.h === "DUNYA" ? "Haritaya dokun, orası yaklaşır; bir daha dokunup yerini düzelt." : "Haritaya dokun, iğneyi istediğin kadar oynat."} Beş yerin toplamında en yakın olan kazanır.</small>`;
+    const y = D.yarim("igne8"), l = y.l || [], n = y.goster ? l.length - 1 : l.length, s = q[n];
+    if (y.goster) return `<div class="oy-adim">${n + 1} / ${IGNE}</div><p class="oy-soru">${D.kod(s.ad)}</p>${harita(s.h, [{ yer: s.yer, renk: "#facc15" }, { yer: l[n].slice(0, 2), renk: "#3b82f6" }])}<div class="kk-tamam">${km(l[n][2])} uzakta${l[n][2] < (s.h === "DUNYA" ? 250 : 40) ? ". Tam isabet! 🎯" : "."}</div>${yerKarti(s.ad)}${dugme("igne", "sonraki", n < IGNE - 1 ? "Sıradaki yer" : "Bitir")}`;
+    return `<div class="oy-adim">${n + 1} / ${IGNE}</div><p class="oy-soru"><b>${D.kod(s.ad)}</b> nerede?</p>${harita(s.h, y.igne ? [{ yer: y.igne, renk: "#3b82f6" }] : [], 1)}<div class="ig-alt">${y.igne ? dugme("igne", "batir", "Buraya batır", "", "dolu") : ""}${buyuk ? dugme("igne", "uzaklas", "Haritanın bütünü", "", "") : ""}</div><small class="muted">${s.h === "DUNYA" ? "Haritaya dokun, orası yaklaşır; bir daha dokunup yerini düzelt." : "Haritaya dokun, iğneyi istediğin kadar oynat."} Sekiz yerin toplamında en yakın olan kazanır.</small>`;
   }
 };
 

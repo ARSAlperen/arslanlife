@@ -45,6 +45,9 @@ ok(T.burunDogru("kupa", "mavi kupa") && T.burunDogru("Kumanda", "kumanda") && !T
 ok(P.YASAK.every(x => x[1].length === 5) && P.KAC.every(x => x.length === 3 && Number.isFinite(Number(x[1]))) && new Set(P.KAC.map(x => x[0])).size === P.KAC.length, `havuzlar düzgün (${P.YASAK.length} kelime, ${P.KAC.length} soru, ${P.YER_TR.length}+${P.YER_DUNYA.length} yer)`);
 
 // İğne
+const Bi = (await al("igne-bilgi.js")).BILGI;
+ok([...P.YER_TR, ...P.YER_DUNYA].every(([ad]) => Bi[ad]?.[1].length > 30), "her yerin anlatımı var");
+ok(gunler.slice(0, 60).every(t => { const l = Y.igneSoru(t); return l.length === 8 && l.filter(s => s.h === "DUNYA").length === 3 && new Set(l.map(s => s.ad)).size === 8 && Y.igneSoru(t, 5).length === 5; }), "iğne: her gün sekiz ayrı yer, eski sonuçlar beş soruyla okunur");
 const ank = [32.85, 39.93], ist = [28.98, 41.01], km = Y.uzaklik(ank, ist);
 ok(km > 340 && km < 360, `Ankara ile İstanbul ${km} km`);
 ok(P.YER_TR.every(([, e, l]) => { const [x, y] = G.TURKIYE.yer(+l, +e); return x > 0 && x < 1000 && y > 0 && y < 445; }) && P.YER_DUNYA.every(([, e, l]) => { const [x, y] = G.DUNYA.yer(+l, +e); return x > 0 && x < 1000 && y > 0 && y < 392; }), "bütün yerler haritanın içinde");

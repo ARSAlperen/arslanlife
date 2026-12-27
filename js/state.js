@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.4";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.32.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.31.4 (27 Ara 20:54 — Vizyondakilerde kapağa dokununca film sayfası)";
+export const APP_VERSION = "9.32.1 (27 Ara 20:56 — Vizyondakilerde kapağa dokununca film sayfası)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
