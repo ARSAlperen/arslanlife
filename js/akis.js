@@ -308,8 +308,8 @@ function getPartnerSharedCards() {
     }));
 }
 
-// Okunan olayın yeni haberi yalnız yeni olanı söyler; "ayni" çıkan kart akışa girmez (bkz. akis-bilgi.js yeniBul).
-function yeniEkle(c) { const y = yeniKismi(c.id); return y?.y ? { ...c, summary: y.y, devami: y.e } : y?.ayni ? { ...c, tekrar: 1 } : c; }
+// Okunan olayın yeni haberi kendi özetiyle gelir, altında hangi habere bağlandığı yazar; "ayni" çıkan kart akışa girmez (bkz. akis-bilgi.js yeniBul).
+function yeniEkle(c) { const y = yeniKismi(c.id); return y?.y ? { ...c, devami: y.e } : y?.ayni ? { ...c, tekrar: 1 } : c; }
 const suzulen = new Map(); // kart kimliği + başlık -> süzgeç sonucu; liste sık çizildiği için bir kez bakılır
 function konuDisi(c) {
   const k = `${c.id}|${c.title}|${String(c.deep || "").length}`;

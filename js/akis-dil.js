@@ -15,7 +15,7 @@ const enMetni = (c) => c.en || (c.dil === "en" ? { title: c.title, summary: c.su
 export function dildeGoster(c) {
   if (!c || c.video || dil() !== "en") return c;
   const t = enMetni(c);
-  return t ? { ...c, ...t, highlights: t.highlights || [], timeline: [], liste: [], why: "", icebreaker: "", glossary: [], devami: "", fark: "", dil: "en" } : { ...c, enYok: 1 };
+  return t ? { ...c, ...t, highlights: t.highlights || [], timeline: [], liste: [], kim: [], why: "", icebreaker: "", glossary: [], devami: "", fark: "", dil: "en" } : { ...c, enYok: 1 };
 }
 
 // Verilen kartlardan İngilizcesi olmayan ilk altısını çevirir; çevrilen kart kimliklerini döndürür.
