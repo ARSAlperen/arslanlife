@@ -9,6 +9,7 @@ export const KEDI = {
 export const OLAY_SOZ = {
   pervaz: ["Buradan bütün ev görünüyor. Hepiniz denetim altındasınız.", "En yüksek yer benim. Tapusu yok ama kimse itiraz etmedi.", "Aşağıdakilere bakıyorum. Beğenmedim."],
   tuvalet: ["Meşgul. Kapıyı kapatın.", "Bu evin tek kapısız banyosu bana denk geldi.", "Az önce gerçekten buradaydım. Makine beni ihbar etmiş."],
+  kupa: ["Kupaların arasından geçiyorum. Hiçbirini devirmedim. Henüz.", "Bu parlak şeyleri sen kazandın, rafı ben koruyorum.", "Bir kupa daha gelirse bana yer kalmaz. Yine de getir."],
   minder: ["Bu minder benim şeklimi aldı. Artık geri vermem.", "Meşgulüm. Duruyorum.", "Beş dakika dinleneyim, akşama kadar sürer."],
   berjer: ["Bu koltuk okumak içinmiş. Ben kapağını okudum, yeter.", "Kitap ayracı benim. Yerimden kalkarsam sayfa kaybolur.", "Lambayı açık bırakın, tüylerim güzel görünüyor."],
   tezgah: ["Tadına baktım, tuzu eksik.", "Tezgâha çıkmadım. Tezgâh altıma geldi.", "Kapağı ben açmadım. Rüzgâr. Evin içinde. Olur öyle."],

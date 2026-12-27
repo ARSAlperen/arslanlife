@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.9.0";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.9.1";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.9.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.9.0";
+} from "./state.js?v=9.9.1";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.9.1";
 
 let db = null;
 let authUid = "";
@@ -800,7 +800,7 @@ export async function initFirebase() {
               releases: Array.isArray(data.ps5.releases) ? data.ps5.releases : (state.ps5?.releases || []),
               oynanan: Array.isArray(data.ps5.oynanan) ? data.ps5.oynanan : (state.ps5?.oynanan || []),
               gec: Array.isArray(data.ps5.gec) ? data.ps5.gec : (state.ps5?.gec || []),
-              ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar"].map(k => [k, data.ps5[k] && typeof data.ps5[k] === "object" ? data.ps5[k] : (state.ps5?.[k] || {})]))
+              ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar", "kupa"].map(k => [k, data.ps5[k] && typeof data.ps5[k] === "object" ? data.ps5[k] : (state.ps5?.[k] || {})]))
             };
           }
           if (Array.isArray(data.personalNotes)) state.personalNotes = data.personalNotes;
