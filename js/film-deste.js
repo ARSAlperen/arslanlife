@@ -1,11 +1,12 @@
 // Puanlama destesi: izlenmiş yüzlerce yapımı hızla öğretmek için. En çok izlenen yapımlardan başlar, puanlar geldikçe sevilenlerin benzerlerini de karıştırır.
 // Sağa = sevdim (4 yıldız), aşağı = sevmedim (2 yıldız), sola = izlemedim, yukarı = izlemek isterim. Yıldıza dokunmak tam puandır.
-import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.6.2";
-import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.6.2";
+import { state, filmAyar, IS, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, es, adi, filmler, esBul, uygun, tmdb, tmdbAcik, listeKaydi, filmTur, tmdbVar, filmBul, turler, afisRenk, afisIc, puanSayi, benimZevk, detayGetir, detayIsle, disPuan, esIstiyor, yeniId, ozFilm } from "./film-veri.js?v=9.8.0";
+import { tamAc, tamCiz, tamBaslik, tamSonra, tamAd } from "./film-tam.js?v=9.8.0";
 
 // Kartı parmakla sürükler. y: { sag, sol, yukari, asagi }; olmayan yöne kart gitmez.
 export function surukle(k, y) {
-  if (!k) return;
+  if (!k || k._surukle) return; // yerinde güncellenen ekranda aynı kart ikinci kez bağlanmaz
+  k._surukle = true;
   let x0 = 0, y0 = 0, dx = 0, dy = 0, tut = false, bitti = false;
   const ip = (s, v) => { const e = k.querySelector(`strong.${s}`); if (e) e.style.opacity = Math.max(0, Math.min(1, (v - 24) / 60)); }, yatay = () => Math.abs(dx) >= Math.abs(dy);
   const goster = () => { ip("ev", yatay() ? dx : 0); ip("ha", yatay() ? -dx : 0); ip("yu", yatay() ? 0 : -dy); ip("as", yatay() ? 0 : dy); };
@@ -34,7 +35,7 @@ export function surukle(k, y) {
 const SUZ = {
   benim: ["Puansızlarım", ""], hepsi: ["Karışık", ""], film: ["Film", ""], dizi: ["Dizi", ""], yerli: ["Yerli", "&with_original_language=tr"], doksan: ["80 ve 90’lar", ["1980-01-01", "1999-12-31"]], iki: ["2000’ler", ["2000-01-01", "2012-12-31"]], yeni: ["Son yıllar", ["2019-01-01", "2030-12-31"]], anime: ["Animasyon", "&with_genres=16"]
 };
-let suz = "hepsi", deste = [], sayfa = {}, yukleniyor = false, geri = [], oturum = 0, sevilenSira = [], bos = false, cizSaat = 0;
+let suz = "hepsi", deste = [], sayfa = {}, yukleniyor = false, geri = [], oturum = 0, sevilenSira = [], bos = false, cizSaat = 0, bakilan = null;
 const skipKod = (x) => `${filmTur(x)}_${x.id}`;
 // "Puansızlarım": izlendi diye duran ama puanı olmayanlar, dosyadan aktarılanlar da burada puanlanır.
 const puanBekler = (f) => f?.status === "izledim" && !(Number(f.myRate) > 0) && !filmAyar().puansizGec.includes(skipKod(f));
@@ -67,7 +68,9 @@ async function doldur() {
 const ust = () => { while (deste.length && elendi(deste[0])) deste.shift(); return deste[0]; };
 // Dış puan yalnız kartta durup bakınca alınır: hızlı geçilen yüzlerce kart günlük hakkı bitirmesin.
 function puanGetir(x) {
+  if (bakilan === x) return;
   clearTimeout(cizSaat);
+  bakilan = x;
   if (x.metaUpdatedAt || !x.id) return;
   cizSaat = setTimeout(async () => { if (ust() !== x || tamAd() !== "deste") return; const d = await detayGetir(x); if (d) { detayIsle(x, d); const e = document.getElementById("dsPuan"); if (e && ust() === x) e.innerHTML = disPuan(x); } }, 900);
 }
@@ -107,7 +110,7 @@ function izledim(puan) {
   bitir({ x, f });
 }
 filmIs({
-  deste: () => { geri = []; oturum = 0; deste = deste.filter(x => !elendi(x)); tamAc("deste", ekran, { kapan: () => { clearTimeout(cizSaat); setTimeout(filmCiz, 0); } }); tamSonra(() => { const x = ust(); if (!x) return; surukle(document.getElementById("dsKart"), { sag: () => izledim(4), asagi: () => izledim(2), sol: yok, ...(suz === "benim" ? {} : { yukari: ister }) }); puanGetir(x); }); if (deste.length < 8) doldur().then(() => tamAd() === "deste" && tamCiz()); },
+  deste: () => { geri = []; oturum = 0; deste = deste.filter(x => !elendi(x)); tamAc("deste", ekran, { kapan: () => { clearTimeout(cizSaat); bakilan = null; setTimeout(filmCiz, 0); } }); tamSonra(() => { const x = ust(); if (!x) return; surukle(document.getElementById("dsKart"), { sag: () => izledim(4), asagi: () => izledim(2), sol: yok, ...(suz === "benim" ? {} : { yukari: ister }) }); puanGetir(x); }); if (deste.length < 8) doldur().then(() => tamAd() === "deste" && tamCiz()); },
   desteBenim: () => { suz = "benim"; deste = []; IS.deste(); },
   desteSuz: (k) => { suz = k; geri = []; deste = []; bos = false; sayfa[k] = 0; tamCiz(); doldur().then(() => tamAd() === "deste" && tamCiz()); }, destePuan: (n) => izledim(n), desteYok: () => yok(), desteIster: () => ister(),
   desteGeri: () => {

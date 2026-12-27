@@ -16,6 +16,16 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Tepedeki zil (v9.8.0, `js/gelen.js`)
+
+- Kırmızı sayı `kalanIs()` ile gelir, ana ekrandaki simgenin sayısıyla aynıdır; bildirim sayısı değildir. Yeni bildirimi mavi nokta gösterir. İkisini karıştırma.
+- Gelen bildirimleri sunucu tutar (`bildirim/worker.js`, `gelen` tablosu, kişi başına üç gün ve en çok 60 kayıt), çünkü iPhone bildirimi `sw.js`'e uğratmadan kendisi gösterir. Yalnız telefona ulaşan yazılır; aynı etiketli bildirim öncekinin yerine geçer.
+- Görülen son kayıt telefonda durur (`arslanlife_gelen`). Liste `suzgec.js`'ten geçer. Test: `tools/kapi_testi.mjs`.
+
+## Bulut doluluğu (v9.7.0)
+
+- Gece yedeği (`scripts/firestore_yedek.py`) her belgeyi zaten okur; boyları orada toplanıp `radar/doluluk` belgesine yazılır (`bayt`, `tur`, `gunler` son 60 ölçüm). Dizinler dahil yaklaşık değerdir. Ayarlar'ın ilk sayfasında çubuk olarak durur. Yeni fotoğraf belgesi türü eklenirse ön eki `doluluk()` içine yaz.
+
 ## Tekrarlayan planlar (v9.3.0, `js/tekrar.js`)
 
 - "Her pazar 10'da pilates" gibi düzenli kayıtların kuralı `shared.seriler` içindedir; önündeki günler (62 gün, her gün ve hafta içi olanlarda 21) `shared.events` içine gerçek kayıt olarak yazılır (`seri`, `seriGun`). Ajandayı okuyan her yer böylece kendiliğinden çalışır. `seriEsle` aynı durumda yeniden çalışınca hiçbir şey değiştirmez; kimlik ve zaman kuraldan çıkar, iki telefon ikilemez.
@@ -227,6 +237,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.0 | 27 Ara 2026 | Claude | 12 yeni oyun: bomba imha, kasa hırsızı, iğneyi batır, yarım resim, Ra yakala, yalancı pati, kaç tane, yasak kelime, burnunun dibinde, kedi kulesi, mama avı, dört pati. Havuz 16 oyun, günde yine beş; her oyunun altında kaldırma düğmesi |
 | 9.6.1 | 27 Ara 2026 | Claude | Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev; PlayStation hesabı açılışta "bağlı değil" görünmüyor (bulut bağlanınca yeniden okunur); bildirimlerin gün sayısı ekrandaki sayaçla aynı |
 | 9.6.2 | 27 Ara 2026 | Claude | PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez |
+| 9.6.3 | 27 Ara 2026 | Claude | Film: eş aynı anda oy verirken ekran baştan çizilmez, yalnız değişen parça güncellenir (`yamala`, `tamTazele`, `filmEsitle`); buluttan gelen değişiklikte yalnız değişen taraf işlenir (`degisen`, js/firebase.js) |
+| 9.7.0 | 27 Ara 2026 | Claude | Ayarlar'da bulut doluluğu çubuğu: ücretsiz 1 GB'ın ne kadarı dolu, neyle dolu, bu hızla ne kadar yeter |
+| 9.8.0 | 27 Ara 2026 | Claude | Ekranların tepesinde zil: kırmızı sayı bugün kalan işler (simgedeki sayı), mavi nokta yeni bildirim; dokununca son üç günün bildirimleri açılır. 138, 139 ve 140 dahil |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -501,7 +514,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### Günün oyunları (v8.45.0)
 - `oyunlar.js` + `oyun-havuz.js`: gizemin yanında her gün havuzdan dördü (`gununOyunlari(t)`): telepati, emoji, kelime, hız, çizim, labirent (`labirent.js`). Oyunlar ve sorular tarihten hesaplanır, iki telefonda aynıdır; havuza ekleme yapınca sıra değişir, bu yüzden iki telefon aynı sürümde olmalıdır.
 - Kayıt `shared.oyun`, halka kimlik: `<gün no % 14>-<oyun>-<profil>`, çizim `cizim-<gün no % 2>-<profil>`. Kayıt büyümez; okurken `t` tarihi denetlenir. Çizim en çok 2,6 KB yazıdır. Yarım kalan oyun yalnız telefonda (`arslanlife_oyun`).
-- Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Günde en çok iki oyun bildirimi, ayrıca çizim gelince bir tane.
+- Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Oyunlar (gizem, dublaj, kedi atışması ve şarkı eşleşmesi dahil) bildirim GÖNDERMEZ: yan yana oynanıyor (kullanıcı isteği, 27 Ara 2026). `tools/oyun_testi.mjs` denetler.
 - **Büyüyen havuz (v9.6.0)**: havuzda 16 oyun var, günde dördü gelir (gizemle beş); `dagit` her oyunu dört günde bir, üst üste gelmeden dağıtır. Yeni oyunlar `YENI` kabındadır (`oyun-kap.js`): `oyun-bomba.js`, `oyun-tahmin.js` (kasa, yalancı, yasak, burun, yarım resim), `oyun-yaris.js` (iğne, Ra, kaç tane, kule), `oyun-hafta.js` (mama avı, dört pati; dördün dışında, hep açık). Sorular `oyun-havuz-2.js`, harita `igne-harita.js` (yalnız gerekince iner). HTML tek işlev çağırır: `oyunYap(oyun, eylem, …)`.
 - Kaldırma: `yok-<oyun>` { t, acik }. Günlük oyun ertesi gün, yayılan oyun hemen kalkar; geçmiş puan değişmez. Aynı kaydı iki telefon yazıyorsa (`dortpati`) `yaz` zamanı eskisinden büyük tutar. Burnunun dibinde fotoğrafı `radar/burun_<profil>` belgesindedir. Testler: `tools/oyun_testi.mjs` (CI'da).
 - Yeni oyun eklemek: `YENI` kabına bir kayıt. Eski altısı için `OYUN`, `HTML`, `oyunPuani`. Ana ekranda tek satır (`oyunSatiri`) ve "Günün oyunları" kutusu vardır; gizem kutusu buraya taşındı.

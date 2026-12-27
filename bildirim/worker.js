@@ -6,6 +6,7 @@
 //   { is: "yolla", l: [{ kime, baslik, metin, id?, an?, adres?, sessiz?, rozet? }] }   an: saniye; aynı id öncekinin yerine geçer
 //   { is: "sil", l: [id] }                    sıradakini çıkarır
 //   { is: "durum" }                           kişi başına telefon sayısı
+//   { is: "gelen", kisi }                    o kişinin telefonuna son üç günde ulaşan bildirimler (js/gelen.js, uygulamanın tepesindeki zil)
 //   { is: "ucak", lat, lon }                  o bölgedeki uçaklar (js/ucak.js); açık uçuş ağlarından okunur, konum saklanmaz
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
@@ -18,7 +19,7 @@ import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, kapiVer, birak
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
 const PUSH_YERI = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const BASLIK = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
-const EN_COK_SIRA = 400, EN_COK_GOVDE = 420000, EN_UZAK = 8 * 86400;
+const EN_COK_SIRA = 400, EN_COK_GOVDE = 420000, EN_UZAK = 8 * 86400, GELEN_GUN = 3, EN_COK_GELEN = 60;
 
 const yaz = new TextEncoder();
 const kisalt = (s, n) => String(s ?? "").trim().slice(0, n);
@@ -65,6 +66,7 @@ export class Kutu extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS telefon (uc TEXT PRIMARY KEY, kisi TEXT, p256dh TEXT, auth TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pencere (ad TEXT PRIMARY KEY, govde TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sira (id TEXT PRIMARY KEY, kime TEXT, an INTEGER, govde TEXT, deneme INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS gelen (id INTEGER PRIMARY KEY AUTOINCREMENT, kisi TEXT, ts INTEGER, govde TEXT, etiket TEXT)");
     tabloKur(this.sql);
   }
   telefonlar(kime) { return (kime === "herkes" ? this.sql.exec("SELECT * FROM telefon") : this.sql.exec("SELECT * FROM telefon WHERE kisi = ?", kime)).toArray(); }
@@ -79,6 +81,19 @@ export class Kutu extends DurableObject {
   durum() {
     const kisiler = Object.fromEntries(this.sql.exec("SELECT kisi, COUNT(*) AS n FROM telefon GROUP BY kisi").toArray().map(x => [x.kisi, x.n]));
     return { kisiler, sirada: this.sql.exec("SELECT COUNT(*) AS n FROM sira").one().n };
+  }
+  // iPhone bildirimi uygulamanın koduna uğramadan kendisi gösterir; ne geldiğini yalnız burası bilir.
+  gelenYaz(kisiler, govde) {
+    const n = JSON.parse(govde).notification, simdi = Date.now(), etiket = n.tag || "";
+    for (const kisi of new Set(kisiler)) {
+      // Aynı etiketli bildirim telefonda öncekinin yerine geçer, listede de öyle.
+      if (etiket) this.sql.exec("DELETE FROM gelen WHERE kisi = ? AND etiket = ?", kisi, etiket);
+      this.sql.exec("INSERT INTO gelen (kisi, ts, govde, etiket) VALUES (?, ?, ?, ?)", kisi, simdi, JSON.stringify({ baslik: n.title, metin: n.body, git: n.navigate.startsWith(UYGULAMA) ? n.navigate.slice(UYGULAMA.length) : "" }), etiket);
+      this.sql.exec("DELETE FROM gelen WHERE kisi = ? AND (ts < ? OR id NOT IN (SELECT id FROM gelen WHERE kisi = ? ORDER BY id DESC LIMIT ?))", kisi, simdi - GELEN_GUN * 86400000, kisi, EN_COK_GELEN);
+    }
+  }
+  gelenOku(kisi) {
+    return this.sql.exec("SELECT id, ts, govde FROM gelen WHERE kisi = ? AND ts >= ? ORDER BY id DESC", kisi, Date.now() - GELEN_GUN * 86400000).toArray().map(x => ({ id: x.id, ts: x.ts, ...JSON.parse(x.govde) }));
   }
   async sil(l) { l.forEach(id => this.sql.exec("DELETE FROM sira WHERE id = ?", id)); await this.kur(); }
   async kur() {
@@ -100,7 +115,7 @@ export class Kutu extends DurableObject {
     return alan;
   }
   async gonder(kime, govde) {
-    const s = await Promise.all(this.telefonlar(kime).map(async t => {
+    const telefon = this.telefonlar(kime), s = await Promise.all(telefon.map(async t => {
       try {
         const r = await fetch(t.uc, { method: "POST", body: await sifrele(govde, t.p256dh, t.auth), headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "high", Authorization: await kimlik(t.uc, this.env) } });
         if (r.status === 404 || r.status === 410) { this.cik(t.uc); return "gitti"; }
@@ -108,6 +123,8 @@ export class Kutu extends DurableObject {
         return r.ok ? "tamam" : r.status === 429 || r.status >= 500 ? "sonra" : "olmaz";
       } catch (e) { console.warn("push", e?.name); return "sonra"; }
     }));
+    const ulasan = telefon.filter((_, i) => s[i] === "tamam").map(t => t.kisi);
+    if (ulasan.length) this.gelenYaz(ulasan, govde);
     return { alan: s.filter(x => x === "tamam").length, sonra: s.includes("sonra") };
   }
   async alarm() {
@@ -238,6 +255,7 @@ export default {
       await kutu.kaydol(g.kisi, { endpoint: u.href, keys: { p256dh: String(a.keys.p256dh), auth: String(a.keys.auth) } });
       return cevap({ ok: true });
     }
+    if (g.is === "gelen") return kisiMi(g.kisi) ? cevap({ ok: true, l: await kutu.gelenOku(g.kisi) }) : cevap({ ok: false }, 400);
     if (g.is === "ucak") {
       const lat = Math.round(Number(g.lat) * 10) / 10, lon = Math.round(Number(g.lon) * 10) / 10;
       if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return cevap({ ok: false, hata: "konum" }, 400);

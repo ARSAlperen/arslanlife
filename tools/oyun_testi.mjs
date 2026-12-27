@@ -1,7 +1,7 @@
 // Oyun testi: havuz adil mi, bombalar çözülüyor mu, kurallar ve puanlar doğru mu?
 // Çalıştırma: node --import ./tools/bolum_testi/reg.mjs tools/oyun_testi.mjs
 import "./bolum_testi/stub.mjs";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 const KOK = new URL("../js/", import.meta.url).href, V = "?v=" + readFileSync(new URL("state.js", KOK), "utf8").match(/APP_VERSION = "([\d.]+)/)[1];
 document.addEventListener ||= () => {};
 const al = (ad) => import(KOK + ad + V), { state } = await al("state.js"), O = await al("oyunlar.js"), B = await al("oyun-bomba.js"), T = await al("oyun-tahmin.js"), Y = await al("oyun-yaris.js"), H = await al("oyun-hafta.js"), P = await al("oyun-havuz-2.js"), { zar } = await al("gizem-bulmaca.js"), K = await al("oyun-kap.js"), G = await al("igne-harita.js");
@@ -68,4 +68,6 @@ kay("ra", "alperen", { puan: 1, v: 12 }); kay("ra", "zeynep", { puan: 1, v: 15 }
 ok(O.oyunPuani(t0, "ra", "alperen") === 1 && O.oyunPuani(t0, "ra", "zeynep") === 3, "yarışta yüksek olan üç puan");
 state.config.profile = "alperen";
 ok(Object.entries(K.YENI).every(([ad, o]) => { try { const s = o.html(t0); return typeof s === "string" && s.length > 40 && !/undefined|NaN/.test(s); } catch (e) { console.log(ad, e.message); return false; } }), `${Object.keys(K.YENI).length} yeni oyunun ilk ekranı açılıyor`);
+// Oyunlar bildirim göndermez (27 Aralık 2026): yan yana oynanıyor.
+ok(readdirSync(new URL("../js/", import.meta.url)).filter(f => /^(oyun|gizem|kedi-oyun|labirent)/.test(f)).every(f => !/eseHaber|eseBildir|sendNtfy|pushYolla/.test(readFileSync(new URL(f, KOK), "utf8"))), "oyunlar bildirim göndermiyor");
 process.exit(hata ? 1 : 0);

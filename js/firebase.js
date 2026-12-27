@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.6.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.8.0";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.6.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.6.2";
+} from "./state.js?v=9.8.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.8.0";
 
 let db = null;
 let authUid = "";
@@ -619,6 +619,7 @@ export function pushPersonalToCloud(immediate = false) {
 let onlineListenerBound = false;
 let ortakIsle = null; // buluttan gelen ortak kaydı işler (initFirebase kurar)
 let sonTazeleme = 0;
+let esKayitSaat = 0;
 // iPhone arka plandaki uygulamanın canlı bağlantısını koparır; ekrana dönünce ortak kayıt bir kez elden okunur.
 async function ortakTazele() {
   if (!db || !fbSdk || !ortakIsle || navigator.onLine === false || Date.now() - sonTazeleme < 30000) return;
@@ -904,8 +905,11 @@ export async function initFirebase() {
         state.partnerBeslenme = null;
         state.partnerFavoriler = [];
       }
-      ayikla(state);
-      saveLocal();
+      // Yeni gelen yalnız eşin alanlarıdır; süzgeç onlara uygulanır, kalan kayıt zaten süzülmüştür.
+      const { partnerFilms, partnerBeslenme, partnerFavoriler } = state;
+      Object.assign(state, ayikla({ partnerFilms, partnerBeslenme, partnerFavoriler }));
+      clearTimeout(esKayitSaat);
+      esKayitSaat = setTimeout(saveLocal, 1500); // eşin kaydı bulutta durur, yerel kopyası acele yazılmaz
       uiCallbacks.onPartnerUpdate();
     };
     const partnerErr = (err) => {
@@ -923,6 +927,7 @@ export async function initFirebase() {
       return { veri, ts, var: var_ };
     };
     let bolumlerHazir = false;
+    const degisen = new Set(); // bölümü değişip henüz işlenmeyen taraflar
     const birlestir = (docSnap, sahip) => {
       // Aşama 3'teki belgenin büyük alanları donmuş eski kopyadır: bölümler gelmeden hiçbir şey işlenmez.
       if (!bolumlerHazir && docSnap && docSnap.exists() && docSnap.data().bolumlu) return null;
@@ -958,16 +963,21 @@ export async function initFirebase() {
     unsubs.push(sdk.onSnapshot(sdk.collection(db, "rooms", room, "bolumler"), (qs) => {
       // Önbellek her zaman güncellenir (kendi yazımlarımız dahil); sadece geri çağırmalar bekleyen yazımda atlanır.
       qs.docChanges().forEach((ch) => {
-        if (ch.type === "removed") { delete bolumler[ch.doc.id]; delete bolumSon[room + "/" + ch.doc.id]; return; }
-        bolumler[ch.doc.id] = ch.doc.data();
+        if (ch.type === "removed") { degisen.add(bolumler[ch.doc.id]?.sahip); delete bolumler[ch.doc.id]; delete bolumSon[room + "/" + ch.doc.id]; return; }
+        const d = bolumler[ch.doc.id] = ch.doc.data();
+        degisen.add(d.sahip);
         // Buluttaki değer bilinir: yalnız ondan farklılaşan bölümler yeniden yazılır.
-        if (!ch.doc.metadata?.hasPendingWrites) bolumSon[room + "/" + ch.doc.id] = imza(ch.doc.data().v);
+        if (d.sahip !== partnerId && !ch.doc.metadata?.hasPendingWrites) bolumSon[room + "/" + ch.doc.id] = imza(d.v);
       });
+      // Eşin tek oyu bütün kayıtları yeniden işletmesin: yalnız bölümü değişen taraf işlenir. İlk okumada ve yazma hatasından sonra hepsi.
+      const hepsi = !bolumlerHazir || Boolean(bolumHata), isle = (sahip) => hepsi || degisen.has(sahip);
       bolumlerHazir = true;
-      if (qs.metadata && qs.metadata.hasPendingWrites) return;
-      if (sonRoom) ver(roomCb, birlestir(sonRoom, "ortak"));
-      if (sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
-      if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
+      if (qs.metadata && qs.metadata.hasPendingWrites) { if (hepsi) ["ortak", profileId, partnerId].forEach(s => degisen.add(s)); return; } // bekleyenler sonraki habere kalır
+      const [o, b, e] = ["ortak", profileId, partnerId].map(isle);
+      degisen.clear();
+      if (o && sonRoom) ver(roomCb, birlestir(sonRoom, "ortak"));
+      if (b && sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
+      if (e && sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
     }, (err) => { console.warn("Bölüm okuma uyarısı:", err); }));
     unsubRoom = () => { unsubs.forEach((u) => { try { u(); } catch {} }); };
     // iPhone arka plandaki canlı bağlantıyı koparır: ekrana dönünce ana belge, profil (tartı ve uyku kutusu) ve bölümler bir kez elden okunur.
