@@ -133,6 +133,7 @@ export function bolge(c) {
 const IDDIA = /iddia(?!name|s[ıi]yla|lar[ıi]yla|s[ıi]ndan)|öne sür|ileri sür|sözde|kulis|söylenti|sızdır|sızan|allegedly|reportedly/i;
 export function guvenSozu(c) {
   if (!c.isNews) return c.source || "ArslanLife";
+  if (c.kisaVideo?.uzun) return `${c.source} videosu`;
   const n = Number(c.sourceCount) || 1, kim = n > 1 ? `${n} kaynak yazdı` : `yalnız ${c.source || "bir kaynak"} yazdı`;
   if (["aciklama", "dogrulandi", "yalanlandi"].includes(c.asama)) return kim; // aşaması ayrıca gösterilir
   return c.asama === "iddia" || IDDIA.test(`${c.title} ${c.summary}`) ? `iddia, ${kim}` : kim;

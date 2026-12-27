@@ -6,6 +6,7 @@ import { tmdbAdaylar } from "./film-oneri.js?v=9.12.2";
 import { filmListeyeAl } from "./film.js?v=9.12.2";
 import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.12.2";
 import { fiyatSoz } from "./ps-tam.js?v=9.12.2";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.12.2";
 import { yerVar } from "./akis-yer.js?v=9.12.2";
 import "./ps-oyun.js?v=9.12.2"; // psOyun işini kaydeder
 
@@ -50,10 +51,12 @@ function filmSatiri(c, x, f, bekliyor) {
   const alt = [duz(f.title) !== duz(x.ad) ? x.ad : "", f.year, filmTur(f) === "tv" ? "dizi" : "film", Number(f.vote) ? `TMDB\u00a0${puanSayi(f.vote)}` : ""].filter(Boolean).join(", ");
   return cerceve(kucukAfis(f), `<b>${sira}${e(f.title)}</b><small>${e(alt)}</small>${platformSimgeler(f)}${no}`, durumu(f), tik("detay", anahtar(f)), f.title);
 }
+// Kanal videosunda o bölümün başladığı dakika; dokununca video oradan oynar.
+export const anDugme = (c, x) => (c.kisaVideo?.uzun && Number.isFinite(x?.an) && !videoBozuk(c.kisaVideo.video) ? `<button class="ai-an" data-akis-no-dbl="1" onclick="event.stopPropagation();akisIzle('${c.id}',${Math.floor(x.an)})" aria-label="${e(x.ad)}: videoyu buradan izle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg>${sureYaz(x.an)}</button>` : "");
 function oyunSatiri(c, ad) {
   const o = oyunBul(ad), y = o || oyunYa(ad), s = satiri(c, ad), sira = c.sirali && s?.sira ? `${s.sira}. ` : "";
   const alt = !o ? (V.hazir ? "PlayStation listesinde yok" : "Aranıyor") : [oynadiMi(o) ? "Oynadın" : "", paketli(o) ? "PS Plus paketinde" : ""].filter(Boolean).join(", ");
-  return cerceve(kapak(y, 120), `<b>${sira}${e(ad)}</b>${alt ? `<small>${alt}</small>` : ""}${o?.f && !paketli(o) ? `<small>${fiyatSoz(o)}</small>` : ""}${s?.not ? `<p>${e(s.not)}</p>` : ""}`, "", tik("psOyun", y.kod, y.ad), ad);
+  return cerceve(kapak(y, 120), `<b>${sira}${e(ad)}</b>${alt ? `<small>${alt}</small>` : ""}${o?.f && !paketli(o) ? `<small>${fiyatSoz(o)}</small>` : ""}${s?.not ? `<p>${e(s.not)}</p>` : ""}${anDugme(c, s)}`, "", tik("psOyun", y.kod, y.ad), ad);
 }
 export function yapimHtml(c) {
   const b = bulunan.get(c.id), f = filmleri(c), o = oyunlari(c);

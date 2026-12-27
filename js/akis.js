@@ -10,7 +10,7 @@ import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkl
 export { akisDurdur } from "./akis-cubuk.js?v=9.12.2";
 import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.12.2";
 import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.12.2";
-import { cubukKur, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.12.2";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.12.2";
 import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.12.2";
 import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.12.2";
 import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.12.2";
@@ -774,14 +774,16 @@ function videoOynat(kart) {
   kart.classList.add("oynuyor");
   kart.querySelector(".ai-oynat").innerHTML = oynatici(v); cubukKur(kart);
 }
-const oynatici = (v) => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Kısa video" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>`;
+// uzun: kanalın uzun videosu bitince başa sarmaz; bas: başlayacağı saniye.
+const oynatici = (v, uzun = false, bas = 0) => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0${uzun ? "" : `&loop=1&playlist=${v}`}${bas ? `&start=${bas}` : ""}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Kısa video" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>`;
 // Karttaki kısa video: sayfalar arasında gezerken oynamayı sürdürür, karttan çıkınca kapanır.
-export function akisIzle(id) {
-  const k = [...document.querySelectorAll(".ai-kart")].find(x => x.dataset.akisCardId === id), v = findCardById(id)?.kisaVideo?.video;
-  if (!k || !v) return;
+export function akisIzle(id, saniye = 0) {
+  const k = [...document.querySelectorAll(".ai-kart")].find(x => x.dataset.akisCardId === id), { video: v, uzun } = findCardById(id)?.kisaVideo || {}, bas = Math.max(0, Math.floor(Number(saniye) || 0));
+  if (!k || !v || !k.querySelector(".ai-mini")) return;
+  if (k.classList.contains("izliyor") && cubukGit(v, bas)) return; // zaten oynuyor: o dakikaya sarılır
   videoDur();
   k.classList.add("izliyor");
-  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v)); cubukKur(k);
+  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v), uzun, bas); cubukKur(k);
   recordTasteSignal(findCardById(id), 1.2);
 }
 export function akisIzleSes(dugme) {
