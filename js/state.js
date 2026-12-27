@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.27.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.28.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.27.1 (27 Ara 19:09 — Film adları: Türk filmi Türkçe, ötekiler İngilizce)";
+export const APP_VERSION = "9.28.0 (27 Ara 19:32 — Yakındaki liste JARVIS konuşurken ekranda görünür)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

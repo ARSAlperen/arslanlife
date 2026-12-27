@@ -1039,8 +1039,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.27.1"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.27.1"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.28.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.28.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -1278,6 +1278,7 @@ body #syncLabel { max-width: 56px !important; }
 .kk-kalpkart > span { font-size: 30px; animation: kkKalp 1.1s ease-in-out infinite; }
 @keyframes kkKalp { 0%, 60%, 100% { transform: scale(1); } 15%, 40% { transform: scale(1.25); } 28% { transform: scale(1.05); } }
 #kkPanel { position: fixed; inset: 0; z-index: 48; }
+#kkPanel.ustte { z-index: 141; }
 /* iOS klavyeden sonra pencereyi kısa bildirebilir: panelin rengi ve perde alttaki boşluğu da örter. */
 .kk-perde { position: absolute; inset: 0 0 -40vh; background: rgba(0, 0, 0, 0.6); }
 .kk-cek { position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 86dvh; margin: 0 auto; padding: 8px 16px calc(var(--safe-bottom) + 14px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; background: #17203f; box-shadow: 0 40vh 0 0 #17203f; animation: kkCek 0.24s ease-out; }
