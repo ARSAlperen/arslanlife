@@ -777,7 +777,7 @@ def main():
         if c.get("kisaVideo") and c["id"] not in oynar:
             c.pop("kisaVideo")
 
-    kanal_kartlari, kanal_deneme = kanal_video.topla(prev, api_key, http_get, {"duz": duz_metin, "diz": siraya_diz, "yapim": yapim_oku, "oyun": oyun_oku, "surum": OZET_SURUM, "zaman": lambda s: parse_pubdate_ms(s, int(time.time() * 1000))})
+    kanal_kartlari, kanal_sayac = kanal_video.topla(prev, api_key, http_get, {"duz": duz_metin, "diz": siraya_diz, "yapim": yapim_oku, "oyun": oyun_oku, "surum": OZET_SURUM, "zaman": lambda s: parse_pubdate_ms(s, int(time.time() * 1000))})
     kanal_kartlari = [c for c in aciklayan.oynayanlar(kanal_kartlari, lambda c: c["kisaVideo"]["video"]) if not kart_mi(c)]
 
     aciklayan.haber_videolari([c for c in news if c.get("ai")], api_key)
@@ -828,7 +828,7 @@ def main():
                 "aciklayan": aciklayanlar,
                 "olaylar": olaylar,
                 "boslar": boslar,
-                "kanalDeneme": kanal_deneme,
+                "kanalSayac": kanal_sayac,
             },
             ensure_ascii=False,
             indent=2,

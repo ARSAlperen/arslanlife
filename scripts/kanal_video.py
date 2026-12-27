@@ -6,6 +6,7 @@ Gemini YouTube adresini kendisi açar; ses her saniye, görüntü on saniyede bi
 import json
 import re
 import time
+from datetime import datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 import foto
@@ -14,7 +15,10 @@ import gemini_sor
 # (kanal adresi, görünen ad, Akış konusu, tür)
 KANALLAR = [("EnisKirazogluvideolar", "Enis Kirazoğlu", "Oyun", "teknoloji")]
 GUN = 8            # bu kadar günden eski video kart olmaz
-EN_COK = 2         # bir taramada izlenen yeni video
+EN_COK = 5         # bir taramada izlenen yeni video
+GUNLUK = 15        # bir günde izlenen video
+GUNLUK_SN = 7 * 3600  # Google ücretsiz hesapta günde 8 saat YouTube videosuna izin veriyor
+SURE_SINIRI = 300  # taramanın bu işe ayırdığı saniye
 DENEME = 4         # alınamayan video bu kadar taramada yeniden sorulur
 ATOM = "{http://www.w3.org/2005/Atom}"
 
@@ -74,7 +78,7 @@ def istem(v):
         "- tags: 2-4 kısa Türkçe etiket. - onem: 0-6, konuyla ilgilenen biri için değeri.\n"
         "Reklam ve sponsor bölümünü hiçbir alana yazma. Söylenmeyeni uydurma; emin olmadığın dakikayı boş bırak.\n"
         f"Kanalın yazdığı açıklama ve bölüm dakikaları (yalnız bilgi olarak kullan):\n{v['aciklama'] or 'yok'}\n"
-        'SADECE JSON: {"title":"","summary":"","deep":"","liste":[],"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
+        'SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","liste":[],"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
     )
 
 
@@ -103,18 +107,26 @@ def karta(v, p, arac):
 
 
 def topla(prev, anahtar, http_get, arac):
-    """Dönen: (kartlar, deneme sayıları). Hazır kart bir daha sorulmaz; kanal susarsa eski kartlar kalır."""
+    """Dönen: (kartlar, sayaç: {"deneme", "gun", "video", "sn"}). Hazır kart bir daha sorulmaz; kanal susarsa eski kartlar kalır."""
     simdi = time.time() * 1000
     eski = {c["id"]: c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("news-yt-") and simdi - c["publishedAt"] < GUN * 86400000}
-    sayac = dict(prev.get("kanalDeneme") or {})
+    once, gun = prev.get("kanalSayac") or {}, (datetime.now(timezone.utc) - timedelta(hours=8)).strftime("%Y-%m-%d")  # Google'ın günü Pasifik saatiyle döner
+    sayac, bugun = dict(once.get("deneme") or {}), {"gun": gun, "video": 0, "sn": 0, **({k: once[k] for k in ("video", "sn")} if once.get("gun") == gun else {})}
+    basla = time.time()
     videolar = yeni_videolar(http_get, list(eski.values()))
     yeni = [v for v in videolar if f"news-yt-{v['video']}" not in eski and simdi - arac["zaman"](v["zaman"]) < GUN * 86400000 and sayac.get(v["video"], 0) < DENEME]
+    yeni.sort(key=lambda v: (sayac.get(v["video"], 0), -arac["zaman"](v["zaman"])))  # önce hiç sorulmamış, sonra en yeni
     for v in yeni[:EN_COK] if anahtar else []:
+        if bugun["video"] >= GUNLUK or bugun["sn"] >= GUNLUK_SN or time.time() - basla > SURE_SINIRI:
+            print(f"Kanal videosu sınırı doldu: {bugun}")
+            break
         bas = time.time()
-        p = gemini_sor.sor(istem(v), anahtar, {"temperature": 0.2, "maxOutputTokens": 16000, "mediaResolution": "MEDIA_RESOLUTION_LOW"}, zaman_asimi=170,
+        bugun["video"] += 1
+        p = gemini_sor.sor(istem(v), anahtar, {"temperature": 0.2, "maxOutputTokens": 16000, "mediaResolution": "MEDIA_RESOLUTION_LOW"}, zaman_asimi=120, hafif=True,
                            ek={"fileData": {"fileUri": f"https://www.youtube.com/watch?v={v['video']}"}, "videoMetadata": {"fps": 0.1}})
         p = p[0] if isinstance(p, list) and p else p
         k = karta(v, p, arac) if isinstance(p, dict) else None
+        bugun["sn"] += (saniye(p.get("sure")) if isinstance(p, dict) else None) or 1800
         print(f"Kanal videosu {v['kanal']}: {'tamam, ' + str(len(k['liste'])) + ' odak' if k else 'alınamadı'}, {time.time() - bas:.0f} sn | {v['ad'][:80]}")
         if k:
             eski[k["id"]] = k
@@ -122,4 +134,4 @@ def topla(prev, anahtar, http_get, arac):
         else:
             sayac[v["video"]] = sayac.get(v["video"], 0) + 1
     gelen = {v["video"] for v in videolar}
-    return sorted(eski.values(), key=lambda c: -c["publishedAt"]), {k: n for k, n in sayac.items() if k in gelen or not videolar}
+    return sorted(eski.values(), key=lambda c: -c["publishedAt"]), {**bugun, "deneme": {k: n for k, n in sayac.items() if k in gelen or not videolar}}
