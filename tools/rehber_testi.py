@@ -39,6 +39,17 @@ B = ('<div class="entry-content"><p><strong>#1 – Kuzey İskelesi</strong></p><
 q = r.parcalar(r.satirlar(r.govde(B)), "y")
 ok(len(q) == 3 and q[0]["no"] == 1 and q[1]["yer"] == "Batı Ovası > Göl Kıyısı" and q[2]["yer"].startswith("Güney Ovası") and q[2]["en"].startswith("arkadaki"), "tarifsiz, bölge başlıklı ve tek satırlı yerler okunur")
 
+# Gemini cevap vermese de listeler kaydedilir; eski anlatım ve çeviri kaybolmaz
+import ps_kupa as pk  # noqa: E402
+
+d = {"k": [{"i": 1, "t": "B", "en": "Deneme", "enAc": "Collect all cards"}], "grup": {}}
+y = pk.toparla(d, None, lambda i: {})
+ok(y.get("eksik") == 1 and len(y["adim"]) == 2, "Gemini yoksa rehber eksik işaretiyle kaydedilir")
+y["top"] = [{"l": [{"id": "a", "en": "x"}]}]
+eski = {"url": "u", "adim": [{"ad": "Eski"}], "kupa": {"1": {"n": "eski anlatım", "y": [3]}}, "top": [{"l": [{"id": "a", "tr": "çeviri"}]}]}
+z = pk.birlestir(y, eski)
+ok(z["kupa"]["1"]["n"] == "eski anlatım" and "y" not in z["kupa"]["1"] and z["adim"][0]["ad"] == "Eski" and z["top"][0]["l"][0] == {"id": "a", "tr": "çeviri"}, "eski anlatım ve çeviri taşınır")
+
 # İki hesap: oyunlar birinden alınır, ötekinde oynanır
 import ps_psn as pp  # noqa: E402
 

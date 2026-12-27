@@ -4,6 +4,7 @@ Günlük herkese açık: oyun adı, kupa adı, sayı yazdırılmaz."""
 import base64
 import json
 import time
+import urllib.error
 import urllib.request
 from datetime import date, timedelta
 
@@ -154,8 +155,18 @@ def iz_(o):
 KURAL = "Türkçe yaz, kısa ve kendi cümlelerinle anlat; kaynağın cümlelerini çevirip kopyalama. Kaynakta olmayan bilgi ekleme, uydurma. Bölge, bölüm, eşya ve karakter adlarını oyundaki İngilizce hâliyle bırak."
 
 
-class CevapYok(Exception):
-    """Gemini cevap vermedi: yarım rehber kaydedilmez, oyun sonraki çalışmaya kalır."""
+def birlestir(r, eski):
+    """Yeni okunan rehbere eskisinin işe yarayan yazıları taşınır: bitmiş çeviriler; Gemini cevap vermediyse kupa anlatımları da."""
+    tr = {x["id"]: x["tr"] for t in eski.get("top") or [] for x in t["l"] if x.get("tr")}
+    for x in (x for t in r["top"] for x in t["l"] if x["id"] in tr):
+        x["tr"] = tr[x["id"]]
+        x.pop("en", None)
+    if r.get("eksik") and any(k.get("n") for k in (eski.get("kupa") or {}).values()):
+        # Eski "y" numaraları eski listelere göredir, taşınmaz.
+        r["kupa"] = {i: {**k, **{a: v for a, v in (eski["kupa"].get(i) or {}).items() if a != "y"}} for i, k in r["kupa"].items()}
+        for a in ("adim", "kacirSoz", "hataSoz", "normal"):
+            r[a] = eski.get(a) or r[a]
+    return r
 
 
 def toparla(d, ham, sor):
@@ -185,8 +196,7 @@ ADIMLAR 2 ile 5 arası olsun, ad en çok beş kelime, soz en çok iki cümle ve 
 kacirSoz: kaçırılabilir varsa oyuna başlamadan bilinmesi gereken, hikâyeyi açık etmeyen en çok iki cümle; yoksa boş. hataSoz: hatalı kupa varsa çaresiyle en çok iki cümle; yoksa boş.
 grup: ek gruptaki kupalar, ayrı bir ek paketi satın almadan ya da ayrı bir moda girmeden ana oyunu normal oynarken alınabiliyorsa normal true.
 SADECE JSON: {{"adim":[{{"ad":"","soz":"","saat":0}}],"kacirSoz":"","hataSoz":"","grup":[{{"id":"001","normal":false}}]}}''') or {}
-    if not genel:
-        raise CevapYok()
+    eksik = not genel  # Gemini cevap vermese de listeler kaydedilir; anlatımlar sonraki çalışmada tamamlanır
     ad = [{"ad": str(a.get("ad") or "")[:60], "soz": str(a.get("soz") or "")[:260], "saat": rh.sayi(a.get("saat"))} for a in genel.get("adim") or [] if isinstance(a, dict) and a.get("ad")][:6]
     ad = ad or [{"ad": n, "soz": "", "saat": 0} for n in ("Hikâyeyi bitir", "Kalanları topla")]
     l = [x for x in d["k"] if x["t"] != "P"]
@@ -198,8 +208,7 @@ YER LİSTELERİ: {json.dumps(dict(enumerate(listeler)), ensure_ascii=False)}
 KUPALAR: {json.dumps([{"i": x["i"], "ad": x["en"], "sart": x["enAc"], "kaynak": kupa[x["i"]]["ne"][:1300]} for x in parca], ensure_ascii=False)}
 Her kupa için: n = nasıl alınır, en çok üç kısa cümle, hikâyeyi açık eden hiçbir şey (kim ölüyor, son, sürpriz, son bölüm düşmanı) içermez; kaynak boşsa n boş kalsın. s = hikâyeyi açık eden ama işe yarayan kısım, yoksa boş. k = kaçırılabilir mi (kaynakta yazıyorsa ya da geri dönülemeyen bir andaysa true). o = çevrim içi oynamak gerekiyor mu. a = hangi adımda alınır (no). c = kupanın türü: hikaye (ana hikâyede ilerleyince), topla (toplanabilir ya da gezilecek yerler), gorev (yan görev, aktivite, meydan okuma), beceri (dövüş, sürüş, birikimli sayaç), diger. y = bu kupa için gezilecek yer listelerinin numaraları, yoksa []. d = kalan iş için dakika tahmini (bilmiyorsan 0). h = "elli düşman" gibi sayılan bir işse hedef sayı, yoksa 0.
 SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"c":"","y":[],"d":0,"h":0}}]}}''') or {}
-        if not c:
-            raise CevapYok()
+        eksik = eksik or not c
         for y in c.get("l") or []:
             x = kupa.get(y.get("i")) if isinstance(y, dict) else None
             if x is None:
@@ -217,7 +226,7 @@ SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"c":"","y":[
             "kacirN": k.get("kacir") or 0, "kacirSoz": str(genel.get("kacirSoz") or "")[:360] if ham else "", "hataSoz": str(genel.get("hataSoz") or "")[:360] if ham else "",
             "normal": [str(g.get("id")) for g in genel.get("grup") or [] if isinstance(g, dict) and g.get("normal") is True and str(g.get("id")) in gruplar],
             "adim": ad, "kupa": {str(i): {a: v for a, v in x.items() if v not in ("", 0, None, []) or a == "a"} for i, x in kupa.items()},
-            "harita": ham.get("harita") if ham else None, "gun": date.today().isoformat()}
+            "harita": ham.get("harita") if ham else None, "gun": date.today().isoformat(), **({"eksik": 1} if eksik else {})}
 
 
 def cevir(top, sor, hak):
@@ -241,17 +250,18 @@ SADECE JSON: {{"l":[{{"i":0,"t":""}}]}}''') or {}
 
 def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
     """Platini alınmamış oyunların rehberi: önce telefonda istenenler, sonra son oynananlar. Yarım kalan çeviriler tamamlanır."""
-    bitis, hak, yeni = time.time() + sure, [36], []
+    bitis, hak, yeni, kopuk = time.time() + sure, [36], [], 0
     istek = [k for k in ((ps.get("kupa") or {}).get("istek") or []) if isinstance(k, str)]
     l = [o for o in psn.get("oyun") or [] if o.get("kid") in oy and not o["kup"][0] and o["kupT"][0] and (o["kid"] in istek or (o.get("y") or 0) >= 1)]
     l.sort(key=lambda o: (o["kid"] not in istek, -int(o.get("son", "0").replace("-", "") or 0)))
     for o in l:
-        if adet <= 0 or time.time() > bitis or hak[0] <= 0 or okur.kalan < 8:
+        # Kaynağa art arda üç kez ulaşılamadıysa zorlanmaz; sonraki çalışmada yeniden denenir.
+        if adet <= 0 or time.time() > bitis or hak[0] <= 0 or okur.kalan < 8 or kopuk >= 3:
             break
         kid = o["kid"]
         try:
             r = oku(f"psr-{kid}")
-            if r.get("s") == REHBER and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
+            if r.get("s") == REHBER and not r.get("eksik") and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
                 if r.get("url") and any(x.get("en") and not x.get("tr") for t in r.get("top") or [] for x in t["l"]):
                     cevir(r["top"], sor, hak)
                     yaz(f"psr-{kid}", r)
@@ -264,16 +274,21 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
             r = toparla(d, ham, sor)
             hak[0] -= 2 + len(d["k"]) // 14
             r["top"] = ham["top"] if ham else []
+            r = birlestir(r, oku(f"psr-{kid}"))
             yaz(f"psr-{kid}", r)  # çeviri yarıda kalsa da rehber dursun
             cevir(r["top"], sor, hak)
             while len(json.dumps(r, ensure_ascii=False).encode()) > 900_000 and any(t["l"] for t in r["top"]):
                 max(r["top"], key=lambda t: len(json.dumps(t["l"])))["l"] = []  # en uzunu yalnız bağlantı olarak kalır; sıra numaraları bozulmaz
             yaz(f"psr-{kid}", r)
+            kopuk = 0
+            if r.get("eksik"):
+                adet -= 1
+                continue  # "yol hazır" haberi yazılar tamamlanınca gider
             yeni.append({"kid": kid, "ad": o["ad"], "son": o.get("son", ""), "kacir": r["kacirSoz"], "adim": len(r["adim"]), "tahmin": not url})
             adet -= 1
-        except CevapYok:
-            print("[WARN] Rehber: Gemini cevap vermedi, kalanlar sonraki çalışmada.")
-            break
+        except urllib.error.URLError as e:
+            kopuk += 1
+            print(f"[WARN] Rehber: {type(e).__name__} {getattr(e, 'code', '')} {str(e.reason)[:80]}")
         except Exception as e:
             print(f"[WARN] Rehber: {type(e).__name__} {getattr(e, 'code', '')}")
     return yeni
@@ -323,9 +338,14 @@ def calis(ps, psn, npsso, AN, saat):
     import gemini_sor
     anahtar = os.environ.get("GEMINI_API_KEY", "").strip()
 
+    bos = [0]
+
     def sor(istem):
+        if bos[0] >= 2:  # günlük hak bitmiş: boşuna beklenmez
+            return {}
         c = gemini_sor.sor(istem, anahtar, {"temperature": 0.2, "maxOutputTokens": 9000}, zaman_asimi=90) if anahtar else None
         time.sleep(4)  # ücretsiz kullanımın dakika sınırı
+        bos[0] = 0 if isinstance(c, dict) and c else bos[0] + 1
         return c if isinstance(c, dict) else {}
     oy, _ = kupalar(psn, ps_psn.giris(npsso))
     okur = rh.Okur()
