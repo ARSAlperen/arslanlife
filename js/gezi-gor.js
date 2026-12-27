@@ -1,12 +1,12 @@
 // Gezi rehberinin ekranı: kapağın altında fotoğraflı altı bölüm ya da gezideyken bugün; dokununca bölüm, gün, yer sayfası.
-import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.19.2";
-import { panelEkle } from "./panel.js?v=9.19.2";
-import { showToast } from "./ui.js?v=9.19.2";
-import { konumAl, metre } from "./yer.js?v=9.19.2";
-import { dunyamaIsle } from "./dunyam.js?v=9.19.2";
-import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.19.2";
-import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.19.2";
-import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberSurdur, fotoTamamla, fotoIsi, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, yerSevme, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.19.2";
+import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.20.0";
+import { panelEkle } from "./panel.js?v=9.20.0";
+import { showToast } from "./ui.js?v=9.20.0";
+import { konumAl, metre } from "./yer.js?v=9.20.0";
+import { dunyamaIsle } from "./dunyam.js?v=9.20.0";
+import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.20.0";
+import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.20.0";
+import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberSurdur, fotoTamamla, fotoIsi, konumTamamla, mekanTamamla, mekanBul, mekanAraniyor, tabakYerleri, secili, yerSec, tabakSec, gelisSec, planKur, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.20.0";
 
 const BOLUM = { gor: ["Gör", "🏛️"], ye: ["Ye", "🍽️"], ic: ["İç", "🍷"], yol: ["Dolaş", "🚇"], tuzak: ["Dikkat", "🧭"], altin: ["Altın saat", "🌅"] };
 const OGUN = { kahvalti: "kahvaltı", ogle: "öğle", aksam: "akşam", atistir: "ayaküstü" }, HAFTA = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
@@ -23,7 +23,9 @@ const simdi = (g, i) => { try { return new Intl.DateTimeFormat("tr-TR", { hour: 
 // ---- fotoğraf ----
 const resim = (f, ad, sinif = "") => (f ? `<img class="${sinif}" src="${e(f.u)}" alt="${e(ad)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />` : "");
 const IKON = { gor: "🏛️", ye: "🍽️", ic: "🍷" };
-const kapakFoto = (y, ek = "") => `<span class="gr-foto ${ek}"><i>${y.tur === "ic" && y.ic === "kahve" ? "☕" : IKON[y.tur] || "🍲"}</i>${resim(y.foto?.[0], y.ad)}</span>`;
+const kapakFoto = (y, ek = "") => `<span class="gr-foto ${ek}"><i>${y.tur === "ic" && y.ic === "kahve" ? "☕" : IKON[y.tur] || "🍲"}</i>${ek && y.foto?.[0]?.temsil ? "" : resim(y.foto?.[0], y.ad)}${y.foto?.[0]?.temsil && !ek ? `<em class="gr-temsil">Mekanın değil, ${e(y.foto[0].temsil)} fotoğrafı</em>` : ""}</span>`;
+// Fiyat düzeyi ülkenin parasıyla yazılır.
+const fiyat = (g, y) => (/^€+$/.test(y.fiyat || "") && g?.sehir[y.s]?.kod === "TR" ? y.fiyat.replace(/€/g, "₺") : y.fiyat || "");
 const googleGorsel = (ad, sehir) => `https://www.google.com/search?udm=2&q=${encodeURIComponent(`${ad} ${sehir}`)}`;
 const dis = (u, yazi, sinif = "kk-d") => `<a class="${sinif}" href="${e(u)}" target="_blank" rel="noopener">${yazi}</a>`;
 
@@ -35,13 +37,13 @@ export function rehberHtml(trip) {
   if (is) return `<div class="card gr-adimlar"><b>${e(trip.destination || trip.title)} rehberini hazırlıyorum</b><small>Bir iki dakika sürer. Telefonu kilitlersen kaldığı yerden sürer, başka ekrana geçebilirsin.</small>${is.adim.map(([ad, d, alt]) => `<div class="${d}"><i>${d === "tamam" ? "✓" : d === "olmadi" ? "!" : d ? "" : "·"}</i><span>${e(ad)}${alt ? `<small>${e(alt)}</small>` : ""}</span></div>`).join("")}</div>`;
   if (!g) {
     if (trip.endDate < todayISO()) return "";
-    return `<div class="card gr-bos"><b>${trip.rehber ? "Rehber yükleniyor" : "Bu gezinin rehberi yok"}</b><p>${trip.rehber ? "Eşinin hazırladığı rehber birazdan burada olur." : "Ne görülür, ne yenir, nerede içilir, nasıl gidilir: fotoğraflarıyla ve gün gün planıyla hazırlayayım."}</p>${trip.rehber ? "" : `<button class="btn btn-green" onclick="grHazirla(${trip.id})">📖 Rehberi hazırla</button>`}</div>`;
+    return `<div class="card gr-bos"><b>${trip.rehber ? "Rehber yükleniyor" : "Bu gezinin rehberi yok"}</b><p>${trip.rehber ? "Eşinin hazırladığı rehber birazdan burada olur." : "Ne görülür, ne yenir, nerede içilir, nasıl gidilir: fotoğraflarıyla hazırlayayım. İstediklerinizi seçersiniz, günleri ona göre kurarım."}</p>${trip.rehber ? "" : `<button class="btn btn-green" onclick="grHazirla(${trip.id})">📖 Rehberi hazırla</button>`}</div>`;
   }
-  rehberTazele(g); fotolariTasi(g); fotoTamamla(trip.id);
+  rehberTazele(g); fotolariTasi(g); fotoTamamla(trip.id); konumTamamla(trip.id); mekanTamamla(trip.id);
   const f = fotoIsi(trip.id), fotoNot = f ? `<p class="gr-foto-not">📷 Fotoğraflar geliyor, ${f.n} / ${f.top}</p>` : "";
   const yarim = g.eksik?.length ? `<div class="card gr-bos"><p>Şunlar gelmedi: ${e(g.eksik.join(", "))}.</p><button class="btn btn-green" onclick="grHazirla(${trip.id})">Eksikleri tamamla</button></div>` : "";
   const eski = rehberEski(trip, g) ? `<div class="card gr-bos"><p>Gezinin yeri değişti, rehber hâlâ ${e(g.baslik)} için.</p><button class="btn btn-green" onclick="grHazirla(${trip.id})">Yeni yere göre hazırla</button></div>` : "";
-  return eski + yarim + fotoNot + (yolda(g) ? bugunHtml(g) + altiKutu(g) : ilkKezHtml(g) + altiKutu(g) + gunSeridi(g)) + eksikHtml(g);
+  return eski + yarim + fotoNot + (yolda(g) ? bugunHtml(g) + secHtml(g) + altiKutu(g) : ilkKezHtml(g) + secHtml(g) + altiKutu(g) + gunSeridi(g)) + eksikHtml(g);
 }
 function ilkKezHtml(g) {
   const l = g.yer.filter(y => y.tur === "gor" && y.foto?.length && !y.sevmedik).sort((a, b) => b.o - a.o).slice(0, 8);
@@ -49,13 +51,41 @@ function ilkKezHtml(g) {
   return `<div class="gr-tur" aria-label="Gideceğiniz yer neye benziyor">${l.map(y => `<button onclick="grYer(${g.id},'${y.id}')">${resim(y.foto[0], y.ad)}<b>${e(y.ad)}</b><small>${e(y.neden)}</small></button>`).join("")}</div>
     ${g.anlat.some(Boolean) ? `<button class="kk-d tam gr-dinle" onclick="grAc(${g.id},'sehir')">📖 İlk kez gidiyoruz: ${e(g.sehir[0].ad)} nasıl bir yer?</button>` : ""}`;
 }
+// ---- seçim ----
+const secSay = (g) => secili(g).length + g.tabak.filter(t => t.git).length;
+function secHtml(g) {
+  if (g.bit < todayISO() || (g.kur && !g.degisti)) return "";
+  const n = secSay(g), yer = secili(g).length;
+  if (!n) return `<div class="card gr-sec"><b>${g.kur === 0 ? "Önce siz seçin" : "Planı siz seçin"}</b><p>${g.kur === 0 ? "Gitmek istediklerinize Gidelim deyin, günleri yalnız onlarla kurayım." : "Aşağıdaki planı ben kurdum. İstediklerinizi seçerseniz yalnız onlarla yeniden kurarım."}</p><button class="btn btn-green" onclick="grAc(${g.id},'gor')">Seçmeye başla</button></div>`;
+  return `<div class="card gr-sec"><b>${g.kur ? "Seçiminiz değişti" : `${n} seçim yaptınız`}</b><p>${yer ? `${yer} yer${n > yer ? `, ${n - yer} yemek` : ""}.` : `${n} yemek. Nerede yiyeceğinizi de seçin.`}</p><div class="kk-dugmeler"><button class="kk-d" onclick="grAc(${g.id},'gor')">Seçmeye devam</button><button class="kk-d dolu" onclick="grAc(${g.id},'kur')">${g.kur ? "Planı yenile" : "Planı kur"}</button></div></div>`;
+}
+const iste = (x, git, yok, evet = "Gidelim", evetli = "Gidiyoruz") => { const h = x.sevmedik || x.yok; return `<div class="gr-iste"><button class="${x.git ? "evet" : ""}" aria-pressed="${Boolean(x.git)}" onclick="${git}">${x.git ? `✓ ${evetli}` : evet}</button><button class="${h ? "hayir" : ""}" aria-pressed="${Boolean(h)}" onclick="${yok}">${h ? "✕ İstemiyoruz" : "İstemiyorum"}</button></div>`; };
+const yerIste = (g, y, evet, evetli) => iste(y, `grSec(${g.id},'${y.id}','git')`, `grSec(${g.id},'${y.id}','yok')`, evet, evetli);
+const SIRA = { gor: ["ye", "Ne yiyeceğiz"], ye: ["ic", "Nerede içeceğiz"], ic: ["kur", "Planı kur"] };
+function altCubuk(g, ne) {
+  if (!SIRA[ne] || g.bit < todayISO()) return "";
+  const n = secili(g).filter(y => y.tur === ne).length, t = ne === "ye" ? g.tabak.filter(x => x.git).length : 0;
+  return `<div class="gr-cubuk"><span>${n || t ? [t ? `${t} yemek` : "", n ? `${n} ${ne === "ye" ? "lokanta" : "yer"}` : ""].filter(Boolean).join(", ") + " seçtiniz" : "Henüz seçim yok"}</span><button class="kk-d dolu" onclick="grGit('${SIRA[ne][0]}')">${SIRA[ne][1]} ›</button></div>`;
+}
+const secSozu = (g, soz) => (g.bit >= todayISO() ? `<p class="mz-ozet">${soz}</p>` : "");
+function kurSayfasi(g) {
+  const l = secili(g), planda = new Set(g.gun.flatMap(x => x.l.map(d => d.y))), acikta = g.kur && !g.degisti ? l.filter(y => !planda.has(y.id)) : [], mekansiz = g.tabak.filter(t => t.git && !tabakYerleri(g, t).some(y => y.git));
+  const grup = (tur, ad) => { const a = l.filter(y => y.tur === tur); return `<h4 class="cz-h">${ad}: ${a.length || "seçilmedi"}</h4>${a.map(y => `<div class="gr-secili">${kapakFoto(y, "kucuk")}<b>${e(y.ad)}${acikta.includes(y) ? "<small>Günlere sığmadı</small>" : ""}</b><button class="kk-d" onclick="grSec(${g.id},'${y.id}','git')">Çıkar</button></div>`).join("")}`; };
+  const gor = l.filter(y => y.tur === "gor").length, sigar = g.gun.length * 4;
+  return ["🗓️ Planı kur", `<p class="mz-ozet">${g.gun.length} gününüz var. ${gor > sigar ? `${gor} gezilecek yer sıkışık olur, günde dört yer rahat gezilir.` : "Planı aşağıdakilerle kurayım."}</p>
+    ${mekansiz.length ? `<div class="cz-kart gr-uyari"><p>${e(mekansiz.map(t => t.ad).join(", "))} istediniz ama nerede yiyeceğinizi seçmediniz.</p><button class="kk-d" onclick="grGit('ye')">Mekan seç</button></div>` : ""}
+    <button class="kk-d dolu tam" onclick="grKur(${g.id},0)"${l.length ? "" : " disabled"}>Yalnız seçtiklerimizle kur</button><button class="kk-d tam gr-doldur" onclick="grKur(${g.id},1)">Boş kalan saatleri sen doldur</button>
+    ${grup("gor", "Görülecekler")}${grup("ye", "Lokantalar")}${grup("ic", "Kahve ve bar")}`];
+}
 function altiKutu(g) {
   const f = (l) => l.find(x => x.foto?.length)?.foto[0], t = (k) => g.yer.filter(y => y.tur === k && !y.sevmedik), a = t("gor").filter(y => y.iyi === "gunbatimi"), b = g.gun.length ? batim(g, yolda(g) ? bugunNo(g) : 0) : "";
-  const alt = { gor: `${t("gor").length} yer`, ye: `${g.tabak.length} tabak, ${t("ye").length} lokanta`, ic: `${t("ic").length} bar ve kahve`, yol: "Havaalanından otele", tuzak: `${g.tuzak.length} uyarı, ${g.pratik.length} bilgi`, altin: b ? `Güneş ${b}` : "" };
+  const sec1 = (k) => { const n = t(k).filter(y => y.git).length; return n ? `, ${n} seçili` : ""; }, gelis = g.ulasim.flatMap(u => u?.gelis || []).find(x => x.git);
+  const alt = { gor: `${t("gor").length} yer${sec1("gor")}`, ye: `${g.tabak.length} tabak, ${t("ye").length} lokanta${sec1("ye")}`, ic: `${t("ic").length} bar ve kahve${sec1("ic")}`, yol: gelis ? `✓ ${gelis.ad}` : "Havaalanından otele", tuzak: `${g.tuzak.length} uyarı, ${g.pratik.length} bilgi`, altin: b ? `Güneş ${b}` : "" };
   const foto = { gor: f(t("gor").sort((x, y) => y.o - x.o)), ye: f(g.tabak), ic: f(t("ic")), yol: f(g.ulasim.flatMap(u => u?.gelis || [])), tuzak: f(g.sehir), altin: f(a) };
   return `<div class="gr-alti">${Object.entries(BOLUM).map(([k, [ad, ik]]) => `<button onclick="grAc(${g.id},'${k}')">${resim(foto[k], ad)}<b>${ik} ${ad}</b><small>${e(alt[k])}</small></button>`).join("")}</div>`;
 }
 function gunSeridi(g) {
+  if (g.kur === 0 && !g.gun.some(x => x.l.length)) return ""; // plan, seçimden sonra kurulur
   const b = yerBul(g);
   return `<h4 class="cz-h">Gün gün plan</h4>${g.gun.map((x, i) => { const l = x.l.map(d => b(d.y)).filter(Boolean), h = g.hava[x.tarih]; return `<button class="gr-gun" onclick="grAc(${g.id},'gun',${i})"><span><b>${i + 1}. gün</b><small>${e(formatShortDate(x.tarih))}${h ? `, ${h.max}°${h.yagis >= 50 ? " 🌧️" : ""}` : ""}</small></span><span class="gr-kucukler">${l.filter(y => y.foto?.length).slice(0, 4).map(y => resim(y.foto[0], y.ad)).join("")}</span><small>${e(l.slice(0, 4).map(y => y.ad).join(", ") || "Boş gün")}</small></button>`; }).join("")}`;
 }
@@ -172,24 +202,26 @@ export async function grNasil(gun, i) {
   panelCiz();
 }
 
-const cipler = (y) => [y.tur === "gor" ? `${y.dk} dk` : "", y.fiyat, y.tur === "ic" ? y.ortam : "", y.yedek ? "yer ayırt" : "", y.bilet === "sart" ? (y.alindi ? "🎟️ bilet alındı" : "🎟️ önceden bilet") : "", y.lat ? "" : y.bilinmez ? "haritaya bakılamadı" : "haritada bulunamadı"].filter(Boolean).map(x => `<i>${e(x)}</i>`).join("");
-const yerKart = (g, y, ek = "") => `<button class="gr-kart${y.sevmedik ? " soluk" : ""}" onclick="grYer(${g.id},'${y.id}')">${kapakFoto(y)}<span class="gr-cip">${cipler(y)}</span><b>${y.gordu ? "✓ " : ""}${e(y.ad)}</b>${ek}<small>${e(y.neden)}</small></button>`;
-const kucukKart = (g, y, ek = "") => `<button class="gr-satir" onclick="grYer(${g.id},'${y.id}')">${kapakFoto(y, "kucuk")}<span><b>${e(y.ad)}</b><small>${e([y.fiyat, y.semt, ek].filter(Boolean).join(", "))}</small><small>${e(y.neden)}</small></span></button>`;
+const cipler = (y) => [y.tur === "gor" ? `${y.dk} dk` : "", fiyat(G(), y), y.tur === "gor" && y.o === 3 ? "⭐ görmeden dönmeyin" : "", y.tur === "ic" ? y.ortam : "", y.yedek ? "yer ayırt" : "", y.bilet === "sart" ? (y.alindi ? "🎟️ bilet alındı" : "🎟️ önceden bilet") : "", !y.lat ? "📍 konumuna bakıyorum" : y.yk && y.yk.n !== "adres" ? "📍 konumu yaklaşık" : ""].filter(Boolean).map(x => `<i>${e(x)}</i>`).join("");
+const yerKart = (g, y, ek = "") => `<div class="gr-kart${y.sevmedik ? " soluk" : ""}"><button class="gr-ac" onclick="grYer(${g.id},'${y.id}')">${kapakFoto(y)}<span class="gr-cip">${cipler(y)}</span><b>${y.gordu ? "✓ " : ""}${e(y.ad)}</b>${ek}${y.fark ? `<em class="gr-fark">💡 ${e(y.fark)}</em>` : ""}<small>${e(y.neden)}</small></button>${y.tur === "gor" || g.bit >= todayISO() ? yerIste(g, y) : ""}</div>`;
+const kucukKart = (g, y, ek = "") => `<button class="gr-satir" onclick="grYer(${g.id},'${y.id}')">${kapakFoto(y, "kucuk")}<span><b>${e(y.ad)}</b><small>${e([fiyat(g, y), y.semt, ek].filter(Boolean).join(", "))}</small><small>${e(y.neden)}</small></span></button>`;
+// Bir yemeğin mekanları: farkları yan yana, seçim kişide.
+const mekanKart = (g, y) => `<div class="gr-mekan${y.git ? " secili" : ""}${y.sevmedik ? " soluk" : ""}"><button class="gr-satir" onclick="grYer(${g.id},'${y.id}')">${kapakFoto(y, "kucuk")}<span><b>${e(y.ad)}</b>${y.fark ? `<small class="gr-sari">${e(y.fark)}</small>` : ""}<small>${e([fiyat(g, y), y.semt, y.yedek ? "yer ayırt" : ""].filter(Boolean).join(", "))}</small>${y.fark ? "" : `<small>${e(y.neden)}</small>`}</span></button>${yerIste(g, y, "Burada yiyelim", "Burada yiyoruz")}</div>`;
 const sehirli = (g, f) => g.sehir.map((s, i) => { const ic = f(i); return ic ? `${g.sehir.length > 1 ? `<h4 class="cz-h">${e(s.ad)}</h4>` : ""}${ic}` : ""; }).join("");
 const SAYFA = {
   sehir: (g) => [`📖 ${g.sehir.map(s => s.ad).join(", ")}`, sehirli(g, (i) => `${resim(g.sehir[i].foto?.[0], g.sehir[i].ad, "gr-genis")}${g.ilk[i]?.l?.length ? `<h4 class="cz-h">İlk bakışta göreceklerin</h4><ul class="mz-ipucu">${g.ilk[i].l.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : ""}<p class="gr-anlat">${e(g.anlat[i] || "")}</p>${g.anlat[i] ? `<button class="kk-d tam" onclick="grDinle(${g.id},${i})">🎧 Dinle ya da sustur</button>` : ""}`)],
-  gor: (g) => ["🏛️ Ne göreceğiz", sehirli(g, (i) => g.yer.filter(y => y.tur === "gor" && y.s === i).sort((a, b) => b.o - a.o || !!b.foto?.length - !!a.foto?.length).map(y => yerKart(g, y)).join(""))],
-  ye: (g) => ["🍽️ Ne yiyeceğiz", sehirli(g, (i) => {
+  gor: (g) => ["🏛️ Ne göreceğiz", secSozu(g, "Görmek istediklerinize Gidelim deyin, gerisini plana koymam.") + sehirli(g, (i) => g.yer.filter(y => y.tur === "gor" && y.s === i).sort((a, b) => b.o - a.o || !!b.foto?.length - !!a.foto?.length).map(y => yerKart(g, y)).join(""))],
+  ye: (g) => ["🍽️ Ne yiyeceğiz", secSozu(g, "Tatmak istediğiniz yemeği, sonra nerede yiyeceğinizi seçin.") + sehirli(g, (i) => {
     const l = g.yer.filter(y => y.tur === "ye" && y.s === i), kul = new Set();
-    const t = g.tabak.filter(x => x.s === i).map(x => { const n = l.filter(y => y.tabak && (sade(y.tabak).includes(sade(x.ad)) || sade(x.ad).includes(sade(y.tabak)))).slice(0, 3); n.forEach(y => kul.add(y.id)); return `<div class="gr-tabak">${kapakFoto({ ...x, tur: "tabak" })}<b>${e(x.ad)}</b><p>${e(x.ne)}</p>${x.fiyat ? `<small>${e(x.fiyat)}</small>` : ""}${n.length ? `<em>Nerede yenir</em>${n.map(y => kucukKart(g, y)).join("")}` : ""}</div>`; }).join(""), kalan = l.filter(y => !kul.has(y.id));
+    const t = g.tabak.filter(x => x.s === i).map(x => { const ti = g.tabak.indexOf(x), n = tabakYerleri(g, x).sort((a, b) => !!a.sevmedik - !!b.sevmedik).slice(0, 8), ar = mekanAraniyor(g.id, ti); n.forEach(y => kul.add(y.id)); return `<div class="gr-tabak${x.yok ? " soluk" : ""}">${kapakFoto({ ...x, tur: "tabak" })}<b>${e(x.ad)}</b><p>${e(x.ne)}</p>${x.fiyat ? `<small>${e(fiyat(g, x))}</small>` : ""}${g.bit >= todayISO() ? iste(x, `grTabak(${g.id},${ti},'git')`, `grTabak(${g.id},${ti},'yok')`, "Tadalım", "Tadacağız") : ""}${x.yok ? "" : `${n.length ? `<em>Nerede yenir: ${n.length} seçenek</em>${x.yon ? `<p class="gr-yon">💡 ${e(x.yon)}</p>` : ""}${n.map(y => mekanKart(g, y)).join("")}` : ""}${ar ? `<p class="mr-not">Mekanlara bakıyorum…</p>` : g.bit >= todayISO() ? `<button class="kk-d gr-daha" onclick="grMekan(${g.id},${ti})">🔎 ${n.length ? "Daha fazla mekan bul" : "Nerede yenir, bul"}</button>` : ""}`}</div>`; }).join(""), kalan = l.filter(y => !kul.has(y.id));
     return t + (kalan.length ? `<h4 class="cz-h">Öteki lokantalar</h4>${kalan.map(y => yerKart(g, y, y.tabak ? `<em>${e(y.tabak)}</em>` : "")).join("")}` : "");
   })],
-  ic: (g) => ["🍷 Nerede içeceğiz", sehirli(g, (i) => [["kahve", "Kahve"], ["sarap", "Şarap"], ["bar", "Bar"], ["manzara", "Manzaralı"]].map(([k, ad]) => { const l = g.yer.filter(y => y.tur === "ic" && y.s === i && y.ic === k); return l.length ? `<h4 class="cz-h">${ad}</h4>${l.map(y => yerKart(g, y, y.icki ? `<em>${e(y.icki)}</em>` : "")).join("")}` : ""; }).join(""))],
+  ic: (g) => ["🍷 Nerede içeceğiz", secSozu(g, "Oturmak istediğiniz yerleri seçin.") + sehirli(g, (i) => [["kahve", "Kahve"], ["sarap", "Şarap"], ["bar", "Bar"], ["manzara", "Manzaralı"]].map(([k, ad]) => { const l = g.yer.filter(y => y.tur === "ic" && y.s === i && y.ic === k); return l.length ? `<h4 class="cz-h">${ad}</h4>${l.map(y => yerKart(g, y, y.icki ? `<em>${e(y.icki)}</em>` : "")).join("")}` : ""; }).join(""))],
   yol: (g) => ["🚇 Nasıl dolaşacağız", sehirli(g, (i) => {
     const u = g.ulasim[i], o = g.otel?.[i], s = g.sehir[i];
     if (!u) return `<p class="mr-not">Ulaşım bilgisi gelmedi. Rehberi yenileyince yeniden bakarım.</p>`;
     const p = (ad, x) => (x ? `<div class="cz-kart"><b>${ad}</b><p>${e(x)}</p></div>` : "");
-    return `${u.uyari ? `<div class="cz-kart gr-uyari"><b>⚠️ Bu tarihlerde</b><p>${e(u.uyari)}</p></div>` : ""}<h4 class="cz-h">Şehre varınca</h4>${u.gelis.map(x => `<div class="gr-tabak">${x.foto?.length ? kapakFoto({ ...x, tur: "tabak" }) : ""}<b>${e(x.ad)}${x.tip ? ` <i class="gr-tip">${{ ucuz: "en ucuz", rahat: "en rahat", gece: "gece" }[x.tip]}</i>` : ""}</b><small>${e([x.sure, x.fiyat].filter(Boolean).join(", ") || "Süre ve fiyatı doğrulayamadım.")}${x.k ? ` (${e(x.k.ad)})` : ""}</small><p>${e(x.nasil)}</p></div>`).join("")}
+    return `${u.uyari ? `<div class="cz-kart gr-uyari"><b>⚠️ Bu tarihlerde</b><p>${e(u.uyari)}</p></div>` : ""}<h4 class="cz-h">Şehre varınca</h4>${u.gelis.map(x => `<div class="gr-tabak">${x.foto?.length ? kapakFoto({ ...x, tur: "tabak" }) : ""}<b>${e(x.ad)}${x.tip ? ` <i class="gr-tip">${{ ucuz: "en ucuz", rahat: "en rahat", gece: "gece" }[x.tip]}</i>` : ""}</b><small>${e([x.sure, x.fiyat].filter(Boolean).join(", ") || "Süre ve fiyatı doğrulayamadım.")}${x.k ? ` (${e(x.k.ad)})` : ""}</small><p>${e(x.nasil)}</p>${g.bit >= todayISO() ? `<div class="gr-iste tek"><button class="${x.git ? "evet" : ""}" aria-pressed="${Boolean(x.git)}" onclick="grGelis(${g.id},${i},${u.gelis.indexOf(x)})">${x.git ? "✓ Bununla gidiyoruz" : "Bununla gidelim"}</button></div>` : ""}</div>`).join("")}
       ${dis(haritaYol({ ad: `${s.en} airport` }, o || { ad: `${s.en} city center` }, "transit"), `🗺️ Havaalanından ${o ? "otele" : "merkeze"} yolu Google Haritalar'da aç`, "kk-d dolu tam")}
       ${p("🎫 Hangi bileti alalım", u.bilet)}${p("🚋 Şehir içinde", u.sehirici)}${p("🌙 Gece", u.gece)}${p("🚕 Taksi", u.taksi)}<small class="gr-kaynak">Kaynak: ${u.kaynak.map(x => dis(x.url, e(x.ad), "")).join(", ")}. Fiyatlar değişebilir.</small>`;
   })],
@@ -197,12 +229,12 @@ const SAYFA = {
   altin: (g) => ["🌅 Altın saat", `<p class="mz-ozet">Güneş batmadan önceki son kırk dakika, fotoğrafın en güzel çıktığı zaman.</p>${g.gun.map((x, i) => `<div class="kk-is"><div><b>${i + 1}. gün, ${e(g.sehir[x.s].ad)}</b><small>${e(formatShortDate(x.tarih))}</small></div><b>${batim(g, i) || "batmıyor"}</b></div>`).join("")}${g.yer.filter(y => y.tur === "gor" && y.iyi === "gunbatimi").map(y => yerKart(g, y, y.ipucu ? `<em>${e(y.ipucu)}</em>` : "")).join("")}`],
   yakin: (g) => ["😋 Yakında ne var", !yakin ? `<p class="mr-not">Yerine bakıyorum…</p>` : `<p class="mz-ozet">${yakin.konum ? "Bulunduğun yere göre." : "Son durağına göre."}</p>${yakin.l.map(x => { const y = yerBul(g)(x.id); return kucukKart(g, y, `${Math.max(1, Math.round(x.m * 1.3 / 75))} dakika yürüyüş`); }).join("") || `<p class="mr-not">Listede bugün açık yer yok.</p>`}`],
   gunler: (g) => ["🗓️ Günler", gunSeridi(g)],
-  gun: gunSayfasi, yer: yerSayfasi
+  gun: gunSayfasi, yer: yerSayfasi, kur: kurSayfasi
 };
-const sade = (s) => String(s).toLocaleLowerCase("tr");
 function yolYazi(a, y, gun, i) {
   const d = a && yurume(a, y);
   if (d == null || !a) return "";
+  if ([a, y].some(z => z.yk && z.yk.n !== "adres")) return `<div class="gr-yol"><span>📍 Mesafeyi haritadan bakın</span>${dis(haritaYol(a, y, "transit"), "Yol tarifi", "")}</div>`; // konumu yaklaşık, dakika yazmak yanıltır
   const yur = d <= 30, k = yolBilgi[`${gun}|${i}`], b = k?.a === a.id && k.z === y.id ? k : null;
   const ayrinti = !b ? "" : b.bekle ? "<p>Hatlara bakıyorum…</p>" : b.hata ? `<p>${e(b.hata)}</p>` : `<p><b>${e(b.sure)}</b>${b.ucret ? `, ${e(b.ucret)}` : ""}</p>${b.adim.map(s => (s.yuru ? "<p>🚶 Yürü</p>" : `<p><i class="gr-hat"${s.renk ? ` style="background:${s.renk}"` : ""}>${e(s.hat || s.tur)}</i> ${e(s.bin)} durağından ${e(s.yon)} yönüne bin, ${s.say} durak sonra ${e(s.in)} durağında in.</p>`)).join("")}<small translate="no">Google Maps</small>`;
   return `<div class="gr-yol"><span>${yur ? `🚶 ${Math.max(1, d)} dakika` : `🚇 yaklaşık ${yolDk(a, y)} dakika`}</span>${mapsKey() && !yur ? `<button onclick="grNasil(${gun},${i})">Hangi hat?</button>` : ""}${dis(haritaYol(a, y, yur ? "walking" : "transit"), "Yol tarifi", "")}${ayrinti}</div>`;
@@ -227,27 +259,30 @@ function durakHtml(g, gun, d, j, i, nokta) {
 }
 function yerSayfasi(g, kimlik) {
   const y = yerBul(g)(kimlik), s = g.sehir[y.s], c = canli[kimlik], c1 = c?.y, gf = (c1?.foto || []).map(f => ({ u: googleHazir(f.ad), k: f.kim, g: 1 })).filter(f => f.u), fl = [...(y.foto || []), ...gf], plan = g.gun.findIndex(x => x.l.some(d => d.y === kimlik));
-  const kunye = (f) => [f.belki ? "bu yer olmayabilir" : "", f.k].filter(Boolean).join(", ");
+  const kunye = (f) => [f.temsil ? `mekanın değil, ${f.temsil} fotoğrafı` : "", f.belki ? "bu yer olmayabilir" : "", f.k].filter(Boolean).join(", ");
   return [y.ad, `${fl.length ? `<div class="gr-galeri">${fl.map(f => `<figure>${resim(f, y.ad)}<figcaption>${e(kunye(f))}${f.g ? ` <span translate="no">Google Maps</span>` : ""}</figcaption></figure>`).join("")}</div>` : `<div class="gr-foto buyuk"><i>${IKON[y.tur]}</i></div>`}
     <span class="gr-cip duz">${cipler(y)}</span>${y.orj !== y.ad ? `<small translate="no">${e(y.orj)}</small>` : ""}
-    <p class="gr-anlat">${e(y.neden)}</p>
+    ${g.bit >= todayISO() || y.sevmedik ? yerIste(g, y) : ""}
+    <p class="gr-anlat">${e(y.neden)}</p>${y.fark ? `<p class="gr-yon">💡 ${e(y.fark)}</p>` : ""}
+    ${y.yk ? `<p class="mr-not">Açık haritada kaydı yok. Konumunu ${{ adres: "adresinden", semt: "semtinden", merkez: "şehir merkezi olarak" }[y.yk.n]} yaklaşık koydum; aşağıdaki düğmeler Google Haritalar'da adıyla arar.</p>` : ""}
     ${y.gorunce ? `<div class="cz-kart"><b>👀 Varınca ne göreceksin</b><p>${e(y.gorunce)}</p></div>` : ""}
     ${y.tabak ? `<div class="cz-kart"><b>🍽️ Ne iste</b><p>${e(y.tabak)}${y.ogun?.length ? `, ${e(y.ogun.map(o => OGUN[o]).join(", "))} için` : ""}</p></div>` : ""}${y.icki ? `<div class="cz-kart"><b>🥂 Ne iç</b><p>${e(y.icki)}</p></div>` : ""}
     ${y.ipucu ? `<div class="cz-kart"><b>📸 İpucu</b><p>${e(y.ipucu)}</p></div>` : ""}
     ${y.biletNot || y.bilet === "sart" ? `<div class="cz-kart"><b>🎟️ Bilet</b><p>${e(y.biletNot || "Önceden al.")}</p>${y.bilet !== "yok" ? `<button class="kk-d" onclick="grBilet(${g.id},'${y.id}')">${y.alindi ? "✓ Alındı" : "Aldık"}</button>` : ""}</div>` : ""}
     <div class="cz-kart"><b>🕙 Saatler</b>${c1?.saatler.length ? `<p>${c1.acik === true ? "Şu an açık. " : c1.acik === false ? "Şu an kapalı. " : ""}${c1.saatler.map(e).join("<br>")}</p><small translate="no">Google Maps</small>` : y.saat ? `<p>${e(y.saat)}</p><small>${y.sk ? `Kaynak: ${dis(y.sk.url, e(y.sk.ad), "")}` : "Doğrulayamadım, gitmeden bak."}</small>` : `<p>Saatini bulamadım, haritadan bak.</p>`}${y.kapali?.length ? `<small>${y.kapali.map(n => HAFTA[n]).join(", ")} kapalı.</small>` : ""}</div>
     ${c1?.puan ? `<p>⭐ ${String(c1.puan).replace(".", ",")} (${c1.oy.toLocaleString("tr-TR")} kişi)${c1.para ? `, ${e(c1.para)}` : ""} <small translate="no">Google Maps</small></p>` : c?.hata ? `<p class="mr-not">${e(c.hata)}</p>` : ""}
-    <div class="kk-dugmeler">${dis(c1?.url || haritaYer(y.orj, s.en, y.pid), "🗺️ Haritada aç", "kk-d dolu")}${dis(haritaYol(null, y.lat ? y : { ad: `${y.orj}, ${s.en}` }), "🧭 Beni götür")}${dis(googleGorsel(y.orj, s.en), "🖼️ Google'da fotoğraflar")}${c1?.foto.some(f => !googleHazir(f.ad)) ? `<button class="kk-d" onclick="grFoto('${y.id}')">Üç fotoğraf daha</button>` : ""}${y.muze ? `<button class="kk-d" onclick="grMuze('${y.id}')">🖼️ İçinde ne görmeli</button>` : ""}${/^https:\/\//.test(y.site || "") ? dis(y.site, "Kendi sitesi") : ""}</div>
-    ${y.lat && todayISO() <= g.bit ? `<h4 class="cz-h">${plan >= 0 ? `Planda: ${plan + 1}. gün` : "Hangi güne ekleyeyim?"}</h4>${plan < 0 ? `<div class="cz-cip">${g.gun.map((x, i) => (x.s === y.s ? `<button onclick="grEkle(${g.id},'${y.id}',${i})">${i + 1}. gün</button>` : "")).join("")}</div>` : `<button class="kk-d" onclick="grGit('gun',${plan})">Günü aç</button>`}` : ""}
-    <button class="kk-d tam" onclick="grSevme(${g.id},'${y.id}')">${y.sevmedik ? "Listeye geri al" : "Burayı istemiyoruz"}</button>`];
+    <div class="kk-dugmeler">${dis(c1?.url || haritaYer(y.orj, s.en, y.pid), "🗺️ Haritada aç", "kk-d dolu")}${dis(haritaYol(null, y.lat || y.yk ? y : { ad: `${y.orj}, ${s.en}` }), "🧭 Beni götür")}${dis(googleGorsel(y.orj, s.en), "🖼️ Google'da fotoğraflar")}${c1?.foto.some(f => !googleHazir(f.ad)) ? `<button class="kk-d" onclick="grFoto('${y.id}')">Üç fotoğraf daha</button>` : ""}${muzeMi(y) ? `<button class="kk-d dolu" onclick="grMuze('${y.id}')">🖼️ İçinde ne görmeli</button>` : ""}${/^https:\/\//.test(y.site || "") ? dis(y.site, "Kendi sitesi") : ""}</div>
+    ${y.lat && todayISO() <= g.bit ? `<h4 class="cz-h">${plan >= 0 ? `Planda: ${plan + 1}. gün` : "Hangi güne ekleyeyim?"}</h4>${plan < 0 ? `<div class="cz-cip">${g.gun.map((x, i) => (x.s === y.s ? `<button onclick="grEkle(${g.id},'${y.id}',${i})">${i + 1}. gün</button>` : "")).join("")}</div>` : `<button class="kk-d" onclick="grGit('gun',${plan})">Günü aç</button>`}` : ""}`];
 }
 export function grGun(i) { Object.assign(sayfa.at(-1), { no: i }); acikAyar = -1; window.kkCiz(); }
-export function grMuze(k) { const g = G(), y = yerBul(g)(k); window.muzeAc(`${y.orj}, ${g.sehir[y.s].en}`); }
+const muzeMi = (y) => y.tur === "gor" && (y.muze || /müze|museum|museo|musée|muzeum/i.test(`${y.ad} ${y.orj}`));
+export function grMuze(k) { const g = G(), y = yerBul(g)(k), s = g.sehir[y.s]; window.muzeAc(`${y.orj}, ${s.kod === "TR" ? s.ad : s.en}`, { ad: y.ad, foto: y.foto?.[0]?.u || "", neden: y.neden, gorunce: y.gorunce, saat: y.saat, bilet: y.biletNot, geri: "gezirehber" }); }
+export function grKur(id, doldur) { planKur(id, doldur); window.kkPanelKapat(); sayfa = []; requestAnimationFrame(() => document.querySelector(".gr-gun")?.scrollIntoView({ block: "center", behavior: "smooth" })); }
 export function grKendi(gun) { window.kkPanelKapat(); window.openApp("seyahat"); window.setSeyahatTab("rota"); const x = document.getElementById("itDayInput"); if (x) x.value = gun; document.getElementById("itTextInput")?.scrollIntoView({ block: "center" }); }
 export function grDinle(id, i) { sehriAnlat(id, i); }
 export function grDegis(id, gun, i) { acikAyar = -1; durakDegis(id, gun, i); }
 export function grSil(id, gun, i) { acikAyar = -1; durakSil(id, gun, i); }
-export { rehberHazirla as grHazirla, durakBitti as grBitti, durakSaat as grSaat, planaEkle as grEkle, gunYeniden as grGunKur, gunSehirDegis as grSehir, yerSevme as grSevme, biletAlindi as grBilet };
+export { rehberHazirla as grHazirla, durakBitti as grBitti, durakSaat as grSaat, planaEkle as grEkle, gunYeniden as grGunKur, gunSehirDegis as grSehir, yerSec as grSec, tabakSec as grTabak, gelisSec as grGelis, mekanBul as grMekan, biletAlindi as grBilet };
 
 // Anahtar yokken harita: numaralı duraklar, açık harita.
 function haritaKur() {
@@ -270,6 +305,6 @@ panelEkle("gezirehber", () => {
   if (!g || !s || !SAYFA[s.ne]) return { ad: "📖 Gezi rehberi", ic: `<p class="mr-not">Önce bir gezinin rehberini aç.</p>` };
   const [ad, ic] = SAYFA[s.ne](g, s.no);
   requestAnimationFrame(haritaKur);
-  return { ad: e(ad), ic: `<div class="gr">${sayfa.length > 1 ? `<button class="mz-geri" onclick="grGeri()">‹ Geri</button>` : ""}${ic}${["gor", "ye", "ic", "yol"].includes(s.ne) ? `<button class="kk-d tam" onclick="grYenile(${g.id})">Rehberi yeniden hazırla</button>` : ""}</div>` };
+  return { ad: e(ad), ic: `<div class="gr">${sayfa.length > 1 ? `<button class="mz-geri" onclick="grGeri()">‹ Geri</button>` : ""}${ic}${["gor", "ye", "ic", "yol"].includes(s.ne) ? `<button class="kk-d tam" onclick="grYenile(${g.id})">Rehberi yeniden hazırla</button>` : ""}${altCubuk(g, s.ne)}</div>` };
 });
 export function grYenile(id) { window.kkPanelKapat(); sayfa = []; rehberHazirla(id); }

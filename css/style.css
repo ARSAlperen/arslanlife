@@ -1037,8 +1037,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.19.2"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.19.2"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.20.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.20.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -3336,7 +3336,7 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .gr-anlik { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
 .gr-anlik button { min-height: 58px; padding: 6px 2px; border: 0; border-radius: 13px; background: #26314a; color: #fff; font: inherit; font-size: 20px; } .gr-anlik small { display: block; font-size: 11.5px; }
 .gr-kart, .gr-tabak { display: block; width: 100%; margin: 0 0 14px; padding: 8px 8px 12px; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.06); color: #f3f4f6; font: inherit; text-align: left; }
-.gr-kart > b, .gr-tabak > b { display: block; margin: 8px 4px 2px; font-size: 17px; } .gr-kart > small, .gr-tabak > p, .gr-tabak > small { display: block; margin: 0 4px; color: #cbd5e1; font-size: 13.5px; line-height: 1.45; }
+.gr-kart b, .gr-tabak > b { display: block; margin: 8px 4px 2px; font-size: 17px; } .gr-kart small, .gr-tabak > p, .gr-tabak > small { display: block; margin: 0 4px; color: #cbd5e1; font-size: 13.5px; line-height: 1.45; }
 .gr-kart.soluk { opacity: 0.5; } .gr-kart em, .gr-tabak em { display: block; margin: 4px; color: #fcd34d; font-size: 13px; font-style: normal; font-weight: 600; }
 .gr-kart { position: relative; } .gr-cip { display: flex; flex-wrap: wrap; gap: 5px; } .gr-kart .gr-cip { position: absolute; top: 15px; left: 15px; }
 .gr-cip i { padding: 4px 9px; border-radius: 99px; background: rgba(8, 12, 24, 0.78); font-size: 12px; font-style: normal; } .gr-cip.duz { margin: 9px 0 4px; } .gr-cip.duz i { background: #26314a; }
@@ -4173,4 +4173,18 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .sa-uzun summary { list-style: none; }
 .sa-uzun summary::-webkit-details-marker { display: none; }
 .sa-uzun:not([open]) summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-ac { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.gr-iste { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 4px 0; } .gr-iste.tek { grid-template-columns: 1fr; }
+.gr-iste button { min-height: 44px; padding: 6px 8px; border: 1.5px solid rgba(255, 255, 255, 0.22); border-radius: 13px; background: none; color: #f3f4f6; font: inherit; font-size: 14px; font-weight: 600; }
+.gr-iste .evet { border-color: #16a34a; background: #15803d; } .gr-iste .hayir { border-color: #64748b; background: #475569; }
+.gr-tabak.soluk > :not(.gr-iste), .gr-mekan.soluk > :not(.gr-iste) { opacity: 0.45; } .gr-kart.soluk { opacity: 1; } .gr-kart.soluk .gr-ac { opacity: 0.45; }
+.gr-mekan { margin: 8px 0 0; padding: 6px 8px 10px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); } .gr-mekan.secili { box-shadow: inset 0 0 0 2px #16a34a; } .gr-satir small.gr-sari { color: #fcd34d; }
+.gr-tabak > .gr-yon, .gr-yon { margin: 4px; padding: 9px 12px; border-radius: 12px; background: rgba(252, 211, 77, 0.13); color: #fde68a; font-size: 13.5px; line-height: 1.45; } .gr-daha { width: 100%; min-height: 44px; margin-top: 10px; }
+.gr-foto > .gr-temsil { position: absolute; left: 8px; bottom: 8px; margin: 0; padding: 4px 9px; border-radius: 99px; background: rgba(8, 12, 24, 0.78); color: #e5e7eb; font-size: 11.5px; font-weight: 400; font-style: normal; }
+.gr-cubuk { position: sticky; bottom: calc(-1 * (var(--safe-bottom) + 14px)); z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px -16px calc(-1 * (var(--safe-bottom) + 14px)); padding: 9px 16px calc(var(--safe-bottom) + 12px); border-radius: 16px 16px 0 0; background: #26314a; box-shadow: 0 -6px 18px rgba(6, 10, 20, 0.55); font-size: 13.5px; } .gr-cubuk .kk-d { min-height: 44px; }
+.gr-sec p { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; } .gr-sec .btn { width: 100%; min-height: 44px; } .gr-sec .kk-dugmeler .kk-d { grid-column: span 2; min-height: 44px; } .gr .gr-doldur { margin-top: 8px; }
+.gr-secili { display: flex; align-items: center; gap: 11px; margin-top: 8px; } .gr-secili b { flex: 1; font-size: 15px; } .gr-secili small { display: block; color: #fcd34d; font-weight: 400; } .gr-secili .gr-foto.kucuk { width: 52px; } .gr-secili .kk-d { min-height: 44px; }
+.mz-kapak { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 16px; object-fit: cover; } .mz-bekle { display: flex; align-items: center; gap: 13px; } .mz-bekle p { margin: 0; } .mz-bekle small { display: block; margin-top: 3px; }
+.mz-bekle i { flex: none; width: 22px; height: 22px; border: 3px solid #3b82f6; border-top-color: transparent; border-radius: 50%; animation: gr-don 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .mz-bekle i { animation: none; } }
 .gr-foto-not { margin: 0 0 9px; padding: 9px 13px; border-radius: 13px; background: #1a2233; color: #cbd5e1; font-size: 13px; }

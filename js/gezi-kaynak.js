@@ -1,10 +1,10 @@
 // Gezi rehberinin kaynakları: şehrin yeri ve havası, gezi sitesindeki yer listesi, haritada var mı kontrolü, fotoğraflar, Google Haritalar, gün batımı.
 // Dışarıya yalnız yer adları gider; kişinin adı, biletleri ve kayıtları gönderilmez.
 // Google'dan gelen puan, saat, yorum ve fotoğraf saklanmaz (kullanım kuralı); her açılışta canlı istenir, yalnız o an bellekte durur.
-import { state } from "./state.js?v=9.19.2";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.19.2";
-import { aramaGorsel } from "./internet.js?v=9.19.2";
-import { metre } from "./yer.js?v=9.19.2";
+import { state } from "./state.js?v=9.20.0";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.20.0";
+import { aramaGorsel } from "./internet.js?v=9.20.0";
+import { metre } from "./yer.js?v=9.20.0";
 
 const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status, bekle: Math.min(20, Number(r.headers.get("retry-after")) || 0) * 1000 }); return r.json(); };
 const bekle = (ms) => new Promise(r => setTimeout(r, ms));
@@ -104,6 +104,26 @@ export async function osmBul(ad, s) {
   return x ? { lat: Number(x.lat), lng: Number(x.lon), saatHam: saatTr(x.extratags?.opening_hours), site: x.extratags?.website || "" } : null;
 }
 
+// Adı haritada kayıtlı olmayan yer: önce adresi, sonra semti aranır; ikisi de çıkmazsa şehrin merkezi alınır. Dönen konum yaklaşıktır.
+export async function yaklasikKonum(adres, semt, s) {
+  const sor = async (q, sokak) => {
+    const kala = 1100 - (Date.now() - sonSoru), d = 0.35;
+    sonSoru = Date.now() + Math.max(0, kala);
+    if (kala > 0) await bekle(kala);
+    const l = await json(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: "jsonv2", limit: "3", bounded: "1", viewbox: `${s.lng - d},${s.lat + d},${s.lng + d},${s.lat - d}`, q })}`);
+    const x = l.find(y => (sokak ? ["highway", "place", "boundary", "building"] : ["place", "boundary"]).includes(y.category));
+    return x ? { lat: Number(x.lat), lng: Number(x.lon) } : null;
+  };
+  // "Cumhuriyet Mah. Sivas Cad. No: 12/A" haritada "Sivas Caddesi, Cumhuriyet Mahallesi" diye geçer.
+  const acik = String(adres || "").replace(/\bmah?\./gi, "Mahallesi ").replace(/\bcad?d?\./gi, "Caddesi ").replace(/\bs[ko]k?\./gi, "Sokak ").replace(/\bbulv?\./gi, "Bulvarı ").replace(/\bno\s*[:.]?\s*\d+\S*/gi, "").replace(/\s+/g, " ").trim(), yol = acik.replace(/^.*Mahallesi[\s,]*/i, "").match(/(?:[^\s,]+ ){1,4}(?:Caddesi|Bulvarı|Sokak|Sokağı)/i)?.[0];
+  for (const [q, n, sokak] of [[acik, "adres", true], [yol, "adres", true], [/^(merkez|city cent(er|re)|cent(er|re)|downtown)$/i.test(semt || "") ? "" : semt, "semt", false]]) {
+    if (!q || q.length < 4) continue;
+    const x = await sor(`${q}, ${s.ad}`, sokak).catch(() => null);
+    if (x) return { ...x, yk: { n, s: s.en } };
+  }
+  return { lat: s.lat, lng: s.lng, yk: { n: "merkez", s: s.en } };
+}
+
 // ---- Google Haritalar ----
 export const mapsKey = () => (state.config.mapsKey || "").trim();
 const gBellek = new Map();
@@ -170,7 +190,8 @@ export async function trafikliSure(a, b, an) {
   if (!(sn >= 0)) throw new Error("Bu iki nokta arasında yol bulunamadı.");
   return Math.ceil(sn / 60);
 }
-const nokta = (x) => (x.lat ? `${x.lat},${x.lng}` : x.ad);
+// Konumu yaklaşık olan yer haritaya adıyla sorulur; Google adını bilir.
+const nokta = (x) => (x.yk ? `${x.orj}, ${x.yk.s}` : x.lat ? `${x.lat},${x.lng}` : x.ad);
 export const haritaYer = (ad, sehir, pid) => `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: `${ad}, ${sehir}`, ...(pid ? { query_place_id: pid } : {}) })}`;
 export const haritaYol = (a, b, mod = "transit", ara = []) => `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", ...(a ? { origin: nokta(a) } : {}), destination: nokta(b), travelmode: mod, ...(ara.length ? { waypoints: ara.map(nokta).join("|") } : {}) })}`;
 export function gomuluHarita(l) {
@@ -185,6 +206,26 @@ const sadeAdres = (u) => String(u).split("?")[0], dosya = (u) => decodeURICompon
 // Vikipedi: adın kendisi ya da yönlendirmesi doğru sayfaya götürür ("Stephansdom" gibi). Yerlerde sayfanın konumu şehrin içinde olmalı.
 const SAYFA = { prop: "pageimages|info|coordinates", inprop: "url", piprop: "thumbnail", pithumbsize: "960", colimit: "20" };
 const sayfaBellek = new Map(); // yer hem kontrol hem fotoğraf için sorulur, internete bir kez gidilir
+// Yemek fotoğrafı ancak sayfa gerçekten yiyecek ya da içecek anlatıyorsa alınır: "Manti" adlı sporcu ya da şehir mantı diye gelmesin.
+const YEMEK = /\b(foods?|dish(es)?|cuisine|meals?|desserts?|cakes?|pastr(y|ies)|breads?|soups?|stews?|meats?|beef|lamb|sausages?|cheeses?|dumplings?|pasta|sauces?|drinks?|beverages?|coffees?|teas?|wines?|beers?|cocktails?|snacks?|sandwich(es)?|salads?|seafood|chocolate|confectionery|yogh?urt|gericht|speisen?|gebäck|wurst|getränk|torte|piatto|cucina|dolce|salume|bevanda|mets|pâtisserie|boisson|plato|postre|bebida)\b|mutfa[kğ]|yeme[kğ]|yiyece|tatlı|çorba|hamur|köfte|keba[pb]|sucu[kğ]|pastırma|içece[kğ]|içki|kahve|şarap|peynir|ekmek|börek|gastronom|cuisine/i;
+const DEGIL = /\b(born|player|footballer|linebacker|singer|actor|actress|politician|city|town|village|municipality|album|film|surname|given name|disambiguation|same term)\b|futbolcu|oyuncu|doğumlu|ilçe|şehir|soyad/i;
+const yemekMi = (x) => (x.description ? YEMEK.test(x.description) && !DEGIL.test(x.description) : YEMEK.test(x.extract || ""));
+async function tabakSayfasi(adlar, s) {
+  const uy = (z) => z && !z.missing && !z.coordinates && z.thumbnail?.source && !KOTU.test(decodeURIComponent(z.thumbnail.source).replace(/_/g, " ")) && !/mutfa[ğg]ı|cuisine|küche|cucina|kuchyně|kuchnia|cocina|\blist of\b|listesi/i.test(z.title) && yemekMi(z);
+  const al = (x, dil) => ({ f: [{ u: sadeAdres(x.thumbnail.source), k: "Vikipedi", s: x.fullurl }], ad: x.title, dil });
+  const P = { ...SAYFA, prop: "pageimages|info|coordinates|description|extracts", exintro: "1", explaintext: "1", exchars: "300", exlimit: "max" };
+  let hata = null;
+  for (const dil of new Set(s?.kod === "TR" ? ["tr", "en"] : ["en", s?.dil, "tr"].filter(Boolean))) {
+    const bak = (p) => wiki(`${dil}.wikipedia.org`, { action: "query", ...p, ...P }).then(t => t?.query?.pages || []).catch((h) => { hata = h; return []; });
+    const x = (await bak({ titles: adlar.join("|"), redirects: "1" })).find(uy);
+    if (x) return al(x, dil);
+    // Başlık adın içinde geçebilir: "Kayseri Mantısı" için "Mantı" sayfası doğrudur.
+    const y = (await bak({ generator: "search", gsrlimit: "5", gsrsearch: adlar[0] })).sort((p, q) => p.index - q.index).find(z => adlar.some(a => benzer(a, z.title, 0.8) || benzer(z.title, a, 1)) && uy(z));
+    if (y) return al(y, dil);
+  }
+  if (hata) throw hata;
+  return null;
+}
 function ansiklopediden(ad, s, yer) {
   const k = `${ad}|${s?.en}|${yer}`;
   if (!sayfaBellek.has(k)) sayfaBellek.set(k, sayfaBul(ad, s, yer).then(x => { if (!x) sayfaBellek.delete(k); return x; }));
@@ -194,7 +235,6 @@ export const sayfaKonumu = async (ad, s) => (await ansiklopediden(ad, s, true))?
 async function sayfaBul(ad, s, yer) {
   const uygun = (x) => {
     if (!x || x.missing || !x.thumbnail?.source || KOTU.test(decodeURIComponent(x.thumbnail.source).replace(/_/g, " "))) return false;
-    if (!yer && /mutfa[ğg]ı|cuisine|küche|cucina|kuchyně|kuchnia|cocina|\blist of\b|listesi/i.test(x.title)) return false; // yemek adı mutfak sayfasına yönlenmiş, resmi o yemeğin değil
     const k = x.coordinates?.[0];
     return !yer || (k ? metre({ lat: k.lat, lng: k.lon }, s) < 60000 : false);
   };
@@ -208,29 +248,32 @@ async function sayfaBul(ad, s, yer) {
   }
   return null;
 }
-const BILGI = { prop: "imageinfo", iiprop: "url|size|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: "960" };
+const BILGI = { prop: "imageinfo", iiprop: "url|size|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName|Categories|ImageDescription", iiurlwidth: "960" };
 // Dosya adında yerin adı geçmeyen, küçük ya da şerit gibi olan alınmaz.
-const secFoto = (j, adlar) => (j?.query?.pages || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => ({ t: p.title.replace(/^[^:]+:/, ""), i: p.imageinfo?.[0] })).filter(({ t, i }) => i?.thumburl && !KOTU.test(t) && adlar.some(a => benzer(a, t, 0.8)) && i.width >= 700 && i.width / i.height > 0.55 && i.width / i.height < 2.6)
+const secFoto = (j, adlar, yemek = false) => (j?.query?.pages || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => ({ t: p.title.replace(/^[^:]+:/, ""), i: p.imageinfo?.[0] })).filter(({ t, i }) => i?.thumburl && !KOTU.test(t) && adlar.some(a => benzer(a, t, 0.8)) && (!yemek || YEMEK.test(`${t} ${soy(i.extmetadata?.Categories?.value)} ${soy(i.extmetadata?.ImageDescription?.value)}`)) && i.width >= 700 && i.width / i.height > 0.55 && i.width / i.height < 2.6)
   .map(({ i }) => ({ u: sadeAdres(i.thumburl), k: `${soy(i.extmetadata?.Artist?.value).slice(0, 40)}${i.extmetadata?.LicenseShortName?.value ? `, ${i.extmetadata.LicenseShortName.value}` : ""}`.replace(/^, /, ""), s: i.descriptionurl }));
 // Aynı yerin başka açıları: önce yerin kendi Vikipedi sayfasındaki fotoğraflar, yetmezse ortak depoda arama.
-const sayfadan = async (x, ad) => secFoto(await wiki(`${x.dil}.wikipedia.org`, { action: "query", generator: "images", titles: x.ad, gimlimit: "50", ...BILGI }), [ad, x.ad]);
-const depodan = async (ad, s) => secFoto(await wiki("commons.wikimedia.org", { action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "20", gsrsearch: `${ad.replace(/,.*$/, "")}${s ? ` ${s.yerel || s.en}` : ""} filetype:bitmap`, ...BILGI }), [ad]);
+const sayfadan = async (x, adlar, yemek) => secFoto(await wiki(`${x.dil}.wikipedia.org`, { action: "query", generator: "images", titles: x.ad, gimlimit: "50", ...BILGI }), [...adlar, x.ad], yemek);
+const depodan = async (ad, s, yemek) => secFoto(await wiki("commons.wikimedia.org", { action: "query", generator: "search", gsrnamespace: "6", gsrlimit: "20", gsrsearch: `${ad.replace(/,.*$/, "")}${s ? ` ${s.yerel || s.en}` : ""} filetype:bitmap`, ...BILGI }), [ad], yemek);
 // Webden gelen görselde açıklaması ya da adresi yerin adıyla tutan öne alınır.
-async function webden(ad, sehir, ek, n) {
-  const l = (await aramaGorsel(`${ad} ${sehir} ${ek}`)).filter(x => RESIM.test(x.url) && !KOTU.test(x.url.split("/").pop()));
+async function webden(ad, sehir, ek, n, yemek) {
+  const l = (await aramaGorsel(`${ad} ${sehir} ${ek}`)).filter(x => RESIM.test(x.url) && !KOTU.test(x.url.split("/").pop()) && (!yemek || !x.soz || YEMEK.test(x.soz)));
   const puan = (x) => (benzer(ad, x.soz || "", 0.5) ? 2 : 0) + (benzer(ad, decodeURIComponent(x.url.replace(/%(?![0-9a-f]{2})/gi, "")), 0.5) ? 1 : 0);
   return l.map(x => ({ ...x, p: puan(x) })).sort((a, b) => b.p - a.p).filter((x, i) => x.p > 0 || i === 0).slice(0, n).map(x => ({ u: x.url, k: new URL(x.url).hostname.replace(/^www\./, "").slice(0, 40), ...(x.p ? {} : { belki: 1 }) }));
 }
 // s: şehir; tur: gor | ye | ic | tabak | arac | semt
 // web: false ise yalnız ansiklopedi ve ortak depo; arama hakkı harcanmaz.
+// ad: tek ad ya da adlar (yemeğin yerel ve özgün adı).
 export async function fotoBul(ad, s, tur, n = 3, web = true) {
+  const adlar = [...new Set([].concat(ad).filter(Boolean))], yemek = tur === "tabak";
   let aksadi = false;
+  ad = adlar[0];
   const l = [], sehir = s?.en || "", ekle = async (f) => { if (l.length >= n) return; try { ((await f()) || []).forEach(x => { if (l.length < n && RESIM.test(x.u) && !l.some(y => dosya(y.u) === dosya(x.u))) l.push(x); }); } catch (e) { aksadi = true; console.warn("Gezi fotoğrafı:", e?.message); } };
   let x = null;
-  if (["gor", "tabak", "semt"].includes(tur)) await ekle(async () => (x = await ansiklopediden(ad, s, tur === "gor"))?.f);
-  if (x && tur !== "semt") await ekle(() => sayfadan(x, ad));
-  if (["gor", "tabak", "arac"].includes(tur) && l.length < Math.min(2, n)) await ekle(() => depodan(ad, tur === "gor" ? s : null));
-  if (!l.length && web) await ekle(() => webden(ad, sehir, { tabak: "food", ye: "restaurant", ic: "bar cafe" }[tur] || "", n));
+  if (["gor", "tabak", "semt"].includes(tur)) await ekle(async () => (x = yemek ? await tabakSayfasi(adlar, s) : await ansiklopediden(ad, s, tur === "gor"))?.f);
+  if (x && tur !== "semt") await ekle(() => sayfadan(x, adlar, yemek));
+  if (["gor", "tabak", "arac"].includes(tur) && l.length < Math.min(2, n)) await ekle(() => depodan(ad, tur === "gor" ? s : null, yemek));
+  if (!l.length && web) await ekle(() => webden(ad, sehir, (s?.kod === "TR" ? { tabak: "yemeği", ye: "restoran", ic: "kafe" } : { tabak: "food", ye: "restaurant", ic: "bar cafe" })[tur] || "", n, yemek));
   return l.length || !aksadi ? l : null; // null: bağlantı aksadı, sonra yeniden denenir
 }
 // Fotoğraflar telefona iner; yurt dışında internet yokken de açılır.

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.20.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.19.2 (27 Ara 14:34 — Ayarlar'da değişen yapay zekâ anahtarı sunucudaki JARVIS'e de geçer)";
+export const APP_VERSION = "9.20.0 (27 Ara 14:45 — Gezide önce siz seçin, plan ona göre kurulsun)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
