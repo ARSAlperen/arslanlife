@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.11.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.11.0 (27 Ara 12:13 — Akış'ın üst çubuğu yenilendi: fotoğrafınız, renkli simgeler ve film ile oyun haberleri için ayrı sekmeler.)";
+export const APP_VERSION = "9.12.0 (27 Ara 12:28 — Akış'ta Seyahat sekmesi: haberdeki yerler fotoğrafıyla, gitmek istiyorum ve gezi planla düğmeleriyle)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
