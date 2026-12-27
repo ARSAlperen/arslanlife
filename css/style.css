@@ -2029,6 +2029,8 @@ ol.ai-liste li { position: relative; padding-left: 38px; } ol.ai-liste li[data-s
 .ay-durum small { color: #a3acbd; font-size: 13px; }
 .ay-dolu p { margin: 8px 0 2px; font-size: 13px; }
 .ay-kota { margin-top: 11px; } .ay-kota > div:first-child { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 14px; } .ay-kota small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ay-dolu.kapali { padding-top: 5px; padding-bottom: 5px; } .ay-dolu.kapali .ay-durum { padding: 0; }
+.ay-ok { margin-left: 8px; color: var(--muted); transition: transform 0.2s; } .ay-ok.acik { transform: rotate(90deg); }
 .ay-video { margin-top: 15px; font-size: 14.5px; } .ay-sec { display: flex; gap: 6px; margin-top: 8px; } .ay-sec button { flex: 1; min-height: 44px; padding: 0 4px; border: 0; border-radius: 11px; background: rgba(255, 255, 255, 0.1); color: inherit; font-family: inherit; font-size: 14px; font-weight: 650; } .ay-sec button.acik { background: #34d399; color: #06281c; }
 .ay-cubuk { height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, 0.12); }
 .ay-cubuk u { display: block; height: 100%; border-radius: 4px; background: #34d399; }

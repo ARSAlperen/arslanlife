@@ -149,7 +149,7 @@ import { aracSec, aracIsSec, aracKayitSec, aracKaydi, aracDuzenle, aracRenk, ara
 import { kararMod, kararIs, kararDuzen, kararYenile, kararEkle, kararCikar, kararFikir, kararCevir, kararTamam } from "./karar.js?v=9.20.0";
 import { renderHepsi, hepsiGit, seritCiz, kardeseGit, gezinmeKur } from "./gezinme.js?v=9.20.0";
 import { ayarlarKur, ayarlarCiz, ayarKapi, ayarKapiAcik, bildirimAc, bildirimPush, sessizYaz, haberTurYaz } from "./ayarlar.js?v=9.20.0";
-import { videoGunlukYaz } from "./ai-kota.js?v=9.20.0";
+import { aiKotaAc, videoGunlukYaz } from "./ai-kota.js?v=9.20.0";
 import { renderIkimiz, ikHal, ikSoz, planOlur, planBaska } from "./ikimiz.js?v=9.20.0";
 import { sehirSec, tatHazirla, tatIsaretle, tatEkle, sozOku, geziPuan, geziAni } from "./gezi-kapak.js?v=9.20.0";
 import {
@@ -210,7 +210,7 @@ import { giseYukle } from "./gise-veri.js?v=9.20.0";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.20.0";
 
 
-const APP_VERSION = "9.20.0 (27 Ara 14:50 — Gezide önce siz seçin, plan ona göre kurulsun)"
+const APP_VERSION = "9.20.0 (27 Ara 17:51 — Gezide önce siz seçin, plan ona göre kurulsun)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
@@ -1713,7 +1713,7 @@ Object.assign(window, {
   grEski, grAn, grOzet, grAc, grGit, grGeri, grYer, grFoto, grAyar, grNasil, grGun, grMuze, grKendi, grDinle, grDegis, grSil, grYenile, grHazirla, grBitti, grSaat, grEkle, grGunKur, grSehir, grSec, grTabak, grGelis, grMekan, grKur, grBilet,
   kkPanelAdi, muzeAc, muzeSec, muzeListe, muzeHazirla, muzeSure, muzeEser, muzeGordu, muzeDinle, muzeFoto, muzeSor, muzeOner, muzeOneriSec, muzeYenile,
   mirilAc, mirilBul, mirilCal, mirilSira, mirilSus, mirilBuldum, mirilKaydet, mirilListe, agacAc, agacTazele, agacSec, agacEkleAc, agacKisiEkle, agacKisiSil, agacSayfa, kahramanSec, kahramanKapat, kahramanSor, kahramanSes,
-  akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap, akisGit, akisDil, akisBirak, akisSure, akisElliDevam, akisPano, akisVideoAc, videoGunlukYaz, akisVideoGonder, akisVideoSil, akisKonu, akisKonuEkle, akisIstekEkle, akisIstekSil, akisSonra, akisFoto, akisGeceAc, akisKanal, akisKopyala, akisVideoDokun, akisIzle, akisDurdur, akisYapimAc, akisSayfaAc, akisKonuEski, akisYapimYenile, akisIzleSes, akisIzleKapat, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek, akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum,
+  akisKapakYap, akisMuhabirFoto, akisMuhabirYaz, akisMuhabirGonder, akisUydurma, akisZaman, akisUlke, akisKitapYazdir, akisKitapPaylas, akisIsYap, akisGit, akisDil, akisBirak, akisSure, akisElliDevam, akisPano, akisVideoAc, aiKotaAc, videoGunlukYaz, akisVideoGonder, akisVideoSil, akisKonu, akisKonuEkle, akisIstekEkle, akisIstekSil, akisSonra, akisFoto, akisGeceAc, akisKanal, akisKopyala, akisVideoDokun, akisIzle, akisDurdur, akisYapimAc, akisSayfaAc, akisKonuEski, akisYapimYenile, akisIzleSes, akisIzleKapat, akisYan, akisYarimSil, akisGecmis, akisSec, akisOku, akisTumu, akisSuz, akisDinleKart, akisTakip, akisIstek, akisSayiDinle, akisTahmin, akisTahminSonuc, akisDevam, akisDesteYeni, akisAt, akisSohbet, akisTavsan, akisIn, akisTavsanPaylas, akisDugum,
   toggleDynamicTheme,
   dunyamKim, dunyamUlke, dunyamSehir, dunyamSehirSil, dunyamIsaret, dunyamEkle, dunyamDoldur, dunyamAra, dunyamHazir, dunyamSehirAra, dunyamSec, dunyamListe, dunyamListeden, dunyamYakin, dunyamGittik, dunyamAc, dunyamRota, dunyamRotaAyar, dunyamRotaBul, dunyamOy, dunyamGeziyeCevir, geziTaslagi, kartCevir, kartGit, kartSev, kartYenile, kartBastan,
   hepsiGit, kardeseGit, ayarKapi, ayarKaydet, profilSec, bildirimAc,

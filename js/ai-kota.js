@@ -8,8 +8,10 @@ import { kapiAl, kapiKota } from "./jarvis-kapi.js?v=9.20.0";
 import { akisAlan } from "./akis-sayi.js?v=9.20.0";
 
 const VIDEO_SN = 8 * 3600, SECENEK = [0, 5, 10, 15, 20, 30], VARSAYILAN = 15;
-let tarama = null, iz = "", bak = 0, ciz = () => {};
+let tarama = null, iz = "", bak = 0, acik = false, ciz = () => {};
 export const aiKotaHook = (f) => { ciz = f; };
+// Kapalı başlar: tek satır özet görünür, dokununca bütün detay gelir.
+export function aiKotaAc() { acik = !acik; ciz(); }
 export const videoGunluk = () => { const n = akisAlan().videoGunluk; return SECENEK.includes(n) ? n : VARSAYILAN; };
 export function videoGunlukYaz(n) {
   if (!SECENEK.includes(n)) return;
@@ -49,10 +51,10 @@ const satir = (x) => { const y = x.doldu ? 100 : x.sinir ? x.n / x.sinir * 100 :
 export function aiKotaHtml() {
   if (Date.now() - bak > 300000) getir().catch(h => console.warn("Yapay zekâ kotası:", h?.message));
   const t = kotaTopla({ telefon: kotaListe(), kapi: kapiKota(), tarama, iz, gun: kotaGun() }), hepsi = [...t.satir, ...t.ayri], vy = t.video.sn / VIDEO_SN * 100;
-  const enCok = Math.max(vy, ...hepsi.map(x => (x.doldu ? 100 : x.sinir ? x.n / x.sinir * 100 : 0))), n = hepsi.reduce((a, x) => a + x.n, 0), secili = videoGunluk();
-  return `<div class="card ay-dolu"><div class="mk-satir ay-durum"><i class="${renk(enCok)}"></i><b>Yapay zekâ kotası</b><small>bugün ${n} istek</small></div>
+  const dolan = hepsi.filter(x => x.doldu).length, enCok = Math.max(vy, ...hepsi.map(x => (x.doldu ? 100 : x.sinir ? x.n / x.sinir * 100 : 0))), n = hepsi.reduce((a, x) => a + x.n, 0), secili = videoGunluk();
+  return `<div class="card ay-dolu${acik ? "" : " kapali"}"><div class="mk-satir ay-durum" role="button" aria-expanded="${acik}" onclick="aiKotaAc()"><i class="${renk(enCok)}"></i><b>Yapay zekâ kotası</b><small>${dolan && !acik ? `${dolan} model doldu` : `bugün ${n} istek`}</small><span class="ay-ok${acik ? " acik" : ""}">›</span></div>${!acik ? "</div>" : `
     ${t.satir.map(satir).join("")}${t.ayri.length ? `<p class="muted">Taramalar ayrı anahtarla çalışıyor:</p>${t.ayri.map(satir).join("")}` : ""}
     <div class="ay-kota"><div><span>YouTube videosu izleme</span><small>${saat(t.video.sn)} / 8 saat</small></div>${cubuk(vy)}</div>
     ${(state.config.profile || "alperen") === "alperen" ? `<div class="ay-video"><b>Günde kaç kanal videosu izleyeyim?</b><div class="ay-sec">${SECENEK.map(s => `<button type="button"${s === secili ? ' class="acik"' : ""} aria-pressed="${s === secili}" onclick="videoGunlukYaz(${s})">${s || "Kapalı"}</button>`).join("")}</div>${secili > 15 ? `<p class="muted">Ücretsiz hesapta videolara günde 7 saat ayırıyorum, 1 saat paylaştıklarına kalıyor. Videolar uzunsa sayı ${secili} olmadan süre dolabilir.</p>` : ""}</div>` : ""}
-    <p class="muted">Google kalan hakkı söylemediği için kendim sayıyorum. Sınırı, ilk dolduğu gün öğrenip yazarım. Haklar sabah 10 ya da 11'de yenilenir.</p></div>`;
+    <p class="muted">Google kalan hakkı söylemediği için kendim sayıyorum. Sınırı, ilk dolduğu gün öğrenip yazarım. Haklar sabah 10 ya da 11'de yenilenir.</p></div>`}`;
 }
