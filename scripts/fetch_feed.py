@@ -84,6 +84,12 @@ RSS_SOURCES = [
     ("ilginc", "The Guardian Kitap", "https://www.theguardian.com/books/rss"),
     ("ilginc", "Atlas Obscura", "https://www.atlasobscura.com/feeds/latest"),
     ("ilginc", "The Guardian Seyahat", "https://www.theguardian.com/uk/travel/rss"),
+    ("ilginc", "BBC Travel", "https://www.bbc.com/travel/feed.rss"),
+    ("ilginc", "Condé Nast Traveler", "https://www.cntraveler.com/feed/rss"),
+    ("ilginc", "Time Out", "https://www.timeout.com/feed.rss"),
+    ("ilginc", "Matador", "https://matadornetwork.com/feed/"),
+    ("ilginc", "Wanderlust", "https://www.wanderlustmagazine.com/feed/"),
+    ("ilginc", "Smithsonian Seyahat", "https://www.smithsonianmag.com/rss/travel/"),
     ("ilginc", "Eater", "https://www.eater.com/rss/index.xml"),
     ("ilginc", "Dezeen", "https://www.dezeen.com/feed/"),
     ("teknoloji", "The Aviationist", "https://theaviationist.com/feed/"),
@@ -105,7 +111,7 @@ YABANCI = {"ScienceDaily": 10, "BBC News": 8, "The Guardian": 8, "Al Jazeera": 8
            "Variety": 6, "Deadline": 4, "The Guardian Film": 5, "IGN": 10, "Eurogamer": 10, "PlayStation Blog": 5, "Polygon": 6,
            "Motorsport": 8, "BBC Sport": 4, "The Verge": 6, "Ars Technica": 5, "Wired": 4, "MIT Technology Review": 4,
            "Quanta Magazine": 3, "New Scientist": 5, "NASA": 3, "Nature": 3, "Pitchfork": 4, "The Guardian Kitap": 3,
-           "Atlas Obscura": 4, "The Guardian Seyahat": 3, "Eater": 3, "Dezeen": 3, "The Aviationist": 4}
+           "Atlas Obscura": 4, "The Guardian Seyahat": 5, "BBC Travel": 6, "Condé Nast Traveler": 6, "Time Out": 4, "Matador": 4, "Wanderlust": 4, "Smithsonian Seyahat": 3, "Eater": 3, "Dezeen": 3, "The Aviationist": 4}
 
 # Hobi kaynağı: (en çok haber, kartın konusu). Konu adı js/akis-ilgi.js SOZLUK ile aynı yazılır; boşsa telefon metinden bulur.
 HOBI = {
@@ -115,13 +121,18 @@ HOBI = {
         ("IGN", "Oyunlar"), ("Eurogamer", "Oyunlar"), ("PlayStation Blog", "Oyunlar"), ("Polygon", ""),
         ("Motorsport", "Formula 1"), ("BBC Sport", "Formula 1"), ("The Verge", ""), ("Ars Technica", ""), ("Wired", ""), ("MIT Technology Review", ""),
         ("Quanta Magazine", ""), ("New Scientist", ""), ("NASA", "Uzay"), ("Nature", ""), ("Pitchfork", "Müzik"), ("The Guardian Kitap", "Kitap ve edebiyat"),
-        ("Atlas Obscura", "Seyahat"), ("The Guardian Seyahat", "Seyahat"), ("Eater", "Yemek"), ("Dezeen", "Mimari"), ("The Aviationist", "Havacılık ve savunma"))},
+        ("Atlas Obscura", "Seyahat"), ("The Guardian Seyahat", "Seyahat"), ("BBC Travel", "Seyahat"), ("Condé Nast Traveler", "Seyahat"), ("Time Out", ""), ("Matador", "Seyahat"),
+        ("Wanderlust", "Seyahat"), ("Smithsonian Seyahat", "Seyahat"), ("Eater", "Yemek"), ("Dezeen", "Mimari"), ("The Aviationist", "Havacılık ve savunma"))},
     "Beyazperde": (5, "Sinema ve dizi"), "Oyungezer": (4, "Oyunlar"), "TRT Haber Kültür Sanat": (5, ""),
     "NTV Teknoloji": (6, ""), "TRT Haber Bilim": (6, ""), "Webrazzi": (8, ""),
 }
 # Oyun ve film sitelerinin haber olmayan yazıları
 HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim|kaç gb|nasıl (?:yapılır|indirilir|oynanır|alınır)|rehberi|indirim kod|kupon|en iyi \d+|konusu ne|oyuncuları kim|izleme sırası|ne zaman çıkacak\?"
                        r"|\b(?:how to|guide|walkthrough|wordle|connections|hints?|codes?|deals?|discounts?|% off|save \$|gift|quiz|tier list|where to (?:watch|buy)|best .*\b(?:20\d\d|\d+)|\d+ (?:best|classic|great|old)|podcast|newsletter)\b", re.I)
+
+# Seyahat yazısında "en iyi 10" listesi ve rehber işe yarar; elenen reklam, yarışma ve kart tanıtımıdır. Yazılar gün geçince eskimez.
+SEYAHAT = {"The Guardian Seyahat", "Atlas Obscura", "BBC Travel", "Condé Nast Traveler", "Time Out", "Matador", "Wanderlust", "Smithsonian Seyahat"}
+SEYAHAT_DEGIL = re.compile(r"\b(?:quiz\w*|credit cards?|insurance|deals?|discounts?|% off|giveaway|sponsor\w*|newsletter|podcast|e-?sims?|private jets?|gifts?|luggage|what to pack|readers’ favourite|competition|books)\b", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür). Formula 1 kanalı başka uygulamalarda oynatmayı kapattığı için yok.
 KANALLAR = [
@@ -407,7 +418,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
                 title, desc = strip_html(it["title"]), metin_temizle(strip_html(it["desc"]))
                 if not is_worthy_news(title, desc) or title.lower() in gorulen or it["link"] in gorulen:
                     continue
-                if source_name in HOBI and HOBI_DEGIL.search(title):
+                if source_name in HOBI and (SEYAHAT_DEGIL if source_name in SEYAHAT else HOBI_DEGIL).search(title):
                     continue
                 gorulen.update((title.lower(), it["link"] or title.lower()))
                 ham.append({
@@ -426,7 +437,7 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
         except Exception as e:
             print(f"[WARN] RSS failed ({source_name}, {cat}): {e}")
 
-    ham = [h for h in ham if now_ms - h["publishedAt"] < 5 * 86400000]
+    ham = [h for h in ham if now_ms - h["publishedAt"] < (14 if h["source"] in SEYAHAT else 5) * 86400000]
     ham.sort(key=lambda h: h["publishedAt"], reverse=True)
     raw_candidates = []
     olaylar, hafiza = olaylari_topla(ham, kumele(ham), list(hafiza), api_key)
@@ -539,6 +550,16 @@ def yapim_oku(x):
     return list(out.values())[:12]
 
 
+def yer_oku(x):
+    """[{"ad", "en", "sehir", "ulke", "kod", "not"}]: haberin gezmeye değer diye anlattığı yerler; telefonda Seyahat bölümüne bağlanır."""
+    out = {}
+    for m in x if isinstance(x, list) else []:
+        y = {k: duz_metin(m.get(k))[:n] for k, n in (("ad", 80), ("en", 80), ("sehir", 60), ("ulke", 40), ("kod", 2), ("not", 420))} if isinstance(m, dict) else {}
+        if y.get("ad") and y["sehir"] and re.fullmatch("[A-Za-z]{2}", y["kod"]):
+            out.setdefault(y["ad"].lower(), {**y, "kod": y["kod"].upper(), "en": y["en"] or y["ad"]})
+    return list(out.values())[:12]
+
+
 def oyun_oku(x):
     return list(dict.fromkeys(a for a in (duz_metin(m)[:80] for m in x if isinstance(m, str)) if a))[:12] if isinstance(x, list) else []
 
@@ -556,6 +577,7 @@ def polish_batch_with_gemini(batch, api_key):
             "cat": c["category"],
             "title": c["title"],
             "body": govde(c),
+            **({"seyahat": True} if c.get("source") in SEYAHAT else {}),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
             **({"kotu_ozet": c["_bos_laf"]} if c.get("_bos_laf") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
@@ -579,6 +601,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma ('birinci Norveç, onu Almanya ve Belçika izledi, Türkiye 19., Güney Kore 4,3 saat' metninde Norveç 1, Almanya 2, Belçika 3, Türkiye 19, Güney Kore 0). Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
         "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"yıl yalnız metinde yazıyorsa ya da eski ve kesin bildiğin bir yapımsa; yeni çıkan ya da çıkacak yapımda metinde yoksa boş, tahmin etme\",\"tip\":\"film ya da dizi\"}]. liste alanında adı geçen her film ve dizi burada da olsun. Üçleme ya da seri yerine tek tek filmler. Karşılaştırma için ya da kişiyi tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
         "- oyunlar: haber video oyunları HAKKINDAYSA o oyunların özgün adları, en çok 12: [\"Path of Exile 2\"]. Yoksa []\n"
+        "- yerler: haber okura GEZİLECEK, görülecek, kalınacak ya da yenecek yer anlatıyorsa o yerlerin tamamı, haberdeki sırayla, en çok 12: [{\"ad\":\"yerin adı, yaygın Türkçe adı varsa o\",\"en\":\"yerin uluslararası adı\",\"sehir\":\"gezginin gideceği şehir ya da en yakın kasaba, yaygın adıyla; bölge, il ya da eyalet adı yazma (Toscana değil Floransa, Devon değil Exeter)\",\"ulke\":\"ülkenin Türkçe adı\",\"kod\":\"ülkenin iki harfli ISO kodu\",\"not\":\"orada ne var, neden gidilir, varsa ne zaman, nasıl ve kaça: metindeki somut bilgi, 2-3 cümle\"}]. Liste ve rota yazısında her durak, yürüyüş yolu, otel, pub, pazar ve müze ayrı satırdır; film ya da dizi çekim yerleri de buraya girer. Yer yalnız bir ülke ya da şehirse ad ile sehir aynı olabilir. 'seyahat': true verilen haberde metindeki yerleri sırayla tara, boş bırakma. Kaza, hava, siyaset, savaş, suç ve iş haberinin geçtiği yeri yazma. Yoksa []\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
@@ -595,7 +618,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"yapimlar":[],"oyunlar":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"yapimlar":[],"oyunlar":[],"yerler":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 20000}, zaman_asimi=120)
@@ -644,6 +667,7 @@ def polish_with_gemini(cards, api_key):
             c["anlatti"] = len(anlattiklari) > 2
             c["liste"] = anlattiklari if c["anlatti"] else liste_oku(p.get("liste"))
             c["kim"] = kim_oku(p.get("kim"))
+            c["yerler"] = yer_oku(p.get("yerler"))
             c["yapimlar"], c["oyunlar"] = yapim_oku(p.get("yapimlar")), oyun_oku(p.get("oyunlar"))
             c["liste"], c["sirali"] = siraya_diz(c["liste"])
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):

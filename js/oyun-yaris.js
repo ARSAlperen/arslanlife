@@ -1,14 +1,14 @@
 // Yarışlı oyunlar: iğneyi batır, Ra'yı yakala, kaç tane, kedi kulesi. Sorular iki telefonda aynıdır, sonuç ikisi de bitince açılır.
-import { zar } from "./gizem-bulmaca.js?v=9.10.0";
-import { D, YENI, dugme, yaris, skor } from "./oyun-kap.js?v=9.10.0";
-import { KAC, YER_TR, YER_DUNYA } from "./oyun-havuz-2.js?v=9.10.0";
+import { zar } from "./gizem-bulmaca.js?v=9.12.0";
+import { D, YENI, dugme, yaris, skor } from "./oyun-kap.js?v=9.12.0";
+import { KAC, YER_TR, YER_DUNYA } from "./oyun-havuz-2.js?v=9.12.0";
 
 const el = (i) => document.getElementById(i);
 const kazanan = (a, b, es) => (Number(a.v) === Number(b.v) ? "Berabere!" : Number(a.v) > Number(b.v) ? "Kazandın! 🎉" : `${es} kazandı.`);
 
 // ---- iğne: yarım { l: [[boylam, enlem, km]], igne: [boylam, enlem], goster }, v "boylam,enlem,km;…" ----
 let HARITA = null, istendi = false, buyuk = null;
-const haritaYukle = () => { if (HARITA || istendi) return; istendi = true; import("./igne-harita.js?v=9.10.0").then(m => { HARITA = m; D.ciz(); }).catch(() => { istendi = false; }); };
+const haritaYukle = () => { if (HARITA || istendi) return; istendi = true; import("./igne-harita.js?v=9.12.0").then(m => { HARITA = m; D.ciz(); }).catch(() => { istendi = false; }); };
 export function uzaklik([a, b], [c, d]) { const r = Math.PI / 180, h = Math.sin((d - b) * r / 2) ** 2 + Math.cos(b * r) * Math.cos(d * r) * Math.sin((c - a) * r / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(h))); }
 // Her gün üçü Türkiye'den, ikisi dünyadan.
 export const igneSoru = (t) => [...D.sec("igneTr", YER_TR, t, 3).map(x => ["TURKIYE", ...x]), ...D.sec("igneDunya", YER_DUNYA, t, 2).map(x => ["DUNYA", ...x])].map(([h, ad, e, l]) => ({ h, ad, yer: [Number(l), Number(e)] }));

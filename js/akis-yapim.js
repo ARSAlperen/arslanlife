@@ -1,21 +1,32 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { escapeHtml as e } from "./state.js?v=9.10.0";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es } from "./film-veri.js?v=9.10.0";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.10.0";
-import { filmListeyeAl } from "./film.js?v=9.10.0";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.10.0";
-import { fiyatSoz } from "./ps-tam.js?v=9.10.0";
-import "./ps-oyun.js?v=9.10.0"; // psOyun işini kaydeder
+import { escapeHtml as e } from "./state.js?v=9.12.0";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es } from "./film-veri.js?v=9.12.0";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.12.0";
+import { filmListeyeAl } from "./film.js?v=9.12.0";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.12.0";
+import { fiyatSoz } from "./ps-tam.js?v=9.12.0";
+import { yerVar } from "./akis-yer.js?v=9.12.0";
+import "./ps-oyun.js?v=9.12.0"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");
 const filmleri = (c) => (tmdbAcik() ? c.yapimlar || [] : []);
 const oyunlari = (c) => (isPs5EnabledForProfile() ? c.oyunlar || [] : []);
 export const yapimVar = (c) => filmleri(c).length + oyunlari(c).length > 0;
+// Üstteki konu sekmeleri. Yeni bir konu (ör. seyahat) buraya bir satır eklenerek gelir: `uyar` kartın o sekmede durup durmayacağını söyler.
+// Yapım haberin asıl konusu olmalı: başlıkta ya da özette adı geçmeli ya da haberde birden çok yapım olmalı.
+const asil = (c, adlar) => adlar.length > 1 || (adlar.length === 1 && duz(`${c.title} ${c.summary}`).includes(duz(adlar[0])));
+const KONU_SEKME = [
+  { id: "film", label: "🍿 Film", uyar: (c) => asil(c, (c.yapimlar || []).map(x => x.ad)), acik: () => true },
+  { id: "oyun", label: "🎮 Oyun", uyar: (c) => asil(c, c.oyunlar || []), acik: isPs5EnabledForProfile },
+  { id: "seyahat", label: "🧳 Seyahat", uyar: (c) => yerVar(c) || c.konu === "Seyahat", acik: () => true }
+];
+export const konuSekmeleri = () => KONU_SEKME.filter(k => k.acik());
+export const konuSekmesi = (id) => konuSekmeleri().find(k => k.id === id);
 const satiri = (c, ad) => (c.liste || []).find(x => { const a = duz(x.ad), b = duz(ad); return a === b || (b.length > 4 && a.includes(b)) || (a.length > 4 && b.includes(a)); });
 // Haberin listesi zaten bu yapımlardan oluşuyorsa ayrı liste sayfası gerekmez: sırası ve notu burada yazar.
-export const listeyiKapsar = (c) => yapimVar(c) && (c.liste || []).length > 0 && c.liste.every(x => [...filmleri(c).map(y => y.ad), ...oyunlari(c)].some(ad => satiri({ liste: [x] }, ad)));
+export const listeyiKapsar = (c) => (yapimVar(c) || yerVar(c)) && (c.liste || []).length > 0 && c.liste.every(x => [...filmleri(c).map(y => y.ad), ...oyunlari(c), ...(c.yerler || []).map(y => y.ad)].some(ad => satiri({ liste: [x] }, ad)));
 const cesit = (c) => { const f = filmleri(c), dizi = f.filter(x => x.tip === "dizi").length; return { film: f.length - dizi, dizi, oyun: oyunlari(c).length }; };
 export function yapimBaslik(c) {
   const { film, dizi, oyun } = cesit(c), l = [film && (film > 1 ? "Filmler" : "Film"), dizi && (dizi > 1 ? "diziler" : "dizi"), oyun && (oyun > 1 ? "oyunlar" : "oyun")].filter(Boolean), s = l.length > 1 ? `${l.slice(0, -1).join(", ")} ve ${l.at(-1)}` : l[0] || "";

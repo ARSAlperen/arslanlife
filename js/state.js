@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.10.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.10.0 (27 Ara 11:30 — Kilit ekranında iki bilet; haberdeki film, dizi ve oyunlar kendi sayfasında açılır, haber videosu tam boy)";
+export const APP_VERSION = "9.12.0 (27 Ara 12:28 — Akış'ta Seyahat sekmesi: haberdeki yerler fotoğrafıyla, gitmek istiyorum ve gezi planla düğmeleriyle)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

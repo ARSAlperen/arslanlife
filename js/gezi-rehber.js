@@ -1,18 +1,18 @@
 // Gezi rehberi: yalnız yer ve tarihten görülecekleri, yemekleri, barları, ulaşımı ve gün gün planı fotoğraflarıyla hazırlar.
 // Kayıt ortaktır: rooms/{oda}/radar/gezi_{gezi}; telefonda da kopyası durur, internetsiz açılır. Geziye yalnız trip.rehber (son değişiklik) yazılır.
 // Hiçbir yer kontrol edilmeden plana girmez: haritada bulunmayan ayrı listelenir, saati bir sayfada geçmeyen "doğrulanmadı" diye yazılır.
-import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=9.10.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.10.0";
-import { internetteAra } from "./internet.js?v=9.10.0";
-import { sadeYazi, showToast } from "./ui.js?v=9.10.0";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.10.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.10.0";
-import { oku } from "./eller.js?v=9.10.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.10.0";
-import { metre } from "./yer.js?v=9.10.0";
-import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=9.10.0";
-import { planla, ilerlet, dk, haftaGun, gunEkle, yurume } from "./gezi-plan.js?v=9.10.0";
+import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=9.12.0";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.12.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.12.0";
+import { internetteAra } from "./internet.js?v=9.12.0";
+import { sadeYazi, showToast } from "./ui.js?v=9.12.0";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.12.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.12.0";
+import { oku } from "./eller.js?v=9.12.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.12.0";
+import { metre } from "./yer.js?v=9.12.0";
+import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=9.12.0";
+import { planla, ilerlet, dk, haftaGun, gunEkle, yurume } from "./gezi-plan.js?v=9.12.0";
 
 export const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
 const yerel = (id) => `arslanlife_gezi_${id}`, bellek = new Map(), bakildi = new Map();
@@ -179,7 +179,7 @@ export async function rehberHazirla(id) {
   is = { id, adim: [["Şehrin yeri, havası, gün batımı", "suruyor", ""], ["Gezi yazılarını okumak", "", ""], ["Görülecekler", "", ""], ["Yemekler, lokantalar, barlar", "", ""], ["Ulaşım ve tuzaklar", "", ""], ["Haritada kontrol", "", ""], ["Fotoğraflar", "", ""], ["Günlere bölmek", "", "Yakın olanlar aynı güne"], ["İnternetsiz kopya", "", "Uçakta da açılır"]] };
   ciz();
   try {
-    const { adlar } = geziSehirleri(trip), sehirler = (await Promise.all(adlar.slice(0, 4).map(a => dene(sehirBul(a))))).filter(Boolean);
+    const { adlar } = geziSehirleri(trip), sehirler = (await Promise.all(adlar.slice(0, 4).map(a => dene(sehirBul(a, adlar.length === 1 ? trip.ulkeKod : ""))))).filter(Boolean);
     if (!sehirler.length) throw new Error(navigator.onLine === false ? "İnternet yok" : "Bu yeri bulamadım, şehrin adını ✏️ ile düzelt");
     const n = Math.min(21, Math.max(1, Math.round((Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86400000) + 1)), S = Math.min(sehirler.length, n);
     const eski = rehberOku(id), g = { v: 1, id, ts: Date.now(), kim: ben(), baslik: trip.destination || trip.title, bas: trip.startDate, bit: trip.endDate, sehir: sehirler.slice(0, S), gunSehir: Array.from({ length: n }, (_, i) => Math.min(S - 1, Math.floor(i * S / n))), yer: [], tabak: [], tuzak: [], pratik: [], anlat: [], ilk: [], ulasim: [], hava: {}, otel: {} };
