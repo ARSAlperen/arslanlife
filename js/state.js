@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.8.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.6.3 (27 Ara 10:52 — Akış: röportaj ve kişi haberinde anlatılanın kendisi)";
+export const APP_VERSION = "9.8.1 (27 Ara 11:12 — Akış: röportajda anlatılanın kendisi, gerçek sıra, video süre çubuğu)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

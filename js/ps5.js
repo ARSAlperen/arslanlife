@@ -1,12 +1,12 @@
 // PlayStation bölümünün tek sayfası: üstte acele iş, "şu an oynuyorum", kapılar ve kapaklı raflar. Veri js/ps-veri.js, sayfalar js/ps-*.js.
-import { todayISO } from "./state.js?v=9.6.3";
-import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.6.3";
-import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.6.3";
-import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.6.3";
-import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.6.3";
-import { durumYaz } from "./ps-oyun.js?v=9.6.3";
-import { ogrendim } from "./ps-deste.js?v=9.6.3";
-import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.6.3";
+import { todayISO } from "./state.js?v=9.8.1";
+import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.8.1";
+import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.8.1";
+import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.8.1";
+import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.8.1";
+import { durumYaz } from "./ps-oyun.js?v=9.8.1";
+import { ogrendim } from "./ps-deste.js?v=9.8.1";
+import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.8.1";
 
 let evCiz = () => {}, arama = "";
 export const registerPs5Hook = (f) => { evCiz = f; };

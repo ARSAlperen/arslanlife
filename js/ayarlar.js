@@ -1,13 +1,13 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.6.3";
-import { pushPersonalToCloud } from "./firebase.js?v=9.6.3";
-import { copCiz } from "./cop.js?v=9.6.3";
-import { showToast } from "./ui.js?v=9.6.3";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.6.3";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.6.3";
-import { smartHomeYasi } from "./akilliev.js?v=9.6.3";
-import { brifingSirala } from "./brifing-kur.js?v=9.6.3";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.6.3";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.8.1";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.8.1";
+import { copCiz } from "./cop.js?v=9.8.1";
+import { showToast } from "./ui.js?v=9.8.1";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.8.1";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.8.1";
+import { smartHomeYasi } from "./akilliev.js?v=9.8.1";
+import { brifingSirala } from "./brifing-kur.js?v=9.8.1";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.8.1";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
@@ -20,6 +20,23 @@ function esitSozu(bulut) {
   if (navigator.onLine === false) return bekler ? "internet yok, değişiklikler bekliyor" : "internet yok";
   if (bekler) return bulut === "online" ? "gönderiliyor" : `${bulut === "error" ? "bağlanamadı" : "bağlı değil"}, değişiklikler bekliyor`;
   return bulut === "error" ? "bağlanamadı" : bulut !== "online" ? "bekliyor" : son ? `son değişiklik ${sure(Math.floor((Date.now() - son) / 60000))}` : "bağlı";
+}
+// Ücretsiz sınır 1 GiB'dir. Boyu gece yedeği ölçer (scripts/firestore_yedek.py), telefon yalnız sonucu okur.
+const SINIR = 1024 ** 3;
+let dolu = null, doluBak = 0;
+export const boySoz = (b) => { const m = b / 1048576; return m >= 1024 ? `${(m / 1024).toFixed(2).replace(".", ",")} GB` : m >= 10 ? `${Math.round(m)} MB` : `${m.toFixed(1).replace(".", ",")} MB`; };
+// Artış en az bir haftalık ölçümden hesaplanır; azalıyorsa ya da ölçüm azsa söz edilmez.
+export function doluSoz(d) {
+  const y = d.bayt / SINIR * 100, l = d.gunler || [], a = l[0], z = l.at(-1), gun = a ? (Date.parse(z.g) - Date.parse(a.g)) / 86400000 : 0, ay = gun >= 7 ? (z.b - a.b) / gun * 30 : 0;
+  const yil = ay > 0 ? (SINIR - d.bayt) / ay / 12 : 0;
+  return { yuzde: y, soz: `${boySoz(d.bayt)} / 1 GB, ${y < 1 ? "yüzde 1'den az" : `yüzde ${Math.round(y)}`}`,
+    alt: [`Fotoğraf ${boySoz(d.tur?.foto || 0)}, ses ${boySoz(d.tur?.ses || 0)}, öteki kayıtlar ${boySoz(d.tur?.kayit || 0)}.`, gun < 7 ? "" : ay < 1048576 ? "Neredeyse hiç büyümüyor." : `Ayda yaklaşık ${boySoz(ay)} artıyor, bu hızla ${yil >= 2 ? `${yil > 50 ? "50 yıldan uzun" : `${Math.floor(yil)} yıl`}` : `${Math.max(1, Math.floor(yil * 12))} ay`} yeter.`].filter(Boolean).join(" ") };
+}
+function doluHtml() {
+  if (Date.now() - doluBak > 3600000) { doluBak = Date.now(); radarOku("doluluk").then(d => { if (d?.bayt) { dolu = d; ayarlarCiz(); } else doluBak = 0; }); }
+  if (!dolu) return "";
+  const s = doluSoz(dolu), renk = s.yuzde >= 90 ? "kotu" : s.yuzde >= 70 ? "orta" : "iyi";
+  return `<div class="card ay-dolu"><div class="mk-satir ay-durum"><i class="${renk}"></i><b>Bulut doluluğu</b><small>${s.soz}</small></div><div class="ay-cubuk"><u class="${renk}" style="width:${Math.min(100, Math.max(1.5, s.yuzde))}%"></u></div><p class="muted">${s.alt} Yaklaşık ölçüm, her gece yenilenir.</p></div>`;
 }
 function saglik() {
   const { bulut, ai } = saglikOku(), acik = state.config.ntfyEnabled !== false, ev = smartHomeYasi(), l = [];
@@ -42,7 +59,7 @@ export function ayarlarCiz() {
   if (kapi === "bildirim") bildirimCiz();
   if (kapi === "guvenlik") copCiz();
   if (kapi) return;
-  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>
+  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}
     <div class="card mk-liste">${Object.entries(KAPI).map(([k, [i, ad, alt]]) => `<div class="mk-satir"><div class="mk-bas" onclick="ayarKapi('${k}')"><span>${i}</span><div><b>${ad}</b><small>${alt}</small></div><span class="muted">›</span></div></div>`).join("")}</div>
     <p class="muted" style="text-align:center;">Her değişiklik kendisi kaydolur</p>`;
 }

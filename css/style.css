@@ -1037,8 +1037,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.6.3"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.6.3"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.8.1"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.8.1"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2015,6 +2015,11 @@ ol.ai-liste li { position: relative; padding-left: 38px; } ol.ai-liste li[data-s
 .ay-durum i.kotu { background: #fb7185; }
 .ay-durum b { flex: 1; font-size: 14.5px; }
 .ay-durum small { color: #a3acbd; font-size: 13px; }
+.ay-dolu p { margin: 8px 0 2px; font-size: 13px; }
+.ay-cubuk { height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, 0.12); }
+.ay-cubuk u { display: block; height: 100%; border-radius: 4px; background: #34d399; }
+.ay-cubuk u.orta { background: #fbbf24; }
+.ay-cubuk u.kotu { background: #fb7185; }
 .ay-gelismis summary { min-height: 46px; padding: 12px 4px; font-size: 14.5px; font-weight: 700; cursor: pointer; }
 .ay-surum { display: block; margin-top: 12px; font-size: 11px; text-align: center; }
 .ay-anahtar { width: 22px; height: 22px; margin: 0; accent-color: #34d399; }
@@ -3588,3 +3593,25 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .pg-oyun .ds-yildiz button:not(.tam) { color: #ffffff3d; }
 .ps-tam .ft-bas > button:first-child { font-size: 24px; }
 .ps-tam input:not([type="checkbox"]) { margin: 0; }
+
+/* Tepedeki zil (js/gelen.js): kırmızı sayı bugün kalan iş, mavi nokta görülmemiş bildirim. */
+#tepeZil { position: relative; }
+/* Beş düğme ve başlık dar telefonda da tek satıra sığar. */
+.topbar { gap: 8px; }
+.topbar > div:last-child { flex-shrink: 0; gap: 4px !important; }
+.topbar > div:last-child .icon-btn { justify-content: center; min-width: 33px; min-height: 38px; padding: 6px 5px; }
+.topbar .weather-pill-btn { min-height: 38px; padding: 5px 6px; white-space: nowrap; }
+.brand { min-width: 0; }
+#brandHeader { min-width: 0; overflow: hidden; }
+#brandHeader .status-dot { flex-shrink: 0; }
+#syncLabel { min-width: 0; }
+#brandHeader .muted { gap: 4px !important; }
+#brandHeader .brand-title { font-size: 19px; }
+@media (max-width: 385px) { .brand { gap: 7px; } #brandHeader .brand-title { font-size: 16px; } .topbar .brand-avatar { width: 32px; height: 32px; } #syncLabel { max-width: 52px !important; } }
+#tepeZilSayi { position: absolute; top: -7px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #ef4444; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 19px; text-align: center; }
+#tepeZilSayi.hidden { display: none; }
+#tepeZil.yeni::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #0b1020; }
+.kk-is.gl { align-items: flex-start; cursor: pointer; }
+.kk-is.gl small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.kk-is.gl.yeni em::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #38bdf8; }
+.gl-bos { margin: 6px 0; color: var(--muted); font-size: 13.5px; }

@@ -1,6 +1,6 @@
 // Gezinme: "Hepsi" sayfası, aynı grubun ekranları arasında şerit ve yana kaydırma.
-import { escapeHtml } from "./state.js?v=9.6.3";
-import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.6.3";
+import { escapeHtml } from "./state.js?v=9.8.1";
+import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.8.1";
 
 // [simge, ad, yer]. Yer aramadaki gibi: [ekran, sekme]. Yalnız ekranı yazılı olanlar şeritte de görünür.
 const GRUPLAR = [
