@@ -1,22 +1,22 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.19.1";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.19.1";
-import { panelEkle } from "./panel.js?v=9.19.1";
-import { showToast } from "./ui.js?v=9.19.1";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.19.1";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.19.1";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.19.1";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.19.1";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.19.1";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.19.1";
-import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.19.1";
-import { videoKabul } from "./akis-video.js?v=9.19.1";
-import { sevdikleri } from "./akis-ilgi.js?v=9.19.1";
-import { satinCiz } from "./satin-veri.js?v=9.19.1";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.19.1";
-import { yolOzeti } from "./jarvis-yol.js?v=9.19.1";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.19.2";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.19.2";
+import { panelEkle } from "./panel.js?v=9.19.2";
+import { showToast } from "./ui.js?v=9.19.2";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.19.2";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.19.2";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.19.2";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.19.2";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.19.2";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.19.2";
+import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.19.2";
+import { videoKabul } from "./akis-video.js?v=9.19.2";
+import { sevdikleri } from "./akis-ilgi.js?v=9.19.2";
+import { satinCiz } from "./satin-veri.js?v=9.19.2";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.19.2";
+import { yolOzeti } from "./jarvis-yol.js?v=9.19.2";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -139,11 +139,21 @@ async function cagriBak() {
   cagriAn = Date.now();
   try { if ((await sunucu({ is: "kapi-cagri", kisi: ben() }))?.cagri) window.jarvisCagir(); } catch {}
 }
+// Ayarlar'da anahtar değişince sunucudaki de yenilenir; izin ve kestirme adresi aynı kalır.
+const anahtarIz = () => [state.config.geminiKey, state.config.tavilyKey].map(a => String(a || "").trim()).map(a => `${a.length}${a.slice(-6)}`).join("|");
+export async function anahtarYolla() {
+  const gemini = (state.config.geminiKey || "").trim(), iz = anahtarIz();
+  if (!kapiAcik() || !gemini || acan || oku().anahtar === iz) return;
+  try {
+    const r = await sunucu({ is: "kapi-ac", kisi: ben(), gemini, tavily: (state.config.tavilyKey || "").trim() });
+    if (r?.izin) yaz({ izin: r.izin, anahtar: iz });
+  } catch (e) { console.warn("JARVIS kapısı, anahtar:", e?.message || e); }
+}
 export function kapiKur() {
   cagriBak();
   window.addEventListener("focus", cagriBak);
-  setTimeout(() => kapiAl().then(() => ozetYolla()), 6000);
-  setInterval(() => { if (!document.hidden) kapiAl().then(() => ozetYolla()); }, 4 * 60000);
+  setTimeout(() => kapiAl().then(anahtarYolla).then(() => ozetYolla()), 6000);
+  setInterval(() => { if (!document.hidden) kapiAl().then(anahtarYolla).then(() => ozetYolla()); }, 4 * 60000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { ozetYolla(true); return; } cagriBak(); setTimeout(kapiAl, 800); });
 }
 
@@ -232,7 +242,7 @@ export async function kapiAc(yeni = false) {
   window.kkPanel("jarviskapi");
   const r = await sunucu({ is: "kapi-ac", kisi: ben(), yeni, gemini: (state.config.geminiKey || "").trim(), tavily: (state.config.tavilyKey || "").trim() });
   acan = false;
-  if (r?.izin) { yaz({ izin: r.izin, iz: "", bilgi: "" }); await ozetYolla(); } else showToast("Sunucu yanıt vermedi. Biraz sonra yeniden dene.", { type: "error" });
+  if (r?.izin) { yaz({ izin: r.izin, iz: "", bilgi: "", anahtar: anahtarIz() }); await ozetYolla(); } else showToast("Sunucu yanıt vermedi. Biraz sonra yeniden dene.", { type: "error" });
   window.kkPanel("jarviskapi");
 }
 export async function kapiKapat() {
