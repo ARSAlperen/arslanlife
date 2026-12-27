@@ -1,6 +1,6 @@
 // Eşya resimleri: mağaza fotoğrafı yoksa hazır simge (icons/esya, Microsoft Fluent Emoji 3D, MIT) ya da eşyanın kendi renginde çizim.
-import { escapeHtml } from "./state.js?v=9.31.3";
-import { resim } from "./satin-veri.js?v=9.31.3";
+import { escapeHtml } from "./state.js?v=9.31.4";
+import { resim } from "./satin-veri.js?v=9.31.4";
 
 const HAZIR = "televizyon kulaklik telefon bilgisayar masaustu yazici klavye fare kamera video hoparlor radyo mikrofon konsol saat calarsaat duvarsaati pil fis lamba fener mum koltuk sandalye yatak ayna kapi pencere perde tablo kitap saksi vazo sepet kutu dolap kahve cay tencere tava bicak tabak kase bardak kadeh termos kavanoz su buz supurge kova sabun sunger sprey tuvalet dus kuvet disfircasi tiras makas parfum ruj sac anahtar cekic tornavida testere alet merdiven civata kilit mont gomlek tisort elbise pantolon ayakkabi cizme topuklu canta sirtcantasi valiz sapka gozluk yuzuk semsiye gitar piyano bisiklet top dambil yoga cadir raket scooter araba olta oyuncak zar yapboz kedi mama tarti vantilator isitici klima robot uydu modem tablet hediye etiket kalem defter tuvalkagidi iplik drone teleskop termometre kalkan".split(" ");
 

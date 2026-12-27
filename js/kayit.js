@@ -1,12 +1,12 @@
 // Müziğin telefonla bağı: Apple Music dinleme kaydı, unutulan sevilenler,
 // kendiliğinden başlayan listeler (Kestirmeler) ve Ankara konserleri.
-import { state, saveLocal, escapeHtml, tirnakKod } from "./state.js?v=9.31.3";
-import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.31.3";
-import { showToast } from "./ui.js?v=9.31.3";
-import { V, giseYukle, sevdikleri, kisaGun, tl } from "./gise-veri.js?v=9.31.3";
-import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.31.3";
-import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.31.3";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.31.3";
+import { state, saveLocal, escapeHtml, tirnakKod } from "./state.js?v=9.31.4";
+import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.31.4";
+import { showToast } from "./ui.js?v=9.31.4";
+import { V, giseYukle, sevdikleri, kisaGun, tl } from "./gise-veri.js?v=9.31.4";
+import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.31.4";
+import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.31.4";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.31.4";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const GUN = 86400000;
