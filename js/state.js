@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.26.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.26.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.26.0 (27 Ara 18:35 — Kupa odası: GTA VI yer listeleri ve türe göre kupalar)";
+export const APP_VERSION = "9.26.1 (27 Ara 18:45 — Akış: ortalama puan ve İngilizce adla film eşleştirme)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

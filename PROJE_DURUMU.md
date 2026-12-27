@@ -323,6 +323,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.12.0 | 27 Ara 2026 | Claude | Akış'ta Seyahat sekmesi. Derleyicide altı yeni gezi kaynağı (`SEYAHAT`: kendi eleme listesi `SEYAHAT_DEGIL`, yaş sınırı 14 gün) ve kartta `yerler` alanı (`yer_oku`). Telefonda `js/akis-yer.js`: "Gezilecek yerler" sayfası, yerin tam ekranı, Dünyam'ın hayal listesine ekleme (`dunyamYer`), yeni gezi formu. Fotoğraf yalnız Vikipedi ve ortak depodan (`fotoBul(..., false)`), arama hakkı harcanmaz; yerin fotoğrafı yoksa şehrinki gelir ve altında yazar. Üst çubukta yedi simge kaydırmadan sığar |
 | 9.12.1 | 27 Ara 2026 | Claude | Kilit ekranı biletleri: yazı beyaz ve kalın, dolu beyaz yalnız kedinin koçanında, kenar kesilmesi giderildi; pencere kodu yeni görünüşü 20 dakikada bir alır |
 | 9.12.2 | 27 Ara 2026 | Claude | Ra yeniden çizildi (tarz aynı, yüz ölçüleri gerçek hâlinden): badem yeşil göz, alında mavimsi şerit, koyu yüz, dağınık çizgi, siyah pati, Luna'dan uzun boy. Dik pozları `RA_POZ` (tools/kedi_ciz.mjs); pencere resimleri `kedi/pencere-ra2-*.png` |
+| 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
