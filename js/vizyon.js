@@ -1,10 +1,10 @@
 // Türkiye'de vizyondaki filmler: Film bölümünün tam ekranında açılır, TMDB'den gelir.
-import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.32.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.32.0";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.32.0";
-import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.32.0";
-import { filmIs, tmdb } from "./film-veri.js?v=9.32.0";
-import { formDoldur } from "./etkinlik.js?v=9.32.0";
+import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.32.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.32.1";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.32.1";
+import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.32.1";
+import { filmIs, tmdb, tik, anahtar, filmBul } from "./film-veri.js?v=9.32.1";
+import { formDoldur } from "./etkinlik.js?v=9.32.1";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v2", VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
 let vizyonMovies = [], vizyonUpdatedAt = 0, vizyonLoading = false, vizyonError = "", vizyonSearch = "";
@@ -118,6 +118,16 @@ export function saveVizyonToFilmList(tmdbId) {
   showToast(`🎬 "${m.title}" Film & Dizi listene eklendi!`, { type: "success" });
 }
 
+// Kapağa ya da ada dokununca filmin sayfası açılır. Kayıt saklanır: liste yeniden çizilince sayfaya gelen bilgi kaybolmaz.
+const sayfaKayitlari = new Map();
+function sayfaKaydi(m) {
+  const x = { id: m.id, media_type: "movie", title: m.title, originalTitle: m.originalTitle, year: (m.releaseDate || "").slice(0, 4), poster: m.poster.replace("/w185/", "/w342/"), vote: m.rating || "-", genres: [], overview: m.overview };
+  const listede = filmBul(x);
+  if (listede) return listede;
+  if (!sayfaKayitlari.has(m.id)) sayfaKayitlari.set(m.id, x);
+  return sayfaKayitlari.get(m.id);
+}
+
 function vizyonHtml() {
   const hasKey = !!(state.config.tmdbKey || "").trim();
   if (!hasKey) {
@@ -163,14 +173,17 @@ function vizyonHtml() {
       : filtered.map(m => {
           const inList = myFilmIds.has(m.id) || myFilmNames.has(m.title.toLowerCase());
           const shortOv = m.overview.length > 130 ? m.overview.slice(0, 127) + "..." : m.overview;
+          const ac = tik("detay", anahtar(sayfaKaydi(m))), sade = "border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;";
           return `
             <div class="card">
               <div style="display:flex;gap:12px;align-items:flex-start;">
+                <button type="button" ${ac} aria-label="${escapeHtml(m.title)} sayfası" style="${sade}flex-shrink:0;">
                 ${m.poster
                   ? `<img src="${escapeHtml(m.poster)}" alt="${escapeHtml(m.title)}" style="width:66px;height:98px;object-fit:cover;border-radius:10px;flex-shrink:0;background:rgba(255,255,255,0.06);" loading="lazy" />`
                   : `<div style="width:66px;height:98px;border-radius:10px;background:rgba(139,92,246,0.18);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🎬</div>`}
+                </button>
                 <div style="flex:1;min-width:0;">
-                  <div style="font-weight:700;font-size:15px;line-height:1.25;">${escapeHtml(m.title)}</div>
+                  <button type="button" ${ac} style="${sade}display:block;font-weight:700;font-size:15px;line-height:1.25;">${escapeHtml(m.title)}</button>
                   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
                     ${m.rating && m.rating !== "0.0" ? `<span class="badge amber">⭐ ${escapeHtml(m.rating)}</span>` : ""}
                     ${m.releaseDate ? `<span class="badge">${formatShortDate(m.releaseDate)}</span>` : ""}
