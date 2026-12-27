@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.32.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.31.3 (27 Ara 20:37 — Film kapakları: Türk filmi Türkçe, ötekiler İngilizce kapak)";
+export const APP_VERSION = "9.32.0 (27 Ara 20:54 — İğneyi batır: sekiz yer, her yerin resmi ve kısa anlatımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
