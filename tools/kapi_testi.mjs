@@ -3,15 +3,16 @@ import { Miniflare } from 'miniflare'; import crypto from 'crypto'; import fs fr
 const K = new URL('../bildirim/', import.meta.url).pathname;
 const kp=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}), jwk=kp.privateKey.export({format:'jwk'});
 const tel=crypto.createECDH('prime256v1');tel.generateKeys();
-let gem=[],push=0,gemHata=0,istemler=[],arama=0,pushUc=[];
+let gem=[],push=0,gemHata=0,istemler=[],arama=0,pushUc=[],govdeler=[],gemKod=429;
 let akakce='<ul id="APL"><li data-pr=1><a href="/kulaklik/en-ucuz-a-fiyati,1.html"><img src="//cdn.akakce.com/a.jpg"><h3>Kulaklık A &amp; B</h3><span class="pt_v8">12.999<i>,90 TL</i></span></a></li><li><a href="/x,2.html"><h3>Fiyatsız</h3></a></li></ul>';
 const outbound=async(r)=>{const u=new URL(r.url);
- if(u.hostname==='generativelanguage.googleapis.com'){const b=await r.json();istemler.push(b.contents[0].parts[0].text);if(gemHata>0){gemHata--;return new Response('x',{status:429});}const g=gem.shift();return Response.json({candidates:[{content:{parts:[{text:typeof g==='string'?g:JSON.stringify(g)}]}}]});}
+ if(u.hostname==='generativelanguage.googleapis.com'){const b=await r.json();istemler.push(b.contents[0].parts.at(-1).text);govdeler.push(b);if(gemHata>0){gemHata--;return new Response('x',{status:gemKod});}const g=gem.shift();return Response.json({candidates:[{content:{parts:[{text:typeof g==='string'?g:JSON.stringify(g)}]}}]});}
  if(u.hostname==='api.tavily.com'){arama++;return Response.json({results:[{url:'https://ornek.com/a',title:'A otel',content:'kedi kabul eder',published_date:'2026-12-20'},{url:'https://ornek.org/b',title:'B',content:'x'}]});}
+ if(u.hostname==='www.youtube.com')return Response.json({title:'Uzun Video',author_name:'Kanal'});
  if(u.hostname==='www.akakce.com')return new Response(akakce,{status:akakce?200:403,headers:{'content-type':'text/html'}});
  if(u.hostname==='magaza.ornek.com')return new Response(`<title>x</title><script type="application/ld+json">{"@type":"Product","name":"Sony WH-1000XM5 Kulaklık","image":["https://magaza.ornek.com/r.jpg"],"brand":{"name":"Sony"},"offers":{"price":"12999.90","availability":"https://schema.org/InStock"}}</script>`);
  push++;pushUc.push(u.pathname);return new Response('',{status:201});};
-const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'},{type:'ESModule',path:K+'urun.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
+const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'},{type:'ESModule',path:K+'urun.js'},{type:'ESModule',path:K+'video.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
 const P=async(o)=>(await mf.dispatchFetch('http://x/',{method:'POST',body:JSON.stringify({anahtar:'gizli',...o})})).json();
 const J=async(yol,g='',h={'content-type':'text/plain'})=>{const r=await mf.dispatchFetch('http://x/j/'+yol,{method:'POST',body:g||undefined,headers:h});return r.text()};
 let n=0,h=0;const T=(ad,v)=>{n++;if(!v){h++;console.log('OLMADI',ad)}};
@@ -77,6 +78,19 @@ T('iç adres okunmaz',(await P({is:'urun-oku',url:'http://127.0.0.1/x'})).urun.h
 push=0;T('paylaş',/^Listeye girdi: Sony WH-1000XM5/.test(await J(`alperen/${izin}/al`,'Şuna bak https://magaza.ornek.com/p/1'))&&push===1);
 let sa=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='al');T('paylaş kuyrukta',sa.length===1&&sa[0].isler[0].is==='satinal_ekle'&&sa[0].isler[0].fiyat===12999.9);await P({is:'kapi-tamam',kisi:'alperen',l:sa.map(x=>x.id)});
 T('paylaş yanlış izin',/geçmiyor/.test(await J('alperen/'+'a'.repeat(24)+'/al','x')));
+// paylaşılan YouTube videosu: kestirmeden, uygulamadan; kart kuyruğa, bildirim karta
+const VID=(o)=>({sure:'40:00',title:'Sonuç',summary:'Özet',deep:'Uzun',liste:[{an:'1:00',ad:'A',not:'x'},{an:'39:00',ad:'B'},{an:'5:00',ad:'C'},{an:'50:00',ad:'D'}],izle:{karar:'bolum',neden:'çünkü',an:'12:05'},konu:'Uzay',oyunlar:[],yapimlar:[{ad:'Film',yil:'2024',tip:'film'}],tags:['Uzay'],...o});
+const videoAl=async()=>{const l=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='al');await P({is:'kapi-tamam',kisi:'alperen',l:l.map(x=>x.id)});return l.map(x=>x.isler[0].kart)};
+gem=[VID()];push=0;T('video cevap',/^İzliyorum/.test(await J(`alperen/${izin}/al`,'Şuna bak https://youtu.be/vMDoOWct6F4?is=abc_d')));await bekle(2500);
+let vk=await videoAl();T('video kart',vk.length===1&&vk[0].id==='news-yt-vMDoOWct6F4'&&vk[0].konu==='Uzay'&&vk[0].category==='bilim'&&vk[0].izle.an===725&&vk[0].izle.sure===2400&&vk[0].kisaVideo.baslik==='Uzun Video'&&push===2);
+T('video yanlış dakika silinir',JSON.stringify(vk[0].liste.map(x=>x.an??null))==='[60,null,null,null]');
+T('video ucuz model',govdeler.at(-1).contents[0].parts[0].fileData.fileUri.endsWith('vMDoOWct6F4')&&govdeler.at(-1).contents[0].parts[0].videoMetadata.fps===0.1&&govdeler.at(-1).generationConfig.mediaResolution==='MEDIA_RESOLUTION_LOW');
+T('video bildirimi karta gider',(await G('alperen'))[0].git==='?open=akis&kayit=kart-news-yt-vMDoOWct6F4'&&(await G('alperen'))[0].baslik.startsWith('Bir bölümü yeter'));
+gem=[VID({izle:{karar:'ozet'}})];push=0;await J(`alperen/${izin}/bak`,'https://www.youtube.com/watch?app=desktop&v=aaaaaaaaaaa');await bekle(2500);vk=await videoAl();T('Jarvis\'e ver de olur',vk[0]?.izle.karar==='ozet'&&push===2);
+gem=[VID()];push=0;T('uygulamadan',(await P({is:'birak-video',kisi:'alperen',url:'https://youtube.com/shorts/bbbbbbbbbbb'})).id==='bbbbbbbbbbb');T('süren görünür',(await P({is:'kapi-al',kisi:'alperen'})).video?.length<=1);await bekle(2500);vk=await videoAl();T('uygulamadan tek bildirim',vk.length===1&&push===1);
+T('video değil',(await P({is:'birak-video',kisi:'alperen',url:'https://youtube.com/@kanal'})).hata&&(await P({is:'birak-video',kisi:'alperen',url:'https://evil.com/watch?v=aaaaaaaaaaa'})).hata);
+gemHata=9;gemKod=403;push=0;await P({is:'birak-video',kisi:'alperen',url:'https://youtu.be/ccccccccccc'});await bekle(2500);T('gizli video söylenir',push===1&&/Gizli/.test((await G('alperen'))[0].metin)&&!(await P({is:'kapi-al',kisi:'alperen'})).video.length);
+gemHata=9;gemKod=429;push=0;await P({is:'birak-video',kisi:'alperen',url:'https://youtu.be/ddddddddddd'});await bekle(2500);T('hak dolunca bekler',push===0&&(await P({is:'kapi-al',kisi:'alperen'})).video[0].id==='ddddddddddd');gemHata=0;
 const TRG=new Date(Date.now()+3*3600000).toISOString().slice(0,10),E=(o)=>JSON.stringify({l:[{kimden:'Trendyol <info@trendyol.com>',konu:'Siparişin yola çıktı',tarih:TRG,metin:'Çaydanlık\nTeslimat adresi: Gizli Mah. 5\n0532 111 22 33\nhttps://x.y/z\nTakip no 777',...o}]});
 gem=[{l:[{no:1,tur:'dagitimda',urunler:[{ad:'Çaydanlık',fiyat:'2.150 TL'}],magaza:'Trendyol',kargo:'Yurtiçi Kargo',kargoNo:'777',saat:'12:00-15:00'}]}];push=0;
 T('posta',await J(`alperen/${izin}/posta`,E({}))==='tamam'&&push===1);T('posta adres gitmez',!/Gizli Mah|0532|x\.y/.test(istemler.at(-1))&&istemler.at(-1).includes('Çaydanlık'));

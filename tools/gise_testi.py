@@ -40,4 +40,18 @@ bilet = [{"id": 5, "title": "Deneme", "date": "2027-01-05", "iade": "2027-01-03T
 ok(k.mesajlar([], veri, bilet, [], [], {}, simdi)[0][0][2].hour == 11, "iadenin son günü sabahtan sorulur")
 bilet[0]["iadeKarar"] = "git"
 ok(not k.mesajlar([], veri, bilet, [], [], {}, simdi)[0], "karar verilince bir daha sorulmaz")
+# Gezi şehri: ağ yerine uydurma sayfa.
+def sayfa(url, **_):
+    etk = lambda ad, gun, sehir, f=0: '{"@type":"MusicEvent","name":"%s","startDate":"%sT21:00:00+03:00","location":{"name":"Salon","address":{"addressLocality":"%s"}},"offers":{"price":"%s"}}' % (ad, gun, sehir, f)
+    if "solr" in url:
+        return '{"response":{"docs":[{"id":"1","name":["Deneme Grubu Konseri"],"venue":["Salon"],"category":"MUSIC","start":"2027-01-16T21:00:00+03:00"}]}}'
+    ld = '<script type="application/ld+json">%s</script>'
+    if "/takvim/deneme/konser/" in url:
+        return ld % '{"@type":"ItemList","itemListElement":[{"url":"https://b/deneme-grubu-16-ocak-2027","name":"a"},{"url":"https://b/baska-28-ocak-2027","name":"b"}]}'
+    return {"https://b/deneme-grubu-16-ocak-2027": ld % etk("Deneme Grubu", "2027-01-16", "Deneme", 400), "https://b/baska-28-ocak-2027": ld % etk("Baska", "2027-01-16", "Deneme")}.get(url, "")
+
+
+k.al, k.BUGUN = sayfa, simdi.date()
+l = k.sehir_tara({"ad": "Deneme", "en": "Deneme", "ulke": "TR"}, "2027-01-15", "2027-01-18", {}, {})
+ok([x["baslik"] for x in l] == ["Deneme Grubu"] and l[0]["fiyat"] == "400 ₺", "gezi şehrinde aynı gece tek kayıt, yalnız o günler")
 sys.exit(1 if hata else 0)
