@@ -164,14 +164,15 @@ def sec(videolar, ilgi, bugunku, yas):
 def istem(v):
     return (
         f"{v['kanal']} kanalının \"{v['ad']}\" videosunu baştan sona izle ve dinle; izleyemeyen birine Türkçe anlat. Başlık abartılı olabilir, videoda gerçekten söyleneni yaz.\n"
+        "Okur videoyu izlemeyecek: her alanda cevabın KENDİSİNİ yaz. 'Sorguluyor, tartışıyor, ele alıyor, inceliyor, üzerine' gibi yalnız konuyu bildiren söz ve soru biçiminde başlık yasak; 'X'in Y olduğunu, çünkü Z dediğini' yaz.\n"
         "- title: en fazla 90 karakter, videonun vardığı sonucu söyleyen sakin başlık; büyük harfle bağırma.\n"
         "- summary: 2-3 cümle, en fazla 320 karakter: asıl sonuç ve en önemli adlar.\n"
         "- deep: 3-5 paragraf: anlatılanın kendisi, gerekçeleri, sayılar, karşı görüşler. 'Videoda bahsediliyor' gibi boş cümle yazma.\n"
         "- liste: odak noktaları, videodaki sırayla, SONUNA KADAR: [{\"an\":\"dakika:saniye\",\"ad\":\"kısa ad\",\"not\":\"ne dediği ve neden, 1-2 cümle\",\"sira\":0}]. "
-        "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Not, o dakikada söylenen sözün kendisidir: beğendi mi, neyi eleştirdi.\n"
+        "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Giriş, kapanış, 'son düşünceler' gibi bölüm adı yazma; ad o noktanın kendisi olsun. Not, o dakikada söylenen sözün kendisidir: beğendi mi, neyi eleştirdi.\n"
         f"- Konuk ya da ekip varsa kimin söylediğini ayır: sıralama ve 'en iyi, en kötü' yalnız {v['kanal']} adlı kişinin kendi seçimidir; konukların ayrı seçimleri listeye girmez, deep içinde adlarıyla yazılır.\n"
         "- oyunlar: videonun asıl anlattığı oyunların özgün adları, en iyiden başlayarak en çok 12. - yapimlar: film ve diziler [{\"ad\":\"\",\"yil\":\"\",\"tip\":\"film|dizi\"}], en çok 12. Yoksa [].\n"
-        "- izle: {\"karar\":\"tamami|bolum|ozet\",\"neden\":\"tek cümle, en çok 150 karakter\",\"an\":\"dakika:saniye\"}. ozet: bu özet yeter, izlemek yeni bir şey katmaz. bolum: yalnız bir bölümü izlemeye değer, an o bölümün başı. "
+        "- izle: {\"karar\":\"tamami|bolum|ozet\",\"neden\":\"izlerse özetten fazla ne göreceği ya da neden gerek olmadığı, tek cümle, en çok 150 karakter\",\"an\":\"dakika:saniye\"}. ozet: bu özet yeter, izlemek yeni bir şey katmaz. bolum: yalnız bir bölümü izlemeye değer, an o bölümün başı. "
         "tamami: görüntüsü, anlatımı ya da ayrıntısı yazıyla verilemiyor. Dürüst ol, çoğu video için özet yeter.\n"
         + ("- Okur bu alana yabancı: terimleri açıkla, izle.neden içinde videonun ona hangi yeni bakışı kattığını söyle.\n" if v.get("surpriz") else "") +
         "- tags: 2-4 kısa Türkçe etiket. - onem: 0-6, konuyla ilgilenen biri için değeri.\n"
