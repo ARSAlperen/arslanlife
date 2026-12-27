@@ -326,6 +326,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.12.2 | 27 Ara 2026 | Claude | Ra yeniden çizildi (tarz aynı, yüz ölçüleri gerçek hâlinden): badem yeşil göz, alında mavimsi şerit, koyu yüz, dağınık çizgi, siyah pati, Luna'dan uzun boy. Dik pozları `RA_POZ` (tools/kedi_ciz.mjs); pencere resimleri `kedi/pencere-ra2-*.png` |
 | 9.27.0 | 27 Ara 2026 | Claude | Satın alma ürün araması hızlandı (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
+| 9.27.1 | 27 Ara 2026 | Claude | Film adları: Türk yapımı Türkçe, ötekiler İngilizce (`adlandir`, js/film-veri.js; `trAd` eşleştirmede kalır); kayıtlı adlar açılışta bir kez düzeltilir (`adlariDuzelt`, `adK`) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

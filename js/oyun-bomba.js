@@ -1,7 +1,7 @@
 // Bomba imha: bombayı yalnız sahibi, kurallarını yalnız eşi görür. İkisi de tarihten üretilir, kurallar her gün değişir.
 // yarım { hak, son }, kayıtta v "saniye|hata|kaçıncı hak"
-import { zar } from "./gizem-bulmaca.js?v=9.27.0";
-import { D, YENI, dugme, sureYaz, skor } from "./oyun-kap.js?v=9.27.0";
+import { zar } from "./gizem-bulmaca.js?v=9.27.1";
+import { D, YENI, dugme, sureYaz, skor } from "./oyun-kap.js?v=9.27.1";
 
 const SURE = 180, HAK = 2, HATA = 3;
 const RENK = [["kırmızı", "#ef4444", "kırmızıysa"], ["mavi", "#3b82f6", "maviyse"], ["sarı", "#facc15", "sarıysa"], ["beyaz", "#f8fafc", "beyazsa"], ["yeşil", "#22c55e", "yeşilse"]];

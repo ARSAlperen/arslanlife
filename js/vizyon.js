@@ -1,10 +1,10 @@
 // Türkiye'de vizyondaki filmler: Film bölümünün tam ekranında açılır, TMDB'den gelir.
-import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.27.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.27.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, sadeYazi } from "./ui.js?v=9.27.0";
-import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.27.0";
-import { filmIs } from "./film-veri.js?v=9.27.0";
-import { formDoldur } from "./etkinlik.js?v=9.27.0";
+import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.27.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.27.1";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.27.1";
+import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.27.1";
+import { filmIs, tmdb } from "./film-veri.js?v=9.27.1";
+import { formDoldur } from "./etkinlik.js?v=9.27.1";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1", VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
 let vizyonMovies = [], vizyonUpdatedAt = 0, vizyonLoading = false, vizyonError = "", vizyonSearch = "";
@@ -59,12 +59,8 @@ export async function loadNowPlayingTR(force = false) {
   vizyonError = "";
   vizyonCiz();
   try {
-    const url = `https://api.themoviedb.org/3/movie/now_playing?api_key=${encodeURIComponent(key)}&region=TR&language=tr-TR&page=1`;
-    const r = await fetchWithTimeout(url, {}, 10000);
-    if (!r.ok) {
-      throw new Error(r.status === 401 ? "TMDB API anahtarı geçersiz." : `TMDB yanıt vermedi (HTTP ${r.status}).`);
-    }
-    const data = await r.json();
+    const data = await tmdb("movie/now_playing", "&region=TR&page=1", 10000);
+    if (!data) throw new Error("Vizyondaki filmler alınamadı. İnterneti ya da TMDB anahtarını kontrol et.");
     const list = (data.results || [])
       .filter(m => m && m.title)
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))

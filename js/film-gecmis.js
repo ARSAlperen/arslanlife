@@ -1,9 +1,9 @@
 // Eski izlemeleri toplu aktarma: Netflix'in izleme dosyası (CSV) telefonda okunur, dosya hiçbir yere gönderilmez; adlar TMDB'de aranır.
 // Döküm vermeyen platformlar için ekran görüntüsü yolu film-akil.js'tedir (resimGecmis).
-import { state, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, filmler, filmBul, filmEkle, izlemeYaz, izlemeler, normTitle, filmTur, tmdbAcik, uygun, detayGetir, detayIsle, bolumSay, bolumSira, gunYaz, todayISO, IS } from "./film-veri.js?v=9.27.0";
-import { tmdbBul } from "./film-oneri.js?v=9.27.0";
-import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.27.0";
-import { satir } from "./film.js?v=9.27.0";
+import { state, escapeHtml, showToast, filmIs, tik, filmCiz, kaydet, filmler, filmBul, filmEkle, izlemeYaz, izlemeler, normTitle, filmTur, tmdbAcik, uygun, detayGetir, detayIsle, bolumSay, bolumSira, gunYaz, todayISO, IS } from "./film-veri.js?v=9.27.1";
+import { tmdbBul } from "./film-oneri.js?v=9.27.1";
+import { tamAc, tamCiz, tamBaslik, tamAd } from "./film-tam.js?v=9.27.1";
+import { satir } from "./film.js?v=9.27.1";
 
 // ---------- dosya okuma ----------
 export function csvOku(metin) {
@@ -54,7 +54,7 @@ export function gecmisCoz(metin) {
 
 // ---------- eşleştirme ----------
 let is = null; // { durum, n, toplam, l: [{ f, k, sec, neden }], yok, adet }
-const benzer = (a, f) => { const n = normTitle(a); return [f.title, f.originalTitle].some(t => { const m = normTitle(t); return m && (m === n || (m.length > 5 && n.startsWith(m)) || (n.length > 5 && m.startsWith(n))); }); };
+const benzer = (a, f) => { const n = normTitle(a); return [f.title, f.originalTitle, f.trAd].some(t => { const m = normTitle(t); return m && (m === n || (m.length > 5 && n.startsWith(m)) || (n.length > 5 && m.startsWith(n))); }); };
 async function eslestir(k) {
   const f = await tmdbBul(k.ad, "", k.tip);
   if (!f) return { k };

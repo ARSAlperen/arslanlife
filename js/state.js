@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.27.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.27.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.27.0 (27 Ara 18:47 — Satın alma ürün araması hızlandı: adaylar hemen görünür, resim ve eksik özellikler arkada dolar; bekleyen servisler süreyle kesilir, son aramanın kaç saniye sürdüğü yazar)";
+export const APP_VERSION = "9.27.1 (27 Ara 19:09 — Film adları: Türk filmi Türkçe, ötekiler İngilizce)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
