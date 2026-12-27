@@ -483,7 +483,7 @@ def ingilizce_mi(metin):
 
 
 ASAMALAR = {"iddia": 1, "aciklama": 2, "dogrulandi": 3, "yalanlandi": 3}
-OZET_SURUM = 3  # istem değişince artar: eski özetler sırası gelince yeniden yazılır
+OZET_SURUM = 4  # istem değişince artar: eski özetler sırası gelince yeniden yazılır
 SURE_SINIRI = 14 * 60  # saniye: yapay zeka yoğunken derleme sonsuza dek sürmesin
 
 
@@ -528,6 +528,21 @@ def siraya_diz(satir):
     return sorted(satir, key=lambda s: s.get("sira", 10**6)), True
 
 
+def yapim_oku(x):
+    """[{"ad", "yil", "tip"}]: haberin sözünü ettiği film ve diziler; telefonda film bölümüne bağlanır."""
+    out = {}
+    for m in x if isinstance(x, list) else []:
+        ad = duz_metin(m.get("ad"))[:90] if isinstance(m, dict) else ""
+        if ad and m.get("tip") in ("film", "dizi"):
+            yil = re.fullmatch(r"(?:19|20)\d\d", str(m.get("yil") or ""))
+            out.setdefault(ad.lower(), {"ad": ad, "yil": yil[0] if yil else "", "tip": m["tip"]})
+    return list(out.values())[:12]
+
+
+def oyun_oku(x):
+    return list(dict.fromkeys(a for a in (duz_metin(m)[:80] for m in x if isinstance(m, str)) if a))[:12] if isinstance(x, list) else []
+
+
 def kim_oku(x):
     """[{"ad", "kim"}]: haberde geçen kişi ya da karakterin kim olduğu."""
     kisi = [{"ad": duz_metin(m.get("ad"))[:60], "kim": duz_metin(m.get("kim"))[:260]} for m in x if isinstance(m, dict)] if isinstance(x, list) else []
@@ -562,6 +577,8 @@ def polish_batch_with_gemini(batch, api_key):
         "- anlattiklari: YALNIZ röportajda ya da birinin bir şeyi uzun uzun anlattığı haberde, anlattığı en ilginç 4-8 şey: [{\"konu\":\"2-4 kelime\",\"ne\":\"anlattığının kendisi, 1-2 dolu cümle\"}]. Örnek: {\"konu\":\"Mektup sahnesi\",\"ne\":\"Bilgisayar yerine binlerce gerçek mektup basılmış, bir hava kanalıyla şömineden odaya üflenmiş; her çekimden sonra bütün ekip yerden toplamış.\"}. Satırda kişi tanıtma. Başka haberde []\n"
         "- kim: haberin merkezindeki 1-3 kişi ya da kurgu karakteri, okur hiç tanımıyormuş gibi: [{\"ad\":\"Petunia Teyze\",\"kim\":\"1-2 cümle: kim, kiminle ne bağı var, neyle tanınır\"}]. Yalnız metinde yazan ya da kesin ve herkesçe bilinen bilgi; emin değilsen o kişiyi yazma. Herkesin tanıdığı siyasetçi ve kurumları yazma; kişi haberin merkezinde değilse []\n"
         "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma ('birinci Norveç, onu Almanya ve Belçika izledi, Türkiye 19., Güney Kore 4,3 saat' metninde Norveç 1, Almanya 2, Belçika 3, Türkiye 19, Güney Kore 0). Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
+        "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"ilk yayın yılı, metinden ya da kesin biliniyorsa, yoksa boş\",\"tip\":\"film ya da dizi\"}]. Üçleme ya da seri yerine tek tek filmler. Oyuncuyu tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
+        "- oyunlar: haber video oyunları HAKKINDAYSA o oyunların özgün adları, en çok 12: [\"Path of Exile 2\"]. Yoksa []\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
@@ -578,7 +595,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"yapimlar":[],"oyunlar":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 20000}, zaman_asimi=120)
@@ -627,6 +644,7 @@ def polish_with_gemini(cards, api_key):
             c["anlatti"] = len(anlattiklari) > 2
             c["liste"] = anlattiklari if c["anlatti"] else liste_oku(p.get("liste"))
             c["kim"] = kim_oku(p.get("kim"))
+            c["yapimlar"], c["oyunlar"] = yapim_oku(p.get("yapimlar")), oyun_oku(p.get("oyunlar"))
             c["liste"], c["sirali"] = siraya_diz(c["liste"])
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
                 c["category"] = p["category"]
