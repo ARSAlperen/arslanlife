@@ -3,6 +3,11 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Açılış ağırlığı ve kota israfı (27 Aralık 2026)
+- Uygulama simgeleri 256 renge indirildi (her biri ~500 KB yerine 140-170 KB). Yeni simge eklerken de küçültüp ekle.
+- `JARVIS sınavı` yalnız `?v=` etiketi değişen PR'da soru sormaz; günlük hak biten modellerde beklemeden durur.
+- Denendi, eklenmedi: bütün modüller için `modulepreload` açılışı hızlandırmadı.
+
 ## Amaç
 
 ArslanLife, Alperen ve Zeynep'in **günlük hayatındaki her işi** tek yerden yapan kişisel yaşam

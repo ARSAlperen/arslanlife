@@ -24,12 +24,29 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # PR'da HEAD^1, birleşeceği main'dir
+
+      # Her sürüm bu dosyalardaki ?v= etiketlerini değiştirir. Yalnız etiket değiştiyse sınav aynı soruları aynı kurallarla sorar, günlük hak boşa gider.
+      - name: Gerçek bir değişiklik var mı
+        id: fark
+        run: |
+          gerek=hayir
+          if [ "${{ github.event_name }}" != "pull_request" ]; then gerek=evet; fi
+          for f in js/jarvis-is.js js/jarvis.js tools/jarvis_sinavi.mjs .github/workflows/jarvis-sinavi.yml; do
+            eski=$(git show "HEAD^1:$f" 2>/dev/null | sed -E 's/\?v=[0-9.]+/?v=/g' || true)
+            yeni=$(sed -E 's/\?v=[0-9.]+/?v=/g' "$f")
+            if [ "$eski" != "$yeni" ]; then gerek=evet; echo "Değişen: $f"; fi
+          done
+          echo "gerek=$gerek" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
+        if: steps.fark.outputs.gerek == 'evet'
         with:
           node-version: "22"
 
       - name: Elli cümle
+        if: steps.fark.outputs.gerek == 'evet'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node --import ./tools/bolum_testi/reg.mjs tools/jarvis_sinavi.mjs

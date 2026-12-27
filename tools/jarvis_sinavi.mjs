@@ -79,20 +79,26 @@ const SORU = [
 ];
 const KAYIT = `BUGÜN 8 Ocak 2027 Cuma, saat 15:00. GÜNLER: Cumartesi=2027-01-09, Pazar=2027-01-10, Pazartesi=2027-01-11, Salı=2027-01-12, Çarşamba=2027-01-13, Perşembe=2027-01-14, gelecek Cuma=2027-01-15.
 KAYITLAR: Alışveriş: Süt, Ekmek. Açık görevler: Kargoyu ver (bugün). Etkinlikler: Konser, 2027-01-09 20:00, CSO Ada; Yoga, 2027-01-10 10:00 [her pazar, Alperen]; Resim kursu, 2027-01-13 19:00 [her çarşamba, Alperen]; Resim kursu, 2027-01-09 11:00 [her cumartesi, Alperen]. Faturalar: Elektrik ödenmedi. Bitkiler: Monstera. Projeler: yok. Kişi: Alperen, eşi: Zeynep.`;
-const ANAHTAR = (process.env.GEMINI_API_KEY || "").trim(), MODEL = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+const ANAHTAR = (process.env.GEMINI_API_KEY || "").trim(), MODEL = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"]; // 2.5 modelleri kapalı (404)
 if (!ANAHTAR) { console.log("GEMINI_API_KEY yok, sınav yapılmadı."); process.exit(0); }
 
 async function sor(l) {
   const istem = `Sen kişisel asistansın. Aşağıda birbirinden BAĞIMSIZ ${l.length} söz var; her birini ayrı bir konuşma say.\n${KAYIT}\n\nYAPABİLDİĞİN İŞLER:\n${isTarifleri()}\n\n${KARISIK_KURAL}\n\n${COZUM_KURAL}\n\nSÖZLER:\n${l.map((s, i) => `${i + 1}. ${s[0]}`).join("\n")}\n\nSADECE JSON: {"l":[{"no":1,"isler":[]}]}`;
   for (let tur = 0; tur < 3; tur++) {
+    let dolu = 0;
     for (const m of MODEL) {
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", signal: AbortSignal.timeout(60000), headers: { "Content-Type": "application/json", "x-goog-api-key": ANAHTAR, Referer: "https://arsalperen.github.io/arslanlife/" }, body: JSON.stringify({ contents: [{ parts: [{ text: istem }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8000, temperature: 0.2 } }) });
-        if (!r.ok) { console.log(`  ${m}: ${r.status}`); continue; }
+        if (!r.ok) {
+          console.log(`  ${m}: ${r.status}`);
+          if (r.status === 429 && /PerDay/.test(await r.text())) dolu++;
+          continue;
+        }
         const c = JSON.parse(((await r.json()).candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join(""));
         if (Array.isArray(c.l)) return { m, c: l.map((_, i) => c.l.find(x => Number(x.no) === i + 1)?.isler || []) };
       } catch (e) { console.log(`  ${m}: ${e.name}`); }
     }
+    if (dolu === MODEL.length) return null; // günlük hak bitti, beklemek ve yeniden sormak işe yaramaz
     await new Promise(r => setTimeout(r, 20000));
   }
   return null;
