@@ -4,22 +4,84 @@
 Gemini YouTube adresini kendisi açar; ses her saniye, görüntü on saniyede bir okunur (bir saatlik video yaklaşık 115 bin birim, tek istek).
 """
 import json
+import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 import foto
 import gemini_sor
+from suzgec import konu_mu
 
-# (kanal adresi, görünen ad, Akış konusu, tür)
-KANALLAR = [("EnisKirazogluvideolar", "Enis Kirazoğlu", "Oyun", "teknoloji")]
-GUN = 8            # bu kadar günden eski video kart olmaz
+# (kanal kimliği, görünen ad, Akış konusu, tür, yeri). Konu adları js/akis-ilgi.js SOZLUK ile aynıdır: telefon beğeniyi bu adla öğrenir.
+# Yeri: "takip" kişinin kendi verdiği kanal; "surpriz" ilgi alanı dışından yeni bakış; boşsa konusu öğrenilen ilgiler arasındaysa izlenir.
+KANALLAR = [
+    ("UCXin0u5SrVEBjn5LhOoG97A", "Enis Kirazoğlu", "Oyunlar", "teknoloji", "takip"),
+    ("UCNvzD7Z-g64bPXxGzaQaa4g", "gameranx", "Oyunlar", "teknoloji", ""),
+    ("UCZ7AeeVbyslLM_8-nVy2B8Q", "Skill Up", "Oyunlar", "teknoloji", ""),
+    ("UC9PBzalIcEQCsiIkq36PyUA", "Digital Foundry", "Oyunlar", "teknoloji", ""),
+    ("UCqJ-Xo29CKyLTjn6z2XwYAw", "Game Maker's Toolkit", "Oyunlar", "teknoloji", ""),
+    ("UC7yRILFFJ2QZCykymr8LPwA", "New Rockstars", "Sinema ve dizi", "ilginc", ""),
+    ("UCs7nPQIEba0T3tGOWWsZpJQ", "Like Stories of Old", "Sinema ve dizi", "ilginc", ""),
+    ("UCUyvQV2JsICeLZP4c_h40kA", "Thomas Flight", "Sinema ve dizi", "ilginc", ""),
+    ("UCUFoQUaVRt3MVFxqwPUMLCQ", "StudioBinder", "Sinema ve dizi", "ilginc", ""),
+    ("UCJkMlOu7faDgqh4PfzbpLdg", "Nerdwriter1", "Sinema ve dizi", "ilginc", ""),
+    ("UCaTxfj0BzL-MaCy-YUqPRoQ", "THE RACE", "Formula 1", "spor", ""),
+    ("UC7u-Dg0jb7g9s7XjmtJrtpg", "Chain Bear", "Formula 1", "spor", ""),
+    ("UCtbLA0YM6EpwUQhFUyPQU9Q", "Driver61", "Formula 1", "spor", ""),
+    ("UCxzC4EngIsMrPmbm6Nxvb-A", "Scott Manley", "Uzay", "bilim", ""),
+    ("UC6uKrU_WqJ1R2HMTY3LIx5Q", "Everyday Astronaut", "Uzay", "bilim", ""),
+    ("UC-9b7aDP6ZN0coj9-xFnrtw", "Astrum", "Uzay", "bilim", ""),
+    ("UC7_gcs09iThXybpVgjHZ_7g", "PBS Space Time", "Uzay", "bilim", ""),
+    ("UCbfYPyITQ-7l4upoX8nvctg", "Two Minute Papers", "Yapay zeka", "teknoloji", ""),
+    ("UCNJ1Ymd5yFuUPtn21xtRbbw", "AI Explained", "Yapay zeka", "teknoloji", ""),
+    ("UCBJycsmduvYEL83R_U4JriQ", "Marques Brownlee", "Telefon ve cihaz", "teknoloji", ""),
+    ("UCMiJRAwDNSNzuYeN2uWa0pA", "Mrwhosetheboss", "Telefon ve cihaz", "teknoloji", ""),
+    ("UCwpHKudUkP5tNgmMdexB3ow", "Mentour Pilot", "Havacılık ve savunma", "teknoloji", ""),
+    ("UCR1IuLEqb6UEA_zQ81kwXfg", "Real Engineering", "Havacılık ve savunma", "teknoloji", ""),
+    ("UC1ZBQ-F-yktYD4m5AzM6pww", "Mustard", "Havacılık ve savunma", "teknoloji", ""),
+    ("UCJquYOG5EL82sKTfH9aMA9Q", "Rick Beato", "Müzik", "ilginc", ""),
+    ("UCXkNod_JcH7PleOjwK_8rYQ", "Polyphonic", "Müzik", "ilginc", ""),
+    ("UC9_p50tH3WmMslWRWKnM7dQ", "Adam Ragusea", "Yemek", "ilginc", ""),
+    ("UCqqJQ_cXSat0KIAVfIfKkVA", "J. Kenji López-Alt", "Yemek", "ilginc", ""),
+    ("UCO3MaQR-Vh6cgBZRlD44jWg", "Refika'nın Mutfağı", "Yemek", "ilginc", ""),
+    ("UCvK4bOhULCpmLabd2pDMtnA", "Yes Theory", "Seyahat", "ilginc", ""),
+    ("UC4ijq8Cg-8zQKx8OH12dUSw", "Kara and Nate", "Seyahat", "ilginc", ""),
+    ("UC6n8I1UDTKP1IWjQMg6_TwA", "The B1M", "Mimari", "ilginc", ""),
+    ("UCYAm24PkejQR2xMgJgn7xwg", "Stewart Hicks", "Mimari", "ilginc", ""),
+    ("UCePDFpCr78_qmVtpoB1Axaw", "Great Art Explained", "Sanat ve müze", "ilginc", ""),
+    ("UC68TLK0mAEzUyHx5x5k-S1Q", "Jeff Nippard", "Fitness", "spor", ""),
+    ("UClqhvGmHcvWL9w3R48t9QXQ", "Engineering Explained", "Otomobil", "teknoloji", ""),
+    ("UCwmZiChSryoWQCZMIQezgTg", "BBC Earth", "Hayvanlar", "bilim", ""),
+    ("UCHnyfMqiRRG1u-2MsSQLbXA", "Veritasium", "Fizik", "bilim", "surpriz"),
+    ("UC6107grRI4m0o2-emgoDnAA", "SmarterEveryDay", "Fizik", "bilim", "surpriz"),
+    ("UCEIwxahdLz7bap-VDs9h35A", "Steve Mould", "Fizik", "bilim", "surpriz"),
+    ("UCYO_jab_esuFRV4b17AJtAw", "3Blue1Brown", "", "bilim", "surpriz"),
+    ("UCFhXFikryT4aFcLkLw2LBLA", "NileRed", "", "bilim", "surpriz"),
+    ("UCMOqf8ab-42UUQIdVoKwjlQ", "Practical Engineering", "", "bilim", "surpriz"),
+    ("UCBa659QWEk1AI4Tg--mrJ2A", "Tom Scott", "", "ilginc", "surpriz"),
+    ("UCmGSJVG3mCRXVOP4yZrU1Dw", "Johnny Harris", "", "ilginc", "surpriz"),
+    ("UC9RM-iSvTu1uPJb8X5yp3EQ", "Wendover Productions", "", "ilginc", "surpriz"),
+    ("UCuCkxoKLYO_EQ2GeFtbM_bw", "Half as Interesting", "", "ilginc", "surpriz"),
+    ("UCP5tjEmvPItGyLhmjdwP7Ww", "RealLifeLore", "", "ilginc", "surpriz"),
+    ("UC2C_jShtL725hvbm1arSV9w", "CGP Grey", "", "ilginc", "surpriz"),
+    ("UCqVEHtQoXHmUCfJ-9smpTSg", "Answer in Progress", "", "ilginc", "surpriz"),
+    ("UCzR-rom72PHN9Zg7RML9EbA", "PBS Eons", "Evrim ve biyoloji", "bilim", "surpriz"),
+    ("UCqBiWcuTF8IaLH7wBqnihsQ", "toldinstone", "Arkeoloji", "tarih", "surpriz"),
+    ("UCNIuvl7V8zACPpTmmNIqP2A", "OverSimplified", "Tarih", "tarih", "surpriz"),
+    ("UCZ4AMrDcNrfy3X6nsU8-rPg", "Economics Explained", "Borsa ve yatırım", "ekonomi", "surpriz"),
+]
+PENCERE = 8        # bu kadar günden eski video izlenmez
+GUN = 4            # izlenen videonun kartı bu kadar gün durur (takip edilen kanalda PENCERE)
 EN_COK = 5         # bir taramada izlenen yeni video
 GUNLUK = 15        # bir günde izlenen video
-GUNLUK_SN = 7 * 3600  # Google ücretsiz hesapta günde 8 saat YouTube videosuna izin veriyor
+SURPRIZ = 3        # bunların en çok kaçı sürpriz
+GUNLUK_SN = int(5.5 * 3600)  # Google ücretsiz hesapta günde 8 saat YouTube videosuna izin veriyor; kalanı kişinin paylaştığı videoların
 SURE_SINIRI = 300  # taramanın bu işe ayırdığı saniye
 DENEME = 4         # alınamayan video bu kadar taramada yeniden sorulur
+VARSAYILAN = {"Oyunlar": 2.0, "Sinema ve dizi": 2.0}  # öğrenilen ilgiler okunamazsa
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
@@ -44,25 +106,59 @@ def aciklama_temizle(s):
     return "\n".join(x for x in str(s or "").splitlines() if x.strip() and not re.search(r"https?://|#\w+", x))[:1800]
 
 
-def yeni_videolar(http_get, eski):
-    kimlik = {c["kanal"]: c["kanalId"] for c in eski if c.get("kanalId")}
-    out = []
-    for adres, ad, konu, tur in KANALLAR:
+def ilgiler():
+    """Uygulamanın öğrendiği konu puanları (ilgi.py yazar); dosya yoksa varsayılan. Puanlar kişiseldir: günlüğe ve feed.json'a yazılmaz."""
+    try:
+        with open(os.environ["ILGI_DOSYASI"], encoding="utf-8") as f:
+            return {str(k): float(p) for k, p in json.load(f).items()} or VARSAYILAN
+    except (KeyError, OSError, ValueError, AttributeError):
+        return VARSAYILAN
+
+
+def yeni_videolar(http_get, kanallar):
+    def bak(k):
+        kid, ad, konu, tur, yeri = k
         try:
-            kid = kimlik.get(ad)
-            if not kid:
-                m = re.search(r'(?:"externalId":"|channel_id=|/channel/)(UC[\w-]{22})', http_get(f"https://www.youtube.com/@{adres}", timeout=15))
-                kid = m[1] if m else None
-            if not kid:
-                raise ValueError("kanal kimliği bulunamadı")
             kok = ET.fromstring(http_get(f"https://www.youtube.com/feeds/videos.xml?playlist_id=UULF{kid[2:]}", timeout=15))
-            for e in kok.findall(f"{ATOM}entry")[:4]:
-                a = e.find(".//{http://search.yahoo.com/mrss/}description")
-                out.append({"video": e.findtext("{http://www.youtube.com/xml/schemas/2015}videoId"), "ad": e.findtext(f"{ATOM}title") or "", "zaman": e.findtext(f"{ATOM}published") or "",
-                            "aciklama": aciklama_temizle(a.text if a is not None else ""), "kanal": ad, "kanalId": kid, "konu": konu, "tur": tur})
         except Exception as e:
             print(f"[WARN] Kanal {ad}: {type(e).__name__} {e}")
-    return [v for v in out if v["video"]]
+            return []
+        out = []
+        for e in kok.findall(f"{ATOM}entry")[:4]:
+            a = e.find(".//{http://search.yahoo.com/mrss/}description")
+            out.append({"video": e.findtext("{http://www.youtube.com/xml/schemas/2015}videoId"), "ad": e.findtext(f"{ATOM}title") or "", "zaman": e.findtext(f"{ATOM}published") or "",
+                        "aciklama": aciklama_temizle(a.text if a is not None else ""), "kanal": ad, "konu": konu, "tur": tur, "yeri": yeri})
+        return out
+    with ThreadPoolExecutor(8) as h:
+        return [v for l in h.map(bak, kanallar) for v in l if v["video"] and not konu_mu(v["ad"])]
+
+
+def sec(videolar, ilgi, bugunku, yas):
+    """Bu taramada izlenecek videolar, sırayla. Sevilen konu öne geçer ama aynı konu ve kanal günü doldurmaz; araya az bakılan bir alandan sürpriz girer.
+
+    bugunku: bugün izlenenler [(kanal, konu, surpriz)]. yas: videonun kaç günlük olduğunu veren işlev.
+    """
+    bugunku, kalan, out = list(bugunku), list(videolar), []
+    puan = lambda v: ilgi.get(v["konu"], 0)
+    surprizlik = lambda v: v["yeri"] == "surpriz" or (v["yeri"] != "takip" and -1 < puan(v) < 0.4)
+    kanalda = lambda v: sum(k == v["kanal"] for k, _, _ in bugunku)
+    konuda = lambda v: sum(k == v["konu"] for _, k, _ in bugunku)
+    deger = lambda v: min(puan(v), 6) + (2.5 if v["yeri"] == "takip" else 0) - 1.6 * konuda(v) - 2 * kanalda(v) + 1.5 * max(0, 1 - yas(v) / PENCERE)
+    while kalan and len(out) < EN_COK:
+        kalan = [v for v in kalan if kanalda(v) < (2 if v["yeri"] == "takip" else 1) and puan(v) > -1]
+        ilgili = [v for v in kalan if not surprizlik(v)]
+        s = [v for v in kalan if surprizlik(v)] if sum(b for _, _, b in bugunku) < SURPRIZ and not any(v["surpriz"] for v in out) and (len(out) >= 2 or not ilgili) else []
+        if s:  # sürpriz her gün başka alandan gelsin: konu puanı değil, bugün hiç görülmemiş olması ve tazeliği sayılır
+            v = max(s, key=lambda v: (-konuda(v), v["yeri"] == "surpriz", -yas(v)))
+        elif ilgili:
+            v = max(ilgili, key=deger)
+        else:
+            break
+        v = {**v, "surpriz": bool(s)}
+        out.append(v)
+        bugunku.append((v["kanal"], v["konu"], v["surpriz"]))
+        kalan = [x for x in kalan if x["video"] != v["video"]]
+    return out
 
 
 def istem(v):
@@ -75,11 +171,22 @@ def istem(v):
         "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Not, o dakikada söylenen sözün kendisidir: beğendi mi, neyi eleştirdi.\n"
         f"- Konuk ya da ekip varsa kimin söylediğini ayır: sıralama ve 'en iyi, en kötü' yalnız {v['kanal']} adlı kişinin kendi seçimidir; konukların ayrı seçimleri listeye girmez, deep içinde adlarıyla yazılır.\n"
         "- oyunlar: videonun asıl anlattığı oyunların özgün adları, en iyiden başlayarak en çok 12. - yapimlar: film ve diziler [{\"ad\":\"\",\"yil\":\"\",\"tip\":\"film|dizi\"}], en çok 12. Yoksa [].\n"
+        "- izle: {\"karar\":\"tamami|bolum|ozet\",\"neden\":\"tek cümle, en çok 150 karakter\",\"an\":\"dakika:saniye\"}. ozet: bu özet yeter, izlemek yeni bir şey katmaz. bolum: yalnız bir bölümü izlemeye değer, an o bölümün başı. "
+        "tamami: görüntüsü, anlatımı ya da ayrıntısı yazıyla verilemiyor. Dürüst ol, çoğu video için özet yeter.\n"
+        + ("- Okur bu alana yabancı: terimleri açıkla, izle.neden içinde videonun ona hangi yeni bakışı kattığını söyle.\n" if v.get("surpriz") else "") +
         "- tags: 2-4 kısa Türkçe etiket. - onem: 0-6, konuyla ilgilenen biri için değeri.\n"
         "Reklam ve sponsor bölümünü hiçbir alana yazma. Söylenmeyeni uydurma; emin olmadığın dakikayı boş bırak.\n"
         f"Kanalın yazdığı açıklama ve bölüm dakikaları (yalnız bilgi olarak kullan):\n{v['aciklama'] or 'yok'}\n"
-        'SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","liste":[],"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
+        'SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","liste":[],"izle":{},"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
     )
+
+
+def izle_oku(x, sure):
+    x = x if isinstance(x, dict) else {}
+    an, karar = saniye(x.get("an")), x.get("karar") if x.get("karar") in ("tamami", "bolum", "ozet") else ""
+    if karar == "bolum" and (an is None or (sure and an >= sure)):
+        karar = "ozet"
+    return {"karar": karar, "neden": " ".join(str(x.get("neden") or "").split())[:170], "sure": sure or 0, **({"an": an} if karar == "bolum" else {})}
 
 
 def karta(v, p, arac):
@@ -89,7 +196,7 @@ def karta(v, p, arac):
             satir.append({"ad": arac["duz"](m["ad"])[:110], "not": arac["duz"](m.get("not"))[:320], "an": saniye(m.get("an")), **({"sira": m["sira"]} if type(m.get("sira")) is int and 0 < m["sira"] < 1000 else {})})
     liste, sirali = arac["diz"](zamanlar(satir)[:50])
     oyunlar = arac["oyun"](p.get("oyunlar"))
-    if sirali and v["konu"] == "Oyun":  # telefondaki oyun sayfası listenin başındakilerle açılır, sondakilerle değil
+    if sirali and v["konu"] == "Oyunlar":  # telefondaki oyun sayfası listenin başındakilerle açılır, sondakilerle değil
         oyunlar = arac["oyun"]([s["ad"] for s in liste])
     if not (p.get("title") and p.get("summary") and p.get("deep")) or len(liste) < 2:
         return None
@@ -101,22 +208,29 @@ def karta(v, p, arac):
         "source": v["kanal"], "sources": [v["kanal"]], "sourceCount": 1, "timeLabel": "Güncel Haber", "url": f"https://youtu.be/{v['video']}",
         "image": kapak, "gh": [g, y] if g else None, "publishedAt": arac["zaman"](v["zaman"]), "dil": "tr", "parcalar": [], "olay": f"olay-yt-{v['video']}", "uyeler": [f"news-yt-{v['video']}"],
         "asama": "", "kim": [], "yerler": [], "liste": liste, "sirali": sirali, "anlatti": False, "yapimlar": arac["yapim"](p.get("yapimlar")), "oyunlar": oyunlar,
-        "onem": max(0, min(6, p["onem"])) if type(p.get("onem")) is int else 4, "ai": arac["surum"], "kanal": v["kanal"], "kanalId": v["kanalId"],
+        "onem": max(0, min(6, p["onem"])) if type(p.get("onem")) is int else 4, "ai": arac["surum"], "kanal": v["kanal"], "izle": izle_oku(p.get("izle"), saniye(p.get("sure"))), **({"surpriz": True} if v.get("surpriz") else {}),
         "kisaVideo": {"video": v["video"], "baslik": v["ad"][:120], "kanal": v["kanal"], "uzun": True},
     }
 
 
 def topla(prev, anahtar, http_get, arac):
-    """Dönen: (kartlar, sayaç: {"deneme", "gun", "video", "sn"}). Hazır kart bir daha sorulmaz; kanal susarsa eski kartlar kalır."""
+    """Dönen: (kartlar, sayaç: {"gun", "video", "sn", "deneme", "izlenen": {video: izlendiği an}}). İzlenen video bir daha sorulmaz; kanal susarsa eski kartlar kalır."""
     simdi = time.time() * 1000
-    eski = {c["id"]: c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("news-yt-") and simdi - c["publishedAt"] < GUN * 86400000}
+    takip = {k[1] for k in KANALLAR if k[4] == "takip"}
+    omur = lambda c: simdi - (c["publishedAt"] if c["kanal"] in takip else c.get("izTs") or c["publishedAt"]) < (PENCERE if c["kanal"] in takip else GUN) * 86400000
+    eski = {c["id"]: c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("news-yt-") and omur(c)}
+    for c in eski.values():
+        c["konu"] = {"Oyun": "Oyunlar"}.get(c.get("konu"), c.get("konu"))
     once, gun = prev.get("kanalSayac") or {}, (datetime.now(timezone.utc) - timedelta(hours=8)).strftime("%Y-%m-%d")  # Google'ın günü Pasifik saatiyle döner
     sayac, bugun = dict(once.get("deneme") or {}), {"gun": gun, "video": 0, "sn": 0, **({k: once[k] for k in ("video", "sn")} if once.get("gun") == gun else {})}
+    izlenen = {v: t for v, t in (once.get("izlenen") or {}).items() if simdi - t < (PENCERE + 2) * 86400000}
     basla = time.time()
-    videolar = yeni_videolar(http_get, list(eski.values()))
-    yeni = [v for v in videolar if f"news-yt-{v['video']}" not in eski and simdi - arac["zaman"](v["zaman"]) < GUN * 86400000 and sayac.get(v["video"], 0) < DENEME]
-    yeni.sort(key=lambda v: (sayac.get(v["video"], 0), -arac["zaman"](v["zaman"])))  # önce hiç sorulmamış, sonra en yeni
-    for v in yeni[:EN_COK] if anahtar else []:
+    videolar = yeni_videolar(http_get, KANALLAR)
+    yas = lambda v: (simdi - arac["zaman"](v["zaman"])) / 86400000
+    aday = [v for v in videolar if f"news-yt-{v['video']}" not in eski and v["video"] not in izlenen and yas(v) < PENCERE and sayac.get(v["video"], 0) < DENEME]
+    secilen = sec(aday, ilgiler(), [(c["kanal"], c["konu"], bool(c.get("surpriz"))) for c in eski.values() if c.get("izGun") == gun], lambda v: yas(v) + 2 * sayac.get(v["video"], 0))
+    print(f"Kanal videosu: {len(aday)} yeni aday, {len(secilen)} seçildi")
+    for v in secilen if anahtar else []:
         if bugun["video"] >= GUNLUK or bugun["sn"] >= GUNLUK_SN or time.time() - basla > SURE_SINIRI:
             print(f"Kanal videosu sınırı doldu: {bugun}")
             break
@@ -127,11 +241,12 @@ def topla(prev, anahtar, http_get, arac):
         p = p[0] if isinstance(p, list) and p else p
         k = karta(v, p, arac) if isinstance(p, dict) else None
         bugun["sn"] += (saniye(p.get("sure")) if isinstance(p, dict) else None) or 1800
-        print(f"Kanal videosu {v['kanal']}: {'tamam, ' + str(len(k['liste'])) + ' odak' if k else 'alınamadı'}, {time.time() - bas:.0f} sn | {v['ad'][:80]}")
+        print(f"Kanal videosu {v['kanal']}{' (sürpriz)' if v['surpriz'] else ''}: {'tamam, ' + str(len(k['liste'])) + ' odak' if k else 'alınamadı'}, {time.time() - bas:.0f} sn | {v['ad'][:80]}")
         if k:
-            eski[k["id"]] = k
+            eski[k["id"]] = {**k, "izGun": gun, "izTs": int(simdi)}
+            izlenen[v["video"]] = int(simdi)
             sayac.pop(v["video"], None)
         else:
             sayac[v["video"]] = sayac.get(v["video"], 0) + 1
     gelen = {v["video"] for v in videolar}
-    return sorted(eski.values(), key=lambda c: -c["publishedAt"]), {**bugun, "deneme": {k: n for k, n in sayac.items() if k in gelen or not videolar}}
+    return sorted(eski.values(), key=lambda c: -c["publishedAt"]), {**bugun, "deneme": {k: n for k, n in sayac.items() if k in gelen or not videolar}, "izlenen": izlenen}
