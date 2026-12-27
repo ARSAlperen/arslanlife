@@ -1,14 +1,14 @@
 // Gezinme: "Hepsi" sayfası, aynı grubun ekranları arasında şerit ve yana kaydırma.
-import { escapeHtml } from "./state.js?v=9.10.0";
-import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.10.0";
+import { escapeHtml } from "./state.js?v=9.22.0";
+import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.22.0";
 
 // [simge, ad, yer]. Yer aramadaki gibi: [ekran, sekme]. Yalnız ekranı yazılı olanlar şeritte de görünür.
 const GRUPLAR = [
-  ["Ev", [["🛒", "Liste", ["liste"]], ["🧾", "Para", ["ev"]], ["🔌", "Akıllı ev", ["akilliev"]], ["🚗", "Araç", ["ev", "arac"]], ["🪴", "Bitkiler", ["akilliev", "bitkiler"]], ["🛠️", "Usta Bob", ["ev", "ustabob"]], ["🏷️", "Fiyat radarı", ["ev", "radar"]]]],
+  ["Ev", [["🛒", "Liste", ["liste"]], ["🧾", "Para", ["ev"]], ["🔌", "Akıllı ev", ["akilliev"]], ["🚗", "Araç", ["ev", "arac"]], ["🪴", "Bitkiler", ["akilliev", "bitkiler"]], ["🛠️", "Usta Bob", ["ev", "ustabob"]], ["🛍️", "Satın alma", ["satinalma"]]]],
   ["Sağlık", [["🏋️", "Spor", ["spor"]], ["🥗", "Beslenme", ["beslenme"]], ["⚖️", "Vücut", ["vucut"]], ["💊", "İlaçlar", ["araclar", "ilac"]]]],
-  ["Keyif", [["⚡", "Akış", ["akis"]], ["🎬", "Film", ["film"]], ["🎵", "Müzik", ["muzik"]], ["📚", "Kitap", ["kitap"]], ["🎮", "PS5", ["ps5"]]]],
+  ["Keyif", [["⚡", "Akış", ["akis"]], ["🎬", "Film", ["film"]], ["🎵", "Müzik", ["muzik"]], ["📚", "Kitap", ["kitap"]], ["🎮", "PS5", ["ps5"]], ["🎟️", "Gişe", ["etkinlik"]]]],
   ["Gezi", [["✈️", "Seyahat", ["seyahat"]], ["🌍", "Dünyam", ["seyahat", "dunyam"]], ["🍽️", "Mekan", ["mekan"]], ["⛅", "Hava", ["hava"]], ["🅿️", "Park yeri", ["araclar", "park"]]]],
-  ["İkimiz", [["💞", "İkimiz", ["ikimiz"]], ["🎟️", "Ajanda", ["etkinlik"]], ["🎁", "Özel günler", ["etkinlik", "ozel"]], ["🕰️", "Zaman çizgisi", ["zaman"]]]],
+  ["İkimiz", [["💞", "İkimiz", ["ikimiz"]], ["📅", "Takvim", ["takvim"]], ["🎁", "Özel günler", ["takvim", "ozel"]], ["🕰️", "Zaman çizgisi", ["zaman"]]]],
   ["Araçlar", [["🤖", "JARVIS", ["jarvis"]], ["🪪", "Bilgi kartları", ["araclar", "bilgi"]], ["🔎", "Tarayıcı", ["araclar", "tarayici"]], ["🎲", "Karar ver", ["araclar", "cark"]], ["📓", "Defterim", ["panel", "defter"]], ["🔒", "Kişisel", ["liste", "kisisel"]], ["⚙️", "Ayarlar", ["ayarlar"]]]]
 ];
 let kur = null; // app.js verir: { git(yer), kardes(ekran), ekran(), engel() }

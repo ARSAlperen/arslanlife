@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.10.0" />
+  <link rel="stylesheet" href="css/style.css?v=9.22.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -205,13 +205,17 @@
       <div id="seyahat-content"></div>
     </div>
 
+    <!-- SATIN ALMA -->
+    <div id="view-satinalma" class="hidden">
+      <div id="satinalma-content"></div>
+    </div>
+
     <!-- EV, FATURA & ARAC APP -->
     <div id="view-ev" class="hidden">
       <div class="tabs bes">
         <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit</button>
         <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcama</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
-        <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
         <button class="tab-btn" id="evTab-ustabob" onclick="setEvTab('ustabob')">🛠️ Usta Bob</button>
       </div>
       <div id="ev-content"></div>
@@ -222,15 +226,16 @@
       <div id="akilliev-content"></div>
     </div>
 
-    <!-- ETKINLIK & REZERVASYON APP -->
-    <div id="view-etkinlik" class="hidden">
+    <!-- GİŞE: etkinlik ve biletler -->
+    <div id="view-etkinlik" class="hidden"><div id="etkinlik-content"></div></div>
+
+    <!-- TAKVİM: ajanda ve özel günler -->
+    <div id="view-takvim" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">🎟️ Ajanda</button>
-        <button class="tab-btn" id="etkinlikTab-vizyon" onclick="setEtkinlikTab('vizyon')">🎬 Vizyon (TR)</button>
-        <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel Günler</button>
-        <button class="tab-btn" id="etkinlikTab-ankara" onclick="setEtkinlikTab('ankara')">🎫 Ankara</button>
+        <button class="tab-btn active" id="etkinlikTab-ajanda" onclick="setEtkinlikTab('ajanda')">📅 Ajanda</button>
+        <button class="tab-btn" id="etkinlikTab-ozel" onclick="setEtkinlikTab('ozel')">🎁 Özel günler</button>
       </div>
-      <div id="etkinlik-content"></div>
+      <div id="takvim-content"></div>
     </div>
 
     <div id="view-hepsi" class="hidden"><div id="hepsi-content"></div></div>
@@ -545,7 +550,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.10.0 (27 Ara 11:30 — Kilit ekranında iki bilet; haberdeki film, dizi ve oyunlar kendi sayfasında açılır, haber videosu tam boy)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.22.0 (27 Ara 18:00 — Film puanları gelir; eski izlediklerin tarihsiz kaydedilir)</span>
     </div>
   </div>
 
@@ -986,7 +991,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.10.0" : "./js/app.js?v=9.10.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.22.0" : "./js/app.js?v=9.22.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -996,7 +1001,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.10.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.22.0", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

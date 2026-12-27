@@ -1,10 +1,11 @@
 // Sporun oyun tarafı: dağ rotası, aylık kart, sıradaki rekor, takılma noktaları, bir yıl önceki sen, rekorun şarkısı, paslanan kaslar.
 // Veri hesabı burada, ekran spor.js içindedir. Hafif düzende hiçbiri görünmez (spor.js çağırmaz).
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.10.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { panelEkle } from "./panel.js?v=9.10.0";
-import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, WEEKLY_SETS } from "./antrenor.js?v=9.10.0";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.22.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { panelEkle } from "./panel.js?v=9.22.0";
+import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, haftalikSet } from "./antrenor.js?v=9.22.0";
+import { isTum } from "./tum-vucut.js?v=9.22.0";
 
 const num = (v) => parseFloat(v) || 0;
 const sayi = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 1 }), kilo = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
@@ -158,9 +159,9 @@ export function ayKarti(ay, haftaHedef) {
   const sinir = (v) => Math.max(35, Math.min(99, Math.round(v)));
   const guc = sinir(40 + (oran.length ? Math.max(0, ort(oran) - 0.7) / 0.3 : 0) * 45 + Math.min(14, kir.length * 2));
   const sureklilik = sinir(35 + Math.min(1, l.length / (haftaHedef * hafta)) * 64);
-  const kas = Object.fromEntries(Object.keys(WEEKLY_SETS).map(k => [k, 0]));
+  const kas = Object.fromEntries(Object.keys(haftalikSet()).map(k => [k, 0]));
   guclu.forEach(h => (h.blocks || []).forEach(b => (b.items || []).forEach(it => { const m = muscleOf(it); if (m in kas) kas[m] += (it.sets || []).filter(s => s.done || num(s.reps)).length; })));
-  const pay = Object.entries(kas).map(([m, n]) => [m, n / (WEEKLY_SETS[m][0] * hafta)]).sort((a, b) => b[1] - a[1]);
+  const pay = Object.entries(kas).map(([m, n]) => [m, n / (haftalikSet()[m][0] * hafta)]).sort((a, b) => b[1] - a[1]);
   const denge = sinir(35 + ort(pay.map(([, p]) => Math.min(1, p))) * 64);
   return { ay, buAy, guc, sureklilik, denge, genel: Math.round((guc + sureklilik + denge) / 3), mevki: pay[0][0], zayif: pay[pay.length - 1][0], antrenman: l.length, rekor: kir.length };
 }
@@ -204,19 +205,21 @@ export function eskiHtml(ad) {
 
 // ================= PASLANAN KASLAR =================
 export function kasGunleri() {
-  const g = Object.fromEntries(Object.keys(WEEKLY_SETS).map(m => [m, null]));
+  const g = Object.fromEntries(Object.keys(haftalikSet()).map(m => [m, null]));
   gecmis().forEach(h => { const d = daysSinceISO(h.date); (h.blocks || []).forEach(b => (b.items || []).forEach(it => { const m = muscleOf(it); if (m in g && (it.sets || []).some(s => s.done || num(s.reps)) && (g[m] === null || d < g[m])) g[m] = d; })); });
   return g;
 }
 export function pasHtml() {
-  const g = kasGunleri(), rk = (m) => { const d = g[m]; return d === null || d > 21 ? "#8a4b22" : d > 14 ? "#a8622d" : d > 9 ? "#b98a55" : d > 5 ? "#8fa3ad" : "#5fd0b0"; };
-  const pasli = Object.entries(g).filter(([, d]) => d === null || d > 9).sort((a, b) => (b[1] ?? 999) - (a[1] ?? 999));
+  const g = kasGunleri(), rk = (m) => { if (!(m in g)) return "#46536a"; const d = g[m]; return d === null || d > 21 ? "#8a4b22" : d > 14 ? "#a8622d" : d > 9 ? "#b98a55" : d > 5 ? "#8fa3ad" : "#5fd0b0"; };
+  const pasli = Object.entries(g).filter(([, d]) => (d === null ? !isTum() : d > 9)).sort((a, b) => (b[1] ?? 999) - (a[1] ?? 999));
   const leke = (m, l) => (g[m] === null || g[m] > 9 ? l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#5c2c10" opacity=".75"/>`).join("") : "");
   const govde = (cx, ad, ic) => `<g transform="translate(${cx} 0)"><circle cy="20" r="13" fill="#46536a"/><path d="M-7 31H7V42H-7zM-22 104L-16 138H16L22 104zM-16 138L-19 186H-4L0 146 4 186H19L16 138zM-41 96L-46 128H-37L-31 98zM41 96L46 128H37L31 98z" fill="#46536a"/>${ic}<text y="202" text-anchor="middle" fill="#94a3b8" font-size="11">${ad}</text></g>`;
   const on = `<path d="M-24 44Q-40 44-41 62L-28 66-20 46zM24 44Q40 44 41 62L28 66 20 46z" fill="${rk("omuz")}"/><path d="M-20 47L-1 50V74Q-14 80-26 68zM20 47L1 50V74Q14 80 26 68z" fill="${rk("göğüs")}"/><path d="M-41 64L-28 68-31 96H-42zM41 64L28 68 31 96H42z" fill="${rk("biceps")}"/><path d="M-22 76Q0 86 22 76L21 104H-21z" fill="#55637b"/>${leke("omuz", [[-33, 53, 2.4], [31, 57, 1.8], [36, 52, 1.5]])}${leke("göğüs", [[-13, 62, 3], [12, 58, 2.2], [16, 68, 2.6], [-7, 71, 1.7]])}${leke("biceps", [[-36, 80, 2.2], [36, 76, 1.8], [35, 88, 2.3]])}`;
   const arka = `<path d="M-24 44Q-40 44-41 62L-28 66-20 46zM24 44Q40 44 41 62L28 66 20 46z" fill="${rk("arka omuz")}"/><path d="M-20 47L0 44 20 47 27 68 20 104H-20L-27 68z" fill="${rk("sırt")}"/><path d="M0 48V102" stroke="#0f172a" stroke-opacity=".35" stroke-width="1.5"/><path d="M-41 64L-28 68-31 96H-42zM41 64L28 68 31 96H42z" fill="${rk("triceps")}"/>${leke("arka omuz", [[-33, 54, 2.3], [33, 52, 2]])}${leke("sırt", [[-11, 62, 3.2], [12, 74, 2.6], [-7, 86, 2.3], [15, 58, 1.8]])}${leke("triceps", [[-36, 78, 2], [36, 84, 2.4]])}`;
+  const bacakOn = "ön bacak" in g ? `<path d="M-22 104L-16 138H-3L0 106zM22 104L16 138H3L0 106z" fill="${rk("ön bacak")}"/><path d="M-12 78H12L9 102H-9z" fill="${rk("karın")}"/>` : "";
+  const bacakArka = "kalça" in g ? `<path d="M-21 100H21L20 120H-20z" fill="${rk("kalça")}"/><path d="M-20 121L-16 146H-3L0 121zM20 121L16 146H3L0 121z" fill="${rk("arka bacak")}"/>` : "";
   const ne = ([m, d]) => `${m} (${d === null ? "kayıt yok" : `${d} gün`})`;
-  return `<svg class="gl-pas" viewBox="0 0 260 208" role="img" aria-label="Kas haritası">${govde(70, "ön", on)}${govde(190, "arka", arka)}</svg>
+  return `<svg class="gl-pas" viewBox="0 0 260 208" role="img" aria-label="Kas haritası">${govde(70, "ön", on + bacakOn)}${govde(190, "arka", arka + bacakArka)}</svg>
     <div class="gl-renk"><span style="--r:#5fd0b0">yeni çalıştı</span><span style="--r:#b98a55">10 gün</span><span style="--r:#8a4b22">paslı</span></div>
     <p class="gl-not">${pasli.length ? `Paslanan: ${pasli.slice(0, 3).map(ne).join(", ")}.` : "Paslanan yer yok, hepsi son on günde çalıştı."}</p>`;
 }

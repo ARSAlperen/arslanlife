@@ -1,16 +1,16 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.10.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.10.0";
-import { evKancasi } from "./akilliev.js?v=9.10.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.22.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.22.0";
+import { evKancasi } from "./akilliev.js?v=9.22.0";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.10.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.10.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.10.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.10.0";
-import { logOlay } from "./olaylar.js?v=9.10.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.10.0";
+  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.22.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.22.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.22.0";
+import { logOlay } from "./olaylar.js?v=9.22.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.22.0";
 
-let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac" | "radar"
+let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac"
 let selectedExpenseMonth = currentMonthKey();
 let expenseImportBusy = false;
 
@@ -55,7 +55,7 @@ export function guessExpenseCategory(merchant) {
   return EXPENSE_RULES.find(([, l]) => l.some(k => s.includes(k)))?.[0] || "Diğer";
 }
 
-const EV_TABS = ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"];
+const EV_TABS = ["fatura", "harcama", "arac", "ustabob", "akilli"];
 export function setEvTab(tab) {
   currentEvTab = EV_TABS.includes(tab) ? tab : "fatura";
   tab = currentEvTab;
@@ -65,7 +65,6 @@ export function setEvTab(tab) {
     if (t === tab) d?.scrollIntoView?.({ block: "nearest", inline: "center" });
   });
   renderEv();
-  if (tab === "radar") loadPriceWatchData();
 }
 
 export function setExpenseMonth(mk) {
@@ -472,7 +471,7 @@ export function getUpcomingEvAlerts() {
 export function renderEv() {
   const box = document.getElementById("ev-content");
   if (!box) return;
-  ["fatura", "harcama", "arac", "radar", "ustabob", "akilli"].forEach(t => {
+  ["fatura", "harcama", "arac", "ustabob", "akilli"].forEach(t => {
     document.getElementById("evTab-" + t)?.classList.toggle("active", t === currentEvTab);
   });
 
@@ -665,8 +664,6 @@ export function renderEv() {
     aracKancasi(() => { if (currentEvTab === "arac") renderEv(); });
     box.innerHTML = aracHtml();
     aracYerlestir();
-  } else if (currentEvTab === "radar") {
-    box.innerHTML = renderPriceRadarTab();
   } else if (currentEvTab === "akilli") {
     box.innerHTML = renderSmartHomeTab();
   }
@@ -795,472 +792,6 @@ export function editCategoryBudget(encodedCat) {
 }
 
 
-// ================= RESİMLİ ÜRÜN FİYAT RADARI (v4.8) =================
-let priceWatchCache = { updatedAt: null, items: {} };
-let radarCandidates = [];
-let radarBusy = false;
-let radarLastQuery = "";
-let radarLastTarget = "";
-let radarShowManual = false;
-
-function activePriceWatch() {
-  return (state.shared.priceWatch || []).filter(p => p && !p.deleted);
-}
-
-function getLivePriceInfo(item) {
-  const map = priceWatchCache?.items || {};
-  return map[String(item.id)] || map[(item.name || "").toLowerCase()] || null;
-}
-
-// Sonuçlar rooms/{oda}/radar/fiyat belgesindedir (scripts/fetch_price_watch.py yazar); depo herkese açık olduğu için dosyada durmaz.
-const RADAR_KEY = "arslanlife_fiyat_radar";
-try { priceWatchCache = JSON.parse(localStorage.getItem(RADAR_KEY) || "null") || priceWatchCache; } catch {}
-let radarOkundu = 0;
-export async function loadPriceWatchData(force = false) {
-  if (!force && Date.now() - radarOkundu < 10 * 60000) return;
-  const b = await radarOku("fiyat");
-  if (!b) { if (force) showToast(ortakHazir() ? "Henüz tarama sonucu yok." : "Bulut bağlantısı yok, biraz sonra dene.", { type: "info" }); return; }
-  try {
-    const v = JSON.parse(b.json);
-    priceWatchCache = { updatedAt: v.updatedAt || null, items: v.items && typeof v.items === "object" ? v.items : {} };
-    radarOkundu = Date.now();
-    localStorage.setItem(RADAR_KEY, JSON.stringify(priceWatchCache));
-  } catch { return; }
-  if (currentEvTab === "radar") renderEv();
-  if (force) showToast("🏷️ Son tarama getirildi.", { type: "success" });
-}
-const RADAR_NEDEN = {
-  engel: "Mağaza taramayı engelledi", bulunamadi: "Akakçe'de sonuç çıkmadı, adı kısaltmayı dene", eslesmedi: "Bulunan ürünler ada uymadı, adı düzelt ya da link ver",
-  fiyatsiz: "Sayfada fiyat bulunamadı, stokta olmayabilir", yok: "Link artık açılmıyor", acilmadi: "Sayfa zamanında açılmadı, yarın yeniden denenecek"
-};
-// Mağaza linkinden ürün adı: adresin son anlamlı parçası.
-export function linktenAd(url) {
-  try {
-    const p = decodeURIComponent(new URL(url).pathname).split("/").filter(Boolean), dp = p.indexOf("dp");
-    const ham = (dp > 0 ? p[dp - 1] : p.filter(x => x.includes("-")).sort((a, b) => b.length - a.length)[0]) || "";
-    const ad = ham.replace(/\.html?$/i, "").replace(/^en-ucuz-/i, "").replace(/(-fiyati?)?,\d+$/i, "").replace(/-pm?-[A-Z0-9]+$/i, "").replace(/-+/g, " ").trim();
-    return ad.split(" ").map(x => (/\d/.test(x) ? x.toLocaleUpperCase("tr-TR") : x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))).join(" ").slice(0, 90);
-  } catch { return ""; }
-}
-export function radarLinkYaz(url) {
-  const m = String(url || "").match(/https?:\/\/\S+/), n = document.getElementById("radarManualName");
-  if (m && n && !n.value.trim()) n.value = linktenAd(m[0]);
-}
-export async function radarYapistir() {
-  let t = "";
-  try { t = await navigator.clipboard.readText(); } catch {}
-  const u = (String(t).match(/https?:\/\/\S+/) || [])[0];
-  radarShowManual = true;
-  renderEv();
-  if (!u) { showToast("Panoda link yok. Safari'de ürünün linkini kopyala ya da kutuya yapıştır."); return; }
-  const l = document.getElementById("radarManualUrl"), n = document.getElementById("radarManualName");
-  if (l) l.value = u;
-  if (n) { n.value = linktenAd(u); if (!n.value) n.focus(); }
-}
-
-export function getPriceWatchAlerts() {
-  const alerts = [];
-  activePriceWatch().forEach(item => {
-    const live = getLivePriceInfo(item);
-    if (!live || !live.currentPrice || live.neden) return;
-    const target = Number(item.targetPrice) || 0;
-    const cur = Number(live.currentPrice);
-    if (target > 0 && cur <= target) {
-      alerts.push({
-        kind: "ev",
-        git: ["ev", "radar", `radar-${item.id}`],
-        icon: "🏷️",
-        title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
-        badge: "🎯 Hedef Altı!",
-        urgent: true
-      });
-    } else if (live.isAllTimeLow && Array.isArray(live.points) && live.points.length >= 2) {
-      alerts.push({
-        kind: "ev",
-        git: ["ev", "radar", `radar-${item.id}`],
-        icon: "📉",
-        title: `${item.name} — ${cur.toLocaleString("tr-TR")} ₺`,
-        badge: "🏆 Tarihi Dip",
-        urgent: false
-      });
-    }
-  });
-  return alerts;
-}
-
-async function fetchProductThumbnail(query) {
-  if (!query) return "";
-  try {
-    // 1) Wikimedia Commons search for product photo
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=3&prop=imageinfo&iiprop=url|mime&iiurlwidth=360&format=json&origin=*`;
-    const r = await fetch(url);
-    if (r.ok) {
-      const d = await r.json();
-      const pages = Object.values(d?.query?.pages || {});
-      for (const p of pages) {
-        const info = p?.imageinfo?.[0];
-        if (info && /^image\/(jpeg|png|webp)/i.test(info.mime || "") && (info.thumburl || info.url)) {
-          return info.thumburl || info.url;
-        }
-      }
-    }
-  } catch {}
-  try {
-    // 2) Wikipedia page summary thumbnail fallback
-    const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=1&format=json&origin=*`;
-    const sr = await fetch(sUrl);
-    if (sr.ok) {
-      const sd = await sr.json();
-      const title = sd?.query?.search?.[0]?.title;
-      if (title) {
-        const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-        if (sumRes.ok) {
-          const sum = await sumRes.json();
-          if (sum?.thumbnail?.source) return sum.thumbnail.source;
-        }
-      }
-    }
-  } catch {}
-  return "";
-}
-
-export async function searchProductCandidates() {
-  const qEl = document.getElementById("radarQueryInput");
-  const tEl = document.getElementById("radarTargetInput");
-  const query = (qEl ? qEl.value : "").trim();
-  const targetRaw = (tEl ? tEl.value : "").trim();
-  if (!query) {
-    showToast("Önce takip etmek istediğin ürünü detaylıca yaz (örn: Sony WH-1000XM5 siyah).", { type: "error" });
-    return;
-  }
-  radarLastQuery = query;
-  radarLastTarget = targetRaw;
-
-  if (!(state.config.geminiKey || "").trim()) {
-    radarShowManual = true;
-    renderEv();
-    showToast("Resimli akıllı ürün eşleştirme için Ayarlar'dan Gemini API anahtarı ekle veya aşağıdan direkt ekle.", { type: "info", duration: 4500 });
-    return;
-  }
-
-  radarBusy = true;
-  radarCandidates = [];
-  renderEv();
-
-  try {
-    const prompt = `Kullanıcı Türkiye'de fiyatını takip etmek istediği bir ürünü şöyle tarif etti:
-"${query}"
-
-Görevin: Kullanıcının tarifine en iyi uyan 3 veya 4 farklı gerçek ürün modelini / varyantını (örneğin farklı kapasite, nesil, renk veya yakın rakip/seri modeli) ayırt edilebilir şekilde listele ki kullanıcı hangisini takip etmek istediğini seçebilsin.
-SADECE geçerli bir JSON nesnesi döndür (başka metin ekleme):
-{
-  "candidates": [
-    {
-      "name": "Tam marka ve model adı (örn: Dyson V15 Detect Absolute)",
-      "brand": "Marka",
-      "specs": "Kısa ayırt edici teknik özellikler (örn: 240 AW • Lazer başlık • 60 dk)",
-      "wikiQuery": "İngilizce görsel arama terimi (örn: Dyson V15 vacuum cleaner)",
-      "akakceQuery": "Akakçe arama terimi (örn: Dyson V15 Detect Absolute)",
-      "categoryIcon": "🎧"
-    }
-  ]
-}
-Kurallar:
-- wikiQuery: Wikimedia/Wikipedia'da ürünün fotoğrafını bulabilecek temiz İngilizce ürün adı.
-- En fazla 4 aday döndür.`;
-
-    const raw = await callGemini([{ text: prompt }], true);
-    const parsed = extractJsonObject(raw);
-    const list = Array.isArray(parsed?.candidates) ? parsed.candidates.slice(0, 4) : [];
-    if (!list.length) throw new Error("Uygun ürün modeli bulunamadı");
-
-    const enriched = await Promise.all(list.map(async (c) => {
-      const img = await fetchProductThumbnail(c.wikiQuery || c.name);
-      return {
-        name: String(c.name || query).trim(),
-        brand: String(c.brand || "").trim(),
-        specs: String(c.specs || "").trim(),
-        akakceQuery: String(c.akakceQuery || c.name || query).trim(),
-        categoryIcon: String(c.categoryIcon || "🏷️"),
-        image: img
-      };
-    }));
-
-    radarCandidates = enriched;
-    radarBusy = false;
-    renderEv();
-  } catch (e) {
-    radarBusy = false;
-    renderEv();
-    showToast("Ürün adayları bulunamadı: " + (e.message || "Tekrar dene"), { type: "error" });
-  }
-}
-
-export function clearRadarCandidates() {
-  radarCandidates = [];
-  renderEv();
-}
-
-export function toggleManualRadarForm() {
-  radarShowManual = !radarShowManual;
-  renderEv();
-}
-
-// Başka ekranlardan (haber gibi) yalnız adıyla fiyat radarına ürün ekler; hedef fiyat sonradan yazılabilir.
-export function fiyatIzle(ad, { url = "", hedef = 0 } = {}) {
-  if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
-  const now = Date.now();
-  state.shared.priceWatch.unshift({ id: now, updatedAt: now, name: ad, specs: url ? "Direkt link takibi" : "", targetPrice: hedef, estPrice: 0, image: "", categoryIcon: "🏷️", akakceQuery: ad, url, searchUrl: url || `https://www.akakce.com/arama/?q=${encodeURIComponent(ad)}`, addedBy: profileDisplayName() });
-  saveLocal();
-  pushSharedToCloud();
-  return now;
-}
-
-export function selectProductCandidate(idx) {
-  const c = radarCandidates[idx];
-  if (!c) return;
-  const targetNum = tutarOku(radarLastTarget) || 0;
-  if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
-  const now = Date.now();
-  const akakceUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(c.akakceQuery || c.name)}`;
-  state.shared.priceWatch.unshift({
-    id: now,
-    updatedAt: now,
-    name: c.name,
-    specs: c.specs,
-    targetPrice: targetNum,
-    estPrice: 0,
-    image: c.image || "",
-    categoryIcon: c.categoryIcon || "🏷️",
-    akakceQuery: c.akakceQuery || c.name,
-    url: "",
-    searchUrl: akakceUrl,
-    addedBy: profileDisplayName()
-  });
-  radarCandidates = [];
-  radarLastQuery = "";
-  radarLastTarget = "";
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`🎯 "${c.name}" fiyat radarına eklendi!`, { type: "success", duration: 3500 });
-}
-
-export function addManualPriceWatch() {
-  const name = (document.getElementById("radarManualName")?.value || radarLastQuery || "").trim();
-  const url = ((document.getElementById("radarManualUrl")?.value || "").match(/https?:\/\/\S+/) || [""])[0];
-  const targetVal = document.getElementById("radarManualTarget")?.value || radarLastTarget || "";
-  const targetNum = tutarOku(targetVal) || 0;
-  if (!name) {
-    showToast("Ürün adını yaz.", { type: "error" });
-    return;
-  }
-  if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
-  const now = Date.now();
-  state.shared.priceWatch.unshift({
-    id: now,
-    updatedAt: now,
-    name,
-    specs: url ? "Direkt link takibi" : "Akakçe otomatik arama",
-    targetPrice: targetNum,
-    estPrice: 0,
-    image: "",
-    categoryIcon: "🏷️",
-    akakceQuery: name,
-    url: url.startsWith("http") ? url : "",
-    searchUrl: url.startsWith("http") ? url : `https://www.akakce.com/arama/?q=${encodeURIComponent(name)}`,
-    addedBy: profileDisplayName()
-  });
-  radarShowManual = false;
-  radarLastQuery = "";
-  radarLastTarget = "";
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`🎯 "${name}" radara eklendi!`, { type: "success" });
-}
-
-export function editPriceWatchTarget(id) {
-  const item = (state.shared.priceWatch || []).find(p => p.id === id);
-  if (!item) return;
-  const val = prompt(`"${item.name}" için hedef bildirim fiyatı (₺, kaldırmak için 0):`, item.targetPrice ? String(item.targetPrice) : "");
-  if (val === null) return;
-  const hedef = tutarOku(val);
-  if (hedef === null) { showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return; }
-  item.targetPrice = hedef;
-  item.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(item.targetPrice > 0 ? `🎯 Hedef fiyat ${item.targetPrice.toLocaleString("tr-TR")} ₺ olarak güncellendi` : "Hedef fiyat kaldırıldı", { type: "success" });
-}
-
-export function deletePriceWatch(id) {
-  const item = (state.shared.priceWatch || []).find(p => p.id === id);
-  if (!item) return;
-  item.deleted = true;
-  item.updatedAt = Date.now();
-  saveLocal();
-  pushSharedToCloud();
-  renderEv();
-  showToast(`"${item.name}" takipten çıkarıldı`, {
-    undo: () => {
-      item.deleted = false;
-      item.updatedAt = Date.now();
-      saveLocal();
-      pushSharedToCloud();
-      renderEv();
-    }
-  });
-}
-
-function renderPriceSparkline(points) {
-  if (!Array.isArray(points) || points.length < 2) return "";
-  const vals = points.map(p => Number(p.p)).filter(n => Number.isFinite(n) && n > 0);
-  if (vals.length < 2) return "";
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const span = max - min || 1;
-  const w = 120, h = 28, pad = 3;
-  const coords = vals.map((v, i) => {
-    const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
-    const y = h - pad - ((v - min) / span) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-  const stroke = vals[vals.length - 1] <= vals[0] ? "#34d399" : "#f59e0b";
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;flex-shrink:0;">
-    <polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
-  </svg>`;
-}
-
-function renderPriceRadarTab() {
-  const tracked = activePriceWatch();
-  const updatedStr = priceWatchCache?.updatedAt
-    ? new Date(priceWatchCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-    : "Henüz otomatik tarama yapılmadı";
-
-  const candidatesHtml = radarBusy
-    ? `<div class="card" style="text-align:center;padding:18px;">
-         <div style="font-weight:700;margin-bottom:4px;">🔍 Ürün varyantları ve görseller aranıyor...</div>
-         <div class="muted" style="font-size:12px;">Senin için en net modelleri resimli olarak hazırlıyorum.</div>
-       </div>`
-    : radarCandidates.length
-      ? `<div class="card" style="border:1px solid rgba(56,189,248,0.45);background:linear-gradient(135deg,rgba(14,165,233,0.12),rgba(139,92,246,0.08));">
-           <div class="row" style="margin-bottom:10px;">
-             <div style="font-weight:800;font-size:14px;">🖼️ Hangisini takip etmek istiyorsun?</div>
-             <button class="btn btn-xs btn-ghost" onclick="clearRadarCandidates()">✕</button>
-           </div>
-           <div style="display:flex;flex-direction:column;gap:10px;">
-             ${radarCandidates.map((c, idx) => {
-               const akUrl = `https://www.akakce.com/arama/?q=${encodeURIComponent(c.akakceQuery || c.name)}`;
-               const imgBox = c.image
-                 ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" style="width:68px;height:68px;border-radius:12px;object-fit:cover;background:#fff;flex-shrink:0;border:1px solid rgba(255,255,255,0.15);" onerror="this.style.display='none'" />`
-                 : `<div style="width:68px;height:68px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">${escapeHtml(c.categoryIcon || "🏷️")}</div>`;
-               return `
-                 <div style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.08);">
-                   ${imgBox}
-                   <div style="flex:1;min-width:0;">
-                     <div style="font-weight:700;font-size:13.5px;line-height:1.25;">${escapeHtml(c.name)}</div>
-                     ${c.specs ? `<div class="muted" style="font-size:11.5px;margin-top:2px;line-height:1.3;">${escapeHtml(c.specs)}</div>` : ""}
-                     <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;">
-                       <a href="${akUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost" style="text-decoration:none;">🔗 Akakçe</a>
-                       <button class="btn btn-xs btn-green" style="margin-left:auto;" onclick="selectProductCandidate(${idx})">🎯 Bunu Takip Et</button>
-                     </div>
-                   </div>
-                 </div>`;
-             }).join("")}
-           </div>
-         </div>`
-      : "";
-
-  const manualHtml = radarShowManual
-    ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:8px;">
-         <input id="radarManualUrl" placeholder="Ürün linki (Safari'den kopyala, yapıştır)" inputmode="url" oninput="radarLinkYaz(this.value)" />
-         <input id="radarManualName" value="${escapeHtml(radarLastQuery)}" placeholder="Tam ürün adı (örn: Apple AirPods Pro 2 USB-C)" />
-         <input id="radarManualTarget" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺, opsiyonel)" />
-         <button class="btn btn-sm btn-green" onclick="addManualPriceWatch()">+ Takibe Ekle</button>
-       </div>`
-    : "";
-
-  const trackedHtml = tracked.length
-    ? tracked.map(item => {
-        const live = getLivePriceInfo(item);
-        const curPrice = live?.currentPrice || 0;
-        const lowPrice = live?.lowestPrice || 0;
-        const target = Number(item.targetPrice) || 0;
-        const hitTarget = curPrice > 0 && target > 0 && curPrice <= target;
-        const isDip = Boolean(live?.isAllTimeLow && live?.points?.length >= 2);
-        const imgUrl = live?.image || item.image || "";
-        const linkUrl = live?.url || item.url || item.searchUrl || `https://www.akakce.com/arama/?q=${encodeURIComponent(item.akakceQuery || item.name)}`;
-        const thumb = imgUrl
-          ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name)}" style="width:54px;height:54px;border-radius:12px;object-fit:cover;background:#fff;flex-shrink:0;border:1px solid rgba(255,255,255,0.12);" onerror="this.style.display='none'" />`
-          : `<div style="width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${escapeHtml(item.categoryIcon || "🏷️")}</div>`;
-
-        return `
-          <div data-kayit="radar-${item.id}" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid ${hitTarget ? "rgba(16,185,129,0.55)" : "rgba(255,255,255,0.08)"};margin-bottom:10px;">
-            <div style="display:flex;gap:10px;align-items:center;">
-              ${thumb}
-              <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:14px;line-height:1.25;">${escapeHtml(item.name)}</div>
-                ${item.specs ? `<div class="muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(item.specs)}</div>` : ""}
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center;">
-                  ${curPrice > 0
-                    ? `<span class="badge ${hitTarget ? "green" : "cyan"}">${curPrice.toLocaleString("tr-TR")} ₺</span>`
-                    : live?.neden ? "" : `<span class="badge">İlk tarama bekleniyor</span>`}
-                  ${target > 0 ? `<span class="badge amber">🎯 Hedef: ${target.toLocaleString("tr-TR")} ₺</span>` : ""}
-                  ${hitTarget ? `<span class="badge green">🔥 Hedef Altı!</span>` : ""}
-                  ${isDip ? `<span class="badge purple">🏆 Tarihi Dip</span>` : ""}
-                  ${lowPrice > 0 && lowPrice < curPrice ? `<span class="muted" style="font-size:11px;">Dip: ${lowPrice.toLocaleString("tr-TR")} ₺</span>` : ""}
-                </div>
-              </div>
-              ${renderPriceSparkline(live?.points)}
-            </div>
-            ${live?.neden ? `<div style="font-size:12px;color:#fcd34d;">⚠️ ${escapeHtml(RADAR_NEDEN[live.neden] || "Son tarama olmadı")}${live.updatedAt && curPrice ? `. Fiyat ${new Date(live.updatedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} gününden` : ""}.</div>` : live?.matchedTitle && /akakce/.test(live.url || "") ? `<div class="muted" style="font-size:11.5px;">Bulunan: ${escapeHtml(String(live.matchedTitle).slice(0, 90))}</div>` : ""}
-            <div class="row" style="gap:6px;">
-              <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan" style="text-decoration:none;">🔗 ${/akakce\.com/.test(linkUrl) ? "Akakçe'de" : "Mağazada"} gör</a>
-              <button class="btn btn-xs btn-ghost" onclick="editPriceWatchTarget(${item.id})">✏️ Hedef</button>
-              <button class="btn btn-xs btn-ghost" style="margin-left:auto;" onclick="deletePriceWatch(${item.id})">🗑️</button>
-            </div>
-          </div>`;
-      }).join("")
-    : `<div class="muted" style="text-align:center;padding:10px 0;">Henüz takip edilen ürün yok. Yukarıya istediğin ürünü detaylıca yaz, resimli seçeneklerden seçip radara al!</div>`;
-
-  return `
-    <div class="card">
-      <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:800;font-size:15px;">🏷️ Resimli Ürün Fiyat Radarı</div>
-        <button class="btn btn-xs btn-ghost" onclick="loadPriceWatchData(true)">🔄 Yenile</button>
-      </div>
-      <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.4;">
-        İstediğin ürünü olabildiğince detaylı yaz; sana resimli modelleri sorayım, seçtiğini takibe alayım. Hedefe veya dibe düşünce iPhone'una bildirim düşsün.
-      </div>
-      <textarea id="radarQueryInput" rows="2" placeholder="Örn: Dyson V15 Detect Absolute kablosuz dikey süpürge veya Sony WH-1000XM5 siyah kulaklık...">${escapeHtml(radarLastQuery)}</textarea>
-      <div class="row" style="gap:8px;margin-top:8px;">
-        <input id="radarTargetInput" type="number" value="${escapeHtml(radarLastTarget)}" placeholder="Hedef fiyat (₺)" style="flex:1;min-width:0;margin:0;" />
-        <button class="btn btn-purple" style="width:auto;flex-shrink:0;white-space:nowrap;" onclick="searchProductCandidates()">🔍 Resimli Bul</button>
-      </div>
-      <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:6px;">
-        <button class="btn btn-xs btn-cyan" onclick="radarYapistir()">📋 Linkten ekle</button>
-        <button class="btn btn-xs btn-ghost" onclick="toggleManualRadarForm()">${radarShowManual ? "▲ Manuel Formu Kapat" : "+ Elle ekle"}</button>
-      </div>
-      ${manualHtml}
-    </div>
-
-    ${candidatesHtml}
-
-    <div class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-weight:700;">🎯 Takip Edilen Ürünler (${tracked.length})</div>
-        <span class="muted" style="font-size:11px;">${escapeHtml(updatedStr)}</span>
-      </div>
-      ${trackedHtml}
-      <div class="muted" style="font-size:11px;margin-top:8px;line-height:1.4;opacity:0.85;">
-        Fiyatlara her sabah 10.30'da bakılır. Hedefinin ya da en düşük fiyatın altına inince uygulama kapalıyken de haber gelir.
-      </div>
-    </div>`;
-}
-
-
 function renderSixMonthCashflowCard() {
   const bills = activeBills();
   const now = new Date();
@@ -1326,4 +857,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=9.10.0";
+export * from "./akilliev.js?v=9.22.0";

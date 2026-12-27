@@ -1,13 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { kalanIs } from "./simge.js?v=9.10.0";
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.10.0";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.10.0";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.10.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.10.0";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.10.0";
-import { loadSmartHomeData } from "./ev.js?v=9.10.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.10.0";
+import { kalanIs } from "./simge.js?v=9.22.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.22.0";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.22.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.22.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.22.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.22.0";
+import { loadSmartHomeData } from "./ev.js?v=9.22.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.22.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -67,7 +67,7 @@ function kayitHatirlatmalari(profil, bugun) {
       if (gorevIster && g?.saat && !g.done && !g.deleted && [ben, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&tab=gorev&gun=${tarih}&kayit=liste-${g.id}` });
     }
     if (gorevIster) for (const g of state.personalTasks || []) if (g?.gun === tarih && g.saat && !g.done && !g.deleted) l.push({ id: `df${g.id}`, metin: g.text, tarih, saat: g.saat, git: "panel&ad=defter" });
-    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `etkinlik&tab=ozel&kayit=ozel-${o.id}` });
+    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
     const saatler = new Set((state.shared.medicines || []).flatMap(m => {
       const z = m && !m.deleted && m.dozlar?.[profil];
       return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];

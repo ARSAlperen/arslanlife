@@ -1,29 +1,22 @@
-import { eseHaber } from "./notify.js?v=9.10.0";
+import { eseHaber } from "./notify.js?v=9.22.0";
 import {
-  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.10.0";
-import { getForecastForDate } from "./hava.js?v=9.10.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.10.0";
-import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.10.0";
-import { fileToBase64Resized } from "./ev.js?v=9.10.0";
-import { ozelAc, ozelKapali } from "./security.js?v=9.10.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.10.0";
-import { konuMu } from "./suzgec.js?v=9.10.0";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.10.0";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.10.0";
-import { filmIzlendi } from "./film.js?v=9.10.0";
+  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.22.0";
+import { getForecastForDate } from "./hava.js?v=9.22.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.22.0";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { fileToBase64Resized } from "./ev.js?v=9.22.0";
+import { ozelAc, ozelKapali } from "./security.js?v=9.22.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.22.0";
+import { konuMu } from "./suzgec.js?v=9.22.0";
+import { showToast, odakKoruyarak, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=9.22.0";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.22.0";
+import { filmIzlendi } from "./film.js?v=9.22.0";
+import { V, giseYukle, sizeGore, biletliMi, biletliKayit, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.22.0";
 
-const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
-const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
-
-let currentEtkinlikTab = "ajanda"; // "ajanda" | "vizyon" | "ozel"
+let currentEtkinlikTab = "ajanda"; // "ajanda" | "ozel"
 let eventFilter = "yaklasan"; // "yaklasan" | "gecmis"
-let vizyonMovies = [];
-let vizyonUpdatedAt = 0;
-let vizyonLoading = false;
-let vizyonError = "";
-let vizyonSearch = "";
-let etkinlikFormu = false, duzenlenenEtkinlik = null, acikEtkinlik = null, radarIstendi = false;
+let etkinlikFormu = false, duzenlenenEtkinlik = null, acikEtkinlik = null;
 let pendingPrefill = null; // { title, cat, note }
 
 function activeEvents() {
@@ -46,17 +39,15 @@ export function catIcon(cat, kayit = null) {
 
 export function setEtkinlikTab(tab) {
   if (tab === "kapsul") { window.openApp("ikimiz"); return; }
-  currentEtkinlikTab = ["ajanda", "vizyon", "ozel", "ankara"].includes(tab) ? tab : "ajanda";
-  ["ajanda", "vizyon", "ozel", "ankara"].forEach(t => {
-    document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
-  });
+  currentEtkinlikTab = tab === "ozel" ? "ozel" : "ajanda";
   renderEtkinlik();
-  if (currentEtkinlikTab === "vizyon" && !vizyonMovies.length && !vizyonLoading) {
-    loadNowPlayingTR(false);
-  }
-  if (currentEtkinlikTab === "ankara" && !ankaraEventsLoaded) {
-    loadAnkaraRadarData(false);
-  }
+}
+// Başka ekrandan gelen kayıt formu doldurur (vizyondaki film gibi); günü ve saati kişi seçer.
+export function formDoldur(p, odak = "evDateInput") {
+  pendingPrefill = p;
+  window.openApp("takvim");
+  setEtkinlikTab("ajanda");
+  setTimeout(() => document.getElementById(odak)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
 }
 
 function activeSpecialDays() {
@@ -260,124 +251,6 @@ export function setEventFilter(f) {
   renderEtkinlik();
 }
 
-export function setVizyonSearch(val) {
-  vizyonSearch = val || "";
-  odakKoruyarak(renderEtkinlik);
-}
-
-function readVizyonCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(VIZYON_CACHE_KEY) || "null");
-    if (raw && Array.isArray(raw.movies) && Date.now() - (raw.fetchedAt || 0) < VIZYON_TTL_MS) {
-      return raw;
-    }
-  } catch {}
-  return null;
-}
-
-function writeVizyonCache(movies) {
-  try {
-    localStorage.setItem(VIZYON_CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), movies }));
-  } catch {}
-}
-
-export async function loadNowPlayingTR(force = false) {
-  const key = (state.config.tmdbKey || "").trim();
-  if (!key) {
-    vizyonError = "";
-    vizyonMovies = [];
-    renderEtkinlik();
-    return;
-  }
-  if (!force) {
-    const cached = readVizyonCache();
-    if (cached) {
-      vizyonMovies = cached.movies;
-      vizyonUpdatedAt = cached.fetchedAt;
-      vizyonError = "";
-      renderEtkinlik();
-      return;
-    }
-  }
-  if (vizyonLoading) return;
-  vizyonLoading = true;
-  vizyonError = "";
-  renderEtkinlik();
-  try {
-    const url = `https://api.themoviedb.org/3/movie/now_playing?api_key=${encodeURIComponent(key)}&region=TR&language=tr-TR&page=1`;
-    const r = await fetchWithTimeout(url, {}, 10000);
-    if (!r.ok) {
-      throw new Error(r.status === 401 ? "TMDB API anahtarı geçersiz." : `TMDB yanıt vermedi (HTTP ${r.status}).`);
-    }
-    const data = await r.json();
-    const list = (data.results || [])
-      .filter(m => m && m.title)
-      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-      .slice(0, 24)
-      .map(m => ({
-        id: m.id,
-        title: m.title,
-        originalTitle: m.original_title || "",
-        poster: m.poster_path ? `https://image.tmdb.org/t/p/w185${m.poster_path}` : "",
-        rating: m.vote_average ? Number(m.vote_average).toFixed(1) : "",
-        releaseDate: m.release_date || "",
-        overview: (m.overview || "").trim()
-      }));
-    vizyonMovies = list;
-    vizyonUpdatedAt = Date.now();
-    writeVizyonCache(list);
-    if (force) showToast(`🎬 Türkiye'de vizyondaki ${list.length} film güncellendi!`, { type: "success" });
-  } catch (e) {
-    vizyonError = e.message || "Vizyondaki filmler alınamadı.";
-  } finally {
-    vizyonLoading = false;
-    renderEtkinlik();
-  }
-}
-
-export function planCinemaFromMovie(tmdbId) {
-  const m = vizyonMovies.find(x => x.id === tmdbId);
-  if (!m) return;
-  pendingPrefill = {
-    title: m.title,
-    cat: "Sinema",
-    note: m.rating ? `TMDB ⭐ ${m.rating} • Vizyon filmi` : "Vizyon filmi"
-  };
-  setEtkinlikTab("ajanda");
-  showToast(`🎬 "${m.title}" forma aktarıldı — salon ve saati seçip ekle!`, { type: "success", duration: 3500 });
-  setTimeout(() => {
-    const venueInp = document.getElementById("evVenueInput");
-    if (venueInp) {
-      venueInp.focus();
-      venueInp.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, 60);
-}
-
-export function saveVizyonToFilmList(tmdbId) {
-  const m = vizyonMovies.find(x => x.id === tmdbId);
-  if (!m) return;
-  if (!Array.isArray(state.films)) state.films = [];
-  if (state.films.some(f => f.id === m.id || (f.title || "").toLowerCase() === m.title.toLowerCase())) {
-    showToast(`"${m.title}" zaten Film & Dizi listende.`);
-    return;
-  }
-  state.films.unshift({
-    id: m.id,
-    media_type: "movie",
-    title: m.title,
-    year: (m.releaseDate || "").slice(0, 4),
-    poster: m.poster,
-    vote: m.rating || "-",
-    status: "izleyecegim",
-    myRate: 0
-  });
-  saveLocal();
-  pushPersonalToCloud();
-  renderEtkinlik();
-  showToast(`🎬 "${m.title}" Film & Dizi listene eklendi!`, { type: "success" });
-}
-
 // Etkinlik -> Film / Mekan Otomatik Aktarım
 export function transferCinemaEventToFilm(eventId, stars) {
   const ev = state.shared.events.find(x => x.id === eventId);
@@ -451,7 +324,7 @@ export function shareEventWhatsApp(id) {
 
 export function addEvent() {
   const al = (id) => (document.getElementById(id)?.value || "").trim();
-  const title = al("evTitleInput"), date = al("evDateInput") || todayISO(), time = al("evTimeInput") || "20:00", venue = al("evVenueInput"), cat = al("evCatSelect") || "Konser", note = al("evNoteInput");
+  const title = al("evTitleInput"), date = al("evDateInput") || todayISO(), time = al("evTimeInput"), venue = al("evVenueInput"), cat = al("evCatSelect") || "Konser", note = al("evNoteInput");
   const sure = Math.min(720, Math.max(0, Math.round(Number(al("evSureInput")) || 0))), kisi = al("evKisiInput"), tekrar = al("evTekrarSelect"), bitis = al("evBitisInput");
   if (!title) { showToast("Etkinliğin adını yaz."); return; }
   const now = Date.now(), eski = activeEvents().find(e => e.id === duzenlenenEtkinlik), seri = eski && seriBul(eski), kardes = al("evKapsamSelect") === "kardes" && tekrar ? kardesler(seri).filter(x => x !== seri && !x.sablon.randevu) : [], plan = Boolean(PLAN_TUR[cat]);
@@ -557,8 +430,8 @@ export function exportEventToICS(id) {
   const ev = activeEvents().find(x => x.id === id);
   if (!ev) return;
   const [y, m, d] = (ev.date || todayISO()).split("-");
-  const [hh, mm] = (ev.time || "20:00").split(":");
-  const startDt = new Date(Number(y), Number(m) - 1, Number(d), Number(hh || 20), Number(mm || 0));
+  const tumGun = !ev.time, [hh, mm] = (ev.time || "12:00").split(":"); // saati belli olmayan kayıt bütün gün yazılır
+  const startDt = new Date(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm || 0));
   const endDt = new Date(startDt.getTime() + (ev.sure || 120) * 60000), kural = seriBul(ev)?.kural, bitis = seriBul(ev)?.bitis;
 
   const fmt = (dt) => {
@@ -575,8 +448,8 @@ export function exportEventToICS(id) {
     "BEGIN:VEVENT",
     `UID:arslanlife-${ev.id}@arslanlife`,
     `DTSTAMP:${fmt(new Date())}`,
-    `DTSTART:${fmt(startDt)}`,
-    `DTEND:${fmt(endDt)}`,
+    tumGun ? `DTSTART;VALUE=DATE:${fmt(startDt).slice(0, 8)}` : `DTSTART:${fmt(startDt)}`,
+    tumGun ? "" : `DTEND:${fmt(endDt)}`,
     kural ? `RRULE:${kural.tip === "ay" ? `FREQ=MONTHLY;BYMONTHDAY=${kural.ayGunu > 28 ? `${Array.from({ length: kural.ayGunu - 27 }, (_, i) => 28 + i).join(",")};BYSETPOS=-1` : kural.ayGunu}` : `FREQ=WEEKLY;INTERVAL=${kural.ara || 1};WKST=MO;BYDAY=${kural.gunler.map(n => ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][n]).join(",")}`}${bitis ? `;UNTIL=${bitis.replace(/-/g, "")}T235959` : ""}` : "",
     `SUMMARY:${esc(ev.title)}`,
     ev.venue ? `LOCATION:${esc(ev.venue)}` : "",
@@ -602,10 +475,10 @@ export function getUpcomingEventAlerts() {
       const wxWarn = wx && wx.rainy ? ` • ${wx.icon} %${wx.rainProb} yağış` : "";
       return {
         kind: "etkinlik",
-        git: ["etkinlik", "ajanda", `etkinlik-${ev.id}`],
+        git: ["takvim", "ajanda", `etkinlik-${ev.id}`],
         icon: catIcon(ev.cat, ev),
         title: `${ev.title}${ev.venue ? ` • ${ev.venue}` : ""}${wxWarn}`,
-        badge: d === 0 ? `Bugün ${ev.time || ""}` : `${d} gün`,
+        badge: d === 0 ? `Bugün ${ev.time || ""}`.trim() : `${d} gün`,
         date: ev.date,
         urgent: d <= 2 || !!(wx && wx.rainy && d <= 4),
         sortD: d
@@ -621,7 +494,7 @@ export function getUpcomingEventAlerts() {
       const spIso = `${spD.getFullYear()}-${String(spD.getMonth() + 1).padStart(2, "0")}-${String(spD.getDate()).padStart(2, "0")}`;
       return {
       kind: "etkinlik",
-      git: ["etkinlik", "ozel", `ozel-${sp.id}`],
+      git: ["takvim", "ozel", `ozel-${sp.id}`],
       icon: specialDayIcon(sp.kind),
       title: `${sp.name} (${sp.kind})${sp.hediyeler?.[benKim()] ? " • 🎁 fikrin hazır" : ""}`,
       badge: d === 0 ? "Bugün 🎉" : `${d} gün`,
@@ -661,8 +534,6 @@ function renderAjandaTab() {
 
   const pf = pendingPrefill || {};
   const selCat = pf.cat || "Sinema", form = etkinlikFormu || pendingPrefill, pfSeri = duzenlenenEtkinlik ? seriBul(pf) : null;
-  // Radar verisi ekran açıkken bir kez istenir.
-  if (!ankaraEventsLoaded && !radarIstendi) { radarIstendi = true; setTimeout(() => loadAnkaraRadarData(false), 0); }
 
   const transferHtml = pendingTransfers.length ? pendingTransfers.slice(0, 2).map(ev => {
     const isCinema = String(ev.cat || "").toLowerCase().includes("sinema");
@@ -683,14 +554,14 @@ function renderAjandaTab() {
   }).join("") : "";
 
   return `
-    <div class="mk-ust"><h2>Ajanda</h2><button class="mk-arti" onclick="etkinlikForm(${!form})" aria-label="${form ? "Formu kapat" : "Etkinlik ekle"}">${form ? "✕" : "+"}</button></div>
+    <div class="mk-ust"><h2>Ajanda</h2><button class="aj-ay" onclick="ayAc()">Bütün ay</button><button class="mk-arti" onclick="etkinlikForm(${!form})" aria-label="${form ? "Formu kapat" : "Etkinlik ekle"}">${form ? "✕" : "+"}</button></div>
     ${transferHtml}
     ${form ? `<div class="card">
       <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${duzenlenenEtkinlik ? "Kaydı düzenle" : "Yeni kayıt"}</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
       <input id="evTitleInput" value="${escapeHtml(pf.title || "")}" placeholder="Adı (örn. Pilates, Teoman Konseri)" />
       <div class="grid-2" style="gap:6px;">
         <input id="evDateInput" type="date" value="${pf.date || todayISO()}" />
-        <input id="evTimeInput" type="time" value="${pf.time || "20:00"}" />
+        <input id="evTimeInput" type="time" value="${pf.time || ""}" aria-label="Saat, bilinmiyorsa boş" />
       </div>
       <div class="grid-2" style="gap:6px;">
         <select id="evCatSelect" aria-label="Tür">
@@ -726,12 +597,14 @@ const havaSozu = (gun) => {
   return w ? `${w.icon || ""} ${w.max ?? "?"} derece${w.rainy ? ", şemsiye al" : (w.max ?? 20) < 6 ? ", kalın giyin" : ""}`.trim() : "";
 };
 const kisaGun = (iso) => { const [, a, g] = iso.split("-").map(Number); return `${g} ${AY_ADI[a - 1][0].toLocaleUpperCase("tr-TR")}${AY_ADI[a - 1].slice(1)}`; };
+// Biletli gecenin planı ve koçanı Gişe'nin sayfalarında açılır.
+const biletDugmesi = (ev) => (biletliKayit(ev) ? `<button onclick="flm('${ev.date < todayISO() ? "gsKoc" : "gsGece"}',${ev.id})">${ev.date < todayISO() ? "Koçan defteri" : "Gecenin planı"}</button>` : !ev.seri && ev.cat === "Maç / Spor" && ev.date >= todayISO() ? `<button onclick="flm('gsBiletDuzen',${ev.id})">Bilet aldık</button>` : "");
 function etkinlikSatiri(ev, tarihli) {
   const tekrar = seriSozu(ev), kisi = ev.randevu ? "" : ev.kime === "İkimiz" ? "" : ev.kime, alt = [tekrar && `🔁 ${tekrar}`, kisi, ev.sure ? `${ev.sure} dk` : "", ev.venue, havaSozu(ev.date)].filter(Boolean).join(", ") || ev.note || ev.cat || "";
   return `<div class="mk-satir" data-kayit="etkinlik-${ev.id}">
     <div class="mk-bas" onclick="etkinlikAc(${ev.id})"><span>${catIcon(ev.cat, ev)}</span><div><b>${escapeHtml([tarihli ? kisaGun(ev.date) : "", ev.time, ev.title].filter(Boolean).join(" "))}</b><small>${escapeHtml(alt)}</small></div></div>
     ${acikEtkinlik === ev.id ? `<div class="mk-detay"><p>${escapeHtml([ev.cat, `${kisaGun(ev.date)} ${ev.time || ""}`.trim(), ev.sure ? `${ev.sure} dakika` : "", ev.venue].filter(Boolean).join(", "))}</p>${tekrar ? `<p>🔁 ${escapeHtml(tekrar)}${ev.seriOzel ? ", bu günü ayrıca değiştirildi" : ""}${seriBul(ev)?.bitis ? `, son gün ${kisaGun(seriBul(ev).bitis)}` : ""}</p>` : ""}${kimin(ev) || ev.kisi ? `<p>👤 ${escapeHtml([kimin(ev), ev.kisi].filter(Boolean).join(", "))}</p>` : ""}${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ""}
-      ${kunyeHtml(ev)}<div class="mk-dugme">${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="mk-dugme" style="margin-top:8px;"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">${kardesler(seriBul(ev)).length > 1 ? `Yalnız ${escapeHtml(tekrar)} olanlar` : "Bütün tekrarları sil"}</button>${kardesler(seriBul(ev)).length > 1 ? `<button onclick="deleteEvent(${ev.id},'plan')">Bütün ${escapeHtml(ev.title)} günleri</button>` : ""}</div>` : ""}</div>` : ""}
+      ${kunyeHtml(ev)}<div class="mk-dugme">${biletDugmesi(ev)}${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="mk-dugme" style="margin-top:8px;"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">${kardesler(seriBul(ev)).length > 1 ? `Yalnız ${escapeHtml(tekrar)} olanlar` : "Bütün tekrarları sil"}</button>${kardesler(seriBul(ev)).length > 1 ? `<button onclick="deleteEvent(${ev.id},'plan')">Bütün ${escapeHtml(ev.title)} günleri</button>` : ""}</div>` : ""}</div>` : ""}
   </div>`;
 }
 // Etkinlik, özel gün ve seyahat tek sırada. Yakın iki hafta gün gün, sonrası ay ay başlık alır.
@@ -747,7 +620,7 @@ function gunGunHtml(all, today) {
     const gun = t.startDate < today ? today : t.startDate, n = t.endDate ? Math.round((Date.parse(t.endDate) - Date.parse(t.startDate)) / 86400000) + 1 : 1;
     l.push({ gun, saat: "", ciz: (tr) => `<div class="mk-satir"><div class="mk-bas" onclick="openApp('seyahat')"><span>✈️</span><div><b>${tr ? `${kisaGun(gun)} ` : ""}${escapeHtml(t.title || t.destination || "Seyahat")}</b><small>${t.startDate < today ? "Şu an oradasınız" : `${n} gün, ${kalan(daysUntil(gun)).toLocaleLowerCase("tr-TR")}`}</small></div></div></div>` });
   });
-  if (!l.length) return `<div class="card muted">Ajanda boş. + ile ekle ya da Vizyon'dan bir film seç.</div>`;
+  if (!l.length) return `<div class="card muted">Ajanda boş. + ile ekle ya da Gişe'den bir gece seç.</div>`;
   l.sort((a, b) => (a.gun + a.saat).localeCompare(b.gun + b.saat));
   const gruplar = new Map();
   l.forEach(x => {
@@ -758,77 +631,11 @@ function gunGunHtml(all, today) {
   });
   return [...gruplar].map(([ad, s]) => `<div class="aj-gun">${ad}</div><div class="card mk-liste">${s.join("")}</div>`).join("");
 }
+// Ajandanın altında Gişe'den üç etkinlik: bileti alınmamış, ikisine de uyanlar.
 function uyabilirHtml() {
-  const var_ = new Set(activeEvents().map(e => (e.title || "").slice(0, 120))), l = radarSuz(ankaraEventsCache?.events).map((e, i) => ({ e, i })).filter(x => !var_.has(x.e.title.slice(0, 120))).sort((a, b) => !a.e.gun - !b.e.gun).slice(0, 3);
-  return l.length ? `<div class="aj-gun">Size uyabilir</div><div class="card mk-liste">${l.map(({ e, i }) => `<div class="mk-satir"><div class="mk-bas"><span>${/tiyatro|oyun/i.test(`${e.title} ${e.keyword}`) ? "🎭" : /sergi/i.test(e.title) ? "🖼️" : "🎵"}</span><div><b class="iki">${escapeHtml(e.title)}</b><small>${e.gun ? kisaGun(e.gun) : "Tarihi haberde"}${e.source ? `, ${escapeHtml(e.source)}` : ""}</small></div><button class="mk-yol dolu" onclick="addAnkaraEventToAgenda(${i})">Ekle</button></div></div>`).join("")}</div>` : "";
-}
-
-function renderVizyonTab() {
-  const hasKey = !!(state.config.tmdbKey || "").trim();
-  if (!hasKey) {
-    return `
-      <div class="card">
-        <div style="font-weight:700;font-size:15px;margin-bottom:6px;">🎬 Vizyondakiler (TR)</div>
-        <div class="muted" style="margin-bottom:10px;">Türkiye'de sinemalarda gösterimde olan filmleri görmek için Ayarlar'da TMDB API anahtarının kayıtlı olması gerekir.</div>
-        <button class="btn btn-sm btn-purple" onclick="openSettings()">⚙️ Ayarları Aç</button>
-      </div>`;
-  }
-
-  const q = sadeYazi(vizyonSearch);
-  const filtered = q
-    ? vizyonMovies.filter(m =>
-        sadeYazi(m.title).includes(q) || sadeYazi(m.originalTitle).includes(q)
-      )
-    : vizyonMovies;
-
-  const updatedLabel = vizyonUpdatedAt
-    ? new Date(vizyonUpdatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-    : "";
-
-  const myFilmIds = new Set((state.films || []).map(f => f.id).filter(Boolean));
-  const myFilmNames = new Set((state.films || []).map(f => (f.title || "").toLowerCase()));
-
-  return `
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div>
-          <div style="font-weight:700;font-size:15px;">🎬 Türkiye'de Vizyondakiler</div>
-          <div class="muted">${updatedLabel ? `TMDB Canlı • ${updatedLabel}` : "TMDB Türkiye vizyon listesi"}</div>
-        </div>
-        <button class="btn btn-xs btn-ghost" onclick="loadNowPlayingTR(true)">🔄 Yenile</button>
-      </div>
-      <input id="vizyonSearchInput" value="${escapeHtml(vizyonSearch)}" oninput="setVizyonSearch(this.value)" placeholder="Vizyondaki filmlerde ara..." style="margin:0;font-size:13px;" />
-    </div>
-
-    ${vizyonLoading ? `<div class="card muted">🎬 Türkiye'de vizyondaki filmler yükleniyor...</div>` : ""}
-    ${vizyonError ? `<div class="card" style="color:#fda4af;">⚠️ ${escapeHtml(vizyonError)}</div>` : ""}
-
-    ${!vizyonLoading && !vizyonError && !filtered.length
-      ? `<div class="card muted">${q ? `"${escapeHtml(q)}" ile eşleşen vizyon filmi bulunamadı.` : "Vizyon listesi alınamadı. Yenile'ye basmayı dene."}</div>`
-      : filtered.map(m => {
-          const inList = myFilmIds.has(m.id) || myFilmNames.has(m.title.toLowerCase());
-          const shortOv = m.overview.length > 130 ? m.overview.slice(0, 127) + "..." : m.overview;
-          return `
-            <div class="card">
-              <div style="display:flex;gap:12px;align-items:flex-start;">
-                ${m.poster
-                  ? `<img src="${escapeHtml(m.poster)}" alt="${escapeHtml(m.title)}" style="width:66px;height:98px;object-fit:cover;border-radius:10px;flex-shrink:0;background:rgba(255,255,255,0.06);" loading="lazy" />`
-                  : `<div style="width:66px;height:98px;border-radius:10px;background:rgba(139,92,246,0.18);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🎬</div>`}
-                <div style="flex:1;min-width:0;">
-                  <div style="font-weight:700;font-size:15px;line-height:1.25;">${escapeHtml(m.title)}</div>
-                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
-                    ${m.rating && m.rating !== "0.0" ? `<span class="badge amber">⭐ ${escapeHtml(m.rating)}</span>` : ""}
-                    ${m.releaseDate ? `<span class="badge">${formatShortDate(m.releaseDate)}</span>` : ""}
-                  </div>
-                  ${shortOv ? `<div class="muted" style="margin-top:6px;font-size:12px;line-height:1.4;">${escapeHtml(shortOv)}</div>` : ""}
-                  <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-                    <button class="btn btn-xs btn-purple" onclick="planCinemaFromMovie(${m.id})">🎟️ Sinema Planla</button>
-                    <button class="btn btn-xs btn-ghost" onclick="saveVizyonToFilmList(${m.id})">${inList ? "✓ Film Listende" : "+ Film Listeme"}</button>
-                  </div>
-                </div>
-              </div>
-            </div>`;
-        }).join("")}`;
+  if (!V.hazir) { giseYukle().then(() => { if (currentEtkinlikTab === "ajanda" && V.l.length && document.body.dataset.ekran === "takvim") odakKoruyarak(renderEtkinlik); }); return ""; }
+  const l = sizeGore({ n: 8 }).filter(o => !biletliMi(o.x.id)).slice(0, 3);
+  return l.length ? `<div class="aj-gun">Size uyabilir</div><div class="card mk-liste">${l.map(({ x }) => { const q = ilkSeans(x); return `<div class="mk-satir"><div class="mk-bas" onclick="flm('gsAc','${tirnakKod(x.id)}')"><span>${TUR_IKON[x.tur] || "🎟️"}</span><div><b class="iki">${escapeHtml(x.ad)}</b><small>${escapeHtml([kisaGun(q.an.slice(0, 10)), q.mekan].filter(Boolean).join(", "))}</small></div></div></div>`; }).join("")}</div>` : "";
 }
 
 function renderOzelGunlerTab() {
@@ -904,8 +711,6 @@ function renderOzelGunlerTab() {
 let ikimizSubTab = "nabiz"; // "nabiz" | "hazine" | "kapsul"
 let pulseScoreDraft = 4;
 let huntCreateOpen = false;
-let ankaraEventsCache = null;
-let ankaraEventsLoaded = false;
 
 export function setIkimizSubTab(sub) {
   ikimizSubTab = ["nabiz", "hazine", "kapsul"].includes(sub) ? sub : "nabiz";
@@ -1177,131 +982,7 @@ function renderHazinePanel() {
     }).join("") : `<div class="card"><div class="muted">Henüz aktif bir hazine avı yok. "+ Yeni Av Kur" ile eğlenceli bir sürpriz hazırla!</div></div>`}`;
 }
 
-// Haber başlığındaki gün: "17 Aralık'ta", "23 Aralık 2026". Yıl yazmıyorsa haberin yılına göre sıradaki tarih.
 const AY_ADI = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
-function basliktakiGun(baslik, haberMs) {
-  const m = String(baslik || "").toLocaleLowerCase("tr-TR").match(new RegExp(`(?:^|\\D)(\\d{1,2})\\s+(${AY_ADI.join("|")})(?:\\s+(20\\d{2}))?`));
-  if (!m || Number(m[1]) < 1 || Number(m[1]) > 31) return "";
-  const h = new Date(haberMs || Date.now()), ay = AY_ADI.indexOf(m[2]);
-  let yil = Number(m[3]) || h.getFullYear();
-  if (!m[3] && new Date(yil, ay, Number(m[1])) < h - 45 * 86400000) yil++;
-  return `${yil}-${String(ay + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-}
-// Aynı olayın farklı haberleri tek satır olur; günü geçen, bir aydan eski ve başka şehrin etkinliği listeye girmez.
-export function radarSuz(liste, simdi = Date.now()) {
-  const bugun = todayISO(), out = [];
-  const sozler = (s) => new Set(String(s).toLocaleLowerCase("tr-TR").replace(/['’][a-zçğıöşü]+/g, "").split(/[^a-z0-9çğıöşü]+/).filter(w => w.length > 3 && !["ankara", "konser", "konseri", "tiyatro", "sergi", "sergisi", "bilet", "biletleri", "düzenlenecek"].includes(w)).map(w => w.slice(0, 5)));
-  for (const e of Array.isArray(liste) ? liste : []) {
-    if (!e?.title || konuMu(e.title)) continue;
-    const t = Date.parse(e.pubDate) || 0, gun = basliktakiGun(e.title, t);
-    if (gun ? gun < bugun : t && simdi - t > 30 * 86400000) continue;
-    if (/istanbul|beşiktaş|izmir|kadıköy/i.test(e.title) && !/ankara/i.test(e.title)) continue;
-    // Soru, sıralama ve rehber haberleri etkinlik değildir.
-    if (/\?|bugün (hangi|neler)|hangisi|nerede|en (büyük|iyi)|etkinlikleri\b|rehberi|adresi|yazdı\s*:|davet ediyor|her rengi/i.test(e.title)) continue;
-    const s = sozler(e.title);
-    const ayni = out.find(o => { const ortak = [...s].filter(w => o.s.has(w)).length; return ortak >= 2 && ortak / Math.min(s.size, o.s.size) >= 0.6; });
-    if (ayni) { ayni.kac++; if (!ayni.gun) ayni.gun = gun; continue; }
-    out.push({ ...e, gun, kac: 1, s });
-  }
-  return out.sort((a, b) => (a.gun || "9") < (b.gun || "9") ? -1 : (a.gun || "9") > (b.gun || "9") ? 1 : 0);
-}
-
-// ================= ANKARA KONSER / TİYATRO / SERGİ BİLET RADARI (5.2) =================
-export async function loadAnkaraRadarData(forceToast = false) {
-  try {
-    const r = await fetchWithTimeout(`./data/ankara-events.json?ts=${Date.now()}`, {}, 9000);
-    if (r.ok) {
-      ankaraEventsCache = await r.json();
-      ankaraEventsLoaded = true;
-      if (forceToast) showToast("🎫 Ankara etkinlik radarı güncellendi!", { type: "success" });
-    }
-  } catch {
-    if (forceToast) showToast("Ankara etkinlik verisi alınamadı.", { type: "error" });
-  }
-  renderEtkinlik();
-}
-
-export function addAnkaraRadarKeyword() {
-  const inp = document.getElementById("ankaraKwInput");
-  const kw = (inp?.value || "").trim();
-  if (!kw) return;
-  if (!state.shared.ankaraRadar) state.shared.ankaraRadar = { keywords: [], seenIds: [] };
-  if (!state.shared.ankaraRadar.keywords.includes(kw)) {
-    state.shared.ankaraRadar.keywords.push(kw);
-    pushSharedToCloud();
-    showToast(`🎫 "${kw}" Ankara radarına eklendi!`, { type: "success" });
-  }
-  if (inp) inp.value = "";
-  renderEtkinlik();
-}
-
-export function removeAnkaraRadarKeyword(encodedKw) {
-  const kw = decodeURIComponent(encodedKw);
-  if (!state.shared.ankaraRadar) return;
-  state.shared.ankaraRadar.keywords = (state.shared.ankaraRadar.keywords || []).filter(k => k !== kw);
-  pushSharedToCloud();
-  renderEtkinlik();
-}
-
-export function addAnkaraEventToAgenda(idx) {
-  const ev = radarSuz(ankaraEventsCache?.events)[idx];
-  if (!ev) return;
-  pendingPrefill = { title: ev.title.slice(0, 120), cat: /tiyatro|oyun/i.test(`${ev.title} ${ev.keyword}`) ? "Tiyatro" : "Konser", date: ev.gun, note: ev.url || "" };
-  setEtkinlikTab("ajanda");
-  showToast(ev.gun ? `🎟️ Forma aktardım, tarih ${formatShortDate(ev.gun)}. Kontrol edip kaydet.` : "🎟️ Forma aktardım, tarihi seçip kaydet.", { type: "success" });
-}
-
-// Müzik ekranındaki konser kartından gelir.
-export function konserAjandaya(baslik, url) {
-  pendingPrefill = { title: baslik.slice(0, 120), cat: "Konser", note: url || "" };
-  window.openApp("etkinlik");
-  setEtkinlikTab("ajanda");
-  showToast("🎟️ Ajanda formu dolduruldu, tarihi seçip kaydet.", { type: "success" });
-}
-
-function renderAnkaraRadarTab() {
-  const kws = state.shared.ankaraRadar?.keywords || [];
-  const events = radarSuz(ankaraEventsCache?.events);
-  const upd = ankaraEventsCache?.updatedAt
-    ? new Date(ankaraEventsCache.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-    : "henüz bakılmadı";
-
-  return `
-    <div class="card">
-      <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:800;font-size:15px;">🎫 Ankara Konser, Tiyatro & Sergi Radarı</div>
-        <button class="btn btn-xs btn-ghost" onclick="loadAnkaraRadarData(true)">🔄 Yenile</button>
-      </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Takip ettiğin mekan, sanatçı ya da oyunu ekle. Her sabah bakılır, yeni etkinlik çıkınca haber gelir. Son bakış: ${escapeHtml(upd)}.</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-        ${kws.map(k => `<span class="chip" style="display:inline-flex;align-items:center;padding:0 12px;color:#ddd6fe;">${escapeHtml(k)} <span class="sil-x" role="button" aria-label="Takibi bırak" onclick="removeAnkaraRadarKeyword('${tirnakKod(k)}')">✕</span></span>`).join("")}
-      </div>
-      <div class="row" style="gap:6px;">
-        <input id="ankaraKwInput" placeholder="Sanatçı, oyun veya mekan (örn: Fazıl Say, CSO Ada)..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')addAnkaraRadarKeyword()" />
-        <button class="btn btn-sm btn-purple" onclick="addAnkaraRadarKeyword()">+ Takip Et</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🎭 Yakalanan Ankara Etkinlikleri (${events.length})</div>
-      ${events.length ? events.map((ev, i) => `
-        <div class="list-item" style="align-items:flex-start;">
-          <div style="flex:1;min-width:0;">
-            <span class="badge purple" style="font-size:10px;margin-bottom:3px;">${escapeHtml(ev.keyword || "Ankara")}</span>
-            <div style="font-weight:700;font-size:13px;line-height:1.35;">${escapeHtml(ev.title)}</div>
-            <div class="muted" style="font-size:11px;margin-top:2px;">${ev.gun ? `📅 ${formatShortDate(ev.gun)} • ` : ""}${escapeHtml(ev.source || "")}${ev.kac > 1 ? ` ve ${ev.kac - 1} haber daha` : ""}</div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
-            ${ev.url ? `<a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener" class="btn btn-xs btn-cyan">🎟️ İncele</a>` : ""}
-            ${ev.gun || /konser|sergi|tiyatro|oyun|festival|gösteri|müzikal|opera|bale|stand/i.test(ev.title) ? `<button class="btn btn-xs btn-ghost" onclick="addAnkaraEventToAgenda(${i})">+ Ajanda</button>` : ""}
-          </div>
-        </div>
-      `).join("") : `
-        <div class="muted" style="font-size:12px;">Şu an günü geçmemiş yeni bir etkinlik yok. Liste her sabah yenilenir.</div>
-      `}
-    </div>`;
-}
-
 // İkimiz ekranının alt bölümü: haftalık nabız, hazine avı, zaman kapsülü.
 export function ikimizAltHtml() {
   const subBar = `
@@ -1394,13 +1075,8 @@ export const ozelGunSirasi = () => activeSpecialDays().map(s => ({ ...s, kalan: 
 export function renderEtkinlik() {
   // Nabız, av ve kapsül İkimiz ekranında durur; kayıtları değişince orası da tazelenir.
   if (!document.getElementById("view-ikimiz")?.classList.contains("hidden")) ikimizCiz();
-  const box = document.getElementById("etkinlik-content");
+  const box = document.getElementById("takvim-content");
   if (!box) return;
-  ["ajanda", "vizyon", "ozel", "ankara"].forEach(t => {
-    document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab);
-  });
-  if (currentEtkinlikTab === "vizyon") box.innerHTML = renderVizyonTab();
-  else if (currentEtkinlikTab === "ozel") box.innerHTML = renderOzelGunlerTab();
-  else if (currentEtkinlikTab === "ankara") box.innerHTML = renderAnkaraRadarTab();
-  else box.innerHTML = renderAjandaTab();
+  ["ajanda", "ozel"].forEach(t => document.getElementById("etkinlikTab-" + t)?.classList.toggle("active", t === currentEtkinlikTab));
+  box.innerHTML = currentEtkinlikTab === "ozel" ? renderOzelGunlerTab() : renderAjandaTab();
 }

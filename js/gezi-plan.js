@@ -1,5 +1,5 @@
 // Gezinin günlerini kurar: yakın yerler aynı güne düşer, kapalı olan güne konmaz, gün batımı en güzel noktaya denk gelir. Hesap burada, yapay zekaya sorulmaz.
-import { metre } from "./yer.js?v=9.10.0";
+import { metre } from "./yer.js?v=9.22.0";
 
 export const dk = (s) => { const m = String(s || "").match(/^(\d{1,2}):(\d\d)$/); return m ? m[1] * 60 + Number(m[2]) : null; };
 export const saat = (d) => { const x = ((Math.round(d) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
@@ -28,7 +28,7 @@ export function planla(gunler, yerler, kullan = new Set()) {
     let top = 0;
     while (secim.length < pay(g.s)) {
       const aday = uygun("gor", g, y => !secim.includes(y) && y.iyi !== "gunbatimi" && y.iyi !== "aksam");
-      const x = secim.length ? enYakin(aday.filter(y => metre(y, secim[0]) < 4500 || y.o === 3), secim[0]) : [...aday].sort((a, b) => (b.o || 1) - (a.o || 1) || metre(a, konum) - metre(b, konum))[0];
+      const x = secim.length ? enYakin(aday.filter(y => metre(y, secim[0]) < 4500 || y.o >= 3), secim[0]) : [...aday].sort((a, b) => (b.o || 1) - (a.o || 1) || metre(a, konum) - metre(b, konum))[0];
       if (!x || top + (x.dk || 60) + 20 > yer) break;
       secim.push(x); top += (x.dk || 60) + 20;
     }

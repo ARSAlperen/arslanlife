@@ -1,15 +1,15 @@
 // Son 30 günde silinenler. Ortak kayıtlar silinince işaretli durur (deleted, updatedAt), buradan yalnız işaret kalkar.
 // Kişisel kayıtlar dizilerden çıkar; onların kopyası jarvis.cop [{ id, ts, yol, kayit }] içinde, yalnız sahibinde saklanır.
-import { ozelKapali } from "./security.js?v=9.10.0";
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.10.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { konuMu, kartKonuMu } from "./suzgec.js?v=9.10.0";
+import { ozelKapali } from "./security.js?v=9.22.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.22.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { konuMu, kartKonuMu } from "./suzgec.js?v=9.22.0";
 
 const SURE = 30 * 86400000;
 const ORTAK = {
   backlog: ["📌", "Bir ara", x => x.text], routines: ["🔁", "Rutin", x => x.text], trips: ["✈️", "Gezi", x => x.title], bills: ["💡", "Fatura", x => x.name], expenses: ["💳", "Harcama", x => `${x.merchant || x.category || ""} ${x.amount || ""}`],
-  vehicle: ["🚗", "Araç işi", x => x.type], events: ["📅", "Etkinlik", x => x.title], specialDays: ["🎂", "Özel gün", x => x.name], quickCards: ["⚡", "Bilgi kartı", x => x.label], priceWatch: ["🏷️", "Fiyat radarı", x => x.name],
+  vehicle: ["🚗", "Araç işi", x => x.type], events: ["📅", "Etkinlik", x => x.title], specialDays: ["🎂", "Özel gün", x => x.name], quickCards: ["⚡", "Bilgi kartı", x => x.label], priceWatch: ["🛍️", "Satın alma", x => x.name],
   books: ["📚", "Kitap", x => x.title], medicines: ["💊", "İlaç", x => x.name], plants: ["🪴", "Bitki", x => x.name], tarifler: ["📒", "Tarif", x => x.ad], kisiler: ["👤", "Kişi bilgisi", x => `${x.ad}: ${x.metin}`], araclar: ["🚗", "Araba", x => x.ad]
 };
 const KISISEL = { personalNotes: ["📝", "Kişisel not", x => x.text], personalTasks: ["🔒", "Özel görev", x => x.text], films: ["🎬", "Film ve dizi", x => x.title] };

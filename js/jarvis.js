@@ -1,21 +1,21 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.10.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.10.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { sendSmartHomeCommand } from "./ev.js?v=9.10.0";
-import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.10.0";
-import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.10.0";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.10.0";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.10.0";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.10.0";
-import { internetteAra, googleBag } from "./internet.js?v=9.10.0";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.10.0";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.10.0";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.10.0";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.10.0";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.10.0";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.10.0";
-import { hatirlatmaGecti } from "./brifing.js?v=9.10.0";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.22.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.22.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { sendSmartHomeCommand } from "./ev.js?v=9.22.0";
+import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.22.0";
+import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.22.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.22.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.22.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.22.0";
+import { internetteAra, googleBag } from "./internet.js?v=9.22.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.22.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.22.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.22.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.22.0";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.22.0";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.22.0";
+import { hatirlatmaGecti } from "./brifing.js?v=9.22.0";
 
 let mesgul = false;
 let taslak = "";
@@ -97,9 +97,9 @@ const uzunMu = (m) => m.length > 160 || (m.match(/[.,;\n]|\s(ve|bir de|ayrıca|s
 const PAYLAS_KURAL = `
 BU BİR PAYLAŞIM (SMS, mesaj, sayfa ya da ekran görüntüsü). Ne olduğunu anla ve gereken işleri yaz; hepsi kişiye onay için gösterilecek:
 - Randevu, ders ya da davet: randevu_ekle, plan_ekle ya da etkinlik_ekle; düzenliyse tekrarıyla. Kimin olduğu yazmıyorsa paylaşan kişinindir. İçinde "aç gelin" gibi hazırlık varsa hazirlik alanına yaz.
-- Kargo, sipariş, teslim: gorev_ekle, teslim gününe. Fatura ya da ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
+- Kargo, sipariş, teslim: ürün vitrinde ya da yoldaysa satinal_aldim (geliyor alanına teslim günü), değilse gorev_ekle, teslim gününe. Fatura ya da ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
 - Yemek tarifi: tarif_kaydet, bütün malzemelerle. Film, kitap, mekan önerisi: film_ekle, kitap_ekle, mekan_ekle. Birden çok film ya da dizi varsa (öneri listesi, "10 film"): hepsi tek film_listesi içinde.
-- Mağazadaki ürün linki: fiyat_izle, linki url alanına aynen yaz.
+- Mağazadaki ürün linki ya da ürün sayfası: satinal_ekle, linki url alanına aynen yaz.
 - Birinden gelen istek ("ekmek alır mısın"): alisveris_ekle ya da gorev_ekle.
 - "yanit": ne olduğunu ve ne önerdiğini tek cümlede söyle. İşe çevrilecek bir şey yoksa kısaca özetle.`;
 const PLAN_KURAL = `

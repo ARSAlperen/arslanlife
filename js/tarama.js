@@ -1,15 +1,15 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.10.0";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.10.0";
-import { extractJsonObject } from "./gemini.js?v=9.10.0";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.10.0";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.10.0";
-import { evPanelleri } from "./anaekran.js?v=9.10.0";
-import { ISLER } from "./jarvis-is.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.22.0";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.22.0";
+import { extractJsonObject } from "./gemini.js?v=9.22.0";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.22.0";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.22.0";
+import { evPanelleri } from "./anaekran.js?v=9.22.0";
+import { ISLER } from "./jarvis-is.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
 
-const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Etkinlik", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
+const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Gişe", takvim: "Takvim", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.
 const SEKME = /^(set(?:Spor|Vucut|Film|Mekan|Muzik|Seyahat|Ev|Etkinlik|Ikimiz|Kitap|Ps5|SmartHome|Kisisel)(?:Sub)?Tab|setListMode)\('([\w-]+)'\)$/;
 // Bir gün ya da kayıt seçilince açılan pencereler; seçim olmadan boş gelmeleri hata değildir.
@@ -98,7 +98,7 @@ const YOKLA = [
   }],
   ["Hava durumu", async (f) => { const r = await f("https://api.open-meteo.com/v1/forecast?latitude=39.9&longitude=32.8&current=temperature_2m"); return r.ok ? "" : `Hava servisi yanıt vermedi (${r.status})`; }],
   ["Akış haberleri", (f) => dosya(f, "feed.json", "updatedAt", 30)],
-  ["Etkinlik listesi", (f) => dosya(f, "ankara-events.json", "updatedAt", 72)],
+  ["Etkinlik listesi", (f) => dosya(f, "gise.json", "t", 48)],
   ["Maç fikstürü", (f) => dosya(f, "fikstur.json", "guncel", 72)],
   ["PS5 fiyatları", (f) => dosya(f, "ps5-prices.json", "", 0)],
   ["PS Plus listesi", (f) => dosya(f, "ps-plus.json", "updatedAt", 72)],
@@ -204,7 +204,7 @@ export function hizOlc(ekran, bas) {
 const orta = (l) => { const s = l.map(x => x.ms).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const GUN = 86400000, KB = (s) => Math.round(s * 2 / 1024); // iPhone yazıyı harf başına iki bayt tutar
 // Silinince kendiliğinden yeniden inen kopyalar. Kayıt, ayar ve park fotoğrafı bu listeye girmez.
-const KOPYA = ["arslanlife_vizyon_tr_v1", "arslanlife_ankara_events", "arslanlife_gemini_modeller"];
+const KOPYA = ["arslanlife_vizyon_tr_v1", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
 const kopyalar = () => Object.keys(localStorage).filter(k => /^arslanlife_/.test(k) && (KOPYA.includes(k) || /_cache(_|$)/.test(k)));
 export function hizBilgi(l = hizOku(), an = Date.now()) {
   const yeni = l.filter(x => an - x.t < 3 * GUN), once = l.filter(x => an - x.t >= 3 * GUN && an - x.t < 24 * GUN);

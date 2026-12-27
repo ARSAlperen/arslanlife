@@ -1,36 +1,38 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.10.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.10.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.22.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.22.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.10.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.10.0";
+} from "./hareket.js?v=9.22.0";
+import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.22.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.10.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.10.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.10.0";
-import { logOlay } from "./olaylar.js?v=9.10.0";
+} from "./state.js?v=9.22.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.22.0";
+import { logOlay } from "./olaylar.js?v=9.22.0";
 import {
-  WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
+  WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.10.0";
+} from "./antrenor.js?v=9.22.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=9.10.0";
+} from "./koc.js?v=9.22.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.10.0";
+} from "./program.js?v=9.22.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.10.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.10.0";
-import { teraziHtml } from "./terazi.js?v=9.10.0";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.10.0";
-import { vucutUstHtml } from "./vucut.js?v=9.10.0";
+} from "./beslenme.js?v=9.22.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.22.0";
+import { teraziHtml } from "./terazi.js?v=9.22.0";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.22.0";
+import { vucutUstHtml } from "./vucut.js?v=9.22.0";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.22.0";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.22.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -38,6 +40,9 @@ function hafifDuzen() {
   try { return !!getProfileGoal().hafif; }
   catch { return (state.config?.profile || "alperen") === "zeynep"; }
 }
+
+const nazikMi = () => getProfileGoal().nazik;
+registerTumHook(() => { onHomeRefresh(); renderSpor(); });
 
 let onHomeRefresh = () => {};
 let onOpenSettings = () => {};
@@ -566,13 +571,14 @@ export function addMeasurement() {
   const shoulder = parseFloat(document.getElementById("measShoulder").value) || 0;
   const chest = parseFloat(document.getElementById("measChest").value) || 0;
   const arm = parseFloat(document.getElementById("measArm").value) || 0;
+  const hip = parseFloat(document.getElementById("measHip")?.value) || 0;
   const waist = parseFloat(document.getElementById("measWaist").value) || 0;
-  if (!shoulder && !chest && !arm && !waist) return;
-  ["measShoulder", "measChest", "measArm", "measWaist"].forEach(id => {
+  if (!shoulder && !chest && !arm && !waist && !hip) return;
+  ["measShoulder", "measChest", "measArm", "measWaist", "measHip"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
-  state.spor.measurements.unshift({ id: Date.now(), date: todayISO(), shoulder, chest, arm, waist });
+  state.spor.measurements.unshift({ id: Date.now(), date: todayISO(), shoulder, chest, arm, waist, ...(hip ? { hip } : {}) });
   saveLocal();
   pushPersonalToCloud();
   renderSpor();
@@ -1530,6 +1536,8 @@ export async function generateBodyCoachBriefing() {
     const last14 = logs.slice(-14).map(x => `${x.date}: ${x.effKg}kg${x.fatPct != null ? `, %${x.fatPct} yağ` : ""}${x.effLbm != null ? `, ${x.effLbm}kg LBM` : ""}`).join(" | ");
     const persona = hafifMi
       ? "Sen Fzt. Dre — sakin konuşan bir fizyoterapistsin. Kalori açığı, kilo hedefi ya da zayıflama önerme; dinlenme, düzenli öğün, su, uyku ve hafif hareket (yürüyüş, pilates/yoga, esneme, nefes; yüzme hariç) odaklı konuş. Yağ, kas ve LBM değerlerine dayanarak yorum yapma, baskı kurma."
+      : isTum()
+      ? `Sen Koç Jr — kanıta dayalı kuvvet ve vücut kompozisyonu koçusun. Tüm vücut programı uygulanıyor. Cesaret verici konuş; kalan kiloyu, toplam hedefi ve kaçan günü söyleme, yargılama. Günlük kalori açığı 500'ü geçmesin. ${korumaSozu()}`
       : "Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (voleybol yok, chest-supported row yok).";
 
     const prompt = `${persona}
@@ -1673,12 +1681,12 @@ function renderBodyCompositionHtml() {
   const ffmi = latest ? calcFFMI(latest.effLbm, heightCm, isFemale) : null;
   const waist = getLatestWaistCm(allLogs);
   const whtr = waist ? Math.round((waist.val / heightCm) * 100) / 100 : null;
-  const whtrColor = !whtr ? "#94a3b8" : (hafifMi ? "#f472b6" : (whtr < 0.50 ? "#34d399" : (whtr < 0.58 ? "#fbbf24" : "#f43f5e")));
-  const whtrLbl = !whtr ? "—" : (hafifMi ? `${waist.val} cm` : (whtr < 0.50 ? "İdeal" : (whtr < 0.58 ? "Dikkat" : "Yüksek")));
+  const whtrColor = !whtr ? "#94a3b8" : (hafifMi || pg.nazik ? "#f472b6" : (whtr < 0.50 ? "#34d399" : (whtr < 0.58 ? "#fbbf24" : "#f43f5e")));
+  const whtrLbl = !whtr ? "—" : (hafifMi || pg.nazik ? `${waist.val} cm` : (whtr < 0.50 ? "İdeal" : (whtr < 0.58 ? "Dikkat" : "Yüksek")));
   const viscVal = latest?.visceral;
   const viscColor = viscVal == null ? "#94a3b8" : (viscVal <= 9 ? "#34d399" : (viscVal <= 14 ? "#fbbf24" : "#f43f5e"));
 
-  const retention = calcLbmRetention(allLogs, hafifMi);
+  const retention = calcLbmRetention(allLogs, hafifMi || pg.nazik);
   const waterAlert = detectWaterRetentionAlert(allLogs, hafifMi);
   const wow = calcWeekOverWeekBody(allLogs);
   const bodyMacroGoal = getBodyMacroGoal();
@@ -1692,7 +1700,7 @@ function renderBodyCompositionHtml() {
     if (curr === null || curr === undefined || old === null || old === undefined) return "";
     const d = Math.round((curr - old) * 10) / 10;
     if (d === 0) return `<span class="muted">±0</span>`;
-    const isGood = hafifMi ? true : (invertGood ? d < 0 : d > 0);
+    const isGood = hafifMi || pg.nazik ? true : (invertGood ? d < 0 : d > 0);
     return `<span style="color:${isGood ? "#34d399" : "#fbbf24"};">${d > 0 ? "+" : ""}${d}${unit}</span>`;
   };
 
@@ -2126,16 +2134,17 @@ export function setSporTab(tab) {
   renderSpor();
 }
 
-export function startWorkoutSession(type, kisa = false) {
+export function startWorkoutSession(type, kisa = false, gun = "") {
   if (state.spor.activeSession) {
     if (!confirm("Devam eden bir antrenman var. Onu iptal edip yenisini başlatmak istiyor musun?")) return;
   }
   let blocks = [];
   let title = "Serbest Antrenman";
-  let dusuk = false;
+  let dusuk = false, planGun = "";
   if (type === "G") {
-    const p = getGunProgrami();
+    const p = getGunProgrami(gun);
     ({ blocks, dusuk } = p);
+    planGun = p.gun || "";
     title = `Bugün • ${p.title}`;
     // "Keyfim yok" günü de salon günü sayılır: haftalık seri bozulmaz.
     if (kisa) { blocks = kisaProgram(blocks); title = "Kısa gün • üç hareket"; }
@@ -2147,6 +2156,7 @@ export function startWorkoutSession(type, kisa = false) {
   state.spor.activeSession = { id: Date.now(), date: todayISO(), startedAt: Date.now(), type, title, blocks };
   if (getPhase()?.kind === "hafif") state.spor.activeSession.hafif = true;
   if (dusuk) state.spor.activeSession.dusuk = true;
+  if (planGun) state.spor.activeSession.planGun = planGun;
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
@@ -2332,7 +2342,7 @@ function renderPhaseCard() {
             ? `<button class="btn btn-xs btn-ghost" onclick="stopDeloadWeek()">İptal</button>`
             : `<button class="btn btn-xs btn-ghost" onclick="editReturnDate()">📅 Başlangıç</button>`}
         </div>
-        <div class="muted" style="font-size:12px;margin-top:4px;">${meta.tip}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px;">${donemTip(phase.kind)}</div>
         ${why ? `
           <div style="font-size:12.5px;margin-top:8px;"><b>Hafif hafta zamanı:</b> ${escapeHtml(why)}.</div>
           <div class="grid-2" style="gap:6px;margin-top:8px;">
@@ -2435,8 +2445,8 @@ function renderHaftaRaporuCard(geri) {
       <div class="card" style="border-color:rgba(139,92,246,0.4);">
         <div style="font-weight:700;">📊 ${geri ? "Geçen Haftanın" : "Bu Haftanın"} Raporu <span class="muted" style="font-weight:500;font-size:12px;">${formatShortDate(r.start)} - ${formatShortDate(r.end)}</span></div>
         <div class="grid-4" style="gap:6px;margin-top:8px;">
-          ${kutu("Salon", `${r.salon}/${r.salonHedef}`, `${r.pilates} pilates`)}
-          ${kutu("Hacim", r.hacim ? `${(r.hacim / 1000).toFixed(1)} t` : "-", r.hacimFark === null ? "" : `${r.hacimFark > 0 ? "+" : ""}${r.hacimFark}%`)}
+          ${kutu("Salon", `${r.salon}/${r.salonHedef}`, isTum() ? "antrenman" : `${r.pilates} pilates`)}
+          ${kutu("Hacim", r.hacim ? `${(r.hacim / 1000).toFixed(1)} t` : "-", r.hacimFark === null || (r.hacimFark < 0 && nazikMi()) ? "" : `${r.hacimFark > 0 ? "+" : ""}${r.hacimFark}%`)}
           ${kutu("Uyku", r.uyku === null ? "-" : `${r.uyku.toFixed(1)} sa`, `hedef ${r.uykuHedef}`)}
           ${kutu("Protein", r.protein === null ? "-" : `${r.protein} g`, `hedef ${r.proteinHedef}`)}
         </div>
@@ -2458,7 +2468,7 @@ function renderAdaptCard(sess) {
         <div class="muted" style="margin:8px 0 6px;">Ne kadar vaktin var?</div>
         <div class="chip-wrap">${[30, 40, 50, 0].map(m => chip(minutes === m, m ? m + " dk" : "Tamamı", `setSessionMinutes(${m})`)).join("")}</div>
         <div class="muted" style="margin:8px 0 6px;">Ağrıyan yer var mı?</div>
-        <div class="chip-wrap">${Object.entries(PAIN_AREAS).map(([k, l]) => chip(pain.includes(k), l, `toggleSessionPain('${k}')`)).join("")}</div>
+        <div class="chip-wrap">${Object.entries(agriAlanlari()).map(([k, l]) => chip(pain.includes(k), l, `toggleSessionPain('${k}')`)).join("")}</div>
         <div class="muted" style="font-size:11px;">Başladığın hareketlere dokunulmaz.${pain.length ? " Keskin ağrı, uyuşma veya güç kaybı varsa antrenmanı bırak ve doktora görün." : ""}</div>
       </details>`;
 }
@@ -2467,7 +2477,7 @@ let adaptCardOpen = false;
 export function setAdaptCardOpen(open) { adaptCardOpen = !!open; }
 
 function renderMuscleMapCard() {
-  const color = { az: "#f59e0b", iyi: "#10b981", fazla: "#f43f5e" };
+  const color = { az: isTum() ? "#38bdf8" : "#f59e0b", iyi: "#10b981", fazla: "#f43f5e" };
   return `
       <div class="card">
         <div style="font-weight:700;">🗺️ Kas Haritası</div>
@@ -2477,7 +2487,7 @@ function renderMuscleMapCard() {
           <div style="display:grid;grid-template-columns:76px 1fr 88px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px;">
             <span style="text-transform:capitalize;">${m.muscle}</span>
             <div class="progress-track" style="margin:0;"><div class="progress-fill" style="width:${Math.min(100, Math.round((m.sets / m.max) * 100))}%;background:${color[m.status]};"></div></div>
-            <span style="text-align:right;"><b>${m.sets}</b> <span class="muted">/ ${m.min}-${m.max} ${m.status}</span></span>
+            <span style="text-align:right;"><b>${m.sets}</b> <span class="muted">/ ${m.min}-${m.max}${isTum() && m.status === "az" ? "" : ` ${m.status}`}</span></span>
           </div>`).join("")}
       </div>`;
 }
@@ -2524,8 +2534,12 @@ export function closeAltModal() {
 
 export function selectAltEncoded(encodedName) { selectAlt(decodeURIComponent(encodedName)); }
 
+// Korunan bölgeyi zorlayan bir hareket elle seçilince engellenmez, nedeni söylenir.
+const riskUyar = (ad) => { const n = riskNotu(ad); if (n) showToast(n, { duration: 6000 }); };
+
 function selectAlt(newName) {
   if (!altTarget || !state.spor.activeSession) return;
+  riskUyar(newName);
   const sess = state.spor.activeSession;
   const block = sess.blocks[altTarget.bIdx];
   adiDegistir(sess, block.items[altTarget.iIdx].id, block.id, newName);
@@ -2545,6 +2559,7 @@ export function addExtraExercise() {
   const input = document.getElementById("extraExName");
   const name = input.value.trim();
   if (!name || !state.spor.activeSession) return;
+  riskUyar(name);
   state.spor.activeSession.blocks.push({
     id: "extra_" + Date.now(), type: "single", label: "Ekstra Hareket", rest: 90,
     items: [{
@@ -2585,7 +2600,7 @@ export function finishWorkoutSession() {
   const volumeKg = calcSessionVolume(sess.blocks);
   state.spor.history.unshift({
     id: sess.id, date: sess.date || todayISO(), type: sess.type,
-    title: sess.title, durationMin: mins, volumeKg, prs, blocks: sess.blocks, ...(prs.length && gununSarkisi(todayISO()) ? { sarki: gununSarkisi(todayISO()) } : {}), ...(sess.hafif ? { hafif: true } : {})
+    title: sess.title, durationMin: mins, volumeKg, prs, blocks: sess.blocks, ...(prs.length && gununSarkisi(todayISO()) ? { sarki: gununSarkisi(todayISO()) } : {}), ...(sess.hafif ? { hafif: true } : {}), ...(sess.planGun ? { planGun: sess.planGun } : {})
   });
   state.spor.activeSession = null;
   stopTimer();
@@ -2927,6 +2942,9 @@ export function renderSpor() {
   preserveInputsDuring(box, () => renderSporInner(box));
 }
 
+// Tüm vücut planı Zeynep'in telefonunda kurulur; kurulmadıysa kart en üstte durur.
+const kurulabilir = () => state.config.profile === "zeynep" && !isTum();
+
 function renderSporInner(box) {
   const hafifMi = hafifDuzen();
   const hocaTabBtn = document.getElementById("sporTab-hoca");
@@ -2937,13 +2955,13 @@ function renderSporInner(box) {
   if (tab === "ozet") {
     const ws = getWeeklyStats();
     if (hafifMi) {
-      box.innerHTML = renderHareketOzet();
+      box.innerHTML = (kurulabilir() ? kurulumHtml() : "") + renderHareketOzet();
       return;
     }
-    const plan = getGunProgrami();
+    const plan = getGunProgrami(), tum = isTum();
     const pct = Math.min(100, Math.round((ws.doneTotal / (ws.goalTotal || 1)) * 100));
     box.innerHTML = `
-      ${renderHazirlikCard()}
+      ${kurulabilir() ? kurulumHtml() : ""}${renderHazirlikCard()}
       ${[0, 1].includes(new Date().getDay()) ? renderHaftaRaporuCard(new Date().getDay() === 1 ? 1 : 0) : ""}
       <div class="card" style="border-color:rgba(16,185,129,0.4);">
         <span class="badge ${plan.rest ? "amber" : "green"}">${plan.rest ? "Bugün Dinlen" : "Günün Programı"}</span>
@@ -2959,17 +2977,19 @@ function renderSporInner(box) {
         ${plan.blocks.length ? `<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="startWorkoutSession('G', true)">Bugün keyfim yok, 15 dakikalık üç hareket</button>` : ""}
         <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="antrenmanMuzigi()">🎵 Bu antrenmana liste kur</button>
         <details style="margin-top:8px;">
-          <summary class="muted" style="cursor:pointer;font-size:12px;">Sabit program veya serbest</summary>
+          <summary class="muted" style="cursor:pointer;font-size:12px;">${tum ? "Başka gün seç veya serbest" : "Sabit program veya serbest"}</summary>
           <div class="grid-2" style="gap:6px;margin-top:8px;">
+            ${tum ? GUN_SIRA.map(g => `<button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('G', false, '${g}')">Gün ${g}</button>`).join("") : `
             <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
             <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
-            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>
+            <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('C')">C • Kol & Omuz</button>`}
             <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('Serbest')">⚡ Serbest</button>
           </div>
         </details>
       </div>
 
       ${getHedefDurumu() ? renderHedefCard() : ""}
+      ${tum ? kazanimHtml() + adimHtml() : ""}
       ${renderPhaseCard()}
 
       <div class="card">
@@ -2983,9 +3003,10 @@ function renderSporInner(box) {
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         <div class="list-item"><span>🏋️ Salon</span><span>${ws.gymDone}/${ws.gymGoal}</span></div>
-        <div class="list-item"><span>🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates} <button class="btn btn-xs btn-purple" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Pilates')">+ Yaptım</button></span></div>
+        ${tum && !ws.targets.Pilates ? "" : `<div class="list-item"><span>🧘 Pilates</span><span>${ws.counts.Pilates}/${ws.targets.Pilates} <button class="btn btn-xs btn-purple" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Pilates')">+ Yaptım</button></span></div>`}
         ${ws.targets.Voleybol > 0 ? `<div class="list-item"><span>🏐 Voleybol</span><span>${ws.counts.Voleybol}/${ws.targets.Voleybol} <button class="btn btn-xs btn-amber" style="width:auto;margin-left:6px;" onclick="quickLogActivity('Voleybol')">+ Oynadım</button></span></div>` : ""}
-      </div>`;
+      </div>
+      ${tum ? ayarHtml() : ""}`;
   } else if (tab === "aktif") {
     const sess = state.spor.activeSession;
     if (hafifMi) {
@@ -3160,13 +3181,14 @@ function renderSporInner(box) {
           <input id="measChest" type="number" step="0.5" placeholder="Göğüs" />
           <input id="measArm" type="number" step="0.5" placeholder="Kol" />
           <input id="measWaist" type="number" step="0.5" placeholder="Bel" />
+          ${isTum() ? `<input id="measHip" type="number" step="0.5" placeholder="Kalça" />` : ""}
         </div>
         <button class="btn btn-sm btn-green" style="width:100%;margin-bottom:8px;" onclick="addMeasurement()">Ölçü Kaydet</button>
         ${meas.length ? meas.slice(0, 5).map(m => `
           <div class="list-item">
             <div class="muted">
               <b>${formatShortDate(m.date)}:</b>
-              ${m.shoulder ? ` Omuz ${m.shoulder}` : ""}${m.chest ? ` • Göğüs ${m.chest}` : ""}${m.arm ? ` • Kol ${m.arm}` : ""}${m.waist ? ` • Bel ${m.waist}` : ""}
+              ${m.shoulder ? ` Omuz ${m.shoulder}` : ""}${m.chest ? ` • Göğüs ${m.chest}` : ""}${m.arm ? ` • Kol ${m.arm}` : ""}${m.waist ? ` • Bel ${m.waist}` : ""}${m.hip ? ` • Kalça ${m.hip}` : ""}
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deleteMeasurement(${m.id})">✕</button>
           </div>`).join("") : `<div class="muted">Henüz ölçü kaydı yok.</div>`}
@@ -3264,14 +3286,20 @@ function buildSporCoachContext(hafifMi) {
   }
 
   return [
+    ...(isTum() ? [
+      `PROFİL: ${profileDisplayName()} — tüm vücut kuvvet programı, makine ağırlıklı, bacak ve kalça dahil. Günler esnek, A, B, C sırayla gelir.`,
+      `KESİN KISITLAR: ${ustAcik() ? "" : "Üst vücut hareketleri şimdilik KAPALI, önerme. "}${korumaSozu()} Atıştırma ve kalan kilo konusunu açma.`,
+      adimDurumu().hedef ? `ADIM: son 7 gün ortalaması ${adimDurumu().ort}, hedef ${adimDurumu().hedef}.` : ""
+    ] : [
     `PROFİL: Alperen — üst vücut hipertrofi, bacak pilatesle. Program sabit değil, her gün kurulur.`,
-    `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`,
+    `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`
+    ]),
     programOzeti(),
-    phase ? `DÖNEM: ${PHASES[phase.kind].label}, ${phase.week}. hafta (spora dönüş/dönem başlangıcı ${phase.start}). ${PHASES[phase.kind].tip}` : "",
+    phase ? `DÖNEM: ${PHASES[phase.kind].label}, ${phase.week}. hafta (spora dönüş/dönem başlangıcı ${phase.start}). ${donemTip(phase.kind)}` : "",
     stalled.length ? `İLERLEMEYEN HAREKETLER: ${stalled.join(", ")}.` : "",
     `SON 7 GÜN SET: ${getMuscleMap().map(m => `${m.muscle} ${m.sets} (hedef ${m.min}-${m.max})`).join(", ")}.`,
     activeTxt,
-    `BU HAFTA: Gym ${ws.gymDone || 0}/${ws.gymGoal || 3}, Pilates ${ws.counts?.Pilates || 0}/${ws.targets?.Pilates || 0}.`,
+    `BU HAFTA: Gym ${ws.gymDone || 0}/${ws.gymGoal || 3}${isTum() ? "" : `, Pilates ${ws.counts?.Pilates || 0}/${ws.targets?.Pilates || 0}`}.`,
     latestWeight ? `SON VÜCUT: ${latestWeight} kg${latestBody?.fatPct ? `, Yağ %${latestBody.fatPct}` : ""}${latestBody?.effLbm ? `, Yağsız Kütle ${latestBody.effLbm} kg` : ""}.` : "",
     `BUGÜN BESLENME: ${Math.round(nutTotals.kcal)}/${targets.kcal} kcal, Protein ${Math.round(nutTotals.protein)}/${targets.protein}g, Karb ${Math.round(nutTotals.carbs)}g, Yağ ${Math.round(nutTotals.fat)}g, Su ${nutTotals.waterMl}/${targets.waterMl} ml.`,
     sleep?.avgHours ? `UYKU (7 gün ort): ${sleep.avgHours.toFixed(1)} saat.` : "",
@@ -3291,7 +3319,7 @@ function getCoachQuicks(hafifMi) {
     { label: "📊 Haftamı değerlendir", q: "Bu haftaki antrenman, set, protein ve uyku verime bak: en iyi giden şey ne, düzeltmem gereken tek şey ne?" },
     { label: "⏱️ 40 dk'ya sıkıştır", q: "Bugün salonda sadece 40 dakikam var. Sıradaki antrenmanı verim kaybetmeden nasıl kısaltayım?" },
     { label: "📈 Kilo artış & plato", q: "Son antrenman geçmişime bak: hangi hareketlerde kilo artırmalıyım, nerede takılıyorum?" },
-    { label: "🔄 Makine dolu alternatif", q: "Sıradaki antrenmandaki makineler doluysa belimi zorlamadan ve chest-supported olmadan en iyi alternatifler neler?" },
+    { label: "🔄 Makine dolu alternatif", q: `Sıradaki antrenmandaki makineler doluysa belimi zorlamadan${isTum() ? "" : " ve chest-supported olmadan"} en iyi alternatifler neler?` },
     { label: "🍗 Toparlanma & makro", q: "Bugünkü kalori, protein, uyku ve haftalık hacmime göre toparlanma tavsiyen nedir?" }
   ];
 }
@@ -3345,7 +3373,7 @@ function renderSporCoachTabHtml(hafifMi) {
 
     <div class="card" style="padding:10px;">
       <div class="row" style="gap:8px;align-items:center;">
-        <input id="sporCoachInput" placeholder="${hafifMi ? "Fzt. Dre'ye sor: bel ağrısı, esneme, nefes..." : "Koç Jr'a sor: örn. Incline 32.5 kg takıldı..."}" style="flex:1;margin:0;" ${sporCoachBusy ? "disabled" : ""} onkeydown="if(event.key==='Enter')sendSporCoachMessage()" />
+        <input id="sporCoachInput" placeholder="${hafifMi ? "Fzt. Dre'ye sor: bel ağrısı, esneme, nefes..." : isTum() ? "Koç Jr'a sor: örn. Leg press'te kaç kg?" : "Koç Jr'a sor: örn. Incline 32.5 kg takıldı..."}" style="flex:1;margin:0;" ${sporCoachBusy ? "disabled" : ""} onkeydown="if(event.key==='Enter')sendSporCoachMessage()" />
         <button class="btn btn-sm btn-purple" ${sporCoachBusy ? "disabled" : ""} onclick="sendSporCoachMessage()">${sporCoachBusy ? "..." : "Sor"}</button>
       </div>
     </div>
@@ -3403,16 +3431,18 @@ export async function sendSporCoachMessage(prefillText) {
     const ctx = buildSporCoachContext(hafifMi);
     const systemRole = hafifMi
       ? `Sen Fzt. Dre, sakin ve güven veren bir fizyoterapistsin. ${profileDisplayName()} ile sıcak, kısa ve adım adım uygulanabilir Türkçe konuş. Hafif hareket, esneme, postür, nefes ve gevşeme öner; hedef, tempo ve kilo baskısı kurma, dinlenmeyi de iyi bir seçenek say. Yüzme, ağır yük, mekik ve nefes tutma önerme. Ağrı, baş dönmesi, nefes darlığı ya da kendini kötü hissettiren herhangi bir belirti yazılırsa hareketi bırakmasını ve doktorunu aramasını kısaca söyle.`
-      : `Sen Koç Jr, bilim tabanlı ve salon pratiği güçlü bir hipertrofi hocasısın. Alperen ile samimi, doğrudan ve net Türkçe konuş.
+      : `Sen Koç Jr, bilim tabanlı ve salon pratiği güçlü bir hipertrofi hocasısın. ${profileDisplayName()} ile samimi, doğrudan ve net Türkçe konuş.
 KURALLAR:
 - İlk cümle karardır: ne yapacağını kg, set, tekrar veya dakika olarak söyle. Sonra tek cümlelik neden. Giriş, övgü ve soru tekrarı yok.
 - Yalnızca verideki rakamları kullan. Veride yoksa "kaydın yok" de, uydurma.
 - Uygulama kg'ı çift ilerleme ile önerir: tüm setler üst sınıra ulaşınca bir adım artar, alt sınırın altında kalınca bir adım düşer. Buna uy, farklı diyeceksen nedenini söyle.
-- Zorluk ölçüsü: dönüş döneminde 2-3, diğer dönemlerde 1-2, hafif haftada 3-4 tekrar cepte kalır. Tükenişe her sette gidilmez.
+- Zorluk ölçüsü: dönüş döneminde ${isTum() ? "ilk iki hafta 3-4, sonra 2" : "2-3"}, diğer dönemlerde 1-2, hafif haftada 3-4 tekrar cepte kalır. Tükenişe her sette gidilmez.
 - Plato: 3 kayıttır ilerleme yoksa önce uyku ve proteine bak, sonra varyasyon veya tekrar aralığı değiştir, gerekirse hafif hafta öner.
 - Kas başına haftalık set hedefleri verilerde yazıyor; eksik kası öne al, fazlaysa set ekleme.
-- Bacak gününü bilerek yapmıyor (pilates yapıyor), önerme. Aynı bölgeyi çalıştıran iki ana hareketi arka arkaya koyma.
-- ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over / serbest barbell Row önerme.
+${isTum() ? `- Tüm vücut programı uyguluyor: bacak ve kalça her antrenmanda var.${ustAcik() ? "" : " Üst vücut hareketleri şimdilik kapalı, önerme."}
+- ${korumaSozu()}
+- Cesaret verici konuş. Kaçan günü, kalan kiloyu ve toplam hedefi açma; kilo artışını sorun gibi gösterme.` : `- Bacak gününü bilerek yapmıyor (pilates yapıyor), önerme. Aynı bölgeyi çalıştıran iki ana hareketi arka arkaya koyma.
+- ASLA Chest-Supported Row veya beli açıkta bırakan Bent-Over / serbest barbell Row önerme.`}
 - Keskin ağrı, uyuşma, göğüs ağrısı veya baş dönmesinde seti bıraktır ve doktora yönlendir; teşhis koyma.`;
 
     const length = hafifMi

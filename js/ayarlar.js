@@ -1,17 +1,19 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.10.0";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.10.0";
-import { copCiz } from "./cop.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.10.0";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.10.0";
-import { smartHomeYasi } from "./akilliev.js?v=9.10.0";
-import { brifingSirala } from "./brifing-kur.js?v=9.10.0";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.10.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.22.0";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.22.0";
+import { copCiz } from "./cop.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.22.0";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.22.0";
+import { smartHomeYasi } from "./akilliev.js?v=9.22.0";
+import { brifingSirala } from "./brifing-kur.js?v=9.22.0";
+import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.22.0";
+import { kapiAcik } from "./jarvis-kapi.js?v=9.22.0";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.22.0";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
-export function ayarlarKur(oku) { saglikOku = oku; }
+export function ayarlarKur(oku) { saglikOku = oku; aiKotaHook(() => { if (!kapi && !document.getElementById("settingsModal")?.classList.contains("hidden")) ayarlarCiz(); }); }
 
 const sure = (dk) => (dk == null ? "bilinmiyor" : dk < 2 ? "şimdi" : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`);
 // Bulut satırı: bağlı olmak yetmez, gönderilmeyi bekleyen değişiklik varsa onu söyler.
@@ -43,6 +45,8 @@ function saglik() {
   l.push(["Bulut", bulut === "online" ? 1 : bulut === "error" ? -1 : 0, esitSozu(bulut), "ayarKapi('baglanti',true)"]);
   l.push(["Yapay zekâ", { online: 1, error: -1 }[ai] || 0, { online: "çalışıyor", error: "yanıt vermiyor", checking: "deneniyor" }[ai] || "anahtar yok", "ayarKapi('baglanti',true)"]);
   l.push(["Bildirim", bildirimOlur() ? 1 : 0, bildirimOlur() ? (pushAcik() ? "açık" : "ntfy ile") : "kapalı", "ayarKapi('bildirim')"]);
+  // Uygulama kapalıyken çalışan JARVIS her telefonda bir kez elle açılır; kapalıysa satır açma ekranına götürür.
+  l.push(["Uygulama kapalıyken JARVIS", kapiAcik() ? 1 : 0, kapiAcik() ? "açık" : "kapalı, aç ›", "closeSettings();kkPanel('jarviskapi')"]);
   // Tartı satırı iki telefonda da durur: kayıt yoksa bağlantının kurulu olmadığı buradan anlaşılır.
   const t = (state.spor.bodyLogs || []).filter(x => x?.date && Number(x.kg) > 0).at(-1), g = t ? Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${t.date}T12:00:00`)) / 86400000) : null;
   l.push(["Tartı", g == null || g > 10 ? 0 : 1, g == null ? "henüz ölçüm yok" : g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`, "closeSettings();openApp('vucut')"]);
@@ -59,7 +63,7 @@ export function ayarlarCiz() {
   if (kapi === "bildirim") bildirimCiz();
   if (kapi === "guvenlik") copCiz();
   if (kapi) return;
-  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}
+  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}${aiKotaHtml()}
     <div class="card mk-liste">${Object.entries(KAPI).map(([k, [i, ad, alt]]) => `<div class="mk-satir"><div class="mk-bas" onclick="ayarKapi('${k}')"><span>${i}</span><div><b>${ad}</b><small>${alt}</small></div><span class="muted">›</span></div></div>`).join("")}</div>
     <p class="muted" style="text-align:center;">Her değişiklik kendisi kaydolur</p>`;
 }

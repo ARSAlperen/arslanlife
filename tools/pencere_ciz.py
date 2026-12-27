@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ana ekran penceresinin kedi resimlerini çizer: kedi/pencere-<kedi>-<poz>.png
+"""Ana ekran penceresinin kedi resimlerini çizer: kedi/pencere-<kedi>-<poz>.png (Ra'nınki ra2: yüzü 9.12.2'de değişti)
 
     python tools/pencere_ciz.py            # hepsi (Playwright ve Pillow ister)
 
@@ -26,7 +26,7 @@ MEKTUP = '<g transform="translate(0 24) rotate(-5 0 -88)"><rect x="-48" y="-120"
 LAPTOP = '<path d="M-58 -70Q-58 -76 -52 -76H52Q58 -76 58 -70V-6H-58Z" fill="#c3cad6"/><path d="M-70 -7H70L64 0H-64Z" fill="#8e98a9"/><path d="M0 -30C-15 -40 -8 -51 0 -44C8 -51 15 -40 0 -30Z" fill="#fff"/>'
 YUMAK = '<path d="M-70 -4Q-30 -10 10 -3T84 -6" fill="none" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/><circle cx="-74" cy="-25" r="25" fill="#fb7185"/><path d="M-96 -32q22 14 42 0M-92 -14q20 -20 36 -22M-80 -49q-4 24 10 46" stroke="#be123c" stroke-width="3" fill="none"/>'
 SUPURGE = '<path d="M-68 -2V-14Q-68 -28 0 -28Q68 -28 68 -14V-2Z" fill="#1f2937"/><path d="M-68 -13H68" stroke="#64748b" stroke-width="3"/><circle cy="-20" r="4.5" fill="#34d399"/>'
-HALTER = '<g transform="translate(-98 -124) rotate(-10)"><path d="M-40 0H40" stroke="#94a3b8" stroke-width="8"/><path d="M-36 -21V21M36 -21V21" stroke="#e11d48" stroke-width="13" stroke-linecap="round"/><path d="M-50 -13V13M50 -13V13" stroke="#9f1239" stroke-width="9" stroke-linecap="round"/></g>'
+HALTER = '<g transform="translate(-108 -122) rotate(-10)"><path d="M-40 0H40" stroke="#94a3b8" stroke-width="8"/><path d="M-36 -21V21M36 -21V21" stroke="#e11d48" stroke-width="13" stroke-linecap="round"/><path d="M-50 -13V13M50 -13V13" stroke="#9f1239" stroke-width="9" stroke-linecap="round"/></g>'
 MINDER = '<ellipse cy="-9" rx="104" ry="15" fill="{}"/><ellipse cy="-13" rx="96" ry="10" fill="{}"/>'
 
 
@@ -85,7 +85,7 @@ def main():
                 r = Image.open(io.BytesIO(g.screenshot(omit_background=True))).convert("RGBA")
                 x0, y0, x1, _ = r.getbbox()
                 r = r.crop((x0, y0, x1, 432))
-                yol = KOK / "kedi" / f"pencere-{kim}-{ad}.png"
+                yol = KOK / "kedi" / f"pencere-{'ra2' if kim == 'ra' else kim}-{ad}.png"
                 r.quantize(160, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(yol, optimize=True)
                 oran[f"{kim}-{ad}"] = round(r.height / 360, 2)
         b.close()

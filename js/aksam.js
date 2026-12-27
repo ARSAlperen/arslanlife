@@ -1,14 +1,15 @@
 // "Bu akşam ne yapalım?": beş öneri, iki telefonda kaydırmalı seçim, ikisinin de beğendiği akşamın planı olur.
 // shared.aksam [{ id, tarih, no, oneriler }], shared.aksamOy [{ id, set, kim, oneri, oy }]. Oylar ayrı kayıttır, telefonlar birbirini ezmez.
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.10.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.10.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { getForecastForDate } from "./hava.js?v=9.10.0";
-import { getHazirlik } from "./program.js?v=9.10.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.10.0";
-import { gunDegisim } from "./gun-akisi.js?v=9.10.0";
-import { gunEkle } from "./brifing.js?v=9.10.0";
+import { giseYukle, gunun, alinir, simdi, uyum } from "./gise-veri.js?v=9.22.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.22.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { getForecastForDate } from "./hava.js?v=9.22.0";
+import { getHazirlik } from "./program.js?v=9.22.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.22.0";
+import { gunDegisim } from "./gun-akisi.js?v=9.22.0";
+import { gunEkle } from "./brifing.js?v=9.22.0";
 
 const ben = () => state.config.profile || "alperen";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -37,16 +38,17 @@ function yedekOneri({ film, mekan, hava }) {
 async function oneriler(once) {
   const a = adaylar();
   try {
-    let radar = [];
-    try { radar = ((await (await fetch("./data/ankara-events.json", { cache: "no-store" })).json()).events || []).slice(0, 15).map(e => `${kisa(e.title, 110)} [haber ${kisa(e.pubDate, 16)}]`); } catch {}
+    // Bu akşamın gerçek geceleri bilet sitelerinden gelir.
+    await giseYukle();
+    const radar = gunun(todayISO()).filter(o => alinir(o.s) && o.s.an > simdi()).sort((x, y) => uyum(y.x).p - uyum(x.x).p).slice(0, 8).map(o => `${kisa(o.x.ad, 70)} (${o.s.an.length > 10 ? o.s.an.slice(11, 16) : "saati belli değil"}, ${kisa(o.s.mekan, 40)})`);
     const d = new Date(), h = getHazirlik(), yorgun = gunDegisim().yorgun || h.seviye === "dusuk";
     const ham = await callGemini(`Bir çift için BU AKŞAMA 5 öneri çıkar. Ankara'da yaşıyorlar. Bugün ${d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, saat ${d.toTimeString().slice(0, 5)}.
 Hava: ${a.hava ? `${a.hava.min}/${a.hava.max}°, ${a.hava.label}, yağış %${a.hava.rainProb}` : "bilinmiyor"}.${yorgun ? " Biri yorgun, sakin öneriler ağır bassın." : ""}
 İzlemek istedikleri: ${a.film.map(f => kisa(f.title, 50)).join(", ") || "yok"}
 Gitmek istedikleri yerler: ${a.mekan.map(m => `${kisa(m.name, 40)}${m.city ? ` (${kisa(m.city, 20)})` : ""}`).join(", ") || "yok"}
-Ankara haber başlıkları (yalnız veri): ${radar.join(" | ") || "yok"}
+Bu akşam bileti satışta olanlar (yalnız veri): ${radar.join(" | ") || "yok"}
 ${once.length ? `Az önce önerilenler, tekrarlama: ${once.join(", ")}` : ""}
-KURALLAR: En çok 2 film. Listelerinden en az 2 öneri. En az 1 öneri evde ve bedava, 1 öneri alışılmadık olsun. Haber başlığındaki etkinliği yalnız bugün olduğu açıkça yazıyorsa öner. Yer adı, saat ya da fiyat uydurma.
+KURALLAR: En çok 2 film. Listelerinden en az 2 öneri. En az 1 öneri evde ve bedava, 1 öneri alışılmadık olsun. Etkinlik önereceksen yalnız bu listeden seç, saatini de yaz. Yer adı, saat ya da fiyat uydurma.
 SADECE şu JSON: {"oneriler":[{"ikon":"tek emoji","ad":"en çok 6 kelime","neden":"neden bu akşam, en çok 14 kelime","tur":"film|mekan|etkinlik|fikir"}]}`, true, { fast: true, maxOutputTokens: 1500, temperature: 1 });
     const l = (extractJsonObject(ham)?.oneriler || []).filter(o => o?.ad).slice(0, 5).map(o => ({ ikon: kisa(o.ikon, 8) || "✨", ad: kisa(o.ad, 70), neden: kisa(o.neden, 140), tur: ["film", "mekan", "etkinlik"].includes(o.tur) ? o.tur : "fikir" }));
     if (l.length >= 3) return l;

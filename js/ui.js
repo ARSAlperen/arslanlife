@@ -46,6 +46,14 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
+    // Başlık gelip gövde yarıda kalabilir (telefon kilitlenince sık olur): okuma da aynı süreyle sınırlı.
+    ["json", "text", "blob", "arrayBuffer"].forEach(ad => {
+      const oku = res[ad]?.bind(res);
+      if (oku) res[ad] = () => {
+        let t;
+        return Promise.race([oku(), new Promise((_, no) => { t = setTimeout(() => { no(new Error("İstek zaman aşımına uğradı. İnternet bağlantını kontrol et.")); controller.abort(); }, timeoutMs); })]).finally(() => clearTimeout(t));
+      };
+    });
     return res;
   } catch (err) {
     if (err && err.name === "AbortError") {

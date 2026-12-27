@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=9.10.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.10.0";
+import { state } from "./state.js?v=9.22.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.22.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -133,6 +133,7 @@ export function bolge(c) {
 const IDDIA = /iddia(?!name|s[ıi]yla|lar[ıi]yla|s[ıi]ndan)|öne sür|ileri sür|sözde|kulis|söylenti|sızdır|sızan|allegedly|reportedly/i;
 export function guvenSozu(c) {
   if (!c.isNews) return c.source || "ArslanLife";
+  if (c.kisaVideo?.uzun) return c.paylas ? c.source : `${c.source} videosu`;
   const n = Number(c.sourceCount) || 1, kim = n > 1 ? `${n} kaynak yazdı` : `yalnız ${c.source || "bir kaynak"} yazdı`;
   if (["aciklama", "dogrulandi", "yalanlandi"].includes(c.asama)) return kim; // aşaması ayrıca gösterilir
   return c.asama === "iddia" || IDDIA.test(`${c.title} ${c.summary}`) ? `iddia, ${kim}` : kim;
@@ -141,7 +142,7 @@ export function guvenSozu(c) {
 // ---- günün ilk beşi: zevkten bağımsız, kaç kaynağın yazdığına ve tazeliğe göre ----
 export function ilkBes(kartlar) {
   const t = Date.now(), l = [];
-  const aday = kartlar.filter(c => c.isNews && t - c.publishedAt < 30 * 3600000)
+  const aday = kartlar.filter(c => c.isNews && !c.kisaVideo?.uzun && t - c.publishedAt < 30 * 3600000)
     .map(c => ({ c, p: (Number(c.sourceCount) || 1) * 1.6 + Math.min(6, (c.parcalar || []).length) * 0.5 + (1 - (t - c.publishedAt) / (30 * 3600000)) + (bolge(c) ? 0.5 : c.category === "ekonomi" ? 0.4 : c.category === "spor" ? -0.8 : 0) })).sort((x, y) => y.p - x.p);
   for (const { c } of aday) {
     if (l.length >= 5) break;
@@ -189,7 +190,7 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
   const bagli = new Map(sirali.filter(c => c.haberId).map(c => [c.haberId, c]));
   const uygun = {
     O: (c) => c.isNews && temel.get(c.id).o >= 6.5, H: (c) => Boolean(hobi(c)) && temel.get(c.id).i > 0, B: (c) => !c.isNews && !c.dizi && !(c.haberId && !alindi.has(c.haberId) && temel.has(c.haberId)),
-    I: (c) => temel.get(c.id).i > 0.9, S: (c) => !agirMi(c) && temel.get(c.id).i < 0.9 && (zevk[c.id]?.s ?? 5) >= 5 && (say[c.category] || 0) <= (a.okunan.length / 9 || 1)
+    I: (c) => temel.get(c.id).i > 0.9, S: (c) => c.surpriz || !agirMi(c) && temel.get(c.id).i < 0.9 && (zevk[c.id]?.s ?? 5) >= 5 && (say[c.category] || 0) <= (a.okunan.length / 9 || 1)
   };
   const arka = () => { const c = out.at(-1), b = c && bagli.get(c.id); if (b && !alindi.has(b.id)) koy(b, "arka", { haber: c.title }); };
   arka();
@@ -198,7 +199,7 @@ export function sirala(kartlar, { seen = [], videolar = [], hatirla = null, once
     const y = (gece ? KALIP_GECE : KALIP)[i % KALIP.length], bos = sirali.filter(c => !alindi.has(c.id));
     if (!bos.length) break;
     const uyan = bos.filter(c => !bosuna(c)), l = uyan.filter(uygun[y]), aday = l.length ? l : uyan.length ? uyan : bos;
-    const puan = (c) => { const x = temel.get(c.id), k = konulari(c)[0]; return (y === "O" ? x.o * 0.6 + x.t : y === "I" || y === "H" ? x.i + x.t : deger(c)) - (k ? son.filter(z => z === k).length * 1.1 + (son.at(-1) === k ? 6 : 0) : 0); };
+    const puan = (c) => { const x = temel.get(c.id), k = konulari(c)[0]; return (y === "O" ? x.o * 0.6 + x.t : y === "I" || y === "H" ? x.i + x.t : deger(c) + (y === "S" && c.surpriz ? 5 : 0)) - (k ? son.filter(z => z === k).length * 1.1 + (son.at(-1) === k ? 6 : 0) : 0); };
     const c = aday.map(x => [x, puan(x)]).reduce((p, q) => (q[1] > p[1] ? q : p))[0], x = temel.get(c.id);
     koy(c, l.length ? { O: "onemli", H: "hobi", I: "ilgi", B: "bilgi", S: "surpriz" }[y] : hobi(c) && x.i > 0 ? "hobi" : x.i > 0.9 ? "ilgi" : c.isNews ? (x.o >= 6.5 ? "onemli" : "gundem") : "bilgi", y === "H" || !l.length ? { hobi: hobi(c) } : {});
     son.push(konulari(c)[0] || ""); if (son.length > 10) son.shift();
@@ -216,6 +217,8 @@ const konuPuaniKart = (c, uyg) => Math.min(0, ...konulari(c).map(k => konuPuani(
 
 export function nedenSozu(c) {
   if (c._sharedMeta) return `${c._sharedMeta.fromName} sana gönderdi.`;
+  if (c.paylas) return "Bu videoyu sen paylaştın.";
+  if (c.surpriz) return `Sürpriz: az baktığın bir alandan${c.konu ? `, ${c.konu}` : ""}. Beğenirsen benzerleri artar.`;
   const y = yuvalar.get(c.id) || {}, konu = y.konu || konulari(c)[0] || "", k = konu ? konuAlan()[konu] : null, uyg = konu ? uygulamaKonulari().get(konu) : null;
   if (y.y === "bes") return `Günün en çok yazılan ${y.sira}. haberi. Bunu zevkine bakmadan gösteriyorum.`;
   if (c.sonra) return "Günler önce okuduğun, o gün sonucu belli olmayan haberler. Haftada bir kez gelir.";

@@ -1,6 +1,7 @@
 // Günlük hak sayacı: hangi modele ve aramaya bugün kaç istek gitti, sınırı kaç. Yalnız bu telefonda durur, hiçbir modülü içe aktarmaz.
 // Sınır tahmin edilmez: Google "doldu" derken söylediği sayı öğrenilip saklanır. Google'ın günü Kaliforniya gece yarısında yenilenir.
 const DEPO = "arslanlife_kota";
+export const kotaGun = () => gunAdi();
 const gunAdi = () => new Date().toLocaleDateString("sv", { timeZone: "America/Los_Angeles" });
 function oku() {
   let o = null;

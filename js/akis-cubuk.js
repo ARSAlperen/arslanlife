@@ -15,7 +15,7 @@ function hataVer(kod) {
   el.dispatchEvent(new CustomEvent("akis-video-yok", { bubbles: true, detail: video }));
 }
 
-export const sureYaz = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const sureYaz = (s) => `${s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}` : Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export const komut = (f, func, args = []) => f?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
 export const cubukHtml = () => `<div class="ai-cubuk" data-akis-no-dbl="1" onclick="event.stopPropagation()"><button onclick="akisDurdur()" aria-label="Durdur">${simge(true)}</button><span>0:00</span><div class="ai-ray" role="slider" tabindex="0" aria-label="Videoda ileri geri sar" aria-valuemin="0"><i></i></div><span>0:00</span></div>`;
 function simge(calar) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${calar ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M7 4.5v15L20 12z"}"/></svg>`; }
@@ -37,6 +37,13 @@ function calarYaz(calar) {
 function sar(s, bitti) {
   v.an = Math.max(0, Math.min(v.sure - 0.3, s)); v.sardi = Date.now();
   komut(v.f, "seekTo", [v.an, bitti]); ciz();
+}
+
+// Açık olan video bu ise o saniyeye sarar ve sürdürür; değilse false.
+export function cubukGit(video, saniye) {
+  if (v?.video !== video || !v.sure) return false;
+  sar(saniye, true); komut(v.f, "playVideo"); calarYaz(true);
+  return true;
 }
 
 export function cubukKur(kart) {

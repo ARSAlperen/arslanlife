@@ -1,0 +1,76 @@
+name: Gişe (etkinlik ve bilet taraması)
+
+# 08.05: günün satış açılışlarından önce. 16.10 ve 21.40: öğleden sonra eklenen geceler ve dolan yerler.
+on:
+  schedule:
+    - cron: "5 5 * * *"
+    - cron: "10 13 * * *"
+    - cron: "40 18 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/gise*.py", ".github/workflows/gise.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gise
+  cancel-in-progress: false
+
+jobs:
+  gise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Firestore servis hesabı kütüphanesini kur
+        run: pip install --quiet google-auth requests
+
+      - name: Bilet sitelerini tara
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
+        if: github.ref == 'refs/heads/main'
+        run: python3 scripts/gise.py
+
+      - name: Türkiye arama listesini yenile
+        if: github.ref == 'refs/heads/main'
+        run: python3 scripts/gise_tr.py
+
+      - name: Herkese açık listeyi yaz
+        run: |
+          git config user.name "ArslanLife Bot"
+          git config user.email "bot@arslanlife.local"
+          git add data/gise.json data/gise-ara.json data/gise-tr.json
+          git diff --staged --quiet || (git commit -qm "chore: gişe verisi güncellendi" && git pull -q --rebase && git push -q)
+
+      # Kişiye ait her şey yalnız Firestore'a ve bildirime gider; günlüğe ad ve şehir yazılmaz.
+      - name: Takip, seyahat şehirleri ve bildirimler
+        if: always()
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 scripts/gise_kisisel.py
+
+      # Ayarlar'daki kota kartı: bu çalıştırmada giden yapay zekâ isteği günün toplamına eklenir
+      - name: Yapay zekâ kotası
+        if: always()
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: python3 scripts/ai_kota.py

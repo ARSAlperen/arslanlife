@@ -10,11 +10,51 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Tüm vücut planı (v9.18.0, `js/tum-vucut.js`, `js/tum-program.js`)
+- Spor ekranında hafif düzenin üstündeki "Programımı kur" kartıyla açılır: `coach.plan = "tum"`, `profileGoal.hafif = false`, `profileGoal.nazik = true`. Boy, kilo, hedef ve korunan bölge yalnız telefonda girilir; **koda, nota ya da PR'a yazılmaz**. Plan kurulmayan telefonda hiçbir şey değişmez (`tools/tum_testi.mjs` ve elle karşılaştırma).
+- `tum-vucut.js` veri dosyasıdır: hareketler, A/B/C günleri, kas hedefleri, ağrı kuralları. `tumProgram()` `getGunProgrami()` ile aynı biçimi döndürür; ekran, koç ve müzik ayrı bir yol bilmez.
+- Süre: üst vücut açıkken gün yaklaşık 50 (ALPEREN istedi, 40 az geldi), kapalıyken 35 dakika. İlk haftalarda ve aradan sonra set azalmaz, tempoyu kendileri ayarlar. Ekranda doktor hatırlatması yoktur (ALPEREN'in kararı).
+- Günler takvime bağlı değildir: son kaydın `planGun` harfinden sonraki gelir. Kaçan gün anılmaz. Haftanın dördüncü günü hafifler, sekiz günü aşan aradan sonra kilo yüzde on aşağıdan başlar.
+- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM`, `KISA` tablolarını güncelle.
+- **Nazik** düzen: toplam hedef ve kalan kilo hiçbir ekranda, brifingde ya da yapay zekâ metninde yazmaz. Yalnız sıradaki üç kiloluk adım (`sonrakiAdim`) ve haftalık ortalama görünür, artış kırmızı olmaz, günlük açık 500'ü geçmez, protein hedef kiloya göredir. Hedef kilo sağlıklı aralığın altındaysa kurulum kabul etmez.
+- Adım hedefi (`coach.adimGun`, `coach.adimHedef`) kişinin üç günlük ortalamasından kurulur, tutunca iki haftada bir 1.000 büyür, 8.000'de durur. Adım elle yazılır.
+- `muscleOf()` artık "Machine" içindeki "chin" harflerini sırt saymaz.
+
+## Satın alma (v9.15.0, `js/satin*.js`)
+
+- **Tek kayıt, altı durak**: `shared.priceWatch` aynı yerde durur, `asama` ile ilerler: istek (model belli değil), bekle (vitrin), yolda, iade (14 gün), evde, verildi. `asama` olmayan eski kayıt "bekle" sayılır. Süresi biten iade evde sayılır (`durak`), ekran açılınca kayda da yazılır.
+- **Dosyalar**: `satin-veri.js` (kayıt, karar, hedef, enflasyon, iade, bugünün işleri; ekran çizmez), `satin-ara.js` (yapay zekâ ve arama), `satin.js` (ana ekran), `satin-urun.js` (ürün, aday, aldım, iade), `satin-ev.js` (fotoğraf, oda, eşya, liste dosyası), `satin-kur.js` (kestirme ve Gmail betiği), `satin-cizim.js` (simgeler), `satin-ar.js` (USDZ kutu), `satin-tam.js` (sayfa yığını, düğme adları `sa` ile başlar).
+- **Kural**: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız gerçek listeden sıra numarası seçer ve yazı özetler. Karar (`karar`) hesapla çıkar, dayandığı gün sayısını söyler. Şikâyet yalnız kaynağı olan yazıdan gelir, sayısı yazılır.
+- **Yol gösterme (v9.19.0)**: model belli değilse `ihtiyacAnla` (en çok 1500 harf, 3 soru) sonra `yolGoster` internette araştırır ve kayda `rehber` yazar: tür, neden, uymayan tür, yeten özellikler, gereksizler, yanında gerekenler, uyarılar, kiralama. Yazılardan gelmeyen özellik "genel bilgi" diye işaretlenir; marka ve fiyat yazdırılmaz. `adaylariBul` arama sözünü ve ölçütü rehberden alır. Araştırma olmazsa adaylar eskisi gibi gelir. `danis` sayfadaki soruyu cevaplar, şart değiştiyse araştırma ve adaylar yenilenir (`sohbet`, son 6).
+- **Adaylar (v9.21.0)**: `gercekAdaylar` sırayla sunucunun fiyat sitesi sonucu, mağaza ürün sayfaları (`urun-oku` ile ad, fiyat, resim), arama metni. Hiçbiri olmazsa kayda `adayYok` (neden ve arama sözü) yazılır; sayfada neden ve mağazalarda arama bağlantıları görünür. Yapay zekâ adres ve resim üretmez.
+- **Fotoğraf**: dörderli gider, yalnız metin saklanır, görüntü hiçbir yere yazılmaz. Aynı ad ve oda ya da modelin aynı olanı yeni kayıt açmaz, boş alanı doldurur.
+- **Tarama**: `scripts/fetch_price_watch.py` bekle, yolda ve iade kayıtlarına bakar. Geçmiş silinmez, yalnız değişince nokta eklenir (`p: 0` satışta yok). Yüzde 3 altındaki düşüş haber olmaz. Bildirim dört konudadır: hedef ya da dip fiyat ve stok, paket, iadenin son günü, garanti bitişi. Kural testi: `python tools/fiyat_testi.py`.
+- **Sunucu** (`bildirim/urun.js`): `urun-ara`, `urun-oku`; kapı yolları `/al` (paylaş menüsü) ve `/posta` (Gmail betiği). E-postadan adres, telefon, kart ve bağlantı satırları atılır, doğrulama kodlu e-posta okunmaz, metin saklanmaz. `/posta` yalnız "tamam" derse betik e-postayı bitmiş sayar.
+- **Enflasyon**: `TUFE` tablosu gömülüdür (TCMB), tarama yenisini ekler.
+- Denenmedi: fiyat sitesinin ürün sayfasında satıcı, kargo ve stok okuma; sunucunun fiyat sitesine erişimi (engellenirse internet araması devreye girer); gerçek mağaza e-postaları; iPhone'da AR.
+- Simgeler `icons/esya/`: Microsoft Fluent Emoji 3D (MIT). Beyaz eşya ve mobilya çizimleri bizimdir, renk alır.
+
 ## Açılış uyarısı ve hata metni (v8.92.2)
 
 - 3,5 saniyede açılmayan uygulama artık "Açılış Hatası" demez, "Yükleniyor…" der. Kırmızı uyarı yalnız modül yüklenemeyince (`__arslanAcilamadi`) ya da gerçek hatada çıkar; açılış bitince `__arslanAcildi` düğmeyi kaldırır.
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
+
+## Gişe (v9.13.0)
+Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve özel günler `view-takvim` içine taşındı, kayıtlar aynı yerde (`shared.events`).
+- **Tarama** (`.github/workflows/gise.yml`, günde üç kez): `scripts/gise.py` Biletinial, Biletix ve Bilet Takvimi'ni okur, aynı geceyi tek kayıtta birleştirir → `data/gise.json` (kısa alanlar) ve `data/gise-ara.json` (yalnız taramanın belleği, telefon okumaz). Tür ve benzer adları Gemini tamamlar, bilinen kayıt yeniden sorulmaz. Bir site cevap vermezse onun son bilinen kayıtları durur. Haberden etkinlik çıkarılmaz.
+- **Alanlar**: `seans[].an` gerçek saat bilinmiyorsa yalnız gündür, saat uydurulmaz. `s: [satıcı, fiyat, var|az|yok|yakinda, adres]`, `sat` satışın açılacağı an, `kat: [grup, fiyat, yer, dolan, hizmet bedeli]`, `iade` son iade saati (yazmıyorsa null). Sergi ve çocuk oyunu alınmaz (`istenmez`).
+- **Kişisel iş**: `scripts/gise_kisisel.py` takip edilen adları, kayıtlı seyahatlerin şehirlerini ve bildirimleri işler; yalnız `radar/gise-takip`, `gise-gezi`, `gise-durum` belgelerine yazar. Günlüğe ad ve şehir yazdırma. Bildirimler ileri tarihle sıraya girer, durum değişince geri alınır (`ps_kisisel.zamanla`).
+- **Türkiye araması** (`scripts/gise_tr.py` → `data/gise-tr.json`): Biletix'in açık listesi ve Bilet Takvimi'nin site haritası. Satır `[ad, an, şehir, salon, adres, dolu]`; bilinmeyen alan boş kalır. Telefon yalnız arama açılınca indirir (`trYukle`). Bilet Takvimi adları adresten okunduğu için Türkçe harfsiz olabilir, her taramada 60 sayfa açılıp tamamlanır.
+- **Ankara'ya gelince haber ver**: takip kaydında `yer: "ankara"`. `gise-haber.yml` 08.25-23.25 arası saat başı `gise_kisisel.py haber` çalıştırır: yalnız yeni tarihe bakar, sıradaki öteki bildirimlere dokunmaz. Takibe yeni alınan adın o gün zaten görünen tarihleri haber sayılmaz (`gise-durum.adlar`). Bildirim `?open=etkinlik&t=<kod>&bilet=1`.
+- **Kişisel işin kaynakları**: sanatçının Songkick sayfası MusicBrainz'den, orada bağ yoksa Wikidata'dan (P3478) bulunur; ikisi de tarayıcı kılığındaki isteği kısar, `ACIK` başlığı kullanılır. Türkiye şehrinde Biletix, Biletinial ve Bilet Takvimi, yurt dışında Songkick ve Classictic okunur. Günlük yalnız sayı yazar. `gise.yml` bir daldan elle çalışınca yalnız kişisel adım koşar.
+- **Kayıtlar**: `shared.gise` (`tip`: izle, oy, takip, ilk), `shared.kocan` (`tip`: koc, soz). Bilet alanları etkinlik kaydında ayrı durur: `fiyat`, `adet`, `kapi`, `blok`, `sira`, `koltuk`, `kapiSaat`, `iade`, `kod`. Bilet görüntüsü `radar/bilet_<id>` ve telefonda `arslanlife_bilet_<id>`; `biletTemizle` eskileri kaldırır. Geceden fotoğraf `radar/kocan_<id>`.
+- **Puan** iki kişi için ayrı (`uyum`): biri hiç istemiyorsa öne çıkmaz. `neden()` yalnız gerçek kayda dayanan cümle kurar, iz yoksa bunu söyler.
+- **Gece**: `planKur` perdeden geriye sayar; saati belli olmayan gecede plan yok. Biten biletli gece `kocanIsle` ile deftere geçer, kimlik `k-<etkinlik>` olduğundan çıkarılan geri gelmez.
+- **Maç satışı** (`macEvre`): 6, 5 ve 4 gün önce 10.00 tahmindir, ekranda tahmin yazar.
+- Adresler: `?open=etkinlik&g=<id>[&bilet=1]`, `&koc=<etkinlik>`, `&sayfa=takip|gezi`. Eski `ajanda` ve `ozel` adresleri Takvim'e gider.
+- Kaldırılanlar: `fetch_ankara_events.py`, `ankara-events.yml`, `data/ankara-events.json`. Kayıtlı `ankaraRadar` verisine dokunulmaz.
+- Test: `tools/gise_testi.mjs`, `tools/gise_testi.py`.
 
 ## Tepedeki zil (v9.8.0, `js/gelen.js`)
 
@@ -105,7 +145,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Kar küresi** v8.95.0'da kaldırıldı: iPhone hareket iznini her açılışta dokunuşla ister, "dokunmadan sallama" yapılamaz. Yeniden önerme.
 - **Uçak** (`js/ucak.js`, Worker `ucak` işlemi): konum 0,1 dereceye yuvarlanır, kaynaklar sırayla adsb.fi, adsb.lol (airplanes.live artık anahtar istiyor). Yanıt gelmezse 15 dakika susar.
 - **Ev penceresi** (`js/ev-pencere.js`, `js/ev-pencere-kod.js`): Scriptable kodu, görünüş "İkisi atışıyor" (kullanıcının seçimi): Ra sıradaki işi, Luna eşin notunu ya da cevabını söyler, gece uyurlar. Kedi resimleri `kedi/pencere-*.png` siteden iner; `tools/pencere_ciz.py` çizer (28 poz), `pozSec` işe ve yarım saatlik dilime göre seçer; değişen resme yeni ad ver, telefon eskisini saklar. Kişiye özel anahtar yalnız `pencere` okuma işlemini açar. Telefondaki metin `//<KOD>` işaretleri arasını yayından kendisi alır (2 saatte bir); yalnız `YUKLE` bölümü değişirse yeniden yapıştırılır. Dokunma: `webapp://` gerçek iPhone'da Scriptable'dan açılmadı; onun yerine kişinin kurduğu "ArslanLife" kestirmesi çalışır (`shortcuts://run-shortcut`), kullanıcının iPhone'unda doğrulandı (25 Aralık).
-- **Kilit ekranı biletleri** (`biletSec`, `biletCiz`): iPhone burada pencerenin zeminini göstermez ve renkleri kaldırır; bu yüzden bilet tek `DrawContext` resmidir, yazı genişliği `en` ile tahmin edilir (Scriptable ölçemez). Bildirim Worker'dan `pencere` işleminin `gelen` adıyla okunur: 3 saatten yeni ve uygulamada görülmemiş (`gorulen`) olanın yalnız başlığı yazılır. `js/suzgec.js` siteden okunup uygulanır, okunamazsa bildirim yazılmaz; oradaki `ONCE, KOK, KONU, SEMBOL, kucuk, konuMu` tek satır kalmalı. Kullanıcı ilk altı sade taslağı beğenmedi, bileti seçti.
+- **Kilit ekranı biletleri** (`biletSec`, `biletCiz`): iPhone burada pencerenin zeminini göstermez ve renkleri kaldırır; bu yüzden bilet tek `DrawContext` resmidir. iPhone ancak aydınlatabilir (beyaz beyaz kalır, siyah arkadaki duvar kâğıdına döner): beyaz üstüne koyu yazı açık duvar kâğıdında okunmadı (27 Aralık, gerçek telefon), yazı beyaz, yalnız kedinin koçanı dolu. Alan 393 genişlikte yaklaşık 157 nokta, resim 154. Kod kendini 20 dakikada bir tazeler (`koduTazele`); yazı genişliği `en` ile tahmin edilir (Scriptable ölçemez). Bildirim Worker'dan `pencere` işleminin `gelen` adıyla okunur: 3 saatten yeni ve uygulamada görülmemiş (`gorulen`) olanın yalnız başlığı yazılır. `js/suzgec.js` siteden okunup uygulanır, okunamazsa bildirim yazılmaz; oradaki `ONCE, KOK, KONU, SEMBOL, kucuk, konuMu` tek satır kalmalı. Kullanıcı ilk altı sade taslağı beğenmedi, bileti seçti.
 - **Yakınlaşma** (`js/yakinlas.js`): yalnız iki parmakla açılır, üst çubukta düğmesi yok; tek kamera, p = 0 dolap, 1 oda, 2 ev, 3 şehir, 4 dünya. CSS `scale` değil `viewBox` değişir (iPhone belleği).
 
 ## Hata düzeltmeleri (v8.92.1)
@@ -119,7 +159,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 - `js/suzgec.js` ortak metin süzgecidir: kayıt, haber kartı, önbellek ve yapay zekâ çıktısı buradan geçer. **Dokunma, kaldırma, gevşetme.** `scripts/suzgec.py` kalıpları aynı dosyadan okur.
 - v8.46.0'da kaldırılan modüller ve alanlar geri eklenmez, yenisi önerilmez. Eski sürümlerin kodu geri alınarak getirilmez.
-- Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Kendisi değiştirmedikçe yoğun programa ya da kilo hedefine çevirme.
+- Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Bu düzen yalnız telefondaki "Programımı kur" kartıyla değişir (bkz. Tüm vücut planı); koddan yoğun programa ya da kilo hedefine çevirme.
 - `jarvis-briefing.yml` elle çalıştırılırken `yenile: evet` sıradaki bildirimleri siler ve yeniden kurar.
 - Bulut kayıtları silinmez; uygulama tanımadığı alanı göstermez ve yazmaz.
 
@@ -139,7 +179,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 |---|---|---|
 | #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=0.0.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
-| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
+| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
 ## Devam eden işler (kim neyi yapıyor)
 
@@ -175,6 +215,21 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.22.0 | 27 Ara 2026 | Claude | Haberden açılan film sayfasında IMDb/RT puanları gelir (`puanT`); "İzledik" günü sorar, eski izleme tarihsiz yazılır ve yanlış tarih silinebilir; JARVIS `film_ekle` `eski`; Akış'ta uzun liste başlık simgelerinin altına girmez. |
+| 9.21.0 | 27 Ara 2026 | Claude | Satın alma adayları satıldığı site ve resimle gelir, okunamazsa mağazalarda hazır arama (`js/satin-ara.js`, `js/satin-urun.js`) |
+| 9.21.0 | 27 Ara 2026 | Claude | Gişe: arama bütün Türkiye'ye bakar, "Ankara'ya gelince haber ver" ve saat başı kontrol |
+| 9.20.0 | 27 Ara 2026 | Claude | Gezi rehberinde seçim: her yer, yemek ve ulaşım için "Gidelim / İstemiyorum"; plan yalnız seçilenlerle ya da boşluklar doldurularak kurulur (`g.kur`, `planKur`). Yemek başına mekan arama (`mekanBul`), farkları ve öğüdüyle. Yemek fotoğrafı yalnız yiyecek anlatan sayfadan (`tabakSayfasi`). Haritada kaydı olmayan yere adresinden ya da semtinden yaklaşık konum (`yaklasikKonum`); hiçbir yerde geçmeyen yer atılır. Müze düğmesi o müzenin sayfasını hemen açar (`muzeAc(ad, bilgi)`) |
+| 9.19.4 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kapalı başlar: tek satır özet, dokununca model çubukları, video süresi ve günlük video sayısı (`aiKotaAc`). |
+| 9.19.3 | 27 Ara 2026 | Claude | Ayarlar'ın sağlık listesinde "Uygulama kapalıyken JARVIS" satırı: bu telefonda kapı (`kapiAcik`) açık mı, dokununca `jarviskapi` paneli. |
+| 9.19.2 | 27 Ara 2026 | Claude | Ayarlar'da Gemini ya da arama anahtarı değişince JARVIS kapısı açık telefonda sunucudaki kopya da yenilenir (`anahtarYolla`, `kapi-ac`; izin ve kestirme adresi değişmez). Önceden değiştirilmiş anahtar uygulama açılınca bir kez gider. Herkesin telefon ve sunucu işi kendi anahtarındadır; taramalar GitHub'daki tek anahtardadır, iki anahtar arasında bölüştürülmez. |
+| 9.19.1 | 27 Ara 2026 | Claude | `gemini_sor.modeller` bu anahtarın bütün açık metin modellerini sırayla dener: hafifler (günde 500), flash'lar ve `EK_MODEL` (günde 20'şer), en son Gemma. Kapalı, hakkı biten ya da iki kez cevap vermeyen büyük model o çalıştırmada atlanır. 2.5 modelleri bu anahtara kapalı (404), listeden çıktı. Video yine yalnız hafif modelde. Telefon resim, ses ve araştırma modellerini metin işinde denemez. |
+| 9.19.0 | 27 Ara 2026 | Claude | Satın alma: işi anlatınca ekran araştırıp yol gösterir, adayları buna göre seçer, soruları cevaplar (`js/satin-ara.js`, `js/satin-urun.js`) |
+| 9.18.0 | 27 Ara 2026 | Claude | Kurulabilen tüm vücut planı: A, B, C günleri esnek sırayla, korunan bölge, sonradan açılan üst vücut, adım hedefi, kazanımlar, küçük kilo adımları (js/tum-vucut.js, js/tum-program.js) |
+| 9.17.0 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kartı (`js/ai-kota.js`): telefon (`js/kota.js`), sunucu (`kota` tablosu, artık Google'ın gününe göre; `videosn` paylaşılan videoların süresi) ve GitHub taramaları (`gemini_sor.KOTA` → `KOTA_DOSYASI` → `scripts/ai_kota.py` → `radar/aikota`) toplanır; taramanın anahtarı telefonunkinden başkaysa (`iz`) ayrı gösterilir. Günlük kanal videosu sayısı aynı karttan seçilir (`state.akis.videoGunluk`, 0-30, `ilgi.py` taramaya taşır; tarama başına sayı, sürpriz ve süre `kanal_video.sinirlar`). Günlük hakkı biten modele aynı çalıştırmada bir daha gidilmez. |
+| 9.18.1 | 27 Ara 2026 | Claude | Gezi rehberi takılması: `fetchWithTimeout` gövde okumasını da sınırlar, `callGemini` `toplam` süre alır; hazırlık adım adım `arslanlife_geziara_*` içinde saklanır, kapanırsa sürer; fotoğraflar rehber açıldıktan sonra arkada gelir |
+| 9.16.0 | 27 Ara 2026 | Claude | Kanal videoları öğrenilen ilgiye göre seçilir (scripts/ilgi.py, 54 kanal), günde 3 sürpriz; paylaşılan YouTube videosu izlemeden özetlenir (bildirim/video.js, js/akis-video.js), her videoda izlemeye değer mi kararı |
+| 9.15.1 | 27 Ara 2026 | Claude | Gişe: turne tarihleri ve gezi şehirleri daha çok kaynaktan okunur |
+| 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
 | 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
@@ -254,7 +309,13 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.8.1 | 27 Ara 2026 | Claude | Akış: röportaj ve kişi haberinde anlatılanların kendisi (`anlattiklari` → `liste` + `anlatti`), `kim` alanı ("Kim kimdir?"), uzun `deep`; boş laflı özet ikinci turda yeniden sorulur (`BOS_LAF`). Sıralamada satırın gerçek sırası (`sira`). Okunan olayın yeni haberi artık kendi özetiyle gelir. Video: süre çubuğu ve sarma (`js/akis-cubuk.js`), uygulamada oynatmaya kapalı video önceden elenir (`aciklayan.oynar`), telefonda hata veren video kaldırılır. v9.4.0 birleştirmesinde düşen `.ai-liste` ve `.ai-mini` stilleri geri geldi; `kalite_kontrol.py` artık stili olmayan `ai-` sınıfını hata sayar |
 | 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
 | 9.9.1 | 27 Ara 2026 | Claude | Akış ile film ve PlayStation bölümü bağlandı (`js/akis-yapim.js`): derleyici haberin konusu olan yapımları `yapimlar` [{ad (özgün), yil, tip}] ve `oyunlar` [ad] olarak yazar (`OZET_SURUM` 4); kartta afişli sayfa ve "3 filmi incele" düğmesi. Film TMDB'de adıyla aranır, ad tutmazsa gösterilmez (`filmiBul`). Dokununca `filmDetay` ya da `psOyun` Akış'ın üstünde açılır; `film-kapandi` ve `tam-kapandi` olayıyla sayfa tazelenir, aynı habere dönülür. TMDB anahtarı yoksa film, eş profilinde oyun sayfası çıkmaz. Haber videosu kartın tamamında oynar (küçük kutu ve "Büyüt" kalktı), yazı üstünde, süre çubuğu en altta |
+| 9.13.0 | 27 Ara 2026 | Claude | Gişe: gerçek bilet sitelerinden etkinlikler, satış ve azalma haberi, afiş destesi, şehir gecesi, sezon, gece planı, kapı ekranı, koçan defteri, seyahat şehirleri; Takvim ayrı sayfa, vizyon Film'de |
+| 9.14.0 | 27 Ara 2026 | Claude | Kanal videoları (`scripts/kanal_video.py`, `KANALLAR` tablosu): yeni uzun videoyu Gemini YouTube adresinden izler (yalnız hafif model, ses tam, görüntü 10 saniyede bir, video başına tek istek) ve haber kartı olur; `liste` satırındaki `an` o bölümün saniyesidir, düğmesi videoyu oradan oynatır (`anDugme`, `akisIzle(id, sn)`, `kisaVideo.uzun`). Sınır: günde 15 video ve 7 saat, sayaç feed.json `kanalSayac`. Gezilecek yerler yalnız `SEYAHAT` kaynaklarından alınır, deprem ve savaş haberi Seyahat sekmesine düşmez |
 | 9.10.0 | 27 Ara 2026 | Claude | Kilit ekranında iki bilet: Scriptable penceresinin kilit ekranı görünüşü (`kilitCiz`, js/ev-pencere-kod.js). Solda sıradaki plan, sağda (Parameter: 2) eşin notu, yeni bildirim, sonraki plan ya da kalan iş |
+| 9.11.0 | 27 Ara 2026 | Claude | Akış üst çubuğu simgeli (`js/akis-simge.js`, `icons/akis/`, Fluent simgeleri): ilk sekme seçili uygulama simgesindeki fotoğraf. Film ve Oyun sekmeleri `KONU_SEKME` tablosundan gelir (`js/akis-yapim.js`); yeni konu, ör. seyahat, tabloya bir satırdır, simgesi hazır. Yapım haberin asıl konusu olmalı (`asil`). Görülen haber sekmede geri gelmez, sondaki düğmeyle açılır (`akisKonuEski`). Oyun sekmesi eş profilinde yok |
+| 9.12.0 | 27 Ara 2026 | Claude | Akış'ta Seyahat sekmesi. Derleyicide altı yeni gezi kaynağı (`SEYAHAT`: kendi eleme listesi `SEYAHAT_DEGIL`, yaş sınırı 14 gün) ve kartta `yerler` alanı (`yer_oku`). Telefonda `js/akis-yer.js`: "Gezilecek yerler" sayfası, yerin tam ekranı, Dünyam'ın hayal listesine ekleme (`dunyamYer`), yeni gezi formu. Fotoğraf yalnız Vikipedi ve ortak depodan (`fotoBul(..., false)`), arama hakkı harcanmaz; yerin fotoğrafı yoksa şehrinki gelir ve altında yazar. Üst çubukta yedi simge kaydırmadan sığar |
+| 9.12.1 | 27 Ara 2026 | Claude | Kilit ekranı biletleri: yazı beyaz ve kalın, dolu beyaz yalnız kedinin koçanında, kenar kesilmesi giderildi; pencere kodu yeni görünüşü 20 dakikada bir alır |
+| 9.12.2 | 27 Ara 2026 | Claude | Ra yeniden çizildi (tarz aynı, yüz ölçüleri gerçek hâlinden): badem yeşil göz, alında mavimsi şerit, koyu yüz, dağınık çizgi, siyah pati, Luna'dan uzun boy. Dik pozları `RA_POZ` (tools/kedi_ciz.mjs); pencere resimleri `kedi/pencere-ra2-*.png` |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -312,7 +373,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 - `scripts/fetch_price_watch.py` sonucu `rooms/{oda}/radar/fiyat` belgesine yazar; ürün adı ve fiyat depoya ya da kayda yazılmaz. `data/price-watch.json` artık kullanılmaz.
 - Akakçe'de fiyat alanı biçemle gizlidir, `innerText` boş döner; `textContent` okunur. Mağaza engellerse (Hepsiburada 403 verir) ürün adıyla Akakçe'ye bakılır. Model numarası tutmayan sonuç kabul edilmez.
-- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (ev.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
+- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (satin-veri.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
 - Usta Bob: `messages[].adimlar` sabittir, bitenler işin `bitenAdim` haritasındadır. Fotoğraflar `radar/bob_<iş>` belgesindedir (öncesi, sonrası, son gönderilen). Evdeki aletler `shared.aletler`.
 - Çekme hareketi: alttan açılan pencere yalnız tutamak ve başlıktan çekilince kapanır (`surukle`, anaekran.js). Aşağı çekip yenileme ve kenardan geri gitme, `touch-action: none` olan yerde, tuvalde ve açık pencerede başlamaz (`oyunIci`, app.js). Yeni oyun alanına `touch-action: none` ver, yeter.
 
@@ -397,7 +458,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - 🧰 doğrudan Araçlar'ı açar. AI Koç, Aylık Karne, Haftalık Özet penceresi ve Kişisel'deki haftalık özet kalktı. "Haftamı özetle" JARVIS'in işi: `komuta.js` `haftaVerisi()` sayıları verir, `jarvis.js` `OZET` kuralı ile anlatır, önerdiği işler onaya düşer. Pazar 18:00'den sonra ana ekrandaki kutu sesli (`canliAc("hafta")`) ya da yazılı açar.
 - `merak.js` silindi. Kaydedilen bilgiler `merakTasi()` ile Akış'taki Cep Kütüphanem'e (`akis.saved`, kimlik `merak_*`) taşınır.
 - Hava tek kaynaktan gelir, model karşılaştırması yok. Mekan'da XP ve rozet yok. Fiyat Radarı'nda yapay zekâ fiyat tahmin etmez.
-- Vizyondakiler yalnız Etkinlik'te; Film oraya yönlendirir. Dolap tarifi yalnız Mutfak'ta.
+- Vizyondakiler Film'in içinde ayrı sayfadır (`vizyon.js`, v9.13.0). Dolap tarifi yalnız Mutfak'ta.
 
 ## Hata paketi ve ortak yardımcılar (v8.48.0)
 - `ui.js`: `showToast` artık `undo: fn` kısayolunu da tanır. `sadeYazi` Türkçe harf farkını yok sayar (kategori, reyon, tekrar kontrolü bununla karşılaştırır). Arama kutusu olan ekran `odakKoruyarak(ciz)` ile yeniden çizilir, yoksa klavye kapanır.
@@ -447,13 +508,15 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | Dosya | Alan |
 |---|---|
 | `spor.js` | Antrenman, set/dinlenme sayacı, Vücut (Mi Scale 2) |
+| `tum-vucut.js`, `tum-program.js` | Tüm vücut planı: hareketler, günler, kurulum, adım |
 | `beslenme.js` | Öğün/makro, barkod, Dyt. Mia |
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PlayStation (öteki dosyaları `ps-*.js`) |
 | `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js` | Bilgi ve haber akışı |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
-| `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
+| `gise-veri.js`, `gise.js`, `gise-gece.js`, `gise-uzak.js`, `gise-sor.js` | Gişe: etkinlik ve bilet (ayrıntı "Gişe" başlığında) |
+| `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Ajanda ve özel günler (Takvim), mekanlar, seyahat, hava |
 | `enabiz.js`, `ilac.js` | Tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hafta verisi, tamirat asistanı, bitkiler |
 | `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
@@ -513,7 +576,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Firestore `undefined` ve iç içe dizi kabul etmez; şarkı nesnesine yeni alan eklerken dikkat.
 - Ağır set bölümündeki tepkiler `zevk.spor` içinde tutulur ve antrenman isteğine `sporIstemi()` ile girer.
 - **`js/kayit.js`** (v8.17.0): "ArslanLife Dinleme" kestirmesi `ad|sanatçı|çalınma|atlanma|son çalınma` satırlarını panoya koyar, `kayitIsle()` `music.kayit`'e yazar; `zevkProfili()` ve "Unuttuğun sevdiklerin" bunu okur. `KANAL`: ruh hali başına bir telefon listesi (Arslan Hareketli / Viking / Sakin / Spor; Zeynep'te Viking yerine Ritim), yeni şarkılar "ArslanLife Ekle" ile gider (Kestirmeler liste boşaltamaz).
-- **Konser taraması**: takip edilen sanatçılar `music.konserTakip`; `fetch_ankara_events.py` sonucu yalnız Firestore `rooms/{oda}/radar/konser` belgesine yazar. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
+- **Konser kutusu**: `gise-veri.js` `sevdikleri()` ile Gişe'nin kaynağından gelir; ayrı tarama yok. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
 - Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 

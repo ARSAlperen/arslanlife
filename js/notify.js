@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.10.0";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.22.0";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -13,7 +13,7 @@ export const bildirimOlur = () => state.config?.ntfyEnabled !== false && (pushAc
 // Haber türü bildirimin açtığı ekrandan bulunur; kişi istemediği türü Ayarlar'dan kapatır (config.bildirimKapali).
 // Türü olmayanlar (eşin notu, ilaç saati, kurulan hatırlatma) her zaman gelir. scripts/bildirim.py aynı adları kullanır.
 export const HABER_TUR = { gorev: "✅ Görevler", para: "💰 Fatura ve fiyat", ev: "🏠 Ev ve kediler", eglence: "🎬 Eğlence ve gezi" };
-const EKRAN_TUR = { liste: "gorev", ev: "para", akilliev: "ev", ...Object.fromEntries(["akis", "etkinlik", "film", "ikimiz", "kitap", "mekan", "muzik", "panel", "ps5", "seyahat"].map(k => [k, "eglence"])) };
+const EKRAN_TUR = { liste: "gorev", ev: "para", satinalma: "para", akilliev: "ev", ...Object.fromEntries(["akis", "etkinlik", "film", "ikimiz", "kitap", "mekan", "muzik", "panel", "ps5", "seyahat"].map(k => [k, "eglence"])) };
 const haberTuru = (git) => (/^panel&ad=(evposta|buzdolabi)/.test(git) ? "" : EKRAN_TUR[String(git).split("&")[0]] || "");
 export const haberIster = (kapali, tur) => !(Array.isArray(kapali) && kapali.includes(tur));
 

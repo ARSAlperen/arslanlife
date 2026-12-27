@@ -1,12 +1,12 @@
 // Müziğin telefonla bağı: Apple Music dinleme kaydı, unutulan sevilenler,
 // kendiliğinden başlayan listeler (Kestirmeler) ve Ankara konserleri.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.10.0";
-import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.10.0";
-import { showToast } from "./ui.js?v=9.10.0";
-import { konserAjandaya } from "./etkinlik.js?v=9.10.0";
-import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.10.0";
-import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.10.0";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.10.0";
+import { state, saveLocal, escapeHtml, tirnakKod } from "./state.js?v=9.22.0";
+import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { V, giseYukle, sevdikleri, kisaGun, tl } from "./gise-veri.js?v=9.22.0";
+import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.22.0";
+import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.22.0";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.22.0";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const GUN = 86400000;
@@ -171,9 +171,8 @@ export function telefonHtml() {
   </details>`;
 }
 
-// ================= ANKARA KONSERLERİ =================
-// Takip edilen sanatçılar kişisel kayda yazılır; her sabah GitHub betiği tarar ve sonucu yalnız Firestore'a koyar.
-let konser = null, konserTs = 0;
+// ================= SEVDİKLERİNİN TARİHLERİ =================
+// Sevilen sanatçılar kişisel kayda yazılır; tarama (scripts/gise_kisisel.py) ve eşin telefonu buradan okur. Tarihler Gişe'yle aynı kaynaktan gelir.
 export async function konserTazele() {
   if (!profilHazir()) return;
   const l = zevkProfili().sanatci.slice(0, 12).map(x => x.ad);
@@ -182,19 +181,11 @@ export async function konserTazele() {
     saveLocal();
     pushPersonalToCloud();
   }
-  if (Date.now() - konserTs < 30 * 60000) return;
-  const v = await radarOku("konser");
-  if (!v) return;
-  konserTs = Date.now();
-  konser = Array.isArray(v.konserler) ? v.konserler : [];
-  if (konser.length) renderMuzik();
+  if (!V.hazir) { await giseYukle(); if (sevdikleri().length) renderMuzik(); }
 }
-export function konserEkle(i) { if (konser?.[i]) konserAjandaya(`${konser[i].sanatci}: ${konser[i].baslik}`, konser[i].url); }
 export function konserHtml() {
-  const l = (konser || []).slice(0, 5);
-  return !l.length ? "" : `<div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">🎫 Sevdiklerin Ankara'da</div>
-    ${l.map((x, i) => `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">
-      <a href="${escapeHtml(x.url)}" target="_blank" rel="noopener" style="flex:1;min-width:0;text-decoration:none;color:inherit;"><div style="font-weight:600;font-size:12.5px;">${escapeHtml(x.baslik)}</div><div class="muted" style="font-size:11px;">${escapeHtml(x.sanatci)} • ${escapeHtml(x.kaynak || "")}</div></a>
-      <button class="btn btn-xs btn-ghost" onclick="konserEkle(${i})">＋ Ajanda</button></div>`).join("")}
-    <div class="muted" style="font-size:11px;margin-top:4px;">Haberlerden derlenir, tarihi bilet sitesinden doğrula.</div></div>`;
+  const l = V.hazir ? sevdikleri().slice(0, 5) : [];
+  return !l.length ? "" : `<div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">🎫 Sevdiklerin yakında</div>
+    ${l.map(x => { const ic = `<div style="font-weight:600;font-size:12.5px;">${escapeHtml(x.kim)}</div><div class="muted" style="font-size:11px;">${escapeHtml([kisaGun(x.an), x.sehir, x.mekan].filter(Boolean).join(", "))}${x.f ? `, ${tl(x.f)}’den` : ""}</div>`; return `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">${x.g ? `<div role="button" tabindex="0" style="flex:1;min-width:0;" onclick="flm('gsAc','${tirnakKod(x.g)}')">${ic}</div>` : `<a href="${escapeHtml(x.url || "")}" target="_blank" rel="noopener" style="flex:1;min-width:0;text-decoration:none;color:inherit;">${ic}</a>`}</div>`; }).join("")}
+    <button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="flm('gsPesinde')">Bütün tarihler</button></div>`;
 }

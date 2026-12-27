@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.10.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.22.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.10.0 (27 Ara 11:30 — Kilit ekranında iki bilet; haberdeki film, dizi ve oyunlar kendi sayfasında açılır, haber videosu tam boy)";
+export const APP_VERSION = "9.22.0 (27 Ara 18:00 — Film puanları gelir; eski izlediklerin tarihsiz kaydedilir)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -19,7 +19,9 @@ export const NAV_MODULES = [
   { id: "seyahat", icon: "✈️", label: "Seyahat" },
   { id: "akilliev", icon: "🔌", label: "Akıllı Ev" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
-  { id: "etkinlik", icon: "🎟️", label: "Etkinlik" },
+  { id: "satinalma", icon: "🛍️", label: "Satın alma" },
+  { id: "etkinlik", icon: "🎟️", label: "Gişe" },
+  { id: "takvim", icon: "📅", label: "Takvim" },
   { id: "ikimiz", icon: "💞", label: "İkimiz" },
   { id: "hava", icon: "⛅", label: "Hava" },
   { id: "kitap", icon: "📚", label: "Kitaplık" },
@@ -337,7 +339,7 @@ export const kisiselVeriVar = () => [state.spor.history, state.spor.weights, sta
 export function profileGec(p) {
   const bos = JSON.parse(JSON.stringify(DEFAULT_STATE));
   ["spor", "films", "partnerFilms", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "jarvis", "akis"].forEach(k => { state[k] = bos[k]; });
-  ["partnerBeslenme", "partnerFavoriler", "partnerNtfy", "partnerPush", "partnerSessiz", "partnerBildirimKapali", "partnerSporBas"].forEach(k => { delete state[k]; });
+  ["partnerBeslenme", "partnerFavoriler", "partnerSanatci", "partnerNtfy", "partnerPush", "partnerSessiz", "partnerBildirimKapali", "partnerSporBas"].forEach(k => { delete state[k]; });
   Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p });
   Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "", webBildirim: false, bildirimKapali: [] });
   saveLocal();
