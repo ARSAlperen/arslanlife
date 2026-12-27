@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.15.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.15.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.15.0 (27 Ara 13:31 — Satın alma: istekten eve kadar ürün takibi, fotoğraftan eşya kaydı)";
+export const APP_VERSION = "9.15.1 (27 Ara 13:47 — Gişe: sanatçıların turne tarihleri ve gezi şehirleri daha çok kaynaktan)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
