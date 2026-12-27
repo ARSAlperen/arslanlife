@@ -1,10 +1,10 @@
 // Gezi rehberinin kaynakları: şehrin yeri ve havası, gezi sitesindeki yer listesi, haritada var mı kontrolü, fotoğraflar, Google Haritalar, gün batımı.
 // Dışarıya yalnız yer adları gider; kişinin adı, biletleri ve kayıtları gönderilmez.
 // Google'dan gelen puan, saat, yorum ve fotoğraf saklanmaz (kullanım kuralı); her açılışta canlı istenir, yalnız o an bellekte durur.
-import { state } from "./state.js?v=9.18.0";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.18.0";
-import { aramaGorsel } from "./internet.js?v=9.18.0";
-import { metre } from "./yer.js?v=9.18.0";
+import { state } from "./state.js?v=9.19.0";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.19.0";
+import { aramaGorsel } from "./internet.js?v=9.19.0";
+import { metre } from "./yer.js?v=9.19.0";
 
 const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status, bekle: Math.min(20, Number(r.headers.get("retry-after")) || 0) * 1000 }); return r.json(); };
 const bekle = (ms) => new Promise(r => setTimeout(r, ms));
@@ -224,13 +224,14 @@ async function webden(ad, sehir, ek, n) {
 // s: şehir; tur: gor | ye | ic | tabak | arac | semt
 // web: false ise yalnız ansiklopedi ve ortak depo; arama hakkı harcanmaz.
 export async function fotoBul(ad, s, tur, n = 3, web = true) {
-  const l = [], sehir = s?.en || "", ekle = async (f) => { if (l.length >= n) return; try { ((await f()) || []).forEach(x => { if (l.length < n && RESIM.test(x.u) && !l.some(y => dosya(y.u) === dosya(x.u))) l.push(x); }); } catch (e) { console.warn("Gezi fotoğrafı:", e?.message); } };
+  let aksadi = false;
+  const l = [], sehir = s?.en || "", ekle = async (f) => { if (l.length >= n) return; try { ((await f()) || []).forEach(x => { if (l.length < n && RESIM.test(x.u) && !l.some(y => dosya(y.u) === dosya(x.u))) l.push(x); }); } catch (e) { aksadi = true; console.warn("Gezi fotoğrafı:", e?.message); } };
   let x = null;
   if (["gor", "tabak", "semt"].includes(tur)) await ekle(async () => (x = await ansiklopediden(ad, s, tur === "gor"))?.f);
   if (x && tur !== "semt") await ekle(() => sayfadan(x, ad));
   if (["gor", "tabak", "arac"].includes(tur) && l.length < Math.min(2, n)) await ekle(() => depodan(ad, tur === "gor" ? s : null));
   if (!l.length && web) await ekle(() => webden(ad, sehir, { tabak: "food", ye: "restaurant", ic: "bar cafe" }[tur] || "", n));
-  return l;
+  return l.length || !aksadi ? l : null; // null: bağlantı aksadı, sonra yeniden denenir
 }
 // Fotoğraflar telefona iner; yurt dışında internet yokken de açılır.
 export async function fotoIndir(adresler) {
@@ -239,7 +240,7 @@ export async function fotoIndir(adresler) {
   let n = 0;
   for (const u of adresler) {
     try {
-      if (!await d.match(u)) { const al = (mode) => fetch(u, { mode, referrerPolicy: "no-referrer" }), r = await al("cors").catch(() => al("no-cors")); if (r.ok || r.type === "opaque") await d.put(u, r); else continue; }
+      if (!await d.match(u)) { const al = (mode) => fetch(u, { mode, referrerPolicy: "no-referrer" }), r = await Promise.race([al("cors").catch(() => al("no-cors")), bekle(15000).then(() => { throw new Error("yavaş"); })]); if (r.ok || r.type === "opaque") await d.put(u, r); else continue; }
       n++;
     } catch {}
   }
