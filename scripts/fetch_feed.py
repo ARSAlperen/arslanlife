@@ -12,7 +12,7 @@ def bilgi():
                 t=e.findtext('{http://www.w3.org/2005/Atom}title'); i=e.findtext('{http://www.youtube.com/xml/schemas/2015}videoId'); d=e.find('.//{http://search.yahoo.com/mrss/}description')
                 print('BIL',on,i,e.findtext('{http://www.w3.org/2005/Atom}published'),t, ('ACIKLAMA '+(d.text or '').replace('\n',' / ')[:3500]) if i==V else '')
     except Exception as e: print('BIL hata',type(e).__name__,e)
-IST=('Bu videoyu baştan sona dinle. SADECE JSON: {"sure":"dk:sn","sponsor":["reklam olduğu için özete girmeyenler"],"ozet":"3-4 cümle, videonun asıl vardığı sonuç","liste":[{"sira":null,"an":"dk:sn","ad":"oyunun özgün adı","yorum":"kanal sahibinin söylediği asıl gerekçe, 1-2 cümle","begendi":true}],"en_iyi":"","en_kotu":""} liste: videoda sıralanan BÜTÜN oyunlar, videodaki sırayla, sonuna kadar; videoda söylenen sıra numarası varsa sira. Konukların kendi seçimlerini kanal sahibinin listesine karıştırma, yorumda belirt. Söylenmeyeni uydurma.')
+IST=('Bu videoyu baştan sona dinle. SADECE JSON: {"sure":"dk:sn","sponsor":["reklam olduğu için özete girmeyenler"],"ozet":"3-4 cümle, videonun asıl vardığı sonuç","liste":[{"sira":null,"an":"dk:sn","ad":"oyunun özgün adı","yorum":"kanal sahibinin söylediği asıl gerekçe, 1-2 cümle","begendi":true}],"en_iyi":"","en_kotu":""} liste: videoda sıralanan BÜTÜN oyunlar, videodaki sırayla, sonuna kadar; videoda söylenen sıra numarası varsa sira. Konukların kendi seçimlerini kanal sahibinin listesine karıştırma, yorumda belirt. Söylenmeyeni uydurma. Videonun bölümleri: 02:46 sıra 31-25, 10:33 sıra 24-21, 13:55 sıra 20-11, 28:54 sıra 10-6, 40:40 sıra 5-2, 50:13 birinci.')
 def sor(ad,model,fps,b0=None,b1=None):
     t=time.time(); m={"fps":fps}
     if b0 is not None: m.update(startOffset=f"{b0}s",endOffset=f"{b1}s")
@@ -22,7 +22,7 @@ def sor(ad,model,fps,b0=None,b1=None):
         return f"VID {ad} {model} {time.time()-t:.0f}sn {json.dumps(j.get('usageMetadata'))}\nVID "+re.sub(r'\s+',' ',''.join(p.get('text','') for p in j['candidates'][0]['content']['parts'] if not p.get('thought')))
     except urllib.error.HTTPError as e: return f"VID {ad} {model} {e.code} {e.read()[:700]}"
     except Exception as e: return f"VID {ad} {model} {type(e).__name__} {time.time()-t:.0f}"
-with cf.ThreadPoolExecutor(5) as h:
-    b=h.submit(bilgi)
-    for x in h.map(lambda a: sor(*a),[('tam','gemini-3.1-flash-lite',.1),('ilk','gemini-3.8-flash',.1,0,1700),('son','gemini-3.8-flash',.1,1680,3380),('tam','gemini-3.5-flash-lite',.1)]): print(x)
-    b.result()
+for t in range(3):
+    x=sor('tam','gemini-3.1-flash-lite',.1); print(x)
+    if ' 503 ' not in x[:60] and 'Timeout' not in x[:80]: break
+    time.sleep(8)
