@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.4";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.6.3 (27 Ara 10:45 — Film: birlikte oylarken ekran takılmaz)";
+export const APP_VERSION = "9.6.4 (27 Ara 10:47 — Film: birlikte oylarken ekran takılmaz; oyunlar bildirim göndermiyor)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

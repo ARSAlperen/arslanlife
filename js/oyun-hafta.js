@@ -1,7 +1,7 @@
 // Günlere yayılan oyunlar: mama avı (hafta boyu, günde beş atış) ve dört pati (vakit buldukça birer hamle).
 // shared.oyun: "mama-<hafta % 2>-<profil>" { t: pazartesi, g: saklandığı gün, yer: "0,1,2|…", atis: "5,9" } ve tek kayıt "dortpati" { t, no, h: "3342", bas, k: { alperen, zeynep } }.
-import { zar } from "./gizem-bulmaca.js?v=9.6.3";
-import { D, YENI, dugme, karsi, skor } from "./oyun-kap.js?v=9.6.3";
+import { zar } from "./gizem-bulmaca.js?v=9.6.4";
+import { D, YENI, dugme, karsi, skor } from "./oyun-kap.js?v=9.6.4";
 
 // ---- mama avı: 7x7, üç, iki ve iki kutuluk mamalar ----
 const N = 7, BOY = [3, 2, 2], KUTU = 7, GUNLUK = 5;
@@ -42,7 +42,6 @@ YENI.mama = {
       if (mamaKayit(bas, D.ben()) || !diz) return;
       D.yaz(`mama-${D.hafta(bas) % 2}-${D.ben()}`, { t: bas, g: t, yer: diz, atis: "" });
       diz = "";
-      if (!mamaKayit(bas, D.esId())) D.haber("🥫 Mama avı başladı", `${D.adim()} mamalarını sakladı. Sen de sakla, av başlasın.`, "mama");
       D.ciz();
     },
     at(i) {
@@ -51,8 +50,6 @@ YENI.mama = {
       const atis = [...l, i].join(","), once = bulunan(m.atis, o.yer), n = bulunan(atis, o.yer), { id, updatedAt, ...v } = m;
       D.yaz(id, { ...v, atis });
       if (n > once) navigator.vibrate?.(40);
-      if (n >= KUTU) D.haber("🥫 Mamaların bitti", `${D.adim()} sakladığın bütün mamaları buldu!`, "mama");
-      else if (hakKac(t, { ...v, atis }, o) === 0) D.haber("🥫 Mama avı", `${D.adim()} atışlarını yaptı, ${n} mama buldu. Sıra sende.`, "mama");
       D.ciz();
     }
   },
@@ -86,7 +83,6 @@ YENI.dortpati = {
       if (dortSira(o) !== D.ben() || dortKazanan(o.h) || dortTahta(o.h)[c].length >= SA) return;
       const h = o.h + c, w = dortKazanan(h);
       D.yaz("dortpati", { t: D.bugun(), no: o.no, h, bas: o.bas, k: w ? { ...o.k, [D.ben()]: (o.k[D.ben()] || 0) + 1 } : o.k });
-      D.haber("🔴 Dört pati", w ? `${D.adim()} dört kediyi yan yana getirdi!` : `${D.adim()} oynadı, sıra sende.`, "dortpati");
       D.ciz();
     },
     // Yeni oyuna kaybeden başlar; iki telefon aynı anda bassa da aynı kayıt çıkar.
@@ -96,6 +92,6 @@ YENI.dortpati = {
     const o = dort(), s = dortTahta(o.h), w = dortKazanan(o.h), sen = dortSira(o) === D.ben(), es = D.kod(D.es()), son = Number(o.h.at(-1)), kim = (i) => (i ? karsi(o.bas) : o.bas), ked = { alperen: "ra", zeynep: "luna" };
     return `${skor(o.k[D.ben()] || 0, o.k[D.esId()] || 0, es)}<p class="oy-soru">${w ? (kim(w.k) === D.ben() ? "Kazandın! 🎉" : `${es} kazandı.`) : dolu(o) ? "Tahta doldu, berabere." : sen ? `Sıra sende, senin kedin ${D.ben() === "alperen" ? "Ra" : "Luna"}` : `${es} oynayacak`}</p>
       <div class="dp-tahta">${s.map((l, x) => `<button aria-label="${x + 1}. sütun" ${sen && !w && l.length < SA ? "" : "disabled"} onclick="oyunYap('dortpati','at',${x})">${Array.from({ length: SA }, (_, i) => { const y = SA - 1 - i, k = l[y]; return `<i class="${k === undefined ? "" : kim(k)} ${w?.l.includes(`${x},${y}`) ? "dort" : ""} ${x === son && y === l.length - 1 ? "son" : ""}">${k === undefined ? "" : `<img alt="" src="kedi/${ked[kim(k)]}-bakan-0.webp" />`}</i>`; }).join("")}</button>`).join("")}</div>
-      ${w || dolu(o) ? dugme("dortpati", "yeni", "Yeni oyun") : ""}<small class="muted">Sütuna dokun, kedin en alta iner. Hamleni yapınca ${es}'e haber gider, acelesi yok.</small>`;
+      ${w || dolu(o) ? dugme("dortpati", "yeni", "Yeni oyun") : ""}<small class="muted">Sütuna dokun, kedin en alta iner. Hamleler burada bekler, acelesi yok.</small>`;
   }
 };

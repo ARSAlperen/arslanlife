@@ -2,20 +2,19 @@
 // Kayıtlar shared.evNese içindedir (js/ev-nese.js): dub-<gün % 4>-<profil> { tarih, soz }, gul-<gün % 4>-<profil> { tarih } (o kişi eşinin sözüne güldü),
 // taraf-<gün % 2>-<profil> { tarih, t }, kacak-<hafta % 3> { hafta, kim }. Mahkeme kararı ve fal yalnız bu telefonda durur.
 // Kaçağın hangi gün ve nerede saklandığı, hangi günün sözsüz ya da kedilerin ağzından olduğu kişiye önceden söylenmez.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.6.3";
-import { pushSharedToCloud } from "./firebase.js?v=9.6.3";
-import { showToast } from "./ui.js?v=9.6.3";
-import { panelEkle } from "./panel.js?v=9.6.3";
-import { konuMu } from "./suzgec.js?v=9.6.3";
-import { eseHaber } from "./notify.js?v=9.6.3";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.6.3";
-import { gunEkle } from "./brifing.js?v=9.6.3";
-import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.6.3";
-import { bekleyenIsler } from "./ev-hayat.js?v=9.6.3";
-import { kedi, konukSec } from "./ev-cizim.js?v=9.6.3";
-import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.6.3";
-import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.6.3";
-import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.6.3";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.6.4";
+import { pushSharedToCloud } from "./firebase.js?v=9.6.4";
+import { showToast } from "./ui.js?v=9.6.4";
+import { panelEkle } from "./panel.js?v=9.6.4";
+import { konuMu } from "./suzgec.js?v=9.6.4";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.6.4";
+import { gunEkle } from "./brifing.js?v=9.6.4";
+import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.6.4";
+import { bekleyenIsler } from "./ev-hayat.js?v=9.6.4";
+import { kedi, konukSec } from "./ev-cizim.js?v=9.6.4";
+import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.6.4";
+import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.6.4";
+import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.6.4";
 
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -88,7 +87,6 @@ export function dubYaz() {
   if (a && b) { ac("dublaj"); return; } // o arada eş de yazmış, sözler açıldı
   i.value = "";
   neseYaz(`dub-${gunNo(t) % 4}-${ben()}`, { tarih: t, soz, an: a?.an || Date.now() });
-  if (!a) eseHaber("🎙️ Dublaj", b ? `${profileDisplayName()} de yazdı, iki söz de açıldı. Bakalım kim güldürecek.` : `${profileDisplayName()} bugünkü kareye bir söz yazdı. Sen de yaz, ikisi birlikte açılsın.`, { git: "panel&ad=dublaj" });
   ac("dublaj");
   window.kkCiz();
 }
@@ -96,7 +94,6 @@ export function dubGul() {
   const t = todayISO();
   if (dubSirasi() !== "gul") return;
   neseYaz(`gul-${gunNo(t) % 4}-${ben()}`, { tarih: t });
-  eseHaber("👏 Alkış sana", `${profileDisplayName()} dublajına güldü!`, { git: "panel&ad=dublaj" });
   ac("dublaj");
   window.kkCiz();
 }
@@ -119,10 +116,9 @@ panelEkle("atisma", () => {
     <div class="eh-dugme">${["luna", "ra"].map(k => `<button class="kk-d ${b === k ? "dolu" : ""}" aria-pressed="${b === k}" onclick="tarafTut('${k}')">${b === k ? "✓ " : ""}${KEDIAD[k]} haklı</button>`).join("")}</div><p class="eh-soz ns-ust">${sonuc || (o ? `${e} tarafını seçti, sıra sende.` : "Kim haklı? İkinizin oyu açılınca sonuç çıkar.")}</p>` };
 }, { ortak: true });
 export function tarafTut(k) {
-  const t = todayISO(), ilk = !oy(t, ben());
+  const t = todayISO();
   if (oy(t, ben()) === k) return;
   neseYaz(`taraf-${gunNo(t) % 2}-${ben()}`, { tarih: t, t: k });
-  if (ilk && !oy(t, esId())) eseHaber("🥊 Kediler kavga ediyor", `${profileDisplayName()} tarafını seçti. Sence kim haklı?`, { git: "panel&ad=atisma" });
   ac("atisma");
 }
 
@@ -148,7 +144,6 @@ export const kacakHtml = () => `<button type="button" class="kc-ra" aria-label="
 export function kacakBul() {
   if (!kacakMi()) return;
   neseYaz(`kacak-${haftaNo() % 3}`, { hafta: haftaNo(), kim: ben() });
-  eseHaber("🐾 Ra bulundu", `${profileDisplayName()} Ra'yı saklandığı yerde buldu ve sırrını öğrendi. Sor bakalım söyler mi.`, { git: "panel&ad=kedikosesi" });
   window.kkCiz();
   ac("kacak");
 }

@@ -1,9 +1,9 @@
 // Birinin kurduğu, ötekinin çözdüğü oyunlar: kasa hırsızı, yalancı pati, yasak kelime, burnunun dibinde, yarım resim.
-import { zar } from "./gizem-bulmaca.js?v=9.6.3";
-import { radarOku, radarYaz } from "./firebase.js?v=9.6.3";
-import { resimAc, kucult } from "./ev-esya.js?v=9.6.3";
-import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.6.3";
-import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.6.3";
+import { zar } from "./gizem-bulmaca.js?v=9.6.4";
+import { radarOku, radarYaz } from "./firebase.js?v=9.6.4";
+import { resimAc, kucult } from "./ev-esya.js?v=9.6.4";
+import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.6.4";
+import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.6.4";
 
 const el = (i) => document.getElementById(i);
 const giris = (id, ad, eylem, yer, yazi, uz = 40) => `<div class="kk-ekle"><input id="${id}" maxlength="${uz}" placeholder="${yer}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')oyunYap('${ad}','${eylem}')" /><button class="kk-d dolu" onclick="oyunYap('${ad}','${eylem}')">${yazi}</button></div>`;
@@ -25,7 +25,7 @@ YENI.kasa = {
   durum(t) { return D.bitti("kasa") || D.oku(t, "kasa-kur", D.esId()) || !D.oku(t, "kasa-kur", D.ben()) ? null : [`${D.es()} şifresini daha kurmadı`, false]; },
   yap: {
     tus(kim, i) { const y = D.yarim("kasa"), v = y[kim] || ""; D.yarimYaz("kasa", { ...y, [kim]: i < 0 ? v.slice(0, -1) : v.length < 4 && !v.includes(String(i)) ? v + i : v }); D.ciz(); },
-    kur() { const t = D.bugun(), v = D.yarim("kasa").kur || ""; if (v.length < 4 || D.oku(t, "kasa-kur", D.ben())) return; D.kaydet(t, "kasa-kur", { v }); D.haber("🔐 Kasa kilitlendi", `${D.adim()} şifresini kurdu. Kırabilir misin?`, "kasa"); D.ciz(); },
+    kur() { const t = D.bugun(), v = D.yarim("kasa").kur || ""; if (v.length < 4 || D.oku(t, "kasa-kur", D.ben())) return; D.kaydet(t, "kasa-kur", { v }); D.ciz(); },
     luna() { D.yarimYaz("kasa", { ...D.yarim("kasa"), luna: 1 }); D.ciz(); },
     dene() {
       const t = D.bugun(), y = D.yarim("kasa"), v = y.den || "", s = kasaSifre(t, D.ben()), l = y.l || [];
@@ -64,7 +64,6 @@ YENI.yalanci = {
       [0, 1, 2].forEach(i => sil(`ylYaz${i}`));
       D.kaydet(t, "yalanci-yaz", { v: l, y: yalan });
       yalan = -1;
-      D.haber("🤥 Biri yalan", `${D.adim()} bugününden üç cümle yazdı. Hangisi yalan?`, "yalanci");
       D.ciz();
     },
     sec(i) { const e = D.oku(D.bugun(), "yalanci-yaz", D.esId()); if (e) D.bitir("yalanci", i === e.y ? 2 : 0, i); }
@@ -100,7 +99,6 @@ YENI.yasak = {
       if (!D.temiz(s)) return;
       sil("ysYaz");
       D.kaydet(t, "yasak-yaz", { v: s.slice(0, 140) });
-      D.haber("🤐 Yasak kelime", `${D.adim()} bir şey anlatıyor. Ne olduğunu bilecek misin?`, "yasak");
       D.ciz();
     },
     bil() {
@@ -151,7 +149,6 @@ YENI.burun = {
       inen[`${t}-${D.ben()}`] = f.v;
       foto = null;
       D.kaydet(t, "burun-foto", { w, x: Number(f.x.toFixed(3)), y: Number(f.y.toFixed(3)) });
-      D.haber("🔍 Bu ne?", `${D.adim()} bir şeyi burnunun dibinden çekti. Ne olduğunu bilecek misin?`, "burun");
       D.ciz();
     },
     yeniden() { inen = {}; D.ciz(); },

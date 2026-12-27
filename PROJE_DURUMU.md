@@ -227,7 +227,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.0 | 27 Ara 2026 | Claude | 12 yeni oyun: bomba imha, kasa hırsızı, iğneyi batır, yarım resim, Ra yakala, yalancı pati, kaç tane, yasak kelime, burnunun dibinde, kedi kulesi, mama avı, dört pati. Havuz 16 oyun, günde yine beş; her oyunun altında kaldırma düğmesi |
 | 9.6.1 | 27 Ara 2026 | Claude | Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev; PlayStation hesabı açılışta "bağlı değil" görünmüyor (bulut bağlanınca yeniden okunur); bildirimlerin gün sayısı ekrandaki sayaçla aynı |
 | 9.6.2 | 27 Ara 2026 | Claude | PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez |
-| 9.6.3 | 27 Ara 2026 | Claude | Film: eş aynı anda oy verirken ekran baştan çizilmez, yalnız değişen parça güncellenir (`yamala`, `tamTazele`, `filmEsitle`); buluttan gelen değişiklikte yalnız değişen taraf işlenir (`degisen`, js/firebase.js) |
+| 9.6.4 | 27 Ara 2026 | Claude | Film: eş aynı anda oy verirken ekran baştan çizilmez, yalnız değişen parça güncellenir (`yamala`, `tamTazele`, `filmEsitle`); buluttan gelen değişiklikte yalnız değişen taraf işlenir (`degisen`, js/firebase.js) |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -502,7 +502,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### Günün oyunları (v8.45.0)
 - `oyunlar.js` + `oyun-havuz.js`: gizemin yanında her gün havuzdan dördü (`gununOyunlari(t)`): telepati, emoji, kelime, hız, çizim, labirent (`labirent.js`). Oyunlar ve sorular tarihten hesaplanır, iki telefonda aynıdır; havuza ekleme yapınca sıra değişir, bu yüzden iki telefon aynı sürümde olmalıdır.
 - Kayıt `shared.oyun`, halka kimlik: `<gün no % 14>-<oyun>-<profil>`, çizim `cizim-<gün no % 2>-<profil>`. Kayıt büyümez; okurken `t` tarihi denetlenir. Çizim en çok 2,6 KB yazıdır. Yarım kalan oyun yalnız telefonda (`arslanlife_oyun`).
-- Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Günde en çok iki oyun bildirimi, ayrıca çizim gelince bir tane.
+- Puan kişi başı oyun başına en çok 3 (`oyunPuani`), hafta pazartesi başlar, ödül cümlesi `ODUL`. Oyunlar (gizem, dublaj, kedi atışması ve şarkı eşleşmesi dahil) bildirim GÖNDERMEZ: yan yana oynanıyor (kullanıcı isteği, 27 Ara 2026). `tools/oyun_testi.mjs` denetler.
 - **Büyüyen havuz (v9.6.0)**: havuzda 16 oyun var, günde dördü gelir (gizemle beş); `dagit` her oyunu dört günde bir, üst üste gelmeden dağıtır. Yeni oyunlar `YENI` kabındadır (`oyun-kap.js`): `oyun-bomba.js`, `oyun-tahmin.js` (kasa, yalancı, yasak, burun, yarım resim), `oyun-yaris.js` (iğne, Ra, kaç tane, kule), `oyun-hafta.js` (mama avı, dört pati; dördün dışında, hep açık). Sorular `oyun-havuz-2.js`, harita `igne-harita.js` (yalnız gerekince iner). HTML tek işlev çağırır: `oyunYap(oyun, eylem, …)`.
 - Kaldırma: `yok-<oyun>` { t, acik }. Günlük oyun ertesi gün, yayılan oyun hemen kalkar; geçmiş puan değişmez. Aynı kaydı iki telefon yazıyorsa (`dortpati`) `yaz` zamanı eskisinden büyük tutar. Burnunun dibinde fotoğrafı `radar/burun_<profil>` belgesindedir. Testler: `tools/oyun_testi.mjs` (CI'da).
 - Yeni oyun eklemek: `YENI` kabına bir kayıt. Eski altısı için `OYUN`, `HTML`, `oyunPuani`. Ana ekranda tek satır (`oyunSatiri`) ve "Günün oyunları" kutusu vardır; gizem kutusu buraya taşındı.
