@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.5.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.5.0 (26 Ara 21:44 — PlayStation bölümü baştan, kör labirent yeniden)";
+export const APP_VERSION = "9.6.0 (26 Ara 21:57 — 12 yeni oyun, beğenilmeyeni kaldırma)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

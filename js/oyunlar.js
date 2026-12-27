@@ -1,15 +1,23 @@
-// Günün oyunları: gizemin yanında her gün altı oyundan dördü. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
+// Günün oyunları: gizemin yanında her gün havuzdan dört oyun. Hangileri ve soruları tarihten hesaplanır, iki telefonda aynıdır.
+// Yeni oyunlar kendi dosyalarındadır (js/oyun-kap.js'deki YENI kabı); mama avı ve dört pati günlere yayılır, dördün dışında durur.
+// "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.5.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.5.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.5.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.5.0";
-import { gunEkle } from "./brifing.js?v=9.5.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.5.0";
-import { gizemDurumu } from "./gizem.js?v=9.5.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.5.0";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.5.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.6.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.6.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.6.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.6.0";
+import { gunEkle } from "./brifing.js?v=9.6.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.6.0";
+import { gizemDurumu } from "./gizem.js?v=9.6.0";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.6.0";
+import { YENI, D } from "./oyun-kap.js?v=9.6.0";
+import "./oyun-bomba.js?v=9.6.0";
+import { yarimKur } from "./oyun-tahmin.js?v=9.6.0";
+import "./oyun-yaris.js?v=9.6.0";
+import { mamaPuani } from "./oyun-hafta.js?v=9.6.0";
+import { konuMu } from "./suzgec.js?v=9.6.0";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.6.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -24,23 +32,48 @@ export const OYUN = {
   cizim: { ikon: "🎨", ad: "Çiz ve tahmin et", alt: "Sen çiz, o bilsin; o çizsin, sen bil" },
   labirent: { ikon: "🧭", ad: "Kör labirent", alt: "Karanlıkta anahtarı bul, haritan eşinde" }
 };
-const AD = Object.keys(OYUN);
-// Altıdan dördü: dışarıda kalan ikili 15 gün boyunca tekrar etmez.
-const CIFT = AD.flatMap((a, i) => AD.slice(i + 1).map(b => [a, b]));
-export const gununOyunlari = (t) => { const x = CIFT[(gunNo(t) * 4) % CIFT.length]; return AD.filter(a => !x.includes(a)); };
-// Havuzdan günün soruları: karışık ama sabit sıra, havuz bitmeden tekrar yok.
+Object.assign(OYUN, YENI);
+const AD = Object.keys(OYUN), HAFTALIK = AD.filter(a => OYUN[a].hafta), GUNLUK = AD.filter(a => !OYUN[a].hafta), KAC = 4;
+const kayit = (id) => (state.shared.oyun || []).find(x => x?.id === id);
+// Kaldırılan oyun bugünü bozmaz, ertesi günden başlayarak gelmez.
+const kalkti = (o, t) => { const x = kayit(`yok-${o}`); return Boolean(x && !x.acik && t > x.t); };
+// Havuz bitmeden aynı oyun dönmez: karışık sıra dörder dörder dağıtılır, yeni tura dünkü oyunla başlanmaz.
+export function dagit(havuz, no) {
+  if (havuz.length <= KAC) return havuz;
+  const gun = Math.ceil(havuz.length / KAC), tur = Math.floor(no / gun), g = no - tur * gun;
+  const kar = (n) => { const z = zar(`oyunlar-${n}`), l = [...havuz], k = []; while (l.length) k.push(l.splice(z(l.length), 1)[0]); return k; };
+  const gunluk = (l, i) => Array.from({ length: KAC }, (_, n) => l[(i * KAC + n) % l.length]), l = kar(tur);
+  if (gun > 2) {
+    const dun = gunluk(kar(tur - 1), gun - 1);
+    for (let i = 0; i < KAC; i++) if (dun.includes(l[i])) { const j = l.findIndex((x, n) => n >= KAC && n < KAC * 2 && !dun.includes(x)); if (j > 0) [l[i], l[j]] = [l[j], l[i]]; }
+  }
+  return gunluk(l, g);
+}
+// Kaldırılan oyunun yerine o gün başka biri gelir; ötekilerin sırası bozulmaz. Yerine gelen, dün ve yarın olmayanlardan seçilir.
+export function gununOyunlari(t) {
+  const no = gunNo(t), s = dagit(GUNLUK, no), kalan = s.filter(o => !kalkti(o, t));
+  if (kalan.length < s.length) {
+    const yan = [...dagit(GUNLUK, no - 1), ...dagit(GUNLUK, no + 1)], z = zar(`yedek-${t}`), l = GUNLUK.filter(o => !kalkti(o, t) && !s.includes(o)), k = [];
+    while (l.length) k.push(l.splice(z(l.length), 1)[0]);
+    kalan.push(...k.sort((a, b) => yan.includes(a) - yan.includes(b)).slice(0, s.length - kalan.length));
+  }
+  return GUNLUK.filter(o => kalan.includes(o));
+}
+// Havuzdan günün soruları: karışık ama sabit sıra, havuz bitmeden tekrar yok. Bir oyun dört günde bir geldiği için sıra dört günde bir ilerler.
 const sira = {};
 function sec(ad, havuz, t, kac) {
   if (!sira[ad]) { const z = zar(`oyun-${ad}`), l = havuz.map((_, i) => i), k = []; while (l.length) k.push(l.splice(z(l.length), 1)[0]); sira[ad] = k; }
-  return Array.from({ length: kac }, (_, i) => havuz[sira[ad][(gunNo(t) * kac + i) % havuz.length]]);
+  return Array.from({ length: kac }, (_, i) => havuz[sira[ad][(Math.floor(gunNo(t) / KAC) * kac + i) % havuz.length]]);
 }
 
 // ---- kayıt ----
-const kimlik = (t, oyun, k) => `${oyun === "cizim-resim" ? `cizim-${gunNo(t) % 2}` : `${gunNo(t) % 14}-${oyun}`}-${k}`;
+const kimlik = (t, oyun, k) => `${oyun === "cizim-resim" ? `cizim-${gunNo(t) % 2}` : oyun === "yarimresim-cizgi" ? `${oyun}-${gunNo(t) % 8}` : `${gunNo(t) % 14}-${oyun}`}-${k}`;
 const oku = (t, oyun, k) => { const id = kimlik(t, oyun, k), x = (state.shared.oyun || []).find(y => y?.id === id); return x?.t === t ? x : null; };
-function kaydet(t, oyun, veri) {
-  const id = kimlik(t, oyun, ben());
-  state.shared.oyun = [...(state.shared.oyun || []).filter(x => x?.id !== id), { id, updatedAt: Date.now(), t, ...veri }];
+const kaydet = (t, oyun, veri) => yaz(kimlik(t, oyun, ben()), { t, ...veri });
+function yaz(id, veri) {
+  // İki telefonun saati farklı olabilir: ortak kayıtta (dört pati) yeni hamle eskisinden hep daha yeni sayılsın.
+  const once = (state.shared.oyun || []).find(x => x?.id === id)?.updatedAt || 0;
+  state.shared.oyun = [...(state.shared.oyun || []).filter(x => x?.id !== id), { ...veri, id, updatedAt: Math.max(Date.now(), once + 1) }];
   saveLocal();
   pushSharedToCloud(true);
 }
@@ -69,6 +102,7 @@ function bitir(oyun, puan, v) {
 export function oyunPuani(t, oyun, k) {
   const a = oku(t, oyun, k), b = oku(t, oyun, k === "alperen" ? "zeynep" : "alperen");
   if (a?.puan === undefined) return 0;
+  if (YENI[oyun]) return Math.max(0, Math.min(3, Number(YENI[oyun].puan(a, b, t, k)) || 0));
   if (oyun === "telepati") { if (b?.puan === undefined) return 0; const n = telepatiTuttu(t, k); return n >= 5 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0; }
   if (oyun === "hiz") return b?.puan === undefined ? 1 : a.v <= b.v ? 3 : 1;
   // Çizimde iyi çizen de kazanır: eşin bildiyse puanına en az 2 yazılır.
@@ -76,8 +110,9 @@ export function oyunPuani(t, oyun, k) {
   return Math.max(0, Math.min(3, Number(a.puan) || 0));
 }
 const pazartesi = (t) => gunEkle(t, -((new Date(`${t}T12:00:00Z`).getUTCDay() + 6) % 7));
-const gunPuani = (t, k) => gununOyunlari(t).reduce((s, o) => s + oyunPuani(t, o, k), 0);
-export const haftaPuani = (bas, k) => Array.from({ length: 7 }, (_, i) => gunEkle(bas, i)).filter(t => t <= todayISO()).reduce((s, t) => s + gunPuani(t, k), 0);
+// Oynanmış her oyun sayılır: havuz değişse de geçmiş günün puanı değişmez.
+const gunPuani = (t, k) => GUNLUK.reduce((s, o) => s + oyunPuani(t, o, k), 0);
+export const haftaPuani = (bas, k) => Array.from({ length: 7 }, (_, i) => gunEkle(bas, i)).filter(t => t <= todayISO()).reduce((s, t) => s + gunPuani(t, k), 0) + mamaPuani(bas, k);
 const ODUL = ["kaybeden çayı demler", "kazanan filmi seçer", "kaybeden kahvaltıyı hazırlar", "kazanana on dakika masaj", "kaybeden bulaşığı toplar", "kazanan tatlıyı seçer", "kaybeden kedilerin nöbetini tutar", "kazanan pazar planını yapar"];
 const odul = (bas) => ODUL[Math.floor(gunNo(bas) / 7) % ODUL.length];
 
@@ -290,24 +325,49 @@ kalemKur();
 // ---- labirent: js/labirent.js. yarım { hak, iyi: { n, sn, b }, son }, kayıtta v "yıldız|saniye|balık" ----
 labirentKur({ ben, esId, es, oku, yarim, yarimYaz, bitir, bitti: (t) => bitti(t, "labirent", ben()), ciz: cizPanel });
 
+// ---- yeni oyunların kullandığı işlevler (js/oyun-kap.js) ----
+Object.assign(D, {
+  ben, esId, es, oku, kaydet, yaz, kayit, yarim, yarimYaz, bitir, kod, sec, yakin, sadelestir, ipucu, tuval, cizgiSvg, kalemHtml, guvenliResim, TUVAL, pazartesi, gunEkle,
+  bugun: todayISO, adim: () => profileDisplayName(), ciz: cizPanel, bitti: (o) => bitti(todayISO(), o, ben()), bekle: (m) => bekle(m), toast: (m) => window.showToast?.(m),
+  gunFark: (a, b) => gunNo(b) - gunNo(a), hafta: (t) => Math.floor((gunNo(t) + 3) / 7),
+  haber: (ad, soz, o) => eseBildir(ad, soz, { git: `panel&ad=oy-${o}` }),
+  temiz: (s) => { if (!konuMu(s)) return true; window.showToast?.("Bunu kaydedemedim, başka türlü yaz."); return false; },
+  // Kaydı olan günler, yeniden eskiye.
+  gunler: (oyun) => [...new Set((state.shared.oyun || []).filter(x => x?.id?.startsWith(`${oyun}-`)).map(x => x.t))].sort().reverse(),
+  // Hareketli oyun sürerken eşten kayıt gelince panel yeniden çizilmesin.
+  don: (panel, dur) => (dur ? ORTAK_PANEL.delete(panel) : ORTAK_PANEL.add(panel))
+});
+yarimKur();
+
 // ---- paneller ----
 const bekle = (m) => `<div class="kk-tamam">${kod(m)}</div>`;
 const HTML = { telepati: telepatiHtml, emoji: emojiHtml, kelime: kelimeHtml, hiz: hizHtml, cizim: cizimHtml, labirent: labirentHtml };
-AD.forEach(o => panelEkle(`oy-${o}`, () => ({ ad: `${OYUN[o].ikon} ${OYUN[o].ad}`, ic: `<div class="oy-ic">${HTML[o](todayISO())}</div><button class="kk-d tam" onclick="kkPanel('oyunlar')">‹ Bütün oyunlar</button>` }), { ortak: true }));
+AD.forEach(o => panelEkle(`oy-${o}`, () => ({ ad: `${OYUN[o].ikon} ${OYUN[o].ad}`, ic: `<div class="oy-ic">${(YENI[o]?.html || HTML[o])(todayISO())}</div><button class="kk-d tam" onclick="kkPanel('oyunlar')">‹ Bütün oyunlar</button>${kaldirHtml(o)}` }), { ortak: true }));
+const kaldirHtml = (o) => (kayit(`yok-${o}`) && !kayit(`yok-${o}`).acik ? `<button class="oy-kaldir" onclick="oyunKaldir('${o}',0)">Bu oyunu kaldırdınız. Geri getir</button>` : `<button class="oy-kaldir" onclick="oyunKaldir('${o}',1)">Bu oyunu sevmedik, kaldır</button>`);
+export function oyunKaldir(o, kaldir) {
+  if (!OYUN[o]) return;
+  if (kaldir && !OYUN[o].hafta && GUNLUK.filter(x => !kayit(`yok-${x}`) || kayit(`yok-${x}`).acik).length <= KAC) { window.showToast?.("Havuzda en az dört oyun kalmalı."); return; }
+  yaz(`yok-${o}`, { t: OYUN[o].hafta ? gunEkle(todayISO(), -1) : todayISO(), acik: !kaldir });
+  window.showToast?.(kaldir ? `${OYUN[o].ad} ${OYUN[o].hafta ? "kaldırıldı" : "yarından itibaren gelmeyecek"}.` : `${OYUN[o].ad} geri geldi.`, kaldir ? { duration: 6000, undoLabel: "Geri al", onUndo: () => oyunKaldir(o, 0) } : {});
+  cizPanel();
+}
 function durum(t, o) {
+  const ozel = YENI[o]?.durum?.(t);
+  if (ozel) return ozel[0];
   const a = bitti(t, o, ben()), b = bitti(t, o, esId());
   if (o === "cizim" && !a) return oku(t, "cizim-resim", esId()) ? "Resmi hazır, tahmin sende" : oku(t, "cizim-resim", ben()) ? `${es()} çizecek` : "Çizmeye başla";
   return a && b ? `Sen ${oyunPuani(t, o, ben())}, ${es()} ${oyunPuani(t, o, esId())} puan` : a ? `${es()} bekleniyor` : b ? `${es()} oynadı, sıra sende` : OYUN[o].alt;
 }
-const oynanir = (t, o) => !bitti(t, o, ben()) && !(o === "cizim" && oku(t, "cizim-resim", ben()) && !oku(t, "cizim-resim", esId()));
+const oynanir = (t, o) => (YENI[o]?.durum?.(t)?.[1] ?? !bitti(t, o, ben())) && !(o === "cizim" && oku(t, "cizim-resim", ben()) && !oku(t, "cizim-resim", esId()));
 panelEkle("oyunlar", () => {
-  const t = todayISO(), l = gununOyunlari(t), g = gizemDurumu(), bas = pazartesi(t), onceki = gunEkle(bas, -7), p = IKI.map(k => haftaPuani(bas, k)), q = IKI.map(k => haftaPuani(onceki, k)), top = Math.max(1, p[0] + p[1]);
+  const t = todayISO(), l = gununOyunlari(t), suren = HAFTALIK.filter(o => !kalkti(o, t)), yok = AD.filter(o => kayit(`yok-${o}`) && !kayit(`yok-${o}`).acik), g = gizemDurumu(), bas = pazartesi(t), onceki = gunEkle(bas, -7), p = IKI.map(k => haftaPuani(bas, k)), q = IKI.map(k => haftaPuani(onceki, k)), top = Math.max(1, p[0] + p[1]);
   const satir = (ikon, ad, alt, panel, sen) => `<button class="oy-satir ${sen ? "sen" : ""}" onclick="kkPanel('${panel}')"><span>${ikon}</span><div><b>${kod(ad)}</b><small>${kod(alt)}</small></div><em>${sen ? "Oyna" : "Bak"}</em></button>`;
   return { ad: "🎲 Günün oyunları", ic: `<div class="oy-tablo"><div><b>${p[0]}</b><span>Alperen</span></div><div><small>Bu hafta</small><i style="--a:${Math.round((p[0] / top) * 100)}%"></i><small>${kod(odul(bas))}</small></div><div><b>${p[1]}</b><span>Zeynep</span></div></div>
     ${q[0] + q[1] ? `<div class="oy-not">👑 Geçen hafta ${q[0] === q[1] ? `berabere bitti, ${q[0]} puan.` : `${q[0] > q[1] ? "Alperen" : "Zeynep"} kazandı (${Math.max(...q)} - ${Math.min(...q)}): ${kod(odul(onceki))}.`}</div>` : ""}
     ${satir("🕵️", "Günün gizemi", g.alt, "gizem", g.sen)}${l.map(o => satir(OYUN[o].ikon, OYUN[o].ad, durum(t, o), `oy-${o}`, oynanir(t, o))).join("")}
+    ${suren.length ? `<div class="kk-alt">Günlere yayılan oyunlar</div>${suren.map(o => satir(OYUN[o].ikon, OYUN[o].ad, durum(t, o), `oy-${o}`, oynanir(t, o))).join("")}` : ""}
     <button class="oy-satir" onclick="kkPanel('kedikosesi')"><span>🐾</span><div><b>Kedilerin köşesi</b><small>Mahkeme, dublaj, atışma, fal, sepet</small></div><em>Bak</em></button>
-    <small class="muted">Yarın: ${gununOyunlari(gunEkle(t, 1)).map(o => OYUN[o].ad).join(", ")}</small>` };
+    <small class="muted">Yarın: ${gununOyunlari(gunEkle(t, 1)).map(o => OYUN[o].ad).join(", ")}</small>${yok.length ? `<details class="oy-yok"><summary>Kaldırılan oyunlar (${yok.length})</summary>${yok.map(o => `<div class="kk-is"><span class="kk-ik">${OYUN[o].ikon}</span><div><b>${kod(OYUN[o].ad)}</b></div><button class="kk-d" onclick="oyunKaldir('${o}',0)">Geri getir</button></div>`).join("")}</details>` : ""}` };
 }, { ortak: true });
 const kalan = () => { const t = todayISO(); return gununOyunlari(t).filter(o => oynanir(t, o)).length + (gizemDurumu().sen ? 1 : 0); };
 kutuEkle("oyunlar", () => { const n = kalan(); return ["🎲", "Günün oyunları", n ? `${n} oyun seni bekliyor` : "Bugünlük bitti ✓"]; });
