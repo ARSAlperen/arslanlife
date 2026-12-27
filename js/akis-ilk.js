@@ -6,7 +6,7 @@ import { dil, dildeGoster } from "./akis-dil.js?v=9.10.0";
 import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.10.0";
 import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.10.0";
 import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.10.0";
-import { yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar } from "./akis-yapim.js?v=9.10.0";
+import { konuSekmeleri, konuSekmesi, yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar } from "./akis-yapim.js?v=9.10.0";
 import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.10.0";
 import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.10.0";
 import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.10.0";
@@ -17,6 +17,16 @@ const YOL = {
   gonder: "M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v8h14v-8",
   azalt: "M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z",
   ara: "M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM16 16l5 5"
+};
+// Üst sekmelerin simgeleri; konu sekmesinin anahtarı KONU_SEKME kimliğidir.
+const SEKME_YOL = {
+  ozel: "M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z",
+  haberler: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 8.5h6M7.5 12h6M7.5 15.5h4",
+  film: "M4 10h16v9.5H4zM4 10l-.6-3.2 15.6-3 .6 3.2zM8.4 5.9l2.2 3.2M13.2 5l2.2 3.2",
+  oyun: "M7.5 7h9a5 5 0 0 1 4.9 4.1l.6 4.1a2.4 2.4 0 0 1-4.3 1.8L16 15H8l-1.7 2A2.4 2.4 0 0 1 2 15.2l.6-4.1A5 5 0 0 1 7.5 7zM8.5 9.5v3M7 11h3M15 10h.01M17 12h.01",
+  bilgi: "M9.4 18h5.2M10.3 21h3.4M8.5 15.5a6 6 0 1 1 7 0c-.6.5-.9 1.2-.9 2.5H9.4c0-1.3-.3-2-.9-2.5z",
+  dergi: "M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20",
+  seyahat: "M4 8h16v11.5H4zM9 8V4.8h6V8M8.5 8v11.5M15.5 8v11.5"
 };
 const simge = (ad) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${YOL[ad]}"/></svg>`;
 const sade = (s) => String(s || "").replace(/^[^\p{L}\d]+/u, "");
@@ -133,25 +143,26 @@ export function pencereCiz(merkez, a) {
   if (u) { const r = new Image(); r.referrerPolicy = "no-referrer"; r.src = u; }
 }
 
-export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure, merkez = 0, geceBekleyen = 0, pay = null, sayac = "" }) {
+export function ilkCiz({ a, cards, gece, meta, cats, modAdi, activeFilter, activeCustomTopic, last6hOnly, bekle, aiGenBusy, aiVar, sozluk, gecmisDurum, sure, merkez = 0, geceBekleyen = 0, konuEski = 0, pay = null, sayac = "" }) {
   const yarim = activeFilter === "ozel" && !activeCustomTopic;
   son = { cards, ortak: { gece, meta, aiVar, sozluk, gecmisDurum, yarim } };
   const o = ayar(a), kazanc = kazancSozu();
-  const diger = !["ozel", "haberler"].includes(activeFilter) ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
-  const sekme = (acik, islev, yazi) => `<button${acik ? ' class="acik"' : ""} onclick="${islev}">${e(yazi)}</button>`;
+  const konu = !activeCustomTopic && konuSekmesi(activeFilter), diger = !["ozel", "haberler"].includes(activeFilter) && !konu ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
+  const sekme = (acik, islev, yazi, yol = "") => `<button class="${yol ? "sim" : ""}${acik ? " acik" : ""}" onclick="${islev}" aria-label="${e(yazi)}"${acik ? ' aria-current="true"' : ""}>${yol ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SEKME_YOL[yol]}"/></svg>` : ""}<span>${e(yazi)}</span></button>`;
   const bitti = !activeCustomTopic && !last6hOnly && ["ozel", "bilgi"].includes(activeFilter); // boşsa hepsi görülmüştür: görülen kart geri gelmez
   const secili = (id) => !activeCustomTopic && activeFilter === id;
-  return `<header class="ai-ust"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><nav>
+  return `<header class="ai-ust"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><nav class="sek-${window.__tas || "a"}">
       ${activeCustomTopic ? sekme(true, "clearAkisTopic()", `${activeCustomTopic} ✕`) : ""}
-      ${sekme(secili("ozel"), "setAkisFilter('ozel')", secili("ozel") && modAdi ? modAdi : "Sana özel")}
-      ${sekme(secili("haberler"), "setAkisFilter('haberler')", last6hOnly && secili("haberler") ? "Son 6 saat" : "Haber")}
-      ${activeCustomTopic ? "" : sekme(secili(diger), `setAkisFilter('${diger}')`, ad(diger))}
-      ${sekme(false, "akisSec('dergi')", "Dergi")}
+      ${sekme(secili("ozel"), "setAkisFilter('ozel')", secili("ozel") && modAdi ? modAdi : "Sana özel", "ozel")}
+      ${sekme(secili("haberler"), "setAkisFilter('haberler')", last6hOnly && secili("haberler") ? "Son 6 saat" : "Haber", "haberler")}
+      ${konuSekmeleri().map(k => sekme(secili(k.id), `setAkisFilter('${k.id}')`, sade(k.label), k.id)).join("")}
+      ${activeCustomTopic ? "" : sekme(secili(diger), `setAkisFilter('${diger}')`, ad(diger), diger === "bilgi" ? "bilgi" : "")}
+      ${sekme(false, "akisSec('dergi')", "Dergi", "dergi")}
     </nav><button class="ai-dil" onclick="akisDil()" aria-label="${dil() === "en" ? "Türkçe oku" : "İngilizce oku"}"><b>${dil() === "en" ? "EN" : "TR"}</b></button><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}${cards.length ? `<div class="ai-sayac"><span id="akisIndexPill" aria-label="Kaçıncı kart, toplam kart">${sayac}</span></div>` : ""}</header>
     <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kabuk(c, i, o, Math.abs(i - merkez))).join("")}
       <article class="ai-son">${yarim && !cards.length ? yarimSatir() : ""}${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
     : pay?.doldu ? `<h3>Bugünün ${pay.sinir} kartı bitti.</h3><p>${pay.ogrendi || kazanc}</p><p>${pay.kalan} kart daha var. Bunlar senin için daha az önemli bulduklarım.</p><button onclick="akisElliDevam()">${Math.min(50, pay.kalan)} kart daha</button><button onclick="akisPano()">Neyi sevdiğimi düzelt</button>`
-    : `<h3>${cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
-        ${geceBekleyen ? `<button onclick="akisGeceAc()">Sabaha kalan ${geceBekleyen} ağır haberi göster</button>` : ""}${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
+    : `<h3>${konu ? (cards.length || konuEski ? `Yeni ${sade(konu.label).toLocaleLowerCase("tr-TR")} haberi kalmadı.` : bekle ? "Haberler geliyor." : `Şu an ${sade(konu.label).toLocaleLowerCase("tr-TR")} haberi yok.`) : cards.length ? "Hepsini gördün." : bekle ? "Haberler geliyor." : bitti ? "Bugünlük hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${konu ? "Yeni haberler gün içinde kendiliğinden gelir." : bekle && !cards.length ? "Birazdan burada olur." : cards.length || bitti ? kazanc || "İstersen ilgi alanlarına göre yeni kart hazırlarım." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>
+        ${geceBekleyen ? `<button onclick="akisGeceAc()">Sabaha kalan ${geceBekleyen} ağır haberi göster</button>` : ""}${konu && konuEski ? `<button onclick="akisKonuEski()">Daha önce gördüğün ${konuEski} haberi göster</button>` : ""}${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}${konu ? "" : `<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart hazırla"}</button>`}<button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
     </div>`;
 }

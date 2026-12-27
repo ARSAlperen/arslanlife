@@ -13,6 +13,15 @@ const duz = (s) => normTitle(s).replace(/^the/, "");
 const filmleri = (c) => (tmdbAcik() ? c.yapimlar || [] : []);
 const oyunlari = (c) => (isPs5EnabledForProfile() ? c.oyunlar || [] : []);
 export const yapimVar = (c) => filmleri(c).length + oyunlari(c).length > 0;
+// Üstteki konu sekmeleri. Yeni bir konu (ör. seyahat) buraya bir satır eklenerek gelir: `uyar` kartın o sekmede durup durmayacağını söyler.
+// Yapım haberin asıl konusu olmalı: başlıkta ya da özette adı geçmeli ya da haberde birden çok yapım olmalı.
+const asil = (c, adlar) => adlar.length > 1 || (adlar.length === 1 && duz(`${c.title} ${c.summary}`).includes(duz(adlar[0])));
+const KONU_SEKME = [
+  { id: "film", label: "🍿 Film", uyar: (c) => asil(c, (c.yapimlar || []).map(x => x.ad)), acik: () => true },
+  { id: "oyun", label: "🎮 Oyun", uyar: (c) => asil(c, c.oyunlar || []), acik: isPs5EnabledForProfile }
+];
+export const konuSekmeleri = () => KONU_SEKME.filter(k => k.acik());
+export const konuSekmesi = (id) => konuSekmeleri().find(k => k.id === id);
 const satiri = (c, ad) => (c.liste || []).find(x => { const a = duz(x.ad), b = duz(ad); return a === b || (b.length > 4 && a.includes(b)) || (a.length > 4 && b.includes(a)); });
 // Haberin listesi zaten bu yapımlardan oluşuyorsa ayrı liste sayfası gerekmez: sırası ve notu burada yazar.
 export const listeyiKapsar = (c) => yapimVar(c) && (c.liste || []).length > 0 && c.liste.every(x => [...filmleri(c).map(y => y.ad), ...oyunlari(c)].some(ad => satiri({ liste: [x] }, ad)));
