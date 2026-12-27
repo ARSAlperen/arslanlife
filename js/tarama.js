@@ -1,13 +1,13 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.31.2";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.31.2";
-import { extractJsonObject } from "./gemini.js?v=9.31.2";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.31.2";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.31.2";
-import { evPanelleri } from "./anaekran.js?v=9.31.2";
-import { ISLER } from "./jarvis-is.js?v=9.31.2";
-import { showToast } from "./ui.js?v=9.31.2";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.31.3";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.31.3";
+import { extractJsonObject } from "./gemini.js?v=9.31.3";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.31.3";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.31.3";
+import { evPanelleri } from "./anaekran.js?v=9.31.3";
+import { ISLER } from "./jarvis-is.js?v=9.31.3";
+import { showToast } from "./ui.js?v=9.31.3";
 
 const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Gişe", takvim: "Takvim", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.
@@ -204,7 +204,7 @@ export function hizOlc(ekran, bas) {
 const orta = (l) => { const s = l.map(x => x.ms).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const GUN = 86400000, KB = (s) => Math.round(s * 2 / 1024); // iPhone yazıyı harf başına iki bayt tutar
 // Silinince kendiliğinden yeniden inen kopyalar. Kayıt, ayar ve park fotoğrafı bu listeye girmez.
-const KOPYA = ["arslanlife_vizyon_tr_v1", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
+const KOPYA = ["arslanlife_vizyon_tr_v2", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
 const kopyalar = () => Object.keys(localStorage).filter(k => /^arslanlife_/.test(k) && (KOPYA.includes(k) || /_cache(_|$)/.test(k)));
 export function hizBilgi(l = hizOku(), an = Date.now()) {
   const yeni = l.filter(x => an - x.t < 3 * GUN), once = l.filter(x => an - x.t >= 3 * GUN && an - x.t < 24 * GUN);
