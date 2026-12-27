@@ -423,10 +423,11 @@ export function getPlannedSets(tplItem, blockType, blockIdx, name, reps, phase) 
   const less = (note) => ({ sets: Math.max(2, base - 1), note });
   const lastStrength = state.spor.history.find(h => STRENGTH_TYPES.includes(h.type));
   if (phase?.kind === "hafif") return { sets: 2, note: "" };
-  if (!lastStrength) return isTum() ? less("İlk antrenman, 1 set az") : { sets: base, note: "" };
+  if (!lastStrength) return { sets: base, note: "" };
   const gap = daysSinceISO(lastStrength.date);
-  if (gap >= (isTum() ? 8 : 10)) return less(`${gap} gün ara verdin, 1 set az başla`);
-  if (phase?.kind === "donus" && phase.week <= 2) return less("Dönüşün ilk 2 haftası, 1 set az");
+  // Tüm vücut planında gün baştan tam sürelidir: ilk haftalarda ve aradan sonra set değil kilo düşer.
+  if (!isTum() && gap >= 10) return less(`${gap} gün ara verdin, 1 set az başla`);
+  if (!isTum() && phase?.kind === "donus" && phase.week <= 2) return less("Dönüşün ilk 2 haftası, 1 set az");
   const logs = getExerciseLogs(name, 3);
   if (logs.length) {
     const { min } = parseRepRange(logs[0].repsTarget || reps);
