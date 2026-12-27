@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.30.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.30.1 (27 Ara 19:53 — Çizim oyunlarında ekran sabit: çizerken kaymaz, sayfa aşağı çekilmez)";
+export const APP_VERSION = "9.31.1 (27 Ara 20:09 — Oyunlarda eşin hamlesi açık ekrana hemen gelir)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

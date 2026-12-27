@@ -15,6 +15,7 @@ function notify(paths) { for (const l of listeners) l(paths); }
 export async function setDoc(ref, data, opt) { write(ref.path, data, opt?.merge); notify([ref.path]); }
 export async function getDoc(ref) { if (globalThis.__OKUMA) throw Object.assign(new Error("x"), { code: "unavailable" }); stats.reads++; return snap(ref.path); }
 const kids = (cp) => [...STORE.keys()].filter(p => p.startsWith(cp + "/") && p.slice(cp.length + 1).indexOf("/") < 0);
+export const getDocFromServer = getDoc;
 export async function getDocs(c) { const l = kids(c.path).map(snap); stats.reads += l.length; return { forEach: f => l.forEach(f), docs: l }; }
 export async function runTransaction(db, fn) {
   const buf = []; const tx = { get: async (r) => { stats.reads++; return snap(r.path); }, set: (r, d, o) => { buf.push([r.path, d, o?.merge]); return tx; } };
@@ -29,7 +30,7 @@ export function onSnapshot(ref, cb, err) {
     const fire = () => { const now = new Map(kids(ref.path).map(p => [p, JSON.stringify(STORE.get(p))])); const ch = [];
       for (const [p, j] of now) if (known.get(p) !== j) ch.push({ type: known.has(p) ? "modified" : "added", doc: snap(p) });
       for (const p of known.keys()) if (!now.has(p)) ch.push({ type: "removed", doc: snap(p) });
-      known = now; if (ch.length || !fire.once) { fire.once = true; cb({ docChanges: () => ch, metadata: {}, forEach: f => [...now.keys()].map(snap).forEach(f) }); } };
+      known = now; if (ch.length || !fire.once) { fire.once = true; cb({ docChanges: () => ch, metadata: { hasPendingWrites: Boolean(globalThis.__BEKLEYEN) }, forEach: f => [...now.keys()].map(snap).forEach(f) }); } };
     const l = (paths) => { if (paths.some(p => p.startsWith(ref.path + "/"))) setTimeout(fire, 0); };
     listeners.push(l); setTimeout(fire, 0); return () => listeners.splice(listeners.indexOf(l), 1);
   }

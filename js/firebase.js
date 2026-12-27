@@ -18,6 +18,7 @@ async function ensureFirebaseSdk() {
           doc: fsMod.doc,
           setDoc: fsMod.setDoc,
           getDoc: fsMod.getDoc,
+          getDocFromServer: fsMod.getDocFromServer,
           runTransaction: fsMod.runTransaction,
           writeBatch: fsMod.writeBatch,
           onSnapshot: fsMod.onSnapshot,
@@ -40,12 +41,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.30.1";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.31.1";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.30.1";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.30.1";
+} from "./state.js?v=9.31.1";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.31.1";
 
 let db = null;
 let authUid = "";
@@ -617,6 +618,12 @@ export function pushPersonalToCloud(immediate = false) {
 
 // Flush offline queue automatically when connectivity returns
 let onlineListenerBound = false;
+let oyunIsle = null, oyunOkunuyor = false;
+export async function oyunTazele() {
+  if (!oyunIsle || oyunOkunuyor || navigator.onLine === false) return;
+  oyunOkunuyor = true;
+  try { await oyunIsle(); } catch (e) { console.warn("Oyun kaydı tazelenemedi:", e?.code || e); } finally { oyunOkunuyor = false; }
+}
 let ortakIsle = null; // buluttan gelen ortak kaydı işler (initFirebase kurar)
 let sonTazeleme = 0;
 let esKayitSaat = 0;
@@ -645,6 +652,7 @@ export async function initFirebase() {
   if (unsubScaleInbox) { unsubScaleInbox(); unsubScaleInbox = null; }
   db = null;
   ortakIsle = null;
+  oyunIsle = null;
   gecti.oda = false; gecti.profil = false;
   profileSyncReady = false;
   sharedSyncReady = false;
@@ -974,11 +982,14 @@ export async function initFirebase() {
       // Eşin tek oyu bütün kayıtları yeniden işletmesin: yalnız bölümü değişen taraf işlenir. İlk okumada ve yazma hatasından sonra hepsi.
       const hepsi = !bolumlerHazir || Boolean(bolumHata), isle = (sahip) => hepsi || degisen.has(sahip);
       bolumlerHazir = true;
-      if (qs.metadata && qs.metadata.hasPendingWrites) { if (hepsi) ["ortak", profileId, partnerId].forEach(s => degisen.add(s)); return; } // bekleyenler sonraki habere kalır
+      // Kendi yazımımız beklerken yalnız kendi tarafımız ertelenir. Ortak ve eşin kayıtları hemen işlenir:
+      // yazım onaylanınca yeni haber gelmez, ertelenen ekrana hiç yansımazdı.
+      const bekliyor = Boolean(qs.metadata?.hasPendingWrites);
       const [o, b, e] = ["ortak", profileId, partnerId].map(isle);
       degisen.clear();
+      if (bekliyor && b) degisen.add(profileId);
       if (o && sonRoom) ver(roomCb, birlestir(sonRoom, "ortak"));
-      if (b && sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
+      if (b && !bekliyor && sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
       if (e && sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
     }, (err) => { console.warn("Bölüm okuma uyarısı:", err); }));
     unsubRoom = () => { unsubs.forEach((u) => { try { u(); } catch {} }); };
@@ -992,6 +1003,18 @@ export async function initFirebase() {
       ver(roomCb, birlestir(odaSnap, "ortak"));
       if (sonProfile) ver(profileCb, birlestir(sonProfile, profileId));
       if (sonPartner) ver(partnerCb, birlestir(sonPartner, partnerId));
+    };
+
+    // Açık oyun ekranı için canlı bağlantıya güvenilmez: yalnız oyun bölümü sunucudan okunur.
+    oyunIsle = async () => {
+      if (state.meta.dirtyShared) await flushSharedNow(); // gönderilemeyen hamle yeniden denenir
+      const id = bolumId("ortak", "oyun"), s = await sdk.getDocFromServer(bolumRef(room, "ortak", "oyun"));
+      if (!s.exists() || imza(s.data().v) === imza(bolumler[id]?.v)) return;
+      bolumler[id] = s.data();
+      bolumSon[room + "/" + id] = imza(s.data().v);
+      mergeSharedPayload({ shared: { oyun: s.data().v } });
+      saveLocal();
+      uiCallbacks.onSharedUpdate();
     };
 
     // Scale inbox fields (w, f, l) are read directly from rooms/{room}/profiles/{profileId} above.
