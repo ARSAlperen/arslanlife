@@ -1,17 +1,17 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.6.2";
-import { callGemini } from "./gemini.js?v=9.6.2";
-import { metinSuz } from "./suzgec.js?v=9.6.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.6.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.6.2";
+import { copeAt } from "./cop.js?v=9.8.0";
+import { callGemini } from "./gemini.js?v=9.8.0";
+import { metinSuz } from "./suzgec.js?v=9.8.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.8.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.8.0";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur
-} from "./film-veri.js?v=9.6.2";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.6.2";
-import { tamKapat, tamAd, tamCiz } from "./film-tam.js?v=9.6.2";
+} from "./film-veri.js?v=9.8.0";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.8.0";
+import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.8.0";
 
 export { getCoupleFilmMatches };
 
@@ -172,7 +172,7 @@ function altCiz() {
   if (!alt) return;
   // Raflar yana kaydırılmış olabilir, yeniden çizim başa almasın.
   const yan = [...alt.querySelectorAll(".fv-sira,.fv-cip")].map(x => x.scrollLeft);
-  alt.innerHTML = soz.trim() ? aramaHtml() : anaHtml();
+  yaz(alt, soz.trim() ? aramaHtml() : anaHtml());
   if (yan.some(Boolean)) alt.querySelectorAll(".fv-sira,.fv-cip").forEach((x, i) => { if (yan[i]) x.scrollLeft = yan[i]; });
   document.getElementById("filmAraSil")?.classList.toggle("hidden", !soz);
 }
@@ -191,6 +191,21 @@ export function renderFilm() {
   // Yeni öneriler günde bir arkada hazırlanır, gelince raf dolar.
   if (Date.now() - havuzBakis > 3600000) { havuzBakis = Date.now(); havuzTazele().then(() => { if (!soz && havuzL().length) altCiz(); }); }
 }
+// Buluttan (eşten ya da öbür cihazdan) kayıt gelince çağrılır. Art arda gelenler birleşir, ekran baştan çizilmez.
+let esitSaat = 0;
+export function filmEsitle() {
+  if (esitSaat) return;
+  esitSaat = setTimeout(() => {
+    esitSaat = 0;
+    filmAyar(); seansIsle();
+    const g = govde(), f = sayfa && filmAl(sayfa), alt = document.getElementById("filmAlt");
+    if (sayfa && g) { if (!f) filmDetayKapat(); else if (!(g.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) yamala(g, sayfaHtml(f)); }
+    if (tamAd()) { tamTazele(); arkaEski = true; return; } // arkadaki sayfa görünmüyor, tam ekran kapanınca güncellenir
+    if (alt) yamala(alt, soz.trim() ? aramaHtml() : anaHtml());
+  }, 300);
+}
+let arkaEski = false;
+tamKapaninca(() => { if (arkaEski) { arkaEski = false; filmEsitle(); } });
 filmCizHook(() => { if (document.getElementById("view-film") && !document.getElementById("view-film").classList.contains("hidden")) renderFilm(); else { sayfaCiz(); if (tamAd()) tamCiz(); } });
 
 // Eski sekme adları bildirimlerde ve kısayollarda yaşıyor: hepsi bugünkü yerine açılır.
@@ -225,7 +240,7 @@ function sayfaCiz() {
   const f = filmAl(sayfa);
   if (!f) { filmDetayKapat(); return; }
   if (govde().contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  govde().innerHTML = sayfaHtml(f);
+  yaz(govde(), sayfaHtml(f));
 }
 function durumSatiri(f, e, benim) {
   const iz = (x) => x?.status === "izledim", is = (x) => x?.status === "izleyecegim", p = (x) => (Number(x?.myRate) ? `★ ${puanSayi(x.myRate)}` : "puansız");

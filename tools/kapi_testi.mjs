@@ -58,5 +58,13 @@ await new Promise(r=>setTimeout(r,4500));a=await P({is:'kapi-al',kisi:'alperen'}
 gem=[{oldu:true,cumle:'Açıklandı.',k:1}];await P({is:'birak-ekle',kisi:'alperen',tur:'nobet',metin:'takvim açıklanınca',gun:5});await new Promise(r=>setTimeout(r,3500));a=await P({is:'kapi-al',kisi:'alperen'});T('nöbet',a.birak[0].durum==='bitti'&&push===2);
 gem=[{oldu:false}];const nb=await P({is:'birak-ekle',kisi:'alperen',tur:'nobet',metin:'bilet çıkınca'});await new Promise(r=>setTimeout(r,3500));a=await P({is:'kapi-al',kisi:'alperen'});const b=a.birak.find(x=>x.id===nb.id);T('nöbet sürer',b.durum==='suruyor'&&b.sonraki>Date.now()+80000000);
 T('eski işler',(await P({is:'yolla',l:[{kime:'alperen',baslik:'a',metin:'b'}]})).alan[0]===1);
+// gelen bildirimler (tepedeki zil)
+const G=async(k)=>(await P({is:'gelen',kisi:k})).l;await P({is:'yolla',l:[{kime:'alperen',baslik:'Fatura',metin:'son gün',adres:'?open=ev'},{kime:'herkes',baslik:'Hepiniz',metin:'x'}]});
+let gl=await G('alperen');T('gelen sırası',gl[0].baslik==='Hepiniz'&&gl[1].baslik==='Fatura'&&gl[1].metin==='son gün'&&gl[1].git==='?open=ev'&&gl[0].id>gl[1].id&&Date.now()-gl[0].ts<9000);
+const gz=await G('zeynep');T('gelen eşe karışmaz',gz[0].baslik==='Hepiniz'&&!gz.some(x=>x.baslik==='Fatura'));
+await P({is:'yolla',l:[{kime:'alperen',id:'e1',baslik:'Eski',metin:'1'}]});await P({is:'yolla',l:[{kime:'alperen',id:'e1',baslik:'Yeni',metin:'2'}]});gl=await G('alperen');T('aynı etiket tek satır',gl[0].baslik==='Yeni'&&!gl.some(x=>x.baslik==='Eski'));
+await P({is:'yolla',l:[{kime:'alperen',id:'s1',baslik:'Saatli',metin:'3',an:Math.round(Date.now()/1000)+4}]});T('saatli önceden görünmez',!(await G('alperen')).some(x=>x.baslik==='Saatli'));await bekle(5500);T('saatli gelince görünür',(await G('alperen'))[0].baslik==='Saatli');
+await P({is:'yolla',l:Array.from({length:70},(_,i)=>({kime:'alperen',baslik:'n'+i,metin:'x'}))});T('en çok 60',(await G('alperen')).length===60);
+T('gelen anahtarsız olmaz',(await P({is:'gelen',kisi:'alperen',anahtar:'x'})).hata==='anahtar');
 await P({is:'kapi-kapat',kisi:'alperen'});T('kapandı',/geçmiyor/.test(await J(`alperen/${izin}`,'x'))&&!(await P({is:'kapi-al',kisi:'alperen'})).acik);
 console.log(`${n-h}/${n}`);await mf.dispose();process.exitCode = h ? 1 : 0;

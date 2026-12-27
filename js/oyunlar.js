@@ -3,21 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.6.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.6.2";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.6.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.6.2";
-import { gunEkle } from "./brifing.js?v=9.6.2";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.6.2";
-import { gizemDurumu } from "./gizem.js?v=9.6.2";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.6.2";
-import { YENI, D } from "./oyun-kap.js?v=9.6.2";
-import "./oyun-bomba.js?v=9.6.2";
-import { yarimKur } from "./oyun-tahmin.js?v=9.6.2";
-import "./oyun-yaris.js?v=9.6.2";
-import { mamaPuani } from "./oyun-hafta.js?v=9.6.2";
-import { konuMu } from "./suzgec.js?v=9.6.2";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.6.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.8.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.8.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.8.0";
+import { gunEkle } from "./brifing.js?v=9.8.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.8.0";
+import { gizemDurumu } from "./gizem.js?v=9.8.0";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.8.0";
+import { YENI, D } from "./oyun-kap.js?v=9.8.0";
+import "./oyun-bomba.js?v=9.8.0";
+import { yarimKur } from "./oyun-tahmin.js?v=9.8.0";
+import "./oyun-yaris.js?v=9.8.0";
+import { mamaPuani } from "./oyun-hafta.js?v=9.8.0";
+import { konuMu } from "./suzgec.js?v=9.8.0";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.8.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -91,10 +90,6 @@ function bitir(oyun, puan, v) {
   const t = todayISO();
   if (bitti(t, oyun, ben())) return;
   kaydet(t, oyun, { puan, v });
-  const l = gununOyunlari(t), n = l.filter(o => bitti(t, o, ben())).length, esBitti = l.every(o => bitti(t, o, esId()));
-  // Günde en çok iki bildirim: ilk oyunda ve hepsi bitince.
-  if (n === l.length) eseBildir("🎲 Günün oyunları", esBitti ? "İkiniz de bitirdiniz, sonuçlar açıldı!" : `${profileDisplayName()} bütün oyunları bitirdi. Sıra sende.`, { git: "panel&ad=oyunlar" });
-  else if (n === 1 && !l.some(o => bitti(t, o, esId()))) eseBildir("🎲 Günün oyunları", `${profileDisplayName()} ${OYUN[oyun].ad} oynadı, sıra sende.`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 
@@ -260,7 +255,6 @@ export function oyunCizGonder() {
   if (l.join("").length < 12) { window.showToast?.("Önce bir şeyler çiz."); return; }
   if (oku(t, "cizim-resim", ben())) return;
   kaydet(t, "cizim-resim", { v: l.join(" "), w: cizKelime(t, ben())[y.sec || 0] });
-  eseBildir("🎨 Sana bir resim var", `${profileDisplayName()} çizdi. Bakalım ne olduğunu bilecek misin?`, { git: "panel&ad=oyunlar" });
   cizPanel();
 }
 export function oyunCizTahmin(sec4) {
@@ -330,7 +324,6 @@ Object.assign(D, {
   ben, esId, es, oku, kaydet, yaz, kayit, yarim, yarimYaz, bitir, kod, sec, yakin, sadelestir, ipucu, tuval, cizgiSvg, kalemHtml, guvenliResim, TUVAL, pazartesi, gunEkle,
   bugun: todayISO, adim: () => profileDisplayName(), ciz: cizPanel, bitti: (o) => bitti(todayISO(), o, ben()), bekle: (m) => bekle(m), toast: (m) => window.showToast?.(m),
   gunFark: (a, b) => gunNo(b) - gunNo(a), hafta: (t) => Math.floor((gunNo(t) + 3) / 7),
-  haber: (ad, soz, o) => eseBildir(ad, soz, { git: `panel&ad=oy-${o}` }),
   temiz: (s) => { if (!konuMu(s)) return true; window.showToast?.("Bunu kaydedemedim, başka türlü yaz."); return false; },
   // Kaydı olan günler, yeniden eskiye.
   gunler: (oyun) => [...new Set((state.shared.oyun || []).filter(x => x?.id?.startsWith(`${oyun}-`)).map(x => x.t))].sort().reverse(),

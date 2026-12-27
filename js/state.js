@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.8.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.6.2 (27 Ara 10:09 — PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez)";
+export const APP_VERSION = "9.8.0 (27 Ara 10:48 — Tepede zil: bugün kalan işler ve gelen bildirimler tek listede)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
