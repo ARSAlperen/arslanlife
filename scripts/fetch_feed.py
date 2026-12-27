@@ -32,6 +32,7 @@ from pathlib import Path
 import aciklayan
 import foto
 import gemini_sor
+import kanal_video
 import metin
 from olay import olaylari_topla
 from suzgec import kart_mi, konu_mu
@@ -667,7 +668,7 @@ def polish_with_gemini(cards, api_key):
             c["anlatti"] = len(anlattiklari) > 2
             c["liste"] = anlattiklari if c["anlatti"] else liste_oku(p.get("liste"))
             c["kim"] = kim_oku(p.get("kim"))
-            c["yerler"] = yer_oku(p.get("yerler"))
+            c["yerler"] = yer_oku(p.get("yerler")) if c["source"] in SEYAHAT else []  # deprem, savaş haberinin yeri gezi önerisi değildir
             c["yapimlar"], c["oyunlar"] = yapim_oku(p.get("yapimlar")), oyun_oku(p.get("oyunlar"))
             c["liste"], c["sirali"] = siraya_diz(c["liste"])
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
@@ -762,6 +763,9 @@ def main():
         for k in ("_rawBody", "_og", "_soruldu2", "_bos_laf", "_once", "_eski", "bos"):
             c.pop(k, None)
     news = [c for c in news if not kart_mi(c)]
+    for c in news:  # önceki taramalardan kalan
+        if c["source"] not in SEYAHAT:
+            c["yerler"] = []
 
     resimsiz = [c for c in news if not c.get("image") and c.get("onem", 0) < 7]
     print(f"Resmi olmayan {len(resimsiz)} haber alınmadı.")
@@ -773,10 +777,15 @@ def main():
         if c.get("kisaVideo") and c["id"] not in oynar:
             c.pop("kisaVideo")
 
+    kanal_kartlari, kanal_sayac = kanal_video.topla(prev, api_key, http_get, {"duz": duz_metin, "diz": siraya_diz, "yapim": yapim_oku, "oyun": oyun_oku, "surum": OZET_SURUM, "zaman": lambda s: parse_pubdate_ms(s, int(time.time() * 1000))})
+    kanal_kartlari = [c for c in aciklayan.oynayanlar(kanal_kartlari, lambda c: c["kisaVideo"]["video"]) if not kart_mi(c)]
+
     aciklayan.haber_videolari([c for c in news if c.get("ai")], api_key)
     aciklayanlar = aciklayan.buyut(prev.get("aciklayan") or [], [c["title"] for c in news if not c.get("dil") == "en"], api_key)
 
     if deneme:
+        for c in kanal_kartlari:
+            print("KANAL", json.dumps(c, ensure_ascii=False))
         for c in [c for c in news if c["source"] in ("Deadline", "Eurogamer", "IGN", "NTV Türkiye", "Variety")]:
             print("KART", c["source"], "|", c["title"], "|", c["summary"], "|", c.get("gorsel", ""), "|", c["deep"], "|", c.get("kim"), "|", c.get("anlatti"), c.get("liste"))
         for c in [c for c in news if c.get("liste")]:
@@ -805,6 +814,7 @@ def main():
     if not news:
         print("[WARN] Hiç haber gelmedi, eski dosya korunuyor.")
         return
+    news = kanal_kartlari + news
     merged = news + existing_seeds
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(
@@ -818,6 +828,7 @@ def main():
                 "aciklayan": aciklayanlar,
                 "olaylar": olaylar,
                 "boslar": boslar,
+                "kanalSayac": kanal_sayac,
             },
             ensure_ascii=False,
             indent=2,

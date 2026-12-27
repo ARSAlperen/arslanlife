@@ -29,11 +29,11 @@ def modeller(anahtar):
     return _modeller
 
 
-def sor(istem, anahtar, ayar=None, tur=2, zaman_asimi=60, guclu=False):
-    """guclu: hafif olmayan modeller önce denenir. JSON cevabı döndürür, alınamazsa None. Listede olup bu anahtara kapalı (404) model bir daha denenmez."""
-    govde = json.dumps({"contents": [{"parts": [{"text": istem}]}], "generationConfig": {"responseMimeType": "application/json", **(ayar or {})}}).encode()
+def sor(istem, anahtar, ayar=None, tur=2, zaman_asimi=60, guclu=False, ek=None, hafif=False):
+    """guclu: hafif olmayan modeller önce denenir. hafif: yalnız -lite modeller. ek: istemden önce giden parça (ör. video adresi). JSON cevabı döndürür, alınamazsa None. Listede olup bu anahtara kapalı (404) model bir daha denenmez."""
+    govde = json.dumps({"contents": [{"parts": [*([ek] if ek else []), {"text": istem}]}], "generationConfig": {"responseMimeType": "application/json", **(ayar or {})}}).encode()
     for t in range(tur):
-        for model in sorted(modeller(anahtar), key=lambda m: guclu and m.endswith("-lite")):
+        for model in sorted([m for m in modeller(anahtar) if not hafif or m.endswith("-lite")], key=lambda m: guclu and m.endswith("-lite")):
             try:
                 r = urllib.request.Request(f"{TABAN}models/{model}:generateContent", data=govde, headers={"Content-Type": "application/json", "x-goog-api-key": anahtar})
                 with urllib.request.urlopen(r, timeout=zaman_asimi) as y:

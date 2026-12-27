@@ -10,7 +10,7 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
-## Satın alma (v9.14.0, `js/satin*.js`)
+## Satın alma (v9.15.0, `js/satin*.js`)
 
 - **Tek kayıt, altı durak**: `shared.priceWatch` aynı yerde durur, `asama` ile ilerler: istek (model belli değil), bekle (vitrin), yolda, iade (14 gün), evde, verildi. `asama` olmayan eski kayıt "bekle" sayılır. Süresi biten iade evde sayılır (`durak`), ekran açılınca kayda da yazılır.
 - **Dosyalar**: `satin-veri.js` (kayıt, karar, hedef, enflasyon, iade, bugünün işleri; ekran çizmez), `satin-ara.js` (yapay zekâ ve arama), `satin.js` (ana ekran), `satin-urun.js` (ürün, aday, aldım, iade), `satin-ev.js` (fotoğraf, oda, eşya, liste dosyası), `satin-kur.js` (kestirme ve Gmail betiği), `satin-cizim.js` (simgeler), `satin-ar.js` (USDZ kutu), `satin-tam.js` (sayfa yığını, düğme adları `sa` ile başlar).
@@ -200,7 +200,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 9.14.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
+| 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
 | 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
@@ -281,6 +281,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
 | 9.9.1 | 27 Ara 2026 | Claude | Akış ile film ve PlayStation bölümü bağlandı (`js/akis-yapim.js`): derleyici haberin konusu olan yapımları `yapimlar` [{ad (özgün), yil, tip}] ve `oyunlar` [ad] olarak yazar (`OZET_SURUM` 4); kartta afişli sayfa ve "3 filmi incele" düğmesi. Film TMDB'de adıyla aranır, ad tutmazsa gösterilmez (`filmiBul`). Dokununca `filmDetay` ya da `psOyun` Akış'ın üstünde açılır; `film-kapandi` ve `tam-kapandi` olayıyla sayfa tazelenir, aynı habere dönülür. TMDB anahtarı yoksa film, eş profilinde oyun sayfası çıkmaz. Haber videosu kartın tamamında oynar (küçük kutu ve "Büyüt" kalktı), yazı üstünde, süre çubuğu en altta |
 | 9.13.0 | 27 Ara 2026 | Claude | Gişe: gerçek bilet sitelerinden etkinlikler, satış ve azalma haberi, afiş destesi, şehir gecesi, sezon, gece planı, kapı ekranı, koçan defteri, seyahat şehirleri; Takvim ayrı sayfa, vizyon Film'de |
+| 9.14.0 | 27 Ara 2026 | Claude | Kanal videoları (`scripts/kanal_video.py`, `KANALLAR` tablosu): yeni uzun videoyu Gemini YouTube adresinden izler (yalnız hafif model, ses tam, görüntü 10 saniyede bir, video başına tek istek) ve haber kartı olur; `liste` satırındaki `an` o bölümün saniyesidir, düğmesi videoyu oradan oynatır (`anDugme`, `akisIzle(id, sn)`, `kisaVideo.uzun`). Sınır: günde 15 video ve 7 saat, sayaç feed.json `kanalSayac`. Gezilecek yerler yalnız `SEYAHAT` kaynaklarından alınır, deprem ve savaş haberi Seyahat sekmesine düşmez |
 | 9.10.0 | 27 Ara 2026 | Claude | Kilit ekranında iki bilet: Scriptable penceresinin kilit ekranı görünüşü (`kilitCiz`, js/ev-pencere-kod.js). Solda sıradaki plan, sağda (Parameter: 2) eşin notu, yeni bildirim, sonraki plan ya da kalan iş |
 | 9.11.0 | 27 Ara 2026 | Claude | Akış üst çubuğu simgeli (`js/akis-simge.js`, `icons/akis/`, Fluent simgeleri): ilk sekme seçili uygulama simgesindeki fotoğraf. Film ve Oyun sekmeleri `KONU_SEKME` tablosundan gelir (`js/akis-yapim.js`); yeni konu, ör. seyahat, tabloya bir satırdır, simgesi hazır. Yapım haberin asıl konusu olmalı (`asil`). Görülen haber sekmede geri gelmez, sondaki düğmeyle açılır (`akisKonuEski`). Oyun sekmesi eş profilinde yok |
 | 9.12.0 | 27 Ara 2026 | Claude | Akış'ta Seyahat sekmesi. Derleyicide altı yeni gezi kaynağı (`SEYAHAT`: kendi eleme listesi `SEYAHAT_DEGIL`, yaş sınırı 14 gün) ve kartta `yerler` alanı (`yer_oku`). Telefonda `js/akis-yer.js`: "Gezilecek yerler" sayfası, yerin tam ekranı, Dünyam'ın hayal listesine ekleme (`dunyamYer`), yeni gezi formu. Fotoğraf yalnız Vikipedi ve ortak depodan (`fotoBul(..., false)`), arama hakkı harcanmaz; yerin fotoğrafı yoksa şehrinki gelir ve altında yazar. Üst çubukta yedi simge kaydırmadan sığar |

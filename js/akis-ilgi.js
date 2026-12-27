@@ -1,7 +1,7 @@
 // Akış'ın seni tanıyan tarafı: haberin konusu, konu konu öğrenme, sıralama dengesi, ilk beş, "neden gördüm", hatırlatma. Ekran çizmez, ağ kullanmaz.
 // Konu puanları kişiseldir: state.akis.konu = { "Formula 1": { p, n, ts, kapali, oruc } }. oruc: konunun geri geleceği an. p yarı ömrü 45 gün; n kaç kez ilgiyle okunduğu.
-import { state } from "./state.js?v=9.14.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.14.0";
+import { state } from "./state.js?v=9.15.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.15.0";
 
 const GUN = 86400000;
 const kucuk = (s) => String(s || "").toLocaleLowerCase("tr");
@@ -133,6 +133,7 @@ export function bolge(c) {
 const IDDIA = /iddia(?!name|s[ıi]yla|lar[ıi]yla|s[ıi]ndan)|öne sür|ileri sür|sözde|kulis|söylenti|sızdır|sızan|allegedly|reportedly/i;
 export function guvenSozu(c) {
   if (!c.isNews) return c.source || "ArslanLife";
+  if (c.kisaVideo?.uzun) return `${c.source} videosu`;
   const n = Number(c.sourceCount) || 1, kim = n > 1 ? `${n} kaynak yazdı` : `yalnız ${c.source || "bir kaynak"} yazdı`;
   if (["aciklama", "dogrulandi", "yalanlandi"].includes(c.asama)) return kim; // aşaması ayrıca gösterilir
   return c.asama === "iddia" || IDDIA.test(`${c.title} ${c.summary}`) ? `iddia, ${kim}` : kim;
