@@ -31,6 +31,7 @@ from pathlib import Path
 
 import aciklayan
 import foto
+import hayal
 import gemini_sor
 import kanal_video
 import metin
@@ -132,8 +133,8 @@ HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim
                        r"|\b(?:how to|guide|walkthrough|wordle|connections|hints?|codes?|deals?|discounts?|% off|save \$|gift|quiz|tier list|where to (?:watch|buy)|best .*\b(?:20\d\d|\d+)|\d+ (?:best|classic|great|old)|podcast|newsletter)\b", re.I)
 
 # Seyahat yazısında "en iyi 10" listesi ve rehber işe yarar; elenen reklam, yarışma ve kart tanıtımıdır. Yazılar gün geçince eskimez.
-SEYAHAT = {"The Guardian Seyahat", "Atlas Obscura", "BBC Travel", "Condé Nast Traveler", "Time Out", "Matador", "Wanderlust", "Smithsonian Seyahat"}
-SEYAHAT_DEGIL = re.compile(r"\b(?:quiz\w*|credit cards?|insurance|deals?|discounts?|% off|giveaway|sponsor\w*|newsletter|podcast|e-?sims?|private jets?|gifts?|luggage|what to pack|readers’ favourite|competition|books)\b", re.I)
+SEYAHAT = {hayal.KAYNAK, "The Guardian Seyahat", "Atlas Obscura", "BBC Travel", "Condé Nast Traveler", "Time Out", "Matador", "Wanderlust", "Smithsonian Seyahat"}
+SEYAHAT_DEGIL = re.compile(r"\b(?:hotels?|resorts?|hostels?|spas?|ranch|cruises?|airlines?|airports?|lounges?|quiz\w*|credit cards?|insurance|deals?|discounts?|% off|giveaway|sponsor\w*|newsletter|podcast|e-?sims?|private jets?|gifts?|luggage|what to pack|readers’ favourite|competition|books)\b", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür). Formula 1 kanalı başka uygulamalarda oynatmayı kapattığı için yok.
 KANALLAR = [
@@ -579,6 +580,7 @@ def polish_batch_with_gemini(batch, api_key):
             "title": c["title"],
             "body": govde(c),
             **({"seyahat": True} if c.get("source") in SEYAHAT else {}),
+            **({"hayal_duragi": True} if c.get("source") == hayal.KAYNAK else {}),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
             **({"kotu_ozet": c["_bos_laf"]} if c.get("_bos_laf") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
@@ -603,6 +605,8 @@ def polish_batch_with_gemini(batch, api_key):
         "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"yıl yalnız metinde yazıyorsa ya da eski ve kesin bildiğin bir yapımsa; yeni çıkan ya da çıkacak yapımda metinde yoksa boş, tahmin etme\",\"tip\":\"film ya da dizi\"}]. liste alanında adı geçen her film ve dizi burada da olsun. Üçleme ya da seri yerine tek tek filmler. Karşılaştırma için ya da kişiyi tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
         "- oyunlar: haber video oyunları HAKKINDAYSA o oyunların özgün adları, en çok 12: [\"Path of Exile 2\"]. Yoksa []\n"
         "- yerler: haber okura GEZİLECEK, görülecek, kalınacak ya da yenecek yer anlatıyorsa o yerlerin tamamı, haberdeki sırayla, en çok 12: [{\"ad\":\"yerin adı, yaygın Türkçe adı varsa o\",\"en\":\"yerin uluslararası adı\",\"sehir\":\"gezginin gideceği şehir ya da en yakın kasaba, yaygın adıyla; bölge, il ya da eyalet adı yazma (Toscana değil Floransa, Devon değil Exeter)\",\"ulke\":\"ülkenin Türkçe adı\",\"kod\":\"ülkenin iki harfli ISO kodu\",\"not\":\"orada ne var, neden gidilir, varsa ne zaman, nasıl ve kaça: metindeki somut bilgi, 2-3 cümle\"}]. Liste ve rota yazısında her durak, yürüyüş yolu, otel, pub, pazar ve müze ayrı satırdır; film ya da dizi çekim yerleri de buraya girer. Yer yalnız bir ülke ya da şehirse ad ile sehir aynı olabilir. 'seyahat': true verilen haberde metindeki yerleri sırayla tara, boş bırakma. Kaza, hava, siyaset, savaş, suç ve iş haberinin geçtiği yeri yazma. Yoksa []\n"
+        "- hayal: YALNIZ 'seyahat': true verilen haberde true ya da false. Okur Ankara'da yaşayan bir çift ve yurt dışında 'oraya gidelim' diye hayal kuracakları yerleri görmek istiyor. true: haberin ana konusu Türkiye dışında, Ankara ya da İstanbul'dan uçakla makul biçimde gidilen, bilinen ya da görünce gitme isteği uyandıran bir şehir, ada, bölge, doğa harikası ya da ünlü yer. false: otel, restoran, havayolu, kruvaziyer ya da turizm sektörü haberi; Türkiye içi; ulaşması çok zor, adı duyulmamış küçük kasaba ya da köy; Britanya ya da ABD taşrasında yürüyüş, pub ve hafta sonu rotası; tek bir anıt, arma, müze ayrıntısı; tarih ya da gelenek yazısı. Emin değilsen false\n"
+        "- hayal_duragi: true verilen kayıt haber değil, bir yerin ansiklopedi maddesidir. title: yerin Türkçe adı ve en çekici yanı (\"Kotor: fiyort gibi bir koyda surlu şehir\"). summary ve deep okura orayı hayal ettirsin: ne görür, ne yapar, ne yer, en güzel hangi mevsim; savaş, nüfus, yönetim ve ekonomi bilgisi yazma. highlights: görülecek en güzel 3-5 şey. yerler: o yerde görülecek 5-8 yer. liste, kim, anlattiklari, yapimlar, oyunlar boş. category: ilginc\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
@@ -660,7 +664,9 @@ def polish_with_gemini(cards, api_key):
                 c["en"] = {k: c.get(k) for k in ("title", "summary", "deep", "highlights") if c.get(k)}
             c["ai"] = OZET_SURUM
             c["dil"] = "tr"
-            c["bos"] = p.get("bos") is True
+            c["bos"] = p.get("bos") is True and c["source"] != hayal.KAYNAK
+            if c["source"] in SEYAHAT:
+                c["hayal"] = p.get("hayal") is True
             for k in ("gorsel", "gorselEn"):
                 if p.get(k):
                     c[k] = duz_metin(p[k])[:80]
@@ -729,13 +735,15 @@ def main():
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     news, olaylar = fetch_rss_cards(max_per_source=22, hafiza=prev.get("olaylar") or [], api_key=api_key)
+    news += hayal.kartlar(islenmis)
     # Önceki turda işlenen haber yeniden sorulmaz; olaya yeni parça eklendiyse sorulur.
     for i, c in enumerate(news):
         e = islenmis.get(c["id"])
         if e and len(e.get("parcalar") or []) == len(c["parcalar"]):
             hazir = {**e, "publishedAt": c["publishedAt"], "image": c["image"] or e.get("image", ""), "_og": c.get("_og"),
                        **{k: c[k] for k in ("olay", "uyeler", "parcalar", "sources", "sourceCount")}, "timeline": [t for t in map(duz_metin, e.get("timeline") or []) if t]}
-            if e["ai"] == OZET_SURUM:
+            # seyahat haberi "hayal ettirir mi" sorusundan geçmediyse bir kez daha sorulur
+            if e["ai"] == OZET_SURUM and (c["source"] not in SEYAHAT or c["source"] == hayal.KAYNAK or "hayal" in e):
                 news[i] = hazir
             else:
                 c["_eski"] = hazir
@@ -755,6 +763,12 @@ def main():
     print(f"Vadettiğini anlatmayan {len(bos)} haber akışa alınmadı:", " | ".join(f"{c['source']}: {c['title'][:70]}" for c in bos[:15]))
     boslar = [*bos_bilinen, *(c["id"] for c in bos)]
     news = [c for c in news if not c.get("bos")]
+    # Hayal ettirmeyen seyahat haberi akışa girmez; henüz sorulamayan da girmez, sonraki turda sorulur.
+    elenen = [c for c in news if c["source"] in SEYAHAT and (not c.get("ai") if c["source"] == hayal.KAYNAK else c.get("hayal") is not True)]
+    boslar = [*boslar, *(c["id"] for c in elenen if c.get("ai") and "hayal" in c and c["source"] != hayal.KAYNAK)]
+    news = [c for c in news if c not in elenen]
+    print(f"Seyahat: {len(elenen)} haber elendi:", " | ".join(c["title"][:60] for c in elenen[:20]))
+    print("Seyahat: kalanlar:", " | ".join(c["title"][:60] for c in news if c["source"] in SEYAHAT))
 
     asama_koru(news, prev.get("cards", []))
     foto.hepsine(news, {c["id"]: c.get("_og") for c in news}, {} if deneme else {c["id"]: c for c in prev.get("cards", [])})
@@ -786,7 +800,7 @@ def main():
     if deneme:
         for c in kanal_kartlari:
             print("KANAL", json.dumps(c, ensure_ascii=False))
-        for c in [c for c in news if c["source"] in ("Deadline", "Eurogamer", "IGN", "NTV Türkiye", "Variety")]:
+        for c in [c for c in news if c["source"] in ("Deadline", "Eurogamer", "IGN", "NTV Türkiye", "Variety", hayal.KAYNAK)]:
             print("KART", c["source"], "|", c["title"], "|", c["summary"], "|", c.get("gorsel", ""), "|", c["deep"], "|", c.get("kim"), "|", c.get("anlatti"), c.get("liste"))
         for c in [c for c in news if c.get("liste")]:
             print("LİSTE", c["source"], "|", c["title"], "|", c["summary"], "|", c["sirali"], "|", " ; ".join(f"{x['ad']}: {x['not']}" for x in c["liste"]))
