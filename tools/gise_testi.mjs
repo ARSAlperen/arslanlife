@@ -69,5 +69,16 @@ const m = U.macEvre({ an: GercekDate.parse("2027-01-17T19:00:00+03:00") });
 ok(m.map(x => x.gun).join() === "2027-01-11,2027-01-12,2027-01-13", "maç satış evreleri 6, 5 ve 4 gün önce");
 const kaynak = ["etkinlik.js", "aksam.js", "disari.js", "gise.js", "gise-gece.js", "gise-veri.js"].map(d => readFileSync(new URL(d, KOK), "utf8")).join("\n");
 ok(!/(time|saat)\s*(\|\||\?\?)\s*["'`]20[:.]00/.test(kaynak), "bilinmeyen saatin yerine 20.00 yazılmaz");
+// Türkiye araması: Ankara dışı şehriyle gelir, listede duran gece ikilenmez.
+kur([{ id: "a", ad: "Birinci Oyun", seans: [ses("2027-01-10T20:00")] }]);
+G.trIsle({ l: [["Koro Istanbul", "2027-01-16", "İstanbul", "", "/istanbul/koro-istanbul-16-ocak-2027", 0], ["Birinci Oyun", "2027-01-10T20:00", "Ankara", "Salon", "x1", 0], ["Eski Koro", "2026-01-01", "İzmir", "", "x2", 0]] });
+let t = G.trBul("koro istanbul");
+ok(t.length === 1 && t[0].sehir === "İstanbul" && t[0].url === "https://bilettakvimi.com/istanbul/koro-istanbul-16-ocak-2027", "Ankara dışındaki konser şehri ve adresiyle bulunur");
+ok(!G.trBul("birinci oyun").length && !G.trBul("eski koro").length, "Ankara listesindeki ve geçmiş gece ikinci kez gelmez");
+G.TR.okundu = Date.now();
+r = await S.uygunBul({ soz: "Koro İstanbul" });
+ok(/İstanbul/.test(r.metin) && /Ankara'ya gelince haber/.test(r.metin), "JARVIS Ankara dışını söyler ve beklemeyi önerir");
+S.pesineDus("Koro İstanbul", "", "ankara");
+ok(state.shared.gise.some(x => x.tip === "takip" && x.yer === "ankara"), "Ankara'ya gelince bekleme kaydedilir");
 console.log(hata ? `${hata} hata` : "Hepsi tamam");
 process.exit(hata ? 1 : 0);

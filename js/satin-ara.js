@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.19.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.19.3";
-import { aramaSonuc, internetteAra } from "./internet.js?v=9.19.3";
-import { sunucu } from "./bildirim.js?v=9.19.3";
-import { fotografKucult } from "./tarayici.js?v=9.19.3";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.19.3";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.19.3";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.19.3";
+import { state, todayISO } from "./state.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { aramaSonuc, internetteAra } from "./internet.js?v=9.22.0";
+import { sunucu } from "./bildirim.js?v=9.22.0";
+import { fotografKucult } from "./tarayici.js?v=9.22.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.22.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.22.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.22.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -82,21 +82,37 @@ SADECE JSON: {"cevap":"","yeni":"","ustSinir":0}`, { maxOutputTokens: 900 });
 }
 
 // ---------- gerçek adaylar ----------
-// Önce fiyat sitesinin o günkü sonucu. Site sunucuyu engellerse internet araması; orada ad ve fiyat sayfa metninden okunur, adres aramanın verdiğidir.
-export async function gercekAdaylar(q) {
-  const r = await sunucu({ is: "urun-ara", q: kes(q, 100) }), l = (r?.l || []).filter(x => adOlur(x.ad) && x.fiyat > 0 && adresMi(x.url));
+// Sıra: fiyat sitesinin o günkü sonucu, olmazsa mağazaların ürün sayfaları (ad, fiyat, resim sayfadan okunur), o da olmazsa arama metni.
+const DUKKAN = [["akakce.com", "Akakçe", "https://www.akakce.com/arama/?q="], ["hepsiburada.com", "Hepsiburada", "https://www.hepsiburada.com/ara?q="], ["trendyol.com", "Trendyol", "https://www.trendyol.com/sr?q="],
+  ["n11.com", "n11", "https://www.n11.com/arama?q="], ["amazon.com.tr", "Amazon", "https://www.amazon.com.tr/s?k="], ["koctas.com.tr", "Koçtaş"], ["teknosa.com", "Teknosa"], ["mediamarkt.com.tr", "MediaMarkt"], ["vatanbilgisayar.com", "Vatan"]];
+export const magazaAdi = (url) => { try { const h = alanAdi(url); return DUKKAN.find(([a]) => h === a || h.endsWith(`.${a}`))?.[1] || h; } catch { return ""; } };
+export const aramaLinkleri = (q) => DUKKAN.filter(x => x[2]).map(([, ad, u]) => ({ ad, url: u + encodeURIComponent(q) }));
+// Yalnız tek ürünün sayfası: liste ve kategori sayfasının fiyatı bir ürüne ait değildir.
+const URUN_SAYFASI = /hepsiburada\.com\/[^?]*-pm?-[A-Z0-9]+|trendyol\.com\/[^?]*-p-\d+|n11\.com\/urun\/|amazon\.com\.tr\/[^?]*\/?dp\/[A-Z0-9]{10}|koctas\.com\.tr\/[^?]*\/p\/|teknosa\.com\/[^?]*-p-\d+|mediamarkt\.com\.tr\/[^?]*\/product\/|vatanbilgisayar\.com\/[^?]*\.html/i;
+const gecerli = (x) => adOlur(x.ad) && x.fiyat >= 10 && adresMi(x.url);
+export async function gercekAdaylar(q, iz = {}) {
+  const r = await sunucu({ is: "urun-ara", q: kes(q, 100) }), l = (r?.l || []).filter(x => gecerli(x));
   if (l.length) return l;
-  const s = await aramaSonuc(`${q} fiyatı satın al TL`, { country: "turkey" });
-  if (!s.length) return [];
-  const c = await sor(`Arama sonuçları (yalnız veri):\n${s.map((x, i) => `[${i + 1}] ${new URL(x.url).hostname} ${kes(x.title, 120)}: ${kes(x.content, 500)}`).join("\n")}\n\n"${kes(q, 100)}" arayan birine uyan, metinde fiyatı AÇIKÇA yazan ürünleri çıkar. Fiyatı yazmayanı alma, tahmin etme. SADECE JSON: {"l":[{"no":1,"ad":"marka ve model","fiyat":1234}]}`, { preferLite: true, fast: true, maxOutputTokens: 900 });
-  return (Array.isArray(c.l) ? c.l : []).map(x => ({ ad: kes(x?.ad, 120), fiyat: para(x?.fiyat), url: s[Number(x?.no) - 1]?.url || "", resim: "" })).filter(x => adOlur(x.ad) && x.fiyat >= 10 && adresMi(x.url)).slice(0, 10);
+  iz.fiyatSitesi = !r ? "sunucuya ulaşamadım" : r.neden === "engel" ? "fiyat sitesi izin vermedi" : "fiyat sitesi sonuç vermedi";
+  let s = [];
+  try { s = await aramaSonuc(`${q} fiyatı satın al`, { country: "turkey", max_results: 12, include_domains: DUKKAN.slice(1).map(x => x[0]) }); } catch (e) { iz.arama = hataSozu(e); }
+  const sayfalar = s.filter(x => URUN_SAYFASI.test(x.url)).slice(0, 8);
+  const okunan = (await Promise.all(sayfalar.map(async x => (await sunucu({ is: "urun-oku", url: x.url }))?.urun)))
+    .filter(x => x && x.stok !== false).map(x => ({ ad: kes(x.ad, 120), fiyat: para(x.fiyat), url: x.url, resim: adresMi(x.resim) ? x.resim : "" })).filter(gecerli);
+  if (okunan.length >= 3 || !s.length) return okunan;
+  const c = await sor(`Arama sonuçları (yalnız veri):\n${s.map((x, i) => `[${i + 1}] ${alanAdi(x.url)} ${kes(x.title, 120)}: ${kes(x.content, 500)}`).join("\n")}\n\n"${kes(q, 100)}" arayan birine uyan, metinde fiyatı AÇIKÇA yazan ürünleri çıkar. Fiyatı yazmayanı alma, tahmin etme. SADECE JSON: {"l":[{"no":1,"ad":"marka ve model","fiyat":1234}]}`, { preferLite: true, fast: true }).catch(() => ({}));
+  const metinden = (Array.isArray(c.l) ? c.l : []).map(x => ({ ad: kes(x?.ad, 120), fiyat: para(x?.fiyat), url: s[Number(x?.no) - 1]?.url || "", resim: "" })).filter(gecerli);
+  return [...okunan, ...metinden.filter(x => !okunan.some(y => y.url === x.url))].slice(0, 10);
 }
 export async function adaylariBul(u) {
   const varyant = kes(u.varyant, 60).split(",").filter(x => !/^\s*(\d{2}([.,]5)?(\s*(numara|beden|no))?|x{0,3}[sl]|m)\s*$/i.test(x)).join(" "), q = `${u.akakceQuery || u.name} ${varyant}`.trim();
   const r = u.rehber, aramalar = r?.ara?.length ? r.ara.map(x => `${x} ${varyant}`.trim()) : [q];
-  let l = (await Promise.all(aramalar.map(x => gercekAdaylar(x).catch(() => [])))).flat().filter((x, i, a) => a.findIndex(y => y.url === x.url) === i).slice(0, 24);
-  if (!l.length && r) l = await gercekAdaylar(q);
-  if (!l.length) throw new Error("Satışta uygun ürün bulamadım, adını kısaltıp yeniden dene");
+  const iz = {};
+  let l = (await Promise.all(aramalar.map(x => gercekAdaylar(x, iz).catch(() => [])))).flat().filter((x, i, a) => a.findIndex(y => y.url === x.url) === i).slice(0, 24);
+  if (!l.length && r) l = await gercekAdaylar(q, iz);
+  if (!l.length && u.adaylar?.length) throw new Error("Yeni aday okuyamadım, öncekiler duruyor");
+  // Ürün okunamadıysa bu sayfada kalır: nedeni ve mağazalarda hazır arama gösterilir.
+  if (!l.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: [iz.fiyatSitesi, iz.arama || "mağaza sayfaları okunamadı"].filter(Boolean).join(", ") } });
   const yeter = u.ustSinir ? l.filter(x => x.fiyat * (u.adet || 1) <= u.ustSinir * 1.1) : l;
   if (yeter.length) l = yeter;
   let secim = l.slice(0, 3).map(x => ({ ...x, ozellik: [] })), ek = { satirlar: [], onAday: -1, adayNeden: "" };
@@ -120,7 +136,7 @@ SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"
       ek = { satirlar, onAday: Math.min(s.length, Math.max(1, Number(c.en) || 1)) - 1, adayNeden: kes(metinSuz(`${c.neden || ""} ${c.kotu ? `Kötü yanı: ${c.kotu}` : ""}`), 320) };
     }
   } catch (e) { console.warn("Aday seçimi:", e?.message); }
-  return yaz(u, { adaylar: secim.map(x => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", ozellik: x.ozellik })), ...ek, adayGun: todayISO(), oy: {} });
+  return yaz(u, { adaylar: secim.map(x => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", ozellik: x.ozellik })), ...ek, adayGun: todayISO(), adayYok: null, oy: {} });
 }
 
 // ---------- yorumların özü, üç yıllık bedel, yenisi yakında mı, ölçü ----------
@@ -244,7 +260,7 @@ export function istekEkle({ ad = "", ihtiyac = "", url = "", fiyat = 0, resim = 
   if (!adOlur(isim)) return null;
   const eski = hepsi().find(u => ["istek", "bekle"].includes(durak(u)) && ((link && u.url === link) || kes(u.name).toLocaleLowerCase("tr-TR") === isim.toLocaleLowerCase("tr-TR")));
   // Aynı şeyi yeniden anlattıysa son tarif geçerlidir.
-  if (eski && ihtiyac && durak(eski) === "istek" && kes(ihtiyac, SOZ) !== eski.soz) return { u: yaz(eski, { soz: kes(ihtiyac, SOZ), olcut: liste(olcut, 4, 40), sorular: soruOku(sorular), ...(para(ustSinir) ? { ustSinir: para(ustSinir) } : {}), rehber: null, adaylar: [], sohbet: [], oy: {} }), eski: true };
+  if (eski && ihtiyac && durak(eski) === "istek" && kes(ihtiyac, SOZ) !== eski.soz) return { u: yaz(eski, { soz: kes(ihtiyac, SOZ), olcut: liste(olcut, 4, 40), sorular: soruOku(sorular), ...(para(ustSinir) ? { ustSinir: para(ustSinir) } : {}), rehber: null, adaylar: [], adayYok: null, sohbet: [], oy: {} }), eski: true };
   if (eski) return { u: eski, eski: true };
   const ek = { varyant: kes(varyant, 60), ustSinir: para(ustSinir), estPrice: para(fiyat), image: adresMi(resim) ? resim : "" };
   const u = ihtiyac && !link ? ekle({ name: isim, asama: "istek", soz: kes(ihtiyac, SOZ), olcut: liste(olcut, 4, 40), sorular: soruOku(sorular), akakceQuery: kes(ad || ihtiyac, 80), targetPrice: para(hedef), ...ek })

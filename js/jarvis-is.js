@@ -1,52 +1,52 @@
 // JARVIS'in yapabildiği işler. Her iş gerçek sonucu ve geri alma adımlarını döndürür:
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
-import { liraya, tlYaz, bizimOlcu } from "./para.js?v=9.19.3";
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=9.19.3";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey, ayAdi } from "./state.js?v=9.19.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.19.3";
-import { ogunEkle, getDayNutrition } from "./beslenme.js?v=9.19.3";
-import { yerelTahmin } from "./mikro.js?v=9.19.3";
-import { alisveriseEkle, getPendingTasks } from "./liste.js?v=9.19.3";
-import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=9.19.3";
-import { filmAra } from "./film.js?v=9.19.3";
-import { ayniFilm, izlemeler } from "./film-ortak.js?v=9.19.3";
-import { rehberOku } from "./gezi-rehber.js?v=9.19.3";
-import { addOrMergeBook } from "./kitap.js?v=9.19.3";
-import { geocodeNominatim } from "./mekan.js?v=9.19.3";
-import { showToast } from "./ui.js?v=9.19.3";
-import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=9.19.3";
-import { djListe, listeKuruluyor } from "./muzik.js?v=9.19.3";
-import { KONULAR } from "./akis-ilgi.js?v=9.19.3";
-import { logOlay } from "./olaylar.js?v=9.19.3";
-import { gunEkle, faturaVadesi, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=9.19.3";
-import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=9.19.3";
-import { internetteAra } from "./internet.js?v=9.19.3";
-import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=9.19.3";
+import { liraya, tlYaz, bizimOlcu } from "./para.js?v=9.22.0";
+import { odaKomutu, odaAdlari } from "./akilliev.js?v=9.22.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey, ayAdi } from "./state.js?v=9.22.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.22.0";
+import { ogunEkle, getDayNutrition } from "./beslenme.js?v=9.22.0";
+import { yerelTahmin } from "./mikro.js?v=9.22.0";
+import { alisveriseEkle, getPendingTasks } from "./liste.js?v=9.22.0";
+import { recordBodyComposition, startWorkoutSession } from "./spor.js?v=9.22.0";
+import { filmAra } from "./film.js?v=9.22.0";
+import { ayniFilm, izlemeler } from "./film-ortak.js?v=9.22.0";
+import { rehberOku } from "./gezi-rehber.js?v=9.22.0";
+import { addOrMergeBook } from "./kitap.js?v=9.22.0";
+import { geocodeNominatim } from "./mekan.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { ruhlar, ruhTanim, ruhSec } from "./dinle.js?v=9.22.0";
+import { djListe, listeKuruluyor } from "./muzik.js?v=9.22.0";
+import { KONULAR } from "./akis-ilgi.js?v=9.22.0";
+import { logOlay } from "./olaylar.js?v=9.22.0";
+import { gunEkle, faturaVadesi, brifingAni, TEKRAR, UYARI_TUR } from "./brifing.js?v=9.22.0";
+import { brifingOlur, brifingSirala, siradaMi } from "./brifing-kur.js?v=9.22.0";
+import { internetteAra } from "./internet.js?v=9.22.0";
+import { rutinler, uzmanaSor, UZMAN } from "./jarvis-ekip.js?v=9.22.0";
 
-import { pushSil } from "./bildirim.js?v=9.19.3";
-import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=9.19.3";
-import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=9.19.3";
-import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=9.19.3";
-import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kuralKur, kuralSozu, sozdenTekrar, ilkGun, seriler, seriBul, seriKaydi, seriEsle, serileriEsle, seriSonraki, kayitIkon, haftaGunu } from "./tekrar.js?v=9.19.3";
-import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=9.19.3";
-import { aksamAc } from "./aksam.js?v=9.19.3";
-import { uygunBul, izleSoyle, pesineDus } from "./gise-sor.js?v=9.19.3";
-import { oyunSozu, aksamSozu, kupaSozu, oyunDurumYaz, oyunTakip, plusEkledim } from "./ps-sor.js?v=9.19.3";
-import { psYukle, DURUM as PS_DURUM } from "./ps-veri.js?v=9.19.3";
-import { alindi, teslimAl, yaz as satinYaz, ekle as satinEkle, duraktakiler, benzerSozu, adOlur, ODALAR, gunAd, tl, satinCiz } from "./satin-veri.js?v=9.19.3";
-import { istekEkle } from "./satin-ara.js?v=9.19.3";
-import { ozelKapali } from "./security.js?v=9.19.3";
-import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=9.19.3";
-import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI, ikiDil } from "./jarvis-huy.js?v=9.19.3";
-import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=9.19.3";
-import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=9.19.3";
-import { fisiltiAl } from "./fisilti.js?v=9.19.3";
-import { yerKaydet, YER_TUR } from "./yer.js?v=9.19.3";
-import { sahneUret } from "./sahne.js?v=9.19.3";
-import { planOlustur } from "./mutfak.js?v=9.19.3";
-import { birakYolla, kapiAcik } from "./jarvis-kapi.js?v=9.19.3";
-import { eksikTamamla, kunyeSozu } from "./jarvis-yol.js?v=9.19.3";
-import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=9.19.3";
+import { pushSil } from "./bildirim.js?v=9.22.0";
+import { hedefDenetle, hedefOlc, hedefSozu, eseBildir, notKimlik, OLCU } from "./jarvis-beyin.js?v=9.22.0";
+import { aramaSozu, projeler, projeDurumu, projeSozu, yaOlursa, kisiler } from "./jarvis-zihin.js?v=9.22.0";
+import { RANDEVU_TUR, randevular, randevuKaydi, cakisan } from "./randevu.js?v=9.22.0";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kuralKur, kuralSozu, sozdenTekrar, ilkGun, seriler, seriBul, seriKaydi, seriEsle, serileriEsle, seriSonraki, kayitIkon, haftaGunu } from "./tekrar.js?v=9.22.0";
+import { gunuDegistir, sporSuresiYerlesen, akisListesi, duzenOku } from "./gun-akisi.js?v=9.22.0";
+import { aksamAc } from "./aksam.js?v=9.22.0";
+import { uygunBul, izleSoyle, pesineDus } from "./gise-sor.js?v=9.22.0";
+import { oyunSozu, aksamSozu, kupaSozu, oyunDurumYaz, oyunTakip, plusEkledim } from "./ps-sor.js?v=9.22.0";
+import { psYukle, DURUM as PS_DURUM } from "./ps-veri.js?v=9.22.0";
+import { alindi, teslimAl, yaz as satinYaz, ekle as satinEkle, duraktakiler, benzerSozu, adOlur, ODALAR, gunAd, tl, satinCiz } from "./satin-veri.js?v=9.22.0";
+import { istekEkle } from "./satin-ara.js?v=9.22.0";
+import { ozelKapali } from "./security.js?v=9.22.0";
+import { hediyeler, hediyeGizliMi, HEDIYE_DURUM } from "./hediye.js?v=9.22.0";
+import { HUY, huyOku, surprizler, surprizSozu, GIZLI_GUVENLI, ikiDil } from "./jarvis-huy.js?v=9.22.0";
+import { inceleSozu, DENEY, deneyKur } from "./dedektif.js?v=9.22.0";
+import { defterYaz, defterSatirlari, DEFTER_ALAN, DEFTER_TUR, DEFTER_KURAL } from "./defter.js?v=9.22.0";
+import { fisiltiAl } from "./fisilti.js?v=9.22.0";
+import { yerKaydet, YER_TUR } from "./yer.js?v=9.22.0";
+import { sahneUret } from "./sahne.js?v=9.22.0";
+import { planOlustur } from "./mutfak.js?v=9.22.0";
+import { birakYolla, kapiAcik } from "./jarvis-kapi.js?v=9.22.0";
+import { eksikTamamla, kunyeSozu } from "./jarvis-yol.js?v=9.22.0";
+import { dunyaKaydi, ulkeAdi, bayrak } from "./dunya.js?v=9.22.0";
 
 let ekranAc = () => {};
 export const jarvisIsHook = (cb) => { ekranAc = cb; };
@@ -502,11 +502,11 @@ export const ISLER = {
     const s = ["hepsi", "tumu", "bitkiler"].includes(sade(a.ad)) ? l : [bul(l, a.ad, p => p.name, "bitki")];
     return { metin: `🪴 Sulandı: ${s.map(p => p.name).join(", ")}`, geri: s.map(p => degistir("shared/plants", p, { lastWatered: todayISO(), toprak: null })) };
   } },
-  film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4}`, async yap(a) {
-    const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan))));
+  film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4,"eski":true}  (eski: yalnız eskiden izlenmiş, günü bilinmeyen yapımda; bugün izlendiyse yazma)`, async yap(a) {
+    const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan)))), eski = Boolean(a.eski);
     const soz = (f) => `🎬 ${f.title}${f.year ? ` (${f.year})` : ""}: ${durum === "izledim" ? "izlendi" : "izlenecekler listesinde"}${p ? `, ${p} yıldız` : ""}`;
     const izle = (f) => { const l = izlemeler(f); return l.some(x => x.t === todayISO()) ? l : [...l, { t: todayISO(), yer: "ev" }]; };
-    const yeni = { status: durum, ...(durum === "izledim" ? { izlendi: todayISO(), izlenmeler: [{ t: todayISO(), yer: "ev" }] } : {}), ...(p ? { myRate: p } : {}) };
+    const yeni = { status: durum, ...(durum === "izledim" && !eski ? { izlendi: todayISO(), izlenmeler: [{ t: todayISO(), yer: "ev" }] } : {}), ...(p ? { myRate: p } : {}) };
     let f = state.films.find(x => sade(x.title) === sade(ad));
     if (!f) {
       const b = await filmAra(ad);
@@ -516,7 +516,7 @@ export const ISLER = {
         return { metin: soz(kayit), geri: [diziEkle("films", kayit)] };
       }
     }
-    return { metin: soz(f), geri: [degistir("films", f, { ...yeni, ...(durum === "izledim" ? { izlenmeler: izle(f) } : {}) })] };
+    return { metin: soz(f), geri: [degistir("films", f, { ...yeni, ...(durum === "izledim" && !eski ? { izlenmeler: izle(f) } : {}) })] };
   } },
   oyun_sor: { sessiz: true, tarif: `{"is":"oyun_sor","ad":"God of War","kim":"tek|iki","vakit":"kisa|orta|uzun","kafa":"yorgun|hikaye|aksiyon|zor"}  (PlayStation: "alayım mı", fiyatı, süresi, pakette mi, ne zaman çıkıyor sorusunda ad yaz; "bu akşam ne oynasak" ise ad yazma, ötekileri doldur)`, async yap(a) {
     await psYukle();
@@ -534,8 +534,8 @@ export const ISLER = {
     const ad = yazi(a.ad, 90) || hata("Hangi etkinlik olduğunu anlayamadım");
     return { metin: await izleSoyle(ad) || hata(`${ad} şu an bilet sitelerinde görünmüyor. Sanatçıysa peşine düşmemi söyle`) };
   } },
-  sanatci_takip: { tarif: `{"is":"sanatci_takip","ad":"Heilung","kim":"alperen|zeynep|ikimiz"}  (bir sanatçının, oyuncunun, topluluğun yeni tarihlerini izlemek; kim söylenmediyse yazma)`, yap(a) {
-    return { metin: pesineDus(yazi(a.ad, 60) || hata("Kimi izleyeceğimi anlayamadım"), String(a.kim || "")) };
+  sanatci_takip: { tarif: `{"is":"sanatci_takip","ad":"Heilung","kim":"alperen|zeynep|ikimiz","yer":"ankara"}  (bir sanatçının, oyuncunun, topluluğun yeni tarihlerini izlemek; kim söylenmediyse yazma; yer yalnız \"Ankara'ya gelince\" dendiyse)`, yap(a) {
+    return { metin: pesineDus(yazi(a.ad, 60) || hata("Kimi izleyeceğimi anlayamadım"), String(a.kim || ""), String(a.yer || "")) };
   } },
   oyun_durum: { tarif: `{"is":"oyun_durum","ad":"Elden Ring","durum":"oynuyor|sirada|bitti|biraktim|birgun","puan":4,"not":"kaldığı yer"}  (PlayStation oyunu: başladı, bitirdi, bıraktı, sıraya koydu, puan verdi ya da kaldığı yeri söyledi; söylemediğini yazma)`, yap(a) {
     const ad = yazi(a.ad, 90) || hata("Hangi oyun olduğunu anlayamadım"), p = Math.max(0, Math.min(5, Math.round(sayi(a.puan)))), n = yazi(a.not, 160), d = Object.hasOwn(PS_DURUM, String(a.durum)) ? a.durum : "";

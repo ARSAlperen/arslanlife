@@ -7,13 +7,15 @@ Depo ve günlük herkese açık: buradan sanatçı, etkinlik ya da şehir adı y
 import json
 import os
 import re
+import sys
 import time
 import urllib.parse
 from datetime import date, datetime, timedelta
 
 import bildirim
 import firestore_erisim as fe
-from gise import ayni_ad, ayni_seans
+import gise_tr
+from gise import ayni_ad, ayni_seans, gecerli
 from gise_site import AYLAR, TR, al, an_oku, bag, duz, istenmez, koordinat, ld, metin, paralel, sehirde_mi, teklif, tur_bul
 from ps_kisisel import zamanla
 
@@ -60,15 +62,16 @@ def takip_listesi(gise):
     """{sade ad: {ad, kim: [...]}}. Elle eklenenler ve iki kişinin müzik kartından çıkan sanatçılar; 'bırak' denen ad alınmaz."""
     out = {}
     birak = {(x.get("kim"), duz(x.get("ad"))) for x in canli(gise) if x.get("tip") == "takip" and x.get("birak")}
-    def ekle(ad, kim, tur):
+    def ekle(ad, kim, tur, ankara=False):
         k = duz(ad)
         if len(k) >= 3 and (kim, k) not in birak and not istenmez(ad):
-            o = out.setdefault(k, {"ad": str(ad).strip()[:60], "kim": [], "tur": tur})
+            o = out.setdefault(k, {"ad": str(ad).strip()[:60], "kim": [], "tur": tur, "ankara": ankara})
+            o["ankara"] = o["ankara"] and ankara
             if kim not in o["kim"]:
                 o["kim"].append(kim)
     for x in canli(gise):
         if x.get("tip") == "takip" and not x.get("birak") and x.get("ad"):
-            ekle(x["ad"], x.get("kim") or "alperen", x.get("tur") or "sanatci")
+            ekle(x["ad"], x.get("kim") or "alperen", x.get("tur") or "sanatci", x.get("yer") == "ankara")
     for kisi in KISILER:
         muzik = oku(f"bolumler/{kisi}__music").get("v") or oku(f"profiles/{kisi}").get("music") or {}
         for a in (muzik.get("konserTakip") or [])[:12]:
@@ -138,10 +141,42 @@ def songkick_olay(x):
             "yer": koordinat(yer), "url": str(x.get("url") or "").split("?")[0], "kisi": [metin(y.get("name"), 50) for y in (p if isinstance(p, list) else [p]) if y.get("name")][:4], "img": str(x.get("image") or "")}
 
 
-def takip_tara(liste, onceki):
+def turkiye_tarihleri(liste, satirlar, gise=()):
+    """Adların Türkiye'deki geceleri: {ad: [...]}. gise: Ankara'nın ayrıntılı kaydı, sanatçı adı orada da aranır."""
+    out = {k: [] for k in liste}
+    anma = lambda m: re.search(r"(^| )(tribute|anma|anisina|cover)( |$)", duz(m))
+    for x in gise:
+        for k, o in liste.items():
+            if ad_gecer(o["ad"], x["ad"], " ".join(x.get("kisi") or [])) and (anma(o["ad"]) or not anma(x["ad"])):
+                for s in x["seans"]:
+                    y = (s.get("s") or [["", 0, "", ""]])[0]
+                    out[k].append({"an": s["an"], "baslik": x["ad"], "mekan": s.get("mekan") or "", "sehir": "Ankara", "ulke": "TR", "url": y[3], "img": x.get("img") or "", "g": x["id"], "sat": s.get("sat") or "", "bitti": y[2] == "yok"})
+    uyan = [(k, x) for x in satirlar for k, o in liste.items() if ad_gecer(o["ad"], x[0]) and (anma(o["ad"]) or not anma(x[0]))]
+    # Şehri adresinde yazmayan geceler sayfasından okunur; yine bilinmiyorsa şehir uydurulmaz, satır alınmaz.
+    gise_tr.tamamla(list({x[4]: x for _, x in uyan if not x[3] and x[4].startswith("/")}.values())[:40])
+    for k, x in uyan:
+        if x[2]:
+            out[k].append({"an": x[1], "baslik": x[0], "mekan": x[3], "sehir": x[2], "ulke": "TR", "url": gise_tr.adres(x[4]), "bitti": bool(x[5])})
+    return out
+
+
+def takip_kaydi(k, o, l):
+    """Bir adın tarihleri, aynı gün ve şehir tek kayıt."""
+    out, gorulen = [], set()
+    for x in l:
+        iz = (x["an"][:10], duz(x["sehir"])[:4])
+        if not x["an"] or x["an"][:10] < BUGUN.isoformat() or iz in gorulen:
+            continue
+        gorulen.add(iz)
+        out.append({"kod": f"{k}|{x['an'][:10]}|{duz(x['sehir'])[:12]}".replace(" ", "-"), "ad": o["ad"], "kim": o["kim"], "yalniz": bool(o.get("ankara")), "tr": duz(x["ulke"]) in ("tr", "turkey", "turkiye"), **{a: b for a, b in x.items() if a not in ("kisi",) and b}})
+    return out
+
+
+def takip_tara(liste, onceki, satirlar=(), gise=()):
     # Sayfası bulunamayan ad pazartesileri yeniden aranır.
     bilinen = {k: v for k, v in (onceki.get("sk") or {}).items() if v or (BUGUN.weekday() and onceki.get("skS") == 2)}
-    tr = dict(zip(liste, paralel(lambda k: biletix_ara(liste[k]["ad"]), list(liste), 4)))
+    bx = dict(zip(liste, paralel(lambda k: biletix_ara(liste[k]["ad"]), list(liste), 4)))
+    tr = {k: l + bx[k] for k, l in turkiye_tarihleri(liste, satirlar, gise).items()}
     for k in liste:
         if liste[k]["tur"] == "sanatci" and k not in bilinen:
             i = songkick_kimlik(liste[k]["ad"])
@@ -156,15 +191,7 @@ def takip_tara(liste, onceki):
     eu = dict(zip(liste, paralel(avrupa, list(liste), 3)))
     yakin = [y for l in eu.values() for y in l if set(duz(y["ulke"]).split()) & AVRUPA]
     print(f"Takip kaynağı: {sum(bool(bilinen.get(k)) for k in liste)} sayfa bulundu, {sum(k not in bilinen for k in liste)} yanıtsız, {len(bos)} sayfa açılmadı; dünyada {sum(map(len, eu.values()))}, Avrupa'da {len(yakin)}, Türkiye'de {sum(map(len, tr.values()))} tarih.")
-    out = []
-    for k, o in liste.items():
-        gorulen = set()
-        for x in tr[k] + [y for y in eu[k] if set(duz(y["ulke"]).split()) & AVRUPA]:
-            iz = (x["an"][:10], duz(x["sehir"])[:4])
-            if not x["an"] or x["an"][:10] < BUGUN.isoformat() or iz in gorulen:
-                continue
-            gorulen.add(iz)
-            out.append({"kod": f"{k}|{x['an'][:10]}|{duz(x['sehir'])[:12]}".replace(" ", "-"), "ad": o["ad"], "kim": o["kim"], "tr": duz(x["ulke"]) in ("tr", "turkey", "turkiye"), **{a: b for a, b in x.items() if a not in ("kisi",) and b}})
+    out = [y for k, o in liste.items() for y in takip_kaydi(k, o, tr[k] + [y for y in eu[k] if set(duz(y["ulke"]).split()) & AVRUPA])]
     out.sort(key=lambda x: x["an"])
     return out[:140], {k: v for k, v in bilinen.items() if k in liste}
 
@@ -401,20 +428,73 @@ def mesajlar(gise, veri, events, takip, geziler, durum, simdi=None):
             t = an_ts(e["iade"])
             haber = t.replace(hour=19, minute=0) - timedelta(days=1) if t.hour < 14 else t.replace(hour=11, minute=0)
             out.append((e.get("kime", "").lower() if e.get("kime", "").lower() in KISILER else "herkes", f"gise-iade-{e['id']}-{e['iade']}", haber, f"↩️ {metin(e.get('title'), 60)}: gidiyor muyuz?", f"Bileti geri vermek için son an {gun_soz(e['iade'])}. Gidiyorsanız bir şey yapmayın.", "?open=etkinlik&koc=" + str(e["id"])))
-    # Takip edilen ad: ilk kez görülen tarih. İlk taramada hepsi bilinir sayılır, telefon bildirime boğulmaz.
-    bilinen = set(durum.get("takip") or [])
-    if durum.get("takip") is not None:
-        for x in takip:
-            ankara = duz(x.get("sehir")) == "ankara"
-            if x["kod"] in bilinen or not x.get("tr"):
-                continue
-            kim = "herkes" if len(x["kim"]) > 1 else x["kim"][0]
-            out.append((kim, f"gise-takip-{x['kod']}", simdi, f"🎤 {x['ad']} {'Ankara’ya geliyor' if ankara else x['sehir'] + ' tarihi açıkladı'}", f"{gun_soz(x['an'])}, {x.get('mekan', '')}.", "?open=etkinlik&sayfa=takip"))
+    # Takip edilen ad: ilk kez görülen tarih. Ad takibe yeni alındıysa o gün satışta olanlar bilinir sayılır, telefon bildirime boğulmaz.
+    bilinen, adlar = set(durum.get("takip") or []), durum.get("adlar")
+    yeni = {}
+    for x in takip if adlar is not None else []:
+        ankara, k = duz(x.get("sehir")) == "ankara", x["kod"].split("|")[0]
+        if x["kod"] not in bilinen and x.get("tr") and k in adlar and (ankara or not x.get("yalniz")):
+            yeni.setdefault((k, duz(x["sehir"])), []).append(x)
+    # Bir oyun on gününü birden açıklarsa on değil tek bildirim gider.
+    for l in yeni.values():
+        x = min(l, key=lambda x: x["an"])
+        yazi = ", ".join(gun_soz(y["an"]) for y in l[:3]) + (f" ve {len(l) - 3} gün daha" if len(l) > 3 else "") + (f". {x['mekan']}." if x.get("mekan") else ".")
+        son = " Şu an dolu görünüyor." if x.get("bitti") else f" Satış {gun_soz(x['sat'])} açılıyor." if x.get("sat") else " Biletler çıktı, dokununca bilet sayfası gelir."
+        out.append(("herkes" if len(x["kim"]) > 1 else x["kim"][0], f"gise-takip-{x['kod']}", simdi, f"🎤 {x['ad']} {'Ankara’ya geliyor' if duz(x['sehir']) == 'ankara' else x['sehir'] + ' tarihi açıkladı'}", yazi + son,
+                    f"?open=etkinlik&t={urllib.parse.quote(x['kod'])}" + ("" if x.get("bitti") or x.get("sat") else "&bilet=1")))
     # Seyahat: seçim ilk hazır olduğunda bir kez.
     for z in geziler:
         if z.get("sec"):
             out.append(("herkes", f"gise-gezi-{z['id']}-{z['bas']}", simdi, f"🌍 {z['sehir']} için {len(z['sec'])} öneri hazır", f"Orada olduğunuz günlerde {z['n']} etkinlik var, size uyanları ayırdım. İlki: {z['sec'][0]['baslik']}.", "?open=etkinlik&sayfa=gezi"))
     return out, yeni_gor
+
+
+def gonder_yaz(l, gor, durum, takip, liste, saatlik=False):
+    kapali = bildirim.istemeyenler("eglence")
+    kisiye = {}
+    for kim, kimlik, an, *kalan in l:
+        for k in KISILER if kim == "herkes" else (kim,):
+            if k not in kapali:
+                kisiye[f"{kimlik}-{k}"[:120]] = (k, an, *kalan)
+    onceki = durum.get("plan") or {}
+    gonder, sil, plan = zamanla([(i, an, k, b, m, a) for i, (k, an, b, m, a) in kisiye.items()], onceki)
+    if saatlik:  # saat başı yalnız yeni tarihe bakılır, sıradaki öteki bildirimler yerinde kalır
+        sil, plan = [], {**onceki, **plan}
+    n = 0
+    for kimlik, an, kim, baslik, yazi, adres in gonder[:20]:
+        try:
+            n += bool(bildirim.yolla(kim, baslik, yazi, an=an, kimlik=kimlik, adres=adres, oncelik=4))
+        except Exception as e:
+            plan.pop(kimlik, None)
+            print(f"[WARN] Bildirim: {type(e).__name__}")
+    for k in sil:
+        bildirim.sil(k)
+    yaz("gise-durum", {"plan": plan, "gor": gor, "adlar": sorted(k.replace(" ", "-") for k in liste), "takip": sorted({x["kod"] for x in takip} | set(durum.get("takip") or []))[-600:]})
+    print(f"Bildirim: {n} sıraya girdi, {len(sil)} geri alındı.")
+
+
+def haber():
+    """Saat başı: beklenen adlardan biri yeni tarih açıkladı mı? Yalnız Türkiye listesi okunur, başka hiçbir şey taranmaz."""
+    if not fe.kimlikli_mi():
+        return
+    gise = fe.ortak_alan(fe.oda_kodu(), "gise") or []
+    durum, eski, liste = oku("radar/gise-durum"), oku("radar/gise-takip"), takip_listesi(gise)
+    if not liste:
+        print("Beklenen ad yok.")
+        return
+    bx, bt = gise_tr.bugunku(gise_tr.oku(), 0)
+    satir = [x for x in bx + bt if gecerli(x[1]) and not istenmez(x[0])]
+    var = {x["kod"] for x in eski.get("l") or []}
+    yeni = [y for k, l in turkiye_tarihleri(liste, satir).items() for y in takip_kaydi(k, liste[k], l) if y["kod"] not in var]
+    # Aynı gece bir gün oynayan saat ya da ad düzeltmesi yeni tarih sayılmaz: kimlik gün ve şehirdir.
+    takip = sorted([x for x in eski.get("l") or [] if x["an"][:10] >= BUGUN.isoformat()] + yeni, key=lambda x: x["an"])[:160]
+    adlar = {k.replace(" ", "-") for k in liste}
+    print(f"Saat başı: {len(satir)} gece okundu, {len(liste)} ad, {len(yeni)} yeni tarih.")
+    if yeni:
+        yaz("gise-takip", {k: v for k, v in {**eski, "l": takip}.items() if k != "t"})
+    if yeni or set(durum.get("adlar") or []) != adlar:
+        l, _ = mesajlar([], {"l": []}, [], yeni, [], durum)
+        gonder_yaz(l, durum.get("gor") or {}, durum, takip, liste, True)
 
 
 def main():
@@ -429,7 +509,7 @@ def main():
     liste = takip_listesi(gise)
     print(f"Kayıt okundu: ajanda {len(canli(events))}, gişe {len(canli(gise))}; takip " + ", ".join(str(sum(k in o["kim"] for o in liste.values())) for k in KISILER) + ".")
     try:
-        takip, sk = takip_tara(liste, eski_takip)
+        takip, sk = takip_tara(liste, eski_takip, [x for x in gise_tr.oku() if gecerli(x[1])], veri.get("l") or [])
         # Bütün siteler sustuysa eldeki liste korunur.
         if not takip and eski_takip.get("l"):
             takip = [x for x in eski_takip["l"] if x["an"][:10] >= BUGUN.isoformat()]
@@ -445,26 +525,8 @@ def main():
     except Exception as e:
         geziler = []
         print(f"[WARN] Seyahat: {type(e).__name__}")
-    kapali = bildirim.istemeyenler("eglence")
-    l, gor = mesajlar(gise, veri, events, takip, geziler, durum)
-    kisiye = {}
-    for kim, kimlik, an, *kalan in l:
-        for k in KISILER if kim == "herkes" else (kim,):
-            if k not in kapali:
-                kisiye[f"{kimlik}-{k}"[:120]] = (k, an, *kalan)
-    gonder, sil, plan = zamanla([(i, an, k, b, m, a) for i, (k, an, b, m, a) in kisiye.items()], durum.get("plan") or {})
-    n = 0
-    for kimlik, an, kim, baslik, yazi, adres in gonder[:20]:
-        try:
-            n += bool(bildirim.yolla(kim, baslik, yazi, an=an, kimlik=kimlik, adres=adres, oncelik=4))
-        except Exception as e:
-            plan.pop(kimlik, None)
-            print(f"[WARN] Bildirim: {type(e).__name__}")
-    for k in sil:
-        bildirim.sil(k)
-    yaz("gise-durum", {"plan": plan, "gor": gor, "takip": sorted({x["kod"] for x in takip} | set(durum.get("takip") or []))[-600:]})
-    print(f"Bildirim: {n} sıraya girdi, {len(sil)} geri alındı.")
+    gonder_yaz(*mesajlar(gise, veri, events, takip, geziler, durum), durum, takip, liste)
 
 
 if __name__ == "__main__":
-    main()
+    haber() if "haber" in sys.argv[1:] else main()
