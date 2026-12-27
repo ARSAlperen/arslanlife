@@ -104,4 +104,6 @@ await P({is:'kapi-kapat',kisi:'alperen'});T('kapandı',/geçmiyor/.test(await J(
 // günün uyarısı: aynı kimlik kişiye günde bir kez gider
 push=0;const gu={is:'yolla',l:[{kime:'alperen',baslik:'Uyarı',metin:'x',id:'gunluk-alperen-2026-12-28'}]};
 for(let i=0;i<5;i++)T('günlük cevap',(await P(gu)).alan[0]>0);T('günlük tek push',push===1);
+push=0;const eski={is:'yolla',l:[{kime:'zeynep',baslik:'🔔 ArslanLife Günün Önemli Uyarıları (1)',metin:'x'}]};
+for(const c of await Promise.all(Array.from({length:8},()=>P(eski))))T('eski sürüm cevap',c.alan[0]>0);await P(eski);T('eski sürüm tek push',push===1);
 console.log(`${n-h}/${n}`);await mf.dispose();process.exitCode = h ? 1 : 0;
