@@ -50,6 +50,8 @@ function getTaslak(sess, h) {
 }
 
 const KISA = [
+  [/leg press/, "Leg press"], [/hip thrust|glute bridge/, "Hip thrust"], [/romanian|deadlift/, "RDL"], [/back extension/, "Back ext."], [/leg curl/, "Leg curl"],
+  [/leg extension/, "Leg ext."], [/squat/, "Squat"], [/abduction/, "Kalça açma"], [/external rotation/, "Dış rotasyon"], [/dead bug|pallof|bird dog/, "Karın"],
   [/hammer/, "Hammer"], [/face pull|pull-apart/, "Face Pull"], [/rear delt|reverse pec/, "Arka omuz"], [/lateral raise/, "Yan omuz"],
   [/shoulder press|arnold/, "Omuz press"], [/triceps|pushdown|skullcrusher|overhead/, "Triceps"], [/curl/, "Biceps"],
   [/straight-arm|pullover/, "Pullover"], [/pull-up|barfiks/, "Barfiks"], [/pulldown/, "Lat pulldown"], [/single-arm|tek kol/, "Tek kol row"], [/row/, "Row"],

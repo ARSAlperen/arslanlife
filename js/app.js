@@ -38,6 +38,7 @@ import {
 import {
   registerSporHooks, trackPassiveSleepActivity, recordSleepFromShortcut, uykuArkaPlandan, uykuAdresKopyala, adjustSleepForDate, setSleepCardOpen, vucutHepsiAc, vucutUyku, vucutOlcum, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, hafifKaydet, hafifBasla, hafifBitir, updateActiveSet, toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, kocDinlen, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setVucutSubTab, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
 } from "./spor.js?v=9.18.1";
+import { tumKurAc, tumYaz, tumSec, tumKur, tumAyarAc, tumUst, tumKoru, tumBirak, adimKaydet } from "./tum-program.js?v=9.18.1";
 import {
   registerBeslenmeHook, gunTurDegistir, gunAyarAc, renderBeslenme, syncNutritionTargetsFromBodyIfAuto, isBeslenmeAiBusy, tabakOner, setMealDraftText, addWater, quickAddProteinShake, handleMealPhotoSelect, clearMealPhoto, analyzeAndAddMeal, addManualMeal, adjustMealQty, editMeal, deleteMeal, saveMealAsFavorite, addFavoriteMeal, removeFavoriteMeal, changeNutritionDate, toggleManualMealBox, openBarcodeScanner, startBarcodeCamera, closeBarcodeScanner, lookupBarcode, setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, setCesitAcik, togglePaylas, eseGonder, ogunKutusuAl, saveMealEdit, recalcMeal, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat
 } from "./beslenme.js?v=9.18.1";
@@ -209,7 +210,7 @@ import { giseYukle } from "./gise-veri.js?v=9.18.1";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.18.1";
 
 
-const APP_VERSION = "9.18.1 (27 Ara 14:17 — Gezi rehberi artık takılmıyor)"
+const APP_VERSION = "9.18.1 (27 Ara 14:22 — Gezi rehberi artık takılmıyor)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
@@ -1726,6 +1727,7 @@ Object.assign(window, {
   openKoc, closeKoc, kocHizli, kocSor, kocGit, kocPuan, kocKisalt, kocSureKapat, kocVakit, kocDegistir, kocSonraya, kocKucult, kocSes, kocDinlen,
   halSec, hareketSure, hareketOnay, hareketOynat, hareketGec, hareketGeri, hareketSes,
   odakYaz, odakAdim, odakBitti, odakDuzelt, odakSec, odakAdimAc, odakAdimSec, odakIsinma, odakListe, kocGitSonraki, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil,
+  tumKurAc, tumYaz, tumSec, tumKur, tumAyarAc, tumUst, tumKoru, tumBirak, adimKaydet,
   toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise,
   openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt,
   addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal,

@@ -7,6 +7,7 @@ import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
 } from "./mikro.js?v=9.18.1";
 import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.18.1";
+import { isTum } from "./tum-vucut.js?v=9.18.1";
 import { tabakHtml } from "./tabak.js?v=9.18.1";
 import { mutfakHtml } from "./mutfak.js?v=9.18.1";
 import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.18.1";
@@ -27,11 +28,25 @@ export function getProfileGoal(profil = state.config?.profile || "alperen", kayi
     targetWeightKg: !hafif && saved.targetWeightKg ? Number(saved.targetWeightKg) : null,
     goalType,
     hafif,
+    // Nazik: kilo ekranında toplam hedef yerine sıradaki küçük adım, tek tartı yerine haftalık ortalama görünür.
+    nazik: !hafif && Boolean(saved.nazik),
+    basKg: Number(saved.basKg) || null,
     kcalAyar: Math.max(-400, Math.min(400, Number(saved.kcalAyar) || 0)),
     kcalAyarTs: Number(saved.kcalAyarTs) || 0,
     gunAyar: saved.gunAyar !== false,
     autoUpdateOnWeight: saved.autoUpdateOnWeight !== undefined ? !!saved.autoUpdateOnWeight : true
   };
+}
+
+// Hedefe üçer kiloluk küçük adımlarla gidilir. { kg: sıradaki adım, gecilen: geride kalan adım sayısı, bitti }
+const ADIM_KG = 3;
+export function sonrakiAdim(pg, kg) {
+  const h = Number(pg?.targetWeightKg), bas = Number(pg?.basKg) || Number(kg);
+  if (!h || !(kg > 0) || h >= bas) return null;
+  if (kg <= h + 0.3) return { kg: h, gecilen: Math.ceil((bas - h) / ADIM_KG), bitti: true };
+  let n = 1;
+  while (bas - n * ADIM_KG > h && kg <= bas - n * ADIM_KG) n++;
+  return { kg: Math.round(Math.max(h, bas - n * ADIM_KG) * 10) / 10, gecilen: n - 1, bitti: false };
 }
 
 export function getLatestWeightRecord() {
@@ -101,15 +116,21 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
     deltaKcal = g === "cut" ? -400 : (g === "bulk" ? 250 : 0);
     const floorKcal = isFemale ? 1350 : 1550;
     // kcalAyar: kilo hızına göre onayla yapılan küçük düzeltme (js/kilo.js)
-    kcal = Math.max(floorKcal, Math.round((tdee + deltaKcal + (pg.kcalAyar || 0)) / 10) * 10);
+    kcal = Math.max(floorKcal, Math.round((tdee + (pg.nazik ? Math.max(-500, deltaKcal + (pg.kcalAyar || 0)) : deltaKcal + (pg.kcalAyar || 0))) / 10) * 10);
     const lbm = latest?.lbmKg || (latest?.fatPct ? kg * (1 - latest.fatPct / 100) : kg * (isFemale ? 0.74 : 0.82));
     protein = Math.round(lbm * (g === "cut" ? 2.1 : 1.9));
+    // Hedefe uzakken bugünkü kiloya göre protein gereksiz yükselir; hedef kilo esas alınır.
+    if (pg.nazik && g === "cut" && pg.targetWeightKg && kg > pg.targetWeightKg * 1.1) protein = Math.round(pg.targetWeightKg * 1.75);
     fat = Math.round(kg * 0.8);
     carbs = Math.max(80, Math.round((kcal - protein * 4 - fat * 9) / 4));
     waterMl = Math.max(2200, Math.round((kg * 38) / 100) * 100);
+    if (pg.nazik) waterMl = Math.min(2800, waterMl);
     goalLabel = g === "cut" ? "🔥 Kilo Ver (Yağ Yakımı)" : (g === "bulk" ? "💪 Kas Kazanımı" : "⚖️ Koru / Recomp");
 
-    if (pg.targetWeightKg && hasRealWeight) {
+    if (pg.nazik && hasRealWeight) {
+      const a = sonrakiAdim(pg, kg);
+      if (a) etaText = a.bitti ? "🎯 Hedef kilondasın" : `🌟 Sıradaki adım ${a.kg} kg`;
+    } else if (pg.targetWeightKg && hasRealWeight) {
       const diff = Math.round((pg.targetWeightKg - kg) * 10) / 10;
       if (Math.abs(diff) >= 0.5) {
         const weeklyPace = g === "cut" ? 0.45 : (g === "bulk" ? 0.25 : 0);
@@ -333,7 +354,7 @@ function getCoachContextForDate(iso) {
 
   const mikro = mikroOzet(iso, kisiTuru(getProfileGoal()));
   const fp = `${profile}|${iso}|${meals.map(m => `${m.id}:${m.kcal}:${m.protein}`).join(",")}|w:${Math.floor(waterMl / 500)}|t:${nt.kcal}:${nt.protein}`;
-  return { profile, iso, meals, totals, waterMl, nt, hafif, mikro, missingMicros: mikro.eksik, fp };
+  return { profile, iso, meals, totals, waterMl, nt, hafif, nazik: getProfileGoal().nazik, mikro, missingMicros: mikro.eksik, fp };
 }
 
 function buildLocalCoachFallback(ctx) {
@@ -391,7 +412,7 @@ Az kalan besinler: ${ctx.missingMicros.join(", ") || "yok"}. (Gün bitmediyse ek
 Saat dilimine uygun, hazırlaması kolay 2 pratik Türk mutfağı öğünü ya da ara öğünü öner.
 SADECE şu JSON formatında çok kısa ve net dön:
 {"summary":"1-2 cümle sakin özet","focus":"1 kısa cümle besin ya da su önerisi","nextMeal":"Saat dilimine uygun 2 pratik öneri (tek satırda)"}`
-      : `Sen Alperen için sade, net Türkçe spor ve beslenme koçusun.
+      : `Sen ${profileDisplayName()} için sade, net Türkçe spor ve beslenme koçusun.${ctx.nazik ? " Cesaret verici yaz: yargılama, suçluluk, yasak ve kilo baskısı yok; toplam hedefi ve kalan kiloyu söyleme." : ""}
 Saat dilimi: ${timeSlot}.
 Bugün yenilenler: ${mealList}.
 Toplam: ${ctx.totals.kcal}/${ctx.nt.kcal} kcal (kalan: ${remKcal} kcal), Protein: ${ctx.totals.protein}/${ctx.nt.protein}g (kalan: ${remProt}g), Karb: ${ctx.totals.carbs}/${ctx.nt.carbs}g, Yağ: ${ctx.totals.fat}/${ctx.nt.fat}g, Su: ${(ctx.waterMl / 1000).toFixed(1)}/${(ctx.nt.waterMl / 1000).toFixed(1)} L.
@@ -967,7 +988,7 @@ export function askDytMiaQuick(idx) {
     "Gün içinde suyu ve düzenli öğünü unutmamak için kolay bir düzen öner."
   ] : [
     `Şimdi ne yiyeyim? Kalan kalori ve protein açığımı, en çok eksik kalan vitaminlerimi kapatacak 2 pratik öğün öner. ${cesitNotu()}`,
-    "Üst vücut ağırlık antrenmanı öncesi ve sonrası performans + kas koruması için nasıl beslenmeliyim?",
+    `${isTum() ? "Tüm" : "Üst"} vücut ağırlık antrenmanı öncesi ve sonrası performans + kas koruması için nasıl beslenmeliyim?`,
     "Bugün dışarıda/restoranda yemek yiyeceğim; hedefimi bozmadan Türk mutfağında en akıllı 3 sipariş seçeneği nedir?",
     "Tartıda su tutumu / dalgalanma olduğunda tuz, karbonhidrat ve su dengesini nasıl yönetmeliyim?"
   ];
@@ -1013,7 +1034,7 @@ KURALLAR:
       : `Sen Dyt. Mia — kanıta dayalı, sıcak ve pratik bir Spor & Vücut Kompozisyonu Diyetisyenisin.
 KURALLAR:
 - Yağ yakımı/recomp sırasında LBM (yağsız kas kütlesi) korumasını önceliklendir, yüksek proteinli ve Türk mutfağına uygun sürdürülebilir öneriler ver.
-- Hedef: ${pg.goalType || "cut"} (Kilo: ${latest?.kg ?? "?"} kg, Yağ: %${latest?.fatPct ?? "?"}, LBM: ${latest?.lbmKg ?? "?"} kg).`;
+- Hedef: ${pg.goalType || "cut"} (Kilo: ${latest?.kg ?? "?"} kg, Yağ: %${latest?.fatPct ?? "?"}, LBM: ${latest?.lbmKg ?? "?"} kg).${pg.nazik ? "\n- Cesaret verici konuş; yargılama, yasak listesi ve kilo baskısı yok. Kalan kiloyu ve toplam hedefi kendiliğinden söyleme. Günlük açık 500 kaloriyi geçmesin." : ""}`;
 
     const historyTxt = ensureMiaChat().slice(-6, -1).map(m => `${m.role === "user" ? "Kullanıcı" : "Dyt. Mia"}: ${m.text}`).join("\n");
     const prompt = `${persona}
@@ -1069,8 +1090,11 @@ function renderBeslenmeHtml() {
   const pg = getProfileGoal();
   const latestW = getLatestWeightRecord();
   const remKcal = Math.round((t.kcal || 0) - (totals.kcal || 0));
+  const adim = pg.nazik ? sonrakiAdim(pg, getPlanWeightRecord()?.kg) : null;
   const goalBadge = pg.hafif
     ? `<span class="badge">🌿 Dengeli</span>`
+    : pg.nazik
+    ? (adim ? `<span class="badge green">${adim.bitti ? "🎯 Hedef kilondasın" : `🌟 Sıradaki adım ${adim.kg} kg`}</span>` : `<span class="badge">💪 Güç ve denge</span>`)
     : (pg.targetWeightKg
         ? `<span class="badge" style="background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">🎯 Hedef: ${pg.targetWeightKg} kg${latestW?.kg ? ` (Şu an ${latestW.kg})` : ""}</span>`
         : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
@@ -1087,7 +1111,7 @@ function renderBeslenmeHtml() {
       </div>
       <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
         ${goalBadge}
-        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (pg.hafif ? "" : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
+        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (pg.hafif || pg.nazik ? "" : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
       </div>
       ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !pg.hafif ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
       ${gunHedefHtml(t, pg)}
@@ -1096,7 +1120,7 @@ function renderBeslenmeHtml() {
           <div class="macro-lbl">Kalori</div>
           <div class="macro-val">${totals.kcal}</div>
           <div class="muted" style="font-size:10px;">/ ${t.kcal}</div>
-          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${pg.hafif ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${pg.hafif || pg.nazik ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Protein</div>

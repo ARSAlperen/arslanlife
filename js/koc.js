@@ -8,7 +8,7 @@ import { huyOku } from "./jarvis-huy.js?v=9.18.1";
 import { gecHaberEkle } from "./notify.js?v=9.18.1";
 import { showToast } from "./ui.js?v=9.18.1";
 import {
-  PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
+  PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
 } from "./antrenor.js?v=9.18.1";
 
@@ -93,6 +93,18 @@ function leftMin(sess) {
 
 // ----- Bilgi: form ipuçları ve ölçüler -----
 const FORM = [
+  [/leg press/, "Sırtın yastıktan kalkmasın, dizler ayak ucunun yönünde. Kontrollü in, yukarıda dizini kilitleme."],
+  [/hip thrust|glute bridge/, "Çene hafif içeride, kaburgalar aşağıda. Kalçayı sıkarak kaldır, üstte bir saniye dur, belini kavislendirme."],
+  [/romanian|deadlift/, "Dizler hafif bükük, kalçayı geriye gönder. Ağırlık bacağa yakın insin, sırtın düz kalsın."],
+  [/back extension|pull-through/, "Hareket belden değil kalçadan gelsin. Üstte kalçanı sık, geriye taşma."],
+  [/leg curl/, "Kalçan yastıktan ayrılmasın. Topuğu çek, 2-3 saniyede bırak."],
+  [/leg extension/, "Sırtın yaslı, üstte bir an sık. Ağırlığı düşürme, yavaş indir."],
+  [/squat/, "Göğüs dik, dizler ayak ucunun yönünde. Topuğun yerdeyken rahat ettiğin yere kadar in."],
+  [/abduction/, "Gövdeni sallama. Dizleri kalçayla aç, bir saniye dur, yavaş kapat."],
+  [/external rotation/, "Dirsek gövdeye yapışık, hafif kiloyla yavaş aç. Ağrı olursa bırak."],
+  [/dead bug|bird dog/, "Belin yerinden oynamasın, nefes vererek uzan. Yavaş yap, nefesini tutma."],
+  [/pallof/, "Gövden dönmesin, kolları yavaş uzat ve geri al. Nefesini tutma."],
+  [/chest press|push-up/, "Dirsekler gövdeye yakın, gövde hizasının arkasına geçmesin. Kontrollü it, hızlanma."],
   [/lateral raise|yan omuz/, "Kolu dirsekten kaldır, omuz hizasında dur. Yavaş indir, gövdeni sallama."],
   [/rear delt|reverse pec/, "Dirsekleri dışa ve geriye aç. Kürekleri sıkıştırma, işi arka omuz yapsın."],
   [/face pull|pull-apart/, "İpi alnına çek, sonda başparmakların geriyi göstersin. Hafif tut, hızlanma."],
@@ -112,11 +124,9 @@ export function getFormCue(name) {
   return FORM.find(([re]) => re.test(key))?.[1] || "2-3 saniyede kontrollü indir, tam hareket aralığı kullan. Form bozulursa set bitmiştir.";
 }
 
-const RIR = {
-  donus: "2-3 tekrar cebinde kalsın", temel: "1-2 tekrar cebinde kalsın", hacim: "1-2 tekrar cebinde kalsın",
-  guc: "1-2 tekrar cebinde kalsın", hafif: "3-4 tekrar cebinde kalsın, zorlamak yok"
-};
-export const rirText = () => RIR[getPhase()?.kind] || RIR.temel;
+// Nazik düzende koç en sert tonuna çıkmaz.
+const itmeGucu = () => Math.min(huyOku().itme, state.spor?.profileGoal?.nazik ? 1 : 2);
+export const rirText = donemOlcu;
 
 // Isınma setleri: günün ilk ana hareketinde tam merdiven, yeni bir bölgenin ana hareketinde tek set.
 export function getIsinma(sess, h) {
@@ -201,7 +211,7 @@ function azDinlenme(sess, set) {
   // Setler sonradan topluca yazılıyorsa dinlenme ölçülemez.
   if (ara < 35 || dinlendi >= hedef * 0.6) return;
   const s = Math.max(10, dinlendi);
-  azNot = { ts: Date.now(), text: ["Dinlenmen kısa kaldı, bu sefer süreyi doldur.", `Az dinlendin, yaklaşık ${s} saniye. Bu sefer süreyi doldur.`, `${s} saniyeyle güç gelmez. Az dinlendin, bu sefer ${hedef} saniyeyi bekle.`][huyOku().itme] };
+  azNot = { ts: Date.now(), text: ["Dinlenmen kısa kaldı, bu sefer süreyi doldur.", `Az dinlendin, yaklaşık ${s} saniye. Bu sefer süreyi doldur.`, `${s} saniyeyle güç gelmez. Az dinlendin, bu sefer ${hedef} saniyeyi bekle.`][itmeGucu()] };
 }
 // Süre dolduktan sonra oyalandıkça sertleşen sözler: [kaç saniye geçti, [nazik, dengeli, sert]]
 const DURT = [
@@ -272,7 +282,7 @@ function mesaj(sess) {
   }
   const gecen = kocZaman.bitti ? Math.round((now - kocZaman.bitti) / 1000) : 0;
   if (gecen > 360) return { baslik, text: `${Math.floor(gecen / 60)} dakikadır bekliyoruz. ${leftMin(sess)} dk işin kaldı, devam mı?`, btn: ["git", "kisalt", "bitir"] };
-  const durt = DURT.find(([sn]) => gecen > sn)?.[1][huyOku().itme];
+  const durt = DURT.find(([sn]) => gecen > sn)?.[1][itmeGucu()];
   if (durt) return { baslik, text: `${durt} Set bittiyse işaretle.`, btn: ["git", "sor"], ses: durt };
   if (gecen) return { baslik, text: `Süre doldu, başla! ${ogut}`, btn: ["git", "sor"], ses: "Süre doldu, başla!" };
   return { baslik, text: ogut, btn: ["git", "sor"] };
@@ -301,7 +311,7 @@ export const kocDurum = () => { const m = mesaj(getSession()); return { baslik: 
 gecHaberEkle("koc", () => {
   const sess = getSession(), h = sess && kocZaman.endAt ? getHedef(sess) : null;
   if (!h) return [];
-  const itme = huyOku().itme, l = [{ kimlik: "bitti", an: kocZaman.endAt, baslik: "🏋️ Dinlenmen bitti", metin: `${planText(sess, h)}, ${h.ex.name}` }];
+  const itme = itmeGucu(), l = [{ kimlik: "bitti", an: kocZaman.endAt, baslik: "🏋️ Dinlenmen bitti", metin: `${planText(sess, h)}, ${h.ex.name}` }];
   if (itme) l.push({ kimlik: "hadi", an: kocZaman.endAt + 120000, baslik: DURT[0][1][itme], metin: `${h.ex.name} seni bekliyor` });
   return l;
 });
@@ -467,7 +477,7 @@ export function kocHizli(k) {
   if (k === "agri") {
     const pain = sess.adapt?.pain || [];
     kocCevapYaz(satir("Neresi? Seçince başlamadığın hareketleri ona göre değiştiririm.")
-      + `<div class="chip-wrap">${Object.entries(PAIN_AREAS).map(([id, l]) => `<div class="chip ${pain.includes(id) ? "active" : ""}" onclick="toggleSessionPain('${id}');kocHizli('agri')">${l}</div>`).join("")}</div>`
+      + `<div class="chip-wrap">${Object.entries(agriAlanlari()).map(([id, l]) => `<div class="chip ${pain.includes(id) ? "active" : ""}" onclick="toggleSessionPain('${id}');kocHizli('agri')">${l}</div>`).join("")}</div>`
       + satir("Keskin ağrı, uyuşma veya güç kaybı varsa seti bırak, antrenmanı bitir ve doktora görün."));
     return;
   }

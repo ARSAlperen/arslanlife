@@ -10,6 +10,16 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Tüm vücut planı (v9.18.0, `js/tum-vucut.js`, `js/tum-program.js`)
+- Spor ekranında hafif düzenin üstündeki "Programımı kur" kartıyla açılır: `coach.plan = "tum"`, `profileGoal.hafif = false`, `profileGoal.nazik = true`. Boy, kilo, hedef ve korunan bölge yalnız telefonda girilir; **koda, nota ya da PR'a yazılmaz**. Plan kurulmayan telefonda hiçbir şey değişmez (`tools/tum_testi.mjs` ve elle karşılaştırma).
+- `tum-vucut.js` veri dosyasıdır: hareketler, A/B/C günleri, kas hedefleri, ağrı kuralları. `tumProgram()` `getGunProgrami()` ile aynı biçimi döndürür; ekran, koç ve müzik ayrı bir yol bilmez.
+- Süre: üst vücut açıkken gün yaklaşık 50 (ALPEREN istedi, 40 az geldi), kapalıyken 35 dakika. İlk haftalarda ve aradan sonra set azalmaz, tempoyu kendileri ayarlar. Ekranda doktor hatırlatması yoktur (ALPEREN'in kararı).
+- Günler takvime bağlı değildir: son kaydın `planGun` harfinden sonraki gelir. Kaçan gün anılmaz. Haftanın dördüncü günü hafifler, sekiz günü aşan aradan sonra kilo yüzde on aşağıdan başlar.
+- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM`, `KISA` tablolarını güncelle.
+- **Nazik** düzen: toplam hedef ve kalan kilo hiçbir ekranda, brifingde ya da yapay zekâ metninde yazmaz. Yalnız sıradaki üç kiloluk adım (`sonrakiAdim`) ve haftalık ortalama görünür, artış kırmızı olmaz, günlük açık 500'ü geçmez, protein hedef kiloya göredir. Hedef kilo sağlıklı aralığın altındaysa kurulum kabul etmez.
+- Adım hedefi (`coach.adimGun`, `coach.adimHedef`) kişinin üç günlük ortalamasından kurulur, tutunca iki haftada bir 1.000 büyür, 8.000'de durur. Adım elle yazılır.
+- `muscleOf()` artık "Machine" içindeki "chin" harflerini sırt saymaz.
+
 ## Satın alma (v9.15.0, `js/satin*.js`)
 
 - **Tek kayıt, altı durak**: `shared.priceWatch` aynı yerde durur, `asama` ile ilerler: istek (model belli değil), bekle (vitrin), yolda, iade (14 gün), evde, verildi. `asama` olmayan eski kayıt "bekle" sayılır. Süresi biten iade evde sayılır (`durak`), ekran açılınca kayda da yazılır.
@@ -145,7 +155,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 
 - `js/suzgec.js` ortak metin süzgecidir: kayıt, haber kartı, önbellek ve yapay zekâ çıktısı buradan geçer. **Dokunma, kaldırma, gevşetme.** `scripts/suzgec.py` kalıpları aynı dosyadan okur.
 - v8.46.0'da kaldırılan modüller ve alanlar geri eklenmez, yenisi önerilmez. Eski sürümlerin kodu geri alınarak getirilmez.
-- Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Kendisi değiştirmedikçe yoğun programa ya da kilo hedefine çevirme.
+- Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Bu düzen yalnız telefondaki "Programımı kur" kartıyla değişir (bkz. Tüm vücut planı); koddan yoğun programa ya da kilo hedefine çevirme.
 - `jarvis-briefing.yml` elle çalıştırılırken `yenile: evet` sıradaki bildirimleri siler ve yeniden kurar.
 - Bulut kayıtları silinmez; uygulama tanımadığı alanı göstermez ve yazmaz.
 
@@ -201,8 +211,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 9.17.0 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kartı (`js/ai-kota.js`): telefon (`js/kota.js`), sunucu (`kota` tablosu, artık Google'ın gününe göre; `videosn` paylaşılan videoların süresi) ve GitHub taramaları (`gemini_sor.KOTA` → `KOTA_DOSYASI` → `scripts/ai_kota.py` → `radar/aikota`) toplanır; taramanın anahtarı telefonunkinden başkaysa (`iz`) ayrı gösterilir. Günlük kanal videosu sayısı aynı karttan seçilir (`state.akis.videoGunluk`, 0-30, `ilgi.py` taramaya taşır; tarama başına sayı, sürpriz ve süre `kanal_video.sinirlar`). Günlük hakkı biten modele aynı çalıştırmada bir daha gidilmez. |
 | 9.18.1 | 27 Ara 2026 | Claude | Gezi rehberi takılması: `fetchWithTimeout` gövde okumasını da sınırlar, `callGemini` `toplam` süre alır; hazırlık adım adım `arslanlife_geziara_*` içinde saklanır, kapanırsa sürer; fotoğraflar rehber açıldıktan sonra arkada gelir |
+| 9.18.0 | 27 Ara 2026 | Claude | Kurulabilen tüm vücut planı: A, B, C günleri esnek sırayla, korunan bölge, sonradan açılan üst vücut, adım hedefi, kazanımlar, küçük kilo adımları (js/tum-vucut.js, js/tum-program.js) |
+| 9.17.0 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kartı (`js/ai-kota.js`): telefon (`js/kota.js`), sunucu (`kota` tablosu, artık Google'ın gününe göre; `videosn` paylaşılan videoların süresi) ve GitHub taramaları (`gemini_sor.KOTA` → `KOTA_DOSYASI` → `scripts/ai_kota.py` → `radar/aikota`) toplanır; taramanın anahtarı telefonunkinden başkaysa (`iz`) ayrı gösterilir. Günlük kanal videosu sayısı aynı karttan seçilir (`state.akis.videoGunluk`, 0-30, `ilgi.py` taramaya taşır; tarama başına sayı, sürpriz ve süre `kanal_video.sinirlar`). Günlük hakkı biten modele aynı çalıştırmada bir daha gidilmez. |
 | 9.16.0 | 27 Ara 2026 | Claude | Kanal videoları öğrenilen ilgiye göre seçilir (scripts/ilgi.py, 54 kanal), günde 3 sürpriz; paylaşılan YouTube videosu izlemeden özetlenir (bildirim/video.js, js/akis-video.js), her videoda izlemeye değer mi kararı |
 | 9.15.1 | 27 Ara 2026 | Claude | Gişe: turne tarihleri ve gezi şehirleri daha çok kaynaktan okunur |
 | 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
@@ -484,6 +495,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | Dosya | Alan |
 |---|---|
 | `spor.js` | Antrenman, set/dinlenme sayacı, Vücut (Mi Scale 2) |
+| `tum-vucut.js`, `tum-program.js` | Tüm vücut planı: hareketler, günler, kurulum, adım |
 | `beslenme.js` | Öğün/makro, barkod, Dyt. Mia |
 | `ev.js` | Ev ve araç yönetimi, bütçe |
 | `akilliev.js` | Akıllı ev: durum, Luna, sahneler, odalar, bakım, komut |

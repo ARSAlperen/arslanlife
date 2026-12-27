@@ -43,6 +43,9 @@ jobs:
           node --import ./tools/bolum_testi/reg.mjs tools/kupa_testi.mjs
           python3 tools/rehber_testi.py
 
+      - name: Tüm vücut planı testi (gün sırası, korunan bölge, küçük adımlar)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/tum_testi.mjs
+
       - name: Gişe testi (zevk, fiyat, gece planı, koçan, bildirim)
         run: |
           node --import ./tools/bolum_testi/reg.mjs tools/gise_testi.mjs

@@ -11,7 +11,7 @@ import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.18.1";
 import { ozelAc, ozelKapali } from "./security.js?v=9.18.1";
 import { preserveInputsDuring, showToast } from "./ui.js?v=9.18.1";
 import { bardakSatiri } from "./bardak.js?v=9.18.1";
-import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli } from "./beslenme.js?v=9.18.1";
+import { getDayNutrition, gunHedefi, addWater, setNutritionDateToday, ogunGirisHtml, registerOgunPaneli, getProfileGoal, getPlanWeightRecord } from "./beslenme.js?v=9.18.1";
 import { getWeeklyStats } from "./spor.js?v=9.18.1";
 import { getGunProgrami } from "./program.js?v=9.18.1";
 import { akisKur, duzenOku, saatYaz } from "./gun-akisi.js?v=9.18.1";
@@ -207,8 +207,8 @@ function halka(ad, deger, oran, r, alt = "", tik = "kkPanel('beslenme')", iz = 0
 }
 const sonTarti = () => (state.spor.bodyLogs || []).filter(x => Number(x?.kg) > 0).at(-1) || (state.spor.weights || []).filter(x => Number(x?.kg) > 0).at(-1);
 function bedenHtml() {
-  const { totals: t } = getDayNutrition(todayISO()), h = gunHedefi(), hy = hayalet().y, k = sonTarti(), g = k ? -gunFark(k.date) : 0;
-  return `<div class="kk-kart"><div class="kk-halkalar">${halka("Kalori", tr(t.kcal), t.kcal / (h.kcal || 1) * 100, "#fbbf24", `/ ${tr(h.kcal || 0)}`)}${halka("Protein", `${tr(t.protein)} g`, t.protein / (h.protein || 1) * 100, "#34d399", `/ ${tr(h.protein || 0)} g`, undefined, (hy.protein || 0) / (h.protein || 1) * 100)}${halka("Su", `${tr(t.waterMl / 1000, 1)} L`, t.waterMl / (h.waterMl || 1) * 100, "#38bdf8", `/ ${tr((h.waterMl || 0) / 1000, 1)} L`, undefined, (hy.su || 0) / (h.waterMl || 1) * 100)}${halka("Kilo", k ? tr(k.kg, 1) : "–", k ? 100 : 0, "#c084fc", k ? (g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`) : "", "openApp('vucut')")}</div>
+  const { totals: t } = getDayNutrition(todayISO()), h = gunHedefi(), hy = hayalet().y, k = sonTarti(), g = k ? -gunFark(k.date) : 0, nazik = getProfileGoal().nazik && getPlanWeightRecord()?.kg;
+  return `<div class="kk-kart"><div class="kk-halkalar">${halka("Kalori", tr(t.kcal), t.kcal / (h.kcal || 1) * 100, "#fbbf24", `/ ${tr(h.kcal || 0)}`)}${halka("Protein", `${tr(t.protein)} g`, t.protein / (h.protein || 1) * 100, "#34d399", `/ ${tr(h.protein || 0)} g`, undefined, (hy.protein || 0) / (h.protein || 1) * 100)}${halka("Su", `${tr(t.waterMl / 1000, 1)} L`, t.waterMl / (h.waterMl || 1) * 100, "#38bdf8", `/ ${tr((h.waterMl || 0) / 1000, 1)} L`, undefined, (hy.su || 0) / (h.waterMl || 1) * 100)}${halka("Kilo", k ? tr(nazik || k.kg, 1) : "–", k ? 100 : 0, "#c084fc", nazik ? "ortalama" : k ? (g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`) : "", "openApp('vucut')")}</div>
     <div class="kk-dugmeler"><button class="kk-d iki dolu" onclick="kkPanel('beslenme')">+ Öğün</button><button class="kk-d" onclick="kkSu(500)">+ 500 ml</button><button class="kk-d" onclick="triggerBodySyncShortcut()">Zepp’ten al</button></div>${bardakSatiri()}${hayaletSatiri()}</div>`;
 }
 
@@ -258,7 +258,7 @@ const KUTU = {
   film: () => { const o = getCoupleFilmMatches(), f = o[0] || (state.films || []).find(x => x.status === "izleyecegim"); return { ikon: "🎬", ad: "Film ve dizi", a: f ? f.title : "Listen boş", b: o.length ? "İkiniz de istiyorsunuz" : f ? "Listende" : "", d: "Bu akşam", i: "aksamAc()" }; }
 };
 const KUCUK = {
-  vucut: () => ["⚖️", "Vücut", sonTarti() ? `${tr(sonTarti().kg, 1)} kg` : "Ölçüm yok"], mekan: () => ["🍽️", "Mekanlar", `${(state.places || []).filter(p => p && !p.deleted && p.status === "wishlist").length} yer`],
+  vucut: () => ["⚖️", "Vücut", getProfileGoal().nazik && getPlanWeightRecord()?.kg ? `ort. ${tr(getPlanWeightRecord().kg, 1)} kg` : sonTarti() ? `${tr(sonTarti().kg, 1)} kg` : "Ölçüm yok"], mekan: () => ["🍽️", "Mekanlar", `${(state.places || []).filter(p => p && !p.deleted && p.status === "wishlist").length} yer`],
   kitap: () => { const b = (state.shared.books || []).filter(x => x && !x.deleted).find(x => x[ben()]?.status === "reading"); return ["📚", "Kitaplık", b ? b.title : "Raflarım"]; },
   seyahat: () => { const s = (state.shared.trips || []).filter(x => x && !x.deleted && (x.endDate || x.startDate || "") >= todayISO()).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0]; return ["✈️", "Seyahat", s ? s.title : "Plan yok"]; },
   ikimiz: () => { const h = (state.shared.hal || []).find(x => x?.id === partnerProfileId() && Date.now() - x.updatedAt < 18 * 3600000); return ["💞", "İkimiz", h ? { yorgun: "Eşin yorgun", sakin: "Eşin sakin", keyifli: "Eşin keyifli", sana: "Seni istiyor" }[h.hal] || "Aç" : "Nasılsın?"]; },
