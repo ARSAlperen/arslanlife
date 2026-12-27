@@ -1,7 +1,7 @@
-import { state } from "./state.js?v=9.17.1";
-import { fetchWithTimeout } from "./ui.js?v=9.17.1";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.17.1";
-import { KONU_KURALI } from "./suzgec.js?v=9.17.1";
+import { state } from "./state.js?v=9.19.1";
+import { fetchWithTimeout } from "./ui.js?v=9.19.1";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.19.1";
+import { KONU_KURALI } from "./suzgec.js?v=9.19.1";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -278,6 +278,8 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const hasImage = parts.some(p => Boolean(p && p.inlineData));
   const reqTimeout = Number(opts?.sure) || (fastMode ? 12000 : 22000);
 
+  const enGec = Number(opts?.toplam) ? Date.now() + Number(opts.toplam) : 0; // bütün modellerin denemesi birlikte bu süreyi geçmez
+
   // Discover exact models available for this API key (prevents HTTP 404 from retired/renamed models)
   let models = await discoverAvailableModels(key, false);
   if (models.length) {
@@ -304,6 +306,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
     const sira = ordered.slice(0, 14);
     let bozuk = 0;
     while (sira.length) {
+      if (enGec && enGec - Date.now() < 3000) break;
       const model = sira.shift();
       kotaSay(model);
       try {
@@ -324,7 +327,7 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(body)
             },
-            reqTimeout
+            enGec ? Math.min(reqTimeout, Math.max(3000, enGec - Date.now())) : reqTimeout
           );
           return { r, text: r.ok ? replyText(await r.json()) : "" };
         };

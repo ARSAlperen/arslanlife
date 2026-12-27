@@ -1,15 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.17.1";
-import { showToast, tutarOku } from "./ui.js?v=9.17.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.17.1";
-import { kestirmeHarcama } from "./ev.js?v=9.17.1";
-import { ben, es, adi } from "./film-veri.js?v=9.17.1";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.17.1";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.17.1";
-import { kare, cizgi } from "./satin-cizim.js?v=9.17.1";
-import { adaylariBul, arastir, hataSozu, anahtarVar } from "./satin-ara.js?v=9.17.1";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.17.1";
-import { esyaSayfa } from "./satin-ev.js?v=9.17.1";
+import { todayISO } from "./state.js?v=9.19.1";
+import { showToast, tutarOku } from "./ui.js?v=9.19.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.19.1";
+import { kestirmeHarcama } from "./ev.js?v=9.19.1";
+import { ben, es, adi } from "./film-veri.js?v=9.19.1";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.19.1";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.19.1";
+import { kare, cizgi } from "./satin-cizim.js?v=9.19.1";
+import { adaylariBul, yolGoster, danis, arastir, hataSozu, anahtarVar } from "./satin-ara.js?v=9.19.1";
+import { alisveriseEkle } from "./liste.js?v=9.19.1";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.19.1";
+import { esyaSayfa } from "./satin-ev.js?v=9.19.1";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();
@@ -24,7 +25,12 @@ async function calis(u, tur, soz, is) {
   mesgul.delete(k);
   saCiz(); satinCiz();
 }
-const adayGetir = (u) => calis(u, "aday", "Satıştaki ürünlere bakıyorum…", () => adaylariBul(u));
+const adayGetir = (u, bastan = false) => calis(u, "aday", "Satıştaki ürünlere bakıyorum…", async () => {
+  const soyle = (s) => { mesgul.set(`${u.id}-aday`, s); saCiz(); };
+  // Araştırma olmazsa adaylar yine gelir; karşılaştırma o zaman yalnız yazdığın şartlara bakar.
+  if (anahtarVar() && (bastan || !u.rehber)) { soyle("Bu iş için ne lazım, araştırıyorum…"); try { await yolGoster(u); } catch (x) { console.warn("Yol gösterme:", x?.message); } soyle("Buna uyan ürünlere bakıyorum…"); }
+  await adaylariBul(u);
+});
 const bilgiGetir = (u) => calis(u, "bilgi", "Yorumları okuyorum…", () => arastir(u));
 
 // ---------- parçalar ----------
@@ -79,18 +85,36 @@ export function olcuHtml(u) {
     <div class="sa-girdi uc">${[["en", "En"], ["boy", "Boy"], ["derinlik", "Derinlik"]].map(([k, a]) => `<label>${a}<input id="saO${k}" inputmode="decimal" placeholder="cm" value="${u.olcu?.[k] || ""}" onchange="${girdi("saOlcu", u.id, k)}" /></label>`).join("")}</div>
     ${o ? `<button class="d b tam" ${tik("saOdana", u.id)}>Kamerada göster</button>` : ""}</div>`;
 }
+// ---------- yol gösterme ----------
+function rehberHtml(u, kapali = false) {
+  const r = u.rehber;
+  if (!r) return "";
+  const ic = `<p>${e(r.neden)}</p>${r.olmaz ? `<p class="sa-olmaz">${e(r.olmaz)}</p>` : ""}
+    ${r.ozellik.length ? `<div class="sa-esik">${r.ozellik.map(x => `<div><span>${e(x.ad)}</span><b>${e(x.esik)}</b><small>${e(x.neden)}${x.genel ? " (genel bilgi)" : ""}</small></div>`).join("")}</div>` : ""}
+    ${r.gereksiz.length ? `<p><b>Buna para verme:</b> ${e(r.gereksiz.join("; "))}</p>` : ""}`;
+  const alt = `${r.dikkat.length ? `<div class="sa-kutu uyar"><b>Başlamadan önce</b>${r.dikkat.map(x => `<p>${e(x)}</p>`).join("")}</div>` : ""}
+    ${r.yaninda.length ? `<h3 class="sa-h">Yanında gerekenler</h3><div class="sa-kutu sik">${r.yaninda.map((x, i) => `<div class="sa-sat"><span>${e(x.ad)}<small>${e(x.neden)}</small></span><span class="sa-mini"><button ${x.listede ? "disabled" : ""} ${tik("saYanEkle", u.id, i)}>${x.listede ? "Listede" : "Listeye ekle"}</button></span></div>`).join("")}</div>` : ""}
+    ${r.almadan ? `<div class="sa-kutu"><b>Almadan olur mu?</b><p>${e(r.almadan)}</p></div>` : ""}
+    <small class="sa-soluk">${gunAd(r.gun)} günü araştırıldı. ${r.kaynak.map(k => `<a href="${e(k.url)}" target="_blank" rel="noopener noreferrer">${e(k.ad)}</a>`).join(", ")}</small>`;
+  return kapali ? `<details class="sa-kutu"><summary><b>Neden bu tür?</b></summary><h4 class="sa-tur">${e(r.tur)}</h4>${ic}</details>${alt}` : { ust: `<h3 class="sa-h">Sana lazım olan</h3><div class="sa-kutu sa-rehber"><h4 class="sa-tur">${e(r.tur)}</h4>${ic}</div>`, alt };
+}
+function danisHtml(u) {
+  const m = mesgul.get(`${u.id}-danis`);
+  return `<h3 class="sa-h">Aklına takılan</h3><div class="sa-kutu">${(u.sohbet || []).map(x => `<div class="sa-konus"><b>${e(x.s)}</b><p>${e(x.c)}</p></div>`).join("")}${m ? `<p class="sa-soluk">${m}</p>` : ""}<div class="sa-girdi"><input id="saDanis" maxlength="400" placeholder="Sor ya da şartını değiştir" aria-label="Sor ya da şartını değiştir" /><button class="d b" ${m || mesgul.has(`${u.id}-aday`) ? "disabled" : ""} ${tik("saDanis", u.id)}>Gönder</button></div></div>`;
+}
 const ayniHtml = (u) => { const s = benzerSozu(u.name, u.id); return s ? `<div class="sa-kutu uyar"><p>${e(s)}</p></div>` : ""; };
 const ustHtml = (u, alt) => `<div class="sa-bas">${kare(u, 76)}<div><b>${e(u.name)}</b><small>${e(alt)}</small></div></div>`;
 const altHtml = (u) => `<div class="sa-ince"><button class="sa-bag" ${tik("saDuzenle", u.id)}>Adını ve seçeneğini düzelt</button><button class="sa-bag" ${tik("saSil", u.id)}>Listeden sil</button></div>`;
 
 // ---------- istek ve üç aday ----------
 function istekSayfa(u) {
-  const m = mesgul.get(`${u.id}-aday`), l = u.adaylar || [], sorulan = (u.sorular || []).filter(s => !s.cevap);
+  const m = mesgul.get(`${u.id}-aday`), l = u.adaylar || [], sorulan = (u.sorular || []).filter(s => !s.cevap), reh = rehberHtml(u) || {};
   return `${bas(u.name, u.addedBy && u.addedBy !== adi() ? `${u.addedBy} ekledi` : "")}<main class="ft-ic sa-ic">
-    ${u.soz ? `<blockquote class="sa-soz">“${e(u.soz)}”</blockquote>` : ""}${ayniHtml(u)}
+    ${u.soz ? (u.soz.length > 160 ? `<details class="sa-uzun"><summary class="sa-soz">“${e(u.soz)}”</summary></details>` : `<blockquote class="sa-soz">“${e(u.soz)}”</blockquote>`) : ""}${ayniHtml(u)}
     ${!l.length ? `${(u.olcut || []).length || u.ustSinir || u.varyant ? `<h3 class="sa-h">Anladığım</h3><div class="sa-kutu sik">${satir("Ne", `${e(u.name)}${u.adet > 1 ? `, ${u.adet} adet` : ""}`)}${(u.olcut || []).map(o => satir("Şart", e(o))).join("")}${u.varyant ? satir("Yalnız", e(u.varyant)) : ""}${u.ustSinir ? satir("Üst sınır", tl(u.ustSinir)) : ""}</div>` : ""}
-      ${sorulan.length ? `<h3 class="sa-h">${sorulan.length > 1 ? "İki sorum var" : "Tek sorum var"}</h3>${(u.sorular || []).map((s, i) => (s.cevap ? "" : `<div class="sa-kutu"><b>${e(s.soru)}</b><div class="sa-cipler">${s.secenek.map(c => `<button ${tik("saCevap", u.id, i, c)}>${e(c)}</button>`).join("")}<button ${tik("saCevap", u.id, i, "Fark etmez")}>Fark etmez</button></div></div>`)).join("")}` : ""}` : ""}
-    ${m ? `<div class="sa-kutu bekliyor"><p>${m}</p></div>` : l.length ? adayHtml(u) : `<button class="d b tam" ${tik("saAday", u.id)}>Üç aday bul</button>`}
+      ${sorulan.length ? `<h3 class="sa-h">${sorulan.length > 1 ? `${sorulan.length > 2 ? "Üç" : "İki"} sorum var` : "Tek sorum var"}</h3>${(u.sorular || []).map((s, i) => (s.cevap ? "" : `<div class="sa-kutu"><b>${e(s.soru)}</b><div class="sa-cipler">${s.secenek.map(c => `<button ${tik("saCevap", u.id, i, c)}>${e(c)}</button>`).join("")}<button ${tik("saCevap", u.id, i, "Fark etmez")}>Fark etmez</button></div></div>`)).join("")}` : ""}` : ""}
+    ${m ? `<div class="sa-kutu bekliyor"><p>${m}</p></div>` : l.length ? `${reh.ust || ""}<h3 class="sa-h">Buna uyanlar</h3>${adayHtml(u)}${reh.alt || ""}` : `<button class="d b tam" ${tik("saAday", u.id)}>${sorulan.length ? "Soruları geç, araştır" : "Araştır, üç aday bul"}</button>${reh.ust || ""}${reh.alt || ""}`}
+    ${m && reh.ust ? reh.ust : ""}${l.length || u.rehber ? danisHtml(u) : ""}
     ${altHtml(u)}</main>`;
 }
 function adayHtml(u) {
@@ -108,7 +132,7 @@ function bekleSayfa(u) {
   return `${bas("", "", "")}<main class="ft-ic sa-ic">${ustHtml(u, [u.varyant, ilk ? `${-gunFark(ilk)} gündür izleniyor` : "bugün eklendi", u.addedBy && u.addedBy !== adi() ? `${u.addedBy} ekledi` : ""].filter(Boolean).join(", "))}
     ${kararHtml(u)}${f.matchedTitle && !u.url ? `<small class="sa-soluk">Bulduğum ürün: ${e(f.matchedTitle)}. <button class="sa-bag" ${tik("saYanlis", u.id)}>Bu değil</button></small>` : ""}${ayniHtml(u)}${grafikHtml(u)}${odemeHtml(u)}
     <div class="sa-ikili"><a class="d" href="${e(baglanti(u))}" target="_blank" rel="noopener noreferrer">Mağazaya git</a><button class="d b" ${tik("saAldim", u.id)}>Aldım</button></div>
-    ${hedefHtml(u)}${ucuzHtml(u)}${bilgiHtml(u)}${olcuHtml(u)}${altHtml(u)}</main>`;
+    ${hedefHtml(u)}${ucuzHtml(u)}${rehberHtml(u, true)}${bilgiHtml(u)}${olcuHtml(u)}${u.rehber ? danisHtml(u) : ""}${altHtml(u)}</main>`;
 }
 
 // ---------- yolda ve iade ----------
@@ -166,6 +190,8 @@ saIs({
   saUrun: urunAc,
   saAday: (id) => u_(id, u => adayGetir(u)), saArastir: (id) => u_(id, u => bilgiGetir(u)),
   saCevap: (id, i, c) => u_(id, u => { yaz(u, { sorular: u.sorular.map((s, n) => (n === i ? { ...s, cevap: c } : s)) }); if (u.sorular.every(s => s.cevap)) adayGetir(u); else saCiz(); }),
+  saDanis: (id) => u_(id, async u => { const s = deger("saDanis"); if (!s) return; let yeni = false; await calis(u, "danis", "Bakıyorum…", async () => { yeni = await danis(u, s); }); if (yeni) adayGetir(u, true); }),
+  saYanEkle: (id, i) => u_(id, u => { const x = u.rehber?.yaninda[i]; if (!x) return; alisveriseEkle([{ text: x.ad }]); yaz(u, { rehber: { ...u.rehber, yaninda: u.rehber.yaninda.map((y, n) => (n === i ? { ...y, listede: true } : y)) } }); saCiz(); showToast("Alışveriş listesine ekledim.", { type: "success" }); }),
   saOy: (id, i) => u_(id, u => { yaz(u, { oy: { ...(u.oy || {}), [ben()]: i } }); saCiz(); }),
   saEseSor: (id) => u_(id, u => { eseBildir(`🛍️ ${adi()} fikrini soruyor`, `${u.name}: hangisi?`, { git: `satinalma&kayit=satin-${u.id}` }); showToast(`${adi(es())} haber aldı.`, { type: "success" }); }),
   saSec: (id, i) => u_(id, u => { const a = u.adaylar?.[i]; if (!a) return; yaz(u, { asama: "bekle", ihtiyac: u.name, name: a.ad, url: a.url, image: a.resim, estPrice: a.fiyat, akakceQuery: kes(a.ad, 90), searchUrl: a.url }); urunAc(id); satinCiz(); showToast("Vitrine koydum, fiyatını her sabah izleyeceğim.", { type: "success" }); }),

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.17.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.17.1 (27 Ara 14:25 — Taramalar boşta duran Gemini modellerini de kullanır)";
+export const APP_VERSION = "9.19.1 (27 Ara 14:27 — Taramalar boşta duran Gemini modellerini de kullanır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
