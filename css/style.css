@@ -1037,8 +1037,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.10.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.10.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.11.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.11.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -1572,7 +1572,7 @@ body::before { content: ""; position: fixed; z-index: 44; top: 0; left: 0; right
 .ai-ust nav { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
 .ai-ust nav button { flex: none; background: none; border: 0; padding: 0 7px; min-height: 44px; color: #ffffffd9; font-size: 15.5px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 6px #0008; }
 .ai-ust nav .acik { color: #fff; background: linear-gradient(#fff, #fff) 50% 34px / calc(100% - 14px) 2.5px no-repeat; }
-.ai-ust nav .sim { flex: 1 0 38px; min-width: 38px; padding: 0; display: grid; place-items: center; opacity: .88; } .ai-ust nav .sim.acik { opacity: 1; background: linear-gradient(#fff, #fff) 50% 41px / 20px 3px no-repeat; } .ai-ust .sim svg { width: 28px; height: 28px; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 3px #0008); }
+.ai-ust nav .sim { flex: 1 0 38px; min-width: 38px; padding: 0; display: grid; place-items: center; opacity: .88; } .ai-ust nav .sim.acik { opacity: 1; background: linear-gradient(#fff, #fff) 50% 41px / 20px 3px no-repeat; } .ai-sim { width: 29px; height: 29px; filter: drop-shadow(0 1px 3px #0007); } .ai-sim.film, .ai-sim.oyun { filter: brightness(1.55) saturate(.95) drop-shadow(0 0 1px #ffffffb0) drop-shadow(0 1px 3px #0007); }
 .ai-foto { width: 31px; height: 31px; border-radius: 50%; background: 45% 53% / 215%; box-shadow: 0 0 0 1.5px #ffffff90, 0 1px 5px #0008; } .ai-ust nav .acik:has(.ai-foto) { background: none; } .acik .ai-foto { box-shadow: 0 0 0 2px #14182a, 0 0 0 3.5px #fff; }
 .ai-kart svg, .ai-ust svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
 .ai-ara, .ai-isler button { background: none; border: 0; padding: 0; width: 48px; height: 48px; color: #fff; }

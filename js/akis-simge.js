@@ -1,16 +1,9 @@
-// Akış'ın üst çubuğu: ilk sekme ikinizin fotoğrafı (seçili uygulama simgesi), ötekiler Phosphor simgeleri (dolu takım, MIT lisansı).
-import { state, escapeHtml as e } from "./state.js?v=9.10.0";
-const YOL = { // viewBox 0 0 256 256; anahtar sekmenin kimliğidir. Seyahat sekmesi gelince simgesi hazır.
-  haberler: "M216,48H56A16,16,0,0,0,40,64V184a8,8,0,0,1-16,0V88A8,8,0,0,0,8,88v96.11A24,24,0,0,0,32,208H208a24,24,0,0,0,24-24V64A16,16,0,0,0,216,48ZM176,152H96a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Z",
-  film: "M216,104H102.09L210,75.51a8,8,0,0,0,5.68-9.84l-8.16-30a15.93,15.93,0,0,0-19.42-11.13L35.81,64.74a15.75,15.75,0,0,0-9.7,7.4,15.51,15.51,0,0,0-1.55,12L32,111.56c0,.14,0,.29,0,.44v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V112A8,8,0,0,0,216,104ZM192.16,40l6,22.07L164.57,71,136.44,54.72ZM77.55,70.27l28.12,16.24-59.6,15.73-6-22.08Z",
-  oyun: "M247.44,173.75a.68.68,0,0,0,0-.14L231.05,89.44c0-.06,0-.12,0-.18A60.08,60.08,0,0,0,172,40H83.89a59.88,59.88,0,0,0-59,49.52L8.58,173.61a.68.68,0,0,0,0,.14,36,36,0,0,0,60.9,31.71l.35-.37L109.52,160h37l39.71,45.09c.11.13.23.25.35.37A36.08,36.08,0,0,0,212,216a36,36,0,0,0,35.43-42.25ZM104,112H96v8a8,8,0,0,1-16,0v-8H72a8,8,0,0,1,0-16h8V88a8,8,0,0,1,16,0v8h8a8,8,0,0,1,0,16Zm40-8a8,8,0,0,1,8-8h24a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm84.37,87.47a19.84,19.84,0,0,1-12.9,8.23A20.09,20.09,0,0,1,198,194.31L167.8,160H172a60,60,0,0,0,51-28.38l8.74,45A19.82,19.82,0,0,1,228.37,191.47Z",
-  seyahat: "M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z",
-  bilgi: "M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-32.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z",
-  dergi: "M240,56V200a8,8,0,0,1-8,8H160a24,24,0,0,0-24,23.94,7.9,7.9,0,0,1-5.12,7.55A8,8,0,0,1,120,232a24,24,0,0,0-24-24H24a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H88a32,32,0,0,1,32,32v87.73a8.17,8.17,0,0,0,7.47,8.25,8,8,0,0,0,8.53-8V80a32,32,0,0,1,32-32h64A8,8,0,0,1,240,56Z"
-};
+// Akış'ın üst çubuğu: ilk sekme ikinizin fotoğrafı (seçili uygulama simgesi), ötekiler renkli Fluent simgeleri (Microsoft, MIT lisansı).
+import { state, escapeHtml as e } from "./state.js?v=9.11.0";
+const RESIM = new Set(["haberler", "film", "oyun", "seyahat", "bilgi", "dergi"]); // icons/akis/<ad>.svg; seyahat sekmesi gelince simgesi hazır
 const foto = () => `<i class="ai-foto" style="background-image:url(${state.config.appIcon === "retro" ? "icon-retro.png" : "icon-japonya.png"})"></i>`;
 // Simgesi olmayan sekme (aranan konu, öteki türler) adıyla görünür.
 export function sekme(acik, islev, ad, yol = "") {
-  const ic = yol === "ozel" ? foto() : YOL[yol] ? `<svg viewBox="0 0 256 256" aria-hidden="true"><path d="${YOL[yol]}"/></svg>` : "";
+  const ic = yol === "ozel" ? foto() : RESIM.has(yol) ? `<img class="ai-sim ${yol}" src="icons/akis/${yol}.svg" alt="" />` : "";
   return `<button class="${ic ? "sim" : ""}${acik ? " acik" : ""}" onclick="${islev}" aria-label="${e(ad)}"${acik ? ' aria-current="true"' : ""}>${ic || e(ad)}</button>`;
 }
