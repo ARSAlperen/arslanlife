@@ -13,7 +13,8 @@ import ps_psn
 import ps_rehber as rh
 
 TUR = {"platinum": "P", "gold": "G", "silver": "S", "bronze": "B"}
-SURUM = 1  # rehber biçimi değişirse artar, eski rehberler yeniden hazırlanır
+SURUM = 1  # kupa ayrıntısının biçimi
+REHBER = 2  # rehber biçimi değişirse artar, eski rehberler yeniden hazırlanır
 
 
 def oku(ad):
@@ -195,24 +196,24 @@ SADECE JSON: {{"adim":[{{"ad":"","soz":"","saat":0}}],"kacirSoz":"","hataSoz":""
 ADIMLAR: {json.dumps([{"no": i, "ad": a["ad"], "soz": a["soz"]} for i, a in enumerate(ad)], ensure_ascii=False)}
 YER LİSTELERİ: {json.dumps(dict(enumerate(listeler)), ensure_ascii=False)}
 KUPALAR: {json.dumps([{"i": x["i"], "ad": x["en"], "sart": x["enAc"], "kaynak": kupa[x["i"]]["ne"][:1300]} for x in parca], ensure_ascii=False)}
-Her kupa için: n = nasıl alınır, en çok üç kısa cümle, hikâyeyi açık eden hiçbir şey (kim ölüyor, son, sürpriz, son bölüm düşmanı) içermez; kaynak boşsa n boş kalsın. s = hikâyeyi açık eden ama işe yarayan kısım, yoksa boş. k = kaçırılabilir mi (kaynakta yazıyorsa ya da geri dönülemeyen bir andaysa true). o = çevrim içi oynamak gerekiyor mu. a = hangi adımda alınır (no). y = bu kupa için gezilecek yer listelerinin numaraları, yoksa []. d = kalan iş için dakika tahmini (bilmiyorsan 0). h = "elli düşman" gibi sayılan bir işse hedef sayı, yoksa 0.
-SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"y":[],"d":0,"h":0}}]}}''') or {}
+Her kupa için: n = nasıl alınır, en çok üç kısa cümle, hikâyeyi açık eden hiçbir şey (kim ölüyor, son, sürpriz, son bölüm düşmanı) içermez; kaynak boşsa n boş kalsın. s = hikâyeyi açık eden ama işe yarayan kısım, yoksa boş. k = kaçırılabilir mi (kaynakta yazıyorsa ya da geri dönülemeyen bir andaysa true). o = çevrim içi oynamak gerekiyor mu. a = hangi adımda alınır (no). c = kupanın türü: hikaye (ana hikâyede ilerleyince), topla (toplanabilir ya da gezilecek yerler), gorev (yan görev, aktivite, meydan okuma), beceri (dövüş, sürüş, birikimli sayaç), diger. y = bu kupa için gezilecek yer listelerinin numaraları, yoksa []. d = kalan iş için dakika tahmini (bilmiyorsan 0). h = "elli düşman" gibi sayılan bir işse hedef sayı, yoksa 0.
+SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"c":"","y":[],"d":0,"h":0}}]}}''') or {}
         if not c:
             raise CevapYok()
         for y in c.get("l") or []:
             x = kupa.get(y.get("i")) if isinstance(y, dict) else None
             if x is None:
                 continue
-            x.update(n=str(y.get("n") or "")[:420] if x["ne"] else "", s=str(y.get("s") or "")[:300], a=min(len(ad) - 1, max(0, int(rh.sayi(y.get("a"))))), d=int(rh.sayi(y.get("d"))), h=int(rh.sayi(y.get("h"))))
+            x.update(n=str(y.get("n") or "")[:420] if x["ne"] else "", s=str(y.get("s") or "")[:300], a=min(len(ad) - 1, max(0, int(rh.sayi(y.get("a"))))), d=int(rh.sayi(y.get("d"))), h=int(rh.sayi(y.get("h"))), c=y.get("c") if y.get("c") in ("hikaye", "topla", "gorev", "beceri", "diger") else "")
             if y.get("k") is True and x["ne"]:
                 x["kac"] = 1
             if y.get("o") is True:
                 x["cev"] = 1
             if listeler:
-                x["y"] = [int(n) for n in y.get("y") or [] if str(n).isdigit() and int(n) < len(listeler)][:12]
+                x["y"] = [int(n) for n in y.get("y") or [] if str(n).isdigit() and int(n) < len(listeler)][:24]
     for x in kupa.values():
         x["var"] = 1 if x.pop("ne", "") else 0
-    return {"s": SURUM, "url": ham["url"] if ham else "", "zor": k.get("zor") or 0, "saat": k.get("saat") or [], "cevrim": k.get("cevrim") or 0, "kapali": bool(k.get("kapali")), "oyun": k.get("oyun") or 0,
+    return {"s": REHBER, "url": ham["url"] if ham else "", "zor": k.get("zor") or 0, "saat": k.get("saat") or [], "cevrim": k.get("cevrim") or 0, "kapali": bool(k.get("kapali")), "oyun": k.get("oyun") or 0,
             "kacirN": k.get("kacir") or 0, "kacirSoz": str(genel.get("kacirSoz") or "")[:360] if ham else "", "hataSoz": str(genel.get("hataSoz") or "")[:360] if ham else "",
             "normal": [str(g.get("id")) for g in genel.get("grup") or [] if isinstance(g, dict) and g.get("normal") is True and str(g.get("id")) in gruplar],
             "adim": ad, "kupa": {str(i): {a: v for a, v in x.items() if v not in ("", 0, None, []) or a == "a"} for i, x in kupa.items()},
@@ -250,7 +251,7 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
         kid = o["kid"]
         try:
             r = oku(f"psr-{kid}")
-            if r.get("s") == SURUM and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
+            if r.get("s") == REHBER and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
                 if r.get("url") and any(x.get("en") and not x.get("tr") for t in r.get("top") or [] for x in t["l"]):
                     cevir(r["top"], sor, hak)
                     yaz(f"psr-{kid}", r)

@@ -3664,6 +3664,10 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .kp-yesil { color: #4ade80 !important; font-weight: 700; }
 .kp-ince { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 4px; padding: 0; border: 0; background: none; color: #fff !important; font: inherit; font-size: 14.5px; font-weight: 650; text-align: left; text-decoration: none; }
 .kp-parca { background: linear-gradient(120deg, #14406b, #192a4d); }
+.kp-yol[hidden] { display: none; }
+.kp-sec { width: 100%; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; border: 0; background: #252d3d; color: #fff; font: inherit; font-weight: 700; }
+.kp-tur .bas { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.kp-tur .bas small { display: block; }
 .kp-yol { margin: 16px 0; }
 .kp-yol > section { position: relative; display: flex; gap: 12px; padding-bottom: 14px; }
 .kp-yol > section:not(:last-child)::before { content: ""; position: absolute; top: 34px; bottom: 0; left: 16px; width: 3px; background: #26314a; }

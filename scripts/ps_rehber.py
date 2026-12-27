@@ -16,7 +16,7 @@ KOK = "https://www.powerpyx.com/"
 UA = "Mozilla/5.0 (compatible; personal-guide-reader/1.0)"
 TUS = {"square": "□", "sq": "□", "triangle": "△", "tri": "△", "circle": "○", "cross": "✕", "x": "✕", "touchpad": "dokunmatik yüzey"}
 PARCA = re.compile(r"collectib|location", re.I)
-PARCA_DEGIL = re.compile(r"trophy-guide|roadmap|review|wiki|cheats|release|pre-?order|how-to|best-|choices|showcase|weapon|vendor|merchant", re.I)
+PARCA_DEGIL = re.compile(r"trophy-guide|roadmap|review|wiki|cheats|release|pre-?order|how-to|best-|choices|showcase|weapon|vendor|merchant|stores?-|shops?-|salon|studio|pay-n-spray|garage", re.I)
 HARITA = re.compile(r"(?:world|full|complete)-map(?:-|$)", re.I)
 
 
@@ -114,9 +114,14 @@ def parcalar(sayfa, kok):
 
     def kapat():
         nonlocal acik
-        if acik and (acik["r"] or acik.get("_no")) and len(acik["en"]) > 25:
+        # Bazı kaynaklarda yerin tarifi yok, yalnız numarası ya da "ad – Bölge > Yer" başlığı ve resmi var.
+        if acik and (acik["r"] or acik.get("_no")) and (len(acik["en"]) > 25 or acik["r"] and (acik.get("_no") or " > " in acik["_b"])) and not (not acik.get("_no") and re.search(r"\bOverview\W*$", acik["_b"])):
             sira = re.search(r"#\s?(\d+)|^(\d{1,3})[.)]\s", acik["_b"])
-            t, ad = tur_ad(acik.pop("_b"))
+            b = acik.pop("_b")
+            k = re.match(r"^(.*?)\s+[–—-]\s+([^–—]*\s>\s.*)$", b)
+            if k:
+                b, acik["yer"] = k[1], acik["yer"] or k[2].strip()[:120]
+            t, ad = tur_ad(b)
             if sira:
                 acik["no"] = int(sira[1] or sira[2])
             acik.pop("_no", None)
@@ -124,7 +129,7 @@ def parcalar(sayfa, kok):
                 ad = acik["bolum"]
             iz = f"{kok}|{acik['bolum']}|{t}|{ad}|{acik['en'][:60]}"
             gorulen[iz] = gorulen.get(iz, 0) + 1
-            acik.update(tur=t, ad=ad, id=hashlib.sha1(f"{iz}|{gorulen[iz]}".encode()).hexdigest()[:6], en=acik["en"][:1400], r=acik["r"][:6])
+            acik.update(tur=t, ad=ad, id=hashlib.sha1(f"{iz}|{gorulen[iz]}".encode()).hexdigest()[:6], en=acik["en"][:1400], r=acik["r"][:4])
             out.append(acik)
         acik = None
 
@@ -147,6 +152,12 @@ def parcalar(sayfa, kok):
             if SAYAC.match(x) and not (acik and YER.match(x)):
                 continue
             y = YER.match(x)
+            # "#3 – Ad – Bölge > Yer, tarif" tek satırda: başlık ile tarif ayrılır.
+            u = re.match(r"^(#\s?\d+\s*[–:-]\s*.{2,90}?)\s+[–—-]\s+([^–—>]{2,60}>[^,]{2,60}),\s*(.{10,})$", x)
+            if u:
+                ac(u[1])
+                acik["yer"], acik["en"] = u[2].strip(), u[3]
+                continue
             # Yeni yer: numaralı kısa başlık ya da resimlerden sonra gelen kısa, noktasız satır.
             if not y and (baslik_mi(x) and not x.endswith(".") or resimden and len(x) <= 110 and not re.search(r"[.!?]$", x)):
                 ac(x)
@@ -277,10 +288,17 @@ def baglar(s, url):
     """Aynı oyunun yer listeleri: yol haritasında bağlantısı verilen sayfalar."""
     kok = re.sub(r"-(?:trophy-guide|all-|collectib|chapter-|part-).*$", "", url.rstrip("/").rsplit("/", 1)[-1])
     out = []
+    ara = kok[:max(6, len(kok) - 4)]
+    # Yer sayfaları kimi oyunda kısa adla açılır (gta-6-grand-theft-auto-vi rehberi, gta-6-all-... sayfaları). Uzun adla hiç sayfa yoksa baştan kısaltılır.
+    bag = [u.rstrip("/").rsplit("/", 1)[-1] for u in re.findall(r'href="(' + re.escape(KOK) + r'[^"#?]+)', s)]
+    bag = [a for a in bag if PARCA.search(a) and not PARCA_DEGIL.search(a)]
+    while not any(a.startswith(ara) for a in bag) and kok.count("-") > 1:
+        kok = kok.rsplit("-", 1)[0]
+        ara = kok + "-"
     for u, _ in re.findall(r'(?s)<a[^>]*href="([^"#?]+)[^"]*"[^>]*>(.*?)</a>', s):
         u = u.rstrip("/") + "/"
         ad = u.rstrip("/").rsplit("/", 1)[-1]
-        if u.startswith(KOK) and "/wp-content/" not in u and ad.startswith(kok[:max(6, len(kok) - 4)]) and PARCA.search(ad) and not PARCA_DEGIL.search(ad) and u not in out and u.rstrip("/") != url.rstrip("/"):
+        if u.startswith(KOK) and "/wp-content/" not in u and ad.startswith(ara) and PARCA.search(ad) and not PARCA_DEGIL.search(ad) and u not in out and u.rstrip("/") != url.rstrip("/"):
             out.append(u)
     return out
 
@@ -295,7 +313,7 @@ def konusu(ad, url):
     return re.sub(r"\s+", " ", b).strip(" –-&,")[:40]
 
 
-def rehber(okur, url, ham, en_cok=24):
+def rehber(okur, url, ham, en_cok=48):
     """Ham rehber: {url, k: künye, adim, kupa, top: [{url, ad, soyledi, l}]}"""
     s = govde(ham)
     sayfa = satirlar(s)
@@ -332,6 +350,16 @@ def rehber(okur, url, ham, en_cok=24):
         alt_bag = [x for x in baglar(ic, u) if "collectib" in x]
         dizin = alt_bag if len(alt_bag) > len(dizin) and len(alt_bag) > 3 else dizin
         sira += [x for x in alt_bag if x not in gorulen and x not in sira]
+    # Bütün listeler oyunun kısa adıyla başlıyorsa ("GTA 6 ...") o ek atılır.
+    ilk = [t["konu"].split() for t in top if t["konu"]]
+    ortak = 0
+    while len(ilk) > 3 and all(len(x) > ortak + 1 for x in ilk) and len({x[ortak] for x in ilk}) == 1:
+        ortak += 1
+    for t in top if ortak else []:
+        yeni_ad = " ".join(t["konu"].split()[ortak:])
+        for x in t["l"]:
+            x["tur"] = yeni_ad if x["tur"] == t["konu"] else x["tur"]
+        t["konu"] = yeni_ad
     top.sort(key=lambda t: dizin.index(t["url"]) if t["url"] in dizin else 99)
     # Hepsini bir arada anlatan sayfa ile tür tür sayfalar aynı yerleri verir; resimleri başka listelerde olan liste düşer.
     for t in sorted(top, key=lambda t: -len(t["l"])):

@@ -15,7 +15,7 @@ function secilen() {
   const q = sadeYazi(s.q).trim();
   return dolu().filter(t => s.liste < 0 || t.i === s.liste).flatMap(t => t.l.map(p => ({ p, t }))).filter(({ p }) => (!s.eksik || !bulundu(s.kid, p)) && (!q || sadeYazi(`${p.ad} ${p.tur} ${p.bolum} ${p.yer} ${p.tr || p.en || ""}`).includes(q)));
 }
-const baslik = ({ p, t }) => p.bolum || listeAd(t);
+const baslik = ({ p, t }) => (s.liste < 0 && dolu().length > 1 && p.bolum ? `${listeAd(t)} · ${p.bolum}` : p.bolum || listeAd(t));
 function icerik() {
   const l = secilen(), gor = l.slice(0, s.n);
   let once = "";
@@ -37,7 +37,7 @@ function ekran() {
   return `${psBas("Eksik listesi", x?.o.ad || "")}<div class="ft-ic pg kp-liste">
     <div class="fv-kart kp-sayim"><b>${n} / ${hepsi_.length} bulundu</b><u><i style="width:${hepsi_.length ? Math.round(100 * n / hepsi_.length) : 0}%"></i></u>${karsilastir()}</div>
     <div class="fv-ikili">${r.harita?.r?.length ? `<button ${tik("psHarita")}>🗺️ Oyunun haritası</button>` : ""}<a class="pg-dugme" href="https://www.google.com/search?q=${encodeURIComponent(`${x?.o.en || x?.o.ad || ""} interactive map collectibles mapgenie`)}" target="_blank" rel="noopener">📍 Tıklanan haritalar</a></div>
-    ${l.length > 1 ? cip([[-1, "Hepsi"], ...l.map(t => [t.i, `${listeAd(t)} ${parcaSay(s.kid, t.l)}/${t.l.length}`.replace(/&/g, "&amp;")])], s.liste, "psParcaListe") : ""}
+    ${l.length > 6 ? `<select class="kp-sec" aria-label="Liste seç" onchange="${girdi("psParcaListeSec")}">${[[-1, "Hepsi"], ...l.map(t => [t.i, `${listeAd(t)} · ${parcaSay(s.kid, t.l)}/${t.l.length}`])].map(([v, ad]) => `<option value="${v}" ${v === s.liste ? "selected" : ""}>${escapeHtml(ad)}</option>`).join("")}</select>` : l.length > 1 ? cip([[-1, "Hepsi"], ...l.map(t => [t.i, `${listeAd(t)} ${parcaSay(s.kid, t.l)}/${t.l.length}`.replace(/&/g, "&amp;")])], s.liste, "psParcaListe") : ""}
     ${cip([["1", "Eksikler"], ["", "Hepsi"]], s.eksik ? "1" : "", "psParcaSuz")}
     <div class="fv-ara"><input type="search" id="psParcaAra" value="${escapeHtml(s.q)}" placeholder="Ad, bölüm ya da yer ara" oninput="${girdi("psParcaQ")}" /></div>
     <div id="psParcaL">${icerik()}</div>
@@ -65,7 +65,7 @@ function haritaEkran() {
 const listeCiz = () => { const e = document.getElementById("psParcaL"); if (e) e.innerHTML = icerik(); };
 psIs({
   psParca: (kid, i = -1) => { s = { kid, liste: Number(i), eksik: true, q: "", n: 40 }; psAc("parca", ekran); },
-  psParcaListe: (i) => { s.liste = Number(i); s.n = 40; psTamCiz(); }, psParcaSuz: (v) => { s.eksik = Boolean(v); s.n = 40; psTamCiz(); }, psParcaQ: (v) => { s.q = v; s.n = 40; listeCiz(); }, psParcaDaha: () => { s.n += 60; listeCiz(); },
+  psParcaListeSec: (v) => { s.liste = Number(decodeURIComponent(v)); s.n = 40; psTamCiz(); }, psParcaListe: (i) => { s.liste = Number(i); s.n = 40; psTamCiz(); }, psParcaSuz: (v) => { s.eksik = Boolean(v); s.n = 40; psTamCiz(); }, psParcaQ: (v) => { s.q = v; s.n = 40; listeCiz(); }, psParcaDaha: () => { s.n += 60; listeCiz(); },
   psParcaTik: (id) => { const p = dolu().flatMap(t => t.l).find(y => y.id === id); if (p) parcaTik(s.kid, [id], !bulundu(s.kid, p)); psTamCiz(); },
   psParcaBolum: (b) => { const l = secilen().filter(x => baslik(x) === b && !bulundu(s.kid, x.p)).map(x => x.p.id); if (!l.length) return; parcaTik(s.kid, l, true); psTamCiz(); showToast(`${l.length} parça işaretlendi.`, { type: "success", undoLabel: "Geri al", onUndo: () => { parcaTik(s.kid, l, false); psTamCiz(); } }); },
   psParcaBak: (i) => { bak = { l: secilen(), i: Number(i), r: 0, buyuk: false }; psAc("yeri", bakEkran); },

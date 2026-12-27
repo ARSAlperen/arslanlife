@@ -96,6 +96,21 @@ export function gruplar(d, r) {
   return { ana: d.k.filter(x => !ayri.has(x.g)), ek: [...ayri].map(g => ({ id: g, ad: d.grup[g] || "Ek paket", l: d.k.filter(x => x.g === g) })).filter(x => x.l.length) };
 }
 export const not = (r, i) => r?.kupa?.[String(i)] || {};
+// Türler: rehber söylediyse o, söylemediyse kupanın İngilizce şartından tahmin.
+export const TURLER = { topla: "Toplanabilir", gorev: "Görev ve aktivite", beceri: "Beceri", hikaye: "Hikâye", diger: "Diğer" };
+export function turu(x, n = {}) {
+  if (TURLER[n.c]) return n.c;
+  const s = String(x.enAc || "").toLowerCase();
+  if ((n.y || []).length || /collect|find (all|every|\d)|\bscan|card set|\bcards\b|locations?\b|sculpture|billboard|landmark|curiosit|treasure|artifact|diary|diaries|postcard/.test(s)) return "topla";
+  if (/side (mission|quest|job)|strangers|freak|activit|challenge|\brace|heist|bank job|stick.?up|smash|medal|golf|\bpool\b|basketball|tennis|bowling|hunt|fishing|gang/.test(s)) return "gorev";
+  if (/(complete|finish|beat) (the |all )?(mission|chapter|story|act\b|prologue|epilogue|game)|\bchapter \d|\bmission\b/.test(s)) return "hikaye";
+  if (/\bkill|defeat|headshot|drive|\d{2,}|without|weapon|perform|jump/.test(s)) return "beceri";
+  return "diger";
+}
+export function turGruplari(d, r) {
+  const l = gruplar(d, r).ana.filter(x => x.t !== "P");
+  return Object.entries(TURLER).map(([id, ad]) => ({ id, ad, l: l.filter(x => turu(x, not(r, x.i)) === id) })).filter(g => g.l.length);
+}
 export function sayac(kid, x, n = {}) {
   const h = x.h > 1 ? x.h : n.h > 1 ? n.h : 0, elle = kk().say[`${kid}:${x.i}`];
   return h ? { h, p: Math.min(h, Math.max(x.p || 0, elle || 0)), oto: Boolean(x.h) } : null;

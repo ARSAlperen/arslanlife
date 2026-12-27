@@ -32,6 +32,13 @@ ok(all("baska" not in u for x in p for u in x["r"]), "başka sitenin resmi alın
 ok(len({x["id"] for x in p}) == 4 and [x["id"] for x in r.parcalar(s, "x")] == [x["id"] for x in p], "kimlikler tek ve her okumada aynı")
 ok(not r.parcalar(r.satirlar(r.govde("<html>boş</html>")), "x"), "bozuk sayfa listeyi bozmaz")
 
+# Tarifsiz numaralı yer, "ad – Bölge > Yer" başlığı ve tek satırda başlık + tarif (büyük açık dünya kaynakları)
+B = ('<div class="entry-content"><p><strong>#1 – Kuzey İskelesi</strong></p><p><img src="%sf.jpg"></p>'
+     '<p><strong>Eski Tabela – Batı Ovası > Göl Kıyısı</strong></p><p><img src="%sg.jpg"></p>'
+     '<p>#3 – Kart 8: Deneme Adı (Mavi) – Güney Ovası > İskele Yanı, arkadaki evlerin tahta verandasında bir direğin üstünde duruyor ve kolayca görülüyor.</p><p><img src="%sh.jpg"></p></div>') % (UP, UP, UP)
+q = r.parcalar(r.satirlar(r.govde(B)), "y")
+ok(len(q) == 3 and q[0]["no"] == 1 and q[1]["yer"] == "Batı Ovası > Göl Kıyısı" and q[2]["yer"].startswith("Güney Ovası") and q[2]["en"].startswith("arkadaki"), "tarifsiz, bölge başlıklı ve tek satırlı yerler okunur")
+
 # İki hesap: oyunlar birinden alınır, ötekinde oynanır
 import ps_psn as pp  # noqa: E402
 
