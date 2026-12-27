@@ -1,16 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.20.0";
-import { showToast, tutarOku } from "./ui.js?v=9.20.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.20.0";
-import { kestirmeHarcama } from "./ev.js?v=9.20.0";
-import { ben, es, adi } from "./film-veri.js?v=9.20.0";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.20.0";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.20.0";
-import { kare, cizgi } from "./satin-cizim.js?v=9.20.0";
-import { adaylariBul, yolGoster, danis, arastir, hataSozu, anahtarVar } from "./satin-ara.js?v=9.20.0";
-import { alisveriseEkle } from "./liste.js?v=9.20.0";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.20.0";
-import { esyaSayfa } from "./satin-ev.js?v=9.20.0";
+import { todayISO } from "./state.js?v=9.21.0";
+import { showToast, tutarOku } from "./ui.js?v=9.21.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.21.0";
+import { kestirmeHarcama } from "./ev.js?v=9.21.0";
+import { ben, es, adi } from "./film-veri.js?v=9.21.0";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.21.0";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.21.0";
+import { kare, cizgi } from "./satin-cizim.js?v=9.21.0";
+import { adaylariBul, yolGoster, danis, arastir, magazaAdi, aramaLinkleri, hataSozu, anahtarVar } from "./satin-ara.js?v=9.21.0";
+import { alisveriseEkle } from "./liste.js?v=9.21.0";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.21.0";
+import { esyaSayfa } from "./satin-ev.js?v=9.21.0";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();
@@ -113,15 +113,18 @@ function istekSayfa(u) {
     ${u.soz ? (u.soz.length > 160 ? `<details class="sa-uzun"><summary class="sa-soz">“${e(u.soz)}”</summary></details>` : `<blockquote class="sa-soz">“${e(u.soz)}”</blockquote>`) : ""}${ayniHtml(u)}
     ${!l.length ? `${(u.olcut || []).length || u.ustSinir || u.varyant ? `<h3 class="sa-h">Anladığım</h3><div class="sa-kutu sik">${satir("Ne", `${e(u.name)}${u.adet > 1 ? `, ${u.adet} adet` : ""}`)}${(u.olcut || []).map(o => satir("Şart", e(o))).join("")}${u.varyant ? satir("Yalnız", e(u.varyant)) : ""}${u.ustSinir ? satir("Üst sınır", tl(u.ustSinir)) : ""}</div>` : ""}
       ${sorulan.length ? `<h3 class="sa-h">${sorulan.length > 1 ? `${sorulan.length > 2 ? "Üç" : "İki"} sorum var` : "Tek sorum var"}</h3>${(u.sorular || []).map((s, i) => (s.cevap ? "" : `<div class="sa-kutu"><b>${e(s.soru)}</b><div class="sa-cipler">${s.secenek.map(c => `<button ${tik("saCevap", u.id, i, c)}>${e(c)}</button>`).join("")}<button ${tik("saCevap", u.id, i, "Fark etmez")}>Fark etmez</button></div></div>`)).join("")}` : ""}` : ""}
-    ${m ? `<div class="sa-kutu bekliyor"><p>${m}</p></div>` : l.length ? `${reh.ust || ""}<h3 class="sa-h">Buna uyanlar</h3>${adayHtml(u)}${reh.alt || ""}` : `<button class="d b tam" ${tik("saAday", u.id)}>${sorulan.length ? "Soruları geç, araştır" : "Araştır, üç aday bul"}</button>${reh.ust || ""}${reh.alt || ""}`}
+    ${m ? `<div class="sa-kutu bekliyor"><p>${m}</p></div>` : l.length ? `${reh.ust || ""}<h3 class="sa-h">Buna uyanlar</h3>${adayHtml(u)}${reh.alt || ""}` : `${u.adayYok ? `<div class="sa-kutu uyar"><b>Satıştaki ürünleri okuyamadım</b><p>Neden: ${e(u.adayYok.neden)}.</p></div>${dukkanHtml(u)}` : ""}<button class="d b tam" ${tik("saAday", u.id)}>${u.adayYok ? "Yeniden dene" : sorulan.length ? "Soruları geç, araştır" : "Araştır, üç aday bul"}</button>${reh.ust || ""}${reh.alt || ""}`}
     ${m && reh.ust ? reh.ust : ""}${l.length || u.rehber ? danisHtml(u) : ""}
     ${altHtml(u)}</main>`;
 }
+// Her mağazada aynı aramanın hazır bağlantısı: ürün okunamasa da nereden bakılacağı belli olur.
+const dukkanHtml = (u) => `<div class="sa-kutu"><b>Mağazalarda ara</b><div class="sa-cipler">${aramaLinkleri(u.adayYok?.ara || u.rehber?.ara?.[0] || u.akakceQuery || u.name).map(x => `<a href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${x.ad} ↗</a>`).join("")}</div></div>`;
 function adayHtml(u) {
   const l = u.adaylar, on = u.onAday ?? -1, sec = u.oy?.[ben()], esOy = u.oy?.[es()], secili = Number.isInteger(sec) ? sec : on >= 0 ? on : 0;
-  return `<div class="sa-adaylar n${l.length}">${l.map((a, i) => `<button class="${i === secili ? "sec" : ""}" ${tik("saOy", u.id, i)} aria-pressed="${i === secili}">${kare({ name: a.ad, image: a.resim, simge: u.simge }, 78)}<b>${e(a.kisa || a.ad)}</b><strong>${sayiYaz(a.fiyat * (u.adet || 1))}</strong>${(u.satirlar || []).map((s, n) => `<span><small>${e(s)}</small>${e(a.ozellik[n] || "")}</span>`).join("")}</button>`).join("")}</div>
+  return `<div class="sa-adaylar n${l.length}">${l.map((a, i) => `<button class="${i === secili ? "sec" : ""}" ${tik("saOy", u.id, i)} aria-pressed="${i === secili}">${kare({ name: a.ad, image: a.resim, simge: u.simge }, 78)}<b>${e(a.kisa || a.ad)}</b><strong>${sayiYaz(a.fiyat * (u.adet || 1))}</strong><em>${e(magazaAdi(a.url))}</em>${(u.satirlar || []).map((s, n) => `<span><small>${e(s)}</small>${e(a.ozellik[n] || "")}</span>`).join("")}</button>`).join("")}</div>
     ${u.adayNeden ? `<div class="sa-kutu"><b>Ben olsam: ${e(l[on]?.kisa || l[on]?.ad || "")}</b><p>${e(u.adayNeden)}</p></div>` : ""}
-    <div class="sa-kutu sik">${satir(`${e(l[secili].ad)}${u.adet > 1 ? `<small>Yukarıdaki tutar ${u.adet} adet için</small>` : ""}`, u.adet > 1 ? `Tanesi ${tl(l[secili].fiyat)}` : tl(l[secili].fiyat))}<a class="sa-sat" href="${e(l[secili].url)}" target="_blank" rel="noopener noreferrer"><span>Sayfasını aç</span><b>↗</b></a></div>
+    <div class="sa-kutu sik">${satir(`${e(l[secili].ad)}${u.adet > 1 ? `<small>Yukarıdaki tutar ${u.adet} adet için</small>` : ""}`, u.adet > 1 ? `Tanesi ${tl(l[secili].fiyat)}` : tl(l[secili].fiyat))}<a class="sa-sat" href="${e(l[secili].url)}" target="_blank" rel="noopener noreferrer"><span>${magazaAdi(l[secili].url) === "Akakçe" ? "Akakçe'de hangi mağaza ucuz, bak" : `Satan yer: ${e(magazaAdi(l[secili].url))}, sayfasını aç`}</span><b>↗</b></a></div>
+    ${dukkanHtml(u)}
     <div class="sa-oy"><span>${Number.isInteger(sec) ? `Sen ${e(l[sec]?.kisa || "bunu")} dedin` : "Bir sütuna dokun, seç"}</span></div><div class="sa-oy"><span>${Number.isInteger(esOy) && l[esOy] ? `${adi(es())} ${e(l[esOy].kisa || l[esOy].ad)} dedi` : `${adi(es())} henüz bakmadı`}</span>${Number.isInteger(esOy) ? "" : `<button ${tik("saEseSor", u.id)}>Sor</button>`}</div>
     <button class="d b tam" ${tik("saSec", u.id, secili)}>Bunu izle</button><button class="d tam" ${tik("saAday", u.id)}>Başka adaylar bul</button>`;
 }
@@ -162,7 +165,7 @@ export function urunAc(id) {
   saAc("urun", () => urunSayfa(id));
   const d = durak(u), k = (t) => `${u.id}-${t}`;
   // Sorusu kalmayan istekte adaylar, izlenen üründe yorumlar kendiliğinden bir kez gelir.
-  if (d === "istek" && !u.adaylar?.length && !(u.sorular || []).some(s => !s.cevap) && !denendi.has(k("aday"))) adayGetir(u);
+  if (d === "istek" && !u.adaylar?.length && !u.adayYok && !(u.sorular || []).some(s => !s.cevap) && !denendi.has(k("aday"))) adayGetir(u);
   else if (d === "bekle" && !u.bilgi && anahtarVar() && !denendi.has(k("bilgi"))) bilgiGetir(u);
 }
 
