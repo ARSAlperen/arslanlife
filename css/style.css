@@ -4173,3 +4173,4 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .sa-uzun summary { list-style: none; }
 .sa-uzun summary::-webkit-details-marker { display: none; }
 .sa-uzun:not([open]) summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-foto-not { margin: 0 0 9px; padding: 9px 13px; border-radius: 13px; background: #1a2233; color: #cbd5e1; font-size: 13px; }
