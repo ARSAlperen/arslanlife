@@ -183,6 +183,14 @@ def istem(v):
     )
 
 
+def cumlede_kes(s, n):
+    """Sınırı aşan özet sözcük ortasında değil, son biten cümlede kesilir."""
+    if len(s) <= n:
+        return s
+    i = max(s[:n].rfind(x) for x in (". ", "! ", "? "))
+    return s[:i + 1] if i > n // 3 else s[:n].rsplit(" ", 1)[0] + "…"
+
+
 def izle_oku(x, sure):
     x = x if isinstance(x, dict) else {}
     an, karar = saniye(x.get("an")), x.get("karar") if x.get("karar") in ("tamami", "bolum", "ozet") else ""
@@ -205,7 +213,7 @@ def karta(v, p, arac):
     kapak, g, y = foto.sec([f"https://i.ytimg.com/vi/{v['video']}/{b}default.jpg" for b in ("maxres", "sd", "hq")])
     return {
         "id": f"news-yt-{v['video']}", "isNews": True, "category": v["tur"], "konu": v["konu"], "tags": [str(t).strip().lower() for t in (p.get("tags") or [])[:4] if str(t).strip()],
-        "title": arac["duz"](p["title"])[:120], "highlights": [], "summary": arac["duz"](p["summary"])[:340], "deep": str(p["deep"]).strip()[:3200],
+        "title": arac["duz"](p["title"])[:120], "highlights": [], "summary": cumlede_kes(arac["duz"](p["summary"]), 380), "deep": str(p["deep"]).strip()[:3200],
         "why": None, "bothSides": None, "timeline": [], "personalImpact": None, "glossary": [], "icebreaker": "",
         "source": v["kanal"], "sources": [v["kanal"]], "sourceCount": 1, "timeLabel": "Güncel Haber", "url": f"https://youtu.be/{v['video']}",
         "image": kapak, "gh": [g, y] if g else None, "publishedAt": arac["zaman"](v["zaman"]), "dil": "tr", "parcalar": [], "olay": f"olay-yt-{v['video']}", "uyeler": [f"news-yt-{v['video']}"],

@@ -3,6 +3,7 @@
 const TUR = { "Oyunlar": "teknoloji", "Yapay zeka": "teknoloji", "Telefon ve cihaz": "teknoloji", "Otomobil": "teknoloji", "Havacılık ve savunma": "teknoloji", "Robotlar": "teknoloji", "Girişimler": "teknoloji", "Uzay": "bilim", "Fizik": "bilim", "Beyin ve psikoloji": "bilim", "Sağlık": "bilim", "Evrim ve biyoloji": "bilim", "Hayvanlar": "bilim", "İklim ve doğa": "bilim", "Formula 1": "spor", "Futbol": "spor", "Basketbol": "spor", "Voleybol": "spor", "Tenis": "spor", "Fitness": "spor", "Borsa ve yatırım": "ekonomi", "Konut ve kira": "ekonomi", "Tarih": "tarih", "Arkeoloji": "tarih", "Sinema ve dizi": "ilginc", "Müzik": "ilginc", "Kitap ve edebiyat": "ilginc", "Yemek": "ilginc", "Seyahat": "ilginc", "Sanat ve müze": "ilginc", "Mimari": "ilginc" };
 const KARAR = ["tamami", "bolum", "ozet"];
 const duz = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const cumledeKes = (s, n) => { if (s.length <= n) return s; const i = Math.max(...[". ", "! ", "? "].map(x => s.slice(0, n).lastIndexOf(x))); return i > n / 3 ? s.slice(0, i + 1) : `${s.slice(0, n).replace(/\s\S*$/, "")}…`; };
 const dizi = (x) => (Array.isArray(x) ? x : []);
 
 // Paylaşılan yazının içindeki YouTube videosunun kimliği; kanal, liste ve arama adresi video sayılmaz.
@@ -43,7 +44,7 @@ function zamanlar(l, sure) {
   return l.map(x => { if (x.an != null && !kotu.has(x)) return x; const { an, ...k } = x; return k; });
 }
 export function videoKarti(id, bilgi, p, { kesik = 0 } = {}) {
-  const title = duz(p?.title, 120), summary = duz(p?.summary, 340), deep = String(p?.deep || "").trim().slice(0, 3600), sure = saniye(p?.sure);
+  const title = duz(p?.title, 120), summary = cumledeKes(duz(p?.summary, 900), 380), deep = String(p?.deep || "").trim().slice(0, 3600), sure = saniye(p?.sure);
   if (!title || !summary || !deep) return null;
   const gordu = new Set(), satir = dizi(p.liste).map(m => ({ ad: duz(m?.ad, 110), not: duz(m?.not, 320), an: saniye(m?.an), ...(p.sirali === true && Number.isInteger(m?.sira) && m.sira > 0 && m.sira < 1000 ? { sira: m.sira } : {}) })).filter(x => x.ad && !gordu.has(x.ad) && gordu.add(x.ad)).slice(0, 50);
   let liste = zamanlar(satir, sure);
