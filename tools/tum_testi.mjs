@@ -29,7 +29,8 @@ for (const [k, v] of Object.entries({ boy: "168", yas: "30", kilo: "80", hedef: 
 T.tumKur();
 ok(!V2.isTum(), "sağlıksız düşük hedef kabul edilmez");
 T.tumYaz("hedef", "68"); T.tumSec("koru", "omuz"); T.tumKur();
-ok(V2.isTum() && !V2.ustAcik() && V2.korunan().includes("omuz") && !B.getProfileGoal().hafif && B.getProfileGoal().nazik, "kurulum planı açar, üst vücut kapalı başlar");
+ok(V2.isTum() && V2.ustAcik() && V2.korunan().includes("omuz") && !B.getProfileGoal().hafif && B.getProfileGoal().nazik, "kurulum planı açar, üst vücut açık başlar");
+T.tumUst(false);
 
 // Gün sırası ve ilk gün
 let p = P.getGunProgrami();

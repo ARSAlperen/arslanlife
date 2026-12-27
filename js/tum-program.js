@@ -60,7 +60,7 @@ let taslak = null, acik = false;
 const taslakOku = () => {
   if (!taslak) {
     const kayit = state.spor.profileGoal || {}, kg = getPlanWeightRecord()?.kg;
-    taslak = { boy: kayit.heightCm || "", yas: kayit.age || "", kilo: kg || "", kayitli: Boolean(kg), hedef: kayit.targetWeightKg || "", gun: 3, ust: false, koru: [...korunan()] };
+    taslak = { boy: kayit.heightCm || "", yas: kayit.age || "", kilo: kg || "", kayitli: Boolean(kg), hedef: kayit.targetWeightKg || "", gun: 3, ust: true, koru: [...korunan()] };
   }
   return taslak;
 };
@@ -89,7 +89,7 @@ export function kurulumHtml() {
     <div class="muted" style="margin:6px 0 5px;">Haftada kaç gün?</div>
     <div class="chip-wrap">${[2, 3, 4].map(n => chip(t.gun === n, `${n} gün`, `tumSec('gun',${n})`)).join("")}</div>
     <div class="muted" style="margin:10px 0 5px;">Üst vücut hareketleri</div>
-    <div class="chip-wrap">${chip(!t.ust, "Şimdilik kapalı", "tumSec('ust',false)")}${chip(t.ust, "Açık", "tumSec('ust',true)")}</div>
+    <div class="chip-wrap">${chip(t.ust, "Açık", "tumSec('ust',true)")}${chip(!t.ust, "Kapalı", "tumSec('ust',false)")}</div>
     <div class="muted" style="margin:10px 0 5px;">Korunacak bölge var mı?</div>${koruHtml(t.koru, "tumSec('koru',")}
     <div class="section-box" style="font-size:12.5px;margin-top:10px;">Uzun bir aradan sonra ilk antrenmandan önce doktorundan bütün program için onay al.</div>
     <button class="btn btn-green" style="margin-top:10px;" onclick="tumKur()">Programımı kur</button></div>`;
