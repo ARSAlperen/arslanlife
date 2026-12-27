@@ -1,14 +1,14 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { escapeHtml as e } from "./state.js?v=9.26.0";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es } from "./film-veri.js?v=9.26.0";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.26.0";
-import { filmListeyeAl } from "./film.js?v=9.26.0";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.26.0";
-import { fiyatSoz } from "./ps-tam.js?v=9.26.0";
-import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.26.0";
-import { yerVar } from "./akis-yer.js?v=9.26.0";
-import "./ps-oyun.js?v=9.26.0"; // psOyun işini kaydeder
+import { escapeHtml as e } from "./state.js?v=9.27.0";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.27.0";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.27.0";
+import { filmListeyeAl } from "./film.js?v=9.27.0";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.27.0";
+import { fiyatSoz } from "./ps-tam.js?v=9.27.0";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.27.0";
+import { yerVar } from "./akis-yer.js?v=9.27.0";
+import "./ps-oyun.js?v=9.27.0"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");
@@ -48,7 +48,7 @@ const cerceve = (gorsel, ic, sag, tikla, ad) => `<li class="${sag ? "sagli" : ""
 function filmSatiri(c, x, f, bekliyor) {
   const s = satiri(c, x.ad), no = s?.not ? `<p>${e(s.not)}</p>` : "", sira = c.sirali && s?.sira ? `${s.sira}. ` : "";
   if (!f) return cerceve(kucukAfis({ title: x.ad }), `<b>${sira}${e(x.ad)}</b><small>${bekliyor ? "Aranıyor" : "Film listesinde bulunamadı"}</small>${no}`, "", "", x.ad);
-  const alt = [duz(f.title) !== duz(x.ad) ? x.ad : "", f.year, filmTur(f) === "tv" ? "dizi" : "film", Number(f.vote) ? `TMDB\u00a0${puanSayi(f.vote)}` : ""].filter(Boolean).join(", ");
+  const alt = [duz(f.title) !== duz(x.ad) ? x.ad : "", f.year, filmTur(f) === "tv" ? "dizi" : "film", ortPuan(f)].filter(Boolean).join(", ");
   return cerceve(kucukAfis(f), `<b>${sira}${e(f.title)}</b><small>${e(alt)}</small>${platformSimgeler(f)}${no}`, durumu(f), tik("detay", anahtar(f)), f.title);
 }
 // Kanal videosunda o bölümün başladığı dakika; dokununca video oradan oynar.
@@ -76,11 +76,17 @@ export function yapimSec(l, x, buYil = new Date().getFullYear()) {
 async function filmiBul(x) {
   const l = await tmdbAdaylar(x.ad, x.yil, x.tip === "dizi" ? "tv" : "movie");
   if (!l) return undefined; // bağlantı yok
-  const f = yapimSec(l, x);
+  let f = yapimSec(l, x);
+  // Haberler yapımı İngilizce adıyla anar; TMDB'nin Türkçe adı ya da özgün (ör. Japonca) adı tutmayabilir: İngilizce adlarla bir daha bakılır.
+  if (!f) {
+    const en = await tmdb("search/multi", `&language=en-US&query=${encodeURIComponent(x.ad)}`, 6000);
+    if (!en) return undefined;
+    f = yapimSec((en.results || []).filter(y => y.media_type === "movie" || y.media_type === "tv").map(y => listeKaydi(y)), x);
+  }
   if (!f || !uygun(f)) return null;
   const kayitli = filmBul(f);
-  if (kayitli) return kayitli;
-  const d = await detayGetir(f, { puan: false });
+  if (kayitli) { if (!kayitli.puanT) await filmTazele(kayitli).catch(() => {}); return kayitli; }
+  const d = await detayGetir(f);
   return d ? detayIsle({ ...f, overview: d.overview || f.overview }, d) : f;
 }
 let ciz = () => {};

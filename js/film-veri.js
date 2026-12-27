@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.26.0";
-import { haberKonuMu } from "./suzgec.js?v=9.26.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.26.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.26.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.26.0";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.26.0";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.27.0";
+import { haberKonuMu } from "./suzgec.js?v=9.27.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.27.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.27.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.27.0";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.27.0";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -128,7 +128,7 @@ export const tmdbAcik = () => Boolean(state.config.tmdbKey);
 export async function tmdb(yol, ek = "", ms = 7500) {
   if (!tmdbAcik()) return null;
   try {
-    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/${yol}?api_key=${encodeURIComponent(state.config.tmdbKey)}&language=tr-TR${ek}`, {}, ms), d = await r.json();
+    const r = await fetchWithTimeout(`https://api.themoviedb.org/3/${yol}?api_key=${encodeURIComponent(state.config.tmdbKey)}${ek.includes("&language=") ? "" : "&language=tr-TR"}${ek}`, {}, ms), d = await r.json();
     return r.ok && d && !d.status_code ? d : null;
   } catch { return null; }
 }
@@ -143,6 +143,14 @@ export function listeKaydi(x, tur = "") {
     media_type: x.media_type === "tv" || x.media_type === "movie" ? x.media_type : tur || "movie", poster: x.poster_path ? `https://image.tmdb.org/t/p/w342${x.poster_path}` : "",
     vote: x.vote_average ? x.vote_average.toFixed(1) : "-", oy: x.vote_count || 0, ...(gelecek(x.release_date) ? { cikis: x.release_date } : {}), genres: [...new Set((x.genre_ids || []).map(n => TUR_AD[n]).filter(Boolean))].slice(0, 3), overview: x.overview || ""
   };
+}
+
+// Baktığımız puanların 10 üzerinden ortalaması. RT ve Metacritic 100, Letterboxd 5 üzerindendir. TMDB ortalamaya girmez.
+const PUANLAR = [["IMDb", "imdbScore", 1], ["RT", "rtScore", 0.1], ["RT seyirci", "rtSeyirci", 0.1], ["Letterboxd", "letterboxd", 2], ["Metacritic", "metascore", 0.1]];
+export function ortPuan(f) {
+  const l = PUANLAR.map(([ad, alan, kat]) => [ad, parseFloat(f?.[alan]) * kat]).filter(([, v]) => v > 0);
+  if (!l.length) return Number(f?.vote) ? `TMDB\u00a0${puanSayi(f.vote)}` : "";
+  return `${l.length > 1 ? "Ortalama" : l[0][0]}\u00a0${puanSayi((l.reduce((t, [, v]) => t + v, 0) / l.length).toFixed(1))}`;
 }
 
 const kisaOy = (raw) => { const n = parseInt(String(raw || "").replace(/\D/g, ""), 10); return !n || n < 100 ? "" : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : String(n); };

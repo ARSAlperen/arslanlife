@@ -1,16 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.26.0";
-import { showToast, tutarOku } from "./ui.js?v=9.26.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.26.0";
-import { kestirmeHarcama } from "./ev.js?v=9.26.0";
-import { ben, es, adi } from "./film-veri.js?v=9.26.0";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.26.0";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.26.0";
-import { kare, cizgi } from "./satin-cizim.js?v=9.26.0";
-import { adaylariBul, yolGoster, danis, sartEkle, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.26.0";
-import { alisveriseEkle } from "./liste.js?v=9.26.0";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.26.0";
-import { esyaSayfa } from "./satin-ev.js?v=9.26.0";
+import { todayISO } from "./state.js?v=9.27.0";
+import { showToast, tutarOku } from "./ui.js?v=9.27.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.27.0";
+import { kestirmeHarcama } from "./ev.js?v=9.27.0";
+import { ben, es, adi } from "./film-veri.js?v=9.27.0";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.27.0";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.27.0";
+import { kare, cizgi } from "./satin-cizim.js?v=9.27.0";
+import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.27.0";
+import { alisveriseEkle } from "./liste.js?v=9.27.0";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.27.0";
+import { esyaSayfa } from "./satin-ev.js?v=9.27.0";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();
@@ -28,9 +28,23 @@ async function calis(u, tur, soz, is) {
 const adayGetir = (u, bastan = false) => calis(u, "aday", "Satıştaki ürünlere bakıyorum…", async () => {
   const soyle = (s) => { mesgul.set(`${u.id}-aday`, s); saCiz(); };
   // Araştırma olmazsa adaylar yine gelir; karşılaştırma o zaman yalnız yazdığın şartlara bakar.
+  const t0 = Date.now(); let arastirma = 0;
   if (anahtarVar() && (bastan || !u.rehber)) { soyle("Bu iş için ne lazım, araştırıyorum…"); try { await yolGoster(u); } catch (x) { console.warn("Yol gösterme:", x?.message); } soyle("Buna uyan ürünlere bakıyorum…"); }
-  await adaylariBul(u);
-});
+  arastirma = Math.round((Date.now() - t0) / 1000);
+  const g = await adaylariBul(u);
+  if (g?.sureler) yaz(g, { sureler: { ...g.sureler, arastirma, toplam: Math.round((Date.now() - t0) / 1000) } });
+}).then(() => dolduruver(u));
+// Adaylar ekrandayken resim ve eksik özellikler arkada dolar; kişi bir şey yazıyorsa sayfa yeniden çizilmez.
+async function dolduruver(u) {
+  const k = `${u.id}-zengin`, g = urunBul(u.id);
+  if (mesgul.has(k) || !g?.adaylar?.length) return;
+  mesgul.set(k, "Resim ve eksik özellikleri tamamlıyorum…");
+  const ciz = () => { if (!document.activeElement?.matches("input,textarea,select")) { saCiz(); satinCiz(); } };
+  ciz();
+  try { await zenginlestir(g); } catch (x) { console.warn("Satın alma:", x?.message); }
+  mesgul.delete(k);
+  ciz();
+}
 const bilgiGetir = (u) => calis(u, "bilgi", "Yorumları okuyorum…", () => arastir(u));
 
 // ---------- parçalar ----------
@@ -129,6 +143,7 @@ function adayHtml(u) {
   const l = u.adaylar, on = u.onAday ?? -1, sec = u.oy?.[ben()], esOy = u.oy?.[es()], secili = Number.isInteger(sec) ? sec : on >= 0 ? on : 0;
   const kisaAd = (a) => a?.kisa || kes(a?.ad, 40);
   return `${u.adayKaynak ? `<p class="sa-soluk">${e(u.adayKaynak[0].toLocaleUpperCase("tr-TR") + u.adayKaynak.slice(1))}; adayları mağaza sayfalarından topladım.</p>` : ""}
+    ${mesgul.has(`${u.id}-zengin`) ? `<p class="sa-soluk">${mesgul.get(`${u.id}-zengin`)}</p>` : ""}
     <div class="sa-adaylar">${l.map((a, i) => `<button class="${i === secili ? "sec" : ""}" ${tik("saOy", u.id, i)} aria-pressed="${i === secili}">
       <span class="sa-aust">${kare({ name: a.ad, image: a.resim, simge: u.simge }, 86)}<span class="sa-abilgi">${i === on ? `<i>Ben olsam bunu</i>` : ""}<b>${e(a.ad)}</b><strong>${tl(a.fiyat * (u.adet || 1))}</strong><em>${e([a.kisa, magazaAdi(a.url)].filter(Boolean).join(" · "))}</em></span></span>
       <span class="sa-ozl">${(u.satirlar || []).map((s, n) => `<span><small>${e(s)}</small>${e(a.ozellik?.[n] || "Bilinmiyor")}</span>`).join("")}</span></button>`).join("")}</div>
@@ -136,7 +151,8 @@ function adayHtml(u) {
     <div class="sa-kutu sik">${satir(`${e(l[secili].ad)}${u.adet > 1 ? `<small>Yukarıdaki tutar ${u.adet} adet için</small>` : ""}`, u.adet > 1 ? `Tanesi ${tl(l[secili].fiyat)}` : tl(l[secili].fiyat))}<a class="sa-sat" href="${e(l[secili].url)}" target="_blank" rel="noopener noreferrer"><span>${magazaAdi(l[secili].url) === "Akakçe" ? "Akakçe'de hangi mağaza ucuz, bak" : `Satan yer: ${e(magazaAdi(l[secili].url))}, sayfasını aç`}</span><b>↗</b></a></div>
     <button class="d b tam" ${tik("saSec", u.id, secili)}>Bunu izle</button>
     <div class="sa-oy"><span>${Number.isInteger(sec) ? `Sen ${e(kisaAd(l[sec]) || "bunu")} dedin` : "Bir ürüne dokun, seç"}</span></div><div class="sa-oy"><span>${Number.isInteger(esOy) && l[esOy] ? `${adi(es())} ${e(kisaAd(l[esOy]))} dedi` : `${adi(es())} henüz bakmadı`}</span>${Number.isInteger(esOy) ? "" : `<button ${tik("saEseSor", u.id)}>Sor</button>`}</div>
-    ${elleHtml(u)}${dukkanHtml(u)}<button class="d tam" ${tik("saAday", u.id)}>Başka adaylar bul</button>`;
+    ${elleHtml(u)}${dukkanHtml(u)}<button class="d tam" ${tik("saAday", u.id)}>Başka adaylar bul</button>
+    ${u.sureler?.toplam >= 0 ? `<small class="sa-soluk">Son arama ${u.sureler.toplam} saniye sürdü (araştırma ${u.sureler.arastirma}, ürünleri bulma ${u.sureler.liste}, karşılaştırma ${u.sureler.secim}).</small>` : ""}`;
 }
 function elleHtml(u) {
   const m = mesgul.get(`${u.id}-elle`);
