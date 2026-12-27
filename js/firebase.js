@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.6.0";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.6.1";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.6.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.6.0";
+} from "./state.js?v=9.6.1";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.6.1";
 
 let db = null;
 let authUid = "";
@@ -425,6 +425,8 @@ export function ortakHazir() {
 }
 
 // GitHub betiklerinin yazdığı, herkese açık depoya konmayan tarama sonuçları (rooms/{oda}/radar/{ad}).
+// Bulut bağlanmadan radarOku hep boş döner; açılışta okuyan bölüm bağlantıdan sonra yeniden okumalı.
+export const bulutHazir = () => Boolean(db && fbSdk);
 export async function radarOku(ad) {
   if (!db || !fbSdk) return null;
   try {
