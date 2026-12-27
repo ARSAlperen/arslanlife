@@ -521,8 +521,8 @@ def liste_oku(x):
 
 
 def siraya_diz(satir):
-    """Ekrandaki numara satırın yeri değil, haberde yazan gerçek sıradır (Türkiye 19 ise 19). Sırası bilinmeyen satır numarasız sona kalır; üçten azının sırası belliyse liste sıralama sayılmaz."""
-    if sum("sira" in s for s in satir) < min(3, len(satir)):
+    """Ekrandaki numara satırın yeri değil, haberde yazan gerçek sıradır (Türkiye 19 ise 19). Sırası bilinmeyen satır numarasız sona kalır; ikiden azının sırası belliyse liste sıralama sayılmaz."""
+    if sum("sira" in s for s in satir) < 2:
         return [{k: v for k, v in s.items() if k != "sira"} for s in satir], False
     return sorted(satir, key=lambda s: s.get("sira", 10**6)), True
 
@@ -560,7 +560,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- liste: haber bir sıralama, öneri, alıntı, aday, kadro, sonuç ya da olay listesi içeriyorsa satırları, en çok 15: [{\"ad\":\"oyun, film, kişi ya da olay adı\",\"not\":\"rakamı ya da bir cümlelik özü; alıntıysa Türkçe söz\",\"sira\":0}]. Gişe, puan durumu ve yarış sonucu da listedir. Bütün satırlar AYNI TÜRDEN olsun; tek bir şeyin yayın tarihi, fiyatı, yazarı gibi özellikleri liste değildir, onları deep'e yaz. Haberde adı geçenleri tanıtan satırlar da liste değildir, onlar kim alanına. Değilse []\n"
         "- anlattiklari: YALNIZ röportajda ya da birinin bir şeyi uzun uzun anlattığı haberde, anlattığı en ilginç 4-8 şey: [{\"konu\":\"2-4 kelime\",\"ne\":\"anlattığının kendisi, 1-2 dolu cümle\"}]. Örnek: {\"konu\":\"Mektup sahnesi\",\"ne\":\"Bilgisayar yerine binlerce gerçek mektup basılmış, bir hava kanalıyla şömineden odaya üflenmiş; her çekimden sonra bütün ekip yerden toplamış.\"}. Satırda kişi tanıtma. Başka haberde []\n"
         "- kim: haberin merkezindeki 1-3 kişi ya da kurgu karakteri, okur hiç tanımıyormuş gibi: [{\"ad\":\"Petunia Teyze\",\"kim\":\"1-2 cümle: kim, kiminle ne bağı var, neyle tanınır\"}]. Yalnız metinde yazan ya da kesin ve herkesçe bilinen bilgi; emin değilsen o kişiyi yazma. Herkesin tanıdığı siyasetçi ve kurumları yazma; kişi haberin merkezinde değilse []\n"
-        "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma. Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
+        "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma ('birinci Norveç, onu Almanya ve Belçika izledi, Türkiye 19., Güney Kore 4,3 saat' metninde Norveç 1, Almanya 2, Belçika 3, Türkiye 19, Güney Kore 0). Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
@@ -610,7 +610,7 @@ def polish_with_gemini(cards, api_key):
             p = by_id.get(c["id"])
             if not p or ingilizce_mi(f"{p.get('title') or ''} {p.get('summary') or ''}") or (c.get("dil") == "en" and not (p.get("title") and p.get("summary") and p.get("deep"))):
                 continue
-            if tur == 1 and BOS_LAF.search(f"{p.get('title')} {p.get('summary')}"):  # ne anlattığını söylemeyen özet ikinci turda bir kez daha sorulur
+            if tur == 1 and (BOS_LAF.search(f"{p.get('title')} {p.get('summary')}") or len(INGILIZCE.findall(str(p.get("title") or ""))) > 1):  # ne anlattığını söylemeyen özet ya da çevrilmemiş başlık ikinci turda bir kez daha sorulur
                 c["_bos_laf"] = str(p["summary"])
                 continue
             polished_total += 1
