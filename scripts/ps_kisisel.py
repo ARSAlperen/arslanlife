@@ -229,16 +229,18 @@ def main():
     ek = []
     if anahtar:
         try:
-            psn = {**ps_psn.topla(anahtar), "hata": ""}
+            yeni = ps_psn.topla(anahtar)
+            # Boş cevap eski iyi veriyi silmez; telefonda nedeni yazar.
+            psn = {**yeni, "hata": ""} if yeni["oyun"] else {**eski_psn, "hata": "bos"}
             yaz("psn", psn)
-            print("Hesap verisi yenilendi.")
+            print("Hesap verisi yenilendi." if yeni["oyun"] else "[WARN] Hesap boş geldi.")
         except ps_psn.GirisHatasi:
             psn = {**eski_psn, "hata": "anahtar"}
             yaz("psn", {k: v for k, v in psn.items() if k != "t"} | {"sonIyi": eski_psn.get("sonIyi") or eski_psn.get("t") or 0})
             ek.append((f"ps-anahtar-{BUGUN:%Y-%m}", AN, "🔑 PlayStation bağlantısı koptu", "Anahtarın süresi doldu. PS5 > Ayarlar'da yenileme adımları var.", "aylik"))
             print("PSN anahtarı kabul edilmedi.")
         except Exception as e:
-            print(f"[WARN] Hesap verisi: {type(e).__name__}")
+            print(f"[WARN] Hesap verisi: {type(e).__name__} {getattr(e, 'code', '')}")
     fiyatlar = takip_fiyatlari(ps, {m.duz(x["ad"]): x for x in eski_fiyat.get("l") or []})
     cikis = cikis_tarihleri(ps, fiyatlar)
     yaz("ps-fiyat", {"l": fiyatlar, "cikis": cikis, "ek": ek_paketler(ps)})

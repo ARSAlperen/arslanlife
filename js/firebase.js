@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.6.1";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.6.2";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.6.1";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.6.1";
+} from "./state.js?v=9.6.2";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.6.2";
 
 let db = null;
 let authUid = "";
@@ -426,13 +426,14 @@ export function ortakHazir() {
 
 // GitHub betiklerinin yazdığı, herkese açık depoya konmayan tarama sonuçları (rooms/{oda}/radar/{ad}).
 // Bulut bağlanmadan radarOku hep boş döner; açılışta okuyan bölüm bağlantıdan sonra yeniden okumalı.
-export const bulutHazir = () => Boolean(db && fbSdk);
-export async function radarOku(ad) {
-  if (!db || !fbSdk) return null;
+export const radarOku = async (ad) => (await radarBak(ad)).veri;
+// Boş dönmenin nedeni gereken yer için: hata "" ise belge gerçekten okundu (yoksa veri null).
+export async function radarBak(ad) {
+  if (!db || !fbSdk) return { veri: null, hata: "kapali" };
   try {
     const s = await fbSdk.getDoc(fbSdk.doc(db, "rooms", getRoomCode(), "radar", ad));
-    return s.exists() ? s.data() : null;
-  } catch { return null; }
+    return { veri: s.exists() ? s.data() : null, hata: "" };
+  } catch (e) { return { veri: null, hata: String(e?.code || e?.message || "hata").slice(0, 60) }; }
 }
 
 export async function radarYaz(ad, veri) {
