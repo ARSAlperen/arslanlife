@@ -3,6 +3,9 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Ana ekran (v9.32.3)
+- Ana ekrandaki JARVIS yazı kutusu kaldırıldı (ALPEREN, 28 Aralık 2026): alttaki JARVIS düğmesi yeter. Evdeki düğmelerden gelen cevaplar yine `#aiCommandPreview` içinde görünür. Ana ekran düzeni ve görünümü bunun dışında değişmesin.
+
 ## Açılış ağırlığı ve kota israfı (27 Aralık 2026)
 - Uygulama simgeleri 256 renge indirildi (her biri ~500 KB yerine 140-170 KB). Yeni simge eklerken de küçültüp ekle.
 - `JARVIS sınavı` yalnız `?v=` etiketi değişen PR'da soru sormaz; günlük hak biten modellerde beklemeden durur.
