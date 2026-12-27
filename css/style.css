@@ -1581,7 +1581,7 @@ body::before { content: ""; position: fixed; z-index: 44; top: 0; left: 0; right
 .ai-yan { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .ai-yan::-webkit-scrollbar { display: none; }
 .ai-sayfa { flex: 0 0 100%; position: relative; scroll-snap-align: start; scroll-snap-stop: always; }
-.ai-yazi { position: absolute; left: 20px; right: 66px; bottom: calc(26px + var(--alt)); max-height: calc(100% - 90px - var(--ust)); display: flex; flex-direction: column; color: #fff; }
+.ai-yazi { position: absolute; left: 20px; right: 66px; bottom: calc(26px + var(--alt)); max-height: calc(100% - 112px - var(--ust) - var(--alt)); display: flex; flex-direction: column; color: #fff; }
 .ai-yazi small { font-size: 14.5px; font-weight: 600; color: #ffdcae; }
 .ai-yazi h3 { font-size: 28px; line-height: 1.14; font-weight: 750; letter-spacing: -.6px; margin: 6px 0 9px; text-wrap: balance; }
 .ai-yazi h4 { font-size: 20px; line-height: 1.22; font-weight: 700; margin: 4px 0 10px; text-wrap: balance; }
@@ -2320,6 +2320,7 @@ ol.ai-liste li { position: relative; padding-left: 38px; } ol.ai-liste li[data-s
 .fp-ic > .fv-kart, .fp-ic > .fv-satirdugme, .fp-ic > .fv-cip { margin-top: 12px; }
 .fp-ic > .fv-uclu { margin-top: 10px; }
 .fp-menu { position: relative; display: grid; gap: 2px; margin-bottom: 16px; padding: 8px; border-radius: 18px; background: #1f2942; box-shadow: 0 16px 40px #000a; }
+.fp-menu.fp-sor { margin-top: 10px; }
 .fp-menu button { min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 15px; text-align: left; }
 .fp-menu .dolu { background: #fff; color: #111827; font-weight: 700; text-align: center; }
 .fp-menu > b { padding: 8px 8px 4px; }

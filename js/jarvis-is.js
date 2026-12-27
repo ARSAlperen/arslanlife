@@ -502,11 +502,11 @@ export const ISLER = {
     const s = ["hepsi", "tumu", "bitkiler"].includes(sade(a.ad)) ? l : [bul(l, a.ad, p => p.name, "bitki")];
     return { metin: `🪴 Sulandı: ${s.map(p => p.name).join(", ")}`, geri: s.map(p => degistir("shared/plants", p, { lastWatered: todayISO(), toprak: null })) };
   } },
-  film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4}`, async yap(a) {
-    const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan))));
+  film_ekle: { tarif: `{"is":"film_ekle","ad":"Dune","durum":"izleyecegim|izledim","puan":4,"eski":true}  (eski: yalnız eskiden izlenmiş, günü bilinmeyen yapımda; bugün izlendiyse yazma)`, async yap(a) {
+    const ad = yazi(a.ad, 100) || hata("Hangi film olduğunu anlayamadım"), durum = a.durum === "izledim" ? "izledim" : "izleyecegim", p = Math.max(0, Math.min(5, Math.round(sayi(a.puan)))), eski = Boolean(a.eski);
     const soz = (f) => `🎬 ${f.title}${f.year ? ` (${f.year})` : ""}: ${durum === "izledim" ? "izlendi" : "izlenecekler listesinde"}${p ? `, ${p} yıldız` : ""}`;
     const izle = (f) => { const l = izlemeler(f); return l.some(x => x.t === todayISO()) ? l : [...l, { t: todayISO(), yer: "ev" }]; };
-    const yeni = { status: durum, ...(durum === "izledim" ? { izlendi: todayISO(), izlenmeler: [{ t: todayISO(), yer: "ev" }] } : {}), ...(p ? { myRate: p } : {}) };
+    const yeni = { status: durum, ...(durum === "izledim" && !eski ? { izlendi: todayISO(), izlenmeler: [{ t: todayISO(), yer: "ev" }] } : {}), ...(p ? { myRate: p } : {}) };
     let f = state.films.find(x => sade(x.title) === sade(ad));
     if (!f) {
       const b = await filmAra(ad);
@@ -516,7 +516,7 @@ export const ISLER = {
         return { metin: soz(kayit), geri: [diziEkle("films", kayit)] };
       }
     }
-    return { metin: soz(f), geri: [degistir("films", f, { ...yeni, ...(durum === "izledim" ? { izlenmeler: izle(f) } : {}) })] };
+    return { metin: soz(f), geri: [degistir("films", f, { ...yeni, ...(durum === "izledim" && !eski ? { izlenmeler: izle(f) } : {}) })] };
   } },
   oyun_sor: { sessiz: true, tarif: `{"is":"oyun_sor","ad":"God of War","kim":"tek|iki","vakit":"kisa|orta|uzun","kafa":"yorgun|hikaye|aksiyon|zor"}  (PlayStation: "alayım mı", fiyatı, süresi, pakette mi, ne zaman çıkıyor sorusunda ad yaz; "bu akşam ne oynasak" ise ad yazma, ötekileri doldur)`, async yap(a) {
     await psYukle();

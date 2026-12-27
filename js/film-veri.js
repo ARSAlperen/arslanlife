@@ -167,8 +167,8 @@ async function mdblist(f) {
 }
 async function disPuanGetir(f, imdbId) {
   const [o, m] = await Promise.all([omdb(imdbId), mdblist(f)]);
-  if (!m) return o || {};
-  return { ...(o || {}), imdbScore: o?.imdbScore || (m.imdb ? m.imdb.toFixed(1) : ""), rtScore: o?.rtScore || (m.rt ? `${m.rt}%` : ""), metascore: o?.metascore || (m.mc ? String(m.mc) : ""), rtSeyirci: m.rtSeyirci, letterboxd: m.letterboxd, mdb: 1 };
+  if (!m) return o ? { ...o, puanT: Date.now() } : {};
+  return { ...(o || {}), imdbScore: o?.imdbScore || (m.imdb ? m.imdb.toFixed(1) : ""), rtScore: o?.rtScore || (m.rt ? `${m.rt}%` : ""), metascore: o?.metascore || (m.mc ? String(m.mc) : ""), puanT: Date.now(), rtSeyirci: m.rtSeyirci, letterboxd: m.letterboxd, mdb: 1 };
 }
 async function omdb(imdbId) {
   const key = (state.config.omdbKey || "").trim();
@@ -247,7 +247,7 @@ export async function detayGetir(f, { puan = true } = {}) {
 export function detayIsle(f, d) {
   if (!d) return f;
   const once = bizimPlatform(f), bakildi = Boolean(f.metaUpdatedAt);
-  for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "rtSeyirci", "letterboxd", "mdb", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
+  for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "rtSeyirci", "letterboxd", "mdb", "puanT", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
   if (d.genres?.length) f.genres = d.genres;
   if (d.cast?.length) f.cast = d.cast;
   if (!f.poster && d.poster) f.poster = d.poster;
