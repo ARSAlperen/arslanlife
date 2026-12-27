@@ -118,15 +118,102 @@ function uc(renk, en, h, n) {
   return c.getImage();
 }
 const UC = { ra: () => uc(SARI, 18, 11, [[0, 0], [18, 0], [3, 11]]), luna: () => uc(MAVI, 18, 11, [[0, 0], [18, 0], [15, 11]]), yan: () => uc(MAVI, 11, 16, [[0, 0], [11, 9], [0, 15]]) };
-const w = new ListWidget();
-w.backgroundImage = zemin();
+const w = new ListWidget(), kilit = boy.startsWith("accessory");
+if (!kilit) w.backgroundImage = zemin();
 const sat = (k) => { const s = k.addStack(); s.centerAlignContent(); return s; };
 const yazi = (k, s, p, r, satir, kalin) => { const t = k.addText(s); t.font = kalin === 0 ? Font.semiboldSystemFont(p) : Font.boldSystemFont(p); t.textColor = r; t.lineLimit = satir; t.minimumScaleFactor = 0.75; return t; };
 const balon = (k, s, p, renk, satir) => { const b = k.addStack(); b.backgroundColor = renk; b.cornerRadius = p; b.setPadding(p * 0.55, p * 0.85, p * 0.55, p * 0.85); yazi(b, s, p, KOYU, satir); };
 const resimKoy = (k, i, en, h) => { const x = k.addImage(i); x.imageSize = new Size(en, h); };
 const raSatiri = (sol, soz, p, satir) => { let s = sat(w); s.addSpacer(sol); balon(s, soz, p, SARI, satir); s.addSpacer(); s = sat(w); s.addSpacer(sol + 12); resimKoy(s, UC.ra(), 18, 11); s.addSpacer(); };
 const lunaSatiri = (sol, soz, p, satir) => { let s = sat(w); s.addSpacer(sol); s.addSpacer(); balon(s, soz, p, MAVI, satir); s = sat(w); s.addSpacer(); resimKoy(s, UC.luna(), 18, 11); s.addSpacer(boy === "large" ? 34 : 20); };
-if (boy === "small") {
+// ---- kilit ekranı: iki bilet ----
+// iPhone kilit ekranında pencerenin zeminini göstermez ve renkleri kaldırır: bilet tek resim olarak çizilir. En geniş pencere sıranın yarısıdır.
+// Soldaki bilet sıradaki planı yazar. Parameter alanına 2 yazılan sağdaki, en önemli olanı: eşin notu, yeni bildirim, sonraki plan, kalan işler.
+const en = (s, p) => { let n = 0; for (const c of s) n += "ilıjtfrİI.,:;' !|".includes(c) ? 0.36 : "mwMW".includes(c) ? 0.9 : c === c.toLocaleUpperCase("tr") && c !== c.toLocaleLowerCase("tr") ? 0.7 : c > "\u2fff" ? 1.2 : 0.59; return n * p; };
+const kes = (s, p, yer) => { if (en(s, p) <= yer) return s; let a = Array.from(s); while (a.length > 1 && en(a.join("") + "…", p) > yer) a.pop(); return a.join("").trim() + "…"; };
+function satirla(s, p, yer, kac) {
+  const l = [""];
+  for (const k of s.split(/\s+/)) { const y = (l[l.length - 1] + " " + k).trim(); if (l.length === kac || !l[l.length - 1] || en(y, p) <= yer) l[l.length - 1] = y; else l.push(k); }
+  return l.map(x => kes(x, p, yer));
+}
+async function yeniBildirim() {
+  const l = json(await al("gelen")) || [], x = l.find(b => b.id > (veri.gorulen || 0) && Date.now() - b.ts < 3 * 3600000);
+  if (!x) return null;
+  // Uygulamadaki süzgecin aynısı siteden okunur; okunamazsa bildirim yazılmaz.
+  try {
+    const p = yol("suzgec.txt");
+    let s = fm.fileExists(p) && Date.now() - fm.modificationDate(p).getTime() < 24 * 3600000 ? fm.readString(p) : "";
+    if (!s) { const r = new Request("https://arsalperen.github.io/arslanlife/js/suzgec.js"); r.timeoutInterval = 6; s = await r.loadString(); }
+    const kural = s.split("\n").filter(a => /^(export )?const (ONCE|KOK|KONU|SEMBOL|kucuk|konuMu) =/.test(a)).map(a => a.replace("export ", ""));
+    const konuMu = new Function(kural.join("\n") + "\nreturn konuMu;")();
+    if (typeof konuMu("") !== "boolean") return null;
+    fm.writeString(p, s);
+    return konuMu(x.baslik + " " + x.metin) ? null : x;
+  } catch (e) { return null; }
+}
+const simgesiz = (s) => String(s || "").replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
+const planBileti = (x, ust) => ({ ust: x.gun ? x.gun.trim() : ust, buyuk: saatYaz(x.b), alt: kucuk(x) });
+const isBileti = () => ({ ust: "Bugün", buyuk: kalan + " iş", alt: gunVeri.ilkIs || "kaldı" });
+async function biletSec(ikinciMi) {
+  if (!ikinciMi) return ilk ? planBileti(ilk, "Sıradaki") : kalan ? isBileti() : { ust: "Bugün", buyuk: "Boş", alt: veri.gunler.length ? "önümüz bomboş" : "uygulamayı bir kez aç" };
+  if (notVar) return { ust: not.kimden + " yazdı", metin: simgesiz(not.metin) || "Seni düşünüyor", poz: "luna-mektup" };
+  const b = await yeniBildirim();
+  if (b) return { ust: "Bildirim " + saatYaz(new Date(b.ts).getHours() * 60 + new Date(b.ts).getMinutes()), metin: simgesiz(b.baslik) || simgesiz(b.metin) };
+  if (ikinci) return planBileti(ikinci, "Sonra");
+  if (kalan && ilk) return isBileti();
+  if (sira[1]) return planBileti(sira[1], "Sonra");
+  return { ust: "Luna", metin: uyku ? "Mırrr… Işığı kapat." : laf(ilk) };
+}
+async function biletCiz(ikinciMi) {
+  const x = await biletSec(ikinciMi), genis = ekran.width >= 412, G = genis ? 172 : ekran.width < 380 ? 153 : 160, Y = genis ? 76 : ekran.width < 380 ? 68 : 72;
+  const c = new DrawContext(), p = new Path(), r = 12, o = Y / 2, t = 7, k = t * 0.5523;
+  c.size = new Size(G, Y);
+  c.respectScreenScale = true;
+  c.opaque = false;
+  const nokta = (a, b) => new Point(a, b);
+  p.move(nokta(r, 0));
+  p.addLine(nokta(G - r, 0));
+  p.addQuadCurve(nokta(G, r), nokta(G, 0));
+  p.addLine(nokta(G, o - t));
+  p.addCurve(nokta(G - t, o), nokta(G - k, o - t), nokta(G - t, o - k));
+  p.addCurve(nokta(G, o + t), nokta(G - t, o + k), nokta(G - k, o + t));
+  p.addLine(nokta(G, Y - r));
+  p.addQuadCurve(nokta(G - r, Y), nokta(G, Y));
+  p.addLine(nokta(r, Y));
+  p.addQuadCurve(nokta(0, Y - r), nokta(0, Y));
+  p.addLine(nokta(0, o + t));
+  p.addCurve(nokta(t, o), nokta(k, o + t), nokta(t, o + k));
+  p.addCurve(nokta(0, o - t), nokta(t, o - k), nokta(k, o - t));
+  p.addLine(nokta(0, r));
+  p.addQuadCurve(nokta(r, 0), nokta(0, 0));
+  p.closeSubpath();
+  c.addPath(p);
+  c.setFillColor(new Color("#ffffff"));
+  c.fillPath();
+  const kedi = await kediResmi("pencere-" + (x.poz || (ikinciMi ? pozlar.luna : pozlar.ra)));
+  let sag = 12;
+  if (kedi) { const h0 = Y * 0.8, w0 = Math.min(x.metin ? 40 : 50, h0 * kedi.size.width / kedi.size.height), h1 = w0 * kedi.size.height / kedi.size.width; c.drawImageInRect(kedi, new Rect(G - 9 - w0, Y - h1, w0, h1)); sag = w0 + 13; }
+  const yer = G - 11 - sag, yazdir = (s, boyut, y, renk, font) => { c.setFont(font || Font.boldSystemFont(boyut)); c.setTextColor(new Color(renk)); c.drawTextInRect(s, new Rect(11, y, yer + 8, boyut * 1.4)); };
+  c.setTextAlignedLeft();
+  yazdir(kes(x.ust.toLocaleUpperCase("tr"), 9.5, yer), 9.5, Y * 0.09, "#4b5563");
+  if (x.metin) satirla(x.metin, 13, yer, 3).forEach((s, i) => yazdir(s, 13, Y * 0.25 + i * 15.5, "#111827"));
+  else {
+    const tek = en(x.alt, 13) <= yer, l = tek ? [x.alt] : satirla(x.alt, 11.5, yer, 2), b = tek ? 27 : 21;
+    yazdir(x.buyuk, b, Y * 0.22, "#111827", Font.heavySystemFont(b));
+    l.forEach((s, i) => yazdir(s, tek ? 13 : 11.5, tek ? Y * 0.68 : Y * 0.56 + i * 13.5, "#111827"));
+  }
+  const i = w.addImage(c.getImage());
+  i.imageSize = new Size(G, Y);
+}
+async function kilitCiz() {
+  w.setPadding(0, 0, 0, 0);
+  if (boy === "accessoryRectangular") return biletCiz(String(args.widgetParameter || "").trim() === "2");
+  if (boy === "accessoryInline") { w.addText(ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : isler || "Plan yok"); return; }
+  w.addAccessoryWidgetBackground = true;
+  for (const [s, p] of kalan ? [[String(kalan), 26], ["iş", 12]] : ilk ? [[saatYaz(ilk.b), 19], [ilk.gun ? ilk.gun.trim().slice(0, 3) : "bugün", 11]] : [["Boş", 18]]) { const t = w.addText(s); t.font = Font.boldSystemFont(p); t.centerAlignText(); t.lineLimit = 1; t.minimumScaleFactor = 0.6; }
+}
+if (kilit) await kilitCiz();
+else if (boy === "small") {
   w.setPadding(H * 0.065, 10, 0, 10);
   raSatiri(0, ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : bosSoz, 13, 2);
   lunaSatiri(0, notVar ? not.kimden + " not bıraktı" : uyku ? "Zzz…" : laf(ilk), 12, 1);

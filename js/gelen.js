@@ -1,17 +1,18 @@
 // Uygulamanın tepesindeki zil. Kırmızı sayı ana ekrandaki simgenin sayısıdır (js/simge.js, bugün kalan işler); mavi nokta görülmemiş bildirimdir.
 // Dokununca ikisi tek listede açılır. Gelenler sunucudan okunur (bildirim/worker.js "gelen"): iPhone bildirimi bu koda uğratmadan gösterir.
-import { state, todayISO, escapeHtml } from "./state.js?v=9.9.1";
-import { sunucu, pushAcik } from "./bildirim.js?v=9.9.1";
-import { kalanIs } from "./simge.js?v=9.9.1";
-import { getPendingTasks } from "./liste.js?v=9.9.1";
-import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.9.1";
-import { konuMu } from "./suzgec.js?v=9.9.1";
-import { panelEkle } from "./panel.js?v=9.9.1";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.10.0";
+import { sunucu, pushAcik } from "./bildirim.js?v=9.10.0";
+import { kalanIs } from "./simge.js?v=9.10.0";
+import { getPendingTasks } from "./liste.js?v=9.10.0";
+import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.10.0";
+import { konuMu } from "./suzgec.js?v=9.10.0";
+import { panelEkle } from "./panel.js?v=9.10.0";
 
 const DEPO = "arslanlife_gelen", ben = () => state.config?.profile || "alperen";
 const oku = () => { try { const d = JSON.parse(localStorage.getItem(DEPO)); return d?.kisi === ben() ? d : {}; } catch { return {}; } };
 const yaz = (o) => { try { localStorage.setItem(DEPO, JSON.stringify({ ...oku(), ...o, kisi: ben() })); } catch {} };
 const liste = () => (oku().l || []).filter(x => !konuMu(`${x.baslik} ${x.metin}`));
+export const gorulenGelen = () => oku().gorulen || 0;
 const yeniler = () => { const g = oku().gorulen || 0; return liste().filter(x => x.id > g).length; };
 
 let git = () => {}, sonuc = "", taban = 0; // taban: panel açılırken görülmüş son kayıt; açık kaldıkça yeniler işaretli durur
