@@ -84,10 +84,10 @@ function videoIci(c, o) {
 }
 // Yan sayfalar geniş bir katman tutar; yalnız ekrandaki kartta bulunur, komşu kartlarda ilk sayfa yeter.
 const yanHtml = (c, o, ilk) => { const l = yanSayfalar(c, o.aiVar); return l.map((ad, i) => (ilk === !i ? sayfaHtml(ad, i, l, c, { ...o, durum: o.gecmisDurum[c.id] }) : "")).join(""); };
-// Haberin ya da konunun kısa videosu: oynat düğmesine basınca üstte oynar; sayfalar değişse de sürer, yazı altında kalır (akis.js akisIzle).
+// Haberin ya da konunun kısa videosu: oynat düğmesine basınca kartın tamamında oynar; sayfalar değişse de sürer, yazı üstünde kalır (akis.js akisIzle).
 const izleHtml = (c) => (/^[\w-]{11}$/.test(c.kisaVideo?.video || "") && !videoBozuk(c.kisaVideo.video) ? `<div class="ai-mini"><div class="ai-oynat"></div></div>
     <button class="ai-izlet" onclick="akisIzle('${c.id}')" aria-label="Kısa videosunu izle: ${e(c.kisaVideo.baslik)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg></button>
-    <div class="ai-mini-is"><button onclick="akisIzleSes(this)">Sesi aç</button><button onclick="akisIzleBoy(this)">Büyüt</button><button onclick="akisIzleKapat()">Kapat</button><a href="https://youtu.be/${c.kisaVideo.video}" target="_blank" rel="noopener">${e(c.kisaVideo.kanal)}</a></div>${cubukHtml()}` : "");
+    <div class="ai-mini-is"><button onclick="akisIzleSes(this)">Sesi aç</button><button onclick="akisIzleKapat()">Kapat</button><a href="https://youtu.be/${c.kisaVideo.video}" target="_blank" rel="noopener">${e(c.kisaVideo.kanal)}</a></div>${cubukHtml()}` : "");
 function kartIci(c, idx, o, tam) {
   if (c.video) return videoIci(c, o);
   c = dildeGoster(c);

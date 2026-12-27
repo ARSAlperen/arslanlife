@@ -775,13 +775,12 @@ export function akisIzleSes(dugme) {
   if (!f) return;
   komut(f, ac ? "unMute" : "mute"); komut(f, "playVideo"); dugme.textContent = ac ? "Sesi kapat" : "Sesi aç";
 }
-export function akisIzleBoy(dugme) { dugme.textContent = dugme.closest(".ai-kart").classList.toggle("buyuk") ? "Küçült" : "Büyüt"; }
 export function akisIzleKapat() {
   if (document.querySelector(".ai-kart.izliyor")) cubukSok();
   document.querySelectorAll(".ai-kart.izliyor").forEach(k => {
-    k.classList.remove("izliyor", "buyuk", "sesli");
-    const o = k.querySelector(".ai-mini .ai-oynat"), [ses, boy] = k.querySelectorAll(".ai-mini-is button");
-    if (o) { o.innerHTML = ""; ses.textContent = "Sesi aç"; boy.textContent = "Büyüt"; }
+    k.classList.remove("izliyor", "sesli");
+    const o = k.querySelector(".ai-mini .ai-oynat"), ses = k.querySelector(".ai-mini-is button");
+    if (o) { o.innerHTML = ""; ses.textContent = "Sesi aç"; }
   });
 }
 export function akisVideoDokun(id) {

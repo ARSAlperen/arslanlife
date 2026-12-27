@@ -50,12 +50,19 @@ export function yapimHtml(c) {
     <div class="ai-yapim-git">${f.length ? `<button class="ai-dugme" onclick="event.stopPropagation();openApp('film')">Film bölümünü aç</button>` : ""}${o.length ? `<button class="ai-dugme" onclick="event.stopPropagation();openApp('ps5')">PlayStation bölümünü aç</button>` : ""}</div>`;
 }
 
-// Yanlış film göstermektense göstermemek: ad tutmalı; ad kısmen tutuyorsa yıl da tutmalı.
+// Yanlış film göstermektense göstermemek. Haberdeki yıl çoğu kez yapay zekanın tahminidir: tutarsa güvenilir,
+// tutmazsa adı ve türü birebir aynı olan tek yapım ya da yeni çıkan/çıkacak olan alınır.
+export function yapimSec(l, x, buYil = new Date().getFullYear()) {
+  const n = duz(x.ad), tur = x.tip === "dizi" ? "tv" : "movie", adlar = (y) => [y.title, y.originalTitle].map(duz);
+  const yakin = (y) => Boolean(x.yil && y.year) && Math.abs(Number(y.year) - Number(x.yil)) <= 1, ayniTur = (y) => filmTur(y) === tur;
+  const ayni = l.filter(y => adlar(y).includes(n)), t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
+  return t.find(yakin) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && t[0]) || ayni.find(yakin)
+    || l.find(y => ayniTur(y) && yakin(y) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a)))) || null;
+}
 async function filmiBul(x) {
   const l = await tmdbAdaylar(x.ad, x.yil, x.tip === "dizi" ? "tv" : "movie");
   if (!l) return undefined; // bağlantı yok
-  const n = duz(x.ad), yakin = (y) => !x.yil || !y.year || Math.abs(Number(y.year) - Number(x.yil)) <= 1;
-  const f = l.find(y => yakin(y) && [y.title, y.originalTitle].some(t => duz(t) === n)) || l.find(y => x.yil && y.year && yakin(y) && [y.title, y.originalTitle].some(t => duz(t).length > 3 && (duz(t).includes(n) || n.includes(duz(t)))));
+  const f = yapimSec(l, x);
   if (!f || !uygun(f)) return null;
   const kayitli = filmBul(f);
   if (kayitli) return kayitli;
