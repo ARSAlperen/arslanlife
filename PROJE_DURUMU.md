@@ -136,7 +136,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 | PR | Konu | Dokunduğu yerler |
 |---|---|---|
-| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=9.9.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
+| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=0.0.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
 | #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
@@ -252,6 +252,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.8.0 | 27 Ara 2026 | Claude | Ekranların tepesinde zil: kırmızı sayı bugün kalan işler (simgedeki sayı), mavi nokta yeni bildirim; dokununca son üç günün bildirimleri açılır. 138, 139 ve 140 dahil |
 | 9.8.1 | 27 Ara 2026 | Claude | Akış: röportaj ve kişi haberinde anlatılanların kendisi (`anlattiklari` → `liste` + `anlatti`), `kim` alanı ("Kim kimdir?"), uzun `deep`; boş laflı özet ikinci turda yeniden sorulur (`BOS_LAF`). Sıralamada satırın gerçek sırası (`sira`). Okunan olayın yeni haberi artık kendi özetiyle gelir. Video: süre çubuğu ve sarma (`js/akis-cubuk.js`), uygulamada oynatmaya kapalı video önceden elenir (`aciklayan.oynar`), telefonda hata veren video kaldırılır. v9.4.0 birleştirmesinde düşen `.ai-liste` ve `.ai-mini` stilleri geri geldi; `kalite_kontrol.py` artık stili olmayan `ai-` sınıfını hata sayar |
 | 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
+| 9.9.1 | 27 Ara 2026 | Claude | Akış ile film ve PlayStation bölümü bağlandı (`js/akis-yapim.js`): derleyici haberin konusu olan yapımları `yapimlar` [{ad (özgün), yil, tip}] ve `oyunlar` [ad] olarak yazar (`OZET_SURUM` 4); kartta afişli sayfa ve "3 filmi incele" düğmesi. Film TMDB'de adıyla aranır, ad tutmazsa gösterilmez (`filmiBul`). Dokununca `filmDetay` ya da `psOyun` Akış'ın üstünde açılır; `film-kapandi` ve `tam-kapandi` olayıyla sayfa tazelenir, aynı habere dönülür. TMDB anahtarı yoksa film, eş profilinde oyun sayfası çıkmaz. Haber videosu kartın tamamında oynar (küçük kutu ve "Büyüt" kalktı), yazı üstünde, süre çubuğu en altta |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

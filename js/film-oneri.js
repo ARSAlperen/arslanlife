@@ -1,6 +1,6 @@
 // Yeni yapım bulmak: TMDB'nin benzerleri (yapay zekâsız), Gemini'nin seçtikleri, hava ve süreye göre süzme.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.9.0";
-import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.9.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.9.1";
+import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.9.1";
 
 export const HAVA = {
   guldur: ["😂", "Güldürsün", ["Komedi"], "güldüren, yormayan"], ger: ["🕵️", "Gersin", ["Gerilim", "Gizem", "Suç", "Korku"], "geren, merak ettiren"], sakin: ["🫠", "Sakin olsun", ["Dram", "Romantik", "Belgesel"], "sakin, ağır akan, huzurlu"],
@@ -15,11 +15,15 @@ export const havayaUyar = (f, h) => { const l = HAVA[h]?.[2] || []; return !l.le
 export const taniyor = (x) => Boolean(filmBul(x) || esBul(x)?.status === "izledim" || (state.filmSkipped || []).includes(`${filmTur(x)}_${x.id}`) || filmAyar().disliked.some(t => normTitle(t) === normTitle(x.title) || normTitle(t) === normTitle(x.originalTitle)));
 const tekil = (l) => { const g = new Set(); return l.filter(x => { const k = filmKod(x); return !g.has(k) && g.add(k); }); };
 
-export async function tmdbBul(ad, yil = "", tip = "") {
-  const d = await tmdb("search/multi", `&query=${encodeURIComponent(ad)}`, 6000), l = (d?.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").map(x => listeKaydi(x));
+// En uygunu başta aday listesi; bağlantı yoksa null.
+export async function tmdbAdaylar(ad, yil = "", tip = "") {
+  const d = await tmdb("search/multi", `&query=${encodeURIComponent(ad)}`, 6000);
+  if (!d) return null;
+  const l = (d.results || []).filter(x => x.media_type === "movie" || x.media_type === "tv").map(x => listeKaydi(x));
   const n = normTitle(ad), puan = (x) => (tip && x.media_type === tip ? 2 : 0) + (yil && Math.abs(Number(x.year) - Number(yil)) <= 1 ? 3 : 0) + ([x.title, x.originalTitle].some(t => normTitle(t) === n) ? 2 : 0);
-  return l.map((x, i) => [x, puan(x) - i * 0.1]).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  return l.map((x, i) => [x, puan(x) - i * 0.1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
+export const tmdbBul = async (ad, yil = "", tip = "") => (await tmdbAdaylar(ad, yil, tip))?.[0] || null;
 export async function tamamla(l) {
   return Promise.all(l.map(async x => { const d = await detayGetir(x); return d ? detayIsle({ ...x, overview: d.overview || x.overview }, d) : x; }));
 }
