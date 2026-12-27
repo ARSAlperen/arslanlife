@@ -16,6 +16,10 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Bulut doluluğu (v9.7.0)
+
+- Gece yedeği (`scripts/firestore_yedek.py`) her belgeyi zaten okur; boyları orada toplanıp `radar/doluluk` belgesine yazılır (`bayt`, `tur`, `gunler` son 60 ölçüm). Dizinler dahil yaklaşık değerdir. Ayarlar'ın ilk sayfasında çubuk olarak durur. Yeni fotoğraf belgesi türü eklenirse ön eki `doluluk()` içine yaz.
+
 ## Tekrarlayan planlar (v9.3.0, `js/tekrar.js`)
 
 - "Her pazar 10'da pilates" gibi düzenli kayıtların kuralı `shared.seriler` içindedir; önündeki günler (62 gün, her gün ve hafta içi olanlarda 21) `shared.events` içine gerçek kayıt olarak yazılır (`seri`, `seriGun`). Ajandayı okuyan her yer böylece kendiliğinden çalışır. `seriEsle` aynı durumda yeniden çalışınca hiçbir şey değiştirmez; kimlik ve zaman kuraldan çıkar, iki telefon ikilemez.
@@ -227,6 +231,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.0 | 27 Ara 2026 | Claude | 12 yeni oyun: bomba imha, kasa hırsızı, iğneyi batır, yarım resim, Ra yakala, yalancı pati, kaç tane, yasak kelime, burnunun dibinde, kedi kulesi, mama avı, dört pati. Havuz 16 oyun, günde yine beş; her oyunun altında kaldırma düğmesi |
 | 9.6.1 | 27 Ara 2026 | Claude | Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev; PlayStation hesabı açılışta "bağlı değil" görünmüyor (bulut bağlanınca yeniden okunur); bildirimlerin gün sayısı ekrandaki sayaçla aynı |
 | 9.6.2 | 27 Ara 2026 | Claude | PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez |
+| 9.7.0 | 27 Ara 2026 | Claude | Ayarlar'da bulut doluluğu çubuğu: ücretsiz 1 GB'ın ne kadarı dolu, neyle dolu, bu hızla ne kadar yeter |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

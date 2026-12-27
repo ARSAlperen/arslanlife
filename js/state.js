@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.7.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.6.2 (27 Ara 10:09 — PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez)";
+export const APP_VERSION = "9.7.0 (27 Ara 10:27 — Ayarlar'da bulut doluluğu: Firebase'in ücretsiz 1 GB'ının ne kadarı dolu, neyle dolu, bu hızla ne kadar yeter)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
