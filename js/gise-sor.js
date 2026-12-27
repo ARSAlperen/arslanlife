@@ -1,7 +1,7 @@
 // JARVIS'in Gişe bilgisi ve işleri: boş akşama üç seçenek, satışı haber verme, birinin peşine düşme.
-import { todayISO } from "./state.js?v=9.32.3";
-import { V, giseYukle, bul, biletler, acilislar, giseYaz, izlenen, neden, ikiKisi, tl, goreceli, saatYaz, kisaGun, ben, es, adi, duz, uyum, sevdikleri, alinir, TUR_AD, TR, trYukle, trBul, gunYaz } from "./gise-veri.js?v=9.32.3";
-import { konuMu } from "./suzgec.js?v=9.32.3";
+import { todayISO } from "./state.js?v=9.33.0";
+import { V, giseYukle, bul, biletler, acilislar, giseYaz, izlenen, neden, ikiKisi, tl, goreceli, saatYaz, kisaGun, ben, es, adi, duz, uyum, sevdikleri, alinir, TUR_AD, TR, trYukle, trBul, gunYaz } from "./gise-veri.js?v=9.33.0";
+import { konuMu } from "./suzgec.js?v=9.33.0";
 
 export function giseSozu() {
   if (!V.hazir) return "";
