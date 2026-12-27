@@ -1,10 +1,10 @@
 // JARVIS'in PlayStation bilgisi ve işleri: bir oyunu anlatma, akşama oyun seçme, durum, fiyat izleme, ayın oyunları.
-import { V, ps, kaydet, hepsi, oyunBul, oyunYa, oyunKod, aylikDurum, plusEkle, alinirMi, indirimde, uyum, paketli, tl, tarih, kalanGun, sonGunu, yetisir, isPs5EnabledForProfile, kayitYaz, DURUM, oynadiMi } from "./ps-veri.js?v=9.29.0";
-import { durumYaz, izle, bekle } from "./ps-oyun.js?v=9.29.0";
-import { K, kupaOyunlari, platinli, yakinlar, yuzde, kalanKupa, kalanSaat, kupaAl, kupaYukle, adimlar, not, gruplar, sayac, avlar, buAksam, bitis } from "./ps-kupa-veri.js?v=9.29.0";
-import { metinSuz } from "./suzgec.js?v=9.29.0";
-import { sadeYazi } from "./ui.js?v=9.29.0";
-import { aksamSec } from "./ps-deste.js?v=9.29.0";
+import { V, ps, kaydet, hepsi, oyunBul, oyunYa, oyunKod, aylikDurum, plusEkle, alinirMi, indirimde, uyum, paketli, tl, tarih, kalanGun, sonGunu, yetisir, isPs5EnabledForProfile, kayitYaz, DURUM, oynadiMi } from "./ps-veri.js?v=9.30.0";
+import { durumYaz, izle, bekle } from "./ps-oyun.js?v=9.30.0";
+import { K, kupaOyunlari, platinli, yakinlar, yuzde, kalanKupa, kalanSaat, kupaAl, kupaYukle, adimlar, not, gruplar, sayac, avlar, buAksam, bitis } from "./ps-kupa-veri.js?v=9.30.0";
+import { metinSuz } from "./suzgec.js?v=9.30.0";
+import { sadeYazi } from "./ui.js?v=9.30.0";
+import { aksamSec } from "./ps-deste.js?v=9.30.0";
 
 const ara = (ad) => { const o = oyunBul(ad); if (o) return o; const k = oyunKod(ad); return (k.length > 3 && hepsi().filter(x => x.kod.startsWith(k) || x.kod.includes(` ${k}`)).sort((a, b) => Boolean(b.sahip) - Boolean(a.sahip) || a.kod.length - b.kod.length)[0]) || null; };
 export function psSozu() {

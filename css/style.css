@@ -1039,8 +1039,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.29.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.29.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.30.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.30.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -3748,7 +3748,9 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 /* ---- Gişe: etkinlik ve biletler (js/gise*.js) ---- */
 .gs-bas { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 12px; }
 .gs-bas h2 { margin: 0; font-size: 30px; }
+.gs-bas > div { display: flex; gap: 8px; }
 .gs-bas button { width: 46px; height: 46px; border: 0; border-radius: 15px; background: #1f2942; font-size: 20px; }
+.gs-bas button small { margin-left: 2px; color: #ffd9a0; font-size: 13px; font-weight: 700; vertical-align: top; }
 .gs-afis { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 16px; color: #fff; }
 .gs-afis b { padding: 12px 8px; font-size: 14px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .gs-afis i { position: absolute; inset: -14px; background: center / cover; filter: blur(14px) brightness(0.55); }
