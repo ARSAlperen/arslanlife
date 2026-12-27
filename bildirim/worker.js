@@ -107,6 +107,8 @@ export class Kutu extends DurableObject {
     const simdi = Date.now() / 1000;
     let sirali = false;
     const alan = await Promise.all(l.map(async b => {
+      // Günün uyarısı: aynı kimlik bu kişiye ulaştıysa bir daha gönderilmez.
+      if (b.id.startsWith("gunluk-") && this.sql.exec("SELECT COUNT(*) AS n FROM gelen WHERE kisi = ? AND etiket = ?", b.kime, b.id).one().n) return 1;
       if (b.id) { this.sql.exec("DELETE FROM sira WHERE id = ?", b.id); sirali = true; }
       if (b.an <= simdi + 2) return (await this.gonder(b.kime, b.govde)).alan;
       if (this.sql.exec("SELECT COUNT(*) AS n FROM sira").one().n >= EN_COK_SIRA) return 0;

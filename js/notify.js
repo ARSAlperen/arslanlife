@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.32.1";
-import { showToast } from "./ui.js?v=9.32.1";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.32.1";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.32.2";
+import { showToast } from "./ui.js?v=9.32.2";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.32.2";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -41,11 +41,11 @@ export async function eseHaber(baslik, metin, { acil = false, git = "", tur = ha
   }).then(r => r.ok, () => false);
 }
 
-export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], git = "" } = {}) {
+export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], git = "", kimlik = "" } = {}) {
   if (!haberIster(state.config?.bildirimKapali, haberTuru(git))) return false;
   const topic = getNtfyTopic(), click = `${window.location.origin}${window.location.pathname}${git ? `?open=${git}` : ""}`;
   if (!bildirimOlur() || !message) return false;
-  if (pushAcik() && await pushYolla([{ kime: ben(), baslik: title, metin: String(message).slice(0, 600), git, sessiz: priority <= 2 }])) return true;
+  if (pushAcik() && await pushYolla([{ kime: ben(), baslik: title, metin: String(message).slice(0, 600), git, sessiz: priority <= 2, ...(kimlik ? { id: kimlik } : {}) }])) return true;
   if (!topic) return false;
   try {
     const payload = {
@@ -113,20 +113,27 @@ export async function testNtfyNotification() {
   }
 }
 
+// Ana ekran gün içinde defalarca tazelenir. "Bugün gönderdim" bilgisi önce bellekte tutulur: telefonda yer kalmayıp
+// yazılamazsa uyarı her tazelemede yeniden gitmesin. Sunucu da "gunluk-" kimliğini kişiye günde bir kez yollar.
+let gunlukGun = "";
 export function notifyDailyUrgentOnce(alerts = []) {
   if (!bildirimOlur()) return;
   const urgent = (alerts || []).filter(a => a && a.urgent);
   if (!urgent.length) return;
-  const key = `arslanlife_ntfy_daily_${todayISO()}`;
+  const gun = todayISO(), on = "arslanlife_ntfy_daily_", key = `${on}${gun}`;
+  if (gunlukGun === gun) return;
+  gunlukGun = gun;
   try {
     if (localStorage.getItem(key)) return;
+    Object.keys(localStorage).filter(k => k.startsWith(on)).forEach(k => localStorage.removeItem(k));
     localStorage.setItem(key, "1");
-  } catch {}
+  } catch (e) { console.warn("Günlük uyarı işareti yazılamadı:", e?.name); }
   const lines = urgent.slice(0, 4).map(a => `${a.icon || "🔔"} ${a.title} (${a.badge || "Bugün"})`);
   sendNtfy({
     title: `🔔 ArslanLife Günün Önemli Uyarıları (${urgent.length})`,
     message: lines.join("\n"),
     priority: 4,
-    tags: ["bell"]
+    tags: ["bell"],
+    kimlik: `gunluk-${ben()}-${gun}`
   });
 }
