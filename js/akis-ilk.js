@@ -6,6 +6,7 @@ import { dil, dildeGoster } from "./akis-dil.js?v=9.10.0";
 import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.10.0";
 import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.10.0";
 import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.10.0";
+import { yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar } from "./akis-yapim.js?v=9.10.0";
 import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.10.0";
 import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.10.0";
 import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.10.0";
@@ -33,7 +34,8 @@ export function fotoOrani(kart, boy) {
 export function yanSayfalar(c, aiVar) {
   const l = ["ozet"];
   if (c.sonra) return ["ozet", "sonra"];
-  if ((c.liste || []).length > 1) l.push("liste");
+  if ((c.liste || []).length > 1 && !listeyiKapsar(c)) l.push("liste");
+  if (yapimVar(c)) l.push("yapim");
   if (duz(c.deep).length > duz(c.summary).length + 60 || c.why || (c.kim || []).length) l.push("devam");
   if ((c.timeline || []).length || (c.isNews && (aiVar || gecmisOku(c.id)))) l.push("gecmis");
   if ((c.parcalar || []).length > 1) l.push("kaynak");
@@ -56,9 +58,9 @@ function sayfaHtml(ad, i, l, c, { sozluk, ipucu, durum, aiVar }) {
   if (ad === "ozet") return `<section class="ai-sayfa"><div class="ai-yazi">
     ${p ? `<div class="ak-not"><i>${e(p.fromName[0])}</i><span>${e(p.fromName)}${p.note ? `: “${e(p.note)}”` : " sana bunu gönderdi"}</span><button data-akis-no-dbl="1" onclick="event.stopPropagation();dismissSharedAkisCard('${p.shareId}')" aria-label="Okudum">✓</button></div>` : ""}
     ${cizgi}${okuduHtml(c)}<div><small>${ust}, ${e(guvenSozu(c))}</small><h3>${e(c.title)}</h3>${c.enYok ? `<p class="ai-bag">${aiVar ? "İngilizcesi hazırlanıyor." : "İngilizceye çevirmek için Ayarlar'a Gemini anahtarı ekle."}</p>` : ""}<p class="ai-ozet"${c.dil === "en" ? ' lang="en"' : ""}>${sozluk(c.summary || "", c.glossary)}</p>${c.devami || c.haberAd ? `<p class="ai-bag">${c.devami ? "Okuduğunun yenisi" : "Şu haberden"}: ${e(c.devami || c.haberAd)}</p>` : ""}${c.dil === "en" ? "" : boyHtml(c) || merdivenHtml(c) || rakamHtml(c)}</div>${l.includes("devam") || c.sonra ? "" : `<button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`}
-    ${(ipucu || c.liste?.length > 1) && l.length > 1 ? `<p class="ai-ipucu${c.liste?.length > 1 ? " kal" : ""}">${c.liste?.length > 1 ? `Sağa dokun, ${c.anlatti ? "neler anlattığı" : "tam liste"} orada.` : "Sağa dokun, haberin devamı orada."}</p>` : ""}</div></section>`;
-  const bas = { liste: c.anlatti ? "Neler anlattı?" : c.sirali ? "Sırasıyla" : "Listede ne var?", devam: "Devamı", gecmis: "Nasıl başladı?", sonra: "Sonra ne oldu?", kaynak: "Kim ne yazdı?" }[ad];
-  const ic = ad === "liste" ? `<${c.sirali ? "ol" : "ul"} class="ai-liste">${c.liste.map(x => `<li${c.sirali && x.sira ? ` value="${x.sira}" data-sira="${x.sira}"` : ""}><b>${e(x.ad)}</b>${x.not ? `<span>${e(x.not)}</span>` : ""}</li>`).join("")}</${c.sirali ? "ol" : "ul"}>` : ad === "sonra" ? sonraHtml(c) : ad === "devam" ? `${c.dil !== "en" && boyHtml(c) ? merdivenHtml(c) + rakamHtml(c) : ""}${metinHtml(c, sozluk)}${(c.kim || []).length ? `<div class="ai-parca"><b>Kim kimdir?</b>${c.kim.map(k => `<p><strong>${e(k.ad)}:</strong> ${e(k.kim)}</p>`).join("")}</div>` : ""}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
+    ${l.includes("yapim") ? yapimDugme(c) : ""}${(ipucu || l.includes("liste")) && l.length > 1 && !(l.includes("yapim") && !l.includes("liste")) ? `<p class="ai-ipucu${l.includes("liste") ? " kal" : ""}">${l.includes("liste") ? `Sağa dokun, ${c.anlatti ? "neler anlattığı" : "tam liste"} orada.` : "Sağa dokun, haberin devamı orada."}</p>` : ""}</div></section>`;
+  const bas = { liste: c.anlatti ? "Neler anlattı?" : c.sirali ? "Sırasıyla" : "Listede ne var?", yapim: yapimVar(c) ? yapimBaslik(c) : "", devam: "Devamı", gecmis: "Nasıl başladı?", sonra: "Sonra ne oldu?", kaynak: "Kim ne yazdı?" }[ad];
+  const ic = ad === "liste" ? `<${c.sirali ? "ol" : "ul"} class="ai-liste">${c.liste.map(x => `<li${c.sirali && x.sira ? ` value="${x.sira}" data-sira="${x.sira}"` : ""}><b>${e(x.ad)}</b>${x.not ? `<span>${e(x.not)}</span>` : ""}</li>`).join("")}</${c.sirali ? "ol" : "ul"}>` : ad === "yapim" ? `<div data-ai-yapim="${c.id}">${yapimHtml(c)}</div>` : ad === "sonra" ? sonraHtml(c) : ad === "devam" ? `${c.dil !== "en" && boyHtml(c) ? merdivenHtml(c) + rakamHtml(c) : ""}${metinHtml(c, sozluk)}${(c.kim || []).length ? `<div class="ai-parca"><b>Kim kimdir?</b>${c.kim.map(k => `<p><strong>${e(k.ad)}:</strong> ${e(k.kim)}</p>`).join("")}</div>` : ""}${c.why ? `<div class="ai-parca"><b>Neden önemli?</b><p>${e(c.why)}</p></div>` : ""}<p class="ai-neden">${e(nedenSozu(c))}</p><button class="ai-dugme" onclick="event.stopPropagation();openAkisDetail('${c.id}')">Sor, takip et, düzelt</button>`
     : ad === "gecmis" ? `<div data-ai-gecmis="${c.id}">${gecmisHtml(c, durum)}</div>`
     : `${c.parcalar.map(x => `<div class="ai-parca"><b>${x.url ? `<a href="${e(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${e(x.source)}</a>` : e(x.source)}</b><p>${e(x.title)}</p></div>`).join("")}${c.fark ? `<div class="ai-parca"><b>Ayrıştıkları yer</b><p>${e(c.fark)}</p></div>` : ""}`;
   return `<section class="ai-sayfa" data-ai-ad="${ad}"><div class="ai-yazi">${cizgi}<small>${bas}</small><h4>${e(c.title)}</h4><div class="ai-kay">${ic}</div></div></section>`;
@@ -82,10 +84,10 @@ function videoIci(c, o) {
 }
 // Yan sayfalar geniş bir katman tutar; yalnız ekrandaki kartta bulunur, komşu kartlarda ilk sayfa yeter.
 const yanHtml = (c, o, ilk) => { const l = yanSayfalar(c, o.aiVar); return l.map((ad, i) => (ilk === !i ? sayfaHtml(ad, i, l, c, { ...o, durum: o.gecmisDurum[c.id] }) : "")).join(""); };
-// Haberin ya da konunun kısa videosu: oynat düğmesine basınca üstte oynar; sayfalar değişse de sürer, yazı altında kalır (akis.js akisIzle).
+// Haberin ya da konunun kısa videosu: oynat düğmesine basınca kartın tamamında oynar; sayfalar değişse de sürer, yazı üstünde kalır (akis.js akisIzle).
 const izleHtml = (c) => (/^[\w-]{11}$/.test(c.kisaVideo?.video || "") && !videoBozuk(c.kisaVideo.video) ? `<div class="ai-mini"><div class="ai-oynat"></div></div>
     <button class="ai-izlet" onclick="akisIzle('${c.id}')" aria-label="Kısa videosunu izle: ${e(c.kisaVideo.baslik)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg></button>
-    <div class="ai-mini-is"><button onclick="akisIzleSes(this)">Sesi aç</button><button onclick="akisIzleBoy(this)">Büyüt</button><button onclick="akisIzleKapat()">Kapat</button><a href="https://youtu.be/${c.kisaVideo.video}" target="_blank" rel="noopener">${e(c.kisaVideo.kanal)}</a></div>${cubukHtml()}` : "");
+    <div class="ai-mini-is"><button onclick="akisIzleSes(this)">Sesi aç</button><button onclick="akisIzleKapat()">Kapat</button><a href="https://youtu.be/${c.kisaVideo.video}" target="_blank" rel="noopener">${e(c.kisaVideo.kanal)}</a></div>${cubukHtml()}` : "");
 function kartIci(c, idx, o, tam) {
   if (c.video) return videoIci(c, o);
   c = dildeGoster(c);

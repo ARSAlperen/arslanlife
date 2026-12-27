@@ -8,6 +8,7 @@ import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-de
 import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.10.0";
 import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.10.0";
 export { akisDurdur } from "./akis-cubuk.js?v=9.10.0";
+import { yapimGetir, yapimHtml, yapimHook } from "./akis-yapim.js?v=9.10.0";
 import { cubukKur, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.10.0";
 import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.10.0";
 import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.10.0";
@@ -774,13 +775,12 @@ export function akisIzleSes(dugme) {
   if (!f) return;
   komut(f, ac ? "unMute" : "mute"); komut(f, "playVideo"); dugme.textContent = ac ? "Sesi kapat" : "Sesi aç";
 }
-export function akisIzleBoy(dugme) { dugme.textContent = dugme.closest(".ai-kart").classList.toggle("buyuk") ? "Küçült" : "Büyüt"; }
 export function akisIzleKapat() {
   if (document.querySelector(".ai-kart.izliyor")) cubukSok();
   document.querySelectorAll(".ai-kart.izliyor").forEach(k => {
-    k.classList.remove("izliyor", "buyuk", "sesli");
-    const o = k.querySelector(".ai-mini .ai-oynat"), [ses, boy] = k.querySelectorAll(".ai-mini-is button");
-    if (o) { o.innerHTML = ""; ses.textContent = "Sesi aç"; boy.textContent = "Büyüt"; }
+    k.classList.remove("izliyor", "sesli");
+    const o = k.querySelector(".ai-mini .ai-oynat"), ses = k.querySelector(".ai-mini-is button");
+    if (o) { o.innerHTML = ""; ses.textContent = "Sesi aç"; }
   });
 }
 export function akisVideoDokun(id) {
@@ -854,8 +854,14 @@ export function akisYan(yan) {
   document.querySelectorAll(".ai-ipucu:not(.kal)").forEach(x => x.remove());
   if (!kart.dataset.derinlesti) { kart.dataset.derinlesti = "1"; recordTasteSignal(findCardById(id), 1.2); }
   if (yan.children[i]?.dataset.aiAd === "gecmis") akisGecmis(id);
+  if (yan.children[i]?.dataset.aiAd === "yapim") yapimGetir(findCardById(id));
   if (yan.children[i]?.dataset.aiAd === "devam") yarimGit(yan.children[i].querySelector(".ai-kay"), id);
 }
+// Haberdeki film ve oyunların sayfası: bilgi gelince ya da film sayfası kapanınca yalnız bu bölüm yeniden çizilir.
+yapimHook((id) => document.querySelectorAll("[data-ai-yapim]").forEach(x => { const c = (!id || x.dataset.aiYapim === id) && findCardById(x.dataset.aiYapim); if (c) x.innerHTML = yapimHtml(dildeGoster(c)); }));
+["film-kapandi", "tam-kapandi"].forEach(ad => document.addEventListener(ad, () => document.querySelectorAll("[data-ai-yapim]").forEach(x => { const c = findCardById(x.dataset.aiYapim); if (c) x.innerHTML = yapimHtml(dildeGoster(c)); })));
+export const akisYapimYenile = (id) => yapimGetir(findCardById(id), true);
+export function akisYapimAc(dugme) { const yan = dugme.closest(".ai-yan"), i = [...yan.children].findIndex(x => x.dataset.aiAd === "yapim"); if (i > 0) yan.scrollTo({ left: i * yan.clientWidth, behavior: "instant" }); }
 // Kaydırma olayı yukarı çıkmaz; yakalama evresinde dinlenir. Yan sayfada ya da haber penceresinde nerede kalındığı buradan bilinir.
 document.addEventListener("scroll", (ev) => {
   const k = ev.target;

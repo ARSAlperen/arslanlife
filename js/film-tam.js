@@ -56,6 +56,7 @@ export function tamKapat() {
   if (k) { k.className = "hidden"; k.innerHTML = ""; }
   document.body.classList.remove("film-tam");
   kapaninca?.();
+  document.dispatchEvent(new CustomEvent("tam-kapandi"));
 }
 export const tamBaslik = (ad, alt = "", sag = "") => `<header class="ft-bas"><button aria-label="Kapat" onclick="${cagir("tamKapat")}">✕</button><div><b>${ad}</b>${alt ? `<small>${alt}</small>` : ""}</div>${sag}</header>`;
 filmIs({ tamKapat });

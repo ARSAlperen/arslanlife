@@ -234,7 +234,7 @@ export function filmDetay(k) {
   }
   if (f && filmTur(f) === "tv") bolumGetir(f);
 }
-export function filmDetayKapat() { sayfa = null; document.getElementById("filmDetayModal")?.classList.add("hidden"); }
+export function filmDetayKapat() { sayfa = null; document.getElementById("filmDetayModal")?.classList.add("hidden"); document.dispatchEvent(new CustomEvent("film-kapandi")); }
 function sayfaCiz() {
   if (!sayfa || !govde()) return;
   const f = filmAl(sayfa);
@@ -255,7 +255,7 @@ function sayfaHtml(f) {
   const yerler = [...new Map((f.providers || []).map(p => [platformAdi(p.name) || p.name, p])).entries()];
   const buyuk = !benim ? `<button class="fv-buyuk" ${tik("ekle", k)}>+ Listeme ekle</button>` : bekle && !izledim ? `<div class="fp-bekle"><b>${bekle.b ? `${bekle.b.s}. sezon ${bekle.b.b}. bölüm` : "Henüz çıkmadı"}${bekle.t ? `: ${cikisGun(bekle.t, bekle.saat)}` : ""}</b><small>${bekle.b ? `${f.progress?.episode || f.progress?.season > 1 ? "Çıkan bölümlerin hepsini izledin. " : ""}${bekle.t ? "Çıktığı gün buradan başlatırsın." : "Günü daha açıklanmadı."}` : "Çıkana kadar bu akşam için önerilmez."}</small></div>` : `<button class="fv-buyuk" ${tik("basla", k, true)}>${izledim ? "Yeniden izliyoruz" : b ? `${b.s}. sezon ${b.b}. bölümü başlat` : f.yarim ? `${f.yarim.dk}. dakikadan sürüyoruz` : "Başlıyoruz"}${f.runtime ? `, ${bitisYaz(f)}` : ""}</button>`;
   const menu = [["favori", benim?.favorite ? "💔 Favoriden çıkar" : "❤️ Favorime koy"], ["benzer", "✨ Benzerlerini bul"], ["takvimAc", "📅 Takvime koy"], ...(bitebilir ? [["yalniz", tv ? "🙋 Yalnız ben bitirdim" : "🙋 Yalnız ben izledim"]] : []), ...(tv || bekle ? [] : [["sinema", "🎟️ Sinemada izledik"]]), ...(bitebilir ? [["gecmis", "🗓️ Başka bir gün izledik"]] : []), ...(izledim ? [["geriAl", "↩️ İzlenecekler listesine al"]] : []), ...(benim ? [["birak", "🚫 Yarım bıraktım"], ["yenile", "🔄 Bilgilerini yenile"], ["filmSil", "🗑️ Listemden sil"]] : [])];
-  return `<div class="fp-ust" style="background:${afisRenk(f.title)}">${f.poster ? `<img src="${escapeHtml(buyukAfis(f.poster, "w780"))}" alt="" onerror="this.remove()" />` : ""}<nav><button onclick="filmDetayKapat()">‹ Film</button><button aria-label="Diğer işler" aria-expanded="${menuAcik}" ${tik("menu")}>•••</button></nav></div>
+  return `<div class="fp-ust" style="background:${afisRenk(f.title)}">${f.poster ? `<img src="${escapeHtml(buyukAfis(f.poster, "w780"))}" alt="" onerror="this.remove()" />` : ""}<nav><button onclick="filmDetayKapat()">‹ ${document.body.dataset.ekran === "akis" ? "Haber" : "Film"}</button><button aria-label="Diğer işler" aria-expanded="${menuAcik}" ${tik("menu")}>•••</button></nav></div>
   <div class="fp-ic">
     ${menuAcik ? `<div class="fp-menu">${menu.map(([is, ad]) => `<button ${tik(is, k)}>${ad}</button>`).join("")}</div>` : ""}
     <h2>${escapeHtml(f.title)}</h2>${f.originalTitle && f.originalTitle !== f.title ? `<p class="ozgun">${escapeHtml(f.originalTitle)}</p>` : ""}

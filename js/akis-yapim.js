@@ -1,0 +1,84 @@
+// Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
+// Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
+import { escapeHtml as e } from "./state.js?v=9.10.0";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es } from "./film-veri.js?v=9.10.0";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.10.0";
+import { filmListeyeAl } from "./film.js?v=9.10.0";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.10.0";
+import { fiyatSoz } from "./ps-tam.js?v=9.10.0";
+import "./ps-oyun.js?v=9.10.0"; // psOyun işini kaydeder
+
+const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
+const duz = (s) => normTitle(s).replace(/^the/, "");
+const filmleri = (c) => (tmdbAcik() ? c.yapimlar || [] : []);
+const oyunlari = (c) => (isPs5EnabledForProfile() ? c.oyunlar || [] : []);
+export const yapimVar = (c) => filmleri(c).length + oyunlari(c).length > 0;
+const satiri = (c, ad) => (c.liste || []).find(x => { const a = duz(x.ad), b = duz(ad); return a === b || (b.length > 4 && a.includes(b)) || (a.length > 4 && b.includes(a)); });
+// Haberin listesi zaten bu yapımlardan oluşuyorsa ayrı liste sayfası gerekmez: sırası ve notu burada yazar.
+export const listeyiKapsar = (c) => yapimVar(c) && (c.liste || []).length > 0 && c.liste.every(x => [...filmleri(c).map(y => y.ad), ...oyunlari(c)].some(ad => satiri({ liste: [x] }, ad)));
+const cesit = (c) => { const f = filmleri(c), dizi = f.filter(x => x.tip === "dizi").length; return { film: f.length - dizi, dizi, oyun: oyunlari(c).length }; };
+export function yapimBaslik(c) {
+  const { film, dizi, oyun } = cesit(c), l = [film && (film > 1 ? "Filmler" : "Film"), dizi && (dizi > 1 ? "diziler" : "dizi"), oyun && (oyun > 1 ? "oyunlar" : "oyun")].filter(Boolean), s = l.length > 1 ? `${l.slice(0, -1).join(", ")} ve ${l.at(-1)}` : l[0] || "";
+  return s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
+}
+export function yapimDugme(c) {
+  const { film, dizi, oyun } = cesit(c), n = film + dizi + oyun, ne = !oyun ? (dizi ? (film ? "yapımı" : "diziyi") : "filmi") : film + dizi ? "yapımı" : "oyunu";
+  return `<button class="ai-dugme" onclick="event.stopPropagation();akisYapimAc(this)">${n > 1 ? `${n} ` : ""}${n > 1 ? ne : ne.charAt(0).toLocaleUpperCase("tr-TR") + ne.slice(1)} incele</button>`;
+}
+
+function durumu(f) {
+  const v = filmBul(f), o = esBul(f);
+  if (v?.status === "izledim") return `<em>${Number(v.myRate) ? `★ ${puanSayi(v.myRate)}` : "İzledin"}</em>`;
+  if (v) return "<em>Listende</em>";
+  return `<button class="ai-ekle-dugme" ${tik("akisListeme", anahtar(f))} aria-label="${e(f.title)}: listeme ekle">Listeme ekle</button>${o?.status === "izleyecegim" ? `<small>${e(adi(es()))} istiyor</small>` : ""}`;
+}
+const cerceve = (gorsel, ic, sag, tikla, ad) => `<li class="${sag ? "sagli" : ""}">${tikla ? `<div class="ac" data-akis-no-dbl="1" role="button" tabindex="0" aria-label="${e(ad)}: ayrıntılar" ${tikla}>` : '<div class="ac">'}${gorsel}<div>${ic}</div></div>${sag ? `<div class="sag" data-akis-no-dbl="1">${sag}</div>` : ""}</li>`;
+function filmSatiri(c, x, f, bekliyor) {
+  const s = satiri(c, x.ad), no = s?.not ? `<p>${e(s.not)}</p>` : "", sira = c.sirali && s?.sira ? `${s.sira}. ` : "";
+  if (!f) return cerceve(kucukAfis({ title: x.ad }), `<b>${sira}${e(x.ad)}</b><small>${bekliyor ? "Aranıyor" : "Film listesinde bulunamadı"}</small>${no}`, "", "", x.ad);
+  const alt = [duz(f.title) !== duz(x.ad) ? x.ad : "", f.year, filmTur(f) === "tv" ? "dizi" : "film", Number(f.vote) ? `TMDB\u00a0${puanSayi(f.vote)}` : ""].filter(Boolean).join(", ");
+  return cerceve(kucukAfis(f), `<b>${sira}${e(f.title)}</b><small>${e(alt)}</small>${platformSimgeler(f)}${no}`, durumu(f), tik("detay", anahtar(f)), f.title);
+}
+function oyunSatiri(c, ad) {
+  const o = oyunBul(ad), y = o || oyunYa(ad), s = satiri(c, ad), sira = c.sirali && s?.sira ? `${s.sira}. ` : "";
+  const alt = !o ? (V.hazir ? "PlayStation listesinde yok" : "Aranıyor") : [oynadiMi(o) ? "Oynadın" : "", paketli(o) ? "PS Plus paketinde" : ""].filter(Boolean).join(", ");
+  return cerceve(kapak(y, 120), `<b>${sira}${e(ad)}</b>${alt ? `<small>${alt}</small>` : ""}${o?.f && !paketli(o) ? `<small>${fiyatSoz(o)}</small>` : ""}${s?.not ? `<p>${e(s.not)}</p>` : ""}`, "", tik("psOyun", y.kod, y.ad), ad);
+}
+export function yapimHtml(c) {
+  const b = bulunan.get(c.id), f = filmleri(c), o = oyunlari(c);
+  return `<ul class="ai-yapim">${f.map((x, i) => filmSatiri(c, x, b?.f[i], !b || b.durum === "bekle")).join("")}${o.map(ad => oyunSatiri(c, ad)).join("")}</ul>${b?.durum === "hata" ? `<button class="ai-dugme" onclick="event.stopPropagation();akisYapimYenile('${e(c.id)}')">Bilgiler gelmedi, yeniden dene</button>` : ""}
+    <div class="ai-yapim-git">${f.length ? `<button class="ai-dugme" onclick="event.stopPropagation();openApp('film')">Film bölümünü aç</button>` : ""}${o.length ? `<button class="ai-dugme" onclick="event.stopPropagation();openApp('ps5')">PlayStation bölümünü aç</button>` : ""}</div>`;
+}
+
+// Yanlış film göstermektense göstermemek. Haberdeki yıl çoğu kez yapay zekanın tahminidir: tutarsa güvenilir,
+// tutmazsa adı ve türü birebir aynı olan tek yapım ya da yeni çıkan/çıkacak olan alınır.
+export function yapimSec(l, x, buYil = new Date().getFullYear()) {
+  const n = duz(x.ad), tur = x.tip === "dizi" ? "tv" : "movie", adlar = (y) => [y.title, y.originalTitle].map(duz);
+  const yakin = (y) => Boolean(x.yil && y.year) && Math.abs(Number(y.year) - Number(x.yil)) <= 1, ayniTur = (y) => filmTur(y) === tur;
+  const ayni = l.filter(y => adlar(y).includes(n)), t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
+  return t.find(yakin) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && t[0]) || ayni.find(yakin)
+    || l.find(y => ayniTur(y) && (yakin(y) || (!x.yil && Number(y.year) >= buYil - 1)) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a)))) || null;
+}
+async function filmiBul(x) {
+  const l = await tmdbAdaylar(x.ad, x.yil, x.tip === "dizi" ? "tv" : "movie");
+  if (!l) return undefined; // bağlantı yok
+  const f = yapimSec(l, x);
+  if (!f || !uygun(f)) return null;
+  const kayitli = filmBul(f);
+  if (kayitli) return kayitli;
+  const d = await detayGetir(f, { puan: false });
+  return d ? detayIsle({ ...f, overview: d.overview || f.overview }, d) : f;
+}
+let ciz = () => {};
+export const yapimHook = (f) => { ciz = f; };
+export async function yapimGetir(c, zorla = false) {
+  const b = bulunan.get(c.id);
+  if (oyunlari(c).length && !V.hazir) psYukle().then(() => ciz(c.id)).catch(() => {});
+  if (!filmleri(c).length || (b && (!zorla || b.durum === "bekle"))) return;
+  const yeni = { f: [], durum: "bekle" };
+  bulunan.set(c.id, yeni); ciz(c.id);
+  const l = await Promise.all(filmleri(c).map(x => filmiBul(x).catch(() => undefined)));
+  yeni.f = l; yeni.durum = l.some(x => x === undefined) ? "hata" : "tamam";
+  ciz(c.id);
+}
+filmIs({ akisListeme: (k) => { const f = [...bulunan.values()].flatMap(b => b.f).find(x => x && anahtar(x) === k); if (f) { filmListeyeAl(f); ciz(); } } });
