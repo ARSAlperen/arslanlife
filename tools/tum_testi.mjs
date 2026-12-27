@@ -51,6 +51,20 @@ ok(["kalça", "ön bacak", "arka bacak", "sırt"].every(m => harita[m]), "kas ha
 ok(Object.values(V2.H).every(x => A.muscleOf(x) === x.muscle && A.muscleOf({ name: x.name }) === x.muscle), "her hareket doğru kasa sayılır, adından da: " + Object.values(V2.H).filter(x => A.muscleOf({ name: x.name }) !== x.muscle).map(x => x.name));
 ok(Object.values(V2.H).every(x => K.getFormCue(x.name)), "her hareketin kısa tarifi var: " + Object.values(V2.H).filter(x => !K.getFormCue(x.name)).map(x => x.name));
 
+// Tam program elli dakika civarıdır (ilk iki haftadan sonra)
+{
+  const yedek = [an, state.spor.history];
+  state.spor.history = [];
+  for (let i = 0; i < 9; i++) { yap(20 + i); gunIleri(i % 3 === 2 ? 3 : 2); }
+  const tam = ["A", "B", "C"].map(g => P.getGunProgrami(g)), kapali = (T.tumUst(false), ["A", "B", "C"].map(g => P.getGunProgrami(g)));
+  T.tumUst(true);
+  ok(tam.every(x => x.dk >= 46 && x.dk <= 56), "üst vücut açıkken gün 50 dakika civarı: " + tam.map(x => `${x.gun} ${setSay(x)} set ${x.dk} dk`).join(", "));
+  ok(kapali.every(x => x.dk >= 30 && x.dk <= 42), "kapalıyken 35 dakika civarı: " + kapali.map(x => `${x.gun} ${setSay(x)} set ${x.dk} dk`).join(", "));
+  const m = A.getMuscleMap();
+  ok(m.every(x => x.status !== "fazla"), "haftalık set aşırıya kaçmaz: " + m.map(x => `${x.muscle} ${x.sets}`).join(", "));
+  [an, state.spor.history] = yedek;
+}
+
 // Aradan sonra kolay başlar
 const ex = P.getGunProgrami("A").blocks[0].items[0], once = A.getOverloadSuggestion(ex);
 gunIleri(12);

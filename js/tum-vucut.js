@@ -29,15 +29,16 @@ export const H = {
 };
 const az = (x, sets) => ({ ...x, sets });
 // Dizi içindeki dizi süpersettir. Bacak ve üst vücut dönüşümlü gelir, aynı bölge arka arkaya binmez.
+// Üst vücut açıkken her gün yaklaşık 50, kapalıyken 35 dakikadır; ilk iki hafta set azaldığı için daha kısadır.
 const GUNLER = {
-  A: { ad: "Bacak, sırt, kalça", l: [H.press, H.lat, H.hip, H.gogus, [H.rotasyon, H.karin]] },
-  B: { ad: "Arka bacak, sırt, kol", l: [H.rdl, H.destekliRow, H.curl, H.ext, [H.triceps, H.biceps]] },
-  C: { ad: "Kalça, sırt, bacak", l: [H.hip, H.row, H.goblet, H.gogus, [H.acma, H.rotasyon]] }
+  A: { ad: "Bacak, sırt, kalça", l: [H.press, H.lat, H.hip, H.gogus, H.curl, H.acma, [H.rotasyon, H.karin]] },
+  B: { ad: "Arka bacak, sırt, kol", l: [H.rdl, H.destekliRow, H.dar, H.curl, [az(H.triceps, 3), az(H.biceps, 3)], H.ext, H.karin] },
+  C: { ad: "Kalça, sırt, bacak", l: [H.hip, H.row, H.goblet, H.gogus, az(H.ext, 3), [H.acma, H.rotasyon], H.karin] }
 };
 const ALT_GUNLER = {
-  A: { ad: "Bacak, kalça, karın", l: [H.press, H.hip, az(H.curl, 2), H.karin] },
-  B: { ad: "Arka bacak, ön bacak", l: [H.geri, az(H.ext, 3), [H.acma, H.karin]] },
-  C: { ad: "Kalça ve bacak", l: [H.hip, H.dar, az(H.curl, 2), H.acma] }
+  A: { ad: "Bacak, kalça, karın", l: [H.press, H.hip, H.curl, H.acma, az(H.karin, 3)] },
+  B: { ad: "Arka bacak, ön bacak", l: [H.geri, H.dar, az(H.acma, 3), H.ext, az(H.karin, 3)] },
+  C: { ad: "Kalça ve bacak", l: [H.hip, H.dar, H.curl, H.acma, az(H.karin, 3)] }
 };
 export const GUN_SIRA = ["A", "B", "C"];
 export const gunSablonu = (g) => (ustAcik() ? GUNLER : ALT_GUNLER)[g];
