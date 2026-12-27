@@ -15,7 +15,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - `tum-vucut.js` veri dosyasıdır: hareketler, A/B/C günleri, kas hedefleri, ağrı kuralları. `tumProgram()` `getGunProgrami()` ile aynı biçimi döndürür; ekran, koç ve müzik ayrı bir yol bilmez.
 - Süre: üst vücut açıkken gün yaklaşık 50 (ALPEREN istedi, 40 az geldi), kapalıyken 35 dakika. İlk haftalarda ve aradan sonra set azalmaz, tempoyu kendileri ayarlar. Ekranda doktor hatırlatması yoktur (ALPEREN'in kararı).
 - Günler takvime bağlı değildir: son kaydın `planGun` harfinden sonraki gelir. Kaçan gün anılmaz. Haftanın dördüncü günü hafifler, sekiz günü aşan aradan sonra kilo yüzde on aşağıdan başlar.
-- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM`, `KISA` tablolarını güncelle.
+- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM` tablolarını güncelle.
 - **Nazik** düzen: toplam hedef ve kalan kilo hiçbir ekranda, brifingde ya da yapay zekâ metninde yazmaz. Yalnız sıradaki üç kiloluk adım (`sonrakiAdim`) ve haftalık ortalama görünür, artış kırmızı olmaz, günlük açık 500'ü geçmez, protein hedef kiloya göredir. Hedef kilo sağlıklı aralığın altındaysa kurulum kabul etmez.
 - Adım hedefi (`coach.adimGun`, `coach.adimHedef`) kişinin üç günlük ortalamasından kurulur, tutunca iki haftada bir 1.000 büyür, 8.000'de durur. Adım elle yazılır.
 - `muscleOf()` artık "Machine" içindeki "chin" harflerini sırt saymaz.
@@ -27,6 +27,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Kural**: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız gerçek listeden sıra numarası seçer ve yazı özetler. Karar (`karar`) hesapla çıkar, dayandığı gün sayısını söyler. Şikâyet yalnız kaynağı olan yazıdan gelir, sayısı yazılır.
 - **Yol gösterme (v9.19.0)**: model belli değilse `ihtiyacAnla` (en çok 1500 harf, 3 soru) sonra `yolGoster` internette araştırır ve kayda `rehber` yazar: tür, neden, uymayan tür, yeten özellikler, gereksizler, yanında gerekenler, uyarılar, kiralama. Yazılardan gelmeyen özellik "genel bilgi" diye işaretlenir; marka ve fiyat yazdırılmaz. `adaylariBul` arama sözünü ve ölçütü rehberden alır. Araştırma olmazsa adaylar eskisi gibi gelir. `danis` sayfadaki soruyu cevaplar, şart değiştiyse araştırma ve adaylar yenilenir (`sohbet`, son 6).
 - **Adaylar (v9.21.0)**: `gercekAdaylar` sırayla sunucunun fiyat sitesi sonucu, mağaza ürün sayfaları (`urun-oku` ile ad, fiyat, resim), arama metni. Hiçbiri olmazsa kayda `adayYok` (neden ve arama sözü) yazılır; sayfada neden ve mağazalarda arama bağlantıları görünür. Yapay zekâ adres ve resim üretmez.
+- **Karşılaştırma (v9.23.0)**: en çok 6 aday alt alta (tam ad, resim, özellikler); "Bilinmiyor" kalanlar ürün başına aramayla tamamlanır (`tamamla`, aday başına bir arama). `elleEkle` kişinin yapıştırdığı linki karşılaştırmaya katar (en çok 8). `sartEkle` ek şartı `ekSart`a yazar, rehberin eşiğini ve arama sözünü daraltır, yeniden araştırmaz; uyan yoksa süzülmemiş liste gösterilmez. Sunucu `urun-ara` artık Akakçe ile Amazon aramasını birlikte okur (`amazonCoz`; gerçek Amazon sayfasıyla denenmedi).
 - **Fotoğraf**: dörderli gider, yalnız metin saklanır, görüntü hiçbir yere yazılmaz. Aynı ad ve oda ya da modelin aynı olanı yeni kayıt açmaz, boş alanı doldurur.
 - **Tarama**: `scripts/fetch_price_watch.py` bekle, yolda ve iade kayıtlarına bakar. Geçmiş silinmez, yalnız değişince nokta eklenir (`p: 0` satışta yok). Yüzde 3 altındaki düşüş haber olmaz. Bildirim dört konudadır: hedef ya da dip fiyat ve stok, paket, iadenin son günü, garanti bitişi. Kural testi: `python tools/fiyat_testi.py`.
 - **Sunucu** (`bildirim/urun.js`): `urun-ara`, `urun-oku`; kapı yolları `/al` (paylaş menüsü) ve `/posta` (Gmail betiği). E-postadan adres, telefon, kart ve bağlantı satırları atılır, doğrulama kodlu e-posta okunmaz, metin saklanmaz. `/posta` yalnız "tamam" derse betik e-postayı bitmiş sayar.
@@ -215,6 +216,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.24.0 | 27 Ara 2026 | Claude | Antrenman ekranında günün tamamı alt alta: yalnız sıradaki hareket açık (süpersette ikisi aynı kartta), bitenlerin setleri yerinde açılır (js/odak.js) |
+| 9.23.0 | 27 Ara 2026 | Claude | Satın alma: altı aday, eksik özellik tamamlama, kendi linkini ekleme, araştırmayı yenilemeden ek şart (`js/satin-ara.js`, `js/satin-urun.js`, `bildirim/urun.js`) |
 | 9.22.0 | 27 Ara 2026 | Claude | Haberden açılan film sayfasında IMDb/RT puanları gelir (`puanT`); "İzledik" günü sorar, eski izleme tarihsiz yazılır ve yanlış tarih silinebilir; JARVIS `film_ekle` `eski`; Akış'ta uzun liste başlık simgelerinin altına girmez. |
 | 9.21.0 | 27 Ara 2026 | Claude | Satın alma adayları satıldığı site ve resimle gelir, okunamazsa mağazalarda hazır arama (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.21.0 | 27 Ara 2026 | Claude | Gişe: arama bütün Türkiye'ye bakar, "Ankara'ya gelince haber ver" ve saat başı kontrol |
@@ -772,7 +775,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Hazırlık puanı (`getHazirlik`): his (`coach.gun`), uyku ve son yük. Düşükse süre %25 kısalır.
 - 12 haftalık hedef (`coach.hedef`): yalnız ana harekete konur, program o hareketi öne alır.
 - Hafta raporu (`getHaftaRaporu(geri)`): Bugün'de pazar ve pazartesi, Gelişim'de her zaman; `tekSey` tek öneridir.
-- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Üstteki plan şeridi (`renderPlanHtml`) günün özetidir.
+- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Antrenmanda günün bütün hareketleri alt alta durur, yalnız sıradaki açıktır (`renderOdakHtml`); süperset kapalıyken de açıkken de tek karttadır.
 
 ## Spor ekranı (v8.9.0)
 - Üç sekme: Bugün (`ozet`), Gelişim (`analitik`, içinde Gidişat ve Geçmiş), Koç (`hoca`). Eski sekme adları kısayollarda yaşadığı için `setSporTab` onları çevirir.

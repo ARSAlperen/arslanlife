@@ -5,10 +5,12 @@ const kp=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}), jwk=kp.privateKe
 const tel=crypto.createECDH('prime256v1');tel.generateKeys();
 let gem=[],push=0,gemHata=0,istemler=[],arama=0,pushUc=[],govdeler=[],gemKod=429;
 let akakce='<ul id="APL"><li data-pr=1><a href="/kulaklik/en-ucuz-a-fiyati,1.html"><img src="//cdn.akakce.com/a.jpg"><h3>Kulaklık A &amp; B</h3><span class="pt_v8">12.999<i>,90 TL</i></span></a></li><li><a href="/x,2.html"><h3>Fiyatsız</h3></a></li></ul>';
+let amazon='';
 const outbound=async(r)=>{const u=new URL(r.url);
  if(u.hostname==='generativelanguage.googleapis.com'){const b=await r.json();istemler.push(b.contents[0].parts.at(-1).text);govdeler.push(b);if(gemHata>0){gemHata--;return new Response('x',{status:gemKod});}const g=gem.shift();return Response.json({candidates:[{content:{parts:[{text:typeof g==='string'?g:JSON.stringify(g)}]}}]});}
  if(u.hostname==='api.tavily.com'){arama++;return Response.json({results:[{url:'https://ornek.com/a',title:'A otel',content:'kedi kabul eder',published_date:'2026-12-20'},{url:'https://ornek.org/b',title:'B',content:'x'}]});}
  if(u.hostname==='www.youtube.com')return Response.json({title:'Uzun Video',author_name:'Kanal'});
+ if(u.hostname==='www.amazon.com.tr')return new Response(amazon,{status:amazon?200:503,headers:{'content-type':'text/html'}});
  if(u.hostname==='www.akakce.com')return new Response(akakce,{status:akakce?200:403,headers:{'content-type':'text/html'}});
  if(u.hostname==='magaza.ornek.com')return new Response(`<title>x</title><script type="application/ld+json">{"@type":"Product","name":"Sony WH-1000XM5 Kulaklık","image":["https://magaza.ornek.com/r.jpg"],"brand":{"name":"Sony"},"offers":{"price":"12999.90","availability":"https://schema.org/InStock"}}</script>`);
  push++;pushUc.push(u.pathname);return new Response('',{status:201});};
@@ -72,6 +74,7 @@ await P({is:'yolla',l:Array.from({length:70},(_,i)=>({kime:'alperen',baslik:'n'+
 T('gelen anahtarsız olmaz',(await P({is:'gelen',kisi:'alperen',anahtar:'x'})).hata==='anahtar');
 // satın alma: aday arama, link okuma, paylaş menüsü, sipariş e-postası
 let ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara',ua.l.length===1&&ua.l[0].ad==='Kulaklık A & B'&&ua.l[0].fiyat===12999.9&&ua.l[0].url==='https://www.akakce.com/kulaklik/en-ucuz-a-fiyati,1.html'&&ua.l[0].resim==='https://cdn.akakce.com/a.jpg');
+amazon='<div data-asin="B000000001" data-component-type="s-search-result"><img class="s-image" src="https://m.media-amazon.com/a.jpg"><h2><span>Matkap X</span></h2><span class="a-price"><span class="a-offscreen">4.299,00 TL</span></span></div>';ua=await P({is:'urun-ara',q:'matkap'});T('amazon araması',ua.l.length===2&&ua.l[1].fiyat===4299&&ua.l[1].url==='https://www.amazon.com.tr/dp/B000000001'&&ua.l[1].resim==='https://m.media-amazon.com/a.jpg');amazon='';
 akakce='';ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara engel',ua.l.length===0&&ua.neden==='engel');
 let uo=(await P({is:'urun-oku',url:'https://magaza.ornek.com/p/1'})).urun;T('link oku',uo.fiyat===12999.9&&uo.marka==='Sony'&&uo.stok===true);
 T('iç adres okunmaz',(await P({is:'urun-oku',url:'http://127.0.0.1/x'})).urun.hata&&(await P({is:'urun-oku',url:'https://10.0.0.1/x'})).urun.hata);
