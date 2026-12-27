@@ -1,10 +1,10 @@
 // PlayStation listeleri: indirimler, kitaplık, çıkışlar, bütçe ve indirim takvimi, ekran görüntüsünden ekleme, ayarlar.
-import { state, todayISO } from "./state.js?v=9.8.0";
-import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.8.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.8.0";
-import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.8.0";
-import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.8.0";
-import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.8.0";
+import { state, todayISO } from "./state.js?v=9.9.0";
+import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.9.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.9.0";
+import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.9.0";
+import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.9.0";
+import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.9.0";
 
 const bende = (o) => ["satin", "plus"].includes(o.sahip);
 const bos = (b, p = "") => `<div class="fv-kart orta"><b>${b}</b>${p ? `<p>${p}</p>` : ""}</div>`;
@@ -95,7 +95,7 @@ export async function psFotoOku(kutu) {
 }
 
 // ---------- 96: ayarlar ----------
-const BILDIR = { aylik: ["Ayın oyunları", "Bir hafta, 3 gün kala ve son gün"], duyuru: ["PS Plus duyuruları", "Açıklandığı akşam"], ayrilan: ["Paketten çıkanlar", "Oynadığın ya da sıraya koyduğun oyun gidiyorsa"], fiyat: ["Beklediğin fiyat", "Hedefe inince ve indirimin son günü"], cikis: ["Çıkışlar", "Gün değişince ve çıktığı gün"], yayin: ["State of Play", "Yayın günü"], uyelik: ["Üyelik bitişi", "Bir ay ve bir hafta kala"] };
+const BILDIR = { aylik: ["Ayın oyunları", "Bir hafta, 3 gün kala ve son gün"], duyuru: ["PS Plus duyuruları", "Açıklandığı akşam"], ayrilan: ["Paketten çıkanlar", "Oynadığın ya da sıraya koyduğun oyun gidiyorsa"], fiyat: ["Beklediğin fiyat", "Hedefe inince ve indirimin son günü"], cikis: ["Çıkışlar", "Gün değişince ve çıktığı gün"], yayin: ["State of Play", "Yayın günü"], uyelik: ["Üyelik bitişi", "Bir ay ve bir hafta kala"], kupa: ["Kupalar", "Yeni oyunun platin yolu hazır olunca, ayda bir de yarım kalan platin"] };
 // Hesap görünmüyorsa nedeni açık yazılır ki neresi bozuk belli olsun.
 function hesapNeden(x) {
   if (x?.hata === "bos") return "Giriş çalışıyor ama PlayStation bu hesap için oyun da kupa da vermedi. Anahtar başka bir hesaptan alınmış olabilir.";

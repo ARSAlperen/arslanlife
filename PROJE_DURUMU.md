@@ -38,13 +38,23 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 - **Veri (betikler)**: `scripts/ps_magaza.py` TR mağazasını okur, `ps_veri.py` herkese açık listeleri yazar (`data/ps5-prices.json`, `ps5-history.json`, `ps-plus.json`, `ps-katalog.json`, `ps-cikis.json`), `ps_psn.py` hesabı okur, `ps_kisisel.py` kişiye ait sonucu yalnız Firestore'a yazar (`radar/psn`, `radar/ps-fiyat`, `radar/ps-raf`, `radar/ps-durum`) ve kademeli bildirimleri kurar. İş akışı `ps5-prices.yml`, günde iki kez. Oyun adı ve hesap bilgisi iş kaydına yazılmaz.
 - **Hesap**: GitHub Secret `PSN_NPSSO`. Parola kadar gizlidir, yaklaşık 60 günde bir yenilenir; süresi dolunca `radar/psn.hata` dolar, eski veri durur. Yoksa bölüm eski oynanan listesiyle (`ps5-owned.json`) çalışır.
-- **Telefon**: `ps-veri.js` her kaynağı tek havuzda birleştirir (`oyunlar()`, ekran çizmez), `ps-tam.js` film bölümünün tam ekran kutusunu kullanır ve geri sırasını tutar, `ps5.js` tek sayfa, `ps-plus.js` PS Plus ve katalog, `ps-oyun.js` oyun sayfası, `ps-deste.js` kaydırma destesi, bu akşam, birlikte, karakter, `ps-liste.js` indirim, kitaplık, çıkış, bütçe, ayar, `ps-sor.js` JARVIS'in bilgisi ve işleri. Düğmeler `psIs({ psX })` ile kaydedilir, `tik("psX", …)` ile yazılır.
+- **Telefon**: `ps-veri.js` her kaynağı tek havuzda birleştirir (`oyunlar()`, ekran çizmez), `ps-tam.js` film bölümünün tam ekran kutusunu kullanır ve geri sırasını tutar, `ps5.js` tek sayfa, `ps-plus.js` PS Plus ve katalog, `ps-oyun.js` oyun sayfası, `ps-deste.js` kaydırma destesi, bu akşam, birlikte, karakter, `ps-kupa*.js`, `ps-parca.js`, `ps-platin.js` kupa odası, `ps-liste.js` indirim, kitaplık, çıkış, bütçe, ayar, `ps-sor.js` JARVIS'in bilgisi ve işleri. Düğmeler `psIs({ psX })` ile kaydedilir, `tik("psX", …)` ile yazılır.
 - **Ad eşleme** tek kuraldır: `oyunKod` (ps-veri.js) ile `duz` (ps_magaza.py) aynı sonucu vermelidir, biri değişirse öteki de değişir. Benzer ad eşleşme sayılmaz (Black Ops ile Black Ops Cold War ayrı oyundur).
 - **Sahiplik ve durum** kendiliğinden bulunur (`sahipligi`, `durumu`): hesap, kupa ve son oynama gününden. Elle seçilen öne geçer, sonradan yeniden oynandıysa hesap geçerlidir.
 - **Bağlantılar** yalnız `/product/` ve `/concept/` adresine gider; PS App `/search/` adresini açmaz.
 - **PlatPrices** (kendi anahtarı, `config.platKey`): şartları verinin yeniden yayımlanmasına izin vermez. Yalnız telefonda saklanır (`arslanlife_ps_bilgi`), depoya ve buluta yazılmaz.
 - Ana ekranda yalnız süresi biten bir şey varsa tek satır çıkar (`getPs5DealAlerts`). Ajanda günleri `psGunler()`. Ayın oyunlarına üç gün kala "Bugün" kartına iş düşer (`psGorevi()`): `shared.gorev` içine yazılmaz, hesaptan ya da elle eklenince kalkar, eşte görünmez. Hesap verisi buluttan gelir: açılıştaki ilk okuma bağlantıdan önce olduğu için `psBulutGeldi()` bağlantıdan sonra yeniden okur. Okuma hatası `V.psnHata` içinde durur, Ayarlar kartı nedeni yazar.
 - Paketten çıkacak oyunların Türkiye listesi yayımlanmıyor: tarih blog ve haber sitelerinden okunur, yalnız TR kataloğunda olan oyunlar alınır.
+
+### Kupa odası (v9.9.0)
+
+- **Sunucu**: `ps_kupa.py` (`ps_kisisel.py` çağırır) hesaptaki kupaları tek tek okur, `ps_rehber.py` PowerPyx sayfalarını ayrıştırır, Gemini kendi cümleleriyle Türkçeye kısaltır. Belgeler `radar/` altında, içerik tek JSON metni `j`: `psk-ozet` (oyun başına özet, son iki haftanın süreleri), `psk-<set>` (kupalar), `psr-<set>` (rehber ve yer listeleri), `psk-av` (önerilecek oyunların platin özeti). Yalnız değişen oyun yenilenir; sınırlar: PlayStation 230 istek, PowerPyx 150 sayfa (saniyede bir), Gemini 36 çağrı. Çeviri sığmazsa sonraki çalışmada sürer. Rehber biçimi değişirse `SURUM` artırılır.
+- **Doğru oyun** kupa adlarının en az yüzde altmışı tutarsa kabul edilir. Rehber bulunamazsa yol, kupa listesinden tahmin olarak kurulur ve ekranda öyle yazar.
+- **Kaynak hakları**: PowerPyx şartları kişisel tek kopyaya izin veriyor. Sayfa metni ve resmi depoya, `data/` içine ya da günlüğe girmez; resimler kaynağın adresinden, bağlantısıyla gösterilir. Testler (`tools/rehber_testi.py`, `tools/kupa_testi.mjs`) uydurma sayfa ve veriyle çalışır.
+- **Yer listesi**: kaynağın söylediği sayının yüzde altmışından azı okunabildiyse liste gösterilmez, yalnız bağlantısı verilir (yanlış "eksik kalmadı" denmesin). Bulunanlar `state.ps5.kupa.tik[set]` içinde parça kimliğiyle durur; kimlik adres, bölüm, ad ve tariften türediği için `parcalar()` değişirse işaretler kayabilir.
+- **Telefon**: `ps-kupa-veri.js` (veri ve hesap), `ps-kupa.js` (oda, yol, tek kupa, av, vitrin), `ps-parca.js` (eksik listesi, büyük resim), `ps-platin.js` (kutlama, paylaşım kartı). Evdeki raf `ev-cizim.js` `kupaRafi`.
+- **Kurallar**: gizli kupanın adı dokunmadan görünmez, hikâyeyi açık eden kısım ayrı alanda (`s`) kapalı durur, JARVIS onu okumaz. Ek paketin kupaları normal oynarken alınıyorsa ayrılmaz (`gruplar`). Çevrim içi kupası çok ya da sunucusu kapanmış oyun önerilmez (`cevrimCok`, `kapali`). Kaynağı olmayan oyun av olarak önerilmez.
+- İlk açılışta eldeki platinler kutlanmış sayılır (`kupa.kut`); sonra yalnız son iki haftanın yeni platini kutlanır.
 
 ## Film bölümü (v9.0.0)
 
@@ -240,6 +250,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.3 | 27 Ara 2026 | Claude | Film: eş aynı anda oy verirken ekran baştan çizilmez, yalnız değişen parça güncellenir (`yamala`, `tamTazele`, `filmEsitle`); buluttan gelen değişiklikte yalnız değişen taraf işlenir (`degisen`, js/firebase.js) |
 | 9.7.0 | 27 Ara 2026 | Claude | Ayarlar'da bulut doluluğu çubuğu: ücretsiz 1 GB'ın ne kadarı dolu, neyle dolu, bu hızla ne kadar yeter |
 | 9.8.0 | 27 Ara 2026 | Claude | Ekranların tepesinde zil: kırmızı sayı bugün kalan işler (simgedeki sayı), mavi nokta yeni bildirim; dokununca son üç günün bildirimleri açılır. 138, 139 ve 140 dahil |
+| 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
@@ -305,7 +316,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 - `js/hediye.js`: `jarvis.hediye` yalnız kişisel kayıttadır, ortak kayda ve eşin ekranına hiç yazılmaz. `hediye_*` işleri eşle ilgiliyse sürpriz sayılır (`hediyeGizliMi`), aynı konuşmadaki ortak işler onaya düşer.
 - Doğum günü önerisi `shared.kisiler` notlarından okunur; notta açıkça doğum günü geçmiyorsa gün tahmin edilmez, form açılır.
-- PlayStation: `ps5.oynanan` (`durum`: boş, `bitti`, `birakti`), `ps5.kayit` ({oyunKod: {ad, puan, durum, sahip, t}}), `ps5.plusAl` ({"2026-12": [konsept]}), `ps5.gec` (destede geçilen), `ps5.aksam` (kaç kez "Başka" dendiği, 3 olunca önerilmez), `ps5.ayar` (butce, uyelikSon, bildir, baglanti, cikisYok). Yeni alanlar boş başlar, göç gerekmez.
+- PlayStation: `ps5.oynanan` (`durum`: boş, `bitti`, `birakti`), `ps5.kayit` ({oyunKod: {ad, puan, durum, sahip, t}}), `ps5.plusAl` ({"2026-12": [konsept]}), `ps5.kupa` (kupa odası: `say`, `tik`, `hedef`, `istek`, `aday`, `kut`), `ps5.gec` (destede geçilen), `ps5.aksam` (kaç kez "Başka" dendiği, 3 olunca önerilmez), `ps5.ayar` (butce, uyelikSon, bildir, baglanti, cikisYok). Yeni alanlar boş başlar, göç gerekmez.
 - `kart_kopyala` işi hep onay düğmesiyle gelir, çünkü Safari panoya yalnız dokunuşun içinde yazar. Yapay zekâya kartların yalnız başlığı gider, içeriği gitmez.
 - Zaman çizgisi: `shared.olayKalp` kişi başına bir kayıttır; eşin olayına ilk kalpte bir bildirim gider. Satıra dokununca `kaydaGit` ilgili ekranı açar.
 

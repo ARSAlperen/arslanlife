@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PlayStation bölümünün kişiye ait işi: takip edilen oyunların fiyatı, hesap verisi ve bildirimler.
-Okur: bolumler/alperen__ps5, data/ps-*.json. Yazar: radar/psn, radar/ps-fiyat, radar/ps-raf, radar/ps-durum (hepsi Firestore).
+Okur: bolumler/alperen__ps5, data/ps-*.json. Yazar: radar/psn, radar/ps-fiyat, radar/ps-raf, radar/ps-durum; kupa odası ps_kupa.py (hepsi Firestore).
 Depo ve günlük herkese açık: buradan oyun adı, fiyat ya da hesap bilgisi yazdırılmaz."""
 import os
 import time
@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 
 import bildirim
 import firestore_erisim as fe
+import ps_kupa
 import ps_magaza as m
 import ps_psn
 import ps_veri as pv
@@ -241,6 +242,11 @@ def main():
             print("PSN anahtarı kabul edilmedi.")
         except Exception as e:
             print(f"[WARN] Hesap verisi: {type(e).__name__} {getattr(e, 'code', '')}")
+    if anahtar and psn.get("oyun") and not psn.get("hata"):
+        try:
+            ek += [x for x in ps_kupa.calis(ps, psn, anahtar, AN, saat) if ((ps.get("ayar") or {}).get("bildir") or {}).get("kupa") is not False]
+        except Exception as e:
+            print(f"[WARN] Kupa odası: {type(e).__name__} {getattr(e, 'code', '')}")
     fiyatlar = takip_fiyatlari(ps, {m.duz(x["ad"]): x for x in eski_fiyat.get("l") or []})
     cikis = cikis_tarihleri(ps, fiyatlar)
     yaz("ps-fiyat", {"l": fiyatlar, "cikis": cikis, "ek": ek_paketler(ps)})

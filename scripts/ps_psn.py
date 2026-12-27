@@ -111,7 +111,7 @@ def birlestir(oynanan, alinan, kupalar):
         e, d = t.get("earnedTrophies") or {}, t.get("definedTrophies") or {}
         if (t.get("progress") or 0) >= x.get("y", -1):
             x.update(y=t.get("progress") or 0, kup=[e.get(a, 0) for a in ("platinum", "gold", "silver", "bronze")], kupT=[d.get(a, 0) for a in ("platinum", "gold", "silver", "bronze")],
-                     kid=t.get("npCommunicationId") or "", kSon=str(t.get("lastUpdatedDateTime") or "")[:10])
+                     kid=t.get("npCommunicationId") or "", kh=2 if t.get("npServiceName") == "trophy2" else 1, kSon=str(t.get("lastUpdatedDateTime") or "")[:10])
     return [{a: v for a, v in x.items() if v not in ("", None)} for x in out.values()]
 
 

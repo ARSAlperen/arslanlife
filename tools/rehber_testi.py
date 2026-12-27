@@ -1,0 +1,34 @@
+"""Rehber okuyucu testi: uydurma bir sayfadan yer listesi, özet ve sayım doğru çıkıyor mu? (Gerçek kaynak sayfası depoya konmaz.)
+Çalıştırma: python3 tools/rehber_testi.py"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import ps_rehber as r  # noqa: E402
+
+hata = 0
+
+
+def ok(k, ad):
+    global hata
+    print("TAMAM" if k else "HATA ", ad)
+    hata += not k
+
+
+UP = r.KOK + "wp-content/uploads/"
+TARIF = "Deneme tarifi: köprüyü geç, soldaki kulübenin içindeki rafa bak."
+yer = lambda baslik, *resim: f"<p><strong>{baslik}</strong></p><p>{TARIF}</p>" + "".join(f'<p><img src="{UP}{x}"></p>' for x in resim)
+SAYFA = ('<html><div class="entry-content"><p>This level contains 4 collectibles in total.</p><h3>Birinci Bölüm</h3>'
+         + yer("Mektup #1", "a-1-1024x576.jpg", "a-2.jpg") + yer("Mektup #2: Eski Zarf", "b.jpg")
+         + "<h3>İkinci Bölüm</h3>" + yer("Mektup #3", "c.jpg") + yer("Mektup #4", "d.jpg")
+         + '<p><img src="https://baska.example/e.jpg"></p></div><div class="entry-comments"><p>Mektup #5</p><p>Yorum, listeye girmemeli.</p></div></html>')
+s = r.satirlar(r.govde(SAYFA))
+p = r.parcalar(s, "x")
+ok(len(p) == 4 == r.kac_yer(s), f"dört yer okundu ve kaynağın sayısını tutuyor ({len(p)})")
+ok([x["bolum"] for x in p] == ["Birinci Bölüm"] * 2 + ["İkinci Bölüm"] * 2, "bölümler doğru")
+ok([x.get("no") for x in p] == [1, 2, 3, 4] and p[1]["ad"] == "Eski Zarf" and p[0]["tur"] == "Mektup", "numara, tür ve ad doğru")
+ok(p[0]["r"] == [UP + "a-1.jpg", UP + "a-2.jpg"], "resimlerin büyük hâli alınır")
+ok(all("baska" not in u for x in p for u in x["r"]), "başka sitenin resmi alınmaz")
+ok(len({x["id"] for x in p}) == 4 and [x["id"] for x in r.parcalar(s, "x")] == [x["id"] for x in p], "kimlikler tek ve her okumada aynı")
+ok(not r.parcalar(r.satirlar(r.govde("<html>boş</html>")), "x"), "bozuk sayfa listeyi bozmaz")
+sys.exit(1 if hata else 0)

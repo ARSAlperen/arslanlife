@@ -49,7 +49,7 @@ def ay_ekle(yil, ay, n=1):
 
 # ---- indirimler ----
 def indirimler():
-    onceki, gecmis = oku("ps5-prices.json"), oku("ps5-history.json")
+    onceki, gecmis = oku("ps5-prices.json"), {k: v for k, v in oku("ps5-history.json").items() if isinstance(v, dict)}
     eski_id = {d["id"] for d in onceki.get("deals", [])}
     l = m.kategori(m.INDIRIM, 700, [f"storeDisplayClassification:{s}" for s in ("FULL_GAME", "GAME_BUNDLE", "PREMIUM_EDITION")], {"name": "sales30", "isAscending": False})
     if len(l) < 30:
