@@ -1,18 +1,18 @@
 // Biletten koçana: bileti kaydetmek, gecenin planı, kapı ekranı, sürprizi bozmayan hazırlık, dönüş yolu soruları ve koçan defteri.
 // shared.events kaydına eklenen alanlar: biletli, g, img, adet, fiyat (kişi başı), kapi, blok, sira, koltuk, kapiSaat, iade, iadeKarar, yemek, gecikme, yolda, hazirlik, kod (bilet görüntüsü sayısı).
 // Bilet görüntüleri radar/bilet_{id} belgesinde ve kapıda internet aranmasın diye bu telefonda durur. shared.kocan: { tip: "koc" } gecenin kendisi, { tip: "soz" } kişinin puanı ve cümlesi.
-import { state, saveLocal, todayISO, haversineKm } from "./state.js?v=9.29.0";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.29.0";
-import { tik, filmIs } from "./film-veri.js?v=9.29.0";
-import { showToast } from "./ui.js?v=9.29.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.29.0";
-import { internetteAra } from "./internet.js?v=9.29.0";
-import { getForecastForDate } from "./hava.js?v=9.29.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.29.0";
-import { yolBak, yemekVar, YEMEK_DK } from "./jarvis-yol.js?v=9.29.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.29.0";
-import { sayfaAc, sayfaCiz, sayfaAdi, sayfaGeri, bas, afis, gorsel, biletSatir, ekle, e } from "./gise.js?v=9.29.0";
-import { V, etkinlik, izlenen, giseYaz, giseCiz, biletler, biletliKayit, ben, es, adi, canli, duz, gunYaz, kisaGun, saatYaz, kacGun, tl, goreceli, enUcuz, satici, iadeAn, AJANDA_TUR, ilkSeans } from "./gise-veri.js?v=9.29.0";
+import { state, saveLocal, todayISO, haversineKm } from "./state.js?v=9.30.1";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.30.1";
+import { tik, filmIs } from "./film-veri.js?v=9.30.1";
+import { showToast } from "./ui.js?v=9.30.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.30.1";
+import { internetteAra } from "./internet.js?v=9.30.1";
+import { getForecastForDate } from "./hava.js?v=9.30.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.30.1";
+import { yolBak, yemekVar, YEMEK_DK } from "./jarvis-yol.js?v=9.30.1";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.30.1";
+import { sayfaAc, sayfaCiz, sayfaAdi, sayfaGeri, bas, afis, gorsel, biletSatir, ekle, e } from "./gise.js?v=9.30.1";
+import { V, etkinlik, izlenen, giseYaz, giseCiz, biletler, biletliKayit, ben, es, adi, canli, duz, gunYaz, kisaGun, saatYaz, kacGun, tl, goreceli, enUcuz, satici, iadeAn, AJANDA_TUR, ilkSeans } from "./gise-veri.js?v=9.30.1";
 
 const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
 const kaydet = () => { saveLocal(); pushSharedToCloud(true); sayfaCiz(); giseCiz(); };
@@ -308,7 +308,7 @@ filmIs({
   gsYemek: (id) => { const ev = bul(id); if (ev) yazEv(ev, { yemek: !yemekVar(ev), gecikme: 0 }); },
   gsYolda: (id) => { const ev = bul(id); if (ev) yazEv(ev, { yolda: ev.yolda ? 0 : Date.now() }); },
   gsHazir: hazirla,
-  gsSarki: async (id) => { const h = bul(id)?.hazirlik; if (!h) return; const { djListe } = await import("./muzik.js?v=9.29.0"); window.openApp("muzik"); const r = await djListe(`${h.kim} konserine hazırlık. Yalnız şu şarkılar, bu sırayla: ${h.sarkilar.join(", ")}`, { adet: Math.max(8, h.sarkilar.length) }); showToast(r.hata ? `Liste kurulamadı: ${r.hata}` : "🎵 Hazırlık listen Müzik'te.", { type: r.hata ? "error" : "success" }); },
+  gsSarki: async (id) => { const h = bul(id)?.hazirlik; if (!h) return; const { djListe } = await import("./muzik.js?v=9.30.1"); window.openApp("muzik"); const r = await djListe(`${h.kim} konserine hazırlık. Yalnız şu şarkılar, bu sırayla: ${h.sarkilar.join(", ")}`, { adet: Math.max(8, h.sarkilar.length) }); showToast(r.hata ? `Liste kurulamadı: ${r.hata}` : "🎵 Hazırlık listen Müzik'te.", { type: r.hata ? "error" : "success" }); },
   gsDefter: () => { kocanIsle(); sayfaAc("Defter", defterEkran, { sinif: "gs-kagit" }); },
   gsKoc: (id) => { const s = String(id); koc = s.startsWith("k-") ? s : `k-${s}`; if (!kocan().some(x => x.id === koc)) { const ev = bul(s); if (!ev) return; kocYaz(kocKur(ev)); } puan = 0; sayfaAc("Koc", kocEkran, { sinif: "gs-kagit" }); },
   gsPuan: (n) => { const s = document.getElementById("gsSoz")?.value; puan = n; sayfaCiz(); const i = document.getElementById("gsSoz"); if (i) i.value = s; },

@@ -1,15 +1,15 @@
 // Gişe: Etkinlik bölümünün ana ekranı ve onun sayfaları. Ana ekran (A) en üstte bugün yapılacak tek işi söyler.
 // Öteki bakışlar: afiş destesi (D), şehir gecesi (B), sezon şeridi (C). Hepsi aynı veriyi okur (gise-veri.js).
-import { state, todayISO, escapeHtml } from "./state.js?v=9.29.0";
-import { tik, filmIs } from "./film-veri.js?v=9.29.0";
-import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.29.0";
-import { surukle } from "./film-deste.js?v=9.29.0";
-import { showToast } from "./ui.js?v=9.29.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.30.1";
+import { tik, filmIs } from "./film-veri.js?v=9.30.1";
+import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.30.1";
+import { surukle } from "./film-deste.js?v=9.30.1";
+import { showToast } from "./ui.js?v=9.30.1";
 import {
   V, giseYukle, giseCizHook, giseCiz, giseYaz, etkinlik, izlenen, oyu, kayitlar, biletler, biletliMi, uyum, neden, sizeGore, acilislar, kapananlar, gunun, bul, ben, es, adi, duz, simdi,
   TUR_AD, TUR_IKON, TR, trYukle, trBul, gunYaz, kisaGun, saatYaz, anYaz, kacGun, kalanYaz, goreceli, tl, alinir, dolu, enUcuz, etkinlikUcuz, ilkSeans, satici, grupDurumu, ikiKisi, iadeSaat, iadeAn
-} from "./gise-veri.js?v=9.29.0";
-import { konuMu } from "./suzgec.js?v=9.29.0";
+} from "./gise-veri.js?v=9.30.1";
+import { konuMu } from "./suzgec.js?v=9.30.1";
 
 const e = escapeHtml;
 // ---------- sayfalar: aynı tam ekran kutusunda, geri dönülecek yer hatırlanır ----------
@@ -75,7 +75,7 @@ export function renderGise() {
   const bugun = todayISO(), elde = biletler().filter(x => x.date >= bugun).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), iz = kayitlar("izle").map(z => etkinlik(z.g)).filter(x => x && !biletliMi(x.id));
   const uyan = sizeGore({ n: 14 }).map(o => o.x).filter(x => !biletliMi(x.id)), kap = kapananlar().slice(0, 10), ac = acilislar();
   const izAc = new Set(iz.map(x => x.id)), sira = [...ac.filter(o => izAc.has(o.x.id)), ...ac.filter(o => !izAc.has(o.x.id) && uyum(o.x).p > 0.42)].slice(0, 3);
-  k.innerHTML = `<div class="gs-bas"><h2>Gişe</h2><button ${tik("gsAra")} aria-label="Etkinlik ara">🔎</button></div>
+  k.innerHTML = `<div class="gs-bas"><h2>Gişe</h2><div><button ${tik("gsAlarm")} aria-label="Alarmlarım">🔔${alarmlar().length ? `<small>${alarmlar().length}</small>` : ""}</button><button ${tik("gsAra")} aria-label="Etkinlik ara">🔎</button></div></div>
     ${hero()}
     <div class="gs-bakis"><button ${tik("gsDeste")}><span>🎴</span>Afişler</button><button ${tik("gsHarita")}><span>🌃</span>Şehir gecesi</button><button ${tik("gsSezon")}><span>🎟️</span>Sezon</button></div>
     ${elde.length ? `<section class="gs-kutu"><h3>Biletiniz hazır<span>${elde.length} gece</span></h3>${elde.slice(0, 4).map(biletSatir).join("")}</section>` : ""}
@@ -246,6 +246,19 @@ function aramaListe() {
     : `${d.length || !TR.hazir ? "" : `<p class="fv-dip">Şu an Türkiye'de satışta bir tarihi görünmüyor.</p>`}<button class="fv-genis his" ${tik("gsBekle", ara)}>🔔 “${e(ara)}” Ankara'ya gelince haber ver</button>`;
   return ankara + bekle + disi + durum || bosArama;
 }
+// ---------- alarmlarım: kendi kurduklarım ve her adın şu an neye uyduğu ----------
+const alarmlar = () => kayitlar("takip").filter(t => t.kim === ben() && !t.birak);
+const adGecer = (ad, baslik) => ` ${duz(baslik)} `.includes(` ${duz(ad)} `); // saat başı taramasıyla aynı kural: ad, başlıkta bütün sözcüklerle
+function alarmKarti(t) {
+  const bizde = V.l.filter(x => adGecer(t.ad, `${x.ad} ${(x.kisi || []).join(" ")}`)), disi = trBul(t.ad).filter(q => adGecer(t.ad, q.ad));
+  const bulunan = bizde.map(x => satir(x, e(`${goreceli(ilkSeans(x).an)}, ${ilkSeans(x).mekan}`), "", ilkSeans(x))).join("") + disi.slice(0, 8).map(trSatir).join("");
+  return `<section class="gs-kutu"><h3>${e(t.ad)}</h3><p class="fv-dip">${t.yer === "ankara" ? "Ankara'da bileti çıkınca bildirim gelir." : "Yeni bir tarih açıklanınca bildirim gelir."}</p>
+    ${bulunan || `<p class="fv-dip">${TR.hazir ? "Şu an Türkiye'de satışta, adı uyan bir etkinlik yok." : TR.hata ? "Türkiye listesi alınamadı." : "Bakıyorum…"}</p>`}
+    <button class="fv-genis" ${tik("gsTakip", t.ad)}>Alarmı sil</button></section>`;
+}
+const alarmEkran = () => `${bas("Alarmlarım", "Adının altında şu an uyan etkinlikler")}<div class="ft-ic">
+  ${alarmlar().map(alarmKarti).join("") || `<div class="fv-kart orta"><b>Kurulu alarm yok</b><p>Bir ad ara, “haber ver”e bas.</p></div>`}
+  <button class="fv-genis his" ${tik("gsAra")}>🔎 Yeni alarm için ad ara</button></div>`;
 const bosArama = `<div class="fv-kart orta"><b>Buna uyan bir şey yok</b><p>Süzgeci gevşet ya da adı kısalt.</p></div>`;
 const trSatir = (q) => `<div class="fv-satir gs-satir"><a class="ac" href="${e(q.url)}" target="_blank" rel="noopener"><i class="gs-gun"><b>${Number(q.an.slice(8, 10))}</b>${new Date(`${q.an.slice(0, 10)}T12:00:00`).toLocaleDateString("tr-TR", { month: "short" })}</i><span><b>${e(q.ad)}</b><small>${e([q.sehir || "şehri sayfasında", q.an.length > 10 ? saatYaz(q.an) : "", q.mekan].filter(Boolean).join(", "))}${q.dolu ? ", dolu" : ""}</small></span></a></div>`;
 const sonucYaz = () => { const k = document.getElementById("gsSonuc"); if (k) k.innerHTML = aramaListe(); };
@@ -277,6 +290,7 @@ filmIs({
   gsHaritaGun: (g) => { const y = document.getElementById("gsGunler")?.scrollLeft || 0; hGun = g; hMekan = ""; sayfaCiz(); const k = document.getElementById("gsGunler"); if (k) k.scrollLeft = y; },
   gsMekan: (ad) => { const y = document.getElementById("gsGunler")?.scrollLeft || 0; hMekan = ad; sayfaCiz(); const k = document.getElementById("gsGunler"); if (k) k.scrollLeft = y; },
   gsSezon: () => sayfaAc("Sezon", sezonEkran),
+  gsAlarm: () => { sayfaAc("Alarm", alarmEkran); trYukle().then(sayfaCiz); },
   gsAra: () => { sayfaAc("Ara", aramaEkran); trYukle().then(sonucYaz); },
   gsAraYaz: (s) => { aSoz = s; sonucYaz(); if (!TR.hazir) trYukle().then(sonucYaz); },
   gsBekle: (yazi) => {

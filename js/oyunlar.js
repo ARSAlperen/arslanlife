@@ -3,20 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.29.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.29.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.29.0";
-import { gunEkle } from "./brifing.js?v=9.29.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.29.0";
-import { gizemDurumu } from "./gizem.js?v=9.29.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.29.0";
-import { YENI, D } from "./oyun-kap.js?v=9.29.0";
-import "./oyun-bomba.js?v=9.29.0";
-import { yarimKur } from "./oyun-tahmin.js?v=9.29.0";
-import "./oyun-yaris.js?v=9.29.0";
-import { mamaPuani } from "./oyun-hafta.js?v=9.29.0";
-import { konuMu } from "./suzgec.js?v=9.29.0";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.29.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.30.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.30.1";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.30.1";
+import { gunEkle } from "./brifing.js?v=9.30.1";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.30.1";
+import { gizemDurumu } from "./gizem.js?v=9.30.1";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.30.1";
+import { YENI, D } from "./oyun-kap.js?v=9.30.1";
+import "./oyun-bomba.js?v=9.30.1";
+import { yarimKur } from "./oyun-tahmin.js?v=9.30.1";
+import "./oyun-yaris.js?v=9.30.1";
+import { mamaPuani } from "./oyun-hafta.js?v=9.30.1";
+import { konuMu } from "./suzgec.js?v=9.30.1";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.30.1";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -274,6 +274,9 @@ function cizimHtml(t) {
     ust = y.sec === undefined ? `<p class="oy-soru">Hangisini çizeceksin?</p><div class="oy-iki">${w.map((x, i) => `<button onclick="oyunCizSec(${i})">${kod(x)}</button>`).join("")}</div>`
       : `<p class="oy-soru">Çiz: <b>${kod(w[y.sec])}</b></p>${tuval(cizgiSvg(taslak()), 'id="oyTuval"')}${kalemHtml(kalem, "oyunKalem", "oyunCizGeri")}<button class="kk-d dolu tam" onclick="oyunCizGonder()">${kod(es())} için gönder</button><small class="muted">Harf ve rakam yazmak yok.</small>`;
   } else ust = `<div class="kk-alt">Senin çizimin: ${kod(benim.w)}</div><div class="oy-ufak">${tuval(cizgiSvg(guvenliResim(benim.v)))}</div><div class="kk-tamam">${b ? (b.puan ? `${kod(es())} bildi! 🎉` : `${kod(es())} bilemedi, “${kod(b.v)}” dedi.`) : `${kod(es())} henüz tahmin etmedi.`}</div>`;
+  // Çizerken ekran kaymaz (css): tuvalin yanına başka bölüm konmaz. Eşin resmi bekliyorsa önce o tahmin edilir.
+  if (onun && !a && !benim) ust = `<div class="oy-not">Tahminini yapınca sıra senin çiziminde.</div>`;
+  else if (!benim && y.sec !== undefined) return ust;
   const n = yarim("cizimT").n || 0;
   const alt = !onun ? `<div class="oy-not">${kod(es())} çizince tahmin sırası sana gelecek.</div>` : `<div class="kk-alt">${kod(es())} ne çizdi?</div>${tuval(cizgiSvg(guvenliResim(onun.v), !a && !n))}${a ? `<div class="kk-tamam">${a.puan ? `Bildin: ${kod(onun.w)} 🎉` : `Cevap ${kod(onun.w)}, sen “${kod(a.v)}” dedin.`}</div>`
     : `${n ? `<div class="oy-not">“${kod(yarim("cizimT").son)}” değil. ${3 - n} hakkın kaldı.</div>` : ""}${n === 2 ? `<div class="oy-iki dort">${sikler(t, onun).map((s, i) => `<button onclick="oyunCizTahmin(${i})">${kod(s)}</button>`).join("")}</div>` : `<div class="oy-harf">${kod(ipucu(onun.w, n))}</div><div class="kk-ekle"><input id="oyCizim" placeholder="Bence bu…" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')oyunCizTahmin()" /><button class="kk-d dolu" onclick="oyunCizTahmin()">Dene</button></div>`}`}`;
