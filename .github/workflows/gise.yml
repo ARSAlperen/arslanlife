@@ -39,11 +39,15 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: python3 scripts/gise.py
 
+      - name: Türkiye arama listesini yenile
+        if: github.ref == 'refs/heads/main'
+        run: python3 scripts/gise_tr.py
+
       - name: Herkese açık listeyi yaz
         run: |
           git config user.name "ArslanLife Bot"
           git config user.email "bot@arslanlife.local"
-          git add data/gise.json data/gise-ara.json
+          git add data/gise.json data/gise-ara.json data/gise-tr.json
           git diff --staged --quiet || (git commit -qm "chore: gişe verisi güncellendi" && git pull -q --rebase && git push -q)
 
       # Kişiye ait her şey yalnız Firestore'a ve bildirime gider; günlüğe ad ve şehir yazılmaz.
