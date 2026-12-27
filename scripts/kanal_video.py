@@ -68,7 +68,8 @@ def istem(v):
         "- summary: 2-3 cümle, en fazla 320 karakter: asıl sonuç ve en önemli adlar.\n"
         "- deep: 3-5 paragraf: anlatılanın kendisi, gerekçeleri, sayılar, karşı görüşler. 'Videoda bahsediliyor' gibi boş cümle yazma.\n"
         "- liste: odak noktaları, videodaki sırayla, SONUNA KADAR: [{\"an\":\"dakika:saniye\",\"ad\":\"kısa ad\",\"not\":\"ne dediği ve neden, 1-2 cümle\",\"sira\":0}]. "
-        "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Konukların kendi seçimini kanal sahibinin sıralamasına karıştırma.\n"
+        "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Not, o dakikada söylenen sözün kendisidir: beğendi mi, neyi eleştirdi.\n"
+        f"- Konuk ya da ekip varsa kimin söylediğini ayır: sıralama ve 'en iyi, en kötü' yalnız {v['kanal']} adlı kişinin kendi seçimidir; konukların ayrı seçimleri listeye girmez, deep içinde adlarıyla yazılır.\n"
         "- oyunlar: videonun asıl anlattığı oyunların özgün adları, en iyiden başlayarak en çok 12. - yapimlar: film ve diziler [{\"ad\":\"\",\"yil\":\"\",\"tip\":\"film|dizi\"}], en çok 12. Yoksa [].\n"
         "- tags: 2-4 kısa Türkçe etiket. - onem: 0-6, konuyla ilgilenen biri için değeri.\n"
         "Reklam ve sponsor bölümünü hiçbir alana yazma. Söylenmeyeni uydurma; emin olmadığın dakikayı boş bırak.\n"
@@ -83,6 +84,9 @@ def karta(v, p, arac):
         if isinstance(m, dict) and arac["duz"](m.get("ad")):
             satir.append({"ad": arac["duz"](m["ad"])[:110], "not": arac["duz"](m.get("not"))[:320], "an": saniye(m.get("an")), **({"sira": m["sira"]} if type(m.get("sira")) is int and 0 < m["sira"] < 1000 else {})})
     liste, sirali = arac["diz"](zamanlar(satir)[:50])
+    oyunlar = arac["oyun"](p.get("oyunlar"))
+    if sirali and v["konu"] == "Oyun":  # telefondaki oyun sayfası listenin başındakilerle açılır, sondakilerle değil
+        oyunlar = arac["oyun"]([s["ad"] for s in liste])
     if not (p.get("title") and p.get("summary") and p.get("deep")) or len(liste) < 2:
         return None
     kapak, g, y = foto.sec([f"https://i.ytimg.com/vi/{v['video']}/{b}default.jpg" for b in ("maxres", "sd", "hq")])
@@ -92,7 +96,7 @@ def karta(v, p, arac):
         "why": None, "bothSides": None, "timeline": [], "personalImpact": None, "glossary": [], "icebreaker": "",
         "source": v["kanal"], "sources": [v["kanal"]], "sourceCount": 1, "timeLabel": "Güncel Haber", "url": f"https://youtu.be/{v['video']}",
         "image": kapak, "gh": [g, y] if g else None, "publishedAt": arac["zaman"](v["zaman"]), "dil": "tr", "parcalar": [], "olay": f"olay-yt-{v['video']}", "uyeler": [f"news-yt-{v['video']}"],
-        "asama": "", "kim": [], "yerler": [], "liste": liste, "sirali": sirali, "anlatti": False, "yapimlar": arac["yapim"](p.get("yapimlar")), "oyunlar": arac["oyun"](p.get("oyunlar")),
+        "asama": "", "kim": [], "yerler": [], "liste": liste, "sirali": sirali, "anlatti": False, "yapimlar": arac["yapim"](p.get("yapimlar")), "oyunlar": oyunlar,
         "onem": max(0, min(6, p["onem"])) if type(p.get("onem")) is int else 4, "ai": arac["surum"], "kanal": v["kanal"], "kanalId": v["kanalId"],
         "kisaVideo": {"video": v["video"], "baslik": v["ad"][:120], "kanal": v["kanal"], "uzun": True},
     }
