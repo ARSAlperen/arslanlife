@@ -1,14 +1,15 @@
 // Ana ekrandaki uygulama simgesinin köşesindeki sayı: bugünün kalan işleri. Geciken ve kişiye özel işler sayılmaz.
 // Uygulama kapalıyken sayıyı yalnız bir bildirim değiştirebilir (js/bildirim.js, sw.js); sabah brifingi o günün sayısını taşır.
-import { state, todayISO, profileDisplayName } from "./state.js?v=9.9.0";
-import { rutinGunuMu } from "./brifing.js?v=9.9.0";
+import { state, todayISO, profileDisplayName } from "./state.js?v=9.10.0";
+import { rutinGunuMu } from "./brifing.js?v=9.10.0";
 
-export function kalanIs(gun = todayISO(), kisi = state.config?.profile) {
+export function kalanlar(gun = todayISO(), kisi = state.config?.profile) {
   const ad = profileDisplayName(kisi), benim = (t) => !t.assignee || t.assignee === "İkimiz" || t.assignee === ad;
   const l = (state.shared?.gorev?.[gun] || []).filter(t => t && !t.deleted);
   const rutin = (state.shared?.routines || []).filter(r => rutinGunuMu(r, gun) && !l.some(t => t.routineId === r.id));
-  return l.filter(t => !t.done && benim(t)).length + rutin.filter(benim).length;
+  return [...l.filter(t => !t.done && benim(t)), ...rutin.filter(benim)];
 }
+export const kalanIs = (gun, kisi) => kalanlar(gun, kisi).length;
 let son = -1;
 export function simgeYaz(zorla = false) {
   if (!("setAppBadge" in navigator)) return;

@@ -10,7 +10,7 @@
 //   { is: "ucak", lat, lon }                  o bölgedeki uçaklar (js/ucak.js); açık uçuş ağlarından okunur, konum saklanmaz
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
-//   { is: "pencere", kisi, izin, ad }         pencereyi okur. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
+//   { is: "pencere", kisi, izin, ad }         pencereyi okur, "gelen" o kişinin son üç bildirimidir. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
 //   { is: "kapi-ac|kapi-kapat|kapi-yaz|kapi-al|kapi-cagri|kapi-ver|kapi-tamam|kapi-kod|kapi-karar|birak-ekle|birak-sil", kisi }   JARVIS kapısı (jarvis.js)
 // POST /j/{kişi}/{izin}: telefon kestirmesi. Gövdesi düz yazıdır, cevabı da; "anahtar" istemez, izin yalnız konuşmayı açar.
 import { DurableObject } from "cloudflare:workers";
@@ -242,8 +242,10 @@ export default {
     let g = null;
     try { g = JSON.parse(ham); } catch {}
     if (env.ANAHTAR && g?.is === "pencere") {
-      if (!kisiMi(g.kisi) || !PENCERE.includes(g.ad) || !await ayniMi(g.izin, await pencereIzni(env, g.kisi))) return cevap({ ok: false, hata: "izin" }, 401);
-      const x = await env.KUTU.get(env.KUTU.idFromName("ev")).pencereOku(`${g.kisi}:${g.ad}`);
+      if (!kisiMi(g.kisi) || !(PENCERE.includes(g.ad) || g.ad === "gelen") || !await ayniMi(g.izin, await pencereIzni(env, g.kisi))) return cevap({ ok: false, hata: "izin" }, 401);
+      const kutu = env.KUTU.get(env.KUTU.idFromName("ev"));
+      if (g.ad === "gelen") return cevap({ ok: true, govde: JSON.stringify((await kutu.gelenOku(g.kisi)).slice(0, 3).map(({ id, ts, baslik, metin }) => ({ id, ts, baslik, metin }))) });
+      const x = await kutu.pencereOku(`${g.kisi}:${g.ad}`);
       return cevap({ ok: Boolean(x), ...x });
     }
     if (!env.ANAHTAR || !g || !await ayniMi(g.anahtar, env.ANAHTAR)) return cevap({ ok: false, hata: "anahtar" }, 401);
