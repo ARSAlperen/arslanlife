@@ -3,8 +3,8 @@
 // kural: { tip: "hafta", ara: 1|2, gunler: [0 pazar … 6 cumartesi] } ya da { tip: "ay", ayGunu }.
 // Önündeki günler shared.events içine gerçek kayıt olarak yazılır (e.seri, e.seriGun); ajanda, ay, brifing, bildirim ve yol süresi
 // kendiliğinden çalışır. Kimlikler gün ve seriden çıktığı için iki telefon aynı kaydı iki kez yazmaz.
-import { state, todayISO } from "./state.js?v=9.12.2";
-import { gunEkle } from "./brifing.js?v=9.12.2";
+import { state, todayISO } from "./state.js?v=9.13.0";
+import { gunEkle } from "./brifing.js?v=9.13.0";
 
 const GUN_AD = ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"];
 export const PLAN_TUR = { "Spor dersi": "🏃", "Kurs / Ders": "📚", "Toplantı": "💼", "Buluşma": "☕", "Plan": "🗓️" };
@@ -129,3 +129,6 @@ export function kunyeYaz(e, kunye) {
   Object.assign(e, { kunye, updatedAt: Date.now() });
   if (s && s.sablon.venue === e.venue) { s.sablon = { ...s.sablon, kunye }; s.updatedAt = Date.now() + 1; seriEsle(s); }
 }
+
+// Bileti olan gece: Gişe'den kaydedilenler ve ajandaya tek seferlik yazılmış konserle tiyatrolar. Maç evde de izlenir, ancak biletli denirse sayılır.
+export const biletliKayit = (e) => e.biletli === true || (e.biletli !== false && !e.seri && ["Konser", "Tiyatro"].includes(e.cat));

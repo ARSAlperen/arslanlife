@@ -1,17 +1,17 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.12.2";
-import { callGemini } from "./gemini.js?v=9.12.2";
-import { metinSuz } from "./suzgec.js?v=9.12.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.12.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.12.2";
+import { copeAt } from "./cop.js?v=9.13.0";
+import { callGemini } from "./gemini.js?v=9.13.0";
+import { metinSuz } from "./suzgec.js?v=9.13.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.13.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.13.0";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur
-} from "./film-veri.js?v=9.12.2";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.12.2";
-import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.12.2";
+} from "./film-veri.js?v=9.13.0";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.13.0";
+import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.13.0";
 
 export { getCoupleFilmMatches };
 
@@ -92,6 +92,7 @@ function kapilar() {
   return `<section class="fv-kapilar">
     <button class="genis" ${tik("deste")}><span>🃏</span><div><b>İzlediklerini puanla</b><small>${n ? `${n} puan öğrendim. ${n < 100 ? `${100 - n} tane daha verirsen öneriler iyice size benzer.` : "Kartlar artık zevkine göre geliyor."}` : "Kaydır, yıldız ver. Yüzlercesini hızla öğret."}</small></div><em>›</em></button>
     <button class="genis ince" ${tik("gecmis")}><span>🗂️</span><div><b>Eski izlediklerini getir</b><small>Netflix dosyasından ya da ekran görüntüsünden, toplu.</small></div><em>›</em></button>
+    <button class="genis ince" ${tik("vizyon")}><span>🍿</span><div><b>Vizyondakiler</b><small>Türkiye'de şu an sinemada olanlar.</small></div><em>›</em></button>
     <button ${tik("fragman")}><span>▶️</span><b>Fragman akışı</b></button><button ${tik("festival")}><span>🎪</span><b>Mini festival</b></button><button ${tik("yollar")}><span>🎬</span><b>Yönetmen yolu</b></button>
     <button ${tik("defter", "takvim")}><span>📅</span><b>Film defteri</b></button><button ${tik("defter", "zevk")}><span>💞</span><b>Zevkimiz</b></button><button ${tik("abone")}><span>📺</span><b>Abonelikler</b></button></section>`;
 }
@@ -214,7 +215,7 @@ export function setFilmTab(tab) {
   const i = document.getElementById("filmAra");
   if (i) i.value = "";
   renderFilm();
-  const ac = { oner: "gece", tonight: "gece", zevk: "deste", defter: "defter", festival: "festival", abone: "abone", fragman: "fragman", secim: "secimAc", odul: "odul" }[tab];
+  const ac = { oner: "gece", tonight: "gece", zevk: "deste", defter: "defter", festival: "festival", abone: "abone", fragman: "fragman", secim: "secimAc", odul: "odul", vizyon: "vizyon" }[tab];
   if (ac) setTimeout(() => IS[ac]?.(), 60);
 }
 export function filmAcId(id) { const f = filmler().find(x => String(x.id) === String(id).replace(/^film-/, "")); if (f) filmDetay(anahtar(f)); }

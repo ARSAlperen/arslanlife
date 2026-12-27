@@ -16,6 +16,19 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - Firestore'un "Could not reach Cloud Firestore backend" yazısı bağlantı kopmasıdır, hata günlüğüne girmez; küçük aksamalara yazılır.
 - Metin kopyalatan yer `window.__arslanKopyala(metin)` kullanır, olmazsa `window.__arslanMetinPaneli(...)` açar. İkisi de index.html'dedir, app.js açılmasa da çalışır. `prompt` ile metin verme.
 
+## Gişe (v9.13.0)
+Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve özel günler `view-takvim` içine taşındı, kayıtlar aynı yerde (`shared.events`).
+- **Tarama** (`.github/workflows/gise.yml`, günde üç kez): `scripts/gise.py` Biletinial, Biletix ve Bilet Takvimi'ni okur, aynı geceyi tek kayıtta birleştirir → `data/gise.json` (kısa alanlar) ve `data/gise-ara.json` (yalnız taramanın belleği, telefon okumaz). Tür ve benzer adları Gemini tamamlar, bilinen kayıt yeniden sorulmaz. Bir site cevap vermezse onun son bilinen kayıtları durur. Haberden etkinlik çıkarılmaz.
+- **Alanlar**: `seans[].an` gerçek saat bilinmiyorsa yalnız gündür, saat uydurulmaz. `s: [satıcı, fiyat, var|az|yok|yakinda, adres]`, `sat` satışın açılacağı an, `kat: [grup, fiyat, yer, dolan, hizmet bedeli]`, `iade` son iade saati (yazmıyorsa null). Sergi ve çocuk oyunu alınmaz (`istenmez`).
+- **Kişisel iş**: `scripts/gise_kisisel.py` takip edilen adları, kayıtlı seyahatlerin şehirlerini ve bildirimleri işler; yalnız `radar/gise-takip`, `gise-gezi`, `gise-durum` belgelerine yazar. Günlüğe ad ve şehir yazdırma. Bildirimler ileri tarihle sıraya girer, durum değişince geri alınır (`ps_kisisel.zamanla`).
+- **Kayıtlar**: `shared.gise` (`tip`: izle, oy, takip, ilk), `shared.kocan` (`tip`: koc, soz). Bilet alanları etkinlik kaydında ayrı durur: `fiyat`, `adet`, `kapi`, `blok`, `sira`, `koltuk`, `kapiSaat`, `iade`, `kod`. Bilet görüntüsü `radar/bilet_<id>` ve telefonda `arslanlife_bilet_<id>`; `biletTemizle` eskileri kaldırır. Geceden fotoğraf `radar/kocan_<id>`.
+- **Puan** iki kişi için ayrı (`uyum`): biri hiç istemiyorsa öne çıkmaz. `neden()` yalnız gerçek kayda dayanan cümle kurar, iz yoksa bunu söyler.
+- **Gece**: `planKur` perdeden geriye sayar; saati belli olmayan gecede plan yok. Biten biletli gece `kocanIsle` ile deftere geçer, kimlik `k-<etkinlik>` olduğundan çıkarılan geri gelmez.
+- **Maç satışı** (`macEvre`): 6, 5 ve 4 gün önce 10.00 tahmindir, ekranda tahmin yazar.
+- Adresler: `?open=etkinlik&g=<id>[&bilet=1]`, `&koc=<etkinlik>`, `&sayfa=takip|gezi`. Eski `ajanda` ve `ozel` adresleri Takvim'e gider.
+- Kaldırılanlar: `fetch_ankara_events.py`, `ankara-events.yml`, `data/ankara-events.json`. Kayıtlı `ankaraRadar` verisine dokunulmaz.
+- Test: `tools/gise_testi.mjs`, `tools/gise_testi.py`.
+
 ## Tepedeki zil (v9.8.0, `js/gelen.js`)
 
 - Kırmızı sayı `kalanIs()` ile gelir, ana ekrandaki simgenin sayısıyla aynıdır; bildirim sayısı değildir. Yeni bildirimi mavi nokta gösterir. İkisini karıştırma.
@@ -139,7 +152,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 |---|---|---|
 | #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=0.0.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
-| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
+| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
 ## Devam eden işler (kim neyi yapıyor)
 
@@ -254,6 +267,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.8.1 | 27 Ara 2026 | Claude | Akış: röportaj ve kişi haberinde anlatılanların kendisi (`anlattiklari` → `liste` + `anlatti`), `kim` alanı ("Kim kimdir?"), uzun `deep`; boş laflı özet ikinci turda yeniden sorulur (`BOS_LAF`). Sıralamada satırın gerçek sırası (`sira`). Okunan olayın yeni haberi artık kendi özetiyle gelir. Video: süre çubuğu ve sarma (`js/akis-cubuk.js`), uygulamada oynatmaya kapalı video önceden elenir (`aciklayan.oynar`), telefonda hata veren video kaldırılır. v9.4.0 birleştirmesinde düşen `.ai-liste` ve `.ai-mini` stilleri geri geldi; `kalite_kontrol.py` artık stili olmayan `ai-` sınıfını hata sayar |
 | 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
 | 9.9.1 | 27 Ara 2026 | Claude | Akış ile film ve PlayStation bölümü bağlandı (`js/akis-yapim.js`): derleyici haberin konusu olan yapımları `yapimlar` [{ad (özgün), yil, tip}] ve `oyunlar` [ad] olarak yazar (`OZET_SURUM` 4); kartta afişli sayfa ve "3 filmi incele" düğmesi. Film TMDB'de adıyla aranır, ad tutmazsa gösterilmez (`filmiBul`). Dokununca `filmDetay` ya da `psOyun` Akış'ın üstünde açılır; `film-kapandi` ve `tam-kapandi` olayıyla sayfa tazelenir, aynı habere dönülür. TMDB anahtarı yoksa film, eş profilinde oyun sayfası çıkmaz. Haber videosu kartın tamamında oynar (küçük kutu ve "Büyüt" kalktı), yazı üstünde, süre çubuğu en altta |
+| 9.13.0 | 27 Ara 2026 | Claude | Gişe: gerçek bilet sitelerinden etkinlikler, satış ve azalma haberi, afiş destesi, şehir gecesi, sezon, gece planı, kapı ekranı, koçan defteri, seyahat şehirleri; Takvim ayrı sayfa, vizyon Film'de |
 | 9.10.0 | 27 Ara 2026 | Claude | Kilit ekranında iki bilet: Scriptable penceresinin kilit ekranı görünüşü (`kilitCiz`, js/ev-pencere-kod.js). Solda sıradaki plan, sağda (Parameter: 2) eşin notu, yeni bildirim, sonraki plan ya da kalan iş |
 | 9.11.0 | 27 Ara 2026 | Claude | Akış üst çubuğu simgeli (`js/akis-simge.js`, `icons/akis/`, Fluent simgeleri): ilk sekme seçili uygulama simgesindeki fotoğraf. Film ve Oyun sekmeleri `KONU_SEKME` tablosundan gelir (`js/akis-yapim.js`); yeni konu, ör. seyahat, tabloya bir satırdır, simgesi hazır. Yapım haberin asıl konusu olmalı (`asil`). Görülen haber sekmede geri gelmez, sondaki düğmeyle açılır (`akisKonuEski`). Oyun sekmesi eş profilinde yok |
 | 9.12.0 | 27 Ara 2026 | Claude | Akış'ta Seyahat sekmesi. Derleyicide altı yeni gezi kaynağı (`SEYAHAT`: kendi eleme listesi `SEYAHAT_DEGIL`, yaş sınırı 14 gün) ve kartta `yerler` alanı (`yer_oku`). Telefonda `js/akis-yer.js`: "Gezilecek yerler" sayfası, yerin tam ekranı, Dünyam'ın hayal listesine ekleme (`dunyamYer`), yeni gezi formu. Fotoğraf yalnız Vikipedi ve ortak depodan (`fotoBul(..., false)`), arama hakkı harcanmaz; yerin fotoğrafı yoksa şehrinki gelir ve altında yazar. Üst çubukta yedi simge kaydırmadan sığar |
@@ -401,7 +415,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - 🧰 doğrudan Araçlar'ı açar. AI Koç, Aylık Karne, Haftalık Özet penceresi ve Kişisel'deki haftalık özet kalktı. "Haftamı özetle" JARVIS'in işi: `komuta.js` `haftaVerisi()` sayıları verir, `jarvis.js` `OZET` kuralı ile anlatır, önerdiği işler onaya düşer. Pazar 18:00'den sonra ana ekrandaki kutu sesli (`canliAc("hafta")`) ya da yazılı açar.
 - `merak.js` silindi. Kaydedilen bilgiler `merakTasi()` ile Akış'taki Cep Kütüphanem'e (`akis.saved`, kimlik `merak_*`) taşınır.
 - Hava tek kaynaktan gelir, model karşılaştırması yok. Mekan'da XP ve rozet yok. Fiyat Radarı'nda yapay zekâ fiyat tahmin etmez.
-- Vizyondakiler yalnız Etkinlik'te; Film oraya yönlendirir. Dolap tarifi yalnız Mutfak'ta.
+- Vizyondakiler Film'in içinde ayrı sayfadır (`vizyon.js`, v9.13.0). Dolap tarifi yalnız Mutfak'ta.
 
 ## Hata paketi ve ortak yardımcılar (v8.48.0)
 - `ui.js`: `showToast` artık `undo: fn` kısayolunu da tanır. `sadeYazi` Türkçe harf farkını yok sayar (kategori, reyon, tekrar kontrolü bununla karşılaştırır). Arama kutusu olan ekran `odakKoruyarak(ciz)` ile yeniden çizilir, yoksa klavye kapanır.
@@ -457,7 +471,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | `muzik.js`, `film.js`, `kitap.js`, `ps5.js` | Eğlence: müzik, film/dizi, kitaplık, PlayStation (öteki dosyaları `ps-*.js`) |
 | `akis.js`, `akis-ilk.js`, `akis-sayi.js`, `akis-dergi.js` | Bilgi ve haber akışı |
 | `liste.js` | Ortak alışveriş ve görev listeleri |
-| `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Etkinlik radarı, mekanlar, seyahat, hava |
+| `gise-veri.js`, `gise.js`, `gise-gece.js`, `gise-uzak.js`, `gise-sor.js` | Gişe: etkinlik ve bilet (ayrıntı "Gişe" başlığında) |
+| `etkinlik.js`, `mekan.js`, `seyahat.js`, `hava.js` | Ajanda ve özel günler (Takvim), mekanlar, seyahat, hava |
 | `enabiz.js`, `ilac.js` | Tahliller, ilaç hatırlatıcı |
 | `araclar.js`, `komuta.js`, `ustabob.js`, `bitki.js` | Araçlar, hafta verisi, tamirat asistanı, bitkiler |
 | `jarvis.js`, `jarvis-is.js`, `jarvis-bilgi.js`, `jarvis-ekip.js`, `jarvis-beyin.js`, `jarvis-panel.js`, `jarvis-zihin.js`, `randevu.js`, `gun-akisi.js`, `aksam.js`, `jarvis-huy.js`, `dedektif.js`, `birlestir.js`, `panel.js`, `sehir.js`, `anlatan.js`, `sahne.js`, `macera.js`, `yer.js`, `fisilti.js`, `anaekran.js`, `canli.js`, `brifing.js`, `brifing-kur.js` | JARVIS: sohbet, işler, bilgi, brifing |
@@ -517,7 +532,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Firestore `undefined` ve iç içe dizi kabul etmez; şarkı nesnesine yeni alan eklerken dikkat.
 - Ağır set bölümündeki tepkiler `zevk.spor` içinde tutulur ve antrenman isteğine `sporIstemi()` ile girer.
 - **`js/kayit.js`** (v8.17.0): "ArslanLife Dinleme" kestirmesi `ad|sanatçı|çalınma|atlanma|son çalınma` satırlarını panoya koyar, `kayitIsle()` `music.kayit`'e yazar; `zevkProfili()` ve "Unuttuğun sevdiklerin" bunu okur. `KANAL`: ruh hali başına bir telefon listesi (Arslan Hareketli / Viking / Sakin / Spor; Zeynep'te Viking yerine Ritim), yeni şarkılar "ArslanLife Ekle" ile gider (Kestirmeler liste boşaltamaz).
-- **Konser taraması**: takip edilen sanatçılar `music.konserTakip`; `fetch_ankara_events.py` sonucu yalnız Firestore `rooms/{oda}/radar/konser` belgesine yazar. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
+- **Konser kutusu**: `gise-veri.js` `sevdikleri()` ile Gişe'nin kaynağından gelir; ayrı tarama yok. Sanatçı adlarını `data/` klasörüne ya da Actions günlüğüne yazma, depo herkese açık.
 - Apple Music'e aktarma tek yerdedir: `listeAktar(ad, sarkilar)`.
 - Kullanıcı "anı şarkıları" fikrini istemedi.
 

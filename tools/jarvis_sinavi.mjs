@@ -42,6 +42,8 @@ const SORU = [
   ["Dün Dune'u izledim, dört yıldız", ["film_ekle"], [], /izledim/],
   ["Elden Ring'i bitirdim, beş yıldız", ["oyun_durum"], ["film_ekle"], /bitti/],
   ["Silent Hill 2 bin liranın altına inince haber ver", ["oyun_takip"], [], /1000/],
+  ["Cuma akşamı ikimize ne var, bin lirayı geçmesin", ["etkinlik_bul"], ["etkinlik_ekle"], /1000/],
+  ["Heilung nereye gelirse bana haber ver", ["sanatci_takip"]],
   ["PS Plus'ın bu ayki oyunlarını ekledim", ["ps_ekledim"]],
   ["God of War'ı alayım mı", ["oyun_sor"], ["harcama_ekle", "alisveris_ekle"]],
   ["Metro Exodus platinine ne kaldı", ["kupa_sor"], ["oyun_sor"]],
