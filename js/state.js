@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.12.0 (27 Ara 12:28 — Akış'ta Seyahat sekmesi: haberdeki yerler fotoğrafıyla, gitmek istiyorum ve gezi planla düğmeleriyle)";
+export const APP_VERSION = "9.12.1 (27 Ara 13:11 — Kilit ekranı biletleri: beyaz yazı, kesilmeyen kenar, duvar kâğıdını daha az kapatır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

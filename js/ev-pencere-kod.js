@@ -165,13 +165,14 @@ async function biletSec(ikinciMi) {
   return { ust: "Luna", metin: uyku ? "Mırrr… Işığı kapat." : laf(ilk) };
 }
 async function biletCiz(ikinciMi) {
-  const x = await biletSec(ikinciMi), genis = ekran.width >= 412, G = genis ? 172 : ekran.width < 380 ? 153 : 160, Y = genis ? 76 : ekran.width < 380 ? 68 : 72;
-  const c = new DrawContext(), p = new Path(), r = 12, o = Y / 2, t = 7, k = t * 0.5523;
+  const x = await biletSec(ikinciMi), genis = ekran.width >= 412, G = genis ? 166 : ekran.width < 380 ? 148 : 154, Y = genis ? 76 : ekran.width < 380 ? 68 : 72;
+  const c = new DrawContext(), p = new Path(), kocan = 50, sol = G - kocan, r = 11, o = Y / 2, t = 6, k = t * 0.5523;
   c.size = new Size(G, Y);
   c.respectScreenScale = true;
   c.opaque = false;
+  // iPhone burada yalnız aydınlatır: beyaz beyaz kalır, siyah arkadaki duvar kâğıdı olur. Bu yüzden yazı beyazdır, dolu beyaz yalnız kedinin koçanındadır.
   const nokta = (a, b) => new Point(a, b);
-  p.move(nokta(r, 0));
+  p.move(nokta(sol + 5, 0));
   p.addLine(nokta(G - r, 0));
   p.addQuadCurve(nokta(G, r), nokta(G, 0));
   p.addLine(nokta(G, o - t));
@@ -179,37 +180,46 @@ async function biletCiz(ikinciMi) {
   p.addCurve(nokta(G, o + t), nokta(G - t, o + k), nokta(G - k, o + t));
   p.addLine(nokta(G, Y - r));
   p.addQuadCurve(nokta(G - r, Y), nokta(G, Y));
-  p.addLine(nokta(r, Y));
-  p.addQuadCurve(nokta(0, Y - r), nokta(0, Y));
-  p.addLine(nokta(0, o + t));
-  p.addCurve(nokta(t, o), nokta(k, o + t), nokta(t, o + k));
-  p.addCurve(nokta(0, o - t), nokta(t, o - k), nokta(k, o - t));
-  p.addLine(nokta(0, r));
-  p.addQuadCurve(nokta(r, 0), nokta(0, 0));
+  p.addLine(nokta(sol + 5, Y));
+  p.addQuadCurve(nokta(sol, Y - 5), nokta(sol, Y));
+  p.addLine(nokta(sol, 5));
+  p.addQuadCurve(nokta(sol + 5, 0), nokta(sol, 0));
   p.closeSubpath();
   c.addPath(p);
   c.setFillColor(new Color("#ffffff"));
   c.fillPath();
+  // Koparma çizgisi
+  for (let y = 5; y < Y - 4; y += 7) c.fillRect(new Rect(sol - 5, y, 1.6, 3.6));
   const kedi = await kediResmi("pencere-" + (x.poz || (ikinciMi ? pozlar.luna : pozlar.ra)));
-  let sag = 12;
-  if (kedi) { const h0 = Y * 0.8, w0 = Math.min(x.metin ? 40 : 50, h0 * kedi.size.width / kedi.size.height), h1 = w0 * kedi.size.height / kedi.size.width; c.drawImageInRect(kedi, new Rect(G - 9 - w0, Y - h1, w0, h1)); sag = w0 + 13; }
-  const yer = G - 11 - sag, yazdir = (s, boyut, y, renk, font) => { c.setFont(font || Font.boldSystemFont(boyut)); c.setTextColor(new Color(renk)); c.drawTextInRect(s, new Rect(11, y, yer + 8, boyut * 1.4)); };
+  if (kedi) { const w0 = Math.min(kocan - 6, Y * 0.82 * kedi.size.width / kedi.size.height), h1 = w0 * kedi.size.height / kedi.size.width; c.drawImageInRect(kedi, new Rect(sol + (kocan - w0) / 2, Y - h1, w0, h1)); }
+  const yer = sol - 12, yazdir = (s, boyut, y, font) => { c.setFont(font || Font.boldSystemFont(boyut)); c.setTextColor(new Color("#ffffff")); c.drawTextInRect(s, new Rect(4, y, yer + 6, boyut * 1.4)); };
   c.setTextAlignedLeft();
-  yazdir(kes(x.ust.toLocaleUpperCase("tr"), 9.5, yer), 9.5, Y * 0.09, "#4b5563");
-  if (x.metin) satirla(x.metin, 13, yer, 3).forEach((s, i) => yazdir(s, 13, Y * 0.25 + i * 15.5, "#111827"));
+  yazdir(kes(x.ust.toLocaleUpperCase("tr"), 10, yer), 10, Y * 0.08);
+  if (x.metin) satirla(x.metin, 13, yer, 3).forEach((s, i) => yazdir(s, 13, Y * 0.25 + i * 15.5));
   else {
-    const tek = en(x.alt, 13) <= yer, l = tek ? [x.alt] : satirla(x.alt, 11.5, yer, 2), b = tek ? 27 : 21;
-    yazdir(x.buyuk, b, Y * 0.22, "#111827", Font.heavySystemFont(b));
-    l.forEach((s, i) => yazdir(s, tek ? 13 : 11.5, tek ? Y * 0.68 : Y * 0.56 + i * 13.5, "#111827"));
+    const tek = en(x.alt, 13) <= yer, l = tek ? [x.alt] : satirla(x.alt, 11.5, yer, 2), b = tek ? 29 : 22;
+    yazdir(x.buyuk, b, Y * 0.2, Font.heavySystemFont(b));
+    l.forEach((s, i) => yazdir(s, tek ? 13 : 11.5, tek ? Y * 0.69 : Y * 0.55 + i * 14));
   }
   const i = w.addImage(c.getImage());
   i.imageSize = new Size(G, Y);
 }
+// Yeni görünüş iki saat beklemesin: YUKLE'nin sakladığı kod 20 dakikadan eskiyse burada tazelenir, sonraki yenilemede kullanılır.
+async function koduTazele() {
+  try {
+    const p = fm.joinPath(fm.cacheDirectory(), "arslanlife-pencere-kod.txt");
+    if (!fm.fileExists(p) || Date.now() - fm.modificationDate(p).getTime() < 20 * 60000) return;
+    const r = new Request("https://arsalperen.github.io/arslanlife/js/ev-pencere-kod.js?t=" + Date.now());
+    r.timeoutInterval = 5;
+    const s = (await r.loadString()).split("//<" + "KOD>")[1].split("//</" + "KOD>")[0];
+    if (s.length > 1000) fm.writeString(p, s);
+  } catch (e) {}
+}
 async function kilitCiz() {
   w.setPadding(0, 0, 0, 0);
+  w.addAccessoryWidgetBackground = boy === "accessoryCircular";
   if (boy === "accessoryRectangular") return biletCiz(String(args.widgetParameter || "").trim() === "2");
   if (boy === "accessoryInline") { w.addText(ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : isler || "Plan yok"); return; }
-  w.addAccessoryWidgetBackground = true;
   for (const [s, p] of kalan ? [[String(kalan), 26], ["iş", 12]] : ilk ? [[saatYaz(ilk.b), 19], [ilk.gun ? ilk.gun.trim().slice(0, 3) : "bugün", 11]] : [["Boş", 18]]) { const t = w.addText(s); t.font = Font.boldSystemFont(p); t.centerAlignText(); t.lineLimit = 1; t.minimumScaleFactor = 0.6; }
 }
 if (kilit) await kilitCiz();
@@ -250,6 +260,7 @@ w.refreshAfterDate = new Date(Math.min(Date.now() + 20 * 60000, Math.max(Date.no
 if (veri.dokun === "kestirme") w.url = "shortcuts://run-shortcut?name=ArslanLife";
 if (config.runsInWidget) Script.setWidget(w);
 else await w.presentLarge();
+await koduTazele();
 Script.complete();
 //</KOD>`;
 const YUKLE = String.raw`
