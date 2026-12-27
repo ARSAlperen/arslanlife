@@ -327,6 +327,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.12.2 | 27 Ara 2026 | Claude | Ra yeniden çizildi (tarz aynı, yüz ölçüleri gerçek hâlinden): badem yeşil göz, alında mavimsi şerit, koyu yüz, dağınık çizgi, siyah pati, Luna'dan uzun boy. Dik pozları `RA_POZ` (tools/kedi_ciz.mjs); pencere resimleri `kedi/pencere-ra2-*.png` |
 | 9.27.0 | 27 Ara 2026 | Claude | Satın alma ürün araması hızlandı (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
+| 9.31.2 | 27 Ara 2026 | Claude | Akış seyahat: otel, turizm sektörü, Türkiye içi ve ulaşması zor yer haberleri elenir (`hayal`); günde altı "Hayal Durağı" (`scripts/hayal.py`, Wikipedia, seçilmiş yurt dışı yerleri, son üç gün akışta). |
 | 9.30.0 | 27 Ara 2026 | Claude | Gişe: büyütecin yanında 🔔 Alarmlarım; kurulan her ad ve altında şu an uyan etkinlikler, silme |
 | 9.29.0 | 27 Ara 2026 | Claude | Satın alma: ek şart kesin uygulanır, karşılaştırma boş kalmaz (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.28.0 | 27 Ara 2026 | Claude | JARVIS ile konuşurken açılan pencere (yakındaki ATM listesi vb.) konuşma ekranının üstünde görünür; en yakın yerin adresi de söylenir |
