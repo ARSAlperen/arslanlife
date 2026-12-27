@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.19.1 (27 Ara 14:27 — Taramalar boşta duran Gemini modellerini de kullanır)";
+export const APP_VERSION = "9.19.2 (27 Ara 14:34 — Ayarlar'da değişen yapay zekâ anahtarı sunucudaki JARVIS'e de geçer)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
