@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.8.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.9.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.8.0 (27 Ara 10:48 — Tepede zil: bugün kalan işler ve gelen bildirimler tek listede)";
+export const APP_VERSION = "9.9.0 (27 Ara 11:14 — PlayStation kupa odası: platin yolu, resimli eksik listesi, vitrin ve kutlama)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -107,7 +107,7 @@ export const DEFAULT_STATE = {
     games: [],
     ignored: [],
     releases: [],
-    oynanan: [], gec: [], kayit: {}, plusAl: {}, aksam: {}, ayar: {}
+    oynanan: [], gec: [], kayit: {}, plusAl: {}, aksam: {}, ayar: {}, kupa: {}
   },
   personalNotes: [],
   personalTasks: [],
@@ -214,7 +214,7 @@ export function normalizeState(saved) {
       releases: Array.isArray(savedPs5.releases) ? savedPs5.releases : [],
       oynanan: Array.isArray(savedPs5.oynanan) ? savedPs5.oynanan : [],
       gec: Array.isArray(savedPs5.gec) ? savedPs5.gec : [],
-      ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar"].map(k => [k, savedPs5[k] && typeof savedPs5[k] === "object" ? savedPs5[k] : {}]))
+      ...Object.fromEntries(["kayit", "plusAl", "aksam", "ayar", "kupa"].map(k => [k, savedPs5[k] && typeof savedPs5[k] === "object" ? savedPs5[k] : {}]))
     },
     jarvis: saved.jarvis && typeof saved.jarvis === "object" ? { ...DEFAULT_STATE.jarvis, ...saved.jarvis } : { ...DEFAULT_STATE.jarvis },
     akis: saved.akis && typeof saved.akis === "object" ? { ...DEFAULT_STATE.akis, ...saved.akis } : { ...DEFAULT_STATE.akis },

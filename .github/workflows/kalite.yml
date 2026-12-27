@@ -38,6 +38,11 @@ jobs:
       - name: Oyun testi (havuz, bomba, puanlar)
         run: node --import ./tools/bolum_testi/reg.mjs tools/oyun_testi.mjs
 
+      - name: Kupa testi (adımlar, eksik listesi, rehber okuyucu)
+        run: |
+          node --import ./tools/bolum_testi/reg.mjs tools/kupa_testi.mjs
+          python3 tools/rehber_testi.py
+
       - name: Playwright ve Chromium kur
         run: |
           pip install --quiet playwright

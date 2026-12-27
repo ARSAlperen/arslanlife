@@ -1,9 +1,9 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.8.0";
-import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.8.0";
-import { fetchWithTimeout } from "./ui.js?v=9.8.0";
-import { haberKonuMu } from "./suzgec.js?v=9.8.0";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.9.0";
+import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.9.0";
+import { fetchWithTimeout } from "./ui.js?v=9.9.0";
+import { haberKonuMu } from "./suzgec.js?v=9.9.0";
 
 export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";
@@ -13,12 +13,12 @@ export const psCiz = () => cizen();
 
 // ---------- kendi kayıtlarımız: state.ps5 ----------
 // games: fiyatı izlenenler, kayit: { oyunKod: { ad, puan, durum, sahip, t } }, plusAl: { "2026-12": [konsept] }, gec: destede geçilenler,
-// aksam: { oyunKod: "Başka" denme sayısı }, ayar: { butce, uyelikSon, bildir, baglanti }, oynanan: "şu an oynuyorum" ve notu.
+// aksam: { oyunKod: "Başka" denme sayısı }, ayar: { butce, uyelikSon, bildir, baglanti }, kupa: kupa odasının kayıtları (js/ps-kupa-veri.js), oynanan: "şu an oynuyorum" ve notu.
 export function ps() {
   if (!state.ps5 || typeof state.ps5 !== "object") state.ps5 = {};
   const p = state.ps5;
   for (const k of ["games", "ignored", "releases", "oynanan", "gec"]) if (!Array.isArray(p[k])) p[k] = [];
-  for (const k of ["kayit", "plusAl", "aksam", "ayar"]) if (!p[k] || typeof p[k] !== "object" || Array.isArray(p[k])) p[k] = {};
+  for (const k of ["kayit", "plusAl", "aksam", "ayar", "kupa"]) if (!p[k] || typeof p[k] !== "object" || Array.isArray(p[k])) p[k] = {};
   return p;
 }
 export function kaydet() { havuz = null; saveLocal(); pushPersonalToCloud(); }
@@ -83,7 +83,7 @@ export function oyunlar() {
     return o;
   };
   const doldur = (o, x) => { for (const a of ["id", "kapak", "soz", "yil"]) if (!o[a] && x[a]) o[a] = x[a]; for (const a of ["saat", "zor", "psaat"]) if (!(o[a] > 0) && x[a] > 0) o[a] = x[a]; if (!o.tur.length && x.tur?.length) o.tur = turSade(x.tur); };
-  V.katalog.forEach(x => { const o = al(x.ad, x.k); if (!o) return; doldur(o, x); o.paket = x.paket; o.yerel ||= x.yerel; o.cevrim ||= x.cevrim; o.geldi = x.geldi; if (x.en) uyan.set(oyunKod(x.en), o.kod); });
+  V.katalog.forEach(x => { const o = al(x.ad, x.k); if (!o) return; doldur(o, x); o.paket = x.paket; o.yerel ||= x.yerel; o.cevrim ||= x.cevrim; o.geldi = x.geldi; if (x.en) { o.en = x.en; uyan.set(oyunKod(x.en), o.kod); } });
   (V.plus.deneme || []).forEach(x => { const o = al(x.ad, x.k); if (o) { doldur(o, x); o.deneme = true; } });
   (V.plus.ayrilan || []).forEach(x => { const o = al(x.ad, x.k); if (o) { doldur(o, x); o.gidis = x.gun; } });
   (V.plus.aylik?.oyunlar || []).forEach(x => { const o = al(x.ad, x.k); if (o) { doldur(o, x); o.aylik = V.plus.aylik.ay; o.sonGun = V.plus.aylik.sonGun; } });

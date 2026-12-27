@@ -1,19 +1,25 @@
 // PlayStation bölümünün tek sayfası: üstte acele iş, "şu an oynuyorum", kapılar ve kapaklı raflar. Veri js/ps-veri.js, sayfalar js/ps-*.js.
-import { todayISO } from "./state.js?v=9.8.0";
-import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.8.0";
-import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.8.0";
-import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.8.0";
-import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.8.0";
-import { durumYaz } from "./ps-oyun.js?v=9.8.0";
-import { ogrendim } from "./ps-deste.js?v=9.8.0";
-import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.8.0";
+import { todayISO } from "./state.js?v=9.9.0";
+import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.9.0";
+import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.9.0";
+import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.9.0";
+import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.9.0";
+import { durumYaz } from "./ps-oyun.js?v=9.9.0";
+import { ogrendim } from "./ps-deste.js?v=9.9.0";
+import { kupaYukle } from "./ps-kupa-veri.js?v=9.9.0";
+import { kupaKapiSoz } from "./ps-kupa.js?v=9.9.0";
+import { platinBak } from "./ps-platin.js?v=9.9.0";
+import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.9.0";
 
 let evCiz = () => {}, arama = "";
 export const registerPs5Hook = (f) => { evCiz = f; };
 export { isPs5EnabledForProfile };
-export const ps5BulutGeldi = () => psBulutGeldi();
-export const loadPs5Deals = (zorla = false) => psYukle(zorla);
-psCizHook(() => { if (V.hazir) cikisTamamla(); renderPs5(); psTamCiz(); evCiz(); });
+const kupaEvresi = () => (V.hazir && V.psn ? kupaYukle() : null);
+export const ps5BulutGeldi = () => psBulutGeldi().then(kupaEvresi);
+export const loadPs5Deals = (zorla = false) => psYukle(zorla).then(kupaEvresi);
+// Kutlama yalnız ana ekranda ya da PlayStation sayfasında, başka pencere açık değilken gelir.
+const kutlanir = () => !document.hidden && ["view-home", "view-ps5"].some(i => { const e = document.getElementById(i); return e && !e.classList.contains("hidden"); }) && !document.querySelector(".kk-panel, .modal-backdrop:not(.hidden)");
+psCizHook(() => { if (V.hazir) cikisTamamla(); renderPs5(); psTamCiz(); evCiz(); platinBak(kutlanir); });
 psPlusHook(() => { renderPs5(); evCiz(); });
 
 // ---------- şu an oynuyorum ----------
@@ -42,6 +48,7 @@ function sayfa() {
   return `${aylikKart(true)}
     ${oynuyorKart(oy)}
     <div class="fv-kapilar"><button class="genis" ${tik("psAksam")}><span>🎲</span><div><b>Bu akşam ne oynasak?</b><small>Üç soru, tek cevap</small></div><em>›</em></button>
+      <button class="genis ince" ${tik("psKupalar")}><span>🏆</span><div><b>Kupa odası</b><small>${escapeHtml(kupaKapiSoz())}</small></div><em>›</em></button>
       <button class="genis ince" ${tik("psDeste")}><span>🃏</span><div><b>Oyunları puanla</b><small>${escapeHtml(ogrendim())}</small></div><em>›</em></button>
       <button ${tik("psPlus")}><span>➕</span><b>PS Plus</b></button><button ${tik("psBirlikte")}><span>👫</span><b>Birlikte</b></button><button ${tik("psIndirim")}><span>🏷️</span><b>İndirimler</b></button></div>
     ${raf("Bunları da oynuyorsun", oy.slice(1, 10))}
@@ -68,7 +75,7 @@ psIs({
 });
 
 // Uyarıdan, aramadan ve JARVIS'ten gelen yer adı ilgili sayfayı açar.
-const YER = { plus: "psPlus", firsat: "psIndirim", takvim: "psCikis", kitaplik: "psKitap", aksam: "psAksam", deste: "psDeste", birlikte: "psBirlikte", butce: "psButce", ayar: "psAyarlar", katalog: "psKatalog" };
+const YER = { plus: "psPlus", firsat: "psIndirim", takvim: "psCikis", kitaplik: "psKitap", aksam: "psAksam", deste: "psDeste", birlikte: "psBirlikte", butce: "psButce", ayar: "psAyarlar", katalog: "psKatalog", kupa: "psKupalar", av: "psAv", vitrin: "psVitrin" };
 export function setPs5Tab(yer) {
   renderPs5();
   if (YER[yer]) window.flm?.(YER[yer]);

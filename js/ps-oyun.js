@@ -1,12 +1,13 @@
 // Oyun sayfası: durum, puan, al ya da bekle, sürümler, hedef fiyat, çıkış günü, incelemeler ve oyunun dünyası (seri sırası, gerçek yerler, müzik, kitap ve film).
-import { state, todayISO } from "./state.js?v=9.8.0";
-import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.8.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.8.0";
-import { internetteAra } from "./internet.js?v=9.8.0";
-import { metinSuz } from "./suzgec.js?v=9.8.0";
-import { kestirmeHarcama } from "./ev.js?v=9.8.0";
-import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.8.0";
-import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.8.0";
+import { state, todayISO } from "./state.js?v=9.9.0";
+import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.9.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.9.0";
+import { internetteAra } from "./internet.js?v=9.9.0";
+import { metinSuz } from "./suzgec.js?v=9.9.0";
+import { kestirmeHarcama } from "./ev.js?v=9.9.0";
+import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.9.0";
+import { kupaDugme } from "./ps-kupa.js?v=9.9.0";
+import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.9.0";
 
 // ---------- telefonda saklanan ek bilgi ----------
 const DEPO = "arslanlife_ps_bilgi";
@@ -106,7 +107,7 @@ function ekran() {
   return `<header class="pg-ust">${kapak(o, 720)}<nav><button aria-label="Geri" ${tik("psGeri")}>‹</button>${psBag(o)}</nav></header><div class="ft-ic pg pg-oyun">
     <h2>${escapeHtml(o.ad)}</h2><p class="kunye">${escapeHtml([o.tur.join(", "), o.yil, o.yerel ? "Koltukta iki kişi" : "", o.cevrim ? "Çevrim içi" : ""].filter(Boolean).join(" · "))}</p>${o.soz ? `<p>${escapeHtml(o.soz)}</p>` : ""}
     ${!oynadiMi(o) && u.p >= 62 ? `<p class="pg-u">%${u.p} sana göre: ${escapeHtml(u.neden)}</p>` : ""}
-    ${hesapKart(o)}
+    ${hesapKart(o)}${kupaDugme(o)}
     <div class="fv-cip pg-durum" role="group" aria-label="Durum">${Object.entries(DURUM).map(([k, ad]) => `<button class="${o.durum === k ? "sec" : ""}" ${tik("psDurum", k)}>${ad}</button>`).join("")}</div>
     <small class="soluk">${[o.sahip ? SAHIP[o.sahip] : "", o.durum && !elle ? (o.psn ? "Durumu hesabından anladım" : "") : elle ? "Durumu sen seçtin" : ""].filter(Boolean).join(" · ")}</small>
     ${o.durum === "oynuyor" ? `<label class="pg-not">Kaldığın yer <input value="${escapeHtml(o.oyna?.not || "")}" placeholder="Bölüm, görev, sıradaki iş" onchange="${girdi("psNot")}" /></label>` : ""}

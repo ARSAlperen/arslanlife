@@ -44,6 +44,8 @@ const SORU = [
   ["Silent Hill 2 bin liranın altına inince haber ver", ["oyun_takip"], [], /1000/],
   ["PS Plus'ın bu ayki oyunlarını ekledim", ["ps_ekledim"]],
   ["God of War'ı alayım mı", ["oyun_sor"], ["harcama_ekle", "alisveris_ekle"]],
+  ["Metro Exodus platinine ne kaldı", ["kupa_sor"], ["oyun_sor"]],
+  ["Bu akşam hangi kupayı alabilirim, bir saatim var", ["kupa_sor"], ["oyun_sor"], /aksam/],
   ["Yirmi dakika sonra ocağı hatırlat", ["hatirlat"], ["gorev_ekle"]],
   ["Her sabah dokuzda vitaminimi hatırlat", ["hatirlat"], [], /0?9[:.]00/],
   ["Zeynep'e geç kalacağımı yaz", ["esine_yaz"]],

@@ -1,9 +1,9 @@
 // Akış'ın öğreten tarafı: her gün 15 kaynaklı bilgi kartı (Vikipedi), haberin arkasındaki bilgi, derinleşen konu; ayrıca okunan olayın yalnız yeni kısmı.
 // Metin her zaman Vikipedi maddesinden gelir; Gemini yalnız konu seçer ve o metni kısaltır. Gemini yoksa kartlar maddenin girişiyle çıkar.
-import { state } from "./state.js?v=9.8.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.8.0";
-import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.8.0";
-import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=9.8.0";
+import { state } from "./state.js?v=9.9.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.9.0";
+import { akisAlan, agirMi, kokler, ayniOlay } from "./akis-sayi.js?v=9.9.0";
+import { sevdikleri, KONULAR } from "./akis-ilgi.js?v=9.9.0";
 
 const DEPO = "arslanlife_akis_bilgi", YENI = "arslanlife_akis_yeni", GUNLUK = 15, GUN = 86400000;
 const TUR = ["bilim", "tarih", "teknoloji", "ekonomi", "spor", "dunya", "turkiye", "ilginc"];
@@ -201,7 +201,7 @@ SADECE JSON: {"ad":"","l":[{"ara":"","soru":""}]}`, 900);
   return true;
 }
 
-// ---- yalnız yeni kısmı: okunan olayın yeni haberi, bilinenin üstüne ne eklediğini söyler; yeni bir şey yoksa akışa girmez ----
+// ---- okunan olayın yeni haberi: önceki habere bağlanır; yeni bir şey yoksa akışa girmez ----
 let yeniler = null;
 const yeniTum = () => (yeniler ||= oku(YENI, {}));
 export const yeniKismi = (id) => yeniTum()[id] || null;
@@ -211,14 +211,14 @@ export async function yeniBul(haberler) {
   const l = haberler.filter(c => c.isNews && !gordu.has(c.id) && !yeniTum()[c.id]).map(c => { const kok = kokler(c.title); return { c, o: okunan.filter(x => x.id !== c.id && x.ts < t && ayniOlay(x.kok, kok)).slice(0, 2) }; }).filter(x => x.o.length).slice(0, 10);
   if (!l.length) return false;
   const r = await sor(`Okur aşağıdaki olayların önceki haberini okudu. Her yeni haber için durum yaz:
-"yeni": aynı olay ve yeni bir gelişme var (yeni: yalnız yeni olan, en çok 2 kısa cümle, metindeki bilgiyle). "ayni": aynı olay, yeni bilgi yok. "baska": başka bir olay. Emin değilsen "baska".
-SADECE JSON: {"l":[{"n":0,"durum":"yeni","yeni":""}]}
+"yeni": aynı olay ve yeni bir gelişme var. "ayni": aynı olay, yeni bilgi yok. "baska": başka bir olay ya da aynı film, dizi, oyun veya kişiyle ilgili başka bir konu. Emin değilsen "baska".
+SADECE JSON: {"l":[{"n":0,"durum":"yeni"}]}
 ${JSON.stringify(l.map((x, n) => ({ n, okudu: x.o.map(o => o.t), haber: `${x.c.title}. ${kisa(x.c.deep || x.c.summary, 600)}` })))}`, 1800);
   const ek = {};
   (Array.isArray(r?.l) ? r.l : []).forEach(y => {
     const x = l[y?.n];
     if (!x) return;
-    ek[x.c.id] = y.durum === "yeni" && kisa(y.yeni, 300) ? { y: kisa(y.yeni, 300), e: kisa(x.o[0].t, 100) } : y.durum === "ayni" ? { ayni: 1 } : { baska: 1 };
+    ek[x.c.id] = y.durum === "yeni" ? { y: 1, e: kisa(x.o[0].t, 100) } : y.durum === "ayni" ? { ayni: 1 } : { baska: 1 };
   });
   yeniler = Object.fromEntries([...Object.entries(yeniTum()), ...Object.entries(ek)].slice(-200));
   yaz(YENI, yeniler);
