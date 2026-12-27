@@ -510,12 +510,15 @@ def govde(c, sinir=9000):
     return "\n".join(b if len(b) <= pay else b[:pay].rsplit(" ", 1)[0] + "…" for b in bolum)[: sinir + 1500]
 
 
+BOS_LAF = re.compile(r"hakkında (?:konuştu|bilgi verdi|açıklama)|açıklamalarda bulundu|(?:detay|ayrıntı|deneyim|görüş)\w* (?:paylaştı|anlattı|aktardı)|derinlik kat", re.I)
+
+
 def liste_oku(x):
     """[{"ad", "not"}]: sıralama, öneri, alıntı ya da olay listesinin satırları."""
     if not isinstance(x, list):
         return []
     satir = [{"ad": duz_metin(m.get("ad"))[:110], "not": duz_metin(m.get("not"))[:320], **({"sira": m["sira"]} if type(m.get("sira")) is int and 0 < m["sira"] < 10000 else {})} for m in x if isinstance(m, dict) and duz_metin(m.get("ad"))]
-    return satir[:12] if len(satir) > 1 else []
+    return satir[:15] if len(satir) > 1 else []
 
 
 def siraya_diz(satir):
@@ -539,6 +542,7 @@ def polish_batch_with_gemini(batch, api_key):
             "title": c["title"],
             "body": govde(c),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
+            **({"kotu_ozet": c["_bos_laf"]} if c.get("_bos_laf") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
         }
         for c in batch
@@ -547,16 +551,17 @@ def polish_batch_with_gemini(batch, api_key):
         "Aşağıdaki güncel haberlerin TAM METNİNİ oku ve okuyucunun dış siteye gitmesine gerek kalmayacak şekilde Türkçe özetle.\n"
         "EN ÖNEMLİ KURAL: Başlığın merak ettirdiği şeyin KENDİSİNİ yaz. 'Oyun önerileri paylaşıldı' değil hangi oyunlar; 'en komik sözler derlendi' değil sözlerin kendisi; 'öne çıkan olaylar' değil o olaylar; 'gizli göndermeler var' değil kimlere, nerede. "
         "'X sitesi derledi, listeledi, masaya yatırdı' gibi haberin kendisini anlatan boş cümle yazma. Sıralama haberinde yalnız birinciyi değil, metindeki ikinci, üçüncü, dördüncü ve sonrakileri de yaz.\n"
-        "RÖPORTAJ, OYUNCU, YÖNETMEN, SPORCU VE KİŞİ HABERİ: 'karakteri hakkında konuştu', 'detayları paylaştı', 'açıklamalarda bulundu', 'derinlik kattı' YASAK; anlattığı şeyin kendisini yaz: ne dedi, hangi sahne, kiminle, nasıl çekildi, ne hissetti, neden. Başlıkta adı geçen kişi ya da karakter haberin merkezidir: kim olduğu, kiminle ilişkisi ve bu haberde onun için yeni olan şey mutlaka yazılsın.\n"
-        "RAKAM: Metindeki tutar, puan, yüzde, tarih, süre, adet ve karşılaştırmaları çekinmeden yaz; yuvarlak söz ('büyük artış') yerine sayıyı ver. Metinde olmayan sayı, ad ya da sıra UYDURMA.\n"
+        "RÖPORTAJ, OYUNCU, YÖNETMEN, SPORCU VE KİŞİ HABERİ: 'karakteri hakkında konuştu', 'detayları paylaştı', 'açıklamalarda bulundu', 'derinlik kattı' YASAK; anlattığı şeyin kendisini yaz: ne dedi, hangi sahne, kiminle, nasıl çekildi, ne hissetti, neden. Başlıkta adı geçen kişi ya da karakter haberin merkezidir: kim olduğu, kiminle ilişkisi ve bu haberde onun için yeni olan şey mutlaka yazılsın. summary için kötü örnek: 'Oyuncu, karakterinin kıskançlığı ve saç modeli hakkında konuştu.' İyi örnek: 'Yeni dizideki Petunia Teyze 30'larının başında: 11 yaşında Hogwarts'a girmek için Dumbledore'a mektup yazmış, reddedilince ablası Lily'ye öfkesini Harry'den çıkarıyor.'\n"
+        "kotu_ozet verilen haberde o özet boş laf olduğu için geri çevrildi; anlatılanın kendisiyle yeniden yaz.\n"
+        "RAKAM: Metindeki tutar, puan, yüzde, tarih, süre, adet ve karşılaştırmaları çekinmeden yaz; yuvarlak söz ('büyük artış') yerine sayıyı ver. Metinde olmayan sayı, ad, sıra ya da sıfat UYDURMA; metni abartma (21 yaşında anne olan için 'çocuk yaşta' deme).\n"
         "Her haber için:\n"
         "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir; film, dizi, oyun ve kişi adları özgün haliyle kalsın, akrabalık ve unvan Türkçe olsun: Aunt Petunia değil Petunia Teyze). 'Detaylar', 'açıklamalar' gibi boş söz yerine en ilginç bilgi başlıkta olsun\n"
         "- highlights: Haberin bilgi yoğunluğuna göre 2 ila 5 kısa, somut, vurucu madde (kim/ne/rakam/karar/sonuç net)\n"
         "- summary: 1-2 cümle, en çok 260 harf; en can alıcı bilgi burada olsun: liste haberinde en az ilk üç ad, sıralamada ilk üçü ve rakamları, alıntı haberinde en iyi sözün kendisi\n"
-        "- liste: haber bir sıralama, öneri, alıntı, aday, kadro, sonuç ya da olay listesi içeriyorsa satırları, en çok 12: [{\"ad\":\"oyun, film, kişi ya da olay adı\",\"not\":\"rakamı ya da bir cümlelik özü; alıntıysa Türkçe söz\"}]. Gişe, puan durumu ve yarış sonucu da listedir. Bütün satırlar AYNI TÜRDEN olsun; tek bir şeyin yayın tarihi, fiyatı, yazarı gibi özellikleri liste değildir, onları deep'e yaz. Röportajda ve kişi haberinde satırlar anlatılanlardır: 3-8 satır, \"ad\" konusu (2-5 kelime, örneğin 'Mektup sahnesi'), \"not\" söylediğinin ya da öğrenilenin kendisi (1-2 dolu cümle). Hiçbiri değilse []\n"
-        "- anlatti: liste röportajdan ya da kişinin anlattıklarından oluşuyorsa true, değilse false\n"
+        "- liste: haber bir sıralama, öneri, alıntı, aday, kadro, sonuç ya da olay listesi içeriyorsa satırları, en çok 15: [{\"ad\":\"oyun, film, kişi ya da olay adı\",\"not\":\"rakamı ya da bir cümlelik özü; alıntıysa Türkçe söz\"}]. Gişe, puan durumu ve yarış sonucu da listedir. Bütün satırlar AYNI TÜRDEN olsun; tek bir şeyin yayın tarihi, fiyatı, yazarı gibi özellikleri liste değildir, onları deep'e yaz. Haberde adı geçenleri tanıtan satırlar da liste değildir, onlar kim alanına. Değilse []\n"
+        "- anlattiklari: YALNIZ röportajda ya da birinin bir şeyi uzun uzun anlattığı haberde, anlattığı en ilginç 4-8 şey: [{\"konu\":\"2-4 kelime\",\"ne\":\"anlattığının kendisi, 1-2 dolu cümle\"}]. Örnek: {\"konu\":\"Mektup sahnesi\",\"ne\":\"Bilgisayar yerine binlerce gerçek mektup basılmış, bir hava kanalıyla şömineden odaya üflenmiş; her çekimden sonra bütün ekip yerden toplamış.\"}. Satırda kişi tanıtma. Başka haberde []\n"
         "- kim: haberin merkezindeki 1-3 kişi ya da kurgu karakteri, okur hiç tanımıyormuş gibi: [{\"ad\":\"Petunia Teyze\",\"kim\":\"1-2 cümle: kim, kiminle ne bağı var, neyle tanınır\"}]. Yalnız metinde yazan ya da kesin ve herkesçe bilinen bilgi; emin değilsen o kişiyi yazma. Herkesin tanıdığı siyasetçi ve kurumları yazma; kişi haberin merkezinde değilse []\n"
-        "- sirali: liste gerçek bir sıralamaysa (birinci, ikinci, üçüncü… ya da en çoktan en aza) true; o zaman her satıra \"sira\": haberdeki GERÇEK sıra numarası yaz (Türkiye 19. ise 19, arada atlanan sıralar olabilir). Kaçıncı olduğu metinden kesin çıkmıyorsa sira yazma, kendin sayma. Rakam varsa not'a yaz; tarih sırası, aday ya da öneri listesi için false\n"
+        "- sirali: liste gerçek bir sıralamaysa (birinci, ikinci, üçüncü… ya da en çoktan en aza) true; o zaman her satıra \"sira\": haberdeki GERÇEK sıra numarası yaz (Türkiye 19. ise 19, arada atlanan sıralar olabilir). Metin birinciden başlayıp atlamadan sırayla diziyorsa sıra 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana sira yazma, kendin sayma. Rakam varsa not'a yaz; tarih sırası, aday ya da öneri listesi için false\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
@@ -573,7 +578,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[],"anlatti":false,"kim":[],"sirali":false,"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[],"anlattiklari":[],"kim":[],"sirali":false,"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 20000}, zaman_asimi=120)
@@ -606,6 +611,9 @@ def polish_with_gemini(cards, api_key):
             p = by_id.get(c["id"])
             if not p or ingilizce_mi(f"{p.get('title') or ''} {p.get('summary') or ''}") or (c.get("dil") == "en" and not (p.get("title") and p.get("summary") and p.get("deep"))):
                 continue
+            if tur == 1 and BOS_LAF.search(str(p.get("summary") or "")):  # ne anlattığını söylemeyen özet ikinci turda bir kez daha sorulur
+                c["_bos_laf"] = str(p["summary"])
+                continue
             polished_total += 1
             if c.get("dil") == "en":  # Akış'ta EN seçilince haberin aslı gösterilir
                 c["en"] = {k: c.get(k) for k in ("title", "summary", "deep", "highlights") if c.get(k)}
@@ -615,8 +623,9 @@ def polish_with_gemini(cards, api_key):
             for k in ("gorsel", "gorselEn"):
                 if p.get(k):
                     c[k] = duz_metin(p[k])[:80]
-            c["liste"] = liste_oku(p.get("liste"))
-            c["anlatti"] = bool(c["liste"]) and p.get("anlatti") is True
+            anlattiklari = liste_oku([{"ad": x.get("konu"), "not": x.get("ne")} for x in p.get("anlattiklari") or [] if isinstance(x, dict) and x.get("ne")] if isinstance(p.get("anlattiklari"), list) else [])
+            c["anlatti"] = len(anlattiklari) > 2
+            c["liste"] = anlattiklari if c["anlatti"] else liste_oku(p.get("liste"))
             c["kim"] = kim_oku(p.get("kim"))
             c["liste"], c["sirali"] = siraya_diz(c["liste"]) if p.get("sirali") is True and not c["anlatti"] else ([{k: v for k, v in s.items() if k != "sira"} for s in c["liste"]], False)
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
@@ -708,7 +717,7 @@ def main():
     foto.hepsine(news, {c["id"]: c.get("_og") for c in news}, {} if deneme else {c["id"]: c for c in prev.get("cards", [])})
     for c in news:
         c["_boy"] = len(c.get("_rawBody") or "")
-        for k in ("_rawBody", "_og", "_soruldu2", "_once", "_eski", "bos"):
+        for k in ("_rawBody", "_og", "_soruldu2", "_bos_laf", "_once", "_eski", "bos"):
             c.pop(k, None)
     news = [c for c in news if not kart_mi(c)]
 
@@ -716,7 +725,11 @@ def main():
     print(f"Resmi olmayan {len(resimsiz)} haber alınmadı.")
     news = [c for c in news if c not in resimsiz]
 
-    videolar = kisa_videolar(prev.get("videolar") or [])
+    videolar = aciklayan.oynayanlar(kisa_videolar(prev.get("videolar") or []), lambda v: v["video"])
+    oynar = {c["id"] for c in aciklayan.oynayanlar([c for c in news if c.get("kisaVideo")], lambda c: c["kisaVideo"]["video"])}
+    for c in news:
+        if c.get("kisaVideo") and c["id"] not in oynar:
+            c.pop("kisaVideo")
 
     aciklayan.haber_videolari([c for c in news if c.get("ai")], api_key)
     aciklayanlar = aciklayan.buyut(prev.get("aciklayan") or [], [c["title"] for c in news if not c.get("dil") == "en"], api_key)

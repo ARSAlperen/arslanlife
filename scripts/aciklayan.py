@@ -6,6 +6,7 @@ Telefon günün bilgi kartlarının bir kısmını bu havuzdan seçer (js/akis-b
 import concurrent.futures
 import html
 import json
+import random
 import re
 import time
 import urllib.parse
@@ -17,6 +18,7 @@ from suzgec import konu_mu
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 DOLU, HIZLI, YAVAS = 360, 24, 6  # havuz dolana kadar her taramada 24, sonra 6 yeni konu
 EN_AZ_IZLENME = 3000
+SITE = "https://arsalperen.github.io/"
 HABER_YAS = 14  # gün: daha eski video, benzeyen başka bir olayın görüntüsüdür
 KAT = {"bin": 1e3, "b": 1e3, "k": 1e3, "mn": 1e6, "milyon": 1e6, "m": 1e6, "milyar": 1e9}
 
@@ -71,9 +73,32 @@ def ara(konu, en_az=EN_AZ_IZLENME, en_eski=99999):
 def gomulur(v):
     """Uygulamada oynatılabilen videonun kanal adı; gömmeye kapalıysa boş."""
     try:
+        if not oynar(v):
+            return ""
         return json.loads(al(f"https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fshorts%2F{v}")).get("author_name") or ""
     except Exception:
         return ""
+
+
+def oynar(v):
+    """Telif sahibinin başka sitelerde oynatmayı kapattığı (Formula 1 gibi), silinmiş ya da gizlenmiş video False. oembed bunu söylemez; gömme sayfası uygulamanın adresiyle istenince söyler."""
+    try:
+        r = urllib.request.Request(f"https://www.youtube-nocookie.com/embed/{v}?enablejsapi=1", headers={"User-Agent": UA, "Referer": SITE})
+        with urllib.request.urlopen(r, timeout=15) as y:
+            m = re.search(r'previewPlayabilityStatus\\?":\{\\?"status\\?":\\?"(\w+)', y.read().decode("utf-8", errors="replace"))
+        return not m or m[1] not in ("UNPLAYABLE", "ERROR")
+    except Exception:
+        return True  # cevap alınamadıysa telefon karar verir (js/akis-cubuk.js hata kodu)
+
+
+def oynayanlar(liste, kimlik):
+    """Her taramada yeniden bakılır: video sonradan da kapatılabilir."""
+    with concurrent.futures.ThreadPoolExecutor(6) as ex:
+        durum = list(ex.map(lambda x: oynar(kimlik(x)), liste))
+    kapali = [x for x, d in zip(liste, durum) if not d]
+    if kapali:
+        print(f"Uygulamada oynamayan {len(kapali)} video alınmadı:", " | ".join(kimlik(x) for x in kapali))
+    return [x for x, d in zip(liste, durum) if d]
 
 
 def konu_sec(var, haberler, n, anahtar):
@@ -168,6 +193,10 @@ def buyut(eski, haberler, anahtar):
         print(f"Açıklayan video: {len(konular)} konudan {len(yeni)} yeni, havuz {len(eski) + len(yeni)}")
         for x in yeni:
             print("AÇIKLAYAN", x["ad"], "|", x["dil"], "|", x["kanal"], "|", x["baslik"], "|", x["video"])
+        # Havuzun eski üyelerinden her taramada rastgele bir bölümü yeniden sınanır
+        yokla = random.sample(eski, min(60, len(eski)))
+        kalan = {x["video"] for x in oynayanlar(yokla, lambda x: x["video"])}
+        eski = [x for x in eski if x not in yokla or x["video"] in kalan]
         return (eski + yeni)[-600:]
     except Exception as e:
         print(f"[WARN] Açıklayan videolar: {type(e).__name__} {e}")
