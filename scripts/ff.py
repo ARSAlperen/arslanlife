@@ -132,7 +132,7 @@ HOBI_DEGIL = re.compile(r"isim öneri|hile(?:leri|si)|kodları|sistem gereksinim
 
 # Seyahat yazısında "en iyi 10" listesi ve rehber işe yarar; elenen reklam, yarışma ve kart tanıtımıdır. Yazılar gün geçince eskimez.
 SEYAHAT = {"The Guardian Seyahat", "Atlas Obscura", "BBC Travel", "Condé Nast Traveler", "Time Out", "Matador", "Wanderlust", "Smithsonian Seyahat"}
-SEYAHAT_DEGIL = re.compile(r"\b(?:quiz|credit cards?|insurance|deals?|discounts?|% off|giveaway|sponsor\w*|newsletter|podcast|e-?sims?|private jets?|gifts?|luggage|what to pack|readers’ favourite|competition|books of)\b", re.I)
+SEYAHAT_DEGIL = re.compile(r"\b(?:quiz\w*|credit cards?|insurance|deals?|discounts?|% off|giveaway|sponsor\w*|newsletter|podcast|e-?sims?|private jets?|gifts?|luggage|what to pack|readers’ favourite|competition|books)\b", re.I)
 
 # Kısa video kanalları: (kanal adresi, görünen ad, tür). Formula 1 kanalı başka uygulamalarda oynatmayı kapattığı için yok.
 KANALLAR = [
@@ -577,6 +577,7 @@ def polish_batch_with_gemini(batch, api_key):
             "cat": c["category"],
             "title": c["title"],
             "body": govde(c),
+            **({"seyahat": True} if c.get("source") in SEYAHAT else {}),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
             **({"kotu_ozet": c["_bos_laf"]} if c.get("_bos_laf") else {}),
             **({"kaynaklar": [{"k": p["source"], "b": p["title"], "o": p["ozet"][:200]} for p in c["parcalar"]]} if len(c.get("sources") or []) > 1 else {}),
@@ -600,7 +601,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma ('birinci Norveç, onu Almanya ve Belçika izledi, Türkiye 19., Güney Kore 4,3 saat' metninde Norveç 1, Almanya 2, Belçika 3, Türkiye 19, Güney Kore 0). Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
         "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"yıl yalnız metinde yazıyorsa ya da eski ve kesin bildiğin bir yapımsa; yeni çıkan ya da çıkacak yapımda metinde yoksa boş, tahmin etme\",\"tip\":\"film ya da dizi\"}]. liste alanında adı geçen her film ve dizi burada da olsun. Üçleme ya da seri yerine tek tek filmler. Karşılaştırma için ya da kişiyi tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
         "- oyunlar: haber video oyunları HAKKINDAYSA o oyunların özgün adları, en çok 12: [\"Path of Exile 2\"]. Yoksa []\n"
-        "- yerler: haber okura GEZİLECEK, görülecek, kalınacak ya da yenecek yer anlatıyorsa o yerlerin tamamı, haberdeki sırayla, en çok 12: [{\"ad\":\"yerin adı, yaygın Türkçe adı varsa o\",\"en\":\"yerin uluslararası adı\",\"sehir\":\"gezginin gideceği şehir ya da en yakın bilinen şehir, Türkçe adıyla\",\"ulke\":\"ülkenin Türkçe adı\",\"kod\":\"ülkenin iki harfli ISO kodu\",\"not\":\"orada ne var, neden gidilir, varsa ne zaman, nasıl ve kaça: metindeki somut bilgi, 1-3 cümle\"}]. Yer yalnız bir ülke ya da şehirse ad ile sehir aynı olabilir. Kaza, hava, siyaset, savaş, suç ve iş haberinin geçtiği yeri yazma. Yoksa []\n"
+        "- yerler: haber okura GEZİLECEK, görülecek, kalınacak ya da yenecek yer anlatıyorsa o yerlerin tamamı, haberdeki sırayla, en çok 12: [{\"ad\":\"yerin adı, yaygın Türkçe adı varsa o\",\"en\":\"yerin uluslararası adı\",\"sehir\":\"gezginin gideceği şehir ya da en yakın bilinen şehir, Türkçe adıyla\",\"ulke\":\"ülkenin Türkçe adı\",\"kod\":\"ülkenin iki harfli ISO kodu\",\"not\":\"orada ne var, neden gidilir, varsa ne zaman, nasıl ve kaça: metindeki somut bilgi, 2-3 cümle\"}]. Liste ve rota yazısında her durak, yürüyüş yolu, otel, pub, pazar ve müze ayrı satırdır; film ya da dizi çekim yerleri de buraya girer. Yer yalnız bir ülke ya da şehirse ad ile sehir aynı olabilir. 'seyahat': true verilen haberde metindeki yerleri sırayla tara, boş bırakma. Kaza, hava, siyaset, savaş, suç ve iş haberinin geçtiği yeri yazma. Yoksa []\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
         "- bos: başlığın vadettiği asıl bilgi body içinde HİÇ yoksa true (örneğin 'en iyi 10 oyun' deyip hiçbir oyunun adını vermeyen tanıtım cümlesi), yoksa false. Kısa ama kendi başına anlamlı haber boş sayılmaz\n"
