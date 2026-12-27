@@ -510,7 +510,7 @@ def govde(c, sinir=9000):
 
 
 BOS_LAF = re.compile(r"(?:karakterini|rolünü|süreci|sahneleri)\w* anlattı|hakkında (?:konuştu|bilgi verdi|açıklama)|açıklamalarda bulundu|(?:detay|ayrıntı|deneyim|görüş)\w* (?:paylaştı|anlattı|aktardı)|derinlik kat", re.I)
-
+KARISIK = re.compile(r"[a-zçğıöşü][а-яё]|[а-яё][a-zçğıöşü]", re.I)  # Türkçe kelimenin içine karışan Kiril harfi
 
 def liste_oku(x):
     """[{"ad", "not"}]: sıralama, öneri, alıntı ya da olay listesinin satırları."""
@@ -577,7 +577,7 @@ def polish_batch_with_gemini(batch, api_key):
         "- anlattiklari: YALNIZ röportajda ya da birinin bir şeyi uzun uzun anlattığı haberde, anlattığı en ilginç 4-8 şey: [{\"konu\":\"2-4 kelime\",\"ne\":\"anlattığının kendisi, 1-2 dolu cümle\"}]. Örnek: {\"konu\":\"Mektup sahnesi\",\"ne\":\"Bilgisayar yerine binlerce gerçek mektup basılmış, bir hava kanalıyla şömineden odaya üflenmiş; her çekimden sonra bütün ekip yerden toplamış.\"}. Satırda kişi tanıtma. Başka haberde []\n"
         "- kim: haberin merkezindeki 1-3 kişi ya da kurgu karakteri, okur hiç tanımıyormuş gibi: [{\"ad\":\"Petunia Teyze\",\"kim\":\"1-2 cümle: kim, kiminle ne bağı var, neyle tanınır\"}]. Yalnız metinde yazan ya da kesin ve herkesçe bilinen bilgi; emin değilsen o kişiyi yazma. Herkesin tanıdığı siyasetçi ve kurumları yazma; kişi haberin merkezinde değilse []\n"
         "- liste satırında sira: yalnız gerçek sıralamada (en çoktan en aza, birinci, ikinci, puan durumu, gişe, 'en çok kazanan 15 kişi') o satırın haberdeki GERÇEK sıra numarası: Türkiye 19. ise 19. Metin birinciden başlayıp atlamadan sırayla diziyorsa 1, 2, 3 diye gider. Metin yalnız bazılarını anıyorsa kaçıncı olduğu yazmayana 0 yaz, kendin sayma ('birinci Norveç, onu Almanya ve Belçika izledi, Türkiye 19., Güney Kore 4,3 saat' metninde Norveç 1, Almanya 2, Belçika 3, Türkiye 19, Güney Kore 0). Öneri, film listesi, tarih sırası, aday ve olay listesinde hep 0\n"
-        "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"ilk yayın yılı, metinden ya da kesin biliniyorsa, yoksa boş\",\"tip\":\"film ya da dizi\"}]. Üçleme ya da seri yerine tek tek filmler. Oyuncuyu tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
+        "- yapimlar: haber filmler ya da diziler HAKKINDAYSA okurun açıp bakmak isteyeceği yapımlar, haberdeki önem sırasıyla, en çok 12: [{\"ad\":\"uluslararası özgün adı, yalnız ad\",\"yil\":\"yıl yalnız metinde yazıyorsa ya da eski ve kesin bildiğin bir yapımsa; yeni çıkan ya da çıkacak yapımda metinde yoksa boş, tahmin etme\",\"tip\":\"film ya da dizi\"}]. liste alanında adı geçen her film ve dizi burada da olsun. Üçleme ya da seri yerine tek tek filmler. Karşılaştırma için ya da kişiyi tanıtırken laf arasında geçen eski işleri, belgesel kanalını, kitabı, oyunu yazma. Yoksa []\n"
         "- oyunlar: haber video oyunları HAKKINDAYSA o oyunların özgün adları, en çok 12: [\"Path of Exile 2\"]. Yoksa []\n"
         "- gorsel: haberin tadı GÖRÜNTÜSÜNDEYSE (kameraya yansıyan olay, hayvan, komik ya da şaşırtıcı an, doğa olayı, fırlatma, yeni araç ya da robot, fragman, oyun görüntüsü, spor anı) YouTube'da o videoyu bulacak 3-6 kelimelik Türkçe arama sözü (yer ve özne adıyla: 'İzmir balıkçı ağı yavru fok'); siyaset, ekonomi, ölüm, savaş, açıklama, yorum, analiz, inceleme ve tasarım haberinde \"\"\n"
         "- gorselEn: gorsel doluysa ve olay yabancıysa aynı aramanın İngilizcesi, yoksa \"\"\n"
@@ -628,7 +628,7 @@ def polish_with_gemini(cards, api_key):
             p = by_id.get(c["id"])
             if not p or ingilizce_mi(f"{p.get('title') or ''} {p.get('summary') or ''}") or (c.get("dil") == "en" and not (p.get("title") and p.get("summary") and p.get("deep"))):
                 continue
-            if tur == 1 and (BOS_LAF.search(f"{p.get('title')} {p.get('summary')}") or len(INGILIZCE.findall(str(p.get("title") or ""))) > 1):  # ne anlattığını söylemeyen özet ya da çevrilmemiş başlık ikinci turda bir kez daha sorulur
+            if tur == 1 and (BOS_LAF.search(f"{p.get('title')} {p.get('summary')}") or len(INGILIZCE.findall(str(p.get("title") or ""))) > 1 or KARISIK.search(json.dumps(p, ensure_ascii=False))):  # ne anlattığını söylemeyen özet ya da çevrilmemiş başlık ikinci turda bir kez daha sorulur
                 c["_bos_laf"] = str(p["summary"])
                 continue
             polished_total += 1
