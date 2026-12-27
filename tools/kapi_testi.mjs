@@ -14,10 +14,14 @@ const outbound=async(r)=>{const u=new URL(r.url);
  if(u.hostname==='www.akakce.com')return new Response(akakce,{status:akakce?200:403,headers:{'content-type':'text/html'}});
  if(u.hostname==='magaza.ornek.com')return new Response(`<title>x</title><script type="application/ld+json">{"@type":"Product","name":"Sony WH-1000XM5 Kulaklık","image":["https://magaza.ornek.com/r.jpg"],"brand":{"name":"Sony"},"offers":{"price":"12999.90","availability":"https://schema.org/InStock"}}</script>`);
  push++;pushUc.push(u.pathname);return new Response('',{status:201});};
-const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'},{type:'ESModule',path:K+'urun.js'},{type:'ESModule',path:K+'video.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
+const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'},{type:'ESModule',path:K+'urun.js'},{type:'ESModule',path:K+'video.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{GECE_SERBEST:'1',ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
+// gece aralığı (Türkiye saati): hafta içi 08:00, cumartesi ve pazar 10:00
+const geceSonu=eval('('+fs.readFileSync(K+'worker.js','utf8').match(/function geceSonu[\s\S]*?\n}\n/)[0]+')'), tr=(x)=>Date.parse(x+'+03:00')/1000;
+const GECE=[['2026-12-28T23:00','2026-12-29T08:00'],['2026-12-29T07:59','2026-12-29T08:00'],['2026-12-29T08:00',0],['2026-12-28T22:59',0],['2027-01-01T23:30','2027-01-02T10:00'],['2027-01-02T09:30','2027-01-02T10:00'],['2027-01-03T23:30','2027-01-04T08:00']];
 const P=async(o)=>(await mf.dispatchFetch('http://x/',{method:'POST',body:JSON.stringify({anahtar:'gizli',...o})})).json();
 const J=async(yol,g='',h={'content-type':'text/plain'})=>{const r=await mf.dispatchFetch('http://x/j/'+yol,{method:'POST',body:g||undefined,headers:h});return r.text()};
 let n=0,h=0;const T=(ad,v)=>{n++;if(!v){h++;console.log('OLMADI',ad)}};
+for(const [a,b] of GECE)T('gece '+a,geceSonu(tr(a))===(b?tr(b):0));
 for(const k of ['alperen','zeynep'])T('kaydol',(await P({is:'kaydol',kisi:k,abonelik:{endpoint:'https://web.push.apple.com/'+k,keys:{p256dh:tel.getPublicKey('base64url'),auth:crypto.randomBytes(16).toString('base64url')}}})).ok);
 const {izin}=await P({is:'kapi-ac',kisi:'alperen',gemini:'G',tavily:'T'}); T('izin',izin?.length>=20);
 T('aynı izin',(await P({is:'kapi-ac',kisi:'alperen',gemini:'G',tavily:'T'})).izin===izin);

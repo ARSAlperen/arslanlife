@@ -337,6 +337,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |
+| 9.32.4 | 28 Ara 2026 | Claude | Gece bildirim gelmez (23:00-08:00, hafta sonu 10:00); biriken sabah gelir. Hatırlatma, ilaç, sayaç, çıkış saati ve "Sana ihtiyacım var" bekletilmez |
 | 9.31.3 | 27 Ara 2026 | Claude | Film ve dizi kapakları: Türk yapımı Türkçe, ötekiler İngilizce kapak (`adK: 2`); kayıtlı kapaklar açılışta bir kez değişir, elle verilen görsele dokunulmaz. Açık PR 181 sürüm değiştirmiyor, içerilmiyor. |
 | 9.31.2 | 27 Ara 2026 | Claude | Akış seyahat: otel, turizm sektörü, Türkiye içi ve ulaşması zor yer haberleri elenir (`hayal`); günde altı "Hayal Durağı" (`scripts/hayal.py`, Wikipedia, seçilmiş yurt dışı yerleri, son üç gün akışta). |
 | 9.30.0 | 27 Ara 2026 | Claude | Gişe: büyütecin yanında 🔔 Alarmlarım; kurulan her ad ve altında şu an uyan etkinlikler, silme |

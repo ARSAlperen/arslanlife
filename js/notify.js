@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.32.3";
-import { showToast } from "./ui.js?v=9.32.3";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.32.3";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.32.4";
+import { showToast } from "./ui.js?v=9.32.4";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.32.4";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -33,7 +33,7 @@ export async function eseHaber(baslik, metin, { acil = false, git = "", tur = ha
   if (!acil && !haberIster(state.partnerBildirimKapali, tur)) return false;
   const bitis = acil ? 0 : sessizBitis(state.partnerSessiz, new Date(an || Date.now())) || Math.round(an / 1000), sporda = !acil && !an && Date.now() - Number(state.partnerSporBas || 0) < 2 * 3600000;
   const kanal = String(state.partnerNtfy || "").trim();
-  if (await pushYolla([{ kime: partnerProfileId(ben()), baslik, metin: String(metin).slice(0, 600), an: bitis, git, sessiz: sporda, ...(kimlik ? { id: kimlik } : {}) }])) return true;
+  if (await pushYolla([{ kime: partnerProfileId(ben()), baslik, metin: String(metin).slice(0, 600), an: bitis, git, sessiz: sporda, ...(acil ? { acil } : {}), ...(kimlik ? { id: kimlik } : {}) }])) return true;
   if (!kanal) return false;
   return fetch("https://ntfy.sh/", {
     method: "POST",
@@ -41,11 +41,11 @@ export async function eseHaber(baslik, metin, { acil = false, git = "", tur = ha
   }).then(r => r.ok, () => false);
 }
 
-export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], git = "", kimlik = "" } = {}) {
+export async function sendNtfy({ title = "ArslanLife", message = "", priority = 3, tags = ["sparkles"], git = "", kimlik = "", acil = false } = {}) {
   if (!haberIster(state.config?.bildirimKapali, haberTuru(git))) return false;
   const topic = getNtfyTopic(), click = `${window.location.origin}${window.location.pathname}${git ? `?open=${git}` : ""}`;
   if (!bildirimOlur() || !message) return false;
-  if (pushAcik() && await pushYolla([{ kime: ben(), baslik: title, metin: String(message).slice(0, 600), git, sessiz: priority <= 2, ...(kimlik ? { id: kimlik } : {}) }])) return true;
+  if (pushAcik() && await pushYolla([{ kime: ben(), baslik: title, metin: String(message).slice(0, 600), git, sessiz: priority <= 2, ...(kimlik ? { id: kimlik } : {}), ...(acil ? { acil } : {}) }])) return true;
   if (!topic) return false;
   try {
     const payload = {
@@ -105,7 +105,7 @@ export async function testNtfyNotification() {
     saveLocal();
   }
   if (!bildirimOlur()) { showToast("Önce bu telefonda bildirimi aç.", { type: "error" }); return; }
-  const ok = await sendNtfy({ title: "ArslanLife", message: "Bildirimler bu telefona geliyor.", priority: 4, tags: ["bell"] });
+  const ok = await sendNtfy({ title: "ArslanLife", message: "Bildirimler bu telefona geliyor.", priority: 4, tags: ["bell"], acil: true });
   if (ok) {
     showToast("Deneme bildirimi yolda.", { type: "success", duration: 4200 });
   } else {
