@@ -51,7 +51,9 @@ def _sayfali(url, alan, jeton, adet, en_cok=2000):
     out, o = [], 0
     while o is not None and o < en_cok:
         r = _al(f"{url}{'&' if '?' in url else '?'}limit={adet}&offset={o}", jeton)
-        out += r.get(alan) or []
+        if alan not in r:
+            raise ValueError(f"{alan} gelmedi")
+        out += r[alan] or []
         o = r.get("nextOffset")
     return out
 

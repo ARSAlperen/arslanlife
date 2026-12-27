@@ -60,6 +60,13 @@ state.shared.parkingPin = { savedAt: 1000, name: "yeni" }; await fb.pushSharedTo
 state.shared.parkingPin = null;
 await fb.initFirebase(); await wait(150);
 ok(state.shared.parkingPin?.name === "yeni", "6: donmuş eski belgedeki değer geri gelmedi (" + state.shared.parkingPin?.name + ")");
+// PlayStation: bulut okunamazsa neden yazılır, eski veri durur ve yarım saat beklenmeden yeniden okunur
+globalThis.fetch = async () => new Response('{"deals":[]}');
+S.set(R + "/radar/psn", { oyun: [{ ad: "Deneme" }, { ad: "Deneme iki" }] });
+globalThis.__OKUMA = true; await pv.psYukle(true); globalThis.__OKUMA = false;
+ok(pv.V.psnHata === "unavailable" && pv.V.psn.oyun.length === 1, "0: okuma hatasının nedeni tutuldu, eski hesap verisi durdu");
+await pv.psYukle(); globalThis.fetch = eskiFetch;
+ok(pv.V.psnHata === "" && pv.V.psn.oyun.length === 2, "0: hatadan sonra beklemeden yeniden okundu");
 const onceki = S.get(R + "/profiles/alperen").updatedAt;
 globalThis.__FAIL = true; state.spor.history.push({ id: 3 }); const rr = await fb.pushPersonalToCloud(true); globalThis.__FAIL = false;
 ok(!rr.ok && state.meta.dirtyPersonal === true && S.get(R + "/profiles/alperen").updatedAt === onceki, "7: bölüm yazılamayınca kayıt kuyrukta kaldı, profil belgesine dokunulmadı");

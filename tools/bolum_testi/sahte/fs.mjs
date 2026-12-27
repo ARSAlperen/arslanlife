@@ -13,7 +13,7 @@ const snap = (path) => { const d = STORE.get(path); return { id: path.split("/")
 function write(path, data, merge) { checkUndef(data, path); stats.writes++; STORE.set(path, merge ? deepMerge(STORE.get(path), clone(data)) : clone(data)); }
 function notify(paths) { for (const l of listeners) l(paths); }
 export async function setDoc(ref, data, opt) { write(ref.path, data, opt?.merge); notify([ref.path]); }
-export async function getDoc(ref) { stats.reads++; return snap(ref.path); }
+export async function getDoc(ref) { if (globalThis.__OKUMA) throw Object.assign(new Error("x"), { code: "unavailable" }); stats.reads++; return snap(ref.path); }
 const kids = (cp) => [...STORE.keys()].filter(p => p.startsWith(cp + "/") && p.slice(cp.length + 1).indexOf("/") < 0);
 export async function getDocs(c) { const l = kids(c.path).map(snap); stats.reads += l.length; return { forEach: f => l.forEach(f), docs: l }; }
 export async function runTransaction(db, fn) {

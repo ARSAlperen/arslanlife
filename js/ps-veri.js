@@ -1,11 +1,11 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.6.1";
-import { pushPersonalToCloud, radarOku, bulutHazir } from "./firebase.js?v=9.6.1";
-import { fetchWithTimeout } from "./ui.js?v=9.6.1";
-import { haberKonuMu } from "./suzgec.js?v=9.6.1";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.6.2";
+import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.6.2";
+import { fetchWithTimeout } from "./ui.js?v=9.6.2";
+import { haberKonuMu } from "./suzgec.js?v=9.6.2";
 
-export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
+export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";
 let cizen = () => {};
 export const psCizHook = (f) => { cizen = f; };
@@ -40,23 +40,26 @@ const TUR = { "Rol Yapma Oyunları": "RPG", "Stratejik Rol Yapma Oyunu": "RPG", 
 export const turSade = (l) => [...new Set((l || []).map(t => TUR[t] || t))].filter(t => t && t !== "Farklı").slice(0, 4);
 
 // ---------- yükleme ----------
-let yukleniyor = null, sonYukleme = 0;
+let yukleniyor = null, sonYukleme = 0, deneme = 0;
 const dosya = async (ad) => { try { const r = await fetchWithTimeout(`./data/${ad}.json?t=${Math.floor(Date.now() / 600000)}`, {}, 9000); return r?.ok ? await r.json() : null; } catch { return null; } };
 export function psYukle(zorla = false) {
   if (!isPs5EnabledForProfile()) return Promise.resolve();
   if (yukleniyor || (!zorla && Date.now() - sonYukleme < 1800000)) return yukleniyor || Promise.resolve();
-  const bulutlu = bulutHazir();
   yukleniyor = (async () => {
-    const [f, plus, kat, cik, ad, psn, fiyat, raf] = await Promise.all([dosya("ps5-prices"), dosya("ps-plus"), dosya("ps-katalog"), dosya("ps-cikis"), dosya("ps5-owned"), radarOku("psn"), radarOku("ps-fiyat"), radarOku("ps-raf")]);
+    const [f, plus, kat, cik, ad, psn, fiyat, raf] = await Promise.all([dosya("ps5-prices"), dosya("ps-plus"), dosya("ps-katalog"), dosya("ps-cikis"), dosya("ps5-owned"), radarBak("psn"), radarBak("ps-fiyat"), radarBak("ps-raf")]);
     if (f?.deals) { V.deals = f.deals; V.guncel = f.updatedAt || ""; }
     if (plus) V.plus = plus;
     if (kat?.l) V.katalog = kat.l;
     if (cik?.l) V.cikis = cik.l;
     if (Array.isArray(ad?.games)) V.adlar = ad.games;
-    if (psn) V.psn = psn;
-    if (fiyat) V.fiyat = fiyat;
-    if (raf?.l) V.raf = raf.l;
-    V.hazir = true; havuz = null; sonYukleme = bulutlu && (f || plus) ? Date.now() : 0;
+    if (psn.veri) V.psn = psn.veri;
+    if (fiyat.veri) V.fiyat = fiyat.veri;
+    if (raf.veri?.l) V.raf = raf.veri.l;
+    V.psnHata = psn.hata;
+    // Bulut okunamadıysa yarım saat beklenmez: zayıf bağlantıda birkaç kez kendiliğinden yeniden denenir.
+    const okundu = !psn.hata && !fiyat.hata && !raf.hata;
+    if (okundu) deneme = 0; else if (psn.hata !== "kapali" && deneme < 4) setTimeout(() => psYukle(), 5000 * 2 ** deneme++);
+    V.hazir = true; havuz = null; sonYukleme = okundu && (f || plus) ? Date.now() : 0;
     if (plusIsle()) kaydet();
   })().catch(e => console.warn("PlayStation verisi:", e?.message)).finally(() => { yukleniyor = null; psCiz(); });
   return yukleniyor;
