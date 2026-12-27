@@ -1,21 +1,21 @@
 // Luna ile Ra'nın oyunları: kedi mahkemesi, dublaj, atışma, kahve falı, kaçak Ra; ayrıca çizgi romanın özel günleri.
-// Kayıtlar shared.evNese içindedir (js/ev-nese.js): dub-<gün % 4>-<profil> { tarih, soz }, gul-<gün % 4>-<profil> { tarih },
+// Kayıtlar shared.evNese içindedir (js/ev-nese.js): dub-<gün % 4>-<profil> { tarih, soz }, gul-<gün % 4>-<profil> { tarih } (o kişi eşinin sözüne güldü),
 // taraf-<gün % 2>-<profil> { tarih, t }, kacak-<hafta % 3> { hafta, kim }. Mahkeme kararı ve fal yalnız bu telefonda durur.
 // Kaçağın hangi gün ve nerede saklandığı, hangi günün sözsüz ya da kedilerin ağzından olduğu kişiye önceden söylenmez.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.3.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.3.6";
-import { showToast } from "./ui.js?v=9.3.6";
-import { panelEkle } from "./panel.js?v=9.3.6";
-import { konuMu } from "./suzgec.js?v=9.3.6";
-import { eseHaber } from "./notify.js?v=9.3.6";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.3.6";
-import { gunEkle } from "./brifing.js?v=9.3.6";
-import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.3.6";
-import { bekleyenIsler } from "./ev-hayat.js?v=9.3.6";
-import { kedi, konukSec } from "./ev-cizim.js?v=9.3.6";
-import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.3.6";
-import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.3.6";
-import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.3.6";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.5.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.5.0";
+import { showToast } from "./ui.js?v=9.5.0";
+import { panelEkle } from "./panel.js?v=9.5.0";
+import { konuMu } from "./suzgec.js?v=9.5.0";
+import { eseHaber } from "./notify.js?v=9.5.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.5.0";
+import { gunEkle } from "./brifing.js?v=9.5.0";
+import { completeTaskFromHome, gorevYeniden } from "./liste.js?v=9.5.0";
+import { bekleyenIsler } from "./ev-hayat.js?v=9.5.0";
+import { kedi, konukSec } from "./ev-cizim.js?v=9.5.0";
+import { mahkemeCiz, dubCiz, DUB, atismaCiz, falCiz } from "./kedi-oyun-cizim.js?v=9.5.0";
+import { ATISMA, FAL, SAVUNMA, CEZA, SIR } from "./kedi-oyun-havuz.js?v=9.5.0";
+import { neseOku, neseYaz, ben, esId, es, haftaNo, sepetDurumu, kokuVar, uykudaMi, isiklarKapali } from "./ev-nese.js?v=9.5.0";
 
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -64,33 +64,37 @@ export function davaKarar(ne) {
   } });
 }
 
-// ---- dublaj: günde bir kare, tek boş balon. İlk yazanınki balona girer, öteki gülünce yazana alkış gider. ----
-const kisi = () => ["alperen", "zeynep"];
+// ---- dublaj: günde bir kare, iki balon. Eşin sözü sen yazana kadar kapalıdır; ikisi birlikte açılır, sonra herkes ötekinin sözüne güler. ----
+const KISI = ["alperen", "zeynep"], DUB_RENK = { alperen: "#2563eb", zeynep: "#db2777" };
 const dubKayit = (t, kim) => { const x = neseOku(`dub-${gunNo(t) % 4}-${kim}`); return x?.tarih === t && x.soz && !konuMu(x.soz) ? x : null; };
 const gulen = (t, kim) => neseOku(`gul-${gunNo(t) % 4}-${kim}`)?.tarih === t;
-const dubOku = (t) => kisi().map(kim => ({ kim, x: dubKayit(t, kim) })).filter(o => o.x).sort((a, b) => (a.x.an || 0) - (b.x.an || 0))[0] || null;
 const karsi = (kim) => (kim === "alperen" ? "zeynep" : "alperen");
-export const dubSirasi = () => { const d = dubOku(todayISO()); return d && d.kim !== ben() && !gulen(todayISO(), ben()) ? "gul" : ""; };
+// "yaz": eş yazdı, sıra bende. "gul": ikisi de açık, daha gülmedim.
+export const dubSirasi = () => { const t = todayISO(), a = dubKayit(t, ben()), b = dubKayit(t, esId()); return !b ? "" : !a ? "yaz" : gulen(t, ben()) ? "" : "gul"; };
+const dubBalon = (kim, soz, bos = "") => ({ ad: profileDisplayName(kim), renk: DUB_RENK[kim], soz, bos });
 panelEkle("dublaj", () => {
-  const t = todayISO(), d = dubOku(t), sahne = gunNo(t) % DUB.length, benim = d?.kim === ben(), guldu = d && gulen(t, karsi(d.kim)), e = escapeHtml(es());
-  const alt = !d || benim && !guldu ? `<div class="kk-ekle"><input id="dubYaz" maxlength="70" placeholder="${d ? "Sözü değiştir" : "Bu karede ne diyor?"}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')dubYaz()" /><button class="kk-d dolu" onclick="dubYaz()">Seslendir</button></div><p class="eh-soz">${d ? `${e} daha gülmedi. Belki ses tonunu merak ediyordur.` : `Balonu ilk yazan seslendirir, ${e} güler. Ya da gülmez.`}</p>`
-    : guldu ? `<p class="eh-soz">${benim ? `👏 ${e} güldü! Alkış sana.` : `Güldün, ${e} alkışını aldı.`}</p>` : `<button class="kk-d dolu tam ns-gul" onclick="dubGul()">😂 Güldüm</button><p class="eh-soz">${e} seslendirdi. Gülersen ona alkış gider.</p>`;
-  const eski = [1, 2, 3].map(i => gunEkle(t, -i)).map(g => ({ g, d: dubOku(g) })).filter(o => o.d);
-  return { ad: "🎙️ Dublaj", ic: `<div class="ro-sayfa">${dubCiz(sahne, d?.x.soz || "")}</div>${alt}${eski.length ? `<div class="kk-alt">Önceki günler</div>${eski.map(({ g, d }) => `<div class="ro-sayfa kucuk">${dubCiz(gunNo(g) % DUB.length, d.x.soz)}<small>${d.kim === ben() ? "Sen" : e} seslendirdi${gulen(g, karsi(d.kim)) ? ", alkış aldı 👏" : ""}</small></div>`).join("")}` : ""}` };
+  const t = todayISO(), a = dubKayit(t, ben()), b = dubKayit(t, esId()), e = escapeHtml(es()), acik = a && b;
+  const balon = [dubBalon(ben(), a?.soz || "", "Senin balonun boş"), dubBalon(esId(), acik ? b.soz : "", b ? "Yazdı, sen yazınca açılır" : "Daha yazmadı")];
+  // İkisi açılınca iki telefonda da aynı resim: önce yazan üstte.
+  if (acik && (b.an || 0) < (a.an || 0)) balon.reverse();
+  const alt = !acik ? `<div class="kk-ekle"><input id="dubYaz" maxlength="70" placeholder="${a ? "Sözü değiştir" : "Bu karede ne diyor?"}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')dubYaz()" /><button class="kk-d dolu" onclick="dubYaz()">Seslendir</button></div><p class="eh-soz">${a ? `Seninki hazır. ${e} de yazınca iki söz birlikte açılır.` : b ? `${e} yazdı bile. Sen de yaz, ikisi aynı anda açılsın.` : `İkiniz de aynı kareye yazarsınız, ikisi de yazılınca açılır.`}</p>`
+    : `${gulen(t, ben()) ? "" : `<button class="kk-d dolu tam ns-gul" onclick="dubGul()">😂 ${e} beni güldürdü</button>`}<p class="eh-soz">${gulen(t, esId()) ? `👏 ${e} seninkine güldü!` : `${e} seninkine daha gülmedi.`}${gulen(t, ben()) ? ` Sen de onunkine güldün.` : ""}</p>`;
+  const eski = [1, 2, 3].map(i => gunEkle(t, -i)).map(g => ({ g, l: KISI.map(kim => ({ kim, x: dubKayit(g, kim) })).filter(o => o.x).sort((p, q) => (p.x.an || 0) - (q.x.an || 0)) })).filter(o => o.l.length);
+  return { ad: "🎙️ Dublaj", ic: `<div class="ro-sayfa">${dubCiz(gunNo(t) % DUB.length, balon)}</div>${alt}${eski.length ? `<div class="kk-alt">Önceki günler</div>${eski.map(({ g, l }) => { const alkis = l.filter(o => gulen(g, karsi(o.kim))).map(o => escapeHtml(profileDisplayName(o.kim))); return `<div class="ro-sayfa kucuk">${dubCiz(gunNo(g) % DUB.length, l.map(o => dubBalon(o.kim, o.x.soz)))}<small>${alkis.length ? `👏 Alkış alan: ${alkis.join(" ve ")}` : "Alkış çıkmadı"}</small></div>`; }).join("")}` : ""}` };
 }, { ortak: true });
 export function dubYaz() {
-  const i = el("dubYaz"), soz = (i?.value || "").replace(/\s+/g, " ").trim().slice(0, 70), t = todayISO(), d = dubOku(t);
+  const i = el("dubYaz"), soz = (i?.value || "").replace(/\s+/g, " ").trim().slice(0, 70), t = todayISO(), a = dubKayit(t, ben()), b = dubKayit(t, esId());
   if (!soz) { i?.focus(); return; }
-  if (d && d.kim !== ben()) { ac("dublaj"); return; } // o arada eş yazmış
+  if (a && b) { ac("dublaj"); return; } // o arada eş de yazmış, sözler açıldı
   i.value = "";
-  neseYaz(`dub-${gunNo(t) % 4}-${ben()}`, { tarih: t, soz, an: d?.x.an || Date.now() });
-  if (!d) eseHaber("🎙️ Günün karesi seslendirildi", `${profileDisplayName()} balonu doldurdu. Gülersen alkış ona.`, { git: "panel&ad=dublaj" });
+  neseYaz(`dub-${gunNo(t) % 4}-${ben()}`, { tarih: t, soz, an: a?.an || Date.now() });
+  if (!a) eseHaber("🎙️ Dublaj", b ? `${profileDisplayName()} de yazdı, iki söz de açıldı. Bakalım kim güldürecek.` : `${profileDisplayName()} bugünkü kareye bir söz yazdı. Sen de yaz, ikisi birlikte açılsın.`, { git: "panel&ad=dublaj" });
   ac("dublaj");
   window.kkCiz();
 }
 export function dubGul() {
   const t = todayISO();
-  if (!dubSirasi()) return;
+  if (dubSirasi() !== "gul") return;
   neseYaz(`gul-${gunNo(t) % 4}-${ben()}`, { tarih: t });
   eseHaber("👏 Alkış sana", `${profileDisplayName()} dublajına güldü!`, { git: "panel&ad=dublaj" });
   ac("dublaj");
@@ -100,7 +104,7 @@ export function dubGul() {
 const ALKIS = "arslanlife_alkis";
 export function alkisAl() {
   const t = todayISO();
-  if (oku(ALKIS).gun === t || dubOku(t)?.kim !== ben() || !gulen(t, esId())) return null;
+  if (oku(ALKIS).gun === t || !dubKayit(t, ben()) || !gulen(t, esId())) return null;
   yaz(ALKIS, { gun: t });
   return { soz: "👏 👏 👏", alt: `${es()} dublajına güldü. Salon ayakta!` };
 }
@@ -156,11 +160,11 @@ panelEkle("kacak", () => {
 
 // ---- hepsinin kapısı ----
 panelEkle("kedikosesi", () => {
-  const t = todayISO(), d = dava(), dub = dubOku(t), s = sepetDurumu(), e = es(), k = bulan(haftaNo());
+  const t = todayISO(), d = dava(), dubS = dubSirasi(), dubBen = dubKayit(t, ben()), s = sepetDurumu(), e = es(), k = bulan(haftaNo());
   const l = [
     ["🧺", "Asansör sepeti", { geldi: `${e} sana bir şey indirdi`, gitti: `${e} daha açmadı`, bos: "Şarkı, fotoğraf ya da tek kelime" }[s], "sepet", s === "geldi"],
     ["⚖️", "Kedi mahkemesi", d ? `Sanık: ${d.text}` : "Bugün duruşma yok", "mahkeme", Boolean(d)],
-    ["🎙️", "Dublaj", dubSirasi() ? `${e} seslendirdi, dinle` : dub ? (gulen(t, karsi(dub.kim)) ? "Bugünkü kare alkış aldı" : `${e} daha gülmedi`) : "Bugünkü balon boş", "dublaj", Boolean(dubSirasi()) || !dub],
+    ["🎙️", "Dublaj", dubS === "yaz" ? `${e} yazdı, sıra sende` : dubS === "gul" ? "İki söz de açıldı, bak" : dubBen ? (dubKayit(t, esId()) ? "Bugünkü kare tamam" : `${e} daha yazmadı`) : "Bugünkü iki balon da boş", "dublaj", Boolean(dubS) || !dubBen],
     ["🥊", "Kedi atışması", ATISMA[(gunNo(t) * 5) % ATISMA.length][0], "atisma", !oy(t, ben())],
     ["☕", "Luna'nın falı", oku(FALIM).gun === t ? "Bugünkü fala bakıldı" : "Fincan hazır", "fal", oku(FALIM).gun !== t],
     ["🖍️", "Kapı resmi", "Haftanın ortak resmi", "kapiresim", false],
@@ -173,7 +177,7 @@ panelEkle("kedikosesi", () => {
 export function neseOlgu(firtina) {
   const t = todayISO(), d = dava(), s = new Date().getHours(), k = kokuVar();
   return {
-    sepet: sepetDurumu() === "geldi", koku: k ? k.ad : "", dava: d ? bekleme(d) : 0, dubGul: Boolean(dubSirasi()), dubBos: !dubOku(t), atisma: !oy(t, ben()) && oy(t, esId()) ? "es" : "",
+    sepet: sepetDurumu() === "geldi", koku: k ? k.ad : "", dava: d ? bekleme(d) : 0, dubSira: dubSirasi(), dubBos: !dubKayit(t, ben()), atisma: !oy(t, ben()) && oy(t, esId()) ? "es" : "",
     fal: oku(FALIM).gun !== t, kacak: kacakMi(firtina), geceEs: (s >= 20 || s < 4) && uykudaMi(esId()) && !uykudaMi(ben())
   };
 }

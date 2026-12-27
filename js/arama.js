@@ -1,10 +1,10 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { rehberOku } from "./gezi-rehber.js?v=9.3.6";
-import { ozelKapali } from "./security.js?v=9.3.6";
-import { tekil } from "./tekrar.js?v=9.3.6";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.3.6";
-import { sadeYazi } from "./ui.js?v=9.3.6";
-import { isPs5EnabledForProfile } from "./ps5.js?v=9.3.6";
+import { rehberOku } from "./gezi-rehber.js?v=9.5.0";
+import { ozelKapali } from "./security.js?v=9.5.0";
+import { tekil } from "./tekrar.js?v=9.5.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.5.0";
+import { sadeYazi } from "./ui.js?v=9.5.0";
+import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.5.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -64,7 +64,7 @@ function* kayitlar() {
   for (const m of canli(s.medicines)) yield ["💊", m.name, m.expiryDate ? `Son kullanma ${formatShortDate(m.expiryDate)}` : "İlaç dolabı", `${(m.symptoms || []).join(" ")} ${m.activeIngredient || ""}`, ["araclar", "ilac", `ilac-${m.id}`]];
   for (const p of canli(s.plants)) yield ["🪴", p.name, p.location || "Bitki", p.species, ["akilliev", "bitkiler", `bitki-${p.id}`]];
   for (const c of canli(s.quickCards)) yield ["⚡", c.label, c.cat || "Bilgi kartı", "", ["araclar", "bilgi", `kart-${c.id}`]];
-  if (isPs5EnabledForProfile()) for (const g of state.ps5?.games || []) yield ["🎮", g.name, g.owned ? "Kütüphanede" : g.targetPrice ? `Hedef ${g.targetPrice} ₺` : "Takipte", "", ["ps5", "takip", `oyun-${g.id}`]];
+  if (isPs5EnabledForProfile()) for (const g of psOyunlari()) if (g.sahip || g.takip || g.bekle || g.durum) yield ["🎮", g.ad, g.sahip ? "Oyun rafında" : g.bekle ? "Beklediğin oyun" : "Fiyatı izleniyor", "", ["ps5", `oyun:${g.kod}`]];
 }
 
 // Başlığı tam tutan önce, sonra sözle başlayan, sonra içinde geçen, en son ek bilgide geçen.

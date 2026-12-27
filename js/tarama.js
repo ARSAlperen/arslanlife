@@ -1,13 +1,13 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.3.6";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.3.6";
-import { extractJsonObject } from "./gemini.js?v=9.3.6";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.3.6";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.3.6";
-import { evPanelleri } from "./anaekran.js?v=9.3.6";
-import { ISLER } from "./jarvis-is.js?v=9.3.6";
-import { showToast } from "./ui.js?v=9.3.6";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.5.0";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.5.0";
+import { extractJsonObject } from "./gemini.js?v=9.5.0";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.5.0";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.5.0";
+import { evPanelleri } from "./anaekran.js?v=9.5.0";
+import { ISLER } from "./jarvis-is.js?v=9.5.0";
+import { showToast } from "./ui.js?v=9.5.0";
 
 const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Etkinlik", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.
@@ -101,6 +101,7 @@ const YOKLA = [
   ["Etkinlik listesi", (f) => dosya(f, "ankara-events.json", "updatedAt", 72)],
   ["Maç fikstürü", (f) => dosya(f, "fikstur.json", "guncel", 72)],
   ["PS5 fiyatları", (f) => dosya(f, "ps5-prices.json", "", 0)],
+  ["PS Plus listesi", (f) => dosya(f, "ps-plus.json", "updatedAt", 72)],
   ["Yapay zekâ cevabını okuma", () => (extractJsonObject('```json\n{"a":[1,2]}\n```')?.a?.[1] === 2 ? "" : "Cevap çözülemedi")],
   ["Fotoğraf hazırlama", () => { const c = document.createElement("canvas"); c.width = c.height = 8; c.getContext("2d").fillRect(0, 0, 8, 8); return c.toDataURL("image/jpeg", 0.7).startsWith("data:image/jpeg") ? "" : "Fotoğraf küçültülemiyor"; }],
   ["JARVIS'in işleri", () => { const b = Object.entries(ISLER).filter(([, i]) => typeof i?.yap !== "function" || !i.tarif).map(([k]) => k); return b.length ? `Eksik iş: ${b.slice(0, 5).join(", ")}` : ""; }],

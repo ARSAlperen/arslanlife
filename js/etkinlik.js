@@ -1,17 +1,17 @@
-import { eseHaber } from "./notify.js?v=9.3.6";
+import { eseHaber } from "./notify.js?v=9.5.0";
 import {
-  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.3.6";
-import { getForecastForDate } from "./hava.js?v=9.3.6";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.3.6";
-import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.3.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.6";
-import { fileToBase64Resized } from "./ev.js?v=9.3.6";
-import { ozelAc, ozelKapali } from "./security.js?v=9.3.6";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.3.6";
-import { konuMu } from "./suzgec.js?v=9.3.6";
-import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.3.6";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.3.6";
-import { filmIzlendi } from "./film.js?v=9.3.6";
+  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.5.0";
+import { getForecastForDate } from "./hava.js?v=9.5.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.5.0";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.5.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.5.0";
+import { fileToBase64Resized } from "./ev.js?v=9.5.0";
+import { ozelAc, ozelKapali } from "./security.js?v=9.5.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.5.0";
+import { konuMu } from "./suzgec.js?v=9.5.0";
+import { showToast, odakKoruyarak, fetchWithTimeout, shareViaWhatsApp, WA_ICON_SVG, sadeYazi } from "./ui.js?v=9.5.0";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.5.0";
+import { filmIzlendi } from "./film.js?v=9.5.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v1";
 const VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek

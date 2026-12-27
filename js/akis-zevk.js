@@ -1,9 +1,9 @@
 // Akış'ın günlük payı ve kişiyi öğrenmesi: "Sana özel" günde 50 kartta biter; Gemini her kartı bu kişiye göre bir kez puanlar.
 // state.akis.elli = { gun, sinir, gorulen: [kart kimliği], ogren: { konu: günün toplamı } }. Puanlar bu telefonda durur: { kart kimliği: { s, b, ts } }.
-import { state } from "./state.js?v=9.3.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.3.6";
-import { akisAlan } from "./akis-sayi.js?v=9.3.6";
-import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.3.6";
+import { state } from "./state.js?v=9.5.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.5.0";
+import { akisAlan } from "./akis-sayi.js?v=9.5.0";
+import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.5.0";
 
 export const PAY = 50;
 const DEPO = "arslanlife_akis_zevk", KUME = 50, OMUR = 5 * 86400000;
@@ -55,7 +55,7 @@ export function zevkUnut() { puanlar = {}; localStorage.removeItem(DEPO); }
 function profil() {
   const a = akisAlan(), l = pano(), canli = (x) => (Array.isArray(x) ? x : []).filter(y => y && !y.deleted), ad = (x) => kisa(x?.title || x?.name || x, 40), f = canli(state.films), p = state.ps5 || {};
   const sevilen = f.filter(x => Number(x.myRate) >= 4 || x.favorite).slice(-20).map(ad), sirada = f.filter(x => x.status !== "izledim").slice(-15).map(ad), begenmedi = f.filter(x => Number(x.myRate) > 0 && Number(x.myRate) <= 2).slice(-8).map(ad);
-  const oyun = [...(p.oynanan ? [p.oynanan].flat() : []), ...canli(p.games)].map(ad).filter(x => x && x !== "[object Object]").slice(0, 20);
+  const oyun = [...Object.values(p.kayit || {}).filter(x => x?.puan >= 4), ...(p.oynanan ? [p.oynanan].flat() : []), ...canli(p.games)].map(x => ad(x?.ad ? { name: x.ad } : x)).filter(x => x && x !== "[object Object]").slice(0, 20);
   return Object.fromEntries(Object.entries({
     sevdigi_konular: l.filter(k => !k.kapali && !k.oruc && k.p > 0.7).slice(0, 14).map(k => k.ad), istemedigi_konular: l.filter(k => k.kapali || k.p < -0.8).slice(0, 12).map(k => k.ad),
     begendigi_ya_da_sonuna_kadar_okudugu: a.sevdigi || [], hizla_gectigi: a.gectigi || [], son_okudugu: arsivListesi().slice(0, 15).map(x => x.t),
