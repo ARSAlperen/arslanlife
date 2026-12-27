@@ -1,9 +1,9 @@
 // Yakınımda: "en yakın Akbank ATM" gibi sorular. Google anahtarı varsa Google Haritalar, yoksa açık harita.
 // Konum yalnız arama sırasında harita servisine gider; kaydedilmez, yapay zekaya gönderilmez.
-import { escapeHtml as e } from "./state.js?v=9.27.1";
-import { panelEkle } from "./panel.js?v=9.27.1";
-import { konumAl, metre } from "./yer.js?v=9.27.1";
-import { mapsKey, googleYakin, osmYakin, haritaYol } from "./gezi-kaynak.js?v=9.27.1";
+import { escapeHtml as e } from "./state.js?v=9.28.0";
+import { panelEkle } from "./panel.js?v=9.28.0";
+import { konumAl, metre } from "./yer.js?v=9.28.0";
+import { mapsKey, googleYakin, osmYakin, haritaYol } from "./gezi-kaynak.js?v=9.28.0";
 
 let son = null; // { ne, liste, kaynak, hata }
 const uzaklik = (m) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
@@ -24,7 +24,7 @@ export async function yakindaBul(ne) {
   } catch (h) { bu.hata = /onum/.test(h?.message || "") ? `${h.message}.` : "Haritaya şu an ulaşamadım."; }
   if (son === bu) ciz();
   const x = bu.liste?.[0];
-  if (x) return `📍 En yakın ${x.ad}: ${uzaklik(x.m)}${x.acik === false ? " (şu an kapalı görünüyor)" : ""}. Listede ${bu.liste.length} yer var.`;
+  if (x) return `📍 En yakın ${[x.ad, x.adres].filter(Boolean).join(", ")}: ${uzaklik(x.m)}${x.acik === false ? " (şu an kapalı görünüyor)" : ""}. ${bu.liste.length} yerlik liste ekranda açık, "Götür" düğmesi yol tarifini açar.`;
   return `📍 ${bu.hata || `Yakında "${ne}" bulamadım.`} Google Haritalar'da arama düğmesi açık ekranda.`;
 }
 export function yakindaYenile() { if (son) yakindaBul(son.ne); }
