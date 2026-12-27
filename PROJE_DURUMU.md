@@ -227,6 +227,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.0 | 27 Ara 2026 | Claude | 12 yeni oyun: bomba imha, kasa hırsızı, iğneyi batır, yarım resim, Ra yakala, yalancı pati, kaç tane, yasak kelime, burnunun dibinde, kedi kulesi, mama avı, dört pati. Havuz 16 oyun, günde yine beş; her oyunun altında kaldırma düğmesi |
 | 9.6.1 | 27 Ara 2026 | Claude | Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev; PlayStation hesabı açılışta "bağlı değil" görünmüyor (bulut bağlanınca yeniden okunur); bildirimlerin gün sayısı ekrandaki sayaçla aynı |
 | 9.6.2 | 27 Ara 2026 | Claude | PlayStation hesabı okunamazsa nedeni yazar ve kendiliğinden yeniden dener; boş hesap cevabı eski veriyi silmez |
+| 9.6.3 | 27 Ara 2026 | Claude | Akış: röportaj ve kişi haberinde anlatılanların kendisi (`anlattiklari` → `liste` + `anlatti`), `kim` alanı ("Kim kimdir?"), uzun `deep`; boş laflı özet ikinci turda yeniden sorulur (`BOS_LAF`). Sıralamada satırın gerçek sırası (`sira`). Okunan olayın yeni haberi artık kendi özetiyle gelir. Video: süre çubuğu ve sarma (`js/akis-cubuk.js`), uygulamada oynatmaya kapalı video önceden elenir (`aciklayan.oynar`), telefonda hata veren video kaldırılır. v9.4.0 birleştirmesinde düşen `.ai-liste` ve `.ai-mini` stilleri geri geldi; `kalite_kontrol.py` artık stili olmayan `ai-` sınıfını hata sayar |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 
