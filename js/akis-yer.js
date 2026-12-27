@@ -15,7 +15,8 @@ export const yerDugme = (c) => `<button class="ai-dugme" onclick="event.stopProp
 let ciz = () => {}, acik = null;
 export const yerHook = (f) => { ciz = f; };
 
-const resim = (y) => { const f = foto.get(anahtar(y))?.[0]; return `<span class="ai-yer-foto" style="background:${afisRenk(y.ad)}">${f ? `<img src="${e(f.u)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}</span>`; };
+// Satırda yalnız yerin kendi fotoğrafı durur; bulunamadıysa kutu kalkar, şehrin fotoğrafı tam ekranda adıyla görünür.
+const resim = (y) => { const l = foto.get(anahtar(y)), f = l?.[0]; if (l && (!f || f.sehirden)) return ""; return `<span class="ai-yer-foto" style="background:${afisRenk(y.ad)}">${f ? `<img src="${e(f.u)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : ""}</span>`; };
 const nerede = (y) => (y.ad === y.sehir ? y.ulke : `${y.sehir}, ${y.ulke}`);
 const istek = (y) => {
   const d = dunyamYer(y.kod, y.sehir);
@@ -36,7 +37,7 @@ async function fotoGetir(y) {
     // Yerin kendi fotoğrafı yoksa şehrinki gelir ve altında hangi şehir olduğu yazar.
     // Şehrin yeri biliniyorsa fotoğraf o şehrin yakınındaki yerden seçilir; bilinmiyorsa yalnız adı tutan sayfa alınır.
     const l = await fotoBul(y.en, s, s && !kendi ? "gor" : "semt", 3, false);
-    foto.set(k, l.length || !s || kendi ? l : (await fotoBul(s.en, s, "semt", 1, false)).map(f => ({ ...f, k: `Fotoğraf: ${y.sehir}${f.k ? ` · ${f.k}` : ""}` })));
+    foto.set(k, l.length || !s || kendi ? l : (await fotoBul(s.en, s, "semt", 1, false)).map(f => ({ ...f, sehirden: true, k: `Fotoğraf: ${y.sehir}${f.k ? ` · ${f.k}` : ""}` })));
   } catch { foto.delete(k); }
 }
 export async function yerGetir(c) {
