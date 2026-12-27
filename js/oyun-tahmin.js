@@ -1,9 +1,9 @@
 // Birinin kurduğu, ötekinin çözdüğü oyunlar: kasa hırsızı, yalancı pati, yasak kelime, burnunun dibinde, yarım resim.
-import { zar } from "./gizem-bulmaca.js?v=9.30.0";
-import { radarOku, radarYaz } from "./firebase.js?v=9.30.0";
-import { resimAc, kucult } from "./ev-esya.js?v=9.30.0";
-import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.30.0";
-import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.30.0";
+import { zar } from "./gizem-bulmaca.js?v=9.30.1";
+import { radarOku, radarYaz } from "./firebase.js?v=9.30.1";
+import { resimAc, kucult } from "./ev-esya.js?v=9.30.1";
+import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.30.1";
+import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.30.1";
 
 const el = (i) => document.getElementById(i);
 const giris = (id, ad, eylem, yer, yazi, uz = 40) => `<div class="kk-ekle"><input id="${id}" maxlength="${uz}" placeholder="${yer}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')oyunYap('${ad}','${eylem}')" /><button class="kk-d dolu" onclick="oyunYap('${ad}','${eylem}')">${yazi}</button></div>`;
@@ -196,7 +196,7 @@ YENI.yarimresim = {
     const adlar = (g) => ["alperen", "zeynep"].map(k => D.oku(g, "yarimresim-ad", k)?.v).filter(Boolean).map(s => `“${D.kod(s)}”`).join(" ya da ");
     const eski = D.gunler("yarimresim-cizgi").filter(g => g !== t).map(g => [g, parca(g)]).filter(x => x[1]);
     const duvar = eski.length ? `${cizgi}<div class="kk-alt">Duvardaki yaratıklar</div><div class="yr-duvar">${eski.map(([g, s]) => `<div>${s}<small>${adlar(g) || "adsız"}</small></div>`).join("")}</div>` : "";
-    if (!m) return `<p class="oy-soru">${ust ? "Kafasını" : "Gövdesini"} çiz: <b>${D.kod(konu)}</b></p>${D.tuval(`${isaret(ust)}${D.cizgiSvg(cizgiler())}`, 'id="yrTuval"')}${D.kalemHtml(kalem, "yrKalem", "yrGeri").replace(/yrKalem\(/g, "oyunYap('yarimresim','kalem',").replace(/yrGeri\(/g, "oyunYap('yarimresim','geri',")}${dugme("yarimresim", "yolla", "Yarımı teslim et")}<small class="muted">${ust ? "Boynu alttaki iki çizgide bitir" : "Boynu üstteki iki çizgiden başlat"}, ${es} ${ust ? "gövdeyi" : "kafayı"} görmeden çiziyor.</small>${duvar}`;
+    if (!m) return `<p class="oy-soru">${ust ? "Kafasını" : "Gövdesini"} çiz: <b>${D.kod(konu)}</b></p>${D.tuval(`${isaret(ust)}${D.cizgiSvg(cizgiler())}`, 'id="yrTuval"')}${D.kalemHtml(kalem, "yrKalem", "yrGeri").replace(/yrKalem\(/g, "oyunYap('yarimresim','kalem',").replace(/yrGeri\(/g, "oyunYap('yarimresim','geri',")}${dugme("yarimresim", "yolla", "Yarımı teslim et")}<small class="muted">${ust ? "Boynu alttaki iki çizgide bitir" : "Boynu üstteki iki çizgiden başlat"}, ${es} ${ust ? "gövdeyi" : "kafayı"} görmeden çiziyor.</small>`;
     if (!butun) return `${D.tuval(`${isaret(ust)}${D.cizgiSvg(D.guvenliResim(m.v))}`)}${D.bekle(`${D.es()} öteki yarısını çizince yaratık birleşecek.`)}${duvar}`;
     const ad = D.oku(t, "yarimresim-ad", D.ben());
     return `<p class="oy-soru">${D.kod(konu)}</p>${butun}${adlar(t) ? `<div class="kk-tamam">Adı: ${adlar(t)}</div>` : ""}${ad ? "" : giris("yrAd", "yarimresim", "adla", "Bu yaratığın adı ne olsun?", "Adını koy", 30)}${duvar}`;
