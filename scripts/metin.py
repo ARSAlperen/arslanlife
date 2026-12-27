@@ -74,7 +74,7 @@ def gomuluden(sayfa, sinir=7000):
     return duz(en_uzun)[:sinir], "\n".join(dict.fromkeys(galeri))[:sinir]
 
 
-def sayfadan(sayfa, sinir=7000):
+def sayfadan(sayfa, sinir=24000):
     temiz = re.sub(r"<(script|style|noscript|svg|header|footer|nav|aside|form)\b[^>]*>[\s\S]*?</\1>", " ", sayfa, flags=re.I)
     adaylar = re.findall(r"<article\b[^>]*>([\s\S]*?)</article>", temiz, re.I) + re.findall(r"<main\b[^>]*>([\s\S]*?)</main>", temiz, re.I)
     govde = max((htmlden(a, sinir) for a in adaylar), key=len, default="")
@@ -82,4 +82,11 @@ def sayfadan(sayfa, sinir=7000):
         govde = max(govde, htmlden(temiz, sinir), key=len)
     json_metin, galeri = gomuluden(sayfa, sinir)
     metin = govde if len(govde) >= 0.7 * len(json_metin) else json_metin
-    return f"{metin}\n{galeri}".strip()[:sinir] if galeri else metin
+    if galeri and galeri[3:40] not in metin:
+        metin = f"{metin[:sinir // 3]}\n{galeri}".strip()
+    return metin[:sinir]
+
+
+def isaretsiz(metin):
+    """Ekranda gösterilecek ham metin: başlık ve madde işaretleri olmadan."""
+    return re.sub(r"^(?:## |- )", "", metin or "", flags=re.M)
