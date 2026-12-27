@@ -40,12 +40,12 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.12.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.13.0";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.12.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.12.2";
+} from "./state.js?v=9.13.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.13.0";
 
 let db = null;
 let authUid = "";
@@ -294,7 +294,7 @@ function mergeSharedPayload(cloudData) {
   state.shared.projeler = mergeById(state.shared.projeler || [], cs.projeler || []);
   state.shared.kisiler = mergeById(state.shared.kisiler || [], cs.kisiler || []);
   state.shared.gunDurum = mergeById(state.shared.gunDurum || [], cs.gunDurum || []);
-  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala", "ikiAsci", "evNese", "lunaNot", "olcu", "zarf", "sehirSirri", "ustalik", "jarvisDil", "seriler"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
+  ["tarama", "aletler", "olayKalp", "araclar", "karar", "hal", "dunyam", "sehir", "sahne", "pazarlik", "pazarlikIstek", "dunya", "gizem", "gizemOy", "oyun", "evSohbet", "kutlama", "cerceve", "romanSayi", "yarimKare", "ziyaret", "sir", "miknatis", "tombala", "ikiAsci", "evNese", "lunaNot", "olcu", "zarf", "sehirSirri", "ustalik", "jarvisDil", "seriler", "gise", "kocan"].forEach(k => { state.shared[k] = mergeById(state.shared[k] || [], cs[k] || []); });
   state.shared.macera = mergeById(state.shared.macera || [], cs.macera || []);
   state.shared.aksam = mergeById(state.shared.aksam || [], cs.aksam || []);
   state.shared.aksamOy = mergeById(state.shared.aksamOy || [], cs.aksamOy || []);
@@ -894,6 +894,7 @@ export async function initFirebase() {
         state.partnerBildirimKapali = data.bildirimKapali || [];
         state.partnerSporBas = Number(data.spor?.activeSession?.startedAt) || 0;
         state.partnerFavoriler = (Array.isArray(data.music?.favorites) ? data.music.favorites : []).slice(0, 40).map(t => ({ title: t.title || "", artist: t.artist || "" }));
+        state.partnerSanatci = (Array.isArray(data.music?.konserTakip) ? data.music.konserTakip : []).map(String).slice(0, 12); // eşin sevdiği adlar, Gişe onun zevkini de bilsin
         // Ortak yemek planı eşin hedefine ve son günlerine de bakar (js/mutfak.js).
         const nb = data.spor?.nutrition || {};
         state.partnerBeslenme = {
@@ -904,10 +905,11 @@ export async function initFirebase() {
         state.partnerFilms = [];
         state.partnerBeslenme = null;
         state.partnerFavoriler = [];
+        state.partnerSanatci = [];
       }
       // Yeni gelen yalnız eşin alanlarıdır; süzgeç onlara uygulanır, kalan kayıt zaten süzülmüştür.
-      const { partnerFilms, partnerBeslenme, partnerFavoriler } = state;
-      Object.assign(state, ayikla({ partnerFilms, partnerBeslenme, partnerFavoriler }));
+      const { partnerFilms, partnerBeslenme, partnerFavoriler, partnerSanatci } = state;
+      Object.assign(state, ayikla({ partnerFilms, partnerBeslenme, partnerFavoriler, partnerSanatci }));
       clearTimeout(esKayitSaat);
       esKayitSaat = setTimeout(saveLocal, 1500); // eşin kaydı bulutta durur, yerel kopyası acele yazılmaz
       uiCallbacks.onPartnerUpdate();

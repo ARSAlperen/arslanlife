@@ -1,10 +1,10 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { rehberOku } from "./gezi-rehber.js?v=9.12.2";
-import { ozelKapali } from "./security.js?v=9.12.2";
-import { tekil } from "./tekrar.js?v=9.12.2";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.12.2";
-import { sadeYazi } from "./ui.js?v=9.12.2";
-import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.12.2";
+import { rehberOku } from "./gezi-rehber.js?v=9.13.0";
+import { ozelKapali } from "./security.js?v=9.13.0";
+import { tekil } from "./tekrar.js?v=9.13.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.13.0";
+import { sadeYazi } from "./ui.js?v=9.13.0";
+import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.13.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -27,9 +27,9 @@ const SEKMELER = [
   ["park yeri arabam nerede", "🅿️", "Park yeri", ["araclar", "park"]],
   ["tarayıcı fotoğraf tara", "✨", "Tarayıcı", ["araclar", "tarayici"]],
   ["çark hesap kim öder karar", "🎲", "Çark", ["araclar", "cark"]],
-  ["özel gün doğum günü yıldönümü hediye", "🎂", "Özel günler", ["etkinlik", "ozel"]],
+  ["özel gün doğum günü yıldönümü hediye", "🎂", "Özel günler", ["takvim", "ozel"]],
   ["dünyam gezdiğim ülkeler harita rota", "🌍", "Dünyam", ["seyahat", "dunyam"]],
-  ["vizyon sinema", "🎬", "Vizyondakiler", ["etkinlik", "vizyon"]],
+  ["vizyon sinema", "🎬", "Vizyondakiler", ["film", "vizyon"]],
   ["kişisel not görev", "🔒", "Kişisel notlar", ["liste", "kisisel"]],
   ["ayarlar kilit pin bildirim yedek", "⚙️", "Ayarlar", ["ayarlar"]],
   ["silinen çöp kutusu geri getir", "🗑️", "Silinenler", ["ayarlar", "guvenlik"]],
@@ -51,8 +51,8 @@ function* kayitlar() {
   for (const v of canli(s.vehicle)) yield ["🚗", v.type, `${formatShortDate(v.dueDate)}${v.note ? ` • ${v.note}` : ""}`, v.note, ["ev", "arac", `arac-${v.id}`]];
   for (const p of canli(s.priceWatch)) yield ["📉", p.name, `Hedef ${p.targetPrice || "-"} ₺`, p.specs, ["ev", "radar", `radar-${p.id}`]];
   if (!ozelKapali()) for (const e of canli(s.expenses)) yield ["💳", e.merchant, `${e.amount} ₺ • ${formatShortDate(e.date)} • ${e.category}`, e.category, ["ev", "harcama", `harcama-${e.id}`, { ay: String(e.date || "").slice(0, 7) }]];
-  for (const e of tekil(canli(s.events))) yield ["🎟️", e.title, `${formatShortDate(e.date)}${e.venue ? ` • ${e.venue}` : ""}`, `${e.venue || ""} ${e.note || ""}`, ["etkinlik", "ajanda", `etkinlik-${e.id}`]];
-  for (const o of canli(s.specialDays)) yield ["🎂", o.name, o.kind || "Özel gün", o.kind, ["etkinlik", "ozel", `ozel-${o.id}`]];
+  for (const e of tekil(canli(s.events))) yield ["🎟️", e.title, `${formatShortDate(e.date)}${e.venue ? ` • ${e.venue}` : ""}`, `${e.venue || ""} ${e.note || ""}`, ["takvim", "ajanda", `etkinlik-${e.id}`]];
+  for (const o of canli(s.specialDays)) yield ["🎂", o.name, o.kind || "Özel gün", o.kind, ["takvim", "ozel", `ozel-${o.id}`]];
   for (const t of canli(s.trips)) {
     yield ["✈️", t.title, `${formatShortDate(t.startDate)} – ${formatShortDate(t.endDate)}`, t.destination, ["seyahat", "plan", "", { gezi: t.id }]];
     for (const b of t.bookings || []) yield [b.kind === "Otel" ? "🏨" : "🛫", b.title, [b.dateInfo, t.title].filter(Boolean).join(" • "), `${b.code || ""} ${b.note || ""}`, ["seyahat", b.kind === "Otel" ? "otel" : "ucus", `rez-${b.id}`, { gezi: t.id }]];

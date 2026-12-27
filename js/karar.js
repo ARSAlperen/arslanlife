@@ -1,14 +1,14 @@
 // Karar ver: tek büyük çark, üç soru. Parmakla çevrilir; hangi dilimin geleceği çevrilmeden önce eşit olasılıkla seçilir.
 // shared.karar: { id, tur: "yap"|"yiyelim", e, ad } kişinin kendi dilimi; { id: "gizle-…", gizle: ad } bir daha çıkmasın istenen.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.12.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.12.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.12.2";
-import { showToast } from "./ui.js?v=9.12.2";
-import { konuMu } from "./suzgec.js?v=9.12.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.12.2";
-import { aksamBosMu } from "./randevu.js?v=9.12.2";
-import { planOnerileri } from "./ikimiz.js?v=9.12.2";
-import { dunyaHafta } from "./dunya.js?v=9.12.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.13.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.13.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.13.0";
+import { showToast } from "./ui.js?v=9.13.0";
+import { konuMu } from "./suzgec.js?v=9.13.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.13.0";
+import { aksamBosMu } from "./randevu.js?v=9.13.0";
+import { planOnerileri } from "./ikimiz.js?v=9.13.0";
+import { dunyaHafta } from "./dunya.js?v=9.13.0";
 
 let ciz = () => {};
 export function kararKancasi(cb) { ciz = cb; }
@@ -165,7 +165,7 @@ export async function kararTamam() {
   const e = { id, updatedAt: id, title: x.ad, date: gun, time: sa >= 20 && sa < 23 ? `${sa + 1}:00` : "20:00", venue: x.yer || "", cat: mod === "yiyelim" ? "Restoran" : "Randevu", note: x.not || "", ikimiz: true };
   (state.shared.events ||= []).unshift(e);
   saveLocal(); pushSharedToCloud();
-  eseBildir("🎡 Çark karar verdi", `${profileDisplayName()}: ${x.ad}`, { git: "etkinlik" });
+  eseBildir("🎡 Çark karar verdi", `${profileDisplayName()}: ${x.ad}`, { git: "takvim" });
   sonuc = null; ciz();
   showToast(`${sa >= 23 ? "Yarın" : "Bugün"} ${e.time} için ajandaya yazdım.`, { type: "success", undoLabel: "Geri Al", onUndo: () => { Object.assign(e, { deleted: true, updatedAt: Date.now() }); saveLocal(); pushSharedToCloud(); } });
 }

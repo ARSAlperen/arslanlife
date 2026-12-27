@@ -2,23 +2,23 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.12.2";
-import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=9.12.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.12.2";
-import { konuMu } from "./suzgec.js?v=9.12.2";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.13.0";
+import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=9.13.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.13.0";
+import { konuMu } from "./suzgec.js?v=9.13.0";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
   spor: "🏋️", beslenme: "🥗", liste: "✅", ev: "🏠", film: "🎬", muzik: "🎵",
   kitap: "📚", seyahat: "✈️", etkinlik: "🎟️", jarvis: "🤖", akis: "⚡", mekan: "📍", ilac: "💊", diger: "•"
 };
-const MODUL_ADI = { spor: "Spor", beslenme: "Beslenme", liste: "İşler", ev: "Para", film: "Film", muzik: "Müzik", kitap: "Kitap", seyahat: "Gezi", etkinlik: "Ajanda", jarvis: "JARVIS", akis: "Akış", mekan: "Mekan", ilac: "İlaç" };
+const MODUL_ADI = { spor: "Spor", beslenme: "Beslenme", liste: "İşler", ev: "Para", film: "Film", muzik: "Müzik", kitap: "Kitap", seyahat: "Gezi", etkinlik: "Takvim", jarvis: "JARVIS", akis: "Akış", mekan: "Mekan", ilac: "İlaç" };
 let gonderiliyor = false;
 let filtre = "hepsi";
 let gunSec = "";
 let sonYuklenen = [];
 const gunNo = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const YER = { spor: ["spor"], beslenme: ["beslenme"], liste: ["liste", "gorev"], ev: ["ev", "fatura"], harcama: ["ev", "harcama"], film: ["film"], muzik: ["muzik"], kitap: ["kitap"], seyahat: ["seyahat"], etkinlik: ["etkinlik"], jarvis: ["jarvis"], akis: ["akis"], mekan: ["mekan"], ilac: ["araclar", "ilac"] };
+const YER = { spor: ["spor"], beslenme: ["beslenme"], liste: ["liste", "gorev"], ev: ["ev", "fatura"], harcama: ["ev", "harcama"], film: ["film"], muzik: ["muzik"], kitap: ["kitap"], seyahat: ["seyahat"], etkinlik: ["takvim"], jarvis: ["jarvis"], akis: ["akis"], mekan: ["mekan"], ilac: ["araclar", "ilac"] };
 const olayYeri = (o) => YER[o.tip] || YER[o.modul];
 let gitFn = () => {};
 export const olayGitKur = (fn) => { gitFn = fn; };

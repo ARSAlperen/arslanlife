@@ -1,14 +1,14 @@
 // Buzdolabındaki yedi günlük tahtanın bütün ayı: aynı kapı, aynı beyaz kâğıt. Güne dokununca kayıtları takvimin altında açılır.
 // Ana ekrandaki tahta olduğu gibi kalır; burası "Bütün ay" düğmesiyle açılan ayrı penceredir.
-import { state, todayISO, escapeHtml } from "./state.js?v=9.12.2";
-import { getPendingTasks } from "./liste.js?v=9.12.2";
-import { gunEkle, rutinGunuMu } from "./brifing.js?v=9.12.2";
-import { panelEkle } from "./panel.js?v=9.12.2";
-import { kapiTema, kapiUst } from "./kapi-tema.js?v=9.12.2";
-import { catIcon } from "./etkinlik.js?v=9.12.2";
-import { isSatiri, kimeAdi, uyariOku } from "./anaekran.js?v=9.12.2";
-import { psGunler } from "./ps-veri.js?v=9.12.2";
-import { bdGunSec, isRengi, isResmi, kisaSoz } from "./buzdolabi.js?v=9.12.2";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.13.0";
+import { getPendingTasks } from "./liste.js?v=9.13.0";
+import { gunEkle, rutinGunuMu } from "./brifing.js?v=9.13.0";
+import { panelEkle } from "./panel.js?v=9.13.0";
+import { kapiTema, kapiUst } from "./kapi-tema.js?v=9.13.0";
+import { catIcon } from "./etkinlik.js?v=9.13.0";
+import { isSatiri, kimeAdi, uyariOku } from "./anaekran.js?v=9.13.0";
+import { psGunler } from "./ps-veri.js?v=9.13.0";
+import { bdGunSec, isRengi, isResmi, kisaSoz } from "./buzdolabi.js?v=9.13.0";
 
 let ay = "", secili = "";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
@@ -32,9 +32,9 @@ export function ayKayitlari(a) {
     const son = t.endDate >= t.startDate ? t.endDate : t.startDate;
     for (let g = t.startDate > `${a}-01` ? t.startDate : `${a}-01`; g <= son && g.slice(0, 7) === a; g = gunEkle(g, 1)) ekle(g, { ikon: "✈️", ad: t.title || t.destination || "Gezi", alt: g === t.startDate ? "Gezi başlıyor" : g === son ? "Gezinin son günü" : "Gezi", renk: "plan", gezi: true, tik: "kkTam('seyahat')" });
   });
-  canli(state.shared.events).sort((x, y) => String(x.time || "").localeCompare(String(y.time || ""))).forEach(e => ekle(e.date, { ikon: catIcon(e.cat, e), ad: e.title, alt: [e.time, e.venue].filter(Boolean).join(", "), renk: e.randevu ? "acil" : "plan", tik: e.ustalik ? "kkPanel('ustalik')" : "kkTam('etkinlik')" }));
+  canli(state.shared.events).sort((x, y) => String(x.time || "").localeCompare(String(y.time || ""))).forEach(e => ekle(e.date, { ikon: catIcon(e.cat, e), ad: e.title, alt: [e.time, e.venue].filter(Boolean).join(", "), renk: e.randevu ? "acil" : "plan", tik: e.ustalik ? "kkPanel('ustalik')" : "kkTam('takvim')" }));
   canli(state.shared.bills).forEach(b => { const odendi = (b.paidMonths || []).includes(a); ekle(faturaGunu(b, a), { ikon: b.kind === "Abonelik" ? "🔄" : "💡", ad: b.name, alt: odendi ? "Ödendi" : "Son ödeme günü", renk: "plan", bitti: odendi, tik: "kkTam('ev')" }); });
-  canli(state.shared.specialDays).filter(s => /^\d{2}-\d{2}$/.test(s.monthDay || "")).forEach(s => ekle(`${a.slice(0, 4)}-${s.monthDay}`, { ikon: "🎂", ad: s.name, alt: s.kind || "Özel gün", renk: "pembe", tik: "kkTam('etkinlik')" }));
+  canli(state.shared.specialDays).filter(s => /^\d{2}-\d{2}$/.test(s.monthDay || "")).forEach(s => ekle(`${a.slice(0, 4)}-${s.monthDay}`, { ikon: "🎂", ad: s.name, alt: s.kind || "Özel gün", renk: "pembe", tik: "kkTam('takvim')" }));
   const acik = new Map(getPendingTasks().filter(t => !t.isVirtualRoutine).map(t => [`${t.date}|${t.id}`, t]));
   Object.entries(state.shared.gorev || {}).filter(([g]) => g.slice(0, 7) === a).forEach(([g, l]) => canli(l).forEach(x => {
     const t = acik.get(`${g}|${x.id}`) || { ...x, date: g };
