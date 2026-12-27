@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.20.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.21.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.20.0 (27 Ara 17:51 — Gezide önce siz seçin, plan ona göre kurulsun)";
+export const APP_VERSION = "9.21.0 (27 Ara 17:56 — Gişe: aramada bütün Türkiye, Ankara'ya gelince haber ver)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

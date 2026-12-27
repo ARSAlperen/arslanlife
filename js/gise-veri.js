@@ -1,12 +1,12 @@
 // Gişenin verisi: data/gise.json (herkese açık bilet kayıtları), Firestore radar/gise-takip ve radar/gise-gezi (kişiye ait), shared.gise (izlenenler, oylar, takip) ve shared.kocan.
 // shared.gise kayıtları tek listede durur, tip alanıyla ayrılır: izle { g, an? }, oy { g, kim, v, tarz }, takip { ad, kim, birak? }, ilk { k, gun }, gezi { trip, sehir, l }, gp { k }, uzak { kod, … }.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.20.0";
-import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.20.0";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.20.0";
-import { zevkProfili } from "./dj.js?v=9.20.0";
-import { benimZevk, esZevk } from "./film-veri.js?v=9.20.0";
-import { biletliKayit } from "./tekrar.js?v=9.20.0";
-import { konuMu } from "./suzgec.js?v=9.20.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.21.0";
+import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.21.0";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.21.0";
+import { zevkProfili } from "./dj.js?v=9.21.0";
+import { benimZevk, esZevk } from "./film-veri.js?v=9.21.0";
+import { biletliKayit } from "./tekrar.js?v=9.21.0";
+import { konuMu } from "./suzgec.js?v=9.21.0";
 
 export const ben = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
 export const es = () => partnerProfileId(ben());
@@ -85,6 +85,33 @@ export const anYaz = (an, uzun = true) => `${gunYaz(an, uzun)}, ${saatYaz(an)}`;
 export const kacGun = (an) => Math.round((tarih(an) - tarih(todayISO())) / 86400000);
 export const kalanYaz = (an) => { const n = kacGun(an); return n <= 0 ? "Bugün" : n === 1 ? "Yarın" : `${n} gün`; };
 export const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
+// ---------- Türkiye araması: yalnız arama yapılınca iner ----------
+export const TR = { hazir: false, hata: false, okundu: 0, l: [] };
+let trIniyor = null;
+const trAdres = (k) => (k.startsWith("x") ? `https://www.biletix.com/etkinlik/${k.slice(1)}/TURKIYE/tr` : `https://bilettakvimi.com${k}`);
+export function trIsle(d) { TR.l = (d?.l || []).filter(x => suren(x[1]) && !konuMu(x[0])).map(x => ({ ad: x[0], an: x[1], sehir: x[2], mekan: x[3], url: trAdres(x[4]), dolu: Boolean(x[5]), iz: duz(`${x[0]} ${x[3]} ${x[2]}`) })); TR.hazir = true; }
+export function trYukle() {
+  if (TR.hazir && Date.now() - TR.okundu < 3600000) return Promise.resolve();
+  return (trIniyor ||= (async () => {
+    try {
+      const r = await fetchWithTimeout(`./data/gise-tr.json?ts=${Math.floor(Date.now() / 3600000)}`, {}, 20000);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      trIsle(await r.json());
+      TR.okundu = Date.now();
+      TR.hata = false;
+    } catch { TR.hata = true; }
+    trIniyor = null;
+  })());
+}
+// Ankara'nın ayrıntılı listesinde zaten duran gece ikinci kez gösterilmez.
+export function trBul(soz, { bas = "", son = "9" } = {}) {
+  const s = duz(soz).split(" ").filter(Boolean);
+  if (!s.join("")) return [];
+  const bizde = (q) => q.sehir === "Ankara" && V.l.some(x => x.seans.some(w => w.an.slice(0, 10) === q.an.slice(0, 10)) && (duz(x.ad).includes(duz(q.ad)) || duz(q.ad).includes(duz(x.ad))));
+  const adda = (q) => s.every(k => duz(q.ad).includes(k)); // adında geçen, yalnız şehri ya da salonu tutandan önce
+  return TR.l.filter(q => s.every(k => q.iz.includes(k)) && q.an.slice(0, 10) >= bas && q.an.slice(0, 10) <= son && !bizde(q))
+    .sort((a, b) => (b.sehir === "Ankara") - (a.sehir === "Ankara") || adda(b) - adda(a) || a.an.localeCompare(b.an));
+}
 export const goreceli = (an) => { const n = kacGun(an); return n === 0 ? "Bugün" : n === 1 ? "Yarın" : n < 7 ? tarih(an).toLocaleDateString("tr-TR", { weekday: "long" }) : gunYaz(an); };
 
 // ---------- seans ve fiyat ----------

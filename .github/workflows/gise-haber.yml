@@ -1,0 +1,38 @@
+name: Gişe (beklenen sanatçı)
+
+# Saat başı, 08.25 ile 23.25 arası: beklenen bir ad yeni tarih açıkladı mı? Günlüğe ad yazılmaz.
+on:
+  schedule:
+    - cron: "25 5-20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Büyük taramayla aynı anda çalışmaz: ikisi de aynı bildirim defterine yazar.
+concurrency:
+  group: gise
+  cancel-in-progress: false
+
+jobs:
+  haber:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Firestore servis hesabı kütüphanesini kur
+        run: pip install --quiet google-auth requests
+
+      - name: Yeni tarih var mı
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 scripts/gise_kisisel.py haber
