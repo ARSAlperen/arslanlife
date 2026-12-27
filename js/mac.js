@@ -1,6 +1,6 @@
 // Takımların sıradaki futbol maçları. scripts/fikstur.py günde birkaç kez data/fikstur.json dosyasını yazar, telefon yalnız onu okur:
 // ESPN bazı tarayıcıları geri çeviriyor, Google araması da kapalı olabiliyor. Bu dosya uygulamanın kendi adresinden gelir.
-import { fetchWithTimeout } from "./ui.js?v=9.12.2";
+import { fetchWithTimeout } from "./ui.js?v=9.13.0";
 
 const TAKIM = [
   [436, "Fenerbahçe", "fenerbahce|fener(?!li|ler)"], [432, "Galatasaray", "galatasaray|cimbom"], [1895, "Beşiktaş", "besiktas"], [997, "Trabzonspor", "trabzonspor"],
@@ -69,6 +69,9 @@ export async function takimBilgisi(metinler) {
   const l = [...TAKIM.filter(t => takimim().includes(t.id)), ...metinler.flatMap(takimBul)].filter((t, i, a) => a.indexOf(t) === i).slice(0, 2);
   return l.length ? (await yazdir(l))?.metin || "" : "";
 }
+
+// Bir takımın sıradaki maçları (Gişe'nin maç bileti sayfası).
+export const takimMaclari = async (id) => maclariCoz((await fikstur()).takim?.[id]);
 
 // ---- maç akşamı: Fenerbahçe'nin maçı olan gün ev süslenir (js/ev-cizim.js macSusu) ----
 // Fikstür dosyası başlayan maçı düşürebilir; o günün maçı bu telefonda ayrıca saklanır ki süs maç sürerken sönmesin.
