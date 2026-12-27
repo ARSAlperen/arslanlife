@@ -20,11 +20,11 @@ TARAYICI = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (K
 _HARF = str.maketrans("çğıöşüâîûİI", "cgiosuaiuii")
 
 
-def al(url, sure=20, tur=2):
+def al(url, sure=20, tur=2, baslik=None):
     """Sayfanın metni; okunamazsa boş metin. Adres günlüğe yazılmaz."""
     for i in range(tur):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=TARAYICI), timeout=sure) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=baslik or TARAYICI), timeout=sure) as r:
                 ham = r.read()
             if ham[:2] == b"\x1f\x8b":
                 ham = gzip.decompress(ham)
@@ -124,10 +124,14 @@ def iade_saat(sayfa):
     return None
 
 
-def ankara_mi(yer):
+def sehirde_mi(yer, sehir):
     a = (yer or {}).get("address") or {}
     a = a if isinstance(a, dict) else {"x": a}
-    return "ankara" in duz(" ".join(str(a.get(k) or "") for k in ("addressLocality", "addressRegion", "streetAddress", "x")) + " " + str((yer or {}).get("name") or ""))
+    return duz(sehir) in duz(" ".join(str(a.get(k) or "") for k in ("addressLocality", "addressRegion", "streetAddress", "x")) + " " + str((yer or {}).get("name") or ""))
+
+
+def ankara_mi(yer):
+    return sehirde_mi(yer, "ankara")
 
 
 def koordinat(yer):
