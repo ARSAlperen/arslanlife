@@ -81,5 +81,12 @@ await olay.visibilitychange(); await wait();
 ok(kutu?.w === yediGun, "8: arka planda gelen 7 günlük tartı ekrana dönünce okundu");
 const sinir = Number(readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8").match(/size\(\) <= (\d+)/)[1]);
 ok(sinir >= yediGun.length * 4, "8: kural 7 günlük tartı metnine izin veriyor (" + yediGun.length + " / " + sinir + ")");
+// oyun hamlesi: kendi yazımımız beklerken gelen ortak kayıt kaybolmamalı; dinleyici sussa da sunucudan okunmalı
+const fs = await import("./sahte/fs.mjs"), hamle = (h, ts) => ({ v: [{ id: "dortpati", h, updatedAt: ts }], sahip: "ortak", bolum: "oyun", updatedAt: ts });
+globalThis.__BEKLEYEN = true; await fs.setDoc({ path: B + "ortak__oyun" }, hamle("3", 500)); await wait(); globalThis.__BEKLEYEN = false;
+ok(state.shared.oyun.find(x => x.id === "dortpati")?.h === "3", "9: kendi yazımımız beklerken gelen eş hamlesi işlendi");
+S.set(B + "ortak__oyun", hamle("34", 600)); // dinleyiciye haber yok
+await fb.oyunTazele();
+ok(state.shared.oyun.find(x => x.id === "dortpati")?.h === "34", "10: dinleyici sustuğunda hamle sunucudan okundu");
 console.log("yazma:", globalThis.__STATS.writes, "okuma:", globalThis.__STATS.reads);
 process.exit();

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.31.0 (27 Ara 20:04 — Akış seyahat: hayal ettiren yurt dışı yerleri, her gün altı hayal durağı)";
+export const APP_VERSION = "9.31.2 (27 Ara 20:10 — Akış seyahat: hayal ettiren yurt dışı yerleri, her gün altı hayal durağı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
