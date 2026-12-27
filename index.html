@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.13.0" />
+  <link rel="stylesheet" href="css/style.css?v=9.15.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -205,13 +205,17 @@
       <div id="seyahat-content"></div>
     </div>
 
+    <!-- SATIN ALMA -->
+    <div id="view-satinalma" class="hidden">
+      <div id="satinalma-content"></div>
+    </div>
+
     <!-- EV, FATURA & ARAC APP -->
     <div id="view-ev" class="hidden">
       <div class="tabs bes">
         <button class="tab-btn active" id="evTab-fatura" onclick="setEvTab('fatura')">💡 Sabit</button>
         <button class="tab-btn" id="evTab-harcama" onclick="setEvTab('harcama')">💳 Harcama</button>
         <button class="tab-btn" id="evTab-arac" onclick="setEvTab('arac')">🚗 Araç</button>
-        <button class="tab-btn" id="evTab-radar" onclick="setEvTab('radar')">🏷️ Radar</button>
         <button class="tab-btn" id="evTab-ustabob" onclick="setEvTab('ustabob')">🛠️ Usta Bob</button>
       </div>
       <div id="ev-content"></div>
@@ -546,7 +550,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.13.0 (27 Ara 13:18 — Gişe: gerçek bilet sitelerinden etkinlikler, satış haberi, gece planı, koçan defteri; Takvim ayrı sayfa)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.15.0 (27 Ara 13:31 — Satın alma: istekten eve kadar ürün takibi, fotoğraftan eşya kaydı)</span>
     </div>
   </div>
 
@@ -987,7 +991,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.13.0" : "./js/app.js?v=9.13.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.15.0" : "./js/app.js?v=9.15.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -997,7 +1001,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.13.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.15.0", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

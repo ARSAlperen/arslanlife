@@ -1,10 +1,10 @@
 // Gezinme: "Hepsi" sayfası, aynı grubun ekranları arasında şerit ve yana kaydırma.
-import { escapeHtml } from "./state.js?v=9.13.0";
-import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.13.0";
+import { escapeHtml } from "./state.js?v=9.15.0";
+import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.15.0";
 
 // [simge, ad, yer]. Yer aramadaki gibi: [ekran, sekme]. Yalnız ekranı yazılı olanlar şeritte de görünür.
 const GRUPLAR = [
-  ["Ev", [["🛒", "Liste", ["liste"]], ["🧾", "Para", ["ev"]], ["🔌", "Akıllı ev", ["akilliev"]], ["🚗", "Araç", ["ev", "arac"]], ["🪴", "Bitkiler", ["akilliev", "bitkiler"]], ["🛠️", "Usta Bob", ["ev", "ustabob"]], ["🏷️", "Fiyat radarı", ["ev", "radar"]]]],
+  ["Ev", [["🛒", "Liste", ["liste"]], ["🧾", "Para", ["ev"]], ["🔌", "Akıllı ev", ["akilliev"]], ["🚗", "Araç", ["ev", "arac"]], ["🪴", "Bitkiler", ["akilliev", "bitkiler"]], ["🛠️", "Usta Bob", ["ev", "ustabob"]], ["🛍️", "Satın alma", ["satinalma"]]]],
   ["Sağlık", [["🏋️", "Spor", ["spor"]], ["🥗", "Beslenme", ["beslenme"]], ["⚖️", "Vücut", ["vucut"]], ["💊", "İlaçlar", ["araclar", "ilac"]]]],
   ["Keyif", [["⚡", "Akış", ["akis"]], ["🎬", "Film", ["film"]], ["🎵", "Müzik", ["muzik"]], ["📚", "Kitap", ["kitap"]], ["🎮", "PS5", ["ps5"]], ["🎟️", "Gişe", ["etkinlik"]]]],
   ["Gezi", [["✈️", "Seyahat", ["seyahat"]], ["🌍", "Dünyam", ["seyahat", "dunyam"]], ["🍽️", "Mekan", ["mekan"]], ["⛅", "Hava", ["hava"]], ["🅿️", "Park yeri", ["araclar", "park"]]]],

@@ -1,10 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.13.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.13.0";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.13.0";
-import { logOlay } from "./olaylar.js?v=9.13.0";
+} from "./state.js?v=9.15.0";
+import { fiyatIzle, benzer } from "./satin-veri.js?v=9.15.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.15.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.15.0";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.15.0";
+import { logOlay } from "./olaylar.js?v=9.15.0";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -796,30 +797,10 @@ export function editBookLentTo(id) {
 export function sendBookToPriceRadar(id) {
   const b = activeBooks().find(x => x.id === id);
   if (!b) return;
-  const targetRaw = prompt(`"${b.title}" için hedef indirim fiyatı (₺, opsiyonel):`, "");
-  if (targetRaw === null) return;
-  const targetPrice = tutarOku(targetRaw);
-  if (targetPrice === null) { showToast("Fiyatı okuyamadım. 1250 ya da 1.250 gibi yaz.", { type: "error" }); return; }
-  if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
-  const q = `${b.title} ${b.author} kitap`.trim();
-  const now = Date.now();
-  state.shared.priceWatch.unshift({
-    id: now,
-    updatedAt: now,
-    name: `${b.title}${b.author ? ` - ${b.author}` : ""}`,
-    specs: `Kitap${b.pages ? ` • ${b.pages} sf` : ""}`,
-    targetPrice,
-    estPrice: 0,
-    image: b.cover || "",
-    categoryIcon: "📚",
-    akakceQuery: q,
-    url: "",
-    searchUrl: `https://www.akakce.com/arama/?q=${encodeURIComponent(q)}`,
-    addedBy: myName()
-  });
-  saveLocal();
-  pushSharedToCloud();
-  showToast(`🏷️ "${b.title}" Fiyat Radarı'na eklendi!`, { type: "success", duration: 3500 });
+  const ad = `${b.title}${b.author ? `, ${b.author}` : ""}`;
+  if (benzer(ad).length) { showToast("Zaten vitrinde."); return; }
+  fiyatIzle(ad, { image: b.cover || "", simge: "kitap", akakceQuery: `${b.title} ${b.author || ""} kitap`.trim() });
+  showToast(`🛍️ "${b.title}" vitrinde, fiyatını izliyorum.`, { type: "success", duration: 3500 });
 }
 
 export function deleteBook(id) {
@@ -1031,7 +1012,7 @@ function renderBookDetailModal() {
       <button class="btn btn-xs ${b.owned ? "btn-green" : "btn-ghost"}" onclick="toggleBookOwned(${b.id})">${b.owned ? "🏠 Evde Var ✓" : "+ Evde Var İşaretle"}</button>
       <button class="btn btn-xs btn-ghost" onclick="editBookCoverUrl(${b.id})">🖼️ Kapak</button>
       <button class="btn btn-xs btn-ghost" onclick="editBookLentTo(${b.id})">🤝 ${b.lentTo ? `Ödünç: ${escapeHtml(b.lentTo)}` : "Ödünç Ver"}</button>
-      <button class="btn btn-xs btn-purple" onclick="sendBookToPriceRadar(${b.id})">🏷️ Fiyat Radarına At</button>
+      <button class="btn btn-xs btn-purple" onclick="sendBookToPriceRadar(${b.id})">🛍️ Fiyatını izle</button>
       <button class="btn btn-xs btn-rose" style="margin-left:auto;" onclick="deleteBook(${b.id})">🗑️</button>
     </div>
   `;
@@ -1407,7 +1388,7 @@ export function renderKitap() {
               ${r.fromShelf && r.localId
                 ? `<button class="btn btn-xs btn-cyan" onclick="openBookDetail(${r.localId})">📖 Kitabı Aç</button>`
                 : `<button class="btn btn-xs btn-green" onclick="addRecBookToWishlist(${idx})">+ İstek Listesi</button>
-                   <button class="btn btn-xs btn-purple" onclick="addRecBookToRadar(${idx})">🏷️ Fiyat Radarına At</button>`}
+                   <button class="btn btn-xs btn-purple" onclick="addRecBookToRadar(${idx})">🛍️ Fiyatını izle</button>`}
             </div>
           </div>
         </div>`).join("") : ""}`;

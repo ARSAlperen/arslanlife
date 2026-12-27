@@ -1,24 +1,24 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.13.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.13.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.13.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.13.0";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.13.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.13.0";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.13.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.13.0";
-export { akisDurdur } from "./akis-cubuk.js?v=9.13.0";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.13.0";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.13.0";
-import { cubukKur, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.13.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.13.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.13.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.13.0";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.13.0";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.13.0";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.13.0";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.13.0";
-import { kartKonuMu } from "./suzgec.js?v=9.13.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.15.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.15.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.15.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.15.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.15.0";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.15.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.15.0";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.15.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.15.0";
+export { akisDurdur } from "./akis-cubuk.js?v=9.15.0";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.15.0";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.15.0";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.15.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.15.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.15.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.15.0";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.15.0";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.15.0";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.15.0";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.15.0";
+import { kartKonuMu } from "./suzgec.js?v=9.15.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -774,14 +774,16 @@ function videoOynat(kart) {
   kart.classList.add("oynuyor");
   kart.querySelector(".ai-oynat").innerHTML = oynatici(v); cubukKur(kart);
 }
-const oynatici = (v) => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Kısa video" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>`;
+// uzun: kanalın uzun videosu bitince başa sarmaz; bas: başlayacağı saniye.
+const oynatici = (v, uzun = false, bas = 0) => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0${uzun ? "" : `&loop=1&playlist=${v}`}${bas ? `&start=${bas}` : ""}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Kısa video" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>`;
 // Karttaki kısa video: sayfalar arasında gezerken oynamayı sürdürür, karttan çıkınca kapanır.
-export function akisIzle(id) {
-  const k = [...document.querySelectorAll(".ai-kart")].find(x => x.dataset.akisCardId === id), v = findCardById(id)?.kisaVideo?.video;
-  if (!k || !v) return;
+export function akisIzle(id, saniye = 0) {
+  const k = [...document.querySelectorAll(".ai-kart")].find(x => x.dataset.akisCardId === id), { video: v, uzun } = findCardById(id)?.kisaVideo || {}, bas = Math.max(0, Math.floor(Number(saniye) || 0));
+  if (!k || !v || !k.querySelector(".ai-mini")) return;
+  if (k.classList.contains("izliyor") && cubukGit(v, bas)) return; // zaten oynuyor: o dakikaya sarılır
   videoDur();
   k.classList.add("izliyor");
-  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v)); cubukKur(k);
+  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v), uzun, bas); cubukKur(k);
   recordTasteSignal(findCardById(id), 1.2);
 }
 export function akisIzleSes(dugme) {

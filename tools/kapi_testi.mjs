@@ -4,11 +4,14 @@ const K = new URL('../bildirim/', import.meta.url).pathname;
 const kp=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}), jwk=kp.privateKey.export({format:'jwk'});
 const tel=crypto.createECDH('prime256v1');tel.generateKeys();
 let gem=[],push=0,gemHata=0,istemler=[],arama=0,pushUc=[];
+let akakce='<ul id="APL"><li data-pr=1><a href="/kulaklik/en-ucuz-a-fiyati,1.html"><img src="//cdn.akakce.com/a.jpg"><h3>Kulaklık A &amp; B</h3><span class="pt_v8">12.999<i>,90 TL</i></span></a></li><li><a href="/x,2.html"><h3>Fiyatsız</h3></a></li></ul>';
 const outbound=async(r)=>{const u=new URL(r.url);
  if(u.hostname==='generativelanguage.googleapis.com'){const b=await r.json();istemler.push(b.contents[0].parts[0].text);if(gemHata>0){gemHata--;return new Response('x',{status:429});}const g=gem.shift();return Response.json({candidates:[{content:{parts:[{text:typeof g==='string'?g:JSON.stringify(g)}]}}]});}
  if(u.hostname==='api.tavily.com'){arama++;return Response.json({results:[{url:'https://ornek.com/a',title:'A otel',content:'kedi kabul eder',published_date:'2026-12-20'},{url:'https://ornek.org/b',title:'B',content:'x'}]});}
+ if(u.hostname==='www.akakce.com')return new Response(akakce,{status:akakce?200:403,headers:{'content-type':'text/html'}});
+ if(u.hostname==='magaza.ornek.com')return new Response(`<title>x</title><script type="application/ld+json">{"@type":"Product","name":"Sony WH-1000XM5 Kulaklık","image":["https://magaza.ornek.com/r.jpg"],"brand":{"name":"Sony"},"offers":{"price":"12999.90","availability":"https://schema.org/InStock"}}</script>`);
  push++;pushUc.push(u.pathname);return new Response('',{status:201});};
-const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
+const mf=new Miniflare({modules:[{type:'ESModule',path:K+'worker.js'},{type:'ESModule',path:K+'jarvis.js'},{type:'ESModule',path:K+'urun.js'}],modulesRoot:K,compatibilityDate:'2026-06-01',durableObjects:{KUTU:{className:'Kutu',useSQLite:true}},bindings:{ANAHTAR:'gizli',VAPID_ACIK:'x',VAPID_OZEL:JSON.stringify(jwk)},outboundService:outbound});
 const P=async(o)=>(await mf.dispatchFetch('http://x/',{method:'POST',body:JSON.stringify({anahtar:'gizli',...o})})).json();
 const J=async(yol,g='',h={'content-type':'text/plain'})=>{const r=await mf.dispatchFetch('http://x/j/'+yol,{method:'POST',body:g||undefined,headers:h});return r.text()};
 let n=0,h=0;const T=(ad,v)=>{n++;if(!v){h++;console.log('OLMADI',ad)}};
@@ -66,5 +69,19 @@ await P({is:'yolla',l:[{kime:'alperen',id:'e1',baslik:'Eski',metin:'1'}]});await
 await P({is:'yolla',l:[{kime:'alperen',id:'s1',baslik:'Saatli',metin:'3',an:Math.round(Date.now()/1000)+4}]});T('saatli önceden görünmez',!(await G('alperen')).some(x=>x.baslik==='Saatli'));await bekle(5500);T('saatli gelince görünür',(await G('alperen'))[0].baslik==='Saatli');
 await P({is:'yolla',l:Array.from({length:70},(_,i)=>({kime:'alperen',baslik:'n'+i,metin:'x'}))});T('en çok 60',(await G('alperen')).length===60);
 T('gelen anahtarsız olmaz',(await P({is:'gelen',kisi:'alperen',anahtar:'x'})).hata==='anahtar');
+// satın alma: aday arama, link okuma, paylaş menüsü, sipariş e-postası
+let ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara',ua.l.length===1&&ua.l[0].ad==='Kulaklık A & B'&&ua.l[0].fiyat===12999.9&&ua.l[0].url==='https://www.akakce.com/kulaklik/en-ucuz-a-fiyati,1.html'&&ua.l[0].resim==='https://cdn.akakce.com/a.jpg');
+akakce='';ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara engel',ua.l.length===0&&ua.neden==='engel');
+let uo=(await P({is:'urun-oku',url:'https://magaza.ornek.com/p/1'})).urun;T('link oku',uo.fiyat===12999.9&&uo.marka==='Sony'&&uo.stok===true);
+T('iç adres okunmaz',(await P({is:'urun-oku',url:'http://127.0.0.1/x'})).urun.hata&&(await P({is:'urun-oku',url:'https://10.0.0.1/x'})).urun.hata);
+push=0;T('paylaş',/^Listeye girdi: Sony WH-1000XM5/.test(await J(`alperen/${izin}/al`,'Şuna bak https://magaza.ornek.com/p/1'))&&push===1);
+let sa=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='al');T('paylaş kuyrukta',sa.length===1&&sa[0].isler[0].is==='satinal_ekle'&&sa[0].isler[0].fiyat===12999.9);await P({is:'kapi-tamam',kisi:'alperen',l:sa.map(x=>x.id)});
+T('paylaş yanlış izin',/geçmiyor/.test(await J('alperen/'+'a'.repeat(24)+'/al','x')));
+const TRG=new Date(Date.now()+3*3600000).toISOString().slice(0,10),E=(o)=>JSON.stringify({l:[{kimden:'Trendyol <info@trendyol.com>',konu:'Siparişin yola çıktı',tarih:TRG,metin:'Çaydanlık\nTeslimat adresi: Gizli Mah. 5\n0532 111 22 33\nhttps://x.y/z\nTakip no 777',...o}]});
+gem=[{l:[{no:1,tur:'dagitimda',urunler:[{ad:'Çaydanlık',fiyat:'2.150 TL'}],magaza:'Trendyol',kargo:'Yurtiçi Kargo',kargoNo:'777',saat:'12:00-15:00'}]}];push=0;
+T('posta',await J(`alperen/${izin}/posta`,E({}))==='tamam'&&push===1);T('posta adres gitmez',!/Gizli Mah|0532|x\.y/.test(istemler.at(-1))&&istemler.at(-1).includes('Çaydanlık'));
+sa=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='posta');T('posta kuyrukta',sa.length===1&&sa[0].isler[0].tur==='dagitimda'&&sa[0].isler[0].urunler[0].fiyat===2150&&!sa[0].soz);await P({is:'kapi-tamam',kisi:'alperen',l:sa.map(x=>x.id)});
+g0=istemler.length;T('kodlu posta okunmaz',await J(`alperen/${izin}/posta`,E({metin:'Doğrulama kodunuz 123456'}))==='tamam'&&istemler.length===g0);T('bozuk posta',await J(`alperen/${izin}/posta`,'x')==='bozuk');
+gemHata=9;T('posta sonra',await J(`alperen/${izin}/posta`,E({}))==='sonra');gemHata=0;
 await P({is:'kapi-kapat',kisi:'alperen'});T('kapandı',/geçmiyor/.test(await J(`alperen/${izin}`,'x'))&&!(await P({is:'kapi-al',kisi:'alperen'})).acik);
 console.log(`${n-h}/${n}`);await mf.dispose();process.exitCode = h ? 1 : 0;
