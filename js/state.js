@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.31.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.31.2 (27 Ara 20:10 — Akış seyahat: hayal ettiren yurt dışı yerleri, her gün altı hayal durağı)";
+export const APP_VERSION = "9.31.3 (27 Ara 20:37 — Film kapakları: Türk filmi Türkçe, ötekiler İngilizce kapak)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

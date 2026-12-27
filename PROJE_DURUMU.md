@@ -806,3 +806,4 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 ### Yaklaşan satırları (v8.32.0)
 - Her uyarı `git: [ekran, sekme, kayıt]` taşır; `uyariyaGit(i)` (js/app.js) sekmeyi açar, `data-kayit` eşleşen kartı ekrana getirip parlatır. Yeni uyarı türü eklerken `git` ver ve kartına `data-kayit` yaz.
 - Kedi tartımı: olağan kilonun %75'inden az tartan kayıt yarım giriş sayılır, ziyarete ve kiloya katılmaz. RA kum kabını kullanmıyor; ekranda yalnız Luna var.
+| 9.31.3 | 27 Ara 2026 | Claude | Film ve dizi kapakları: Türk yapımı Türkçe, ötekiler İngilizce kapak (`adK: 2`); kayıtlı kapaklar açılışta bir kez değişir, elle verilen görsele dokunulmaz. Açık PR 181 sürüm değiştirmiyor, içerilmiyor. |

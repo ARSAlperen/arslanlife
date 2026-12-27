@@ -1,6 +1,6 @@
 // Yeni yapım bulmak: TMDB'nin benzerleri (yapay zekâsız), Gemini'nin seçtikleri, hava ve süreye göre süzme.
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.31.2";
-import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.31.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.31.3";
+import { cikmadi, state, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, uygun, ayniFilm, filmler, esFilmler, filmBul, esBul, filmAyar, zevkYazisi, ortakUyum, turler, filmKod, tmdbVar, normTitle, adi, ben, es, escapeHtml, TUR_NO, filmTur } from "./film-veri.js?v=9.31.3";
 
 export const HAVA = {
   guldur: ["😂", "Güldürsün", ["Komedi"], "güldüren, yormayan"], ger: ["🕵️", "Gersin", ["Gerilim", "Gizem", "Suç", "Korku"], "geren, merak ettiren"], sakin: ["🫠", "Sakin olsun", ["Dram", "Romantik", "Belgesel"], "sakin, ağır akan, huzurlu"],
@@ -49,7 +49,7 @@ SADECE JSON: {"liste":["ad"],"yeni":[{"ad":"özgün adı","yil":"2014","tip":"fi
 }
 
 // Zevke göre yeni yapımlar: sevilenlerin benzerleri TMDB'den gelir, puan hesabı bu telefonda yapılır. Günde bir yenilenir.
-const DEPO = "arslanlife_film_havuz";
+const DEPO = "arslanlife_film_havuz_2";
 let havuz = null, havuzMesgul = null;
 const havuzOku = () => { try { const o = JSON.parse(localStorage.getItem(DEPO)) || {}; return o.kim === ben() ? o : {}; } catch { return {}; } };
 export const havuzL = () => { havuz ||= havuzOku(); return (havuz.l || []).filter(x => !taniyor(x)); };

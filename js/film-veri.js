@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.31.2";
-import { haberKonuMu } from "./suzgec.js?v=9.31.2";
-import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.31.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.31.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.31.2";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.31.2";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.31.3";
+import { haberKonuMu } from "./suzgec.js?v=9.31.3";
+import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.31.3";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.31.3";
+import { eseBildir } from "./jarvis-beyin.js?v=9.31.3";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.31.3";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -131,31 +131,30 @@ async function tmdbIstek(yol, ek, ms) {
     return r.ok && d && !d.status_code ? d : null;
   } catch { return null; }
 }
-// Ad kuralı: Türk yapımı Türkçe, İngilizce yapım kendi adıyla, öteki dillerdekiler evrensel İngilizce adıyla yazılır. Konu metni Türkçe kalır.
-// `trAd` eski (Türkçe) addır, yalnız eşleştirmede kullanılır. `adK` kuralın uygulandığını söyler; İngilizce adlar alınamadıysa konmaz.
+// Ad ve kapak kuralı: Türk yapımı Türkçe; İngilizce yapım kendi adıyla, öteki dillerdekiler evrensel İngilizce adıyla yazılır; yabancıların kapağı İngilizce olandır. Konu metni Türkçe kalır.
+// `trAd` eski (Türkçe) addır, yalnız eşleştirmede kullanılır. `adK` 2 ise kural uygulanmıştır; İngilizce cevap alınamadıysa konmaz.
 const yapimlar = (d) => [d, ...["results", "cast", "crew", "parts"].flatMap(k => (Array.isArray(d[k]) ? d[k] : []))].filter(x => x?.id && x.original_language && (x.title || x.name));
 const adAlani = (x) => (x.title ? "title" : "name");
 function adYaz(x, ad) {
   const a = adAlani(x);
   if (ad && ad !== x[a]) { x.trAd = x[a]; x[a] = ad; }
-  x.adK = 1;
 }
-async function adlandir(d, yol, ek, ms) {
-  const yabanci = [];
+function adlandir(d, en) {
+  const kod = (x) => `${adAlani(x)}-${x.id}`, karsi = new Map(en ? yapimlar(en).map(x => [kod(x), x]) : []);
   for (const x of yapimlar(d)) {
-    if (x.original_language === "tr" || x.original_language === "en") adYaz(x, x.original_title || x.original_name);
-    else yabanci.push(x);
+    if (x.original_language === "tr") { adYaz(x, x.original_title || x.original_name); x.adK = 2; continue; }
+    const y = karsi.get(kod(x));
+    adYaz(x, x.original_language === "en" ? x.original_title || x.original_name : y?.title || y?.name);
+    if (!y) continue;
+    if (y.poster_path) x.poster_path = y.poster_path;
+    x.adK = 2;
   }
-  if (!yabanci.length) return;
-  const en = await tmdbIstek(yol, `${ek.replace(/&append_to_response=[^&]*/, "")}&language=en-US`, ms);
-  if (!en) return;
-  const kod = (x) => `${adAlani(x)}-${x.id}`, adlar = new Map(yapimlar(en).map(x => [kod(x), x.title || x.name]));
-  yabanci.forEach(x => { if (adlar.has(kod(x))) adYaz(x, adlar.get(kod(x))); });
 }
 export async function tmdb(yol, ek = "", ms = 7500) {
   if (!tmdbAcik()) return null;
-  const d = await tmdbIstek(yol, ek, ms);
-  if (d && !ek.includes("&language=")) await adlandir(d, yol, ek, ms);
+  if (ek.includes("&language=")) return tmdbIstek(yol, ek, ms);
+  const [d, en] = await Promise.all([tmdbIstek(yol, ek, ms), tmdbIstek(yol, `${ek.replace(/&append_to_response=[^&]*/, "")}&language=en-US`, ms)]);
+  if (d) adlandir(d, en);
   return d;
 }
 const TUR_AD = { 28: "Aksiyon", 12: "Macera", 16: "Animasyon", 35: "Komedi", 80: "Suç", 99: "Belgesel", 18: "Dram", 10751: "Aile", 14: "Fantastik", 36: "Tarih", 27: "Korku", 10402: "Müzik", 9648: "Gizem", 10749: "Romantik", 878: "Bilim kurgu", 53: "Gerilim", 10752: "Savaş", 37: "Vahşi Batı", 10759: "Aksiyon", 10765: "Bilim kurgu", 10768: "Savaş" };
@@ -277,13 +276,15 @@ export async function detayGetir(f, { puan = true } = {}) {
   if (tv) donen.providers = kanalEkle(donen.providers, d);
   return donen;
 }
+// Yalnız TMDB kapağı değişir; elle verilen görsel kalır.
+const kapakYaz = (f, yeni) => { if (yeni && (!f.poster || f.poster.startsWith("https://image.tmdb.org/"))) f.poster = yeni; };
 // Gelen bilgiyi kayda işler. Platform listesi her seferinde baştan yazılır: yayından kalkan film "aboneliğinizde" görünmez.
 export function detayIsle(f, d) {
   if (!d) return f;
   const once = bizimPlatform(f), bakildi = Boolean(f.metaUpdatedAt);
   for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "rtSeyirci", "letterboxd", "mdb", "puanT", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
   if (d.genres?.length) f.genres = d.genres;
-  if (d.adK) { f.title = d.title; f.adK = 1; }
+  if (d.adK) { f.title = d.title; f.adK = d.adK; kapakYaz(f, d.poster); }
   if (d.cast?.length) f.cast = d.cast;
   if (!f.poster && d.poster) f.poster = d.poster;
   if (!f.year && d.year) f.year = d.year;
@@ -299,13 +300,13 @@ export function detayIsle(f, d) {
 // Ortak kayıtta ve teklifte taşınan küçük hâl.
 export const ozFilm = (f) => Object.fromEntries(Object.entries({ id: f.id, title: f.title, originalTitle: f.originalTitle, year: f.year, cikis: f.cikis, media_type: filmTur(f), poster: f.poster, vote: f.vote, runtime: f.runtime, genres: turler(f), imdbId: f.imdbId, imdbScore: f.imdbScore, rtScore: f.rtScore, trailerKey: f.trailerKey, director: f.director, providers: (f.providers || []).slice(0, 5) }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
-// Kuraldan önce Türkçe adıyla kaydedilmiş yapımların adı bir kez düzeltilir. Yalnız ad değişir.
+// Kuraldan önce Türkçe adı ya da kapağıyla kaydedilmiş yapımlar bir kez düzeltilir. Yalnız ad ve kapak değişir.
 let adlaniyor = false;
 export async function adlariDuzelt() {
   if (adlaniyor || !tmdbAcik() || !profilHazir()) return;
   adlaniyor = true;
   try {
-    const l = filmler().filter(f => tmdbVar(f) && !f.adK).map(f => ({ id: f.id, tur: filmTur(f) }));
+    const l = filmler().filter(f => tmdbVar(f) && !(f.adK >= 2)).map(f => ({ id: f.id, tur: filmTur(f) }));
     for (let i = 0; i < l.length; i += 30) {
       const gelen = [];
       for (let j = i; j < Math.min(i + 30, l.length); j += 6) gelen.push(...await Promise.all(l.slice(j, Math.min(j + 6, i + 30)).map(async x => ({ ...x, d: await tmdb(`${x.tur}/${x.id}`) }))));
@@ -313,7 +314,7 @@ export async function adlariDuzelt() {
       // Kayıtlar beklerken buluttan yenilenmiş olabilir: kimlikle yeniden bulunur.
       for (const { id, tur, d } of gelen) {
         const f = d?.adK && filmler().find(y => y.id === id && filmTur(y) === tur);
-        if (f) { f.title = d.title || d.name || f.title; f.adK = 1; n++; }
+        if (f) { f.title = d.title || d.name || f.title; f.adK = 2; kapakYaz(f, d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : ""); n++; }
       }
       if (!n) break; // bağlantı yok
       kaydet(); filmCiz();
