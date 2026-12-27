@@ -10,7 +10,7 @@ import { paylasilan, postaTemiz, postaIstem, postaIsler } from "./urun.js";
 import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu } from "./video.js";
 const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, EN_COK_VIDEO = 12, KISA_SOHBET = 20 * 60000;
 const REFERER = "https://arsalperen.github.io/arslanlife/";
-const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
 // Doğrulama kodu taşıyan yazı kişi "evet" demeden yapay zekâya gitmez: kod tablosunda bekler, cevap gelince ya da yarım saatte silinir.
 export const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş|aktivasyon)\s*(kodu|şifre)|\b(OTP|3D ?secure)\b|(kodu|şifreyi|şifrenizi).{0,40}paylaşma|verification code/i;
 // Başkasının yazısından kendiliğinden yalnız geri alınabilen, zararsız eklemeler yapılır; gerisi onay bekler.

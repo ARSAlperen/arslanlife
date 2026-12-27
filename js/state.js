@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.18.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.17.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.18.0 (27 Ara 14:10 — Kurulabilen tüm vücut planı)";
+export const APP_VERSION = "9.17.1 (27 Ara 14:25 — Taramalar boşta duran Gemini modellerini de kullanır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
