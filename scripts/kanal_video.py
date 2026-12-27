@@ -169,16 +169,17 @@ def istem(v):
         "- summary: 2-3 cümle, en fazla 320 karakter: asıl sonuç ve en önemli adlar.\n"
         "- deep: 3-5 paragraf: anlatılanın kendisi, gerekçeleri, sayılar, karşı görüşler. 'Videoda bahsediliyor' gibi boş cümle yazma.\n"
         "- liste: odak noktaları, videodaki sırayla, SONUNA KADAR: [{\"an\":\"dakika:saniye\",\"ad\":\"kısa ad\",\"not\":\"ne dediği ve neden, 1-2 cümle\",\"sira\":0}]. "
-        "Sıralama videosunda sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Giriş, kapanış, 'son düşünceler' gibi bölüm adı yazma; ad o noktanın kendisi olsun. Not, o dakikada söylenen sözün kendisidir: beğendi mi, neyi eleştirdi.\n"
+        "Yalnız sıralama videosunda sirali true olur, sıralanan her şey ayrı satırdır ve sira videoda söylenen numaradır; başka videoda sirali false, 5-12 madde yaz, sira 0 kalsın. Aynı şey iki satırda yazılmasın. Giriş, kapanış, 'son düşünceler' gibi bölüm adı yazma; ad o noktanın kendisi olsun. Not, o dakikada söylenen sözün kendisidir: 'eleştiriyor' deme, eleştirinin ne olduğunu yaz.\n"
         f"- Konuk ya da ekip varsa kimin söylediğini ayır: sıralama ve 'en iyi, en kötü' yalnız {v['kanal']} adlı kişinin kendi seçimidir; konukların ayrı seçimleri listeye girmez, deep içinde adlarıyla yazılır.\n"
         "- oyunlar: videonun asıl anlattığı oyunların özgün adları, en iyiden başlayarak en çok 12. - yapimlar: film ve diziler [{\"ad\":\"\",\"yil\":\"\",\"tip\":\"film|dizi\"}], en çok 12. Yoksa [].\n"
         "- izle: {\"karar\":\"tamami|bolum|ozet\",\"neden\":\"izlerse özetten fazla ne göreceği ya da neden gerek olmadığı, tek cümle, en çok 150 karakter\",\"an\":\"dakika:saniye\"}. ozet: bu özet yeter, izlemek yeni bir şey katmaz. bolum: yalnız bir bölümü izlemeye değer, an o bölümün başı. "
         "tamami: görüntüsü, anlatımı ya da ayrıntısı yazıyla verilemiyor. Dürüst ol, çoğu video için özet yeter.\n"
         + ("- Okur bu alana yabancı: terimleri açıkla, izle.neden içinde videonun ona hangi yeni bakışı kattığını söyle.\n" if v.get("surpriz") else "") +
+        "- Yeni çıkmış bir filmin, dizinin ya da oyunun hikâyesini ele veriyorsa bozar true olsun: title ve summary içinde ele verme, yalnız videonun yargısını yaz; ayrıntı deep ve liste içinde kalsın.\n"
         "- tags: 2-4 kısa Türkçe etiket. - onem: 0-6, konuyla ilgilenen biri için değeri.\n"
         "Reklam ve sponsor bölümünü hiçbir alana yazma. Söylenmeyeni uydurma; emin olmadığın dakikayı boş bırak.\n"
-        f"Kanalın yazdığı açıklama ve bölüm dakikaları (yalnız bilgi olarak kullan):\n{v['aciklama'] or 'yok'}\n"
-        'SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","liste":[],"izle":{},"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
+        f"Kanalın yazdığı açıklama ve bölüm dakikaları (dakikaları doğrulamak için kullan, bölüm adlarını liste diye kopyalama):\n{v['aciklama'] or 'yok'}\n"
+        'SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","sirali":false,"liste":[],"bozar":false,"izle":{},"oyunlar":[],"yapimlar":[],"tags":[],"onem":0}'
     )
 
 
@@ -194,7 +195,7 @@ def karta(v, p, arac):
     satir = []
     for m in p.get("liste") or []:
         if isinstance(m, dict) and arac["duz"](m.get("ad")):
-            satir.append({"ad": arac["duz"](m["ad"])[:110], "not": arac["duz"](m.get("not"))[:320], "an": saniye(m.get("an")), **({"sira": m["sira"]} if type(m.get("sira")) is int and 0 < m["sira"] < 1000 else {})})
+            satir.append({"ad": arac["duz"](m["ad"])[:110], "not": arac["duz"](m.get("not"))[:320], "an": saniye(m.get("an")), **({"sira": m["sira"]} if type(m.get("sira")) is int and 0 < m["sira"] < 1000 and p.get("sirali") is True else {})})
     liste, sirali = arac["diz"](zamanlar(satir)[:50])
     oyunlar = arac["oyun"](p.get("oyunlar"))
     if sirali and v["konu"] == "Oyunlar":  # telefondaki oyun sayfası listenin başındakilerle açılır, sondakilerle değil
@@ -209,7 +210,7 @@ def karta(v, p, arac):
         "source": v["kanal"], "sources": [v["kanal"]], "sourceCount": 1, "timeLabel": "Güncel Haber", "url": f"https://youtu.be/{v['video']}",
         "image": kapak, "gh": [g, y] if g else None, "publishedAt": arac["zaman"](v["zaman"]), "dil": "tr", "parcalar": [], "olay": f"olay-yt-{v['video']}", "uyeler": [f"news-yt-{v['video']}"],
         "asama": "", "kim": [], "yerler": [], "liste": liste, "sirali": sirali, "anlatti": False, "yapimlar": arac["yapim"](p.get("yapimlar")), "oyunlar": oyunlar,
-        "onem": max(0, min(6, p["onem"])) if type(p.get("onem")) is int else 4, "ai": arac["surum"], "kanal": v["kanal"], "izle": izle_oku(p.get("izle"), saniye(p.get("sure"))), **({"surpriz": True} if v.get("surpriz") else {}),
+        "onem": max(0, min(6, p["onem"])) if type(p.get("onem")) is int else 4, "ai": arac["surum"], "kanal": v["kanal"], "izle": izle_oku(p.get("izle"), saniye(p.get("sure"))), **({"bozar": True} if p.get("bozar") is True else {}), **({"surpriz": True} if v.get("surpriz") else {}),
         "kisaVideo": {"video": v["video"], "baslik": v["ad"][:120], "kanal": v["kanal"], "uzun": True},
     }
 
