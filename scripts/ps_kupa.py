@@ -153,6 +153,10 @@ def iz_(o):
 KURAL = "Türkçe yaz, kısa ve kendi cümlelerinle anlat; kaynağın cümlelerini çevirip kopyalama. Kaynakta olmayan bilgi ekleme, uydurma. Bölge, bölüm, eşya ve karakter adlarını oyundaki İngilizce hâliyle bırak."
 
 
+class CevapYok(Exception):
+    """Gemini cevap vermedi: yarım rehber kaydedilmez, oyun sonraki çalışmaya kalır."""
+
+
 def toparla(d, ham, sor):
     """Kaynağın notlarını kupalara bağlar: her kupa için üç cümle, kaçırılabilir mi, çevrim içi mi, hangi adımda, hangi listeyle."""
     k = ham["k"] if ham else {}
@@ -180,6 +184,8 @@ ADIMLAR 2 ile 5 arası olsun, ad en çok beş kelime, soz en çok iki cümle ve 
 kacirSoz: kaçırılabilir varsa oyuna başlamadan bilinmesi gereken, hikâyeyi açık etmeyen en çok iki cümle; yoksa boş. hataSoz: hatalı kupa varsa çaresiyle en çok iki cümle; yoksa boş.
 grup: ek gruptaki kupalar, ayrı bir ek paketi satın almadan ya da ayrı bir moda girmeden ana oyunu normal oynarken alınabiliyorsa normal true.
 SADECE JSON: {{"adim":[{{"ad":"","soz":"","saat":0}}],"kacirSoz":"","hataSoz":"","grup":[{{"id":"001","normal":false}}]}}''') or {}
+    if not genel:
+        raise CevapYok()
     ad = [{"ad": str(a.get("ad") or "")[:60], "soz": str(a.get("soz") or "")[:260], "saat": rh.sayi(a.get("saat"))} for a in genel.get("adim") or [] if isinstance(a, dict) and a.get("ad")][:6]
     ad = ad or [{"ad": n, "soz": "", "saat": 0} for n in ("Hikâyeyi bitir", "Kalanları topla")]
     l = [x for x in d["k"] if x["t"] != "P"]
@@ -191,6 +197,8 @@ YER LİSTELERİ: {json.dumps(dict(enumerate(listeler)), ensure_ascii=False)}
 KUPALAR: {json.dumps([{"i": x["i"], "ad": x["en"], "sart": x["enAc"], "kaynak": kupa[x["i"]]["ne"][:1300]} for x in parca], ensure_ascii=False)}
 Her kupa için: n = nasıl alınır, en çok üç kısa cümle, hikâyeyi açık eden hiçbir şey (kim ölüyor, son, sürpriz, son bölüm düşmanı) içermez; kaynak boşsa n boş kalsın. s = hikâyeyi açık eden ama işe yarayan kısım, yoksa boş. k = kaçırılabilir mi (kaynakta yazıyorsa ya da geri dönülemeyen bir andaysa true). o = çevrim içi oynamak gerekiyor mu. a = hangi adımda alınır (no). y = bu kupa için gezilecek yer listelerinin numaraları, yoksa []. d = kalan iş için dakika tahmini (bilmiyorsan 0). h = "elli düşman" gibi sayılan bir işse hedef sayı, yoksa 0.
 SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"y":[],"d":0,"h":0}}]}}''') or {}
+        if not c:
+            raise CevapYok()
         for y in c.get("l") or []:
             x = kupa.get(y.get("i")) if isinstance(y, dict) else None
             if x is None:
@@ -262,6 +270,9 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
             yaz(f"psr-{kid}", r)
             yeni.append({"kid": kid, "ad": o["ad"], "son": o.get("son", ""), "kacir": r["kacirSoz"], "adim": len(r["adim"]), "tahmin": not url})
             adet -= 1
+        except CevapYok:
+            print("[WARN] Rehber: Gemini cevap vermedi, kalanlar sonraki çalışmada.")
+            break
         except Exception as e:
             print(f"[WARN] Rehber: {type(e).__name__} {getattr(e, 'code', '')}")
     return yeni
