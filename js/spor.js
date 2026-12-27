@@ -3,7 +3,7 @@ import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
 } from "./hareket.js?v=9.22.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.22.0";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.22.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
 } from "./state.js?v=9.22.0";
@@ -3018,7 +3018,7 @@ function renderSporInner(box) {
     const allSets = sess.blocks.flatMap(b => b.items.flatMap(it => it.sets));
     const doneSetCount = allSets.filter(s => s.done).length;
     const blocksHtml = !isListeAcik() ? renderOdakHtml(sess) : `
-      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Tek hareket ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
+      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Antrenman ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
       if (block.type === "single") {
         return `
           <div class="card">
@@ -3047,7 +3047,7 @@ function renderSporInner(box) {
             <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
           </div>
         </div>
-        <div class="plan-serit">${renderPlanHtml(sess)}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${allSets.length ? Math.round(doneSetCount / allSets.length * 100) : 0}%"></div></div>
       </div>
       ${blocksHtml}
       ${renderAdaptCard(sess)}
@@ -3510,6 +3510,7 @@ registerOdakHooks({
     saveLocal();
     pushPersonalToCloud();
     renderSpor();
+    odakGorunur();
   },
   undoSet: (b, i, s) => {
     const sess = state.spor.activeSession;

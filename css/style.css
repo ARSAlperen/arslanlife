@@ -211,12 +211,14 @@ body.kb-open .timer-bar {
 .odak-ikili + .odak-bitti { margin-top: 10px; }
 .tek-satir { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .odak-ikili .odak-satir input { font-size: 22px; height: 34px; }
-.plan-serit { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-.plan-chip { border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.05); color: var(--text); border-radius: 9px; padding: 5px 8px; font-size: 11.5px; }
-.plan-chip b { color: var(--muted); font-weight: 600; }
-.plan-chip.simdi { background: var(--accent); border-color: var(--accent); font-weight: 700; }
-.plan-chip.simdi b { color: #fff; }
-.plan-chip.bitti { opacity: 0.55; }
+/* Antrenmanda gün alt alta: kapalı hareketler ince satır, sıradaki açık kart */
+.gun-satir { padding: 11px 13px; margin-bottom: 8px; cursor: pointer; }
+.gun-satir.bitti { opacity: 0.6; }
+.gun-acik { border-color: var(--accent); }
+.gun-ad { font-weight: 700; font-size: 14px; }
+.gun-ad ~ .gun-ad { margin-top: 8px; }
+.gun-alt { font-size: 12px; margin-top: 1px; }
+.gun-ust { font-size: 11px; font-weight: 700; color: #c4b5fd; margin-bottom: 4px; }
 
 /* Koç Jr: antrenman boyunca alt menünün üstünde duran şerit */
 .koc-dock {

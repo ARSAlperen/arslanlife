@@ -15,7 +15,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - `tum-vucut.js` veri dosyasıdır: hareketler, A/B/C günleri, kas hedefleri, ağrı kuralları. `tumProgram()` `getGunProgrami()` ile aynı biçimi döndürür; ekran, koç ve müzik ayrı bir yol bilmez.
 - Süre: üst vücut açıkken gün yaklaşık 50 (ALPEREN istedi, 40 az geldi), kapalıyken 35 dakika. İlk haftalarda ve aradan sonra set azalmaz, tempoyu kendileri ayarlar. Ekranda doktor hatırlatması yoktur (ALPEREN'in kararı).
 - Günler takvime bağlı değildir: son kaydın `planGun` harfinden sonraki gelir. Kaçan gün anılmaz. Haftanın dördüncü günü hafifler, sekiz günü aşan aradan sonra kilo yüzde on aşağıdan başlar.
-- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM`, `KISA` tablolarını güncelle.
+- Üst vücut kurulumda açık gelir (ALPEREN'in kararı). `coach.ustAcik` kapatılırsa programa hiç üst vücut hareketi girmez; Program ayarları'ndan değişir. `coach.koru` bölgesini zorlayan hareket programda, yedeklerde ve koçta yoktur; elle yazılırsa uyarılır (`riskNotu`), alışkanlık olarak geri dönmez. Yeni hareket eklerken bu listeyi ve `TUM_KAS`, `FORM` tablolarını güncelle.
 - **Nazik** düzen: toplam hedef ve kalan kilo hiçbir ekranda, brifingde ya da yapay zekâ metninde yazmaz. Yalnız sıradaki üç kiloluk adım (`sonrakiAdim`) ve haftalık ortalama görünür, artış kırmızı olmaz, günlük açık 500'ü geçmez, protein hedef kiloya göredir. Hedef kilo sağlıklı aralığın altındaysa kurulum kabul etmez.
 - Adım hedefi (`coach.adimGun`, `coach.adimHedef`) kişinin üç günlük ortalamasından kurulur, tutunca iki haftada bir 1.000 büyür, 8.000'de durur. Adım elle yazılır.
 - `muscleOf()` artık "Machine" içindeki "chin" harflerini sırt saymaz.
@@ -215,6 +215,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.24.0 | 27 Ara 2026 | Claude | Antrenman ekranında günün tamamı alt alta: yalnız sıradaki hareket açık (süpersette ikisi aynı kartta), bitenlerin setleri yerinde açılır (js/odak.js) |
 | 9.22.0 | 27 Ara 2026 | Claude | Haberden açılan film sayfasında IMDb/RT puanları gelir (`puanT`); "İzledik" günü sorar, eski izleme tarihsiz yazılır ve yanlış tarih silinebilir; JARVIS `film_ekle` `eski`; Akış'ta uzun liste başlık simgelerinin altına girmez. |
 | 9.21.0 | 27 Ara 2026 | Claude | Satın alma adayları satıldığı site ve resimle gelir, okunamazsa mağazalarda hazır arama (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.21.0 | 27 Ara 2026 | Claude | Gişe: arama bütün Türkiye'ye bakar, "Ankara'ya gelince haber ver" ve saat başı kontrol |
@@ -772,7 +773,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 - Hazırlık puanı (`getHazirlik`): his (`coach.gun`), uyku ve son yük. Düşükse süre %25 kısalır.
 - 12 haftalık hedef (`coach.hedef`): yalnız ana harekete konur, program o hareketi öne alır.
 - Hafta raporu (`getHaftaRaporu(geri)`): Bugün'de pazar ve pazartesi, Gelişim'de her zaman; `tekSey` tek öneridir.
-- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Üstteki plan şeridi (`renderPlanHtml`) günün özetidir.
+- Süpersette iki hareket aynı ekrandadır ve tek düğmeyle biter (`getTur`). Antrenmanda günün bütün hareketleri alt alta durur, yalnız sıradaki açıktır (`renderOdakHtml`); süperset kapalıyken de açıkken de tek karttadır.
 
 ## Spor ekranı (v8.9.0)
 - Üç sekme: Bugün (`ozet`), Gelişim (`analitik`, içinde Gidişat ve Geçmiş), Koç (`hoca`). Eski sekme adları kısayollarda yaşadığı için `setSporTab` onları çevirir.
