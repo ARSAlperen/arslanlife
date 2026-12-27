@@ -1,14 +1,14 @@
 // Kupa odası ekranları: oda, platin yolu, tek kupa, sıradaki av, vitrin. Veri js/ps-kupa-veri.js, parça listeleri js/ps-parca.js, kutlama js/ps-platin.js.
-import { state, todayISO } from "./state.js?v=9.26.0";
-import { showToast } from "./ui.js?v=9.26.0";
-import { internetteAra } from "./internet.js?v=9.26.0";
-import { metinSuz } from "./suzgec.js?v=9.26.0";
-import { dinle } from "./akis-dergi.js?v=9.26.0";
-import { V, ps, kaydet, kapak, kalanGun, tarih, paketli, psBag, oyunKod } from "./ps-veri.js?v=9.26.0";
-import { psAc, psTamCiz, psTamAd, psBas, satir, cip, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.26.0";
-import { durumYaz } from "./ps-oyun.js?v=9.26.0";
-import { K, TUR, kk, kupaYukle, kupaAl, turGruplari, kupaOyunlari, kidOyun, platinli, platinVar, yuzde, kalanSaat, kalanKupa, bitis, yakinlar, azKaldi, suren, platinler, gunSuresi, gruplar, not, sayac, saydir, adimlar, buAksam, parcaSay, avlar, uzakDur, kapali, paketTelas, rehberIste } from "./ps-kupa-veri.js?v=9.26.0";
-import "./ps-parca.js?v=9.26.0";
+import { state, todayISO } from "./state.js?v=9.26.1";
+import { showToast } from "./ui.js?v=9.26.1";
+import { internetteAra } from "./internet.js?v=9.26.1";
+import { metinSuz } from "./suzgec.js?v=9.26.1";
+import { dinle } from "./akis-dergi.js?v=9.26.1";
+import { V, ps, kaydet, kapak, kalanGun, tarih, paketli, psBag, oyunKod } from "./ps-veri.js?v=9.26.1";
+import { psAc, psTamCiz, psTamAd, psBas, satir, cip, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.26.1";
+import { durumYaz } from "./ps-oyun.js?v=9.26.1";
+import { K, TUR, kk, kupaYukle, kupaAl, turGruplari, kupaOyunlari, kidOyun, platinli, platinVar, yuzde, kalanSaat, kalanKupa, bitis, yakinlar, azKaldi, suren, platinler, gunSuresi, gruplar, not, sayac, saydir, adimlar, buAksam, parcaSay, avlar, uzakDur, kapali, paketTelas, rehberIste } from "./ps-kupa-veri.js?v=9.26.1";
+import "./ps-parca.js?v=9.26.1";
 
 const RENK = { P: ["#cfe6ff", "#6ea8e0"], G: ["#ffe08a", "#d9971c"], S: ["#eef2f8", "#97a3b6"], B: ["#eab38a", "#a8602c"] };
 export const kupaSim = (t, boy = 30) => { const [a, b] = RENK[t] || RENK.B; return `<svg class="kp-sim" width="${boy}" height="${boy}" viewBox="0 0 48 48" aria-label="${TUR[t] || "Kupa"}"><defs><linearGradient id="kp${t}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M12 5H36V18Q36 30 24 30Q12 30 12 18Z" fill="url(#kp${t})"/><path d="M12 9H5Q5 21 14 23M36 9H43Q43 21 34 23" fill="none" stroke="${b}" stroke-width="3.4"/><path d="M21.5 30H26.5V36H21.5Z" fill="${b}"/><path d="M14 36H34V43H14Z" fill="url(#kp${t})"/><path d="M24 10L26 15H31L27 18L28.5 23L24 20L19.5 23L21 18L17 15H22Z" fill="#0b1224" opacity=".32"/></svg>`; };
