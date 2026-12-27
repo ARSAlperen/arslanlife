@@ -1,12 +1,12 @@
 // Gezi rehberinin ekranı: kapağın altında fotoğraflı altı bölüm ya da gezideyken bugün; dokununca bölüm, gün, yer sayfası.
-import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.17.0";
-import { panelEkle } from "./panel.js?v=9.17.0";
-import { showToast } from "./ui.js?v=9.17.0";
-import { konumAl, metre } from "./yer.js?v=9.17.0";
-import { dunyamaIsle } from "./dunyam.js?v=9.17.0";
-import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.17.0";
-import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.17.0";
-import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, yerSevme, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.17.0";
+import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.18.1";
+import { panelEkle } from "./panel.js?v=9.18.1";
+import { showToast } from "./ui.js?v=9.18.1";
+import { konumAl, metre } from "./yer.js?v=9.18.1";
+import { dunyamaIsle } from "./dunyam.js?v=9.18.1";
+import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.18.1";
+import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.18.1";
+import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberSurdur, fotoTamamla, fotoIsi, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, yerSevme, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.18.1";
 
 const BOLUM = { gor: ["Gör", "🏛️"], ye: ["Ye", "🍽️"], ic: ["İç", "🍷"], yol: ["Dolaş", "🚇"], tuzak: ["Dikkat", "🧭"], altin: ["Altın saat", "🌅"] };
 const OGUN = { kahvalti: "kahvaltı", ogle: "öğle", aksam: "akşam", atistir: "ayaküstü" }, HAFTA = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
@@ -29,16 +29,19 @@ const dis = (u, yazi, sinif = "kk-d") => `<a class="${sinif}" href="${e(u)}" tar
 
 // ---- Gezi sayfasındaki bölüm ----
 export function rehberHtml(trip) {
+  if (trip.endDate >= todayISO()) rehberSurdur(trip);
   const is = rehberIsi(trip.id), g = rehberOku(trip.id);
   if (is?.hata) return `<div class="card gr-bos"><b>Olmadı</b><p>${e(is.hata)}</p><button class="btn btn-green" onclick="grHazirla(${trip.id})">Yeniden dene</button></div>`;
-  if (is) return `<div class="card gr-adimlar"><b>${e(trip.destination || trip.title)} rehberini hazırlıyorum</b><small>Birkaç dakika sürer. Uygulama açık kalsın, başka ekrana geçebilirsin.</small>${is.adim.map(([ad, d, alt]) => `<div class="${d}"><i>${d === "tamam" ? "✓" : d === "olmadi" ? "!" : d ? "" : "·"}</i><span>${e(ad)}${alt ? `<small>${e(alt)}</small>` : ""}</span></div>`).join("")}</div>`;
+  if (is) return `<div class="card gr-adimlar"><b>${e(trip.destination || trip.title)} rehberini hazırlıyorum</b><small>Bir iki dakika sürer. Telefonu kilitlersen kaldığı yerden sürer, başka ekrana geçebilirsin.</small>${is.adim.map(([ad, d, alt]) => `<div class="${d}"><i>${d === "tamam" ? "✓" : d === "olmadi" ? "!" : d ? "" : "·"}</i><span>${e(ad)}${alt ? `<small>${e(alt)}</small>` : ""}</span></div>`).join("")}</div>`;
   if (!g) {
     if (trip.endDate < todayISO()) return "";
     return `<div class="card gr-bos"><b>${trip.rehber ? "Rehber yükleniyor" : "Bu gezinin rehberi yok"}</b><p>${trip.rehber ? "Eşinin hazırladığı rehber birazdan burada olur." : "Ne görülür, ne yenir, nerede içilir, nasıl gidilir: fotoğraflarıyla ve gün gün planıyla hazırlayayım."}</p>${trip.rehber ? "" : `<button class="btn btn-green" onclick="grHazirla(${trip.id})">📖 Rehberi hazırla</button>`}</div>`;
   }
-  rehberTazele(g); fotolariTasi(g);
+  rehberTazele(g); fotolariTasi(g); fotoTamamla(trip.id);
+  const f = fotoIsi(trip.id), fotoNot = f ? `<p class="gr-foto-not">📷 Fotoğraflar geliyor, ${f.n} / ${f.top}</p>` : "";
+  const yarim = g.eksik?.length ? `<div class="card gr-bos"><p>Şunlar gelmedi: ${e(g.eksik.join(", "))}.</p><button class="btn btn-green" onclick="grHazirla(${trip.id})">Eksikleri tamamla</button></div>` : "";
   const eski = rehberEski(trip, g) ? `<div class="card gr-bos"><p>Gezinin yeri değişti, rehber hâlâ ${e(g.baslik)} için.</p><button class="btn btn-green" onclick="grHazirla(${trip.id})">Yeni yere göre hazırla</button></div>` : "";
-  return eski + (yolda(g) ? bugunHtml(g) + altiKutu(g) : ilkKezHtml(g) + altiKutu(g) + gunSeridi(g)) + eksikHtml(g);
+  return eski + yarim + fotoNot + (yolda(g) ? bugunHtml(g) + altiKutu(g) : ilkKezHtml(g) + altiKutu(g) + gunSeridi(g)) + eksikHtml(g);
 }
 function ilkKezHtml(g) {
   const l = g.yer.filter(y => y.tur === "gor" && y.foto?.length && !y.sevmedik).sort((a, b) => b.o - a.o).slice(0, 8);
