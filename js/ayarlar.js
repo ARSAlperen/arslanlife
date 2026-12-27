@@ -1,17 +1,18 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.16.0";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.16.0";
-import { copCiz } from "./cop.js?v=9.16.0";
-import { showToast } from "./ui.js?v=9.16.0";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.16.0";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.16.0";
-import { smartHomeYasi } from "./akilliev.js?v=9.16.0";
-import { brifingSirala } from "./brifing-kur.js?v=9.16.0";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.16.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.17.0";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.17.0";
+import { copCiz } from "./cop.js?v=9.17.0";
+import { showToast } from "./ui.js?v=9.17.0";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.17.0";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.17.0";
+import { smartHomeYasi } from "./akilliev.js?v=9.17.0";
+import { brifingSirala } from "./brifing-kur.js?v=9.17.0";
+import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.17.0";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.17.0";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
-export function ayarlarKur(oku) { saglikOku = oku; }
+export function ayarlarKur(oku) { saglikOku = oku; aiKotaHook(() => { if (!kapi && !document.getElementById("settingsModal")?.classList.contains("hidden")) ayarlarCiz(); }); }
 
 const sure = (dk) => (dk == null ? "bilinmiyor" : dk < 2 ? "şimdi" : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`);
 // Bulut satırı: bağlı olmak yetmez, gönderilmeyi bekleyen değişiklik varsa onu söyler.
@@ -59,7 +60,7 @@ export function ayarlarCiz() {
   if (kapi === "bildirim") bildirimCiz();
   if (kapi === "guvenlik") copCiz();
   if (kapi) return;
-  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}
+  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}${aiKotaHtml()}
     <div class="card mk-liste">${Object.entries(KAPI).map(([k, [i, ad, alt]]) => `<div class="mk-satir"><div class="mk-bas" onclick="ayarKapi('${k}')"><span>${i}</span><div><b>${ad}</b><small>${alt}</small></div><span class="muted">›</span></div></div>`).join("")}</div>
     <p class="muted" style="text-align:center;">Her değişiklik kendisi kaydolur</p>`;
 }

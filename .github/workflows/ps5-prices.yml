@@ -33,6 +33,7 @@ jobs:
       - name: Mağaza ve PS Plus verisini çek
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
         run: python3 scripts/ps_veri.py
 
       - name: Değişiklik varsa kaydet
@@ -54,9 +55,22 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
           PSN_NPSSO: ${{ secrets.PSN_NPSSO }}
           PSN_NPSSO_OYUN: ${{ secrets.PSN_NPSSO_OYUN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           pip install --quiet google-auth requests
           python3 scripts/ps_kisisel.py
+
+      # Ayarlar'daki kota kartı: bu çalıştırmada giden yapay zekâ isteği günün toplamına eklenir
+      - name: Yapay zekâ kotası
+        if: always()
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: python3 scripts/ai_kota.py
