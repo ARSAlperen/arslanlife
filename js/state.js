@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.30.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.30.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.30.0 (27 Ara 19:44 — Gişe: büyütecin yanında Alarmlarım)";
+export const APP_VERSION = "9.30.1 (27 Ara 19:53 — Çizim oyunlarında ekran sabit: çizerken kaymaz, sayfa aşağı çekilmez)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
