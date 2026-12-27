@@ -57,7 +57,7 @@ export function yapimSec(l, x, buYil = new Date().getFullYear()) {
   const yakin = (y) => Boolean(x.yil && y.year) && Math.abs(Number(y.year) - Number(x.yil)) <= 1, ayniTur = (y) => filmTur(y) === tur;
   const ayni = l.filter(y => adlar(y).includes(n)), t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
   return t.find(yakin) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && t[0]) || ayni.find(yakin)
-    || l.find(y => ayniTur(y) && yakin(y) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a)))) || null;
+    || l.find(y => ayniTur(y) && (yakin(y) || (!x.yil && Number(y.year) >= buYil - 1)) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a)))) || null;
 }
 async function filmiBul(x) {
   const l = await tmdbAdaylar(x.ad, x.yil, x.tip === "dizi" ? "tv" : "movie");
