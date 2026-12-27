@@ -1,9 +1,9 @@
 // Kupa odasının verisi: hesaptaki kupalar, rehberler, tahminler. Ekran çizmez.
 // Kaynak: Firestore radar/psk-ozet, psk-av, psk-<set>, psr-<set> (scripts/ps_kupa.py). Bizim kayıtlarımız state.ps5.kupa içindedir:
 // say { "set:kupa": elle sayılan }, tik { set: [bulunan parça] }, hedef { kid, i, gun }, istek [rehberi istenen set], aday [önerilecek oyunlar], kut [kutlanan platin].
-import { todayISO } from "./state.js?v=9.24.0";
-import { radarBak } from "./firebase.js?v=9.24.0";
-import { V, ps, kaydet, hepsi, uyum, ilgisiz, uygun, paketli, kisaAd, kalanGun, tarih, isPs5EnabledForProfile, psCiz } from "./ps-veri.js?v=9.24.0";
+import { todayISO } from "./state.js?v=9.26.0";
+import { radarBak } from "./firebase.js?v=9.26.0";
+import { V, ps, kaydet, hepsi, uyum, ilgisiz, uygun, paketli, kisaAd, kalanGun, tarih, isPs5EnabledForProfile, psCiz } from "./ps-veri.js?v=9.26.0";
 
 export const K = { oy: {}, av: {}, tam: false, hazir: false, hata: "", t: 0 };
 export const TUR = { P: "Platin", G: "Altın", S: "Gümüş", B: "Bronz" };
@@ -96,6 +96,21 @@ export function gruplar(d, r) {
   return { ana: d.k.filter(x => !ayri.has(x.g)), ek: [...ayri].map(g => ({ id: g, ad: d.grup[g] || "Ek paket", l: d.k.filter(x => x.g === g) })).filter(x => x.l.length) };
 }
 export const not = (r, i) => r?.kupa?.[String(i)] || {};
+// Türler: rehber söylediyse o, söylemediyse kupanın İngilizce şartından tahmin.
+export const TURLER = { topla: "Toplanabilir", gorev: "Görev ve aktivite", beceri: "Beceri", hikaye: "Hikâye", diger: "Diğer" };
+export function turu(x, n = {}) {
+  if (TURLER[n.c]) return n.c;
+  const s = String(x.enAc || "").toLowerCase();
+  if ((n.y || []).length || /collect|find (all|every|\d)|\bscan|card set|\bcards\b|locations?\b|sculpture|billboard|landmark|curiosit|treasure|artifact|diary|diaries|postcard/.test(s)) return "topla";
+  if (/side (mission|quest|job)|strangers|freak|activit|challenge|\brace|heist|bank job|stick.?up|smash|medal|golf|\bpool\b|basketball|tennis|bowling|hunt|fishing|gang/.test(s)) return "gorev";
+  if (/(complete|finish|beat) (the |all )?(mission|chapter|story|act\b|prologue|epilogue|game)|\bchapter \d|\bmission\b/.test(s)) return "hikaye";
+  if (/\bkill|defeat|headshot|drive|\d{2,}|without|weapon|perform|jump/.test(s)) return "beceri";
+  return "diger";
+}
+export function turGruplari(d, r) {
+  const l = gruplar(d, r).ana.filter(x => x.t !== "P");
+  return Object.entries(TURLER).map(([id, ad]) => ({ id, ad, l: l.filter(x => turu(x, not(r, x.i)) === id) })).filter(g => g.l.length);
+}
 export function sayac(kid, x, n = {}) {
   const h = x.h > 1 ? x.h : n.h > 1 ? n.h : 0, elle = kk().say[`${kid}:${x.i}`];
   return h ? { h, p: Math.min(h, Math.max(x.p || 0, elle || 0)), oto: Boolean(x.h) } : null;

@@ -23,4 +23,8 @@ ok(k.parcaAd(l[0]) === "Mektup 3" && k.parcaAd(l[1]) === "Zarf", "adsız parça 
 k.parcaTik("X", ["a"], false); ok(!state.ps5.kupa.tik.X, "işaret kalkınca kayıt da kalkar");
 k.K.av = { bir: { n: 40, cevrim: 0 }, iki: { n: 40, cevrim: 9 }, uc: { n: 40, cevrim: 1 }, dort: { n: 40, kapali: 1 } };
 ok(!k.cevrimCok({ kod: "bir" }) && k.cevrimCok({ kod: "iki" }) && !k.cevrimCok({ kod: "uc" }) && k.kapali({ kod: "dort" }), "çevrim içi kupası çok olan ve alınamayan oyun elenir");
+const t = (enAc, n = {}) => k.turu({ enAc }, n);
+ok(t("Collect all 24 cards") === "topla" && t("Complete all side missions") === "gorev" && t("Complete Chapter 3") === "hikaye" && t("Kill 50 enemies") === "beceri", "kupalar türüne ayrılır");
+ok(t("Collect all", { c: "hikaye" }) === "hikaye", "rehberin söylediği tür önce gelir");
+ok(k.turGruplari(d, r).every(g => g.l.length) && k.turGruplari(d, r).flatMap(g => g.l).every(x => x.t !== "P"), "boş tür görünmez, platin ayrı durur");
 process.exit(hata ? 1 : 0);

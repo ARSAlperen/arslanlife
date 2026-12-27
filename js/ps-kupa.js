@@ -1,14 +1,14 @@
 // Kupa odası ekranları: oda, platin yolu, tek kupa, sıradaki av, vitrin. Veri js/ps-kupa-veri.js, parça listeleri js/ps-parca.js, kutlama js/ps-platin.js.
-import { state, todayISO } from "./state.js?v=9.24.0";
-import { showToast } from "./ui.js?v=9.24.0";
-import { internetteAra } from "./internet.js?v=9.24.0";
-import { metinSuz } from "./suzgec.js?v=9.24.0";
-import { dinle } from "./akis-dergi.js?v=9.24.0";
-import { V, ps, kaydet, kapak, kalanGun, tarih, paketli, psBag, oyunKod } from "./ps-veri.js?v=9.24.0";
-import { psAc, psTamCiz, psTamAd, psBas, satir, cip, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.24.0";
-import { durumYaz } from "./ps-oyun.js?v=9.24.0";
-import { K, TUR, kk, kupaYukle, kupaAl, kupaOyunlari, kidOyun, platinli, platinVar, yuzde, kalanSaat, kalanKupa, bitis, yakinlar, azKaldi, suren, platinler, gunSuresi, gruplar, not, sayac, saydir, adimlar, buAksam, parcaSay, avlar, uzakDur, kapali, paketTelas, rehberIste } from "./ps-kupa-veri.js?v=9.24.0";
-import "./ps-parca.js?v=9.24.0";
+import { state, todayISO } from "./state.js?v=9.26.0";
+import { showToast } from "./ui.js?v=9.26.0";
+import { internetteAra } from "./internet.js?v=9.26.0";
+import { metinSuz } from "./suzgec.js?v=9.26.0";
+import { dinle } from "./akis-dergi.js?v=9.26.0";
+import { V, ps, kaydet, kapak, kalanGun, tarih, paketli, psBag, oyunKod } from "./ps-veri.js?v=9.26.0";
+import { psAc, psTamCiz, psTamAd, psBas, satir, cip, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.26.0";
+import { durumYaz } from "./ps-oyun.js?v=9.26.0";
+import { K, TUR, kk, kupaYukle, kupaAl, turGruplari, kupaOyunlari, kidOyun, platinli, platinVar, yuzde, kalanSaat, kalanKupa, bitis, yakinlar, azKaldi, suren, platinler, gunSuresi, gruplar, not, sayac, saydir, adimlar, buAksam, parcaSay, avlar, uzakDur, kapali, paketTelas, rehberIste } from "./ps-kupa-veri.js?v=9.26.0";
+import "./ps-parca.js?v=9.26.0";
 
 const RENK = { P: ["#cfe6ff", "#6ea8e0"], G: ["#ffe08a", "#d9971c"], S: ["#eef2f8", "#97a3b6"], B: ["#eab38a", "#a8602c"] };
 export const kupaSim = (t, boy = 30) => { const [a, b] = RENK[t] || RENK.B; return `<svg class="kp-sim" width="${boy}" height="${boy}" viewBox="0 0 48 48" aria-label="${TUR[t] || "Kupa"}"><defs><linearGradient id="kp${t}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M12 5H36V18Q36 30 24 30Q12 30 12 18Z" fill="url(#kp${t})"/><path d="M12 9H5Q5 21 14 23M36 9H43Q43 21 34 23" fill="none" stroke="${b}" stroke-width="3.4"/><path d="M21.5 30H26.5V36H21.5Z" fill="${b}"/><path d="M14 36H34V43H14Z" fill="url(#kp${t})"/><path d="M24 10L26 15H31L27 18L28.5 23L24 20L19.5 23L21 18L17 15H22Z" fill="#0b1224" opacity=".32"/></svg>`; };
@@ -50,7 +50,7 @@ const yolSatir = (x) => `<button class="kp-satir" ${tik("psYol", x.kid)}><span c
 const kapaliKart = () => { const l = kupaOyunlari().filter(x => platinVar(x) && !platinli(x) && kapali(x.o)); return l.length ? `<div class="fv-kart"><b>🔌 Platini artık alınamayanlar</b><p>${escapeHtml(l.slice(0, 6).map(x => x.o.ad).join(", "))}. Listeden çıkardım, uğraşma.</p></div>` : ""; };
 
 // ---------- platin yolu ----------
-let kid = "", kupaNo = -1, acikAdim = -1, mesgul = false;
+let kid = "", kupaNo = -1, acikAdim = -1, mesgul = false, gorunum = "tur", acikTur = "";
 const oy = () => kidOyun(kid);
 const kaynak = (r) => (/^https:\/\//.test(r?.url || "") ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">PowerPyx rehberini aç</a>` : "");
 function yolEkran() {
@@ -66,7 +66,9 @@ function yolEkran() {
     ${hat.length && r?.hataSoz ? `<div class="fv-kart kp-uyari"><b>🐞 Takılabilen kupa var</b><p>${escapeHtml(metinSuz(r.hataSoz))}</p>${hat.slice(0, 4).map(k => `<button class="kp-ince" ${tik("psKupa", kid, k.i)}>${kupaSim(k.t, 22)}${gizliMi(kid, k) ? "Gizli kupa" : escapeHtml(k.ad)} ›</button>`).join("")}</div>` : ""}
     ${tumu.length ? `<button class="fv-satirdugme kp-parca" ${tik("psParca", kid)}><span>🗺️</span><div><b>Eksik listesi</b><small>${tikli} / ${tumu.length} parça bulundu, her birinin yeri resimli</small><u><i style="width:${Math.round(100 * tikli / tumu.length)}%"></i></u></div><em>›</em></button>` : ""}
     ${!r ? `<div class="fv-kart mavi"><b>Yol daha hazırlanmadı</b><p>${kk().istek.includes(kid) ? "Sıraya aldım. Saat 10 ya da 20 civarındaki güncellemede hazır olur." : "Oynamaya başladığın oyunların yolu kendiliğinden hazırlanır."}</p>${kk().istek.includes(kid) ? "" : isteDugme()}</div>` : !r.url ? `<p class="soluk">Bu oyun için güvenilir bir rehber bulamadım. Sıra, kupa listesinden bir tahmin.</p>` : ""}
-    <div class="kp-yol">${ad.map(a => { const acik = acikAdim === a.no || (acikAdim < 0 && a.simdi); return `<section class="${a.bitti ? "bitti" : a.simdi ? "simdi" : ""}"><i>${a.bitti ? "✓" : a.no + 1}</i><div><button class="bas" aria-expanded="${acik}" ${tik("psAdim", acik ? -2 : a.no)}><b>${escapeHtml(metinSuz(a.ad))}</b><small>${escapeHtml(a.bitti ? `${a.l.length} kupa alındı` : birles(a.simdi ? "Şimdi buradasın" : "", `${a.kalan.length} kupa`, saatSoz(a.saat && a.kalan.length ? Math.max(1, Math.round(a.saat * a.kalan.length / a.l.length)) : 0)))}</small></button>${acik ? `${a.soz ? `<p>${escapeHtml(metinSuz(a.soz))}</p>` : ""}${[...a.kalan, ...a.l.filter(k => k.e)].map(k => kupaSatir(kid, k, not(r, k.i))).join("")}` : ""}</div></section>`; }).join("")}
+    ${cip([["tur", "Türüne göre"], ["sira", "Sırasına göre"]], gorunum, "psGorunum")}
+    ${gorunum === "tur" ? turGruplari(d, r).map(g => { const kalan = g.l.filter(k => !k.e), ac = acikTur === g.id; return `<section class="fv-kart kp-tur"><button class="bas" aria-expanded="${ac}" ${tik("psTurAc", ac ? "" : g.id)}><b>${g.ad}</b><small>${kalan.length ? `${kalan.length} kupa kaldı · ${g.l.length - kalan.length} alındı` : `${g.l.length} kupanın hepsi alındı ✓`}</small></button>${ac ? [...kalan, ...g.l.filter(k => k.e)].map(k => kupaSatir(kid, k, not(r, k.i))).join("") : ""}</section>`; }).join("") + (plat ? `<button class="kp-satir" ${tik("psKupa", kid, plat.i)}>${kupaSim("P", 32)}<span><b>Platin</b><small>${plat.e ? "Aldın" : plat.n ? `Oyuncuların ${nadir(plat.n)}'${ek_(plat.n)} var` : ""}</small></span></button>` : "") : ""}
+    <div class="kp-yol" ${gorunum === "tur" ? "hidden" : ""}>${ad.map(a => { const acik = acikAdim === a.no || (acikAdim < 0 && a.simdi); return `<section class="${a.bitti ? "bitti" : a.simdi ? "simdi" : ""}"><i>${a.bitti ? "✓" : a.no + 1}</i><div><button class="bas" aria-expanded="${acik}" ${tik("psAdim", acik ? -2 : a.no)}><b>${escapeHtml(metinSuz(a.ad))}</b><small>${escapeHtml(a.bitti ? `${a.l.length} kupa alındı` : birles(a.simdi ? "Şimdi buradasın" : "", `${a.kalan.length} kupa`, saatSoz(a.saat && a.kalan.length ? Math.max(1, Math.round(a.saat * a.kalan.length / a.l.length)) : 0)))}</small></button>${acik ? `${a.soz ? `<p>${escapeHtml(metinSuz(a.soz))}</p>` : ""}${[...a.kalan, ...a.l.filter(k => k.e)].map(k => kupaSatir(kid, k, not(r, k.i))).join("")}` : ""}</div></section>`; }).join("")}
       ${plat ? `<section class="${plat.e ? "bitti" : ""}"><i>${kupaSim("P", 22)}</i><div><button class="bas" ${tik("psKupa", kid, plat.i)}><b>Platin</b><small>${plat.e ? `${tarih(plat.e, { day: "numeric", month: "long", year: "numeric" })} günü aldın` : plat.n ? `Oyuncuların ${nadir(plat.n)}'${ek_(plat.n)} var` : ""}</small></button></div></section>` : ""}</div>
     ${ek.map(g => `<details class="fv-kart"><summary>Ek paket: ${escapeHtml(g.ad)} (${g.l.filter(k => k.e).length}/${g.l.length})</summary><small>Platin için gerekmez.</small>${g.l.map(k => kupaSatir(kid, k, not(r, k.i))).join("")}</details>`).join("")}
     ${r?.url ? `<p class="soluk">Kısa anlatımlar şu kaynaktan: ${kaynak(r)}. Süreler tahmin.</p>` : ""}
@@ -128,7 +130,7 @@ function vitrinEkran() {
 
 psIs({
   psKupalar: () => { kupaYukle(); psAc("kupa", odaEkran); }, psKupaVakit: (d) => { vakit = Number(d); psTamCiz(); }, psKupaDaha: () => { kac += 20; psTamCiz(); },
-  psYol: (k) => { kid = k; acikAdim = -1; psAc("yol", yolEkran); }, psAdim: (n) => { acikAdim = Number(n); psTamCiz(); }, psYolIste: (k) => { rehberIste(k); showToast("Sıranın başına aldım. Bir sonraki güncellemede hazır olur.", { type: "success" }); psTamCiz(); },
+  psYol: (k) => { kid = k; acikAdim = -1; acikTur = ""; psAc("yol", yolEkran); }, psGorunum: (v) => { gorunum = v; psTamCiz(); }, psTurAc: (v) => { acikTur = v; psTamCiz(); }, psAdim: (n) => { acikAdim = Number(n); psTamCiz(); }, psYolIste: (k) => { rehberIste(k); showToast("Sıranın başına aldım. Bir sonraki güncellemede hazır olur.", { type: "success" }); psTamCiz(); },
   psKupa: (k, i) => { kid = k; kupaNo = Number(i); psAc("tekkupa", kupaEkran); },
   psKupaGoster: (k, i) => { acilan.add(`${k}:${i}`); psTamCiz(); }, psSpoiler: () => { const a = `s${kid}:${kupaNo}`; if (!acilan.delete(a)) acilan.add(a); psTamCiz(); },
   psSay: (f) => { const { d, r } = kupaAl(kid), k = d.k.find(y => y.i === kupaNo); saydir(kid, k, not(r, k.i), Number(f)); psTamCiz(); },

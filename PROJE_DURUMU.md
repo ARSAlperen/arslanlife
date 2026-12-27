@@ -92,6 +92,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - **Sunucu**: `ps_kupa.py` (`ps_kisisel.py` çağırır) hesaptaki kupaları tek tek okur, `ps_rehber.py` PowerPyx sayfalarını ayrıştırır, Gemini kendi cümleleriyle Türkçeye kısaltır. Belgeler `radar/` altında, içerik tek JSON metni `j`: `psk-ozet` (oyun başına özet, son iki haftanın süreleri), `psk-<set>` (kupalar), `psr-<set>` (rehber ve yer listeleri), `psk-av` (önerilecek oyunların platin özeti). Yalnız değişen oyun yenilenir; sınırlar: PlayStation 230 istek, PowerPyx 150 sayfa (saniyede bir), Gemini 36 çağrı. Çeviri sığmazsa sonraki çalışmada sürer. Rehber biçimi değişirse `SURUM` artırılır.
 - **Doğru oyun** kupa adlarının en az yüzde altmışı tutarsa kabul edilir. Rehber bulunamazsa yol, kupa listesinden tahmin olarak kurulur ve ekranda öyle yazar.
 - **Kaynak hakları**: PowerPyx şartları kişisel tek kopyaya izin veriyor. Sayfa metni ve resmi depoya, `data/` içine ya da günlüğe girmez; resimler kaynağın adresinden, bağlantısıyla gösterilir. Testler (`tools/rehber_testi.py`, `tools/kupa_testi.mjs`) uydurma sayfa ve veriyle çalışır.
+- **Büyük oyunlar** (GTA VI): yer sayfaları kısa adla açılır (`baglar` adı baştan kısaltır), tarifsiz yerler de sayılır, 48 sayfaya kadar izlenir. Rehber biçimi değişince `REHBER` artırılır. Kupa türü (`turu()`): rehberin `c` alanı, yoksa şarttan tahmin.
 - **Yer listesi**: kaynağın söylediği sayının yüzde altmışından azı okunabildiyse liste gösterilmez, yalnız bağlantısı verilir (yanlış "eksik kalmadı" denmesin). Bulunanlar `state.ps5.kupa.tik[set]` içinde parça kimliğiyle durur; kimlik adres, bölüm, ad ve tariften türediği için `parcalar()` değişirse işaretler kayabilir.
 - **Telefon**: `ps-kupa-veri.js` (veri ve hesap), `ps-kupa.js` (oda, yol, tek kupa, av, vitrin), `ps-parca.js` (eksik listesi, büyük resim), `ps-platin.js` (kutlama, paylaşım kartı). Evdeki raf `ev-cizim.js` `kupaRafi`.
 - **Kurallar**: gizli kupanın adı dokunmadan görünmez, hikâyeyi açık eden kısım ayrı alanda (`s`) kapalı durur, JARVIS onu okumaz. Ek paketin kupaları normal oynarken alınıyorsa ayrılmaz (`gruplar`). Çevrim içi kupası çok ya da sunucusu kapanmış oyun önerilmez (`cevrimCok`, `kapali`). Kaynağı olmayan oyun av olarak önerilmez.
@@ -216,6 +217,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
+| 9.26.0 | 27 Ara 2026 | Claude | Kupa odası: büyük oyunlarda (GTA VI) toplanabilir listeleri okunuyor, kupalar türüne göre gruplanıyor, liste seçici, rehber yeniden hazırlanır |
+| 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |
 | 9.24.0 | 27 Ara 2026 | Claude | Antrenman ekranında günün tamamı alt alta: yalnız sıradaki hareket açık (süpersette ikisi aynı kartta), bitenlerin setleri yerinde açılır (js/odak.js) |
 | 9.23.0 | 27 Ara 2026 | Claude | Satın alma: altı aday, eksik özellik tamamlama, kendi linkini ekleme, araştırmayı yenilemeden ek şart (`js/satin-ara.js`, `js/satin-urun.js`, `bildirim/urun.js`) |
 | 9.22.0 | 27 Ara 2026 | Claude | Haberden açılan film sayfasında IMDb/RT puanları gelir (`puanT`); "İzledik" günü sorar, eski izleme tarihsiz yazılır ve yanlış tarih silinebilir; JARVIS `film_ekle` `eski`; Akış'ta uzun liste başlık simgelerinin altına girmez. |

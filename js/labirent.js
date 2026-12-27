@@ -1,8 +1,8 @@
 // Kör labirent (v9.4.0): yolu yürüyen duvarları görmez, eşinin telefonundaki harita her şeyi gösterir.
 // Labirent, eşyalar ve günün kuralı tarihten hesaplanır, iki telefonda aynıdır. Her labirentin tuzaksız ve süpürgesiz tam çözümü olduğu üretirken denetlenir.
 // Koşu (kos) yalnız bu telefonda ve bellekte durur; hak ve en iyi sonuç oyunlar.js'nin yarım kaydındadır.
-import { escapeHtml, profileDisplayName, todayISO } from "./state.js?v=9.24.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.24.0";
+import { escapeHtml, profileDisplayName, todayISO } from "./state.js?v=9.26.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.26.0";
 
 export const BOY = 8, SURE = 150, CAN = 3, HAK = 3, MIYAV = 3;
 const YON = [[0, -1], [1, 0], [0, 1], [-1, 0]], TAM = 15, KAPI = BOY * BOY - 1;

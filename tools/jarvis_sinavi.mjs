@@ -63,6 +63,7 @@ const SORU = [
   ["Haziranda 5'i ile 9'u arası Viyana'ya gidiyoruz", ["gezi_kur"], [], /2027-06-05/],
   ["Fenerbahçe'nin maçı bugün kaçta?", ["internette_ara"]],
   ["Süpürgeyi çalıştır", ["cihaz"], [], /roborock/],
+  ["En yakınımdaki Akbank ATM'yi bul", ["yakinda_bul"], ["internette_ara"], /akbank/i],
   ["28 euro kaç lira eder", ["fiyat_cevir|internette_ara"]],
   ["Bugün moralim bozuk ya", [], ["gorev_ekle", "etkinlik_ekle", "harcama_ekle"]],
   ["Yarın neler var?", [], ["gorev_ekle", "etkinlik_ekle", "toplu_tasi"]],
