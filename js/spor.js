@@ -1,38 +1,38 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.22.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.22.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.26.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.26.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.22.0";
-import { renderOdakHtml, renderPlanHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.22.0";
+} from "./hareket.js?v=9.26.0";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.26.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.22.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.22.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.22.0";
-import { logOlay } from "./olaylar.js?v=9.22.0";
+} from "./state.js?v=9.26.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.26.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.26.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.26.0";
+import { logOlay } from "./olaylar.js?v=9.26.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.22.0";
+} from "./antrenor.js?v=9.26.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=9.22.0";
+} from "./koc.js?v=9.26.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.22.0";
+} from "./program.js?v=9.26.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.22.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.22.0";
-import { teraziHtml } from "./terazi.js?v=9.22.0";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.22.0";
-import { vucutUstHtml } from "./vucut.js?v=9.22.0";
-import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.22.0";
-import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.22.0";
+} from "./beslenme.js?v=9.26.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.26.0";
+import { teraziHtml } from "./terazi.js?v=9.26.0";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.26.0";
+import { vucutUstHtml } from "./vucut.js?v=9.26.0";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.26.0";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.26.0";
 
 export { getDayNutrition, setNutritionDateToday };
 
@@ -3018,7 +3018,7 @@ function renderSporInner(box) {
     const allSets = sess.blocks.flatMap(b => b.items.flatMap(it => it.sets));
     const doneSetCount = allSets.filter(s => s.done).length;
     const blocksHtml = !isListeAcik() ? renderOdakHtml(sess) : `
-      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Tek hareket ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
+      <button class="btn btn-purple" style="margin-bottom:12px;" onclick="odakListe()">‹ Antrenman ekranına dön</button>` + sess.blocks.map((block, bIdx) => {
       if (block.type === "single") {
         return `
           <div class="card">
@@ -3047,7 +3047,7 @@ function renderSporInner(box) {
             <button class="btn btn-xs btn-rose" onclick="cancelWorkoutSession()">İptal</button>
           </div>
         </div>
-        <div class="plan-serit">${renderPlanHtml(sess)}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${allSets.length ? Math.round(doneSetCount / allSets.length * 100) : 0}%"></div></div>
       </div>
       ${blocksHtml}
       ${renderAdaptCard(sess)}
@@ -3510,6 +3510,7 @@ registerOdakHooks({
     saveLocal();
     pushPersonalToCloud();
     renderSpor();
+    odakGorunur();
   },
   undoSet: (b, i, s) => {
     const sess = state.spor.activeSession;

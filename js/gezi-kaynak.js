@@ -1,10 +1,10 @@
 // Gezi rehberinin kaynakları: şehrin yeri ve havası, gezi sitesindeki yer listesi, haritada var mı kontrolü, fotoğraflar, Google Haritalar, gün batımı.
 // Dışarıya yalnız yer adları gider; kişinin adı, biletleri ve kayıtları gönderilmez.
 // Google'dan gelen puan, saat, yorum ve fotoğraf saklanmaz (kullanım kuralı); her açılışta canlı istenir, yalnız o an bellekte durur.
-import { state } from "./state.js?v=9.22.0";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.22.0";
-import { aramaGorsel } from "./internet.js?v=9.22.0";
-import { metre } from "./yer.js?v=9.22.0";
+import { state } from "./state.js?v=9.26.0";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.26.0";
+import { aramaGorsel } from "./internet.js?v=9.26.0";
+import { metre } from "./yer.js?v=9.26.0";
 
 const json = async (u, o = {}, ms = 9000) => { const r = await fetchWithTimeout(u, o, ms); if (!r.ok) throw Object.assign(new Error(String(r.status)), { kod: r.status, bekle: Math.min(20, Number(r.headers.get("retry-after")) || 0) * 1000 }); return r.json(); };
 const bekle = (ms) => new Promise(r => setTimeout(r, ms));
@@ -152,6 +152,24 @@ export async function googleBul(ad, s) {
   const n = p?.displayName?.text || "";
   if (!p || !(benzer(ad, n, 0.4) || benzer(n, ad, 0.4)) || p.businessStatus === "CLOSED_PERMANENTLY" || !p.location || metre({ lat: p.location.latitude, lng: p.location.longitude }, s) > 60000) return null;
   return { pid: p.id, lat: p.location.latitude, lng: p.location.longitude };
+}
+// Bulunulan yerin çevresinde arama ("en yakın Akbank ATM"). Sonuç saklanmaz.
+export async function googleYakin(ne, k) {
+  const j = await gIste(`${GY}places:searchText`, { method: "POST", body: JSON.stringify({ textQuery: ne, languageCode: "tr", pageSize: 8, rankPreference: "DISTANCE", locationBias: { circle: { center: { latitude: k.lat, longitude: k.lng }, radius: 3000 } } }) }, "places.displayName,places.location,places.shortFormattedAddress,places.currentOpeningHours.openNow,places.businessStatus");
+  return (j?.places || []).filter(p => p.location && p.businessStatus !== "CLOSED_PERMANENTLY").map(p => ({ ad: p.displayName?.text || ne, adres: p.shortFormattedAddress || "", lat: p.location.latitude, lng: p.location.longitude, acik: p.currentOpeningHours?.openNow }));
+}
+// Açık harita Türkçe tür adlarını bilmez; marka adları olduğu gibi aranır.
+const OSM_TUR = [[/benzin|akaryak/i, "fuel"], [/eczane/i, "pharmacy"], [/otopark/i, "parking"], [/hastane/i, "hospital"], [/tuvalet|\bwc\b/i, "toilets"], [/^(market|süpermarket)$/i, "supermarket"], [/^banka$/i, "bank"], [/bankamatik|para çek/i, "atm"], [/^kafe|kahveci$/i, "cafe"], [/lokanta|restoran/i, "restaurant"]];
+export async function osmYakin(ne, k) {
+  const q = OSM_TUR.find(([r]) => r.test(ne.trim()))?.[1] || ne.replace(/bankamatik/i, "ATM");
+  for (const d of [0.02, 0.09]) { // önce yaklaşık 2 km, yoksa 10 km
+    const kala = 1100 - (Date.now() - sonSoru);
+    sonSoru = Date.now() + Math.max(0, kala);
+    if (kala > 0) await bekle(kala);
+    const l = await json(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: "jsonv2", limit: "40", bounded: "1", addressdetails: "1", "accept-language": "tr", viewbox: `${k.lng - d},${k.lat + d},${k.lng + d},${k.lat - d}`, q })}`);
+    if (l.length) return l.map(x => ({ ad: x.name || ne, adres: [x.address?.road, x.address?.suburb || x.address?.neighbourhood].filter(Boolean).join(", "), lat: Number(x.lat), lng: Number(x.lon) }));
+  }
+  return [];
 }
 export async function googleYer(pid) {
   if (gBellek.has(pid)) return gBellek.get(pid);

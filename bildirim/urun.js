@@ -50,8 +50,26 @@ export function akakceCoz(h) {
 export async function urunAra(q) {
   const s = String(q || "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (s.length < 2) return { l: [], neden: "bos" };
+  const [a, b] = await Promise.all([siteAra(`https://www.akakce.com/arama/?q=${encodeURIComponent(s)}`, akakceCoz), siteAra(`https://www.amazon.com.tr/s?k=${encodeURIComponent(s)}`, amazonCoz)]);
+  // neden fiyat sitesinindir: o vermediyse ama Amazon verdiyse uygulama yine de bilsin.
+  return { l: [...a.l, ...b.l], neden: a.neden };
+}
+
+// ---- Amazon arama sonucu ----
+export function amazonCoz(h) {
+  const l = [];
+  for (const p of h.split(/(?=<div[^>]+data-asin="[A-Z0-9]{10}")/)) {
+    const no = p.match(/^<div[^>]+data-asin="([A-Z0-9]{10})"/)?.[1];
+    if (!no || !/data-component-type="s-search-result"/.test(p.slice(0, 600))) continue;
+    const ad = duz(p.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] || "", 140), fiyat = fiyatOku(p.match(/class="a-offscreen">([^<]+)</)?.[1] || "");
+    const resim = tamAdres(p.match(/<img[^>]*class="s-image"[^>]*>/i)?.[0].match(/\ssrc="([^"]+)"/)?.[1] || "", "https://www.amazon.com.tr");
+    if (ad && fiyat) l.push({ ad, fiyat, url: `https://www.amazon.com.tr/dp/${no}`, resim });
+  }
+  return l.slice(0, 8);
+}
+async function siteAra(url, coz_) {
   try {
-    const r = await sayfa(`https://www.akakce.com/arama/?q=${encodeURIComponent(s)}`), l = akakceCoz(r.h);
+    const r = await sayfa(url), l = coz_(r.h);
     return { l, neden: l.length ? "" : r.durum === 200 ? "bulunamadi" : "engel" };
   } catch (e) { console.warn("urun", e?.name); return { l: [], neden: "acilmadi" }; }
 }

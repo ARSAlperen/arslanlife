@@ -1,12 +1,12 @@
 // Satın alma ekranı: üstte bugünün işi, altında ışıklı vitrin, yoldakiler, iade sayacı ve evin kesiti.
-import { showToast } from "./ui.js?v=9.22.0";
-import { satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.22.0";
-import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.22.0";
-import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.22.0";
-import { urunAc } from "./satin-urun.js?v=9.22.0";
-import { evdekiler, odaCiz } from "./satin-ev.js?v=9.22.0";
-import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.22.0";
-import "./satin-kur.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.26.0";
+import { satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.26.0";
+import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.26.0";
+import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.26.0";
+import { urunAc } from "./satin-urun.js?v=9.26.0";
+import { evdekiler, odaCiz } from "./satin-ev.js?v=9.26.0";
+import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.26.0";
+import "./satin-kur.js?v=9.26.0";
 
 let atla = 0, hepsiAcik = false;
 // ---------- bugün ----------
@@ -62,7 +62,7 @@ satinCizHook(() => { if (!document.getElementById("view-satinalma")?.classList.c
 
 // ---------- ekle ----------
 let taslak = "", ekliyor = false;
-const ekleSayfa = () => `${bas("Ne arıyorsun?")}<main class="ft-ic sa-ic"><textarea id="saSoz" rows="7" maxlength="1500" placeholder="Ne yapacağını anlat: Beton duvara perde rayı asacağım, on delik kadar, sonra yılda birkaç kez kullanırım. 6.000'i geçmesin.">${e(taslak)}</textarea><button class="d b tam" ${ekliyor ? "disabled" : ""} ${tik("saEkleYaz")}>${ekliyor ? "Anlıyorum…" : "Araştır"}</button><p class="sa-soluk">Hangi ürünü alacağını bilmen gerekmez, işini anlat. Hangi tür lazım, hangi özellik yeter, neye dikkat edeceksin araştırır, sonra satıştakilerden üç aday çıkarırım. Model adı ya da mağaza linki de yazabilirsin, o zaman doğrudan vitrine girer.</p>
+const ekleSayfa = () => `${bas("Ne arıyorsun?")}<main class="ft-ic sa-ic"><textarea id="saSoz" rows="7" maxlength="1500" placeholder="Ne yapacağını anlat: Beton duvara perde rayı asacağım, on delik kadar, sonra yılda birkaç kez kullanırım. 6.000'i geçmesin.">${e(taslak)}</textarea><button class="d b tam" ${ekliyor ? "disabled" : ""} ${tik("saEkleYaz")}>${ekliyor ? "Anlıyorum…" : "Araştır"}</button><p class="sa-soluk">Hangi ürünü alacağını bilmen gerekmez, işini anlat. Hangi tür lazım, hangi özellik yeter, neye dikkat edeceksin araştırır, sonra satıştakilerden adayları çıkarırım. Model adı ya da mağaza linki de yazabilirsin, o zaman doğrudan vitrine girer.</p>
   <div class="sa-ikili"><button class="d" ${tik("saFotoAc", "disari")}>📷 Rafta gördüm</button><button class="d" ${tik("saKur")}>Paylaş menüsünden</button></div></main>`;
 async function ekleYaz() {
   const s = deger("saSoz"), link = (s.match(/https:\/\/[^\s"'<>]+/) || [""])[0];

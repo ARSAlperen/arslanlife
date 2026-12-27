@@ -1,10 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.22.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.22.0";
-import { kirmaNotu } from "./gelisim.js?v=9.22.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.22.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.26.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.26.0";
+import { kirmaNotu } from "./gelisim.js?v=9.26.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.26.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -12,6 +12,7 @@ const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
 let hooks = { render() {}, finishSets() {}, undoSet() {}, dinlen() {}, save() {} };
 export function registerOdakHooks(h) { hooks = { ...hooks, ...h }; }
 
+let acikBitmis = ""; // setleri gösterilen bitmiş hareket
 let taslak = {}; // ekrandaki, henüz işaretlenmemiş değerler: { anahtar: { kg, reps } }
 
 const getSess = () => state.spor.activeSession;
@@ -49,27 +50,6 @@ function getTaslak(sess, h) {
   return taslak[key];
 }
 
-const KISA = [
-  [/leg press/, "Leg press"], [/hip thrust|glute bridge/, "Hip thrust"], [/romanian|deadlift/, "RDL"], [/back extension/, "Back ext."], [/leg curl/, "Leg curl"],
-  [/leg extension/, "Leg ext."], [/squat/, "Squat"], [/abduction/, "Kalça açma"], [/external rotation/, "Dış rotasyon"], [/dead bug|pallof|bird dog/, "Karın"],
-  [/hammer/, "Hammer"], [/face pull|pull-apart/, "Face Pull"], [/rear delt|reverse pec/, "Arka omuz"], [/lateral raise/, "Yan omuz"],
-  [/shoulder press|arnold/, "Omuz press"], [/triceps|pushdown|skullcrusher|overhead/, "Triceps"], [/curl/, "Biceps"],
-  [/straight-arm|pullover/, "Pullover"], [/pull-up|barfiks/, "Barfiks"], [/pulldown/, "Lat pulldown"], [/single-arm|tek kol/, "Tek kol row"], [/row/, "Row"],
-  [/fly|pec deck/, "Fly"], [/incline/, "Incline"], [/dips/, "Dips"], [/chest press|bench/, "Göğüs press"]
-];
-const kisaAd = (name) => KISA.find(([re]) => re.test(String(name).toLowerCase()))?.[1] || String(name).split(/[(/]/)[0].trim().slice(0, 16);
-
-// Günün planı tek bakışta: yapılan ✓, sıradaki renkli, dokununca o harekete geçer.
-export function renderPlanHtml(sess) {
-  const h = getHedef(sess);
-  return sess.blocks.map((b, bIdx) => {
-    const sets = b.items.flatMap(it => it.sets);
-    const done = sets.filter(s => s.done).length;
-    const bitti = done === sets.length;
-    return `<button type="button" class="plan-chip ${h?.bIdx === bIdx ? "simdi" : (bitti ? "bitti" : "")}" onclick="odakSec(${bIdx})">${bitti ? "✓ " : ""}${escapeHtml(b.items.map(it => kisaAd(it.name)).join(" + "))}${bitti ? "" : ` <b>${done}/${sets.length}</b>`}</button>`;
-  }).join("");
-}
-
 function satir(iIdx, label, field, value, bos) {
   return `
         <div class="odak-satir">
@@ -96,7 +76,7 @@ function hareketHtml(sess, h, ikili) {
   return `
         <div class="row" style="align-items:flex-start;">
           <div style="flex:1;min-width:0;">
-            <div ${ikili ? `class="tek-satir"` : ""} style="font-weight:800;font-size:${ikili ? 16 : 19}px;line-height:1.25;">${ikili ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
+            <div style="font-weight:800;font-size:${ikili ? 16 : 19}px;line-height:1.25;">${ikili ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
             <div ${ikili ? `class="tek-satir"` : ""} style="font-size:13px;margin-top:4px;">🎯 ${escapeHtml(ex.repsTarget)} tekrar <span class="muted">${ikili ? (gecen ? `• Geçen ${gecen}` : "") : `• ${rirText()}`}</span></div>
             ${gecen && !ikili ? `<div class="muted" style="font-size:12px;margin-top:2px;">Geçen (${formatShortDate(last.date)}): ${gecen}</div>` : ""}
             ${ex.setsNote ? `<div class="muted ${ikili ? "tek-satir" : ""}" style="font-size:12px;margin-top:2px;">${escapeHtml(ex.setsNote)}</div>` : ""}
@@ -105,25 +85,18 @@ function hareketHtml(sess, h, ikili) {
           <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄${ikili ? "" : " Değiştir"}</button>
         </div>
         <div class="chip-wrap" style="margin:${ikili ? "6px 0 0" : "12px 0 4px"};">${isinma}${setler}</div>
-        ${ikili ? `<div class="odak-ikili">${kgSatir}${tekrarSatir}</div>` : kgSatir + tekrarSatir}`;
+        <div class="odak-ikili">${kgSatir}${tekrarSatir}</div>`;
 }
 
-export function renderOdakHtml(sess) {
+// Sıradaki hareketin açık kartı.
+function acikHtml(sess) {
   const tur = getTur(sess);
-  const liste = renderListe(sess);
-  if (!tur.length) {
-    const any = sess.blocks.length > 0;
-    return `
-      <div class="card" id="odak" style="text-align:center;padding:26px 16px;">
-        <div style="font-size:34px;">${any ? "🏁" : "➕"}</div>
-        <div style="font-weight:800;font-size:18px;margin-top:6px;">${any ? "Tüm setler tamam" : "Hareket ekleyerek başla"}</div>
-      </div>${liste}`;
-  }
   const { bIdx, block, sIdx } = tur[0];
   const superset = block.items.length > 1;
   const ex = tur[0].ex;
   return `
-      <div class="card" id="odak">
+      <div class="card gun-acik" id="odak">
+        ${superset ? `<div class="badge superset" style="margin-bottom:8px;">⚡ ${escapeHtml(block.label || "Süperset")}</div>` : ""}
         ${tur.map(h => hareketHtml(sess, h, superset)).join(`<div style="border-top:1px solid var(--card-border);margin:9px 0;"></div>`)}
         <button type="button" class="btn btn-green odak-bitti" onclick="odakBitti()">✓ ${superset && tur.length > 1 ? `Tur ${sIdx + 1} bitti (ikisi de)` : `Set ${sIdx + 1} bitti`}</button>
         <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
@@ -132,10 +105,39 @@ export function renderOdakHtml(sess) {
           <button class="btn btn-xs btn-ghost" onclick="doluAlet()">Alet dolu</button>
           <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki${superset ? "" : " hareket"} ›</button>
           ${tur.filter(h => !(isBodyweight(h.ex.name) && !getTaslak(sess, h).kg)).map(h => `<button class="btn btn-xs btn-ghost" onclick="odakAdimAc(${h.iIdx})">⚙️ ${superset ? escapeHtml(h.ex.code) + " " : ""}±${kgStep(getTaslak(sess, h).kg, h.ex.name)} kg</button>`).join("")}
-          ${superset ? `<span class="muted" style="font-size:12px;">⚡ Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}
+          ${superset ? `<span class="muted" style="font-size:12px;">Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}
         </div>
         ${adimHtml(sess, tur)}
-      </div>${liste}`;
+      </div>`;
+}
+
+// Kapalı hareket tek satırdır: set × tekrar, yazılacak kilo ve kaçı bitti.
+function kapaliHtml(sess, b, bIdx) {
+  const superset = b.items.length > 1, bitti = !blockLeft(b), acik = bitti && acikBitmis === b.id;
+  const satirlar = b.items.map((ex, iIdx) => {
+    const sIdx = ex.sets.findIndex(s => !s.done);
+    const kg = sIdx < 0 ? num(ex.sets[ex.sets.length - 1]?.kg) : setKg(sess, { bIdx, iIdx, sIdx, ex, block: b });
+    return `
+        <div class="gun-ad">${superset ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
+        <div class="row muted gun-alt"><span>${ex.sets.length} set × ${escapeHtml(ex.repsTarget)}${kg ? ` • ${kg} kg` : ""}</span><span>${ex.sets.filter(s => s.done).length}/${ex.sets.length}</span></div>
+        ${acik ? `<div class="chip-wrap" style="margin:6px 0 2px;">${ex.sets.map((s, i) => `<span role="button" class="chip active-green" onclick="event.stopPropagation();odakDuzelt(${bIdx},${iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</span>`).join("")}</div>` : ""}`;
+  }).join("");
+  return `
+      <div class="card gun-satir ${bitti ? "bitti" : ""}" role="button" onclick="odakSec(${bIdx})">
+        ${superset ? `<div class="gun-ust">⚡ Süperset${bitti ? " ✓" : ""}</div>` : ""}${!superset && bitti ? `<div class="gun-ust">✓ Bitti</div>` : ""}${satirlar}
+        ${acik ? `<div class="muted" style="font-size:11.5px;">Düzeltmek için sete dokun.</div>` : ""}
+      </div>`;
+}
+
+// Günün tamamı alt alta durur; yalnız sıradaki hareket (süpersette ikisi birden) açıktır.
+export function renderOdakHtml(sess) {
+  const simdi = getTur(sess).length ? getHedef(sess).bIdx : -1;
+  const bitti = simdi < 0 ? `
+      <div class="card" id="odak" style="text-align:center;padding:22px 16px;">
+        <div style="font-size:34px;">${sess.blocks.length ? "🏁" : "➕"}</div>
+        <div style="font-weight:800;font-size:18px;margin-top:6px;">${sess.blocks.length ? "Tüm setler tamam" : "Hareket ekleyerek başla"}</div>
+      </div>` : "";
+  return bitti + sess.blocks.map((b, i) => (i === simdi ? acikHtml(sess) : kapaliHtml(sess, b, i))).join("") + renderListe(sess);
 }
 
 // Makinenin gerçek kg adımı: bir kez seçilir, +/- düğmeleri ve koçun önerileri buna uyar.
@@ -226,7 +228,8 @@ export function odakSec(bIdx) {
   const sess = getSess();
   const b = sess?.blocks[bIdx];
   if (!b) return;
-  if (!blockLeft(b)) { odakListe(bIdx); return; }
+  // Bitmiş harekete dokunmak setlerini yerinde açıp kapatır.
+  if (!blockLeft(b)) { acikBitmis = acikBitmis === b.id ? "" : b.id; hooks.render(); return; }
   sess.sonSet = { bid: b.id, i: -1, s: 0 };
   saveLocal();
   hooks.render();
@@ -255,8 +258,7 @@ export function kocGitSonraki() {
 // Tüm setlerin göründüğü eski liste; geriye dönük düzeltmeler için.
 let listeAcik = false;
 export const isListeAcik = () => listeAcik;
-export function odakListe(bIdx = -1) {
-  listeAcik = bIdx >= 0 ? true : !listeAcik;
+export function odakListe() {
+  listeAcik = !listeAcik;
   hooks.render();
-  if (bIdx >= 0) document.getElementById(`ex-${bIdx}-0`)?.scrollIntoView({ block: "center" });
 }
