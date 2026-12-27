@@ -29,7 +29,7 @@ export const H = {
 };
 const az = (x, sets) => ({ ...x, sets });
 // Dizi içindeki dizi süpersettir. Bacak ve üst vücut dönüşümlü gelir, aynı bölge arka arkaya binmez.
-// Üst vücut açıkken her gün yaklaşık 50, kapalıyken 35 dakikadır; ilk iki hafta set azaldığı için daha kısadır.
+// Üst vücut açıkken her gün yaklaşık 50, kapalıyken 35 dakikadır; ilk haftalarda da kısalmaz.
 const GUNLER = {
   A: { ad: "Bacak, sırt, kalça", l: [H.press, H.lat, H.hip, H.gogus, H.curl, H.acma, [H.rotasyon, H.karin]] },
   B: { ad: "Arka bacak, sırt, kol", l: [H.rdl, H.destekliRow, H.dar, H.curl, [az(H.triceps, 3), az(H.biceps, 3)], H.ext, H.karin] },

@@ -91,7 +91,6 @@ export function kurulumHtml() {
     <div class="muted" style="margin:10px 0 5px;">Üst vücut hareketleri</div>
     <div class="chip-wrap">${chip(t.ust, "Açık", "tumSec('ust',true)")}${chip(!t.ust, "Kapalı", "tumSec('ust',false)")}</div>
     <div class="muted" style="margin:10px 0 5px;">Korunacak bölge var mı?</div>${koruHtml(t.koru, "tumSec('koru',")}
-    <div class="section-box" style="font-size:12.5px;margin-top:10px;">Uzun bir aradan sonra ilk antrenmandan önce doktorundan bütün program için onay al.</div>
     <button class="btn btn-green" style="margin-top:10px;" onclick="tumKur()">Programımı kur</button></div>`;
 }
 

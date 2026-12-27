@@ -35,7 +35,9 @@ T.tumUst(false);
 // Gün sırası ve ilk gün
 let p = P.getGunProgrami();
 ok(p.gun === "A" && ["A", "B", "C"].every(g => !adlar(P.getGunProgrami(g)).some(n => UST.test(n))), "üst vücut kapalıyken hiçbir günde üst vücut hareketi yok");
-ok(p.blocks.flatMap(b => b.items).every(i => i.sets.length <= 2), "ilk antrenman kısa");
+T.tumUst(true); p = P.getGunProgrami();
+ok(["A", "B", "C"].every(g => P.getGunProgrami(g).dk >= 48), "ilk antrenman da 50 dakika civarı: " + p.dk);
+T.tumUst(false);
 ok(yap().gun === "A" && P.getGunProgrami().rest, "çalışılan gün dinlenme önerilir");
 gunIleri(2); ok(yap().gun === "B", "sonra B");
 gunIleri(5); ok(yap().gun === "C", "beş gün ara verilse de C'den devam");
@@ -52,7 +54,7 @@ ok(["kalça", "ön bacak", "arka bacak", "sırt"].every(m => harita[m]), "kas ha
 ok(Object.values(V2.H).every(x => A.muscleOf(x) === x.muscle && A.muscleOf({ name: x.name }) === x.muscle), "her hareket doğru kasa sayılır, adından da: " + Object.values(V2.H).filter(x => A.muscleOf({ name: x.name }) !== x.muscle).map(x => x.name));
 ok(Object.values(V2.H).every(x => K.getFormCue(x.name)), "her hareketin kısa tarifi var: " + Object.values(V2.H).filter(x => !K.getFormCue(x.name)).map(x => x.name));
 
-// Tam program elli dakika civarıdır (ilk iki haftadan sonra)
+// Tam program elli dakika civarıdır
 {
   const yedek = [an, state.spor.history];
   state.spor.history = [];
