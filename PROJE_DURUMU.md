@@ -212,6 +212,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.19.1 | 27 Ara 2026 | Claude | `gemini_sor.modeller` bu anahtarın bütün açık metin modellerini sırayla dener: hafifler (günde 500), flash'lar ve `EK_MODEL` (günde 20'şer), en son Gemma. Kapalı, hakkı biten ya da iki kez cevap vermeyen büyük model o çalıştırmada atlanır. 2.5 modelleri bu anahtara kapalı (404), listeden çıktı. Video yine yalnız hafif modelde. Telefon resim, ses ve araştırma modellerini metin işinde denemez. |
 | 9.19.0 | 27 Ara 2026 | Claude | Satın alma: işi anlatınca ekran araştırıp yol gösterir, adayları buna göre seçer, soruları cevaplar (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.18.0 | 27 Ara 2026 | Claude | Kurulabilen tüm vücut planı: A, B, C günleri esnek sırayla, korunan bölge, sonradan açılan üst vücut, adım hedefi, kazanımlar, küçük kilo adımları (js/tum-vucut.js, js/tum-program.js) |
 | 9.17.0 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kartı (`js/ai-kota.js`): telefon (`js/kota.js`), sunucu (`kota` tablosu, artık Google'ın gününe göre; `videosn` paylaşılan videoların süresi) ve GitHub taramaları (`gemini_sor.KOTA` → `KOTA_DOSYASI` → `scripts/ai_kota.py` → `radar/aikota`) toplanır; taramanın anahtarı telefonunkinden başkaysa (`iz`) ayrı gösterilir. Günlük kanal videosu sayısı aynı karttan seçilir (`state.akis.videoGunluk`, 0-30, `ilgi.py` taramaya taşır; tarama başına sayı, sürpriz ve süre `kanal_video.sinirlar`). Günlük hakkı biten modele aynı çalıştırmada bir daha gidilmez. |

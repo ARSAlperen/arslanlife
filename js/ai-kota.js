@@ -1,11 +1,11 @@
 // Ayarlar'daki yapay zekâ kotası kartı: bugün kaç istek ve kaç saat video harcandı, günde kaç kanal videosu izlensin.
 // Google kalan hakkı söylemez; üç yerin sayaçları toplanır: bu telefon (kota.js), uygulama kapalıyken çalışan sunucu (bildirim/jarvis.js) ve GitHub taramaları (scripts/ai_kota.py).
-import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.19.0";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.19.0";
-import { showToast } from "./ui.js?v=9.19.0";
-import { kotaGun, kotaListe } from "./kota.js?v=9.19.0";
-import { kapiAl, kapiKota } from "./jarvis-kapi.js?v=9.19.0";
-import { akisAlan } from "./akis-sayi.js?v=9.19.0";
+import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.19.1";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.19.1";
+import { showToast } from "./ui.js?v=9.19.1";
+import { kotaGun, kotaListe } from "./kota.js?v=9.19.1";
+import { kapiAl, kapiKota } from "./jarvis-kapi.js?v=9.19.1";
+import { akisAlan } from "./akis-sayi.js?v=9.19.1";
 
 const VIDEO_SN = 8 * 3600, SECENEK = [0, 5, 10, 15, 20, 30], VARSAYILAN = 15;
 let tarama = null, iz = "", bak = 0, ciz = () => {};

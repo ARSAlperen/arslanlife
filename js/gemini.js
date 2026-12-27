@@ -1,7 +1,7 @@
-import { state } from "./state.js?v=9.19.0";
-import { fetchWithTimeout } from "./ui.js?v=9.19.0";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.19.0";
-import { KONU_KURALI } from "./suzgec.js?v=9.19.0";
+import { state } from "./state.js?v=9.19.1";
+import { fetchWithTimeout } from "./ui.js?v=9.19.1";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.19.1";
+import { KONU_KURALI } from "./suzgec.js?v=9.19.1";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -12,7 +12,7 @@ const rateLimitedUntil = {};
 function rankGeminiModel(name, preferLite = false) {
   const n = name.toLowerCase();
   // Exclude non-text/specialized models (embedding, image-gen, tts, audio, robotics, computer-use)
-  if (/(embedding|imagen|veo|tts|audio|live|aqa|bisection|learnlm|robotics|computer-use|image-generation|transcribe|robotics-er)/i.test(n)) {
+  if (/(embedding|imagen|veo|tts|audio|live|aqa|bisection|learnlm|robotics|computer-use|image|omni|banana|lyria|antigravity|deep-research|transcribe|robotics-er)/i.test(n)) {
     return -1;
   }
   let score = 100;
