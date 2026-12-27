@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.6.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.6.0 (26 Ara 21:57 — 12 yeni oyun, beğenilmeyeni kaldırma)";
+export const APP_VERSION = "9.6.1 (27 Ara 09:59 — Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev düşer, eklenince kendiliğinden kalkar; bildirimlerin gün sayısı ekrandaki sayaçla aynı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

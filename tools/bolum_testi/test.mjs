@@ -18,7 +18,15 @@ S.set(R + "/profiles/alperen", { spor: { history: [{ id: 1 }] }, films: [{ id: "
 S.set(B + "alperen__films", { v: [], sahip: "alperen", bolum: "films", updatedAt: 100 });
 state.config.firebaseRaw = '{"apiKey":"k","projectId":"p"}'; state.config.profile = "alperen"; state.config.room = "ARSLAN";
 const ok = (c, m) => { console.log((c ? "OK  " : "FAIL") + " " + m); if (!c) process.exitCode = 1; };
+// PlayStation: ilk okuma buluttan önce yapılır, bağlantı kurulunca hesap verisi yine de gelmeli
+const pv = await import(J + "ps-veri.js" + V), eskiFetch = globalThis.fetch;
+globalThis.fetch = async () => new Response('{"deals":[]}');
+S.set(R + "/radar/psn", { oyun: [{ ad: "Deneme", dk: 60 }] });
+await pv.psYukle();
+const once = pv.V.psn;
 let r = await fb.initFirebase(); await wait();
+await pv.psBulutGeldi(); globalThis.fetch = eskiFetch;
+ok(once === null && pv.V.psn?.oyun?.length === 1, "0: PlayStation hesabı bağlantıdan sonra okundu");
 ok(r.ok, "init");
 ok(state.shared.priceWatch.some(x => x.id === "a"), "1: eski belgedeki fiyat takibi görünüyor");
 ok(state.films.some(f => f.id === "f1"), "1: eski profildeki film görünüyor (bölüm eski)");

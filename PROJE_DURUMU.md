@@ -33,7 +33,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Sahiplik ve durum** kendiliğinden bulunur (`sahipligi`, `durumu`): hesap, kupa ve son oynama gününden. Elle seçilen öne geçer, sonradan yeniden oynandıysa hesap geçerlidir.
 - **Bağlantılar** yalnız `/product/` ve `/concept/` adresine gider; PS App `/search/` adresini açmaz.
 - **PlatPrices** (kendi anahtarı, `config.platKey`): şartları verinin yeniden yayımlanmasına izin vermez. Yalnız telefonda saklanır (`arslanlife_ps_bilgi`), depoya ve buluta yazılmaz.
-- Ana ekranda yalnız süresi biten bir şey varsa tek satır çıkar (`getPs5DealAlerts`). Ajanda günleri `psGunler()`.
+- Ana ekranda yalnız süresi biten bir şey varsa tek satır çıkar (`getPs5DealAlerts`). Ajanda günleri `psGunler()`. Ayın oyunlarına üç gün kala "Bugün" kartına iş düşer (`psGorevi()`): `shared.gorev` içine yazılmaz, hesaptan ya da elle eklenince kalkar, eşte görünmez. Hesap verisi buluttan gelir: açılıştaki ilk okuma bağlantıdan önce olduğu için `psBulutGeldi()` bağlantıdan sonra yeniden okur.
 - Paketten çıkacak oyunların Türkiye listesi yayımlanmıyor: tarih blog ve haber sitelerinden okunur, yalnız TR kataloğunda olan oyunlar alınır.
 
 ## Film bölümü (v9.0.0)
@@ -225,6 +225,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.4.0 | 27 Ara 2026 | Claude | Kör labirent baştan yazıldı (`js/labirent.js`: süre, anahtar, çukur, süpürge, her gün başka kural); dublajda ikisi de yazar, sözler aynı resimde birlikte açılır; alttan açılan pencerenin altındaki boşluk örtüldü |
 | 9.5.0 | 27 Ara 2026 | Claude | PlayStation bölümü baştan: dört sekme yerine tek sayfa ve kapaklı raflar; ayın PS Plus oyunları için son gün kartı ve kademeli bildirim; aranabilir katalog, paketten çıkanlar, denemeler, klasikler; al ya da bekle kararı, hedef fiyat, sürümler; kaydırarak puanlama destesi, bu akşam ne oynasak, birlikte rafı; çıkış takvimi, bütçe, JARVIS işleri (`oyun_sor`, `oyun_durum`, `oyun_takip`, `ps_ekledim`). Takip edilen oyunların fiyatsız kalması ve yanlış ad eşlemesi düzeldi. Ayrıntı: "PlayStation bölümü" |
 | 9.6.0 | 27 Ara 2026 | Claude | 12 yeni oyun: bomba imha, kasa hırsızı, iğneyi batır, yarım resim, Ra yakala, yalancı pati, kaç tane, yasak kelime, burnunun dibinde, kedi kulesi, mama avı, dört pati. Havuz 16 oyun, günde yine beş; her oyunun altında kaldırma düğmesi |
+| 9.6.1 | 27 Ara 2026 | Claude | Ayın PS Plus oyunlarına üç gün kala Bugün kartına görev; PlayStation hesabı açılışta "bağlı değil" görünmüyor (bulut bağlanınca yeniden okunur); bildirimlerin gün sayısı ekrandaki sayaçla aynı |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)
 

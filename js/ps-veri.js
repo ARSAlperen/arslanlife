@@ -1,9 +1,9 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.6.0";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.6.0";
-import { fetchWithTimeout } from "./ui.js?v=9.6.0";
-import { haberKonuMu } from "./suzgec.js?v=9.6.0";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.6.1";
+import { pushPersonalToCloud, radarOku, bulutHazir } from "./firebase.js?v=9.6.1";
+import { fetchWithTimeout } from "./ui.js?v=9.6.1";
+import { haberKonuMu } from "./suzgec.js?v=9.6.1";
 
 export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";
@@ -45,6 +45,7 @@ const dosya = async (ad) => { try { const r = await fetchWithTimeout(`./data/${a
 export function psYukle(zorla = false) {
   if (!isPs5EnabledForProfile()) return Promise.resolve();
   if (yukleniyor || (!zorla && Date.now() - sonYukleme < 1800000)) return yukleniyor || Promise.resolve();
+  const bulutlu = bulutHazir();
   yukleniyor = (async () => {
     const [f, plus, kat, cik, ad, psn, fiyat, raf] = await Promise.all([dosya("ps5-prices"), dosya("ps-plus"), dosya("ps-katalog"), dosya("ps-cikis"), dosya("ps5-owned"), radarOku("psn"), radarOku("ps-fiyat"), radarOku("ps-raf")]);
     if (f?.deals) { V.deals = f.deals; V.guncel = f.updatedAt || ""; }
@@ -55,7 +56,7 @@ export function psYukle(zorla = false) {
     if (psn) V.psn = psn;
     if (fiyat) V.fiyat = fiyat;
     if (raf?.l) V.raf = raf.l;
-    V.hazir = true; havuz = null; sonYukleme = f || plus ? Date.now() : 0;
+    V.hazir = true; havuz = null; sonYukleme = bulutlu && (f || plus) ? Date.now() : 0;
     if (plusIsle()) kaydet();
   })().catch(e => console.warn("PlayStation verisi:", e?.message)).finally(() => { yukleniyor = null; psCiz(); });
   return yukleniyor;
@@ -152,6 +153,8 @@ export function kayitYaz(o, yeni) {
   return eski;
 }
 export const oynadiMi = (o) => Boolean(o.oynadi || o.oyna || o.kayit?.puan || ["bitti", "biraktim", "oynuyor"].includes(o.durum));
+// Açılışta dosyalar buluttan önce gelir; bağlantı kurulunca hesap, fiyat ve raf okunur.
+export const psBulutGeldi = () => (yukleniyor || Promise.resolve()).then(() => psYukle());
 // Tanıtım, liste ve önerilerde yeri olmayan başlıklar süzgeçten geçer.
 export const uygun = (o) => !haberKonuMu(`${o.ad}. ${o.soz || ""}`);
 
@@ -163,6 +166,12 @@ export function aylikDurum() {
   if (!a?.oyunlar?.length || kalanGun(a.sonGun) < 0) return null;
   const al = ps().plusAl[a.ay] || [], l = a.oyunlar.map(x => { const o = oyunAl(oyunKod(x.ad)) || oyunYa(x.ad); return { ...x, o, alindi: al.includes(x.k) || Boolean(o.psn?.al) }; });
   return { ...a, l, kalan: l.filter(x => !x.alindi), gun: kalanGun(a.sonGun) };
+}
+// Ayın oyunlarına üç gün kala ana ekrandaki "Bugün" kartına düşen iş. Kayıt tutulmaz: oyunlar eklenince (elle ya da hesaptan) kendiliğinden kalkar, eşin listesine girmez.
+export function psGorevi() {
+  const a = isPs5EnabledForProfile() ? aylikDurum() : null, n = a?.kalan.length || 0;
+  if (!n || a.gun > 3) return null;
+  return { metin: n === 1 ? `${kisaAd(a.kalan[0].ad)} oyununu kitaplığına ekle` : `PS Plus'ın ${n} oyununu kitaplığına ekle`, kalan: a.gun === 0 ? "Bugün son gün" : `${a.gun} gün kaldı` };
 }
 export function plusEkle(k, alindi = true, ay = V.plus.aylik?.ay) {
   if (!ay) return;

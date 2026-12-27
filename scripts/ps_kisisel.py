@@ -143,8 +143,8 @@ def mesajlar(ps, plus, fiyatlar, cikis, psn, simdi=None):
             n = len(kalan)
             for ek, g, s, b, t in (
                     ("bas", date.fromisoformat(a["bas"]), 19, f"🎁 Ayın {n} oyunu açıldı", f"{say(kalan)}. Son gün {gun_adi(a['sonGun'])}. Eklemen yeter, indirmen gerekmez."),
-                    ("7", son - timedelta(days=6), 19, "⏳ Ayın oyunlarına bir hafta kaldı", f"Kitaplığa eklenmeyen: {say(kalan)}. Son gün {gun_adi(a['sonGun'])}."),
-                    ("3", son - timedelta(days=2), 19, "⏳ Ayın oyunlarına 3 gün kaldı", f"{say(kalan)}. Son gün {gun_adi(a['sonGun'])}."),
+                    ("7", son - timedelta(days=7), 19, "⏳ Ayın oyunlarına bir hafta kaldı", f"Kitaplığa eklenmeyen: {say(kalan)}. Son gün {gun_adi(a['sonGun'])}."),
+                    ("3", son - timedelta(days=3), 19, "⏳ Ayın oyunlarına 3 gün kaldı", f"{say(kalan)}. Son gün {gun_adi(a['sonGun'])}."),
                     ("0", son, 11, "🚨 Bugün son gün", f"{say(kalan)} yarın öğlen gidiyor. Uygulamadan bir dokunuşla ekle."),
                     ("0b", son, 20, "🚨 Son saatler", f"{say(kalan)} hâlâ eklenmedi. Yarın öğlen kapanıyor.")):
                 out.append((f"ps-ay-{a['ay']}-{ek}", saat(g, s), b, t, "aylik"))
