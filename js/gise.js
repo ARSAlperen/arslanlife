@@ -1,14 +1,14 @@
 // Gişe: Etkinlik bölümünün ana ekranı ve onun sayfaları. Ana ekran (A) en üstte bugün yapılacak tek işi söyler.
 // Öteki bakışlar: afiş destesi (D), şehir gecesi (B), sezon şeridi (C). Hepsi aynı veriyi okur (gise-veri.js).
-import { state, todayISO, escapeHtml } from "./state.js?v=9.19.3";
-import { tik, filmIs } from "./film-veri.js?v=9.19.3";
-import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.19.3";
-import { surukle } from "./film-deste.js?v=9.19.3";
-import { showToast } from "./ui.js?v=9.19.3";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.19.4";
+import { tik, filmIs } from "./film-veri.js?v=9.19.4";
+import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.19.4";
+import { surukle } from "./film-deste.js?v=9.19.4";
+import { showToast } from "./ui.js?v=9.19.4";
 import {
   V, giseYukle, giseCizHook, giseCiz, giseYaz, etkinlik, izlenen, oyu, kayitlar, biletler, biletliMi, uyum, neden, sizeGore, acilislar, kapananlar, gunun, bul, ben, es, adi, duz, simdi,
   TUR_AD, TUR_IKON, gunYaz, kisaGun, saatYaz, anYaz, kacGun, kalanYaz, goreceli, tl, alinir, dolu, enUcuz, etkinlikUcuz, ilkSeans, satici, grupDurumu, ikiKisi, iadeSaat, iadeAn
-} from "./gise-veri.js?v=9.19.3";
+} from "./gise-veri.js?v=9.19.4";
 
 const e = escapeHtml;
 // ---------- sayfalar: aynı tam ekran kutusunda, geri dönülecek yer hatırlanır ----------

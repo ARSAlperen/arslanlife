@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.4";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.19.3 (27 Ara 14:41 — Ayarlar, uygulama kapalıyken JARVIS'in açık olup olmadığını gösterir)";
+export const APP_VERSION = "9.19.4 (27 Ara 14:49 — Ayarlar'da yapay zekâ kotası tek satır, dokununca detayı açılır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
