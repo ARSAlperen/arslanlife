@@ -13,13 +13,18 @@ from datetime import date, datetime, timedelta
 
 import bildirim
 import firestore_erisim as fe
-from gise_site import TR, al, an_oku, bag, duz, istenmez, koordinat, ld, metin, paralel, teklif, tur_bul
+from gise import ayni_ad, ayni_seans
+from gise_site import AYLAR, TR, al, an_oku, bag, duz, istenmez, koordinat, ld, metin, paralel, sehirde_mi, teklif, tur_bul
 from ps_kisisel import zamanla
 
 KISILER = ("alperen", "zeynep")
 AN = datetime.now(TR)
 BUGUN = AN.date()
 SK, MB = "https://www.songkick.com", "https://musicbrainz.org/ws/2"
+BT, BI = "https://bilettakvimi.com", "https://biletinial.com"
+WD = "https://www.wikidata.org/w/api.php"
+# Açık kaynaklar tarayıcı kılığındaki isteği kısar; kendini tanıtan sade ad ister.
+ACIK = {"User-Agent": "EventDates/1.0 (python-urllib)", "Accept": "application/json", "Accept-Encoding": "gzip"}
 AVRUPA = set("austria belgium bulgaria croatia cyprus czech republic czechia denmark estonia finland france germany greece hungary iceland ireland italy latvia lithuania luxembourg netherlands norway poland portugal romania serbia slovakia slovenia spain sweden switzerland turkey turkiye uk united kingdom north macedonia bosnia and herzegovina montenegro albania malta georgia".split())
 GUN = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -89,22 +94,40 @@ def biletix_ara(ad):
     return out
 
 
-def songkick_kimlik(ad, bilinen):
-    """Sanatçının Songkick sayfası MusicBrainz'in açık kaydından bulunur; bir kez sorulur."""
-    k = duz(ad)
-    if k in bilinen:
-        return bilinen[k]
-    try:
-        time.sleep(1.1)
-        l = json.loads(al(bag(f"{MB}/artist", query=f'artist:"{ad}"', fmt="json", limit=3)))["artists"]
-        uyan = next((x for x in l if duz(x["name"]) == k), None)
-        if not uyan:
-            return ""
-        time.sleep(1.1)
-        m = re.search(r"songkick\.com/artists/(\d+)", al(f"{MB}/artist/{uyan['id']}?inc=url-rels&fmt=json"))
-        return m[1] if m else ""
-    except (ValueError, KeyError, TypeError):
-        return None  # yanıt gelmedi, yarın yine sorulur
+def acik_kayit(adres):
+    """Açık kaynağın JSON yanıtı; yoğunsa biraz bekleyip yeniden dener. Yanıt gelmezse None."""
+    for bekle in (1.2, 4, 8):
+        time.sleep(bekle)
+        try:
+            return json.loads(al(adres, tur=1, baslik=ACIK))
+        except ValueError:
+            continue
+    return None
+
+
+def songkick_kimlik(ad):
+    """Sanatçının Songkick numarası: önce MusicBrainz, orada bağ yoksa Wikidata. Yoksa boş metin, kaynak susmuşsa None (sonra yine sorulur)."""
+    k, sustu = duz(ad), False
+    r = acik_kayit(bag(f"{MB}/artist", query=f'artist:"{ad}"', fmt="json", limit=5))
+    sustu |= r is None
+    for x in [x for x in (r or {}).get("artists") or [] if k in {duz(x.get("name")), *(duz(a.get("name")) for a in x.get("aliases") or [])}][:2]:
+        y = acik_kayit(f"{MB}/artist/{x['id']}?inc=url-rels&fmt=json")
+        sustu |= y is None
+        m = re.search(r"songkick\.com/artists/(\d+)", json.dumps(y or {}))
+        if m:
+            return m[1]
+    r = acik_kayit(bag(WD, action="wbsearchentities", search=ad, language="tr", uselang="tr", limit=7, format="json"))
+    sustu |= r is None
+    uyan = [x["id"] for x in (r or {}).get("search") or [] if k in (duz(x.get("label")), duz((x.get("match") or {}).get("text")))]
+    if uyan:
+        y = acik_kayit(bag(WD, action="wbgetentities", ids="|".join(uyan), props="claims", format="json"))
+        sustu |= y is None
+        for v in ((y or {}).get("entities") or {}).values():
+            for c in (v.get("claims") or {}).get("P3478") or []:
+                n = str(((c.get("mainsnak") or {}).get("datavalue") or {}).get("value") or "")
+                if n.isdigit():
+                    return n
+    return None if sustu else ""
 
 
 def songkick_olay(x):
@@ -116,16 +139,23 @@ def songkick_olay(x):
 
 
 def takip_tara(liste, onceki):
-    bilinen = {**(onceki.get("sk") or {})}
+    # Sayfası bulunamayan ad pazartesileri yeniden aranır.
+    bilinen = {k: v for k, v in (onceki.get("sk") or {}).items() if v or (BUGUN.weekday() and onceki.get("skS") == 2)}
     tr = dict(zip(liste, paralel(lambda k: biletix_ara(liste[k]["ad"]), list(liste), 4)))
     for k in liste:
         if liste[k]["tur"] == "sanatci" and k not in bilinen:
-            i = songkick_kimlik(liste[k]["ad"], bilinen)
+            i = songkick_kimlik(liste[k]["ad"])
             if i is not None:
                 bilinen[k] = i
+    bos = []
     def avrupa(k):
-        return [songkick_olay(x) for x in ld(al(f"{SK}/artists/{bilinen[k]}/calendar")) if x.get("@type") == "MusicEvent"] if bilinen.get(k) else []
+        sayfa = al(f"{SK}/artists/{bilinen[k]}/calendar") if bilinen.get(k) else ""
+        if bilinen.get(k) and not sayfa:
+            bos.append(k)
+        return [songkick_olay(x) for x in ld(sayfa) if x.get("@type") == "MusicEvent"]
     eu = dict(zip(liste, paralel(avrupa, list(liste), 3)))
+    yakin = [y for l in eu.values() for y in l if set(duz(y["ulke"]).split()) & AVRUPA]
+    print(f"Takip kaynağı: {sum(bool(bilinen.get(k)) for k in liste)} sayfa bulundu, {sum(k not in bilinen for k in liste)} yanıtsız, {len(bos)} sayfa açılmadı; dünyada {sum(map(len, eu.values()))}, Avrupa'da {len(yakin)}, Türkiye'de {sum(map(len, tr.values()))} tarih.")
     out = []
     for k, o in liste.items():
         gorulen = set()
@@ -167,22 +197,64 @@ def metro_bul(sehirler_, onceki):
     return out
 
 
+def turkiye_sehri(s, bas, son):
+    """Türkiye'de bir şehrin o günleri: Bilet Takvimi (adresinde günü yazar) ve Biletinial."""
+    slug, aylar, g = duz(s["ad"]).replace(" ", "-"), [], date.fromisoformat(max(bas, BUGUN.isoformat())).replace(day=1)
+    while g.isoformat() <= son and len(aylar) < 3:
+        aylar.append(f"{AYLAR[g.month - 1]}-{g.year}")
+        g = (g + timedelta(days=32)).replace(day=1)
+    adres = {}
+    def takvim(cift):
+        out = []
+        for n in range(1, 10):
+            l = [i for x in ld(al(f"{BT}/takvim/{slug}/{cift[0]}/ay/{cift[1]}" + (f"?sayfa={n}" if n > 1 else ""))) if x.get("@type") == "ItemList" for i in x.get("itemListElement") or []]
+            out += [i["url"] for i in l if i.get("url") and not istenmez(i.get("name"))]
+            if len(l) < 20:
+                break
+        return out
+    for l in paralel(takvim, [(k, a) for k in ("konser", "stand-up", "tiyatro") for a in aylar], 4):
+        for u in l:
+            m = re.search(r"-(\d\d)-([a-z]+)-(20\d\d)", u)
+            if m and m[2] in AYLAR and bas <= f"{m[3]}-{AYLAR.index(m[2]) + 1:02d}-{m[1]}" <= son:
+                adres[u] = ""
+    for liste, tur in (("muzik", "konser"), ("tiyatro", "tiyatro"), ("opera-bale", "opera")):
+        l = [i["url"].split("?")[0] for x in ld(al(f"{BI}/tr-tr/{liste}/{slug}")) if x.get("@type") == "ItemList" for i in x.get("itemListElement") or [] if i.get("url")]
+        for u in l[:45]:
+            adres.setdefault(u, tur)
+    def oku_(cift):
+        u, tur = cift
+        out = []
+        for x in ld(al(u)):
+            an = an_oku(x.get("startDate"))
+            if str(x.get("@type", "")).endswith("Event") and bas <= an[:10] <= son and sehirde_mi(x.get("location"), s["ad"]):
+                img, (f, _, _) = x.get("image"), teklif(x.get("offers"))
+                ad = metin(x.get("name"), 90)
+                out.append({"an": an, "baslik": ad, "mekan": metin((x.get("location") or {}).get("name"), 80), "tur": tur or tur_bul(ad) or "konser", "url": u, "fiyat": f"{tl(f)}" if f else "", "img": (img[0] if isinstance(img, list) and img else img) or "", "ozet": metin(x.get("description"), 160)})
+        return out
+    return [x for l in paralel(oku_, list(adres.items())[:140], 5) for x in l]
+
+
 def sehir_tara(s, bas, son, metro, classictic):
     """Bu şehirde bu günlerde ne var. Türkiye'de Biletix, yurt dışında Songkick ve klasik müzikte Classictic."""
-    out = []
+    out, ham = [], 0
     if s["ulke"] == "TR":
         try:
             l = json.loads(al(bag("https://www.biletix.com/solr/tr/select/", start=0, rows=200, q="*:*", fq=[f'city:"{s["ad"]}"', "type:event", f"start:[{bas}T00:00:00Z TO {son}T23:59:59Z]"], wt="json", sort="start asc")))["response"]["docs"]
         except (ValueError, KeyError):
             l = []
+        ham += len(l)
         for x in l:
             if x.get("category") in ("MUSIC", "ART", "SPORT"):
                 out.append({"an": an_oku(x.get("start")), "baslik": metin((x.get("name") or [""])[0], 90), "mekan": metin((x.get("venue") or [""])[0], 80), "tur": tur_bul((x.get("name") or [""])[0], x.get("subcategory")) or ("konser" if x["category"] == "MUSIC" else "gosteri"),
                             "url": f"https://www.biletix.com/etkinlik/{x['id']}/TURKIYE/tr", "ozet": metin((x.get("description") or [""])[0], 160)})
+        l = turkiye_sehri(s, bas, son)
+        ham += len(l)
+        out += l
     else:
         m = metro.get(duz(s["en"]))
         for n in range(1, 13) if m else []:
             l = [songkick_olay(x) for x in ld(al(f"{SK}/metro-areas/{m}?page={n}")) if x.get("@type") == "MusicEvent"]
+            ham += len(l)
             out += [{**x, "tur": "konser"} for x in l if bas <= x["an"][:10] <= son]
             if not l or min(x["an"][:10] or "9" for x in l) > son:
                 break
@@ -193,11 +265,13 @@ def sehir_tara(s, bas, son, metro, classictic):
                 f, _, _ = teklif(x.get("offers"))
                 para = (x.get("offers") or {}).get("priceCurrency") if isinstance(x.get("offers"), dict) else ""
                 out.append({"an": an, "baslik": metin(x.get("name"), 90), "mekan": metin((x.get("location") or {}).get("name"), 80), "yer": koordinat(x.get("location")), "tur": tur_bul(x.get("name")) or "klasik", "url": str(x.get("url") or ""), "img": str(x.get("image") or ""), "ozet": metin(x.get("description"), 160), **({"fiyat": f"{f} {para}"} if f else {})})
-    tekil = {}
-    for x in out:
-        if x["an"] and not istenmez(x["baslik"], x.get("ozet")):
-            tekil.setdefault((duz(x["baslik"]), x["an"][:10]), x)
-    return sorted(tekil.values(), key=lambda x: x["an"])
+    print(f"Şehir kaynağı: sayfası {'var' if s['ulke'] == 'TR' or m or yol else 'yok'}, {ham} kayıt okundu, {len(out)} tanesi o günlerde.")
+    # Aynı gece birkaç sitede durur: fiyatı ve afişi olan kayıt kalır.
+    tekil = []
+    for x in sorted(out, key=lambda x: (not x.get("fiyat"), not x.get("img"))):
+        if x["an"] and not istenmez(x["baslik"], x.get("ozet")) and not any(ayni_seans(x, y) and ayni_ad(duz(x["baslik"]), duz(y["baslik"])) for y in tekil):
+            tekil.append(x)
+    return sorted(tekil, key=lambda x: x["an"])
 
 
 def zevk_yazisi(liste, gise):
@@ -235,6 +309,7 @@ SADECE JSON: {{"sec":[{{"i":sıra,"neden":"neden bu ikisine uygun, tek somut Tü
 def gezi_tara(trips, liste, gise, onceki):
     anahtar, eski = os.environ.get("GEMINI_API_KEY", "").strip(), {x["id"]: x for x in onceki.get("l") or []}
     yakin = sorted([t for t in canli(trips) if t.get("startDate") and (t.get("endDate") or t["startDate"]) >= BUGUN.isoformat() and t["startDate"] <= (BUGUN + timedelta(days=330)).isoformat()], key=lambda t: t["startDate"])[:5]
+    print(f"Seyahat kaydı: {len(trips)}, silinmemiş {len(canli(trips))}, tarihi gelmemiş {len(yakin)}.")
     cozulen = {}
     for t in yakin:
         for ad in sehirler(t):
@@ -352,12 +427,13 @@ def main():
         veri = json.load(f)
     durum, eski_takip, eski_gezi = oku("radar/gise-durum"), oku("radar/gise-takip"), oku("radar/gise-gezi")
     liste = takip_listesi(gise)
+    print(f"Kayıt okundu: ajanda {len(canli(events))}, gişe {len(canli(gise))}; takip " + ", ".join(str(sum(k in o["kim"] for o in liste.values())) for k in KISILER) + ".")
     try:
         takip, sk = takip_tara(liste, eski_takip)
         # Bütün siteler sustuysa eldeki liste korunur.
         if not takip and eski_takip.get("l"):
             takip = [x for x in eski_takip["l"] if x["an"][:10] >= BUGUN.isoformat()]
-        yaz("gise-takip", {"l": takip, "sk": sk})
+        yaz("gise-takip", {"l": takip, "sk": sk, "skS": 2})
         print(f"Takip: {len(liste)} ad, {len(takip)} tarih.")
     except Exception as e:
         takip = eski_takip.get("l") or []

@@ -208,7 +208,7 @@ import { giseYukle } from "./gise-veri.js?v=9.16.0";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.16.0";
 
 
-const APP_VERSION = "9.16.0 (27 Ara 13:51 — Videolar öğrenilen ilgiye göre seçilir, paylaşılan YouTube videosu izlemeden özetlenir)"
+const APP_VERSION = "9.16.0 (27 Ara 13:54 — Videolar öğrenilen ilgiye göre seçilir, paylaşılan YouTube videosu izlemeden özetlenir)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 

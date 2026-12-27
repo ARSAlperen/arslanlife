@@ -33,6 +33,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - **Tarama** (`.github/workflows/gise.yml`, günde üç kez): `scripts/gise.py` Biletinial, Biletix ve Bilet Takvimi'ni okur, aynı geceyi tek kayıtta birleştirir → `data/gise.json` (kısa alanlar) ve `data/gise-ara.json` (yalnız taramanın belleği, telefon okumaz). Tür ve benzer adları Gemini tamamlar, bilinen kayıt yeniden sorulmaz. Bir site cevap vermezse onun son bilinen kayıtları durur. Haberden etkinlik çıkarılmaz.
 - **Alanlar**: `seans[].an` gerçek saat bilinmiyorsa yalnız gündür, saat uydurulmaz. `s: [satıcı, fiyat, var|az|yok|yakinda, adres]`, `sat` satışın açılacağı an, `kat: [grup, fiyat, yer, dolan, hizmet bedeli]`, `iade` son iade saati (yazmıyorsa null). Sergi ve çocuk oyunu alınmaz (`istenmez`).
 - **Kişisel iş**: `scripts/gise_kisisel.py` takip edilen adları, kayıtlı seyahatlerin şehirlerini ve bildirimleri işler; yalnız `radar/gise-takip`, `gise-gezi`, `gise-durum` belgelerine yazar. Günlüğe ad ve şehir yazdırma. Bildirimler ileri tarihle sıraya girer, durum değişince geri alınır (`ps_kisisel.zamanla`).
+- **Kişisel işin kaynakları**: sanatçının Songkick sayfası MusicBrainz'den, orada bağ yoksa Wikidata'dan (P3478) bulunur; ikisi de tarayıcı kılığındaki isteği kısar, `ACIK` başlığı kullanılır. Türkiye şehrinde Biletix, Biletinial ve Bilet Takvimi, yurt dışında Songkick ve Classictic okunur. Günlük yalnız sayı yazar. `gise.yml` bir daldan elle çalışınca yalnız kişisel adım koşar.
 - **Kayıtlar**: `shared.gise` (`tip`: izle, oy, takip, ilk), `shared.kocan` (`tip`: koc, soz). Bilet alanları etkinlik kaydında ayrı durur: `fiyat`, `adet`, `kapi`, `blok`, `sira`, `koltuk`, `kapiSaat`, `iade`, `kod`. Bilet görüntüsü `radar/bilet_<id>` ve telefonda `arslanlife_bilet_<id>`; `biletTemizle` eskileri kaldırır. Geceden fotoğraf `radar/kocan_<id>`.
 - **Puan** iki kişi için ayrı (`uyum`): biri hiç istemiyorsa öne çıkmaz. `neden()` yalnız gerçek kayda dayanan cümle kurar, iz yoksa bunu söyler.
 - **Gece**: `planKur` perdeden geriye sayar; saati belli olmayan gecede plan yok. Biten biletli gece `kocanIsle` ile deftere geçer, kimlik `k-<etkinlik>` olduğundan çıkarılan geri gelmez.
@@ -200,8 +201,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
-| 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
 | 9.16.0 | 27 Ara 2026 | Claude | Kanal videoları öğrenilen ilgiye göre seçilir (scripts/ilgi.py, 54 kanal), günde 3 sürpriz; paylaşılan YouTube videosu izlemeden özetlenir (bildirim/video.js, js/akis-video.js), her videoda izlemeye değer mi kararı |
+| 9.15.1 | 27 Ara 2026 | Claude | Gişe: turne tarihleri ve gezi şehirleri daha çok kaynaktan okunur |
+| 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
 | 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
