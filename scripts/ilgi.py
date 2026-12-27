@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uygulamanın öğrendiği konu puanlarını kanal videosu seçimi için geçici dosyaya yazar (feed.yml, derleyiciden önce).
+"""Uygulamanın öğrendiği konu puanlarını ve Ayarlar'da seçilen günlük video sayısını kanal videosu seçimi için geçici dosyaya yazar (feed.yml, derleyiciden önce).
 
 Kaynak: rooms/{oda}/bolumler/{kişi}__akis içindeki v.konu = {ad: {p, n, ts, kapali, oruc}}; hesap js/akis-ilgi.js konuPuani ile aynıdır.
 Puanlar kişiseldir ve depo herkese açıktır: dosya depoya girmez, günlüğe yalnız kaç konu okunduğu yazılır.
@@ -34,13 +34,15 @@ def birlestir(ben, es):
 
 
 def main():
-    oda, simdi, l = fe.oda_kodu(), time.time() * 1000, []
+    oda, simdi, l, gunluk = fe.oda_kodu(), time.time() * 1000, [], None
     for kim, ek in (("alperen", SOYLEDI), ("zeynep", None)):
         belge = fe.belge_oku(f"rooms/{oda}/bolumler/{kim}__akis")
         v = fe.coz((belge or {}).get("fields", {}).get("v") or {"nullValue": None}) or {}
-        l.append(puanlar(v.get("konu") if isinstance(v, dict) else None, simdi, ek))
+        v = v if isinstance(v, dict) else {}
+        l.append(puanlar(v.get("konu"), simdi, ek))
+        gunluk = v.get("videoGunluk") if kim == "alperen" else gunluk
     with open(os.environ["ILGI_DOSYASI"], "w", encoding="utf-8") as f:
-        json.dump(birlestir(*l), f, ensure_ascii=False)
+        json.dump({"puan": birlestir(*l), "gunluk": gunluk}, f, ensure_ascii=False)
     print(f"Öğrenilen ilgi: {len(l[0])} konu okundu.")
 
 

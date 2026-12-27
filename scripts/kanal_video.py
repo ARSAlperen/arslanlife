@@ -8,7 +8,6 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
 import xml.etree.ElementTree as ET
 
 import foto
@@ -75,11 +74,9 @@ KANALLAR = [
 ]
 PENCERE = 8        # bu kadar günden eski video izlenmez
 GUN = 4            # izlenen videonun kartı bu kadar gün durur (takip edilen kanalda PENCERE)
-EN_COK = 5         # bir taramada izlenen yeni video
-GUNLUK = 15        # bir günde izlenen video
-SURPRIZ = 3        # bunların en çok kaçı sürpriz
-GUNLUK_SN = int(5.5 * 3600)  # Google ücretsiz hesapta günde 8 saat YouTube videosuna izin veriyor; kalanı kişinin paylaştığı videoların
-SURE_SINIRI = 300  # taramanın bu işe ayırdığı saniye
+GUNLUK = 15        # bir günde izlenen video; Ayarlar'dan değişir (state.akis.videoGunluk)
+EN_COK_GUNLUK = 30
+SN_TAVAN = 7 * 3600  # Google ücretsiz hesapta günde 8 saat YouTube videosuna izin veriyor; kalanı kişinin paylaştığı videoların
 DENEME = 4         # alınamayan video bu kadar taramada yeniden sorulur
 VARSAYILAN = {"Oyunlar": 2.0, "Sinema ve dizi": 2.0}  # öğrenilen ilgiler okunamazsa
 ATOM = "{http://www.w3.org/2005/Atom}"
@@ -106,13 +103,21 @@ def aciklama_temizle(s):
     return "\n".join(x for x in str(s or "").splitlines() if x.strip() and not re.search(r"https?://|#\w+", x))[:1800]
 
 
-def ilgiler():
-    """Uygulamanın öğrendiği konu puanları (ilgi.py yazar); dosya yoksa varsayılan. Puanlar kişiseldir: günlüğe ve feed.json'a yazılmaz."""
+def ayar_oku():
+    """(öğrenilen konu puanları, günde izlenecek video). ilgi.py yazar; dosya yoksa varsayılan. Puanlar kişiseldir: günlüğe ve feed.json'a yazılmaz."""
     try:
         with open(os.environ["ILGI_DOSYASI"], encoding="utf-8") as f:
-            return {str(k): float(p) for k, p in json.load(f).items()} or VARSAYILAN
-    except (KeyError, OSError, ValueError, AttributeError):
-        return VARSAYILAN
+            v = json.load(f)
+        g = v.get("gunluk")
+        return {str(k): float(p) for k, p in v["puan"].items()} or VARSAYILAN, min(EN_COK_GUNLUK, max(0, int(g))) if isinstance(g, (int, float)) else GUNLUK
+    except (KeyError, OSError, ValueError, AttributeError, TypeError):
+        return VARSAYILAN, GUNLUK
+
+
+def sinirlar(gunluk):
+    """Günlük sayıya göre: bir taramada izlenen, sürpriz, günlük saniye ve taramanın bu işe ayırdığı saniye."""
+    bir = max(1, -(-gunluk // 3))
+    return bir, round(gunluk / 5), min(SN_TAVAN, max(1, gunluk) * 1320), max(300, bir * 60)
 
 
 def yeni_videolar(http_get, kanallar):
@@ -133,7 +138,7 @@ def yeni_videolar(http_get, kanallar):
         return [v for l in h.map(bak, kanallar) for v in l if v["video"] and not konu_mu(v["ad"])]
 
 
-def sec(videolar, ilgi, bugunku, yas):
+def sec(videolar, ilgi, bugunku, yas, adet=5, surpriz=3):
     """Bu taramada izlenecek videolar, sırayla. Sevilen konu öne geçer ama aynı konu ve kanal günü doldurmaz; araya az bakılan bir alandan sürpriz girer.
 
     bugunku: bugün izlenenler [(kanal, konu, surpriz)]. yas: videonun kaç günlük olduğunu veren işlev.
@@ -144,10 +149,10 @@ def sec(videolar, ilgi, bugunku, yas):
     kanalda = lambda v: sum(k == v["kanal"] for k, _, _ in bugunku)
     konuda = lambda v: sum(k == v["konu"] for _, k, _ in bugunku)
     deger = lambda v: min(puan(v), 6) + (2.5 if v["yeri"] == "takip" else 0) - 1.6 * konuda(v) - 2 * kanalda(v) + 1.5 * max(0, 1 - yas(v) / PENCERE)
-    while kalan and len(out) < EN_COK:
+    while kalan and len(out) < adet:
         kalan = [v for v in kalan if kanalda(v) < (2 if v["yeri"] == "takip" else 1) and puan(v) > -1]
         ilgili = [v for v in kalan if not surprizlik(v)]
-        s = [v for v in kalan if surprizlik(v)] if sum(b for _, _, b in bugunku) < SURPRIZ and not any(v["surpriz"] for v in out) and (len(out) >= 2 or not ilgili) else []
+        s = [v for v in kalan if surprizlik(v)] if sum(b for _, _, b in bugunku) < surpriz and not any(v["surpriz"] for v in out) and (len(out) >= 2 or not ilgili) else []
         if s:  # sürpriz her gün başka alandan gelsin: konu puanı değil, bugün hiç görülmemiş olması ve tazeliği sayılır
             v = max(s, key=lambda v: (-konuda(v), v["yeri"] == "surpriz", -yas(v)))
         elif ilgili:
@@ -231,17 +236,19 @@ def topla(prev, anahtar, http_get, arac):
     eski = {c["id"]: c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("news-yt-") and omur(c)}
     for c in eski.values():
         c["konu"] = {"Oyun": "Oyunlar"}.get(c.get("konu"), c.get("konu"))
-    once, gun = prev.get("kanalSayac") or {}, (datetime.now(timezone.utc) - timedelta(hours=8)).strftime("%Y-%m-%d")  # Google'ın günü Pasifik saatiyle döner
+    once, gun = prev.get("kanalSayac") or {}, gemini_sor.kota_gunu()
     sayac, bugun = dict(once.get("deneme") or {}), {"gun": gun, "video": 0, "sn": 0, **({k: once[k] for k in ("video", "sn")} if once.get("gun") == gun else {})}
     izlenen = {v: t for v, t in (once.get("izlenen") or {}).items() if simdi - t < (PENCERE + 2) * 86400000}
     basla = time.time()
+    ilgi, gunluk = ayar_oku()
+    bir, surpriz, gunluk_sn, sure_siniri = sinirlar(gunluk)
     videolar = yeni_videolar(http_get, KANALLAR)
     yas = lambda v: (simdi - arac["zaman"](v["zaman"])) / 86400000
     aday = [v for v in videolar if f"news-yt-{v['video']}" not in eski and v["video"] not in izlenen and yas(v) < PENCERE and sayac.get(v["video"], 0) < DENEME]
-    secilen = sec(aday, ilgiler(), [(c["kanal"], c["konu"], bool(c.get("surpriz"))) for c in eski.values() if c.get("izGun") == gun], lambda v: yas(v) + 2 * sayac.get(v["video"], 0))
+    secilen = sec(aday, ilgi, [(c["kanal"], c["konu"], bool(c.get("surpriz"))) for c in eski.values() if c.get("izGun") == gun], lambda v: yas(v) + 2 * sayac.get(v["video"], 0), min(bir, max(0, gunluk - bugun["video"])), surpriz)
     print(f"Kanal videosu: {len(aday)} yeni aday, {len(secilen)} seçildi")
     for v in secilen if anahtar else []:
-        if bugun["video"] >= GUNLUK or bugun["sn"] >= GUNLUK_SN or time.time() - basla > SURE_SINIRI:
+        if bugun["video"] >= gunluk or bugun["sn"] >= gunluk_sn or time.time() - basla > sure_siniri:
             print(f"Kanal videosu sınırı doldu: {bugun}")
             break
         bas = time.time()

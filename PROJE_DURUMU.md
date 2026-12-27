@@ -201,6 +201,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.17.0 | 27 Ara 2026 | Claude | Ayarlar'da "Yapay zekâ kotası" kartı (`js/ai-kota.js`): telefon (`js/kota.js`), sunucu (`kota` tablosu, artık Google'ın gününe göre; `videosn` paylaşılan videoların süresi) ve GitHub taramaları (`gemini_sor.KOTA` → `KOTA_DOSYASI` → `scripts/ai_kota.py` → `radar/aikota`) toplanır; taramanın anahtarı telefonunkinden başkaysa (`iz`) ayrı gösterilir. Günlük kanal videosu sayısı aynı karttan seçilir (`state.akis.videoGunluk`, 0-30, `ilgi.py` taramaya taşır; tarama başına sayı, sürpriz ve süre `kanal_video.sinirlar`). Günlük hakkı biten modele aynı çalıştırmada bir daha gidilmez. |
 | 9.16.0 | 27 Ara 2026 | Claude | Kanal videoları öğrenilen ilgiye göre seçilir (scripts/ilgi.py, 54 kanal), günde 3 sürpriz; paylaşılan YouTube videosu izlemeden özetlenir (bildirim/video.js, js/akis-video.js), her videoda izlemeye değer mi kararı |
 | 9.15.1 | 27 Ara 2026 | Claude | Gişe: turne tarihleri ve gezi şehirleri daha çok kaynaktan okunur |
 | 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |

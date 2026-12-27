@@ -42,7 +42,9 @@ export function tabloKur(sql) {
 }
 const satir = (k, kisi) => k.sql.exec("SELECT * FROM kapi WHERE kisi = ?", kisi).toArray()[0] || null;
 const oku = (s, yoksa) => { try { return JSON.parse(s) ?? yoksa; } catch { return yoksa; } };
-const say = (k, ad) => k.sql.exec("INSERT INTO kota VALUES (?, ?, 1) ON CONFLICT (gun, ad) DO UPDATE SET n = n + 1", trParca(Date.now()).gun, ad);
+// Haklar Google'ın gününe göre sayılır: Kaliforniya gece yarısı, Türkiye'de sabah 10 ya da 11.
+const kotaGun = () => new Date().toLocaleDateString("sv", { timeZone: "America/Los_Angeles" });
+const say = (k, ad, n = 1) => k.sql.exec("INSERT INTO kota VALUES (?, ?, ?) ON CONFLICT (gun, ad) DO UPDATE SET n = n + excluded.n", kotaGun(), ad, n);
 
 // ---- uygulamanın istekleri ----
 export function kapiAc(k, kisi, { gemini, tavily, yeni }) {
@@ -68,7 +70,7 @@ export function kapiAl(k, kisi) {
   const l = k.sql.exec("SELECT * FROM kuyruk WHERE kisi = ? AND alindi = 0 ORDER BY ts", kisi).toArray().map(r => ({ id: r.id, ts: r.ts, kip: r.kip, soz: r.soz, yanit: r.yanit, isler: oku(r.isler, []) }));
   // Alışveriş ortaktır: eş sesle eklediyse markette olan kişi, eşinin uygulaması açılmadan da görür.
   const es = k.sql.exec("SELECT id, isler FROM kuyruk WHERE kisi <> ? AND alindi = 0", kisi).toArray().map(r => ({ id: r.id, isler: oku(r.isler, []).filter(i => i.is === "alisveris_ekle" && !i._onay) })).filter(r => r.isler.length);
-  return { acik: Boolean(v?.izin), kod: kodOku(k, kisi), ts: v?.ts || 0, l, es, birak: k.sql.exec("SELECT * FROM birak WHERE kisi = ? AND tur <> 'video' ORDER BY ts DESC LIMIT 40", kisi).toArray().map(birakCoz), video: k.sql.exec("SELECT ara, metin, ts FROM birak WHERE kisi = ? AND tur = 'video' AND durum = 'suruyor' ORDER BY ts", kisi).toArray().map(b => ({ id: b.ara, ad: oku(b.metin, {}).ad || "", ts: b.ts })), kota: Object.fromEntries(k.sql.exec("SELECT ad, n FROM kota WHERE gun = ?", trParca(Date.now()).gun).toArray().map(x => [x.ad, x.n])) };
+  return { acik: Boolean(v?.izin), kod: kodOku(k, kisi), ts: v?.ts || 0, l, es, birak: k.sql.exec("SELECT * FROM birak WHERE kisi = ? AND tur <> 'video' ORDER BY ts DESC LIMIT 40", kisi).toArray().map(birakCoz), video: k.sql.exec("SELECT ara, metin, ts FROM birak WHERE kisi = ? AND tur = 'video' AND durum = 'suruyor' ORDER BY ts", kisi).toArray().map(b => ({ id: b.ara, ad: oku(b.metin, {}).ad || "", ts: b.ts })), kota: Object.fromEntries(k.sql.exec("SELECT ad, n FROM kota WHERE gun = ?", kotaGun()).toArray().map(x => [x.ad, x.n])) };
 }
 // Eşinin telefonunda kendi adına söylediği işler: kişinin kapısı açıksa sıraya girer, uygulaması açılınca yapılır.
 export async function kapiVer(k, kisi, { soz, isler }) {
@@ -111,7 +113,7 @@ export async function videoEkle(k, kisi, id, uygulamadan = false) {
   const v = satir(k, kisi), olmaz = async (hata) => { if (!uygulamadan) await k.bildir(kisi, "Videoyu izleyemedim", `${hata}.`, { id: `video-${id}`, git: "akis&tab=video" }); return { hata }; };
   if (!v?.gemini) return olmaz("Önce uygulamada JARVIS'in kapısını aç, Gemini anahtarın oraya yazılsın");
   if (k.sql.exec("SELECT id FROM birak WHERE kisi = ? AND tur = 'video' AND ara = ? AND durum = 'suruyor'", kisi, id).toArray().length) return { id };
-  if ((k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", trParca(Date.now()).gun, `video-${kisi}`).toArray()[0]?.n || 0) >= EN_COK_VIDEO) return olmaz(`Bugün ${EN_COK_VIDEO} video izledim, ücretsiz hakkımız yarın yenilenir`);
+  if ((k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", kotaGun(), `video-${kisi}`).toArray()[0]?.n || 0) >= EN_COK_VIDEO) return olmaz(`Bugün ${EN_COK_VIDEO} video izledim, ücretsiz hakkımız yarın yenilenir`);
   say(k, `video-${kisi}`);
   const b = await videoAdi(id), simdi = Date.now();
   k.sql.exec("INSERT INTO birak VALUES (?, ?, 'video', ?, ?, ?, ?, 0, 0, 0, 'suruyor', '')", kimlik(), kisi, JSON.stringify(b), id, simdi, simdi + 500);
@@ -125,6 +127,7 @@ async function videoBak(k, v, b) {
   const p = await gemini(k, v, videoIstem(bilgi, yazi(oku(v.ayar, {}).ilgi, 300)), { sure: 170000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, ...(kesik ? { endOffset: `${kesik}s` } : {}) } } });
   const kart = videoKarti(b.ara, bilgi, p, { kesik });
   if (!kart) throw new Error("video okunamadı");
+  say(k, "videosn", kart.izle.sure || 1800);
   isBirak(k, b.kisi, "al", kart.title, "", [{ is: "video_ozet", kart }]);
   k.sql.exec("DELETE FROM birak WHERE id = ?", b.id);
   await k.bildir(b.kisi, `${kararSozu(kart.izle)}: ${yazi(bilgi.ad || kart.title, 70)}`, [kart.summary, kart.izle.neden].filter(Boolean).join(" "), { id: `video-${b.ara}`, git: `akis&kayit=kart-${kart.id}` });
@@ -263,7 +266,7 @@ async function urunAl(k, kisi, ham) {
 async function postaAl(k, v, kisi, ham) {
   let g = null;
   try { g = JSON.parse(ham); } catch { return "bozuk"; }
-  const gunu = trParca(Date.now()).gun, n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", gunu, `posta-${kisi}`).toArray()[0]?.n || 0;
+  const gunu = trParca(Date.now()).gun, n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", kotaGun(), `posta-${kisi}`).toArray()[0]?.n || 0;
   if (n >= EN_COK_POSTA) return "sonra";
   const l = postaTemiz(g?.l).filter(m => !KOD.test(`${m.konu} ${m.metin}`));
   if (!l.length) return "tamam";
@@ -297,7 +300,7 @@ export async function konus(k, kisi, izinli, kip, ham, onayli = false) {
     await bildir("Göndereyim mi?", "Ekranda doğrulama kodu var gibi, henüz göndermedim. Dokun, evet dersen okuyup işini yaparım.", { id: `kod-${kisi}`, git: "panel&ad=jarviskod" });
     return "Bunun içinde doğrulama kodu var gibi. Yine de göndereyim mi?";
   }
-  const bugun = trParca(Date.now()).gun, n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", bugun, `soz-${kisi}`).toArray()[0]?.n || 0;
+  const n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", kotaGun(), `soz-${kisi}`).toArray()[0]?.n || 0;
   if (n >= EN_COK_SOZ) return "Bugün çok konuştuk, sınırıma geldim. Uygulamadan yazarak devam edebiliriz.";
   say(k, `soz-${kisi}`);
   const a = oku(v.ayar, {}), son = k.sql.exec("SELECT * FROM kuyruk WHERE kisi = ? ORDER BY ts DESC LIMIT 12", kisi).toArray().reverse();

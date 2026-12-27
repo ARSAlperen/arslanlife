@@ -1,10 +1,10 @@
 // JARVIS'in güven tarafı: ne dışarı çıkıyor (J100), günlük hak göstergesi (J98), yapamadıklarından öğrenme (J99).
-import { state, escapeHtml, todayISO } from "./state.js?v=9.16.0";
-import { ensureJarvisState, kaydet, renderJarvis } from "./jarvis.js?v=9.16.0";
-import { DIS_ALAN, disAlanMetni } from "./jarvis-bilgi.js?v=9.16.0";
-import { kotaListe } from "./kota.js?v=9.16.0";
-import { kapiKota, ozetYolla } from "./jarvis-kapi.js?v=9.16.0";
-import { sade } from "./jarvis-is.js?v=9.16.0";
+import { state, escapeHtml, todayISO } from "./state.js?v=9.17.0";
+import { ensureJarvisState, kaydet, renderJarvis } from "./jarvis.js?v=9.17.0";
+import { DIS_ALAN, disAlanMetni } from "./jarvis-bilgi.js?v=9.17.0";
+import { kotaListe } from "./kota.js?v=9.17.0";
+import { kapiKota, ozetYolla } from "./jarvis-kapi.js?v=9.17.0";
+import { sade } from "./jarvis-is.js?v=9.17.0";
 
 // ---- ne dışarı çıkıyor ----
 let acikAlan = "", acikMetin = "";
@@ -32,7 +32,7 @@ export async function jarvisAlanBak(k) {
 // ---- hak göstergesi ----
 const modelAdi = (m) => (m === "arama" ? "🌐 İnternet araması" : `${/lite|gemma/.test(m) ? "🪶" : "🧠"} ${m.replace(/^gemini-/, "Gemini ").replace(/-/g, " ")}`);
 export function kotaHtml() {
-  const l = kotaListe(), kapi = Object.entries(kapiKota()).filter(([k]) => !k.startsWith("soz-"));
+  const l = kotaListe(), kapi = Object.entries(kapiKota()).filter(([k]) => /^(gemini-|gemma-|arama$)/.test(k));
   const satir = (x) => { const y = x.sinir ? Math.min(100, Math.round(x.n / x.sinir * 100)) : 0; return `<div class="jv-not"><span>${escapeHtml(modelAdi(x.ad))}${x.sinir ? `<div class="jv-cubuk"><i style="width:${y}%;${y > 85 ? "background:#f59e0b;" : ""}"></i></div>` : ""}</span><small class="muted">${x.doldu ? "bugün doldu" : x.sinir ? `${x.n} / ${x.sinir}, kalan ${Math.max(0, x.sinir - x.n)}` : `${x.n} istek`}</small></div>`; };
   return `<b>⛽ Bugünkü hakkım</b>${l.map(satir).join("") || `<div class="muted" style="margin-top:6px;">Bugün bu telefondan istek gitmedi.</div>`}
     ${kapi.length ? `<div class="kk-alt" style="margin-top:8px;">Uygulama kapalıyken (ikiniz toplam)</div>${kapi.map(([ad, n]) => satir({ ad, n, sinir: 0 })).join("")}` : ""}

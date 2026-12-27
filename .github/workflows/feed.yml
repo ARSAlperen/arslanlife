@@ -45,6 +45,7 @@ jobs:
       - name: Run Akış RSS & Haber Derleyici
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
           ILGI_DOSYASI: ${{ runner.temp }}/ilgi.json
         run: python3 scripts/fetch_feed.py ${{ inputs.deneme && '--deneme' || '' }}
 
@@ -68,9 +69,22 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
         run: |
           pip install --quiet google-auth requests
           python3 scripts/akis_takip.py
+
+      # Ayarlar'daki kota kartı: bu çalıştırmada giden yapay zekâ isteği günün toplamına eklenir
+      - name: Yapay zekâ kotası
+        if: ${{ always() && !inputs.deneme }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KOTA_DOSYASI: ${{ runner.temp }}/kota.jsonl
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+        run: python3 scripts/ai_kota.py
