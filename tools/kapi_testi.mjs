@@ -101,4 +101,7 @@ sa=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='posta');T('post
 g0=istemler.length;T('kodlu posta okunmaz',await J(`alperen/${izin}/posta`,E({metin:'Doğrulama kodunuz 123456'}))==='tamam'&&istemler.length===g0);T('bozuk posta',await J(`alperen/${izin}/posta`,'x')==='bozuk');
 gemHata=9;T('posta sonra',await J(`alperen/${izin}/posta`,E({}))==='sonra');gemHata=0;
 await P({is:'kapi-kapat',kisi:'alperen'});T('kapandı',/geçmiyor/.test(await J(`alperen/${izin}`,'x'))&&!(await P({is:'kapi-al',kisi:'alperen'})).acik);
+// günün uyarısı: aynı kimlik kişiye günde bir kez gider
+push=0;const gu={is:'yolla',l:[{kime:'alperen',baslik:'Uyarı',metin:'x',id:'gunluk-alperen-2026-12-28'}]};
+for(let i=0;i<5;i++)T('günlük cevap',(await P(gu)).alan[0]>0);T('günlük tek push',push===1);
 console.log(`${n-h}/${n}`);await mf.dispose();process.exitCode = h ? 1 : 0;
