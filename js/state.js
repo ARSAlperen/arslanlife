@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.13.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.14.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.13.0 (27 Ara 13:18 — Gişe: gerçek bilet sitelerinden etkinlikler, satış haberi, gece planı, koçan defteri; Takvim ayrı sayfa)";
+export const APP_VERSION = "9.14.0 (27 Ara 13:30 — Takip edilen YouTube kanallarının yeni videoları özetiyle Akış'ta; Seyahat sekmesinde yalnız gezi haberleri)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
