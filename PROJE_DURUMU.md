@@ -216,6 +216,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
 | 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |
 | 9.24.0 | 27 Ara 2026 | Claude | Antrenman ekranında günün tamamı alt alta: yalnız sıradaki hareket açık (süpersette ikisi aynı kartta), bitenlerin setleri yerinde açılır (js/odak.js) |
 | 9.23.0 | 27 Ara 2026 | Claude | Satın alma: altı aday, eksik özellik tamamlama, kendi linkini ekleme, araştırmayı yenilemeden ek şart (`js/satin-ara.js`, `js/satin-urun.js`, `bildirim/urun.js`) |

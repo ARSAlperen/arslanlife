@@ -1,15 +1,15 @@
 // Gişe: Etkinlik bölümünün ana ekranı ve onun sayfaları. Ana ekran (A) en üstte bugün yapılacak tek işi söyler.
 // Öteki bakışlar: afiş destesi (D), şehir gecesi (B), sezon şeridi (C). Hepsi aynı veriyi okur (gise-veri.js).
-import { state, todayISO, escapeHtml } from "./state.js?v=9.25.0";
-import { tik, filmIs } from "./film-veri.js?v=9.25.0";
-import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.25.0";
-import { surukle } from "./film-deste.js?v=9.25.0";
-import { showToast } from "./ui.js?v=9.25.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.25.1";
+import { tik, filmIs } from "./film-veri.js?v=9.25.1";
+import { tamAc, tamCiz, tamKapat, tamAd, tamSonra } from "./film-tam.js?v=9.25.1";
+import { surukle } from "./film-deste.js?v=9.25.1";
+import { showToast } from "./ui.js?v=9.25.1";
 import {
   V, giseYukle, giseCizHook, giseCiz, giseYaz, etkinlik, izlenen, oyu, kayitlar, biletler, biletliMi, uyum, neden, sizeGore, acilislar, kapananlar, gunun, bul, ben, es, adi, duz, simdi,
   TUR_AD, TUR_IKON, TR, trYukle, trBul, gunYaz, kisaGun, saatYaz, anYaz, kacGun, kalanYaz, goreceli, tl, alinir, dolu, enUcuz, etkinlikUcuz, ilkSeans, satici, grupDurumu, ikiKisi, iadeSaat, iadeAn
-} from "./gise-veri.js?v=9.25.0";
-import { konuMu } from "./suzgec.js?v=9.25.0";
+} from "./gise-veri.js?v=9.25.1";
+import { konuMu } from "./suzgec.js?v=9.25.1";
 
 const e = escapeHtml;
 // ---------- sayfalar: aynı tam ekran kutusunda, geri dönülecek yer hatırlanır ----------
@@ -33,7 +33,7 @@ export const bas = (ad, alt = "", sag = "") => `<header class="ft-bas"><button a
 // ---------- parçalar ----------
 const RENK = { konser: "#7c2d12,#0c0c0f", tiyatro: "#4c1d95,#0f172a", opera: "#0f2a5c,#3b1d6e", standup: "#92400e,#1c1917", klasik: "#134e4a,#042f2e", festival: "#9d174d,#1e1b4b", gosteri: "#1e3a8a,#111827", parti: "#86198f,#1e1b4b", spor: "#1e3a8a,#111827" };
 // Afiş kırpılmaz: bütün hâli ortada durur, boşluğu kendi bulanık kopyası doldurur. Resmi açılmayan afişte ad yazar.
-export const afis = (x, sinif = "") => `<span class="gs-afis ${sinif}" style="background:linear-gradient(160deg,${RENK[x.tur] || RENK.gosteri})"><b>${e(x.ad)}</b>${x.img ? `<i style="background-image:url('${e(x.img).replace(/'/g, "%27")}')"></i><img src="${e(x.img)}" alt="" loading="lazy" draggable="false" onerror="this.previousElementSibling.remove();this.remove()" />` : ""}</span>`;
+export const afis = (x, sinif = "") => `<span class="gs-afis ${sinif}" style="background:linear-gradient(160deg,${RENK[x.tur] || RENK.gosteri})"><b>${e(x.ad)}</b>${x.img ? `<i style="background-image:url('${e(x.img).replace(/'/g, "%27")}')"></i><img src="${e(x.img)}" alt="" loading="lazy" draggable="false" onerror="this.parentNode&&this.parentNode.querySelector(':scope>i')?.remove();this.remove()" />` : ""}</span>`;
 const durumSoz = (x) => {
   const s = ilkSeans(x), f = etkinlikUcuz(x);
   if (x.seans.every(dolu)) return "Dolu, yer açılmasını bekler";

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.25.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.25.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.25.0 (27 Ara 18:31 — JARVIS yakınındaki ATM, eczane, benzinliği bulur)";
+export const APP_VERSION = "9.25.1 (27 Ara 18:33 — Gişe: açılmayan afiş resmi artık hata ekranı açmaz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
