@@ -10,6 +10,18 @@ işletim sistemidir: sağlık ve spor, beslenme, ev ve akıllı ev, finans ve al
 müzik, kitap, oyun), seyahat, etkinlikler, bilgi akışı ve JARVIS asistanı.
 bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan PWA.
 
+## Satın alma (v9.14.0, `js/satin*.js`)
+
+- **Tek kayıt, altı durak**: `shared.priceWatch` aynı yerde durur, `asama` ile ilerler: istek (model belli değil), bekle (vitrin), yolda, iade (14 gün), evde, verildi. `asama` olmayan eski kayıt "bekle" sayılır. Süresi biten iade evde sayılır (`durak`), ekran açılınca kayda da yazılır.
+- **Dosyalar**: `satin-veri.js` (kayıt, karar, hedef, enflasyon, iade, bugünün işleri; ekran çizmez), `satin-ara.js` (yapay zekâ ve arama), `satin.js` (ana ekran), `satin-urun.js` (ürün, aday, aldım, iade), `satin-ev.js` (fotoğraf, oda, eşya, liste dosyası), `satin-kur.js` (kestirme ve Gmail betiği), `satin-cizim.js` (simgeler), `satin-ar.js` (USDZ kutu), `satin-tam.js` (sayfa yığını, düğme adları `sa` ile başlar).
+- **Kural**: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız gerçek listeden sıra numarası seçer ve yazı özetler. Karar (`karar`) hesapla çıkar, dayandığı gün sayısını söyler. Şikâyet yalnız kaynağı olan yazıdan gelir, sayısı yazılır.
+- **Fotoğraf**: dörderli gider, yalnız metin saklanır, görüntü hiçbir yere yazılmaz. Aynı ad ve oda ya da modelin aynı olanı yeni kayıt açmaz, boş alanı doldurur.
+- **Tarama**: `scripts/fetch_price_watch.py` bekle, yolda ve iade kayıtlarına bakar. Geçmiş silinmez, yalnız değişince nokta eklenir (`p: 0` satışta yok). Yüzde 3 altındaki düşüş haber olmaz. Bildirim dört konudadır: hedef ya da dip fiyat ve stok, paket, iadenin son günü, garanti bitişi. Kural testi: `python tools/fiyat_testi.py`.
+- **Sunucu** (`bildirim/urun.js`): `urun-ara`, `urun-oku`; kapı yolları `/al` (paylaş menüsü) ve `/posta` (Gmail betiği). E-postadan adres, telefon, kart ve bağlantı satırları atılır, doğrulama kodlu e-posta okunmaz, metin saklanmaz. `/posta` yalnız "tamam" derse betik e-postayı bitmiş sayar.
+- **Enflasyon**: `TUFE` tablosu gömülüdür (TCMB), tarama yenisini ekler.
+- Denenmedi: fiyat sitesinin ürün sayfasında satıcı, kargo ve stok okuma; sunucunun fiyat sitesine erişimi (engellenirse internet araması devreye girer); gerçek mağaza e-postaları; iPhone'da AR.
+- Simgeler `icons/esya/`: Microsoft Fluent Emoji 3D (MIT). Beyaz eşya ve mobilya çizimleri bizimdir, renk alır.
+
 ## Açılış uyarısı ve hata metni (v8.92.2)
 
 - 3,5 saniyede açılmayan uygulama artık "Açılış Hatası" demez, "Yükleniyor…" der. Kırmızı uyarı yalnız modül yüklenemeyince (`__arslanAcilamadi`) ya da gerçek hatada çıkar; açılış bitince `__arslanAcildi` düğmeyi kaldırır.
@@ -188,6 +200,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.14.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
 | 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |
@@ -330,7 +343,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 - `scripts/fetch_price_watch.py` sonucu `rooms/{oda}/radar/fiyat` belgesine yazar; ürün adı ve fiyat depoya ya da kayda yazılmaz. `data/price-watch.json` artık kullanılmaz.
 - Akakçe'de fiyat alanı biçemle gizlidir, `innerText` boş döner; `textContent` okunur. Mağaza engellerse (Hepsiburada 403 verir) ürün adıyla Akakçe'ye bakılır. Model numarası tutmayan sonuç kabul edilmez.
-- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (ev.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
+- Olmazsa `neden` alanı yazılır, metni `RADAR_NEDEN` (satin-veri.js) içindedir. Denemek için iş akışını `deneme` girdisiyle çalıştır: `ürün adı` ya da `ürün adı|link`; hiçbir yere yazmaz.
 - Usta Bob: `messages[].adimlar` sabittir, bitenler işin `bitenAdim` haritasındadır. Fotoğraflar `radar/bob_<iş>` belgesindedir (öncesi, sonrası, son gönderilen). Evdeki aletler `shared.aletler`.
 - Çekme hareketi: alttan açılan pencere yalnız tutamak ve başlıktan çekilince kapanır (`surukle`, anaekran.js). Aşağı çekip yenileme ve kenardan geri gitme, `touch-action: none` olan yerde, tuvalde ve açık pencerede başlamaz (`oyunIci`, app.js). Yeni oyun alanına `touch-action: none` ver, yeter.
 

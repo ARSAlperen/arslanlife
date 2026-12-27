@@ -1,19 +1,19 @@
 // Dergi'nin ek bölümleri: evden haberler, muhabirlik, eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi, yılın kitabı, haberi işe çevirme.
 // Ortak kayıtlar shared.akisOrtak içindedir (tur: muhabir | kapak | uydurma); fotoğraflar rooms/{oda}/radar/foto_* belgelerinde durur.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.13.0";
-import { radarOku, radarYaz } from "./firebase.js?v=9.13.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.13.0";
-import { showToast } from "./ui.js?v=9.13.0";
-import { olaylariGetir } from "./olaylar.js?v=9.13.0";
-import { resimAc, kucult } from "./ev-esya.js?v=9.13.0";
-import { fiyatIzle } from "./ev.js?v=9.13.0";
-import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.13.0";
-import { HARITA } from "./dunya-harita.js?v=9.13.0";
-import { eskiOlaylar } from "./akis-bilgi.js?v=9.13.0";
-import { haberKonuMu } from "./suzgec.js?v=9.13.0";
-import { sevdikleri } from "./akis-ilgi.js?v=9.13.0";
-import { yarimSatir } from "./akis-yarim.js?v=9.13.0";
-import * as S from "./akis-sayi.js?v=9.13.0";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.14.0";
+import { radarOku, radarYaz } from "./firebase.js?v=9.14.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.14.0";
+import { showToast } from "./ui.js?v=9.14.0";
+import { olaylariGetir } from "./olaylar.js?v=9.14.0";
+import { resimAc, kucult } from "./ev-esya.js?v=9.14.0";
+import { fiyatIzle } from "./satin-veri.js?v=9.14.0";
+import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.14.0";
+import { HARITA } from "./dunya-harita.js?v=9.14.0";
+import { eskiOlaylar } from "./akis-bilgi.js?v=9.14.0";
+import { haberKonuMu } from "./suzgec.js?v=9.14.0";
+import { sevdikleri } from "./akis-ilgi.js?v=9.14.0";
+import { yarimSatir } from "./akis-yarim.js?v=9.14.0";
+import * as S from "./akis-sayi.js?v=9.14.0";
 
 let api = {};
 export const ekHook = (o) => { api = o; };
@@ -318,7 +318,7 @@ export async function akisIsYap(id, i) {
   const y = isler[id]?.l?.[i];
   if (!y || y.oldu) return;
   y.oldu = 1;
-  if (y.tur === "fiyat") { fiyatIzle(y.metin); showToast(`"${y.metin}" fiyat radarında.`); }
+  if (y.tur === "fiyat") { fiyatIzle(y.metin); showToast(`"${y.metin}" vitrinde, fiyatını izliyorum.`); }
   else await window.jarvisYaptir(y.tur === "gorev" ? { is: "gorev_ekle", metin: y.metin, tarih: y.tarih, kime: profileDisplayName() } : { is: "etkinlik_ekle", baslik: y.metin, tarih: y.tarih, saat: y.saat, yer: y.yer, tur: "Etkinlik" }, "");
   api.isYenile?.();
 }

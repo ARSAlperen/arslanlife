@@ -2,8 +2,11 @@
 //   POST /j/{kişi}/{izin}         gövde: söylenen söz       → sesli okunacak düz yazı
 //   POST /j/{kişi}/{izin}/bak     gövde: ekrandaki yazı     → işler yazılır, sonucu bildirim olarak gider
 //   POST /j/{kişi}/{izin}/araba   gövde boş                 → yol ve varınca yapılacaklar, tek cümle
+//   POST /j/{kişi}/{izin}/al      gövde: paylaşılan link      → ürün satın alma listesine girer (urun.js)
+//   POST /j/{kişi}/{izin}/posta   gövde: {"l":[e-posta]}      → sipariş, kargo ve teslim bilgisi kayda işlenir; e-postanın yazısı saklanmaz
 // Kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri sıraya koyar; uygulama açılınca işler asıl yetki kurallarıyla yapılır.
 // Beklemeyenler buradan gider: hatırlatma bildirimi, eşe not, internet araştırması ve "olunca haber ver" nöbeti.
+import { paylasilan, postaTemiz, postaIstem, postaIsler } from "./urun.js";
 const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, KISA_SOHBET = 20 * 60000;
 const REFERER = "https://arsalperen.github.io/arslanlife/";
 const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
@@ -14,7 +17,7 @@ export const BITIR = "Görüşürüz.";
 // Kestirme bu sözü duyana kadar yeniden dinler; sohbeti bitiren söz yapay zekâya gitmez.
 const VEDA = /^(tamam(dır)?|peki|yok|hayır|sağ ?ol|teşekkür(ler| ederim))?[\s,.!]*(jarvis)?[\s,.!]*(görüşürüz|bu kadar|kapat|dur|yeter|hoşça ?kal|teşekkür(ler| ederim)|sağ ?ol|iyi geceler)([\s,.!]*jarvis)?[\s.!]*$/iu;
 export const vedaMi = (s) => VEDA.test(String(s || "").trim());
-export const PAYLASIMDA_SERBEST = ["etkinlik_ekle", "randevu_ekle", "gorev_ekle", "hatirlat", "alisveris_ekle"];
+export const PAYLASIMDA_SERBEST = ["etkinlik_ekle", "randevu_ekle", "gorev_ekle", "hatirlat", "alisveris_ekle", "satinal_ekle"];
 const KOD_BEKLE = 30 * 60000, KOD_SES = 5 * 60000;
 const EVET = /^(evet|olur|tabi+|tamam|gönder|yolla)([\s,.!]+(evet|olur|tabi+|gönder|yolla|lütfen|jarvis))*[\s.!]*$/iu;
 const HAYIR = /^(hayır|yok|gönderme|vazgeç|istemiyorum)([\s,.!]+(hayır|yok|gönderme|vazgeç|istemiyorum|jarvis))*[\s.!]*$/iu;
@@ -181,6 +184,7 @@ Ne olduğunu anla ve gereken işi yaz:
 - Kargo, sipariş, su ya da elektrik kesintisi: gorev_ekle, o güne. Fatura, borç, son ödeme: gorev_ekle, son ödeme gününe, tutarı metne yaz. Yapılmış harcama: harcama_ekle.
 - Birinden gelen istek ("ekmek al"): alisveris_ekle ya da gorev_ekle. Konuşmada birden çok kişi varsa yalnız bu kişiden istenen işi yaz.
 - Kayıtlarda aynısı varsa yeniden ekleme; saati ya da günü değiştiyse etkinlik_tasi yaz.
+- Mağaza sayfası, ürün ilanı ya da sosyal medyada görülen bir ürün: satinal_ekle (ürünün tam adı; ekranda yazan fiyatı "fiyat" alanına).
 - Yapılacak bir şey yoksa "isler" boş kalsın.
 "yanit" bildirimde okunacak: ne olduğunu ve ne yaptığını en çok iki kısa cümleyle söyle.`
     : kip === "araba" ? `KİŞİ ARABAYA BİNDİ. "yanit" TEK cümle olsun: kayıtlara göre sıradaki yer ya da saatli iş, varınca yapılacak ya da yolda alınacak şey. Hiçbir şey yoksa yalnız "İyi yolculuklar." de. "isler" boş kalsın.`
@@ -214,9 +218,38 @@ KURALLAR:
 - Yazıda doğrulama kodu olabilir, kişi okumana izin verdi. Tek kullanımlık giriş ya da ödeme kodunu "yanit" alanına ve hiçbir işe yazma. Rezervasyon, bilet ve kargo kodunu nota yazabilirsin.` : ""}
 SADECE şu JSON: {"yanit":"...","isler":[],"ara":""}`;
 }
+// Uygulama açılınca yapılacak iş, cevapsız sıraya girer.
+const isBirak = (k, kisi, kip, soz, yanit, isler) => k.sql.exec("INSERT INTO kuyruk VALUES (?, ?, ?, ?, ?, ?, ?, 0)", kimlik(), kisi, Date.now(), kip, soz, yanit, JSON.stringify(isler));
+const EN_COK_POSTA = 60;
+async function urunAl(k, kisi, ham) {
+  const u = await paylasilan(ham);
+  if (!u) return "Paylaştığın şeyde ürün bulamadım.";
+  const metin = `${u.ad}${u.fiyat ? `, ${Math.round(u.fiyat).toLocaleString("tr-TR")} TL` : ""}`;
+  isBirak(k, kisi, "al", metin, "Satın alma listene ekledim.", [{ is: "satinal_ekle", ...u }]);
+  await k.bildir(kisi, "Listeye girdi", metin, { id: "satinal-ekle", git: "satinalma" });
+  return `Listeye girdi: ${metin}`;
+}
+// Betik yalnız "tamam" cevabında e-postayı bitmiş sayar; başka cevapta sonra yeniden yollar.
+async function postaAl(k, v, kisi, ham) {
+  let g = null;
+  try { g = JSON.parse(ham); } catch { return "bozuk"; }
+  const gunu = trParca(Date.now()).gun, n = k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", gunu, `posta-${kisi}`).toArray()[0]?.n || 0;
+  if (n >= EN_COK_POSTA) return "sonra";
+  const l = postaTemiz(g?.l).filter(m => !KOD.test(`${m.konu} ${m.metin}`));
+  if (!l.length) return "tamam";
+  say(k, `posta-${kisi}`);
+  let c = null;
+  try { c = await gemini(k, v, postaIstem(l, gunu), { sure: 20000 }); } catch (e) { console.warn("posta", e?.message); return "sonra"; }
+  const isler = postaIsler(c, l);
+  if (isler.length) isBirak(k, kisi, "posta", "", "", isler);
+  for (const i of isler.filter(i => i.tur === "dagitimda" && i.gun === gunu)) await k.bildir(kisi, "Paket bugün geliyor", `${i.urunler.map(u => u.ad).join(", ") || i.magaza || "Siparişin"}${i.saat ? `, ${i.saat} arası` : ""}`, { id: "satinal-paket", git: "satinalma" });
+  return "tamam";
+}
 export async function konus(k, kisi, izinli, kip, ham, onayli = false) {
   const v = satir(k, kisi);
   if (!v || !izinli(v.izin)) return "Bu adres artık geçmiyor. Uygulamadaki JARVIS ekranından yenisini kopyala.";
+  if (kip === "al") return urunAl(k, kisi, ham);
+  if (kip === "posta") return v.gemini ? postaAl(k, v, kisi, ham) : "sonra";
   if (!v.gemini) return "Gemini anahtarım yok. Uygulamada Ayarlar'a ekleyince konuşabilirim.";
   const soz = String(ham || "").replace(/[ \t]+/g, " ").trim().slice(0, kip === "bak" ? 6000 : 1500), bak = kip === "bak";
   const bildir = (baslik, metin, ek = {}) => bak ? k.bildir(kisi, baslik, metin, { git: "jarvis", ...ek }) : null;

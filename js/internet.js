@@ -1,10 +1,10 @@
 // JARVIS'in internet araması. Maç fikstürden, geri kalan her soru önce Tavily'den; olmazsa Gemini'nin Google araması ve canlı modelin araması denenir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=9.13.0";
-import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.13.0";
-import { kotaSay } from "./kota.js?v=9.13.0";
-import { konuMu } from "./suzgec.js?v=9.13.0";
-import { macCevabi } from "./mac.js?v=9.13.0";
+import { state } from "./state.js?v=9.14.0";
+import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.14.0";
+import { kotaSay } from "./kota.js?v=9.14.0";
+import { konuMu } from "./suzgec.js?v=9.14.0";
+import { macCevabi } from "./mac.js?v=9.14.0";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const simdi = () => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati.`;
@@ -63,6 +63,11 @@ export async function aramaGorsel(sorgu) {
   const al = (a) => tavilyIste(g, a, (j) => (j.images || []).forEach(x => resimler.push({ url: String(x?.url || x || ""), soz: String(x?.description || "").slice(0, 300) })));
   await (k ? al(k).catch(() => al("")) : al(""));
   return resimler.filter(x => KAYNAK_URL.test(x.url) && !konuMu(x.soz));
+}
+// Ham sonuçlar: [{ title, url, content }]. Satın alma, adresi modele yazdırmadan kullanabilmek için kendisi okur.
+export async function aramaSonuc(sorgu, ek = {}) {
+  const k = (state.config.tavilyKey || "").trim(), g = { query: String(sorgu).slice(0, 300), max_results: 8, ...ek };
+  return (await (k ? tavilyIste(g, k).catch(() => tavilyIste(g, "")) : tavilyIste(g, ""))).filter(x => !konuMu(`${x.title} ${x.content}`));
 }
 export const aramaAnahtariDene = (anahtar) => tavilyIste({ query: "Türkiye saat kaç", max_results: 1 }, anahtar);
 

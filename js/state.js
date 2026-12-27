@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.13.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.14.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.13.0 (27 Ara 13:18 — Gişe: gerçek bilet sitelerinden etkinlikler, satış haberi, gece planı, koçan defteri; Takvim ayrı sayfa)";
+export const APP_VERSION = "9.14.0 (27 Ara 13:30 — Satın alma: istekten eve kadar ürün takibi, fotoğraftan eşya kaydı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -19,6 +19,7 @@ export const NAV_MODULES = [
   { id: "seyahat", icon: "✈️", label: "Seyahat" },
   { id: "akilliev", icon: "🔌", label: "Akıllı Ev" },
   { id: "ev", icon: "🏠", label: "Ev & Araç" },
+  { id: "satinalma", icon: "🛍️", label: "Satın alma" },
   { id: "etkinlik", icon: "🎟️", label: "Gişe" },
   { id: "takvim", icon: "📅", label: "Takvim" },
   { id: "ikimiz", icon: "💞", label: "İkimiz" },
