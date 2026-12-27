@@ -60,6 +60,7 @@ const lunaSoz = notVar ? not.kimden + ": " + not.metin : uyku ? ["Zzz…", "Mır
 
 // ---- resimler: site bir kez verir, telefonda kalır ----
 async function kediResmi(ad) {
+  ad = ad.replace("pencere-ra-", "pencere-ra2-"); // Ra yeniden çizildi: telefon eski resmi saklamasın diye adı yeni
   const p = yol(ad + ".png");
   if (fm.fileExists(p)) return fm.readImage(p);
   try {
@@ -71,7 +72,7 @@ async function kediResmi(ad) {
   } catch (e) { return null; }
 }
 // Poz sıradaki işe göre seçilir: listenin başındakiler o işin pozudur, sonrakiler her zamanki hâlleri. Sayılar resmin boy oranı (tools/pencere_ciz.py yazar).
-const POZ = {"ra-otur": 1.0, "ra-kivrik": 0.5, "ra-minder": 0.55, "ra-tostum": 0.69, "ra-arka": 1.0, "ra-kos": 0.64, "ra-kutu": 0.89, "ra-kase": 1.0, "ra-laptop": 1.0, "ra-gozluk": 1.0, "ra-atki": 1.0, "ra-pati": 1.02, "ra-halter": 1.02, "ra-supurge": 1.09, "luna-otur": 0.93, "luna-kivrik": 0.44, "luna-minder": 0.5, "luna-tostum": 0.62, "luna-arka": 0.93, "luna-kos": 0.59, "luna-kutu": 0.82, "luna-kase": 0.93, "luna-laptop": 0.93, "luna-gozluk": 0.93, "luna-atki": 0.93, "luna-pati": 0.96, "luna-mektup": 0.93, "luna-yumak": 0.96};
+const POZ = {"ra-otur": 1.04, "ra-kivrik": 0.48, "ra-minder": 0.54, "ra-tostum": 0.66, "ra-arka": 1.04, "ra-kos": 0.62, "ra-kutu": 0.87, "ra-kase": 1.04, "ra-laptop": 1.04, "ra-gozluk": 1.04, "ra-atki": 1.04, "ra-pati": 1.08, "ra-halter": 1.08, "ra-supurge": 1.14, "luna-otur": 0.93, "luna-kivrik": 0.44, "luna-minder": 0.5, "luna-tostum": 0.62, "luna-arka": 0.93, "luna-kos": 0.59, "luna-kutu": 0.82, "luna-kase": 0.93, "luna-laptop": 0.93, "luna-gozluk": 0.93, "luna-atki": 0.93, "luna-pati": 0.96, "luna-mektup": 0.93, "luna-yumak": 0.96};
 const HER = { ra: ["otur", "kutu", "pati", "supurge", "tostum", "kos", "gozluk", "arka"], luna: ["yumak", "otur", "arka", "kutu", "pati", "tostum", "kos", "gozluk"] };
 const ISE = {
   spor: { ra: ["halter", "atki"], luna: ["tostum", "arka"] }, yemek: { ra: ["kase"], luna: ["kase"] }, gorev: { ra: ["laptop"], luna: ["otur"] },

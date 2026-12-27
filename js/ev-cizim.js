@@ -1,9 +1,9 @@
 // Yaşayan evin çizimleri: kedi pozları, odalar, hava, yaramazlık sahneleri ve çizgi roman kareleri. Yalnız SVG metni üretir, veri okumaz.
 // Kedi görselleri kedi/ klasöründedir; tools/kedi_ciz.mjs çizer ve katman ölçülerini js/kedi-poz.js içine yazar.
-import { escapeHtml } from "./state.js?v=9.12.1";
-import { KEDI_POZ } from "./kedi-poz.js?v=9.12.1";
+import { escapeHtml } from "./state.js?v=9.12.2";
+import { KEDI_POZ } from "./kedi-poz.js?v=9.12.2";
 
-const yol = (p, i) => `kedi/${p}-${i}.webp?v=9.12.1`;
+const yol = (p, i) => `kedi/${p}-${i}.webp?v=9.12.2`;
 // Kedi: "luna-otur" gibi. cx yatay orta, alt taban çizgisi, h pozun boyu. ters: aynala, uyku: gözler kapalı kalır, sinif: hareket.
 // ---- havaya göre kedi giyimi: "atki", "cizme", "gozluk", "mac" (sarı lacivert atkı) ya da "" (js/yasayan-ev.js seçer). Çapa, göz katmanının ortasıdır. ----
 let giyim = "";
@@ -125,7 +125,7 @@ export const OLAY = [
   { id: "mamabekle", kim: "luna", oda: "mutfak", ciz: () => `${kedi("luna-otur", 60, 69, 44)}<path d="M20 63H40L37 70H23Z" fill="#60a5fa"/><path d="M20 63H40" stroke="#dbeafe" stroke-width="1.8"/>` },
   { id: "kar", kim: "luna", oda: "cati", ne: (o) => o.kar, ciz: () => kedi("luna-sarkan", 222, 38, 36, { sinif: "yu-bakin" }) },
   { id: "otur", kim: "ra", oda: "cati", ciz: () => kedi("ra-otur", 162, 82, 66) },
-  { id: "bardak", kim: "ra", oda: "calisma", ciz: () => `${kedi("ra-pati", 70, 43, 38)}${MASA_ON}<g class="yu-dus"><path d="M44 35h8v8h-8Z" fill="#38bdf8"/><path d="M44 37h-3v4h3" fill="none" stroke="#38bdf8" stroke-width="1.5"/></g>` },
+  { id: "bardak", kim: "ra", oda: "calisma", ciz: () => `${kedi("ra-pati", 70, 43, 36)}${MASA_ON}<g class="yu-dus"><path d="M44 35h8v8h-8Z" fill="#38bdf8"/><path d="M44 37h-3v4h3" fill="none" stroke="#38bdf8" stroke-width="1.5"/></g>` },
   { id: "supurge", kim: "ra", oda: "salon", ciz: () => `<g class="yu-gez">${kedi("ra-otur", 0, 63, 44)}<path d="M-17 69V66Q-17 62 0 62Q17 62 17 66V69Z" fill="#1f2937"/><path d="M-17 66H17" stroke="#64748b" stroke-width="1"/><circle cy="64" r="1.5" fill="#34d399"/></g>` },
   { id: "pusu", kim: "ra", oda: "salon", ciz: () => `${kedi("ra-bakan", 32, 36, 30)}` },
   { id: "dolap", kim: "ra", oda: "mutfak", ciz: () => `<rect x="74" y="34" width="20" height="32" fill="#fff8d8"/><path d="M75 45H93M75 55H93" stroke="#d8cfa2"/><rect x="77" y="40" width="5" height="5" fill="#fbbf24"/><circle cx="88" cy="52" r="3" fill="#ef4444"/><path d="M94 34L98 37V68L94 66Z" fill="#cfd8df"/>${kedi("ra-pati", 54, 69, 46, { ters: 1 })}` },

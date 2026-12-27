@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.12.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.12.1 (27 Ara 13:11 — Kilit ekranı biletleri: beyaz yazı, kesilmeyen kenar, duvar kâğıdını daha az kapatır)";
+export const APP_VERSION = "9.12.2 (27 Ara 13:11 — Ra gerçeğine benzedi: badem göz, koyu yüz, daha uzun boy)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
