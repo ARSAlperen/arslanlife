@@ -210,7 +210,7 @@ import { giseYukle } from "./gise-veri.js?v=9.20.0";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.20.0";
 
 
-const APP_VERSION = "9.20.0 (27 Ara 14:45 — Gezide önce siz seçin, plan ona göre kurulsun)"
+const APP_VERSION = "9.20.0 (27 Ara 14:50 — Gezide önce siz seçin, plan ona göre kurulsun)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 

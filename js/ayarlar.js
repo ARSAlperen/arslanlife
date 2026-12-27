@@ -8,6 +8,7 @@ import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.20.0";
 import { smartHomeYasi } from "./akilliev.js?v=9.20.0";
 import { brifingSirala } from "./brifing-kur.js?v=9.20.0";
 import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.20.0";
+import { kapiAcik } from "./jarvis-kapi.js?v=9.20.0";
 import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.20.0";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
@@ -44,6 +45,8 @@ function saglik() {
   l.push(["Bulut", bulut === "online" ? 1 : bulut === "error" ? -1 : 0, esitSozu(bulut), "ayarKapi('baglanti',true)"]);
   l.push(["Yapay zekâ", { online: 1, error: -1 }[ai] || 0, { online: "çalışıyor", error: "yanıt vermiyor", checking: "deneniyor" }[ai] || "anahtar yok", "ayarKapi('baglanti',true)"]);
   l.push(["Bildirim", bildirimOlur() ? 1 : 0, bildirimOlur() ? (pushAcik() ? "açık" : "ntfy ile") : "kapalı", "ayarKapi('bildirim')"]);
+  // Uygulama kapalıyken çalışan JARVIS her telefonda bir kez elle açılır; kapalıysa satır açma ekranına götürür.
+  l.push(["Uygulama kapalıyken JARVIS", kapiAcik() ? 1 : 0, kapiAcik() ? "açık" : "kapalı, aç ›", "closeSettings();kkPanel('jarviskapi')"]);
   // Tartı satırı iki telefonda da durur: kayıt yoksa bağlantının kurulu olmadığı buradan anlaşılır.
   const t = (state.spor.bodyLogs || []).filter(x => x?.date && Number(x.kg) > 0).at(-1), g = t ? Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${t.date}T12:00:00`)) / 86400000) : null;
   l.push(["Tartı", g == null || g > 10 ? 0 : 1, g == null ? "henüz ölçüm yok" : g <= 0 ? "bugün" : g === 1 ? "dün" : `${g} gün önce`, "closeSettings();openApp('vucut')"]);
