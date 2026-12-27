@@ -1,20 +1,22 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.15.0";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.15.0";
-import { panelEkle } from "./panel.js?v=9.15.0";
-import { showToast } from "./ui.js?v=9.15.0";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.15.0";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.15.0";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.15.0";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.15.0";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.15.0";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.15.0";
-import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.15.0";
-import { satinCiz } from "./satin-veri.js?v=9.15.0";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.15.0";
-import { yolOzeti } from "./jarvis-yol.js?v=9.15.0";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.16.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.16.0";
+import { panelEkle } from "./panel.js?v=9.16.0";
+import { showToast } from "./ui.js?v=9.16.0";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.16.0";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.16.0";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.16.0";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.16.0";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.16.0";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.16.0";
+import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.16.0";
+import { videoKabul } from "./akis-video.js?v=9.16.0";
+import { sevdikleri } from "./akis-ilgi.js?v=9.16.0";
+import { satinCiz } from "./satin-veri.js?v=9.16.0";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.16.0";
+import { yolOzeti } from "./jarvis-yol.js?v=9.16.0";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -35,7 +37,7 @@ function ayar() {
   const yetki = (y) => Object.keys(ALAN).filter(k => yetkiOku(k) === y).flatMap(k => ALAN[k].isler).filter(i => KAPI_IS.includes(i));
   return {
     ad: jarvisAd(), kisi: profileDisplayName(), huy: huyMetni(12), kural: KONU_KURALI, modeller: geminiModeller(), isler: KAPI_IS, sor: [...yetki("sor"), ...KAPI_IS.filter(i => ISLER[i].sorarak)], karisma: yetki("karisma"),
-    es: state.partnerPush ? partnerProfileId() : "", esSessiz: state.partnerSessiz || null, tercih: ensureJarvisState().notlar.slice(0, 20).map(n => n.metin).join("; ")
+    es: state.partnerPush ? partnerProfileId() : "", esSessiz: state.partnerSessiz || null, ilgi: sevdikleri(12).map(k => k.ad).join(", "), tercih: ensureJarvisState().notlar.slice(0, 20).map(n => n.metin).join("; ")
   };
 }
 let sonBilgi = "", gidiyor = false;
@@ -61,7 +63,8 @@ export function isHazirla(i, ts, simdi = Date.now()) {
   if (i.is === "hatirlat" && !i.tekrar && i.saat && Date.parse(`${i.tarih || gun}T${String(i.saat).padStart(5, "0")}:00+03:00`) <= simdi) return null;
   return GUNLU.includes(i.is) && !i.tarih && gun !== trGun(simdi) ? { ...i, tarih: gun } : i;
 }
-let son = { birak: [], kota: {} }, aliyor = false;
+let son = { birak: [], kota: {}, video: [] }, aliyor = false;
+export const izlenenVideo = () => son.video || [];
 export const birakListe = () => son.birak;
 export const kapiKota = () => son.kota;
 export async function kapiAl() {
@@ -71,7 +74,7 @@ export async function kapiAl() {
     const r = await sunucu({ is: "kapi-al", kisi: ben() });
     if (!r?.ok) return;
     if (!r.acik) { yaz({ izin: "" }); return; }
-    son = { birak: r.birak || [], kota: r.kota || {} };
+    son = { birak: r.birak || [], kota: r.kota || {}, video: r.video || [] };
     // Bildirimi görmeden uygulamayı açtıysa soru burada da çıkar; açık panelin ya da yazılan yazının üstüne gelmez.
     if (r.kod && r.kod.id !== kodSorulan && !document.getElementById("kkPanel") && !document.activeElement?.matches("input,textarea,select")) window.kkPanel("jarviskod");
     const j = ensureJarvisState(), biten = new Set(j.kapiBiten || []), es = (r.es || []).filter(x => !biten.has(`es${x.id}`));
@@ -82,9 +85,9 @@ export async function kapiAl() {
       biten.add(x.id);
       j.kapiBiten = [...biten].slice(-80);
       kaydet();
-      // Paylaşılan ürün ve sipariş e-postası konuşma değildir: sessizce yerine yazılır.
+      // Paylaşılan ürün ya da video ve sipariş e-postası konuşma değildir: sessizce yerine yazılır.
       if (["al", "posta"].includes(x.kip)) {
-        for (const i of x.isler || []) try { if (i.is === "siparis") siparisIsle(i); else if (i.is === "satinal_ekle") istekEkle(i); } catch (e) { console.warn("Satın alma kapısı:", e?.message); }
+        for (const i of x.isler || []) try { if (i.is === "siparis") siparisIsle(i); else if (i.is === "satinal_ekle") istekEkle(i); else if (i.is === "video_ozet") videoKabul(i.kart); } catch (e) { console.warn("Paylaş kapısı:", e?.message); }
         satinCiz();
         continue;
       }

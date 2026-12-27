@@ -2,12 +2,13 @@
 //   POST /j/{kişi}/{izin}         gövde: söylenen söz       → sesli okunacak düz yazı
 //   POST /j/{kişi}/{izin}/bak     gövde: ekrandaki yazı     → işler yazılır, sonucu bildirim olarak gider
 //   POST /j/{kişi}/{izin}/araba   gövde boş                 → yol ve varınca yapılacaklar, tek cümle
-//   POST /j/{kişi}/{izin}/al      gövde: paylaşılan link      → ürün satın alma listesine girer (urun.js)
+//   POST /j/{kişi}/{izin}/al      gövde: paylaşılan link      → ürün satın alma listesine girer (urun.js); YouTube videosuysa izlenir, özeti Akış'a girer (video.js)
 //   POST /j/{kişi}/{izin}/posta   gövde: {"l":[e-posta]}      → sipariş, kargo ve teslim bilgisi kayda işlenir; e-postanın yazısı saklanmaz
 // Kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri sıraya koyar; uygulama açılınca işler asıl yetki kurallarıyla yapılır.
 // Beklemeyenler buradan gider: hatırlatma bildirimi, eşe not, internet araştırması ve "olunca haber ver" nöbeti.
 import { paylasilan, postaTemiz, postaIstem, postaIsler } from "./urun.js";
-const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, KISA_SOHBET = 20 * 60000;
+import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu } from "./video.js";
+const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, EN_COK_VIDEO = 12, KISA_SOHBET = 20 * 60000;
 const REFERER = "https://arsalperen.github.io/arslanlife/";
 const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
 // Doğrulama kodu taşıyan yazı kişi "evet" demeden yapay zekâya gitmez: kod tablosunda bekler, cevap gelince ya da yarım saatte silinir.
@@ -67,7 +68,7 @@ export function kapiAl(k, kisi) {
   const l = k.sql.exec("SELECT * FROM kuyruk WHERE kisi = ? AND alindi = 0 ORDER BY ts", kisi).toArray().map(r => ({ id: r.id, ts: r.ts, kip: r.kip, soz: r.soz, yanit: r.yanit, isler: oku(r.isler, []) }));
   // Alışveriş ortaktır: eş sesle eklediyse markette olan kişi, eşinin uygulaması açılmadan da görür.
   const es = k.sql.exec("SELECT id, isler FROM kuyruk WHERE kisi <> ? AND alindi = 0", kisi).toArray().map(r => ({ id: r.id, isler: oku(r.isler, []).filter(i => i.is === "alisveris_ekle" && !i._onay) })).filter(r => r.isler.length);
-  return { acik: Boolean(v?.izin), kod: kodOku(k, kisi), ts: v?.ts || 0, l, es, birak: k.sql.exec("SELECT * FROM birak WHERE kisi = ? ORDER BY ts DESC LIMIT 40", kisi).toArray().map(birakCoz), kota: Object.fromEntries(k.sql.exec("SELECT ad, n FROM kota WHERE gun = ?", trParca(Date.now()).gun).toArray().map(x => [x.ad, x.n])) };
+  return { acik: Boolean(v?.izin), kod: kodOku(k, kisi), ts: v?.ts || 0, l, es, birak: k.sql.exec("SELECT * FROM birak WHERE kisi = ? AND tur <> 'video' ORDER BY ts DESC LIMIT 40", kisi).toArray().map(birakCoz), video: k.sql.exec("SELECT ara, metin, ts FROM birak WHERE kisi = ? AND tur = 'video' AND durum = 'suruyor' ORDER BY ts", kisi).toArray().map(b => ({ id: b.ara, ad: oku(b.metin, {}).ad || "", ts: b.ts })), kota: Object.fromEntries(k.sql.exec("SELECT ad, n FROM kota WHERE gun = ?", trParca(Date.now()).gun).toArray().map(x => [x.ad, x.n])) };
 }
 // Eşinin telefonunda kendi adına söylediği işler: kişinin kapısı açıksa sıraya girer, uygulaması açılınca yapılır.
 export async function kapiVer(k, kisi, { soz, isler }) {
@@ -104,6 +105,30 @@ export function birakEkle(k, kisi, { tur, metin, ara, gun }) {
   k.sql.exec("INSERT INTO birak VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'suruyor', '')", id, kisi, t, m, yazi(ara, 200), simdi, simdi + 2000, t === "nobet" ? simdi + Math.min(90, Math.max(1, Number(gun) || 30)) * GUN_MS : 0);
   return { id };
 }
+// Paylaşılan video: iş alarmda yapılır, paylaşan beklemez. Kart telefona sıradan (kuyruk) gider, bildirim onu açar.
+// uygulamadan: kişi ekrandadır, bildirim yalnız sonuç için gider.
+export async function videoEkle(k, kisi, id, uygulamadan = false) {
+  const v = satir(k, kisi), olmaz = async (hata) => { if (!uygulamadan) await k.bildir(kisi, "Videoyu izleyemedim", `${hata}.`, { id: `video-${id}`, git: "akis&tab=video" }); return { hata }; };
+  if (!v?.gemini) return olmaz("Önce uygulamada JARVIS'in kapısını aç, Gemini anahtarın oraya yazılsın");
+  if (k.sql.exec("SELECT id FROM birak WHERE kisi = ? AND tur = 'video' AND ara = ? AND durum = 'suruyor'", kisi, id).toArray().length) return { id };
+  if ((k.sql.exec("SELECT n FROM kota WHERE gun = ? AND ad = ?", trParca(Date.now()).gun, `video-${kisi}`).toArray()[0]?.n || 0) >= EN_COK_VIDEO) return olmaz(`Bugün ${EN_COK_VIDEO} video izledim, ücretsiz hakkımız yarın yenilenir`);
+  say(k, `video-${kisi}`);
+  const b = await videoAdi(id), simdi = Date.now();
+  k.sql.exec("INSERT INTO birak VALUES (?, ?, 'video', ?, ?, ?, ?, 0, 0, 0, 'suruyor', '')", kimlik(), kisi, JSON.stringify(b), id, simdi, simdi + 500);
+  if (!uygulamadan) await k.bildir(kisi, "Videoyu izliyorum", `${b.ad || "Paylaştığın video"}. Bitince özetini gönderirim.`, { id: `video-${id}`, git: "akis&tab=video" });
+  await k.kur();
+  return { id };
+}
+const VIDEO_KESIK = 90 * 60; // çok uzun video tek istekte sığmaz: son denemelerde ilk 90 dakikası izlenir
+async function videoBak(k, v, b) {
+  const bilgi = oku(b.metin, {}), kesik = b.hata >= 2 ? VIDEO_KESIK : 0;
+  const p = await gemini(k, v, videoIstem(bilgi, yazi(oku(v.ayar, {}).ilgi, 300)), { sure: 170000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, ...(kesik ? { endOffset: `${kesik}s` } : {}) } } });
+  const kart = videoKarti(b.ara, bilgi, p, { kesik });
+  if (!kart) throw new Error("video okunamadı");
+  isBirak(k, b.kisi, "al", kart.title, "", [{ is: "video_ozet", kart }]);
+  k.sql.exec("DELETE FROM birak WHERE id = ?", b.id);
+  await k.bildir(b.kisi, `${kararSozu(kart.izle)}: ${yazi(bilgi.ad || kart.title, 70)}`, [kart.summary, kart.izle.neden].filter(Boolean).join(" "), { id: `video-${b.ara}`, git: `akis&kayit=kart-${kart.id}` });
+}
 export const birakSil = (k, kisi, id) => k.sql.exec("DELETE FROM birak WHERE kisi = ? AND id = ?", kisi, id);
 export const birakAn = (k) => k.sql.exec("SELECT MIN(sonraki) AS an FROM birak WHERE durum = 'suruyor'").one().an;
 
@@ -132,16 +157,19 @@ export function jsonCoz(s) {
   const m = t.match(/\{[\s\S]*\}/);
   try { return m ? JSON.parse(m[0]) : null; } catch { return null; }
 }
-async function gemini(k, v, istem, { sure = 14000, buyuk = false } = {}) {
-  const ayar = oku(v.ayar, {}), l = [...(Array.isArray(ayar.modeller) && ayar.modeller.length ? ayar.modeller.filter(m => /^gemini-[\w.-]+$/.test(m)) : MODELLER)].slice(0, 4);
+async function gemini(k, v, istem, { sure = 14000, buyuk = false, video = null } = {}) {
+  const ayar = oku(v.ayar, {});
+  let l = [...(Array.isArray(ayar.modeller) && ayar.modeller.length ? ayar.modeller.filter(m => /^gemini-[\w.-]+$/.test(m)) : MODELLER)].slice(0, 4);
   if (buyuk) l.sort((a, b) => /lite/.test(a) - /lite/.test(b));
+  // Video en ucuz modelle izlenir: ses tam, görüntü on saniyede bir okunur.
+  if (video) { l = l.filter(m => /lite/.test(m)); if (!l.length) l = MODELLER.filter(m => /lite/.test(m)); }
   let son = "yanıt yok";
   for (const m of l) {
     try {
       say(k, m);
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST", signal: AbortSignal.timeout(sure), headers: { "Content-Type": "application/json", "x-goog-api-key": v.gemini, Referer: REFERER },
-        body: JSON.stringify({ contents: [{ parts: [{ text: istem + (ayar.kural || "") }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 3000 } })
+        body: JSON.stringify({ contents: [{ parts: [...(video ? [video] : []), { text: istem + (ayar.kural || "") }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: video ? 12000 : 3000, ...(video ? { temperature: 0.2, mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}) } })
       });
       if (!r.ok) { son = String(r.status); console.warn("gemini", m, r.status); continue; }
       const j = jsonCoz(((await r.json())?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join(""));
@@ -222,6 +250,8 @@ SADECE şu JSON: {"yanit":"...","isler":[],"ara":""}`;
 const isBirak = (k, kisi, kip, soz, yanit, isler) => k.sql.exec("INSERT INTO kuyruk VALUES (?, ?, ?, ?, ?, ?, ?, 0)", kimlik(), kisi, Date.now(), kip, soz, yanit, JSON.stringify(isler));
 const EN_COK_POSTA = 60;
 async function urunAl(k, kisi, ham) {
+  const video = videoKimligi(ham);
+  if (video) { const r = await videoEkle(k, kisi, video); return r.hata ? `${r.hata}.` : "İzliyorum, özeti hazır olunca haber veririm."; }
   const u = await paylasilan(ham);
   if (!u) return "Paylaştığın şeyde ürün bulamadım.";
   const metin = `${u.ad}${u.fiyat ? `, ${Math.round(u.fiyat).toLocaleString("tr-TR")} TL` : ""}`;
@@ -248,7 +278,7 @@ async function postaAl(k, v, kisi, ham) {
 export async function konus(k, kisi, izinli, kip, ham, onayli = false) {
   const v = satir(k, kisi);
   if (!v || !izinli(v.izin)) return "Bu adres artık geçmiyor. Uygulamadaki JARVIS ekranından yenisini kopyala.";
-  if (kip === "al") return urunAl(k, kisi, ham);
+  if (kip === "al" || (kip === "bak" && videoKimligi(ham) && String(ham).length < 400)) return urunAl(k, kisi, ham);
   if (kip === "posta") return v.gemini ? postaAl(k, v, kisi, ham) : "sonra";
   if (!v.gemini) return "Gemini anahtarım yok. Uygulamada Ayarlar'a ekleyince konuşabilirim.";
   const soz = String(ham || "").replace(/[ \t]+/g, " ").trim().slice(0, kip === "bak" ? 6000 : 1500), bak = kip === "bak";
@@ -272,7 +302,7 @@ export async function konus(k, kisi, izinli, kip, ham, onayli = false) {
   say(k, `soz-${kisi}`);
   const a = oku(v.ayar, {}), son = k.sql.exec("SELECT * FROM kuyruk WHERE kisi = ? ORDER BY ts DESC LIMIT 12", kisi).toArray().reverse();
   const gecmis = son.filter(r => r.ts > Date.now() - KISA_SOHBET && r.kip === "soz").slice(-4).map(r => `Kişi: ${r.soz.slice(0, 300)}\nSen: ${r.yanit.slice(0, 300)}`).join("\n");
-  const bekleyen = son.filter(r => r.ts > v.ts).flatMap(r => oku(r.isler, [])).map(({ neden, _gitti, ...i }) => JSON.stringify(i)).join(" ").slice(0, 3000);
+  const bekleyen = son.filter(r => r.ts > v.ts).flatMap(r => oku(r.isler, [])).filter(i => i.is !== "video_ozet").map(({ neden, _gitti, ...i }) => JSON.stringify(i)).join(" ").slice(0, 3000);
   let c = null;
   try {
     c = await gemini(k, v, konusIstem(v, kisi, kip, soz, gecmis, bekleyen, "", onayli), { sure: bak ? 20000 : 11000, buyuk: bak });
@@ -332,12 +362,18 @@ export async function birakCalistir(k) {
     k.sql.exec("UPDATE birak SET sonraki = ?, kez = kez + 1 WHERE id = ?", Date.now() + 15 * 60000, b.id);
     const v = satir(k, b.kisi);
     if (!v?.gemini) { k.sql.exec("UPDATE birak SET durum = 'olmadi' WHERE id = ?", b.id); continue; }
-    try { await (b.tur === "nobet" ? nobetBak : arastir)(k, v, b); k.sql.exec("UPDATE birak SET hata = 0 WHERE id = ?", b.id); } catch (e) {
+    try { await ({ nobet: nobetBak, video: videoBak }[b.tur] || arastir)(k, v, b); k.sql.exec("UPDATE birak SET hata = 0 WHERE id = ?", b.id); } catch (e) {
       console.warn("birak", b.tur, e?.message);
       const h = b.hata + 1;
       if (b.tur === "nobet") {
         k.sql.exec("UPDATE birak SET hata = ?, sonraki = ? WHERE id = ?", h, Date.now() + (h > 3 ? 1 : 0.25) * GUN_MS, b.id);
         if (Date.now() > b.bitis) await nobetBirak(k, b);
+      } else if (b.tur === "video") {
+        // Gizli, silinmiş ya da canlı süren video açılmaz (400, 403); hak dolduysa (429) sonra yeniden denenir.
+        if (h >= 4 || /^40[0-4]$/.test(e?.message)) {
+          k.sql.exec("DELETE FROM birak WHERE id = ?", b.id);
+          await k.bildir(b.kisi, "Videoyu izleyemedim", `${oku(b.metin, {}).ad || "Paylaştığın video"}. ${/429/.test(e?.message) ? "Bugünkü ücretsiz video hakkımız dolmuş, yarın yeniden paylaş." : "Gizli, yaşa kısıtlı ya da henüz bitmemiş canlı yayın olabilir."}`, { id: `video-${b.ara}`, git: "akis&tab=video" });
+        } else k.sql.exec("UPDATE birak SET hata = ?, sonraki = ? WHERE id = ?", h, Date.now() + h * h * 60000, b.id);
       } else if (h >= 4) {
         k.sql.exec("UPDATE birak SET durum = 'olmadi', hata = ? WHERE id = ?", h, b.id);
         await k.bildir(b.kisi, "Araştırmayı bitiremedim", `${yazi(b.metin, 120)}. Dört kez denedim, arama ya da düşünme hakkım dolmuş olabilir. Yarın yeniden iste, olmazsa ne aradığını bana daraltarak söyle.`, { git: "panel&ad=jarvisis" });

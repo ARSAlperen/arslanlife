@@ -201,6 +201,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
 | 9.15.0 | 27 Ara 2026 | Claude | Satın alma baştan kuruldu: vitrin, tek kelimelik karar, üç aday, iade sayacı, fotoğraftan eşya kaydı, paylaş menüsü ve sipariş e-postası; Ev bölümündeki fiyat radarı kaldırıldı |
+| 9.16.0 | 27 Ara 2026 | Claude | Kanal videoları öğrenilen ilgiye göre seçilir (scripts/ilgi.py, 54 kanal), günde 3 sürpriz; paylaşılan YouTube videosu izlemeden özetlenir (bildirim/video.js, js/akis-video.js), her videoda izlemeye değer mi kararı |
 | 9.3.4 | 26 Ara 2026 | Claude | Takvim: atlanan gün fark edilir, saati farklı günler tek plan sayılır, sesli JARVIS aynı cümleyi iki kez söylemez |
 | 9.3.1 | 26 Ara 2026 | Claude | Ekranda doğrulama kodu varsa JARVIS reddetmez, önce sorar; evet denince okuyup işi yapar |
 | 9.3.0 | 26 Ara 2026 | Claude | Tekrarlayan planlar: JARVIS "her pazar" sözünü kişi, süre, yer ve tekrarıyla yazar; tek gün ya da hepsi değişir, silinir; elle ekleme formunda da var |

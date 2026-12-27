@@ -29,9 +29,23 @@ jobs:
         with:
           python-version: "3.11"
 
+      # Kanal videoları öğrenilen ilgiye göre seçilir; okunamazsa varsayılanla sürer. Puanlar yalnız çalıştırmanın geçici klasöründe durur
+      - name: Öğrenilen ilgiler
+        if: ${{ !inputs.deneme }}
+        continue-on-error: true
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+          ILGI_DOSYASI: ${{ runner.temp }}/ilgi.json
+        run: |
+          pip install --quiet google-auth requests
+          python3 scripts/ilgi.py
+
       - name: Run Akış RSS & Haber Derleyici
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ILGI_DOSYASI: ${{ runner.temp }}/ilgi.json
         run: python3 scripts/fetch_feed.py ${{ inputs.deneme && '--deneme' || '' }}
 
       # JARVIS maç sorularını bu dosyadan cevaplar; alınamazsa eskisi durur, haber derlemesi etkilenmez

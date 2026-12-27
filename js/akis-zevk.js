@@ -1,9 +1,9 @@
 // Akış'ın günlük payı ve kişiyi öğrenmesi: "Sana özel" günde 50 kartta biter; Gemini her kartı bu kişiye göre bir kez puanlar.
 // state.akis.elli = { gun, sinir, gorulen: [kart kimliği], ogren: { konu: günün toplamı } }. Puanlar bu telefonda durur: { kart kimliği: { s, b, ts } }.
-import { state } from "./state.js?v=9.15.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.15.0";
-import { akisAlan } from "./akis-sayi.js?v=9.15.0";
-import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.15.0";
+import { state } from "./state.js?v=9.16.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.16.0";
+import { akisAlan } from "./akis-sayi.js?v=9.16.0";
+import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.16.0";
 
 export const PAY = 50;
 const DEPO = "arslanlife_akis_zevk", KUME = 50, OMUR = 5 * 86400000;
@@ -26,7 +26,7 @@ export function elliKes(liste) {
   const e = elli(), var1 = new Set(liste.map(c => c.id)), gordu = new Set(e.gorulen), once = e.gorulen.filter(id => !var1.has(id)).length;
   let yer = e.sinir - once - liste.filter(c => gordu.has(c.id)).length;
   // Görülen kart geri kaydırınca durur, eşin gönderdiği kart pay dolsa da gelir.
-  const cards = liste.filter(c => gordu.has(c.id) || yer-- > 0 || c._sharedMeta);
+  const cards = liste.filter(c => gordu.has(c.id) || yer-- > 0 || c._sharedMeta || c.paylas);
   return { cards, once, kalan: liste.length - cards.length, doldu: liste.length > cards.length, sinir: e.sinir };
 }
 

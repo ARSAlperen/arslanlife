@@ -15,7 +15,8 @@
 //   { is: "urun-ara", q } / { is: "urun-oku", url }   satın alma: fiyat sitesindeki gerçek adaylar, mağaza sayfasındaki ürün (urun.js)
 // POST /j/{kişi}/{izin}: telefon kestirmesi. Gövdesi düz yazıdır, cevabı da; "anahtar" istemez, izin yalnız konuşmayı açar.
 import { DurableObject } from "cloudflare:workers";
-import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, kapiVer, birakEkle, birakSil, birakAn, birakCalistir, kodOku, kodAn, kodKarar, kodCalistir, konus } from "./jarvis.js";
+import { tabloKur, kapiAc, kapiKapat, kapiYaz, kapiAl, kapiTamam, kapiVer, birakEkle, birakSil, birakAn, birakCalistir, videoEkle, kodOku, kodAn, kodKarar, kodCalistir, konus } from "./jarvis.js";
+import { videoKimligi } from "./video.js";
 import { urunAra, urunOku } from "./urun.js";
 
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
@@ -163,6 +164,7 @@ export class Kutu extends DurableObject {
     if (g.is === "kapi-ver") return { ok: await kapiVer(this, g.kisi, g) };
     if (g.is === "kapi-tamam") kapiTamam(this, g.kisi, g.l, g.es);
     if (g.is === "birak-ekle") { const r = birakEkle(this, g.kisi, g); await this.kur(); return { ok: !r.hata, ...r }; }
+    if (g.is === "birak-video") { const id = videoKimligi(g.url); return id ? { ok: true, ...await videoEkle(this, g.kisi, id, true) } : { ok: false, hata: "Bu bir YouTube videosu bağlantısı değil" }; }
     if (g.is === "birak-sil") birakSil(this, g.kisi, String(g.id));
     await this.kur();
     return { ok: true };
