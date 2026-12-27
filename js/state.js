@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.18.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.19.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.18.0 (27 Ara 14:10 — Kurulabilen tüm vücut planı)";
+export const APP_VERSION = "9.19.0 (27 Ara 14:18 — Satın alma işi anlatınca araştırıp yol gösterir: hangi tür lazım, hangi özellik yeter, yanında ne gerekir, neye dikkat; adaylar buna göre seçilir, sayfada soru sorulur)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
