@@ -1,14 +1,14 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { escapeHtml as e } from "./state.js?v=9.27.0";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.27.0";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.27.0";
-import { filmListeyeAl } from "./film.js?v=9.27.0";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.27.0";
-import { fiyatSoz } from "./ps-tam.js?v=9.27.0";
-import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.27.0";
-import { yerVar } from "./akis-yer.js?v=9.27.0";
-import "./ps-oyun.js?v=9.27.0"; // psOyun işini kaydeder
+import { escapeHtml as e } from "./state.js?v=9.27.1";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.27.1";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.27.1";
+import { filmListeyeAl } from "./film.js?v=9.27.1";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.27.1";
+import { fiyatSoz } from "./ps-tam.js?v=9.27.1";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.27.1";
+import { yerVar } from "./akis-yer.js?v=9.27.1";
+import "./ps-oyun.js?v=9.27.1"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");
@@ -67,7 +67,7 @@ export function yapimHtml(c) {
 // Yanlış film göstermektense göstermemek. Haberdeki yıl çoğu kez yapay zekanın tahminidir: tutarsa güvenilir,
 // tutmazsa adı ve türü birebir aynı olan tek yapım ya da yeni çıkan/çıkacak olan alınır.
 export function yapimSec(l, x, buYil = new Date().getFullYear()) {
-  const n = duz(x.ad), tur = x.tip === "dizi" ? "tv" : "movie", adlar = (y) => [y.title, y.originalTitle].map(duz);
+  const n = duz(x.ad), tur = x.tip === "dizi" ? "tv" : "movie", adlar = (y) => [y.title, y.originalTitle, y.trAd].filter(Boolean).map(duz);
   const yakin = (y) => Boolean(x.yil && y.year) && Math.abs(Number(y.year) - Number(x.yil)) <= 1, ayniTur = (y) => filmTur(y) === tur;
   const ayni = l.filter(y => adlar(y).includes(n)), t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
   return t.find(yakin) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && t[0]) || ayni.find(yakin)

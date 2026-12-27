@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.27.0";
-import { haberKonuMu } from "./suzgec.js?v=9.27.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.27.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.27.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.27.0";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.27.0";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.27.1";
+import { haberKonuMu } from "./suzgec.js?v=9.27.1";
+import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.27.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.27.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.27.1";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.27.1";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -125,12 +125,38 @@ export const platformsuz = (f) => Boolean(f?.metaUpdatedAt && f.providers && !pl
 
 // ---------- TMDB, OMDb ----------
 export const tmdbAcik = () => Boolean(state.config.tmdbKey);
-export async function tmdb(yol, ek = "", ms = 7500) {
-  if (!tmdbAcik()) return null;
+async function tmdbIstek(yol, ek, ms) {
   try {
     const r = await fetchWithTimeout(`https://api.themoviedb.org/3/${yol}?api_key=${encodeURIComponent(state.config.tmdbKey)}${ek.includes("&language=") ? "" : "&language=tr-TR"}${ek}`, {}, ms), d = await r.json();
     return r.ok && d && !d.status_code ? d : null;
   } catch { return null; }
+}
+// Ad kuralı: Türk yapımı Türkçe, İngilizce yapım kendi adıyla, öteki dillerdekiler evrensel İngilizce adıyla yazılır. Konu metni Türkçe kalır.
+// `trAd` eski (Türkçe) addır, yalnız eşleştirmede kullanılır. `adK` kuralın uygulandığını söyler; İngilizce adlar alınamadıysa konmaz.
+const yapimlar = (d) => [d, ...["results", "cast", "crew", "parts"].flatMap(k => (Array.isArray(d[k]) ? d[k] : []))].filter(x => x?.id && x.original_language && (x.title || x.name));
+const adAlani = (x) => (x.title ? "title" : "name");
+function adYaz(x, ad) {
+  const a = adAlani(x);
+  if (ad && ad !== x[a]) { x.trAd = x[a]; x[a] = ad; }
+  x.adK = 1;
+}
+async function adlandir(d, yol, ek, ms) {
+  const yabanci = [];
+  for (const x of yapimlar(d)) {
+    if (x.original_language === "tr" || x.original_language === "en") adYaz(x, x.original_title || x.original_name);
+    else yabanci.push(x);
+  }
+  if (!yabanci.length) return;
+  const en = await tmdbIstek(yol, `${ek.replace(/&append_to_response=[^&]*/, "")}&language=en-US`, ms);
+  if (!en) return;
+  const kod = (x) => `${adAlani(x)}-${x.id}`, adlar = new Map(yapimlar(en).map(x => [kod(x), x.title || x.name]));
+  yabanci.forEach(x => { if (adlar.has(kod(x))) adYaz(x, adlar.get(kod(x))); });
+}
+export async function tmdb(yol, ek = "", ms = 7500) {
+  if (!tmdbAcik()) return null;
+  const d = await tmdbIstek(yol, ek, ms);
+  if (d && !ek.includes("&language=")) await adlandir(d, yol, ek, ms);
+  return d;
 }
 const TUR_AD = { 28: "Aksiyon", 12: "Macera", 16: "Animasyon", 35: "Komedi", 80: "Suç", 99: "Belgesel", 18: "Dram", 10751: "Aile", 14: "Fantastik", 36: "Tarih", 27: "Korku", 10402: "Müzik", 9648: "Gizem", 10749: "Romantik", 878: "Bilim kurgu", 53: "Gerilim", 10752: "Savaş", 37: "Vahşi Batı", 10759: "Aksiyon", 10765: "Bilim kurgu", 10768: "Savaş" };
 export const TUR_NO = { "Aksiyon": [28, 10759], "Macera": [12, 10759], "Animasyon": [16, 16], "Komedi": [35, 35], "Suç": [80, 80], "Belgesel": [99, 99], "Dram": [18, 18], "Fantastik": [14, 10765], "Tarih": [36, 18], "Korku": [27, 9648], "Müzik": [10402, 35], "Gizem": [9648, 9648], "Romantik": [10749, 18], "Bilim kurgu": [878, 10765], "Gerilim": [53, 9648], "Savaş": [10752, 10768] };
@@ -141,7 +167,7 @@ export function listeKaydi(x, tur = "") {
   return {
     id: x.id, title: x.title || x.name || x.original_title || "", originalTitle: x.original_title || x.original_name || "", year: (x.release_date || x.first_air_date || "").slice(0, 4),
     media_type: x.media_type === "tv" || x.media_type === "movie" ? x.media_type : tur || "movie", poster: x.poster_path ? `https://image.tmdb.org/t/p/w342${x.poster_path}` : "",
-    vote: x.vote_average ? x.vote_average.toFixed(1) : "-", oy: x.vote_count || 0, ...(gelecek(x.release_date) ? { cikis: x.release_date } : {}), genres: [...new Set((x.genre_ids || []).map(n => TUR_AD[n]).filter(Boolean))].slice(0, 3), overview: x.overview || ""
+    vote: x.vote_average ? x.vote_average.toFixed(1) : "-", oy: x.vote_count || 0, ...(gelecek(x.release_date) ? { cikis: x.release_date } : {}), ...(x.trAd ? { trAd: x.trAd } : {}), genres: [...new Set((x.genre_ids || []).map(n => TUR_AD[n]).filter(Boolean))].slice(0, 3), overview: x.overview || ""
   };
 }
 
@@ -241,7 +267,7 @@ export async function detayGetir(f, { puan = true } = {}) {
   const yon = tv ? d.created_by?.[0] : (d.credits?.crew || []).find(c => c.job === "Director");
   const imdbId = d.external_ids?.imdb_id || d.imdb_id || "";
   const donen = {
-    title: d.title || d.name || f.title, originalTitle: d.original_title || d.original_name || "", year: (d.release_date || d.first_air_date || "").slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : "", arka: d.backdrop_path || "",
+    title: d.title || d.name || f.title, adK: d.adK || 0, originalTitle: d.original_title || d.original_name || "", year: (d.release_date || d.first_air_date || "").slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : "", arka: d.backdrop_path || "",
     providers: [...saglayan(tr.flatrate, "abonelik"), ...saglayan([...(tr.free || []), ...(tr.ads || [])], "ucretsiz"), ...saglayan(tr.rent, "kiralik")].filter(p => !gorulen.has(p.name) && gorulen.add(p.name)).slice(0, 8), cikis: tv ? "" : gelecek(d.release_date),
     runtime: tv ? d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || 0 : Number(d.runtime) || 0, genres: [...new Set((d.genres || []).map(g => turSade(g.name)))].slice(0, 3), imdbId,
     trailerKey: fragman?.key || "", director: yon ? { id: yon.id, name: yon.name } : null, cast: (d.credits?.cast || []).slice(0, 3).map(c => ({ id: c.id, name: c.name })), overview: d.overview || "", vote: d.vote_average ? d.vote_average.toFixed(1) : "",
@@ -257,6 +283,7 @@ export function detayIsle(f, d) {
   const once = bizimPlatform(f), bakildi = Boolean(f.metaUpdatedAt);
   for (const k of ["runtime", "imdbId", "imdbScore", "imdbVotes", "rtScore", "metascore", "rtSeyirci", "letterboxd", "mdb", "puanT", "awardBadge", "trailerKey", "director", "vote", "originalTitle"]) if (d[k]) f[k] = d[k];
   if (d.genres?.length) f.genres = d.genres;
+  if (d.adK) { f.title = d.title; f.adK = 1; }
   if (d.cast?.length) f.cast = d.cast;
   if (!f.poster && d.poster) f.poster = d.poster;
   if (!f.year && d.year) f.year = d.year;
@@ -271,6 +298,28 @@ export function detayIsle(f, d) {
 }
 // Ortak kayıtta ve teklifte taşınan küçük hâl.
 export const ozFilm = (f) => Object.fromEntries(Object.entries({ id: f.id, title: f.title, originalTitle: f.originalTitle, year: f.year, cikis: f.cikis, media_type: filmTur(f), poster: f.poster, vote: f.vote, runtime: f.runtime, genres: turler(f), imdbId: f.imdbId, imdbScore: f.imdbScore, rtScore: f.rtScore, trailerKey: f.trailerKey, director: f.director, providers: (f.providers || []).slice(0, 5) }).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+
+// Kuraldan önce Türkçe adıyla kaydedilmiş yapımların adı bir kez düzeltilir. Yalnız ad değişir.
+let adlaniyor = false;
+export async function adlariDuzelt() {
+  if (adlaniyor || !tmdbAcik() || !profilHazir()) return;
+  adlaniyor = true;
+  try {
+    const l = filmler().filter(f => tmdbVar(f) && !f.adK).map(f => ({ id: f.id, tur: filmTur(f) }));
+    for (let i = 0; i < l.length; i += 30) {
+      const gelen = [];
+      for (let j = i; j < Math.min(i + 30, l.length); j += 6) gelen.push(...await Promise.all(l.slice(j, Math.min(j + 6, i + 30)).map(async x => ({ ...x, d: await tmdb(`${x.tur}/${x.id}`) }))));
+      let n = 0;
+      // Kayıtlar beklerken buluttan yenilenmiş olabilir: kimlikle yeniden bulunur.
+      for (const { id, tur, d } of gelen) {
+        const f = d?.adK && filmler().find(y => y.id === id && filmTur(y) === tur);
+        if (f) { f.title = d.title || d.name || f.title; f.adK = 1; n++; }
+      }
+      if (!n) break; // bağlantı yok
+      kaydet(); filmCiz();
+    }
+  } finally { adlaniyor = false; }
+}
 
 const HER = 7 * 86400000;
 let tazeleniyor = false;
