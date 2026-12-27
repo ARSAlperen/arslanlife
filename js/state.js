@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.21.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.22.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.21.0 (27 Ara 17:56 — Satın alma adayları hangi sitede satıldığıyla ve mağaza sayfasındaki resimle gelir; ürün okunamazsa nedeni ve mağazalarda hazır arama görünür)";
+export const APP_VERSION = "9.22.0 (27 Ara 18:00 — Film puanları gelir; eski izlediklerin tarihsiz kaydedilir)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

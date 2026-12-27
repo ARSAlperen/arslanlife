@@ -1,14 +1,14 @@
 // Gişenin Ankara dışındaki ve alışılmadık yanı: peşinde olunan adlar, kayıtlı seyahatlerin şehirleri, tek gecelik kaçamak, Grand Prix dosyası, maç satış evreleri ve "İlk kez" listesi.
 // Kişiye ait tarihler radar/gise-takip ve radar/gise-gezi belgelerinden gelir (scripts/gise_kisisel.py).
-import { state, todayISO } from "./state.js?v=9.21.0";
-import { tik, filmIs } from "./film-veri.js?v=9.21.0";
-import { showToast } from "./ui.js?v=9.21.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.21.0";
-import { internetteAra } from "./internet.js?v=9.21.0";
-import { takimMaclari } from "./mac.js?v=9.21.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.21.0";
-import { sayfaAc, sayfaCiz, bas, afis, satir, ekle, nobetEkle, sezonEkle, takipte, e } from "./gise.js?v=9.21.0";
-import { V, etkinlik, giseYaz, giseCiz, kayitlar, zevkler, sevdikleri, ben, es, adi, canli, duz, kisaGun, gunYaz, saatYaz, kacGun, tl, goreceli, uyum, alinir, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.21.0";
+import { state, todayISO } from "./state.js?v=9.22.0";
+import { tik, filmIs } from "./film-veri.js?v=9.22.0";
+import { showToast } from "./ui.js?v=9.22.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.22.0";
+import { internetteAra } from "./internet.js?v=9.22.0";
+import { takimMaclari } from "./mac.js?v=9.22.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.22.0";
+import { sayfaAc, sayfaCiz, bas, afis, satir, ekle, nobetEkle, sezonEkle, takipte, giseBaglanti, e } from "./gise.js?v=9.22.0";
+import { V, giseYukle, etkinlik, giseYaz, giseCiz, kayitlar, zevkler, sevdikleri, ben, es, adi, canli, duz, kisaGun, gunYaz, saatYaz, kacGun, tl, goreceli, uyum, alinir, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.22.0";
 
 
 const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
@@ -29,7 +29,7 @@ function takipEkran() {
     ${parca("Türkiye", l.filter(t => t.tr && duz(t.sehir) !== "ankara"))}${parca("Avrupa", l.filter(t => !t.tr))}
     ${l.length || ank.length ? "" : `<div class="fv-kart orta"><b>Şu an açıklanmış tarih yok</b><p>Her gün bakılır. Yeni tarih çıkınca haber gelir.</p></div>`}
     <h3>Kimi izliyorsun</h3><div class="fv-ara"><input id="gsTakipAd" maxlength="60" placeholder="Sanatçı, oyuncu, topluluk, yönetmen" enterkeyhint="done" onkeydown="if(event.key==='Enter')flm('gsTakipEkle')" /><button aria-label="Ekle" ${tik("gsTakipEkle")}>＋</button></div>
-    <div class="gs-adlar">${adlar.map(t => `<button ${tik("gsTakip", t.ad)}>${e(t.ad)} ✕</button>`).join("")}${oto.map(a => `<button class="oto" ${tik("gsTakipBirak", a.ad)}>${e(a.ad)} ✕</button>`).join("")}</div>
+    <div class="gs-adlar">${adlar.map(t => `<button ${tik("gsTakip", t.ad)}>${e(t.ad)}${t.yer === "ankara" ? " · Ankara" : ""} ✕</button>`).join("")}${oto.map(a => `<button class="oto" ${tik("gsTakipBirak", a.ad)}>${e(a.ad)} ✕</button>`).join("")}</div>
     <p class="fv-dip">Soluk olanlar müzik kartından kendiliğinden geldi. ${adi(es())} kendi listesini kendi telefonundan görür.</p></div>`;
 }
 
@@ -43,7 +43,7 @@ function uzakEkran() {
   return `${bas(t.ad, `${t.sehir}, ${gunYaz(t.an)}`)}<div class="ft-ic">
     <div class="gs-et-ust">${afis(kaynak(t))}<div><b>${e(gunYaz(t.an))}</b><strong>${e(saatYaz(t.an))}</strong><small>${e([t.mekan, t.sehir, t.tr ? "" : ULKE[t.ulke] || t.ulke].filter(Boolean).join(", "))}</small><span class="gs-kim">${kisiler(t.kim)}</span></div></div>
     <a class="gs-buyuk" href="${e(t.url)}" target="_blank" rel="noopener">Bilet ve ayrıntı</a>
-    <h3>Tek gecelik kaçamak</h3>${h ? `<div class="fv-kart gs-hesap">${h.l.map(s => `<div><span><b>${e(s.ad)}</b><small>${e(s.not)}</small></span><strong>${s.en ? `${tl(s.az)}${s.en > s.az ? ` - ${tl(s.en)}` : ""}` : "bulunamadı"}</strong></div>`).join("")}<div class="top"><span><b>İkiniz için toplam</b><small>${e(h.eksik ? "Bulunamayan kalemler toplama girmedi" : "Yaklaşık")}</small></span><strong>${tl(h.az)} - ${tl(h.en)}</strong></div>${h.plan ? `<p>${e(h.plan)}</p>` : ""}<small>${kisaGun(new Date(h.updatedAt).toISOString())} günkü aramayla. ${(h.kaynak || []).map(k => `<a href="${e(k.url)}" target="_blank" rel="noopener">${e(k.ad)}</a>`).join(", ")}</small></div>
+    ${duz(t.sehir) === "ankara" ? "" : `<h3>Tek gecelik kaçamak</h3>`}${duz(t.sehir) === "ankara" ? "" : h ? `<div class="fv-kart gs-hesap">${h.l.map(s => `<div><span><b>${e(s.ad)}</b><small>${e(s.not)}</small></span><strong>${s.en ? `${tl(s.az)}${s.en > s.az ? ` - ${tl(s.en)}` : ""}` : "bulunamadı"}</strong></div>`).join("")}<div class="top"><span><b>İkiniz için toplam</b><small>${e(h.eksik ? "Bulunamayan kalemler toplama girmedi" : "Yaklaşık")}</small></span><strong>${tl(h.az)} - ${tl(h.en)}</strong></div>${h.plan ? `<p>${e(h.plan)}</p>` : ""}<small>${kisaGun(new Date(h.updatedAt).toISOString())} günkü aramayla. ${(h.kaynak || []).map(k => `<a href="${e(k.url)}" target="_blank" rel="noopener">${e(k.ad)}</a>`).join(", ")}</small></div>
       <div class="fv-ikili"><button ${tik("gsHesap", t.kod)} ${hesapta ? "disabled" : ""}>${hesapta ? "Bakıyorum…" : "Yeniden hesapla"}</button><button class="dolu" ${tik("gsGeziKur", t.kod)} ${gecti ? "disabled" : ""}>${gecti ? "Seyahat açıldı ✓" : "Seyahat planı aç"}</button></div>`
     : `<p class="soluk">Bilet, gidiş dönüş ve bir gece otel: ikinize kaça gelir?</p><button class="fv-genis his" ${tik("gsHesap", t.kod)} ${hesapta ? "disabled" : ""}>${hesapta ? "Bilet, yol ve otel fiyatına bakıyorum…" : "Kaça gelir, bak"}</button>`}
     <button class="fv-genis" ${tik("gsTakip", t.ad)}>${takipte(t.ad) ? `${e(t.ad)} peşinden çekil` : `${e(t.ad)} hep takipte kalsın`}</button></div>`;
@@ -70,7 +70,7 @@ SADECE JSON: {"bilet":{"az":0,"en":0,"not":"nereden bildiğin, en çok 12 kelime
 async function geziKur(kod) {
   const t = V.takip.find(x => x.kod === kod), h = hesap(kod);
   if (!t) return;
-  const g = t.an.slice(0, 10), m = await import("./seyahat.js?v=9.21.0");
+  const g = t.an.slice(0, 10), m = await import("./seyahat.js?v=9.22.0");
   window.flm("tamKapat"); window.openApp("seyahat");
   m.geziKur({ title: `${t.ad}, ${t.sehir}`.slice(0, 60), destination: t.sehir, startDate: t.tr ? g : gunEkle(g, -1), endDate: gunEkle(g, 1), currency: t.tr ? "TRY" : "EUR", kaynak: `gise-${kod}`, ...(h ? { budget: h.en } : {}) });
   showToast("✈️ Seyahat planı açıldı. O gecenin başka etkinlikleri de yarın hazır olur.", { type: "success", duration: 5000 });
@@ -196,7 +196,7 @@ sezonEkle(() => [
 const ciz = () => { sayfaCiz(); giseCiz(); };
 filmIs({
   gsPesinde: () => sayfaAc("Pesinde", takipEkran), gsKim: (k) => { suzgec = k; sayfaCiz(); },
-  gsTakipEkle: () => { const n = document.getElementById("gsTakipAd"), ad = kisa(n?.value, 60); if (duz(ad).length < 3 || konuMu(ad)) return; giseYaz({ id: `takip-${ben()}-${duz(ad)}`, tip: "takip", ad, kim: ben(), tur: "sanatci", birak: false, deleted: false }); showToast(`${ad} izleniyor. Ankara'ya gelince ilk sen duyarsın, ilk tarihler yarın sabah gelir.`, { type: "success", duration: 4500 }); ciz(); },
+  gsTakipEkle: () => { const n = document.getElementById("gsTakipAd"), ad = kisa(n?.value, 60); if (duz(ad).length < 3 || konuMu(ad)) return; giseYaz({ id: `takip-${ben()}-${duz(ad)}`, tip: "takip", ad, kim: ben(), tur: "sanatci", yer: "", birak: false, deleted: false }); showToast(`${ad} izleniyor. Ankara'ya gelince ilk sen duyarsın, ilk tarihler yarın sabah gelir.`, { type: "success", duration: 4500 }); ciz(); },
   gsTakipBirak: (ad) => { giseYaz({ id: `takip-${ben()}-${duz(ad)}`, tip: "takip", ad, kim: ben(), birak: true, deleted: false }); showToast(`${ad} artık izlenmiyor.`); ciz(); },
   gsUzak: (k) => { uzakKod = k; sayfaAc("Uzak", uzakEkran); }, gsHesap: hesapla, gsGeziKur: geziKur,
   gsGezi: (id) => { if (id) geziSec = id; sayfaAc("Gezi", geziEkran); }, gsGeziSec: (id) => { geziSec = id; sayfaCiz(); }, gsDerin: derinAra,
@@ -205,5 +205,14 @@ filmIs({
   gsIlkler: () => sayfaAc("Ilk", ilkEkran), gsIlk: (k) => { const v = ilkVar(k); giseYaz({ id: `ilk-${k}`, tip: "ilk", k, gun: todayISO(), deleted: Boolean(v) }); ciz(); }
 });
 export const uzakKur = () => { macYukle(); };
+// Bildirimden: beklenen adın yeni tarihi. Kişisel liste bulut bağlanmadan okunamaz, biraz beklenir.
+export async function giseTarih(kod, bilet = false, n = 12) {
+  await giseYukle(n < 12);
+  const t = V.takip.find(x => x.kod === kod);
+  if (!t) { if (n) setTimeout(() => giseTarih(kod, bilet, n - 1), 1000); else giseSayfa("takip"); return; }
+  if (t.g && etkinlik(t.g)) { giseBaglanti({ g: t.g, bilet }); return; }
+  window.flm("gsUzak", kod);
+  if (bilet && t.url) setTimeout(() => { location.href = t.url; }, 600);
+}
 export const giseSayfa = (ad) => window.flm({ takip: "gsPesinde", gezi: "gsGezi", nobet: "gsNobet", deste: "gsDeste", harita: "gsHarita", sezon: "gsSezon", defter: "gsDefter", ilk: "gsIlkler", gp: "gsGp", mac: "gsMac" }[ad] || "gsNobet", "");
 
