@@ -1,10 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.17.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.17.0";
-import { kirmaNotu } from "./gelisim.js?v=9.17.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.17.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.18.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.18.0";
+import { kirmaNotu } from "./gelisim.js?v=9.18.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.18.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -50,6 +50,8 @@ function getTaslak(sess, h) {
 }
 
 const KISA = [
+  [/leg press/, "Leg press"], [/hip thrust|glute bridge/, "Hip thrust"], [/romanian|deadlift/, "RDL"], [/back extension/, "Back ext."], [/leg curl/, "Leg curl"],
+  [/leg extension/, "Leg ext."], [/squat/, "Squat"], [/abduction/, "Kalça açma"], [/external rotation/, "Dış rotasyon"], [/dead bug|pallof|bird dog/, "Karın"],
   [/hammer/, "Hammer"], [/face pull|pull-apart/, "Face Pull"], [/rear delt|reverse pec/, "Arka omuz"], [/lateral raise/, "Yan omuz"],
   [/shoulder press|arnold/, "Omuz press"], [/triceps|pushdown|skullcrusher|overhead/, "Triceps"], [/curl/, "Biceps"],
   [/straight-arm|pullover/, "Pullover"], [/pull-up|barfiks/, "Barfiks"], [/pulldown/, "Lat pulldown"], [/single-arm|tek kol/, "Tek kol row"], [/row/, "Row"],

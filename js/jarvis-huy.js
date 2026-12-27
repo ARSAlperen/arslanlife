@@ -1,6 +1,6 @@
 // JARVIS'in karakteri ve sürpriz modu.
-import { kilikRol } from "./kostum.js?v=9.17.0";
-import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.17.0";
+import { kilikRol } from "./kostum.js?v=9.18.0";
+import { state, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.18.0";
 
 // ---- adı ve sesi kişiye özel: jarvis.ad, jarvis.ses ----
 export const jarvisAd = () => String(state.jarvis?.ad || "").trim().slice(0, 20) || "JARVIS";
@@ -23,8 +23,8 @@ export const HUY = {
 };
 export const huyOku = () => { const k = state.jarvis?.karakter || {}; return { aksamSakin: Boolean(k.aksamSakin), ...Object.fromEntries(Object.keys(HUY).map(a => [a, [0, 1, 2].includes(k[a]) ? k[a] : 1])) }; };
 export function huyMetni(saat = new Date().getHours()) {
-  const h = huyOku(), sakin = h.aksamSakin && (saat >= 20 || saat < 5), itme = sakin || (state.spor?.profileGoal?.hafif ?? state.config.profile === "zeynep") ? Math.min(h.itme, sakin ? 0 : 1) : h.itme;
-  return `${HUY.mizah.soz[h.mizah]} ${HUY.itme.soz[itme]} ${HUY.soz.soz[h.soz]}${sakin ? " Akşam vakti: sakin ve yumuşak konuş, yeni iş çıkarma." : ""}${kilikRol()}`;
+  const nazik = state.spor?.profileGoal?.nazik === true, h = huyOku(), sakin = h.aksamSakin && (saat >= 20 || saat < 5), itme = sakin || ((state.spor?.profileGoal?.hafif ?? state.config.profile === "zeynep") || nazik) ? Math.min(h.itme, sakin ? 0 : 1) : h.itme;
+  return `${HUY.mizah.soz[h.mizah]} ${HUY.itme.soz[itme]} ${HUY.soz.soz[h.soz]}${sakin ? " Akşam vakti: sakin ve yumuşak konuş, yeni iş çıkarma." : ""}${nazik ? " Kilo, spor ve yemek konusunda cesaret verici ol: kalan kiloyu, kaçan günü ve eksiği kendiliğinden söyleme, yargılama." : ""}${kilikRol()}`;
 }
 export function huyHtml() {
   const h = huyOku();

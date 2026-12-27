@@ -1,6 +1,7 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=9.17.0";
+import { state, todayISO } from "./state.js?v=9.18.0";
+import { isTum, tumSetler, TUM_KAS, TUM_AGRI } from "./tum-vucut.js?v=9.18.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -161,7 +162,8 @@ const EXERCISE_MUSCLE = {
   shoulder_press: "omuz", cable_lat_raise: "omuz", db_lat_raise: "omuz",
   reverse_pec_deck: "arka omuz", face_pull: "arka omuz",
   incline_curl: "biceps", rope_hammer_curl: "biceps", ez_curl: "biceps",
-  oh_triceps_a: "triceps", triceps_pushdown: "triceps", skullcrusher_c: "triceps"
+  oh_triceps_a: "triceps", triceps_pushdown: "triceps", skullcrusher_c: "triceps",
+  ...TUM_KAS
 };
 // G: yaşayan programın kurduğu günlük antrenman
 const STRENGTH_TYPES = ["A", "B", "C", "G"];
@@ -236,11 +238,16 @@ export function getExerciseLogs(name, max = 1) {
 export function muscleOf(it) {
   if (EXERCISE_MUSCLE[it.id]) return EXERCISE_MUSCLE[it.id];
   const n = exerciseKey(it.name);
+  if (/leg curl|romanian|deadlift|back extension|hamstring/.test(n)) return "arka bacak";
+  if (/hip thrust|glute|abduction|kickback|pull-through|kalça/.test(n)) return "kalça";
+  if (/squat|leg press|leg extension|lunge|step-up/.test(n)) return "ön bacak";
+  if (/dead bug|pallof|plank|bird dog|crunch|karın/.test(n)) return "karın";
+  if (/external rotation/.test(n)) return "arka omuz";
   if (/face pull|rear delt|reverse|arka omuz/.test(n)) return "arka omuz";
   if (/lateral|shoulder|omuz|arnold/.test(n)) return "omuz";
   if (/triceps|pushdown|skull|dips/.test(n)) return "triceps";
   if (/curl|biceps/.test(n)) return "biceps";
-  if (/row|pull|barfiks|chin|\blat\b/.test(n)) return "sırt";
+  if (/row|pull|barfiks|\bchin\b|\blat\b/.test(n)) return "sırt";
   if (/chest|bench|fly|göğüs|gögüs|şınav|push-up/.test(n)) return "göğüs";
   return null;
 }
@@ -305,6 +312,16 @@ function getReturnStart() {
   return !manual || (afterBreak && start > manual) ? start : manual;
 }
 
+// Tüm vücut planında dönüş dönemi altı haftadır: uzun aradan sonra tendon ve eklem kastan yavaş gelir.
+const donusGun = () => (isTum() ? 42 : RETURN_DAYS);
+// Dönemin ekranda ve koçta geçen ölçüsü.
+export function donemOlcu() {
+  const p = getPhase();
+  if (isTum() && (!p || p.kind === "donus")) return (p?.week || 1) <= 2 ? "3-4 tekrar cebinde kalsın" : "2 tekrar cebinde kalsın";
+  return { donus: "2-3 tekrar cebinde kalsın", hafif: "3-4 tekrar cebinde kalsın, zorlamak yok" }[p?.kind] || "1-2 tekrar cebinde kalsın";
+}
+export const donemTip = (kind) => (isTum() && kind === "donus" ? `Kaslar hızlı hatırlar, eklem ve tendonlar geriden gelir. Şimdilik her sette ${donemOlcu().replace(" cebinde kalsın", " yedek bırak")}.` : PHASES[kind].tip);
+
 export function getPhase() {
   const start = getReturnStart();
   if (!start) return null;
@@ -316,7 +333,7 @@ export function getPhase() {
     return { kind: "hafif", week: 1, start: c.deloadStart, daysLeft: 7 - Math.max(0, daysSinceISO(c.deloadStart)), next: block.kind };
   }
   if (block) return { kind: block.kind, week: weekOf(block.start), start: block.start };
-  return { kind: daysSinceISO(start) < RETURN_DAYS ? "donus" : "temel", week: weekOf(start), start };
+  return { kind: daysSinceISO(start) < donusGun() ? "donus" : "temel", week: weekOf(start), start };
 }
 
 // Son kayıtların en iyi seti ilerlemiyorsa hareket platodadır (en az 3 kayıt gerekir).
@@ -408,8 +425,9 @@ export function getPlannedSets(tplItem, blockType, blockIdx, name, reps, phase) 
   if (phase?.kind === "hafif") return { sets: 2, note: "" };
   if (!lastStrength) return { sets: base, note: "" };
   const gap = daysSinceISO(lastStrength.date);
-  if (gap >= 10) return less(`${gap} gün ara verdin, 1 set az başla`);
-  if (phase?.kind === "donus" && phase.week <= 2) return less("Dönüşün ilk 2 haftası, 1 set az");
+  // Tüm vücut planında gün baştan tam sürelidir: ilk haftalarda ve aradan sonra set değil kilo düşer.
+  if (!isTum() && gap >= 10) return less(`${gap} gün ara verdin, 1 set az başla`);
+  if (!isTum() && phase?.kind === "donus" && phase.week <= 2) return less("Dönüşün ilk 2 haftası, 1 set az");
   const logs = getExerciseLogs(name, 3);
   if (logs.length) {
     const { min } = parseRepRange(logs[0].repsTarget || reps);
@@ -479,6 +497,9 @@ export function getOverloadSuggestion(ex, sore = false) {
     return inc && nextKg > 0 && !(sore && inc > 0) ? { nextKg, inc, why } : null;
   };
   if (phase?.kind === "hafif") return result(Math.min(topKg - step, Math.round(topKg * 0.9 / step) * step), "hafif hafta");
+  // Tüm vücut planında bir haftayı geçen aradan sonra kilo biraz aşağıdan başlar.
+  const son = isTum() ? state.spor.history.find(isStrengthEntry) : null;
+  if (son && daysSinceISO(son.date) >= 8) return result(Math.min(topKg - step, Math.round(topKg * 0.9 / step) * step), "aradan sonra kolay başla");
   if (last.repsTarget && last.repsTarget !== ex.repsTarget) {
     const best = Math.max(...logged.map(x => calcEpley1RM(x.kg, x.reps)));
     return result(Math.floor(best / (1 + (max + 1) / 30) / step) * step, "yeni tekrar aralığı");
@@ -515,6 +536,7 @@ export function getLiveAdvice(ex, sore = false) {
   const phase = getPhase();
   if ((reps > max || (reps === max && his === "kolay")) && his !== "zor" && !sore && phase?.kind !== "hafif") {
     const steps = reps >= max + 3 && his === "kolay" && phase?.kind !== "donus" ? 2 : 1;
+    if (!kg && muscleOf(ex) === "karın") return { idx: i + 1, kg: null, text: "Güzel. Aynen devam, yavaş ve kontrollü." };
     const next = round(kg + (kg ? step * steps : 2.5));
     return { idx: i + 1, kg: next, text: kg ? `Sıradaki set ${next} kg, hedefi geçtin.` : `Sıradaki sette ${next} kg ek ağırlık dene.` };
   }
@@ -524,7 +546,9 @@ export function getLiveAdvice(ex, sore = false) {
 }
 
 // ----- Bugüne uyarlama: süre ve ağrı -----
-export const PAIN_AREAS = { omuz: "Omuz", dirsek: "Dirsek", bilek: "Bilek", bel: "Bel" };
+export const PAIN_AREAS = { omuz: "Omuz", dirsek: "Dirsek", bilek: "Bilek", bel: "Bel", diz: "Diz" };
+// Diz yalnız bacak hareketi olan planda sorulur.
+export const agriAlanlari = (hepsi = isTum()) => Object.fromEntries(Object.entries(PAIN_AREAS).filter(([k]) => hepsi || k !== "diz"));
 // Hareket kimliği -> yerine geçecek hareket; null ise o gün çıkarılır.
 const PAIN_SWAPS = {
   omuz: {
@@ -572,7 +596,7 @@ export function applyAdaptation(sess) {
 
   const names = new Set(blocks.flatMap(b => b.items.map(it => exerciseKey(it.name))));
   pain.forEach(area => {
-    const rules = PAIN_SWAPS[area] || {};
+    const rules = { ...PAIN_SWAPS[area], ...TUM_AGRI[area] };
     blocks.forEach(b => {
       b.items = b.items.filter(it => {
         if (!(it.id in rules) || itemTouched(it)) return true;
@@ -611,9 +635,11 @@ export function applyAdaptation(sess) {
 // ----- Kas haritası -----
 export const WEEKLY_SETS = { "göğüs": [10, 18], "sırt": [10, 20], omuz: [8, 18], "arka omuz": [6, 14], biceps: [8, 16], triceps: [8, 16] };
 
+export const haftalikSet = () => (isTum() ? tumSetler() : WEEKLY_SETS);
+
 export function getMuscleMap() {
   const recent = getRecentMuscleSets(6);
-  return Object.entries(WEEKLY_SETS).map(([muscle, [min, max]]) => {
+  return Object.entries(haftalikSet()).map(([muscle, [min, max]]) => {
     const sets = (recent[muscle] || []).reduce((t, x) => t + x.sets, 0);
     return { muscle, sets, min, max, status: sets < min ? "az" : (sets > max ? "fazla" : "iyi") };
   });
