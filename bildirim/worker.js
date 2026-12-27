@@ -66,6 +66,7 @@ export class Kutu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.yolda = new Set();
     this.sql.exec("CREATE TABLE IF NOT EXISTS telefon (uc TEXT PRIMARY KEY, kisi TEXT, p256dh TEXT, auth TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pencere (ad TEXT PRIMARY KEY, govde TEXT, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sira (id TEXT PRIMARY KEY, kime TEXT, an INTEGER, govde TEXT, deneme INTEGER)");
@@ -108,9 +109,14 @@ export class Kutu extends DurableObject {
     let sirali = false;
     const alan = await Promise.all(l.map(async b => {
       // Günün uyarısı: aynı kimlik bu kişiye ulaştıysa bir daha gönderilmez.
-      if (b.id.startsWith("gunluk-") && this.sql.exec("SELECT COUNT(*) AS n FROM gelen WHERE kisi = ? AND etiket = ?", b.kime, b.id).one().n) return 1;
+      const gunluk = b.id.startsWith("gunluk-");
+      // yolda: arka arkaya gelen istekler, ilki daha listeye yazılmadan da elenir.
+      if (gunluk && (this.yolda.has(b.id) || this.sql.exec("SELECT COUNT(*) AS n FROM gelen WHERE kisi = ? AND etiket = ?", b.kime, b.id).one().n)) return 1;
       if (b.id) { this.sql.exec("DELETE FROM sira WHERE id = ?", b.id); sirali = true; }
-      if (b.an <= simdi + 2) return (await this.gonder(b.kime, b.govde)).alan;
+      if (b.an <= simdi + 2) {
+        if (gunluk) this.yolda.add(b.id);
+        try { return (await this.gonder(b.kime, b.govde)).alan; } finally { this.yolda.delete(b.id); }
+      }
       if (this.sql.exec("SELECT COUNT(*) AS n FROM sira").one().n >= EN_COK_SIRA) return 0;
       sirali = true;
       this.sql.exec("INSERT OR REPLACE INTO sira VALUES (?, ?, ?, ?, 0)", b.id || crypto.randomUUID(), b.kime, b.an, b.govde);
@@ -225,12 +231,14 @@ async function sozOku(istek) {
 function duzenle(b, simdi) {
   const baslik = kisalt(b?.baslik, 120), metin = kisalt(b?.metin, 900), an = Math.round(Number(b?.an) || 0);
   if (!(b?.kime === "herkes" || kisiMi(b?.kime)) || !(baslik || metin) || an > simdi + EN_UZAK) return null;
+  // Telefonda hâlâ eski sürüm açıksa günün uyarısı kimliksiz gelir: kimliği burada verilir (Türkiye günü).
+  const id = b.id || (baslik.startsWith("🔔 ArslanLife Günün Önemli Uyarıları") ? `gunluk-${b.kime}-${new Date(simdi * 1000 + 3 * 3600000).toISOString().slice(0, 10)}` : "");
   let adres = UYGULAMA;
   try { const u = new URL(String(b.adres || ""), UYGULAMA); if (u.protocol === "https:") adres = u.href; } catch {}
   const rozet = Number.isInteger(b.rozet) && b.rozet >= 0 && b.rozet < 1000 ? { app_badge: String(b.rozet) } : {};
   // 8030: iOS 18.4 ve sonrası bu biçimi uygulamanın kodu çalışmasa da kendisi gösterir.
-  const govde = JSON.stringify({ web_push: 8030, notification: { title: baslik || "ArslanLife", body: metin, navigate: adres, lang: "tr", silent: Boolean(b.sessiz), ...(b.id ? { tag: kisalt(b.id, 100) } : {}), ...rozet }, ...rozet });
-  return { id: kisalt(b.id, 100), kime: b.kime, an, govde };
+  const govde = JSON.stringify({ web_push: 8030, notification: { title: baslik || "ArslanLife", body: metin, navigate: adres, lang: "tr", silent: Boolean(b.sessiz), ...(id ? { tag: kisalt(id, 100) } : {}), ...rozet }, ...rozet });
+  return { id: kisalt(id, 100), kime: b.kime, an, govde };
 }
 
 export default {
