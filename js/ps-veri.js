@@ -1,9 +1,9 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.32.3";
-import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.32.3";
-import { fetchWithTimeout } from "./ui.js?v=9.32.3";
-import { haberKonuMu } from "./suzgec.js?v=9.32.3";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.32.4";
+import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.32.4";
+import { fetchWithTimeout } from "./ui.js?v=9.32.4";
+import { haberKonuMu } from "./suzgec.js?v=9.32.4";
 
 export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";

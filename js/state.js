@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.32.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.32.4";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.32.3 (27 Ara 22:03 — Ana ekrandaki JARVIS kutusu kalktı)";
+export const APP_VERSION = "9.32.4 (27 Ara 22:19 — Gece bildirim gelmez (23:00-08:00, hafta sonu 10:00))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

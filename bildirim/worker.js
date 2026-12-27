@@ -62,6 +62,18 @@ async function ayniMi(a, b) {
   return f === 0;
 }
 
+// Gece bildirim gelmez: 23:00'ten 08:00'e (cumartesi ve pazar sabahı 10:00'a) kadar oluşan, aralık bitince gider.
+// Kişinin saatini kendi seçtikleri (hatırlatma, ilaç, saatli iş, sayaç, çıkış saati) ve acil olanlar beklemez.
+const SAATI_SECILI = /^(hatirla|kapi|mutfak|koc|sofra|yol)-/;
+// Aralıktaysa bitiş anı (saniye), değilse 0. Türkiye saati (UTC+3).
+function geceSonu(sn) {
+  const d = new Date((sn + 3 * 3600) * 1000), saat = d.getUTCHours();
+  if (saat >= 23) d.setUTCDate(d.getUTCDate() + 1);
+  const son = [0, 6].includes(d.getUTCDay()) ? 10 : 8;
+  if (saat < 23 && saat >= son) return 0;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), son - 3) / 1000;
+}
+
 export class Kutu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -113,13 +125,14 @@ export class Kutu extends DurableObject {
       // yolda: arka arkaya gelen istekler, ilki daha listeye yazılmadan da elenir.
       if (gunluk && (this.yolda.has(b.id) || this.sql.exec("SELECT COUNT(*) AS n FROM gelen WHERE kisi = ? AND etiket = ?", b.kime, b.id).one().n)) return 1;
       if (b.id) { this.sql.exec("DELETE FROM sira WHERE id = ?", b.id); sirali = true; }
-      if (b.an <= simdi + 2) {
+      const an = b.acil || SAATI_SECILI.test(b.id) || this.env.GECE_SERBEST ? b.an : geceSonu(Math.max(b.an, simdi)) || b.an;
+      if (an <= simdi + 2) {
         if (gunluk) this.yolda.add(b.id);
         try { return (await this.gonder(b.kime, b.govde)).alan; } finally { this.yolda.delete(b.id); }
       }
       if (this.sql.exec("SELECT COUNT(*) AS n FROM sira").one().n >= EN_COK_SIRA) return 0;
       sirali = true;
-      this.sql.exec("INSERT OR REPLACE INTO sira VALUES (?, ?, ?, ?, 0)", b.id || crypto.randomUUID(), b.kime, b.an, b.govde);
+      this.sql.exec("INSERT OR REPLACE INTO sira VALUES (?, ?, ?, ?, 0)", b.id || crypto.randomUUID(), b.kime, an, b.govde);
       return this.telefonlar(b.kime).length;
     }));
     if (sirali) await this.kur();
@@ -143,6 +156,9 @@ export class Kutu extends DurableObject {
     // Önce sıradan çıkar: alarm yarıda kalıp yinelenirse aynı bildirim iki kez gitmesin.
     l.forEach(b => this.sql.exec("DELETE FROM sira WHERE id = ?", b.id));
     await Promise.all(l.map(async b => {
+      // Gecikip ya da yeniden denenip geceye kalan da sabahı bekler.
+      const sabah = SAATI_SECILI.test(b.id) || this.env.GECE_SERBEST ? 0 : geceSonu(Date.now() / 1000);
+      if (sabah) { this.sql.exec("INSERT OR IGNORE INTO sira VALUES (?, ?, ?, ?, ?)", b.id, b.kime, sabah, b.govde, b.deneme); return; }
       const s = await this.gonder(b.kime, b.govde);
       if (!s.alan && s.sonra && b.deneme < 3) this.sql.exec("INSERT OR IGNORE INTO sira VALUES (?, ?, ?, ?, ?)", b.id, b.kime, Math.round(Date.now() / 1000) + 60 * (b.deneme + 1), b.govde, b.deneme + 1);
     }));
@@ -238,7 +254,7 @@ function duzenle(b, simdi) {
   const rozet = Number.isInteger(b.rozet) && b.rozet >= 0 && b.rozet < 1000 ? { app_badge: String(b.rozet) } : {};
   // 8030: iOS 18.4 ve sonrası bu biçimi uygulamanın kodu çalışmasa da kendisi gösterir.
   const govde = JSON.stringify({ web_push: 8030, notification: { title: baslik || "ArslanLife", body: metin, navigate: adres, lang: "tr", silent: Boolean(b.sessiz), ...(id ? { tag: kisalt(id, 100) } : {}), ...rozet }, ...rozet });
-  return { id: kisalt(id, 100), kime: b.kime, an, govde };
+  return { id: kisalt(id, 100), kime: b.kime, an, govde, acil: b.acil === true };
 }
 
 export default {
