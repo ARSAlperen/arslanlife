@@ -212,7 +212,7 @@ import { giseYukle } from "./gise-veri.js?v=9.33.0";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.33.0";
 
 
-const APP_VERSION = "9.33.0 (27 Ara 22:17 — Gişe: sanatçı takibi, kişi seçerek)"
+const APP_VERSION = "9.33.0 (27 Ara 22:22 — Gişe: sanatçı takibi, kişi seçerek)"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 

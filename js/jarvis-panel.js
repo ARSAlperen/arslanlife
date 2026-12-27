@@ -368,7 +368,7 @@ function brifingHtml() {
     <div class="row" style="gap:8px;margin-top:14px;"><span style="flex:1;">🤫 Sessiz saatler</span>
       <button class="btn btn-xs ${z.kapali ? "btn-ghost" : "btn-green"}" onclick="sessizYaz('kapali')">${z.kapali ? "Kapalı" : "Açık"}</button></div>
     ${z.kapali ? "" : `<div class="row" style="gap:8px;margin-top:6px;"><input type="time" aria-label="Başlangıç" value="${z.bas}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('bas', this.value)" /><input type="time" aria-label="Bitiş" value="${z.son}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('son', this.value)" /></div>`}
-    <div class="muted" style="font-size:11.5px;margin-top:4px;">Eşinden gelen haber bu saatlerin bitmesini bekler, antrenmandayken sessiz gelir. "Sana ihtiyacım var" ve kurduğun hatırlatmalar her zaman gelir.</div>
+    <div class="muted" style="font-size:11.5px;margin-top:4px;">Gece 23:00 - 08:00 arası (hafta sonu 10:00'a kadar) bildirim gelmez, biriken sabah gelir. "Sana ihtiyacım var", hatırlatma, ilaç ve sayaçlar saatinde gelir. Buradaki saatler yalnız eşinden gelen haberi ayrıca bekletir; antrenmandayken sessiz gelir.</div>
     <div style="margin-top:12px;"><b>Hangi haberler gelsin?</b></div>
     <div class="chip-wrap" style="margin-top:6px;">${Object.entries(HABER_TUR).map(([k, ad]) => `<button class="chip ${haberIster(state.config.bildirimKapali, k) ? "active-cyan" : ""}" onclick="haberTurYaz('${k}')">${ad}</button>`).join("")}</div>
     <div class="muted" style="font-size:11.5px;">Eşinin notları, ilaç saatin ve kurduğun hatırlatmalar bunlardan bağımsız gelir.</div>
