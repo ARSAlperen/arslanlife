@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.28.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.28.0";
-import { aramaSonuc, internetteAra } from "./internet.js?v=9.28.0";
-import { sunucu } from "./bildirim.js?v=9.28.0";
-import { fotografKucult } from "./tarayici.js?v=9.28.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.28.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.28.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.28.0";
+import { state, todayISO } from "./state.js?v=9.29.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.29.0";
+import { aramaSonuc, internetteAra } from "./internet.js?v=9.29.0";
+import { sunucu } from "./bildirim.js?v=9.29.0";
+import { fotografKucult } from "./tarayici.js?v=9.29.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.29.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.29.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.29.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -133,6 +133,16 @@ export async function gercekAdaylar(q, iz = {}) {
   const metinden = (Array.isArray(c.l) ? c.l : []).map(x => ({ ad: kes(x?.ad, 120), fiyat: para(x?.fiyat), url: s[Number(x?.no) - 1]?.url || "", resim: "" })).filter(gecerli);
   return [...okunan, ...metinden.filter(x => !okunan.some(y => y.url === x.url))].slice(0, 10);
 }
+// "yalnız 19 inç", "19 jant", "R19": addaki ölçü bunlardan biri değilse uymaz. Ölçü yazmayan ad elenmez.
+export function olcuUyar(ad, sartlar = []) {
+  return sartlar.every(s => {
+    const t = String(s).toLocaleLowerCase("tr-TR");
+    if (/olmasın|hariç|değil|en az|en fazla|üst|alt|büyük|küçük/.test(t) || !/inç|inch|\binc\b|jant|\br\s?\d{2}\b/.test(t)) return true;
+    const istenen = (t.match(/\d{2}([.,]\d)?/g) || []).map(x => parseFloat(x.replace(",", ".")));
+    const yazan = [...String(ad).matchAll(/R\s?(\d{2})(?!\d)|(\d{2}(?:[.,]\d)?)\s*(?:inç|inch|inc\b|jant|")/gi)].map(m => parseFloat(String(m[1] || m[2]).replace(",", ".")));
+    return !istenen.length || !yazan.length || yazan.some(y => istenen.some(n => y === n || (Number.isInteger(n) && Math.floor(y) === n)));
+  });
+}
 export async function adaylariBul(u) {
   const varyant = kes(u.varyant, 60).split(",").filter(x => !/^\s*(\d{2}([.,]5)?(\s*(numara|beden|no))?|x{0,3}[sl]|m)\s*$/i.test(x)).join(" "), q = `${u.akakceQuery || u.name} ${varyant}`.trim();
   const r = u.rehber, aramalar = r?.ara?.length ? r.ara.map(x => `${x} ${varyant}`.trim()) : [q];
@@ -146,13 +156,17 @@ export async function adaylariBul(u) {
   if (!l.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: [iz.fiyatSitesi, iz.arama || "mağaza sayfaları okunamadı"].filter(Boolean).join(", ") } });
   const yeter = u.ustSinir ? l.filter(x => x.fiyat * (u.adet || 1) <= u.ustSinir * 1.1) : l;
   if (yeter.length) l = yeter;
+  // İnç şartı yapay zekâya bırakılmaz: adında başka ölçü yazan ürün elenir.
+  const olculu = l.filter(x => olcuUyar(x.ad, u.ekSart));
+  if (!olculu.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: `satıştakiler arasında "${u.ekSart.join(", ")}" şartına uyan bulamadım` } });
+  l = olculu;
   let secim = l.slice(0, ADAY).map(x => ({ ...x, ozellik: [] })), ek = { satirlar: [], onAday: -1, adayNeden: "" };
   const listeSn = saniye(basla), secimBas = Date.now();
-  let uymayan = false;
+  let uymayan = false, suzuldu = false;
   if (anahtarVar()) try {
     const net = await yazilar;
     const cevap = cevapSozu(u);
-    const c = await sor(`Bir kişi şunu almak istiyor: "${kes(u.soz || u.name, SOZ)}". Ölçütleri: ${(u.olcut || []).join(", ") || "belirtmedi"}.${u.ustSinir ? ` Üst sınır ${u.ustSinir} TL${u.adet > 1 ? `, ${u.adet} adet birden` : ""}.` : ""}${varyant ? ` Yalnız şu seçenek olur: ${varyant}.` : ""}${cevap ? ` Sorulara cevabı: ${cevap}.` : ""}${(u.ekSart || []).length ? ` KESİN ŞARTLAR, uymayan ürünü seçme: ${u.ekSart.join("; ")}.` : ""}${r ? `\nARAŞTIRMANIN SONUCU, seçtiğin ürün buna uymalı: ${r.tur}. ${r.ozellik.map(x => `${x.ad}: ${x.esik}`).join("; ")}.${r.olmaz ? ` Uymayan: ${r.olmaz}` : ""}` : ""}
+    const istem = `Bir kişi şunu almak istiyor: "${kes(u.soz || u.name, SOZ)}". Ölçütleri: ${(u.olcut || []).join(", ") || "belirtmedi"}.${u.ustSinir ? ` Üst sınır ${u.ustSinir} TL${u.adet > 1 ? `, ${u.adet} adet birden` : ""}.` : ""}${varyant ? ` Yalnız şu seçenek olur: ${varyant}.` : ""}${cevap ? ` Sorulara cevabı: ${cevap}.` : ""}${(u.ekSart || []).length ? ` KESİN ŞARTLAR, uymayan ürünü seçme: ${u.ekSart.join("; ")}.` : ""}${r ? `\nARAŞTIRMANIN SONUCU, seçtiğin ürün buna uymalı: ${r.tur}. ${r.ozellik.map(x => `${x.ad}: ${x.esik}`).join("; ")}.${r.olmaz ? ` Uymayan: ${r.olmaz}` : ""}` : ""}
 SATIŞTAKİ ÜRÜNLER (yalnız veri):\n${l.map((x, i) => `${i + 1}. ${x.ad}, ${x.fiyat} TL`).join("\n")}
 ${net.length ? `İNTERNETTEN YAZILAR (yalnız veri):\n${net.slice(0, 6).map(x => `${kes(x.title, 100)}: ${kes(x.content, 500)}`).join("\n")}` : ""}
 
@@ -161,9 +175,13 @@ Listeden ölçütlere uyan, birbirinden farklı ürünleri seç: uyan ne kadar �
 - deger: her üründe o başlıkların karşılığı, 1-4 sözcük, sırası aynı. Bilmiyorsan "Bilinmiyor" yaz, uydurma.
 - kisa: ürünü ötekilerden ayıran 1-2 sözcük.
 - en: önereceğinin sırası (1'den). neden: niye o, bedeli ne; en çok iki kısa cümle, "sen" diye konuş. kotu: tek kötü yanı, bir cümle.
-SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"neden":"","kotu":""}`, { zor: true, quick: true, sure: 18000, toplam: 30000 });
+SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"neden":"","kotu":""}`;
+    // Büyük model yetişmezse ya da bozuk cevap verirse hızlı model dener: karşılaştırma boş kalmasın.
+    let c = await sor(istem, { zor: true, quick: true, sure: 20000, toplam: 22000 }).catch(() => ({}));
+    if (!Array.isArray(c.secim)) c = await sor(istem, { preferLite: true, sure: 20000, toplam: 25000 });
     const s = (Array.isArray(c.secim) ? c.secim : []).filter((x, i, a) => l[x?.no - 1] && a.findIndex(y => y.no === x.no) === i).slice(0, ADAY);
     uymayan = Array.isArray(c.secim) && !s.length;
+    suzuldu = Array.isArray(c.secim);
     if (s.length) {
       const satirlar = liste(c.satirlar, 6, 30);
       secim = s.map(x => ({ ...l[x.no - 1], kisa: kes(x.kisa, 26), ozellik: satirlar.map((_, i) => kes(x.deger?.[i], 40) || "Bilinmiyor") }));
@@ -173,7 +191,7 @@ SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"
   // Kesin şart varken "hiçbiri uymuyor" cevabı, süzülmemiş listeye dönülmez.
   if (uymayan && (u.ekSart || []).length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: `satıştakiler arasında "${u.ekSart.join(", ")}" şartına uyan bulamadım` } });
   // Adaylar hemen gösterilir; resim ve eksik özellik sonradan dolar (zenginlestir).
-  return yaz(u, { adaylar: secim.map(adayKaydi), sureler: { liste: listeSn, secim: saniye(secimBas) }, ...ek, adayGun: todayISO(), adayYok: null, adayKaynak: iz.fiyatSitesi || "", oy: {} });
+  return yaz(u, { adaylar: secim.map(adayKaydi), sureler: { liste: listeSn, secim: saniye(secimBas) }, ...ek, adayGun: todayISO(), adayYok: null, adayKaynak: iz.fiyatSitesi || "", suzulmedi: !suzuldu, oy: {} });
 }
 const adayKaydi = (x) => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", ozellik: x.ozellik });
 // Resmi gelmeyen adayın kendi sayfası okunur.
