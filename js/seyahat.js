@@ -78,15 +78,18 @@ function geziFormuOku() {
   const yer = oku("tripDestInput"), title = oku("tripTitleInput") || yer, startDate = oku("tripStartInput") || todayISO(), endDate = oku("tripEndInput") || startDate;
   if (!title) { showToast("Nereye gittiğinizi yaz.", { type: "error" }); return null; }
   if (endDate < startDate) { showToast("Bitiş tarihi başlangıçtan önce olamaz.", { type: "error" }); return null; }
-  return { title, destination: yer, startDate, endDate, currency: oku("tripCurrSelect") || "EUR" };
+  return { title, destination: yer, startDate, endDate, currency: oku("tripCurrSelect") || "EUR", ...(taslakUlke.kod && taslakUlke.yer === yer ? { ulkeKod: taslakUlke.kod } : {}) };
 }
 
 let bekleyenCizim = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (bekleyenCizim && currentSeyahatTab === "dunyam") { bekleyenCizim = false; renderSeyahat(); } }, 50));
 dunyamKancasi(() => { if (currentSeyahatTab === "dunyam" && document.body.dataset.ekran === "seyahat") renderSeyahat(); });
 // Dünyam'da ikisinin de istediği rota, yeni gezi formunu dolu açar.
+// Ülke kodu bilinen yer (Akış'taki seyahat haberi) gezide saklanır: Glencoe Amerika'da değil İskoçya'da aranır.
+let taslakUlke = { yer: "", kod: "" };
 export function geziTaslagi(t) {
   duzenlenenGezi = null;
+  taslakUlke = { yer: t.destination, kod: t.kod || "" };
   showNewTripForm = true;
   setSeyahatTab("plan");
   Object.entries({ tripTitleInput: t.title, tripDestInput: t.destination, tripStartInput: t.startDate, tripEndInput: t.endDate }).forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; });

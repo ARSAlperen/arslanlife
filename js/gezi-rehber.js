@@ -179,7 +179,7 @@ export async function rehberHazirla(id) {
   is = { id, adim: [["Şehrin yeri, havası, gün batımı", "suruyor", ""], ["Gezi yazılarını okumak", "", ""], ["Görülecekler", "", ""], ["Yemekler, lokantalar, barlar", "", ""], ["Ulaşım ve tuzaklar", "", ""], ["Haritada kontrol", "", ""], ["Fotoğraflar", "", ""], ["Günlere bölmek", "", "Yakın olanlar aynı güne"], ["İnternetsiz kopya", "", "Uçakta da açılır"]] };
   ciz();
   try {
-    const { adlar } = geziSehirleri(trip), sehirler = (await Promise.all(adlar.slice(0, 4).map(a => dene(sehirBul(a))))).filter(Boolean);
+    const { adlar } = geziSehirleri(trip), sehirler = (await Promise.all(adlar.slice(0, 4).map(a => dene(sehirBul(a, adlar.length === 1 ? trip.ulkeKod : ""))))).filter(Boolean);
     if (!sehirler.length) throw new Error(navigator.onLine === false ? "İnternet yok" : "Bu yeri bulamadım, şehrin adını ✏️ ile düzelt");
     const n = Math.min(21, Math.max(1, Math.round((Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86400000) + 1)), S = Math.min(sehirler.length, n);
     const eski = rehberOku(id), g = { v: 1, id, ts: Date.now(), kim: ben(), baslik: trip.destination || trip.title, bas: trip.startDate, bit: trip.endDate, sehir: sehirler.slice(0, S), gunSehir: Array.from({ length: n }, (_, i) => Math.min(S - 1, Math.floor(i * S / n))), yer: [], tabak: [], tuzak: [], pratik: [], anlat: [], ilk: [], ulasim: [], hava: {}, otel: {} };

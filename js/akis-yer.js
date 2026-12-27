@@ -26,7 +26,7 @@ export function yerHtml(c) {
     <div class="ai-yapim-git"><button class="ai-dugme" onclick="event.stopPropagation();openApp('seyahat')">Seyahat bölümünü aç</button></div>`;
 }
 
-const sehriBul = (y) => { const k = `${y.sehir}|${y.kod}`; if (!sehir.has(k)) sehir.set(k, sehirBul(y.sehir).then(s => (s?.kod === y.kod ? s : null)).catch(() => null)); return sehir.get(k); };
+const sehriBul = (y) => { const k = `${y.sehir}|${y.kod}`; if (!sehir.has(k)) sehir.set(k, sehirBul(y.sehir, y.kod).catch(() => null)); return sehir.get(k); };
 async function fotoGetir(y) {
   const k = anahtar(y);
   if (foto.has(k)) return;
@@ -56,5 +56,5 @@ export const yerKartBul = (f) => { kartBul = f; };
 filmIs({
   akisYer: (id, i) => { const c = kartBul(id); acik = c?.yerler?.[i]; if (!acik) return; tamAc("akisyer", sayfaHtml, { sinif: "akis-yer" }); fotoGetir(acik).then(() => { if (tamAd() === "akisyer") tamCiz(); }); },
   akisYerIstek: () => { const d = dunyamYer(acik.kod, acik.sehir); if (d === "hayal") dunyamSehirSil(dunyamYer(acik.kod, acik.sehir, true)); else dunyamSehir(acik.kod, acik.sehir, "hayal"); tamCiz(); },
-  akisYerGezi: () => { const y = acik; tamKapat(); window.openApp("seyahat"); window.geziTaslagi({ title: y.sehir, destination: y.sehir, startDate: "", endDate: "" }); }
+  akisYerGezi: () => { const y = acik; tamKapat(); window.openApp("seyahat"); window.geziTaslagi({ title: y.sehir, destination: y.sehir, startDate: "", endDate: "", kod: y.kod }); }
 });

@@ -37,8 +37,9 @@ export function benzer(a, b, oran = 0.6) {
 
 // ---- şehir ----
 const DIL = { TR: "tr", AT: "de", DE: "de", CH: "de", IT: "it", FR: "fr", BE: "fr", ES: "es", PT: "pt", NL: "nl", CZ: "cs", PL: "pl", HU: "hu", GR: "el", HR: "hr", RO: "ro", BG: "bg", RS: "sr", SE: "sv", NO: "no", DK: "da", FI: "fi", JP: "ja", RU: "ru", UA: "uk", MX: "es", AR: "es", BR: "pt" };
-export async function sehirBul(ad) {
-  const ara = (dil) => json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ad)}&count=1&language=${dil}&format=json`).then(j => j?.results?.[0]);
+// kod: ülkenin iki harfli kodu; verilirse aynı adlı yerlerden o ülkedeki seçilir.
+export async function sehirBul(ad, kod = "") {
+  const ara = (dil) => json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(ad)}&count=1&language=${dil}&format=json${kod ? `&countryCode=${kod}` : ""}`).then(j => j?.results?.[0]);
   const tr = await ara("tr");
   if (!tr) return null;
   const en = await json(`https://geocoding-api.open-meteo.com/v1/get?id=${tr.id}&language=en`).catch(() => null);
