@@ -55,6 +55,7 @@ jobs:
           ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PSN_NPSSO: ${{ secrets.PSN_NPSSO }}
+          PSN_NPSSO_OYUN: ${{ secrets.PSN_NPSSO_OYUN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           pip install --quiet google-auth requests

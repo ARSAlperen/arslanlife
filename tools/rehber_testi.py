@@ -31,4 +31,43 @@ ok(p[0]["r"] == [UP + "a-1.jpg", UP + "a-2.jpg"], "resimlerin büyük hâli alı
 ok(all("baska" not in u for x in p for u in x["r"]), "başka sitenin resmi alınmaz")
 ok(len({x["id"] for x in p}) == 4 and [x["id"] for x in r.parcalar(s, "x")] == [x["id"] for x in p], "kimlikler tek ve her okumada aynı")
 ok(not r.parcalar(r.satirlar(r.govde("<html>boş</html>")), "x"), "bozuk sayfa listeyi bozmaz")
+
+# İki hesap: oyunlar birinden alınır, ötekinde oynanır
+import ps_psn as pp  # noqa: E402
+
+KIM = {"m": "1", "o": "2"}
+
+
+def giris(n):
+    if n not in KIM:
+        raise pp.GirisHatasi()
+    return n
+
+
+def sayfali(url, alan, j, *a):
+    if alan == "titles":
+        return [{"name": "Deneme Oyunu", "playDuration": "PT2H" if j == "o" else "PT1H", "lastPlayedDateTime": "2026-12-01T00:00:00Z"}]
+    return [{"trophyTitleName": "Deneme Oyunu", "npCommunicationId": "NPWR-" + j, "progress": 50, "earnedTrophies": {"bronze": 3}, "definedTrophies": {"bronze": 6}}]
+
+
+pp.giris, pp._sayfali = giris, sayfali
+pp._al = lambda url, j: {"accountId": KIM[j], "trophyLevel": 10 if j == "m" else 200}
+pp.alinanlar = lambda j: [{"name": "Deneme Oyunu"}] if j == "m" else [{"name": "Öteki"}, {"name": "Ayın Oyunu", "membership": "PS_PLUS"}]
+
+
+def neden(*a):
+    try:
+        pp.topla(*a)
+    except pp.GirisHatasi as e:
+        return str(e)
+
+
+x = pp.topla("m", "o")
+g = {o["ad"]: o for o in x["oyun"]}
+ok(g["Deneme Oyunu"]["kid"] == "NPWR-o" and x["ozet"]["seviye"] == 200, "kupalar yalnız oynanan hesaptan gelir")
+ok(g["Deneme Oyunu"]["al"] == "satin" and g["Deneme Oyunu"]["dk"] == 180 and "Öteki" in g and "Ayın Oyunu" not in g, "alınanlar ve süreler birleşir, ikinci hesabın üyelik oyunu sayılmaz")
+y = pp.topla("m")
+ok(y["oyun"][0]["kid"] == "NPWR-m" and not y["iki"], "tek hesap eskisi gibi çalışır")
+KIM["o"] = "1"
+ok(neden("m", "o") == "ayni" and neden("m", "m") == "ayni" and neden("x", "o") == "anahtar" and neden("m", "x") == "anahtar2", "yanlış anahtarın hangisi olduğu belli olur")
 sys.exit(1 if hata else 0)

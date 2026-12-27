@@ -96,10 +96,15 @@ export async function psFotoOku(kutu) {
 
 // ---------- 96: ayarlar ----------
 const BILDIR = { aylik: ["Ayın oyunları", "Bir hafta, 3 gün kala ve son gün"], duyuru: ["PS Plus duyuruları", "Açıklandığı akşam"], ayrilan: ["Paketten çıkanlar", "Oynadığın ya da sıraya koyduğun oyun gidiyorsa"], fiyat: ["Beklediğin fiyat", "Hedefe inince ve indirimin son günü"], cikis: ["Çıkışlar", "Gün değişince ve çıktığı gün"], yayin: ["State of Play", "Yayın günü"], uyelik: ["Üyelik bitişi", "Bir ay ve bir hafta kala"], kupa: ["Kupalar", "Yeni oyunun platin yolu hazır olunca, ayda bir de yarım kalan platin"] };
+const HESAP_HATA = {
+  anahtar: "Oyun aldığın hesabın anahtarı kabul edilmedi, yenilenmesi gerekiyor (PSN_NPSSO).",
+  anahtar2: "Kupa hesabının anahtarı kabul edilmedi, yenilenmesi gerekiyor (PSN_NPSSO_OYUN).",
+  ayni: "İki anahtar da aynı hesaptan alınmış. Safari'de çıkış yapıp oynadığın hesapla girerek ikincisini yeniden al."
+};
 // Hesap görünmüyorsa nedeni açık yazılır ki neresi bozuk belli olsun.
 function hesapNeden(x) {
   if (x?.hata === "bos") return "Giriş çalışıyor ama PlayStation bu hesap için oyun da kupa da vermedi. Anahtar başka bir hesaptan alınmış olabilir.";
-  if (x?.hata) return "Giriş anahtarının süresi dolmuş, yenilenmesi gerekiyor.";
+  if (HESAP_HATA[x?.hata]) return HESAP_HATA[x.hata];
   if (x) return "Hesap kaydı geldi ama içinde oyun yok.";
   if (V.psnHata === "kapali") return "Uygulama henüz buluta bağlanmadı. Birkaç saniye sonra Şimdi yenile'ye bas.";
   if (V.psnHata) return `Hesap kaydı buluttan okunamadı (${V.psnHata}). İnternetin zayıf olabilir, Şimdi yenile'ye bas.`;
@@ -108,7 +113,7 @@ function hesapNeden(x) {
 function ayarEkran() {
   const a = ps().ayar, x = V.psn, g = (t) => (t ? new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "henüz gelmedi");
   return `${psBas("PlayStation ayarları")}<div class="ft-ic pg">
-    <div class="fv-kart"><b>${x?.oyun?.length ? "✓ Hesap bağlı" : "Hesap bağlı değil"}</b><p>${x?.oyun?.length ? `${x.oyun.length} oyun hesabından geliyor. Son okuma ${escapeHtml(g(x.t))}.${x.hata ? " Son denemede giriş süresi dolmuştu, anahtarın yenilenmesi gerekiyor." : ""}` : escapeHtml(hesapNeden(x))}</p></div>
+    <div class="fv-kart"><b>${x?.oyun?.length ? x.iki ? "✓ İki hesap da bağlı" : "✓ Hesap bağlı" : "Hesap bağlı değil"}</b><p>${x?.oyun?.length ? `${x.oyun.length} oyun hesabından geliyor. Son okuma ${escapeHtml(g(x.t))}.${x.iki ? " Alınanlar mağaza hesabından, kupalar oynadığın hesaptan." : ""}${HESAP_HATA[x.hata] ? ` ${escapeHtml(HESAP_HATA[x.hata])}` : ""}` : escapeHtml(hesapNeden(x))}</p></div>
     <section class="fv-raf"><h3>Haberler</h3><div class="fv-kart">${Object.entries(BILDIR).map(([k, [ad, alt]]) => `<label class="pg-sec"><span>${ad}<small>${alt}</small></span><input type="checkbox" ${bildirAcik(k) ? "checked" : ""} onchange="${cagir("psBildir", k)}" /></label>`).join("")}</div></section>
     <div class="fv-kart"><label class="pg-sec"><span>Bağlantıları aynı pencerede aç<small>PS App açılmayıp tarayıcı açılırsa bunu dene</small></span><input type="checkbox" ${a.baglanti === "ayni" ? "checked" : ""} onchange="${cagir("psAyar", "baglanti", a.baglanti === "ayni" ? "" : "ayni")}" /></label></div>
     <div class="fv-kart"><b>Bilgiler</b><p>Mağaza fiyatları ${escapeHtml(g(V.guncel))}, PS Plus ${escapeHtml(g(V.plus.updatedAt))}.</p><button class="fv-genis" ${tik("psTazele")}>Şimdi yenile</button></div>

@@ -1,4 +1,4 @@
-"""PlayStation hesabının kendi verisi: oynananlar, alınanlar, kupalar. PSN_NPSSO yoksa hiçbir şey yapmaz.
+"""PlayStation hesabının kendi verisi: oynananlar, alınanlar, kupalar. PSN_NPSSO yoksa hiçbir şey yapmaz; PSN_NPSSO_OYUN varsa kupalar o hesaptan gelir.
 Resmî bir uç değildir (PlayStation uygulamasının kullandığı uçlar); cevaplar yalnız Firestore'a yazılır, günlüğe ad ya da sayı basılmaz."""
 import json
 import re
@@ -18,7 +18,7 @@ ALINAN_KARMA = "827a423f6a8ddca4107ac01395af2ec0eafd8396fc7fa204aaf9b7ed2eefa168
 
 
 class GirisHatasi(Exception):
-    """Anahtarın süresi dolmuş ya da yanlış."""
+    """Anahtarın süresi dolmuş ya da yanlış. Metni: anahtar (ilk hesap), anahtar2 (ikinci hesap), ayni (ikisi aynı hesabın)."""
 
 
 class _Durdur(urllib.request.HTTPRedirectHandler):
@@ -115,19 +115,54 @@ def birlestir(oynanan, alinan, kupalar):
     return [{a: v for a, v in x.items() if v not in ("", None)} for x in out.values()]
 
 
-def topla(npsso):
-    j = giris(npsso)
-    oynanan = _sayfali(MOBIL + "gamelist/v2/users/me/titles?categories=ps4_game,ps5_native_game", "titles", j, 200)
-    kupalar = _sayfali(MOBIL + "trophy/v1/users/me/trophyTitles", "trophyTitles", j, 800)
+def _oynanan(j):
+    return _sayfali(MOBIL + "gamelist/v2/users/me/titles?categories=ps4_game,ps5_native_game", "titles", j, 200)
+
+
+def _ozet(j):
     try:
-        ozet = _al(MOBIL + "trophy/v1/users/me/trophySummary", j)
+        return _al(MOBIL + "trophy/v1/users/me/trophySummary", j)
     except Exception:
-        ozet = {}
+        return {}
+
+
+def topla(npsso, oyun_npsso=""):
+    """npsso: oyunların alındığı hesap. oyun_npsso: oynanan ve kupaların toplandığı ikinci hesap (yoksa hepsi ilk hesaptan gelir).
+    İki hesap varsa kupalar yalnız ikinciden okunur; süreler toplanır, ikinci hesapta satın alınanlar da sahip sayılır."""
+    try:
+        j = giris(npsso)
+    except GirisHatasi:
+        raise GirisHatasi("anahtar") from None
+    jo = j
+    if oyun_npsso:
+        try:
+            jo = giris(oyun_npsso)
+        except GirisHatasi:
+            raise GirisHatasi("anahtar2") from None
+    ozet = _ozet(jo)
+    if oyun_npsso:
+        ilk = _ozet(j).get("accountId")
+        if oyun_npsso == npsso or ilk and ilk == ozet.get("accountId"):
+            raise GirisHatasi("ayni")
+    kupalar = _sayfali(MOBIL + "trophy/v1/users/me/trophyTitles", "trophyTitles", jo, 800)
+    oynanan = _oynanan(jo)
+    if oyun_npsso:
+        try:
+            oynanan += _oynanan(j)
+        except Exception as e:
+            print(f"[WARN] İlk hesabın süreleri gelmedi: {type(e).__name__}")
     try:
         alinan = alinanlar(j)
     except Exception as e:
         print(f"[WARN] Alınanlar listesi gelmedi: {type(e).__name__}")
         alinan = []
+    var = bool(alinan)
+    if oyun_npsso:
+        try:
+            # Üyelikle eklenenler sayılmaz: ayın oyunu ilk hesaba eklenmediyse uyarı sürmeli.
+            alinan += [g for g in alinanlar(jo) if not str(g.get("membership") or "").upper().startswith("PS_PLUS")]
+        except Exception as e:
+            print(f"[WARN] İkinci hesabın alınanları gelmedi: {type(e).__name__}")
     e = ozet.get("earnedTrophies") or {}
-    return {"oyun": birlestir(oynanan, alinan, kupalar), "alinanVar": bool(alinan),
+    return {"oyun": birlestir(oynanan, alinan, kupalar), "alinanVar": var, "iki": bool(oyun_npsso),
             "ozet": {"seviye": int(ozet.get("trophyLevel") or 0), "ilerleme": int(ozet.get("progress") or 0), "kupa": [int(e.get(a) or 0) for a in ("platinum", "gold", "silver", "bronze")]}}

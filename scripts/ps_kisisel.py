@@ -226,25 +226,30 @@ def main():
     plus = pv.oku("ps-plus.json")
     durum, eski_fiyat, eski_psn = oku("radar/ps-durum"), oku("radar/ps-fiyat"), oku("radar/psn")
     plan = durum.get("plan") or {}
-    anahtar, psn = os.environ.get("PSN_NPSSO", "").strip(), eski_psn
+    anahtar, oyun_anahtar, psn = os.environ.get("PSN_NPSSO", "").strip(), os.environ.get("PSN_NPSSO_OYUN", "").strip(), eski_psn
     ek = []
     if anahtar:
         try:
-            yeni = ps_psn.topla(anahtar)
+            yeni = ps_psn.topla(anahtar, oyun_anahtar)
             # Boş cevap eski iyi veriyi silmez; telefonda nedeni yazar.
             psn = {**yeni, "hata": ""} if yeni["oyun"] else {**eski_psn, "hata": "bos"}
             yaz("psn", psn)
             print("Hesap verisi yenilendi." if yeni["oyun"] else "[WARN] Hesap boş geldi.")
-        except ps_psn.GirisHatasi:
-            psn = {**eski_psn, "hata": "anahtar"}
+        except ps_psn.GirisHatasi as e:
+            neden = str(e) or "anahtar"
+            psn = {**eski_psn, "hata": neden}
             yaz("psn", {k: v for k, v in psn.items() if k != "t"} | {"sonIyi": eski_psn.get("sonIyi") or eski_psn.get("t") or 0})
-            ek.append((f"ps-anahtar-{BUGUN:%Y-%m}", AN, "🔑 PlayStation bağlantısı koptu", "Anahtarın süresi doldu. PS5 > Ayarlar'da yenileme adımları var.", "aylik"))
-            print("PSN anahtarı kabul edilmedi.")
+            if neden == "ayni":
+                ek.append((f"ps-anahtar-ayni-{BUGUN:%Y-%m}", AN, "🔑 İki anahtar aynı hesabın", "Kupalar için oynadığın hesabın anahtarı gerekiyor. Ayrıntı PS5 > Ayarlar'da.", "aylik"))
+            else:
+                hangi = "Kupa hesabının" if neden == "anahtar2" else "Oyun aldığın hesabın"
+                ek.append((f"ps-{neden}-{BUGUN:%Y-%m}", AN, "🔑 PlayStation bağlantısı koptu", f"{hangi} anahtarı kabul edilmedi, yenilenmesi gerekiyor. Ayrıntı PS5 > Ayarlar'da.", "aylik"))
+            print(f"PSN girişi olmadı: {neden}")
         except Exception as e:
             print(f"[WARN] Hesap verisi: {type(e).__name__} {getattr(e, 'code', '')}")
     if anahtar and psn.get("oyun") and not psn.get("hata"):
         try:
-            ek += [x for x in ps_kupa.calis(ps, psn, anahtar, AN, saat) if ((ps.get("ayar") or {}).get("bildir") or {}).get("kupa") is not False]
+            ek += [x for x in ps_kupa.calis(ps, psn, oyun_anahtar or anahtar, AN, saat) if ((ps.get("ayar") or {}).get("bildir") or {}).get("kupa") is not False]
         except Exception as e:
             print(f"[WARN] Kupa odası: {type(e).__name__} {getattr(e, 'code', '')}")
     fiyatlar = takip_fiyatlari(ps, {m.duz(x["ad"]): x for x in eski_fiyat.get("l") or []})
