@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.33.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.33.0 (27 Ara 22:22 — Gişe: sanatçı takibi, kişi seçerek)";
+export const APP_VERSION = "9.34.0 (27 Ara 22:30 — Gişe: Ankara dışı şehir ve seyahatlere bağlı takip)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

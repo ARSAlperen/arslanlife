@@ -1,16 +1,20 @@
 // Sanatçı takibi: filmdeki gibi kişi seçilir. Arama (fotoğraflı), Takip ettiklerim ve kişinin sayfası.
 // Takip kaydı gise listesindedir; bildirimi scripts/gise_kisisel.py yalnız yeni açıklanan Ankara tarihi için yollar.
-import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.33.0";
-import { showToast } from "./ui.js?v=9.33.0";
-import { konuMu } from "./suzgec.js?v=9.33.0";
-import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.33.0";
-import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.33.0";
+import { state } from "./state.js?v=9.34.0";
+import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.34.0";
+import { showToast } from "./ui.js?v=9.34.0";
+import { konuMu } from "./suzgec.js?v=9.34.0";
+import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.34.0";
+import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, canli, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.34.0";
 
 export const takiplerim = (kim = ben()) => kayitlar("takip").filter(t => t.kim === kim && !t.birak);
 const kaydim = (ad) => takiplerim().find(t => duz(t.ad) === duz(ad));
 const gecer = (ad, yazi) => ` ${duz(yazi)} `.includes(` ${duz(ad)} `); // saat başı taramasıyla aynı kural
 const anma = (s) => /(^| )(tribute|anma|anisina|cover)( |$)/.test(duz(s));
 const uyar = (soz, ad) => duz(soz).split(" ").every(k => duz(ad).includes(k));
+
+// ---------- seyahatler: kayıtlı gezinin günlerinde o şehirdeki tarih de haber verilir ----------
+const seyahatte = (q) => q.sehir && q.sehir !== "Ankara" && canli(state.shared.trips).some(t => t.startDate && t.startDate <= q.an.slice(0, 10) && q.an.slice(0, 10) <= (t.endDate || t.startDate) && gecer(q.sehir, t.destination || t.title || ""));
 
 // ---------- bir adın tarihleri ----------
 function tarihler(ad) {
@@ -118,8 +122,11 @@ let sekme = "ben";
 function durumYazi(ad) {
   const t = tarihler(ad), d = t.disi[0];
   if (!TR.hazir && !t.ankara.length) return TR.hata ? "Türkiye listesi alınamadı." : "Bakıyorum…";
-  if (t.ankara.length) return `<i class="gs-var">Ankara: ${e(kisaGun(t.ankara[0].an))}</i><br>Yenisi bekleniyor`;
-  return `Ankara'da tarih yok, bekleniyor${d ? `<br>${e(d.sehir || "Başka şehir")}: ${e(kisaGun(d.an))}` : ""}`;
+  const yol = t.disi.find(seyahatte), ek = kaydim(ad)?.sehirler || [];
+  const yolda = yol ? `<br><i class="gs-var">✈️ Seyahatinde: ${e(yol.sehir)}, ${e(kisaGun(yol.an))}</i>` : "";
+  const sehir = ek.length ? `<br>Ayrıca: ${e(ek.join(", "))}` : "";
+  if (t.ankara.length) return `<i class="gs-var">Ankara: ${e(kisaGun(t.ankara[0].an))}</i><br>Yenisi bekleniyor${yolda}${sehir}`;
+  return `Ankara'da tarih yok, bekleniyor${yol ? yolda : d ? `<br>${e(d.sehir || "Başka şehir")}: ${e(kisaGun(d.an))}` : ""}${sehir}`;
 }
 function takipEkran() {
   const o = takiplerim(es()), l = sekme === "ben" ? takiplerim() : sekme === "es" ? o : takiplerim().filter(t => o.some(y => duz(y.ad) === duz(t.ad)));
@@ -132,11 +139,26 @@ function takipEkran() {
 
 // ---------- 3. kişinin sayfası ----------
 let kisiAd = "";
+// Ankara hep açık; başka şehir istenirse eklenir. Kayıtlı seyahatler kendiliğinden sayılır.
+function sehirSec(kayit) {
+  const ek = kayit.sehirler || [], hepsi = [...new Set(TR.l.map(q => q.sehir).filter(s => s && s !== "Ankara" && !ek.includes(s)))].sort((a, b) => a.localeCompare(b, "tr"));
+  return `<div class="gs-adlar">${ek.map(s => `<button ${tik("gsKisiSehirSil", s)}>${e(s)} ✕</button>`).join("")}</div>
+    <select class="gs-sehir" aria-label="Şehir ekle" onchange="flm('gsKisiSehir',encodeURIComponent(this.value))"><option value="">＋ Ankara dışında şehir ekle</option>${hepsi.map(s => `<option>${e(s)}</option>`).join("")}</select>
+    <p class="fv-dip">Kayıtlı seyahat günlerinde o şehirde çalıyorsa ayrıca haber gelir.</p>`;
+}
+function sehirYaz(degis) {
+  const t = kaydim(kisiAd);
+  if (!t) return;
+  giseYaz({ id: t.id, sehirler: degis(t.sehirler || []).slice(0, 12) });
+  sayfaCiz();
+}
 function kisiEkran() {
   const k = bilgi(kisiAd), t = tarihler(kisiAd), takipte = kaydim(kisiAd);
   if (!k.img) fotoBul(kisiAd);
   return `${bas(kisiAd, k.tanim)}<div class="ft-ic"><div class="gs-kisi-foto">${foto(k, "")}</div>
     <button class="fv-genis ${takipte ? "" : "his"}" ${tik("gsKisiTakip", kisiAd)}>${takipte ? "✓ Takiptesin · Ankara (bırak)" : "🔔 Takip et · Ankara"}</button>
+    ${takipte ? sehirSec(takipte) : ""}
+    ${t.disi.some(seyahatte) ? `<h3>✈️ Seyahatinde</h3>${t.disi.filter(seyahatte).map(trSatir).join("")}` : ""}
     <h3>Ankara</h3>${t.ankara.map(a => a.html()).join("") || `<p class="fv-dip">${TR.hazir ? "Şu an satışta tarih yok." : TR.hata ? "Türkiye listesi alınamadı." : "Bakıyorum…"}</p>`}
     ${t.ankara.length ? `<p class="fv-dip">Bu tarihleri biliyorsun; bildirim yalnız sonradan eklenen tarihe gelir.</p>` : ""}
     ${t.disi.length ? `<h3>Başka şehirler<span>${t.disi.length}</span></h3>${t.disi.slice(0, 30).map(trSatir).join("")}` : ""}</div>`;
@@ -149,5 +171,7 @@ filmIs({
   gsKisiAra: (q = "") => { soz = q; sonuc = []; sayfaAc("KisiAra", araEkran); ara(); sevilen().forEach(fotoBul); tazele(); },
   gsKisiYaz: (q) => { soz = q; ara(); },
   gsKisi: (ad) => { kisiAd = ad; sayfaAc("Kisi", kisiEkran); tazele(); },
+  gsKisiSehir: (s) => { if (s) sehirYaz(l => [...new Set([...l, s])]); },
+  gsKisiSehirSil: (s) => sehirYaz(l => l.filter(x => x !== s)),
   gsKisiTakip: (ad) => takipYaz(ad, Boolean(kaydim(ad)))
 });

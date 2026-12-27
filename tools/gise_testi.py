@@ -82,4 +82,13 @@ k.haber()
 ok(len(giden) == 1 and giden[0][0] == "alperen" and "Ankara" in giden[0][1] and not silinen and "eski-bildirim" in kayit["radar/gise-durum"]["plan"], "yeni Ankara tarihi bir kez haber verilir, sıradaki bildirimler durur")
 k.haber()
 ok(len(giden) == 1, "aynı tarih ikinci kez gitmez")
+# Ankara dışı: eklenen şehir ve kayıtlı seyahat.
+giden.clear()
+kayit.clear()
+depo = {"radar/gise-durum": {"takip": [], "adlar": ["deneme-grubu"], "plan": {}}, "radar/gise-takip": {"l": []}}
+alanlar = {"gise": [{"tip": "takip", "kim": "alperen", "ad": "Deneme Grubu", "yer": "ankara", "sehirler": ["İzmir"]}], "trips": [{"destination": "Kayseri", "startDate": "2027-04-01", "endDate": "2027-04-04"}]}
+k.fe.ortak_alan = lambda oda, ad: alanlar.get(ad) or []
+k.gise_tr.bugunku = lambda onceki, n=0: ([["Deneme Grubu", "2027-03-05", "İzmir", "Salon", "x3", 0], ["Deneme Grubu", "2027-03-06", "Bursa", "Salon", "x4", 0], ["Deneme Grubu", "2027-04-02", "Kayseri", "Salon", "x5", 0], ["Deneme Grubu", "2027-05-02", "Kayseri", "Salon", "x6", 0]], [])
+k.haber()
+ok(sorted("İzmir" if "İzmir" in g[1] else "Kayseri" if "Kayseri" in g[1] else g[1] for g in giden) == ["Kayseri", "İzmir"] and any("seyahatinizde" in g[1] for g in giden), "eklenen şehir ve seyahat günü haber verilir, öteki şehirler ve günler verilmez")
 sys.exit(1 if hata else 0)
