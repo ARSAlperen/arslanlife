@@ -93,7 +93,7 @@ export function evUyarilari(ev) {
 // Haftalık salon hedefinin o günkü durumu.
 export function sporSozu(spor, iso) {
   const t = spor?.targets || {}, hedef = Number(t.Gym ?? 0);
-  if (!(hedef > 0) || spor?.profileGoal?.hafif) return "";
+  if (!(hedef > 0) || spor?.profileGoal?.hafif || spor?.profileGoal?.nazik) return "";
   const gun = (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7, bas = gunEkle(iso, -gun);
   const n = (spor.history || []).filter(h => h && h.date >= bas && h.date <= iso && ["A", "B", "C", "G"].includes(h.type)).length;
   if (n >= hedef) return "";
@@ -176,7 +176,8 @@ export function uyarilar(v) {
   if (odeme.length) ekle("odeme", "12:00", `💡 Bugün ödeme günü: ${odeme.slice(0, 3).map(b => b.name).join(", ")}`, "", `ev&tab=fatura${odeme.length === 1 ? `&kayit=fatura-${odeme[0].id}` : ""}`);
   if (dow === 6) ekle("hafta", "18:30", "🗓️ Haftanı birlikte planlayalım mı? \"Haftamı planla\" de, taslağı hazırlayayım.");
   const hedef = Number(spor?.targets?.Gym ?? 0);
-  if (hedef > 0 && !v.hafif) {
+  const nazik = spor?.profileGoal?.nazik === true;
+  if (hedef > 0 && !v.hafif && !nazik) {
     const bas = gunEkle(tarih, -dow), salon = (spor.history || []).filter(h => h && h.date >= bas && h.date <= tarih && ["A", "B", "C", "G"].includes(h.type));
     if (salon.length < hedef && hedef - salon.length >= 7 - dow && !salon.some(h => h.date === tarih)) ekle("spor", "17:00", `🏋️ Haftalık ${hedef} salon hedefi için bugün gitmen gerekiyor (${salon.length}/${hedef}).`);
   }
@@ -184,7 +185,7 @@ export function uyarilar(v) {
   if (yag.length) ekle("yagmur", "16:45", `🌧️ Dönüş saatinde yağmur görünüyor: ${yag[0]}:00 civarı %${v.yagis[yag[0]]}.`);
   if (v.bugunMu) {
     const yenen = (gun.meals || []).reduce((t, m) => t + (Number(m.protein) || 0), 0), eksik = Math.round((v.proteinHedef || 0) - yenen);
-    if ((gun.meals || []).length && eksik >= 40 && !v.hafif) ekle("protein", "19:30", `🍗 Protein ${eksik} g geride. Ne yiyebileceğini bana sorabilirsin.`);
+    if ((gun.meals || []).length && eksik >= 40 && !v.hafif) ekle("protein", "19:30", nazik ? "🍗 Akşama yoğurt, yumurta ya da tavuk iyi gider. Fikir istersen bana sor." : `🍗 Protein ${eksik} g geride. Ne yiyebileceğini bana sorabilirsin.`);
     const suYazar = [0, 1, 2, 3].some(n => spor?.nutrition?.days?.[gunEkle(tarih, -n)]?.waterMl > 0);
     if (suYazar && v.suHedef > 0 && (gun.waterMl || 0) < v.suHedef * 0.4) ekle("su", "15:30", `💧 Su bugün ${((gun.waterMl || 0) / 1000).toFixed(1).replace(".", ",")} litrede.`);
   }

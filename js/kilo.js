@@ -1,8 +1,8 @@
 // Kilo hızı: tek tartıma değil eğilime bakar; hedefe göre haftalık hız ve kalori düzeltmesi. Hafif düzende gösterilmez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.17.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.17.0";
-import { showToast } from "./ui.js?v=9.17.0";
-import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.17.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.18.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.18.0";
+import { showToast } from "./ui.js?v=9.18.0";
+import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.18.0";
 
 let yenile = () => {};
 export function registerKiloHook(cb) { yenile = cb; }
@@ -55,6 +55,11 @@ export function hizDurumu(logs, pg = getProfileGoal()) {
   }
   if (delta && bekle) { metin = "Kaloriyi yakında ayarladın. Etkisini görmek için iki hafta bekle."; delta = 0; }
   else if (delta && !yeterli) { metin += " Karar için iki haftalık ölçüm daha sağlıklı olur."; delta = 0; }
+  if (pg.nazik && durum === "yuksek") {
+    renk = "#7dd3fc";
+    baslik = "Vücudun alışıyor";
+    metin = `Spora yeni başlarken kas ve su tartıyı bir süre oynatır. Bel ölçün ve kaldırdığın kilolar daha doğru söyler.${delta ? " İstersen günlük hedefi küçük bir adım değiştirebilirsin." : ""}`;
+  }
   const [mn, mx] = [alt, ust].map(y => y / 100 * e.ort);
   return { hazir: true, hafta, oran, ort: e.ort, aralik: [mn, mx], durum, baslik, metin, delta, renk, n: e.n, span: e.span };
 }

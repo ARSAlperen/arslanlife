@@ -1,12 +1,14 @@
 // ================= YAŞAYAN PROGRAM, HAZIRLIK, HEDEF, HAFTA RAPORU =================
 // Günün antrenmanını sabit A/B/C yerine kas açığı, yorgunluk, süre ve hazırlığa göre kurar.
 // Kg ve set kuralları antrenor.js içindedir. Ekran çizmez.
-import { state, todayISO, getStartOfWeekISO } from "./state.js?v=9.17.0";
+import { state, todayISO, getStartOfWeekISO } from "./state.js?v=9.18.0";
 import {
-  WORKOUT_TEMPLATES, WEEKLY_SETS, PHASES, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
+  WORKOUT_TEMPLATES, WEEKLY_SETS, haftalikSet, donemTip, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
   emptySets, estimateMinutes, exerciseKey, getExerciseLogs, getPhase, getPlateau, getDeloadReason, ensureCoach, isAssisted, isStrengthEntry,
   calcEpley1RM, parseRepRange, kgStep
-} from "./antrenor.js?v=9.17.0";
+} from "./antrenor.js?v=9.18.0";
+import { isTum } from "./tum-vucut.js?v=9.18.0";
+import { tumProgram, sonrakiGunSozu } from "./tum-program.js?v=9.18.0";
 
 const num = (v) => parseFloat(v) || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -119,9 +121,10 @@ function kur(secilen, phase, dusuk) {
 }
 
 // Günün programı. { blocks, title, reason, rest, dusuk, dk }
-export function getGunProgrami() {
+export function getGunProgrami(gunHarfi = "") {
   const phase = getPhase();
   const hazir = getHazirlik();
+  if (isTum()) return tumProgram(hazir, gunHarfi);
   // JARVIS'e "yorgunum" ya da "gecikiyorum" dendiyse o günün programı da kısalır.
   const gun = state.jarvis?.gun?.tarih === todayISO() ? state.jarvis.gun : null;
   const dusuk = hazir.seviye === "dusuk" || Boolean(gun?.yorgun);
@@ -307,7 +310,7 @@ export function getHaftaRaporu(geri = 0) {
     const m = muscleOf(it);
     if (m) setler[m] = (setler[m] || 0) + it.sets.filter(s => s.done || num(s.reps)).length;
   })));
-  const eksik = Object.entries(WEEKLY_SETS).map(([m, [min]]) => ({ m, n: setler[m] || 0, min })).filter(x => x.n < x.min).sort((a, b) => a.n / a.min - b.n / b.min);
+  const eksik = isTum() ? [] : Object.entries(haftalikSet()).map(([m, [min]]) => ({ m, n: setler[m] || 0, min })).filter(x => x.n < x.min).sort((a, b) => a.n / a.min - b.n / b.min);
   const r = {
     start, end: addDaysISO(start, 6), bos: !buHafta.length, salon: salon.length, salonHedef: num(state.spor.targets?.Gym) || 3,
     pilates: buHafta.filter(h => h.type === "Pilates").length, hacim: v, hacimFark: vo && v && (geri || addDaysISO(start, 6) <= todayISO()) ? Math.round((v - vo) / vo * 100) : null,
@@ -322,6 +325,7 @@ export function getHaftaRaporu(geri = 0) {
 function tekSey(r) {
   const neden = getDeloadReason();
   if (neden) return `Hafif hafta yap: ${neden.toLocaleLowerCase("tr-TR")}.`;
+  if (r.salon < r.salonHedef && isTum()) return sonrakiGunSozu();
   if (r.salon < r.salonHedef) return `Salona ${r.salonHedef} kez git, bu hafta ${r.salon} oldu. 30 dakikalık gün de sayılır.`;
   if (r.uyku !== null && r.uyku < r.uykuHedef - 1) return `Yarım saat erken yat. Uykun ${r.uyku.toFixed(1)} saat, hedefin ${r.uykuHedef}.`;
   if (r.protein !== null && r.protein < r.proteinHedef * 0.8) return `Günde ${Math.round((r.proteinHedef - r.protein) / 5) * 5} g daha protein al. Ortalaman ${r.protein} g.`;
@@ -336,10 +340,10 @@ export function programOzeti() {
   const p = getGunProgrami(), h = getHazirlik(), g = getHedefDurumu(), r = getHaftaRaporu();
   const phase = getPhase();
   return [
-    `GÜNÜN PROGRAMI (uygulama her gün kas açığına, yorgunluğa ve süreye göre yeniden kurar): ${p.rest ? "dinlenme önerisi. " : ""}${p.title}, ~${p.dk} dk: ${p.blocks.flatMap(b => b.items.map(it => `${it.name} ${it.sets.length}×${it.repsTarget}`)).join(", ")}. Neden: ${p.reason}`,
+    `GÜNÜN PROGRAMI (${isTum() ? "tüm vücut A, B, C günleri sırayla gelir, takvime bağlı değildir" : "uygulama her gün kas açığına, yorgunluğa ve süreye göre yeniden kurar"}): ${p.rest ? "dinlenme önerisi. " : ""}${p.title}, ~${p.dk} dk: ${p.blocks.flatMap(b => b.items.map(it => `${it.name} ${it.sets.length}×${it.repsTarget}`)).join(", ")}. Neden: ${p.reason}`,
     h.seviye === "eksik" ? "" : `HAZIRLIK: ${h.puan}/100 (${h.parca.map(x => `${x.ad}: ${x.not}`).join(", ")}).`,
     g ? `12 HAFTALIK HEDEF: ${g.ad} ${g.kg} kg × ${g.reps}, ${g.hafta}. hafta, ilerleme %${g.yuzde}, şu an ~${g.simdiKg} kg × ${g.reps}${g.geride ? ", GERİDE" : ""}.` : "",
     `BU HAFTA TEK ÖNCELİK: ${r.tekSey}`,
-    phase ? `DÖNEM ÖLÇÜSÜ: ${PHASES[phase.kind].tip}` : ""
+    phase ? `DÖNEM ÖLÇÜSÜ: ${donemTip(phase.kind)}` : ""
   ].filter(Boolean).join("\n");
 }

@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.17.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.18.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.17.0 (27 Ara 14:03 — Ayarlar'da yapay zekâ kotası ve günlük kanal videosu sayısı)";
+export const APP_VERSION = "9.18.0 (27 Ara 14:10 — Kurulabilen tüm vücut planı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
