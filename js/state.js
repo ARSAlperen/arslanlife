@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.28.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.29.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.28.0 (27 Ara 19:32 — Yakındaki liste JARVIS konuşurken ekranda görünür)";
+export const APP_VERSION = "9.29.0 (27 Ara 19:34 — Satın alma: ek şart kesin uygulanır (inç ölçüsü kodla süzülür), karşılaştırma yapılamazsa hızlı model dener, o da olmazsa süzülmediği yazar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,16 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.28.0";
-import { showToast, tutarOku } from "./ui.js?v=9.28.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.28.0";
-import { kestirmeHarcama } from "./ev.js?v=9.28.0";
-import { ben, es, adi } from "./film-veri.js?v=9.28.0";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.28.0";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.28.0";
-import { kare, cizgi } from "./satin-cizim.js?v=9.28.0";
-import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.28.0";
-import { alisveriseEkle } from "./liste.js?v=9.28.0";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.28.0";
-import { esyaSayfa } from "./satin-ev.js?v=9.28.0";
+import { todayISO } from "./state.js?v=9.29.0";
+import { showToast, tutarOku } from "./ui.js?v=9.29.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.29.0";
+import { kestirmeHarcama } from "./ev.js?v=9.29.0";
+import { ben, es, adi } from "./film-veri.js?v=9.29.0";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.29.0";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.29.0";
+import { kare, cizgi } from "./satin-cizim.js?v=9.29.0";
+import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.29.0";
+import { alisveriseEkle } from "./liste.js?v=9.29.0";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.29.0";
+import { esyaSayfa } from "./satin-ev.js?v=9.29.0";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();
@@ -142,7 +142,7 @@ function sartHtml(u) {
 function adayHtml(u) {
   const l = u.adaylar, on = u.onAday ?? -1, sec = u.oy?.[ben()], esOy = u.oy?.[es()], secili = Number.isInteger(sec) ? sec : on >= 0 ? on : 0;
   const kisaAd = (a) => a?.kisa || kes(a?.ad, 40);
-  return `${u.adayKaynak ? `<p class="sa-soluk">${e(u.adayKaynak[0].toLocaleUpperCase("tr-TR") + u.adayKaynak.slice(1))}; adayları mağaza sayfalarından topladım.</p>` : ""}
+  return `${u.suzulmedi ? `<div class="sa-kutu uyar"><b>Karşılaştıramadım</b><p>Yapay zekâ cevap vermedi: bunlar süzülmemiş arama sonucu, şartlarına uymayan olabilir.</p><button class="d b tam" ${tik("saAday", u.id)}>Yeniden dene</button></div>` : ""}${u.adayKaynak ? `<p class="sa-soluk">${e(u.adayKaynak[0].toLocaleUpperCase("tr-TR") + u.adayKaynak.slice(1))}; adayları mağaza sayfalarından topladım.</p>` : ""}
     ${mesgul.has(`${u.id}-zengin`) ? `<p class="sa-soluk">${mesgul.get(`${u.id}-zengin`)}</p>` : ""}
     <div class="sa-adaylar">${l.map((a, i) => `<button class="${i === secili ? "sec" : ""}" ${tik("saOy", u.id, i)} aria-pressed="${i === secili}">
       <span class="sa-aust">${kare({ name: a.ad, image: a.resim, simge: u.simge }, 86)}<span class="sa-abilgi">${i === on ? `<i>Ben olsam bunu</i>` : ""}<b>${e(a.ad)}</b><strong>${tl(a.fiyat * (u.adet || 1))}</strong><em>${e([a.kisa, magazaAdi(a.url)].filter(Boolean).join(" · "))}</em></span></span>
