@@ -7,6 +7,8 @@ import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSat
 import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.9.0";
 import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.9.0";
 import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.9.0";
+export { akisDurdur } from "./akis-cubuk.js?v=9.9.0";
+import { cubukKur, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.9.0";
 import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.9.0";
 import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.9.0";
 import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.9.0";
@@ -308,8 +310,8 @@ function getPartnerSharedCards() {
     }));
 }
 
-// Okunan olayın yeni haberi yalnız yeni olanı söyler; "ayni" çıkan kart akışa girmez (bkz. akis-bilgi.js yeniBul).
-function yeniEkle(c) { const y = yeniKismi(c.id); return y?.y ? { ...c, summary: y.y, devami: y.e } : y?.ayni ? { ...c, tekrar: 1 } : c; }
+// Okunan olayın yeni haberi kendi özetiyle gelir, altında hangi habere bağlandığı yazar; "ayni" çıkan kart akışa girmez (bkz. akis-bilgi.js yeniBul).
+function yeniEkle(c) { const y = yeniKismi(c.id); return y?.y ? { ...c, devami: y.e } : y?.ayni ? { ...c, tekrar: 1 } : c; }
 const suzulen = new Map(); // kart kimliği + başlık -> süzgeç sonucu; liste sık çizildiği için bir kez bakılır
 function konuDisi(c) {
   const k = `${c.id}|${c.title}|${String(c.deep || "").length}`;
@@ -640,7 +642,7 @@ export async function loadAkisFeed(force = false, sessiz = false) {
     if (data && Array.isArray(data.cards)) {
       remoteFeedCards = data.cards;
       olaylariKur(data.cards); videoHavuzu(data.aciklayan);
-      videolar = (data.videolar || []).map(v => ({ ...v, summary: "", image: `https://i.ytimg.com/vi/${v.video}/hqdefault.jpg`, url: `https://youtu.be/${v.video}`, source: v.kanal, tags: [] }));
+      videolar = (data.videolar || []).filter(v => !videoBozuk(v.video)).map(v => ({ ...v, summary: "", image: `https://i.ytimg.com/vi/${v.video}/hqdefault.jpg`, url: `https://youtu.be/${v.video}`, source: v.kanal, tags: [] }));
       ozel.tazele = true;
       // Haberler ilk indiğinde kişi daha ilk karttaysa sıra baştan kurulur, günün ilk beşi öne gelir.
       if (ozel.ids.indexOf(currentVisibleCardId) < 1 && !ozel.ids.some(id => id.startsWith("news-"))) { ozel.ts = 0; elliGeri(currentVisibleCardId); dwellCardId = null; currentVisibleCardId = null; ensureAkisState().lastCardId = ""; }
@@ -750,13 +752,12 @@ export function akisKanal(ad) {
 export function akisKopyala(metin) { navigator.clipboard?.writeText(metin).then(() => showToast("Adres kopyalandı.")).catch(() => showToast(metin)); }
 
 // ---- kısa video ----
-const komut = (f, func) => f?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
-function videoDur() { akisIzleKapat(); document.querySelectorAll(".ai-kart.oynuyor").forEach(k => { k.classList.remove("oynuyor", "sesli", "durdu"); k.querySelector(".ai-oynat").innerHTML = ""; const s = k.querySelector("[data-video-soz]"); if (s) s.textContent = "Ses için dokun"; }); }
+function videoDur() { cubukSok(); akisIzleKapat(); document.querySelectorAll(".ai-kart.oynuyor").forEach(k => { k.classList.remove("oynuyor", "sesli", "durdu"); k.querySelector(".ai-oynat").innerHTML = ""; const s = k.querySelector("[data-video-soz]"); if (s) s.textContent = "Ses için dokun"; }); }
 function videoOynat(kart) {
   if (!kart?.dataset.video || kart.classList.contains("oynuyor")) return;
   const v = encodeURIComponent(kart.dataset.video);
   kart.classList.add("oynuyor");
-  kart.querySelector(".ai-oynat").innerHTML = oynatici(v);
+  kart.querySelector(".ai-oynat").innerHTML = oynatici(v); cubukKur(kart);
 }
 const oynatici = (v) => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Kısa video" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1"></iframe>`;
 // Karttaki kısa video: sayfalar arasında gezerken oynamayı sürdürür, karttan çıkınca kapanır.
@@ -765,7 +766,7 @@ export function akisIzle(id) {
   if (!k || !v) return;
   videoDur();
   k.classList.add("izliyor");
-  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v));
+  k.querySelector(".ai-mini .ai-oynat").innerHTML = oynatici(encodeURIComponent(v)); cubukKur(k);
   recordTasteSignal(findCardById(id), 1.2);
 }
 export function akisIzleSes(dugme) {
@@ -775,6 +776,7 @@ export function akisIzleSes(dugme) {
 }
 export function akisIzleBoy(dugme) { dugme.textContent = dugme.closest(".ai-kart").classList.toggle("buyuk") ? "Küçült" : "Büyüt"; }
 export function akisIzleKapat() {
+  if (document.querySelector(".ai-kart.izliyor")) cubukSok();
   document.querySelectorAll(".ai-kart.izliyor").forEach(k => {
     k.classList.remove("izliyor", "buyuk", "sesli");
     const o = k.querySelector(".ai-mini .ai-oynat"), [ses, boy] = k.querySelectorAll(".ai-mini-is button");
@@ -789,6 +791,20 @@ export function akisVideoDokun(id) {
   const dur = k.classList.toggle("durdu");
   komut(f, dur ? "pauseVideo" : "playVideo"); s.textContent = dur ? "Sürdürmek için dokun" : "Durdurmak için dokun";
 }
+
+// Oynamayan video: haberdeyse düğmesiyle birlikte kaldırılır, haber kalır; video kartının kendisiyse kart listeden çıkar ve sıradaki gelir.
+document.addEventListener("akis-video-yok", (o) => {
+  const k = o.target.closest(".ai-kart");
+  videolar = videolar.filter(x => !videoBozuk(x.video));
+  if (!k) return;
+  if (k.classList.contains("ai-video")) {
+    const s = k.nextElementSibling || k.previousElementSibling;
+    if (s?.dataset.akisCardId) currentVisibleCardId = s.dataset.akisCardId;
+    renderAkis();
+  } else { akisIzleKapat(); k.querySelectorAll(".ai-mini, .ai-izlet, .ai-mini-is, .ai-cubuk").forEach(x => x.remove()); showToast("Bu video uygulamada oynatılamıyor, kaldırdım."); }
+});
+// Çubuktaki düğme video kartını durdurunca karttaki söz de değişir.
+document.addEventListener("akis-calar", (o) => { const k = o.target.closest(".ai-video"), s = k?.querySelector("[data-video-soz]"); if (!k || !k.classList.contains("sesli")) return; k.classList.toggle("durdu", !o.detail); s.textContent = o.detail ? "Durdurmak için dokun" : "Sürdürmek için dokun"; });
 
 // ---- canlı fotoğraf: ekrandaki fotoğraf yavaşça yaklaşır; olayı yazan öteki kaynakların fotoğrafları sırayla geçer ----
 let fotoSaat = null;

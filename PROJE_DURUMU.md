@@ -136,7 +136,7 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 
 | PR | Konu | Dokunduğu yerler |
 |---|---|---|
-| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=8.92.2), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
+| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=9.9.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
 | #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_ankara_events.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
@@ -250,6 +250,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.6.3 | 27 Ara 2026 | Claude | Film: eş aynı anda oy verirken ekran baştan çizilmez, yalnız değişen parça güncellenir (`yamala`, `tamTazele`, `filmEsitle`); buluttan gelen değişiklikte yalnız değişen taraf işlenir (`degisen`, js/firebase.js) |
 | 9.7.0 | 27 Ara 2026 | Claude | Ayarlar'da bulut doluluğu çubuğu: ücretsiz 1 GB'ın ne kadarı dolu, neyle dolu, bu hızla ne kadar yeter |
 | 9.8.0 | 27 Ara 2026 | Claude | Ekranların tepesinde zil: kırmızı sayı bugün kalan işler (simgedeki sayı), mavi nokta yeni bildirim; dokununca son üç günün bildirimleri açılır. 138, 139 ve 140 dahil |
+| 9.8.1 | 27 Ara 2026 | Claude | Akış: röportaj ve kişi haberinde anlatılanların kendisi (`anlattiklari` → `liste` + `anlatti`), `kim` alanı ("Kim kimdir?"), uzun `deep`; boş laflı özet ikinci turda yeniden sorulur (`BOS_LAF`). Sıralamada satırın gerçek sırası (`sira`). Okunan olayın yeni haberi artık kendi özetiyle gelir. Video: süre çubuğu ve sarma (`js/akis-cubuk.js`), uygulamada oynatmaya kapalı video önceden elenir (`aciklayan.oynar`), telefonda hata veren video kaldırılır. v9.4.0 birleştirmesinde düşen `.ai-liste` ve `.ai-mini` stilleri geri geldi; `kalite_kontrol.py` artık stili olmayan `ai-` sınıfını hata sayar |
 | 9.9.0 | 27 Ara 2026 | Claude | PlayStation kupa odası: en yakın platin, bu akşam alınabilenler, adım adım platin yolu, kaçırılabilir uyarısı, resimli eksik listesi ve işaretleme, sıradaki av, vitrin, platin kutlaması ve paylaşım kartı, evde kupa rafı, JARVIS kupa cevapları |
 
 ## Saatli not, haber türü, bildirimden kayda (v8.75.0)

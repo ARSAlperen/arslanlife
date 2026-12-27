@@ -2,7 +2,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.9.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.9.0 (27 Ara 10:57 — PlayStation kupa odası: platin yolu, resimli eksik listesi, vitrin ve kutlama)";
+export const APP_VERSION = "9.9.0 (27 Ara 11:14 — PlayStation kupa odası: platin yolu, resimli eksik listesi, vitrin ve kutlama)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

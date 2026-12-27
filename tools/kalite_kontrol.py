@@ -147,6 +147,16 @@ def kontrol_html_baglantilari():
             hata(f"index.html: '{yol}' bulunamadı.")
 
 
+def kontrol_akis_stilleri():
+    """Akış kartının çizdiği her ai- sınıfının stili olmalı: birleştirmede düşen satır ekranda sessizce bozuk görünür."""
+    print("-- Akış stilleri")
+    css = oku("css/style.css")
+    siniflar = {s for j in ("js/akis-ilk.js", "js/akis-cubuk.js") for grup in re.findall(r'class="([^"$]*)', oku(j)) for s in grup.split() if s.startswith("ai-")}
+    for s in sorted(siniflar):
+        if not re.search(r"\." + re.escape(s) + r"(?![\w-])", css):
+            hata(f"js/akis-ilk.js '{s}' sınıfını çiziyor ama css/style.css içinde stili yok")
+
+
 def kontrol_json():
     print("6) JSON dosyaları")
     adaylar = ["manifest.json"]
@@ -219,6 +229,7 @@ def main():
     kontrol_surum()
     kontrol_importlar()
     kontrol_html_baglantilari()
+    kontrol_akis_stilleri()
     kontrol_json()
     if args.tarayici:
         kontrol_tarayici()
