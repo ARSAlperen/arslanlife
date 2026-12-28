@@ -12,7 +12,7 @@ Bu kurallar ikisi için de geçerlidir. Bir değişiklik bu kurallarla çelişiy
   Sohbette daha önce okuduğun kopyaya güvenme; her yeni istekte dosyayı yeniden oku.
 - Claude depoya doğrudan erişir ve değişiklikleri `claude/...` dallarında **PR** olarak açar.
   Alperen birleştirince `main`'e girer.
-- Gemini değişikliklerini **yama dosyası** olarak verir; Alperen `uygula` + `gonder` ile `main`'e gönderir.
+- Gemini değişikliklerini **yama dosyası** olarak verir; Alperen `yama` komutuyla gönderir; testler geçmeden `main`'e girmez.
 
 ## 2. Teslim biçimi (Gemini için zorunlu)
 

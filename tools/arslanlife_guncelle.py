@@ -8,6 +8,7 @@ ama önce GitHub'daki son hâli bilir, sadece SENİN değiştirdiğin dosyaları
 ve aynı dosya GitHub'da da değiştiyse durup uyarır.
 
 KOMUTLAR (çift tıklarsan menü açılır):
+  python arslanlife_guncelle.py yama yama.txt -m "mesaj"   TEK ADIM: indir + uygula + sürüm + test + gönder
   python arslanlife_guncelle.py indir          GitHub'daki son hâli klasöre indir + GEMINI_PAKETI.md üret
   python arslanlife_guncelle.py durum          Yerelde ve GitHub'da neyin değiştiğini göster
   python arslanlife_guncelle.py uygula yama.txt   Gemini/Claude'un verdiği yama dosyasını klasöre yaz
@@ -19,6 +20,10 @@ SEÇENEKLER:
   --no-pause       Sonda "Enter'a bas" beklemesi yapma
   --kontrolsuz     gonder: kalite kontrolü hata verse de gönder (önerilmez)
   --sil            gonder: yerelde silinen dosyaları GitHub'dan da sil
+  --testsiz        gonder: GitHub testlerini beklemeden doğrudan canlıya gönder (önerilmez)
+  --surum X.Y.Z    yama: sürüm numarası (verilmezse son hane bir artar)
+
+GÖNDERİM: kod değiştiyse önce gemini/... dalında GitHub testleri çalışır; ancak geçerse main'e (canlıya) alınır.
 
 AYAR DOSYASI: kullanıcı klasöründe .arslanlife_ayar.json (depoya GİRMEZ):
   {
@@ -60,7 +65,7 @@ import webbrowser
 DEPO = "ARSAlperen/arslanlife"
 DAL = "main"
 API = "https://api.github.com"
-SURUM = "2.1.0"
+SURUM = "2.2.0"
 
 AYAR_YOLU = os.path.join(os.path.expanduser("~"), ".arslanlife_ayar.json")
 TABAN_ADI = ".arslanlife_taban.json"
@@ -369,6 +374,69 @@ def degisiklikler(klasor, taban):
     return degisen, yeni, silinen
 
 
+# ----------------------------------------------------------------- test kapısı
+TEST_DALI = "gemini/"       # kalite.yml bu dallarda da çalışır
+TEST_AKISI = "kalite.yml"
+BEKLEME_ARALIGI = 20
+BASLAMA_SINIRI = 240
+TEST_SINIRI = 1200
+
+
+def testi_bekle(ag, commit_sha):
+    """GitHub'daki testler bitene kadar bekler. (geçti mi, run) döner."""
+    bas = time.time()
+    son_yazi = 0
+    while True:
+        runlar = ag.istek("GET", f"/repos/{DEPO}/actions/runs?head_sha={commit_sha}").get("workflow_runs", [])
+        run = next((r for r in runlar if r.get("path", "").split("@")[0].endswith(TEST_AKISI)), None)
+        gecen = time.time() - bas
+        if run and run["status"] == "completed":
+            return run["conclusion"] == "success", run
+        if not run and gecen > BASLAMA_SINIRI:
+            raise Hata("GitHub testleri başlamadı. Canlıya hiçbir şey gönderilmedi; biraz sonra 'gonder'i tekrar çalıştır.")
+        if gecen > TEST_SINIRI:
+            raise Hata("GitHub testleri çok uzun sürdü. Canlıya hiçbir şey gönderilmedi; biraz sonra 'gonder'i tekrar çalıştır.")
+        if gecen - son_yazi >= 60:
+            son_yazi = gecen
+            print(f"   testler sürüyor... ({int(gecen // 60)} dk)")
+        time.sleep(BEKLEME_ARALIGI)
+
+
+def hatali_adimlar(ag, run):
+    try:
+        isler = ag.istek("GET", f"/repos/{DEPO}/actions/runs/{run['id']}/jobs").get("jobs", [])
+    except Hata:
+        return []
+    return [a["name"] for j in isler for a in j.get("steps", []) if a.get("conclusion") == "failure"]
+
+
+def geri_al(ag, klasor, agac, rels):
+    """Testten geçmeyen dosyaları yedekleyip GitHub'daki hâle döndürür."""
+    yedek = yedekle(klasor, rels, "Testten geçmeyen değişiklikler.")
+    for rel in rels:
+        tam = os.path.join(klasor, rel.replace("/", os.sep))
+        if rel in agac:
+            veri = ag.istek("GET", f"/repos/{DEPO}/git/blobs/{agac[rel]['sha']}",
+                            basliklar={"Accept": "application/vnd.github.raw+json"}, ham=True)
+            os.makedirs(os.path.dirname(tam), exist_ok=True)
+            with open(tam, "wb") as f:
+                f.write(veri)
+        elif os.path.exists(tam):
+            os.remove(tam)
+    return yedek
+
+
+def canliya_al(ag, commit_sha):
+    """main'i ileri sarar. Arada başka commit geldiyse False."""
+    try:
+        ag.istek("PATCH", f"/repos/{DEPO}/git/refs/heads/{DAL}", {"sha": commit_sha, "force": False})
+        return True
+    except Hata as e:
+        if "422" in str(e):
+            return False
+        raise
+
+
 # ----------------------------------------------------------------- komutlar
 def komut_indir(ag, klasor, args):
     print(f"GitHub'daki son hâl alınıyor ({DEPO}@{DAL})...")
@@ -650,6 +718,7 @@ def komut_gonder(ag, klasor, args):
     if not taban:
         raise Hata("Bu klasör henüz eşitlenmemiş. Önce 'indir' çalıştır (yerel değişikliklerin yedeklenir).")
     degisen, yeni, silinen = degisiklikler(klasor, taban)
+    yeni = [r for r in yeni if r not in getattr(args, "haric", ())]
     bot = [r for r in degisen + yeni if bot_dosyasi(r)]
     gonderilecek = [r for r in degisen + yeni if not bot_dosyasi(r)]
     silinecek = [r for r in silinen if not bot_dosyasi(r)] if args.sil else []
@@ -678,9 +747,9 @@ def komut_gonder(ag, klasor, args):
     token_iste(ag.ayar)
     ag.token = ag.ayar["token"]
 
-    sha = uzak_bas(ag)
-    agac, agac_sha = uzak_agac(ag, sha)
-    if sha != taban["sha"]:
+    def cakisma_denetle(sha, agac):
+        if sha == taban["sha"]:
+            return
         cak = []
         for r in gonderilecek + silinecek:
             uzak = (agac.get(r) or {}).get("sha")
@@ -692,6 +761,10 @@ def komut_gonder(ag, klasor, args):
                        + "\n   ".join(cak)
                        + "\nÇözüm: 'indir' çalıştır (seninkiler _yedek'e alınır), değişikliğini yeni hâle tekrar uygula, sonra gönder.")
         print(f"GitHub'da {sha[:7]} yeni commit'i var ama dosyalarınla çakışmıyor; üstüne ekleniyor.")
+
+    sha = uzak_bas(ag)
+    agac, agac_sha = uzak_agac(ag, sha)
+    cakisma_denetle(sha, agac)
 
     girdiler = []
     for r in gonderilecek:
@@ -705,22 +778,98 @@ def komut_gonder(ag, klasor, args):
     for r in silinecek:
         if r in agac:
             girdiler.append({"path": r, "mode": agac[r]["mode"], "type": "blob", "sha": None})
-
-    yeni_agac = ag.istek("POST", f"/repos/{DEPO}/git/trees", {"base_tree": agac_sha, "tree": girdiler})
     mesaj = args.mesaj or f"Yerel güncelleme: {len(gonderilecek)} dosya"
     mesaj += "\n\n" + "\n".join(gonderilecek + [r + " (silindi)" for r in silinecek]) + "\n\nGönderen: arslanlife_guncelle.py " + SURUM
-    commit = ag.istek("POST", f"/repos/{DEPO}/git/commits", {"message": mesaj, "tree": yeni_agac["sha"], "parents": [sha]})
-    try:
-        ag.istek("PATCH", f"/repos/{DEPO}/git/refs/heads/{DAL}", {"sha": commit["sha"], "force": False})
-    except Hata as e:
-        if "422" in str(e):
-            raise Hata("Tam bu sırada GitHub'a başka bir commit geldi (muhtemelen Actions). Komutu tekrar çalıştır.")
-        raise
+
+    # Yalnız belge değiştiyse teste gerek yok
+    test_gerek = not args.testsiz and any(not r.endswith(".md") for r in gonderilecek + silinecek)
+    test_edilen = None  # testten geçen ağacın dayandığı main commit'i
+    for _ in range(4):
+        yeni_agac = ag.istek("POST", f"/repos/{DEPO}/git/trees", {"base_tree": agac_sha, "tree": girdiler})
+        commit = ag.istek("POST", f"/repos/{DEPO}/git/commits", {"message": mesaj, "tree": yeni_agac["sha"], "parents": [sha]})
+        if test_gerek:
+            # Arada yalnız bot verisi (data/) geldiyse test edilen kod aynıdır, yeniden beklenmez
+            ayni_kod = test_edilen is not None and all(
+                bot_dosyasi(p) for p in set(test_edilen) | set(agac)
+                if (test_edilen.get(p) or {}).get("sha") != (agac.get(p) or {}).get("sha"))
+            if not ayni_kod:
+                dal = TEST_DALI + datetime.datetime.now().strftime("%Y%m%d-%H%M%S-") + commit["sha"][:7]
+                ag.istek("POST", f"/repos/{DEPO}/git/refs", {"ref": "refs/heads/" + dal, "sha": commit["sha"]})
+                print(f"\nCanlıya almadan önce GitHub'da test ediliyor ({dal}). 2-5 dakika sürer, pencereyi kapatma.")
+                gecti, run = testi_bekle(ag, commit["sha"])
+                if not gecti:
+                    adimlar = ", ".join(hatali_adimlar(ag, run)) or run.get("conclusion")
+                    yedek = geri_al(ag, klasor, agac, gonderilecek + silinecek)
+                    raise Hata(f"TEST GEÇMEDİ: {adimlar}\nCanlıya hiçbir şey gönderilmedi. Ayrıntı: {run.get('html_url')}\n"
+                               f"Klasör GitHub'daki hâle döndürüldü (senin hâlin: {yedek}).\n"
+                               "Bu mesajı Gemini'ye yapıştır ve yamanın TAMAMINI yeniden iste.")
+                print("Testler geçti.")
+                try:
+                    ag.istek("DELETE", f"/repos/{DEPO}/git/refs/heads/{dal}")
+                except Hata:
+                    pass
+                test_edilen = agac
+        if canliya_al(ag, commit["sha"]):
+            break
+        print("Bu arada GitHub'a başka bir commit geldi, yeniden deneniyor...")
+        sha = uzak_bas(ag)
+        agac, agac_sha = uzak_agac(ag, sha)
+        cakisma_denetle(sha, agac)
+    else:
+        raise Hata("GitHub sürekli değişiyor, gönderemedim. Komutu tekrar çalıştır.")
     yeni_dosyalar, _ = uzak_agac(ag, commit["sha"])
     taban_yaz(klasor, commit["sha"], yeni_dosyalar)
     print(f"\nGönderildi: {commit['sha'][:7]}  https://github.com/{DEPO}/commit/{commit['sha']}")
     print("Canlı sitenin güncellenmesi 1-2 dakika sürer: https://arsalperen.github.io/arslanlife/")
     komut_paket(ag, klasor, args, sessiz=True)
+
+
+def surum_yukselt(klasor, istenen, mesaj):
+    with open(os.path.join(klasor, "js", "state.js"), "r", encoding="utf-8") as f:
+        m = re.search(r'APP_VERSION\s*=\s*"(\d+)\.(\d+)\.(\d+)', f.read())
+    if not istenen:
+        if not m:
+            raise Hata("js/state.js içinde sürüm bulunamadı; --surum X.Y.Z ver.")
+        istenen = f"{m[1]}.{m[2]}.{int(m[3]) + 1}"
+    r = subprocess.run([sys.executable, os.path.join(klasor, "tools", "surum_ver.py"), istenen, mesaj])
+    if r.returncode != 0:
+        raise Hata("Sürüm yükseltilemedi (X.Y.Z biçiminde olmalı).")
+
+
+def komut_yama(ag, klasor, args):
+    """Tek adım: indir, uygula, sürümü yükselt, test ettirip gönder."""
+    if not args.dosya:
+        raise Hata("Kullanım: yama yama.txt -m \"ne değişti\"")
+    komut_indir(ag, klasor, args)
+    print()
+
+    # Yalnız bu yama canlıya gitsin: klasörde önceden kalmış farklar karışmaz
+    taban = taban_oku(klasor)
+    degisen, yeni, silinen = degisiklikler(klasor, taban)
+    agac, _ = uzak_agac(ag, taban["sha"])
+    onceki = [r for r in degisen + silinen if not bot_dosyasi(r)]
+    if onceki:
+        yedek = geri_al(ag, klasor, agac, onceki)
+        print(f"Gönderilmemiş eski değişiklikler bu gönderime katılmadı ({', '.join(onceki)}). Yedeği: {yedek}")
+    args.haric = set(yeni)
+
+    def bu_calismanin_dosyalari():
+        d, y, sil = degisiklikler(klasor, taban)
+        return [r for r in d + [x for x in y if x not in args.haric] + sil if not bot_dosyasi(r)]
+
+    try:
+        komut_uygula(ag, klasor, args)
+        dosyalar = bu_calismanin_dosyalari()
+        if any(r.endswith((".js", ".html", ".css")) for r in dosyalar):
+            surum_yukselt(klasor, args.surum, args.mesaj or "Gemini")
+        args.sil = True
+        komut_gonder(ag, klasor, args)
+    except Hata:
+        kalan = bu_calismanin_dosyalari() if (taban_oku(klasor) or {}).get("sha") == taban["sha"] else []
+        if kalan:
+            geri_al(ag, klasor, agac, kalan)
+            print("Klasör GitHub'daki hâle döndürüldü; yama.txt duruyor.")
+        raise
 
 
 def dil(rel):
@@ -770,10 +919,15 @@ def menu():
     print("  3) Yama dosyasını uygula (yama.txt)")
     print("  4) Değişiklikleri GitHub'a gönder")
     print("  5) Gemini paketi oluştur")
+    print("  6) Gemini yamasını tek adımda canlıya al (indir, uygula, test, gönder)")
     print("  0) Çık")
     secim = input("Seçim: ").strip()
     if secim == "3":
         return ["uygula", input("Yama dosyası [yama.txt]: ").strip() or "yama.txt"]
+    if secim == "6":
+        y = input("Yama dosyası [yama.txt]: ").strip() or "yama.txt"
+        m = input("Ne değişti? (kısa): ").strip()
+        return ["yama", y] + (["-m", m] if m else [])
     if secim == "4":
         m = input("Commit mesajı (ne değişti?): ").strip()
         return ["gonder"] + (["-m", m] if m else [])
@@ -789,13 +943,15 @@ def main(argv=None):
             return 0
         argv = secim + argv
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("komut", choices=["indir", "durum", "uygula", "gonder", "paket"])
+    ap.add_argument("komut", choices=["yama", "indir", "durum", "uygula", "gonder", "paket"])
     ap.add_argument("dosya", nargs="*")
     ap.add_argument("-m", "--mesaj", default="")
     ap.add_argument("--klasor")
     ap.add_argument("--no-pause", action="store_true")
     ap.add_argument("--kontrolsuz", action="store_true")
     ap.add_argument("--sil", action="store_true")
+    ap.add_argument("--testsiz", action="store_true")
+    ap.add_argument("--surum", default="")
     args = ap.parse_args(argv)
 
     kod = 0
@@ -805,7 +961,7 @@ def main(argv=None):
         print(f"Klasör: {klasor}")
         ag = Ag(ayar)
         ag.ayar = ayar
-        {"indir": komut_indir, "durum": komut_durum, "uygula": komut_uygula,
+        {"yama": komut_yama, "indir": komut_indir, "durum": komut_durum, "uygula": komut_uygula,
          "gonder": komut_gonder, "paket": komut_paket}[args.komut](ag, klasor, args)
     except Hata as e:
         print(f"\nDURDU: {e}")

@@ -12,10 +12,11 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | (ekran adını yaz) | `css/gemini.css` | başlıyor |
-| Claude | Ortak çalışma düzeni | `tools/`, kurallar | PR açık |
+| Claude | Yamaların canlı öncesi testi | `tools/`, `kalite.yml` | PR açık |
 
 ### Notlar (en yeni üstte)
 
+- 28 Aralık 2026, Claude: güncelleyici 2.2. `yama` tek komutu eklendi; kod değişen her gönderim önce `gemini/...` dalında test edilir, geçmezse canlıya gitmez. Yama biçimi aynı. Alperen, istediği değişikliklerde Gemini'nin Claude alanına da girmesine onay verdi (bu istek için).
 - 28 Aralık 2026, Claude: ortak çalışma düzeni kuruldu. Görünüş için `css/gemini.css` açıldı; güncelleyici 2.1 parça değiştirmeyi (`DEGISTIR`) biliyor ve eski koddan üretilmiş tam dosyayı reddediyor. Gemini'den istek: üzerinde çalıştığın ekranı yukarıdaki tabloya yaz.
 
 ## Akışta haberin tarihi (v9.43.0)

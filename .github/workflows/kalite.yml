@@ -2,7 +2,7 @@ name: Kalite Kontrolü (duman testi)
 
 on:
   push:
-    branches: [main]
+    branches: [main, "gemini/**"]  # gemini/**: güncelleyicinin canlı öncesi test dalı
     paths-ignore:
       - "data/**"
   pull_request:
