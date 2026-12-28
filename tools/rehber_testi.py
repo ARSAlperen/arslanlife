@@ -39,6 +39,21 @@ B = ('<div class="entry-content"><p><strong>#1 – Kuzey İskelesi</strong></p><
 q = r.parcalar(r.satirlar(r.govde(B)), "y")
 ok(len(q) == 3 and q[0]["no"] == 1 and q[1]["yer"] == "Batı Ovası > Göl Kıyısı" and q[2]["yer"].startswith("Güney Ovası") and q[2]["en"].startswith("arkadaki"), "tarifsiz, bölge başlıklı ve tek satırlı yerler okunur")
 
+# Liste sayfası çok olan oyunda sondaki liste de okunur
+AD = r.KOK + "oyun-x-collectible-card-set-%02d-locations/"
+YOL = ('<div class="entry-content"><p>Estimated trophy difficulty: 3/10</p><p>Approximate amount of time to platinum: 20 hours</p>'
+       + "".join(f'<p><a href="{AD % i}">liste</a></p>' for i in range(60)) + "</div>")
+
+
+class SahteOkur:
+    def al(self, u):
+        n = u.rstrip("/").split("-")[-2]
+        return ('<div class="entry-content">' + yer(f"Kart {n} #1", f"{n}-a.jpg") + yer(f"Kart {n} #2", f"{n}-b.jpg") + "</div>").replace(TARIF, f"{TARIF} {n}")
+
+
+g = r.rehber(SahteOkur(), r.KOK + "oyun-x-trophy-guide-roadmap/", YOL)
+ok(bool(g) and len(g["top"]) == 60 and g["sayfa"] == r.SAYFA, f"altmış listenin hepsi okunur ({len(g['top']) if g else 0})")
+
 # Gemini cevap vermese de listeler kaydedilir; eski anlatım ve çeviri kaybolmaz
 import ps_kupa as pk  # noqa: E402
 

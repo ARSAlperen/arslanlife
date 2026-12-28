@@ -226,7 +226,7 @@ SADECE JSON: {{"l":[{{"i":0,"n":"","s":"","k":false,"o":false,"a":0,"c":"","y":[
             "kacirN": k.get("kacir") or 0, "kacirSoz": str(genel.get("kacirSoz") or "")[:360] if ham else "", "hataSoz": str(genel.get("hataSoz") or "")[:360] if ham else "",
             "normal": [str(g.get("id")) for g in genel.get("grup") or [] if isinstance(g, dict) and g.get("normal") is True and str(g.get("id")) in gruplar],
             "adim": ad, "kupa": {str(i): {a: v for a, v in x.items() if v not in ("", 0, None, []) or a == "a"} for i, x in kupa.items()},
-            "harita": ham.get("harita") if ham else None, "gun": date.today().isoformat(), **({"eksik": 1} if eksik else {})}
+            "harita": ham.get("harita") if ham else None, "sayfa": ham.get("sayfa", 0) if ham else 0, "gun": date.today().isoformat(), **({"eksik": 1} if eksik else {})}
 
 
 def cevir(top, sor, hak):
@@ -262,7 +262,9 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420, kaynak=None):
         kid = o["kid"]
         try:
             r = oku(f"psr-{kid}")
-            if r.get("s") == REHBER and not r.get("eksik") and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
+            # Eski sayfa sınırıyla hazırlanmış kalabalık rehberde son listeler eksiktir: bir kez yeniden okunur.
+            kesik = len(r.get("top") or []) >= 30 and r.get("sayfa", 0) < rh.SAYFA
+            if r.get("s") == REHBER and not r.get("eksik") and not kesik and (r.get("url") or r.get("gun", "") > (date.today() - timedelta(days=30)).isoformat()):
                 if r.get("url") and any(x.get("en") and not x.get("tr") for t in r.get("top") or [] for x in t["l"]):
                     cevir(r["top"], sor, hak)
                     yaz(f"psr-{kid}", r)

@@ -105,8 +105,8 @@ export async function haritaAl(id) {
 
 // ---------- eksik listesiyle eşleme ----------
 const duz = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\$/g, "s").replace(/[^a-z0-9]/g, "");
-const RENK = /\s*(?:\(([^)]*)\)|-\s*((?:light |dusty |deep |dark )?[a-z]+))\s*$/i;
-const kartAd = (s) => { const t = String(s).replace(/^card\s*\d+\s*:\s*/i, ""), m = t.match(RENK); return { ad: duz(m ? t.slice(0, m.index) : t), renk: duz(String(m?.[1] || m?.[2] || "").replace(/light|dusty|deep|dark/gi, "")) }; };
+const RENK = /\s*(?:\(([^)]*)\)|-\s*((?:light |dusty |deep |dark |navy |bright )?[a-z]+))\s*$/i;
+const kartAd = (s) => { const t = String(s).replace(/^card\s*\d+\s*:\s*/i, ""), m = t.match(RENK); return { ad: duz(m ? t.slice(0, m.index) : t), renk: duz(String(m?.[1] || m?.[2] || "").replace(/light|dusty|deep|dark|navy|bright/gi, "")) }; };
 // Bir iki harflik yazım farkı (Briana / Brianna).
 function yakin(a, b) {
   if (Math.abs(a.length - b.length) > 2 || Math.min(a.length, b.length) < 7) return false;
@@ -154,12 +154,20 @@ export function yapilan(v) {
 }
 export function isaretle(v, noktalar, evet) {
   const h = kutu_(v.paket.id), s = new Set(h[v.paket.id]);
-  noktalar.forEach(p => (evet ? s.add(p.k) : s.delete(p.k)));
+  // Listeyle ortak noktanın işareti yalnız listede durur; böylece listeden geri alınınca haritadan da düşer.
+  noktalar.forEach(p => (evet && !p.p ? s.add(p.k) : s.delete(p.k)));
   h[v.paket.id] = [...s];
   const bagli = new Map();
   noktalar.forEach(p => { if (p.p) bagli.set(p.p.kid, [...(bagli.get(p.p.kid) || []), p.p.id]); });
   if (bagli.size) bagli.forEach((l, kid) => parcaTik(kid, l, evet));
   kaydet();
+}
+
+// Eşleşme sonradan geldiyse daha önce haritada konan işaret eksik listesine taşınır.
+export function tasi(v) {
+  const eski = new Set(kk().harita?.[v.paket.id] || []), l = v.nokta.filter(p => p.p && eski.has(p.k));
+  if (l.length) isaretle(v, l, true);
+  return l.length;
 }
 
 // ---------- sıralı toplama ----------

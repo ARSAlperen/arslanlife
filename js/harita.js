@@ -2,7 +2,7 @@
 import { showToast, sadeYazi } from "./ui.js?v=9.48.2";
 import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.48.2";
 import { kupaAl } from "./ps-kupa-veri.js?v=9.48.2";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, sirala } from "./harita-veri.js?v=9.48.2";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala } from "./harita-veri.js?v=9.48.2";
 import { motorKur } from "./harita-motor.js?v=9.48.2";
 
 const AYAR = "arslanlife-harita-ayar";
@@ -149,6 +149,7 @@ function bagla() {
   const r = kupaAl(h.kid).r;
   if (!r) return;
   esle(veri(), h.kid, r.top);
+  tasi(veri());
   h.baglandi = veri();
 }
 function kur() {
