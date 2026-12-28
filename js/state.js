@@ -3,7 +3,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.39.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.39.0 (28 Ara 07:52 — dört düzeltme dalı birlikte)";
+export const APP_VERSION = "9.39.0 (28 Ara 07:52 — dört düzeltme paketi: JARVIS ve ev, etkinlik ve para, spor ve tartı, ana ekran ve planlama (keyif dahil))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

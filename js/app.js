@@ -212,7 +212,7 @@ import { giseYukle } from "./gise-veri.js?v=9.39.0";
 import { loadNowPlayingTR, setVizyonSearch, planCinemaFromMovie, saveVizyonToFilmList } from "./vizyon.js?v=9.39.0";
 
 
-const APP_VERSION = "9.39.0 (28 Ara 07:52 — dört düzeltme dalı birlikte)"
+const APP_VERSION = "9.39.0 (28 Ara 07:52 — dört düzeltme paketi: JARVIS ve ev, etkinlik ve para, spor ve tartı, ana ekran ve planlama (keyif dahil))"
 let currentView = "home";
 let navHistory = []; // { ad, y }: önceki ekran ve o ekranda kalınan kaydırma yeri
 
