@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.32.4" />
+  <link rel="stylesheet" href="css/style.css?v=9.34.1" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -543,7 +543,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.32.4 (27 Ara 22:19 — Gece bildirim gelmez (23:00-08:00, hafta sonu 10:00))</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.34.1 (28 Ara 06:23 — Takip: farklı yazılan ad ve şehirler de yakalanır)</span>
     </div>
   </div>
 
@@ -984,7 +984,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.32.4" : "./js/app.js?v=9.32.4&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.34.1" : "./js/app.js?v=9.34.1&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -994,7 +994,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.32.4", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.34.1", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

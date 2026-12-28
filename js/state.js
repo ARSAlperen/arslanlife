@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.32.4";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.32.4 (27 Ara 22:19 — Gece bildirim gelmez (23:00-08:00, hafta sonu 10:00))";
+export const APP_VERSION = "9.34.1 (28 Ara 06:23 — Takip: farklı yazılan ad ve şehirler de yakalanır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
