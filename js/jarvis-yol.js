@@ -1,17 +1,17 @@
 // Ajandadaki yere dair iki iş: yola çıkma vakti (J23) ve eksik bilgiyi tamamlama (J72).
 // Çıkış noktası: kişi izin verdiyse o anki konumu, yoksa bu telefonda kayıtlı "Ev". Konum buluta ve Gemini'ye gitmez;
 // yalnız iki nokta arasındaki süre için yol sunucusuna sorulur.
-import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.2";
-import { biletliKayit, kimin, kunyeYaz, tekil } from "./tekrar.js?v=9.34.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.34.2";
-import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.34.2";
-import { gunEkle, brifingAni } from "./brifing.js?v=9.34.2";
-import { getForecastForDate } from "./hava.js?v=9.34.2";
-import { fetchWithTimeout, showToast } from "./ui.js?v=9.34.2";
-import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.34.2";
-import { yerler } from "./yer.js?v=9.34.2";
-import { internetteAra } from "./internet.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
+import { state, todayISO, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.35.1";
+import { biletliKayit, kimin, kunyeYaz, tekil } from "./tekrar.js?v=9.35.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.35.1";
+import { pushYolla, pushSil, pushAcik } from "./bildirim.js?v=9.35.1";
+import { gunEkle, brifingAni } from "./brifing.js?v=9.35.1";
+import { getForecastForDate } from "./hava.js?v=9.35.1";
+import { fetchWithTimeout, showToast } from "./ui.js?v=9.35.1";
+import { mapsKey, trafikliSure } from "./gezi-kaynak.js?v=9.35.1";
+import { yerler } from "./yer.js?v=9.35.1";
+import { internetteAra } from "./internet.js?v=9.35.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.35.1";
 
 const DEPO = "arslanlife_yol", PARK = 10, ERKEN = 5;
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -128,7 +128,7 @@ export async function yolHazirla() {
     yaz({ ...oku(), l: yeni });
   } finally { mesgul = false; }
 }
-const yolSozu = (y) => `${y.ad} ${y.saat}. Yol ${y.kesin ? "trafiğe göre" : "yaklaşık"} ${y.dk} dakika, ${y.yagmur ? "yağmur ve " : ""}${y.once > 15 ? "önce yemek, " : ""}park payı içinde.`;
+const yolSozu = (y) => `${y.ad} ${y.saat}. Yol ${y.kesin ? "trafiğe göre" : "yaklaşık"} ${y.dk} dakika, ${y.yagmur ? "yağmur ve " : ""}${y.once > 15 ? "önce yemek, " : ""}park payı içinde. Uygulamayı son açtığın yere göre.`;
 export const yolOzeti = () => Object.values(oku().l || {}).filter(y => y.an > Date.now() - 1800000).sort((a, b) => a.an - b.an).map(y => `${y.gun === todayISO() ? "bugün" : "yarın"} ${saatYaz(y.an)} yola çık: ${yolSozu(y)}`).join(" ");
 export function yolHtml() {
   const l = Object.values(oku().l || {}).filter(y => y.an > Date.now() - 1800000).sort((a, b) => a.an - b.an), ev = yerler().some(y => y.tur === "ev");

@@ -1,21 +1,21 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.34.2";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.34.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
-import { sendSmartHomeCommand } from "./ev.js?v=9.34.2";
-import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.34.2";
-import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.34.2";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.34.2";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.34.2";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.34.2";
-import { internetteAra, googleBag } from "./internet.js?v=9.34.2";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.34.2";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.34.2";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.34.2";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.34.2";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.34.2";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.34.2";
-import { hatirlatmaGecti } from "./brifing.js?v=9.34.2";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.35.1";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.35.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.35.1";
+import { showToast } from "./ui.js?v=9.35.1";
+import { sendSmartHomeCommand } from "./ev.js?v=9.35.1";
+import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.35.1";
+import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.35.1";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.35.1";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.35.1";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.35.1";
+import { internetteAra, googleBag } from "./internet.js?v=9.35.1";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.35.1";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.35.1";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.35.1";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.35.1";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.35.1";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.35.1";
+import { hatirlatmaGecti } from "./brifing.js?v=9.35.1";
 
 let mesgul = false;
 let taslak = "";
@@ -59,13 +59,17 @@ function mesajEkle(m) {
 
 // ---- soru, cevap, iş ----
 // İnternet ya da anahtar yoksa yalnız açık ve basit sözler kurallarla anlaşılır, tahmin edilmez.
+// Alışveriş ürünü olmayan "… al": kesme işareti, -den/-dan eki ya da bilinen deyimler.
+const ALMA_DEGIL = /['’]|(?<!ma|ke|fi|kaf|cüz|sul|şam)(?:dan|den|tan|ten)(?=\s|$)|(?:^|\s)(izin|randevu|bilet|duş|haber|bilgi|kontrol|ilaç|ilac|annem|babam|eşim|onu|beni|bizi|not|yedek|ödünç|geri|satın)/;
 function yerelCoz(metin) {
   if (metin.includes("?")) return [];
   return metin.split(/[,;\n]+|\s+ve\s+/i).map(s => s.trim()).filter(Boolean).map(p => {
     const l = p.toLocaleLowerCase("tr-TR"), tarih = l.includes("yarın") ? "yarin" : "", su = l.match(/(\d+(?:[.,]\d+)?)\s*(ml|litre|lt|l)\b.*\bsu\b/);
+    // "al" ile biten söz alışveriştir ("2 litre su al" içilen su değildir); kişi, yer ya da eylem içeriyorsa tahmin edilmez.
+    const al = l.match(/^(.+?) (al|alalım|alınacak)$/);
+    if (al) return ALMA_DEGIL.test(al[1]) || al[1].split(/\s+/).length > 4 ? null : { is: "alisveris_ekle", urunler: [p.replace(/\s+(al|alalım|alınacak)$/i, "")] };
     if (su) return { is: "su_ekle", ml: Number(su[1].replace(",", ".")) * (su[2] === "ml" ? 1 : 1000) };
     if (/ yedim$/.test(l)) return { is: "yemek_ekle", ad: p.replace(/\s+yedim$/i, "") };
-    if (/ (al|alalım|alınacak)$/.test(l)) return { is: "alisveris_ekle", urunler: [p.replace(/\s+(al|alalım|alınacak)$/i, "")] };
     const h = l.match(/^(\d+(?:[.,]\d+)?)\s*(?:₺|tl)\s+(.+)$/);
     if (h) return { is: "harcama_ekle", tutar: h[1], yer: p.slice(p.length - h[2].length) };
     if (/^görev:?\s+/.test(l)) return { is: "gorev_ekle", metin: p.replace(/^görev:?\s+/i, "").replace(/\s*yarın\s*/i, " ").trim(), tarih };
@@ -128,7 +132,7 @@ export const COZUM_KURAL = `ÇÖZÜMSÜZ BIRAKMA (en önemli kuralın):
 - Emin olmadığın bilgide ne kadar emin olduğunu ve neyle doğrulanacağını tek cümleyle ekle.`;
 // Tek cümleden bütün hazırlık çıkar: "Cuma Eskişehir'e gidiyoruz".
 const PAKET_KURAL = `- TEK CÜMLE, BÜTÜN HAZIRLIK: kişi hazırlık isteyen bir olay söylerse (yola çıkma, misafir, taşınma, tatil, doğum günü yemeği) JSON'a "paket":true yaz ve gereken her şeyi "isler"e birlikte koy. Yolculukta: gezi_kur (tek günlükse etkinlik_ekle), valiz_ekle (gün sayısına ve havaya göre), kedilerin maması, suyu ve kumu, bitkiler, araba (yakıt, lastik basıncı) için gorev_ekle, çıkış için hatirlat. Misafirde: alışveriş, yemek, ev işi, saat. Kayıtlarda zaten olanı yazma, en çok 12 iş. Hepsi tek onayla kurulacak; "yanit" tek cümle olsun.`;
-const ARAMA_SONRASI = ["etkinlik_ekle", "plan_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
+export const ARAMA_SONRASI = ["etkinlik_ekle", "plan_ekle", "gorev_ekle", "ozel_gorev_ekle", "hatirlat", "film_ekle", "film_listesi", "kitap_ekle", "mekan_ekle", "alisveris_ekle", "not_ekle", "defter_yaz", "tarif_kaydet"];
 
 // Düşünme isteyen söz ya da itiraz büyük modele gider; gündelik söz hafif modelde kalır.
 const ZOR_SOZ = /neden|niye|karşılaştır|analiz|planla|plan (yap|çıkar|kur)|strateji|avantaj|mantıklı mı|sence|hangisi daha|adım adım|detaylı|ayrıntılı|yanlış|öyle değil|emin misin|tekrar düşün/i;
@@ -194,7 +198,7 @@ SADECE şu JSON ile cevap ver: {"yanit":"...","isler":[],"paket":false,"kart":nu
   const parcalar = [{ text: istem }];
   if (resim) parcalar.push({ inlineData: { mimeType: resim.mime, data: resim.data } });
   if (ozet) haftaKonusuldu();
-  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && (ZOR_SOZ.test(metin) || (tersMi() && !kisaMi() && !paylasim)))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500 });
+  const ham = await callGemini(parcalar, true, { zor: Boolean(resim || plan || uzun || (!bulgu && (ZOR_SOZ.test(metin) || (tersMi() && !kisaMi() && !paylasim)))), fast: !resim && !plan && !uzun, quick: !plan, maxOutputTokens: plan || uzun ? 4000 : 2500, toplam: resim || plan || uzun ? 90000 : 45000 });
   try {
     const c = extractJsonObject(ham);
     const kalan = (Array.isArray(c?.kalan) ? c.kalan : []).map(k => String(k || "").trim().slice(0, 160)).filter(Boolean).slice(0, 6);
@@ -220,7 +224,8 @@ async function ucKelime(yanit) {
 
 export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}) {
   metin = String(metin || "").trim();
-  if (mesgul || (!metin && !foto)) return;
+  if (!metin && !foto) return;
+  if (mesgul) { showToast("Bir saniye, öncekini bitiriyorum."); return; }
   const j = ensureJarvisState(), resim = foto, ts = yeniId(), ekran = yer === "pencere" ? ekranBilgisi(ekranOku()) : "";
   const onceki = j.messages.slice(-8).map(m => `${m.role === "user" ? profileDisplayName() : "JARVIS"}: ${String(m.text || "").slice(0, 400)}${(m.uzmanlar || []).map(u => ` [${u.ad}: ${u.cevap.slice(0, 300)}]`).join("")}${m.web?.metin ? ` [internette bulduğun: ${m.web.metin}]` : ""}${(m.isler || []).length ? ` [${m.isler.slice(0, 8).map(i => `${geriAlindi(i) ? "geri alındı" : i.ok ? "yapıldı" : "olmadı"}: ${i.metin.slice(0, 300)}`).join("; ")}]` : ""}`).join("\n");
   const soru = { role: "user", text: metin ? `${paylasim ? "📥 " : ""}${metin}` : "📸 Fotoğraf", hasImage: Boolean(resim), ts, ...(!paylasim && SURPRIZ_SOZ.test(metin) ? { gizli: true } : {}) };
@@ -276,7 +281,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     console.warn("JARVIS:", e);
     const isler = resim || paylasim ? [] : yerelCoz(metin), anahtar = e?.message === "NO_KEY";
     hata = !isler.length;
-    cevap = { isler, yanit: isler.length ? (anahtar ? "Gemini anahtarı yok, sözünden açıkça anladıklarımı yaptım." : "Bağlantım koptu ama sözünü anladım.")
+    cevap = { isler, yanit: isler.length ? (anahtar ? "Gemini anahtarı yok, sözünden açıkça anladıklarımı yaptım." : /429/.test(e?.message) ? "Günlük ücretsiz sınır doldu ama sözünü anladım." : "Bağlantım koptu ama sözünü anladım.")
       : anahtar ? "Bunu anlayabilmem için Ayarlar'a Gemini anahtarı eklenmeli." : `Şu an cevap alamadım, hiçbir şey değiştirmedim.${/429/.test(e?.message) ? " Günlük ücretsiz sınır dolmuş olabilir." : ""}` };
   }
   if (!hata && !paylasim && (kisaMi() || hal.tek)) cevap.yanit = await ucKelime(cevap.yanit);
@@ -362,7 +367,10 @@ export async function jarvisOnayla(ts, id = "") {
   mesgul = true;
   l.forEach(c => { c.executed = true; });
   ciz();
-  const gizliMi = Boolean(oku()?.gizli), r = await isleriYap(l.map(c => JSON.parse(c.istek)), { onayli: true, gizli: gizliMi });
+  const gizliMi = Boolean(oku()?.gizli);
+  let r;
+  try { r = await isleriYap(l.map(c => JSON.parse(c.istek)), { onayli: true, gizli: gizliMi }); }
+  catch (e) { console.warn("JARVIS onay:", e); l.forEach(c => { c.executed = false; }); mesgul = false; showToast("Yapamadım, bir daha dene.", { type: "error" }); ciz(); return; }
   const m = oku();
   if (m) {
     m.pendingCmds = m.pendingCmds.filter(c => !l.some(x => x.id === c.id));
@@ -384,10 +392,26 @@ export function jarvisVazgec(ts, id) {
 export async function confirmJarvisSmartHomeCmd(ts, id) {
   const c = ensureJarvisState().messages.find(x => x.ts === ts)?.pendingCmds?.find(x => x.id === id);
   if (!c || c.executed) return;
-  c.executed = true;
+  if (Date.now() - ts > ONAY_OMRU) { showToast("Bu onayın süresi geçti, istersen yeniden söyle."); ciz(); return; }
+  Object.assign(c, { executed: true, gidiyor: Date.now() });
   kaydet();
   ciz();
-  await sendSmartHomeCommand(c.device, c.action, c.label);
+  const oldu = await sendSmartHomeCommand(c.device, c.action, c.label);
+  const y = ensureJarvisState().messages.find(x => x.ts === ts)?.pendingCmds?.find(x => x.id === id);
+  if (!y) return;
+  delete y.gidiyor;
+  y.executed = Boolean(oldu); // gitmediyse düğme geri gelir
+  kaydet();
+  ciz();
+}
+// Cihaz onayı bayatlamasın: eski sohbetteki "mama ver" düğmesi günler sonra çalışmaz.
+const ONAY_OMRU = 10 * 60000;
+function cihazOnayHtml(m, c) {
+  const ad = escapeHtml(c.label), not = (s) => `<div class="jv-is">${s}: ${ad}</div>`;
+  if (c.gidiyor) return not(Date.now() - c.gidiyor > 60000 ? "⚠️ Gittiği doğrulanamadı" : "📡 Gönderiliyor");
+  if (c.executed) return not("📡 Komut gönderildi");
+  if (Date.now() - m.ts > ONAY_OMRU) return not("⌛ Onay süresi geçti");
+  return `<button class="btn btn-sm btn-amber" style="margin-top:6px;" onclick="confirmJarvisSmartHomeCmd(${m.ts}, '${c.id}')">⚡ Onayla: ${ad}</button>`;
 }
 
 // ---- yazı, ses, fotoğraf ----
@@ -401,7 +425,7 @@ export function jarvisGonder(yer = "jarvis") {
   jarvisSor(metin, yer);
 }
 // Paylaş menüsündeki kestirme ya da "Kopyala" panoya koyar, burada tek dokunuşla işlenir.
-const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş)\s*(kodu|şifre)|\bOTP\b|(kodu|şifreyi).{0,25}paylaşma/i;
+const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş|aktivasyon)\s*(kodu|şifre)|\b(OTP|3D ?secure)\b|(kodu|şifreyi|şifrenizi).{0,40}paylaşma|verification code|([iİ]şlem şifre(si|niz)?|parola(nız)?)\D{0,12}\d{4,8}/i;
 export async function jarvisPanodan(yer = "jarvis") {
   if (mesgul) { showToast("Bir saniye, öncekini bitiriyorum."); return; }
   let metin = "", resim = null;
@@ -544,7 +568,7 @@ export function islerHtml(m) {
     ${l.filter(geriVar).length > 1 ? `<button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="jarvisGeriAl(${m.ts})">↩️ Hepsini geri al</button>` : ""}
     ${bekleyen.map(c => `<div class="jv-is sor"><span>${escapeHtml(c.label)}</span><button class="btn btn-xs btn-green" onclick="jarvisOnayla(${m.ts}, '${c.id}')">Yap</button><button class="btn btn-xs btn-ghost" title="Vazgeç" onclick="jarvisVazgec(${m.ts}, '${c.id}')">✕</button></div>`).join("")}
     ${bekleyen.length > 1 ? `<button class="btn btn-sm btn-green" style="margin-top:8px;" onclick="jarvisOnayla(${m.ts})">Hepsini yap (${bekleyen.length})</button>` : ""}
-    ${(m.pendingCmds || []).filter(c => c.device).map(c => c.executed ? `<div class="jv-is">📡 Komut gönderildi: ${escapeHtml(c.label)}</div>` : `<button class="btn btn-sm btn-amber" style="margin-top:6px;" onclick="confirmJarvisSmartHomeCmd(${m.ts}, '${c.id}')">⚡ Onayla: ${escapeHtml(c.label)}</button>`).join("")}
+    ${(m.pendingCmds || []).filter(c => c.device).map(c => cihazOnayHtml(m, c)).join("")}
     ${m.tekrar ? `<button class="btn btn-xs btn-cyan" style="margin-top:6px;" onclick="jarvisTekrar(${m.ts})">↻ Tekrar dene</button>` : ""}`;
 }
 // Kararın tepkisi saklanır; beğenilmediyse neden öğrenilip hemen yeni karar istenir.

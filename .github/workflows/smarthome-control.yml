@@ -30,9 +30,9 @@ jobs:
 
       - name: Cihaz kütüphanelerini kur
         run: |
-          pip install --quiet google-auth requests
-          pip install --quiet aiohttp pypetkitapi python-roborock micloud tinytuya || true
-          pip install --quiet neakasa-litterbox-sdk || true
+          pip install --quiet google-auth==2.63.7 requests==2.34.2
+          pip install --quiet aiohttp==3.14.5 pypetkitapi==1.31.3 python-roborock==7.41.0 micloud==0.6 tinytuya==1.22.0 || true
+          pip install --quiet neakasa-litterbox-sdk==0.2.2 || true
 
       - name: Komutu cihaza gönder
         env:

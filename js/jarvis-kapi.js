@@ -1,22 +1,22 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.2";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.34.2";
-import { panelEkle } from "./panel.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.34.2";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.34.2";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.34.2";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.34.2";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.34.2";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.34.2";
-import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.34.2";
-import { videoKabul } from "./akis-video.js?v=9.34.2";
-import { sevdikleri } from "./akis-ilgi.js?v=9.34.2";
-import { satinCiz } from "./satin-veri.js?v=9.34.2";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.34.2";
-import { yolOzeti } from "./jarvis-yol.js?v=9.34.2";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.35.1";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.35.1";
+import { panelEkle } from "./panel.js?v=9.35.1";
+import { showToast } from "./ui.js?v=9.35.1";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.35.1";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.35.1";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.35.1";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.35.1";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.35.1";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.35.1";
+import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.35.1";
+import { videoKabul } from "./akis-video.js?v=9.35.1";
+import { sevdikleri } from "./akis-ilgi.js?v=9.35.1";
+import { satinCiz } from "./satin-veri.js?v=9.35.1";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.35.1";
+import { yolOzeti } from "./jarvis-yol.js?v=9.35.1";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -60,7 +60,13 @@ const trGun = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
 // Dün akşam söylenen su bugüne değil dünün kaydına yazılır; vakti geçmiş hatırlatma kapıdan zaten gitmiştir.
 export function isHazirla(i, ts, simdi = Date.now()) {
   const gun = trGun(ts);
-  if (i.is === "hatirlat" && !i.tekrar && i.saat && Date.parse(`${i.tarih || gun}T${String(i.saat).padStart(5, "0")}:00+03:00`) <= simdi) return null;
+  if (i.is === "hatirlat" && !i.tekrar && i.saat) {
+    const saat = String(i.saat).replace(".", ":").padStart(5, "0"), anda = (g) => Date.parse(`${g}T${saat}:00+03:00`);
+    // Gün söylenmediyse ve saat söylendiği anda geçmişse yarın kastedilmiştir (uygulama içinde de öyle).
+    const hedef = i.tarih || (anda(gun) <= ts ? trGun(ts + 86400000) : gun);
+    if (anda(hedef) <= simdi) return null;
+    return { ...i, tarih: hedef };
+  }
   return GUNLU.includes(i.is) && !i.tarih && gun !== trGun(simdi) ? { ...i, tarih: gun } : i;
 }
 let son = { birak: [], kota: {}, video: [] }, aliyor = false;
@@ -81,6 +87,8 @@ export async function kapiAl() {
     for (const x of es) { alisveriseEkle(x.isler.flatMap(i => (Array.isArray(i.urunler) ? i.urunler : [i.urunler])).map(u => ({ text: String(u?.ad || u || "").trim().slice(0, 80) })).filter(u => u.text)); biten.add(`es${x.id}`); }
     for (const x of r.l || []) {
       if (biten.has(x.id)) continue;
+      // Kişi o sırada JARVIS'e yazdıysa kalanlar sırada bekler, "alındı" denmez.
+      if (jarvisMesgul()) break;
       // Önce işaretlenir: iş sürerken uygulama kapanırsa aynı kayıt iki kez eklenmesin.
       biten.add(x.id);
       j.kapiBiten = [...biten].slice(-80);
@@ -94,7 +102,8 @@ export async function kapiAl() {
       await jarvisKapidan({ ...x, isler: (x.isler || []).map(i => isHazirla(i, x.ts)).filter(Boolean) });
     }
     if (es.length) { j.kapiBiten = [...biten].slice(-80); kaydet(); }
-    if (r.l?.length || es.length) await sunucu({ is: "kapi-tamam", kisi: ben(), l: (r.l || []).map(x => x.id), es: es.map(x => x.id) });
+    const alinan = (r.l || []).filter(x => biten.has(x.id)).map(x => x.id);
+    if (alinan.length || es.length) await sunucu({ is: "kapi-tamam", kisi: ben(), l: alinan, es: es.map(x => x.id) });
     if (r.l?.length) { sonBilgi = ""; ozetYolla(); }
     if (document.getElementById("jarvisIsPanel")) window.kkPanel("jarvisis");
   } catch (e) { console.warn("JARVIS kapısı:", e?.message || e); } finally { aliyor = false; }

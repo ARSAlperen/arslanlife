@@ -2,12 +2,12 @@
 // Veri rooms/{oda}/radar altından okunur (scripts/ev_veri.py yazar); depo herkese açık olduğu için dosyada durmaz.
 // Komut da oraya bırakılır, GitHub'a yalnız rastgele kimliği gider: çalıştırma kayıtları herkese açık.
 // Ortak ayarlar shared.smartHomeCare içindedir: {cihaz} bakım tarihi, sahne_{ad} adımlar, oda_{no} ad, liste_{parça} listeye eklendiği gün.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.34.2";
-import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
-import { sendNtfy } from "./notify.js?v=9.34.2";
-import { renderBitkiPanelHtml } from "./bitki.js?v=9.34.2";
-import { alisveriseEkle } from "./liste.js?v=9.34.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.35.1";
+import { pushSharedToCloud, radarOku, radarYaz, ortakHazir } from "./firebase.js?v=9.35.1";
+import { showToast } from "./ui.js?v=9.35.1";
+import { sendNtfy } from "./notify.js?v=9.35.1";
+import { renderBitkiPanelHtml } from "./bitki.js?v=9.35.1";
+import { alisveriseEkle } from "./liste.js?v=9.35.1";
 
 const CIHAZLAR = [
   { key: "neakasa", icon: "🚽", name: "Kum kabı", careLabel: "Kum kabı torbası ve derin temizlik", defaultDays: 14, urun: "Kum kabı çöp torbası", esik: 3 },
@@ -161,8 +161,20 @@ export function evOdaSupur() {
 }
 const duz = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/[ığüşöç]/g, c => ({ ı: "i", ğ: "g", ü: "u", ş: "s", ö: "o", ç: "c" })[c]).trim();
 // "salon" ya da "mutfağı" gibi söylenen adları oda numarasına çevirir; bulunamayan varsa null.
+// Sayılar birebir tutmalı ("oda 99" başka odaya gitmez) ve eksik söylenen ad tek bir odaya uymalı.
+const sayilari = (s) => (s.match(/\d+/g) || []).join();
+function odaBulAdla(ad) {
+  const s = duz(ad), l = odalar().filter(o => sayilari(duz(o.ad)) === sayilari(s)), tam = l.find(o => duz(o.ad) === s);
+  if (tam) return tam;
+  // "salonu", "yatak odasını": söz oda adıyla başlıyorsa en uzun ad.
+  const ekli = l.filter(o => duz(o.ad).length > 2 && s.startsWith(duz(o.ad))).sort((a, b) => b.ad.length - a.ad.length)[0];
+  if (ekli) return ekli;
+  // "mutfağı" → Mutfak: ilk dört harf, yalnız tek oda uyuyorsa.
+  const yakin = s.length < 4 ? [] : l.filter(o => duz(o.ad).startsWith(s.slice(0, 4)));
+  return yakin.length === 1 ? yakin[0] : null;
+}
 export function odaKomutu(adlar) {
-  const l = (Array.isArray(adlar) ? adlar : [adlar]).filter(Boolean).map(a => odalar().find(o => duz(o.ad) === duz(a)) || odalar().find(o => duz(o.ad).startsWith(duz(a).slice(0, 4)) || duz(a).startsWith(duz(o.ad).slice(0, 4))));
+  const l = (Array.isArray(adlar) ? adlar : [adlar]).filter(Boolean).map(odaBulAdla);
   return l.length && l.every(Boolean) ? `oda_${[...new Set(l.map(o => o.id))].join("_")}` : null;
 }
 export const odaAdlari = (komut = "") => odalar().filter(o => !komut || komut.split("_").includes(String(o.id))).map(o => o.ad);
@@ -201,23 +213,29 @@ export async function evSahneCalistir() {
 // ---- komut ----
 const genislet = (l) => l.flatMap(a => (a.startsWith("xiaomi:mode_") ? ["xiaomi:power_on", a] : [a]));
 async function komutGonder(device, adimlar, ad) {
-  if (!anahtar()) { anahtarIste("Komut göndermek için kontrol anahtarı gerekli."); return; }
+  if (!anahtar()) { anahtarIste("Komut göndermek için kontrol anahtarı gerekli."); return false; }
   const kimlik = `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
   showToast(`📡 ${ad} gönderiliyor…`, { type: "info" });
-  const eski = (await radarOku("evkomut"))?.l || [];
-  if (!(await radarYaz("evkomut", { l: [...eski.filter(x => Date.now() - x.ts < 15 * 60000).slice(-9), { id: kimlik, adimlar: genislet(adimlar), ts: Date.now() }] }))) {
-    showToast("Buluta ulaşamadım, komut gönderilmedi.", { type: "error" });
-    return;
+  const komut = { id: kimlik, adimlar: genislet(adimlar), ts: Date.now() };
+  // Eşin telefonu aynı anda yazarsa liste ezilebilir: yazdıktan sonra bakılır, komut düşmüşse yeniden eklenir.
+  for (let deneme = 0; deneme < 3; deneme++) {
+    const belge = await radarOku("evkomut"), eski = belge?.l || [];
+    if (eski.some(x => x.id === kimlik) || (deneme && !belge)) break;
+    if (!(await radarYaz("evkomut", { l: [...eski.filter(x => Date.now() - x.ts < 15 * 60000).slice(-9), komut] }))) {
+      showToast("Buluta ulaşamadım, komut gönderilmedi.", { type: "error" });
+      return false;
+    }
   }
   try {
     const r = await fetch(`${GH}/smarthome-control.yml/dispatches`, { method: "POST", headers: { Authorization: `Bearer ${anahtar()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { device: "komut", action: kimlik } }) });
     anahtarBozuk = anahtarHatasi(r);
-    if (!r.ok) { showToast(anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Komut gönderilemedi.", { type: "error" }); renderSmartHomeView(); return; }
-  } catch { showToast("Komut gönderilemedi, bağlantını kontrol et.", { type: "error" }); return; }
+    if (!r.ok) { showToast(anahtarBozuk ? `${anahtarBozuk}, sayfanın altından yenile.` : "Komut gönderilemedi.", { type: "error" }); renderSmartHomeView(); return false; }
+  } catch { showToast("Komut gönderilemedi, bağlantını kontrol et.", { type: "error" }); return false; }
   logla(device, ad);
   showToast(`✅ ${ad}: yola çıktı, yaklaşık bir dakika sürer.`);
   renderSmartHomeView();
   sonucuBekle(kimlik, ad);
+  return true;
 }
 function sonucuBekle(kimlik, ad) {
   let bitti = false;
@@ -232,6 +250,7 @@ function sonucuBekle(kimlik, ad) {
     } else if (i === l.length - 1) { bitti = true; showToast(`${ad}: cihazdan cevap gelmedi, bir kez kontrol et.`, { type: "error", duration: 8000 }); }
   }, ms));
 }
+export const sahneOzeti = (id) => `${SAHNE[id].ad}: ${sahneAdimlari(id).map(k => adimSecenek().find(([a]) => a === k)?.[1].replace(/^\S+\s/, "") || k).join(", ")}`;
 // JARVIS ve eski düğmeler buradan geçer.
 export function sendSmartHomeCommand(device, action, label) {
   return SAHNE[action] && device === "sahne" ? komutGonder("sahne", sahneAdimlari(action), SAHNE[action].ad) : komutGonder(device, [`${device}:${action}`], label);
