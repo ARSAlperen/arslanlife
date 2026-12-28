@@ -1,13 +1,13 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.34.1";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.34.1";
-import { extractJsonObject } from "./gemini.js?v=9.34.1";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.34.1";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.34.1";
-import { evPanelleri } from "./anaekran.js?v=9.34.1";
-import { ISLER } from "./jarvis-is.js?v=9.34.1";
-import { showToast } from "./ui.js?v=9.34.1";
+import { state, saveLocal, escapeHtml, kopyaAnahtarlari } from "./state.js?v=9.34.2";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.34.2";
+import { extractJsonObject } from "./gemini.js?v=9.34.2";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.34.2";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.34.2";
+import { evPanelleri } from "./anaekran.js?v=9.34.2";
+import { ISLER } from "./jarvis-is.js?v=9.34.2";
+import { showToast } from "./ui.js?v=9.34.2";
 
 const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Gişe", takvim: "Takvim", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.
@@ -203,16 +203,13 @@ export function hizOlc(ekran, bas) {
 }
 const orta = (l) => { const s = l.map(x => x.ms).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const GUN = 86400000, KB = (s) => Math.round(s * 2 / 1024); // iPhone yazıyı harf başına iki bayt tutar
-// Silinince kendiliğinden yeniden inen kopyalar. Kayıt, ayar ve park fotoğrafı bu listeye girmez.
-const KOPYA = ["arslanlife_vizyon_tr_v2", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
-const kopyalar = () => Object.keys(localStorage).filter(k => /^arslanlife_/.test(k) && (KOPYA.includes(k) || /_cache(_|$)/.test(k)));
 export function hizBilgi(l = hizOku(), an = Date.now()) {
   const yeni = l.filter(x => an - x.t < 3 * GUN), once = l.filter(x => an - x.t >= 3 * GUN && an - x.t < 24 * GUN);
   // Aynı ekranlar kendi geçmişiyle ölçülür; yalnız ağır ekranlar açıldı diye uygulama yavaş sayılmaz.
   const oran = [...new Set(yeni.map(x => x.e))].map(e => [e, yeni.filter(x => x.e === e), once.filter(x => x.e === e)]).filter(([, a, b]) => a.length >= 3 && b.length >= 3).map(([e, a, b]) => ({ e, a: orta(a), b: orta(b) }));
   const agir = oran.filter(x => x.a > x.b * 1.5 && x.a - x.b > 80).sort((x, y) => (y.a - y.b) - (x.a - x.b));
   const ekranMs = orta(yeni.filter(x => x.e !== "acilis")), acilisMs = orta(yeni.filter(x => x.e === "acilis"));
-  const kopya = kopyalar().reduce((t, k) => t + localStorage.getItem(k).length, 0), hepsi = Object.keys(localStorage).reduce((t, k) => t + k.length + localStorage.getItem(k).length, 0);
+  const kopya = kopyaAnahtarlari().reduce((t, k) => t + localStorage.getItem(k).length, 0), hepsi = Object.keys(localStorage).reduce((t, k) => t + k.length + localStorage.getItem(k).length, 0);
   const neden = [];
   if (KB(hepsi) > 4000) neden.push(`Bu telefondaki kayıtlar ${(KB(hepsi) / 1024).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB oldu, sınır 5 MB civarı.`);
   if (KB(kopya) > 700) neden.push(`Yeniden indirilebilen kopyalar ${KB(kopya)} KB tutuyor.`);
@@ -222,7 +219,7 @@ export function hizBilgi(l = hizOku(), an = Date.now()) {
   return { ekranMs, acilisMs, agir: agir.slice(0, 2), yavas: agir.length > 0 || ekranMs > 500, neden, kopya: KB(kopya), hepsi: KB(hepsi), ornek: yeni.length };
 }
 export function hizYerAc() {
-  const k = kopyalar(), kb = hizBilgi().kopya;
+  const k = kopyaAnahtarlari(), kb = hizBilgi().kopya;
   if (!k.length || !confirm(`${kb} KB yer açayım mı? Yalnız yeniden inebilen kopyalar silinir, kayıtların durur.`)) return;
   k.forEach(x => localStorage.removeItem(x));
   showToast(`${kb} KB yer açıldı.`, { type: "success" });

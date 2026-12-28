@@ -41,12 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.34.1";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.34.2";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.34.1";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.34.1";
+} from "./state.js?v=9.34.2";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.34.2";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.34.2";
 
 let db = null;
 let authUid = "";
@@ -62,6 +63,7 @@ let sharedPushTimer = null;
 let personalPushTimer = null;
 let sharedFlushing = false;
 let sharedFlushAgain = false;
+let kisiselSayac = 0;
 
 let uiCallbacks = {
   onSharedUpdate: () => {},
@@ -371,15 +373,39 @@ const bolumRef = (room, sahip, anahtar) => fbSdk.doc(db, "rooms", room, "bolumle
 function degisenBolumler(room, sahip, bolumler, hepsi = false) {
   return Object.keys(bolumler).filter(k => bolumler[k] !== undefined && (hepsi || bolumSon[room + "/" + bolumId(sahip, k)] !== imza(bolumler[k])));
 }
+// Buluttan gelen kişisel kayıt telefondakinin üstüne yazmadan önce süzülür (js/kisisel-birlestir.js).
+const KISISEL = ["spor", "films", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "akis", "jarvis"];
+const KISISEL_AYAR = ["sessiz", "bildirimKapali", "appIcon", "bottomTabs", "hiddenModules"];
+const degerOzeti = (v) => ozet(imza(v));
+function kisiselSec(bulut) {
+  const data = { ...bulut }, bulutOz = {}, birlesen = new Set();
+  const bekleyen = !!state.meta.dirtyPersonal, yedek = !!state.meta.yedekten;
+  for (const k of KISISEL) {
+    if (data[k] === undefined || data[k] === null) continue;
+    const c = degerOzeti(data[k]);
+    const ne = yedek ? "yerel" : kisiselKarar(state.meta.esit?.[k], c, degerOzeti(state[k]), bekleyen);
+    if (ne === "yerel") { delete data[k]; continue; }
+    bulutOz[k] = c;
+    if (ne === "birlestir") { data[k] = kisiselBirlestir(state[k], data[k]); birlesen.add(k); }
+  }
+  if (bekleyen) KISISEL_AYAR.forEach(k => { delete data[k]; });
+  return { data, bulutOz, birlesen };
+}
+function esitYaz(k, c, y) { state.meta.esit = { ...(state.meta.esit || {}), [k]: [c, y] }; }
+
 // Kişisel bölümler tek seferde (hepsi ya da hiçbiri) yazılır. Hata fırlatır: çağıran kaydı kuyrukta tutar.
 async function kisiselBolumYaz(room, sahip, bolumler, ts, hepsi = false) {
   const degisen = degisenBolumler(room, sahip, bolumler, hepsi);
-  if (!degisen.length) return 0;
+  // Özetler yazımdan önce alınır: beklerken telefonda değişen kayıt "gönderildi" sayılmasın.
+  const ozetler = Object.entries(bolumler).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, degerOzeti(v)]);
+  const esitle = () => ozetler.forEach(([k, h]) => esitYaz(k, h, h));
+  if (!degisen.length) { esitle(); return 0; }
   try {
     const batch = fbSdk.writeBatch(db);
     degisen.forEach(k => batch.set(bolumRef(room, sahip, k), { v: kanonik(bolumler[k]), sahip, bolum: k, updatedAt: ts }));
     await batch.commit();
     degisen.forEach(k => { bolumSon[room + "/" + bolumId(sahip, k)] = imza(bolumler[k]); });
+    esitle();
     bolumHata = "";
     return degisen.length;
   } catch (e) {
@@ -529,6 +555,13 @@ async function flushPersonalNow() {
     saveLocal();
     return { ok: false, error: "Profil buluttan okunuyor, birazdan tekrar dene." };
   }
+  // Bulut bir kez okunmadan yazılmaz: başka cihazda değişen kayıt görülmeden ezilmesin. Okununca kuyruk gider.
+  if (!profileSyncReady) {
+    state.meta.dirtyPersonal = true;
+    saveLocal();
+    return { ok: false, error: "Profil buluttan okunuyor, birazdan tekrar dene." };
+  }
+  const sayac = kisiselSayac;
   const room = getRoomCode();
   const profileId = state.config.profile || "alperen";
   const now = Date.now();
@@ -570,7 +603,8 @@ async function flushPersonalNow() {
     PROFIL_KUCUK.forEach(k => { if (personalPayload[k] !== undefined) kucuk[k] = personalPayload[k]; });
     await fbSdk.setDoc(fbSdk.doc(db, "rooms", room, "profiles", profileId), { ...kucuk, bolumlu: true, updatedAt: now }, { merge: true });
     gecti.profil = true;
-    state.meta.dirtyPersonal = false;
+    // Yazım sürerken yeni kayıt girildiyse kuyruk işareti durur.
+    if (sayac === kisiselSayac) { state.meta.dirtyPersonal = false; state.meta.yedekten = 0; }
     saveLocal();
     return { ok: true };
   } catch (e) {
@@ -605,6 +639,7 @@ export function pushSharedToCloud(immediate = false) {
 
 export function pushPersonalToCloud(immediate = false) {
   if (taramaTutar("kisisel")) return Promise.resolve({ ok: true, queued: true });
+  kisiselSayac++;
   state.meta.dirtyPersonal = true;
   saveLocal();
   if (immediate) {
@@ -740,7 +775,8 @@ export async function initFirebase() {
 
     const profileCb = (snap) => {
       if (snap.metadata && snap.metadata.hasPendingWrites) return;
-      if (snap.metadata?.fromCache && !snap.exists() && state.meta.profilBekliyor) return;
+      // İnternet yokken gelen "kayıt yok" cevabı okuma sayılmaz.
+      if (snap.metadata?.fromCache && !snap.exists()) return;
       const profilYeni = Boolean(state.meta.profilBekliyor);
       state.meta.profilBekliyor = "";
       if (snap.exists()) {
@@ -748,6 +784,9 @@ export async function initFirebase() {
         const cloudTs = data.updatedAt || 0;
         const localTs = state.meta.personalUpdatedAt || 0;
         if (cloudTs > localTs || !profileSyncReady || profilYeni) {
+          const { data: gelen, bulutOz, birlesen } = kisiselSec(snap.data());
+          {
+          const data = gelen;
           if (data.spor) {
             const cloudNut = data.spor.nutrition || {};
             const yerelNut = state.spor?.nutrition || {};
@@ -842,6 +881,9 @@ export async function initFirebase() {
           state.config.bottomTabs = state.config.bottomTabs.map((id, _, l) => (gecerli.has(id) ? id : ["liste", "beslenme", "spor", "mekan"].find(y => !l.includes(y))));
           state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => gecerli.has(id));
           ayikla(state);
+          // Birleşen bölüm henüz bulutta değil: telefon özeti boş bırakılır ki gönderilene kadar "değişmiş" sayılsın.
+          Object.entries(bulutOz).forEach(([k, c]) => esitYaz(k, c, birlesen.has(k) ? "" : degerOzeti(state[k])));
+          }
           saveLocal();
           uiCallbacks.onPersonalUpdate();
         }
@@ -873,7 +915,7 @@ export async function initFirebase() {
           (state.ps5 && Array.isArray(state.ps5.games) && state.ps5.games.length > 0) ||
           (state.personalNotes && state.personalNotes.length > 0) ||
           (state.personalTasks && state.personalTasks.length > 0);
-        if (hasLocalData) flushPersonalNow();
+        if (hasLocalData) state.meta.dirtyPersonal = true; // aşağıda gönderilir
       }
       const hadPendingLocal = !!state.meta.dirtyPersonal;
 
@@ -979,6 +1021,7 @@ export async function initFirebase() {
         // Buluttaki değer bilinir: yalnız ondan farklılaşan bölümler yeniden yazılır.
         if (d.sahip !== partnerId && !ch.doc.metadata?.hasPendingWrites) bolumSon[room + "/" + ch.doc.id] = imza(d.v);
       });
+      if (qs.metadata?.fromCache && !qs.docChanges().length) return;
       // Eşin tek oyu bütün kayıtları yeniden işletmesin: yalnız bölümü değişen taraf işlenir. İlk okumada ve yazma hatasından sonra hepsi.
       const hepsi = !bolumlerHazir || Boolean(bolumHata), isle = (sahip) => hepsi || degisen.has(sahip);
       bolumlerHazir = true;

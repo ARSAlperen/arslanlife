@@ -3,6 +3,13 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
+- Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
+- Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
+- "Yedek yükle": kişisel kayıtlar yedeğe döner (bulutta da). Ortak kayıtlarda yalnız silinmiş ya da kaybolmuş olanlar geri gelir.
+- `sw.js`: yeni sürüm, uygulamanın bütün dosyaları inmeden devreye girmez.
+- Test: `tools/kayit_testi.mjs` (CI'da çalışır). iPhone'da denenmedi.
+
 ## Ana ekran (v9.32.3)
 - Ana ekrandaki JARVIS yazı kutusu kaldırıldı (ALPEREN, 28 Aralık 2026): alttaki JARVIS düğmesi yeter. Evdeki düğmelerden gelen cevaplar yine `#aiCommandPreview` içinde görünür. Ana ekran düzeni ve görünümü bunun dışında değişmesin.
 
@@ -336,6 +343,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.27.0 | 27 Ara 2026 | Claude | Satın alma ürün araması hızlandı (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 | 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir; ad ve şehir farklı yazılsa da eşleşir |
+| 9.34.2 | 28 Ara 2026 | Claude | Kayıtlar kaybolmasın: internetsiz girilen kayıt, dolu telefon deposu, yedek yükleme, güncellemeden sonra internetsiz açılış |
 | 9.33.0 | 27 Ara 2026 | Claude | Gişe: sanatçı takibi kişi seçerek (js/gise-takip.js): fotoğraflı arama (bilet listeleri, Deezer, TMDB, Vikipedi), Takip ettiklerim (Benim / eş / Ortak), kişinin sayfası; Ankara'da tarih olsa da takip edilir, bildirim yalnız yeni tarihe |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |

@@ -3,20 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.34.1";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.34.1";
-import { gunEkle } from "./brifing.js?v=9.34.1";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.34.1";
-import { gizemDurumu } from "./gizem.js?v=9.34.1";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.34.1";
-import { YENI, D } from "./oyun-kap.js?v=9.34.1";
-import "./oyun-bomba.js?v=9.34.1";
-import { yarimKur } from "./oyun-tahmin.js?v=9.34.1";
-import "./oyun-yaris.js?v=9.34.1";
-import { mamaPuani } from "./oyun-hafta.js?v=9.34.1";
-import { konuMu } from "./suzgec.js?v=9.34.1";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.34.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.2";
+import { pushSharedToCloud } from "./firebase.js?v=9.34.2";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.34.2";
+import { gunEkle } from "./brifing.js?v=9.34.2";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.34.2";
+import { gizemDurumu } from "./gizem.js?v=9.34.2";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.34.2";
+import { YENI, D } from "./oyun-kap.js?v=9.34.2";
+import "./oyun-bomba.js?v=9.34.2";
+import { yarimKur } from "./oyun-tahmin.js?v=9.34.2";
+import "./oyun-yaris.js?v=9.34.2";
+import { mamaPuani } from "./oyun-hafta.js?v=9.34.2";
+import { konuMu } from "./suzgec.js?v=9.34.2";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.34.2";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -77,13 +77,14 @@ function yaz(id, veri) {
   pushSharedToCloud(true);
 }
 const YARIM = "arslanlife_oyun";
-function yarim(oyun) { try { const x = JSON.parse(localStorage.getItem(YARIM)); return (x?.t === todayISO() && x.k === ben() && x[oyun]) || {}; } catch { return {}; } }
+let yarimBellek = null; // telefonda yer yoksa yarım oyun bellekte sürer, hak sayısı da işler
+const yarimHam = () => { if (yarimBellek) return yarimBellek; try { return JSON.parse(localStorage.getItem(YARIM)); } catch { return null; } };
+function yarim(oyun) { const x = yarimHam(); return (x?.t === todayISO() && x.k === ben() && x[oyun]) || {}; }
 function yarimYaz(oyun, v) {
-  let x = null;
-  try { x = JSON.parse(localStorage.getItem(YARIM)); } catch {}
+  let x = yarimHam();
   if (x?.t !== todayISO() || x.k !== ben()) x = { t: todayISO(), k: ben() };
   x[oyun] = v;
-  try { localStorage.setItem(YARIM, JSON.stringify(x)); } catch {}
+  try { localStorage.setItem(YARIM, JSON.stringify(x)); yarimBellek = null; } catch { yarimBellek = x; }
 }
 const bitti = (t, oyun, k) => oku(t, oyun, k)?.puan !== undefined;
 function bitir(oyun, puan, v) {

@@ -1,8 +1,9 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.34.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.34.1 (28 Ara 06:23 — Takip: farklı yazılan ad ve şehirler de yakalanır)";
+export const APP_VERSION = "9.34.2 (28 Ara 07:27 — Kayıtlar kaybolmasın: internetsiz giriş, dolu depo, yedek, internetsiz açılış)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -314,7 +315,7 @@ export let state = (() => {
 
 export function replaceState(newState) {
   state = normalizeState(newState);
-  saveLocal();
+  return saveLocal();
 }
 
 // Merak kartları kalktı: kaydedilen bilgiler Akış'taki Cep Kütüphanem'e taşınır. Taşınan varsa true döner.
@@ -340,7 +341,7 @@ export function profileGec(p) {
   const bos = JSON.parse(JSON.stringify(DEFAULT_STATE));
   ["spor", "films", "partnerFilms", "filmSkipped", "filmPrefs", "music", "weather", "ps5", "personalNotes", "personalTasks", "bloodTests", "curiosity", "jarvis", "akis"].forEach(k => { state[k] = bos[k]; });
   ["partnerBeslenme", "partnerFavoriler", "partnerSanatci", "partnerNtfy", "partnerPush", "partnerSessiz", "partnerBildirimKapali", "partnerSporBas"].forEach(k => { delete state[k]; });
-  Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p });
+  Object.assign(state.meta, { personalUpdatedAt: 0, dirtyPersonal: false, lastWeeklySummary: null, lastScaleInboxSig: "", profilBekliyor: p, esit: {}, yedekten: 0 });
   Object.assign(state.config, { profile: p, bottomTabs: bos.config.bottomTabs, hiddenModules: [], ntfyTopic: "", webBildirim: false, bildirimKapali: [] });
   saveLocal();
 }
@@ -361,15 +362,44 @@ export function yedekHazirla() {
   return y;
 }
 // Yüklenen yedek yalnız kayıtları değiştirir; bu telefonun anahtarları, profili ve kilidi yerinde kalır.
+// Kişisel kayıtlar yedeğe döner ve açılışta buluttakinin yerine geçer (meta.yedekten). Ortak kayıtlar iki kişinindir:
+// yalnız silinmiş ya da kaybolmuş olanlar geri gelir. Telefonda yer yoksa hiçbir şey değişmeden hata verir.
 export function yedekYukle(y) {
-  localStorage.setItem("arslanlife_yedek_oncesi", JSON.stringify(state));
+  const onceki = state, kopya = JSON.stringify(state);
+  if (!yaz("arslanlife_yedek_oncesi", kopya)) throw new Error("yer");
   const ayar = { ...(y.config || {}), profile: state.config.profile, room: state.config.room };
   GIZLI_AYAR.forEach(k => { ayar[k] = state.config[k]; });
-  replaceState({ ...y, config: ayar, security: state.security });
+  const bulutVar = Boolean((state.config.firebaseRaw || "").trim());
+  const meta = { ...state.meta, dirtyShared: true, dirtyPersonal: true, yedekten: bulutVar ? Date.now() : 0, esit: {} };
+  const shared = ortakGeriGetir(onceki.shared, y.shared || {}), places = listeGeriGetir(onceki.places, y.places || []);
+  if (!replaceState({ ...y, shared, places, meta, config: ayar, security: state.security })) {
+    state = onceki;
+    saveLocal();
+    throw new Error("yer");
+  }
 }
 
+// Silinince kendiliğinden yeniden inen kopyalar. Kayıt, ayar ve park fotoğrafı bu listeye girmez.
+const KOPYA = ["arslanlife_vizyon_tr_v2", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
+export const kopyaAnahtarlari = () => Object.keys(localStorage).filter(k => /^arslanlife_/.test(k) && (KOPYA.includes(k) || /_cache(_|$)/.test(k)));
+
+// Yer doluysa önce yeniden inebilen kopyalar silinir. Yine olmazsa false döner; çağıran buluta göndermeye devam eder.
+function yaz(anahtar, deger) {
+  try { localStorage.setItem(anahtar, deger); return true; } catch {}
+  try {
+    kopyaAnahtarlari().forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(anahtar, deger);
+    return true;
+  } catch { return false; }
+}
+
+let yerDolu = false, yerHaberi = null;
+export function yerDoluHaberi(f) { yerHaberi = f; if (yerDolu) f(); }
 export function saveLocal() {
-  localStorage.setItem("arslanlife_state", JSON.stringify(state));
+  const oldu = yaz("arslanlife_state", JSON.stringify(state));
+  if (!oldu && !yerDolu) yerHaberi?.();
+  yerDolu = !oldu;
+  return oldu;
 }
 
 export function profileDisplayName(p = state.config.profile) {
