@@ -11,14 +11,15 @@
 **Claude ile çalışırken:** Claude PR açar → sen GitHub'da birleştirirsin → `indir`.
 
 **Gemini ile çalışırken:**
-1. `python tools/arslanlife_guncelle.py indir` → klasör güncellenir, `GEMINI_PAKETI.md` oluşur.
-2. `GEMINI_PAKETI.md` dosyasını Gemini'ye yükle (ya da depoyu okumasını söyle), isteğini yaz.
-3. Gemini'nin verdiği `<<<DEGISTIR ...>>>` / `<<<DOSYA ...>>>` bloklarını klasöre `yama.txt` olarak kaydet.
-4. `python tools/arslanlife_guncelle.py uygula yama.txt`
-5. `python tools/surum_ver.py 8.3.0 "ne değişti"`
-6. Telefonda/tarayıcıda dene (istersen), sonra `python tools/arslanlife_guncelle.py gonder -m "ne değişti"`.
+1. Gemini'ye isteğini yaz (depoyu okur; okuyamazsa `GEMINI_PAKETI.md` yükle).
+2. Verdiği yama bloklarını klasöre `yama.txt` olarak kaydet.
+3. `python tools/arslanlife_guncelle.py yama yama.txt -m "ne değişti"` (ya da çift tık → 6).
 
-Argümansız çalıştırırsan (çift tık) menü açılır.
+Tek komut sırayla: GitHub'dan indirir, yamayı uygular, sürümü yükseltir, `gemini/...` dalında testleri
+çalıştırır ve **ancak geçerse** canlıya alır. Test geçmezse canlıya bir şey gitmez, klasör eski hâline döner;
+hata mesajını Gemini'ye yapıştır.
+
+Argümansız çalıştırırsan (çift tık) menü açılır. `indir`, `uygula`, `gonder` ayrı ayrı da kullanılabilir.
 
 ## Güvenlik ağı
 
