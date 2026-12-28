@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.35.0";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.36.0";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId, tirnakKod
-} from "./state.js?v=9.35.0";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.35.0";
-import { eseHaber, bildirimOlur } from "./notify.js?v=9.35.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.35.0";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=9.35.0";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.35.0";
-import { copeAt } from "./cop.js?v=9.35.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.35.0";
-import { logOlay } from "./olaylar.js?v=9.35.0";
-import { callGemini } from "./gemini.js?v=9.35.0";
+} from "./state.js?v=9.36.0";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.36.0";
+import { eseHaber, bildirimOlur } from "./notify.js?v=9.36.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.36.0";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=9.36.0";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.36.0";
+import { copeAt } from "./cop.js?v=9.36.0";
+import { showToast, yaziSor, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.36.0";
+import { logOlay } from "./olaylar.js?v=9.36.0";
+import { callGemini } from "./gemini.js?v=9.36.0";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -336,11 +336,11 @@ export function addPersonalNote() {
   renderSharedList();
 }
 
-export function editPersonalNote(id) {
-  const item = (state.personalNotes || []).find(n => n.id === id);
-  if (!item) return;
-  const val = prompt("Notu düzenle:", item.text);
-  if (val === null || !val.trim()) return;
+export async function editPersonalNote(id) {
+  const bul = () => (state.personalNotes || []).find(x => x.id === id), ilk = bul();
+  if (!ilk) return;
+  const val = await yaziSor("Notu düzenle", ilk.text), item = bul(); // beklerken buluttan yenisi gelmiş olabilir
+  if (!item || val === null || !val.trim()) return;
   item.text = val.trim();
   item.updatedAt = Date.now();
   saveLocal();
@@ -455,11 +455,11 @@ export function togglePersonalTask(id) {
   renderSharedList();
 }
 
-export function editPersonalTask(id) {
-  const item = (state.personalTasks || []).find(t => t.id === id);
-  if (!item) return;
-  const val = prompt("Kişisel görevi düzenle:", item.text);
-  if (val === null || !val.trim()) return;
+export async function editPersonalTask(id) {
+  const bul = () => (state.personalTasks || []).find(x => x.id === id), ilk = bul();
+  if (!ilk) return;
+  const val = await yaziSor("Kişisel görevi düzenle", ilk.text), item = bul(); // beklerken buluttan yenisi gelmiş olabilir
+  if (!item || val === null || !val.trim()) return;
   item.text = val.trim();
   item.updatedAt = Date.now();
   saveLocal();
@@ -535,14 +535,11 @@ function bumpFrequentItem(text, aisle) {
 export function alisverisDevret() {
   const liste = state.shared.alisveris, bugun = todayISO();
   if (!liste || typeof liste !== "object" || !ortakHazir()) return 0;
-  const s = new Date(`${bugun}T12:00:00`);
-  s.setDate(s.getDate() - 14);
-  const sinir = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
   let n = 0;
   Object.keys(liste).forEach(gun => {
     // Tarih olmayan anahtar: eski Usta Bob malzemeleri, listede hiç görünmüyordu.
     const tarih = /^\d{4}-\d{2}-\d{2}$/.test(gun);
-    if (tarih && (gun === bugun || gun < sinir)) return;
+    if (tarih && gun === bugun) return;
     (liste[gun] || []).forEach(x => {
       if (!x || x.deleted || x.done || !x.text) return;
       if (!liste[bugun]) liste[bugun] = [];
@@ -616,18 +613,38 @@ export const urunleriAyir = (s) => String(s || "").split(/\s*(?:[,;\n]|\sve\s)\s
 // Gün adı yalnız başta ya da sonda, "günü" ile ya da saatle birlikteyse gün sayılır ("pazar alışverişi" ürün işidir).
 export function gorevOku(ham, varsayilan = todayISO()) {
   let s = ` ${String(ham || "").trim()} `, saat = "", tarih = varsayilan;
-  s = s.replace(/\s(?:saat\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)(?:['’]?(?:de|da|te|ta))?(?=\s)(?!\s*(?:tl|₺|lira|euro|dolar|kg|kilo|gr|gram|lt|litre|km|m|metre)(?=\s))/i, (_, a, b) => { saat = `${a.padStart(2, "0")}:${b}`; return " "; });
-  if (!saat) s = s.replace(/\ssaat\s+([01]?\d|2[0-3])(?:['’]?(?:de|da|te|ta))?(?=\s)/i, (_, a) => { saat = `${a.padStart(2, "0")}:00`; return " "; });
+  const iki = (n) => String(n).padStart(2, "0");
+  // Noktalı sayı her zaman saat değildir ("15.01 vergi", "12.50"): nokta yalnız "saat" sözüyle, "'de" ekiyle ya da çeyrek dakikalarda saat sayılır.
+  s = s.replace(/\s(saat\s+)?([01]?\d|2[0-3])([:.])([0-5]\d)(['’]?(?:de|da|te|ta))?(?=\s)(?!\s*(?:tl|₺|lira|euro|dolar|kg|kilo|gr|gram|lt|litre|km|m|metre)(?=\s))/gi, (tum, on, a, ayrac, b, ek) => {
+    if (saat || (ayrac === "." && !on && !ek && !["00", "15", "30", "45"].includes(b))) return tum;
+    saat = `${iki(a)}:${b}`; return " ";
+  });
+  if (!saat) s = s.replace(/\ssaat\s+([01]?\d|2[0-3])(?:['’]?(?:de|da|te|ta))?(?=\s)/i, (_, a) => { saat = `${iki(a)}:00`; return " "; });
+  // "akşam 8'de", "sabah 9 da"
+  if (!saat) s = s.replace(/\s(sabah|öğlen|akşam|gece)\s+(1[0-2]|0?\d)\s*['’]?(?:de|da|te|ta)(?=\s)/i, (_, vakit, a) => {
+    const v = vakit.toLocaleLowerCase("tr-TR"), h = Number(a);
+    const saati = v === "sabah" ? h % 24 : v === "öğlen" ? (h < 6 ? h + 12 : h) : v === "akşam" ? (h % 12) + 12 : h === 12 ? 0 : h >= 6 ? h + 12 : h;
+    saat = `${iki(saati)}:00`; return " ";
+  });
   const ileri = (n) => { const t = new Date(`${todayISO()}T12:00:00`); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
   const gunler = { "bugün": 0, "yarın": 1, "öbür gün": 2 };
   const m = s.match(/^\s*(bugün|yarın|öbür gün)(?=\s)|\s(bugün|yarın|öbür gün)\s*$/i);
+  // "5 ocak", "12 mart 2027": yalnız başta ya da sonda; yılı yazılmamış geçmiş gün gelecek yıla gider.
+  const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"], ayGun = `(\\d{1,2})\\s+(${AYLAR.join("|")})(?:\\s+(20\\d{2}))?(?:['’]?(?:ta|te|da|de|nda|nde))?`;
+  const t = !m && (s.match(new RegExp(`^\\s*${ayGun}(?=\\s)`, "i")) || s.match(new RegExp(`\\s${ayGun}\\s*$`, "i")));
+  const yaziGun = (yil) => `${yil}-${iki(AYLAR.indexOf(t[2].toLocaleLowerCase("tr-TR")) + 1)}-${iki(t[1])}`;
+  const gecerli = (iso) => { const d = new Date(`${iso}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso; };
+  const buYil = Number(todayISO().slice(0, 4)), yil = t && (Number(t[3]) || (yaziGun(buYil) < todayISO() ? buYil + 1 : buYil));
   if (m) { tarih = ileri(gunler[(m[1] || m[2]).toLocaleLowerCase("tr-TR")]); s = s.replace(m[0], " "); }
+  else if (t && gecerli(yaziGun(yil))) { tarih = yaziGun(yil); s = s.replace(t[0], " "); }
   else {
     const adlar = "pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar";
     const g = s.match(new RegExp(`^\\s*(${adlar})\\s+günü(?=\\s)|\\s(${adlar})(?:\\s+günü)?\\s*$`, "i")) || (saat && s.match(new RegExp(`^\\s*(${adlar})(?=\\s)`, "i")));
     if (g) {
       const hedef = WEEKDAYS_TR.findIndex(x => x.toLocaleLowerCase("tr-TR") === (g[1] || g[2]).toLocaleLowerCase("tr-TR"));
-      tarih = ileri((hedef - new Date(`${todayISO()}T12:00:00`).getDay() + 7) % 7);
+      const simdi = new Date(), gecti = saat && saat <= `${iki(simdi.getHours())}:${iki(simdi.getMinutes())}`;
+      // Bugünün adı geçmiş bir saatle söylendiyse haftaya.
+      tarih = ileri((hedef - new Date(`${todayISO()}T12:00:00`).getDay() + 7) % 7 || (gecti ? 7 : 0));
       s = s.replace(g[0], " ");
     }
   }
@@ -647,6 +664,24 @@ export function sesliGorevEkle(ses) {
   kaydetCiz();
   showToast(`🎙️ ${g.metin} eklendi.`, { type: "success" });
 }
+// Elle yazılan görevin tek yolu (liste ekranı ve ana ekran): kaydeder, hatırlatmasını kurar, eşe haber verir.
+function gorevKoy(ham, kime, varsayilan, herZaman = false) {
+  const g = gorevOku(ham, varsayilan), now = Date.now(), ben = profileDisplayName(), es = profileDisplayName(partnerProfileId());
+  if (!state.shared.gorev[g.tarih]) state.shared.gorev[g.tarih] = [];
+  state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: kime, done: false, ...(g.saat ? { saat: g.saat } : {}) });
+  if (herZaman || g.saat || g.tarih !== varsayilan) {
+    const not = !g.saat ? "" : !bildirimOlur() ? ". Bildirim için Ayarlar'dan bu telefonun bildirimini aç." : kime === es ? `. Saati gelince ${es} telefonuna bildirim gider.` : ". Saati gelince haber veririm.";
+    showToast(`✅ ${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""}: ${g.metin}${not}`, { type: "success", duration: 4500 });
+  }
+  if (g.saat) sirayiYenile();
+  if (kime !== ben) eseHaber(`✅ ${ben} görev ekledi`, `${g.metin} (${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""})`, { git: gorevGit(g.tarih, now) });
+  return g;
+}
+export function gorevEkle(ham, kime) {
+  gorevKoy(ham, kime, todayISO(), true);
+  saveLocal();
+  pushSharedToCloud();
+}
 export function addSharedItem() {
   const input = document.getElementById("sharedItemInput");
   const text = (input ? input.value : "").trim();
@@ -664,12 +699,7 @@ export function addSharedItem() {
       if (var_.length) showToast(`${var_.join(", ")} zaten listede.${yeni.length ? ` ${yeni.length} ürün eklendi.` : ""}`);
       else if (yeni.length > 1) showToast(`🛒 ${yeni.length} ürün eklendi.`, { type: "success" });
     } else {
-      const g = gorevOku(text, date);
-      if (!state.shared.gorev[g.tarih]) state.shared.gorev[g.tarih] = [];
-      state.shared.gorev[g.tarih].push({ id: now, updatedAt: now, text: g.metin, assignee: selectedTaskAssignee, done: false, ...(g.saat ? { saat: g.saat } : {}) });
-      if (g.saat || g.tarih !== date) showToast(`✅ ${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""}: ${g.metin}${g.saat ? (bildirimOlur() ? ". Saati gelince haber veririm." : ". Bildirim için Ayarlar'dan bu telefonun bildirimini aç.") : ""}`, { type: "success", duration: 4500 });
-      if (g.saat) sirayiYenile();
-      if (selectedTaskAssignee !== profileDisplayName()) eseHaber(`✅ ${profileDisplayName()} görev ekledi`, `${g.metin} (${formatShortDate(g.tarih)}${g.saat ? ` ${g.saat}` : ""})`, { git: gorevGit(g.tarih, now) });
+      gorevKoy(text, selectedTaskAssignee, date);
     }
   }
   if (input) input.value = "";
@@ -761,23 +791,20 @@ export function toggleSharedItem(id) {
   renderSharedList();
 }
 
-export function editSharedItem(id) {
-  const now = Date.now();
-  let item = null;
-  if (currentListMode === "backlog") {
-    item = (state.shared.backlog || []).find(x => x.id === id);
-  } else {
-    const date = gunu();
-    item = (state.shared[currentListMode][date] || []).find(x => x.id === id);
-  }
+export async function editSharedItem(id) {
+  const now = Date.now(), mod = currentListMode, date = gunu();
+  const bul = () => (mod === "backlog" ? state.shared.backlog : state.shared[mod]?.[date] || []).find(x => x.id === id);
+  const ilk = bul();
+  if (!ilk) return;
+  const gorevMi = mod === "gorev";
+  const updated = await yaziSor(gorevMi ? "Düzenle (saat yazarsan bildirim gelir, gün yazarsan iş o güne geçer)" : "Düzenle", `${gorevMi && ilk.saat ? `${ilk.saat} ` : ""}${ilk.text || ""}`);
+  const item = bul();
   if (!item) return;
-  const gorevMi = currentListMode === "gorev";
-  const updated = prompt(gorevMi ? "Düzenle (saat yazarsan bildirim gelir, gün yazarsan iş o güne geçer):" : "Düzenle:", `${gorevMi && item.saat ? `${item.saat} ` : ""}${item.text || ""}`);
   if (updated === null) return;
   const trimmed = updated.trim();
   if (!trimmed) return;
   if (gorevMi) {
-    const gun = gunu(), g = gorevOku(trimmed, gun), eski = item.saat;
+    const gun = date, g = gorevOku(trimmed, gun), eski = item.saat;
     item.text = g.metin;
     if (g.saat) item.saat = g.saat; else delete item.saat;
     if (eski || g.saat) sirayiYenile();

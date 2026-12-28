@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.35.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.35.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.36.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.36.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.35.0 (28 Ara 07:37 — keyif ve bilgi düzeltmeleri: Akış, Film, Müzik, PlayStation)";
+export const APP_VERSION = "9.36.0 (28 Ara 07:44 — ana ekran ve planlama düzeltmeleri)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -28,6 +28,14 @@ export const NAV_MODULES = [
   { id: "kitap", icon: "📚", label: "Kitaplık" },
   { id: "ps5", icon: "🎮", label: "PS5" }
 ];
+
+// Alt çubuk modülü olmayan ana ekran kartları. Ayarlar'da gizlenebilenler: NAV_MODULES + bunlar.
+export const EK_KARTLAR = [
+  { id: "defter", icon: "📓", label: "Defter" }, { id: "oyunlar", icon: "🎲", label: "Oyunlar" }, { id: "tombala", icon: "🎯", label: "Tombala" }, { id: "sahne", icon: "🎬", label: "Yönetmen" },
+  { id: "dunya", icon: "🌍", label: "Dünya sofrası" }, { id: "disari", icon: "🎭", label: "Dışarısı" }, { id: "ustalik", icon: "🎓", label: "Ustalık" }, { id: "cuzdan", icon: "💳", label: "Harcama" },
+  { id: "bitkisesi", icon: "🪴", label: "Bitki sesi" }, { id: "evgrubu", icon: "🏠", label: "Ev grubu" }, { id: "pazarlik", icon: "🤝", label: "Pazarlık" }
+];
+export const KARTLAR = [...NAV_MODULES.filter(m => m.id !== "satinalma"), ...EK_KARTLAR];
 
 export const DEFAULT_FREQUENT_ITEMS = [
   { text: "Süt", aisle: "Süt & Kahvaltılık" },
@@ -300,7 +308,7 @@ export function normalizeState(saved) {
       merged.config.bottomTabs.some(id => !validIds.has(id))) {
     merged.config.bottomTabs = ["spor", "liste", "mekan"];
   }
-  merged.config.hiddenModules = merged.config.hiddenModules.filter(id => validIds.has(id));
+  merged.config.hiddenModules = merged.config.hiddenModules.filter(id => KARTLAR.some(k => k.id === id));
   return ayikla(merged);
 }
 

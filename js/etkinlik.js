@@ -1,18 +1,18 @@
-import { eseHaber } from "./notify.js?v=9.35.0";
+import { eseHaber } from "./notify.js?v=9.36.0";
 import {
-  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.35.0";
-import { getForecastForDate } from "./hava.js?v=9.35.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.35.0";
-import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.35.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.35.0";
-import { fileToBase64Resized } from "./ev.js?v=9.35.0";
-import { ozelAc, ozelKapali } from "./security.js?v=9.35.0";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.35.0";
-import { konuMu } from "./suzgec.js?v=9.35.0";
-import { showToast, odakKoruyarak, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=9.35.0";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.35.0";
-import { filmIzlendi } from "./film.js?v=9.35.0";
-import { V, giseYukle, sizeGore, biletliMi, biletliKayit, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.35.0";
+  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.36.0";
+import { getForecastForDate } from "./hava.js?v=9.36.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.36.0";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.36.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.36.0";
+import { fileToBase64Resized } from "./ev.js?v=9.36.0";
+import { ozelAc, ozelKapali } from "./security.js?v=9.36.0";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.36.0";
+import { konuMu } from "./suzgec.js?v=9.36.0";
+import { showToast, odakKoruyarak, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=9.36.0";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.36.0";
+import { filmIzlendi } from "./film.js?v=9.36.0";
+import { V, giseYukle, sizeGore, biletliMi, biletliKayit, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.36.0";
 
 let currentEtkinlikTab = "ajanda"; // "ajanda" | "ozel"
 let eventFilter = "yaklasan"; // "yaklasan" | "gecmis"
@@ -59,8 +59,10 @@ function daysUntilSpecialDay(monthDay) {
   const [m, d] = monthDay.split("-").map(Number);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let target = new Date(today.getFullYear(), m - 1, d);
-  if (target < today) target = new Date(today.getFullYear() + 1, m - 1, d);
+  // 29 Şubat artık yıl olmayan yılda 28'inde sayılır.
+  const gunu = (y) => new Date(y, m - 1, m === 2 && d === 29 && y % 4 ? 28 : d);
+  let target = gunu(today.getFullYear());
+  if (target < today) target = gunu(today.getFullYear() + 1);
   return Math.round((target - today) / 86400000);
 }
 

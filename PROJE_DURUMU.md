@@ -3,6 +3,12 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Ana ekran ve planlama düzeltmeleri (v9.36.0, büyük inceleme A maddeleri)
+- Etkinlik uyarısı artık etkinlikten önce ulaşır: gece sessizliğinde kalan erken etkinlik akşamdan (21:00) söylenir. Sunucu yedeği eşin planını diğerine göndermez; biten taksit hatırlatılmaz.
+- Elle iş ekleme tek yoldan (`gorevEkle`): JARVIS yetkisine bağlı değil, eşe haber gider. Saatli görev hatırlatmasını eşin sırasına da telefon koyar, sunucu yedeği de saatli görev, özel gün ve ilaç saatlerini kurar (`brifing.js > saatliKayitlar`).
+- Görev okuyucu: "12.50" saat sayılmaz; "5 ocak", "akşam 8'de" anlaşılır. Silinen tekrarlayan plan Silinenler'den bütün günleriyle döner.
+- Gizlenebilir kart listesi `state.js > KARTLAR`; yeni ana ekran kartı eklerken `EK_KARTLAR` ve Hepsi'ye de yazılır. Test: `tools/plan_testi.mjs`.
+
 ## Keyif ve bilgi düzeltmeleri (v9.35.0, büyük inceleme C1-C29)
 - Akış: yapay zeka hakkı bitince Seyahat önceki onaylı kartlarla dolu kalır; cevap vermeyen video günlük bütçeden düşmez; linkten kart sayfa okunmadan yazılmaz; çeviri bekleyen ve yenilenemeyen haber sondaki kartta yazar; etkinliğe aktarma hazır form açar; boş dönen kaynaklar `feed.json` `kaynakBos` alanında.
 - Film: Arslan Ödülleri oyları aday listesi değişince kaybolmaz (tören şubat sonuna kadar açık); eşin izlemeleri 180 güne kadar gelir; "Daha fazla" altında Mini festival ve Yönetmen yolu; tarih silme geri alınır; dizi özeti TVmaze metnine dayanır.

@@ -1,19 +1,19 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.35.0";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit, gorevOku } from "./liste.js?v=9.35.0";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=9.35.0";
-import { getSmartHomeAlerts } from "./ev.js?v=9.35.0";
-import { kedi } from "./ev-cizim.js?v=9.35.0";
-import { panelEkle } from "./panel.js?v=9.35.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.35.0";
-import { eseHaber } from "./notify.js?v=9.35.0";
-import { showToast } from "./ui.js?v=9.35.0";
-import { miknatisKapi } from "./miknatis.js?v=9.35.0";
-import { kapiResmi } from "./ev-nese.js?v=9.35.0";
-import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=9.35.0";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=9.35.0";
-import { psGorevi } from "./ps-veri.js?v=9.35.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.36.0";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit, gorevOku } from "./liste.js?v=9.36.0";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=9.36.0";
+import { getSmartHomeAlerts } from "./ev.js?v=9.36.0";
+import { kedi } from "./ev-cizim.js?v=9.36.0";
+import { panelEkle } from "./panel.js?v=9.36.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.36.0";
+import { eseHaber } from "./notify.js?v=9.36.0";
+import { showToast } from "./ui.js?v=9.36.0";
+import { miknatisKapi } from "./miknatis.js?v=9.36.0";
+import { kapiResmi } from "./ev-nese.js?v=9.36.0";
+import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=9.36.0";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=9.36.0";
+import { psGorevi } from "./ps-veri.js?v=9.36.0";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };
@@ -109,7 +109,7 @@ const isSatirlari = (l) => l.map(t => isSatiri(t, `bdNot('${t.date}', ${kimlik(t
 const uyariSatiri = ({ a, i }) => `<div class="kk-is" role="button" onclick="kkPanelKapat();uyariyaGit(${i})"><span class="kk-ik">${a.icon}</span><div><b>${escapeHtml(a.title || "")}</b></div><em class="${a.urgent ? "gecti" : ""}">${escapeHtml(a.badge || "")} ›</em></div>`;
 panelEkle("dolapgun", () => {
   const { y, f, r, isler } = gunKayitlari(acikGun), bos = !y.length && !f.length && !isler.length;
-  return { ad: uzunGun(acikGun), ic: `${bos ? `<div class="kk-tamam">Bu gün boş. Aşağıya yaz, tahtaya geçsin.</div>` : ""}${y.map(uyariSatiri).join("")}${f.map(b => `<div class="kk-is" role="button" onclick="kkTam('ev')"><span class="kk-ik">💡</span><div><b>${escapeHtml(b.name)}</b><small>Son ödeme günü</small></div><em>›</em></div>`).join("")}${isSatirlari(isler)}
+  return { ad: uzunGun(acikGun), ic: `${bos ? `<div class="kk-tamam">${r.length ? "Bu güne ayrıca yazılmış iş yok." : "Bu gün boş. Aşağıya yaz, tahtaya geçsin."}</div>` : ""}${y.map(uyariSatiri).join("")}${f.map(b => `<div class="kk-is" role="button" onclick="kkTam('ev')"><span class="kk-ik">💡</span><div><b>${escapeHtml(b.name)}</b><small>Son ödeme günü</small></div><em>›</em></div>`).join("")}${isSatirlari(isler)}
     ${r.length ? `<div class="kk-alt">O günün rutinleri</div>${r.map(x => `<div class="kk-is"><span class="kk-ik">🔁</span><div><b>${escapeHtml(x.text)}</b></div><em>${escapeHtml(x.assignee || "İkimiz")}</em></div>`).join("")}` : ""}
     <div class="kk-ekle"><input id="bdGunYaz" placeholder="+ Bu güne iş yaz" aria-label="Bu güne iş yaz" enterkeyhint="done" onkeydown="if(event.key==='Enter')bdGunEkle()" /><button class="kk-d" title="Kimin işi" onclick="kkKime()">${escapeHtml(kimeAdi())}</button><button class="kk-d dolu" onclick="bdGunEkle()">Ekle</button></div>` };
 }, { ortak: true });

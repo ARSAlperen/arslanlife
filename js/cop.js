@@ -1,13 +1,15 @@
 // Son 30 günde silinenler. Ortak kayıtlar silinince işaretli durur (deleted, updatedAt), buradan yalnız işaret kalkar.
 // Kişisel kayıtlar dizilerden çıkar; onların kopyası jarvis.cop [{ id, ts, yol, kayit }] içinde, yalnız sahibinde saklanır.
-import { ozelKapali } from "./security.js?v=9.35.0";
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.35.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.35.0";
-import { showToast } from "./ui.js?v=9.35.0";
-import { konuMu, kartKonuMu } from "./suzgec.js?v=9.35.0";
+import { ozelKapali } from "./security.js?v=9.36.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.36.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.36.0";
+import { showToast } from "./ui.js?v=9.36.0";
+import { konuMu, kartKonuMu } from "./suzgec.js?v=9.36.0";
+import { seriEsle } from "./tekrar.js?v=9.36.0";
 
 const SURE = 30 * 86400000;
 const ORTAK = {
+  seriler: ["🔁", "Tekrarlayan plan", x => x.sablon?.title],
   backlog: ["📌", "Bir ara", x => x.text], routines: ["🔁", "Rutin", x => x.text], trips: ["✈️", "Gezi", x => x.title], bills: ["💡", "Fatura", x => x.name], expenses: ["💳", "Harcama", x => `${x.merchant || x.category || ""} ${x.amount || ""}`],
   vehicle: ["🚗", "Araç işi", x => x.type], events: ["📅", "Etkinlik", x => x.title], specialDays: ["🎂", "Özel gün", x => x.name], quickCards: ["⚡", "Bilgi kartı", x => x.label], priceWatch: ["🛍️", "Satın alma", x => x.name],
   books: ["📚", "Kitap", x => x.title], medicines: ["💊", "İlaç", x => x.name], plants: ["🪴", "Bitki", x => x.name], tarifler: ["📒", "Tarif", x => x.ad], kisiler: ["👤", "Kişi bilgisi", x => `${x.ad}: ${x.metin}`], araclar: ["🚗", "Araba", x => x.ad]
@@ -30,7 +32,9 @@ function liste() {
     if (ad && !canli.has(sade(ad)) && !konuMu(ad) && !kartKonuMu(x)) l.push({ yol, id: x.id, ts: Number(x.updatedAt), ikon, tur, ad });
   };
   const bak = (yol, dizi, tanim, canli) => { const c = canli || new Set(dizi.filter(x => x && !x.deleted).map(x => sade(tanim[2](x)))); dizi.forEach(x => { if (x?.deleted && Number(x.updatedAt) > alt) ekle(yol, x, tanim, c); }); };
-  for (const [k, t] of Object.entries(ORTAK)) bak(k, state.shared[k] || [], t);
+  // Silinmiş serinin günleri tek tek yazılmaz: seri tek satırdır, geri gelince günleri de döner.
+  const silikSeri = new Set((state.shared.seriler || []).filter(s => s?.deleted).map(s => s.id));
+  for (const [k, t] of Object.entries(ORTAK)) bak(k, (state.shared[k] || []).filter(x => !(k === "events" && silikSeri.has(x?.seri))), t);
   bak("places", state.places || [], ["🍽️", "Mekan", x => x.name]);
   for (const [k, ikon, tur] of [["gorev", "✅", "Görev"], ["alisveris", "🛒", "Alışveriş"]]) {
     const gunler = Object.entries(state.shared[k] || {}), canli = new Set(gunler.flatMap(([, d]) => (d || []).filter(x => x && (!x.deleted || x.done)).map(x => sade(x.text))));
@@ -61,6 +65,10 @@ export function copGeri(i) {
   } else {
     const x = (a === "places" ? state.places : b ? state.shared[a]?.[b] : state.shared[a])?.find(y => y.id === c.id && y.deleted);
     if (x) Object.assign(x, { deleted: false, updatedAt: Date.now() });
+    if (x && a === "seriler") seriEsle(x);
+    // Serinin tek günü silinmişse atlanan günlerden de çıkar, yoksa sonraki eşlemede yine silinir.
+    const seri = x && a === "events" && x.seri && (state.shared.seriler || []).find(s => s.id === x.seri);
+    if (seri) { Object.assign(seri, { atla: (seri.atla || []).filter(g => g !== x.seriGun), updatedAt: Date.now() }); x.updatedAt = seri.updatedAt; }
     saveLocal(); pushSharedToCloud();
   }
   copCiz();

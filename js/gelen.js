@@ -1,12 +1,12 @@
 // Uygulamanın tepesindeki zil. Kırmızı sayı ana ekrandaki simgenin sayısıdır (js/simge.js, bugün kalan işler); mavi nokta görülmemiş bildirimdir.
 // Dokununca ikisi tek listede açılır. Gelenler sunucudan okunur (bildirim/worker.js "gelen"): iPhone bildirimi bu koda uğratmadan gösterir.
-import { state, todayISO, escapeHtml } from "./state.js?v=9.35.0";
-import { sunucu, pushAcik } from "./bildirim.js?v=9.35.0";
-import { kalanIs } from "./simge.js?v=9.35.0";
-import { getPendingTasks } from "./liste.js?v=9.35.0";
-import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.35.0";
-import { konuMu } from "./suzgec.js?v=9.35.0";
-import { panelEkle } from "./panel.js?v=9.35.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.36.0";
+import { sunucu, pushAcik } from "./bildirim.js?v=9.36.0";
+import { kalanIs } from "./simge.js?v=9.36.0";
+import { getPendingTasks } from "./liste.js?v=9.36.0";
+import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.36.0";
+import { konuMu } from "./suzgec.js?v=9.36.0";
+import { panelEkle } from "./panel.js?v=9.36.0";
 
 const DEPO = "arslanlife_gelen", ben = () => state.config?.profile || "alperen";
 const oku = () => { try { const d = JSON.parse(localStorage.getItem(DEPO)); return d?.kisi === ben() ? d : {}; } catch { return {}; } };
@@ -61,11 +61,11 @@ function gelenHtml() {
   return l.map(x => { const g = gunAdi(x.ts), bas = g === gun ? "" : `<div class="kk-alt">${g}</div>`; gun = g; return bas + satir(x); }).join("");
 }
 panelEkle("gelen", () => {
-  const isler = getPendingTasks().filter(t => t.date === todayISO() && benimMi(t)), son = liste()[0]?.id || 0;
+  const acik = getPendingTasks().filter(benimMi), isler = acik.filter(t => t.date === todayISO()), geciken = acik.filter(t => t.isOverdue).length, son = liste()[0]?.id || 0;
   if (!document.getElementById("glPanel")) { taban = oku().gorulen ?? son; setTimeout(tazele, 0); }
   if (son > (oku().gorulen || 0)) yaz({ gorulen: son });
   zilCiz();
-  return { ad: "🔔 Bildirimler", ic: `<div id="glPanel">${isler.length ? `<div class="kk-alt">Bugün kalan işlerin (simgedeki ${isler.length})</div>${isler.map(t => isSatiri(t)).join("")}` : `<div class="kk-tamam">Bugün kalan işin yok.</div>`}${gelenHtml()}</div>` };
+  return { ad: "🔔 Bildirimler", ic: `<div id="glPanel">${isler.length ? `<div class="kk-alt">Bugün kalan işlerin (simgedeki ${isler.length})</div>${isler.map(t => isSatiri(t)).join("")}` : `<div class="kk-tamam">Bugün kalan işin yok.</div>`}${geciken ? `<div class="kk-tamam">⏳ ${geciken} gecikmiş işin de duruyor.</div>` : ""}${gelenHtml()}</div>` };
 }, { ortak: true });
 
 export function gelenAc(id) {

@@ -1,13 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { kalanIs } from "./simge.js?v=9.35.0";
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.35.0";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.35.0";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.35.0";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.35.0";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.35.0";
-import { loadSmartHomeData } from "./ev.js?v=9.35.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.35.0";
+import { kalanIs } from "./simge.js?v=9.36.0";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.36.0";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.36.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.36.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.36.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.36.0";
+import { loadSmartHomeData } from "./ev.js?v=9.36.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, saatliKayitlar, bitenSaatliler } from "./brifing.js?v=9.36.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -43,8 +43,8 @@ const ntfyGonder = (b) => fetch("https://ntfy.sh/", {
 // Gönderildiyse kullanılan kanal, gitmediyse boş döner.
 async function gonder(b) {
   const metin = b.metin.slice(0, 900);
-  if (pushAcik() && await pushYolla([{ id: b.kimlik, kime: state.config.profile || "alperen", an: b.an, baslik: b.baslik, metin, git: b.git || "jarvis", ...(b.rozet == null ? {} : { rozet: b.rozet }) }], true)) return PUSH;
-  return getNtfyTopic() && await ntfyGonder(b) ? getNtfyTopic() : "";
+  if (pushAcik() && await pushYolla([{ id: b.kimlik, kime: b.kime || state.config.profile || "alperen", an: b.an, baslik: b.baslik, metin, git: b.git || "jarvis", ...(b.rozet == null ? {} : { rozet: b.rozet }) }], true)) return PUSH;
+  return !b.kime && getNtfyTopic() && await ntfyGonder(b) ? getNtfyTopic() : "";
 }
 const siradanCikar = (kimlik, kanal) => kanal === PUSH ? pushSil([kimlik]) : fetch(`https://ntfy.sh/${encodeURIComponent(kanal)}/${encodeURIComponent(kimlik)}/delete`).then(r => r.ok, () => false);
 
@@ -56,26 +56,25 @@ function siraKur(simdi, kayit) {
     const u = uyarilar({ tarih, ben: profileDisplayName(), bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
-  return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi)];
+  return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi), ...esinSaatlileri(bugun, simdi)];
 }
 
-// Saatli görevler ve ilaç saatleri de aynı sıradan gider. İlaç adı bildirime yazılmaz, kilit ekranında görünmesin.
+// Saatli görevler, özel günler ve ilaç saatleri de aynı sıradan gider (liste js/brifing.js > saatliKayitlar).
 function kayitHatirlatmalari(profil, bugun) {
-  const ben = profileDisplayName(), gorevIster = haberIster(state.config.bildirimKapali, "gorev"), l = [], gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
-  for (const tarih of gunler) {
-    for (const g of state.shared.gorev?.[tarih] || []) {
-      if (gorevIster && g?.saat && !g.done && !g.deleted && [ben, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&tab=gorev&gun=${tarih}&kayit=liste-${g.id}` });
-    }
-    if (gorevIster) for (const g of state.personalTasks || []) if (g?.gun === tarih && g.saat && !g.done && !g.deleted) l.push({ id: `df${g.id}`, metin: g.text, tarih, saat: g.saat, git: "panel&ad=defter" });
-    for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
-    const saatler = new Set((state.shared.medicines || []).flatMap(m => {
-      const z = m && !m.deleted && m.dozlar?.[profil];
-      return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
-    }));
-    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" }));
-  }
+  const gorevIster = haberIster(state.config.bildirimKapali, "gorev"), gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
+  const l = saatliKayitlar(state.shared, { profil, ad: profileDisplayName(), gunler, gorev: gorevIster });
+  if (gorevIster) for (const g of state.personalTasks || []) if (g?.gun && gunler.includes(g.gun) && g.saat && !g.done && !g.deleted) l.push({ id: `df${g.id}`, metin: g.text, tarih: g.gun, saat: g.saat, git: "panel&ad=defter" });
   return l;
 }
+
+// Eşe verilen saatli iş, eş uygulamayı açmasa da gelsin: bu telefon onun sırasına da koyar (kimlik onun telefonunkiyle aynı).
+function esinSaatlileri(bugun, simdi) {
+  if (!pushAcik()) return [];
+  const profil = partnerProfileId(), gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
+  const l = saatliKayitlar({ gorev: state.shared.gorev }, { profil, ad: profileDisplayName(profil), gunler, gorev: haberIster(state.partnerBildirimKapali, "gorev") });
+  return hatirlatmaSirasi(l, profil, bugun, simdi).map(b => ({ ...b, kime: profil }));
+}
+let silinen = "";
 
 let sira = Promise.resolve();
 // Aynı kimlikle gönderilen mesaj sıradakinin yerine geçer; metin değişmediyse yeniden gönderilmez.
@@ -91,6 +90,9 @@ async function sirala() {
   // Teslim edilen uyarılar gün bitene kadar tutulur, günlük sınır onlardan sayılır.
   Object.keys(kayit).forEach(k => { if (kayit[k].an * 1000 < simdi - (k.startsWith("uyari-") ? 24 * 3600000 : 0)) delete kayit[k]; });
   const kalan = new Set(istek.map(b => b.kimlik));
+  // Biten saatli işi sunucu yedeği ya da eşin telefonu da sıraya koymuş olabilir: bu telefonda kaydı olmasa da çıkar.
+  const bugun = todayISO(), yakin = [0, 1, 2, 3].map(n => gunEkle(bugun, n)), biten = [state.config.profile || "alperen", partnerProfileId()].flatMap(p => bitenSaatliler(state.shared, p, yakin)).filter(k => !kalan.has(k));
+  if (pushAcik() && biten.length && silinen !== biten.join() && await pushSil(biten)) silinen = biten.join();
   // Kapatılan ya da gereği kalmayan bildirim sıradan da çıkar.
   await Promise.all(Object.keys(kayit).filter(k => !kalan.has(k) && kayit[k].an * 1000 > simdi).map(async k => {
     if (await siradanCikar(k, kayit[k].kanal)) delete kayit[k];

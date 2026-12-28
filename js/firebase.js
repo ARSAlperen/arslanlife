@@ -41,13 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.35.0";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.36.0";
 import {
-  state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
+  state, DEFAULT_STATE, NAV_MODULES, KARTLAR, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.35.0";
-import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.35.0";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.35.0";
+} from "./state.js?v=9.36.0";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.36.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.36.0";
 
 let db = null;
 let authUid = "";
@@ -879,7 +879,7 @@ export async function initFirebase() {
           state.meta.personalUpdatedAt = cloudTs;
           const gecerli = new Set(NAV_MODULES.map(m => m.id));
           state.config.bottomTabs = state.config.bottomTabs.map((id, _, l) => (gecerli.has(id) ? id : ["liste", "beslenme", "spor", "mekan"].find(y => !l.includes(y))));
-          state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => gecerli.has(id));
+          state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => KARTLAR.some(k => k.id === id));
           ayikla(state);
           // Birleşen bölüm henüz bulutta değil: telefon özeti boş bırakılır ki gönderilene kadar "değişmiş" sayılsın.
           Object.entries(bulutOz).forEach(([k, c]) => esitYaz(k, c, birlesen.has(k) ? "" : degerOzeti(state[k])));

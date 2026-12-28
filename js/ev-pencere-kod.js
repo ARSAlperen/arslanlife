@@ -53,7 +53,9 @@ const laf = (x) => { const l = LAF[tur(x)], a = bugun + (x ? x.b + x.ad : ""); r
 const ek = (b) => { const n = b % 60 || Math.floor(b / 60); return n === 0 ? "da" : n % 10 ? ["", "de", "de", "te", "te", "te", "da", "de", "de", "da"][n % 10] : { 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" }[n]; };
 const kucuk = (x) => ["spor", "yemek"].includes(tur(x)) ? x.ad.toLocaleLowerCase("tr") : x.ad;
 const ilk = sira[0], ikinci = sira[1] && ilk.t === sira[1].t ? sira[1] : null, isler = kalan ? kalan + " iş kaldı" : gunVeri && gunVeri.l.length ? "Bugünün işi bitti" : "";
-const bosSoz = !veri.gunler.length ? "ArslanLife'ı bir kez aç." : kalan ? "Plan yok ama " + kalan + " iş duruyor." : "Önümüz bomboş.";
+// Veri üç günlük: hepsi geçmişte kaldıysa "boş" denmez, uygulama açılmalı.
+const guncel = veri.gunler.some(x => x.t >= bugun);
+const bosSoz = !guncel ? "ArslanLife'ı bir kez aç." : kalan ? "Plan yok ama " + kalan + " iş duruyor." : "Önümüz bomboş.";
 const raSoz = ilk ? ilk.gun + saatYaz(ilk.b) + "'" + ek(ilk.b) + " " + kucuk(ilk) + " var." : bosSoz;
 const kisa = (x) => (tur(x) === "yemek" ? "yemek" : kucuk(x)), ikinciSoz = ikinci ? saatYaz(ikinci.b) + " " + kisa(ikinci) : "";
 const lunaSoz = notVar ? not.kimden + ": " + not.metin : uyku ? ["Zzz…", "Mırrr…", "Işığı kapat."][dilim % 3] : ikinci ? ikinciSoz + "." + (ikinciSoz.length < 20 ? " " + laf(ikinci) : "") : laf(ilk);
@@ -156,7 +158,7 @@ const simgesiz = (s) => String(s || "").replace(/[\p{Extended_Pictographic}\p{Em
 const planBileti = (x, ust) => ({ ust: x.gun ? x.gun.trim() : ust, buyuk: saatYaz(x.b), alt: kucuk(x) });
 const isBileti = () => ({ ust: "Bugün", buyuk: kalan + " iş", alt: gunVeri.ilkIs || "kaldı" });
 async function biletSec(ikinciMi) {
-  if (!ikinciMi) return ilk ? planBileti(ilk, "Sıradaki") : kalan ? isBileti() : { ust: "Bugün", buyuk: "Boş", alt: veri.gunler.length ? "önümüz bomboş" : "uygulamayı bir kez aç" };
+  if (!ikinciMi) return ilk ? planBileti(ilk, "Sıradaki") : kalan ? isBileti() : { ust: "Bugün", buyuk: guncel ? "Boş" : "?", alt: guncel ? "önümüz bomboş" : "uygulamayı bir kez aç" };
   if (notVar) return { ust: not.kimden + " yazdı", metin: simgesiz(not.metin) || "Seni düşünüyor", poz: "luna-mektup" };
   const b = await yeniBildirim();
   if (b) return { ust: "Bildirim " + saatYaz(new Date(b.ts).getHours() * 60 + new Date(b.ts).getMinutes()), metin: simgesiz(b.baslik) || simgesiz(b.metin) };

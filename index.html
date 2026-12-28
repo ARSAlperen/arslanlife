@@ -14,7 +14,7 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.35.0" />
+  <link rel="stylesheet" href="css/style.css?v=9.36.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -421,7 +421,7 @@
       <div data-kapi="baglanti" class="hidden">
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri &amp; iPhone Kestirmeler (Shortcuts)</div>
-        <div class="muted" style="margin-bottom:8px;line-height:1.4;">Kopyaladığın linki iPhone <b>Kestirmeler → URL Aç</b> aksiyonuna yapıştır; Siri, Eylem Düğmesi veya Ana Ekran'dan 2 saniyede çalıştır.</div>
+        <div class="muted" style="margin-bottom:8px;line-height:1.4;">Kopyaladığın linki iPhone <b>Kestirmeler → URL Aç</b> (Shortcuts → Open URLs) aksiyonuna yapıştır; Siri, Eylem Düğmesi veya Ana Ekran'dan 2 saniyede çalıştır.</div>
 
         <div class="shortcut-group-label">⚡ Tek Tıkla Çalışanlar (Parametresiz)</div>
         <div class="grid-2" style="gap:6px;margin-bottom:8px;">
@@ -448,7 +448,7 @@
         <details class="shortcut-guide">
           <summary>📖 3 Adımda Siri Kestirmesi Kurulumu</summary>
           <div class="muted" style="font-size:11px;margin-top:6px;line-height:1.5;">
-            <b>1. Tek tık kestirmeler (Su, Protein, Müzik):</b> Kestirmeler → <b>+</b> → <i>"URL Aç"</i> ekle, kopyaladığın linki yapıştır, adını <i>"Su ekle"</i> yap.<br>
+            <b>1. Tek tık kestirmeler (Su, Protein, Müzik):</b> Kestirmeler (Shortcuts) → <b>+</b> → <i>"URL Aç"</i> (Open URLs) ekle, kopyaladığın linki yapıştır, adını <i>"Su ekle"</i> yap.<br>
             <b>2. Sesli / Sayılı (Kilo, Öğün, Market):</b> <b>+</b> → <i>"Giriş İste"</i> (veya <i>"Metin Dikte Et"</i>) → <i>"URL'yi Kodla"</i> → <i>"URL Aç"</i> (kopyaladığın linkin sonuna kodlanan metni ekle).<br>
             <b>3. Uyku otomasyonu:</b> Otomasyon → <i>"Şarja Takıldığında / Çekildiğinde"</i> → Yatış / Uyanış linkini <i>"URL Aç"</i> ile çalıştır.
           </div>
@@ -543,7 +543,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.35.0 (28 Ara 07:37 — keyif ve bilgi düzeltmeleri: Akış, Film, Müzik, PlayStation)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.36.0 (28 Ara 07:44 — ana ekran ve planlama düzeltmeleri)</span>
     </div>
   </div>
 
@@ -984,7 +984,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.35.0" : "./js/app.js?v=9.35.0&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.36.0" : "./js/app.js?v=9.36.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -994,7 +994,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.35.0", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.36.0", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

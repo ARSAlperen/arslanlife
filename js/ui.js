@@ -1,6 +1,24 @@
 let toastTimer = null;
 let currentUndoFn = null;
 
+// prompt() yerine: uzun yazı da okunur, yanlışlıkla silinmez. Vazgeçilirse null döner.
+export function yaziSor(baslik, deger = "") {
+  return new Promise((tamam) => {
+    const k = document.createElement("div");
+    k.className = "modal-backdrop";
+    k.style.zIndex = 10000;
+    k.innerHTML = `<div class="modal"><b></b><textarea rows="5" style="width:100%;margin:10px 0;font-size:16px;"></textarea><div class="row" style="gap:8px;justify-content:flex-end;"><button type="button" class="btn btn-sm btn-ghost">Vazgeç</button><button type="button" class="btn btn-sm btn-green">Kaydet</button></div></div>`;
+    k.querySelector("b").textContent = baslik;
+    const alan = k.querySelector("textarea"), [yok, evet] = k.querySelectorAll("button");
+    alan.value = deger;
+    const bitir = (v) => { k.remove(); tamam(v); };
+    yok.onclick = () => bitir(null);
+    evet.onclick = () => bitir(alan.value);
+    document.body.appendChild(k);
+    alan.focus();
+  });
+}
+
 export function showToast(message, opts = {}) {
   const onUndo = opts.onUndo || opts.undo || null;
   const { type = "info", undoLabel = opts.undo ? "Geri al" : "" } = opts;

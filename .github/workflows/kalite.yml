@@ -32,6 +32,9 @@ jobs:
       - name: Kayıt testi (internetsiz kayıt, dolu depo, yedek, internetsiz açılış)
         run: node --import ./tools/bolum_testi/reg.mjs tools/kayit_testi.mjs
 
+      - name: Planlama testi (uyarı saati, görev okuyucu, silinen seri)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/plan_testi.mjs
+
       - name: Takvim testi (tekrarlayan planlar)
         run: node --import ./tools/bolum_testi/reg.mjs tools/takvim_testi.mjs
 

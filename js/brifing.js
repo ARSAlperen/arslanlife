@@ -64,6 +64,26 @@ export function ozelGunHaberi(gunler, iso, ben = "") {
   });
 }
 
+// Saatli görevler, özel günler ve ilaç saatleri hatırlatma sırasından gider. Telefon (js/brifing-kur.js) ve sunucu yedeği aynı listeyi kurar.
+// İlaç adı bildirime yazılmaz, kilit ekranında görünmesin.
+export function saatliKayitlar(shared, { profil, ad, gunler, gorev = true }) {
+  const l = [];
+  for (const tarih of gunler) {
+    if (gorev) for (const g of shared?.gorev?.[tarih] || []) {
+      if (g?.saat && !g.done && !g.deleted && [ad, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&tab=gorev&gun=${tarih}&kayit=liste-${g.id}` });
+    }
+    for (const o of ozelGunHaberi(shared?.specialDays, tarih, ad)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
+    const saatler = new Set((shared?.medicines || []).flatMap(m => {
+      const z = m && !m.deleted && m.dozlar?.[profil];
+      return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
+    }));
+    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" }));
+  }
+  return l;
+}
+// Bitmiş ya da silinmiş saatli görevin sıradaki bildirimi kaldırılır.
+export const bitenSaatliler = (shared, profil, gunler) => gunler.flatMap(t => (shared?.gorev?.[t] || []).filter(g => g?.saat && (g.done || g.deleted)).map(g => `hatirla-${profil}-g${g.id}-${t}`));
+
 // O ay gelen gerçek tutar yazıldıysa o, yazılmadıysa alışılmış aylık tutar.
 export const faturaTutari = (b, ay) => Number(b?.tutarlar?.[ay] ?? b?.amount) || 0;
 
@@ -163,6 +183,8 @@ export const UYARI_TUR = { etkinlik: "📅 Etkinlik yaklaşınca", odeme: "💡 
 const GUNLUK_UYARI = 3;
 const dakika = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const saatYaz = (d) => `${iki(Math.floor(d / 60))}:${iki(d % 60)}`;
+// Bildirim sunucusundaki gece kuralının bitişi (bildirim/worker.js > geceSonu), dakika olarak.
+const sessizSonu = (iso) => ([0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay()) ? 600 : 480);
 
 // Eşin kendi planı (ben verildiyse) uyarı olmaz.
 // v: { tarih, ben, bugunMu, shared, spor, yagis: [24 saatlik olasılık], proteinHedef, suHedef, hafif, kapali }
@@ -170,9 +192,14 @@ export function uyarilar(v) {
   const { tarih, shared, spor } = v, out = [], kapali = v.kapali || {}, gun = spor?.nutrition?.days?.[tarih] || {};
   const ekle = (tur, saat, metin, ek = "", git = "") => { if (!kapali[tur]) out.push({ tur, saat, metin, ek, git }); };
   if (v.buz) ekle("buz", "06:45", v.buz);
-  gununEtkinlikleri(shared, tarih).filter(e => saatGecerli(e.saat) && (!v.ben || !e.kime || e.kime === "İkimiz" || e.kime === v.ben)).slice(0, 2).forEach((e, i) => ekle("etkinlik", saatYaz(Math.max(8 * 60, dakika(e.saat) - 120)), `📅 Bugün ${etkinlikSozu(e)}`, String(i), `etkinlik&tab=ajanda&kayit=etkinlik-${e.id}`));
+  // Gece sessizliği (hafta içi 08:00, hafta sonu 10:00) bitmeden 30 dakika içinde başlayan etkinlik sabah haber verilemez: akşamdan söylenir.
+  const benimEt = (g) => gununEtkinlikleri(shared, g).filter(e => saatGecerli(e.saat) && (!v.ben || !e.kime || e.kime === "İkimiz" || e.kime === v.ben));
+  const etEkle = (e, saat, soz, ek) => ekle("etkinlik", saat, `📅 ${soz} ${etkinlikSozu(e)}`, ek, `etkinlik&tab=ajanda&kayit=etkinlik-${e.id}`);
+  benimEt(tarih).filter(e => dakika(e.saat) - 30 >= sessizSonu(tarih)).slice(0, 2).forEach((e, i) => etEkle(e, saatYaz(Math.max(sessizSonu(tarih), dakika(e.saat) - 120)), "Bugün", String(i)));
+  const ertesi = gunEkle(tarih, 1);
+  benimEt(ertesi).filter(e => dakika(e.saat) - 30 < sessizSonu(ertesi)).slice(0, 2).forEach((e, i) => etEkle(e, "21:00", "Yarın", `y${i}`));
   const [y, a, g] = tarih.split("-").map(Number), sonGun = new Date(Date.UTC(y, a, 0)).getUTCDate(), dow = (new Date(`${tarih}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const odeme = (shared?.bills || []).filter(b => b && !b.deleted && Math.min(Number(b.dueDay) || 1, sonGun) === g && !(b.paidMonths || []).includes(tarih.slice(0, 7)));
+  const ay = tarih.slice(0, 7), odeme = (shared?.bills || []).filter(b => b && !b.deleted && !(b.sonAy && ay > b.sonAy) && !(b.ilkAy && ay < b.ilkAy) && Math.min(Number(b.dueDay) || 1, sonGun) === g && !(b.paidMonths || []).includes(ay));
   if (odeme.length) ekle("odeme", "12:00", `💡 Bugün ödeme günü: ${odeme.slice(0, 3).map(b => b.name).join(", ")}`, "", `ev&tab=fatura${odeme.length === 1 ? `&kayit=fatura-${odeme[0].id}` : ""}`);
   if (dow === 6) ekle("hafta", "18:30", "🗓️ Haftanı birlikte planlayalım mı? \"Haftamı planla\" de, taslağı hazırlayayım.");
   const hedef = Number(spor?.targets?.Gym ?? 0);
