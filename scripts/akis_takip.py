@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Takipteki olayda gerçek bir gelişme olunca ya da "bana haber ver" isteği gerçekleşince telefona bildirim atar (feed.yml, derleyiciden sonra).
+"""Akışa yeni haber gelince, takipteki olayda gerçek bir gelişme olunca ya da "bana haber ver" isteği gerçekleşince telefona bildirim atar (feed.yml, derleyiciden sonra).
 
 Takip listesi: rooms/{oda}/bolumler/{kişi}__akis içindeki v.takip; istekler aynı yerde v.haberVer ({id, soz, ara, ts}). Gerçekleşen istek
 akis_bildirim belgesinde {kişi}_istek listesine yazılır, telefon oradan okur ve isteği kapatır (js/akis-takip.js). Aynı haber iki kez bildirilmez: gönderilenler
@@ -15,11 +15,46 @@ import xml.etree.ElementTree as ET
 import bildirim
 import firestore_erisim as fe
 import gemini_sor
+import hayal
 from fetch_feed import OUT_FILE, http_get, kok, oge_oku, parse_pubdate_ms, strip_html
 from suzgec import kart_mi
 
 KISILER = ("alperen", "zeynep")
 GUNLUK_SINIR = 3
+YENI_ARA = 3 * 3600000  # "yeni haber" bildirimleri arasında en az bu kadar süre
+
+
+def yeni_haberler(kartlar, gorulen):
+    """Önceki turlarda görülmemiş, Türkçe haber kartları; en önemlisi başta. Hayal durakları haber sayılmaz."""
+    bilinen = set(gorulen)
+    l = [c for c in kartlar if c["id"] not in bilinen and c.get("dil") != "en" and c.get("source") != hayal.KAYNAK and c.get("title")]
+    return sorted(l, key=lambda c: (-(c.get("onem") or 0), -(c.get("publishedAt") or 0)))
+
+
+def yeni_metni(l):
+    metin = " • ".join(c["title"][:110] for c in l[:2])
+    return metin + (f" ve {len(l) - 2} haber daha" if len(l) > 2 else "")
+
+
+def yeni_bildir(kayit, kartlar, alicilar, simdi):
+    """alicilar: {kişi: ntfy kanalı}. kayit'taki "gorulen" ve kişi başına bekleyen/son gönderim güncellenir; gönderilen sayısı döner."""
+    gorulen = kayit.get("gorulen") or []
+    yeni = yeni_haberler(kartlar, gorulen) if gorulen else []  # ilk çalışmada her şey "yeni" görünür, bildirilmez
+    n = 0
+    for kim in KISILER:
+        bekleyen = list(dict.fromkeys((kayit.get(f"{kim}_bekleyen") or []) + [c["id"] for c in yeni]))
+        l = yeni_haberler([c for c in kartlar if c["id"] in set(bekleyen)], [])
+        if kim in alicilar and l and simdi - (kayit.get(f"{kim}_yeniTs") or 0) >= YENI_ARA:
+            try:
+                # Aynı kimlik: sessiz saatte sırada bekleyen eski bildirimin yerine geçer, birikmez.
+                if bildirim.yolla(kim, "📰 Akışta yeni haberler", yeni_metni(l), kanal=alicilar[kim], adres="?open=akis", kimlik=f"akis-yeni-{kim}"):
+                    kayit[f"{kim}_yeniTs"] = simdi
+                    bekleyen, n = [], n + 1
+            except Exception as e:
+                print(f"[WARN] yeni haber bildirimi gönderilemedi: {type(e).__name__}")
+        kayit[f"{kim}_bekleyen"] = bekleyen[-200:] if kim in alicilar else []
+    kayit["gorulen"] = list(dict.fromkeys([c["id"] for c in kartlar] + gorulen))[:1500]
+    return n
 
 
 def alanlar(belge):
@@ -121,11 +156,14 @@ def main():
     kayit = alanlar(fe.belge_oku(f"rooms/{oda}/radar/akis_bildirim"))
     telefon, istemez = bildirim.telefonlar(), bildirim.istemeyenler("eglence")
     simdi, n, bulunan, istek = int(time.time() * 1000), 0, 0, 0
+    kapali, alicilar = bildirim.istemeyenler("akis"), {}
     for kim in KISILER:
         akis = alanlar(fe.belge_oku(f"rooms/{oda}/bolumler/{kim}__akis")).get("v") or {}
         takip = akis.get("takip") or []
         takip = [t for t in takip if not kart_mi(t)]
         konu = alanlar(fe.belge_oku(f"rooms/{oda}/profiles/{kim}")).get("ntfyTopic") or ""
+        if (konu or telefon.get(kim)) and kim not in kapali:
+            alicilar[kim] = konu
         gecmis = [x for x in (kayit.get(kim) or []) if simdi - (x.get("ts") or 0) < 14 * 86400000]
         bugun = sum(simdi - x["ts"] < 86400000 for x in gecmis)
         l = adaylar(takip, kartlar, {x.get("id") for x in gecmis}) if (konu or telefon.get(kim)) and kim not in istemez else []
@@ -147,9 +185,11 @@ def main():
         # İsteği kişi kendisi yazdığı için telefonu bildirime kapalıysa da bakılır, sonucu uygulamada görür.
         if anahtar:
             istek += istekler_bak(kim, akis.get("haberVer") or [], kayit, kartlar, konu, anahtar, simdi)
-    if bulunan or istek:
+    once = json.dumps(kayit, sort_keys=True)
+    yeni = yeni_bildir(kayit, kartlar, alicilar, simdi)
+    if bulunan or istek or json.dumps(kayit, sort_keys=True) != once:
         fe.belge_yaz(f"rooms/{oda}/radar/akis_bildirim", {k: v or [] for k, v in kayit.items()})
-    print(f"Takip: {bulunan} olası gelişme, {n} bildirim, {istek} istek gerçekleşti.")
+    print(f"Takip: {bulunan} olası gelişme, {n} bildirim, {istek} istek gerçekleşti. Yeni haber: {yeni} bildirim.")
 
 
 if __name__ == "__main__":
