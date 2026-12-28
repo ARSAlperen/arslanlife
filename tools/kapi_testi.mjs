@@ -81,6 +81,8 @@ let ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara',ua.l.length===1&&ua
 amazon='<div data-asin="B000000001" data-component-type="s-search-result"><img class="s-image" src="https://m.media-amazon.com/a.jpg"><h2><span>Matkap X</span></h2><span class="a-price"><span class="a-offscreen">4.299,00 TL</span></span></div>';ua=await P({is:'urun-ara',q:'matkap'});T('amazon araması',ua.l.length===2&&ua.l[1].fiyat===4299&&ua.l[1].url==='https://www.amazon.com.tr/dp/B000000001'&&ua.l[1].resim==='https://m.media-amazon.com/a.jpg');amazon='';
 akakce='';ua=await P({is:'urun-ara',q:'kulaklık'});T('ürün ara engel',ua.l.length===0&&ua.neden==='engel');
 let uo=(await P({is:'urun-oku',url:'https://magaza.ornek.com/p/1'})).urun;T('link oku',uo.fiyat===12999.9&&uo.marka==='Sony'&&uo.stok===true);
+T('mağaza araması',Array.isArray((await P({is:'urun-ara',q:'matkap',site:'trendyol'})).l));
+T('teknik bilgi',typeof uo.teknik==='string');
 T('iç adres okunmaz',(await P({is:'urun-oku',url:'http://127.0.0.1/x'})).urun.hata&&(await P({is:'urun-oku',url:'https://10.0.0.1/x'})).urun.hata);
 push=0;T('paylaş',/^Listeye girdi: Sony WH-1000XM5/.test(await J(`alperen/${izin}/al`,'Şuna bak https://magaza.ornek.com/p/1'))&&push===1);
 let sa=(await P({is:'kapi-al',kisi:'alperen'})).l.filter(x=>x.kip==='al');T('paylaş kuyrukta',sa.length===1&&sa[0].isler[0].is==='satinal_ekle'&&sa[0].isler[0].fiyat===12999.9);await P({is:'kapi-tamam',kisi:'alperen',l:sa.map(x=>x.id)});

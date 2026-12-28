@@ -1,7 +1,8 @@
 // Toplanabilirlerin eksik listesi: bölüm bölüm, her parçanın yeri kaynağın kendi ekran görüntüsüyle. Resimler kopyalanmaz, kaynağın adresinden gösterilir.
-import { showToast, sadeYazi } from "./ui.js?v=9.46.0";
-import { psAc, psTamCiz, psBas, cip, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.46.0";
-import { kupaAl, kidOyun, parcaAd, bulundu, parcaTik, parcaSay, not, sayac } from "./ps-kupa-veri.js?v=9.46.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.48.1";
+import { psAc, psTamCiz, psBas, cip, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.48.1";
+import { paketOyun } from "./harita-veri.js?v=9.48.1";
+import { kupaAl, kidOyun, parcaAd, bulundu, parcaTik, parcaSay, not, sayac } from "./ps-kupa-veri.js?v=9.48.1";
 
 let s = { kid: "", liste: -1, eksik: true, q: "", n: 40 }, bak = { l: [], i: 0, r: 0, buyuk: false };
 const resimAdres = (u) => (/^https:\/\/www\.powerpyx\.com\/wp-content\/uploads\/[\w./%-]+$/.test(u || "") ? u : "");
@@ -36,6 +37,7 @@ function ekran() {
   if (!r) return `${psBas("Eksik listesi")}<div class="ft-ic pg"><div class="fv-kart orta"><b>${bekle ? "Liste geliyor…" : "Bu oyunun listesi daha hazırlanmadı"}</b></div></div>`;
   return `${psBas("Eksik listesi", x?.o.ad || "")}<div class="ft-ic pg kp-liste">
     <div class="fv-kart kp-sayim"><b>${n} / ${hepsi_.length} bulundu</b><u><i style="width:${hepsi_.length ? Math.round(100 * n / hepsi_.length) : 0}%"></i></u>${karsilastir()}</div>
+    ${paketOyun(x?.o) ? `<button class="fv-genis" ${tik("psHarita2", paketOyun(x.o).id, s.kid)}>🧭 Etkileşimli haritada gör</button>` : ""}
     <div class="fv-ikili">${r.harita?.r?.length ? `<button ${tik("psHarita")}>🗺️ Oyunun haritası</button>` : ""}<a class="pg-dugme" href="https://www.google.com/search?q=${encodeURIComponent(`${x?.o.en || x?.o.ad || ""} interactive map collectibles mapgenie`)}" target="_blank" rel="noopener">📍 Tıklanan haritalar</a></div>
     ${l.length > 6 ? `<select class="kp-sec" aria-label="Liste seç" onchange="${girdi("psParcaListeSec")}">${[[-1, "Hepsi"], ...l.map(t => [t.i, `${listeAd(t)} · ${parcaSay(s.kid, t.l)}/${t.l.length}`])].map(([v, ad]) => `<option value="${v}" ${v === s.liste ? "selected" : ""}>${escapeHtml(ad)}</option>`).join("")}</select>` : l.length > 1 ? cip([[-1, "Hepsi"], ...l.map(t => [t.i, `${listeAd(t)} ${parcaSay(s.kid, t.l)}/${t.l.length}`.replace(/&/g, "&amp;")])], s.liste, "psParcaListe") : ""}
     ${cip([["1", "Eksikler"], ["", "Hepsi"]], s.eksik ? "1" : "", "psParcaSuz")}

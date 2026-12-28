@@ -1,0 +1,249 @@
+// Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
+import { showToast, sadeYazi } from "./ui.js?v=9.48.1";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.48.1";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.48.1";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, sirala } from "./harita-veri.js?v=9.48.1";
+import { motorKur } from "./harita-motor.js?v=9.48.1";
+
+const AYAR = "arslanlife-harita-ayar";
+let h = null, motor = null; // h: ekranın durumu
+const baslangic = () => {
+  let a = {};
+  try { a = JSON.parse(localStorage.getItem(AYAR) || "{}"); } catch {}
+  return { sinif: SINIF[a.sinif] ? a.sinif : "", kapali: new Set(a.kapali || []), gizle: a.gizle !== false };
+};
+const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, kapali: [...h.kapali], gizle: h.gizle }));
+const veri = () => haritaHazir(h.id);
+const ilceAd = (d) => (d.ad === d.bolge ? d.ad : `${d.ad}, ${d.bolge}`);
+const secimde = (p) => !h.secili || h.secili.has(p.d);
+const turde = (p) => (!h.sinif || p.t.sinif === h.sinif) && !h.kapali.has(p.t.id);
+// Süzgeçten geçen ve seçili ilçede olan noktalar.
+const suzulen = () => veri().nokta.filter(p => turde(p) && secimde(p));
+
+// ---------- tuvale ne çizilecek ----------
+function sahne(olcek) {
+  if (motor) h.gorunum = motor.gorunum();
+  const v = veri(), y = yapilan(v), l = suzulen(), kalan = l.filter(p => !y(p));
+  const temel = { izgara: v.izgara, secili: h.secili, sec: h.sec, sira: h.sira };
+  if (!h.secili && !h.sira && olcek < 0.085) {
+    const bolge = olcek < 0.04, m = new Map();
+    kalan.forEach(p => { const d = v.ilceler[p.d], a = bolge ? d.bolge : ilceAd(d); let b = m.get(a); if (!b) m.set(a, b = { ad: bolge ? d.bolge : d.ad, anahtar: a, bolge, n: 0, xs: [], ys: [] }); b.n++; b.xs.push(p.x); b.ys.push(p.y); });
+    const orta = (l) => l.sort((a, b) => a - b)[l.length >> 1];
+    // Üst üste binenlerden az noktalısı gizlenir; yaklaşınca görünür.
+    const balon = [], s = [...m.values()].map(b => ({ ...b, x: orta(b.xs), y: orta(b.ys) })).sort((a, b) => b.n - a.n);
+    for (const b of s) if (!balon.some(a => Math.abs(a.x - b.x) * olcek < 74 && Math.abs(a.y - b.y) * olcek < 36)) balon.push(b);
+    return { ...temel, balon };
+  }
+  return { ...temel, nokta: (h.gizle ? kalan : l).map(p => ({ p, renk: p.t.renk, im: p.t.im, bitti: y(p) })) };
+}
+
+// ---------- alt panel ----------
+const uzaklik = (a, b) => { const m = Math.hypot(a.x - b.x, a.y - b.y); return m > 950 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m / 10) * 10} m`; };
+const resim = (p) => {
+  const u = p.p?.r?.[h.resim || 0] || p.p?.r?.[0] || p.foto;
+  if (!/^https:\/\/(www\.powerpyx\.com\/wp-content\/uploads|gta6help\.com\/images)\/[\w./%-]+$/.test(u || "")) return "";
+  return `<button class="hr-resim ${h.buyuk ? "buyuk" : ""}" aria-label="Büyüt" ${tik("hrBuyut")}><img src="${escapeHtml(u)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" /></button>${p.p?.r?.length > 1 ? `<div class="hr-serit">${p.p.r.map((_, i) => `<button class="${i === (h.resim || 0) ? "sec" : ""}" ${tik("hrResim", i)}>${i + 1}</button>`).join("")}</div>` : ""}`;
+};
+function noktaKarti(p) {
+  const v = veri(), b = yapilan(v)(p), d = v.ilceler[p.d], sirada = h.sira?.[0] === p;
+  return `<div class="hr-bas"><div><b>${p.t.im} ${escapeHtml(p.t.ad)}</b><small>${escapeHtml([p.t.kart || p.ad !== p.t.en ? p.ad : "", ilceAd(d)].filter(Boolean).join(" · "))}</small></div><button aria-label="Kapat" ${tik(h.sira ? "hrSiraBitir" : "hrSec", "")}>✕</button></div>
+    ${h.sira ? `<small class="hr-soluk">Sırada ${h.sira.length} nokta kaldı${h.sira[1] ? `, sonraki ${uzaklik(p, h.sira[1])} ötede` : ""}.</small>` : ""}
+    ${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
+    <button class="hr-ana" ${tik("hrYap", p.k)}>${b ? "✓ Yapıldı, geri al" : sirada ? "✓ Yaptım, sıradaki" : "✓ Yaptım"}</button>
+    <div class="fv-ikili">${sirada ? `<button ${tik("hrAtla")}>Atla ›</button><button ${tik("hrSiraBitir")}>Sıralamayı bitir</button>` : `<button ${tik("hrSira", p.k)}>Buradan sırayla</button>${/^https:\/\//.test(p.p?.url || "") ? `<a class="pg-dugme" href="${escapeHtml(p.p.url)}" target="_blank" rel="noopener">Rehberi aç</a>` : `<button ${tik("hrSec", "")}>Haritaya dön</button>`}`}</div>`;
+}
+const rehber = () => (h.kid ? kupaAl(h.kid).r?.top : null);
+function kapsamSoz() {
+  const l = rehber();
+  if (!l?.length) return "📊 Kapsam: ne eksik?";
+  const k = kapsam(veri(), l);
+  return k.yok ? `📊 Kapsam: ${k.yok} parça haritaya konamadı` : "📊 Kapsam: rehberdeki her parça haritada";
+}
+function kapsamPaneli() {
+  const v = veri(), l = rehber();
+  if (!l?.length) return `${panelBas("Kapsam")}<div class="hr-kay"><p class="hr-soluk">Bu oyunun rehber listesi henüz gelmedi, karşılaştıracak bir şey yok. Haritada ${v.nokta.length} nokta var.</p></div>`;
+  const k = kapsam(v, l);
+  const kart = (s) => {
+    const acik = h.acikKapsam === s.ad, durum = s.yok ? "kirmizi" : s.ayri ? "sari" : "yesil";
+    const soz = [s.ortak ? `${s.ortak} ortak` : "", s.ayri ? `${s.ayri} ayrı` : "", s.yok ? `${s.yok} konamadı` : ""].filter(Boolean).join(" · ");
+    const ayrinti = !acik ? "" : `<div class="hr-ayrinti"><p>Rehber ${s.soylenen} diyor, haritada bu türden ${s.harita} nokta var.${s.harita > s.soylenen ? " Haritadaki fazlalar rehberin listesinde yok." : ""}</p>
+      ${s.ortak ? `<p><b>${s.ortak} ortak:</b> haritada işaretleyince eksik listesinde de işaretlenir.</p>` : ""}
+      ${s.ayri ? `<p><b>${s.ayri} ayrı:</b> haritada bu türden nokta var ama hangisinin hangisi olduğu adından çıkmıyor. İki yerde ayrı işaretlenir.</p>` : ""}
+      ${s.yok ? `<p><b>${s.yok} konamadı:</b> ${s.harita ? "açık haritada bu türden yeterince nokta yok. Hangilerinin eksik olduğunu adlardan çıkaramıyorum." : "açık haritada bu liste için hiç konum yok."}</p>` : ""}
+      ${s.okunmayan ? `<p>${s.okunmayan} parçayı rehber sayfasından okuyamadım.</p>` : ""}
+      ${s.adsiz.length ? `<p class="hr-soluk">Haritada adıyla bulunamayanlar (${s.adsiz.length}):</p><ul>${s.adsiz.map(q => `<li>${escapeHtml(q.ad || `${q.tur || "Parça"} ${q.no || ""}`)}</li>`).join("")}</ul>` : ""}
+      <div class="fv-ikili">${s.listeler.filter(t => t.l?.length).map(t => `<button ${tik("psParca", h.kid, l.indexOf(t))}>Listeyi aç${s.listeler.length > 1 ? `: ${escapeHtml(t.konu || t.ad)}` : ""}</button>`).join("")}${s.harita ? `<button ${tik("hrYalnizlar", s.turler.join())}>Haritada göster</button>` : ""}</div>
+      ${s.listeler.filter(t => /^https:\/\//.test(t.url || "")).map(t => `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener">Kaynağı aç ›</a>`).join(" ")}</div>`;
+    return `<div class="hr-satir"><button class="ac" aria-expanded="${acik}" ${tik("hrKapsamAc", acik ? "" : s.ad)}><i class="hr-nokta ${durum}"></i><span>${escapeHtml(s.ad)}<small>${escapeHtml(soz)}</small></span><em>${acik ? "⌄" : "›"}</em></button></div>${ayrinti}`;
+  };
+  return `${panelBas("Kapsam", "Rehber listeleri ile harita karşılaştırması")}<div class="hr-kay">
+    <p>Rehberde <b>${k.toplam}</b> parça var: <b>${k.ortak}</b> haritada ve ortak işaretli, <b>${k.ayri}</b> haritada ama ayrı işaretlenir, <b>${k.yok}</b> haritaya konamadı.</p>
+    ${k.satirlar.map(kart).join("")}
+    <h4>Haritada olup rehberde listesi olmayanlar</h4>${k.listesiz.map(({ t, n }) => `<div class="hr-satir"><button class="ac" ${tik("hrYalnizlar", t.id)}><span>${t.im} ${escapeHtml(t.ad)}</span><em>${n} ›</em></button></div>`).join("")}</div>`;
+}
+function ozet() {
+  const v = veri(), y = yapilan(v), l = suzulen(), n = l.filter(y).length;
+  const d = h.secili ? v.ilceler[[...h.secili][0]] : null;
+  return `<div class="hr-say"><b>${d ? escapeHtml(h.secimAd) : "Bütün harita"}</b><span>${l.length - n} kaldı · ${n} yapıldı</span></div>${h.kapali.size ? `<button class="hr-ana ince" ${tik("hrTumTur")}>Bütün türleri göster</button>` : ""}<u class="hr-cubuk"><i style="width:${l.length ? Math.round(100 * n / l.length) : 0}%"></i></u>
+    <div class="hr-dugmeler"><button ${tik("hrPanel", "ilce")}>🏙️ İlçe seç</button><button ${tik("hrPanel", "tur")}>🎛️ Türler</button><button ${tik("hrPanel", "liste")}>☑️ Liste</button><button ${tik("hrSira", "")}>🧭 Sırayla</button><button class="genis" ${tik("hrPanel", "kapsam")}>${kapsamSoz()}</button></div><small class="hr-kaynak">${escapeHtml(PAKET[h.id].kaynak)}</small>`;
+}
+const panelBas = (ad, alt = "") => `<div class="hr-bas"><div><b>${escapeHtml(ad)}</b>${alt ? `<small>${escapeHtml(alt)}</small>` : ""}</div><button aria-label="Kapat" ${tik("hrPanel", "")}>✕</button></div>`;
+function turPaneli() {
+  const v = veri(), y = yapilan(v), say = new Map();
+  v.nokta.filter(secimde).forEach(p => { const s = say.get(p.t.id) || [0, 0]; s[1]++; if (!y(p)) s[0]++; say.set(p.t.id, s); });
+  const bolum = (sinif) => {
+    const l = v.turler.filter(t => t.sinif === sinif && say.has(t.id));
+    return `<h4>${SINIF[sinif]}<button ${tik("hrSinifAc", sinif)}>${l.every(t => h.kapali.has(t.id)) ? "Hepsini aç" : "Hepsini kapat"}</button></h4>${l.map(t => { const [kalan, tum] = say.get(t.id), acik = !h.kapali.has(t.id); return `<div class="hr-tur ${acik ? "" : "kapali"}"><button class="ac" aria-pressed="${acik}" ${tik("hrTur", t.id)}><i style="background:${t.renk}">${acik ? t.im : ""}</i><span>${escapeHtml(t.ad)}</span><em>${kalan} / ${tum}</em></button><button class="yalniz" ${tik("hrYalniz", t.id)}>Yalnız bu</button></div>`; }).join("")}`;
+  };
+  return `${panelBas("Türler", "Kalan / toplam")}<div class="hr-kay">${h.kapali.size ? `<button class="hr-ana ince" ${tik("hrTumTur")}>Bütün türleri göster</button>` : ""}${(h.sinif ? [h.sinif] : Object.keys(SINIF)).map(bolum).join("")}</div>`;
+}
+function ilcePaneli() {
+  const v = veri(), y = yapilan(v), m = new Map();
+  v.nokta.filter(turde).forEach(p => { if (y(p)) return; const d = v.ilceler[p.d]; let b = m.get(d.bolge); if (!b) m.set(d.bolge, b = { n: 0, l: new Map() }); b.n++; b.l.set(d.ad, (b.l.get(d.ad) || 0) + 1); });
+  const bolgeler = [...m].sort((a, b) => b[1].n - a[1].n);
+  return `${panelBas("İlçe seç", "Yanındaki sayı kalanlar")}<div class="hr-kay">${h.secili ? `<button class="hr-ana ince" ${tik("hrBolge", "")}>Bütün haritaya dön</button>` : ""}${bolgeler.map(([ad, b]) => {
+    const acik = h.acikBolge === ad, tek = b.l.size === 1 && b.l.has(ad);
+    return `<div class="hr-satir"><button class="ac" ${tik("hrBolge", ad)}><span>${escapeHtml(ad)}</span><em>${b.n}</em></button>${tek ? "" : `<button class="yalniz" aria-expanded="${acik}" ${tik("hrAcBolge", acik ? "" : ad)}>${acik ? "Kapat" : `${b.l.size} ilçe`}</button>`}</div>${acik && !tek ? [...b.l].sort((a, b) => b[1] - a[1]).map(([i, n]) => `<div class="hr-satir alt"><button class="ac" ${tik("hrIlce", i, ad)}><span>${escapeHtml(i === ad ? `${i} (merkez)` : i)}</span><em>${n}</em></button></div>`).join("") : ""}`;
+  }).join("")}</div>`;
+}
+function listeSecimi() {
+  const v = veri(), y = yapilan(v), q = sadeYazi(h.q || "").trim();
+  return suzulen().filter(p => (!h.gizle || !y(p)) && (!q || sadeYazi(`${p.t.ad} ${p.ad} ${ilceAd(v.ilceler[p.d])}`).includes(q)))
+    .sort((a, b) => a.t.ad.localeCompare(b.t.ad, "tr") || v.ilceler[a.d].ad.localeCompare(v.ilceler[b.d].ad, "tr") || a.ad.localeCompare(b.ad, "tr", { numeric: true }));
+}
+function satirlar() {
+  const v = veri(), y = yapilan(v), l = listeSecimi();
+  let once = "";
+  return (l.slice(0, h.n).map(p => {
+    const bas = p.t.id !== once ? `<h4>${p.t.im} ${escapeHtml(p.t.ad)}<button ${tik("hrHepsi", p.t.id)}>Hepsini yaptım</button></h4>` : "", b = y(p);
+    once = p.t.id;
+    return `${bas}<div class="hr-satir ${b ? "al" : ""}"><button class="tk" role="checkbox" aria-checked="${b}" aria-label="Yapıldı" ${tik("hrTik", p.k)}>${b ? "✓" : ""}</button><button class="ac" ${tik("hrGoster", p.k)}><span>${escapeHtml(p.ad)}<small>${escapeHtml(ilceAd(v.ilceler[p.d]))}</small></span><em>›</em></button></div>`;
+  }).join("") || `<p class="hr-soluk">${q_()}</p>`) + (l.length > h.n ? `<button class="hr-ana ince" ${tik("hrDaha")}>${l.length - h.n} nokta daha</button>` : "");
+}
+const q_ = () => (h.q ? "Buna uyan nokta yok." : "✓ Burada seçtiğin türlerden kalan yok.");
+const listePaneli = () => { const l = listeSecimi(); return `${panelBas(h.secili ? h.secimAd : "Liste", `${l.length} nokta · yaptığını işaretle, düşsün`)}<div class="fv-ara"><input type="search" id="hrAra" value="${escapeHtml(h.q || "")}" placeholder="Tür, ad ya da ilçe ara" oninput="${girdi("hrQ")}" /></div><div class="hr-kay" id="hrSatirlar">${satirlar()}</div>`; };
+const panel = () => (h.panel === "tur" ? turPaneli() : h.panel === "ilce" ? ilcePaneli() : h.panel === "liste" ? listePaneli() : h.panel === "kapsam" ? kapsamPaneli() : h.sec ? noktaKarti(h.sec) : ozet());
+
+// ---------- ekran ----------
+const ustCip = () => `${[["", "Hepsi"], ...Object.entries(SINIF)].map(([k, ad]) => `<button class="${h.sinif === k ? "sec" : ""}" aria-pressed="${h.sinif === k}" ${tik("hrSinif", k)}>${ad}</button>`).join("")}`;
+const altDugme = () => `<button class="${h.gizle ? "sec" : ""}" aria-pressed="${h.gizle}" ${tik("hrGizle")}>Yapılanları gizle</button><button class="${h.isaret ? "sec" : ""}" aria-pressed="${h.isaret}" ${tik("hrIsaret")}>✓ İşaretleme</button>`;
+// Kabuk sabit kalır (tuval yeniden kurulmasın); değişen yerler ayrı yazılır.
+const ekran = () => `${psBas(PAKET[h.id].ad)}<div class="hr"><div class="hr-cip" id="hrCip"></div><div class="hr-alan"><canvas id="hrTuval" aria-label="Harita"></canvas><div class="hr-yak"><button aria-label="Yakınlaştır" ${tik("hrYak", 2)}>+</button><button aria-label="Uzaklaştır" ${tik("hrYak", 0.5)}>−</button></div><div class="hr-mod" id="hrMod"></div><div class="hr-yok" id="hrYok"></div></div><div class="hr-alt" id="hrAlt"></div></div>`;
+const yaz = (id, html) => { const e = document.getElementById(id); if (e && e._h !== html) { e.innerHTML = html; e._h = html; } };
+function tazele() {
+  if (psTamAd() !== "canli") return;
+  const v = veri();
+  if (!v) { yaz("hrYok", h.hata ? `<b>Harita indirilemedi</b><p>İnternetini kontrol edip yeniden dene.</p><button class="hr-ana" ${tik("hrDene")}>Yeniden dene</button>` : "<b>Harita geliyor…</b><p>İlk açılışta noktalar indiriliyor.</p>"); return; }
+  yaz("hrYok", "");
+  bagla();
+  yaz("hrCip", ustCip());
+  yaz("hrMod", altDugme());
+  const alt = document.getElementById("hrAlt"), kay = alt?.querySelector(".hr-kay")?.scrollTop || 0, ara = document.activeElement?.id === "hrAra";
+  if (!ara) { yaz("hrAlt", panel()); const k = alt?.querySelector(".hr-kay"); if (k) k.scrollTop = kay; }
+  if (alt) alt.className = `hr-alt ${h.panel ? "uzun" : ""}`;
+  motor?.ciz();
+}
+// Eksik listesi gelince noktalar onunla eşlenir.
+function bagla() {
+  if (!h.kid || h.baglandi === veri()) return;
+  const r = kupaAl(h.kid).r;
+  if (!r) return;
+  esle(veri(), h.kid, r.top);
+  h.baglandi = veri();
+}
+function kur() {
+  const t = document.getElementById("hrTuval");
+  if (!t) return;
+  if (veri() && t !== h.tuval) {
+    motor?.kapat();
+    h.tuval = t;
+    motor = motorKur(t, PAKET[h.id], { sahne, dokun });
+    const g = h.gorunum;
+    if (g) motor.git(g.x, g.y, g.s); else motor.sigdir(veri().nokta, 20);
+  }
+  tazele();
+}
+function yukle() {
+  h.hata = false;
+  haritaAl(h.id).then(() => { if (psTamAd() === "canli") kur(); }).catch(() => { h.hata = true; tazele(); });
+}
+const bul = (k) => veri().nokta.find(p => p.k === k);
+function sec(p, yakinlas = false) {
+  h.sec = p; h.resim = 0; h.buyuk = false; h.panel = "";
+  if (p && yakinlas) motor?.git(p.x, p.y - 60 / 0.45, Math.max(0.45, motor.gorunum().s));
+}
+function tikle(noktalar, evet, soz = "") {
+  const v = veri();
+  isaretle(v, noktalar, evet);
+  if (soz) showToast(soz, { type: "success", undoLabel: "Geri al", onUndo: () => { isaretle(v, noktalar, !evet); tazele(); } });
+}
+function siraIlerle() {
+  h.sira = h.sira.slice(1);
+  if (!h.sira.length) { h.sira = null; sec(null); showToast("Sıradaki bütün noktalar bitti.", { type: "success" }); }
+  else sec(h.sira[0], true);
+}
+function dokun({ balon, nokta }) {
+  if (balon) return balon.bolge ? secBolge(balon.ad) : secIlce(balon.ad, balon.anahtar.split(", ").at(-1));
+  if (nokta && h.isaret) { const b = !yapilan(veri())(nokta); tikle([nokta], b, `${nokta.t.ad}: ${b ? "yapıldı" : "işareti kaldırıldı"}.`); return tazele(); }
+  if (!h.sira) sec(nokta); else if (nokta) { h.sira = [nokta, ...h.sira.filter(p => p !== nokta)]; sec(nokta); }
+  h.panel = "";
+  tazele();
+}
+function sigdirSecim() {
+  const l = veri().nokta.filter(secimde);
+  motor?.sigdir(h.secili ? l : veri().nokta, h.secili ? 50 : 20);
+}
+// Panel küçüldükten sonra sığdır: harita alanının yeni boyu bir çizim sonra belli olur.
+function secim(set, ad) { h.secili = set; h.secimAd = ad; h.sec = null; h.sira = null; h.panel = ""; tazele(); requestAnimationFrame(() => requestAnimationFrame(sigdirSecim)); }
+const secBolge = (ad) => secim(ad ? new Set(veri().ilceler.filter(d => d.bolge === ad).map(d => d.i)) : null, ad);
+const secIlce = (ad, bolge) => secim(new Set(veri().ilceler.filter(d => d.ad === ad && d.bolge === bolge).map(d => d.i)), ad === bolge ? ad : `${ad}, ${bolge}`);
+
+psIs({
+  psHarita2: (paket, kid = "") => {
+    if (h?.id !== paket) h = { id: paket, ...baslangic(), secili: null, secimAd: "", sec: null, sira: null, panel: "", q: "", n: 60 };
+    h.kid = kid; h.baglandi = null; h.tuval = null;
+    psAc("canli", ekran, { sonra: kur });
+    if (!veri()) yukle();
+  },
+  hrDene: () => { yukle(); tazele(); },
+  hrYak: (k) => motor?.yakinlas(Number(k)),
+  hrSinif: (k) => { h.sinif = k; h.sec = null; h.sira = null; sakla(); tazele(); },
+  hrGizle: () => { h.gizle = !h.gizle; sakla(); tazele(); },
+  hrIsaret: () => { h.isaret = !h.isaret; h.sec = null; h.sira = null; h.panel = ""; if (h.isaret) showToast("İşaretleme açık: noktaya dokunman yeter.", { type: "success" }); tazele(); },
+  hrPanel: (p) => { h.panel = p; h.sec = null; h.sira = null; h.q = ""; h.n = 60; h.acikBolge = ""; tazele(); },
+  hrTur: (id) => { h.kapali.has(id) ? h.kapali.delete(id) : h.kapali.add(id); sakla(); tazele(); },
+  hrYalniz: (id) => { h.kapali = new Set(veri().turler.filter(t => t.id !== id).map(t => t.id)); h.panel = ""; sakla(); sigdirSecim(); tazele(); },
+  hrKapsamAc: (ad) => { h.acikKapsam = ad; tazele(); },
+  hrYalnizlar: (idler) => { const s = new Set(String(idler).split(",")); h.kapali = new Set(veri().turler.filter(t => !s.has(t.id)).map(t => t.id)); h.sinif = ""; h.secili = null; h.panel = ""; sakla(); tazele(); requestAnimationFrame(() => requestAnimationFrame(sigdirSecim)); },
+  hrTumTur: () => { h.kapali = new Set(); sakla(); tazele(); },
+  hrSinifAc: (s) => { const l = veri().turler.filter(t => t.sinif === s), ac = l.every(t => h.kapali.has(t.id)); l.forEach(t => (ac ? h.kapali.delete(t.id) : h.kapali.add(t.id))); sakla(); tazele(); },
+  hrBolge: (ad) => secBolge(ad),
+  hrAcBolge: (ad) => { h.acikBolge = ad; tazele(); },
+  hrIlce: (ad, bolge) => secIlce(ad, bolge),
+  hrSec: () => { sec(null); tazele(); },
+  hrResim: (i) => { h.resim = Number(i); tazele(); },
+  hrBuyut: () => { h.buyuk = !h.buyuk; tazele(); },
+  hrYap: (k) => {
+    const p = bul(k), v = !yapilan(veri())(p), sirada = h.sira?.[0] === p;
+    tikle([p], v, v && !sirada ? "İşaretlendi." : "");
+    if (sirada && v) siraIlerle(); else if (v && h.gizle) sec(null);
+    tazele();
+  },
+  // Sıra: listede ve haritada ne seçiliyse ondan kalanlar. Bütün harita açıksa ekranda görünenler.
+  hrSira: (k) => {
+    const y = yapilan(veri()), bas = k ? bul(k) : null, g = motor.gorunum();
+    let l = suzulen().filter(p => !y(p));
+    if (!h.secili) { const gor = l.filter(p => motor.gorunen(p)); if (gor.length) l = gor; }
+    if (bas && !l.includes(bas)) l.push(bas);
+    if (!l.length) { showToast("Burada sıralanacak nokta kalmadı.", { type: "success" }); return; }
+    h.sira = sirala(l, bas?.x ?? g.x, bas?.y ?? g.y).slice(0, 60);
+    sec(h.sira[0], true); tazele();
+  },
+  hrAtla: () => { siraIlerle(); tazele(); },
+  hrSiraBitir: () => { h.sira = null; sec(null); tazele(); },
+  hrTik: (k) => { const p = bul(k); tikle([p], !yapilan(veri())(p)); tazele(); },
+  hrGoster: (k) => { sec(bul(k), true); tazele(); },
+  hrHepsi: (tur) => { const y = yapilan(veri()), l = listeSecimi().filter(p => p.t.id === tur && !y(p)); if (!l.length) return; tikle(l, true, `${l.length} nokta işaretlendi.`); tazele(); },
+  hrQ: (v) => { h.q = decodeURIComponent(v); h.n = 60; yaz("hrSatirlar", satirlar()); },
+  hrDaha: () => { h.n += 100; tazele(); }
+});

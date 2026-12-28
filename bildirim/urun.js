@@ -47,9 +47,44 @@ export function akakceCoz(h) {
   }
   return l.slice(0, 12);
 }
-export async function urunAra(q) {
+// ---- öteki büyük mağazaların arama sayfası ----
+// Düzenleri sık değişir: sınıf adına bakılmaz, sayfaya gömülü veride adı, fiyatı ve ürün adresi olan kayıtlar toplanır.
+const MAGAZA = {
+  hepsiburada: ["https://www.hepsiburada.com/ara?q=", /hepsiburada\.com\/[^?]*-pm?-[A-Z0-9]+/i],
+  trendyol: ["https://www.trendyol.com/sr?q=", /trendyol\.com\/[^?]*-p-\d+/i],
+  n11: ["https://www.n11.com/arama?q=", /n11\.com\/urun\//i]
+};
+const ilkDolu = (...l) => l.find(x => (typeof x === "string" && x) || typeof x === "number");
+export function gomuluCoz(h, taban, urunMu) {
+  const l = [], gorulen = new Set();
+  const bak = (x) => {
+    const fy = x.price ?? x.priceInfo ?? x.offers, ad = ilkDolu(x.name, x.productName, x.title);
+    const fiyat = fiyatOku(ilkDolu(fy?.discountedPrice, fy?.sellingPrice, fy?.price, fy?.lowPrice, fy?.value, x.finalPrice, x.discountedPrice, x.displayPrice, fy));
+    const url = tamAdres(String(ilkDolu(x.url, x.productUrl, x.urlPath, x.link, x.offers?.url) || ""), taban);
+    if (typeof ad !== "string" || !fiyat || !urunMu.test(url) || gorulen.has(url)) return;
+    const marka = duz(typeof x.brand === "string" ? x.brand : x.brand?.name || "", 40), r = [].concat(x.images || x.image || x.imageUrl || [])[0];
+    gorulen.add(url);
+    const resim = String((typeof r === "string" ? r : r?.url || r?.link) || "");
+    l.push({ ad: duz(marka && !ad.toLocaleLowerCase("tr-TR").includes(marka.toLocaleLowerCase("tr-TR")) ? `${marka} ${ad}` : ad, 140), fiyat, url, resim: resim ? tamAdres(resim, taban) : "" });
+  };
+  const gez = (x, derin) => {
+    if (!x || typeof x !== "object" || derin > 12 || l.length >= 8) return;
+    if (!Array.isArray(x)) bak(x);
+    Object.values(x).forEach(y => gez(y, derin + 1));
+  };
+  for (const m of h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (l.length >= 8) break;
+    const t = m[1], i = t.indexOf("{"), j = t.lastIndexOf("}");
+    if (i < 0 || j <= i || !/price/i.test(t)) continue;
+    try { gez(JSON.parse(t.trim().startsWith("[") ? t.trim() : t.slice(i, j + 1)), 0); } catch {}
+  }
+  return l;
+}
+export async function urunAra(q, site = "") {
   const s = String(q || "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (s.length < 2) return { l: [], neden: "bos" };
+  // Her mağaza ayrı istektir: biri yavaşlarsa ya da sunucunun işlem süresini doldurursa ötekiler etkilenmez.
+  if (Object.hasOwn(MAGAZA, site)) { const [adres, urunMu] = MAGAZA[site]; return siteAra(adres + encodeURIComponent(s), h => gomuluCoz(h, adres, urunMu)); }
   const [a, b] = await Promise.all([siteAra(`https://www.akakce.com/arama/?q=${encodeURIComponent(s)}`, akakceCoz), siteAra(`https://www.amazon.com.tr/s?k=${encodeURIComponent(s)}`, amazonCoz)]);
   // neden fiyat sitesinindir: o vermediyse ama Amazon verdiyse uygulama yine de bilsin.
   return { l: [...a.l, ...b.l], neden: a.neden };
@@ -96,12 +131,23 @@ export function urunCoz(h, url) {
 // Mağaza başlığındaki "Fiyatı, Yorumları - Trendyol" gibi kuyruk ada girmez.
 export const adTemiz = (s) => duz(s, 200).replace(/\s*[|–]\s*[^|–]*$/, "").replace(/\s+-\s+(trendyol|hepsiburada|n11|amazon|teknosa|mediamarkt|vatan|akakçe|cimri)[^-]*$/i, "").replace(/[\s,]*(en ucuz\s+)?(fiyat(ı|ları)?|yorum(ları)?|özellikleri)([\s,&]*(ve\s+)?(fiyat(ı|ları)?|yorumları|özellikleri))*\s*$/i, "").trim().slice(0, 120);
 const ENGEL = /just a moment|bir dakika|captcha|robot|access denied|attention required/i;
+// Ürün sayfasının teknik bilgisi: tablo satırları, madde imleri ve sayfanın ürün açıklaması. Özellik yalnız buradan yazılır.
+export function teknikCoz(h) {
+  const satir = [], ekle = (s) => { const t = duz(s, 160); if (t.length > 3 && !satir.includes(t)) satir.push(t); };
+  const temiz = h.replace(/<(script(?![^>]*ld\+json)|style)[\s\S]*?<\/\1>/gi, " ");
+  for (const m of temiz.matchAll(/<tr[^>]*>\s*<t[hd][^>]*>([\s\S]{1,200}?)<\/t[hd]>\s*<td[^>]*>([\s\S]{1,300}?)<\/td>/gi)) { const a = duz(m[1], 50), b = duz(m[2], 90); if (a && b) ekle(`${a}: ${b}`); }
+  const madde = temiz.match(/id="feature-bullets"[\s\S]{0,8000}?<\/ul>/i)?.[0] || "";
+  for (const m of madde.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) ekle(m[1]);
+  for (const m of h.matchAll(/"name"\s*:\s*"([^"]{2,50})"\s*,\s*"value"\s*:\s*"([^"]{1,90})"/g)) ekle(`${m[1]}: ${m[2]}`);
+  ekle(temiz.match(/"description"\s*:\s*"((?:[^"\\]|\\.){40,600})/i)?.[1] || "");
+  return satir.slice(0, 40).join("\n").slice(0, 1800);
+}
 export async function urunOku(url) {
   try {
     const r = await sayfa(url);
     if (!r.h) return { hata: "engel", url: r.url };
     const u = urunCoz(r.h, r.url);
-    return !u.ad || (ENGEL.test(u.ad) && !u.fiyat) ? { hata: "engel", url: r.url } : u;
+    return !u.ad || (ENGEL.test(u.ad) && !u.fiyat) ? { hata: "engel", url: r.url } : { ...u, teknik: teknikCoz(r.h) };
   } catch (e) { console.warn("link", e?.name); return { hata: "acilmadi", url }; }
 }
 // Sayfa okunamazsa ad adresten çıkar (js/satin-veri.js linktenAd ile aynı kural).
