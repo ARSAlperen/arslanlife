@@ -3,7 +3,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.2 (28 Ara 23:40 — Dalga 1: performans, pil, kota ve güvenlik paketi)";
+export const APP_VERSION = "9.48.2 (28 Ara 21:10 — Ed Comics ve Liberty City kart setleri eksik listesine geliyor (sayfa sınırı); sonradan eşleşen harita işaretleri taşınır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

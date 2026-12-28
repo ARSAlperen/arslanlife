@@ -209,8 +209,9 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - Kupa odasında oyunun platin yolundan ve eksik listesinden açılır. Şimdilik yalnız GTA VI (`PAKET`, `js/harita-veri.js`).
 - Noktalar (GTA6Help/GTAVIMap) ve karolar (gtadb.org, ikisi CC BY 4.0) kaynağın sabit sürüm adresinden okunur, depoya kopyalanmaz; telefonda `arslanlife-harita` önbelleğinde kalır (sürümle silinmez). Kaynak yazısı alt panelde durmalı.
 - İlçeler noktaların kendi ilçe adından üretilir; sınırlar yaklaşıktır.
-- İşaretler `state.ps5.kupa.harita[paket]`. Adı rehberdeki parçayla tek anlamlı eşleşen nokta eksik listesiyle ortak işaretlenir; eşleşmeyen listeler ayrı durur.
+- İşaretler `state.ps5.kupa.harita[paket]`. Adı rehberdeki parçayla tek anlamlı eşleşen nokta eksik listesiyle ortak işaretlenir (ortak noktanın işareti yalnız `tik` içinde durur, sonradan eşleşen `tasi()` ile taşınır); eşleşmeyen listeler ayrı durur.
 - "Kapsam" paneli (`kapsam()`): rehber listeleri haritayla karşılaştırılır (ortak / ayrı / konamadı). Liste adı → harita türü eşlemesi `PAKET.gta6.listeler` içinde; yeni liste türü gelirse oraya ekle.
+- Rehber okuyucu en çok `SAYFA` (90) liste sayfası okur; 48 sınırı Ed Comics ve üç Liberty City setini düşürmüştü (v9.48.2). Sınıra takılınca günlüğe uyarı yazar.
 - Test: `tools/harita_testi.mjs`. Gerçek iPhone'da denenmedi.
 
 ## Film bölümü (v9.0.0)

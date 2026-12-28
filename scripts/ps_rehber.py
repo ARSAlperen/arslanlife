@@ -313,7 +313,11 @@ def konusu(ad, url):
     return re.sub(r"\s+", " ", b).strip(" –-&,")[:40]
 
 
-def rehber(okur, url, ham, en_cok=48):
+# Büyük açık dünya oyunlarında liste sayfası 50'yi geçiyor; sınır dar kalırsa sondaki listeler sessizce düşer.
+SAYFA = 90
+
+
+def rehber(okur, url, ham, en_cok=SAYFA):
     """Ham rehber: {url, k: künye, adim, kupa, top: [{url, ad, soyledi, l}]}"""
     s = govde(ham)
     sayfa = satirlar(s)
@@ -367,7 +371,9 @@ def rehber(okur, url, ham, en_cok=48):
         baska = {x["r"][0] for y in top if y is not t for x in y["l"] if x["r"]}
         if r and len(r & baska) >= 0.7 * len(r):
             top.remove(t)
-    return {"url": url, "k": k, "adim": adimlar(sayfa), "kupa": kupa_notlari(s), "top": top, "harita": harita(okur, s)}
+    if sira:
+        print(f"[WARN] Rehber: {len(sira)} liste sayfası sınıra takıldı")
+    return {"url": url, "k": k, "adim": adimlar(sayfa), "kupa": kupa_notlari(s), "top": top, "harita": harita(okur, s), "sayfa": en_cok}
 
 
 def harita(okur, s):
