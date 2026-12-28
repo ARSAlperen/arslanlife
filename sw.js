@@ -1,28 +1,69 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.34.1";
+const CACHE_NAME = "arslanlife-netfirst-v9.34.2";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.34.1"
+  "./css/style.css?v=9.34.2"
 ];
+
+// Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.
+// Bağlantı koparsa kurulum başarısız sayılır, telefonda eski sürüm eksiksiz kalır.
+function dosyaAdlari(metin, tur) {
+  const kalip = tur === "html" ? /["']((?!\/)[\w./-]+\.(?:js|css|json|png)(?:\?v=[\w.]+)?)["']/g
+    : tur === "css" ? /url\(\s*["']?((?!https?:|data:|#)[^"')\s]+)/g
+    : /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)["'](\.{1,2}\/[^"'$]+)["']/g;
+  return [...metin.matchAll(kalip)].map((m) => m[1]);
+}
+
+async function uygulamayiIndir(cache) {
+  const gorulen = new Set();
+  const indir = async (adres) => {
+    if (gorulen.has(adres)) return;
+    gorulen.add(adres);
+    const res = await fetch(adres, { cache: "no-cache" });
+    if (!res.ok) return;
+    const tur = (new URL(adres).pathname.match(/\.(html|css|js)$/) || [])[1];
+    const metin = tur ? await res.clone().text() : "";
+    await cache.put(adres, res);
+    if (tur) await Promise.all(dosyaAdlari(metin, tur).map((a) => indir(new URL(a, adres).href)));
+  };
+  await Promise.all(SHELL_PRECACHE.concat("./manifest.json").map((u) => indir(new URL(u, self.location.href).href)));
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(SHELL_PRECACHE.map((u) => cache.add(u))))
+      .then(uygulamayiIndir)
       .then(() => self.skipWaiting())
   );
 });
 
+// Sürüm numarası taşımayan kopyalar (veri dosyaları, görseller) yenisi gelene kadar eski önbellekten taşınır.
+async function eskidenTasi(adlar) {
+  const yeni = await caches.open(CACHE_NAME);
+  for (const ad of adlar) {
+    const eski = await caches.open(ad);
+    for (const istek of await eski.keys()) {
+      if (new URL(istek.url).searchParams.has("v") || (await yeni.match(istek))) continue;
+      const res = await eski.match(istek);
+      if (res) await yeni.put(istek, res);
+    }
+  }
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== GEZI).map((k) => caches.delete(k))))
+      .then(async (keys) => {
+        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI);
+        await eskidenTasi(eskiler).catch(() => {});
+        await Promise.all(eskiler.map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim())
   );
 });

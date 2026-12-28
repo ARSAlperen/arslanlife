@@ -1,11 +1,11 @@
 // Paylaşılan YouTube videoları: sunucunun izleyip çıkardığı kartlar (bildirim/video.js) state.akis.videom içinde durur, burada saklanır ve listelenir.
-import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.34.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.34.1";
-import { showToast } from "./ui.js?v=9.34.1";
-import { akisAlan } from "./akis-sayi.js?v=9.34.1";
-import { konuOgren } from "./akis-ilgi.js?v=9.34.1";
-import { kartKonuMu } from "./suzgec.js?v=9.34.1";
-import { sureYaz } from "./akis-cubuk.js?v=9.34.1";
+import { state, saveLocal, escapeHtml as e } from "./state.js?v=9.34.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.34.2";
+import { showToast } from "./ui.js?v=9.34.2";
+import { akisAlan } from "./akis-sayi.js?v=9.34.2";
+import { konuOgren } from "./akis-ilgi.js?v=9.34.2";
+import { kartKonuMu } from "./suzgec.js?v=9.34.2";
+import { sureYaz } from "./akis-cubuk.js?v=9.34.2";
 
 const EN_COK = 12;
 export const videolarim = () => { const a = akisAlan(); if (!Array.isArray(a.videom)) a.videom = []; return a.videom; };
