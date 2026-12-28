@@ -3,6 +3,9 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Akışta haberin tarihi (v9.43.0)
+- Haber kartının üst satırında yazının zamanı ("bugün 04:15", "dün 22:10", "26 Aralık"). Asıl olay yazıdan en az 4 gün eskiyse ve metinde zamanı yazıyorsa küçük sarı "Olay eski: …" etiketi (`eskiOlay`; derleyicide `eski_olay`, telefondaki çeviride de). Daha önce işlenmiş kartlarda etiket yok, yalnız tarih.
+
 ## Haberde anılan film bağlanır (v9.42.0)
 - Sunucuda yapay zekâdan geçemeyen (kota) kartlarda film adı çıkarılmadığı için "Filmi incele" düğmesi yoktu. Telefondaki çeviri artık `yapimlar` ve `oyunlar` da ister; ayrıca "'Ad' filmi/dizisi" diye yazan işlenmemiş kart doğrudan bağlanır (`metindenYapim`, `js/akis-sayi.js`).
 
@@ -279,6 +282,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.43.0 | 28 Ara 2026 | Claude | Akış kartlarında yazının tarihi ve eski olay etiketi |
 | 9.42.0 | 28 Ara 2026 | Claude | Akışta telefonda çevrilen haberlerde de film/dizi bağlantısı |
 | 9.41.0 | 28 Ara 2026 | Claude | Akışa yeni haber gelince telefona bildirim (ayardan kapatılır) |
 | 9.40.0 | 28 Ara 2026 | Claude | Akışta sayaçtan hızlı atlama: sürükle ya da başlık listesinden seç |
