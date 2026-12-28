@@ -1,18 +1,18 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.34.2";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
-import { getProfileGoal } from "./beslenme.js?v=9.34.2";
-import { addDaysISO } from "./antrenor.js?v=9.34.2";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.34.2";
-import { unutulanHtml } from "./kayit.js?v=9.34.2";
-import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.34.2";
-import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.34.2";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.35.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.35.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.35.0";
+import { showToast } from "./ui.js?v=9.35.0";
+import { getProfileGoal } from "./beslenme.js?v=9.35.0";
+import { addDaysISO } from "./antrenor.js?v=9.35.0";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.35.0";
+import { unutulanHtml } from "./kayit.js?v=9.35.0";
+import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.35.0";
+import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.35.0";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=9.34.2";
+} from "./muzik.js?v=9.35.0";
 
 export const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 export const satir = (t) => `${t.artist} - ${t.title}`;
@@ -247,6 +247,7 @@ SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","enerji":3
     havuzYaz();
   } catch (e) {
     [hataRuh, havuzHata] = [ruh, hataSozu(e, "Şu an yeni şarkı alamadım, birazdan tekrar dene.")];
+    kotaNotu(e);
     console.warn("Şarkı havuzu:", e);
   } finally {
     dolan = "";
@@ -258,15 +259,21 @@ SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","enerji":3
   }
 }
 // Müzik açılınca: önce şu anki ruh hali, sonra bu saatte en çok seçilen diğerleri hazırlanır (açılış başına en çok 2 ruh hali).
+// Günlük hak bitince kendiliğinden yapılan denemeler birkaç saat durur; elle istenen her zaman denenir.
+const BEKLE_ANAHTARI = "arslanlife_muzik_ai_bekle";
+const kotaBekliyor = () => Number(localStorage.getItem(BEKLE_ANAHTARI) || 0) > Date.now();
+const kotaNotu = (e) => { if (/429|quota|exhausted/i.test(String(e?.message))) { try { localStorage.setItem(BEKLE_ANAHTARI, String(Date.now() + 3 * 3600000)); } catch {} } };
 export async function havuzHazirla() {
+  if (kotaBekliyor()) return;
   const an = simdiNe(), ilk = ruhSimdi(an), say = ruhKayit().say[an.k] || {};
   const sira = [ilk, ...ruhlar().filter(k => k !== ilk).sort((a, b) => (say[b] || 0) - (say[a] || 0))].filter(k => havuzYeni(k).length < HAVUZ_AZ).slice(0, 2);
   await sirayla(sira);
 }
 // Sürpriz ve tadım destesi az tüketilir: haftalık listeden sonra, yalnız azalınca hazırlanır.
-export const havuzEk = () => sirayla(["surpriz", "tadim"].filter(k => havuzYeni(k).length < 10));
+export const havuzEk = () => sirayla(kotaBekliyor() ? [] : ["surpriz", "tadim"].filter(k => havuzYeni(k).length < 10));
 async function sirayla(sira) {
   for (const k of sira) {
+    if (kotaBekliyor()) return;
     while (listeKuruluyor()) await bekle(2000);
     await havuzDoldur(k);
     await bekle(4000);
@@ -529,7 +536,7 @@ let haftaBusy = false;
 
 export async function haftalikKur() {
   const m = state.music;
-  if (haftaBusy || haftalikGuncel() || !state.config.geminiKey || !profilHazir() || navigator.onLine === false) return;
+  if (haftaBusy || haftalikGuncel() || kotaBekliyor() || !state.config.geminiKey || !profilHazir() || navigator.onLine === false) return;
   if ((m.favorites.length + zevk().ornek.length) < 5) return;
   haftaBusy = true;
   try {
@@ -560,6 +567,7 @@ SADECE şu JSON'u dön: {"tracks":[{"title":"","artist":"","genre":"","reason":"
     pushPersonalToCloud();
     renderMuzik();
   } catch (e) {
+    kotaNotu(e);
     console.warn("Haftalık liste:", e);
   } finally {
     haftaBusy = false;

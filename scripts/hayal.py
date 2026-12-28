@@ -48,8 +48,10 @@ def kartlar(hazir, simdi_ms=None, getir=wikipedia):
     gun_ms = 86400000
     bugun = (simdi_ms + 3 * 3600000) // gun_ms  # Türkiye günü
     out = []
+    n = len(liste())
     for ad, gun in secim(bugun):
-        kid = "news-hayal-" + hashlib.md5(ad.encode()).hexdigest()[:10]
+        # Liste başa dönünce durak yeni kimlik alır; telefon "gördüm" diye gizlemez.
+        kid = "news-hayal-" + hashlib.md5(f"{ad}|{gun * GUNLUK // n}".encode()).hexdigest()[:10]
         eski = hazir.get(kid)
         try:
             metin, resim = ("", eski.get("image", "")) if eski else getir(ad)

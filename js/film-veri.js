@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.34.2";
-import { haberKonuMu } from "./suzgec.js?v=9.34.2";
-import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.34.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.34.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.34.2";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.34.2";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.35.0";
+import { haberKonuMu } from "./suzgec.js?v=9.35.0";
+import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.35.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.35.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.35.0";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.35.0";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
@@ -199,6 +199,8 @@ async function mdblist(f) {
   } catch { return null; }
 }
 async function disPuanGetir(f, imdbId) {
+  // Puanlar günde birkaç kez değişmez: üç günden tazeyse dış servislere yeniden gidilmez (günlük sınırlar korunur).
+  if (f.puanT && Date.now() - f.puanT < 3 * 86400000 && f.imdbScore && (!(state.config.mdblistKey || "").trim() || f.mdb)) return {};
   const [o, m] = await Promise.all([omdb(imdbId), mdblist(f)]);
   if (!m) return o ? { ...o, puanT: Date.now() } : {};
   return { ...(o || {}), imdbScore: o?.imdbScore || (m.imdb ? m.imdb.toFixed(1) : ""), rtScore: o?.rtScore || (m.rt ? `${m.rt}%` : ""), metascore: o?.metascore || (m.mc ? String(m.mc) : ""), puanT: Date.now(), rtSeyirci: m.rtSeyirci, letterboxd: m.letterboxd, mdb: 1 };
@@ -480,7 +482,7 @@ export function izledikYaz(f, { birlikte = true, t = todayISO(), yer = "ev" } = 
 // Biten seanslar bu telefonun kendi listesine bir kez işlenir. Kişisel kayıt buluttan gelmeden çalışmaz.
 export function seansIsle() {
   if (!state.meta?.personalUpdatedAt && !filmler().length) return 0;
-  const p = filmAyar(), alt = Date.now() - 21 * 86400000;
+  const p = filmAyar(), alt = Date.now() - 180 * 86400000; // telefon aylarca açılmasa da eşin işaretlediği izleme gelir
   let n = 0;
   for (const s of seanslar()) {
     if (!s.bitti || s.bitti < alt || !s.kim?.includes(ben()) || p.islenen.includes(s.id)) continue;
@@ -490,7 +492,7 @@ export function seansIsle() {
     else izlemeYaz(f, v);
     const pu = Number(s.kisi?.[ben()]?.puan);
     if (pu > 0) f.myRate = pu;
-    p.islenen = [s.id, ...p.islenen].slice(0, 120);
+    p.islenen = [s.id, ...p.islenen].slice(0, 600);
     n++;
   }
   if (n) kaydet();

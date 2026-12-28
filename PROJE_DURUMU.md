@@ -3,6 +3,13 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Keyif ve bilgi düzeltmeleri (v9.35.0, büyük inceleme C1-C29)
+- Akış: yapay zeka hakkı bitince Seyahat önceki onaylı kartlarla dolu kalır; cevap vermeyen video günlük bütçeden düşmez; linkten kart sayfa okunmadan yazılmaz; çeviri bekleyen ve yenilenemeyen haber sondaki kartta yazar; etkinliğe aktarma hazır form açar; boş dönen kaynaklar `feed.json` `kaynakBos` alanında.
+- Film: Arslan Ödülleri oyları aday listesi değişince kaybolmaz (tören şubat sonuna kadar açık); eşin izlemeleri 180 güne kadar gelir; "Daha fazla" altında Mini festival ve Yönetmen yolu; tarih silme geri alınır; dizi özeti TVmaze metnine dayanır.
+- Müzik: katalogda bulunamayan şarkılar doğrulanmamış liste olarak yüklenmez; silmelerde geri al; günlük hak bitince kendiliğinden denemeler 3 saat durur.
+- PlayStation: açık depodaki eski oyun listesi (`data/ps5-owned.json`) silindi (git geçmişinde duruyor); ücretsiz oyun fiyat işini düşürmez; anahtar süresi bitmeden bir hafta önce bildirim; rehber işi en çok 16 model hakkı kullanır.
+- iPhone'da ve gerçek Netflix dosyasıyla denenmedi.
+
 ## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
 - Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
 - Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
@@ -234,6 +241,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
 | 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
 | 9.26.0 | 27 Ara 2026 | Claude | Kupa odası: büyük oyunlarda (GTA VI) toplanabilir listeleri okunuyor, kupalar türüne göre gruplanıyor, liste seçici, rehber yeniden hazırlanır |
 | 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |

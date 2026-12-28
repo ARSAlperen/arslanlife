@@ -2,6 +2,7 @@
 """PlayStation bölümünün kişiye ait işi: takip edilen oyunların fiyatı, hesap verisi ve bildirimler.
 Okur: bolumler/alperen__ps5, data/ps-*.json. Yazar: radar/psn, radar/ps-fiyat, radar/ps-raf, radar/ps-durum; kupa odası ps_kupa.py (hepsi Firestore).
 Depo ve günlük herkese açık: buradan oyun adı, fiyat ya da hesap bilgisi yazdırılmaz."""
+import hashlib
 import os
 import time
 from datetime import date, datetime, timedelta
@@ -64,7 +65,7 @@ def oyun_fiyati(g, eski):
     f, e = m.fiyat(uyan["id"]), eski.get(kod, {})
     if f.get("fiyat") is None:
         return {**e, "ad": g["ad"], "id": uyan["id"], "kapak": m.kapak(uyan.get("media")) or e.get("kapak", ""), "plus": f.get("plus") or ""}
-    dip = min([x for x in (e.get("dip"), f["fiyat"]) if x])
+    dip = min([x for x in (e.get("dip"), f["fiyat"]) if x], default=f["fiyat"])  # ücretsiz oyunda fiyat 0
     kok = m.duz(uyan["name"])
     surum = [{"id": x["id"], "ad": x["name"].strip(), "f": (x.get("price") or {}).get("discountedPrice", "").replace("\xa0", " "), "t": (x.get("price") or {}).get("basePrice", "").replace("\xa0", " ")}
              for x in l if m.duz(x["name"]) == kok][:5]
@@ -218,6 +219,26 @@ def zamanla(l, plan, simdi=None):
     return gonder, sil, yeni
 
 
+# Hesap anahtarı (npsso) yaklaşık 60 günde düşer; bitmeden bir hafta önce haber verilir.
+ILK_ANAHTAR_GUNU = "2026-12-27"  # bu kayıt tutulmaya başlamadan önce kurulmuş anahtarlar
+
+
+def anahtar_suresi(anahtarlar, eski, bugun=None):
+    """eski: {anahtar özeti: ilk görülen gün}. (yeni kayıt, süresi dolmak üzere olan [(özet, kalan gün)]). Anahtarın kendisi saklanmaz."""
+    bugun = bugun or BUGUN
+    yeni, uyar = {}, []
+    for a in anahtarlar:
+        if not a:
+            continue
+        ozet = hashlib.sha256(a.encode()).hexdigest()[:10]
+        gun = (eski or {}).get(ozet) or (bugun.isoformat() if eski else ILK_ANAHTAR_GUNU)
+        yeni[ozet] = gun
+        kalan = 60 - (bugun - date.fromisoformat(gun)).days
+        if 0 < kalan <= 7:
+            uyar.append((ozet, kalan))
+    return yeni, uyar
+
+
 def main():
     if not fe.kimlikli_mi():
         print("Firestore anahtarı yok, kişisel iş atlandı.")
@@ -228,6 +249,11 @@ def main():
     plan = durum.get("plan") or {}
     anahtar, oyun_anahtar, psn = os.environ.get("PSN_NPSSO", "").strip(), os.environ.get("PSN_NPSSO_OYUN", "").strip(), eski_psn
     ek = []
+    anahtar_gun = durum.get("anahtarGun") or {}
+    if anahtar:
+        anahtar_gun, biten = anahtar_suresi([anahtar, oyun_anahtar], anahtar_gun)
+        for ozet, kalan in biten:
+            ek.append((f"ps-anahtar-sure-{ozet}", AN, "🔑 PlayStation anahtarı dolmak üzere", f"Yaklaşık {kalan} gün kaldı. Yenisini alıp GitHub'daki gizli ayara yaz.", "aylik"))
     if anahtar:
         try:
             yeni = ps_psn.topla(anahtar, oyun_anahtar)
@@ -255,7 +281,7 @@ def main():
     fiyatlar = takip_fiyatlari(ps, {m.duz(x["ad"]): x for x in eski_fiyat.get("l") or []})
     cikis = cikis_tarihleri(ps, fiyatlar)
     yaz("ps-fiyat", {"l": fiyatlar, "cikis": cikis, "ek": ek_paketler(ps)})
-    adlar = [g["name"] for g in ps.get("games") or [] if g.get("name")] + [o["ad"] for o in ps.get("oynanan") or [] if o.get("ad")] + [o["ad"] for o in psn.get("oyun") or []] + (pv.oku("ps5-owned.json").get("games") or [])
+    adlar = [g["name"] for g in ps.get("games") or [] if g.get("name")] + [o["ad"] for o in ps.get("oynanan") or [] if o.get("ad")] + [o["ad"] for o in psn.get("oyun") or []]
     yaz("ps-raf", {"l": raf(adlar, oku("radar/ps-raf").get("l") or [])})
     gonder, sil, plan = zamanla(mesajlar(ps, plus, fiyatlar, cikis, psn) + ek, plan)
     if KISI in bildirim.istemeyenler("eglence"):
@@ -269,7 +295,7 @@ def main():
             print(f"[WARN] Bildirim: {type(e).__name__}")
     for k in sil:
         bildirim.sil(k)
-    yaz("ps-durum", {"plan": plan})
+    yaz("ps-durum", {"plan": plan, "anahtarGun": anahtar_gun})
     print(f"Bildirim: {n} sıraya girdi, {len(sil)} geri alındı.")
 
 

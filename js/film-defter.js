@@ -1,9 +1,9 @@
 // Film defteri: izleme takvimi, bilet kutusu, zevkimiz (iki daire), yılımız ve Arslan Ödülleri.
-import { radarOku, radarYaz } from "./firebase.js?v=9.34.2";
-import { fotoKucult } from "./ui.js?v=9.34.2";
-import { escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, kaydet, ben, es, adi, filmler, esFilmler, gunYaz, puanSayi, yildizlar, afisRenk, afisIc, filmBul, esBul, filmKod, filmTur, izlemeler, izlemeSil, seanslar, ortakBul, benimYaz, benimZevk, esZevk, fikirBirligi, turler } from "./film-veri.js?v=9.34.2";
-import { tamAc, tamCiz, tamBaslik } from "./film-tam.js?v=9.34.2";
-import { kedi } from "./ev-cizim.js?v=9.34.2";
+import { radarOku, radarYaz } from "./firebase.js?v=9.35.0";
+import { fotoKucult } from "./ui.js?v=9.35.0";
+import { escapeHtml, todayISO, showToast, filmIs, tik, filmCiz, anahtar, kaydet, ben, es, adi, filmler, esFilmler, gunYaz, puanSayi, yildizlar, afisRenk, afisIc, filmBul, esBul, filmKod, filmTur, izlemeler, izlemeSil, seanslar, ortakBul, benimYaz, benimZevk, esZevk, fikirBirligi, turler } from "./film-veri.js?v=9.35.0";
+import { tamAc, tamCiz, tamBaslik } from "./film-tam.js?v=9.35.0";
+import { kedi } from "./ev-cizim.js?v=9.35.0";
 
 const rozet = (kim) => `<i class="fv-kisi ${kim}">${adi(kim)[0]}</i>`;
 let sekme = "takvim", ay = "", gun = "", bilet = "", biletAdet = 20, tik_ = 0;
@@ -99,13 +99,20 @@ function yil() {
 
 // ---------- 4.4 Arslan Ödülleri ----------
 const DAL = [["film", "Yılın filmi", () => true], ["aglatan", "Yılın ağlatanı", f => turler(f).some(t => ["Dram", "Romantik"].includes(t))], ["gulduren", "Yılın güldüreni", f => turler(f).includes("Komedi")], ["geren", "Yılın gereni", f => turler(f).some(t => ["Gerilim", "Gizem", "Korku", "Suç"].includes(t))], ["dizi", "Yılın dizisi", null]];
-const odulYil = () => { const t = todayISO(); return Number(t.slice(5, 7)) === 1 && Number(t.slice(8)) <= 20 ? String(Number(t.slice(0, 4)) - 1) : t.slice(0, 4); };
+// Geçen yılın töreni şubat sonuna kadar açık kalır.
+const odulYil = () => { const t = todayISO(); return Number(t.slice(5, 7)) <= 2 ? String(Number(t.slice(0, 4)) - 1) : t.slice(0, 4); };
 function dallar(y) {
   const tekil = [...new Map(izlemeDefteri().filter(o => o.t.startsWith(y)).map(o => [filmKod(o.f), o])).values()].map(o => ({ ...o, ort: (o.puan.alperen + o.puan.zeynep) / ((o.puan.alperen ? 1 : 0) + (o.puan.zeynep ? 1 : 0) || 1) })).sort((a, b) => b.ort - a.ort);
-  return DAL.map(([k, ad, s]) => ({ k, ad, l: tekil.filter(o => (s ? filmTur(o.f) !== "tv" && s(o.f) : filmTur(o.f) === "tv")).slice(0, 4) })).filter(d => d.l.length >= 2);
+  // Oy verilmiş yapım, puanlar sonradan değişse de adaylardan düşmez.
+  const kayit = odulKayit(y), secilen = (k) => Object.values(kayit.kisi || {}).map(x => x?.oy?.[k]).filter(Boolean);
+  return DAL.map(([k, ad, s]) => {
+    const uyan = tekil.filter(o => (s ? filmTur(o.f) !== "tv" && s(o.f) : filmTur(o.f) === "tv")), ilk = uyan.slice(0, 4);
+    return { k, ad, l: [...ilk, ...tekil.filter(o => secilen(k).includes(filmKod(o.f)) && !ilk.includes(o))] };
+  }).filter(d => d.l.length >= 2);
 }
 const odulKayit = (y) => ortakBul(`odul-${y}`) || { id: `odul-${y}`, tur: "odul", yil: y, kisi: {} };
-const tamam = (k, d, kim) => d.length > 0 && d.every(x => k.kisi?.[kim]?.oy?.[x.k]);
+// Kişi oyunu verdiği sırada açık olan dallarla tamam sayılır; sonradan beliren dal töreni kilitlemez.
+const tamam = (k, d, kim) => { const g = k.kisi?.[kim], l = d.filter(x => !g?.dallar || g.dallar.includes(x.k)); return l.length > 0 && l.every(x => g?.oy?.[x.k]); };
 const toren = (y) => new Date(`${y}-12-31T21:00:00`);
 function odulSoz(y) {
   const d = dallar(y), k = odulKayit(y);
@@ -146,5 +153,5 @@ filmIs({
     showToast("📷 Ekleniyor…");
     try { const v = `data:image/jpeg;base64,${await fotoKucult(d, 900)}`, id = Date.now(); if (!await radarYaz(`foto_${id}`, { v, updatedAt: id })) throw new Error("bulut"); fotoBellek.set(id, v); biletDegis({ foto: id }); } catch (e) { console.warn("Bilet fotoğrafı:", e?.message); showToast("Fotoğraf eklenemedi. İnterneti kontrol edip yeniden dene.", { type: "error" }); } finally { tik_ = 0; }
   },
-  odul: () => { acilan = 0; tamAc("odul", odul); }, odulOy: (dal, kod) => { const y = odulYil(), k = odulKayit(y); benimYaz(k, { oy: { ...(k.kisi?.[ben()]?.oy || {}), [dal]: kod } }); tamCiz(); }, zarfAc: () => { acilan++; tamCiz(); }
+  odul: () => { acilan = 0; tamAc("odul", odul); }, odulOy: (dal, kod) => { const y = odulYil(), k = odulKayit(y); benimYaz(k, { oy: { ...(k.kisi?.[ben()]?.oy || {}), [dal]: kod }, dallar: dallar(y).map(d => d.k) }); tamCiz(); }, zarfAc: () => { acilan++; tamCiz(); }
 });
