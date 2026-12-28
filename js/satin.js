@@ -1,12 +1,12 @@
 // Satın alma ekranı: üstte bugünün işi, altında ışıklı vitrin, yoldakiler, iade sayacı ve evin kesiti.
-import { showToast } from "./ui.js?v=9.40.0";
-import { F, satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.40.0";
-import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.40.0";
-import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.40.0";
-import { urunAc } from "./satin-urun.js?v=9.40.0";
-import { evdekiler, odaCiz } from "./satin-ev.js?v=9.40.0";
-import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.40.0";
-import "./satin-kur.js?v=9.40.0";
+import { showToast } from "./ui.js?v=9.41.0";
+import { F, satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.41.0";
+import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.41.0";
+import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.41.0";
+import { urunAc } from "./satin-urun.js?v=9.41.0";
+import { evdekiler, odaCiz } from "./satin-ev.js?v=9.41.0";
+import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.41.0";
+import "./satin-kur.js?v=9.41.0";
 
 let atla = 0, hepsiAcik = false;
 // ---------- bugün ----------
