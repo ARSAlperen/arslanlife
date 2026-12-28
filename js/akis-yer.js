@@ -1,11 +1,11 @@
 // Haberde anlatılan yerler: kartın kendi sayfasında fotoğrafıyla durur; dokununca yerin sayfası Akış'ın üstünde açılır.
 // "Gitmek istiyorum" yeri Dünyam'daki hayal listesine koyar, "Gezi planla" Seyahat bölümünde yeni gezi formunu doldurur.
 // Adları derleyici yazar (feed.json `yerler`); fotoğraf Vikipedi'den sayfa açılınca gelir. Dışarıya yalnız yerin adı gider.
-import { escapeHtml as e } from "./state.js?v=9.44.0";
-import { sehirBul, fotoBul, haritaYer } from "./gezi-kaynak.js?v=9.44.0";
-import { dunyamSehir, dunyamSehirSil, dunyamYer } from "./dunyam.js?v=9.44.0";
-import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.44.0";
-import { filmIs, tik, afisRenk } from "./film-veri.js?v=9.44.0";
+import { escapeHtml as e } from "./state.js?v=9.46.0";
+import { sehirBul, fotoBul, haritaYer } from "./gezi-kaynak.js?v=9.46.0";
+import { dunyamSehir, dunyamSehirSil, dunyamYer } from "./dunyam.js?v=9.46.0";
+import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.46.0";
+import { filmIs, tik, afisRenk } from "./film-veri.js?v=9.46.0";
 
 const foto = new Map(), sehir = new Map(); // "ad|şehir" -> [{ u, k, s }] ya da null (aranıyor)
 const anahtar = (y) => `${y.en}|${y.sehir}`;

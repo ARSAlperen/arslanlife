@@ -93,8 +93,10 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Karşılaştırma (v9.23.0)**: en çok 6 aday alt alta (tam ad, resim, özellikler); "Bilinmiyor" kalanlar ürün başına aramayla tamamlanır (`tamamla`, aday başına bir arama). `elleEkle` kişinin yapıştırdığı linki karşılaştırmaya katar (en çok 8). `sartEkle` ek şartı `ekSart`a yazar, rehberin eşiğini ve arama sözünü daraltır, yeniden araştırmaz; uyan yoksa süzülmemiş liste gösterilmez. Sunucu `urun-ara` artık Akakçe ile Amazon aramasını birlikte okur (`amazonCoz`; gerçek Amazon sayfasıyla denenmedi).
 - **Hız (v9.27.0)**: yapay zekâ çağrılarında `toplam` süre sınırı ve büyük modelde `quick` (az düşünme); sunucu istekleri `sinirli` ile kesilir. `adaylariBul` adayları hemen kaydeder, resim ve eksik özellik `zenginlestir` ile arkada dolar. Süreler kayıtta `sureler` alanında, sayfanın altında yazar. Gerçek servislerle süre ölçülmedi.
 - **Süzme (v9.29.0)**: inç, jant ve R ölçüsü şartı `olcuUyar` ile kodda elenir. Aday seçimi büyük modelde olmazsa hızlı modelle yinelenir; ikisi de olmazsa `suzulmedi` uyarısı görünür.
+- **Fiyat beklemeden (v9.45.0)**: fiyatı olmayan "bekle" kaydı açılınca linki varsa `sayfadanFiyat` (sunucu `urun-oku`) okur; linki yoksa kayıt "istek"e döner ve adaylar hemen aranır (çeşit, `ekSart` olur). Sabah taraması yalnız sonraki fiyat değişimleri içindir.
 - **Eski nesne hatası (v9.44.0)**: bulut birleştirme (`mergeById`) kayıtları yeni nesneyle değiştirir; `yaz` artık güncel kayda da yazar, yoksa uzun süren aramanın sonucu kaybolur. Uzun iş yapan yeni kod da aynı tuzağa dikkat etsin. Resmi olmayan adaya `internettenResim` (Tavily görseli, marka eşleşirse) konur ve "resim internetten" yazar.
 - **Fotoğraf**: dörderli gider, yalnız metin saklanır, görüntü hiçbir yere yazılmaz. Aynı ad ve oda ya da modelin aynı olanı yeni kayıt açmaz, boş alanı doldurur.
+- **Satış (v9.46.0, `js/satis.js`, `satis-ara.js`, `satis-veri.js`)**: Satın alma ekranında "Satılacaklar". Kayıt yine evdeki eşyadır, `satis` alanı taşır (`durum`: bekliyor, ilanda, satildi). Toplu ekleme: fotoğraf, yazı listesi, evdekilerden seçme. `satisArastir` ikinci el ilanlarını ve sıfır fiyatını arar; model yalnız yazıları gösterir, tutar o yazıda geçmiyorsa sayılmaz, aralık `fiyatHesapla` ile kodda çıkar. Platform ücretleri `satis-veri.js` içinde yazılı, 28 Aralık 2026'da okundu (Dolap ve Gardrops ücretleri üçüncü taraf sayfadan): değiştirirken yeniden oku. Test: `tools/satis_testi.mjs`. Gerçek arama sonuçlarıyla ve iPhone'da denenmedi.
 - **Tarama**: `scripts/fetch_price_watch.py` bekle, yolda ve iade kayıtlarına bakar. Geçmiş silinmez, yalnız değişince nokta eklenir (`p: 0` satışta yok). Yüzde 3 altındaki düşüş haber olmaz. Bildirim dört konudadır: hedef ya da dip fiyat ve stok, paket, iadenin son günü, garanti bitişi. Kural testi: `python tools/fiyat_testi.py`.
 - **Sunucu** (`bildirim/urun.js`): `urun-ara`, `urun-oku`; kapı yolları `/al` (paylaş menüsü) ve `/posta` (Gmail betiği). E-postadan adres, telefon, kart ve bağlantı satırları atılır, doğrulama kodlu e-posta okunmaz, metin saklanmaz. `/posta` yalnız "tamam" derse betik e-postayı bitmiş sayar.
 - **Enflasyon**: `TUFE` tablosu gömülüdür (TCMB), tarama yenisini ekler.
@@ -283,6 +285,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.46.0 | 28 Ara 2026 | Claude | Satılacaklar: topluca ekleme, ikinci el fiyatı, ilan, satış rehberi ve takip (`js/satis*.js`) |
+| 9.45.0 | 28 Ara 2026 | Claude | Satın alma: fiyat yarını beklemeden geliyor |
 | 9.44.0 | 28 Ara 2026 | Claude | Satın alma: kaybolan arama sonucu, silme, inç şartı ve resimler (`js/satin-*.js`) |
 | 9.43.0 | 28 Ara 2026 | Claude | Akış kartlarında yazının tarihi ve eski olay etiketi |
 | 9.42.0 | 28 Ara 2026 | Claude | Akışta telefonda çevrilen haberlerde de film/dizi bağlantısı |

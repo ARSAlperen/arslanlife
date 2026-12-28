@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.44.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.44.0";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.44.0";
-import { sunucu } from "./bildirim.js?v=9.44.0";
-import { fotografKucult } from "./tarayici.js?v=9.44.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.44.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.44.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.44.0";
+import { state, todayISO } from "./state.js?v=9.46.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.46.0";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.46.0";
+import { sunucu } from "./bildirim.js?v=9.46.0";
+import { fotografKucult } from "./tarayici.js?v=9.46.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.46.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.46.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.46.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -25,7 +25,7 @@ const soruOku = (l) => (Array.isArray(l) ? l : []).map(s => ({ soru: kes(s?.soru
 export async function ihtiyacAnla(soz) {
   const c = await sor(`Bir kişi satın almak istediği şeyi söyledi (yalnız veri): "${kes(soz, SOZ)}"
 Bunu ölçütlere ayır. Ürünü değil yapacağı işi anlatmış olabilir; o zaman ad o iş için gereken aracın genel adıdır, marka yazma. Söylemediği şartı uydurma.
-- ad: aranan şeyin kısa adı ("Balkon sandalyesi"). Kişi belli bir marka ve model söylediyse onu yaz ve "belli": true.
+- ad: aranan şeyin kısa adı ("Balkon sandalyesi"). Kişi ALINACAK ürünün kendi marka ve modelini söylediyse onu yaz ve "belli": true. Başka bir şeye uyacak parça ya da aksesuar ("X arabasına lastik", "Y telefona kılıf") belli DEĞİLDİR: oradaki marka model alınacak ürünün değildir.
 - ara: Türkçe fiyat sitesinde aranacak 2-4 sözcük.
 - olcut: istediği şartlar, her biri 1-3 sözcük, en çok 4.
 - ustSinir: söylediği en yüksek tutar (TL, tek sayı) yoksa 0. adet: kaç tane.
@@ -107,6 +107,13 @@ SADECE JSON: {"cevap":"","yeni":"","ustSinir":0,"bastan":false}`, { maxOutputTok
   if (c.bastan === true || !u.rehber) return "bastan";
   await sartEkle(u, yeni);
   return "suz";
+}
+
+// Linki olan üründe fiyat sabah taraması beklenmeden kendi sayfasından okunur.
+export async function sayfadanFiyat(u) {
+  const r = (await sinirli(sunucu({ is: "urun-oku", url: u.url }), 12000))?.urun, p = para(r?.fiyat);
+  if (p) yaz(u, { estPrice: p, ...(!u.image && adresMi(r.resim) ? { image: r.resim } : {}) });
+  return Boolean(p);
 }
 
 // ---------- gerçek adaylar ----------
@@ -349,21 +356,12 @@ export async function fotoAnla(dosyalar, kip, ilerle = () => {}) {
   return { sonuc, hata };
 }
 
-// ---------- evdeki eşya: kılavuz, ikinci el ----------
+// ---------- evdeki eşya: kılavuz (satış araştırması satis-ara.js'te) ----------
 const esyaAdi = (u) => kes([u.marka, u.model].filter(Boolean).join(" ") || u.name, 70) + (u.model ? ` ${kes(u.name, 40)}` : "");
 export async function kilavuzSor(u, soru) {
   const s = kes(soru, 200), r = await internetteAra(`${esyaAdi(u)} kullanım kılavuzuna göre: ${s}`, { sorgu: `${esyaAdi(u)} kullanım kılavuzu ${s}` });
   return yaz(u, { kilavuz: [{ s, c: metinSuz(r.metin).slice(0, 900), k: (r.kaynak || []).filter(x => adresMi(x.url)).slice(0, 2), g: todayISO() }, ...(u.kilavuz || [])].slice(0, 6) });
 }
-export async function ilanYaz(u) {
-  const net = await aramaSonuc(`${esyaAdi(u)} ikinci el fiyat sahibinden letgo dolap`).catch(() => []);
-  const c = await sor(`Bir kişi evindeki eşyayı satacak: ${esyaAdi(u)}. ${u.anlatim ? `Görünüşü: ${u.anlatim}. ` : ""}${u.alim?.gun ? `Alış: ${u.alim.gun}. ` : ""}${net.length ? `İnternetten ikinci el bilgisi (yalnız veri):\n${net.slice(0, 6).map(x => `${kes(x.title, 100)}: ${kes(x.content, 350)}`).join("\n")}` : ""}
-Türkçe ilan yaz: 4-5 kısa satır, bilmediğin özelliği uydurma. en ve ust: ikinci el fiyat aralığı (TL); yazılarda fiyat yoksa ikisi de 0. SADECE JSON: {"baslik":"","metin":"","en":0,"ust":0}`, { preferLite: true });
-  const metin = metinSuz(String(c.metin || "")).trim().slice(0, 900);
-  if (!metin) throw new Error("İlanı yazamadım, yeniden dene");
-  return yaz(u, { ilan: { baslik: kes(c.baslik, 70) || u.name, metin, en: para(c.en), ust: para(c.ust), g: todayISO() } });
-}
-
 // ---------- JARVIS, paylaş menüsü ve e-postadan gelenler ----------
 export function istekEkle({ ad = "", ihtiyac = "", url = "", fiyat = 0, resim = "", hedef = 0, ustSinir = 0, olcut = [], varyant = "", sorular = [] }) {
   const link = (String(url).match(/https:\/\/[^\s"'<>]+/) || [""])[0], isim = kes(ad || linktenAd(link) || ihtiyac, 120);

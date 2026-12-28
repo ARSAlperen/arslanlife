@@ -1021,8 +1021,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.44.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.44.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.46.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.46.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -4107,6 +4107,7 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .sa-sat .kirmizi { color: #ff9d8a; }
 .sa-sat > b { flex: 0 1 auto; font-size: 15px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .sa-sat.son > b { font-size: 19px; }
+.sa-sat > b.tek { flex: none; white-space: nowrap; }
 .sa-sat .sa-cizgi { display: inline-block; width: 16px; height: 4px; margin-right: 8px; border-radius: 2px; background: #5fd39a; vertical-align: middle; }
 .sa-sat .sa-cizgi.gri { background: #7d8794; }
 .sa-tam .sa-sat input:not([type="checkbox"]), .sa-tam .sa-sat select { flex: 0 1 172px; width: 172px; min-width: 0; min-height: 36px; margin: 0; padding: 5px 0; border: 0; border-radius: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; }
@@ -4118,7 +4119,7 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .sa-girdi label { flex: 1; min-width: 0; color: #a4adba; font-size: 13px; }
 .sa-tam .sa-girdi label input { margin-top: 4px; }
 .sa-alan { display: block; margin-top: 14px; color: #c9d0da; font-size: 14px; }
-.sa-tam .sa-alan input, .sa-tam #saSoz { width: 100%; margin: 6px 0 0; padding: 12px 14px; border: 0; border-radius: 15px; background: #1b2027; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; }
+.sa-tam .sa-alan input, .sa-tam #saSoz, .sa-tam #stSoz { width: 100%; margin: 6px 0 0; padding: 12px 14px; border: 0; border-radius: 15px; background: #1b2027; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; }
 .sa-tam #saSoz { font-size: 18px; }
 .sa-hukum { display: block; margin-bottom: 8px; font-size: 18px; font-weight: 800; line-height: 1.3; }
 .sa-sikayet { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #ffffff12; font-size: 14.5px; line-height: 1.35; }
@@ -4221,3 +4222,12 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .gs-var { color: #8fe0a8; font-style: normal; }
 .gs-sehir { width: 100%; min-height: 46px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 14px; background: #1d2336; color: #fff; font: inherit; font-size: 16px; }
 .fv-genis + .gs-adlar { margin-top: 10px; }
+
+/* Satış */
+.sa-kart > span:nth-child(2) { flex: 1; min-width: 0; }
+.sa-kart > strong { margin-left: auto; font-size: 16px; white-space: nowrap; }
+.sa-satis-giris { width: 100%; }
+.sa-satis-im { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #2a313b; font-size: 22px; }
+.sa-kart.sec { outline: 2px solid #5fd39a; outline-offset: -2px; }
+.sa-madde { margin: 6px 0 0; padding-left: 18px; color: #c9d0da; font-size: 14.5px; line-height: 1.5; }
+.sa-madde li { margin-bottom: 5px; }

@@ -1,11 +1,11 @@
 // Satın alma bölümünün verisi: her ürün shared.priceWatch içinde tek kayıttır ve istekten eve kadar aynı kayıtta ilerler.
 // asama: istek (aday aranıyor), bekle (fiyat izleniyor), yolda, iade (14 gün), evde, verildi (iade edildi).
 // Fiyat sonuçları rooms/{oda}/radar/fiyat belgesindedir (scripts/fetch_price_watch.py yazar). Ekran çizmez.
-import { state, todayISO, tirnakKod } from "./state.js?v=9.44.0";
-import { radarOku, ortakHazir } from "./firebase.js?v=9.44.0";
-import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.44.0";
-import { gunEkle } from "./brifing.js?v=9.44.0";
-import { konuMu } from "./suzgec.js?v=9.44.0";
+import { state, todayISO, tirnakKod } from "./state.js?v=9.46.0";
+import { radarOku, ortakHazir } from "./firebase.js?v=9.46.0";
+import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.46.0";
+import { gunEkle } from "./brifing.js?v=9.46.0";
+import { konuMu } from "./suzgec.js?v=9.46.0";
 
 const DEPO = "arslanlife_fiyat_radar";
 export let F = { updatedAt: null, items: {}, tufe: {} };
@@ -158,7 +158,7 @@ export function karar(u) {
   const don = (soz, renk, ...neden) => ({ soz, renk, neden: neden.filter(Boolean), isik: renk === "iyi", dayanak });
   if (durak(u) === "istek") return don("Seç", "sus", u.adaylar?.length ? `${u.adaylar.length} aday hazır.` : "Önce adaylara bakalım.");
   if (f.stok === false) return don("Tükendi", "sus", "Satışa dönünce haber veririm.");
-  if (!p) return don("Bakıyorum", "sus", f.neden ? `${RADAR_NEDEN[f.neden] || "Fiyat alınamadı"}.` : "İlk fiyat sabah 10:30 taramasında gelir.");
+  if (!p) return don("Bakıyorum", "sus", f.neden ? `${RADAR_NEDEN[f.neden] || "Fiyat alınamadı"}.` : u.url ? "Sayfadan fiyatı okuyamadım. Sabah 10:30 taramasında yeniden denerim." : "Henüz fiyat yok, satıştakilere bakıyorum.");
   // Tarama birkaç gündür bu ürünü göremediyse eski fiyata bakarak "Al" denmez.
   if (f.son && gunFark(f.son) < -ESKI_GUN) return don("Eski fiyat", "sus", `Fiyatı en son ${gunAd(f.son)} gördüm, güncel olmayabilir. Mağazadan bakmadan karar verme.`);
   const sahte = sahteIndirim(u), yeni = u.bilgi?.yeni?.yakin ? u.bilgi.yeni.metin : "", sinir = Number(u.ustSinir) || 0, dip = n ? Math.min(...l.map(x => x.p)) : p, pahali = n ? l.filter(x => x.p > p * 1.005).length : 0;
