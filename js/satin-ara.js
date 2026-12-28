@@ -372,6 +372,12 @@ export function siparisIsle(p) {
   // Kapanmış siparişin geç okunan e-postası yeni kayıt açmaz.
   if (!l.length && p.tur !== "iade" && hepsi().some(no)) return 0;
   if (!l.length && p.tur === "iade") l = hepsi().filter(no);
+  // Siparişte birden çok ürün varsa iade ve teslim yalnız e-postada adı geçene işlenir. İadede ad tutmuyorsa hiçbirine dokunulmaz.
+  if (["iade", "teslim"].includes(p.tur) && l.length > 1) {
+    const adli = l.filter(u => urunler.some(x => benzer(x.ad).includes(u)));
+    if (adli.length) l = adli;
+    else if (p.tur === "iade") return 0;
+  }
   for (const x of urunler) {
     const b = benzer(x.ad).filter(u => acik.includes(u)), u = b.find(y => durak(y) === "yolda") || b[0];
     if (u) { if (!l.includes(u)) l.push(u); if (x.fiyat && !u.alim?.fiyat) u.alim = { ...(u.alim || {}), fiyat: x.fiyat }; }

@@ -2,7 +2,7 @@
 import { todayISO } from "./state.js?v=9.39.0";
 import { showToast, tutarOku } from "./ui.js?v=9.39.0";
 import { eseBildir } from "./jarvis-beyin.js?v=9.39.0";
-import { kestirmeHarcama } from "./ev.js?v=9.39.0";
+import { kestirmeHarcama, activeExpenses } from "./ev.js?v=9.39.0";
 import { ben, es, adi } from "./film-veri.js?v=9.39.0";
 import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.39.0";
 import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.39.0";
@@ -209,14 +209,22 @@ function aldimSayfa(id) {
     <button class="d b tam" ${tik("saAldimYaz", id)}>${yer === "net" ? "Yola çıkar" : "Eve koy"}</button>${yer === "magaza" ? '<p class="sa-soluk">Mağazadan elden alınanda 14 günlük yasal iade hakkı yoktur, mağazanın kendi kuralı geçerlidir.</p>' : ""}</main>`;
 }
 function harcamaYaz(u) {
-  const { eski } = kestirmeHarcama({ merchant: u.alim.magaza || u.name, amount: Number(u.alim.fiyat), cat: "Alışveriş" });
-  yaz(u, { alim: { ...u.alim, harcama: true } });
+  const { eski, yeni } = kestirmeHarcama({ merchant: u.alim.magaza || u.name, amount: Number(u.alim.fiyat), cat: "Alışveriş", tarih: u.alim.gun });
+  yaz(u, { alim: { ...u.alim, harcama: true, ...(yeni ? { harcamaId: yeni.id } : {}) } });
   return eski ? "Harcama zaten yazılıymış." : "Harcamalara yazdım.";
 }
 let duzen = 0;
 const duzenSayfa = (id) => { const u = urunBul(id); return `${bas("Düzelt")}<main class="ft-ic sa-ic"><label class="sa-alan">Adı<input id="saDAd" maxlength="120" value="${e(u.name)}" /></label><label class="sa-alan">Yalnız bu seçenek olsun<input id="saDVar" maxlength="60" value="${e(u.varyant || "")}" placeholder="siyah, 42 numara" /></label><p class="sa-soluk">Renk ve kapasite aramaya girer. Beden ve numara, mağaza linki varsa o sayfada ayrıca denetlenir.</p><label class="sa-alan">Mağaza linki<input id="saDUrl" inputmode="url" value="${e(u.url || "")}" placeholder="https://" /></label><label class="sa-alan">Üst sınır<input id="saDSinir" inputmode="decimal" value="${u.ustSinir ? sayiYaz(u.ustSinir) : ""}" placeholder="TL" /></label><button class="d b tam" ${tik("saDuzenYaz", id)}>Kaydet</button></main>`; };
 const tutar = (ham) => { const n = tutarOku(ham); if (n === null) showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return n; };
 const KARGO = [[/yurti/i, "https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula"], [/aras/i, "https://www.araskargo.com.tr/tr/online-servisler/kargo-takibi"], [/mng|dhl/i, "https://www.mngkargo.com.tr/gonderitakip"], [/s[üu]rat/i, "https://www.suratkargo.com.tr/KargoTakip/"], [/ptt/i, "https://gonderitakip.ptt.gov.tr/"], [/ups/i, "https://www.ups.com/track?loc=tr_TR"]];
+// İade edilen ya da alınmayan ürünün yazdığımız harcaması sorularak silinir. Dönen işlev geri alır.
+function harcamaSil(u) {
+  const x = activeExpenses().find(e => e.id === u.alim?.harcamaId);
+  if (!x || !confirm(`${tl(x.amount)} harcamalardan da silinsin mi?`)) return () => {};
+  const yaz2 = (sil) => { x.deleted = sil; x.updatedAt = Date.now(); yaz(u, { alim: { ...u.alim, harcama: !sil } }); saveLocal(); pushSharedToCloud(); };
+  yaz2(true);
+  return () => yaz2(false);
+}
 const u_ = (id, f) => { const u = urunBul(id); return u ? f(u) : undefined; };
 
 saIs({
@@ -253,9 +261,9 @@ saIs({
   saAlim: (id, k, v) => u_(id, u => { yaz(u, { alim: { ...(u.alim || {}), [k]: kes(v, 40) } }); saCiz(); satinCiz(); }),
   saGeldi: (id) => u_(id, u => { teslimAl(u); saCiz(); satinCiz(); showToast(`14 gün başladı, ${gunAd(u.iadeSon)} son gün.`, { type: "success" }); }),
   saTeslim: (id, v) => u_(id, u => { if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= todayISO()) teslimAl(u, v); saCiz(); satinCiz(); }),
-  saVazgec: (id) => u_(id, u => { yaz(u, { asama: "bekle" }); saCiz(); satinCiz(); }),
+  saVazgec: (id) => u_(id, u => { harcamaSil(u); yaz(u, { asama: "bekle" }); saCiz(); satinCiz(); }),
   saKalsin: (id) => u_(id, u => { yaz(u, { kalsin: true, asama: "evde" }); saGeri(); satinCiz(); showToast("Evde. İade hakkı yine de sürüyor.", { undoLabel: "Geri al", onUndo: () => { yaz(u, { kalsin: false, asama: "iade" }); satinCiz(); } }); }),
-  saIade: (id) => u_(id, u => { yaz(u, { asama: "verildi", iadeGun: todayISO() }); saGeri(); satinCiz(); showToast("İade edildi, listeden kalktı.", { undoLabel: "Geri al", onUndo: () => { yaz(u, { asama: "iade" }); satinCiz(); } }); }),
+  saIade: (id) => u_(id, u => { const geri = harcamaSil(u); yaz(u, { asama: "verildi", iadeGun: todayISO() }); saGeri(); satinCiz(); showToast("İade edildi, listeden kalktı.", { undoLabel: "Geri al", onUndo: () => { geri(); yaz(u, { asama: "iade" }); satinCiz(); } }); }),
   saKargoAc: (id) => u_(id, u => { navigator.clipboard?.writeText(u.alim.kargoNo).catch(() => {}); const k = KARGO.find(([r]) => r.test(u.alim.kargo || "")); window.open(k ? k[1] : `https://www.google.com/search?q=${encodeURIComponent(`${u.alim.kargo || "kargo"} takip`)}`, "_blank", "noopener"); }),
   saDuzenle: (id) => { duzen = id; saAc("duzen", () => duzenSayfa(duzen)); },
   saDuzenYaz: (id) => u_(id, u => {
