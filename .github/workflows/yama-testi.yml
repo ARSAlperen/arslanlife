@@ -1,0 +1,14 @@
+name: Yama testi (canlıdan önce)
+
+# Güncelleyici, kod değişikliğini önce gemini/... dalına koyar; bu testler geçmeden main'e almaz.
+# Yol süzgeci bilerek yok: dal her açıldığında çalışmalı.
+on:
+  push:
+    branches: ["gemini/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  kalite:
+    uses: ./.github/workflows/kalite.yml

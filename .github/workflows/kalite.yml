@@ -2,11 +2,12 @@ name: Kalite Kontrolü (duman testi)
 
 on:
   push:
-    branches: [main, "gemini/**"]  # gemini/**: güncelleyicinin canlı öncesi test dalı
+    branches: [main]
     paths-ignore:
       - "data/**"
   pull_request:
   workflow_dispatch:
+  workflow_call:  # yama-testi.yml çağırır
 
 permissions:
   contents: read

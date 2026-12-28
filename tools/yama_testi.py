@@ -85,7 +85,7 @@ class GonderAg(SahteAg):
         if "/actions/runs/" in yol:
             return {"jobs": [{"steps": [{"name": "Kayıt testi", "conclusion": "failure"}]}]}
         if "/actions/runs?" in yol:
-            return {"workflow_runs": [{"id": 1, "path": ".github/workflows/kalite.yml", "status": "completed", "conclusion": self.sonuc}]}
+            return {"workflow_runs": [{"id": 1, "path": ".github/workflows/yama-testi.yml", "status": "completed", "conclusion": self.sonuc}]}
         if yontem == "POST":
             if yol.endswith("/git/refs"):
                 self.dallar += 1

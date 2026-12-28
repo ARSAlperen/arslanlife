@@ -375,8 +375,8 @@ def degisiklikler(klasor, taban):
 
 
 # ----------------------------------------------------------------- test kapısı
-TEST_DALI = "gemini/"       # kalite.yml bu dallarda da çalışır
-TEST_AKISI = "kalite.yml"
+TEST_DALI = "gemini/"       # yama-testi.yml bu dallarda çalışır
+TEST_AKISI = "yama-testi.yml"
 BEKLEME_ARALIGI = 20
 BASLAMA_SINIRI = 240
 TEST_SINIRI = 1200
