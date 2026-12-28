@@ -1,9 +1,9 @@
 // Yakınımda: "en yakın Akbank ATM" gibi sorular. Google anahtarı varsa Google Haritalar, yoksa açık harita.
 // Konum yalnız arama sırasında harita servisine gider; kaydedilmez, yapay zekaya gönderilmez.
-import { escapeHtml as e } from "./state.js?v=9.36.0";
-import { panelEkle } from "./panel.js?v=9.36.0";
-import { konumAl, metre } from "./yer.js?v=9.36.0";
-import { mapsKey, googleYakin, osmYakin, haritaYol } from "./gezi-kaynak.js?v=9.36.0";
+import { escapeHtml as e } from "./state.js?v=9.39.0";
+import { panelEkle } from "./panel.js?v=9.39.0";
+import { konumAl, metre } from "./yer.js?v=9.39.0";
+import { mapsKey, googleYakin, osmYakin, haritaYol } from "./gezi-kaynak.js?v=9.39.0";
 
 let son = null; // { ne, liste, kaynak, hata }
 const uzaklik = (m) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
