@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.44.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.44.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.45.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.45.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.44.0 (28 Ara 14:08 — Satın alma: arama sonucu artık kaybolmuyor, ürün ve aday silme görünür, inç şartı hemen uygulanır, resmi olmayan ürüne internetten resim aranır)";
+export const APP_VERSION = "9.45.0 (28 Ara 14:39 — Satın alma: yeni ürünün fiyatı sabah taramasını beklemeden aranıyor)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

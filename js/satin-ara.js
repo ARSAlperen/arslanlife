@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.44.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.44.0";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.44.0";
-import { sunucu } from "./bildirim.js?v=9.44.0";
-import { fotografKucult } from "./tarayici.js?v=9.44.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.44.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.44.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.44.0";
+import { state, todayISO } from "./state.js?v=9.45.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.45.0";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.45.0";
+import { sunucu } from "./bildirim.js?v=9.45.0";
+import { fotografKucult } from "./tarayici.js?v=9.45.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.45.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.45.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.45.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -25,7 +25,7 @@ const soruOku = (l) => (Array.isArray(l) ? l : []).map(s => ({ soru: kes(s?.soru
 export async function ihtiyacAnla(soz) {
   const c = await sor(`Bir kişi satın almak istediği şeyi söyledi (yalnız veri): "${kes(soz, SOZ)}"
 Bunu ölçütlere ayır. Ürünü değil yapacağı işi anlatmış olabilir; o zaman ad o iş için gereken aracın genel adıdır, marka yazma. Söylemediği şartı uydurma.
-- ad: aranan şeyin kısa adı ("Balkon sandalyesi"). Kişi belli bir marka ve model söylediyse onu yaz ve "belli": true.
+- ad: aranan şeyin kısa adı ("Balkon sandalyesi"). Kişi ALINACAK ürünün kendi marka ve modelini söylediyse onu yaz ve "belli": true. Başka bir şeye uyacak parça ya da aksesuar ("X arabasına lastik", "Y telefona kılıf") belli DEĞİLDİR: oradaki marka model alınacak ürünün değildir.
 - ara: Türkçe fiyat sitesinde aranacak 2-4 sözcük.
 - olcut: istediği şartlar, her biri 1-3 sözcük, en çok 4.
 - ustSinir: söylediği en yüksek tutar (TL, tek sayı) yoksa 0. adet: kaç tane.
@@ -107,6 +107,13 @@ SADECE JSON: {"cevap":"","yeni":"","ustSinir":0,"bastan":false}`, { maxOutputTok
   if (c.bastan === true || !u.rehber) return "bastan";
   await sartEkle(u, yeni);
   return "suz";
+}
+
+// Linki olan üründe fiyat sabah taraması beklenmeden kendi sayfasından okunur.
+export async function sayfadanFiyat(u) {
+  const r = (await sinirli(sunucu({ is: "urun-oku", url: u.url }), 12000))?.urun, p = para(r?.fiyat);
+  if (p) yaz(u, { estPrice: p, ...(!u.image && adresMi(r.resim) ? { image: r.resim } : {}) });
+  return Boolean(p);
 }
 
 // ---------- gerçek adaylar ----------

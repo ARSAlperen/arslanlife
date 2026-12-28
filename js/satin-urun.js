@@ -1,16 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.44.0";
-import { showToast, tutarOku } from "./ui.js?v=9.44.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.44.0";
-import { kestirmeHarcama, activeExpenses } from "./ev.js?v=9.44.0";
-import { ben, es, adi } from "./film-veri.js?v=9.44.0";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.44.0";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.44.0";
-import { kare, cizgi } from "./satin-cizim.js?v=9.44.0";
-import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.44.0";
-import { alisveriseEkle } from "./liste.js?v=9.44.0";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.44.0";
-import { esyaSayfa } from "./satin-ev.js?v=9.44.0";
+import { todayISO } from "./state.js?v=9.45.0";
+import { showToast, tutarOku } from "./ui.js?v=9.45.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.45.0";
+import { kestirmeHarcama, activeExpenses } from "./ev.js?v=9.45.0";
+import { ben, es, adi } from "./film-veri.js?v=9.45.0";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.45.0";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.45.0";
+import { kare, cizgi } from "./satin-cizim.js?v=9.45.0";
+import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, sayfadanFiyat, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.45.0";
+import { alisveriseEkle } from "./liste.js?v=9.45.0";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.45.0";
+import { esyaSayfa } from "./satin-ev.js?v=9.45.0";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();
@@ -165,7 +165,7 @@ function elleHtml(u) {
 function bekleSayfa(u) {
   const f = canliF(u), ilk = gunluk(u)[0]?.d;
   return `${bas("", "", silDugmesi(u))}<main class="ft-ic sa-ic">${ustHtml(u, [u.varyant, ilk ? `${-gunFark(ilk)} gündür izleniyor` : "bugün eklendi", u.addedBy && u.addedBy !== adi() ? `${u.addedBy} ekledi` : ""].filter(Boolean).join(", "))}
-    ${kararHtml(u)}${f.matchedTitle && !u.url ? `<small class="sa-soluk">Bulduğum ürün: ${e(f.matchedTitle)}. <button class="sa-bag" ${tik("saYanlis", u.id)}>Bu değil</button></small>` : ""}${ayniHtml(u)}${grafikHtml(u)}${odemeHtml(u)}
+    ${mesgul.has(`${u.id}-fiyat`) ? `<div class="sa-kutu bekliyor"><p>${mesgul.get(`${u.id}-fiyat`)}</p></div>` : kararHtml(u)}${f.matchedTitle && !u.url ? `<small class="sa-soluk">Bulduğum ürün: ${e(f.matchedTitle)}. <button class="sa-bag" ${tik("saYanlis", u.id)}>Bu değil</button></small>` : ""}${ayniHtml(u)}${grafikHtml(u)}${odemeHtml(u)}
     <div class="sa-ikili"><a class="d" href="${e(baglanti(u))}" target="_blank" rel="noopener noreferrer">Mağazaya git</a><button class="d b" ${tik("saAldim", u.id)}>Aldım</button></div>
     ${hedefHtml(u)}${ucuzHtml(u)}${rehberHtml(u, true)}${bilgiHtml(u)}${olcuHtml(u)}${u.rehber ? danisHtml(u) : ""}${altHtml(u)}</main>`;
 }
@@ -191,6 +191,18 @@ function iadeSayfa(u) {
     <button class="d tam" ${tik("saEsya", u.id)}>Evdeki kaydını aç</button></main>`;
 }
 export const urunSayfa = (id) => { const u = urunBul(id); if (!u) return `${bas("Silinmiş")}<main class="ft-ic sa-ic"><p>Bu ürün artık listede yok.</p></main>`; return { istek: istekSayfa, bekle: bekleSayfa, yolda: yoldaSayfa, iade: iadeSayfa }[durak(u)]?.(u) || esyaSayfa(u); };
+async function hemenBak(u) {
+  let bulundu = false;
+  if (u.url) await calis(u, "fiyat", "Fiyata şimdi bakıyorum…", async () => { bulundu = await sayfadanFiyat(u); });
+  else denendi.add(`${u.id}-fiyat`);
+  const g = urunBul(u.id);
+  if (bulundu && g && !g.bilgi && anahtarVar()) return bilgiGetir(g);
+  if (bulundu || !g || g.url || durak(g) !== "bekle" || fiyati(g)) return;
+  // Linksiz ve fiyatsız kayıt aslında bir aramadır: adaylar gelir, biri seçilince izlemeye döner.
+  yaz(g, { asama: "istek", soz: g.soz || [g.name, g.varyant].filter(Boolean).join(", "), ...(g.varyant && !(g.ekSart || []).length ? { ekSart: [g.varyant] } : {}), adaylar: [], adayYok: null });
+  saCiz(); satinCiz();
+  adayGetir(g);
+}
 export function urunAc(id) {
   const u = urunBul(id);
   if (!u) return;
@@ -198,6 +210,8 @@ export function urunAc(id) {
   const d = durak(u), k = (t) => `${u.id}-${t}`;
   // Sorusu kalmayan istekte adaylar, izlenen üründe yorumlar kendiliğinden bir kez gelir.
   if (d === "istek" && !u.adaylar?.length && !u.adayYok && !(u.sorular || []).some(s => !s.cevap) && !denendi.has(k("aday"))) adayGetir(u);
+  // Fiyatı olmayan kayıt yarını beklemez: linki varsa sayfa şimdi okunur, yoksa satıştakiler şimdi aranır.
+  else if (d === "bekle" && !fiyati(u) && !denendi.has(k("fiyat"))) hemenBak(u);
   else if (d === "bekle" && !u.bilgi && anahtarVar() && !denendi.has(k("bilgi"))) bilgiGetir(u);
 }
 
