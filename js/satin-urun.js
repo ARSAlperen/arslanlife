@@ -146,6 +146,7 @@ function adayHtml(u) {
   const kisaAd = (a) => a?.kisa || kes(a?.ad, 40);
   return `${u.suzulmedi ? `<div class="sa-kutu uyar"><b>Karşılaştıramadım</b><p>Yapay zekâ cevap vermedi: bunlar süzülmemiş arama sonucu, şartlarına uymayan olabilir.</p><button class="d b tam" ${tik("saAday", u.id)}>Yeniden dene</button></div>` : ""}${u.adayKaynak ? `<p class="sa-soluk">${e(u.adayKaynak[0].toLocaleUpperCase("tr-TR") + u.adayKaynak.slice(1))}; adayları mağaza sayfalarından topladım.</p>` : ""}
     ${mesgul.has(`${u.id}-zengin`) ? `<p class="sa-soluk">${mesgul.get(`${u.id}-zengin`)}</p>` : ""}
+    ${u.magazalar?.length ? `<p class="sa-soluk">Ürün bulduğum mağazalar: ${e(u.magazalar.join(", "))}.</p>` : ""}
     <p class="sa-soluk">Mağazadaki sayfası için karta iki kez dokun.</p>
     <div class="sa-adaylar">${l.map((a, i) => `<button class="${i === secili ? "sec" : ""}" ${tik("saOy", u.id, i)} aria-pressed="${i === secili}">
       <span class="sa-aust">${kare({ name: a.ad, image: a.resim, simge: u.simge }, 86)}<span class="sa-abilgi">${i === on ? `<i>Ben olsam bunu</i>` : ""}<b>${e(a.ad)}</b><strong>${tl(a.fiyat * (u.adet || 1))}</strong><em>${e([a.kisa, magazaAdi(a.url), a.temsili ? "resim internetten" : ""].filter(Boolean).join(" · "))}</em></span></span>

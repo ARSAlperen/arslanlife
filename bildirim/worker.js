@@ -288,7 +288,7 @@ export default {
       return cevap({ ok: true });
     }
     if (g.is === "gelen") return kisiMi(g.kisi) ? cevap({ ok: true, l: await kutu.gelenOku(g.kisi) }) : cevap({ ok: false }, 400);
-    if (g.is === "urun-ara") return cevap({ ok: true, ...await urunAra(g.q) });
+    if (g.is === "urun-ara") return cevap({ ok: true, ...await urunAra(g.q, g.site) });
     if (g.is === "urun-oku") return cevap({ ok: true, urun: await urunOku(g.url) });
     if (g.is === "ucak") {
       const lat = Math.round(Number(g.lat) * 10) / 10, lon = Math.round(Number(g.lon) * 10) / 10;

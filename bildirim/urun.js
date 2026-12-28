@@ -47,9 +47,44 @@ export function akakceCoz(h) {
   }
   return l.slice(0, 12);
 }
-export async function urunAra(q) {
+// ---- öteki büyük mağazaların arama sayfası ----
+// Düzenleri sık değişir: sınıf adına bakılmaz, sayfaya gömülü veride adı, fiyatı ve ürün adresi olan kayıtlar toplanır.
+const MAGAZA = {
+  hepsiburada: ["https://www.hepsiburada.com/ara?q=", /hepsiburada\.com\/[^?]*-pm?-[A-Z0-9]+/i],
+  trendyol: ["https://www.trendyol.com/sr?q=", /trendyol\.com\/[^?]*-p-\d+/i],
+  n11: ["https://www.n11.com/arama?q=", /n11\.com\/urun\//i]
+};
+const ilkDolu = (...l) => l.find(x => (typeof x === "string" && x) || typeof x === "number");
+export function gomuluCoz(h, taban, urunMu) {
+  const l = [], gorulen = new Set();
+  const bak = (x) => {
+    const fy = x.price ?? x.priceInfo ?? x.offers, ad = ilkDolu(x.name, x.productName, x.title);
+    const fiyat = fiyatOku(ilkDolu(fy?.discountedPrice, fy?.sellingPrice, fy?.price, fy?.lowPrice, fy?.value, x.finalPrice, x.discountedPrice, x.displayPrice, fy));
+    const url = tamAdres(String(ilkDolu(x.url, x.productUrl, x.urlPath, x.link, x.offers?.url) || ""), taban);
+    if (typeof ad !== "string" || !fiyat || !urunMu.test(url) || gorulen.has(url)) return;
+    const marka = duz(typeof x.brand === "string" ? x.brand : x.brand?.name || "", 40), r = [].concat(x.images || x.image || x.imageUrl || [])[0];
+    gorulen.add(url);
+    const resim = String((typeof r === "string" ? r : r?.url || r?.link) || "");
+    l.push({ ad: duz(marka && !ad.toLocaleLowerCase("tr-TR").includes(marka.toLocaleLowerCase("tr-TR")) ? `${marka} ${ad}` : ad, 140), fiyat, url, resim: resim ? tamAdres(resim, taban) : "" });
+  };
+  const gez = (x, derin) => {
+    if (!x || typeof x !== "object" || derin > 12 || l.length >= 8) return;
+    if (!Array.isArray(x)) bak(x);
+    Object.values(x).forEach(y => gez(y, derin + 1));
+  };
+  for (const m of h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (l.length >= 8) break;
+    const t = m[1], i = t.indexOf("{"), j = t.lastIndexOf("}");
+    if (i < 0 || j <= i || !/price/i.test(t)) continue;
+    try { gez(JSON.parse(t.trim().startsWith("[") ? t.trim() : t.slice(i, j + 1)), 0); } catch {}
+  }
+  return l;
+}
+export async function urunAra(q, site = "") {
   const s = String(q || "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (s.length < 2) return { l: [], neden: "bos" };
+  // Her mağaza ayrı istektir: biri yavaşlarsa ya da sunucunun işlem süresini doldurursa ötekiler etkilenmez.
+  if (Object.hasOwn(MAGAZA, site)) { const [adres, urunMu] = MAGAZA[site]; return siteAra(adres + encodeURIComponent(s), h => gomuluCoz(h, adres, urunMu)); }
   const [a, b] = await Promise.all([siteAra(`https://www.akakce.com/arama/?q=${encodeURIComponent(s)}`, akakceCoz), siteAra(`https://www.amazon.com.tr/s?k=${encodeURIComponent(s)}`, amazonCoz)]);
   // neden fiyat sitesinindir: o vermediyse ama Amazon verdiyse uygulama yine de bilsin.
   return { l: [...a.l, ...b.l], neden: a.neden };
