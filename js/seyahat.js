@@ -177,13 +177,23 @@ export function addTripBooking() {
   const note = (document.getElementById("bkNote")?.value || "").trim();
   if (!title) return;
   if (!Array.isArray(trip.bookings)) trip.bookings = [];
-  trip.bookings.push({ id: Date.now(), kind, title, code, dateInfo, tarih, saat, note });
+  const eski = trip.bookings.find(b => b.id === rezTaslak?.id);
+  if (eski) Object.assign(eski, { kind, title, code, dateInfo, tarih, saat, note, u: Date.now() });
+  else trip.bookings.push({ id: Date.now(), kind, title, code, dateInfo, tarih, saat, note });
   rezTaslak = null;
   document.activeElement?.blur?.();
   trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
   renderSeyahat();
+}
+
+export function editTripBooking(id) {
+  const b = (getSelectedTrip()?.bookings || []).find(x => x.id === id);
+  if (!b) return;
+  rezTaslak = { ...b };
+  renderSeyahat();
+  document.getElementById("bkTitle")?.scrollIntoView({ block: "center" });
 }
 
 // Bilet ya da otel rezervasyonunun ekran görüntüsü formu doldurur; kaydı kişi yapar.
@@ -479,8 +489,10 @@ function convertCurrency(amount, from, to) {
   if (from === to) return amount;
   if (!fxRates) return null;
   const rates = fxRates;
-  const rFrom = rates[from] || 1;
-  const rTo = rates[to] || 1;
+  // Listede olmayan para biriminde oran uydurulmaz.
+  const rFrom = from === "TRY" ? 1 : rates[from];
+  const rTo = to === "TRY" ? 1 : rates[to];
+  if (!rFrom || !rTo) return null;
   // base is TRY: 1 TRY = rFrom FROM -> amount FROM = amount / rFrom TRY -> * rTo TO
   return (amount / rFrom) * rTo;
 }
@@ -615,7 +627,7 @@ export function renderSeyahat() {
           <input id="bkTime" type="time" style="min-width:0;" value="${t.saat || ""}" />
         </div>
         <input id="bkNote" placeholder="${otel ? "Adres / Not" : "Koltuk / Not"}" value="${escapeHtml(t.note || "")}" />
-        <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">Kaydet</button>
+        <button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="addTripBooking()">${t.id ? "Değişikliği kaydet" : "Kaydet"}</button>
         ${liste.map(b => `
           <div class="section-box" data-kayit="rez-${b.id}" style="margin-bottom:8px;">
             <div class="row">
@@ -625,6 +637,7 @@ export function renderSeyahat() {
                 <div style="font-weight:700;margin-top:4px;">${escapeHtml(b.title)}</div>
                 <div class="muted">${[b.dateInfo, b.note].filter(Boolean).map(escapeHtml).join(" • ")}</div>
               </div>
+              <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editTripBooking(${b.id})">✏️</button>
               <button class="btn btn-xs btn-ghost" onclick="deleteTripBooking(${b.id})">✕</button>
             </div>
           </div>`).join("") || `<div class="muted">Henüz kayıt yok. Bilet ya da rezervasyonun ekran görüntüsünü okutabilirsin.</div>`}

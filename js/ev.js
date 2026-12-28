@@ -115,9 +115,9 @@ export function ayniAlisveris(date, amount, merchant, kaynak) {
 
 // iPhone Kestirmesi'nden gelen harcama. Tür yazılmamışsa öğretilen ya da işyerinden anlaşılan tür kullanılır.
 // Aynı harcama başka yoldan yazılmışsa ya da kestirme iki kez çalıştıysa kaydetmez, eski kaydı döndürür.
-export function kestirmeHarcama({ merchant, amount, cat = "", yine = false }) {
+export function kestirmeHarcama({ merchant, amount, cat = "", yine = false, tarih = "" }) {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
-  const now = Date.now(), date = todayISO(), kaynak = "Kestirme", tutar = Math.round(amount * 100) / 100;
+  const now = Date.now(), date = /^\d{4}-\d\d-\d\d$/.test(tarih) ? tarih : todayISO(), kaynak = "Kestirme", tutar = Math.round(amount * 100) / 100;
   const cift = yine ? null : ayniAlisveris(date, tutar, merchant, kaynak)
     || activeExpenses().find(e => e.source === kaynak && now - e.id < 180000 && Math.round(e.amount * 100) === Math.round(tutar * 100) && isyeriAnahtari(e.merchant) === isyeriAnahtari(merchant));
   if (cift) return { eski: cift };
@@ -131,9 +131,9 @@ export function kestirmeHarcama({ merchant, amount, cat = "", yine = false }) {
 
 function ingestExpenseRows(rows, sourceLabel) {
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
-  const existingKeys = new Set(
-    activeExpenses().map(e => expenseFingerprint(e.date, e.amount, e.merchant))
-  );
+  // Sayı sayıya bakılır: aynı gün aynı yerden iki alışveriş varsa ikisi de kalır.
+  const kayitli = {};
+  activeExpenses().forEach(e => { const k = expenseFingerprint(e.date, e.amount, e.merchant); kayitli[k] = (kayitli[k] || 0) + 1; });
   let added = 0;
   let skipped = 0;
   const now = Date.now();
@@ -145,11 +145,11 @@ function ingestExpenseRows(rows, sourceLabel) {
     const date = (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) ? r.date : todayISO();
     if (!merchant || amt <= 0) return;
     const fp = expenseFingerprint(date, amt, merchant);
-    if (existingKeys.has(fp)) {
+    if (kayitli[fp] > 0) {
+      kayitli[fp]--;
       skipped++;
       return;
     }
-    existingKeys.add(fp);
     if (ayniAlisveris(date, amt, merchant, sourceLabel)) { skipped++; return; }
     const cat = ogrenilenKategori(merchant) ? ogrenilenKategori(merchant) : EXPENSE_CATS.some(c => c.id === r.category) ? r.category : guessExpenseCategory(merchant);
     state.shared.expenses.unshift({
@@ -293,6 +293,24 @@ export function setExpenseCategory(id, sira) {
   showToast(`${e.merchant} artık ${kat}${l.length > 1 ? `, ${l.length} kayıt düzeldi` : ""}. Sonrakileri de böyle yazarım.`, { type: "success", duration: 4000 });
 }
 
+export function saveExpenseEdit(id) {
+  const e = activeExpenses().find(x => x.id === id);
+  if (!e) return;
+  const oku = (a) => (document.getElementById(a)?.value || "").trim();
+  const tutar = parseTrNumber(oku("exTutar")), tarih = oku("exTarih"), yer = oku("exYer");
+  if (!(tutar > 0)) { showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return; }
+  if (!yer || !/^\d{4}-\d\d-\d\d$/.test(tarih)) { showToast("Yer ve tarih boş kalmasın.", { type: "error" }); return; }
+  Object.assign(e, { amount: Math.round(tutar * 100) / 100, date: tarih, merchant: yer.slice(0, 80), updatedAt: Date.now() });
+  acikHarcama = null;
+  saveLocal();
+  pushSharedToCloud();
+  renderEv();
+  showToast("Harcama düzeltildi.", { type: "success" });
+}
+
+let tumHarcamalar = false;
+export function toggleAllExpenses() { tumHarcamalar = !tumHarcamalar; renderEv(); }
+
 export function deleteExpenseItem(id) {
   const ex = (state.shared.expenses || []).find(x => x.id === id);
   if (!ex) return;
@@ -417,6 +435,16 @@ export function toggleBillPaid(id, ay = "") {
   saveLocal();
   pushSharedToCloud();
   renderEv();
+  // Satırın tamamı dokunmaya açık: yanlışlıkla işaretlenen ay tek dokunuşla geri alınır.
+  if (b.paidMonths.includes(mk)) showToast(`${b.name}: ${ayAdi(mk)} ödendi.`, { undoLabel: "Geri Al", onUndo: () => {
+    const f = state.shared.bills.find(x => x.id === id);
+    if (!f) return;
+    f.paidMonths = (f.paidMonths || []).filter(m => m !== mk);
+    f.updatedAt = Date.now();
+    saveLocal();
+    pushSharedToCloud();
+    renderEv();
+  } });
 }
 
 export function editBill(id) {
@@ -559,6 +587,8 @@ export function renderEv() {
     monthExp.forEach(e => {
       catTotals[e.category || "Diğer"] = (catTotals[e.category || "Diğer"] || 0) + (Number(e.amount) || 0);
     });
+    // Bütçesi olup bu ay harcaması olmayan kategori de görünür.
+    EXPENSE_CATS.forEach(c => { if (Number(state.shared.budgets?.[c.id]) > 0) catTotals[c.id] ||= 0; });
     const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
 
     box.innerHTML = `
@@ -639,26 +669,29 @@ export function renderEv() {
               </div>
             </div>`;
         }).join("") : `<div class="muted">Bu ay için içe aktarılmış harcama yok.</div>`}
+        <select aria-label="Bütçe koy" style="margin:6px 0 0;font-size:12px;" onchange="if(this.value)editCategoryBudget(this.value)"><option value="">+ Başka kategoriye bütçe koy</option>${EXPENSE_CATS.filter(c => !(c.id in catTotals)).map(c => `<option value="${encodeURIComponent(c.id)}">${c.icon} ${c.id}</option>`).join("")}</select>
       </div>
 
       ${renderSixMonthCashflowCard()}
 
       ${monthExp.length ? `
       <div class="card">
-        <div style="font-weight:700;margin-bottom:6px;">İşlemler (${monthExp.length}) <span class="muted" style="font-weight:400;font-size:11px;">kategori için dokun</span></div>
-        ${monthExp.slice(0, 60).map(e => {
+        <div style="font-weight:700;margin-bottom:6px;">İşlemler (${monthExp.length}) <span class="muted" style="font-weight:400;font-size:11px;">düzeltmek için dokun</span></div>
+        ${monthExp.slice(0, tumHarcamalar ? monthExp.length : 60).map(e => {
           const meta = catMeta(e.category);
           return `
             <div class="list-item" data-kayit="harcama-${e.id}" style="flex-wrap:wrap;">
-              <div style="min-width:0;flex:1;cursor:pointer;" role="button" title="Kategorisini değiştir" onclick="toggleExpenseCategory(${e.id})">
+              <div style="min-width:0;flex:1;cursor:pointer;" role="button" title="Düzelt" onclick="toggleExpenseCategory(${e.id})">
                 <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${meta.icon} ${escapeHtml(e.merchant)}</div>
                 <div class="muted" style="font-size:11px;">${formatShortDate(e.date)} • ${escapeHtml(e.category)}${e.owner ? ` • ${escapeHtml(e.owner)}` : ""}</div>
               </div>
               <span class="badge amber">${Number(e.amount).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</span>
               <button class="btn btn-xs btn-ghost" onclick="deleteExpenseItem(${e.id})">✕</button>
-              ${acikHarcama === e.id ? `<div class="chip-row" style="flex-basis:100%;flex-wrap:wrap;margin:8px 0 0;">${EXPENSE_CATS.map((c, i) => `<button class="chip ${c.id === e.category ? "active" : ""}" onclick="setExpenseCategory(${e.id},${i})">${c.icon} ${c.id}</button>`).join("")}</div>` : ""}
+              ${acikHarcama === e.id ? `<div class="chip-row" style="flex-basis:100%;flex-wrap:wrap;margin:8px 0 0;">${EXPENSE_CATS.map((c, i) => `<button class="chip ${c.id === e.category ? "active" : ""}" onclick="setExpenseCategory(${e.id},${i})">${c.icon} ${c.id}</button>`).join("")}</div>
+              <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><input id="exYer" value="${escapeHtml(e.merchant)}" aria-label="Yer" maxlength="80" style="flex:2;min-width:120px;margin:0;" /><input id="exTutar" value="${String(e.amount).replace(".", ",")}" aria-label="Tutar" inputmode="decimal" style="flex:1;min-width:80px;margin:0;" /><input id="exTarih" type="date" value="${escapeHtml(e.date)}" aria-label="Tarih" style="flex:1;min-width:130px;margin:0;" /><button class="btn btn-xs btn-green" onclick="saveExpenseEdit(${e.id})">Kaydet</button></div>` : ""}
             </div>`;
         }).join("")}
+        ${monthExp.length > 60 ? `<button class="btn btn-xs btn-ghost" onclick="toggleAllExpenses()">${tumHarcamalar ? "Yalnız son 60'ı göster" : `Tümünü göster (${monthExp.length})`}</button>` : ""}
       </div>` : ""}`;
   } else if (currentEvTab === "arac") {
     aracKancasi(() => { if (currentEvTab === "arac") renderEv(); });
