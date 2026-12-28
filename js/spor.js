@@ -324,6 +324,7 @@ export function recordSleepFromShortcut({ hoursRaw, minutesRaw, secondsRaw, mode
     return { ok: false, msg: "Geçerli bir uyku süresi alınamadı." };
   }
   hrs = Math.round(hrs * 10) / 10;
+  if (sl.logs[today]?.elle) return { ok: false, msg: "Bu geceyi elle düzeltmişsin, üzerine yazmadım." };
   sl.logs[today] = {
     ...(sl.logs[today] || {}),
     hours: hrs,
@@ -359,11 +360,11 @@ export function uykuAdresKopyala() {
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => showToast("Adres kopyalandı.", { type: "success" })).catch(elle); else elle();
 }
 const uykuKurulumHtml = () => `<details class="uy-kur"><summary>Apple Sağlık'tan her sabah kendisi gelsin</summary><ol>
-  <li>Kestirmeler'de yeni kestirme aç. <b>Sağlık Örneklerini Bul</b> ekle: tür Uyku, başlangıç tarihi son 14 saat, sıralama başlangıç tarihi, önce en eski, sınır 1.</li>
-  <li><b>Tarihi Biçimle</b> ekle: bulunan örneğin başlangıç tarihi, özel biçim <code>yyyy-MM-dd'T'HH:mm</code>.</li>
+  <li>Shortcuts'ta yeni kestirme aç. <b>Find Health Samples</b> ekle: tür Uyku, başlangıç tarihi son 14 saat, sıralama başlangıç tarihi, önce en eski, sınır 1.</li>
+  <li><b>Format Date</b> ekle: bulunan örneğin başlangıç tarihi, özel biçim <code>yyyy-MM-dd'T'HH:mm</code>.</li>
   <li>Aynı ikisini bir daha ekle; bu kez bitiş tarihine göre sırala, önce en yeni, sınır 1. Bitiş tarihini aynı biçimde yaz.</li>
-  <li><b>URL İçeriğini Al</b> ekle: adres aşağıdaki, yöntem PATCH, gövde JSON. <code>fields</code> sözlük, içinde <code>batch</code> sözlük, içinde <code>stringValue</code> metin: <code>uyku|ilk tarih|ikinci tarih</code>.</li>
-  <li>Otomasyon sekmesinde sabah için bir saat seç, bu kestirmeyi "Hemen çalıştır" ile bağla. Telefon kilitliyken Sağlık okunmaz, uyandıktan sonraki bir saati seç.</li>
+  <li><b>Get Contents of URL</b> ekle: adres aşağıdaki, yöntem PATCH, gövde JSON. <code>fields</code> sözlük, içinde <code>batch</code> sözlük, içinde <code>stringValue</code> metin: <code>uyku|ilk tarih|ikinci tarih</code>.</li>
+  <li><b>Automation</b> sekmesinde sabah için bir saat seç, bu kestirmeyi <b>Run Immediately</b> ile bağla. Telefon kilitliyken Sağlık okunmaz, uyandıktan sonraki bir saati seç.</li>
   </ol><button class="btn btn-sm btn-cyan" style="width:100%;" onclick="uykuAdresKopyala()">Adresi kopyala</button></details>`;
 
 export function adjustSleepForDate(iso) {
@@ -372,7 +373,7 @@ export function adjustSleepForDate(iso) {
   const val = prompt(`${iso} tahmini uyku süresi (saat, örn: 7.5):`, String(cur));
   if (val === null) return;
   const num = parseFloat(val.replace(",", "."));
-  if (isNaN(num) || num <= 0 || num > 16) return;
+  if (isNaN(num) || num <= 0 || num > 16) { showToast("Uyku süresi 0 ile 16 saat arasında olmalı.", { type: "error" }); return; }
   sl.logs[iso] = {
     ...(sl.logs[iso] || {}),
     hours: Math.round(num * 10) / 10,
@@ -575,6 +576,10 @@ export function addMeasurement() {
   const hip = parseFloat(document.getElementById("measHip")?.value) || 0;
   const waist = parseFloat(document.getElementById("measWaist").value) || 0;
   if (!shoulder && !chest && !arm && !waist && !hip) return;
+  if ([shoulder, chest, arm, waist, hip].some(v => v && (v < 10 || v > 250))) {
+    showToast("Ölçülerden biri olağandışı (10-250 cm). Kontrol et.", { type: "error" });
+    return;
+  }
   ["measShoulder", "measChest", "measArm", "measWaist", "measHip"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -586,10 +591,21 @@ export function addMeasurement() {
 }
 
 export function deleteMeasurement(id) {
+  const giden = state.spor.measurements.find(m => m.id === id);
+  if (!giden) return;
   state.spor.measurements = state.spor.measurements.filter(m => m.id !== id);
   saveLocal();
   pushPersonalToCloud();
   renderSpor();
+  showToast("Ölçü silindi", {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      state.spor.measurements = [giden, ...state.spor.measurements].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      saveLocal();
+      pushPersonalToCloud();
+      renderSpor();
+    }
+  });
 }
 
 export function selectAnalyticsExercise(name) {
@@ -1090,6 +1106,7 @@ export function recordBodyCompositionBatch({ batch = "", w = "", f = "", l = "",
   const savedEntries = [];
   let supheli = null;
   for (const dt of sortedDates) {
+    if (dt > todayISO()) continue; // gün/ay karışmış tarih ileriye düşer
     const rec = byDate[dt];
     if (rec.adaylar) {
       // Günün akla yatkın ilk ölçümü alınır; hiçbiri uymuyorsa sonuncusu uyarıya yazılır.
@@ -1305,7 +1322,9 @@ function calcFFMI(lbmKg, heightCm, isFemale) {
 function calcLbmRetention(logs, hafif) {
   const valid = logs.filter(x => x.effKg != null && x.effLbm != null);
   if (valid.length < 2) return null;
-  const latest = valid[valid.length - 1];
+  // Son değer tek tartıya değil, son üç ölçümün ortancasına dayanır (tek sapma sonucu değiştirmesin).
+  const son3 = valid.slice(-3), orta = (k) => [...son3.map(x => x[k])].sort((a, b) => a - b)[Math.floor(son3.length / 2)];
+  const latest = valid.length >= 5 ? { ...valid[valid.length - 1], effKg: orta("effKg"), effLbm: orta("effLbm") } : valid[valid.length - 1];
   const latestMs = new Date(latest.date + "T12:00:00").getTime();
   // Prefer baseline 10-30 days ago, else earliest available
   let base = valid[0];
@@ -1344,6 +1363,7 @@ function calcLbmRetention(logs, hafif) {
     detail = `${spanDays} günde +${dKg} kg (LBM ${dLbm >= 0 ? "+" : ""}${dLbm} kg • Yağ ${dFatKg >= 0 ? "+" : ""}${dFatKg} kg).`;
     color = leanShare >= 50 ? "#34d399" : "#fbbf24";
   }
+  detail += " Tartının yağsız kütle tahmini gün gün 1-2 kg oynar, tek ölçüme göre karar verme.";
   return { spanDays, dKg, dLbm, dFatKg, badge, detail, color };
 }
 
@@ -1365,8 +1385,8 @@ function detectWaterRetentionAlert(logs, hafif) {
   if (sl && sl.hours < 6.5) reasons.push(`kısa uyku (${sl.hours}s)`);
   return {
     dKg,
-    title: `💧 Su Tutumu / Yalancı Artış (+${dKg} kg)`,
-    text: `${gapDays} günde +${dKg} kg büyük olasılıkla yağ değildir${reasons.length ? ` (${reasons.join(", ")})` : ""}. Bol su içip rutine devam et; 24–48 saatte dengelenir.`
+    title: `💧 Su tutulması olabilir (+${dKg} kg)`,
+    text: `${gapDays} günde +${dKg} kg çoğunlukla su olabilir${reasons.length ? ` (${reasons.join(", ")})` : ""}. Bol su içip rutine devam et; 24–48 saatte dengelenir.`
   };
 }
 
@@ -1469,7 +1489,7 @@ function calcSleepScaleCorrelation(logs) {
     else goodDeltas.push(dKg);
   }
   const total = shortDeltas.length + goodDeltas.length;
-  if (total < 3) return { ready: false, pairs: total };
+  if (total < 8) return { ready: false, pairs: total };
   const avg = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 100) / 100 : null;
   return {
     ready: true,
@@ -1649,7 +1669,7 @@ export async function generateBodyCoachBriefing() {
       ? "Sen Fzt. Dre — sakin konuşan bir fizyoterapistsin. Kalori açığı, kilo hedefi ya da zayıflama önerme; dinlenme, düzenli öğün, su, uyku ve hafif hareket (yürüyüş, pilates/yoga, esneme, nefes; yüzme hariç) odaklı konuş. Yağ, kas ve LBM değerlerine dayanarak yorum yapma, baskı kurma."
       : isTum()
       ? `Sen Koç Jr — kanıta dayalı kuvvet ve vücut kompozisyonu koçusun. Tüm vücut programı uygulanıyor. Cesaret verici konuş; kalan kiloyu, toplam hedefi ve kaçan günü söyleme, yargılama. Günlük kalori açığı 500'ü geçmesin. ${korumaSozu()}`
-      : "Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (voleybol yok, chest-supported row yok).";
+      : `Sen Koç Jr — kanıta dayalı hipertrofi ve vücut kompozisyonu koçusun (chest-supported row yok${Number(state.spor.targets?.Voleybol) > 0 ? "" : ", voleybol hedefte yok"}).`;
 
     const prompt = `${persona}
 Profil: ${profileDisplayName()} (${isFemale ? "Kadın" : "Erkek"}, ${hCm} cm${hafifMi ? ", hafif düzen" : ""}).
@@ -1657,7 +1677,7 @@ Son ölçümler (14 gün): ${last14}
 Güncel: ${latest.effKg} kg, Yağ %${latest.fatPct ?? "?"}, LBM ${latest.effLbm ?? "?"} kg, FFMI ${ffmi ? `${ffmi.val} (${ffmi.band})` : "?"}, Visseral ${latest.visceral ?? "?"}, Bel/Boy ${whtr ?? "?"}.
 LBM Koruma: ${ret ? `${ret.badge} (${ret.detail})` : "yeni başlıyor"}.
 Adaptive TDEE: ${adTdee.ready ? `${adTdee.adaptive} kcal (ort. alım ${adTdee.avgKcal} kcal)` : `henüz yeterli beslenme günü yok (${adTdee.nutCount}/5)`}.
-Haftalık Uyku Ort.: ${slStats?.avgHours ? `${slStats.avgHours} saat` : "bilinmiyor"}. Bu hafta antrenman: ${wkStats?.doneCount ?? 0} seans.
+Haftalık Uyku Ort.: ${slStats?.avgHours ? `${slStats.avgHours} saat` : "bilinmiyor"}. Bu hafta antrenman: ${wkStats?.doneTotal ?? 0} seans.
 
 Türkçe, kısa ve net tam 3 aksiyon maddesi yaz (her madde max 2 cümle):
 1) Beslenme & Protein/Kalori kararı
@@ -2026,7 +2046,7 @@ function renderBodyCompositionHtml() {
             <div>&lt;6.5s uyku sonrası (${sleepCorr.shortN}g): <b style="color:${(sleepCorr.shortAvg ?? 0) > 0 ? "#fbbf24" : "#34d399"};">${sleepCorr.shortAvg != null ? `${sleepCorr.shortAvg > 0 ? "+" : ""}${sleepCorr.shortAvg} kg` : "—"}</b></div>
             <div>≥6.5s uyku sonrası (${sleepCorr.goodN}g): <b style="color:${(sleepCorr.goodAvg ?? 0) <= 0 ? "#34d399" : "#38bdf8"};">${sleepCorr.goodAvg != null ? `${sleepCorr.goodAvg > 0 ? "+" : ""}${sleepCorr.goodAvg} kg` : "—"}</b></div>
           </div>` : `
-          <div class="muted" style="font-size:11px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/3</b> gün).</div>`}
+          <div class="muted" style="font-size:11px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/8</b> gün).</div>`}
       </div>
     </div>
     </details>
@@ -2246,8 +2266,14 @@ export function setSporTab(tab) {
 }
 
 export function startWorkoutSession(type, kisa = false, gun = "") {
-  if (state.spor.activeSession) {
-    if (!confirm("Devam eden bir antrenman var. Onu iptal edip yenisini başlatmak istiyor musun?")) return;
+  const acik = state.spor.activeSession;
+  if (acik) {
+    const n = yapilanSet(acik);
+    if (n) {
+      if (!confirm(`Devam eden antrenmanda ${n} set işaretli. Kaydedip yenisine geçeyim mi?`)) return;
+      finishWorkoutSession(true);
+      closeWorkoutSummaryModal();
+    } else if (!confirm("Devam eden bir antrenman var. Onu iptal edip yenisini başlatmak istiyor musun?")) return;
   }
   let blocks = [];
   let title = "Serbest Antrenman";
@@ -2278,11 +2304,22 @@ export function startWorkoutSession(type, kisa = false, gun = "") {
 
 export function quickLogActivity(type) {
   const label = type === "Pilates" ? "Reformer Pilates (1 Saat)" : "Voleybol (2 Saat)";
-  state.spor.history.unshift({ id: Date.now(), date: todayISO(), type, title: label, blocks: [] });
+  const id = Date.now();
+  state.spor.history.unshift({ id, date: todayISO(), type, title: label, durationMin: type === "Pilates" ? 60 : 120, blocks: [] });
   saveLocal();
   pushPersonalToCloud();
   onHomeRefresh();
   renderSpor();
+  showToast(`${label} eklendi`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      state.spor.history = state.spor.history.filter(h => h.id !== id);
+      saveLocal();
+      pushPersonalToCloud();
+      onHomeRefresh();
+      renderSpor();
+    }
+  });
 }
 
 export function hafifKaydet(type, mins = 20) {
@@ -2336,7 +2373,11 @@ export function updateActiveSet(bIdx, iIdx, sIdx, field, val) {
   const sess = state.spor.activeSession;
   if (!sess) return;
   const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
+  const sayi = parseFloat(String(val).replace(",", "."));
+  if (sayi < 0) val = "";
+  if ((field === "kg" && sayi > 300) || (field === "reps" && sayi > 60)) showToast(`${sayi} ${field === "kg" ? "kg" : "tekrar"} yazdın, emin misin?`, { type: "info", duration: 4000 });
   setObj[field] = val;
+  sess.sonSet = Date.now();
   if (setObj.done) kocSet(bIdx, iIdx, sIdx, false);
   saveLocal();
   pushPersonalToCloud();
@@ -2347,6 +2388,7 @@ export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec, btnEl) {
   if (!sess) return;
   const setObj = sess.blocks[bIdx].items[iIdx].sets[sIdx];
   setObj.done = !setObj.done;
+  if (setObj.done) sess.sonSet = Date.now();
   if (setObj.done && !setObj.kg) {
     // Kutuda silik görünen kg kabul edilmiş sayılır.
     const row = btnEl?.closest?.(".set-row");
@@ -2506,7 +2548,7 @@ export function hedefKaydet() {
   const hata = hedefKoy(document.querySelector('[data-hedef="ad"]')?.value || "", val("kg"), Math.round(val("reps")));
   if (hata) { showToast(hata, { type: "error" }); return; }
   saveCoach();
-  showToast("🎯 Hedef kondu. Program bu harekete öncelik verecek.", { type: "success" });
+  showToast(isTum() ? "🎯 Hedef kondu. İlerlemen bu kartta izlenir." : "🎯 Hedef kondu. Program bu harekete öncelik verecek.", { type: "success" });
 }
 
 export function hedefSil() {
@@ -2685,9 +2727,12 @@ export function addExtraExercise() {
   renderSpor();
 }
 
-export function finishWorkoutSession() {
+const yapilanSet = (sess) => (sess?.blocks || []).reduce((t, b) => t + (b.items || []).reduce((a, it) => a + (it.sets || []).filter(s => s.done || (s.kg && s.reps)).length, 0), 0);
+
+export function finishWorkoutSession(onaysiz = false) {
   const sess = state.spor.activeSession;
   if (!sess) return;
+  if (onaysiz !== true && !yapilanSet(sess) && !confirm("Hiç set işaretlenmedi. Yine de antrenman olarak kaydedeyim mi? (Haftalık kotaya sayılır.)")) return;
   const prevRecords = getAllExerciseRecords();
   const prevReps = getRepRecords();
   const prs = [];
@@ -2707,7 +2752,9 @@ export function finishWorkoutSession() {
     }
   }));
 
-  const mins = Math.max(1, Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000));
+  // Açık unutulan antrenmanın süresi son sete kadar sayılır.
+  const bitis = sess.sonSet && Date.now() - sess.sonSet > 30 * 60000 ? sess.sonSet : Date.now();
+  const mins = Math.max(1, Math.min(240, Math.round((bitis - (sess.startedAt || bitis)) / 60000)));
   const volumeKg = calcSessionVolume(sess.blocks);
   state.spor.history.unshift({
     id: sess.id, date: sess.date || todayISO(), type: sess.type,
@@ -2763,7 +2810,19 @@ export function finishWorkoutSession() {
 
 export function cancelWorkoutSession() {
   if (!confirm("Bu antrenmanı kaydetmeden iptal etmek istiyor musun?")) return;
+  const giden = state.spor.activeSession;
   state.spor.activeSession = null;
+  if (giden && yapilanSet(giden)) showToast("Antrenman iptal edildi", {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      if (state.spor.activeSession) return;
+      state.spor.activeSession = giden;
+      saveLocal();
+      pushPersonalToCloud();
+      onHomeRefresh();
+      setSporTab("aktif");
+    }
+  });
   stopTimer();
   saveLocal();
   pushPersonalToCloud();
@@ -2863,17 +2922,6 @@ function updateTimerText() {
   const s = String(Math.max(0, timerSeconds) % 60).padStart(2, "0");
   const disp = document.getElementById("timerDisplay");
   if (disp) disp.textContent = `${m}:${s}`;
-}
-
-export function addWeight() {
-  const inp = document.getElementById("weightInput");
-  const val = parseFloat(inp ? inp.value : "");
-  if (!val) return;
-  if (inp) inp.value = "";
-  state.spor.weights.push({ date: todayISO(), kg: val });
-  saveLocal();
-  pushPersonalToCloud();
-  renderSpor();
 }
 
 function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
@@ -3403,7 +3451,7 @@ function buildSporCoachContext(hafifMi) {
       adimDurumu().hedef ? `ADIM: son 7 gün ortalaması ${adimDurumu().ort}, hedef ${adimDurumu().hedef}.` : ""
     ] : [
     `PROFİL: Alperen — üst vücut hipertrofi, bacak pilatesle. Program sabit değil, her gün kurulur.`,
-    `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. Voleybola ara verdi (gündemde yok). Eklem hassasiyeti yok.`
+    `KESİN KISITLAR: Chest-Supported Row İSTEMİYOR. Beli açıkta bırakan (Bent-Over / serbest Barbell) Row İSTEMİYOR. ${Number(state.spor.targets?.Voleybol) > 0 ? "" : "Voleybol şu an hedefte yok."}`
     ]),
     programOzeti(),
     phase ? `DÖNEM: ${PHASES[phase.kind].label}, ${phase.week}. hafta (spora dönüş/dönem başlangıcı ${phase.start}). ${donemTip(phase.kind)}` : "",

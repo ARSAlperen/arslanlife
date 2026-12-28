@@ -386,6 +386,7 @@ export function kocKisalt() {
   if (!sess) return;
   sess.hedefDk = limitMin(sess);
   sureUyarisiKapali = sess.id;
+  const once = JSON.stringify({ blocks: sess.blocks, full: sess.full });
   delete sess.full; // sonraki ağrı/süre uyarlaması kısaltılmış programdan başlasın
   const hedef = Math.max(5, sess.hedefDk - elapsedMin(sess));
   // Sondan başlayarak: önce fazla setler, sonra başlanmamış hareketler.
@@ -400,6 +401,17 @@ export function kocKisalt() {
   }
   kaydet();
   tepki = { text: `✂️ Kısalttım, yaklaşık ${leftMin(sess)} dk kaldı.`, ts: Date.now() };
+  showToast("Antrenman kısaltıldı", {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      if (getSession() !== sess) return;
+      const eski = JSON.parse(once);
+      sess.blocks = eski.blocks;
+      if (eski.full) sess.full = eski.full;
+      kaydet();
+      kocTick();
+    }
+  });
   kocTick();
 }
 

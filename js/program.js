@@ -195,7 +195,9 @@ export function hisKaydet(his) {
 
 function proteinOf(iso) {
   const meals = state.spor.nutrition?.days?.[iso]?.meals || [];
-  return meals.length ? meals.reduce((t, m) => t + num(m.protein), 0) : null;
+  // Yarım girilen gün ortalamayı düşürmesin: 800 kcal altı "eksik gün" sayılır (beslenme ortalamalarıyla aynı kural).
+  if (meals.reduce((t, m) => t + num(m.kcal), 0) < 800) return null;
+  return meals.reduce((t, m) => t + num(m.protein), 0);
 }
 
 export function getHazirlik() {
@@ -205,7 +207,7 @@ export function getHazirlik() {
   if (his) parca.push({ ad: "Nasılsın", puan: HIS_PUAN[his], w: 35, not: { iyi: "İyi", orta: "Orta", yorgun: "Yorgun" }[his] });
   const uyku = num(state.spor.sleep?.logs?.[today]?.hours);
   const uykuHedef = num(state.spor.sleep?.targetHours) || 7.5;
-  if (uyku) parca.push({ ad: "Uyku", puan: clamp(100 - Math.max(0, uykuHedef - uyku) * 25, 0, 100), w: 30, not: `${uyku} sa` });
+  if (uyku) parca.push({ ad: "Uyku", puan: clamp(100 - Math.max(0, uykuHedef - uyku) * 25, 0, 100), w: 30, not: `${uyku} sa${state.spor.sleep.logs[today].auto ? " (tahmin)" : ""}` });
   const yuk = Object.values(getFatigue()).sort((a, b) => b - a).slice(0, 3);
   parca.push({ ad: "Son yük", puan: Math.round(100 - (yuk.reduce((a, b) => a + b, 0) / 3) * 70), w: 20, not: yuk[0] >= 0.5 ? "Kaslar yorgun" : "Dinlenmiş" });
   const prot = proteinOf(addDaysISO(today, -1));
@@ -278,7 +280,7 @@ function geriNedeni() {
   const uyku = sonGunler(7).map(d => num(state.spor.sleep?.logs?.[d]?.hours)).filter(Boolean);
   const uykuHedef = num(state.spor.sleep?.targetHours) || 7.5;
   if (uyku.length >= 3 && avg(uyku) < uykuHedef - 0.75) return `son 7 gün uykun ${avg(uyku).toFixed(1)} saat`;
-  const prot = sonGunler(7).map(proteinOf).filter(x => x !== null);
+  const prot = sonGunler(7, addDaysISO(todayISO(), -1)).map(proteinOf).filter(x => x !== null);
   const protHedef = num(state.spor.nutrition?.targets?.protein) || 160;
   if (prot.length >= 3 && avg(prot) < protHedef * 0.8) return `protein ortalaman ${Math.round(avg(prot))} g, hedefin ${protHedef} g`;
   return "";
@@ -304,7 +306,7 @@ export function getHaftaRaporu(geri = 0) {
   const v = hacim(buHafta), vo = hacim(once);
   const gunler = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).filter(d => d <= todayISO());
   const uyku = gunler.map(d => num(state.spor.sleep?.logs?.[d]?.hours)).filter(Boolean);
-  const prot = gunler.map(proteinOf).filter(x => x !== null);
+  const prot = gunler.filter(d => d < todayISO()).map(proteinOf).filter(x => x !== null);
   const setler = {};
   salon.forEach(h => (h.blocks || []).forEach(b => b.items.forEach(it => {
     const m = muscleOf(it);

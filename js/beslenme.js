@@ -243,8 +243,9 @@ function getWeeklyAvgKcal() {
     const d = new Date(now); d.setDate(d.getDate() - i);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const meals = daysObj[iso]?.meals || [];
-    if (meals.length) {
-      sum += meals.reduce((acc, m) => acc + (Number(m.kcal) || 0), 0);
+    const kcal = meals.reduce((acc, m) => acc + (Number(m.kcal) || 0), 0);
+    if (kcal >= 800) { // yarım girilen gün sayılmaz
+      sum += kcal;
       cnt++;
     }
   }
