@@ -150,7 +150,7 @@ def kontrol_html_baglantilari():
 def kontrol_akis_stilleri():
     """Akış kartının çizdiği her ai- sınıfının stili olmalı: birleştirmede düşen satır ekranda sessizce bozuk görünür."""
     print("-- Akış stilleri")
-    css = oku("css/style.css")
+    css = oku("css/style.css") + oku("css/gemini.css")
     siniflar = {s for j in ("js/akis-ilk.js", "js/akis-cubuk.js") for grup in re.findall(r'class="([^"$]*)', oku(j)) for s in grup.split() if s.startswith("ai-")}
     for s in sorted(siniflar):
         if not re.search(r"\." + re.escape(s) + r"(?![\w-])", css):

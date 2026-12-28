@@ -67,6 +67,9 @@ jobs:
           pip install --quiet requests google-auth
           python3 tools/gise_testi.py
 
+      - name: Güncelleyici yama koruması testi
+        run: python3 tools/yama_testi.py
+
       - name: Playwright ve Chromium kur
         run: |
           pip install --quiet playwright
