@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.34.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.38.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.38.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.34.2 (28 Ara 07:27 — Kayıtlar kaybolmasın: internetsiz giriş, dolu depo, yedek, internetsiz açılış)";
+export const APP_VERSION = "9.38.0 (28 Ara 07:49 — Tartı denetimi ve beden-sağlık incelemesinin bulguları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

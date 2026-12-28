@@ -1,13 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { kalanIs } from "./simge.js?v=9.34.2";
-import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.34.2";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.34.2";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.34.2";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.34.2";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.34.2";
-import { loadSmartHomeData } from "./ev.js?v=9.34.2";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.34.2";
+import { kalanIs } from "./simge.js?v=9.38.0";
+import { state, saveLocal, todayISO, profileDisplayName } from "./state.js?v=9.38.0";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.38.0";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.38.0";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.38.0";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.38.0";
+import { loadSmartHomeData } from "./ev.js?v=9.38.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, ozelGunHaberi } from "./brifing.js?v=9.38.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -56,10 +56,22 @@ function siraKur(simdi, kayit) {
     const u = uyarilar({ tarih, ben: profileDisplayName(), bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
-  return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi)];
+  // Kendi bildirim sunucumuz 8 gün sonrasını kabul eder: ilaç saatleri uygulama açılmasa da bir hafta kurulu kalır.
+  const ilacGun = pushAcik() ? 8 : 4;
+  return [...l,
+    ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi),
+    ...hatirlatmaSirasi(ilacHatirlatmalari(profil, bugun, ilacGun), profil, bugun, simdi, ilacGun > 4 ? 7 * 24 : 70, ilacGun)];
 }
 
-// Saatli görevler ve ilaç saatleri de aynı sıradan gider. İlaç adı bildirime yazılmaz, kilit ekranında görünmesin.
+// İlaç adı bildirime yazılmaz, kilit ekranında görünmesin. Son kullanma tarihi geçen ilaç hatırlatılmaz.
+function ilacHatirlatmalari(profil, bugun, gunSay) {
+  return Array.from({ length: gunSay }, (_, n) => gunEkle(bugun, n)).flatMap(tarih => [...new Set((state.shared.medicines || []).flatMap(m => {
+    const z = m && !m.deleted && !(m.expiryDate && m.expiryDate < tarih) && m.dozlar?.[profil];
+    return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
+  }))].map(saat => ({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" })));
+}
+
+// Saatli görevler de aynı sıradan gider.
 function kayitHatirlatmalari(profil, bugun) {
   const ben = profileDisplayName(), gorevIster = haberIster(state.config.bildirimKapali, "gorev"), l = [], gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
   for (const tarih of gunler) {
@@ -68,11 +80,6 @@ function kayitHatirlatmalari(profil, bugun) {
     }
     if (gorevIster) for (const g of state.personalTasks || []) if (g?.gun === tarih && g.saat && !g.done && !g.deleted) l.push({ id: `df${g.id}`, metin: g.text, tarih, saat: g.saat, git: "panel&ad=defter" });
     for (const o of ozelGunHaberi(state.shared.specialDays, tarih, ben)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
-    const saatler = new Set((state.shared.medicines || []).flatMap(m => {
-      const z = m && !m.deleted && m.dozlar?.[profil];
-      return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
-    }));
-    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" }));
   }
   return l;
 }

@@ -3,6 +3,13 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Tartı denetimi ve beden-sağlık bulguları (v9.38.0)
+- `js/tarti-denetim.js`: ölçüm, önceki 21 gündeki son 3 kaydın ortancasından fazla saparsa kaydedilmez (bir günde yağ 1,5 puan, kilo ya da yağsız kütle 2,5 kg; ara uzadıkça pay büyür). En az 2 eski kayıt yoksa denetim yok.
+- Kart (Vücut) ve ana ekran uyarısı: yeniden tartıl, "Doğru, kaydet" ya da "Kapat". Kestirme paketinde günün akla yatkın ilk ölçümü alınır. Denetimden önce kaydedilmiş son 3 günün şüpheli ölçümü kenara alınır. Sunucu bildirimi yok: uyarı uygulama açılınca görünür.
+- Test: `tools/tarti_denetim_testi.mjs`.
+- İncelemeden düzeltilenler: antrenman silinmesi ve boş kayıt, silme/ekleme geri alma, rekor ve ortalama kuralları, barkod ve yerel öğün tahmini, ilaç saatleri (bildirim sunucusuyla 7 gün ileri), uyku ve tahlil ekranı.
+- Açık kalan: spor bölümünün boyutu (Firestore 1 MB; bağlantı testi 600 KB üstünde uyarır, arşivleme yapılmadı), uzun aradan sonra ağırlık önerisi (karar bekliyor), takviye sayımı ve "aldım" kaydı (karar bekliyor), cinsiyete göre tahlil aralıkları, eşe gönderilen öğünü geri alma, su saatleri.
+
 ## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
 - Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
 - Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
@@ -344,6 +351,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 | 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir; ad ve şehir farklı yazılsa da eşleşir |
 | 9.34.2 | 28 Ara 2026 | Claude | Kayıtlar kaybolmasın: internetsiz girilen kayıt, dolu telefon deposu, yedek yükleme, güncellemeden sonra internetsiz açılış |
+| 9.38.0 | 28 Ara 2026 | Claude | Tartı denetimi ve beden-sağlık incelemesinin bulguları |
 | 9.33.0 | 27 Ara 2026 | Claude | Gişe: sanatçı takibi kişi seçerek (js/gise-takip.js): fotoğraflı arama (bilet listeleri, Deezer, TMDB, Vikipedi), Takip ettiklerim (Benim / eş / Ortak), kişinin sayfası; Ankara'da tarih olsa da takip edilir, bildirim yalnız yeni tarihe |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |
