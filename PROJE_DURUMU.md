@@ -3,6 +3,42 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Ana ekran ve planlama düzeltmeleri (v9.36.0, büyük inceleme A maddeleri)
+- Etkinlik uyarısı artık etkinlikten önce ulaşır: gece sessizliğinde kalan erken etkinlik akşamdan (21:00) söylenir. Sunucu yedeği eşin planını diğerine göndermez; biten taksit hatırlatılmaz.
+- Elle iş ekleme tek yoldan (`gorevEkle`): JARVIS yetkisine bağlı değil, eşe haber gider. Saatli görev hatırlatmasını eşin sırasına da telefon koyar, sunucu yedeği de saatli görev, özel gün ve ilaç saatlerini kurar (`brifing.js > saatliKayitlar`).
+- Görev okuyucu: "12.50" saat sayılmaz; "5 ocak", "akşam 8'de" anlaşılır. Silinen tekrarlayan plan Silinenler'den bütün günleriyle döner.
+- Gizlenebilir kart listesi `state.js > KARTLAR`; yeni ana ekran kartı eklerken `EK_KARTLAR` ve Hepsi'ye de yazılır. Test: `tools/plan_testi.mjs`.
+
+## Para, satın alma ve seyahat düzeltmeleri (v9.37.0, büyük inceleme, dışarısı ve para kolu)
+- Bütçe: kategori başına zaman damgası `budgets._z` (`butceYaz`, `mergeButce`); yazarken mutlaka `butceYaz` kullan.
+- Gezi: rezervasyon, plan ve bavul maddeleri `mergeTrips` ile tek tek birleşir; madde silerken `trip.silinen[id]` yaz, maddeyi değiştirirken `u` damgası koy.
+- Satın alma: çok ürünlü siparişte iade/teslim e-postası yalnız adı geçene; 3 günden eski fiyat "Al" demez; iade edilenin harcaması sorularak silinir.
+- Fatura ve kart: işaretlemeye başlamış kişide açık aylar altı aya kadar görünür; her kartın ekstresi ayrı fatura (`kartFaturasi`).
+- Harcama düzeltme, tümünü gösterme, boş kategoriye bütçe; rezervasyon düzenleme; yapay zeka mekan önerisinde "doğrulanmadı" ve konum kaydedilmez; Gişe'de yarım okunan site korunur.
+- Test: `tools/para_testi.mjs`. iPhone'da, gerçek e-posta ve ekstreyle denenmedi.
+
+## Keyif ve bilgi düzeltmeleri (v9.35.0, büyük inceleme C1-C29)
+- Akış: yapay zeka hakkı bitince Seyahat önceki onaylı kartlarla dolu kalır; cevap vermeyen video günlük bütçeden düşmez; linkten kart sayfa okunmadan yazılmaz; çeviri bekleyen ve yenilenemeyen haber sondaki kartta yazar; etkinliğe aktarma hazır form açar; boş dönen kaynaklar `feed.json` `kaynakBos` alanında.
+- Film: Arslan Ödülleri oyları aday listesi değişince kaybolmaz (tören şubat sonuna kadar açık); eşin izlemeleri 180 güne kadar gelir; "Daha fazla" altında Mini festival ve Yönetmen yolu; tarih silme geri alınır; dizi özeti TVmaze metnine dayanır.
+- Müzik: katalogda bulunamayan şarkılar doğrulanmamış liste olarak yüklenmez; silmelerde geri al; günlük hak bitince kendiliğinden denemeler 3 saat durur.
+- PlayStation: açık depodaki eski oyun listesi (`data/ps5-owned.json`) silindi (git geçmişinde duruyor); ücretsiz oyun fiyat işini düşürmez; anahtar süresi bitmeden bir hafta önce bildirim; rehber işi en çok 16 model hakkı kullanır.
+- iPhone'da ve gerçek Netflix dosyasıyla denenmedi.
+
+## JARVIS ve akıllı ev düzeltmeleri (v9.35.1, büyük inceleme Paket 2)
+- Cihaz onayı: düğme 10 dakika sonra kapanır; "Komut gönderildi" yalnız gönderim başarılıysa yazar. Onay yazısını model değil uygulama kurar (`CIHAZ_SOZ`, `sahneOzeti`). JARVIS hava temizleyiciyi `power_on`/`power_off` ile açıp kapatır.
+- Ev uyarıları türüne göre karşılaştırılır (`uyari_imzasi`): değişen sayı yeni uyarı sayılmaz, aynı tür 6 saatte bir gider. Hata kodu ayrı türdür.
+- Gün söylenmeyen ve saati geçmiş hatırlatma yarına kurulur (sunucu ve uygulama). `KOD` kalıbı iki yerde aynıdır (`js/jarvis.js`, `bildirim/jarvis.js`).
+- Sesli JARVIS internet aramasından sonra yalnız `ARAMA_SONRASI` işlerini yapar.
+- Akıllı ev iş akışlarında paket sürümleri sabittir; yükseltirken elle deneyin.
+- Açık kalan: sessiz saatlerde seçilen özet, buz, etkinlik ve mama tıkanması için istisna (Alperen'in kararı). Gerçek cihaz komutu henüz denenmedi.
+
+## Tartı denetimi ve beden-sağlık bulguları (v9.38.0)
+- `js/tarti-denetim.js`: ölçüm, önceki 21 gündeki son 3 kaydın ortancasından fazla saparsa kaydedilmez (bir günde yağ 1,5 puan, kilo ya da yağsız kütle 2,5 kg; ara uzadıkça pay büyür). En az 2 eski kayıt yoksa denetim yok.
+- Kart (Vücut) ve ana ekran uyarısı: yeniden tartıl, "Doğru, kaydet" ya da "Kapat". Kestirme paketinde günün akla yatkın ilk ölçümü alınır. Denetimden önce kaydedilmiş son 3 günün şüpheli ölçümü kenara alınır. Sunucu bildirimi yok: uyarı uygulama açılınca görünür.
+- Test: `tools/tarti_denetim_testi.mjs`.
+- İncelemeden düzeltilenler: antrenman silinmesi ve boş kayıt, silme/ekleme geri alma, rekor ve ortalama kuralları, barkod ve yerel öğün tahmini, ilaç saatleri (bildirim sunucusuyla 7 gün ileri), uyku ve tahlil ekranı.
+- Açık kalan: spor bölümünün boyutu (Firestore 1 MB; bağlantı testi 600 KB üstünde uyarır, arşivleme yapılmadı), uzun aradan sonra ağırlık önerisi (karar bekliyor), takviye sayımı ve "aldım" kaydı (karar bekliyor), cinsiyete göre tahlil aralıkları, eşe gönderilen öğünü geri alma, su saatleri.
+
 ## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
 - Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
 - Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
@@ -196,7 +232,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 
 | PR | Konu | Dokunduğu yerler |
 |---|---|---|
-| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=0.0.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
+| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=9.39.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
 | #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
 | #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
 
@@ -234,6 +270,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
+
+| 9.35.1 | 28 Ara 2026 | Claude | JARVIS ve akıllı ev: cihaz onayı ve uyarılar, hatırlatma, çevrimdışı söz, kod filtresi, geri al. Ayrıntı: "JARVIS ve akıllı ev düzeltmeleri" |
 | 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
 | 9.26.0 | 27 Ara 2026 | Claude | Kupa odası: büyük oyunlarda (GTA VI) toplanabilir listeleri okunuyor, kupalar türüne göre gruplanıyor, liste seçici, rehber yeniden hazırlanır |
 | 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |
@@ -344,6 +383,9 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 | 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir; ad ve şehir farklı yazılsa da eşleşir |
 | 9.34.2 | 28 Ara 2026 | Claude | Kayıtlar kaybolmasın: internetsiz girilen kayıt, dolu telefon deposu, yedek yükleme, güncellemeden sonra internetsiz açılış |
+| 9.37.0 | 28 Ara 2026 | Claude | Para ve seyahat: bütçe ve gezi kayıtları iki telefonda kaybolmaz, iade e-postası tek ürüne işler, eski fiyat Al demez, açık faturalar görünür, iki kart ayrı; harcama ve rezervasyon düzeltilir |
+
+| 9.38.0 | 28 Ara 2026 | Claude | Tartı denetimi ve beden-sağlık incelemesinin bulguları |
 | 9.33.0 | 27 Ara 2026 | Claude | Gişe: sanatçı takibi kişi seçerek (js/gise-takip.js): fotoğraflı arama (bilet listeleri, Deezer, TMDB, Vikipedi), Takip ettiklerim (Benim / eş / Ortak), kişinin sayfası; Ankara'da tarih olsa da takip edilir, bildirim yalnız yeni tarihe |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |

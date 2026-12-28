@@ -1,12 +1,12 @@
 // Satın alma ekranı: üstte bugünün işi, altında ışıklı vitrin, yoldakiler, iade sayacı ve evin kesiti.
-import { showToast } from "./ui.js?v=9.34.2";
-import { satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.34.2";
-import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.34.2";
-import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.34.2";
-import { urunAc } from "./satin-urun.js?v=9.34.2";
-import { evdekiler, odaCiz } from "./satin-ev.js?v=9.34.2";
-import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.34.2";
-import "./satin-kur.js?v=9.34.2";
+import { showToast } from "./ui.js?v=9.39.0";
+import { F, satinCizHook, satinCiz, fiyatYukle, duraktakiler, durak, urunBul, yaz, hepsi, karar, fiyati, bugunIsleri, gunFark, gunAd, tl, sayiYaz, kes, odasi, ODALAR, degeri, IADE_GUN, adresMi } from "./satin-veri.js?v=9.39.0";
+import { esyaCiz, kare, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.39.0";
+import { saAc, saAcik, saCiz, saTazele, saGeri, bas, deger, e, tik, saIs } from "./satin-tam.js?v=9.39.0";
+import { urunAc } from "./satin-urun.js?v=9.39.0";
+import { evdekiler, odaCiz } from "./satin-ev.js?v=9.39.0";
+import { ihtiyacAnla, istekEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.39.0";
+import "./satin-kur.js?v=9.39.0";
 
 let atla = 0, hepsiAcik = false;
 // ---------- bugün ----------
@@ -50,12 +50,18 @@ function evHtml() {
 }
 const cikanHtml = () => { const l = duraktakiler("verildi"); return l.length ? `<details class="sa-kutu"><summary><b>Evden çıkanlar</b> ${l.length}</summary>${l.slice(-30).reverse().map(u => `<button class="sa-sat" ${tik("saUrun", u.id)}><span>${e(u.name)}</span><b>${u.iadeGun ? "iade" : "verildi"}</b></button>`).join("")}</details>` : ""; };
 
+// Fiyatların ne kadar taze olduğu görünsün; tarama durursa belli olsun.
+function taramaHtml() {
+  const g = String(F.updatedAt || "").slice(0, 10);
+  if (!/^\d{4}-\d\d-\d\d$/.test(g) || !duraktakiler("bekle").length) return "";
+  return `<p class="sa-soluk">Son fiyat taraması: ${gunAd(g)}.${gunFark(g) < -2 ? " Birkaç gündür çalışmamış, fiyatlar eski olabilir." : ""}</p>`;
+}
 export function renderSatin() {
   const b = document.getElementById("satinalma-content");
   if (!b) return;
   // İade süresi dolan ürün eve geçer.
   hepsi().forEach(u => { if (u.asama === "iade" && durak(u) === "evde") yaz(u, { asama: "evde" }); });
-  b.innerHTML = `<div class="sa-ekran"><header class="sa-tepe"><h2>Satın alma</h2><button aria-label="Kurulum" ${tik("saKur")}>⚙️</button><button aria-label="Mağazada gördüğünü çek" ${tik("saFotoAc", "disari")}>📷</button><button class="arti" aria-label="Ürün ekle" ${tik("saEkle")}>＋</button></header>${bugunHtml()}${vitrinHtml()}${yoldaHtml()}${iadeHtml()}${evHtml()}${cikanHtml()}</div>`;
+  b.innerHTML = `<div class="sa-ekran"><header class="sa-tepe"><h2>Satın alma</h2><button aria-label="Kurulum" ${tik("saKur")}>⚙️</button><button aria-label="Mağazada gördüğünü çek" ${tik("saFotoAc", "disari")}>📷</button><button class="arti" aria-label="Ürün ekle" ${tik("saEkle")}>＋</button></header>${bugunHtml()}${vitrinHtml()}${taramaHtml()}${yoldaHtml()}${iadeHtml()}${evHtml()}${cikanHtml()}</div>`;
   fiyatYukle();
 }
 satinCizHook(() => { if (!document.getElementById("view-satinalma")?.classList.contains("hidden")) renderSatin(); if (saAcik() && !document.activeElement?.matches("input,textarea,select")) saTazele(); });

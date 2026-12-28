@@ -43,7 +43,11 @@ export function gununEtkinlikleri(shared, iso) {
 export function faturaVadesi(b, iso) {
   const [y, a] = iso.split("-").map(Number), eklendi = Number(b?.id) > 1e12 ? gunEkle(new Date(Number(b.id)).toISOString().slice(0, 10), 0) : "";
   const ayi = (k) => new Date(Date.UTC(y, a - 1 + k, 1)).toISOString().slice(0, 7), odenen = b.paidMonths || [];
-  for (let k = odenen.includes(ayi(-2)) || eklendi.slice(0, 7) === ayi(-1) ? -1 : 0; k < 2; k++) {
+  let bas = odenen.includes(ayi(-2)) || eklendi.slice(0, 7) === ayi(-1) ? -1 : 0;
+  // İşaretlemeye başlamış kişide arada açık kalan aylar da görünür (en çok altı ay geriye).
+  const ilk = [...odenen].sort()[0];
+  if (ilk) for (let k = -6; k < 0; k++) if (ayi(k) > ilk) { bas = Math.min(bas, k); break; }
+  for (let k = bas; k < 2; k++) {
     const ay = ayi(k), son = new Date(Date.UTC(y, a + k, 0)).getUTCDate();
     const gun = `${ay}-${iki(Math.min(Math.max(1, Number(b.dueDay) || 1), son))}`;
     if (b.sonAy && ay > b.sonAy) return null; // taksit bitti
@@ -64,6 +68,27 @@ export function ozelGunHaberi(gunler, iso, ben = "") {
   });
 }
 
+// Saatli görevler, özel günler ve ilaç saatleri hatırlatma sırasından gider. Telefon (js/brifing-kur.js) ve sunucu yedeği aynı listeyi kurar.
+// İlaç adı bildirime yazılmaz, kilit ekranında görünmesin. Son kullanma tarihi geçen ilaç hatırlatılmaz.
+export function ilacKayitlari(shared, profil, gunler) {
+  return gunler.flatMap(tarih => [...new Set((shared?.medicines || []).flatMap(m => {
+    const z = m && !m.deleted && !(m.expiryDate && m.expiryDate < tarih) && m.dozlar?.[profil];
+    return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
+  }))].map(saat => ({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" })));
+}
+export function saatliKayitlar(shared, { profil, ad, gunler, gorev = true, ilac = true }) {
+  const l = [];
+  for (const tarih of gunler) {
+    if (gorev) for (const g of shared?.gorev?.[tarih] || []) {
+      if (g?.saat && !g.done && !g.deleted && [ad, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&tab=gorev&gun=${tarih}&kayit=liste-${g.id}` });
+    }
+    for (const o of ozelGunHaberi(shared?.specialDays, tarih, ad)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
+  }
+  return ilac ? [...l, ...ilacKayitlari(shared, profil, gunler)] : l;
+}
+// Bitmiş ya da silinmiş saatli görevin sıradaki bildirimi kaldırılır.
+export const bitenSaatliler = (shared, profil, gunler) => gunler.flatMap(t => (shared?.gorev?.[t] || []).filter(g => g?.saat && (g.done || g.deleted)).map(g => `hatirla-${profil}-g${g.id}-${t}`));
+
 // O ay gelen gerçek tutar yazıldıysa o, yazılmadıysa alışılmış aylık tutar.
 export const faturaTutari = (b, ay) => Number(b?.tutarlar?.[ay] ?? b?.amount) || 0;
 
@@ -71,6 +96,7 @@ function yaklasan(shared, iso) {
   const out = [], y = Number(iso.slice(0, 4));
   (shared?.bills || []).filter(b => b && !b.deleted).forEach(b => {
     const d = faturaVadesi(b, iso)?.kalan;
+    if (d < 0) out.push(`${b.name} ödemesi ${-d} gün gecikti`);
     if (d >= 0 && d <= 2) out.push(`${b.name} ödemesi ${d === 0 ? "bugün" : d === 1 ? "yarın" : "2 gün sonra"}`);
   });
   (shared?.specialDays || []).filter(s => s && !s.deleted && s.monthDay).forEach(s => {
@@ -163,6 +189,8 @@ export const UYARI_TUR = { etkinlik: "📅 Etkinlik yaklaşınca", odeme: "💡 
 const GUNLUK_UYARI = 3;
 const dakika = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const saatYaz = (d) => `${iki(Math.floor(d / 60))}:${iki(d % 60)}`;
+// Bildirim sunucusundaki gece kuralının bitişi (bildirim/worker.js > geceSonu), dakika olarak.
+const sessizSonu = (iso) => ([0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay()) ? 600 : 480);
 
 // Eşin kendi planı (ben verildiyse) uyarı olmaz.
 // v: { tarih, ben, bugunMu, shared, spor, yagis: [24 saatlik olasılık], proteinHedef, suHedef, hafif, kapali }
@@ -170,9 +198,14 @@ export function uyarilar(v) {
   const { tarih, shared, spor } = v, out = [], kapali = v.kapali || {}, gun = spor?.nutrition?.days?.[tarih] || {};
   const ekle = (tur, saat, metin, ek = "", git = "") => { if (!kapali[tur]) out.push({ tur, saat, metin, ek, git }); };
   if (v.buz) ekle("buz", "06:45", v.buz);
-  gununEtkinlikleri(shared, tarih).filter(e => saatGecerli(e.saat) && (!v.ben || !e.kime || e.kime === "İkimiz" || e.kime === v.ben)).slice(0, 2).forEach((e, i) => ekle("etkinlik", saatYaz(Math.max(8 * 60, dakika(e.saat) - 120)), `📅 Bugün ${etkinlikSozu(e)}`, String(i), `etkinlik&tab=ajanda&kayit=etkinlik-${e.id}`));
+  // Gece sessizliği (hafta içi 08:00, hafta sonu 10:00) bitmeden 30 dakika içinde başlayan etkinlik sabah haber verilemez: akşamdan söylenir.
+  const benimEt = (g) => gununEtkinlikleri(shared, g).filter(e => saatGecerli(e.saat) && (!v.ben || !e.kime || e.kime === "İkimiz" || e.kime === v.ben));
+  const etEkle = (e, saat, soz, ek) => ekle("etkinlik", saat, `📅 ${soz} ${etkinlikSozu(e)}`, ek, `etkinlik&tab=ajanda&kayit=etkinlik-${e.id}`);
+  benimEt(tarih).filter(e => dakika(e.saat) - 30 >= sessizSonu(tarih)).slice(0, 2).forEach((e, i) => etEkle(e, saatYaz(Math.max(sessizSonu(tarih), dakika(e.saat) - 120)), "Bugün", String(i)));
+  const ertesi = gunEkle(tarih, 1);
+  benimEt(ertesi).filter(e => dakika(e.saat) - 30 < sessizSonu(ertesi)).slice(0, 2).forEach((e, i) => etEkle(e, "21:00", "Yarın", `y${i}`));
   const [y, a, g] = tarih.split("-").map(Number), sonGun = new Date(Date.UTC(y, a, 0)).getUTCDate(), dow = (new Date(`${tarih}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const odeme = (shared?.bills || []).filter(b => b && !b.deleted && Math.min(Number(b.dueDay) || 1, sonGun) === g && !(b.paidMonths || []).includes(tarih.slice(0, 7)));
+  const ay = tarih.slice(0, 7), odeme = (shared?.bills || []).filter(b => b && !b.deleted && !(b.sonAy && ay > b.sonAy) && !(b.ilkAy && ay < b.ilkAy) && Math.min(Number(b.dueDay) || 1, sonGun) === g && !(b.paidMonths || []).includes(ay));
   if (odeme.length) ekle("odeme", "12:00", `💡 Bugün ödeme günü: ${odeme.slice(0, 3).map(b => b.name).join(", ")}`, "", `ev&tab=fatura${odeme.length === 1 ? `&kayit=fatura-${odeme[0].id}` : ""}`);
   if (dow === 6) ekle("hafta", "18:30", "🗓️ Haftanı birlikte planlayalım mı? \"Haftamı planla\" de, taslağı hazırlayayım.");
   const hedef = Number(spor?.targets?.Gym ?? 0);
@@ -209,8 +242,8 @@ function hatirlatmaGunu(h, iso) {
   return iso === h.tarih;
 }
 // ntfy en çok 3 gün sonrasını kabul eder; daha uzaktakiler günü yaklaşınca sıraya girer.
-export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70) {
-  return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => [0, 1, 2, 3].map(n => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
+export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70, gunSay = 4) {
+  return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => Array.from({ length: gunSay }, (_, n) => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
     .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell", ...(h.git ? { git: h.git } : {}) })))
     .filter(b => b.an * 1000 > simdiMs + 15000 && b.an * 1000 < simdiMs + saat * 3600000);
 }

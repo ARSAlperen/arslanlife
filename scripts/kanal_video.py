@@ -247,16 +247,26 @@ def topla(prev, anahtar, http_get, arac):
     aday = [v for v in videolar if f"news-yt-{v['video']}" not in eski and v["video"] not in izlenen and yas(v) < PENCERE and sayac.get(v["video"], 0) < DENEME]
     secilen = sec(aday, ilgi, [(c["kanal"], c["konu"], bool(c.get("surpriz"))) for c in eski.values() if c.get("izGun") == gun], lambda v: yas(v) + 2 * sayac.get(v["video"], 0), min(bir, max(0, gunluk - bugun["video"])), surpriz)
     print(f"Kanal videosu: {len(aday)} yeni aday, {len(secilen)} seçildi")
+    # Cevap hiç gelmediyse (günlük hak bitmiş) günlük bütçeden düşülmez; üst üste üç kez olursa bu tur bırakılır.
+    ustuste, cevapsiz, cevap_geldi = 0, [], False
     for v in secilen if anahtar else []:
         if bugun["video"] >= gunluk or bugun["sn"] >= gunluk_sn or time.time() - basla > sure_siniri:
             print(f"Kanal videosu sınırı doldu: {bugun}")
             break
         bas = time.time()
-        bugun["video"] += 1
         p = gemini_sor.sor(istem(v), anahtar, {"temperature": 0.2, "maxOutputTokens": 16000, "mediaResolution": "MEDIA_RESOLUTION_LOW"}, zaman_asimi=120, hafif=True,
                            ek={"fileData": {"fileUri": f"https://www.youtube.com/watch?v={v['video']}"}, "videoMetadata": {"fps": 0.1}})
         p = p[0] if isinstance(p, list) and p else p
         k = karta(v, p, arac) if isinstance(p, dict) else None
+        if p is None:
+            print(f"Kanal videosu {v['kanal']}: cevap gelmedi | {v['ad'][:80]}")
+            cevapsiz.append(v["video"])
+            ustuste += 1
+            if ustuste >= 3:
+                break
+            continue
+        ustuste, cevap_geldi = 0, True
+        bugun["video"] += 1
         bugun["sn"] += (saniye(p.get("sure")) if isinstance(p, dict) else None) or 1800
         print(f"Kanal videosu {v['kanal']}{' (sürpriz)' if v['surpriz'] else ''}: {'tamam, ' + str(len(k['liste'])) + ' odak' if k else 'alınamadı'}, {time.time() - bas:.0f} sn | {v['ad'][:80]}")
         if k:
@@ -265,5 +275,8 @@ def topla(prev, anahtar, http_get, arac):
             sayac.pop(v["video"], None)
         else:
             sayac[v["video"]] = sayac.get(v["video"], 0) + 1
+    # Başka video cevap aldıysa sorun hizmette değil o videodadır; deneme sayılır.
+    for kimlik in cevapsiz if cevap_geldi else []:
+        sayac[kimlik] = sayac.get(kimlik, 0) + 1
     gelen = {v["video"] for v in videolar}
     return sorted(eski.values(), key=lambda c: -c["publishedAt"]), {**bugun, "deneme": {k: n for k, n in sayac.items() if k in gelen or not videolar}, "izlenen": izlenen}

@@ -22,7 +22,7 @@ import firestore_erisim as fs
 ROOT = Path(__file__).resolve().parent.parent
 TR = datetime.timezone(datetime.timedelta(hours=3))
 KISILER = {"alperen": "Alperen", "zeynep": "Zeynep"}
-ORTAK = ("gorev", "routines", "events", "bills", "specialDays")
+ORTAK = ("gorev", "routines", "events", "bills", "specialDays", "medicines")
 HAVA = {0: ("☀️", "açık"), 1: ("🌤️", "az bulutlu"), 2: ("⛅", "parçalı bulutlu"), 3: ("☁️", "kapalı"), 45: ("🌫️", "sisli"), 48: ("🌫️", "sisli")}
 
 

@@ -1,9 +1,13 @@
 // Göreve ya da eşe bırakılan nota ses: en çok 60 saniye. Ses rooms/{oda}/radar/ses_<id> içinde durur, görevde yalnız { id, sn } yazar.
-import { radarOku, radarYaz } from "./firebase.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
+import { radarOku, radarYaz } from "./firebase.js?v=9.39.0";
+import { showToast } from "./ui.js?v=9.39.0";
 
 const EN_COK = 60;
 let kayit = null, bekleyen = null, ciz = () => {};
+// Gitmeyen ses uygulama kapanınca kaybolmasın.
+const BEKLEYEN = "arslanlife_ses_bekleyen";
+const sakla = () => { try { if (bekleyen) localStorage.setItem(BEKLEYEN, JSON.stringify({ ...bekleyen, gidiyor: false })); else localStorage.removeItem(BEKLEYEN); } catch {} };
+try { bekleyen = JSON.parse(globalThis.localStorage?.getItem(BEKLEYEN)) || null; } catch {}
 let calan = null, calanId = 0;
 const bellek = {};
 let hedefler = {};
@@ -42,7 +46,7 @@ export async function sesBasla(hedef = "gorev") {
 export function sesBitir() { if (kayit?.r.state === "recording") { kayit.sn = Math.max(1, gecen()); kayit.r.stop(); } }
 export function sesVazgec() {
   if (kayit) { kayit.iptal = true; if (kayit.r.state === "recording") kayit.r.stop(); else bitti(kayit); return; }
-  bekleyen = null; ciz();
+  bekleyen = null; sakla(); ciz();
 }
 async function bitti(k) {
   if (kayit !== k) return;
@@ -53,6 +57,7 @@ async function bitti(k) {
   // Firestore belgesi en çok 1 MB alır.
   if (!veri || veri.length > 950000) { showToast("Ses kaydedilemedi, daha kısa bir kayıt dene.", { type: "error" }); ciz(); return; }
   bekleyen = { id: Date.now(), sn: k.sn, veri, hedef: k.hedef };
+  sakla();
   sesGonder();
 }
 // Görev ancak ses buluta gidince eklenir; yoksa eşin çalmayan bir not görür.
@@ -64,7 +69,7 @@ export async function sesGonder() {
   b.gidiyor = false;
   if (bekleyen !== b) return;
   if (!oldu) { ciz(); return; }
-  bellek[b.id] = b.veri; bekleyen = null;
+  bellek[b.id] = b.veri; bekleyen = null; sakla();
   hedefler[b.hedef]({ id: b.id, sn: b.sn });
 }
 

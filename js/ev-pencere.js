@@ -1,20 +1,20 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { kimin, kayitIkon } from "./tekrar.js?v=9.34.2";
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.2";
-import { konuMu } from "./suzgec.js?v=9.34.2";
-import { gunEkle } from "./brifing.js?v=9.34.2";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=9.34.2";
-import { gunesSaati } from "./hava.js?v=9.34.2";
-import { kalanlar } from "./simge.js?v=9.34.2";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.34.2";
-import { pencereKodu } from "./ev-pencere-kod.js?v=9.34.2";
-import { gorulenGelen } from "./gelen.js?v=9.34.2";
-import { biletler } from "./gise-veri.js?v=9.34.2";
-import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.34.2";
-import { panelEkle } from "./panel.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
+import { kimin, kayitIkon } from "./tekrar.js?v=9.39.0";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.39.0";
+import { konuMu } from "./suzgec.js?v=9.39.0";
+import { gunEkle } from "./brifing.js?v=9.39.0";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=9.39.0";
+import { gunesSaati } from "./hava.js?v=9.39.0";
+import { kalanlar } from "./simge.js?v=9.39.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.39.0";
+import { pencereKodu } from "./ev-pencere-kod.js?v=9.39.0";
+import { gorulenGelen } from "./gelen.js?v=9.39.0";
+import { biletler } from "./gise-veri.js?v=9.39.0";
+import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.39.0";
+import { panelEkle } from "./panel.js?v=9.39.0";
+import { showToast } from "./ui.js?v=9.39.0";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -88,8 +88,8 @@ panelEkle("evpencere", () => {
     <ol class="ep-adim"><li><a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable'ı indir</a></li>
     <li><button class="kk-d dolu tam" ${hazir ? "" : "disabled"} onclick="pencereKopyala()">${hazir ? "📋 Kodu kopyala" : izinHata ? "Kod alınamadı" : "Hazırlanıyor…"}</button>${izinHata ? `<small>${izinHata}</small>` : ""}</li>
     <li>Scriptable'da sağ üstteki <b>+</b> işaretine dokun, kodu yapıştır, adını <b>Ev</b> yap, <b>Done</b> de.</li>
-    <li>Telefonun ana ekranına basılı tut, sol üstten <b>Düzenle</b>, <b>Araç Takımı Ekle</b>, <b>Scriptable</b>. Orta ya da büyük boyu seç.</li>
-    <li>Eklenen kareye basılı tut, <b>Araç Takımını Düzenle</b> de, <b>Script</b> satırından <b>Ev</b>'i seç.</li></ol>
+    <li>Telefonun ana ekranına basılı tut, sol üstten <b>Düzenle</b> (Edit), <b>Araç Takımı Ekle</b> (Add Widget), <b>Scriptable</b>. Orta ya da büyük boyu seç.</li>
+    <li>Eklenen kareye basılı tut, <b>Araç Takımını Düzenle</b> (Edit Widget) de, <b>Script</b> satırından <b>Ev</b>'i seç.</li></ol>
     <b>Kilit ekranına iki bilet</b><p class="eh-soz">Solda sıradaki plan, sağda eşinin notu, yeni bildirim, sonraki plan ya da kalan işler yazar.</p>
     <ol class="ep-adim"><li>Kilit ekranına basılı tut, <b>Özelleştir</b> (Customize), saatin altındaki sıraya dokun.</li>
     <li>Scriptable'ın geniş penceresini iki kez ekle. Sıra doluysa önce oradakileri kaldır.</li>

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.34.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.39.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.39.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.34.2 (28 Ara 07:27 — Kayıtlar kaybolmasın: internetsiz giriş, dolu depo, yedek, internetsiz açılış)";
+export const APP_VERSION = "9.39.0 (28 Ara 07:52 — dört düzeltme dalı birlikte)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -28,6 +28,14 @@ export const NAV_MODULES = [
   { id: "kitap", icon: "📚", label: "Kitaplık" },
   { id: "ps5", icon: "🎮", label: "PS5" }
 ];
+
+// Alt çubuk modülü olmayan ana ekran kartları. Ayarlar'da gizlenebilenler: NAV_MODULES + bunlar.
+export const EK_KARTLAR = [
+  { id: "defter", icon: "📓", label: "Defter" }, { id: "oyunlar", icon: "🎲", label: "Oyunlar" }, { id: "tombala", icon: "🎯", label: "Tombala" }, { id: "sahne", icon: "🎬", label: "Yönetmen" },
+  { id: "dunya", icon: "🌍", label: "Dünya sofrası" }, { id: "disari", icon: "🎭", label: "Dışarısı" }, { id: "ustalik", icon: "🎓", label: "Ustalık" }, { id: "cuzdan", icon: "💳", label: "Harcama" },
+  { id: "bitkisesi", icon: "🪴", label: "Bitki sesi" }, { id: "evgrubu", icon: "🏠", label: "Ev grubu" }, { id: "pazarlik", icon: "🤝", label: "Pazarlık" }
+];
+export const KARTLAR = [...NAV_MODULES.filter(m => m.id !== "satinalma"), ...EK_KARTLAR];
 
 export const DEFAULT_FREQUENT_ITEMS = [
   { text: "Süt", aisle: "Süt & Kahvaltılık" },
@@ -300,7 +308,7 @@ export function normalizeState(saved) {
       merged.config.bottomTabs.some(id => !validIds.has(id))) {
     merged.config.bottomTabs = ["spor", "liste", "mekan"];
   }
-  merged.config.hiddenModules = merged.config.hiddenModules.filter(id => validIds.has(id));
+  merged.config.hiddenModules = merged.config.hiddenModules.filter(id => KARTLAR.some(k => k.id === id));
   return ayikla(merged);
 }
 
@@ -513,6 +521,48 @@ export function mergeById(localArr = [], cloudArr = []) {
   (localArr || []).forEach(put);
   (cloudArr || []).forEach(put);
   return pruneTombstones(Array.from(map.values()));
+}
+
+// Kategori bütçesi: her kategorinin kendi zaman damgası budgets._z içinde durur. Böylece değişen ya da silinen çizgi buluttaki eskisine yenilmez.
+export function butceYaz(butceler, kat, tutar, t = Date.now()) {
+  const b = { ...(butceler || {}), _z: { ...(butceler?._z || {}), [kat]: t } };
+  if (tutar > 0) b[kat] = tutar; else delete b[kat];
+  return b;
+}
+export function mergeButce(yerel = {}, bulut = {}) {
+  const zy = yerel?._z || {}, zb = bulut?._z || {}, z = {}, out = {};
+  for (const k of new Set([...Object.keys(yerel || {}), ...Object.keys(bulut || {}), ...Object.keys(zy), ...Object.keys(zb)])) {
+    if (k === "_z") continue;
+    const a = zy[k] || 0, b = zb[k] || 0, kaynak = a > b ? yerel : b > a ? bulut : k in (bulut || {}) ? bulut : yerel;
+    if (k in (kaynak || {})) out[k] = kaynak[k];
+    if (a || b) z[k] = Math.max(a, b);
+  }
+  return Object.keys(z).length ? { ...out, _z: z } : out;
+}
+
+// Gezinin rezervasyon, plan ve bavul listeleri madde madde birleşir: iki telefon aynı geziye ekleme yapınca ikisi de kalır.
+// Silinen maddenin kimliği trip.silinen içinde durur; geri alınan maddenin u damgası silmeden yenidir.
+export function mergeTrips(yerel = [], bulut = []) {
+  const y = new Map((yerel || []).filter(Boolean).map(t => [String(t.id), t]));
+  const b = new Map((bulut || []).filter(Boolean).map(t => [String(t.id), t]));
+  return mergeById(yerel, bulut).map(yeni => {
+    const a = y.get(String(yeni.id)), c = b.get(String(yeni.id));
+    if (!a || !c || a === c) return yeni;
+    const eski = yeni === a ? c : a, silinen = { ...(eski.silinen || {}) };
+    Object.entries(yeni.silinen || {}).forEach(([k, t]) => { silinen[k] = Math.max(t, silinen[k] || 0); });
+    const out = Object.keys(silinen).length ? { ...yeni, silinen } : { ...yeni };
+    for (const alan of ["bookings", "itinerary", "packing"]) {
+      const m = new Map();
+      for (const x of [...(yeni[alan] || []), ...(eski[alan] || [])]) {
+        if (x?.id == null) continue;
+        const onceki = m.get(String(x.id));
+        if (!onceki || (x.u || 0) > (onceki.u || 0)) m.set(String(x.id), x);
+      }
+      out[alan] = [...m.values()].filter(x => !(silinen[String(x.id)] >= (x.u || 0)));
+    }
+    out.itinerary.sort((p, q) => (p.day - q.day) || String(p.time || "").localeCompare(String(q.time || "")));
+    return out;
+  });
 }
 
 export function mergeDateMap(localMap = {}, cloudMap = {}) {

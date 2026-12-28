@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { aramaSonuc, internetteAra } from "./internet.js?v=9.34.2";
-import { sunucu } from "./bildirim.js?v=9.34.2";
-import { fotografKucult } from "./tarayici.js?v=9.34.2";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.34.2";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.34.2";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.34.2";
+import { state, todayISO } from "./state.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { aramaSonuc, internetteAra } from "./internet.js?v=9.39.0";
+import { sunucu } from "./bildirim.js?v=9.39.0";
+import { fotografKucult } from "./tarayici.js?v=9.39.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.39.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.39.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.39.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -372,6 +372,12 @@ export function siparisIsle(p) {
   // Kapanmış siparişin geç okunan e-postası yeni kayıt açmaz.
   if (!l.length && p.tur !== "iade" && hepsi().some(no)) return 0;
   if (!l.length && p.tur === "iade") l = hepsi().filter(no);
+  // Siparişte birden çok ürün varsa iade ve teslim yalnız e-postada adı geçene işlenir. İadede ad tutmuyorsa hiçbirine dokunulmaz.
+  if (["iade", "teslim"].includes(p.tur) && l.length > 1) {
+    const adli = l.filter(u => urunler.some(x => benzer(x.ad).includes(u)));
+    if (adli.length) l = adli;
+    else if (p.tur === "iade") return 0;
+  }
   for (const x of urunler) {
     const b = benzer(x.ad).filter(u => acik.includes(u)), u = b.find(y => durak(y) === "yolda") || b[0];
     if (u) { if (!l.includes(u)) l.push(u); if (x.fiyat && !u.alim?.fiyat) u.alim = { ...(u.alim || {}), fiyat: x.fiyat }; }

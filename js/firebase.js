@@ -41,13 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.34.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.39.0";
 import {
-  state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
-  mergeById, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.34.2";
-import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.34.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.34.2";
+  state, DEFAULT_STATE, NAV_MODULES, KARTLAR, saveLocal, profileDisplayName, partnerProfileId,
+  mergeById, mergeTrips, mergeButce, mergeDateMap, mekanDuzelt, merakTasi
+} from "./state.js?v=9.39.0";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.39.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.39.0";
 
 let db = null;
 let authUid = "";
@@ -218,11 +218,11 @@ function mergeSharedPayload(cloudData) {
   state.shared.gorev = mergeDateMap(state.shared.gorev, cs.gorev || {});
   state.shared.backlog = mergeById(state.shared.backlog, cs.backlog || []);
   state.shared.routines = mergeById(state.shared.routines, cs.routines || []);
-  state.shared.trips = mergeById(state.shared.trips, cs.trips || []);
+  state.shared.trips = mergeTrips(state.shared.trips, cs.trips || []);
   state.shared.bills = mergeById(state.shared.bills, cs.bills || []);
   state.shared.expenses = mergeById(state.shared.expenses || [], cs.expenses || []);
   if (cs.budgets && typeof cs.budgets === "object") {
-    state.shared.budgets = { ...(state.shared.budgets || {}), ...cs.budgets };
+    state.shared.budgets = mergeButce(state.shared.budgets, cs.budgets);
   }
   state.shared.vehicle = mergeById(state.shared.vehicle, cs.vehicle || []);
   state.shared.events = mergeById(state.shared.events, cs.events || []);
@@ -799,6 +799,7 @@ export async function initFirebase() {
               weights: mergeDatedRecords(state.spor?.weights, data.spor.weights, silinen),
               bodyLogs: mergeDatedRecords(state.spor?.bodyLogs, data.spor.bodyLogs, silinen),
               silinenTarti: silinen,
+              tartiUyari: [state.spor?.tartiUyari, data.spor.tartiUyari].filter(Boolean).sort((a, b) => b.ts - a.ts)[0] || null,
               profileGoal: data.spor.profileGoal && typeof data.spor.profileGoal === "object" ? data.spor.profileGoal : (state.spor?.profileGoal || null),
               sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
@@ -879,7 +880,7 @@ export async function initFirebase() {
           state.meta.personalUpdatedAt = cloudTs;
           const gecerli = new Set(NAV_MODULES.map(m => m.id));
           state.config.bottomTabs = state.config.bottomTabs.map((id, _, l) => (gecerli.has(id) ? id : ["liste", "beslenme", "spor", "mekan"].find(y => !l.includes(y))));
-          state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => gecerli.has(id));
+          state.config.hiddenModules = (state.config.hiddenModules || []).filter(id => KARTLAR.some(k => k.id === id));
           ayikla(state);
           // Birleşen bölüm henüz bulutta değil: telefon özeti boş bırakılır ki gönderilene kadar "değişmiş" sayılsın.
           Object.entries(bulutOz).forEach(([k, c]) => esitYaz(k, c, birlesen.has(k) ? "" : degerOzeti(state[k])));

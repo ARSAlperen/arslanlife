@@ -1,15 +1,15 @@
 // Akıllı defter: kişi karışık konuşur ya da yazar; JARVIS sözü parçalara ayırıp iş, ev, hayat diye konu başlıklarına dizer.
 // Ayrı depo açılmaz: düşünceler personalNotes, yapılacaklar personalTasks içindedir. Ek alanlar: alan, konu, tur, gun, saat, yeni, kul.
 // jarvis.defterHam: henüz ayrılmamış sözler (internet yokken söylenen kaybolmasın). jarvis.defterOgren: kişinin düzelttiği yerler.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.34.2";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.34.2";
-import { showToast, sadeYazi } from "./ui.js?v=9.34.2";
-import { gunEkle } from "./brifing.js?v=9.34.2";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.34.2";
-import { copeAt } from "./cop.js?v=9.34.2";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.34.2";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.39.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.39.0";
+import { yaziSor, showToast, sadeYazi } from "./ui.js?v=9.39.0";
+import { gunEkle } from "./brifing.js?v=9.39.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.39.0";
+import { copeAt } from "./cop.js?v=9.39.0";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.39.0";
 
 export const DEFTER_ALAN = {
   is: { ad: "İş", ikon: "💼", ne: "meslek, toplantı, müdür, müşteri, proje, iş arkadaşı" },
@@ -224,9 +224,11 @@ export function defterTasi(id, alan) {
   kaydet(); ciz();
   showToast(`${DEFTER_ALAN[alan].ikon} ${DEFTER_ALAN[alan].ad} sayfasına geçti. “${konu}” için bunu aklımda tutacağım.`);
 }
-export function defterDuzelt(id) {
-  const s = bul(id), v = s && prompt("Satırı düzelt:", s.x.text);
-  if (!v?.trim()) return;
+export async function defterDuzelt(id) {
+  const ilk = bul(id);
+  if (!ilk) return;
+  const v = await yaziSor("Satırı düzelt", ilk.x.text), s = bul(id);
+  if (!s || !v?.trim()) return;
   s.x.text = v.trim().slice(0, 600); s.x.updatedAt = Date.now();
   kaydet(); ciz();
 }

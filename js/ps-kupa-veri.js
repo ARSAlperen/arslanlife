@@ -1,11 +1,11 @@
 // Kupa odasının verisi: hesaptaki kupalar, rehberler, tahminler. Ekran çizmez.
 // Kaynak: Firestore radar/psk-ozet, psk-av, psk-<set>, psr-<set> (scripts/ps_kupa.py). Bizim kayıtlarımız state.ps5.kupa içindedir:
 // say { "set:kupa": elle sayılan }, tik { set: [bulunan parça] }, hedef { kid, i, gun }, istek [rehberi istenen set], aday [önerilecek oyunlar], kut [kutlanan platin].
-import { todayISO } from "./state.js?v=9.34.2";
-import { radarBak } from "./firebase.js?v=9.34.2";
-import { V, ps, kaydet, hepsi, uyum, ilgisiz, uygun, paketli, kisaAd, kalanGun, tarih, isPs5EnabledForProfile, psCiz } from "./ps-veri.js?v=9.34.2";
+import { todayISO } from "./state.js?v=9.39.0";
+import { radarBak } from "./firebase.js?v=9.39.0";
+import { V, ps, kaydet, hepsi, uyum, ilgisiz, uygun, paketli, kisaAd, kalanGun, tarih, isPs5EnabledForProfile, psCiz } from "./ps-veri.js?v=9.39.0";
 
-export const K = { oy: {}, av: {}, tam: false, hazir: false, hata: "", t: 0 };
+export const K = { oy: {}, av: {}, tam: false, hazir: false, hata: "", t: 0, kopuk: "" };
 export const TUR = { P: "Platin", G: "Altın", S: "Gümüş", B: "Bronz" };
 const PUAN = { P: 0, G: 90, S: 30, B: 15 };
 const coz = (x) => { try { return JSON.parse(x?.j || "null"); } catch { return null; } };
@@ -24,7 +24,7 @@ export function kupaYukle(zorla = false) {
   yukleniyor = (async () => {
     const [o, a] = await Promise.all([radarBak("psk-ozet"), radarBak("psk-av")]), v = coz(o.veri), w = coz(a.veri);
     K.hata = o.hata;
-    if (v) { if (K.t && K.t !== o.veri.t) { ayrinti.clear(); } K.oy = v.oy || {}; K.tam = Boolean(v.tam); K.t = o.veri.t || 0; K.hazir = true; }
+    if (v) { if (K.t && K.t !== o.veri.t) { ayrinti.clear(); } K.oy = v.oy || {}; K.tam = Boolean(v.tam); K.kopuk = v.kaynakKopuk || ""; K.t = o.veri.t || 0; K.hazir = true; }
     if (w) K.av = w.l || {};
     if (!o.hata) son = Date.now();
     adayYaz();

@@ -1,16 +1,16 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.34.2";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.34.2";
-import { logOlay } from "./olaylar.js?v=9.34.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.39.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.39.0";
+import { logOlay } from "./olaylar.js?v=9.39.0";
 import {
-  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.34.2";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.34.2";
-import { isTum } from "./tum-vucut.js?v=9.34.2";
-import { tabakHtml } from "./tabak.js?v=9.34.2";
-import { mutfakHtml } from "./mutfak.js?v=9.34.2";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.34.2";
+  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
+} from "./mikro.js?v=9.39.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.39.0";
+import { isTum } from "./tum-vucut.js?v=9.39.0";
+import { tabakHtml } from "./tabak.js?v=9.39.0";
+import { mutfakHtml } from "./mutfak.js?v=9.39.0";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.39.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -85,7 +85,7 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
   let method = "Mifflin-St Jeor";
   if (latest?.bmr && Number(latest.bmr) >= 900) {
     bmr = Math.round(Number(latest.bmr));
-    method = "Mi Scale 2 BIA";
+    method = latest.derivedCount ? "Katch-McArdle (yağ oranından hesap)" : "Mi Scale 2 BIA";
   } else if (latest?.lbmKg && Number(latest.lbmKg) >= 25) {
     bmr = Math.round(370 + 21.6 * Number(latest.lbmKg));
     method = "Katch-McArdle";
@@ -93,6 +93,8 @@ export function calcProfileNutritionPlan(latestOverride = null, pgOverride = nul
     const h = Number(pg.heightCm) || (isFemale ? 165 : 178);
     const a = Number(pg.age) || 30;
     bmr = Math.round(10 * kg + 6.25 * h - 5 * a + (isFemale ? -161 : 5));
+    const eksik = [!hasRealWeight && "kilo", !pg.heightCm && "boy", !pg.age && "yaş"].filter(Boolean);
+    if (eksik.length) method += ` (${eksik.join(", ")} girilmedi, varsayılan)`;
   }
 
   const actMult = pg.hafif
@@ -243,8 +245,9 @@ function getWeeklyAvgKcal() {
     const d = new Date(now); d.setDate(d.getDate() - i);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const meals = daysObj[iso]?.meals || [];
-    if (meals.length) {
-      sum += meals.reduce((acc, m) => acc + (Number(m.kcal) || 0), 0);
+    const kcal = meals.reduce((acc, m) => acc + (Number(m.kcal) || 0), 0);
+    if (kcal >= 800) { // yarım girilen gün sayılmaz
+      sum += kcal;
       cnt++;
     }
   }
@@ -261,13 +264,26 @@ export function copyYesterdayMeals() {
     showToast("Dün kayıtlı öğün bulunamadı.", { type: "info" });
     return;
   }
-  const { day } = getDayNutrition(nutritionDate);
-  yMeals.forEach(m => {
-    day.meals.push({ ...m, id: Date.now() + Math.floor(Math.random() * 10000) });
+  const iso = nutritionDate, { day } = getDayNutrition(iso);
+  if (yMeals.every(y => (day.meals || []).some(m => m.name === y.name && m.kcal === y.kcal)) && !confirm("Bu öğünler zaten bu günde var. Bir daha kopyalansın mı?")) return;
+  const eklenen = new Set();
+  yMeals.forEach((m, i) => {
+    const id = Date.now() * 10 + i;
+    eklenen.add(id);
+    day.meals.push({ ...m, id });
   });
   saveLocal();
   pushPersonalToCloud();
-  showToast(`📋 Dünkü ${yMeals.length} öğün bugüne kopyalandı!`, { type: "success" });
+  showToast(`📋 Önceki günün ${yMeals.length} öğünü ${iso === todayISO() ? "bugüne" : iso + " gününe"} kopyalandı`, {
+    undoLabel: "Geri Al",
+    onUndo: () => {
+      const { day: g } = getDayNutrition(iso);
+      g.meals = (g.meals || []).filter(m => !eklenen.has(m.id));
+      saveLocal();
+      pushPersonalToCloud();
+      onAfterNutritionChange();
+    }
+  });
   onAfterNutritionChange();
 }
 
@@ -450,6 +466,8 @@ function scheduleNutritionCoachIfStale(iso) {
   const cache = readCoachCache();
   const hit = cache[`${ctx.profile}|${iso}`];
   if (hit && hit.fp === ctx.fp) return;
+  // Her öğün ve bardakta yeniden sormak ücretsiz hakkı yer: kendiliğinden en sık 20 dakikada bir.
+  if (hit && Date.now() - (hit.updatedAt || 0) < 20 * 60000) return;
   clearTimeout(coachAutoTimer);
   coachAutoTimer = setTimeout(() => { refreshNutritionCoach(false); }, 650);
 }
@@ -728,6 +746,15 @@ export async function analyzeAndAddMeal() {
     return;
   }
 
+  // Yerel sözlük her yiyeceği tanımaz: tanımadığını sessizce atlamaz, yazı ve fotoğraf durur.
+  const atlanan = result.source === "local" ? lokmaTahmin(text).bilinmeyen : [];
+  if (atlanan.length || (result.source === "local" && imgB64)) {
+    mealAiStatusHtml = durumKutusu(`Yalnız yazıdan, yerel sözlükle eklendi.${atlanan.length ? ` Tanınmayan ve eklenmeyen: ${escapeHtml(atlanan.join(", "))}.` : ""} Yazın${imgB64 ? " ve fotoğrafın" : ""} duruyor.`, "245,158,11");
+    ogunEkle(result, targetDate);
+    onAfterNutritionChange();
+    return;
+  }
+
   // Yazı alanı boşaltılır; hesap sürerken yeni bir şey yazıldıysa ona dokunulmaz.
   const alan = document.getElementById("mealTextInput");
   if (alan && alan.value.trim() === text) alan.value = "";
@@ -742,6 +769,8 @@ function sayiOku(id) {
   return Math.max(0, parseFloat(String(document.getElementById(id)?.value || "").replace(",", ".")) || 0);
 }
 
+const cokBuyuk = (kcal, p, k, y) => kcal > 3000 || p > 200 || k > 400 || y > 200;
+
 export function addManualMeal() {
   const name = document.getElementById("manMealName").value.trim();
   const [kcal, protein, carbs, fat] = ["manMealKcal", "manMealProt", "manMealCarb", "manMealFat"].map(id => Math.round(sayiOku(id)));
@@ -749,6 +778,7 @@ export function addManualMeal() {
     showToast("Öğün adı ve kalori ya da protein gerekli.", { type: "error" });
     return;
   }
+  if (cokBuyuk(kcal, protein, carbs, fat) && !confirm(`${kcal} kcal, ${protein} g protein tek öğün için çok yüksek. Doğru mu?`)) return;
   ["manMealName", "manMealKcal", "manMealProt", "manMealCarb", "manMealFat"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -834,7 +864,10 @@ export function saveMealEdit(id) {
   if (!m) return;
   const ad = document.getElementById("edAd")?.value.trim() || m.name;
   const eskiKcal = Number(m.kcal) || 0;
-  [m.kcal, m.protein, m.carbs, m.fat] = ["edKcal", "edP", "edK", "edY"].map(x => Math.round(sayiOku(x)));
+  // Boş bırakılan kutu sıfır sayılmaz, eski değer kalır.
+  const yeniD = [["edKcal", m.kcal], ["edP", m.protein], ["edK", m.carbs], ["edY", m.fat]].map(([x, eski]) => String(document.getElementById(x)?.value ?? "").trim() === "" ? (Number(eski) || 0) : Math.round(sayiOku(x)));
+  if (cokBuyuk(...yeniD) && !confirm(`${yeniD[0]} kcal tek öğün için çok yüksek. Doğru mu?`)) return;
+  [m.kcal, m.protein, m.carbs, m.fat] = yeniD;
   if (ad !== m.name) {
     // Başka bir yemek oldu: eski vitamin ve malzeme bilgisi geçersiz, arka planda yeniden hesaplanır.
     m.name = ad;
@@ -1371,6 +1404,7 @@ function saveToSharedBarcodeCache(prod) {
       fat: Math.round((Number(prod.per100?.fat) || 0) * 10) / 10
     },
     grams: Math.max(1, Number(prod.grams) || 100),
+    ...(prod.kaynak ? { kaynak: prod.kaynak } : {}),
     updatedAt: Date.now()
   };
   saveLocal();
@@ -1536,7 +1570,7 @@ export async function startBarcodeCamera() {
     const isPerm = /NotAllowed|Permission|denied|izin/i.test(rawMsg);
     if (statusEl) {
       statusEl.innerHTML = isPerm
-        ? `Kamera izni kapalı. iPhone <b>Ayarlar → Safari → Kamera → İzin Ver</b> açıp <b>Tekrar Dene</b>'ye bas, ya da <b>📸 Barkod Çek</b> ile doğrudan fotoğraf çek.`
+        ? `Kamera izni kapalı. iPhone <b>Settings → Apps → Safari → Camera → Allow</b> açıp <b>Tekrar Dene</b>'ye bas, ya da <b>📸 Barkod Çek</b> ile doğrudan fotoğraf çek.`
         : `Kamera açılamadı (${escapeHtml(rawMsg)}). <b>🔄 Tekrar Dene</b> veya <b>📸 Barkod Çek</b> kullanabilirsin.`;
     }
   }
@@ -1712,7 +1746,8 @@ export async function lookupBarcode(codeArg) {
       servingSize: cached.servingSize || `${cached.grams || 100}g`,
       per100: { ...cached.per100 },
       grams: cached.grams || 100,
-      sourceLabel: "🏠 Ortak Hafıza"
+      sourceLabel: cached.kaynak === "ai" ? "✨ AI tahmini (ortak hafıza), paketten kontrol et" : "🏠 Ortak Hafıza",
+      ...(cached.kaynak ? { kaynak: cached.kaynak } : {})
     };
     if (statusEl) statusEl.textContent = "✅ Ortak barkod hafızanızdan anında bulundu!";
     renderBarcodeProductCard();
@@ -1742,7 +1777,7 @@ export async function lookupBarcode(codeArg) {
               📸 / 🖼️ Besin Değerleri Tablosu Çek veya Seç (AI)
               <input type="file" accept="image/*" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
             </label>
-            ${foundName ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:6px;" onclick="estimateBarcodeProductWithAI('${escapeHtml(foundName).replace(/'/g, "\\'")}')">✨ AI ile Bu Ürünü Tahmin Et</button>` : ""}
+            ${foundName ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:6px;" data-ad="${escapeHtml(foundName)}" onclick="estimateBarcodeProductWithAI(this.dataset.ad)">✨ AI ile Bu Ürünü Tahmin Et</button>` : ""}
             <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
           </div>`;
       }
@@ -1796,10 +1831,10 @@ SADECE şu JSON nesnesini döndür:
         fat: Math.round((Number(obj.fat100) || 0) * 10) / 10
       },
       grams: Math.max(1, Number(obj.servingGrams) || 100),
-      sourceLabel: "✨ AI Tahmini"
+      sourceLabel: "✨ AI Tahmini",
+      kaynak: "ai"
     };
-    if (lastScannedBarcodeCode) saveToSharedBarcodeCache(currentBarcodeProduct);
-    if (statusEl) statusEl.textContent = "✅ AI tahmini hazır ve ortak hafızaya kaydedildi!";
+    if (statusEl) statusEl.textContent = "✅ AI tahmini hazır. Kontrol edip eklersen ortak hafızaya yazılır.";
     renderBarcodeProductCard();
   } catch (err) {
     if (statusEl) statusEl.textContent = "❌ Tahmin başarısız: " + (err.message || "");
@@ -1880,7 +1915,8 @@ export function updateBarcodeGrams(val) {
 
 export function confirmBarcodeMeal(alsoFav = false) {
   if (!currentBarcodeProduct) return;
-  const g = Math.max(1, Number(currentBarcodeProduct.grams) || 100);
+  const g = Number(currentBarcodeProduct.grams) || 0;
+  if (!(g > 0)) { showToast("Kaç gram olduğunu yaz.", { type: "error" }); return; }
   const mult = g / 100;
   const p = currentBarcodeProduct.per100;
   const kcal = Math.round(p.kcal * mult);
@@ -1947,14 +1983,9 @@ SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
             fat: Math.round((Number(obj.fat100) || 0) * 10) / 10
           },
           grams: Math.max(1, Number(obj.servingGrams) || 100),
-          sourceLabel: lastScannedBarcodeCode ? "🏠 Ortak Hafızaya Kaydedildi" : "✨ AI Etiket"
+          sourceLabel: "✨ AI Etiket"
         };
-        const saved = saveToSharedBarcodeCache(currentBarcodeProduct);
-        if (statusEl) {
-          statusEl.textContent = saved
-            ? "✅ Etiket AI ile okundu ve ortak barkod hafızanıza kaydedildi!"
-            : "✅ Etiket AI ile okundu! Gramajı kontrol edip ekle.";
-        }
+        if (statusEl) statusEl.textContent = "✅ Etiket AI ile okundu. Değerleri ve gramajı kontrol edip ekle.";
         renderBarcodeProductCard();
       } catch (err) {
         if (statusEl) statusEl.textContent = "❌ Etiket okunamadı: " + (err.message || "Gemini API anahtarını kontrol et.");

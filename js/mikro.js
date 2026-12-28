@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.34.2";
-import { showToast } from "./ui.js?v=9.34.2";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.39.0";
+import { showToast } from "./ui.js?v=9.39.0";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -502,6 +502,7 @@ export function mikroKartHtml(iso, tur) {
   }
   const uyarilar = [];
   if (gorunum === "gun") {
+    BESINLER.filter(b => b.ust && bugun.besin[b.k] > b.ust).forEach(b => uyarilar.push(`<span style="color:#fbbf24;">${b.ikon} ${b.ad} bugün güvenli üst sınırın (${b.ust} ${b.birim}) üstünde görünüyor. Tahmindir, takviye alıyorsan dozu kontrol et.</span>`));
     if (bugun.bilinmeyen) uyarilar.push(`<span class="muted">${bugun.bilinmeyen} öğünün vitamini henüz hesaplanmadı${tamamlaniyor ? ", şimdi hesaplanıyor" : ""}.</span>`);
   } else if (hafta) {
     uyarilar.push(`<span class="muted">Dünden geriye tam girilmiş ${hafta.gun} günün ortalaması.</span>`);

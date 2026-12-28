@@ -322,9 +322,14 @@ def main():
     if sum(adet.values()) < 40:
         sys.exit("Siteler okunamadı, eski dosya duruyor.")
     eski = {x["id"]: x for x in onceki.get("l") or []}
-    # Bir site bugün hiç okunamadıysa onun dünkü seansları kaybolmasın.
+    # Bir site bugün hiç ya da yarım okunduysa (öncekinin yarısından az) onun dünkü seansları kaybolmasın.
+    # En çok altı tarama üst üste: sezon gerçekten küçüldüyse yeni sayı sonunda kabul edilir.
+    onceki_adet, yarim = onceki.get("kaynak") or {}, {}
     for site, n in adet.items():
-        if not n:
+        tekrar = (onceki.get("yarim") or {}).get(site, 0)
+        if not n or (n < (onceki_adet.get(site) or 0) / 2 and tekrar < 6):
+            if n:
+                yarim[site], adet[site] = tekrar + 1, onceki_adet[site]
             geri = [{**x, "muzik": x["tur"] in ("konser", "klasik", "festival"), "seans": [{**s, "s": [y for y in s["s"] if y[0] == site], "sat": s.get("sat", ""), "kat": s.get("kat") or [], "yer": s.get("yer")} for s in x["seans"] if gecerli(s["an"]) and any(y[0] == site for y in s["s"])]} for x in eski.values()]
             bi += [x for x in geri if x["seans"]]
     out, gorulen = [], set()
@@ -351,7 +356,7 @@ def main():
     out.sort(key=lambda x: x["seans"][0]["an"])
     zengin = zenginlestir(out, ara.get("zengin") or {})
     print(f"Tarzı bilinen: {len(zengin)}, {time.time() - bas:.0f} sn")
-    veri = {"t": int(time.time() * 1000), "ilkTarama": onceki.get("ilkTarama") or BUGUN.isoformat(), "kaynak": adet, "l": out}
+    veri = {"t": int(time.time() * 1000), "ilkTarama": onceki.get("ilkTarama") or BUGUN.isoformat(), "kaynak": adet, "yarim": yarim, "l": out}
     with open(YOL, "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False, separators=(",", ":"))
     # Siteyi her gün baştan okumamak için ara kayıt ayrı dosyada durur, telefon onu indirmez.

@@ -1252,6 +1252,29 @@ async def sinirli(ad, is_, onceki):
     return ad, ({**eski, "eski": True} if eski.get("connected") and d.get("status") != "unconfigured" else d)
 
 
+BEKLEME = datetime.timedelta(hours=6)
+
+
+def uyari_imzasi(metin):
+    """Uyarının türü: içindeki değişen sayılar (PM2.5, pil yüzdesi, ziyaret sayısı) aynı uyarıyı yeni yapmaz.
+    Hata kodu ayrı arızadır, o sayı korunur."""
+    return re.sub(r"(?<!kod )(?<![\d.,])\d+(?:[.,]\d+)?", "#", metin)
+
+
+def yeni_haberler(uyarilar, onceki, son_haber, simdi):
+    """(gönderilecek satırlar, güncel son gönderim saatleri). Aynı tür sürüyorsa ya da 6 saat içinde gittiyse susar."""
+    surenler = {uyari_imzasi(m) for m in onceki.values()}
+    son = {k: v for k, v in (son_haber or {}).items() if simdi - datetime.datetime.fromisoformat(v) < BEKLEME}
+    satirlar = []
+    for metin in uyarilar.values():
+        imza = uyari_imzasi(metin)
+        if imza not in surenler and imza not in son:
+            satirlar.append(metin)
+            son[imza] = simdi.isoformat()
+    # "Pınar: X" kedi satırı, X zaten gidiyorsa ikinci kez yazılmaz.
+    return [s for s in satirlar if not any(s != d and s.endswith(": " + d) for d in satirlar)], son
+
+
 async def main():
     prev = ev_veri.oku("evdurum") or ev_veri.depodan("evdurum")
     prev_alerts = prev.get("lastAlerts") or {}
@@ -1267,13 +1290,10 @@ async def main():
     devices = dict(results)
 
     new_alerts = {}
-    notify_lines = []
     for k, d in devices.items():
         at = (d.get("alertText") or "").strip()
         if at:
             new_alerts[k] = at
-            if prev_alerts.get(k) != at:
-                notify_lines.append(at)
 
     # Build 14-day rolling catHistory (Neakasa visits/weight + Petkit water + PetZero food)
     cat_history = list(prev.get("catHistory") or [])
@@ -1329,11 +1349,9 @@ async def main():
         cat_anomalies.append(f"🍖 PetZero Mama: {pz.get('alertText')}")
 
     for idx, ca in enumerate(cat_anomalies):
-        ak = f"cat_anom_{idx}"
-        new_alerts[ak] = ca
-        if prev_alerts.get(ak) != ca and ca not in notify_lines:
-            notify_lines.append(ca)
+        new_alerts[f"cat_anom_{idx}"] = ca
 
+    notify_lines, son_haber = yeni_haberler(new_alerts, prev_alerts, prev.get("sonHaber"), datetime.datetime.now(datetime.timezone.utc))
     if notify_lines:
         bildir(
             title="🏡 ArslanLife Akıllı Ev & Kedi Uyarısı",
@@ -1350,6 +1368,7 @@ async def main():
         "catHistory": cat_history,
         "catAnomalies": cat_anomalies,
         "lastAlerts": new_alerts,
+        "sonHaber": son_haber,
         "historyStats": history_stats,
     }
     ev_veri.yaz("evdurum", out)

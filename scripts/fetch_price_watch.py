@@ -270,11 +270,13 @@ def gun_haberleri(l, bugun, verilen):
     out = []
     for it in l:
         kim, ad, alim = str(it.get("id")), str(it.get("name")), it.get("alim") or {}
-        if durak(it) == "yolda" and gun_farki(alim.get("geliyor"), bugun) == 0:
-            out.append((f"paket-{kim}-{bugun}", "Paket bugün geliyor", ad + (f", {alim['saat']} arası" if alim.get("saat") else "")))
+        # Tarama o gün çalışmadıysa ya da tarih sonradan girildiyse haber sonraki taramada yine gider (bir kez).
+        d = gun_farki(alim.get("geliyor"), bugun) if durak(it) == "yolda" else None
+        if d is not None and -2 <= d <= 0:
+            out.append((f"paket-{kim}-{str(alim['geliyor'])[:10]}", "Paket bugün geliyor" if d == 0 else "Paket geldi mi?", ad + (f", {alim['saat']} arası" if d == 0 and alim.get("saat") else "")))
         k = gun_farki(it.get("iadeSon"), bugun) if durak(it) == "iade" else None
-        if k in (0, 3):
-            out.append((f"iade-{kim}-{k}", "İade için son gün" if k == 0 else "İade için 3 gün kaldı", ad))
+        if k is not None and 0 <= k <= 3:
+            out.append((f"iade-{kim}-{3 if k else 0}", f"İade için {k} gün kaldı" if k else "İade için son gün", ad))
         g = gun_farki(it.get("garantiSon"), bugun) if durak(it) == "evde" else None
         if g is not None and 0 <= g <= 30:
             out.append((f"garanti-{kim}", "Garantisi bitiyor", f"{ad}, {g} gün kaldı" if g else f"{ad}, bugün son gün"))

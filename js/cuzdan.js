@@ -1,16 +1,16 @@
 // Harcama havası: ekstre yüklenir, JARVIS kişiyi harcamasından tanır, sorar, uygulamayı ona göre ayarlar, küçük hedef önerir.
 // Hesap telefonda yapılır. Kayıtlar shared.expenses içindedir; cevaplar ve hedef jarvis.cuzdan içinde kişiye özeldir.
-import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.34.2";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.34.2";
-import { showToast, sadeYazi } from "./ui.js?v=9.34.2";
-import { gunEkle } from "./brifing.js?v=9.34.2";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.34.2";
-import { logOlay } from "./olaylar.js?v=9.34.2";
-import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.34.2";
-import { ekstreOku } from "./ekstre-oku.js?v=9.34.2";
-import { konuMu } from "./suzgec.js?v=9.34.2";
+import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.39.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.39.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.39.0";
+import { gunEkle } from "./brifing.js?v=9.39.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.39.0";
+import { logOlay } from "./olaylar.js?v=9.39.0";
+import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.39.0";
+import { ekstreOku } from "./ekstre-oku.js?v=9.39.0";
+import { konuMu } from "./suzgec.js?v=9.39.0";
 
 const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
 const yuvarla = (n) => { const b = n >= 5000 ? 500 : n >= 1000 ? 100 : 50; return Math.round(n / b) * b; };
@@ -96,8 +96,11 @@ function iyiHaber() {
 const gecti = new Set(); // "sonra" denenler, bu açılışlık
 function sorular() {
   const c = cz(), l = hepsi(), s = [], ekle = (x) => { if (!c.cevap[x.k] && !gecti.has(x.k)) s.push(x); };
-  const ak = c.kart;
-  if (ak?.gun >= todayISO() && ak.borc) ekle({ k: `kart:${ak.gun}`, tur: "kart", soz: `Kart ekstrenin son ödeme günü ${formatShortDate(ak.gun)}, borcu ${tl(ak.borc)}. Faturalara yazayım mı? Günü gelince hatırlatırım.`, d: [["Yaz", "evet"], ["Gerek yok", "hayir"]] });
+  // Birden çok kart olabilir: her ekstre için ayrı soru. İlk kartın anahtarı eskisi gibi kalır.
+  (c.kartlar || (c.kart ? [c.kart] : [])).forEach((ak, i, l) => {
+    const ayniGun = l.findIndex(x => x.gun === ak.gun) !== i;
+    if (ak?.gun >= todayISO() && ak.borc) ekle({ k: ayniGun ? `kart:${ak.gun}:${ak.borc}` : `kart:${ak.gun}`, tur: "kart", kart: ak, soz: `Kart ekstrenin son ödeme günü ${formatShortDate(ak.gun)}, borcu ${tl(ak.borc)}. Faturalara yazayım mı? Günü gelince hatırlatırım.`, d: [["Yaz", "evet"], ["Gerek yok", "hayir"]] });
+  });
   const yer = Object.entries(grupla(l, e => isyeriAnahtari(e.merchant)));
   yer.filter(([k, x]) => x.every(e => e.category === "Diğer") && !ogrenilenKategori(x[0].merchant) && k).sort((a, b) => topla(b[1]) - topla(a[1])).slice(0, 8)
     .forEach(([k, x]) => ekle({ k: `yer:${k}`, tur: "yer", soz: `"${x[0].merchant}" nedir? ${x.length > 1 ? `${x.length} kez, toplam ${tl(topla(x))}` : tl(topla(x))}.`, d: [...EXPENSE_CATS.map((t, i) => [`${t.icon} ${t.id}`, String(i)])], anahtar: k }));
@@ -138,13 +141,20 @@ export function cuzdanCevap(k, v) {
     state.shared.bills.unshift({ id: now, name: s.ad.slice(0, 40), kind: "Fatura", amount: s.tutar, dueDay: s.gun, paidMonths: [currentMonthKey()], tutarlar: {}, updatedAt: now });
     logOlay("ev", "fatura", s.ad.slice(0, 40), "Fatura eklendi"); soz = `${s.ad} faturalara eklendi.`;
   } else if (v === "evet" && s.tur === "kart") {
-    const ay = c.kart.gun.slice(0, 7), b = activeBills().find(x => x.ekstre);
-    if (b) Object.assign(b, { dueDay: +c.kart.gun.slice(8), tutarlar: { ...(b.tutarlar || {}), [ay]: Math.round(c.kart.borc) }, updatedAt: now });
-    else state.shared.bills.unshift({ id: now, name: "Kredi kartı", kind: "Fatura", ekstre: true, amount: 0, dueDay: +c.kart.gun.slice(8), paidMonths: ay > currentMonthKey() ? [currentMonthKey()] : [], tutarlar: { [ay]: Math.round(c.kart.borc) }, updatedAt: now });
+    const k = s.kart, ay = k.gun.slice(0, 7), kartlar = activeBills().filter(x => x.ekstre), b = kartFaturasi(kartlar, k);
+    if (b) Object.assign(b, { dueDay: +k.gun.slice(8), tutarlar: { ...(b.tutarlar || {}), [ay]: Math.round(k.borc) }, updatedAt: now });
+    else state.shared.bills.unshift({ id: now, name: kartlar.length ? `Kredi kartı ${kartlar.length + 1}` : "Kredi kartı", kind: "Fatura", ekstre: true, amount: 0, dueDay: +k.gun.slice(8), paidMonths: ay > currentMonthKey() ? [currentMonthKey()] : [], tutarlar: { [ay]: Math.round(k.borc) }, updatedAt: now });
     soz = "Kart ödemesi faturalara yazıldı.";
   } else if (v === "evet" && s.tur === "tek") { const e = activeExpenses().find(x => x.id === s.id); if (e) { e.tek = true; e.updatedAt = now; } soz = "Hesaba katmıyorum."; }
-  else if (v === "evet" && s.tur === "sinir") { state.shared.budgets = { ...(state.shared.budgets || {}), [s.kat]: s.sinir }; soz = `${s.kat} çizgisi ${tl(s.sinir)}.`; }
+  else if (v === "evet" && s.tur === "sinir") { state.shared.budgets = butceYaz(state.shared.budgets, s.kat, s.sinir); soz = `${s.kat} çizgisi ${tl(s.sinir)}.`; }
   kisiselKaydet(); ortakKaydet(); ciz(); showToast(soz, { type: "success" });
+}
+
+// Ekstrenin hangi kart faturasına ait olduğu: son ödeme günü yakın (hafta sonu kayması) ve o aya başka bir tutar yazılmamış olan.
+export function kartFaturasi(faturalar, k) {
+  const gun = +k.gun.slice(8), ay = k.gun.slice(0, 7), borc = Math.round(k.borc);
+  const uzak = (b) => { const f = Math.abs((Number(b.dueDay) || 1) - gun); return Math.min(f, 31 - f); };
+  return faturalar.filter(b => uzak(b) <= 4 && (b.tutarlar?.[ay] == null || b.tutarlar[ay] === borc)).sort((a, b) => uzak(a) - uzak(b))[0];
 }
 
 // ---- Teşvik: kendi ortalamasından küçük bir hedef ----
@@ -173,6 +183,12 @@ export function cuzdanHedef(ne) {
 }
 
 // ---- Ekstre yükleme ----
+// Aynı kartın farklı aylara ait iki ekstresinden yenisi kalır; aynı aydaki farklı tutarlar ayrı karttır.
+function kartEkle(l, k) {
+  const i = l.findIndex(x => x.gun.slice(0, 7) !== k.gun.slice(0, 7) && Math.abs(+x.gun.slice(8) - +k.gun.slice(8)) <= 4);
+  if (i >= 0) { if (k.gun > l[i].gun) l[i] = k; }
+  else if (!l.some(x => x.gun === k.gun && x.borc === k.borc)) l.push(k);
+}
 let taslak = null, mesgul = "", hataSoz = "";
 let sifreCoz = null; // { yanlis, bitir }
 const TUR_AD = { harcama: "Harcama", iade: "İade", odeme: "Kart borcu ödemesi", transfer: "Havale ve EFT", nakit: "Nakit çekim", birikim: "Birikim ve yatırım", gelen: "Gelen para" };
@@ -184,13 +200,13 @@ export async function ekstreSec(event) {
   if (!dosyalar.length || mesgul) return;
   hataSoz = ""; taslak = null; mesgul = "Okuyorum…"; ciz();
   const l = [], hatali = [];
-  let kart = null;
+  const kartlar = [];
   for (const d of dosyalar.slice(0, 12)) {
     try {
       const s = await ekstreOku(d, sifreSor);
       if (!s.satirlar.length) hatali.push(`${d.name}: harcama satırı bulamadım.`);
       s.satirlar.forEach(x => l.push({ ...x, tip: s.tip }));
-      if (s.sonOdeme && s.borc && (!kart || s.sonOdeme > kart.gun)) kart = { gun: s.sonOdeme, borc: s.borc };
+      if (s.sonOdeme && s.borc) kartEkle(kartlar, { gun: s.sonOdeme, borc: s.borc });
     } catch (e) {
       if (e?.vazgec) continue;
       hatali.push(`${d.name}: ${e?.resim ? "bu PDF'in içi resim. Ekran görüntüsü düğmesinden sayfaların fotoğrafını ver." : e?.eskiExcel ? "eski Excel biçimi. Bankada PDF, xlsx ya da CSV seçip yeniden indir." : "okuyamadım. Bankadan PDF ya da CSV olarak yeniden indirmeyi dene."}`);
@@ -201,7 +217,7 @@ export async function ekstreSec(event) {
     // Kayıtlı olanlar elenir. Aynı gün aynı yerden iki kahve varsa ikisi de kalır: sayı sayıya bakılır.
     const var2 = {}; activeExpenses().forEach(e => { const k = expenseFingerprint(e.date, e.amount, e.merchant); var2[k] = (var2[k] || 0) + 1; });
     const baska = new Set();
-    taslak = { kart, eski: 0, l: [] };
+    taslak = { kartlar, eski: 0, l: [] };
     l.forEach((x, i) => {
       const k = expenseFingerprint(x.date, x.amount, x.merchant);
       if (var2[k] > 0) { var2[k]--; taslak.eski++; return; }
@@ -237,11 +253,11 @@ export function ekstreKaydet() {
   const l = taslak?.l.filter(x => x.al) || [];
   if (!l.length) { showToast("İşaretli satır yok."); return; }
   if (!Array.isArray(state.shared.expenses)) state.shared.expenses = [];
-  const now = Date.now(), kim = profileDisplayName(), c = cz(), idler = new Set(), eskiKart = c.kart, eskiTaksit = c.taksit;
+  const now = Date.now(), kim = profileDisplayName(), c = cz(), idler = new Set(), eskiKart = c.kart, eskiKartlar = c.kartlar, eskiTaksit = c.taksit;
   l.forEach((x, i) => { const id = now + i; idler.add(id); state.shared.expenses.unshift({ id, updatedAt: id, date: x.date, merchant: x.merchant, amount: x.amount, category: x.kat, owner: kim, source: "Ekstre" }); });
   const taksit = taslak.l.filter(x => x.taksit && x.tur === "harcama" && x.taksit.kac > x.taksit.no);
   if (taksit.length) c.taksit = { ay: taksit.reduce((m, x) => (x.date > m ? x.date : m), "").slice(0, 7), toplam: Math.round(topla(taksit)), n: taksit.length, enUzun: Math.max(...taksit.map(x => x.taksit.kac - x.taksit.no)) };
-  if (taslak.kart) c.kart = taslak.kart;
+  if (taslak.kartlar?.length) { c.kartlar = taslak.kartlar; delete c.kart; }
   c.son = { t: now, n: l.length };
   taslak = null; hataSoz = ""; gecti.clear();
   logOlay("ev", "harcama", "Ekstre yüklendi", `${l.length} yeni kayıt`);
@@ -250,6 +266,7 @@ export function ekstreKaydet() {
   showToast(`💳 ${l.length} harcama yazıldı. Bakalım seni ne kadar tanıyorum.`, { type: "success", undoLabel: "Geri Al", duration: 6000, onUndo: () => {
     const t = Date.now(); activeExpenses().forEach(e => { if (idler.has(e.id)) { e.deleted = true; e.updatedAt = t; } });
     if (eskiKart) c.kart = eskiKart; else delete c.kart;
+    if (eskiKartlar) c.kartlar = eskiKartlar; else delete c.kartlar;
     if (eskiTaksit) c.taksit = eskiTaksit; else delete c.taksit;
     kisiselKaydet(); ortakKaydet(); ciz();
   } });

@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.34.2";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.34.2";
-import { eseHaber } from "./notify.js?v=9.34.2";
-import { getGunProgrami } from "./program.js?v=9.34.2";
-import { getHareketProgrami } from "./hareket.js?v=9.34.2";
-import { getProfileGoal } from "./beslenme.js?v=9.34.2";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.34.2";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle } from "./dinle.js?v=9.34.2";
-import { telefonHtml, konserHtml } from "./kayit.js?v=9.34.2";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.34.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.39.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.39.0";
+import { eseHaber } from "./notify.js?v=9.39.0";
+import { getGunProgrami } from "./program.js?v=9.39.0";
+import { getHareketProgrami } from "./hareket.js?v=9.39.0";
+import { getProfileGoal } from "./beslenme.js?v=9.39.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.39.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.39.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=9.39.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.39.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -1211,6 +1211,7 @@ export async function generateMusicRecommendations(customScenario = "") {
 
     const verifiedTracks = [];
     const rawFallbackTracks = [];
+    let katalogCevabi = 0; // Apple kataloğu en az bir aramaya cevap verdi mi
     const seenTrackIds = new Set();
     // Yeni Keşif'te favoriler ve son listelerde çıkanlar geri gelmez.
     const seenNormKeys = new Set(isDiscovery ? bilinenAnahtarlar() : []);
@@ -1235,7 +1236,8 @@ export async function generateMusicRecommendations(customScenario = "") {
           createdAt: new Date().toISOString(),
           tracks: [...verifiedTracks]
         });
-        if (state.music.history.length > 10) state.music.history = state.music.history.slice(0, 10);
+        // Kayıt şişmesin: son on liste durur, eskiler en çok 40 şarkıyla.
+        state.music.history = state.music.history.slice(0, 10).map((h, i) => (i && h.tracks?.length > 40 ? { ...h, tracks: h.tracks.slice(0, 40) } : h));
       } else if (state.music.history[0]?.id === histId) {
         state.music.history[0].tracks = [...verifiedTracks];
       }
@@ -1343,7 +1345,8 @@ SADECE şu JSON formatında yanıt ver:
         ? bolumSira.map(k => ({ aday: cleanCandidates.filter(t => (bolumSira.includes(t.bolum) ? t.bolum : "agir") === k), adet: plan.sayi[k], ayar: { bolum: k } }))
         : [{ aday: cleanCandidates, adet: batchNeed, ayar: {} }];
       for (const pr of parcalar) {
-        const { accepted, rejected } = await verifyCandidatePool(pr.aday, pr.adet, seenTrackIds, seenNormKeys, ilerleme, pr.ayar);
+        const { accepted, rejected, reachableCount } = await verifyCandidatePool(pr.aday, pr.adet, seenTrackIds, seenNormKeys, ilerleme, pr.ayar);
+        katalogCevabi += reachableCount;
         verifiedTracks.push(...accepted);
         rejectedList.push(...rejected);
       }
@@ -1393,6 +1396,8 @@ SADECE şu JSON formatında yanıt ver:
     }
 
     let usedUnverifiedFallback = false;
+    // Doğrulanmamış liste yalnız kataloğa hiç ulaşılamadığında yüklenir; ulaşılıp bulunamayan şarkı uydurma sayılır.
+    if (!verifiedTracks.length && katalogCevabi) throw new Error("Önerilen şarkılar Apple Music kataloğunda bulunamadı, tekrar dene.");
     if (!verifiedTracks.length && rawFallbackTracks.length) {
       usedUnverifiedFallback = true;
       for (const t of rawFallbackTracks.filter(x => !engelliMi(x)).slice(0, targetCount)) {
@@ -1435,7 +1440,7 @@ SADECE şu JSON formatında yanıt ver:
       { type: usedUnverifiedFallback ? "info" : "success", duration: 3200 }
     );
   } catch (e) {
-    musicError = `Müzik önerisi alınamadı: ${e.message}`;
+    musicError = `Müzik önerisi alınamadı: ${hataSozu(e, "Bağlantıyı kontrol edip birazdan tekrar dene.")}`;
   } finally {
     musicLoading = false;
     musicLoadingNote = "";
@@ -1638,12 +1643,17 @@ export function loadHistoryPlaylist(histId) {
 
 export function deleteHistoryPlaylist(histId) {
   ensureMusicState();
-  const item = state.music.history.find(h => h.id === histId);
+  const sira = state.music.history.findIndex(h => h.id === histId), item = state.music.history[sira];
   state.music.history = state.music.history.filter(h => h.id !== histId);
   saveLocal();
   pushPersonalToCloud();
   renderMuzik();
-  if (item) showToast(`🗑️ "${item.title}" geçmişten silindi`, { type: "info" });
+  if (item) showToast(`🗑️ "${item.title}" geçmişten silindi`, { type: "info", undoLabel: "Geri Al", onUndo: () => {
+    state.music.history.splice(sira, 0, item);
+    saveLocal();
+    pushPersonalToCloud();
+    renderMuzik();
+  } });
 }
 
 function isCurrentPlaylistSaved() {
@@ -1771,8 +1781,15 @@ export function toggleFavoriteTrack(idx, mode = "kesfet") {
   if (!track) return;
   if (blindMode && m === "kesfet") blindRevealed.add(track.id);
   const existsIdx = state.music.favorites.findIndex(f => ayniSarki(f, track));
-  if (existsIdx >= 0) state.music.favorites.splice(existsIdx, 1);
-  else {
+  if (existsIdx >= 0) {
+    const [cikan] = state.music.favorites.splice(existsIdx, 1);
+    showToast(`"${track.title}" favorilerden çıkarıldı.`, { type: "info", undoLabel: "Geri Al", onUndo: () => {
+      if (!state.music.favorites.some(f => ayniSarki(f, cikan))) state.music.favorites.splice(existsIdx, 0, cikan);
+      saveLocal();
+      pushPersonalToCloud();
+      renderMuzik();
+    } });
+  } else {
     state.music.favorites.unshift({ ...track, savedAt: Date.now() });
     zevkIsaret(track, "tuttu");
   }
@@ -1789,8 +1806,14 @@ export function toggleCoupleTrack(idx, mode = "kesfet") {
   const track = list[idx];
   if (!track) return;
   if (ortakListe().some(c => ayniSarki(c, track))) {
+    const ekleyen = ortakListe().find(c => ayniSarki(c, track));
     ortaktanSil(track);
-    showToast(`💑 "${track.title}" ortak listeden çıkarıldı.`, { type: "info" });
+    showToast(`💑 "${track.title}" ortak listeden çıkarıldı.`, { type: "info", undoLabel: "Geri Al", onUndo: () => {
+      ortagaEkle(ekleyen, ekleyen.addedBy || ekleyen.by || profileDisplayName());
+      saveLocal();
+      pushSharedToCloud();
+      renderMuzik();
+    } });
   } else {
     ortagaEkle(track, profileDisplayName());
     showToast(`💑 "${track.title}" ortak listeye eklendi!`, { type: "success" });
@@ -2149,16 +2172,14 @@ function muzikCiz(box) {
 
       ${telefonHtml()}
 
-      <div class="card">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;font-size:13px;">⚡ Sabit Çalma Listelerin</div>
-          <button class="btn btn-xs btn-ghost" onclick="openSettings()">Link Ayarla</button>
-        </div>
-        <div class="grid-2" style="gap:8px;">
+      <details class="card">
+        <summary style="font-weight:700;font-size:13px;cursor:pointer;">⚡ Sabit Çalma Listelerin</summary>
+        <div class="grid-2" style="gap:8px;margin-top:8px;">
           <button class="btn btn-sm btn-ghost" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
           <button class="btn btn-sm btn-ghost" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
         </div>
-      </div>`;
+        <button class="btn btn-xs btn-ghost" style="margin-top:8px;" onclick="openSettings()">Link Ayarla</button>
+      </details>`;
   } else if (currentMuzikTab === "favori") {
     const allFavs = state.music.favorites || [];
     const suzgec = favoriSuzgecleri(allFavs);

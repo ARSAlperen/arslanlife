@@ -248,9 +248,10 @@ SADECE JSON: {{"l":[{{"i":0,"t":""}}]}}''') or {}
                     parca[i].pop("en", None)
 
 
-def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
+def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420, kaynak=None):
     """Platini alınmamış oyunların rehberi: önce telefonda istenenler, sonra son oynananlar. Yarım kalan çeviriler tamamlanır."""
-    bitis, hak, yeni, kopuk = time.time() + sure, [36], [], 0
+    bitis, hak, yeni, kopuk = time.time() + sure, [16], [], 0  # bir çalışmada en çok 16 model hakkı: telefondaki özelliklere de kalsın
+    kaynak = {} if kaynak is None else kaynak
     istek = [k for k in ((ps.get("kupa") or {}).get("istek") or []) if isinstance(k, str)]
     l = [o for o in psn.get("oyun") or [] if o.get("kid") in oy and not o["kup"][0] and o["kupT"][0] and (o["kid"] in istek or (o.get("y") or 0) >= 1)]
     l.sort(key=lambda o: (o["kid"] not in istek, -int(o.get("son", "0").replace("-", "") or 0)))
@@ -271,6 +272,7 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
                 continue
             url, sayfa = rh.bul(okur, o["ad"], [x["en"] for x in d["k"] if not x.get("g")])
             ham = rh.rehber(okur, url, sayfa) if url else None
+            kaynak["ulasti"] = True
             r = toparla(d, ham, sor)
             hak[0] -= 2 + len(d["k"]) // 14
             r["top"] = ham["top"] if ham else []
@@ -288,6 +290,7 @@ def rehberler(psn, ps, oy, sor, okur, adet=5, sure=420):
             adet -= 1
         except urllib.error.URLError as e:
             kopuk += 1
+            kaynak["koptu"] = True
             print(f"[WARN] Rehber: {type(e).__name__} {getattr(e, 'code', '')} {str(e.reason)[:80]}")
         except Exception as e:
             print(f"[WARN] Rehber: {type(e).__name__} {getattr(e, 'code', '')}")
@@ -347,9 +350,14 @@ def calis(ps, psn, npsso, AN, saat):
         time.sleep(4)  # ücretsiz kullanımın dakika sınırı
         bos[0] = 0 if isinstance(c, dict) and c else bos[0] + 1
         return c if isinstance(c, dict) else {}
+    koptu_gun = oku("psk-ozet").get("kaynakKopuk") or ""
     oy, _ = kupalar(psn, ps_psn.giris(npsso))
-    okur = rh.Okur()
-    yeni = rehberler(psn, ps, oy, sor, okur) if anahtar else []
+    okur, kaynak = rh.Okur(), {}
+    yeni = rehberler(psn, ps, oy, sor, okur, kaynak=kaynak) if anahtar else []
     av(ps, okur)
+    # Rehber kaynağına kaç gündür ulaşılamadığı telefonda yazar.
+    koptu_gun = "" if kaynak.get("ulasti") else (koptu_gun or date.today().isoformat()) if kaynak.get("koptu") else koptu_gun
+    if koptu_gun:
+        yaz("psk-ozet", {**oku("psk-ozet"), "kaynakKopuk": koptu_gun})
     print("Kupa odası yenilendi.")
     return mesajlar(psn, oy, yeni, AN, saat)

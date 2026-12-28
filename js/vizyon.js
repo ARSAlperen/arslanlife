@@ -1,10 +1,10 @@
 // Türkiye'de vizyondaki filmler: Film bölümünün tam ekranında açılır, TMDB'den gelir.
-import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.34.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.34.2";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.34.2";
-import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.34.2";
-import { filmIs, tmdb, tik, anahtar, filmBul } from "./film-veri.js?v=9.34.2";
-import { formDoldur } from "./etkinlik.js?v=9.34.2";
+import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.39.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.39.0";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.39.0";
+import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.39.0";
+import { filmIs, tmdb, tik, anahtar, filmBul, filmEkle } from "./film-veri.js?v=9.39.0";
+import { formDoldur } from "./etkinlik.js?v=9.39.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v2", VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
 let vizyonMovies = [], vizyonUpdatedAt = 0, vizyonLoading = false, vizyonError = "", vizyonSearch = "";
@@ -94,24 +94,16 @@ export function planCinemaFromMovie(tmdbId) {
   showToast(`🎬 "${m.title}" forma yazıldı, salonu ve saati seçip ekle.`, { type: "success", duration: 3500 });
 }
 
+// Aynı yapım kontrolü ve kayıt, film bölümünün kuralıyla (ayniFilm, filmEkle) yapılır.
 export function saveVizyonToFilmList(tmdbId) {
   const m = vizyonMovies.find(x => x.id === tmdbId);
   if (!m) return;
-  if (!Array.isArray(state.films)) state.films = [];
-  if (state.films.some(f => f.id === m.id || (f.title || "").toLowerCase() === m.title.toLowerCase())) {
+  const x = sayfaKaydi(m);
+  if (filmBul(x)) {
     showToast(`"${m.title}" zaten Film & Dizi listende.`);
     return;
   }
-  state.films.unshift({
-    id: m.id,
-    media_type: "movie",
-    title: m.title,
-    year: (m.releaseDate || "").slice(0, 4),
-    poster: m.poster,
-    vote: m.rating || "-",
-    status: "izleyecegim",
-    myRate: 0
-  });
+  filmEkle(x);
   saveLocal();
   pushPersonalToCloud();
   vizyonCiz();
@@ -150,9 +142,6 @@ function vizyonHtml() {
     ? new Date(vizyonUpdatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
     : "";
 
-  const myFilmIds = new Set((state.films || []).map(f => f.id).filter(Boolean));
-  const myFilmNames = new Set((state.films || []).map(f => (f.title || "").toLowerCase()));
-
   return `
     <div class="card">
       <div class="row" style="margin-bottom:8px;">
@@ -171,7 +160,7 @@ function vizyonHtml() {
     ${!vizyonLoading && !vizyonError && !filtered.length
       ? `<div class="card muted">${q ? `"${escapeHtml(q)}" ile eşleşen vizyon filmi bulunamadı.` : "Vizyon listesi alınamadı. Yenile'ye basmayı dene."}</div>`
       : filtered.map(m => {
-          const inList = myFilmIds.has(m.id) || myFilmNames.has(m.title.toLowerCase());
+          const inList = Boolean(filmBul(sayfaKaydi(m)));
           const shortOv = m.overview.length > 130 ? m.overview.slice(0, 127) + "..." : m.overview;
           const ac = tik("detay", anahtar(sayfaKaydi(m))), sade = "border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;";
           return `

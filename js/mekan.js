@@ -1,9 +1,9 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.34.2";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.34.2";
-import { simdikiHava } from "./hava.js?v=9.34.2";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.39.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.39.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.39.0";
+import { simdikiHava } from "./hava.js?v=9.39.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -606,13 +606,14 @@ export function addDiscoveredToWishlist(idx) {
     id: now, updatedAt: now,
     name: item.name,
     country: discoverCenter?.country || "Türkiye",
-    city: item.area || discoverCenter?.city || "",
+    city: discoverCenter?.city || item.area || "",
     cat: discoverCategory === "Kafe" ? "Kafe / Tatlı" : discoverCategory === "Bar" ? "Bar / Pub" : discoverCategory === "Turistik" ? "Turistik / Tarihi" : discoverCategory === "Doga" ? "Doğa / Gezi" : "Restoran",
     status: "wishlist",
-    note: [item.mustTry, item.why].filter(Boolean).join(" • "),
+    note: [item.area, item.mustTry, item.why].filter(Boolean).join(" • "),
     map: item.mapUrl,
-    lat: item.lat || null,
-    lng: item.lng || null
+    // Yapay zekanın yazdığı konum doğrulanmamıştır, kayda girmez.
+    lat: item.source === "ai" ? null : item.lat || null,
+    lng: item.source === "ai" ? null : item.lng || null
   });
   saveLocal();
   pushSharedToCloud();
@@ -805,10 +806,11 @@ export function renderPlaces() {
               <div style="font-weight:700;font-size:15px;">${escapeHtml(r.name)}</div>
               <div class="muted" style="margin-top:2px;">${escapeHtml(r.area || "")}${r.category ? ` • ${escapeHtml(r.category)}` : ""}</div>
             </div>
-            ${r.distKm != null ? `<span class="badge cyan">${formatDistance(r.distKm)}</span>` : ""}
+            ${r.distKm != null ? `<span class="badge cyan">${r.source === "ai" ? "~" : ""}${formatDistance(r.distKm)}</span>` : ""}
           </div>
           ${r.why ? `<div style="font-size:13px;color:#e5e7eb;margin-top:8px;line-height:1.45;">${escapeHtml(r.why)}</div>` : ""}
           ${r.mustTry ? `<div class="rec-why" style="margin-top:6px;"><b style="color:#fcd34d;">✨ Ne Yenir / Görülür:</b> ${escapeHtml(r.mustTry)}</div>` : ""}
+          ${r.source === "ai" ? `<div class="muted" style="margin-top:6px;">⚠️ Yapay zeka önerisi, haritada doğrulanmadı. Gitmeden haritadan bak.</div>` : ""}
           <div class="discover-meta">
             ${r.budget ? `<span class="badge green">${escapeHtml(r.budget)}</span>` : ""}
             ${r.bestTime ? `<span class="badge">${escapeHtml(r.bestTime)}</span>` : ""}

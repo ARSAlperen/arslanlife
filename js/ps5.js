@@ -1,17 +1,17 @@
 // PlayStation bölümünün tek sayfası: üstte acele iş, "şu an oynuyorum", kapılar ve kapaklı raflar. Veri js/ps-veri.js, sayfalar js/ps-*.js.
-import { todayISO } from "./state.js?v=9.34.2";
-import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.34.2";
-import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.34.2";
-import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.34.2";
-import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.34.2";
-import { durumYaz } from "./ps-oyun.js?v=9.34.2";
-import { ogrendim } from "./ps-deste.js?v=9.34.2";
-import { kupaYukle } from "./ps-kupa-veri.js?v=9.34.2";
-import { kupaKapiSoz } from "./ps-kupa.js?v=9.34.2";
-import { platinBak } from "./ps-platin.js?v=9.34.2";
-import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.34.2";
+import { todayISO } from "./state.js?v=9.39.0";
+import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.39.0";
+import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.39.0";
+import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.39.0";
+import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.39.0";
+import { durumYaz } from "./ps-oyun.js?v=9.39.0";
+import { ogrendim } from "./ps-deste.js?v=9.39.0";
+import { kupaYukle } from "./ps-kupa-veri.js?v=9.39.0";
+import { kupaKapiSoz } from "./ps-kupa.js?v=9.39.0";
+import { platinBak } from "./ps-platin.js?v=9.39.0";
+import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.39.0";
 
-let evCiz = () => {}, arama = "";
+let evCiz = () => {}, arama = "", dahaAcik = false;
 export const registerPs5Hook = (f) => { evCiz = f; };
 export { isPs5EnabledForProfile };
 const kupaEvresi = () => (V.hazir && V.psn ? kupaYukle() : null);
@@ -53,14 +53,16 @@ function sayfa() {
       <button ${tik("psPlus")}><span>➕</span><b>PS Plus</b></button><button ${tik("psBirlikte")}><span>👫</span><b>Birlikte</b></button><button ${tik("psIndirim")}><span>🏷️</span><b>İndirimler</b></button></div>
     ${raf("Bunları da oynuyorsun", oy.slice(1, 10))}
     ${git.length ? raf("Paketten gidenler", git.slice(0, 12), { sag: `${tarih(git[0].gidis)}`, alt: (o) => o.ad, git: cagir("psPlus") }) : ""}
-    ${raf("Sana göre pakette", sanaGore(14), { sag: "ücretsiz", git: cagir("psKatalog", "") })}
-    ${raf("Yeni gelenler", yeniGelen().slice(0, 12), { git: cagir("psPlus") })}
     ${bek.length ? raf("Beklediğin fiyat", bek, { alt: (o) => (indirimde(o) ? `${tl(o.f.fiyat)}${o.takip.targetPrice && o.f.fiyat <= o.takip.targetPrice ? " 🔥" : ""}` : o.takip.targetPrice ? `Hedef ${tl(o.takip.targetPrice)}` : o.f ? tl(o.f.taban) : "İzleniyor") }) : ""}
     ${raf("Sana göre beş indirim", besIndirim(), { alt: (o) => tl(o.f.fiyat), git: cagir("psIndirim") })}
     ${raf("Yaklaşan", cik.slice(0, 14), { alt: (o) => (o.cikis ? `${o.bekle ? "🔔 " : ""}${tarih(o.cikis, { day: "numeric", month: "short" })}` : "Günü belirsiz"), git: cagir("psCikis") })}
     ${raf("İkinize göre", birlikte(12), { sag: "oynamadıklarınız", git: cagir("psBirlikte") })}
-    ${raf("Hiç açmadıkların", kapali.slice(0, 14), { sag: `${kapali.length} oyun`, git: cagir("psKitap", "kapali") })}
     ${raf("Kitaplığım", kit.sort((a, b) => String(b.psn?.son || "").localeCompare(String(a.psn?.son || ""))).slice(0, 14), { sag: `${kit.length} oyun`, git: cagir("psKitap") })}
+    <details class="pg-daha" ${dahaAcik ? "open" : ""} ontoggle="${cagir("psDaha").replace(/\)$/, ",this.open)")}"><summary>Daha fazla: pakettekiler ve açmadıkların</summary>
+    ${raf("Sana göre pakette", sanaGore(14), { sag: "ücretsiz", git: cagir("psKatalog", "") })}
+    ${raf("Yeni gelenler", yeniGelen().slice(0, 12), { git: cagir("psPlus") })}
+    ${raf("Hiç açmadıkların", kapali.slice(0, 14), { sag: `${kapali.length} oyun`, git: cagir("psKitap", "kapali") })}
+    </details>
     <div class="fv-uclu"><button ${tik("psKartim")}>🦸 Karakterim</button><button ${tik("psButce")}>💰 Bütçe</button><button ${tik("psAyarlar")}>⚙️ Ayarlar</button></div>
     <p class="fv-dip">${V.plus.updatedAt ? `Mağaza bilgisi ${escapeHtml(new Date(V.guncel || V.plus.updatedAt).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}${d ? ` · PS Plus duyurusu ${tarih(d)}` : ""}` : "PS Plus listesi ilk kez hazırlanıyor, günde iki kez yenilenir."}</p>`;
 }
@@ -70,6 +72,7 @@ export function renderPs5() {
   odakKoruyarak(() => { k.innerHTML = `<div class="pg pg-ana"><div class="fv-ara"><input id="psAra" type="search" value="${escapeHtml(arama)}" placeholder="Oyun ara" oninput="${girdi("psAra")}" />${arama ? `<button aria-label="Temizle" ${tik("psAra", "")}>✕</button>` : ""}</div><div id="psAraL">${aramaHtml()}</div>${sayfa()}</div>`; });
 }
 psIs({
+  psDaha: (acik) => { dahaAcik = Boolean(acik); },
   psAra: (v) => { const bos = !v || !arama; arama = v; const e = document.getElementById("psAraL"); if (e && !bos) e.innerHTML = aramaHtml(); else renderPs5(); },
   psHizli: (d, kod) => { const o = oyunAl(kod); if (!o) return; durumYaz(o, d); renderPs5(); evCiz(); }
 });

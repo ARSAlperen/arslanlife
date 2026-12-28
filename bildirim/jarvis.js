@@ -12,7 +12,7 @@ const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, EN_COK_VIDEO = 12, 
 const REFERER = "https://arsalperen.github.io/arslanlife/";
 const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
 // Doğrulama kodu taşıyan yazı kişi "evet" demeden yapay zekâya gitmez: kod tablosunda bekler, cevap gelince ya da yarım saatte silinir.
-export const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş|aktivasyon)\s*(kodu|şifre)|\b(OTP|3D ?secure)\b|(kodu|şifreyi|şifrenizi).{0,40}paylaşma|verification code/i;
+export const KOD = /(doğrulama|onay|güvenlik|tek kullanımlık|giriş|aktivasyon)\s*(kodu|şifre)|\b(OTP|3D ?secure)\b|(kodu|şifreyi|şifrenizi).{0,40}paylaşma|verification code|([iİ]şlem şifre(si|niz)?|parola(nız)?)\D{0,12}\d{4,8}/i;
 // Başkasının yazısından kendiliğinden yalnız geri alınabilen, zararsız eklemeler yapılır; gerisi onay bekler.
 export const BITIR = "Görüşürüz.";
 // Kestirme bu sözü duyana kadar yeniden dinler; sohbeti bitiren söz yapay zekâya gitmez.
@@ -84,7 +84,8 @@ export async function kapiVer(k, kisi, { soz, isler }) {
 }
 async function hatirlatKur(k, kisi, i, id) {
   if (i.is !== "hatirlat" || !i.saat || i.tekrar) return;
-  const an = anOku(i.tarih || trParca(Date.now()).gun, String(i.saat).replace(".", ":").padStart(5, "0"));
+  let an = anOku(i.tarih || trParca(Date.now()).gun, String(i.saat).replace(".", ":").padStart(5, "0"));
+  if (!i.tarih && an <= Date.now()) an += GUN_MS; // gün söylenmedi, saati geçtiyse yarın
   if (an > Date.now() && an < Date.now() + 8 * GUN_MS) await k.bildir(kisi, "⏰ Hatırlatma", yazi(i.metin, 200), { id, an: Math.round(an / 1000), git: "jarvis" });
 }
 export function kapiTamam(k, kisi, l = [], es = []) {

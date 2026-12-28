@@ -1,7 +1,7 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=9.34.2";
-import { isTum, tumSetler, TUM_KAS, TUM_AGRI } from "./tum-vucut.js?v=9.34.2";
+import { state, todayISO } from "./state.js?v=9.39.0";
+import { isTum, tumSetler, TUM_KAS, TUM_AGRI } from "./tum-vucut.js?v=9.39.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -147,9 +147,10 @@ export const WORKOUT_TEMPLATES = {
   ]
 };
 
-export function calcEpley1RM(kg, reps) {
+// Formül 12 tekrarın üstünde şişer; rekorda üstü sayılmaz.
+export function calcEpley1RM(kg, reps, tavan = 12) {
   const w = parseFloat(kg) || 0;
-  const r = parseFloat(reps) || 0;
+  const r = Math.min(parseFloat(reps) || 0, tavan);
   if (w <= 0 || r <= 0) return 0;
   if (r === 1) return w;
   return Math.round(w * (1 + r / 30) * 10) / 10;
@@ -371,7 +372,9 @@ export function getDeloadReason() {
   const { stalled, hard } = getPlateau();
   if (phase.week >= 4 && stalled.length >= 2) return `${stalled.length} ana harekette son 3 antrenmandır ilerleme yok`;
   if (phase.week >= 4 && hard) return "Son 3 antrenmanda setlerin çoğu zor geçti";
-  if (phase.week >= 9) return "8 haftadır aralıksız yükleniyorsun";
+  // Takvim haftası değil, gerçekten antrenman yapılan hafta sayılır.
+  const haftalar = new Set(state.spor.history.filter(isStrengthEntry).map(h => Math.floor((Date.parse(todayISO()) - Date.parse(h.date)) / 604800000)).filter(n => n >= 0 && n < 8));
+  if (phase.week >= 9 && haftalar.size >= 7) return "Son 8 haftada neredeyse hiç ara vermeden yükleniyorsun";
   return null;
 }
 
@@ -501,7 +504,7 @@ export function getOverloadSuggestion(ex, sore = false) {
   const son = isTum() ? state.spor.history.find(isStrengthEntry) : null;
   if (son && daysSinceISO(son.date) >= 8) return result(Math.min(topKg - step, Math.round(topKg * 0.9 / step) * step), "aradan sonra kolay başla");
   if (last.repsTarget && last.repsTarget !== ex.repsTarget) {
-    const best = Math.max(...logged.map(x => calcEpley1RM(x.kg, x.reps)));
+    const best = Math.max(...logged.map(x => calcEpley1RM(x.kg, x.reps, Infinity)));
     return result(Math.floor(best / (1 + (max + 1) / 30) / step) * step, "yeni tekrar aralığı");
   }
   const easy = logged.filter(x => x.his === "kolay").length > logged.length / 2;
