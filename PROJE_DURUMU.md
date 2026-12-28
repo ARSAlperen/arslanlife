@@ -3,6 +3,9 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Akışta hızlı atlama (v9.40.0)
+- Sayacı yana sürükleyince kartlar arasında gezilir, bırakınca oraya gidilir; dokununca başlık listesi açılır (`js/akis-atla.js`). Atlanan kartlar "görüldü" sayılmaz. iPhone'da denenmedi.
+
 ## Ana ekran ve planlama düzeltmeleri (v9.36.0, büyük inceleme A maddeleri)
 - Etkinlik uyarısı artık etkinlikten önce ulaşır: gece sessizliğinde kalan erken etkinlik akşamdan (21:00) söylenir. Sunucu yedeği eşin planını diğerine göndermez; biten taksit hatırlatılmaz.
 - Elle iş ekleme tek yoldan (`gorevEkle`): JARVIS yetkisine bağlı değil, eşe haber gider. Saatli görev hatırlatmasını eşin sırasına da telefon koyar, sunucu yedeği de saatli görev, özel gün ve ilaç saatlerini kurar (`brifing.js > saatliKayitlar`).
@@ -270,6 +273,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.40.0 | 28 Ara 2026 | Claude | Akışta sayaçtan hızlı atlama: sürükle ya da başlık listesinden seç |
 | 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
 
 | 9.35.1 | 28 Ara 2026 | Claude | JARVIS ve akıllı ev: cihaz onayı ve uyarılar, hatırlatma, çevrimdışı söz, kod filtresi, geri al. Ayrıntı: "JARVIS ve akıllı ev düzeltmeleri" |
