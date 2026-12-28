@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=9.41.0";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.41.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.41.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.41.0";
+import { dil } from "./akis-dil.js?v=9.42.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.42.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.42.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.42.0";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -62,7 +62,15 @@ export function okunduYaz(c) {
 const yabanci = (c) => (c.dil === "en" || (!c.dil && c.source === "ScienceDaily")) && !c.ai;
 let ceviri = null;
 const ceviriler = () => (ceviri ||= oku(CEVIRI, {}));
-export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return t || d ? { ...c, ...(yabanci(c) ? { en: { title: c.title, summary: c.summary, deep: c.deep, highlights: c.highlights } } : {}), ...t, ...d, dil: "tr" } : c; }
+// Yapay zekâdan geçmemiş haberde "'Ad' filmi" ya da "'Ad' dizisi" diye anılan yapım da film sayfasına bağlanır.
+const ANILAN = /(?:^|[\s(])['‘"“]([\p{Lu}\p{N}][^'‘’"“”\n]{0,60}(?:['’]\p{Ll}[^'‘’"“”\n]{0,30})?)['’"”]\s+(?:adlı\s+|isimli\s+)?(film|dizi)/gu;
+export function metindenYapim(metin) {
+  const l = new Map();
+  for (const [, ad, tip] of String(metin || "").matchAll(ANILAN)) if (!l.has(ad.toLowerCase())) l.set(ad.toLowerCase(), { ad: ad.trim(), yil: "", tip });
+  return [...l.values()].slice(0, 6);
+}
+const yapimEkle = (h, ham) => { if (ham.ai || !h.isNews || h.yapimlar?.length) return h; const y = metindenYapim(`${h.title}. ${h.summary}`); return y.length ? { ...h, yapimlar: y } : h; };
+export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return yapimEkle(t || d ? { ...c, ...(yabanci(c) ? { en: { title: c.title, summary: c.summary, deep: c.deep, highlights: c.highlights } } : {}), ...t, ...d, dil: "tr" } : c, c); }
 // Türkçesi hazır olmayan kart akışa girmez; çevrilince kendiliğinden gelir.
 // Türkçe diye gelen ama İngilizce kalmış metin (eski taramalar): sık İngilizce kelimelerin oranı.
 const INGILIZCE = /\b(?:the|and|of|with|for|from|that|has|have|was|were|are|says|said|after|over|to|by|an|is)\b/gi;
@@ -72,11 +80,11 @@ async function cevir(kartlar) {
   const l = kartlar.filter(c => yabanci(c) && !ceviriler()[c.id]).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || y.publishedAt - x.publishedAt).slice(0, 12);
   if (!l.length || !aiVar()) return false;
   const r = await sor(`Bu haberleri akıcı, sade Türkçeye çevirip kısalt. Metinde olmayan bilgi ekleme, "olabilir" gibi ihtimal sözlerini koru.
-Her biri için: i, title (en çok 10 kelime), summary (1-2 cümle), highlights (2-3 kısa madde), deep (4-5 cümle), tags (2-3 Türkçe etiket).
-SADECE JSON: {"l":[{"i":0,"title":"","summary":"","highlights":[""],"deep":"","tags":[""]}]}
+Her biri için: i, title (en çok 10 kelime), summary (1-2 cümle), highlights (2-3 kısa madde), deep (4-5 cümle), tags (2-3 Türkçe etiket), yapimlar (haber filmler ya da diziler hakkındaysa uluslararası özgün adları; yoksa []), oyunlar (haber video oyunları hakkındaysa adları; yoksa []).
+SADECE JSON: {"l":[{"i":0,"title":"","summary":"","highlights":[""],"deep":"","tags":[""],"yapimlar":[{"ad":"","yil":"","tip":"film ya da dizi"}],"oyunlar":[""]}]}
 ${JSON.stringify(l.map((c, i) => ({ i, t: c.title, m: kisa(c.deep || c.summary, 900) })))}`, 7000);
   const yeni = {};
-  (r.l || []).forEach(x => { const c = l[x.i]; if (c && x.title && x.summary) yeni[c.id] = { title: kisa(x.title, 120), summary: kisa(x.summary, 320), highlights: (x.highlights || []).map(h => kisa(h, 200)).slice(0, 4), deep: kisa(x.deep || x.summary, 1300), tags: (x.tags || []).map(t => kisa(t, 24).toLowerCase()).slice(0, 3), icebreaker: "" }; });
+  (r.l || []).forEach(x => { const c = l[x.i]; if (c && x.title && x.summary) yeni[c.id] = { title: kisa(x.title, 120), summary: kisa(x.summary, 320), highlights: (x.highlights || []).map(h => kisa(h, 200)).slice(0, 4), deep: kisa(x.deep || x.summary, 1300), tags: (x.tags || []).map(t => kisa(t, 24).toLowerCase()).slice(0, 3), icebreaker: "", yapimlar: (Array.isArray(x.yapimlar) ? x.yapimlar : []).filter(y => y?.ad && (y.tip === "film" || y.tip === "dizi")).map(y => ({ ad: kisa(y.ad, 90), yil: /^(19|20)\d\d$/.test(y.yil) ? String(y.yil) : "", tip: y.tip })).slice(0, 6), oyunlar: (Array.isArray(x.oyunlar) ? x.oyunlar : []).filter(o => typeof o === "string" && o.trim()).map(o => kisa(o, 90)).slice(0, 6) }; });
   const duran = new Set(kartlar.map(c => c.id));
   ceviri = { ...Object.fromEntries(Object.entries(ceviriler()).filter(([k]) => duran.has(k))), ...yeni };
   yaz(CEVIRI, ceviri);

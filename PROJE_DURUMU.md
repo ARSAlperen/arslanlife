@@ -3,6 +3,9 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Haberde anılan film bağlanır (v9.42.0)
+- Sunucuda yapay zekâdan geçemeyen (kota) kartlarda film adı çıkarılmadığı için "Filmi incele" düğmesi yoktu. Telefondaki çeviri artık `yapimlar` ve `oyunlar` da ister; ayrıca "'Ad' filmi/dizisi" diye yazan işlenmemiş kart doğrudan bağlanır (`metindenYapim`, `js/akis-sayi.js`).
+
 ## Akışta yeni haber bildirimi (v9.41.0)
 - `scripts/akis_takip.py` (feed.yml): taramada yeni Türkçe haber geldiyse açık bildirimi olan her kişiye tek bildirim (en önemli iki başlık), en sık 3 saatte bir; sessiz saatte bekleyen eskisinin yerine yenisi geçer. Kapatmak: "Hangi haberler gelsin?" altında "Akışta yeni haber". Görülen kimlikler `radar/akis_bildirim` belgesinde. Gerçek telefonda denenmedi.
 
@@ -276,6 +279,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.42.0 | 28 Ara 2026 | Claude | Akışta telefonda çevrilen haberlerde de film/dizi bağlantısı |
 | 9.41.0 | 28 Ara 2026 | Claude | Akışa yeni haber gelince telefona bildirim (ayardan kapatılır) |
 | 9.40.0 | 28 Ara 2026 | Claude | Akışta sayaçtan hızlı atlama: sürükle ya da başlık listesinden seç |
 | 9.39.1 | 28 Ara 2026 | Claude | Gece kuralında hatırlatma, ilaç, saatli iş, sayaç ve çıkış saati istisnası kaldırıldı (Alperen'in seçimi). Yalnız "Sana ihtiyacım var" ve deneme bildirimi bekletilmez |
