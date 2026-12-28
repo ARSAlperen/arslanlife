@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.0 (28 Ara 15:36 — Kupa odasında GTA VI etkileşimli haritası: ilçe alt haritaları, tür süzgeci, işaretli liste, sırayla toplama)";
+export const APP_VERSION = "9.48.1 (28 Ara 15:44 — Haritada kapsam dökümü: rehber listeleriyle karşılaştırma, konamayan parçalar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1021,8 +1021,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.48.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.48.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.48.1"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.48.1"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -4288,3 +4288,9 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .hr-serit button.sec { background: #fff; color: #111827; }
 .hr-alt .fv-ikili { margin-top: 8px; }
 .hr-kaynak { display: block; margin-top: 8px; color: #64748b; font-size: 11px; text-align: center; }
+.hr-dugmeler .genis { grid-column: 1 / -1; }
+.hr-nokta { flex: 0 0 10px; height: 10px; border-radius: 50%; }
+.hr-nokta.yesil { background: #22c55e; } .hr-nokta.sari { background: #f59e0b; } .hr-nokta.kirmizi { background: #ef4444; }
+.hr-ayrinti { padding: 0 0 10px 20px; border-bottom: 1px solid #252d40; }
+.hr-ayrinti ul { margin: 6px 0; padding-left: 18px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+.hr-ayrinti a { color: #93c5fd; font-size: 13px; }

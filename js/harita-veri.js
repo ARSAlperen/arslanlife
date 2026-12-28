@@ -1,8 +1,8 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.48.0";
-import { kaydet } from "./ps-veri.js?v=9.48.0";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.48.1";
+import { kaydet } from "./ps-veri.js?v=9.48.1";
 
 export const PAKET = {
   gta6: {
@@ -11,6 +11,11 @@ export const PAKET = {
     karo: "https://raw.githubusercontent.com/rolux/gtadb.org/99d320ab94ebe1561e42f21d1544926443e19729/maps/tiles/6/day/",
     // Dünya metre cinsinden, ortası 0,0; z0'da bir karo pikseli 32 metre, karo 256 piksel.
     yari: 16384, enBuyukZ: 6, alan: [-9800, -13600, 9800, 11600],
+    // Rehberdeki liste adı → haritadaki türler. Burada olmayan listenin haritada karşılığı yoktur (kartlar adından bulunur).
+    listeler: [
+      [/meditation/i, ["meditations"]], [/stunt jump/i, ["stunt-jumps"]], [/knife flight/i, ["knife-flights"]], [/base jump/i, ["base-jumps"]], [/golf course/i, ["golf", "mini-golf"]], [/pool/i, ["pool"]], [/basketball/i, ["basketball"]], [/video game|arcade/i, ["arcade"]], [/race challenge/i, ["race-challenges"]], [/drone race/i, ["drone-races"]], [/kenton/i, ["kenton-relics", "kenton-treasures"]], [/kitty litter/i, ["kitty-litter-labs"]], [/snapmatic animal/i, ["rare-animals"]], [/gang operation/i, ["illegal-operations"]], [/bank job/i, ["banks"]], [/payday/i, ["payday-loans"]],
+      [/\bscan\b/i, ["waink-scans"], "Taramalar (simge yapı, ilginç şeyler, heykel)"]
+    ],
     kaynak: "Harita: gtadb.org. Noktalar: GTA6Help ve GTAVIMap. İkisi de CC BY 4.0."
   }
 };
@@ -168,4 +173,33 @@ export function sirala(noktalar, x, y) {
     l.push(p); x = p.x; y = p.y;
   }
   return l;
+}
+
+// ---------- kapsam dökümü ----------
+// Rehberdeki her liste haritayla karşılaştırılır. Her parça üç yerden birine düşer:
+// ortak (haritada, adı eşleşti, işaret ikisine yazılır), ayri (haritada o kadar nokta var ama hangisi olduğu bilinmiyor), yok (haritaya konamadı).
+export function kapsam(v, listeler) {
+  const satir = new Map(), kullanilan = new Set();
+  for (const liste of listeler || []) {
+    const ad = duz(liste.ad), kart = v.turler.find(t => t.kart && ad.includes(duz(t.en).replace(/dancers$/, "")));
+    const kural = !kart && v.paket.listeler.find(([k]) => k.test(liste.ad));
+    const turler = kart ? [kart.id] : kural?.[1] || [], anahtar = turler.join() || liste.ad;
+    let s = satir.get(anahtar);
+    if (!s) satir.set(anahtar, s = { ad: kural?.[2] || liste.konu || liste.ad, turler, listeler: [], parca: [], soylenen: 0 });
+    turler.forEach(t => kullanilan.add(t));
+    s.listeler.push(liste);
+    s.parca.push(...(liste.l || []));
+    s.soylenen += Math.max(liste.soyledi || 0, (liste.l || []).length);
+  }
+  const bagli = new Set(v.nokta.map(p => p.p?.id).filter(Boolean));
+  const satirlar = [...satir.values()].map(s => {
+    const nokta = v.nokta.filter(p => s.turler.includes(p.t.id));
+    const ortak = s.parca.filter(q => bagli.has(q.id)).length;
+    const ayri = Math.max(0, Math.min(nokta.filter(p => !p.p).length, s.soylenen - ortak));
+    const yok = s.soylenen - ortak - ayri;
+    return { ...s, harita: nokta.length, ortak, ayri, yok, okunmayan: s.soylenen - s.parca.length, adsiz: s.parca.filter(q => !bagli.has(q.id)) };
+  }).sort((a, b) => b.yok - a.yok || b.ayri - a.ayri || a.ad.localeCompare(b.ad, "tr"));
+  const topla = (k) => satirlar.reduce((n, s) => n + s[k], 0);
+  const listesiz = v.turler.filter(t => !kullanilan.has(t.id)).map(t => ({ t, n: v.nokta.filter(p => p.t === t).length })).sort((a, b) => b.n - a.n);
+  return { satirlar, listesiz, toplam: topla("soylenen"), ortak: topla("ortak"), ayri: topla("ayri"), yok: topla("yok") };
 }

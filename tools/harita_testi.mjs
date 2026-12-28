@@ -28,5 +28,7 @@ ok(m.yapilan(v)(a2) && m.yapilan(v)(s1) && state.ps5.kupa.tik.K1.includes("p2"),
 m.isaretle(v, [a1, a2], false);
 ok(!m.yapilan(v)(a1) && !m.yapilan(v)(a2) && !state.ps5.kupa.tik.K1, "geri alınca ikisinden de düşer");
 ok(m.sirala([s2, a2, s1], 0, 0).map(p => p.k).join() === "a-2,s-1,s-2", "sıra hep en yakın olana geçer");
+const k = m.kapsam(v, [liste[0], { ad: "All Safe Locations", l: [{ id: "g1", ad: "Kayıp" }], soyledi: 3 }, { ad: "All Bank Jobs", l: [{ id: "b1", ad: "Banka" }] }]);
+ok(k.toplam === 7 && k.ortak === 2 && k.ayri === 0 && k.yok === 5 && k.satirlar.find(s => s.ad === "All Safe Locations").okunmayan === 2 && k.listesiz.some(x => x.t.id === "safes" && x.n === 2), "kapsam: ortak, konamayan, okunmayan ve rehberi olmayan tür");
 ok(m.paketOyun({ ad: "Grand Theft Auto VI" })?.id === "gta6" && !m.paketOyun({ ad: "Grand Theft Auto V" }), "yalnız haritası olan oyun");
 process.exit(hata ? 1 : 0);

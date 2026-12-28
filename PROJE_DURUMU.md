@@ -174,6 +174,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - Noktalar (GTA6Help/GTAVIMap) ve karolar (gtadb.org, ikisi CC BY 4.0) kaynağın sabit sürüm adresinden okunur, depoya kopyalanmaz; telefonda `arslanlife-harita` önbelleğinde kalır (sürümle silinmez). Kaynak yazısı alt panelde durmalı.
 - İlçeler noktaların kendi ilçe adından üretilir; sınırlar yaklaşıktır.
 - İşaretler `state.ps5.kupa.harita[paket]`. Adı rehberdeki parçayla tek anlamlı eşleşen nokta eksik listesiyle ortak işaretlenir; eşleşmeyen listeler ayrı durur.
+- "Kapsam" paneli (`kapsam()`): rehber listeleri haritayla karşılaştırılır (ortak / ayrı / konamadı). Liste adı → harita türü eşlemesi `PAKET.gta6.listeler` içinde; yeni liste türü gelirse oraya ekle.
 - Test: `tools/harita_testi.mjs`. Gerçek iPhone'da denenmedi.
 
 ## Film bölümü (v9.0.0)
