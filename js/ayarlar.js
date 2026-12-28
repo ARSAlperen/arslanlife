@@ -1,15 +1,15 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.3";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.48.3";
-import { copCiz } from "./cop.js?v=9.48.3";
-import { showToast } from "./ui.js?v=9.48.3";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.48.3";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.48.3";
-import { smartHomeYasi } from "./akilliev.js?v=9.48.3";
-import { brifingSirala } from "./brifing-kur.js?v=9.48.3";
-import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.48.3";
-import { kapiAcik } from "./jarvis-kapi.js?v=9.48.3";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.48.3";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.4";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.48.4";
+import { copCiz } from "./cop.js?v=9.48.4";
+import { showToast } from "./ui.js?v=9.48.4";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.48.4";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.48.4";
+import { smartHomeYasi } from "./akilliev.js?v=9.48.4";
+import { brifingSirala } from "./brifing-kur.js?v=9.48.4";
+import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.48.4";
+import { kapiAcik } from "./jarvis-kapi.js?v=9.48.4";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.48.4";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});

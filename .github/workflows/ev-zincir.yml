@@ -28,11 +28,16 @@ jobs:
             echo "::notice::Gece sessiz saat ($saat_tr:xx TR), tarama sabah 07:17 TR'de devam edecek."
             exit 0
           fi
-          # Gün içi saatte bir tarama: son 55 dakikada başlayan bir tarama varsa bu halka durur.
+          # Gün içi saatte bir tarama. Bekleme 30 dakika olduğu için zincir iki halkada bir saati doldurur.
           son=$(gh api "repos/$GH_REPO/actions/workflows/smarthome.yml/runs?branch=main&per_page=10" --jq '[.workflow_runs[] | select(.conclusion != "cancelled") | .created_at | fromdateiso8601] | max // 0')
           yas=$(( ($(date +%s) - son) / 60 ))
+          if [ "$yas" -lt 25 ]; then
+            echo "::notice::Son tarama $yas dakika önce başlamış, onun halkası sürdürür; bu halka duruyor. Hep böyleyse ev-bekleme ortamında Wait timer 30 olmalı."
+            exit 0
+          fi
           if [ "$yas" -lt 55 ]; then
-            echo "::notice::Son tarama $yas dakika önce başlamış, saatte bir kuralı gereği bu halka duruyor."
+            gh api -X POST "repos/$GH_REPO/actions/workflows/ev-zincir.yml/dispatches" -f ref=main
+            echo "Saat dolmadı ($yas dk), bir bekleme daha sıraya kondu."
             exit 0
           fi
           gh api -X POST "repos/$GH_REPO/actions/workflows/smarthome.yml/dispatches" -f ref=main

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.3";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.3";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.4";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.4";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.3 (28 Ara 21:12 — Telefonlar yeni harita dosyalarını alsın: sürüm çakışması giderildi)";
+export const APP_VERSION = "9.48.4 (29 Ara 00:26 — Aramalar 1 saatte tazelenir)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
