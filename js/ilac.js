@@ -222,7 +222,10 @@ const benKimim = () => state.config.profile || "alperen";
 export function saveMedDose(id) {
   const m = activeMeds().find(x => x.id === id);
   if (!m) return;
-  const saatler = [...new Set((document.getElementById("medDozSaat")?.value || "").split(/[\s,;]+/).map(x => x.match(/^([01]?\d|2[0-3])(?:[:.]([0-5]\d))?$/)).filter(Boolean).map(x => `${x[1].padStart(2, "0")}:${x[2] || "00"}`))].sort().slice(0, 6);
+  const yazilan = (document.getElementById("medDozSaat")?.value || "").split(/[\s,;]+/).filter(Boolean), kalip = /^([01]?\d|2[0-3])(?:[:.]([0-5]\d))?$/;
+  const gecersiz = yazilan.filter(x => !kalip.test(x));
+  if (gecersiz.length) { showToast(`Saat olarak okunamadı: ${gecersiz.join(", ")}. Örnek: 09:00, 21:00`, { type: "error" }); return; }
+  const saatler = [...new Set(yazilan.map(x => x.match(kalip)).map(x => `${x[1].padStart(2, "0")}:${x[2] || "00"}`))].sort().slice(0, 6);
   const gun = parseInt(document.getElementById("medDozGun")?.value, 10);
   if (!saatler.length || !(gun > 0)) { showToast("Saatleri ve kaç gün süreceğini yaz, örneğin 09:00, 21:00 ve 7.", { type: "error" }); return; }
   const t = new Date(`${todayISO()}T12:00:00`);

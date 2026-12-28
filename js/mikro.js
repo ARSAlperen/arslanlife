@@ -502,6 +502,7 @@ export function mikroKartHtml(iso, tur) {
   }
   const uyarilar = [];
   if (gorunum === "gun") {
+    BESINLER.filter(b => b.ust && bugun.besin[b.k] > b.ust).forEach(b => uyarilar.push(`<span style="color:#fbbf24;">${b.ikon} ${b.ad} bugün güvenli üst sınırın (${b.ust} ${b.birim}) üstünde görünüyor. Tahmindir, takviye alıyorsan dozu kontrol et.</span>`));
     if (bugun.bilinmeyen) uyarilar.push(`<span class="muted">${bugun.bilinmeyen} öğünün vitamini henüz hesaplanmadı${tamamlaniyor ? ", şimdi hesaplanıyor" : ""}.</span>`);
   } else if (hafta) {
     uyarilar.push(`<span class="muted">Dünden geriye tam girilmiş ${hafta.gun} günün ortalaması.</span>`);

@@ -7,7 +7,7 @@ import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.39.0";
 import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.39.0";
 import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.39.0";
 import { loadSmartHomeData } from "./ev.js?v=9.39.0";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, saatliKayitlar, bitenSaatliler } from "./brifing.js?v=9.39.0";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, saatliKayitlar, ilacKayitlari, bitenSaatliler } from "./brifing.js?v=9.39.0";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
@@ -56,13 +56,18 @@ function siraKur(simdi, kayit) {
     const u = uyarilar({ tarih, ben: profileDisplayName(), bugunMu: tarih === bugun, shared: state.shared, spor: state.spor, yagis: saatlikYagis(tarih), buz: sabahBuz(tarih), proteinHedef: Number(h.protein) || 0, suHedef: Number(h.waterMl) || 0, hafif, kapali: { ...j.uyariKapali, ...(haberIster(state.config.bildirimKapali, "para") ? {} : { odeme: true }) } });
     l.push(...uyariSirasi(u, profil, tarih, simdi, Object.keys(kayit).filter(k => k.startsWith(`uyari-${profil}-${tarih}-`) && kayit[k].an * 1000 <= simdi)));
   });
-  return [...l, ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi), ...esinSaatlileri(bugun, simdi)];
+  // Kendi bildirim sunucumuz 8 gün sonrasını kabul eder: ilaç saatleri uygulama açılmasa da bir hafta kurulu kalır.
+  const ilacGun = pushAcik() ? 8 : 4;
+  return [...l,
+    ...hatirlatmaSirasi([...(j.hatirlatma || []), ...kayitHatirlatmalari(profil, bugun)], profil, bugun, simdi),
+    ...hatirlatmaSirasi(ilacKayitlari(state.shared, profil, Array.from({ length: ilacGun }, (_, n) => gunEkle(bugun, n))), profil, bugun, simdi, ilacGun > 4 ? 7 * 24 : 70, ilacGun),
+    ...esinSaatlileri(bugun, simdi)];
 }
 
-// Saatli görevler, özel günler ve ilaç saatleri de aynı sıradan gider (liste js/brifing.js > saatliKayitlar).
+// Saatli görevler ve özel günler de aynı sıradan gider (liste js/brifing.js > saatliKayitlar).
 function kayitHatirlatmalari(profil, bugun) {
   const gorevIster = haberIster(state.config.bildirimKapali, "gorev"), gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
-  const l = saatliKayitlar(state.shared, { profil, ad: profileDisplayName(), gunler, gorev: gorevIster });
+  const l = saatliKayitlar(state.shared, { profil, ad: profileDisplayName(), gunler, gorev: gorevIster, ilac: false });
   if (gorevIster) for (const g of state.personalTasks || []) if (g?.gun && gunler.includes(g.gun) && g.saat && !g.done && !g.deleted) l.push({ id: `df${g.id}`, metin: g.text, tarih: g.gun, saat: g.saat, git: "panel&ad=defter" });
   return l;
 }
@@ -71,7 +76,7 @@ function kayitHatirlatmalari(profil, bugun) {
 function esinSaatlileri(bugun, simdi) {
   if (!pushAcik()) return [];
   const profil = partnerProfileId(), gunler = [0, 1, 2, 3].map(n => gunEkle(bugun, n));
-  const l = saatliKayitlar({ gorev: state.shared.gorev }, { profil, ad: profileDisplayName(profil), gunler, gorev: haberIster(state.partnerBildirimKapali, "gorev") });
+  const l = saatliKayitlar({ gorev: state.shared.gorev }, { profil, ad: profileDisplayName(profil), gunler, gorev: haberIster(state.partnerBildirimKapali, "gorev"), ilac: false });
   return hatirlatmaSirasi(l, profil, bugun, simdi).map(b => ({ ...b, kime: profil }));
 }
 let silinen = "";

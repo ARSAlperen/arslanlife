@@ -283,11 +283,18 @@ function taslakHtml() {
 
 export function deleteLabTest(id) {
   const t = (state.bloodTests || []).find(x => x.id === id);
-  if (!t) return;
+  if (!t || !confirm("Bu tahlil kaydı silinsin mi?")) return;
   t.deleted = true;
   t.updatedAt = Date.now();
   pushPersonalToCloud();
-  showToast("Tahlil kaydı silindi.", { type: "info" });
+  showToast("Tahlil kaydı silindi.", { type: "info", undoLabel: "Geri Al", onUndo: () => {
+    const geri = (state.bloodTests || []).find(x => x.id === id);
+    if (!geri) return;
+    geri.deleted = false;
+    geri.updatedAt = Date.now();
+    pushPersonalToCloud();
+    triggerRender();
+  } });
   triggerRender();
 }
 
@@ -336,7 +343,7 @@ function renderMarkerTrendSvg(tests, marker) {
 
 export function tahlilOzeti() {
   const l = (state.bloodTests || []).filter(t => t && !t.deleted).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  if (!l.length) return "PDF ya da ekran görüntüsünden ekle";
+  if (!l.length) return "Fotoğraf ya da ekran görüntüsünden ekle";
   const son = l.at(-1), n = LAB_MARKERS.filter(m => { const v = son.values?.[m.key], r = aralik(son, m); return v != null && (v < r.min || v > r.max); }).length;
   return `Son: ${formatShortDate(son.date)}, ${n ? `${n} değer sınır dışı` : "hepsi aralıkta"}`;
 }
@@ -458,7 +465,7 @@ export function renderEnabizHtml() {
     <div class="card" style="padding:12px;">
       <div style="font-weight:800;font-size:15px;margin-bottom:4px;">🩸 e-Nabız Kan Tahlili Trendi</div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-        e-Nabız ekran görüntüsü veya metnini yükle; B12, D Vitamini, Ferritin, Kolesterol ve diğer değerlerin yıllar içindeki gidişatını grafikle takip et.
+        e-Nabız ekran görüntüsü veya metnini yükle; B12, D Vitamini, Ferritin, Kolesterol ve diğer değerlerin yıllar içindeki gidişatını grafikle takip et. Görüntüde ad ya da kimlik numarası varsa yüklemeden önce o kısmı kırp.
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
         <label class="btn btn-purple btn-sm" style="flex:1;justify-content:center;cursor:pointer;">

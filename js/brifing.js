@@ -69,21 +69,22 @@ export function ozelGunHaberi(gunler, iso, ben = "") {
 }
 
 // Saatli görevler, özel günler ve ilaç saatleri hatırlatma sırasından gider. Telefon (js/brifing-kur.js) ve sunucu yedeği aynı listeyi kurar.
-// İlaç adı bildirime yazılmaz, kilit ekranında görünmesin.
-export function saatliKayitlar(shared, { profil, ad, gunler, gorev = true }) {
+// İlaç adı bildirime yazılmaz, kilit ekranında görünmesin. Son kullanma tarihi geçen ilaç hatırlatılmaz.
+export function ilacKayitlari(shared, profil, gunler) {
+  return gunler.flatMap(tarih => [...new Set((shared?.medicines || []).flatMap(m => {
+    const z = m && !m.deleted && !(m.expiryDate && m.expiryDate < tarih) && m.dozlar?.[profil];
+    return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
+  }))].map(saat => ({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" })));
+}
+export function saatliKayitlar(shared, { profil, ad, gunler, gorev = true, ilac = true }) {
   const l = [];
   for (const tarih of gunler) {
     if (gorev) for (const g of shared?.gorev?.[tarih] || []) {
       if (g?.saat && !g.done && !g.deleted && [ad, "İkimiz"].includes(g.assignee || "İkimiz")) l.push({ id: `g${g.id}`, metin: g.text, tarih, saat: g.saat, git: `liste&tab=gorev&gun=${tarih}&kayit=liste-${g.id}` });
     }
     for (const o of ozelGunHaberi(shared?.specialDays, tarih, ad)) l.push({ id: `ozel${o.id}-${o.kala}`, metin: o.metin, tarih, saat: "10:00", git: `takvim&tab=ozel&kayit=ozel-${o.id}` });
-    const saatler = new Set((shared?.medicines || []).flatMap(m => {
-      const z = m && !m.deleted && m.dozlar?.[profil];
-      return z && tarih >= z.bas && tarih <= z.son ? z.saatler || [] : [];
-    }));
-    saatler.forEach(saat => l.push({ id: `ilac${saat.replace(":", "")}`, metin: "İlaç saati. Ayrıntısı uygulamadaki ilaç dolabında.", tarih, saat, git: "araclar&tab=ilac" }));
   }
-  return l;
+  return ilac ? [...l, ...ilacKayitlari(shared, profil, gunler)] : l;
 }
 // Bitmiş ya da silinmiş saatli görevin sıradaki bildirimi kaldırılır.
 export const bitenSaatliler = (shared, profil, gunler) => gunler.flatMap(t => (shared?.gorev?.[t] || []).filter(g => g?.saat && (g.done || g.deleted)).map(g => `hatirla-${profil}-g${g.id}-${t}`));
@@ -241,8 +242,8 @@ function hatirlatmaGunu(h, iso) {
   return iso === h.tarih;
 }
 // ntfy en çok 3 gün sonrasını kabul eder; daha uzaktakiler günü yaklaşınca sıraya girer.
-export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70) {
-  return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => [0, 1, 2, 3].map(n => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
+export function hatirlatmaSirasi(liste, profil, bugun, simdiMs, saat = 70, gunSay = 4) {
+  return (liste || []).filter(h => h && h.metin && h.tarih && saatGecerli(h.saat)).flatMap(h => Array.from({ length: gunSay }, (_, n) => gunEkle(bugun, n)).filter(iso => hatirlatmaGunu(h, iso))
     .map(iso => ({ kimlik: `hatirla-${profil}-${h.id}-${iso}`, an: brifingAni(iso, h.saat), baslik: "⏰ Hatırlatma", metin: h.metin, etiket: "bell", ...(h.git ? { git: h.git } : {}) })))
     .filter(b => b.an * 1000 > simdiMs + 15000 && b.an * 1000 < simdiMs + saat * 3600000);
 }
