@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.46.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.46.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.47.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.47.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.46.0 (28 Ara 14:43 — Satılacaklar: topluca ekle, ikinci el fiyatı, ilan, satış rehberi ve takip)";
+export const APP_VERSION = "9.47.0 (28 Ara 15:04 — Satın alma: karta iki kez dokununca mağaza açılıyor, özellikler ürün sayfasından okunuyor)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

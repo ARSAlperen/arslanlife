@@ -96,12 +96,23 @@ export function urunCoz(h, url) {
 // Mağaza başlığındaki "Fiyatı, Yorumları - Trendyol" gibi kuyruk ada girmez.
 export const adTemiz = (s) => duz(s, 200).replace(/\s*[|–]\s*[^|–]*$/, "").replace(/\s+-\s+(trendyol|hepsiburada|n11|amazon|teknosa|mediamarkt|vatan|akakçe|cimri)[^-]*$/i, "").replace(/[\s,]*(en ucuz\s+)?(fiyat(ı|ları)?|yorum(ları)?|özellikleri)([\s,&]*(ve\s+)?(fiyat(ı|ları)?|yorumları|özellikleri))*\s*$/i, "").trim().slice(0, 120);
 const ENGEL = /just a moment|bir dakika|captcha|robot|access denied|attention required/i;
+// Ürün sayfasının teknik bilgisi: tablo satırları, madde imleri ve sayfanın ürün açıklaması. Özellik yalnız buradan yazılır.
+export function teknikCoz(h) {
+  const satir = [], ekle = (s) => { const t = duz(s, 160); if (t.length > 3 && !satir.includes(t)) satir.push(t); };
+  const temiz = h.replace(/<(script(?![^>]*ld\+json)|style)[\s\S]*?<\/\1>/gi, " ");
+  for (const m of temiz.matchAll(/<tr[^>]*>\s*<t[hd][^>]*>([\s\S]{1,200}?)<\/t[hd]>\s*<td[^>]*>([\s\S]{1,300}?)<\/td>/gi)) { const a = duz(m[1], 50), b = duz(m[2], 90); if (a && b) ekle(`${a}: ${b}`); }
+  const madde = temiz.match(/id="feature-bullets"[\s\S]{0,8000}?<\/ul>/i)?.[0] || "";
+  for (const m of madde.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) ekle(m[1]);
+  for (const m of h.matchAll(/"name"\s*:\s*"([^"]{2,50})"\s*,\s*"value"\s*:\s*"([^"]{1,90})"/g)) ekle(`${m[1]}: ${m[2]}`);
+  ekle(temiz.match(/"description"\s*:\s*"((?:[^"\\]|\\.){40,600})/i)?.[1] || "");
+  return satir.slice(0, 40).join("\n").slice(0, 1800);
+}
 export async function urunOku(url) {
   try {
     const r = await sayfa(url);
     if (!r.h) return { hata: "engel", url: r.url };
     const u = urunCoz(r.h, r.url);
-    return !u.ad || (ENGEL.test(u.ad) && !u.fiyat) ? { hata: "engel", url: r.url } : u;
+    return !u.ad || (ENGEL.test(u.ad) && !u.fiyat) ? { hata: "engel", url: r.url } : { ...u, teknik: teknikCoz(r.h) };
   } catch (e) { console.warn("link", e?.name); return { hata: "acilmadi", url }; }
 }
 // Sayfa okunamazsa ad adresten çıkar (js/satin-veri.js linktenAd ile aynı kural).

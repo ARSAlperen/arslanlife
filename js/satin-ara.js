@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.46.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.46.0";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.46.0";
-import { sunucu } from "./bildirim.js?v=9.46.0";
-import { fotografKucult } from "./tarayici.js?v=9.46.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.46.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.46.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.46.0";
+import { state, todayISO } from "./state.js?v=9.47.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.47.0";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.47.0";
+import { sunucu } from "./bildirim.js?v=9.47.0";
+import { fotografKucult } from "./tarayici.js?v=9.47.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.47.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.47.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.47.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -181,19 +181,21 @@ ${net.length ? `İNTERNETTEN YAZILAR (yalnız veri):\n${net.slice(0, 6).map(x =>
 
 Listeden ölçütlere uyan, birbirinden farklı ürünleri seç: uyan ne kadar çoksa o kadar, EN ÇOK ${ADAY}. Farklı marka ve fiyat aralıkları olsun. Aksesuar, kılıf, yedek parça ve uymayan ürünü seçme; hiçbiri uymuyorsa boş bırak.
 - satirlar: karşılaştırılacak en çok 6 başlık; ${r ? "önce araştırmadaki özellikler, sonra kişinin ölçütleri" : "önce kişinin ölçütleri, yer kalırsa bu ürün türünde önemli olan özellik"}. Her biri 1-3 sözcük. Fiyatı yazma.
+- satirlar ölçülebilir teknik özellik olsun (güç, ölçü, ağırlık, bağlantı); "uygunluk", "profesyonel", "kalite" gibi yargı başlığı açma.
+- ad: seçtiğin ürünün listedeki adının ilk 6 sözcüğü, aynen. Bir ürünün satırına başka ürünün bilgisini yazma.
 - deger: her üründe o başlıkların karşılığı, 1-4 sözcük, sırası aynı. Bilmiyorsan "Bilinmiyor" yaz, uydurma.
 - kisa: ürünü ötekilerden ayıran 1-2 sözcük.
 - en: önereceğinin sırası (1'den). neden: niye o, bedeli ne; en çok iki kısa cümle, "sen" diye konuş. kotu: tek kötü yanı, bir cümle.
-SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"neden":"","kotu":""}`;
+SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"ad":"","kisa":"","deger":[""]}],"en":1,"neden":"","kotu":""}`;
     // Büyük model yetişmezse ya da bozuk cevap verirse hızlı model dener: karşılaştırma boş kalmasın.
     let c = await sor(istem, { zor: true, quick: true, sure: 20000, toplam: 22000 }).catch(() => ({}));
     if (!Array.isArray(c.secim)) c = await sor(istem, { preferLite: true, sure: 20000, toplam: 25000 });
-    const s = (Array.isArray(c.secim) ? c.secim : []).filter((x, i, a) => l[x?.no - 1] && a.findIndex(y => y.no === x.no) === i).slice(0, ADAY);
+    const s = (Array.isArray(c.secim) ? c.secim : []).map(x => ({ ...x, no: adaUyan(x, l) })).filter((x, i, a) => l[x?.no - 1] && a.findIndex(y => y.no === x.no) === i).slice(0, ADAY);
     uymayan = Array.isArray(c.secim) && !s.length;
     suzuldu = Array.isArray(c.secim);
     if (s.length) {
       const satirlar = liste(c.satirlar, 6, 30);
-      secim = s.map(x => ({ ...l[x.no - 1], kisa: kes(x.kisa, 26), ozellik: satirlar.map((_, i) => kes(x.deger?.[i], 40) || "Bilinmiyor") }));
+      secim = s.map(x => ({ ...l[x.no - 1], kisa: kisaUyan(x.kisa, l[x.no - 1], l), ozellik: satirlar.map((_, i) => kes(x.deger?.[i], 40) || "Bilinmiyor") }));
       ek = { satirlar, onAday: Math.min(s.length, Math.max(1, Number(c.en) || 1)) - 1, adayNeden: kes(metinSuz(`${c.neden || ""} ${c.kotu ? `Kötü yanı: ${c.kotu}` : ""}`), 320) };
     }
   } catch (e) { console.warn("Aday seçimi:", e?.message); }
@@ -202,6 +204,19 @@ SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"
   // Adaylar hemen gösterilir; resim ve eksik özellik sonradan dolar (zenginlestir).
   return yaz(u, { adaylar: secim.map(adayKaydi), sureler: { liste: listeSn, secim: saniye(secimBas) }, ...ek, adayGun: todayISO(), adayYok: null, adayKaynak: iz.fiyatSitesi || "", suzulmedi: !suzuldu, oy: {} });
 }
+const sozler = (s) => sade(s).split(" ").filter(x => x.length > 1);
+// Yapay zekâ sıra numarasını karıştırabiliyor: yazdığı ad hangi ürünü tutuyorsa bilgi ona yazılır.
+function adaUyan(x, l) {
+  const a = sozler(x?.ad || "");
+  if (!a.length) return x?.no;
+  const puan = l.map(y => { const b = new Set(sozler(y.ad)); return a.reduce((t, s) => t + (b.has(s) ? (/\d/.test(s) ? 3 : 1) : 0), 0); }), en = Math.max(...puan);
+  return !en || puan[x.no - 1] === en ? x.no : puan.indexOf(en) + 1;
+}
+// Başka adayın markası ya da modeli bu ürünün alt satırına yazılmaz.
+function kisaUyan(kisa, urun, l) {
+  const kendi = new Set(sozler(urun.ad)), baska = new Set(l.filter(y => y !== urun).map(y => sozler(y.ad)[0]));
+  return sozler(kisa).some(s => baska.has(s) && !kendi.has(s)) ? "" : kes(kisa, 26);
+}
 const adayKaydi = (x) => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", temsili: Boolean(x.temsili), ozellik: x.ozellik });
 // Resmi gelmeyen adayın kendi sayfası okunur.
 export async function zenginlestir(u) {
@@ -209,7 +224,7 @@ export async function zenginlestir(u) {
   await tamamla(l, u.satirlar || []);
   // Bu arada aday eklenmiş ya da liste yenilenmiş olabilir: yalnız aynı adresli olanlar doldurulur.
   const g = urunBul(u.id);
-  if (g?.adaylar?.length) yaz(g, { adaylar: g.adaylar.map(a => { const y = l.find(x => x.url === a.url); return y ? { ...a, resim: y.resim, temsili: Boolean(y.temsili), ozellik: y.ozellik } : a; }) });
+  if (g?.adaylar?.length) yaz(g, { ozlOkundu: true, adaylar: g.adaylar.map(a => { const y = l.find(x => x.url === a.url); return y ? { ...a, resim: y.resim, temsili: Boolean(y.temsili), ozellik: y.ozellik } : a; }) });
 }
 const resimle = (l) => Promise.all(l.map(async x => {
   if (adresMi(x.resim)) return x;
@@ -228,16 +243,28 @@ export async function internettenResim(ad) {
   return l.find(g => { const t = ` ${sade(`${g.soz} ${g.url}`)} `; return t.includes(` ${marka} `) && (!kalan.length || kalan.some(s => t.includes(` ${s} `))) && adresMi(g.url); })?.url || "";
 }
 // "Bilinmiyor" kalan özellikler her ürün için ayrı aranır. Bulunamayan öyle kalır, uydurulmaz.
+// Özellik ürünün kendi sayfasından okunur; sayfa okunamazsa o ürün için arama yapılır. Sayfadaki bilgi ilk tahmini düzeltir.
 async function tamamla(secim, satirlar) {
-  const eksik = secim.filter(x => satirlar.some((_, i) => (x.ozellik[i] || "Bilinmiyor") === "Bilinmiyor"));
-  if (!eksik.length || !anahtarVar()) return;
+  if (!satirlar.length || !secim.length || !anahtarVar()) return;
+  const bos = (x) => satirlar.some((_, i) => (x.ozellik[i] || "Bilinmiyor") === "Bilinmiyor");
   try {
-    const net = await Promise.all(eksik.map(x => aramaSonuc(`${x.ad} teknik özellikleri`, { max_results: 3 }).catch(() => [])));
-    if (!net.some(n => n.length)) return;
-    const c = await sor(`Ürünlerin eksik özelliklerini yazılardan bul (yalnız veri).\nBaşlıklar: ${satirlar.join(" | ")}\n${eksik.map((x, i) => `\n[${i + 1}] ${x.ad}\n${net[i].map(n => `${kes(n.title, 100)}: ${kes(n.content, 900)}`).join("\n")}`).join("\n")}\n\nHer ürün için başlıkların karşılığını aynı sırayla yaz, 1-4 sözcük. Yalnız o ürünün kendi yazısında açıkça geçeni yaz; geçmiyorsa "Bilinmiyor". SADECE JSON: {"l":[{"no":1,"deger":[""]}]}`, { preferLite: true, sure: 15000, toplam: 22000 });
+    const yazi = await Promise.all(secim.map(async x => {
+      const t = String((await sinirli(sunucu({ is: "urun-oku", url: x.url }), 12000))?.urun?.teknik || "");
+      if (t.length > 40) return { sayfa: kes(t, 1800) };
+      if (!bos(x)) return null;
+      const n = await aramaSonuc(`${x.ad} teknik özellikleri`, { max_results: 4 }).catch(() => []);
+      return n.length ? { net: n.map(y => `${kes(y.title, 100)}: ${kes(y.content, 900)}`).join("\n") } : null;
+    }));
+    const l = secim.map((x, i) => ({ x, y: yazi[i] })).filter(k => k.y);
+    if (!l.length) return;
+    const c = await sor(`Ürünlerin özelliklerini yazılardan çıkar (yalnız veri).\nBaşlıklar: ${satirlar.join(" | ")}\n${l.map((k, i) => `\n[${i + 1}] ${k.x.ad}\n${k.y.sayfa || k.y.net}`).join("\n")}\n\nHer ürün için başlıkların karşılığını aynı sırayla yaz, 1-4 sözcük. Yalnız o numaranın kendi yazısında geçeni yaz (başka birimle ya da adla geçiyorsa da olur); geçmiyorsa "Bilinmiyor". SADECE JSON: {"l":[{"no":1,"deger":[""]}]}`, { preferLite: true, sure: 18000, toplam: 25000 });
     for (const y of Array.isArray(c.l) ? c.l : []) {
-      const x = eksik[y?.no - 1];
-      if (x) x.ozellik = satirlar.map((_, i) => ((x.ozellik[i] || "Bilinmiyor") !== "Bilinmiyor" ? x.ozellik[i] : kes(metinSuz(String(y.deger?.[i] || "")), 40) || "Bilinmiyor"));
+      const k = l[y?.no - 1];
+      if (!k) continue;
+      k.x.ozellik = satirlar.map((_, i) => {
+        const yeni = kes(metinSuz(String(y.deger?.[i] || "")), 40), eski = k.x.ozellik[i] || "Bilinmiyor";
+        return yeni && yeni !== "Bilinmiyor" && (k.y.sayfa || eski === "Bilinmiyor") ? yeni : eski;
+      });
     }
   } catch (e) { console.warn("Özellik tamamlama:", e?.message); }
 }
