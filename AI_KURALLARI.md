@@ -12,11 +12,16 @@ Bu kurallar ikisi için de geçerlidir. Bir değişiklik bu kurallarla çelişiy
   Sohbette daha önce okuduğun kopyaya güvenme; her yeni istekte dosyayı yeniden oku.
 - Claude depoya doğrudan erişir ve değişiklikleri `claude/...` dallarında **PR** olarak açar.
   Alperen birleştirince `main`'e girer.
-- Gemini değişikliklerini **yama dosyası** olarak verir; Alperen `yama` komutuyla gönderir; testler geçmeden `main`'e girmez.
+- Gemini her güncellemeyi **tek bir `.py` dosyası** olarak verir (§2); Alperen yalnız çalıştırır. Testler geçmeden `main`'e girmez.
 
 ## 2. Teslim biçimi (Gemini için zorunlu)
 
-Tek bir yama bloğu ver. **Var olan dosyada yalnız değişen parçayı** ver; dosyayı baştan yazma
+Güncellemeyi **tek bir `.py` dosyası** olarak ver: `tools/gemini_sablon.py` dosyasını **aynen** kopyala,
+yalnız `MESAJ` (kısa açıklama) ve `YAMA` (aşağıdaki bloklar) değerlerini doldur. Dosyanın adı `gemini_guncelleme.py`.
+Alperen'den başka bir işlem isteme (komut, sürüm, dosya kopyalama yok); hepsini betik yapar.
+YAMA içeriğinde üç tek tırnak (`'''`) geçiyorsa `r"""..."""` kullan.
+
+YAMA'nın içi: **Var olan dosyada yalnız değişen parçayı** ver; dosyayı baştan yazma
 (bazı dosyalar yüzlerce KB; kesilen ya da eski bir kopyadan üretilen dosya başkasının işini siler).
 
 ```
@@ -42,8 +47,7 @@ yalnız YENİ dosya için: tam içerik
 
 ## 3. Sürüm ve kalite
 
-- Sürüm etiketlerini (`?v=`) elle değiştirme. Yama uygulandıktan sonra Alperen şunu çalıştırır:
-  `python tools/surum_ver.py X.Y.Z "kısa açıklama"` (APP_VERSION, tüm `?v=`, `sw.js` CACHE_NAME ve rozet).
+- Sürüm etiketlerini (`?v=`) elle değiştirme; `yama` adımı sürümü kendisi bir artırır.
 - Sürüm kuralı: yeni özellik = ikinci hane (8.3.0), düzeltme = üçüncü hane (8.2.4).
 - Gönderimden önce `python tools/kalite_kontrol.py` otomatik çalışır; hata varsa gönderim durur.
   GitHub'da her push ve PR'da aynı kontrol + gerçek tarayıcı açılış testi (`.github/workflows/kalite.yml`) çalışır.
@@ -70,7 +74,7 @@ yalnız YENİ dosya için: tam içerik
 PROJE_DURUMU.md'nin başındaki **Ortak tahta** iki AI arasındaki haberleşme yeridir. Aynı yamada/PR'da:
 "Şu an kimde" tablosunu güncelle ve "Notlar"ın en üstüne bir satır ekle
 (tarih, kim, sürüm, ne değişti, hangi dosyalar, karşı tarafa istek varsa). Belgenin tamamını yeniden yazma;
-yalnız bu satırları `DEGISTIR` ile değiştir. Alperen'den bilgi taşımasını isteme, buraya yaz.
+yalnız bu satırları `DEGISTIR` ile değiştir. Alperen'den bilgi taşımasını isteme, buraya yaz. Claude değişikliklerini PR olarak açar.
 
 ## 6. Teknik kurallar
 

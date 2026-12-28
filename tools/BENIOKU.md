@@ -11,6 +11,7 @@
 **Claude ile çalışırken:** Claude PR açar → sen GitHub'da birleştirirsin → `indir`.
 
 **Gemini ile çalışırken:**
+0. (En kolayı) Gemini `gemini_guncelleme.py` verir; çift tıkla, biter. Aşağısı elle yol:
 1. Gemini'ye isteğini yaz (depoyu okur; okuyamazsa `GEMINI_PAKETI.md` yükle).
 2. Verdiği yama bloklarını klasöre `yama.txt` olarak kaydet.
 3. `python tools/arslanlife_guncelle.py yama yama.txt -m "ne değişti"` (ya da çift tık → 6).
