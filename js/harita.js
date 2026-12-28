@@ -1,9 +1,9 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.46.0";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.46.0";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.46.0";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, yapilan, isaretle, sirala } from "./harita-veri.js?v=9.46.0";
-import { motorKur } from "./harita-motor.js?v=9.46.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.48.0";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.48.0";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.48.0";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, yapilan, isaretle, sirala } from "./harita-veri.js?v=9.48.0";
+import { motorKur } from "./harita-motor.js?v=9.48.0";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu
@@ -56,7 +56,7 @@ function ozet() {
   const v = veri(), y = yapilan(v), l = suzulen(), n = l.filter(y).length;
   const d = h.secili ? v.ilceler[[...h.secili][0]] : null;
   return `<div class="hr-say"><b>${d ? escapeHtml(h.secimAd) : "Bütün harita"}</b><span>${l.length - n} kaldı · ${n} yapıldı</span></div><u class="hr-cubuk"><i style="width:${l.length ? Math.round(100 * n / l.length) : 0}%"></i></u>
-    <div class="hr-dugmeler"><button ${tik("hrPanel", "ilce")}>🏙️ İlçe seç</button><button ${tik("hrPanel", "tur")}>🎛️ Türler</button><button ${tik("hrPanel", "liste")}>☑️ Liste</button><button ${tik("hrSira", "")}>🧭 Sırayla</button></div>`;
+    <div class="hr-dugmeler"><button ${tik("hrPanel", "ilce")}>🏙️ İlçe seç</button><button ${tik("hrPanel", "tur")}>🎛️ Türler</button><button ${tik("hrPanel", "liste")}>☑️ Liste</button><button ${tik("hrSira", "")}>🧭 Sırayla</button></div><small class="hr-kaynak">${escapeHtml(PAKET[h.id].kaynak)}</small>`;
 }
 const panelBas = (ad, alt = "") => `<div class="hr-bas"><div><b>${escapeHtml(ad)}</b>${alt ? `<small>${escapeHtml(alt)}</small>` : ""}</div><button aria-label="Kapat" ${tik("hrPanel", "")}>✕</button></div>`;
 function turPaneli() {

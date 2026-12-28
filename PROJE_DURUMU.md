@@ -93,6 +93,9 @@ bunlardan yalnızca biridir. Maliyet 0 TL, platform iPhone ana ekranına kurulan
 - **Karşılaştırma (v9.23.0)**: en çok 6 aday alt alta (tam ad, resim, özellikler); "Bilinmiyor" kalanlar ürün başına aramayla tamamlanır (`tamamla`, aday başına bir arama). `elleEkle` kişinin yapıştırdığı linki karşılaştırmaya katar (en çok 8). `sartEkle` ek şartı `ekSart`a yazar, rehberin eşiğini ve arama sözünü daraltır, yeniden araştırmaz; uyan yoksa süzülmemiş liste gösterilmez. Sunucu `urun-ara` artık Akakçe ile Amazon aramasını birlikte okur (`amazonCoz`; gerçek Amazon sayfasıyla denenmedi).
 - **Hız (v9.27.0)**: yapay zekâ çağrılarında `toplam` süre sınırı ve büyük modelde `quick` (az düşünme); sunucu istekleri `sinirli` ile kesilir. `adaylariBul` adayları hemen kaydeder, resim ve eksik özellik `zenginlestir` ile arkada dolar. Süreler kayıtta `sureler` alanında, sayfanın altında yazar. Gerçek servislerle süre ölçülmedi.
 - **Süzme (v9.29.0)**: inç, jant ve R ölçüsü şartı `olcuUyar` ile kodda elenir. Aday seçimi büyük modelde olmazsa hızlı modelle yinelenir; ikisi de olmazsa `suzulmedi` uyarısı görünür.
+- **Mağazalar (v9.47.0)**: `urun-ara` Akakçe+Amazon; `site` ile Hepsiburada, Trendyol, n11 ayrı istek (`gomuluCoz`). Sayfa vermeyen mağaza arama servisinden tamamlanır. Gerçek sayfalarda denenmedi.
+- **Arama sözü (v9.47.0)**: ürün çıkmazsa `aramaCevir` mağazada bulunacak sözü kurar (araba modeli yerine lastik ölçüsü gibi; rakamlar yazılarda geçmeli) ve bir kez daha arar.
+- **Aday kartı (v9.47.0)**: iki kez dokunmak mağaza sayfasını açar. Özellikler ürünün kendi sayfasından (`urun-oku` > `teknik`, `teknikCoz`) okunur, okunamazsa aramadan; yapay zekâ sıra numarasını karıştırırsa ad eşleşmesi (`adaUyan`) düzeltir.
 - **Fiyat beklemeden (v9.45.0)**: fiyatı olmayan "bekle" kaydı açılınca linki varsa `sayfadanFiyat` (sunucu `urun-oku`) okur; linki yoksa kayıt "istek"e döner ve adaylar hemen aranır (çeşit, `ekSart` olur). Sabah taraması yalnız sonraki fiyat değişimleri içindir.
 - **Eski nesne hatası (v9.44.0)**: bulut birleştirme (`mergeById`) kayıtları yeni nesneyle değiştirir; `yaz` artık güncel kayda da yazar, yoksa uzun süren aramanın sonucu kaybolur. Uzun iş yapan yeni kod da aynı tuzağa dikkat etsin. Resmi olmayan adaya `internettenResim` (Tavily görseli, marka eşleşirse) konur ve "resim internetten" yazar.
 - **Fotoğraf**: dörderli gider, yalnız metin saklanır, görüntü hiçbir yere yazılmaz. Aynı ad ve oda ya da modelin aynı olanı yeni kayıt açmaz, boş alanı doldurur.
@@ -165,6 +168,13 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - **Telefon**: `ps-kupa-veri.js` (veri ve hesap), `ps-kupa.js` (oda, yol, tek kupa, av, vitrin), `ps-parca.js` (eksik listesi, büyük resim), `ps-platin.js` (kutlama, paylaşım kartı). Evdeki raf `ev-cizim.js` `kupaRafi`.
 - **Kurallar**: gizli kupanın adı dokunmadan görünmez, hikâyeyi açık eden kısım ayrı alanda (`s`) kapalı durur, JARVIS onu okumaz. Ek paketin kupaları normal oynarken alınıyorsa ayrılmaz (`gruplar`). Çevrim içi kupası çok ya da sunucusu kapanmış oyun önerilmez (`cevrimCok`, `kapali`). Kaynağı olmayan oyun av olarak önerilmez.
 - İlk açılışta eldeki platinler kutlanmış sayılır (`kupa.kut`); sonra yalnız son iki haftanın yeni platini kutlanır.
+
+### Etkileşimli oyun haritası (v9.48.0, `js/harita*.js`)
+- Kupa odasında oyunun platin yolundan ve eksik listesinden açılır. Şimdilik yalnız GTA VI (`PAKET`, `js/harita-veri.js`).
+- Noktalar (GTA6Help/GTAVIMap) ve karolar (gtadb.org, ikisi CC BY 4.0) kaynağın sabit sürüm adresinden okunur, depoya kopyalanmaz; telefonda `arslanlife-harita` önbelleğinde kalır (sürümle silinmez). Kaynak yazısı alt panelde durmalı.
+- İlçeler noktaların kendi ilçe adından üretilir; sınırlar yaklaşıktır.
+- İşaretler `state.ps5.kupa.harita[paket]`. Adı rehberdeki parçayla tek anlamlı eşleşen nokta eksik listesiyle ortak işaretlenir; eşleşmeyen listeler ayrı durur.
+- Test: `tools/harita_testi.mjs`. Gerçek iPhone'da denenmedi.
 
 ## Film bölümü (v9.0.0)
 
@@ -285,6 +295,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.47.0 | 28 Ara 2026 | Claude | Satın alma: karttan mağazaya geçiş ve özellikler |
 | 9.46.0 | 28 Ara 2026 | Claude | Satılacaklar: topluca ekleme, ikinci el fiyatı, ilan, satış rehberi ve takip (`js/satis*.js`) |
 | 9.45.0 | 28 Ara 2026 | Claude | Satın alma: fiyat yarını beklemeden geliyor |
 | 9.44.0 | 28 Ara 2026 | Claude | Satın alma: kaybolan arama sonucu, silme, inç şartı ve resimler (`js/satin-*.js`) |
