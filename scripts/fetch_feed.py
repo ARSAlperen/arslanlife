@@ -403,7 +403,11 @@ def enrich_single_candidate(raw_item):
     }
 
 
+BOS_KAYNAK = []  # bu turda hiç haber vermeyen kaynaklar
+
+
 def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
+    BOS_KAYNAK.clear()
     ham = []
     gorulen = set()
     now_ms = int(time.time() * 1000)
@@ -436,7 +440,10 @@ def fetch_rss_cards(max_per_source=22, hafiza=(), api_key=""):
                 })
                 added += 1
             print(f"{source_name} ({cat}): {added} haber")
+            if not added:
+                BOS_KAYNAK.append(source_name)
         except Exception as e:
+            BOS_KAYNAK.append(source_name)
             print(f"[WARN] RSS failed ({source_name}, {cat}): {e}")
 
     ham = [h for h in ham if now_ms - h["publishedAt"] < (14 if h["source"] in SEYAHAT else 5) * 86400000]
@@ -720,6 +727,17 @@ def polish_with_gemini(cards, api_key):
     return cards
 
 
+def seyahat_yedegi(yeni, eskiler, simdi, en_az=12, omur=7 * 86400000):
+    """Yapay zeka hakkı bitince Seyahat sekmesi boşalmasın: önceki turların onaylı seyahat kartları bir hafta daha kalır."""
+    var = [c for c in yeni if c["source"] in SEYAHAT]
+    if len(var) >= en_az:
+        return []
+    kimlik = {c["id"] for c in yeni}
+    aday = [c for c in eskiler if c.get("source") in SEYAHAT and c.get("ai") and c["id"] not in kimlik and simdi - (c.get("publishedAt") or 0) < omur
+            and (c.get("hayal") is True or c["source"] == hayal.KAYNAK)]
+    return sorted(aday, key=lambda c: -c["publishedAt"])[:en_az - len(var)]
+
+
 def main():
     deneme = "--deneme" in sys.argv  # dosyayı yazmadan kaynakları ve anahtarı sınar
     existing_seeds = []
@@ -770,6 +788,7 @@ def main():
     print(f"Seyahat: {len(elenen)} haber elendi:", " | ".join(c["title"][:60] for c in elenen[:20]))
     print("Seyahat: kalanlar:", " | ".join(c["title"][:60] for c in news if c["source"] in SEYAHAT))
 
+    news += seyahat_yedegi(news, prev.get("cards", []), int(time.time() * 1000))
     asama_koru(news, prev.get("cards", []))
     foto.hepsine(news, {c["id"]: c.get("_og") for c in news}, {} if deneme else {c["id"]: c for c in prev.get("cards", [])})
     for c in news:
@@ -842,6 +861,8 @@ def main():
                 "aciklayan": aciklayanlar,
                 "olaylar": olaylar,
                 "boslar": boslar,
+                # kaynak -> ilk boş döndüğü an; uzun süredir susan kaynak buradan görülür
+                "kaynakBos": {ad: (prev.get("kaynakBos") or {}).get(ad) or datetime.now(timezone.utc).isoformat(timespec="minutes") for ad in BOS_KAYNAK},
                 "kanalSayac": kanal_sayac,
             },
             ensure_ascii=False,

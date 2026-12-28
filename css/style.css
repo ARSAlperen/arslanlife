@@ -1021,8 +1021,8 @@ body #syncLabel { max-width: 56px !important; }
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.34.2"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.34.2"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.37.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.37.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -2174,6 +2174,7 @@ ol.ai-liste li { position: relative; padding-left: 38px; } ol.ai-liste li[data-s
 .puan { color: #f5c96b !important; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fv-hero section, .fv-ikili, .fv-uclu { display: flex; gap: 8px; margin-top: 14px; }
 .fv-hero section button, .fv-ikili button, .fv-uclu button { flex: 1; min-width: 0; min-height: 46px; padding: 6px 8px; border: 0; border-radius: 14px; background: #26314a; color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+.fv-daha summary { padding: 12px 4px 0; font-weight: 700; font-size: 14px; cursor: pointer; }
 .fv-hero .dolu, .fv-ikili .dolu, .fv-uclu .dolu, .fv-satir > .dolu { background: #fff !important; color: #111827 !important; }
 .fv-uclu button { font-size: 13.5px; }
 .fv-uclu.kutucuk button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 13px 6px; font-weight: 600; }
@@ -3584,6 +3585,7 @@ button.aisle-tag, button.assignee-badge, button.badge { min-height: 32px; min-wi
 .pg-dugme { display: grid; flex: 1; place-items: center; min-height: 46px; border-radius: 14px; background: #26314a; color: #fff !important; font-size: 14.5px; font-weight: 700; text-decoration: none; }
 .pg-sec { display: flex; align-items: center; gap: 12px; min-height: 50px; font-size: 15px; }
 .pg-sec span { flex: 1; }
+.pg-daha summary { padding: 12px 4px; font-weight: 700; font-size: 14px; cursor: pointer; }
 .pg-sec small { display: block; color: #a3acbd; font-size: 13px; }
 .pg-sec input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: #3b82f6; }
 .pg-dosya { display: grid; place-items: center; }

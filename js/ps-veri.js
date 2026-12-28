@@ -1,11 +1,11 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.34.2";
-import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.34.2";
-import { fetchWithTimeout } from "./ui.js?v=9.34.2";
-import { haberKonuMu } from "./suzgec.js?v=9.34.2";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.37.0";
+import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.37.0";
+import { fetchWithTimeout } from "./ui.js?v=9.37.0";
+import { haberKonuMu } from "./suzgec.js?v=9.37.0";
 
-export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], adlar: [], guncel: "", hazir: false };
+export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";
 let cizen = () => {};
 export const psCizHook = (f) => { cizen = f; };
@@ -46,12 +46,11 @@ export function psYukle(zorla = false) {
   if (!isPs5EnabledForProfile()) return Promise.resolve();
   if (yukleniyor || (!zorla && Date.now() - sonYukleme < 1800000)) return yukleniyor || Promise.resolve();
   yukleniyor = (async () => {
-    const [f, plus, kat, cik, ad, psn, fiyat, raf] = await Promise.all([dosya("ps5-prices"), dosya("ps-plus"), dosya("ps-katalog"), dosya("ps-cikis"), dosya("ps5-owned"), radarBak("psn"), radarBak("ps-fiyat"), radarBak("ps-raf")]);
+    const [f, plus, kat, cik, psn, fiyat, raf] = await Promise.all([dosya("ps5-prices"), dosya("ps-plus"), dosya("ps-katalog"), dosya("ps-cikis"), radarBak("psn"), radarBak("ps-fiyat"), radarBak("ps-raf")]);
     if (f?.deals) { V.deals = f.deals; V.guncel = f.updatedAt || ""; }
     if (plus) V.plus = plus;
     if (kat?.l) V.katalog = kat.l;
     if (cik?.l) V.cikis = cik.l;
-    if (Array.isArray(ad?.games)) V.adlar = ad.games;
     if (psn.veri) V.psn = psn.veri;
     if (fiyat.veri) V.fiyat = fiyat.veri;
     if (raf.veri?.l) V.raf = raf.veri.l;
@@ -103,10 +102,9 @@ export function oyunlar() {
     const o = al(x.ad, x.k);
     if (!o) return;
     doldur(o, x);
-    if (x.fiyat && (!o.f || x.fiyat <= o.f.fiyat)) o.f = { id: x.id, taban: x.taban, fiyat: x.fiyat, yuzde: Math.round(100 * (1 - x.fiyat / x.taban)), bitis: x.bitis || "", plusFiyat: x.plusFiyat || 0, dip: x.dip, dipGun: x.dipGun, nokta: o.f?.nokta || [], ad: x.magazaAd };
+    if (x.fiyat && (!o.f || x.fiyat <= o.f.fiyat)) o.f = { id: x.id, taban: x.taban, fiyat: x.fiyat, yuzde: x.taban ? Math.round(100 * (1 - x.fiyat / x.taban)) : 0, bitis: x.bitis || "", plusFiyat: x.plusFiyat || 0, dip: x.dip, dipGun: x.dipGun, nokta: o.f?.nokta || [], ad: x.magazaAd };
     if (x.surum?.length > 1) o.surumFiyat = x.surum;
   });
-  V.adlar.forEach(ad => { const o = al(ad); if (o) o.oynadi = true; });
   (V.psn?.oyun || []).forEach(x => { const o = al(x.ad, x.k); if (!o) return; doldur(o, x); o.psn = x; if (x.dk || x.son || x.kup) o.oynadi = true; });
   p.games.forEach(g => { const o = al(g.name); if (!o) return; if (g.owned) o.elleSahip = true; else o.takip = g; });
   p.releases.forEach(r => { const o = al(r.name); if (o) { o.bekle = r; o.cikis ||= r.date; } });

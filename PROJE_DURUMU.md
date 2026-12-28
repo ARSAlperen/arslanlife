@@ -3,6 +3,21 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Para, satın alma ve seyahat düzeltmeleri (v9.37.0, büyük inceleme, dışarısı ve para kolu)
+- Bütçe: kategori başına zaman damgası `budgets._z` (`butceYaz`, `mergeButce`); yazarken mutlaka `butceYaz` kullan.
+- Gezi: rezervasyon, plan ve bavul maddeleri `mergeTrips` ile tek tek birleşir; madde silerken `trip.silinen[id]` yaz, maddeyi değiştirirken `u` damgası koy.
+- Satın alma: çok ürünlü siparişte iade/teslim e-postası yalnız adı geçene; 3 günden eski fiyat "Al" demez; iade edilenin harcaması sorularak silinir.
+- Fatura ve kart: işaretlemeye başlamış kişide açık aylar altı aya kadar görünür; her kartın ekstresi ayrı fatura (`kartFaturasi`).
+- Harcama düzeltme, tümünü gösterme, boş kategoriye bütçe; rezervasyon düzenleme; yapay zeka mekan önerisinde "doğrulanmadı" ve konum kaydedilmez; Gişe'de yarım okunan site korunur.
+- Test: `tools/para_testi.mjs`. iPhone'da, gerçek e-posta ve ekstreyle denenmedi.
+
+## Keyif ve bilgi düzeltmeleri (v9.35.0, büyük inceleme C1-C29)
+- Akış: yapay zeka hakkı bitince Seyahat önceki onaylı kartlarla dolu kalır; cevap vermeyen video günlük bütçeden düşmez; linkten kart sayfa okunmadan yazılmaz; çeviri bekleyen ve yenilenemeyen haber sondaki kartta yazar; etkinliğe aktarma hazır form açar; boş dönen kaynaklar `feed.json` `kaynakBos` alanında.
+- Film: Arslan Ödülleri oyları aday listesi değişince kaybolmaz (tören şubat sonuna kadar açık); eşin izlemeleri 180 güne kadar gelir; "Daha fazla" altında Mini festival ve Yönetmen yolu; tarih silme geri alınır; dizi özeti TVmaze metnine dayanır.
+- Müzik: katalogda bulunamayan şarkılar doğrulanmamış liste olarak yüklenmez; silmelerde geri al; günlük hak bitince kendiliğinden denemeler 3 saat durur.
+- PlayStation: açık depodaki eski oyun listesi (`data/ps5-owned.json`) silindi (git geçmişinde duruyor); ücretsiz oyun fiyat işini düşürmez; anahtar süresi bitmeden bir hafta önce bildirim; rehber işi en çok 16 model hakkı kullanır.
+- iPhone'da ve gerçek Netflix dosyasıyla denenmedi.
+
 ## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
 - Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
 - Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
@@ -234,6 +249,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
 | 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
 | 9.26.0 | 27 Ara 2026 | Claude | Kupa odası: büyük oyunlarda (GTA VI) toplanabilir listeleri okunuyor, kupalar türüne göre gruplanıyor, liste seçici, rehber yeniden hazırlanır |
 | 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |
@@ -344,6 +360,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
 | 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir; ad ve şehir farklı yazılsa da eşleşir |
 | 9.34.2 | 28 Ara 2026 | Claude | Kayıtlar kaybolmasın: internetsiz girilen kayıt, dolu telefon deposu, yedek yükleme, güncellemeden sonra internetsiz açılış |
+| 9.37.0 | 28 Ara 2026 | Claude | Para ve seyahat: bütçe ve gezi kayıtları iki telefonda kaybolmaz, iade e-postası tek ürüne işler, eski fiyat Al demez, açık faturalar görünür, iki kart ayrı; harcama ve rezervasyon düzeltilir |
 | 9.33.0 | 27 Ara 2026 | Claude | Gişe: sanatçı takibi kişi seçerek (js/gise-takip.js): fotoğraflı arama (bilet listeleri, Deezer, TMDB, Vikipedi), Takip ettiklerim (Benim / eş / Ortak), kişinin sayfası; Ankara'da tarih olsa da takip edilir, bildirim yalnız yeni tarihe |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |

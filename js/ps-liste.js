@@ -1,10 +1,10 @@
 // PlayStation listeleri: indirimler, kitaplık, çıkışlar, bütçe ve indirim takvimi, ekran görüntüsünden ekleme, ayarlar.
-import { state, todayISO } from "./state.js?v=9.34.2";
-import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.34.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
-import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.34.2";
-import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.34.2";
-import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.34.2";
+import { state, todayISO } from "./state.js?v=9.37.0";
+import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.37.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.37.0";
+import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.37.0";
+import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.37.0";
+import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.37.0";
 
 const bende = (o) => ["satin", "plus"].includes(o.sahip);
 const bos = (b, p = "") => `<div class="fv-kart orta"><b>${b}</b>${p ? `<p>${p}</p>` : ""}</div>`;
@@ -114,6 +114,7 @@ function ayarEkran() {
   const a = ps().ayar, x = V.psn, g = (t) => (t ? new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "henüz gelmedi");
   return `${psBas("PlayStation ayarları")}<div class="ft-ic pg">
     <div class="fv-kart"><b>${x?.oyun?.length ? x.iki ? "✓ İki hesap da bağlı" : "✓ Hesap bağlı" : "Hesap bağlı değil"}</b><p>${x?.oyun?.length ? `${x.oyun.length} oyun hesabından geliyor. Son okuma ${escapeHtml(g(x.t))}.${x.iki ? " Alınanlar mağaza hesabından, kupalar oynadığın hesaptan." : ""}${HESAP_HATA[x.hata] ? ` ${escapeHtml(HESAP_HATA[x.hata])}` : ""}` : escapeHtml(hesapNeden(x))}</p></div>
+    <p class="fv-dip">PlayStation anahtarları yaklaşık 60 günde bir yenilenir; bitmeye bir hafta kala bildirim gelir.</p>
     <section class="fv-raf"><h3>Haberler</h3><div class="fv-kart">${Object.entries(BILDIR).map(([k, [ad, alt]]) => `<label class="pg-sec"><span>${ad}<small>${alt}</small></span><input type="checkbox" ${bildirAcik(k) ? "checked" : ""} onchange="${cagir("psBildir", k)}" /></label>`).join("")}</div></section>
     <div class="fv-kart"><label class="pg-sec"><span>Bağlantıları aynı pencerede aç<small>PS App açılmayıp tarayıcı açılırsa bunu dene</small></span><input type="checkbox" ${a.baglanti === "ayni" ? "checked" : ""} onchange="${cagir("psAyar", "baglanti", a.baglanti === "ayni" ? "" : "ayni")}" /></label></div>
     <div class="fv-kart"><b>Bilgiler</b><p>Mağaza fiyatları ${escapeHtml(g(V.guncel))}, PS Plus ${escapeHtml(g(V.plus.updatedAt))}.</p><button class="fv-genis" ${tik("psTazele")}>Şimdi yenile</button></div>
