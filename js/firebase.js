@@ -44,7 +44,7 @@ async function ensureFirebaseSdk() {
 import { filmOrtakBirlestir } from "./film-ortak.js?v=9.34.2";
 import {
   state, DEFAULT_STATE, NAV_MODULES, saveLocal, profileDisplayName, partnerProfileId,
-  mergeById, mergeDateMap, mekanDuzelt, merakTasi
+  mergeById, mergeTrips, mergeButce, mergeDateMap, mekanDuzelt, merakTasi
 } from "./state.js?v=9.34.2";
 import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.34.2";
 import { ayikla, arsivYolla } from "./suzgec.js?v=9.34.2";
@@ -218,11 +218,11 @@ function mergeSharedPayload(cloudData) {
   state.shared.gorev = mergeDateMap(state.shared.gorev, cs.gorev || {});
   state.shared.backlog = mergeById(state.shared.backlog, cs.backlog || []);
   state.shared.routines = mergeById(state.shared.routines, cs.routines || []);
-  state.shared.trips = mergeById(state.shared.trips, cs.trips || []);
+  state.shared.trips = mergeTrips(state.shared.trips, cs.trips || []);
   state.shared.bills = mergeById(state.shared.bills, cs.bills || []);
   state.shared.expenses = mergeById(state.shared.expenses || [], cs.expenses || []);
   if (cs.budgets && typeof cs.budgets === "object") {
-    state.shared.budgets = { ...(state.shared.budgets || {}), ...cs.budgets };
+    state.shared.budgets = mergeButce(state.shared.budgets, cs.budgets);
   }
   state.shared.vehicle = mergeById(state.shared.vehicle, cs.vehicle || []);
   state.shared.events = mergeById(state.shared.events, cs.events || []);

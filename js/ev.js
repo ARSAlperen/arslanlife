@@ -2,7 +2,7 @@ import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.34
 import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.34.2";
 import { evKancasi } from "./akilliev.js?v=9.34.2";
 import {
-  state, saveLocal, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.34.2";
+  state, saveLocal, butceYaz, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.34.2";
 import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.34.2";
 import { callGemini, extractJsonObject } from "./gemini.js?v=9.34.2";
 import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.34.2";
@@ -783,8 +783,7 @@ export function editCategoryBudget(encodedCat) {
   if (val === null) return;
   const num = tutarOku(val);
   if (num === null) { showToast("Tutarı okuyamadım. 15000 ya da 15.000 gibi yaz.", { type: "error" }); return; }
-  if (num > 0) state.shared.budgets[cat] = num;
-  else delete state.shared.budgets[cat];
+  state.shared.budgets = butceYaz(state.shared.budgets, cat, num);
   saveLocal();
   pushSharedToCloud();
   renderEv();

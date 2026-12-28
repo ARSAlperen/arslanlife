@@ -215,9 +215,16 @@ Okuyamadığın alanı boş bırak, uydurma. Kimlik, pasaport ve kart numarası 
 function gezidenSil(alan, id, ne) {
   const trip = getSelectedTrip(), i = (trip?.[alan] || []).findIndex(x => x.id === id);
   if (i < 0) return;
-  const [x] = trip[alan].splice(i, 1), yaz = () => { trip.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); renderSeyahat(); };
-  yaz();
-  showToast(`${x.title || x.text || ne} silindi.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => { if (!trip[alan].some(z => z.id === id)) trip[alan].splice(i, 0, x); yaz(); } });
+  const [x] = trip[alan].splice(i, 1), yaz = (t) => { t.updatedAt = Date.now(); saveLocal(); pushSharedToCloud(); renderSeyahat(); };
+  trip.silinen = { ...(trip.silinen || {}), [x.id]: Date.now() };
+  yaz(trip);
+  showToast(`${x.title || x.text || ne} silindi.`, { duration: 4500, undoLabel: "Geri Al", onUndo: () => {
+    // Bu arada buluttan veri gelmiş olabilir: gezi kimliğinden yeniden bulunur.
+    const t = state.shared.trips.find(z => z.id === trip.id) || trip;
+    x.u = Math.max(Date.now(), (t.silinen?.[x.id] || 0) + 1);
+    if (!(t[alan] ||= []).some(z => z.id === id)) t[alan].splice(i, 0, x);
+    yaz(t);
+  } });
 }
 export function deleteTripBooking(bkId) { gezidenSil("bookings", bkId, "Rezervasyon"); }
 
@@ -241,7 +248,7 @@ export function toggleItineraryItem(itemId) {
   const trip = getSelectedTrip();
   if (!trip) return;
   const it = (trip.itinerary || []).find(x => x.id === itemId);
-  if (it) it.done = !it.done;
+  if (it) { it.done = !it.done; it.u = Date.now(); }
   trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();
@@ -401,7 +408,7 @@ export function togglePackingItem(itemId) {
   const trip = getSelectedTrip();
   if (!trip) return;
   const it = (trip.packing || []).find(x => x.id === itemId);
-  if (it) it.done = !it.done;
+  if (it) { it.done = !it.done; it.u = Date.now(); }
   trip.updatedAt = Date.now();
   saveLocal();
   pushSharedToCloud();

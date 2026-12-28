@@ -146,6 +146,7 @@ export function hedefOner(u) {
   if (p > ucuz * 1.02) return { h: yuvarla(ucuz), neden: `${l.length} günlük kayıtta her on günün birinde bu fiyata iniyor, en düşüğü ${tl(dip)}.` };
   return { h: yuvarla(p * 0.97), neden: `Bugün zaten kaydın en ucuz günlerinden. Bundan yüzde 3 aşağısı yeni bir dip olur.` };
 }
+const ESKI_GUN = 3;
 const RADAR_NEDEN = { engel: "Mağaza taramayı engelledi", bulunamadi: "Fiyat sitesinde sonuç çıkmadı, adı kısalt", eslesmedi: "Bulunan ürünler ada uymadı, adı düzelt ya da link ver", fiyatsiz: "Sayfada fiyat yazmıyor", yok: "Link artık açılmıyor", acilmadi: "Sayfa açılmadı, yarın yeniden bakacağım" };
 // Tek kelimelik karar: { soz, renk: iyi|bekle|dur|sus, neden, isik }. Yalnız kayıttaki veriye dayanır.
 export function karar(u) {
@@ -154,6 +155,8 @@ export function karar(u) {
   if (durak(u) === "istek") return don("Seç", "sus", u.adaylar?.length ? `${u.adaylar.length} aday hazır.` : "Önce adaylara bakalım.");
   if (f.stok === false) return don("Tükendi", "sus", "Satışa dönünce haber veririm.");
   if (!p) return don("Bakıyorum", "sus", f.neden ? `${RADAR_NEDEN[f.neden] || "Fiyat alınamadı"}.` : "İlk fiyat sabah 10:30 taramasında gelir.");
+  // Tarama birkaç gündür bu ürünü göremediyse eski fiyata bakarak "Al" denmez.
+  if (f.son && gunFark(f.son) < -ESKI_GUN) return don("Eski fiyat", "sus", `Fiyatı en son ${gunAd(f.son)} gördüm, güncel olmayabilir. Mağazadan bakmadan karar verme.`);
   const sahte = sahteIndirim(u), yeni = u.bilgi?.yeni?.yakin ? u.bilgi.yeni.metin : "", sinir = Number(u.ustSinir) || 0, dip = n ? Math.min(...l.map(x => x.p)) : p, pahali = n ? l.filter(x => x.p > p * 1.005).length : 0;
   const son30 = l.filter(x => gunFark(x.d) >= -30).map(x => x.p), dip30 = son30.length ? Math.min(...son30) : p;
   const dipSoz = n >= 7 ? (p <= dip * 1.005 ? "Kayıttaki en düşük fiyatı." : `Kayıttaki en düşük fiyatın ${tl(p - dip)} üstünde.`) : "", gunSoz = n >= 7 && pahali ? `İzlediğimiz ${n} günün ${pahali} gününde daha pahalıydı.` : "";
