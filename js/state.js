@@ -1,8 +1,8 @@
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.34.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.34.0 (27 Ara 22:30 — Gişe: Ankara dışı şehir ve seyahatlere bağlı takip)";
+export const APP_VERSION = "9.34.1 (28 Ara 06:23 — Takip: farklı yazılan ad ve şehirler de yakalanır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

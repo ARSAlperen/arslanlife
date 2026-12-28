@@ -1,26 +1,35 @@
 // Sanatçı takibi: filmdeki gibi kişi seçilir. Arama (fotoğraflı), Takip ettiklerim ve kişinin sayfası.
 // Takip kaydı gise listesindedir; bildirimi scripts/gise_kisisel.py yalnız yeni açıklanan Ankara tarihi için yollar.
-import { state } from "./state.js?v=9.34.0";
-import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.34.0";
-import { showToast } from "./ui.js?v=9.34.0";
-import { konuMu } from "./suzgec.js?v=9.34.0";
-import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.34.0";
-import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, canli, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.34.0";
+import { state, todayISO } from "./state.js?v=9.34.1";
+import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.34.1";
+import { showToast } from "./ui.js?v=9.34.1";
+import { konuMu } from "./suzgec.js?v=9.34.1";
+import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.34.1";
+import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, canli, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.34.1";
 
 export const takiplerim = (kim = ben()) => kayitlar("takip").filter(t => t.kim === kim && !t.birak);
 const kaydim = (ad) => takiplerim().find(t => duz(t.ad) === duz(ad));
-const gecer = (ad, yazi) => ` ${duz(yazi)} `.includes(` ${duz(ad)} `); // saat başı taramasıyla aynı kural
+// Saat başı taramasıyla (scripts/gise_kisisel.py) aynı kural: "&/ve/and", "Korosu/Koro", bitişik yazım, sözcük sırası.
+const ESLER = { korosu: "koro", orkestrasi: "orkestra", toplulugu: "topluluk", grubu: "grup" };
+const sozler = (s) => duz(String(s).replace(/&/g, " ve ")).split(" ").filter(x => x && x !== "ve" && x !== "and").map(x => ESLER[x] || x);
+export function gecer(ad, yazi) {
+  const a = sozler(ad), t = sozler(yazi), n = a.length, sirali = [...a].sort().join(" "), bitisik = [a.join(""), duz(ad).replace(/ /g, "")].filter(b => b.length >= 6);
+  if (!n) return false;
+  return t.some((_, i) => (i + n <= t.length && t.slice(i, i + n).sort().join(" ") === sirali) || [1, 2, 3, 4].some(u => bitisik.includes(t.slice(i, i + u).join(""))));
+}
+const SEHIR_ADLARI = ["viyana vienna wien", "munih munich", "londra london", "roma rome", "venedik venice", "floransa florence", "milano milan", "napoli naples", "prag prague praha", "budapeste budapest", "varsova warsaw", "krakov krakow", "lizbon lisbon", "barselona barcelona", "kopenhag copenhagen", "stokholm stockholm", "cenevre geneva", "zurih zurich", "bruksel brussels", "koln cologne", "atina athens", "selanik thessaloniki", "sofya sofia", "belgrad belgrade", "bukres bucharest", "saraybosna sarajevo", "uskup skopje", "tiflis tbilisi", "moskova moscow", "kahire cairo", "marsilya marseille", "nurnberg nuremberg", "torino turin"];
+const sehirIz = (s) => SEHIR_ADLARI.find(g => g.split(" ").includes(duz(s)))?.split(" ")[0] || duz(s);
 const anma = (s) => /(^| )(tribute|anma|anisina|cover)( |$)/.test(duz(s));
 const uyar = (soz, ad) => duz(soz).split(" ").every(k => duz(ad).includes(k));
 
 // ---------- seyahatler: kayıtlı gezinin günlerinde o şehirdeki tarih de haber verilir ----------
-const seyahatte = (q) => q.sehir && q.sehir !== "Ankara" && canli(state.shared.trips).some(t => t.startDate && t.startDate <= q.an.slice(0, 10) && q.an.slice(0, 10) <= (t.endDate || t.startDate) && gecer(q.sehir, t.destination || t.title || ""));
+const seyahatte = (q) => q.sehir && q.sehir !== "Ankara" && canli(state.shared.trips).some(t => t.startDate && t.startDate <= q.an.slice(0, 10) && q.an.slice(0, 10) <= (t.endDate || t.startDate) && String(t.destination || t.title || "").split(/\s*(?:[,&/+;]|\s-\s|\s–\s|→|\sve\s)\s*/).some(s => sehirIz(s) === sehirIz(q.sehir)));
 
 // ---------- bir adın tarihleri ----------
 function tarihler(ad) {
   const tamam = (baslik) => anma(ad) || !anma(baslik);
   const bizde = V.l.filter(x => gecer(ad, `${x.ad} ${(x.kisi || []).join(" ")}`) && tamam(x.ad)).map(x => ({ x, s: ilkSeans(x) })).filter(o => o.s);
-  const tr = trBul(ad).filter(q => gecer(ad, q.ad) && tamam(q.ad));
+  const tr = trBul(ad).concat(TR.l.filter(q => q.an.slice(0, 10) >= todayISO())).filter((q, i, l) => gecer(ad, q.ad) && tamam(q.ad) && l.findIndex(y => y.url === q.url && y.an === q.an) === i);
   const ankara = [...bizde.map(o => ({ an: o.s.an, html: () => satir(o.x, e(`${goreceli(o.s.an)}, ${o.s.mekan}`), "", o.s) })),
     ...tr.filter(q => q.sehir === "Ankara").map(q => ({ an: q.an, html: () => trSatir(q) }))].sort((a, b) => a.an.localeCompare(b.an));
   return { ankara, disi: tr.filter(q => q.sehir !== "Ankara").sort((a, b) => a.an.localeCompare(b.an)), img: bizde.find(o => o.x.img)?.x.img || "" };

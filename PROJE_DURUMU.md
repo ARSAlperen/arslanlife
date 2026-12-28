@@ -335,7 +335,7 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | 9.12.2 | 27 Ara 2026 | Claude | Ra yeniden çizildi (tarz aynı, yüz ölçüleri gerçek hâlinden): badem yeşil göz, alında mavimsi şerit, koyu yüz, dağınık çizgi, siyah pati, Luna'dan uzun boy. Dik pozları `RA_POZ` (tools/kedi_ciz.mjs); pencere resimleri `kedi/pencere-ra2-*.png` |
 | 9.27.0 | 27 Ara 2026 | Claude | Satın alma ürün araması hızlandı (`js/satin-ara.js`, `js/satin-urun.js`) |
 | 9.26.1 | 27 Ara 2026 | Claude | Akış film kartları: TMDB puanı yerine 10 üzerinden ortalama (`ortPuan`: IMDb, RT, RT seyirci, Letterboxd, Metacritic); Türkçe aramada bulunamayan yapım İngilizce adlarla bir daha aranır (js/akis-yapim.js) |
-| 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir |
+| 9.34.0 | 28 Ara 2026 | Claude | Gişe takibi: kişiye Ankara dışında şehir eklenir; kayıtlı seyahatin günlerinde o şehirdeki tarih ayrıca haber verilir; ad ve şehir farklı yazılsa da eşleşir |
 | 9.33.0 | 27 Ara 2026 | Claude | Gişe: sanatçı takibi kişi seçerek (js/gise-takip.js): fotoğraflı arama (bilet listeleri, Deezer, TMDB, Vikipedi), Takip ettiklerim (Benim / eş / Ortak), kişinin sayfası; Ankara'da tarih olsa da takip edilir, bildirim yalnız yeni tarihe |
 | 9.32.1 | 27 Ara 2026 | Claude | Vizyondakiler: kapağa ya da ada dokununca filmin kendi sayfası açılır. PR 183 (9.32.0, harita oyunu) bu dala katıldı. |
 | 9.32.2 | 27 Ara 2026 | Claude | Günün uyarısı bildirimi tekrar tekrar gelmez: telefona yazılamasa da açılışta bir kez gider, sunucu da kişiye günde bir kez yollar |

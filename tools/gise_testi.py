@@ -91,4 +91,7 @@ k.fe.ortak_alan = lambda oda, ad: alanlar.get(ad) or []
 k.gise_tr.bugunku = lambda onceki, n=0: ([["Deneme Grubu", "2027-03-05", "İzmir", "Salon", "x3", 0], ["Deneme Grubu", "2027-03-06", "Bursa", "Salon", "x4", 0], ["Deneme Grubu", "2027-04-02", "Kayseri", "Salon", "x5", 0], ["Deneme Grubu", "2027-05-02", "Kayseri", "Salon", "x6", 0]], [])
 k.haber()
 ok(sorted("İzmir" if "İzmir" in g[1] else "Kayseri" if "Kayseri" in g[1] else g[1] for g in giden) == ["Kayseri", "İzmir"] and any("seyahatinizde" in g[1] for g in giden), "eklenen şehir ve seyahat günü haber verilir, öteki şehirler ve günler verilmez")
+ok(all(k.ad_gecer(a, t) for a, t in [("Koro İstanbul", "İstanbul Korosu Konseri"), ("Simon & Garfunkel", "Simon ve Garfunkel Gecesi"), ("Mor ve Ötesi", "MorveÖtesi"), ("Baturay Özdemir", "Özdemir Baturay")]), "farklı yazılan ad yakalanır")
+ok(not any(k.ad_gecer(a, t) for a, t in [("Koro İstanbul", "Koro Ankara ve İstanbul Turu"), ("Ati", "Atiye"), ("Duman", "Dumanlı Dağlar")]), "benzeyen başka ad yakalanmaz")
+ok(k.sehir_iz("Viyana") == k.sehir_iz("Vienna") and k.sehir_iz("İzmir") != k.sehir_iz("İzmit"), "şehrin iki yazılışı aynı")
 sys.exit(1 if hata else 0)

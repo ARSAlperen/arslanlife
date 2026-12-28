@@ -82,8 +82,31 @@ def takip_listesi(gise):
     return out
 
 
+# Aynı adın başka yazılışları: "&/ve/and", "Korosu/Koro", bitişik yazım, sözcük sırası. js/gise-takip.js ile aynı kural.
+ESLER = {"korosu": "koro", "orkestrasi": "orkestra", "toplulugu": "topluluk", "grubu": "grup"}
+
+
+def ad_sozleri(s):
+    return [ESLER.get(x, x) for x in duz(str(s).replace("&", " ve ")).split() if x not in ("ve", "and")]
+
+
 def ad_gecer(aranan, *alan):
-    return bool(re.search(rf"(^| ){re.escape(duz(aranan))}( |$)", " ".join(duz(a) for a in alan)))
+    a, t = ad_sozleri(aranan), ad_sozleri(" ".join(alan))
+    if not a:
+        return False
+    n, sirali, bitisik = len(a), sorted(a), {"".join(a), duz(aranan).replace(" ", "")}
+    if any(sorted(t[i:i + n]) == sirali for i in range(len(t) - n + 1)):
+        return True
+    return any(len(b) >= 6 and "".join(t[i:j]) == b for b in bitisik for i in range(len(t)) for j in range(i + 1, min(i + 4, len(t)) + 1))
+
+
+# Şehrin Türkçesi ve yabancı yazılışı aynı yerdir.
+SEHIR_ADLARI = ("viyana vienna wien", "munih munich", "londra london", "roma rome", "venedik venice", "floransa florence", "milano milan", "napoli naples", "prag prague praha", "budapeste budapest", "varsova warsaw", "krakov krakow", "lizbon lisbon", "barselona barcelona", "kopenhag copenhagen", "stokholm stockholm", "cenevre geneva", "zurih zurich", "bruksel brussels", "koln cologne", "atina athens", "selanik thessaloniki", "sofya sofia", "belgrad belgrade", "bukres bucharest", "saraybosna sarajevo", "uskup skopje", "tiflis tbilisi", "moskova moscow", "kahire cairo", "marsilya marseille", "nurnberg nuremberg", "torino turin", "baku")
+
+
+def sehir_iz(s):
+    k = duz(s)
+    return next((g.split()[0] for g in SEHIR_ADLARI if k in g.split()), k)
 
 
 def biletix_ara(ad):
@@ -462,7 +485,7 @@ def mesajlar(gise, veri, events, takip, geziler, durum, simdi=None, trips=()):
 
 def seyahatte(x, trips):
     g = x["an"][:10]
-    return any(t.get("startDate") and t["startDate"] <= g <= (t.get("endDate") or t["startDate"]) and duz(x.get("sehir")) in [duz(s) for s in sehirler(t)] and duz(x.get("sehir")) != "ankara" for t in canli(trips))
+    return any(t.get("startDate") and t["startDate"] <= g <= (t.get("endDate") or t["startDate"]) and sehir_iz(x.get("sehir")) in [sehir_iz(s) for s in sehirler(t)] and duz(x.get("sehir")) != "ankara" for t in canli(trips))
 
 
 def gonder_yaz(l, gor, durum, takip, liste, saatlik=False):
