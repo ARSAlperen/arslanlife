@@ -3,6 +3,7 @@
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
 const CACHE_NAME = "arslanlife-netfirst-v9.46.0";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
+const HARITA = "arslanlife-harita"; // oyun haritasının karoları ve noktaları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
@@ -60,7 +61,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then(async (keys) => {
-        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI);
+        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI && k !== HARITA);
         await eskidenTasi(eskiler).catch(() => {});
         await Promise.all(eskiler.map((k) => caches.delete(k)));
       })
@@ -124,6 +125,17 @@ function isImmutableVersionedAsset(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  // Harita karosu bir kez iner, sonra telefondan gelir (adres sabit bir sürüme ait, değişmez).
+  if (request.method === "GET" && request.url.startsWith("https://raw.githubusercontent.com/rolux/gtadb.org/")) {
+    event.respondWith(caches.open(HARITA).then(async (d) => {
+      const x = await d.match(request.url);
+      if (x) return x;
+      const r = await fetch(request);
+      if (r.ok) d.put(request.url, r.clone()).catch(() => {});
+      return r;
+    }));
+    return;
+  }
   // Rehber için indirilmiş fotoğraf telefondan verilir, gerisi her zamanki yoldan gider.
   if (request.method === "GET" && request.destination === "image" && !request.url.startsWith(self.location.origin)) {
     event.respondWith(caches.open(GEZI).then((d) => d.match(request.url)).then((x) => x || fetch(request)));

@@ -56,6 +56,7 @@ jobs:
         run: |
           node --import ./tools/bolum_testi/reg.mjs tools/kupa_testi.mjs
           python3 tools/rehber_testi.py
+          node --import ./tools/bolum_testi/reg.mjs tools/harita_testi.mjs
 
       - name: Tüm vücut planı testi (gün sırası, korunan bölge, küçük adımlar)
         run: node --import ./tools/bolum_testi/reg.mjs tools/tum_testi.mjs

@@ -1,0 +1,171 @@
+// Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
+// Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
+// İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.46.0";
+import { kaydet } from "./ps-veri.js?v=9.46.0";
+
+export const PAKET = {
+  gta6: {
+    id: "gta6", ad: "GTA VI Haritası", oyun: /(grand theft auto|gta)\s*(vi|6)\b/i,
+    nokta: "https://raw.githubusercontent.com/clientswebynite-blip/gta6-leonida-data/1b5ded10c916b838a4af801f31d084e0fe39de61/data/map/places.csv",
+    karo: "https://raw.githubusercontent.com/rolux/gtadb.org/99d320ab94ebe1561e42f21d1544926443e19729/maps/tiles/6/day/",
+    // Dünya metre cinsinden, ortası 0,0; z0'da bir karo pikseli 32 metre, karo 256 piksel.
+    yari: 16384, enBuyukZ: 6, alan: [-9800, -13600, 9800, 11600],
+    kaynak: "Harita: gtadb.org. Noktalar: GTA6Help ve GTAVIMap. İkisi de CC BY 4.0."
+  }
+};
+export const paketOyun = (o) => Object.values(PAKET).find(p => p.oyun.test(`${o?.ad || ""} ${o?.en || ""}`)) || null;
+
+export const SINIF = { topla: "Toplanacaklar", yap: "Yapılacaklar" };
+const GRUP = { "Collectibles": ["topla", "#ff3d9a"], "Collectible cards": ["topla", "#14b8a6"], "Stunts and races": ["yap", "#f59e0b"], "Activities": ["yap", "#8b5cf6"], "Crime": ["yap", "#ef4444"] };
+const TURAD = {
+  "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Yerde duran kıyafetler", "👕"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
+  "under-the-bridge": ["Köprü altı uçuşu", "🌉"], "stunt-jumps": ["Atlayış rampaları", "🚗"], "drone-races": ["Drone yarışları", "🛸"], "knife-flights": ["Yan uçuşlar", "✈️"], races: ["Yarışlar", "🏁"], "base-jumps": ["BASE atlayışları", "🪂"], "race-challenges": ["Yarış meydan okumaları", "⏱️"],
+  "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Özel silahlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
+  safes: ["Kasalar", "🔐"], "towable-atms": ["Çekilebilen ATM'ler", "🏧"], "illegal-operations": ["Yasa dışı operasyonlar", "💣"], banks: ["Bankalar", "🏦"], "pawn-shops": ["Rehinciler", "💱"], "jewelry-stores": ["Kuyumcular", "💎"], "criminal-compounds": ["Suç yuvaları", "🏚️"], contacts: ["Bağlantılar", "📞"], "payday-loans": ["Tefeciler", "💵"]
+};
+
+// ---------- dosya ----------
+export function csv(m) {
+  const l = [];
+  let s = [], h = "", t = false;
+  for (let i = 0; i < m.length; i++) {
+    const c = m[i];
+    if (t) { if (c !== '"') h += c; else if (m[i + 1] === '"') { h += '"'; i++; } else t = false; }
+    else if (c === '"') t = true;
+    else if (c === ",") { s.push(h); h = ""; }
+    else if (c === "\n") { s.push(h.replace(/\r$/, "")); l.push(s); s = []; h = ""; }
+    else h += c;
+  }
+  if (h || s.length) { s.push(h); l.push(s); }
+  const [bas, ...g] = l;
+  return g.filter(x => x.length === bas.length).map(x => Object.fromEntries(bas.map((k, i) => [k, x[i]])));
+}
+const HUCRE = 64;
+// İlçe adı noktanın kendi bilgisinden: "Thompson Ave, Ocean Beach, Vice Beach" → ilçe Ocean Beach, bölge Vice Beach.
+const ilceOku = (x) => { const p = String(x.near || x.area || "").split(", ").filter(a => a && a !== "Leonida"); return p.length > 1 ? [p.at(-2), p.at(-1)] : p.length ? [p[0], p[0]] : null; };
+// Kimi nokta yalnız ilçe adını yazar ("Tequesta"); öbürlerinde hangi şehre bağlıysa oraya konur.
+function bolgeBul(satirlar) {
+  const m = new Map();
+  for (const x of satirlar) { const d = ilceOku(x); if (d && d[0] !== d[1]) m.set(d[0], d[1]); }
+  return ([ad, bolge]) => [ad, ad === bolge ? m.get(ad) || bolge : bolge];
+}
+// Adı yazan her noktadan dışa doğru yayılarak her hücreye en yakın ilçe verilir (en çok 640 m).
+function yay(satirlar, yari, ilceNo) {
+  const n = Math.ceil(2 * yari / HUCRE), g = new Int16Array(n * n).fill(-1);
+  let sira = [];
+  for (const x of satirlar) { const d = ilceOku(x); if (!d) continue; const i = Math.floor((yari - x.y) / HUCRE) * n + Math.floor((+x.x + yari) / HUCRE); if (g[i] < 0) { g[i] = ilceNo(d); sira.push(i); } }
+  for (let adim = 0; adim < 10 && sira.length; adim++) {
+    const yeni = [];
+    for (const i of sira) for (const j of [i - 1, i + 1, i - n, i + n]) if (j >= 0 && j < n * n && g[j] < 0) { g[j] = g[i]; yeni.push(j); }
+    sira = yeni;
+  }
+  return { n, g, h: HUCRE };
+}
+export function kur(metin, paket) {
+  const hepsi = csv(metin), ilceler = [], no = new Map();
+  const tamam = bolgeBul(hepsi);
+  const ilceNo = (d) => { const [ad, bolge] = tamam(d), a = `${ad}|${bolge}`; if (!no.has(a)) { no.set(a, ilceler.length); ilceler.push({ i: ilceler.length, ad, bolge }); } return no.get(a); };
+  const izgara = yay(hepsi, paket.yari, ilceNo);
+  const adli = hepsi.map(x => ({ x: +x.x, y: +x.y, d: ilceOku(x) })).filter(x => x.d);
+  const enYakin = (x, y) => { let e = null, m = Infinity; for (const a of adli) { const u = (a.x - x) ** 2 + (a.y - y) ** 2; if (u < m) { m = u; e = a; } } return ilceNo(e?.d || ["Diğer", "Diğer"]); };
+  const nokta = [], turler = new Map();
+  for (const x of hepsi) {
+    const g = GRUP[x.group];
+    if (!g || !x.key) continue;
+    const d = ilceOku(x), X = +x.x, Y = +x.y, hucre = izgara.g[Math.floor((paket.yari - Y) / HUCRE) * izgara.n + Math.floor((X + paket.yari) / HUCRE)];
+    let t = turler.get(x.category);
+    if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
+    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not: x.note || "", foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null });
+  }
+  return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
+}
+
+const hazir = new Map();
+export const haritaHazir = (id) => hazir.get(id) || null;
+export async function haritaAl(id) {
+  if (hazir.has(id)) return hazir.get(id);
+  const paket = PAKET[id], kutu = await globalThis.caches?.open("arslanlife-harita").catch(() => null);
+  let r = await kutu?.match(paket.nokta);
+  if (!r) {
+    r = await fetch(paket.nokta);
+    if (!r.ok) throw new Error(`nokta ${r.status}`);
+    await kutu?.put(paket.nokta, r.clone()).catch(() => {});
+  }
+  const v = kur(await r.text(), paket);
+  if (!v.nokta.length) throw new Error("nokta yok");
+  hazir.set(id, v);
+  return v;
+}
+
+// ---------- eksik listesiyle eşleme ----------
+const duz = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\$/g, "s").replace(/[^a-z0-9]/g, "");
+const RENK = /\s*(?:\(([^)]*)\)|-\s*((?:light |dusty |deep |dark )?[a-z]+))\s*$/i;
+const kartAd = (s) => { const t = String(s).replace(/^card\s*\d+\s*:\s*/i, ""), m = t.match(RENK); return { ad: duz(m ? t.slice(0, m.index) : t), renk: duz(String(m?.[1] || m?.[2] || "").replace(/light|dusty|deep|dark/gi, "")) }; };
+// Bir iki harflik yazım farkı (Briana / Brianna).
+function yakin(a, b) {
+  if (Math.abs(a.length - b.length) > 2 || Math.min(a.length, b.length) < 7) return false;
+  let onceki = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { const s = [i]; for (let j = 1; j <= b.length; j++) s[j] = Math.min(onceki[j] + 1, s[j - 1] + 1, onceki[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); onceki = s; }
+  return onceki[b.length] <= 2;
+}
+const tekler = (l, anahtar) => { const m = new Map(); l.forEach(x => { const a = anahtar(x); if (a) m.set(a, m.has(a) ? null : x); }); return m; };
+// Rehberdeki parça ile haritadaki nokta ancak iki tarafta da tek olan adla bağlanır; emin olunamayan bağlanmaz.
+export function esle(v, kid, listeler) {
+  v.nokta.forEach(p => { p.p = null; });
+  const bag = (p, q) => { if (p && q && !p.p) p.p = { kid, id: q.id, r: q.r || [], tr: q.tr || q.en || "", url: q.url || "" }; };
+  for (const liste of listeler || []) {
+    const l = (liste.l || []).map(q => ({ ...q, url: liste.url })), ad = duz(liste.ad);
+    const tur = v.turler.find(t => t.kart && ad.includes(duz(t.en).replace(/dancers$/, "")));
+    if (tur) {
+      const nk = v.nokta.filter(p => p.t === tur);
+      for (const anahtar of [(s) => { const k = kartAd(s); return `${k.ad}|${k.renk}`; }, (s) => kartAd(s).ad]) {
+        const a = tekler(l.filter(q => !nk.some(p => p.p?.id === q.id)), q => anahtar(q.ad)), b = tekler(nk.filter(p => !p.p), p => anahtar(p.ad));
+        a.forEach((q, k) => bag(b.get(k), q));
+      }
+      const bos = () => ({ q: l.filter(q => !nk.some(p => p.p?.id === q.id)), p: nk.filter(p => !p.p) });
+      for (const q of bos().q) {
+        const k = kartAd(q.ad), uyan = bos().p.filter(p => { const u = kartAd(p.ad); return u.renk === k.renk && yakin(u.ad, k.ad); });
+        if (uyan.length === 1 && bos().q.filter(o => { const u = kartAd(o.ad); return u.renk === k.renk && yakin(u.ad, k.ad); }).length === 1) bag(uyan[0], q);
+      }
+    }
+  }
+  const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan, q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart), p => duz(p.ad));
+  a.forEach((q, k) => q && bag(b.get(k), q));
+  return v.nokta.filter(p => p.p).length;
+}
+
+// ---------- işaretler ----------
+function kutu_(id) {
+  const k = kk();
+  if (!k.harita || typeof k.harita !== "object" || Array.isArray(k.harita)) k.harita = {};
+  if (!Array.isArray(k.harita[id])) k.harita[id] = [];
+  return k.harita;
+}
+// O an için yapılanların kümesi: haritadan işaretlenen ya da eksik listesinde bulunan.
+export function yapilan(v) {
+  const h = new Set(kk().harita?.[v.paket.id] || []), tik = kk().tik || {}, kume = new Map();
+  return (p) => { if (h.has(p.k)) return true; if (!p.p) return false; let s = kume.get(p.p.kid); if (!s) kume.set(p.p.kid, s = new Set(tik[p.p.kid] || [])); return s.has(p.p.id); };
+}
+export function isaretle(v, noktalar, evet) {
+  const h = kutu_(v.paket.id), s = new Set(h[v.paket.id]);
+  noktalar.forEach(p => (evet ? s.add(p.k) : s.delete(p.k)));
+  h[v.paket.id] = [...s];
+  const bagli = new Map();
+  noktalar.forEach(p => { if (p.p) bagli.set(p.p.kid, [...(bagli.get(p.p.kid) || []), p.p.id]); });
+  if (bagli.size) bagli.forEach((l, kid) => parcaTik(kid, l, evet));
+  kaydet();
+}
+
+// ---------- sıralı toplama ----------
+// Başlangıçtan hep en yakın kalana geçen sıra.
+export function sirala(noktalar, x, y) {
+  const kalan = [...noktalar], l = [];
+  while (kalan.length) {
+    let e = 0, m = Infinity;
+    for (let i = 0; i < kalan.length; i++) { const u = (kalan[i].x - x) ** 2 + (kalan[i].y - y) ** 2; if (u < m) { m = u; e = i; } }
+    const [p] = kalan.splice(e, 1);
+    l.push(p); x = p.x; y = p.y;
+  }
+  return l;
+}

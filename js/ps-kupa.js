@@ -9,6 +9,8 @@ import { psAc, psTamCiz, psTamAd, psBas, satir, cip, tik, psIs, escapeHtml } fro
 import { durumYaz } from "./ps-oyun.js?v=9.46.0";
 import { K, TUR, kk, kupaYukle, kupaAl, turGruplari, kupaOyunlari, kidOyun, platinli, platinVar, yuzde, kalanSaat, kalanKupa, bitis, yakinlar, azKaldi, suren, platinler, gunSuresi, gruplar, not, sayac, saydir, adimlar, buAksam, parcaSay, avlar, uzakDur, kapali, paketTelas, rehberIste } from "./ps-kupa-veri.js?v=9.46.0";
 import "./ps-parca.js?v=9.46.0";
+import "./harita.js?v=9.46.0";
+import { paketOyun } from "./harita-veri.js?v=9.46.0";
 
 const RENK = { P: ["#cfe6ff", "#6ea8e0"], G: ["#ffe08a", "#d9971c"], S: ["#eef2f8", "#97a3b6"], B: ["#eab38a", "#a8602c"] };
 export const kupaSim = (t, boy = 30) => { const [a, b] = RENK[t] || RENK.B; return `<svg class="kp-sim" width="${boy}" height="${boy}" viewBox="0 0 48 48" aria-label="${TUR[t] || "Kupa"}"><defs><linearGradient id="kp${t}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M12 5H36V18Q36 30 24 30Q12 30 12 18Z" fill="url(#kp${t})"/><path d="M12 9H5Q5 21 14 23M36 9H43Q43 21 34 23" fill="none" stroke="${b}" stroke-width="3.4"/><path d="M21.5 30H26.5V36H21.5Z" fill="${b}"/><path d="M14 36H34V43H14Z" fill="url(#kp${t})"/><path d="M24 10L26 15H31L27 18L28.5 23L24 20L19.5 23L21 18L17 15H22Z" fill="#0b1224" opacity=".32"/></svg>`; };
@@ -58,13 +60,14 @@ function yolEkran() {
   const x = oy(), { bekle, d, r, hata } = kupaAl(kid);
   if (!x) return `${psBas("Platin yolu")}<div class="ft-ic pg">${bos("Bu oyun hesabında görünmüyor")}</div>`;
   const bas = psBas(x.o.ad, r?.oyun ? `Platin yolu, ${r.oyun} tur` : "Platin yolu");
-  if (!d) return `${bas}<div class="ft-ic pg">${bos(bekle ? "Kupalar geliyor…" : hata ? "Buluttan okuyamadım" : "Bu oyunun kupaları daha hazırlanmadı", bekle ? "" : hata ? "Birkaç saniye sonra yeniden aç." : "Hesabın her gün saat 10 ve 20 civarında okunuyor, sıradakilerden biri de bu.")}${bekle || hata ? "" : isteDugme()}</div>`;
+  if (!d) return `${bas}<div class="ft-ic pg">${haritaDugme(x.o, kid)}${bos(bekle ? "Kupalar geliyor…" : hata ? "Buluttan okuyamadım" : "Bu oyunun kupaları daha hazırlanmadı", bekle ? "" : hata ? "Birkaç saniye sonra yeniden aç." : "Hesabın her gün saat 10 ve 20 civarında okunuyor, sıradakilerden biri de bu.")}${bekle || hata ? "" : isteDugme()}</div>`;
   const { ana, ek } = gruplar(d, r), al = ana.filter(k => k.e).length, kac_ = ana.filter(k => !k.e && not(r, k.i).kac), ad = adimlar(d, r), plat = ana.find(k => k.t === "P"), hat = ana.filter(k => !k.e && not(r, k.i).hat), top = (r?.top || []).filter(t => t.l.length), tumu = top.flatMap(t => t.l), tikli = parcaSay(kid, tumu), bitti = platinli(x);
   return `${bas}<div class="ft-ic pg">
     <div class="fv-kart kp-ozet">${halka(yuzde(x))}<div><b>${bitti ? "🏆 Platin senin" : escapeHtml(birles(`${ana.length - al} kupa`, saatSoz(kalanSaat(x, r))))}</b><p>${escapeHtml(birles(r?.zor ? `Zorluk ${String(r.zor).replace(".", ",")}/10` : "", r?.url ? (r.cevrim ? `${r.cevrim} çevrim içi kupa` : "Çevrim içi kupa yok") : ""))}</p>${bitti ? "" : `<p class="kp-yesil">${escapeHtml(bitis(x, r))}</p>`}</div></div>
     ${r?.kapali && !bitti ? `<div class="fv-kart kp-kirmizi"><b>🔌 Platini alınamayabilir</b><p>Kaynak, sunucusu kapandığı için alınamayan kupa olduğunu yazıyor. ${kaynak(r)}</p></div>` : ""}
     ${!bitti && r?.url && (r.kacirSoz || kac_.length) ? `<div class="fv-kart kp-kirmizi"><b>Önce bunu bil</b><p>${escapeHtml(metinSuz(r.kacirSoz || `${kac_.length} kupa kaçırılabilir.`))}</p>${kac_.map(k => `<button class="kp-ince" ${tik("psKupa", kid, k.i)}>${kupaSim(k.t, 22)}${gizliMi(kid, k) ? "Gizli kupa" : escapeHtml(k.ad)} ›</button>`).join("")}</div>` : ""}
     ${hat.length && r?.hataSoz ? `<div class="fv-kart kp-uyari"><b>🐞 Takılabilen kupa var</b><p>${escapeHtml(metinSuz(r.hataSoz))}</p>${hat.slice(0, 4).map(k => `<button class="kp-ince" ${tik("psKupa", kid, k.i)}>${kupaSim(k.t, 22)}${gizliMi(kid, k) ? "Gizli kupa" : escapeHtml(k.ad)} ›</button>`).join("")}</div>` : ""}
+    ${haritaDugme(x.o, kid)}
     ${tumu.length ? `<button class="fv-satirdugme kp-parca" ${tik("psParca", kid)}><span>🗺️</span><div><b>Eksik listesi</b><small>${tikli} / ${tumu.length} parça bulundu, her birinin yeri resimli</small><u><i style="width:${Math.round(100 * tikli / tumu.length)}%"></i></u></div><em>›</em></button>` : ""}
     ${!r ? `<div class="fv-kart mavi"><b>Yol daha hazırlanmadı</b><p>${kk().istek.includes(kid) ? "Sıraya aldım. Saat 10 ya da 20 civarındaki güncellemede hazır olur." : "Oynamaya başladığın oyunların yolu kendiliğinden hazırlanır."}</p>${kk().istek.includes(kid) ? "" : isteDugme()}</div>` : !r.url ? `<p class="soluk">Bu oyun için güvenilir bir rehber bulamadım. Sıra, kupa listesinden bir tahmin.</p>` : ""}
     ${cip([["tur", "Türüne göre"], ["sira", "Sırasına göre"]], gorunum, "psGorunum")}
@@ -75,6 +78,7 @@ function yolEkran() {
     ${r?.url ? `<p class="soluk">Kısa anlatımlar şu kaynaktan: ${kaynak(r)}. Süreler tahmin.</p>` : ""}
     <div class="fv-ikili"><button ${tik("psOyun", x.o.kod, x.o.ad)}>Oyunun sayfası</button>${psBag(x.o, "PS App'te aç", "pg-dugme")}</div></div>`;
 }
+const haritaDugme = (o, kid) => { const p = paketOyun(o); return p ? `<button class="fv-satirdugme kp-parca" ${tik("psHarita2", p.id, kid)}><span>🧭</span><div><b>Etkileşimli harita</b><small>Her şey tek haritada: ilçe seç, türleri süz, yaptığını işaretle</small></div><em>›</em></button>` : ""; };
 const isteDugme = () => `<button class="fv-genis" ${tik("psYolIste", kid)}>Bunu öne al</button>`;
 // "%6,1'inde", "%9'unda": sondaki rakamın okunuşuna göre ek.
 const ON = { 10: "unda", 20: "sinde", 30: "unda", 40: "ında", 50: "sinde", 60: "ında", 70: "inde", 80: "inde", 90: "ında" };

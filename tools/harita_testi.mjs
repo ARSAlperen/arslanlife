@@ -1,0 +1,32 @@
+// Etkileşimli harita testi: nokta dosyasını okuma, ilçeler, eksik listesiyle eşleme, işaretler, sıralı toplama. Bütün veri uydurmadır.
+// Çalıştırma: node --import ./tools/bolum_testi/reg.mjs tools/harita_testi.mjs
+import "./bolum_testi/stub.mjs";
+import { readFileSync } from "node:fs";
+const KOK = new URL("../js/", import.meta.url).href, V = "?v=" + readFileSync(new URL("state.js", KOK), "utf8").match(/APP_VERSION = "([\d.]+)/)[1];
+const { state } = await import(KOK + "state.js" + V), m = await import(KOK + "harita-veri.js" + V);
+let hata = 0;
+const ok = (x, ad) => { console.log(x ? "TAMAM" : "HATA ", ad); if (!x) hata++; };
+const bas = "key,name,category,categoryName,group,x,y,area,near,note,photoUrl";
+const veri = [bas,
+  'game:a-1,"Ali Veli - Deep Red",cards-ornek,Ornek Team,Collectible cards,0,0,,"Orta Mah, Liman",,',
+  "game:a-2,Briana Ay - Blue,cards-ornek,Ornek Team,Collectible cards,100,0,,Orta Mah,,",
+  "game:s-1,Safe,safes,Safes,Crime,5000,5000,Tepe,,\"Kod 1,2\",https://baska.example/x.jpg",
+  "game:s-2,Safe,safes,Safes,Crime,5100,5000,,,,",
+  "game:b-1,Ev,house,Houses,Landmarks,10,10,,Leonida,,"].join("\n");
+const v = m.kur(veri, m.PAKET.gta6), [a1, a2, s1, s2] = v.nokta, ilce = (p) => v.ilceler[p.d];
+ok(v.nokta.length === 4 && s1.not === "Kod 1,2" && !s1.foto, "yalnız toplanacak ve yapılacaklar; tırnaklı alan; yabancı resim adresi alınmaz");
+ok(ilce(a1).ad === "Orta Mah" && ilce(a1).bolge === "Liman" && a1.d === a2.d, "şehri yazmayan nokta aynı ilçeye bağlanır");
+ok(ilce(s2).ad === "Tepe", "adı olmayan nokta en yakın ilçeye konur");
+ok(a1.t.sinif === "topla" && s1.t.sinif === "yap" && s1.t.ad === "Kasalar", "tür sınıfı ve Türkçe adı");
+const liste = [{ ad: "Ornek Team Card Set", url: "https://www.powerpyx.com/x", l: [{ id: "p1", ad: "Card 1: Ali Veli (Red)" }, { id: "p2", ad: "Card 2: Brianna Ay (Blue)" }, { id: "p3", ad: "Safe" }] }];
+ok(m.esle(v, "K1", liste) === 2 && a1.p.id === "p1" && a2.p.id === "p2" && !s1.p, "kart renk ve küçük yazım farkıyla eşlenir, belirsiz ad eşlenmez");
+ok(!m.yapilan(v)(a1), "başta yapılmamış");
+state.ps5.kupa.tik = { K1: ["p1"] };
+ok(m.yapilan(v)(a1), "eksik listesinde bulunan haritada da yapılmış");
+m.isaretle(v, [a2, s1], true);
+ok(m.yapilan(v)(a2) && m.yapilan(v)(s1) && state.ps5.kupa.tik.K1.includes("p2"), "haritadaki işaret listeye de yazılır");
+m.isaretle(v, [a1, a2], false);
+ok(!m.yapilan(v)(a1) && !m.yapilan(v)(a2) && !state.ps5.kupa.tik.K1, "geri alınca ikisinden de düşer");
+ok(m.sirala([s2, a2, s1], 0, 0).map(p => p.k).join() === "a-2,s-1,s-2", "sıra hep en yakın olana geçer");
+ok(m.paketOyun({ ad: "Grand Theft Auto VI" })?.id === "gta6" && !m.paketOyun({ ad: "Grand Theft Auto V" }), "yalnız haritası olan oyun");
+process.exit(hata ? 1 : 0);
