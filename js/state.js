@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.2 (28 Ara 21:10 — Ed Comics ve Liberty City kart setleri eksik listesine geliyor (sayfa sınırı); sonradan eşleşen harita işaretleri taşınır)";
+export const APP_VERSION = "9.48.3 (28 Ara 21:12 — Telefonlar yeni harita dosyalarını alsın: sürüm çakışması giderildi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
