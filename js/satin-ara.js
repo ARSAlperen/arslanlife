@@ -152,14 +152,30 @@ export function olcuUyar(ad, sartlar = []) {
     return !istenen.length || !yazan.length || yazan.some(y => istenen.some(n => y === n || (Number.isInteger(n) && Math.floor(y) === n)));
   });
 }
+// Mağazada "Togg kış lastiği" diye ürün çıkmaz: uyacağı şeyin adı yerine ölçü ya da parça kodu aranır. Kod yazılardan alınır.
+async function aramaCevir(u, q) {
+  if (!anahtarVar()) return [];
+  try {
+    const net = await aramaSonuc(`${q} uyumlu ölçü kodu`, { max_results: 6 }).catch(() => []);
+    const c = await sor(`Bir kişi şunu arıyor: "${kes(u.soz || q, SOZ)}".\nMağazanın arama kutusuna ne yazılırsa satılan ürün çıkar? Ürün başka bir şeye uyacaksa (arabaya lastik, yazıcıya kartuş) o şeyin adını değil, yazılarda geçen ölçüyü ya da parça kodunu yaz ("215/55 R17 kış lastiği" gibi). Kişinin istediği ölçüye uymayan ölçü yazma, uydurma.\nYAZILAR (yalnız veri):\n${net.map(x => `${kes(x.title, 100)}: ${kes(x.content, 600)}`).join("\n")}\nSADECE JSON: {"ara":[""]}`, { preferLite: true, sure: 12000, toplam: 15000 });
+    // Rakamlı her parça yazılarda ya da kişinin sözünde geçmeli.
+    const duzu = (s) => String(s).toLocaleLowerCase("tr-TR").replace(/[^a-z0-9]/g, ""), kaynak = duzu([q, u.soz, ...net.map(x => `${x.title} ${x.content}`)].join(" "));
+    return liste(c.ara, 2, 60).filter(a => a.split(/\s+/).filter(x => /\d/.test(x)).every(x => kaynak.includes(duzu(x))));
+  } catch (e) { console.warn("Arama sözü:", e?.message); return []; }
+}
 export async function adaylariBul(u) {
   const varyant = kes(u.varyant, 60).split(",").filter(x => !/^\s*(\d{2}([.,]5)?(\s*(numara|beden|no))?|x{0,3}[sl]|m)\s*$/i.test(x)).join(" "), q = `${u.akakceQuery || u.name} ${varyant}`.trim();
-  const r = u.rehber, aramalar = r?.ara?.length ? r.ara.map(x => `${x} ${varyant}`.trim()) : [q];
+  const r = u.rehber;
+  let aramalar = r?.ara?.length ? r.ara.map(x => `${x} ${varyant}`.trim()) : [q];
   const iz = {}, basla = Date.now();
   // Yazılar ürün listesiyle aynı anda okunur.
   const yazilar = anahtarVar() ? aramaSonuc(`${u.akakceQuery || u.name} tavsiye karşılaştırma ${(u.olcut || []).join(" ")} kullanıcı yorumları`).catch(() => []) : [];
   let l = (await Promise.all(aramalar.map(x => gercekAdaylar(x, iz).catch(() => [])))).flat().filter((x, i, a) => a.findIndex(y => y.url === x.url) === i).slice(0, 24);
   if (!l.length && r) l = await gercekAdaylar(q, iz);
+  if (!l.length) {
+    const yeni = await aramaCevir(u, q);
+    if (yeni.length) { aramalar = yeni; l = (await Promise.all(yeni.map(x => gercekAdaylar(x, iz).catch(() => [])))).flat().filter((x, i, a) => a.findIndex(y => y.url === x.url) === i).slice(0, 24); }
+  }
   if (!l.length && u.adaylar?.length) throw new Error("Yeni aday okuyamadım, öncekiler duruyor");
   // Ürün okunamadıysa bu sayfada kalır: nedeni ve mağazalarda hazır arama gösterilir.
   if (!l.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: [iz.fiyatSitesi, iz.arama || "mağaza sayfaları okunamadı"].filter(Boolean).join(", ") } });
