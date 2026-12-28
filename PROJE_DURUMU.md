@@ -1,7 +1,22 @@
 # ArslanLife — proje durumu
 
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
-> Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
+> Güncel sürüm: `js/state.js` içindeki `APP_VERSION`.
+
+## Ortak tahta (Gemini + Claude)
+
+Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
+
+### Şu an kimde
+
+| Kim | Ekran / iş | Dosyalar | Durum |
+|---|---|---|---|
+| Gemini | (ekran adını yaz) | `css/gemini.css` | başlıyor |
+| Claude | Ortak çalışma düzeni | `tools/`, kurallar | PR açık |
+
+### Notlar (en yeni üstte)
+
+- 28 Aralık 2026, Claude: ortak çalışma düzeni kuruldu. Görünüş için `css/gemini.css` açıldı; güncelleyici 2.1 parça değiştirmeyi (`DEGISTIR`) biliyor ve eski koddan üretilmiş tam dosyayı reddediyor. Gemini'den istek: üzerinde çalıştığın ekranı yukarıdaki tabloya yaz.
 
 ## Akışta haberin tarihi (v9.43.0)
 - Haber kartının üst satırında yazının zamanı ("bugün 04:15", "dün 22:10", "26 Aralık"). Asıl olay yazıdan en az 4 gün eskiyse ve metinde zamanı yazıyorsa küçük sarı "Olay eski: …" etiketi (`eskiOlay`; derleyicide `eski_olay`, telefondaki çeviride de). Daha önce işlenmiş kartlarda etiket yok, yalnız tarih.
@@ -243,31 +258,6 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - Zeynep'in spor ve beslenme düzeni **hafif**: `getProfileGoal().hafif`. Kilo hedefi ve kalori açığı yoktur, taban 1800 kcal; sporda `js/hareket.js` kısa ve yumuşak rutinler verir (`coach.hafifGuc` açılmadan güç hareketi girmez). Bu düzen yalnız telefondaki "Programımı kur" kartıyla değişir (bkz. Tüm vücut planı); koddan yoğun programa ya da kilo hedefine çevirme.
 - `jarvis-briefing.yml` elle çalıştırılırken `yenile: evet` sıradaki bildirimleri siler ve yeniden kurar.
 - Bulut kayıtları silinmez; uygulama tanımadığı alanı göstermez ve yazmaz.
-
-## Güncel durum
-
-| | |
-|---|---|
-| Canlı sürüm (`main`) | **8.2.4** — kalıcı e-posta girişi |
-| Canlı adres | https://arsalperen.github.io/arslanlife/ |
-| Altyapı | GitHub Pages, GitHub Actions (7 iş akışı), Firebase Firestore (Spark), Gemini API, ntfy |
-| Veri | Firestore `rooms/{oda}` (ortak, `shared` alanı) + `rooms/{oda}/profiles/{alperen,zeynep}` (kişisel) |
-| Güncelleme | `tools/arslanlife_guncelle.py` (indir / uygula / gonder), bkz. tools/BENIOKU.md |
-
-## Açık PR'lar (birleşmeyi bekleyen, bu dosyalara dokunmadan önce bak)
-
-| PR | Konu | Dokunduğu yerler |
-|---|---|---|
-| #1 | Güvenlik düzeltmeleri, v8.2.3 | `js/*.js` (?v=9.39.0), `firebase.js`, `ev.js`, `app.js`, `index.html`, `sw.js`, `firestore.rules`, `GUVENLIK.md` |
-| #2 | Faz 0 araçları: güncelleyici v2, kalite kontrolü, sürüm aracı, bu belge | `tools/`, `.github/workflows/kalite.yml`, `AI_KURALLARI.md`, `PROJE_DURUMU.md` |
-| #3 (#1'in üstünde) | Faz 0: kuralları yayına hazırlama, gecelik şifreli yedek | `scripts/firestore_*.py`, `fetch_price_watch.py`, iş akışları, `firestore.rules`, `GUVENLIK.md` |
-
-## Devam eden işler (kim neyi yapıyor)
-
-| İş | Kim | Dosyalar | Durum |
-|---|---|---|---|
-| Faz 0: veri bölme + `olaylar` + Bugün v1 | Claude | `firebase.js`, `state.js`, `app.js`, `index.html` | #1 ve #3 birleşince başlayacak |
-| Yol haritasının "her işlev" vizyonuna göre yeniden yazılması | Claude | (belge, depo dışı) | sürüyor |
 
 ## Faz 0 — sağlam temel (Ocak 2027 hedefi)
 

@@ -9,7 +9,8 @@ const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.48.1"
+  "./css/style.css?v=9.48.1",
+  "./css/gemini.css?v=9.48.1"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.

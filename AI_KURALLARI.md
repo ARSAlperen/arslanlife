@@ -8,32 +8,37 @@ Bu kurallar ikisi için de geçerlidir. Bir değişiklik bu kurallarla çelişiy
 - Kodun güncel hâli her zaman `github.com/ARSAlperen/arslanlife` deposunun `main` dalıdır.
   Masaüstü klasörü, sohbet geçmişi ya da eski bir paket DEĞİLDİR.
 - Gemini her yeni işe Alperen'in `arslanlife_guncelle.py indir` ile ürettiği **en yeni**
-  `GEMINI_PAKETI.md` dosyasıyla başlar. Paketin başındaki "GitHub tabanı" kodu, PROJE_DURUMU.md'deki
-  son sürümle uyuşmuyorsa önce yeni paket iste.
+  `GEMINI_PAKETI.md` dosyasıyla ya da depodaki `main`'i doğrudan okuyarak başlar (depo herkese açık).
+  Sohbette daha önce okuduğun kopyaya güvenme; her yeni istekte dosyayı yeniden oku.
 - Claude depoya doğrudan erişir ve değişiklikleri `claude/...` dallarında **PR** olarak açar.
   Alperen birleştirince `main`'e girer.
 - Gemini değişikliklerini **yama dosyası** olarak verir; Alperen `uygula` + `gonder` ile `main`'e gönderir.
 
 ## 2. Teslim biçimi (Gemini için zorunlu)
 
-Değişen her dosyanın **tam ve eksiksiz** yeni içeriğini, tek bir yama bloğu hâlinde ver:
+Tek bir yama bloğu ver. **Var olan dosyada yalnız değişen parçayı** ver; dosyayı baştan yazma
+(bazı dosyalar yüzlerce KB; kesilen ya da eski bir kopyadan üretilen dosya başkasının işini siler).
 
 ```
-<<<DOSYA js/ornek.js>>>
-...dosyanın TAM içeriği, kısaltma yok, "// ...geri kalanı aynı" yok...
+<<<DEGISTIR js/ornek.js>>>
+<<<ESKI>>>
+dosyada TAM BİR KEZ geçen mevcut satırlar, birebir (girintiyle), kısaltmasız
+<<<YENI>>>
+yerine gelecek satırlar
 <<<SON>>>
-<<<DOSYA PROJE_DURUMU.md>>>
-...güncellenmiş durum belgesi...
+<<<DOSYA js/yeni_dosya.js>>>
+yalnız YENİ dosya için: tam içerik
 <<<SON>>>
-<<<SIL js/artik_kullanilmayan.js>>>
 ```
 
-- Sadece **değişen** dosyaları ver. Tüm depoyu ya da dosyaları gömen yeni bir `arslanlife_guncelle.py`
-  YAZMA. Güncelleyici artık depoda (`tools/arslanlife_guncelle.py`) ve değişmeden kalır.
-- Yol her zaman depo köküne görelidir (`js/app.js`, `scripts/x.py`).
-- `data/` klasörüne asla dokunma: orayı GitHub Actions botları yazar, güncelleyici zaten göndermez.
-- Uzun bir dosyada küçük bir değişiklik bile olsa tam dosyayı ver; kısmi parça yapıştırma hatası
-  en sık bozulma nedenidir.
+- Güncelleyici, ESKİ parçası bulunamazsa ya da iki yerde geçiyorsa **hiçbir şey yazmadan durur**.
+  O zaman dosyanın güncel hâlini okuyup yamayı yeniden üret.
+- Ekleme yapmak için: ESKİ = komşu satır(lar), YENİ = aynı satır(lar) + eklenen.
+- Var olan bir dosyayı baştan yazmak ya da silmek (`<<<SIL yol>>>`) gerekiyorsa yamaya
+  `<<<TABAN commit_kodu>>>` satırını koy (okuduğun `main` commit'i). Dosya o günden beri
+  değiştiyse güncelleyici reddeder.
+- Yeni bir güncelleyici YAZMA; `tools/arslanlife_guncelle.py` kullanılır.
+- Yol her zaman depo köküne görelidir. `data/` klasörüne dokunma (GitHub Actions botları yazar).
 
 ## 3. Sürüm ve kalite
 
@@ -43,26 +48,36 @@ Değişen her dosyanın **tam ve eksiksiz** yeni içeriğini, tek bir yama bloğ
 - Gönderimden önce `python tools/kalite_kontrol.py` otomatik çalışır; hata varsa gönderim durur.
   GitHub'da her push ve PR'da aynı kontrol + gerçek tarayıcı açılış testi (`.github/workflows/kalite.yml`) çalışır.
 
-## 4. Çakışmayı önlemek
+## 4. İş bölümü ve çakışmayı önlemek
 
-- İkimiz aynı anda aynı modül üzerinde çalışmayalım. PROJE_DURUMU.md içindeki **"Devam eden işler"**
-  tablosuna işi kimin yaptığını yaz; tabloda başkasının adı olan dosyaya dokunmadan önce sor.
-- Claude'un açık PR'ları birleşmeden Gemini aynı dosyayı değiştirirse PR'da çakışma çıkar; Claude
-  çözer ama gereksiz iş olur. Açık PR'lar PROJE_DURUMU.md'de listelenir.
+| | Gemini | Claude |
+|---|---|---|
+| Alan | Alperen'in adını verdiği ekranın **görünüşü** | İşleyiş, veri, eşitleme, yeni özellik, botlar, testler |
+| Dosyalar | `css/gemini.css`; gerekirse o ekranın HTML'i (`index.html` ya da ekranın js dosyasındaki çizim kısmı) | Geri kalan her şey |
+| Teslim | Yama, Alperen `main`'e gönderir | `claude/...` dalında PR |
+
+- Gemini yeni stilleri `css/gemini.css` içine yazar, `css/style.css`'i değiştirmez.
+- Gemini görünüşü değiştirirken `id`, `onclick`, `data-*` niteliklerini ve JS'in kullandığı sınıf adlarını korur;
+  işleyişi, veri alanlarını, Firebase'i ve `scripts/`i değiştirmez. Gerekiyorsa ortak tahtaya "Claude'dan istek" yazar.
+- **Aynı ekranda sırayla çalışılır.** İşe başlamadan PROJE_DURUMU.md başındaki **Ortak tahta**'yı oku.
+  Ekran karşı tarafın adına yazılıysa dokunma, Alperen'e söyle.
+- Claude `css/gemini.css`'te kuralı olan bir ekranın HTML'ini ya da sınıflarını değiştirirse o kuralları da günceller.
 - Güncelleyici, GitHub'da senden sonra değişmiş bir dosyanın üzerine yazmayı reddeder. Bu durumda:
-  `indir` → değişikliği yeni hâle yeniden uygula → `gonder`.
+  `indir` → `uygula yama.txt` → `gonder`.
 
-## 5. Her değişiklikte PROJE_DURUMU.md'yi güncelle
+## 5. Her değişiklikte ortak tahtayı güncelle
 
-Aynı yamada/PR'da şunları güncelle: güncel sürüm, sürüm geçmişine bir satır, "Devam eden işler",
-yol haritası maddelerinin durumu, yeni bilinen sorunlar. Bu belge iki AI arasındaki hafızadır.
+PROJE_DURUMU.md'nin başındaki **Ortak tahta** iki AI arasındaki haberleşme yeridir. Aynı yamada/PR'da:
+"Şu an kimde" tablosunu güncelle ve "Notlar"ın en üstüne bir satır ekle
+(tarih, kim, sürüm, ne değişti, hangi dosyalar, karşı tarafa istek varsa). Belgenin tamamını yeniden yazma;
+yalnız bu satırları `DEGISTIR` ile değiştir. Alperen'den bilgi taşımasını isteme, buraya yaz.
 
 ## 6. Teknik kurallar
 
 - Derleme yok: saf ES modülleri, vanilla JS, CSS3, Service Worker. npm paketi, bundler, framework ekleme.
 - Arayüz metinleri Türkçe. HTML'deki `onclick` işleyicileri için fonksiyonlar `window` üzerine export edilir (app.js).
 - Her `import` yolu `?v=<sürüm>` taşır (surum_ver.py yönetir).
-- Maliyet 0 TL kalır: GitHub Pages, Actions, Firebase Spark, Gemini ücretsiz katman, ntfy.
+- Maliyet 0 TL kalır: GitHub Pages, Actions, Firebase Spark, Gemini ücretsiz katman.
 - **Gizli bilgi depoya girmez** (depo herkese açık). Token ve anahtarlar sadece telefonda
   (`localStorage`) ya da GitHub Secrets'ta durur; ortak Firestore belgesine de yazılmaz.
 - Gemini ücretsiz katmanına giden içerik Google tarafından kullanılabilir: ham sağlık verisi

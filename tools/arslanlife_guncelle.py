@@ -31,9 +31,15 @@ Token ortam değişkeninden de okunabilir: ARSLANLIFE_TOKEN veya GITHUB_TOKEN.
 
 YAMA DOSYASI BİÇİMİ (Gemini ve Claude değişiklikleri böyle teslim eder):
   <<<DOSYA js/ornek.js>>>
-  ...dosyanın TAM yeni içeriği...
+  ...YENİ dosyanın tam içeriği...
   <<<SON>>>
-  <<<SIL js/eski.js>>>
+  <<<DEGISTIR js/var_olan.js>>>
+  <<<ESKI>>>
+  ...dosyada tam bir kez geçen mevcut satırlar...
+  <<<YENI>>>
+  ...yerine gelecek satırlar...
+  <<<SON>>>
+  <<<SIL js/eski.js>>>            (var olanı silmek ya da baştan yazmak için <<<TABAN commit>>> satırı şart)
 """
 import argparse
 import base64
@@ -54,7 +60,7 @@ import webbrowser
 DEPO = "ARSAlperen/arslanlife"
 DAL = "main"
 API = "https://api.github.com"
-SURUM = "2.0.0"
+SURUM = "2.1.0"
 
 AYAR_YOLU = os.path.join(os.path.expanduser("~"), ".arslanlife_ayar.json")
 TABAN_ADI = ".arslanlife_taban.json"
@@ -472,23 +478,91 @@ def komut_durum(ag, klasor, args):
         print("Çakışma yok; 'gonder' bu değişikliklerin üstüne güvenle ekler. Yine de önce 'indir' önerilir.")
 
 
+BLOK_DESENI = re.compile(
+    r"^<<<DOSYA[ \t]+(?P<dyol>.+?)>>>\n(?P<icerik>.*?)^<<<SON>>>[ \t]*$"
+    r"|^<<<DEGISTIR[ \t]+(?P<gyol>.+?)>>>\n<<<ESKI>>>\n(?P<eski>.*?)^<<<YENI>>>\n(?P<yeni>.*?)^<<<SON>>>[ \t]*$"
+    r"|^<<<SIL[ \t]+(?P<syol>.+?)>>>[ \t]*$"
+    r"|^<<<TABAN[ \t]+(?P<taban>[0-9a-fA-F]{7,40})>>>[ \t]*$",
+    re.S | re.M)
+# Sürüm etiketleri her sürümde bütün dosyalarda değişir; karşılaştırırken yok sayılır
+SURUM_DESENI = re.compile(r'\?v=[0-9][0-9A-Za-z.\-]*|(?:APP_VERSION\s*=\s*|CACHE_NAME\s*=\s*)"[^"]*"'
+                          r'|(?<=id="appVersionBadge")[^\n]*')
+
+
+def citsiz(icerik):
+    """Blok içine yanlışlıkla konan ``` satırlarını atar."""
+    satirlar = icerik.split("\n")
+    if satirlar and re.fullmatch(r"```[\w.+-]*", satirlar[0].strip()):
+        son = len(satirlar) - 1
+        while son > 0 and not satirlar[son].strip():
+            son -= 1
+        if satirlar[son].strip() == "```":
+            return "\n".join(satirlar[1:son]) + "\n"
+    return icerik
+
+
 def yama_coz(metin):
+    """(işlemler, taban commit ya da None). İşlem: (tür, yol, yeni içerik, eski parça)."""
     metin = metin.replace("\r\n", "\n")
-    islemler = []
-    desen = re.compile(r"^<<<DOSYA\s+(.+?)>>>\n(.*?)^<<<SON>>>\s*$", re.S | re.M)
-    for m in desen.finditer(metin):
-        yol, icerik = m.group(1).strip(), m.group(2)
-        satirlar = icerik.split("\n")
-        if satirlar and re.fullmatch(r"```[\w.+-]*", satirlar[0].strip()):
-            son = len(satirlar) - 1
-            while son > 0 and not satirlar[son].strip():
-                son -= 1
-            if satirlar[son].strip() == "```":
-                icerik = "\n".join(satirlar[1:son]) + "\n"
-        islemler.append(("yaz", yol, icerik))
-    for m in re.finditer(r"^<<<SIL\s+(.+?)>>>\s*$", metin, re.M):
-        islemler.append(("sil", m.group(1).strip(), None))
-    return islemler
+    islemler, taban, disarida, son = [], None, [], 0
+    for m in BLOK_DESENI.finditer(metin):
+        disarida.append(metin[son:m.start()])
+        son = m.end()
+        if m["dyol"]:
+            islemler.append(("yaz", m["dyol"].strip(), citsiz(m["icerik"]), None))
+        elif m["gyol"]:
+            islemler.append(("degistir", m["gyol"].strip(), citsiz(m["yeni"]), citsiz(m["eski"])))
+        elif m["syol"]:
+            islemler.append(("sil", m["syol"].strip(), None, None))
+        else:
+            taban = m["taban"]
+    disarida.append(metin[son:])
+    if re.search(r"^<<<(DOSYA|DEGISTIR|ESKI|YENI|SON)\b", "".join(disarida), re.M):
+        raise Hata("Yamada yarım kalmış ya da biçimi bozuk bir blok var (cevap kesilmiş olabilir). "
+                   "Hiçbir dosyaya dokunulmadı; Gemini'den yamayı eksiksiz yeniden iste.")
+    return islemler, taban
+
+
+def parca_degistir(rel, metin, eski, yeni):
+    """Dosyada tam bir kez geçen 'eski' parçayı 'yeni' ile değiştirir. None: zaten uygulanmış."""
+    if not eski.strip():
+        raise Hata(f"{rel}: ESKI bölümü boş.")
+    kalip = r"\?v=[0-9][0-9A-Za-z.\-]*".join(re.escape(p) for p in re.split(r"\?v=[0-9][0-9A-Za-z.\-]*", eski))
+    yerler = list(re.finditer(kalip, metin))
+    uzun = len(yeni.strip()) >= 60 or yeni.strip().count("\n") >= 2
+    if uzun and yeni in metin and (eski in yeni or not yerler):
+        return None
+    if len(yerler) != 1:
+        neden = "bulunamadı (dosya bu arada değişmiş olabilir)" if not yerler else f"{len(yerler)} yerde geçiyor"
+        raise Hata(f"{rel}: ESKI parçası {neden}. Hiçbir dosyaya dokunulmadı. "
+                   "Gemini'ye dosyanın güncel hâlini okutup yamayı yeniden iste. Parçanın başı:\n   "
+                   + eski.strip().split("\n")[0][:120])
+    return metin[:yerler[0].start()] + yeni + metin[yerler[0].end():]
+
+
+def tam_dosya_denetimi(ag, klasor, rel, taban):
+    """Var olan bir dosya baştan yazılacak ya da silinecekse: yama güncel koddan mı üretilmiş?"""
+    if not taban:
+        raise Hata(f"{rel} zaten var, ama yama onu baştan yazıyor (ya da siliyor) ve <<<TABAN>>> satırı yok.\n"
+                   "Başkasının işi silinebilir, bu yüzden durdum. Gemini'den <<<DEGISTIR>>> bloğu iste.")
+    bas = uzak_bas(ag)
+    simdi, _ = uzak_agac(ag, bas)
+    eski_sha = ag.istek("GET", f"/repos/{DEPO}/commits/{taban}")["sha"]
+    once, _ = uzak_agac(ag, eski_sha)
+    a, b = once.get(rel, {}).get("sha"), simdi.get(rel, {}).get("sha")
+    if a != b and a and b:
+        ham = {"Accept": "application/vnd.github.raw+json"}
+        metinler = [SURUM_DESENI.sub("", ag.istek("GET", f"/repos/{DEPO}/git/blobs/{x}", basliklar=ham, ham=True)
+                                     .decode("utf-8", "replace")) for x in (a, b)]
+        if metinler[0] == metinler[1]:
+            return
+    if a != b:
+        raise Hata(f"{rel}: Gemini bu dosyayı eski koddan ({taban[:7]}) üretmiş, GitHub'da o zamandan beri değişti.\n"
+                   "Uygulansaydı aradaki iş silinirdi. Gemini'ye güncel kodu okutup yeniden iste.")
+    # Klasör GitHub'dan geride ise de eski hâlin üzerine yazılmış olur
+    yerel = (taban_oku(klasor) or {}).get("dosyalar", {}).get(rel)
+    if yerel != b:
+        raise Hata(f"Klasörün {rel} için güncel değil. Önce 'indir' çalıştır, sonra yamayı yeniden uygula.")
 
 
 def guvenli_yol(klasor, rel):
@@ -507,29 +581,59 @@ def komut_uygula(ag, klasor, args):
     if not os.path.isabs(yama) and not os.path.exists(yama):
         yama = os.path.join(klasor, yama)
     with open(yama, "r", encoding="utf-8-sig") as f:
-        islemler = yama_coz(f.read())
+        islemler, taban = yama_coz(f.read())
     if not islemler:
-        raise Hata("Yama dosyasında <<<DOSYA yol>>> ... <<<SON>>> bloğu bulunamadı.")
-    hedefler = [guvenli_yol(klasor, y)[0] for _, y, _ in islemler]
-    yedek = yedekle(klasor, hedefler, f"'{os.path.basename(yama)}' uygulanmadan önceki hâller.")
-    for (islem, _, icerik), rel in zip(islemler, hedefler):
+        raise Hata("Yama dosyasında <<<DOSYA>>>, <<<DEGISTIR>>> ya da <<<SIL>>> bloğu bulunamadı.")
+
+    # Önce her şey bellekte hazırlanır; tek bir blok bile uymazsa hiçbir dosyaya dokunulmaz
+    sonuc = {}
+    for islem, yol, yeni, eski in islemler:
+        rel, tam = guvenli_yol(klasor, yol)
+        if rel in sonuc:
+            metin = sonuc[rel]
+        elif os.path.exists(tam):
+            with open(tam, "r", encoding="utf-8", errors="surrogateescape") as f:
+                metin = f.read()
+        else:
+            metin = None
+        if islem == "degistir":
+            if metin is None:
+                raise Hata(f"{rel}: değiştirilecek dosya yok. Yeni dosya <<<DOSYA>>> ile verilir.")
+            degisen = parca_degistir(rel, metin, eski, yeni)
+            if degisen is None:
+                print(f"   = {rel}: bu parça zaten uygulanmış")
+                continue
+            sonuc[rel] = degisen
+        elif islem == "sil":
+            if metin is not None:
+                tam_dosya_denetimi(ag, klasor, rel, taban)
+                sonuc[rel] = None
+        else:
+            if not yeni.endswith("\n"):
+                yeni += "\n"
+            if metin is not None and metin != yeni:
+                tam_dosya_denetimi(ag, klasor, rel, taban)
+            sonuc[rel] = yeni
+    if not sonuc:
+        print("Uygulanacak yeni bir şey yok.")
+        return
+
+    yedek = yedekle(klasor, list(sonuc), f"'{os.path.basename(yama)}' uygulanmadan önceki hâller.")
+    for rel, icerik in sonuc.items():
         _, tam = guvenli_yol(klasor, rel)
-        if islem == "sil":
-            if os.path.exists(tam):
-                os.remove(tam)
+        if icerik is None:
+            os.remove(tam)
             print(f"   - {rel} silindi")
             continue
-        if not icerik.endswith("\n"):
-            icerik += "\n"
         os.makedirs(os.path.dirname(tam), exist_ok=True)
-        with open(tam, "w", encoding="utf-8", newline="\n") as f:
+        with open(tam, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
             f.write(icerik)
-        print(f"   ~ {rel} yazıldı ({icerik.count(chr(10))} satır)")
+        print(f"   ~ {rel} yazıldı")
     if yedek:
         print(f"Önceki hâller yedeklendi: {yedek}")
     print("\nKalite kontrolü:")
     kalite(klasor)
-    print("\nHer şey yolundaysa: gonder -m \"ne değişti\"")
+    print("\nHer şey yolundaysa: python tools/surum_ver.py X.Y.Z \"ne değişti\", sonra gonder -m \"ne değişti\"")
 
 
 def kalite(klasor):
