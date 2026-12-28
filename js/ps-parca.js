@@ -1,7 +1,7 @@
 // Toplanabilirlerin eksik listesi: bölüm bölüm, her parçanın yeri kaynağın kendi ekran görüntüsüyle. Resimler kopyalanmaz, kaynağın adresinden gösterilir.
-import { showToast, sadeYazi } from "./ui.js?v=9.39.0";
-import { psAc, psTamCiz, psBas, cip, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.39.0";
-import { kupaAl, kidOyun, parcaAd, bulundu, parcaTik, parcaSay, not, sayac } from "./ps-kupa-veri.js?v=9.39.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.39.1";
+import { psAc, psTamCiz, psBas, cip, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.39.1";
+import { kupaAl, kidOyun, parcaAd, bulundu, parcaTik, parcaSay, not, sayac } from "./ps-kupa-veri.js?v=9.39.1";
 
 let s = { kid: "", liste: -1, eksik: true, q: "", n: 40 }, bak = { l: [], i: 0, r: 0, buyuk: false };
 const resimAdres = (u) => (/^https:\/\/www\.powerpyx\.com\/wp-content\/uploads\/[\w./%-]+$/.test(u || "") ? u : "");

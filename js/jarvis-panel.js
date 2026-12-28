@@ -1,28 +1,28 @@
 // JARVIS'in "Yönet" paneli: günlük, hafıza, bildirimler, rutinler, yetki, gidişat, sistem.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.39.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.39.0";
-import { showToast, yaziSor } from "./ui.js?v=9.39.0";
-import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=9.39.0";
-import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=9.39.0";
-import { rutinler } from "./jarvis-ekip.js?v=9.39.0";
-import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=9.39.0";
-import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=9.39.0";
-import { randevuHtml } from "./randevu.js?v=9.39.0";
-import { akisHtml, duzenOku } from "./gun-akisi.js?v=9.39.0";
-import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=9.39.0";
-import { sessizAyar, HABER_TUR, haberIster } from "./notify.js?v=9.39.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.39.0";
-import { huyHtml, huyMetni, surprizler, surprizHtml, dilHtml, ikiDil, SESLER } from "./jarvis-huy.js?v=9.39.0";
-import { yolHtml } from "./jarvis-yol.js?v=9.39.0";
-import { disariHtml, kotaHtml, ilkUcHtml, istekGoruldu } from "./jarvis-guven.js?v=9.39.0";
-import { fisiltiHtml } from "./fisilti.js?v=9.39.0";
-import { maceraHtml } from "./macera.js?v=9.39.0";
-import { yerHtml, yerKaydet } from "./yer.js?v=9.39.0";
-import { gelecekVeri } from "./dedektif.js?v=9.39.0";
-import { callGemini } from "./gemini.js?v=9.39.0";
-import { seriBul, tekil } from "./tekrar.js?v=9.39.0";
-import { UYARI_TUR, TEKRAR, brifingAni } from "./brifing.js?v=9.39.0";
-import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=9.39.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.39.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.39.1";
+import { showToast, yaziSor } from "./ui.js?v=9.39.1";
+import { ensureJarvisState, kaydet, renderJarvis, jarvisYaptir } from "./jarvis.js?v=9.39.1";
+import { ALAN, YETKI, yetkiOku, yeniId } from "./jarvis-is.js?v=9.39.1";
+import { rutinler } from "./jarvis-ekip.js?v=9.39.1";
+import { hedefDurumu, hedefSozu, baglantilar, takvimOku, sistemBak, sistemDurumu } from "./jarvis-beyin.js?v=9.39.1";
+import { aliskanliklar, projeler, projeDurumu, projeSozu, kisiler } from "./jarvis-zihin.js?v=9.39.1";
+import { randevuHtml } from "./randevu.js?v=9.39.1";
+import { akisHtml, duzenOku } from "./gun-akisi.js?v=9.39.1";
+import { hediyeHtml, hediyeCizimKur, hediyeKim } from "./hediye.js?v=9.39.1";
+import { sessizAyar, HABER_TUR, haberIster } from "./notify.js?v=9.39.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.39.1";
+import { huyHtml, huyMetni, surprizler, surprizHtml, dilHtml, ikiDil, SESLER } from "./jarvis-huy.js?v=9.39.1";
+import { yolHtml } from "./jarvis-yol.js?v=9.39.1";
+import { disariHtml, kotaHtml, ilkUcHtml, istekGoruldu } from "./jarvis-guven.js?v=9.39.1";
+import { fisiltiHtml } from "./fisilti.js?v=9.39.1";
+import { maceraHtml } from "./macera.js?v=9.39.1";
+import { yerHtml, yerKaydet } from "./yer.js?v=9.39.1";
+import { gelecekVeri } from "./dedektif.js?v=9.39.1";
+import { callGemini } from "./gemini.js?v=9.39.1";
+import { seriBul, tekil } from "./tekrar.js?v=9.39.1";
+import { UYARI_TUR, TEKRAR, brifingAni } from "./brifing.js?v=9.39.1";
+import { brifingAyar, brifingAyarYaz, brifingHazirla, brifingOlur, brifingSirala } from "./brifing-kur.js?v=9.39.1";
 
 const SEKME = { gun: "☀️ Günüm", gunluk: "📜 Ne yaptı", gidisat: "🎯 Gidişat", randevu: "📅 Randevu", proje: "🏗️ Projeler", ikimiz: "💞 İkimiz", surpriz: "🎁 Sürpriz", hafiza: "🧠 Hafıza", brifing: "🔔 Bildirim ve yerler", rutin: "⚡ Rutin ve paylaş", yetki: "🛡️ Ayarlar" };
 const ayrac = `<div class="jv-ayrac"></div>`;
@@ -399,7 +399,7 @@ function brifingHtml() {
     <div class="row" style="gap:8px;margin-top:14px;"><span style="flex:1;">🤫 Sessiz saatler</span>
       <button class="btn btn-xs ${z.kapali ? "btn-ghost" : "btn-green"}" onclick="sessizYaz('kapali')">${z.kapali ? "Kapalı" : "Açık"}</button></div>
     ${z.kapali ? "" : `<div class="row" style="gap:8px;margin-top:6px;"><input type="time" aria-label="Başlangıç" value="${z.bas}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('bas', this.value)" /><input type="time" aria-label="Bitiş" value="${z.son}" style="margin:0;flex:1;min-width:0;" onchange="sessizYaz('son', this.value)" /></div>`}
-    <div class="muted" style="font-size:11.5px;margin-top:4px;">Gece 23:00 - 08:00 arası (hafta sonu 10:00'a kadar) bildirim gelmez, biriken sabah gelir. "Sana ihtiyacım var", hatırlatma, ilaç ve sayaçlar saatinde gelir. Buradaki saatler yalnız eşinden gelen haberi ayrıca bekletir; antrenmandayken sessiz gelir.</div>
+    <div class="muted" style="font-size:11.5px;margin-top:4px;">Gece 23:00 - 08:00 arası (hafta sonu 10:00'a kadar) bildirim gelmez, biriken sabah gelir. Hatırlatma, ilaç ve sayaçlar da bekler; yalnız "Sana ihtiyacım var" ve deneme bildirimi hemen gelir. Buradaki saatler yalnız eşinden gelen haberi ayrıca bekletir; antrenmandayken sessiz gelir.</div>
     <div style="margin-top:12px;"><b>Hangi haberler gelsin?</b></div>
     <div class="chip-wrap" style="margin-top:6px;">${Object.entries(HABER_TUR).map(([k, ad]) => `<button class="chip ${haberIster(state.config.bildirimKapali, k) ? "active-cyan" : ""}" onclick="haberTurYaz('${k}')">${ad}</button>`).join("")}</div>
     <div class="muted" style="font-size:11.5px;">Eşinin notları, ilaç saatin ve kurduğun hatırlatmalar bunlardan bağımsız gelir.</div>
