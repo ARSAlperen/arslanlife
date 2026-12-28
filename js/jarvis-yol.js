@@ -128,7 +128,7 @@ export async function yolHazirla() {
     yaz({ ...oku(), l: yeni });
   } finally { mesgul = false; }
 }
-const yolSozu = (y) => `${y.ad} ${y.saat}. Yol ${y.kesin ? "trafiğe göre" : "yaklaşık"} ${y.dk} dakika, ${y.yagmur ? "yağmur ve " : ""}${y.once > 15 ? "önce yemek, " : ""}park payı içinde.`;
+const yolSozu = (y) => `${y.ad} ${y.saat}. Yol ${y.kesin ? "trafiğe göre" : "yaklaşık"} ${y.dk} dakika, ${y.yagmur ? "yağmur ve " : ""}${y.once > 15 ? "önce yemek, " : ""}park payı içinde. Uygulamayı son açtığın yere göre.`;
 export const yolOzeti = () => Object.values(oku().l || {}).filter(y => y.an > Date.now() - 1800000).sort((a, b) => a.an - b.an).map(y => `${y.gun === todayISO() ? "bugün" : "yarın"} ${saatYaz(y.an)} yola çık: ${yolSozu(y)}`).join(" ");
 export function yolHtml() {
   const l = Object.values(oku().l || {}).filter(y => y.an > Date.now() - 1800000).sort((a, b) => a.an - b.an), ev = yerler().some(y => y.tur === "ev");

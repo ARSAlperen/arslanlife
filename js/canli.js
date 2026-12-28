@@ -7,7 +7,7 @@ import { callGemini, extractJsonObject } from "./gemini.js?v=9.39.0";
 import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.39.0";
 import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.39.0";
 import { tekrarTamamla, isTarifleri, yeniId, sade } from "./jarvis-is.js?v=9.39.0";
-import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL } from "./jarvis.js?v=9.39.0";
+import { ensureJarvisState, kaydet, jarvisCanliIs, islerHtml, KARISIK_KURAL, HER_SORU, COZUM_KURAL, ARAMA_SONRASI } from "./jarvis.js?v=9.39.0";
 import { CANLI_ADRES, internetteAra, googleBag } from "./internet.js?v=9.39.0";
 import { macCevabi } from "./mac.js?v=9.39.0";
 import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.39.0";
@@ -395,7 +395,9 @@ async function arac(s, f) {
   else if (KIP[s.tur]?.araclar.some(a => a.name === f.name)) { try { sonuc = KIP[s.tur].yap(f.name, f.args || {}); } catch (e) { sonuc = `Olmadı: ${String(e?.message || e).slice(0, 160)}`; } ciz(); }
   else if (f.name === "internette_ara") {
     // Model soruyu boş yollarsa kişinin son sözü aranır.
-    sonuc = await ara(s, String(f.args?.soru || "").trim() || (s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "").trim());
+    const son = s.sozler.filter(x => x.kim === "ben").at(-1);
+    sonuc = await ara(s, String(f.args?.soru || "").trim() || (son?.metin || "").trim());
+    if (son) son.aradi = true;
   }
   else if (f.name === "konusmayi_bitir") { s.bitecek = true; sonuc = "Tamam"; setTimeout(() => { if (o === s) canliKapat(); }, 8000); }
   else {
@@ -410,7 +412,15 @@ async function arac(s, f) {
         const es = kisiAdi(partnerProfileId()), tamam = await esineVer(onun, s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "");
         sonuc = tamam ? `Yapıldı: ${es} için ${onun.length} iş onun telefonuna iletildi, uygulamasını açınca kaydına geçer.` : `Olmadı: bunlar ${es} adlı kişinin kendi kaydı ve onun telefonunda "Telefonda JARVIS" açılmamış. Oradan açmasını ya da kendi telefonundan söylemesini öner.`;
       }
-      if (kalan.length || (!aranan.length && !onun.length)) {
+      // İnternetten gelen metin iş yaptıramasın: aramadan sonra, kişi yeni bir şey söyleyene kadar yalnız ekleme işleri (yazılı yoldaki gibi).
+      if (s.sozler.filter(x => x.kim === "ben").at(-1)?.aradi) {
+        const tutulan = kalan.filter(x => !ARAMA_SONRASI.includes(x?.is));
+        if (tutulan.length) {
+          tutulan.forEach(x => kalan.splice(kalan.indexOf(x), 1));
+          sonuc = [sonuc, `Yapılmadı (${tutulan.map(x => x?.is).join(", ")}): internet aramasından hemen sonra bunu yapmıyorum. Kişi istiyorsa kendisi yeniden söylesin.`].filter(Boolean).join("\n");
+        }
+      }
+      if (kalan.length || (!aranan.length && !onun.length && !sonuc)) {
         const r = await jarvisCanliIs(kalan, gizli, s.sozler.filter(x => x.kim === "ben").at(-1)?.metin || "");
         s.mesajlar.push(r.ts);
         sonuc = [sonuc, r.sonuc].filter(Boolean).join("\n");
@@ -493,7 +503,10 @@ async function sesAc(s) {
     s.ses.resume();
     const izin = navigator.mediaDevices.getUserMedia({ audio: mikKosul() });
     Object.assign(s, { temiz: temizSes(), turAcik: false, kes: false, tut: null, calBit: 0 });
-    [s.akis, s.talimat] = await Promise.all([izin, talimat(tur, s.iz?.hazir)]);
+    const hazirlik = talimat(tur, s.iz?.hazir);
+    hazirlik.catch(() => {});
+    s.akis = await izin; // önce mikrofon eldeye alınır ki hata olursa kapatılabilsin
+    s.talimat = await hazirlik;
     if (o !== s) { s.akis.getTracks().forEach(t => t.stop()); return; }
     // Mikrofon açılınca telefonun ses hızı değişmiş olabilir; eski hızda kalan ses cızırdar.
     const Ses = window.AudioContext || window.webkitAudioContext, yeni = new Ses();
@@ -511,7 +524,7 @@ async function sesAc(s) {
   } catch (e) {
     console.warn("Canlı konuşma:", e);
     if (s.kendi && o === s) { s.kendi = false; kopar(s, "Hazırım. Bir kez dokun, konuşalım."); return; }
-    kapat(s, e?.name === "NotAllowedError" ? "Mikrofon izni kapalı. iPhone Ayarlar'dan açabilir ya da yazarak devam edebilirsin." : "Mikrofon açılamadı. Yazarak devam edebilirsin.");
+    kapat(s, e?.name === "NotAllowedError" ? "Mikrofon izni kapalı. iPhone Ayarlar'dan açabilir ya da yazarak devam edebilirsin." : s.akis ? "Konuşma hazırlanamadı. Yazarak devam edebilirsin." : "Mikrofon açılamadı. Yazarak devam edebilirsin.");
   }
 }
 function birak(s) {

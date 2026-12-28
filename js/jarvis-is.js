@@ -2,7 +2,7 @@
 // { ok, metin, geri: [adım] }. Adımlar düz veridir, sohbetle birlikte saklanır.
 import { yakindaBul } from "./yakinda.js?v=9.39.0";
 import { liraya, tlYaz, bizimOlcu } from "./para.js?v=9.39.0";
-import { odaKomutu, odaAdlari } from "./akilliev.js?v=9.39.0";
+import { odaKomutu, odaAdlari, sahneOzeti } from "./akilliev.js?v=9.39.0";
 import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, ASSIGNEES, currentMonthKey, ayAdi } from "./state.js?v=9.39.0";
 import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.39.0";
 import { ogunEkle, getDayNutrition } from "./beslenme.js?v=9.39.0";
@@ -57,7 +57,13 @@ export const EKRANLAR = {
   film: "Film ve dizi", kitap: "Kitap", mekan: "Mekan", seyahat: "Seyahat", ikimiz: "İkimiz", hava: "Hava", akis: "Akış", ps5: "PlayStation"
 };
 const CIHAZ = {
-  roborock: ["start", "pause", "dock"], xiaomi: ["power_toggle", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2"], neakasa: ["clean"], sahne: ["evden", "uyku", "misafir"]
+  roborock: ["start", "pause", "dock"], xiaomi: ["power_on", "power_off", "mode_auto", "mode_sleep"], petzero: ["feed_1", "feed_2", "feed_3", "feed_4", "feed_5", "feed_6"], neakasa: ["clean", "level"], sahne: ["evden", "uyku", "misafir"]
+};
+// Onay düğmesinin yazısını model değil uygulama kurar: yazılan ile yapılan aynı olsun.
+const CIHAZ_SOZ = {
+  "roborock:start": "Süpürge bütün evi süpürsün", "roborock:pause": "Süpürge dursun", "roborock:dock": "Süpürge istasyona dönsün",
+  "xiaomi:power_on": "Hava temizleyici açılsın", "xiaomi:power_off": "Hava temizleyici kapansın", "xiaomi:mode_auto": "Hava temizleyici otomatikte çalışsın", "xiaomi:mode_sleep": "Hava temizleyici sessiz çalışsın",
+  "neakasa:clean": "Kum kabı temizlensin", "neakasa:level": "Kum düzlensin"
 };
 const HARCAMA = ["Market", "Yeme-İçme", "Fatura & Abonelik", "Ulaşım & Yakıt", "Alışveriş", "Sağlık & Spor", "Eğlence", "Diğer"];
 const HAREKET = { salon: "Serbest", pilates: "Pilates", voleybol: "Voleybol", yuruyus: "Yuruyus", esneme: "Esneme", nefes: "Nefes" };
@@ -914,13 +920,13 @@ export const ISLER = {
     ekranAc(k);
     return { metin: `🧭 ${EKRANLAR[k]} açıldı` };
   } },
-  cihaz: { tarif: `{"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa|sahne","komut":"roborock: start|pause|dock|oda; xiaomi: power_toggle|mode_auto|mode_sleep; petzero: feed_1|feed_2; neakasa: clean; sahne: evden (evden çıkıyoruz)|uyku|misafir","odalar":["yalnız komut oda ise: Salon"],"ad":"Süpürgeyi başlat"}`, yap(a) {
+  cihaz: { tarif: `{"is":"cihaz","cihaz":"roborock|xiaomi|petzero|neakasa|sahne","komut":"roborock: start|pause|dock|oda; xiaomi: power_on (aç)|power_off (kapat)|mode_auto|mode_sleep; petzero: feed_1…feed_6 (sayı porsiyondur); neakasa: clean|level (kumu düzle); sahne: evden (evden çıkıyoruz)|uyku|misafir","odalar":["yalnız komut oda ise: Salon"],"ad":"Süpürgeyi başlat"}`, yap(a) {
     if (a.cihaz === "roborock" && a.komut === "oda") {
       const k = odaKomutu(a.odalar) || hata(odaAdlari().length ? `O odayı bulamadım. Bildiklerim: ${odaAdlari().join(", ")}` : "Süpürgenin oda listesi henüz gelmedi");
       return { onay: { device: "roborock", action: k, label: `Süpürülecek: ${odaAdlari(k).join(", ")}` } };
     }
     if (!CIHAZ[a.cihaz]?.includes(a.komut)) hata("Bu cihaz komutunu bilmiyorum");
-    return { onay: { device: a.cihaz, action: a.komut, label: yazi(a.ad, 60) || `${a.cihaz} ${a.komut}` } };
+    return { onay: { device: a.cihaz, action: a.komut, label: a.cihaz === "sahne" ? sahneOzeti(a.komut) : a.cihaz === "petzero" ? `${a.komut.slice(5)} porsiyon mama verilsin` : CIHAZ_SOZ[`${a.cihaz}:${a.komut}`] } };
   } },
   hatirlat: { tarif: `{"is":"hatirlat","metin":"Zeynep'i ara","tarih":"YYYY-MM-DD","saat":"18:00","tekrar":"|${Object.keys(TEKRAR).join("|")}"}  (telefona bildirim; "yarım saat sonra" için saat yerine "dakika":30)`, async yap(a) {
     const metin = yazi(a.metin, 200) || hata("Neyi hatırlatacağımı anlayamadım");
@@ -998,6 +1004,10 @@ export const ALAN = {
   para: { ad: "💳 Para", isler: ["harcama_ekle", "fatura_odendi"], ilk: "sor" },
   satin: { ad: "🛍️ Satın alma ve eşyalar", isler: ["satinal_ekle", "satinal_aldim", "esya_ekle", "fiyat_izle"] },
   es: { ad: "💬 Eşine yazma", isler: ["esine_yaz", "esine_sor"] },
+  hatirlatma: { ad: "⏰ Hatırlatmalar", isler: ["hatirlat", "hatirlatma_sil"] },
+  gezi: { ad: "✈️ Gezi planlama", isler: ["gezi_kur"] },
+  ozel: { ad: "🎁 Sürpriz ve hediye defteri", isler: ["surpriz_ekle", "surpriz_not", "surpriz_adim", "surpriz_sil", "hediye_ekle", "hediye_durum", "hediye_sil"] },
+  ayar: { ad: "⚙️ Ayar, rutin, hedef, unutma", isler: ["duzen_ayar", "uyari_ayar", "karakter_ayar", "rutin_ekle", "rutin_sil", "sahne_kur", "hedef_koy", "hedef_ilerle", "hedef_sil", "unut"] },
   cihaz: { ad: "🏠 Ev cihazları", isler: ["cihaz"], ilk: "sor", kilitli: true } // Kendi başına cihaz çalıştırmaz.
 };
 export const YETKI = { yap: "Kendin yap", sor: "Önce sor", karisma: "Karışma" };

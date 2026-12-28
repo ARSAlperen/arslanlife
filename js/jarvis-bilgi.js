@@ -130,12 +130,12 @@ const KAPIDA_YOK = /^(GİZLİ|HEDİYE|ÖZEL|KİŞİNİN (HARCAMA|DEFTERİ)|BU AY
 // Kişinin Gemini'ye göndermeyi kapatabildiği alanlar (jarvis.kapali = { alan: true }).
 export const DIS_ALAN = {
   beden: { ad: "🏋️ Beden, spor, uyku, beslenme", re: /^(VÜCUT|BESLENME|BUGÜNKÜ YEMEK|SPOR|UYKU|SÜREN DENEME|GÖZLENEN)/ },
-  para: { ad: "💳 Para", re: /^(KİŞİNİN HARCAMA|BU AYIN HARCAMASI)/ },
+  para: { ad: "💳 Para ve satın alma", re: /^(KİŞİNİN HARCAMA|BU AYIN HARCAMASI|SATIN ALMA)/ },
   plan: { ad: "📅 Ajanda, görev, liste", re: /^(BUGÜNÜN KALAN|İPHONE|HATIRLATMA|ALIŞVERİŞ|AÇIK GÖREV|RANDEVU|ETKİNLİK|PLANLAR VE|YAKLAŞAN|PROJE|GEZİ|HEDEFLER|ALIŞKANLIK)/ },
   ozel: { ad: "🔒 Sürpriz, hediye, defter, özel görev", re: /^(GİZLİ|HEDİYE|ÖZEL|KİŞİNİN DEFTERİ)/ },
   es: { ad: "💞 Eşin günü ve notlar", re: /^(EŞİN|EŞİNE|İKİNİZİN|HAFTANIN GÖREVİ|AYIN USTALIĞI)/ },
   ev: { ad: "🏠 Ev, cihazlar, bitkiler", re: /^(EV CİHAZ|BİTKİ|TADİLAT|BİLGİ KART|TARİF)/ },
-  zevk: { ad: "🎬 Film, kitap, müzik, oyun, mekan", re: /^(FİLM|KİTAP|MÜZİK|ŞU AN OYNA|GİDİLECEK)/ }
+  zevk: { ad: "🎬 Film, kitap, müzik, oyun, mekan", re: /^(FİLM|KİTAP|MÜZİK|ŞU AN OYNA|PLAYSTATION|GİDİLECEK)/ }
 };
 // Günün iş özeti her alandan söz taşır: bir alan kapalıysa o da gitmez.
 const disKapali = (ad) => (/^JARVIS BUGÜN/.test(ad) && Object.values(state.jarvis?.kapali || {}).some(Boolean)) || Object.entries(DIS_ALAN).some(([k, a]) => state.jarvis?.kapali?.[k] && a.re.test(ad));

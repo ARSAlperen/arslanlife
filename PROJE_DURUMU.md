@@ -24,6 +24,14 @@
 - PlayStation: açık depodaki eski oyun listesi (`data/ps5-owned.json`) silindi (git geçmişinde duruyor); ücretsiz oyun fiyat işini düşürmez; anahtar süresi bitmeden bir hafta önce bildirim; rehber işi en çok 16 model hakkı kullanır.
 - iPhone'da ve gerçek Netflix dosyasıyla denenmedi.
 
+## JARVIS ve akıllı ev düzeltmeleri (v9.35.1, büyük inceleme Paket 2)
+- Cihaz onayı: düğme 10 dakika sonra kapanır; "Komut gönderildi" yalnız gönderim başarılıysa yazar. Onay yazısını model değil uygulama kurar (`CIHAZ_SOZ`, `sahneOzeti`). JARVIS hava temizleyiciyi `power_on`/`power_off` ile açıp kapatır.
+- Ev uyarıları türüne göre karşılaştırılır (`uyari_imzasi`): değişen sayı yeni uyarı sayılmaz, aynı tür 6 saatte bir gider. Hata kodu ayrı türdür.
+- Gün söylenmeyen ve saati geçmiş hatırlatma yarına kurulur (sunucu ve uygulama). `KOD` kalıbı iki yerde aynıdır (`js/jarvis.js`, `bildirim/jarvis.js`).
+- Sesli JARVIS internet aramasından sonra yalnız `ARAMA_SONRASI` işlerini yapar.
+- Akıllı ev iş akışlarında paket sürümleri sabittir; yükseltirken elle deneyin.
+- Açık kalan: sessiz saatlerde seçilen özet, buz, etkinlik ve mama tıkanması için istisna (Alperen'in kararı). Gerçek cihaz komutu henüz denenmedi.
+
 ## Kayıtlar kaybolmasın (v9.34.2, büyük inceleme Paket 1)
 - Kişisel kayıt: bulut bir kez okunmadan yazılmaz. Gönderilmemiş kayıt varken buluttaki eski kopya telefondakinin yerine geçmez; iki tarafta da değişiklik varsa birleşir (`js/kisisel-birlestir.js`, `meta.esit`). Aynı anda iki cihazda değişen bölümde, bir tarafta silinen madde birleşirken geri gelebilir.
 - Depo doluysa önce yeniden inebilen kopyalar silinir; yine yazılamazsa uyarı çıkar, kayıt buluta gitmeye devam eder.
@@ -256,6 +264,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
 | 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
+
+| 9.35.1 | 28 Ara 2026 | Claude | JARVIS ve akıllı ev: cihaz onayı ve uyarılar, hatırlatma, çevrimdışı söz, kod filtresi, geri al. Ayrıntı: "JARVIS ve akıllı ev düzeltmeleri" |
 | 9.25.1 | 27 Ara 2026 | Claude | Gişe: açılmayan afiş resmi hata ekranı açmaz, adın yazılı renkli kart kalır |
 | 9.26.0 | 27 Ara 2026 | Claude | Kupa odası: büyük oyunlarda (GTA VI) toplanabilir listeleri okunuyor, kupalar türüne göre gruplanıyor, liste seçici, rehber yeniden hazırlanır |
 | 9.25.0 | 27 Ara 2026 | Claude | JARVIS "en yakın Akbank ATM / eczane / benzinlik": yakındakileri uzaklık ve yol tarifiyle listeler (Google anahtarı yoksa açık harita) |

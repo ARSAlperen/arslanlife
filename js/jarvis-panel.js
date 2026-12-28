@@ -206,10 +206,12 @@ export async function jarvisIstekKopyala() {
   try { await navigator.clipboard.writeText(`JARVIS'in yapamadıkları:\n${l.map(x => `- ${x.metin}${x.kez > 1 ? ` (${x.kez} kez)` : ""}`).join("\n")}`); showToast("📋 Kopyalandı, Claude'a yapıştırabilirsin.", { type: "success" }); } catch { showToast("Kopyalanamadı.", { type: "error" }); }
 }
 export function jarvisIstekSil(id) {
-  const j = ensureJarvisState();
-  j.istekler = (j.istekler || []).filter(x => x.id !== id);
+  const j = ensureJarvisState(), n = (j.istekler || []).find(x => x.id === id);
+  if (!n) return;
+  j.istekler = j.istekler.filter(x => x.id !== id);
   kaydet();
   renderJarvis();
+  showToast("Silindi.", { undoLabel: "Geri Al", onUndo: () => { const y = ensureJarvisState(); y.istekler = [n, ...(y.istekler || [])]; kaydet(); renderJarvis(); } });
 }
 
 function yetkiHtml() {
@@ -253,11 +255,12 @@ export async function jarvisTakvimAl() {
   showToast(`📆 ${l.length} kayıt alındı.`, { type: "success" });
 }
 export function jarvisTakvimSil() {
-  const j = ensureJarvisState();
+  const j = ensureJarvisState(), eski = j.takvim || [];
   j.takvim = [];
   kaydet();
   renderJarvis();
   brifingSirala(true).catch(() => {});
+  showToast("📆 Takvim silindi.", { undoLabel: "Geri Al", onUndo: () => { ensureJarvisState().takvim = eski; kaydet(); renderJarvis(); brifingSirala(true).catch(() => {}); } });
 }
 export function jarvisTakvimAd(acik) {
   const j = ensureJarvisState();
@@ -334,12 +337,12 @@ export function jarvisHatirlatmaKaydet() {
   showToast(brifingOlur() ? `⏰ ${tarih.split("-").reverse().join(".")} ${saat}: ${metin}` : "Kaydedildi. Bildirim için Ayarlar'dan bu telefonun bildirimini aç.", { type: "success" });
 }
 export function jarvisHatirlatmaSil(id) {
-  const j = ensureJarvisState();
-  j.hatirlatma = (j.hatirlatma || []).filter(h => h.id !== id);
-  kaydet();
-  renderJarvis();
-  ayarTazele();
-  brifingSirala(true).catch(() => {});
+  const j = ensureJarvisState(), eski = (j.hatirlatma || []).find(h => h.id === id);
+  if (!eski) return;
+  const yenile = () => { kaydet(); renderJarvis(); ayarTazele(); brifingSirala(true).catch(() => {}); };
+  j.hatirlatma = j.hatirlatma.filter(h => h.id !== id);
+  yenile();
+  showToast("⏰ Hatırlatma silindi.", { undoLabel: "Geri Al", onUndo: () => { const y = ensureJarvisState(); y.hatirlatma = [...(y.hatirlatma || []), eski]; yenile(); } });
 }
 export function jarvisRutinKaydet() {
   const al = (id) => (document.getElementById(id)?.value || "").trim(), ad = al("jarvisRutinAd").slice(0, 40), yap = al("jarvisRutinYap").slice(0, 500);
