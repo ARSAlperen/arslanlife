@@ -3,6 +3,9 @@
 > Gemini ve Claude arasındaki ortak hafıza. Her değişiklikte güncellenir (bkz. AI_KURALLARI.md §5).
 > Son güncelleme: 21 Aralık 2026, Claude (Faz 0 araçları)
 
+## Akışta hızlı atlama (v9.40.0)
+- Sayacı yana sürükleyince kartlar arasında gezilir, bırakınca oraya gidilir; dokununca başlık listesi açılır (`js/akis-atla.js`). Atlanan kartlar "görüldü" sayılmaz. iPhone'da denenmedi.
+
 ## Ana ekran ve planlama düzeltmeleri (v9.36.0, büyük inceleme A maddeleri)
 - Etkinlik uyarısı artık etkinlikten önce ulaşır: gece sessizliğinde kalan erken etkinlik akşamdan (21:00) söylenir. Sunucu yedeği eşin planını diğerine göndermez; biten taksit hatırlatılmaz.
 - Elle iş ekleme tek yoldan (`gorevEkle`): JARVIS yetkisine bağlı değil, eşe haber gider. Saatli görev hatırlatmasını eşin sırasına da telefon koyar, sunucu yedeği de saatli görev, özel gün ve ilaç saatlerini kurar (`brifing.js > saatliKayitlar`).
@@ -30,7 +33,7 @@
 - Gün söylenmeyen ve saati geçmiş hatırlatma yarına kurulur (sunucu ve uygulama). `KOD` kalıbı iki yerde aynıdır (`js/jarvis.js`, `bildirim/jarvis.js`).
 - Sesli JARVIS internet aramasından sonra yalnız `ARAMA_SONRASI` işlerini yapar.
 - Akıllı ev iş akışlarında paket sürümleri sabittir; yükseltirken elle deneyin.
-- Açık kalan: sessiz saatlerde seçilen özet, buz, etkinlik ve mama tıkanması için istisna (Alperen'in kararı). Gerçek cihaz komutu henüz denenmedi.
+- Sessiz saatlerde istisna istenmedi (28 Aralık). Gerçek cihaz komutu henüz denenmedi.
 
 ## Tartı denetimi ve beden-sağlık bulguları (v9.38.0)
 - `js/tarti-denetim.js`: ölçüm, önceki 21 gündeki son 3 kaydın ortancasından fazla saparsa kaydedilmez (bir günde yağ 1,5 puan, kilo ya da yağsız kütle 2,5 kg; ara uzadıkça pay büyür). En az 2 eski kayıt yoksa denetim yok.
@@ -270,6 +273,8 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.40.0 | 28 Ara 2026 | Claude | Akışta sayaçtan hızlı atlama: sürükle ya da başlık listesinden seç |
+| 9.39.1 | 28 Ara 2026 | Claude | Gece kuralında hatırlatma, ilaç, saatli iş, sayaç ve çıkış saati istisnası kaldırıldı (Alperen'in seçimi). Yalnız "Sana ihtiyacım var" ve deneme bildirimi bekletilmez |
 | 9.35.0 | 28 Ara 2026 | Claude | Büyük inceleme keyif ve bilgi bulguları (C1-C29): Akış, Film, Müzik, PlayStation |
 
 | 9.35.1 | 28 Ara 2026 | Claude | JARVIS ve akıllı ev: cihaz onayı ve uyarılar, hatırlatma, çevrimdışı söz, kod filtresi, geri al. Ayrıntı: "JARVIS ve akıllı ev düzeltmeleri" |

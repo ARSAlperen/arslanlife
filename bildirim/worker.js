@@ -63,8 +63,8 @@ async function ayniMi(a, b) {
 }
 
 // Gece bildirim gelmez: 23:00'ten 08:00'e (cumartesi ve pazar sabahı 10:00'a) kadar oluşan, aralık bitince gider.
-// Kişinin saatini kendi seçtikleri (hatırlatma, ilaç, saatli iş, sayaç, çıkış saati) ve acil olanlar beklemez.
-const SAATI_SECILI = /^(hatirla|kapi|mutfak|koc|sofra|yol)-/;
+// Kişinin kendi kurduğu hatırlatma, ilaç, sayaç ve çıkış saati de bekler (Alperen, 28 Aralık). Yalnız acil olanlar
+// ("Sana ihtiyacım var", deneme bildirimi) hemen gider.
 // Aralıktaysa bitiş anı (saniye), değilse 0. Türkiye saati (UTC+3).
 function geceSonu(sn) {
   const d = new Date((sn + 3 * 3600) * 1000), saat = d.getUTCHours();
@@ -125,7 +125,7 @@ export class Kutu extends DurableObject {
       // yolda: arka arkaya gelen istekler, ilki daha listeye yazılmadan da elenir.
       if (gunluk && (this.yolda.has(b.id) || this.sql.exec("SELECT COUNT(*) AS n FROM gelen WHERE kisi = ? AND etiket = ?", b.kime, b.id).one().n)) return 1;
       if (b.id) { this.sql.exec("DELETE FROM sira WHERE id = ?", b.id); sirali = true; }
-      const an = b.acil || SAATI_SECILI.test(b.id) || this.env.GECE_SERBEST ? b.an : geceSonu(Math.max(b.an, simdi)) || b.an;
+      const an = b.acil || this.env.GECE_SERBEST ? b.an : geceSonu(Math.max(b.an, simdi)) || b.an;
       if (an <= simdi + 2) {
         if (gunluk) this.yolda.add(b.id);
         try { return (await this.gonder(b.kime, b.govde)).alan; } finally { this.yolda.delete(b.id); }
@@ -157,7 +157,7 @@ export class Kutu extends DurableObject {
     l.forEach(b => this.sql.exec("DELETE FROM sira WHERE id = ?", b.id));
     await Promise.all(l.map(async b => {
       // Gecikip ya da yeniden denenip geceye kalan da sabahı bekler.
-      const sabah = SAATI_SECILI.test(b.id) || this.env.GECE_SERBEST ? 0 : geceSonu(Date.now() / 1000);
+      const sabah = this.env.GECE_SERBEST ? 0 : geceSonu(Date.now() / 1000);
       if (sabah) { this.sql.exec("INSERT OR IGNORE INTO sira VALUES (?, ?, ?, ?, ?)", b.id, b.kime, sabah, b.govde, b.deneme); return; }
       const s = await this.gonder(b.kime, b.govde);
       if (!s.alan && s.sonra && b.deneme < 3) this.sql.exec("INSERT OR IGNORE INTO sira VALUES (?, ?, ?, ?, ?)", b.id, b.kime, Math.round(Date.now() / 1000) + 60 * (b.deneme + 1), b.govde, b.deneme + 1);
