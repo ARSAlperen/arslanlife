@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.43.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.43.0";
-import { aramaSonuc, internetteAra } from "./internet.js?v=9.43.0";
-import { sunucu } from "./bildirim.js?v=9.43.0";
-import { fotografKucult } from "./tarayici.js?v=9.43.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.43.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.43.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.43.0";
+import { state, todayISO } from "./state.js?v=9.44.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.44.0";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.44.0";
+import { sunucu } from "./bildirim.js?v=9.44.0";
+import { fotografKucult } from "./tarayici.js?v=9.44.0";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.44.0";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.44.0";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.44.0";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -84,7 +84,9 @@ export async function sartEkle(u, sart) {
     if (yeni.length) ara = yeni;
   } catch (e) { console.warn("Ek şart:", e?.message); ara = ara.map(x => `${x} ${s}`); }
   else ara = ara.map(x => `${x} ${s}`);
-  yaz(u, { ekSart, ...(r ? { rehber: { ...r, ozellik, ara } } : { akakceQuery: kes(ara[0], 90) }) });
+  // Uymadığı koddan belli olan aday beklemeden listeden çıkar; yeni arama boş dönse de geri gelmez.
+  const adaylar = (u.adaylar || []).filter(x => olcuUyar(x.ad, ekSart));
+  yaz(u, { ekSart, ...(adaylar.length < (u.adaylar || []).length ? { adaylar, onAday: -1, adayNeden: "", oy: {} } : {}), ...(r ? { rehber: { ...r, ozellik, ara } } : { akakceQuery: kes(ara[0], 90) }) });
 }
 // Kişi ekrana soru sorar ya da şartını değiştirir. İş aynıysa yalnız süzülür; iş değiştiyse baştan araştırılır.
 export async function danis(u, soru) {
@@ -193,20 +195,31 @@ SADECE JSON: {"satirlar":[""],"secim":[{"no":1,"kisa":"","deger":[""]}],"en":1,"
   // Adaylar hemen gösterilir; resim ve eksik özellik sonradan dolar (zenginlestir).
   return yaz(u, { adaylar: secim.map(adayKaydi), sureler: { liste: listeSn, secim: saniye(secimBas) }, ...ek, adayGun: todayISO(), adayYok: null, adayKaynak: iz.fiyatSitesi || "", suzulmedi: !suzuldu, oy: {} });
 }
-const adayKaydi = (x) => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", ozellik: x.ozellik });
+const adayKaydi = (x) => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", temsili: Boolean(x.temsili), ozellik: x.ozellik });
 // Resmi gelmeyen adayın kendi sayfası okunur.
 export async function zenginlestir(u) {
   const l = await resimle((u.adaylar || []).map(x => ({ ...x, ozellik: [...(x.ozellik || [])] })));
   await tamamla(l, u.satirlar || []);
   // Bu arada aday eklenmiş ya da liste yenilenmiş olabilir: yalnız aynı adresli olanlar doldurulur.
   const g = urunBul(u.id);
-  if (g?.adaylar?.length) yaz(g, { adaylar: g.adaylar.map(a => { const y = l.find(x => x.url === a.url); return y ? { ...a, resim: y.resim, ozellik: y.ozellik } : a; }) });
+  if (g?.adaylar?.length) yaz(g, { adaylar: g.adaylar.map(a => { const y = l.find(x => x.url === a.url); return y ? { ...a, resim: y.resim, temsili: Boolean(y.temsili), ozellik: y.ozellik } : a; }) });
 }
 const resimle = (l) => Promise.all(l.map(async x => {
-  if (adresMi(x.resim) || !URUN_SAYFASI.test(x.url)) return x;
-  const r = (await sinirli(sunucu({ is: "urun-oku", url: x.url }), 8000))?.urun?.resim;
-  return adresMi(r) ? { ...x, resim: r } : x;
+  if (adresMi(x.resim)) return x;
+  const r = URUN_SAYFASI.test(x.url) ? (await sinirli(sunucu({ is: "urun-oku", url: x.url }), 8000))?.urun?.resim : "";
+  if (adresMi(r)) return { ...x, resim: r };
+  // Mağaza sayfayı vermiyorsa internetteki görsel aranır.
+  const g = await internettenResim(x.ad);
+  return g ? { ...x, resim: g, temsili: true } : x;
 }));
+// Yanlış ürünün resmi konmasın: açıklamasında ya da adresinde marka ve addan bir sözcük daha geçen görsel alınır.
+const sade = (s) => String(s).toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/[^a-z0-9]+/g, " ");
+export async function internettenResim(ad) {
+  const [marka, ...kalan] = sade(ad).split(" ").filter(s => s.length > 1);
+  if (!marka) return "";
+  const l = await aramaGorsel(ad).catch(() => []);
+  return l.find(g => { const t = ` ${sade(`${g.soz} ${g.url}`)} `; return t.includes(` ${marka} `) && (!kalan.length || kalan.some(s => t.includes(` ${s} `))) && adresMi(g.url); })?.url || "";
+}
 // "Bilinmiyor" kalan özellikler her ürün için ayrı aranır. Bulunamayan öyle kalır, uydurulmaz.
 async function tamamla(secim, satirlar) {
   const eksik = secim.filter(x => satirlar.some((_, i) => (x.ozellik[i] || "Bilinmiyor") === "Bilinmiyor"));

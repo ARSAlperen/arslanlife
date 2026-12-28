@@ -1,11 +1,11 @@
 // Satın alma bölümünün verisi: her ürün shared.priceWatch içinde tek kayıttır ve istekten eve kadar aynı kayıtta ilerler.
 // asama: istek (aday aranıyor), bekle (fiyat izleniyor), yolda, iade (14 gün), evde, verildi (iade edildi).
 // Fiyat sonuçları rooms/{oda}/radar/fiyat belgesindedir (scripts/fetch_price_watch.py yazar). Ekran çizmez.
-import { state, todayISO, tirnakKod } from "./state.js?v=9.43.0";
-import { radarOku, ortakHazir } from "./firebase.js?v=9.43.0";
-import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.43.0";
-import { gunEkle } from "./brifing.js?v=9.43.0";
-import { konuMu } from "./suzgec.js?v=9.43.0";
+import { state, todayISO, tirnakKod } from "./state.js?v=9.44.0";
+import { radarOku, ortakHazir } from "./firebase.js?v=9.44.0";
+import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.44.0";
+import { gunEkle } from "./brifing.js?v=9.44.0";
+import { konuMu } from "./suzgec.js?v=9.44.0";
 
 const DEPO = "arslanlife_fiyat_radar";
 export let F = { updatedAt: null, items: {}, tufe: {} };
@@ -41,9 +41,13 @@ export const urunBul = (id) => hepsi().find(u => String(u.id) === String(id));
 export const durak = (u) => (u.asama === "iade" && u.iadeSon && u.iadeSon < todayISO() ? "evde" : u.asama || "bekle");
 export const duraktakiler = (...l) => hepsi().filter(u => l.includes(durak(u)));
 export function yaz(u, yeni = {}) {
-  Object.assign(u, yeni, { updatedAt: Date.now() });
+  const ek = { ...yeni, updatedAt: Date.now() };
+  Object.assign(u, ek);
+  // Bulut eşitlemesi kaydı yeni bir nesneyle değiştirir: uzun süren arama elindeki eski nesneye yazarsa sonuç kaybolurdu.
+  const simdiki = (state.shared.priceWatch || []).find(x => String(x.id) === String(u.id));
+  if (simdiki && simdiki !== u) Object.assign(simdiki, ek);
   ortakKaydet();
-  return u;
+  return simdiki || u;
 }
 export function ekle(o) {
   if (!Array.isArray(state.shared.priceWatch)) state.shared.priceWatch = [];
