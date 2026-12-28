@@ -1,12 +1,12 @@
 // Evdeki eşyalar: fotoğraf yığınını metne çevirme ekranı, oda, eşya sayfası, sigorta listesi.
-import { todayISO } from "./state.js?v=9.45.0";
-import { showToast, tutarOku } from "./ui.js?v=9.45.0";
-import { alisveriseEkle } from "./liste.js?v=9.45.0";
-import { urunBul, yaz, ekle, durak, duraktakiler, ODALAR, odasi, alisGunu, degeri, kullanimi, bakimGunu, omruDolan, gunFark, gunAd, tl, sayiYaz, kes, adresMi, fiyatIzle, alindi, satinCiz, TUFE_ILK, bugununParasi } from "./satin-veri.js?v=9.45.0";
-import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.45.0";
-import { kare, esyaCiz, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.45.0";
-import { fotoAnla, kilavuzSor, ilanYaz, hataSozu, istekEkle } from "./satin-ara.js?v=9.45.0";
-import { olcuHtml, urunAc } from "./satin-urun.js?v=9.45.0";
+import { todayISO } from "./state.js?v=9.46.0";
+import { showToast, tutarOku } from "./ui.js?v=9.46.0";
+import { alisveriseEkle } from "./liste.js?v=9.46.0";
+import { urunBul, yaz, ekle, durak, duraktakiler, ODALAR, odasi, alisGunu, degeri, kullanimi, bakimGunu, omruDolan, gunFark, gunAd, tl, sayiYaz, kes, adresMi, fiyatIzle, alindi, satinCiz, TUFE_ILK, bugununParasi } from "./satin-veri.js?v=9.46.0";
+import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.46.0";
+import { kare, esyaCiz, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.46.0";
+import { fotoAnla, kilavuzSor, hataSozu, istekEkle } from "./satin-ara.js?v=9.46.0";
+import { olcuHtml, urunAc } from "./satin-urun.js?v=9.46.0";
 
 export const evdekiler = () => duraktakiler("evde", "iade");
 export const ODA_RENK = { "Salon": ["#3b4a6b", "#8a5a34"], "Mutfak": ["#4d6b5d", "#b98d5f"], "Yatak odası": ["#5d4b74", "#7a5238"], "Çalışma odası": ["#3f5c66", "#6e4a30"], "Banyo": ["#4a7486", "#c3ccd4"], "Antre": ["#75604a", "#5a3d28"], "Balkon": ["#4f7fa8", "#8d9a78"], "Kiler": ["#4e4b48", "#5f5247"] };
@@ -70,7 +70,7 @@ function bakimHtml(u) {
     <div class="sa-girdi"><input id="saBAd" maxlength="50" placeholder="Filtre değişecek" /><input id="saBAy" class="dar" inputmode="numeric" placeholder="ay" aria-label="Kaç ayda bir" /><button class="d" ${tik("saBakimEkle", u.id)}>Ekle</button></div></div>`;
 }
 export function esyaSayfa(u) {
-  const verildi = durak(u) === "verildi", m = (t) => mesgul.has(`${u.id}-${t}`), [duvar, yer] = ODA_RENK[odasi(u)], gar = u.garantiSon ? gunFark(u.garantiSon) : -1, ilan = u.ilan, bugunku = u.alim?.fiyat && alisGunu(u).slice(0, 7) >= TUFE_ILK ? bugununParasi(u.alim.fiyat, alisGunu(u).slice(0, 7)) : 0;
+  const verildi = durak(u) === "verildi", m = (t) => mesgul.has(`${u.id}-${t}`), [duvar, yer] = ODA_RENK[odasi(u)], gar = u.garantiSon ? gunFark(u.garantiSon) : -1, bugunku = u.alim?.fiyat && alisGunu(u).slice(0, 7) >= TUFE_ILK ? bugununParasi(u.alim.fiyat, alisGunu(u).slice(0, 7)) : 0;
   return `${bas("", "", "")}<main class="ft-ic sa-ic"><div class="sa-sahne" style="--d:${duvar};--y:${yer}"><i>${esyaCiz(u)}</i></div>
     <h2>${e(u.name)}</h2><p class="sa-kunye">${e([kunye(u), odasi(u)].filter(Boolean).join(", "))}</p>${u.anlatim ? `<p class="sa-el">${e(u.anlatim)}</p>` : ""}
     ${verildi ? `<div class="sa-kutu"><p>${u.iadeGun ? `${gunAd(u.iadeGun)} iade edildi.` : "Artık evde değil."}</p><button class="d tam" ${tik("saEveAl", u.id)}>Yeniden evde</button></div>` : ""}
@@ -85,7 +85,7 @@ export function esyaSayfa(u) {
       ${u.garantiSon ? satir("Garanti", gar < 0 ? `${gunAd(u.garantiSon, true)} günü bitti` : `${gunAd(u.garantiSon, true)}`) : ""}</div>
     ${gar >= 0 && gar <= 30 && !u.garantiSus ? `<div class="sa-kutu uyar"><b>Garantisi ${gar ? `${gar} gün sonra` : "bugün"} bitiyor</b><p>Bütün işlevlerini bir kez dene. Sorun varsa bitmeden servise yazılı bildir.</p><button class="d tam" ${tik("saGarantiTamam", u.id)}>Baktım, sağlam</button></div>` : ""}
     ${olcuHtml(u)}
-    <h3 class="sa-h">Satmak istersen</h3><div class="sa-kutu">${ilan ? `${ilan.ust ? `<div class="sa-buyuk">${sayiYaz(ilan.en)} ile ${tl(ilan.ust)}</div><p>İnternetteki ikinci el yazılarından, ${gunAd(ilan.g)}.</p>` : "<p>İkinci el fiyatını bulamadım, ilan hazır.</p>"}<b>${e(ilan.baslik)}</b><p class="sa-ilan">${e(ilan.metin)}</p><div class="sa-ikili"><button class="d" ${tik("saIlan", u.id)}>${m("ilan") ? "Yazıyorum" : "Yeniden yaz"}</button><button class="d b" ${tik("saIlanKopya", u.id)}>Kopyala</button></div>` : `<p>${yasi(u) && Number(u.omur) > 0 ? "Eskidikçe değeri düşer, ikinci el fiyatına bakıp ilanını yazarım." : "İkinci el fiyatına bakıp ilanını yazarım."}</p><button class="d tam" ${m("ilan") ? "disabled" : ""} ${tik("saIlan", u.id)}>${m("ilan") ? "Bakıyorum…" : "Fiyatına bak, ilanını yaz"}</button>`}</div>
+    ${verildi ? "" : `<h3 class="sa-h">Satmak istersen</h3><div class="sa-kutu"><p>${u.satis ? "Satılacaklar listende." : "Fiyatını araştırır, ilanını yazar, nasıl satacağını anlatırım."}</p><button class="d tam" ${tik("stBasla", u.id)}>${u.satis ? "Satış sayfasını aç" : "Satışa hazırla"}</button></div>`}
     <div class="sa-ince">${verildi ? "" : `<button class="sa-bag" ${tik("saVerildi", u.id)}>Sattım ya da verdim</button>`}<button class="sa-bag" ${tik("saEsyaSil", u.id)}>Sil</button></div></main>`;
 }
 async function calis(u, tur, is) {
@@ -130,8 +130,6 @@ saIs({
   saBakimSepet: (id, i) => u_(id, u => { alisveriseEkle([{ text: `${[u.marka, u.model].filter(Boolean).join(" ") || u.name}: ${u.bakim[i].ad}` }]); showToast("Alışveriş listesine ekledim.", { type: "success" }); }),
   saBakimEkle: (id) => u_(id, u => { const ad = kes(deger("saBAd"), 50), ay = Math.round(Number(deger("saBAy"))); if (!ad || !(ay > 0 && ay <= 60)) { showToast("Adını ve kaç ayda bir olduğunu yaz."); return; } yaz(u, { bakim: [...(u.bakim || []), { ad, ay, son: todayISO() }] }); saCiz(); satinCiz(); }),
   saKilavuz: (id) => u_(id, u => { const s = deger("saKSoru"); if (s) calis(u, "kilavuz", () => kilavuzSor(u, s)); }),
-  saIlan: (id) => u_(id, u => { calis(u, "ilan", () => ilanYaz(u)); }),
-  saIlanKopya: (id) => u_(id, async u => { try { await navigator.clipboard.writeText(`${u.ilan.baslik}\n\n${u.ilan.metin}`); showToast("Kopyalandı.", { type: "success" }); } catch { showToast("Kopyalanamadı."); } }),
   saSirada: (id) => u_(id, u => { const r = istekEkle({ ad: u.name, ihtiyac: `${u.name}, eskisinin yerine` }); if (r) yaz(r.u, { yerine: u.id, simge: u.simge || simgeTahmin(u.name) }); satinCiz(); if (r) urunAc(r.u.id); }),
   saSiradaSus: (id) => u_(id, u => { yaz(u, { siradakiSus: true }); saCiz(); satinCiz(); }),
   saGarantiTamam: (id) => u_(id, u => { yaz(u, { garantiSus: true }); saCiz(); satinCiz(); }),
