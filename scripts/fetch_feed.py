@@ -586,6 +586,7 @@ def polish_batch_with_gemini(batch, api_key):
             "cat": c["category"],
             "title": c["title"],
             "body": govde(c),
+            "yayin": time.strftime("%d.%m.%Y", time.gmtime(c["publishedAt"] / 1000 + 3 * 3600)),
             **({"seyahat": True} if c.get("source") in SEYAHAT else {}),
             **({"hayal_duragi": True} if c.get("source") == hayal.KAYNAK else {}),
             **({"onceki": c["_once"]} if c.get("_once") else {}),
@@ -629,8 +630,9 @@ def polish_batch_with_gemini(batch, api_key):
         "Yalnız 'onceki' alanı verilen haberde ayrıca: 'aciklama' (ilgili kurum ya da kişi bu iddia için resmen konuştu), 'dogrulandi' (metin iddianın doğru çıktığını açıkça yazıyor), 'yalanlandi' (iddia resmen yalanlandı ya da yanlış çıktı); bunlar yoksa 'onceki' değerini aynen yaz\n"
         "- onem: 0-10 tam sayı. Türkiye'de yaşayan biri bu haberi hiç duymazsa ne kadar eksik kalır? 9-10 ülkeyi ya da dünyayı değiştiren olay, 7-8 herkesin konuşacağı ya da cebini, güvenliğini, hakkını etkileyen haber, 4-6 ilgilisinin bilmesi gereken, 0-3 kaçırılsa da olur (tekil kaza, magazin, rutin açıklama)\n"
         "- icebreaker: Ortamda sohbet açacak 1 doğal cümle\n"
+        "- eski_olay: başlığın söylediği ana olgu (duyuru, karar, birinin role seçilmesi, çıkış, kaza) 'yayin' tarihinden en az 4 gün önce olduysa VE metin ne zaman olduğunu yazıyorsa, en çok 4 kelime: \"Kasım'da duyuruldu\", \"12 Aralık'ta oldu\". Yazı o eski olgu üzerine yeni bir röportaj ya da yorum olsa da yaz. Olay yeniyse ya da metinde zamanı yoksa \"\"; tahmin etme.\n"
         "- tags: 2-4 kısa Türkçe etiket\n"
-        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"yapimlar":[],"oyunlar":[],"yerler":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
+        'SADECE JSON döndür: {"items":[{"id":"...","title":"...","highlights":["..."],"summary":"...","liste":[{"ad":"","not":"","sira":0}],"anlattiklari":[],"kim":[],"yapimlar":[],"oyunlar":[],"yerler":[],"gorsel":"","gorselEn":"","bos":false,"deep":"...","why":"","bothSides":null,"timeline":[],"personalImpact":"","glossary":[],"icebreaker":"...","eski_olay":"","category":"...","fark":"","asama":"","onem":0,"tags":["..."]}]}\n\n'
         + json.dumps(compact, ensure_ascii=False)
     )
     r = gemini_sor.sor(prompt, api_key, {"temperature": 0.35, "maxOutputTokens": 20000}, zaman_asimi=120)
@@ -683,6 +685,7 @@ def polish_with_gemini(cards, api_key):
             c["kim"] = kim_oku(p.get("kim"))
             c["yerler"] = yer_oku(p.get("yerler")) if c["source"] in SEYAHAT else []  # deprem, savaş haberinin yeri gezi önerisi değildir
             c["yapimlar"], c["oyunlar"] = yapim_oku(p.get("yapimlar")), oyun_oku(p.get("oyunlar"))
+            c["eskiOlay"] = duz_metin(p.get("eski_olay"))[:40]
             c["liste"], c["sirali"] = siraya_diz(c["liste"])
             if p.get("category") in ("turkiye", "dunya", "ekonomi", "teknoloji", "bilim", "spor", "tarih", "ilginc"):
                 c["category"] = p["category"]
