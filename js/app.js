@@ -36,7 +36,7 @@ import {
   odakYaz, odakAdim, odakBitti, odakDuzelt, odakSec, odakAdimAc, odakAdimSec, odakIsinma, odakListe, odakGorunur, kocGitSonraki
 } from "./odak.js?v=9.34.2";
 import {
-  registerSporHooks, trackPassiveSleepActivity, recordSleepFromShortcut, uykuArkaPlandan, uykuAdresKopyala, adjustSleepForDate, setSleepCardOpen, vucutHepsiAc, vucutUyku, vucutOlcum, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, hafifKaydet, hafifBasla, hafifBitir, updateActiveSet, toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, kocDinlen, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setVucutSubTab, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
+  registerSporHooks, tartiDenetle, tartiKabulEt, tartiUyariKapat, getTartiAlerts, trackPassiveSleepActivity, recordSleepFromShortcut, uykuArkaPlandan, uykuAdresKopyala, adjustSleepForDate, setSleepCardOpen, vucutHepsiAc, vucutUyku, vucutOlcum, setProgramSure, setGunHissi, hedefSec, hedefKaydet, hedefSil, renderSpor, renderVucut, setSporTab, startWorkoutSession, quickLogActivity, hafifKaydet, hafifBasla, hafifBitir, updateActiveSet, toggleActiveSetDone, rateActiveSet, setSessionMinutes, toggleSessionPain, setAdaptCardOpen, startDeloadWeek, stopDeloadWeek, snoozeDeloadWeek, editReturnDate, addSetToExercise, removeSetFromExercise, openAltModal, closeAltModal, selectAltEncoded, applyCustomAlt, addExtraExercise, finishWorkoutSession, cancelWorkoutSession, closeWorkoutSummaryModal, deleteHistoryItem, startTimer, stopTimer, kocDinlen, toggleTimerMute, addWeight, openAppleMusic, openTargetsModal, setTargetsModalTab, closeTargetsModal, saveTargetsModal, onTargetProfileFormChange, autoCalcTargetsFromProfile, addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight, setAnalitikSubTab, setVucutSubTab, recordWeightFromShortcut, recordBodyComposition, recordBodyCompositionBatch, triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat
 } from "./spor.js?v=9.34.2";
 import { tumKurAc, tumYaz, tumSec, tumKur, tumAyarAc, tumUst, tumKoru, tumBirak, adimKaydet } from "./tum-program.js?v=9.34.2";
 import {
@@ -405,7 +405,7 @@ function renderHomeAlerts() {
   yerCiz();
   const mk = document.getElementById("maceraKart");
   if (mk) mk.innerHTML = fisiltiSatiri() + oyunSatiri() + gizemSatiri() + maceraSatiri() + ustalikSatiri() + anlatanSatirlari();
-  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingTvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...satinUyarilari(), ...getExpiringMedicineAlerts(), ...getPlantAlerts(), ...randevuUyarilari(), ...deneyUyarisi(), ...sistemUyarilari(), ...istekUyarisi()];
+  const alerts = [...getUpcomingEvAlerts(), ...getUpcomingTvAlerts(), ...getUpcomingEventAlerts(), ...getPs5DealAlerts(), ...satinUyarilari(), ...getExpiringMedicineAlerts(), ...getTartiAlerts(), ...getPlantAlerts(), ...randevuUyarilari(), ...deneyUyarisi(), ...sistemUyarilari(), ...istekUyarisi()];
   notifyDailyUrgentOnce([...alerts, ...getSmartHomeAlerts()]);
   // En acil olan en üstte: önce acil olanlar, sonra tarihi en yakın olanlar, tarihsizler en sonda.
   const sirali = alerts
@@ -1631,6 +1631,7 @@ yerDoluHaberi(() => showToast("Telefonda yer doldu, kayıt telefona yazılamadı
 registerFirebaseCallbacks({
   onProfileReady: () => {
     try { ogunKutusuAl(); } catch (e) { console.warn("Öğün kutusu:", e); }
+    try { if (tartiDenetle()) { updateHome(); if (currentView === "vucut") renderVucut(); } } catch (e) { console.warn("Tartı denetimi:", e); }
   },
   onSharedUpdate: () => {
     try { ogunKutusuAl(); } catch (e) { console.warn("Öğün kutusu:", e); }
@@ -1684,6 +1685,14 @@ registerFirebaseCallbacks({
   },
   onScaleInbox: ({ w, f, l, batch, sig }) => {
     const res = recordBodyCompositionBatch({ w, f, l, batch, source: "Apple Sağlık" });
+    if (res?.supheli && state.meta?.tartiHataSig !== sig) {
+      if (!state.meta) state.meta = {};
+      state.meta.tartiHataSig = sig;
+      saveLocal();
+      updateHome();
+      if (currentView === "vucut") renderVucut();
+      showToast(res.msg, { type: "error", duration: 8000 });
+    }
     if (res && res.ok) {
       if (!state.meta) state.meta = {};
       state.meta.lastScaleInboxSig = sig;
@@ -1694,7 +1703,7 @@ registerFirebaseCallbacks({
     if (currentView === "beslenme") renderBeslenme();
     if (currentView === "vucut") renderVucut();
       showToast("🔇 " + res.msg, { type: "success", duration: 3800 });
-    } else if (res && state.meta?.tartiHataSig !== sig) {
+    } else if (res && !res.supheli && state.meta?.tartiHataSig !== sig) {
       // Okunamayan tartı sessiz kalmasın; aynı veri için yalnız bir kez söylenir.
       state.meta.tartiHataSig = sig;
       saveLocal();
@@ -1755,7 +1764,7 @@ Object.assign(window, {
   isirikYazi, isirikYaz, aksamYedim, acikmaYedim, acikmaHaber, ikiTabakBak, ikiTabakAyar, ikiTabakYer, ikiTabakVazgec, ikiTabakYaz,
   setBarcodeGramsPreset, updateBarcodeGrams, confirmBarcodeMeal, handleNutritionLabelPhoto, scanBarcodeFromPhoto, toggleBarcodeTorch, updateBarcodeName, estimateBarcodeProductWithAI, mutfakPanel, mutfakPlanAyar, mutfakYemekAc, mutfakListeAc, mutfakMalzemeSec, planOlustur, planDegistir, planCikar, tarifGetir, yemekYendi, planListeyeEkle, dolapEksikEkle, dolapFotoEkle, dolapTemizle, dolapOner, dolapPlanaKoy, menuFoto, menuYendi, gunTurDegistir, gunAyarAc, setCesitAcik, togglePaylas, eseGonder, ogunKutusuAl, saveMealEdit, recalcMeal, copyYesterdayMeals, refreshNutritionCoach, askDytMia, askDytMiaQuick, clearDytMiaChat, adjustMealQty, adjustSleepForDate, setSleepCardOpen, vucutHepsiAc, vucutUyku, vucutOlcum, renderAkis, loadAkisFeed, generateMoreAkisCards, setAkisFilter, toggleAkisSavedView, toggleAkisSaveCard, openAkisDetail, closeAkisDetail, shareAkisCard, dislikeAkisCard, scrollAkisNext, resetAkisTasteProfile, repairAkisCardImage, toggleAkisTopicBar, requestAkisTopic, clearAkisTopic, handleAkisCardTap, toggleAkisLikeCard, getAkisPanelOpacity, setAkisPanelOpacity, setAkisTopicTab, toggleAkisPinTopic, convertLinkOrTextToAkisCard, setAkisMode, toggleAkisLast6h, selectPinnedAkisTopic, dismissSharedAkisCard, openAkisShareSheet, closeAkisShareSheet, sendAkisCardToPartner, openAkisTransferSheet, closeAkisTransferSheet, transferAkisCardTo, askJarvisAboutAkisCard, openAkisGlossary, closeAkisGlossary, toggleAkisNightMode, addAkisMutedWord, removeAkisMutedWord, openJarvisWithCard, selectBobProject, createBobProject, deleteBobProject, toggleBobMemoryPanel, setBobDraftText, clearBobPhoto, handleBobPhotoSelect, toggleBobVoiceInput, speakBobMessage, addBobMaterialsToShopping, askBobQuick, sendBobMessage,
   addMeasurement, deleteMeasurement, selectAnalyticsExercise, applyOverloadWeight,
-  triggerBodySyncShortcut, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
+  triggerBodySyncShortcut, tartiKabulEt, tartiUyariKapat, copyBackgroundScaleUrl, setBodyChartMetric, setBodyChartOverlay, setBodyChartRange, toggleBodyRollingAvg, toggleBodyMorningOnly, setBodyDayAggMode, generateBodyCoachBriefing, toggleBodyManualForm, setBodyMacroGoal, saveManualBodyLog, deleteBodyLog, handleZeppScreenshot, applyBodyMacrosToNutrition, setVucutDetay, sendSporCoachMessage, askSporCoachQuick, clearSporCoachChat,
   // Film
   flm, setFilmTab, filmDetayKapat, // Film düğmelerinin hepsi flm('ad', …) çağırır (js/film-veri.js).
   // Mekan

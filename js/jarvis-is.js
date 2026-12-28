@@ -484,7 +484,7 @@ export const ISLER = {
   kilo_kaydet: { tarif: `{"is":"kilo_kaydet","kg":82.4}`, yap(a) {
     const gun = todayISO(), once = (k) => (state.spor[k] || []).filter(x => x.date === gun).map(x => ({ ...x })), eski = { bodyLogs: once("bodyLogs"), weights: once("weights"), hedef: { ...(state.spor.nutrition.targets || {}) } }; // Tartı günlük hedefi de değiştirir.
     const r = recordBodyComposition({ kg: sayi(a.kg), source: "JARVIS" });
-    if (!r.ok) hata("Kiloyu anlayamadım");
+    if (!r.ok) hata(r.supheli ? r.msg : "Kiloyu anlayamadım");
     return { metin: `⚖️ ${String(sayi(a.kg)).replace(".", ",")} kg kaydedildi`, geri: [{ t: "tarti", gun, ...eski }] };
   } },
   harcama_ekle: { tarif: `{"is":"harcama_ekle","yer":"Kahve","tutar":250,"kategori":"${HARCAMA.join("|")}","tarih":"YYYY-MM-DD"}`, ortak: true, yap(a) {

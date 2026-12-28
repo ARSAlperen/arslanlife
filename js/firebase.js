@@ -799,6 +799,7 @@ export async function initFirebase() {
               weights: mergeDatedRecords(state.spor?.weights, data.spor.weights, silinen),
               bodyLogs: mergeDatedRecords(state.spor?.bodyLogs, data.spor.bodyLogs, silinen),
               silinenTarti: silinen,
+              tartiUyari: [state.spor?.tartiUyari, data.spor.tartiUyari].filter(Boolean).sort((a, b) => b.ts - a.ts)[0] || null,
               profileGoal: data.spor.profileGoal && typeof data.spor.profileGoal === "object" ? data.spor.profileGoal : (state.spor?.profileGoal || null),
               sleep: data.spor.sleep && typeof data.spor.sleep === "object" ? data.spor.sleep : (state.spor?.sleep || { targetHours: 7.5, lastActiveAt: null, logs: {} }),
               measurements: Array.isArray(data.spor.measurements) ? data.spor.measurements : [],
