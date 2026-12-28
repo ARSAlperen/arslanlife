@@ -2,18 +2,18 @@
 // Kayıt ortaktır: rooms/{oda}/radar/gezi_{gezi}; telefonda da kopyası durur, internetsiz açılır. Geziye yalnız trip.rehber (son değişiklik) yazılır.
 // Önce kişiler gitmek istediklerini seçer, plan ona göre kurulur (g.kur: 0 seçilmedi, "secili" yalnız seçilenler, "doldur" boşluklar da dolu).
 // Hiçbir yer kontrol edilmeden plana girmez: ne haritada ne okunan sayfalarda olan yer atılır, konumu yaklaşık olan öyle yazılır, saati bir sayfada geçmeyen "doğrulanmadı" diye yazılır.
-import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=9.48.3";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.48.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.3";
-import { internetteAra } from "./internet.js?v=9.48.3";
-import { sadeYazi, showToast } from "./ui.js?v=9.48.3";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.48.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.48.3";
-import { oku } from "./eller.js?v=9.48.3";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.48.3";
-import { metre } from "./yer.js?v=9.48.3";
-import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, yaklasikKonum, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=9.48.3";
-import { planla, ilerlet, dk, saat, haftaGun, gunEkle, yurume, yolDk } from "./gezi-plan.js?v=9.48.3";
+import { state, saveLocal, todayISO, escapeHtml as e } from "./state.js?v=9.48.4";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.48.4";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.4";
+import { internetteAra } from "./internet.js?v=9.48.4";
+import { sadeYazi, showToast } from "./ui.js?v=9.48.4";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.48.4";
+import { eseBildir } from "./jarvis-beyin.js?v=9.48.4";
+import { oku } from "./eller.js?v=9.48.4";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.48.4";
+import { metre } from "./yer.js?v=9.48.4";
+import { sehirBul, gunHavasi, gunBatimi, geziSitesi, osmBul, yaklasikKonum, sayfaKonumu, googleBul, mapsKey, benzer, fotoBul, fotoIndir, fotoTemizle } from "./gezi-kaynak.js?v=9.48.4";
+import { planla, ilerlet, dk, saat, haftaGun, gunEkle, yurume, yolDk } from "./gezi-plan.js?v=9.48.4";
 
 export const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
 const yerel = (id) => `arslanlife_gezi_${id}`, bellek = new Map(), bakildi = new Map();

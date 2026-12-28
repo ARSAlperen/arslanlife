@@ -1,10 +1,10 @@
 // JARVIS'in internet araması. Maç fikstürden, geri kalan her soru önce Tavily'den; olmazsa Gemini'nin Google araması ve canlı modelin araması denenir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=9.48.3";
-import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.48.3";
-import { kotaSay } from "./kota.js?v=9.48.3";
-import { konuMu } from "./suzgec.js?v=9.48.3";
-import { macCevabi } from "./mac.js?v=9.48.3";
+import { state } from "./state.js?v=9.48.4";
+import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.48.4";
+import { kotaSay } from "./kota.js?v=9.48.4";
+import { konuMu } from "./suzgec.js?v=9.48.4";
+import { macCevabi } from "./mac.js?v=9.48.4";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const simdi = () => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati.`;
@@ -57,7 +57,7 @@ async function tavilyIste(govde, anahtar, hepsi = null) {
     return (j.results || []).filter(x => KAYNAK_URL.test(x?.url || "") && x.content);
   } catch (e) { throw e?.name === "AbortError" ? new Error("zaman aşımı") : e; } finally { clearTimeout(sure); }
 }
-const TAVILY_CACHE_KEY = "arslanlife_tavily_cache", TAVILY_TTL_MS = 24 * 3600 * 1000, TAVILY_MAX = 40;
+const TAVILY_CACHE_KEY = "arslanlife_tavily_cache", TAVILY_TTL_MS = 3600 * 1000, TAVILY_MAX = 40;
 function tavilyBellekOku(anahtar) {
   try {
     const o = JSON.parse(localStorage.getItem(TAVILY_CACHE_KEY) || "{}");
@@ -74,7 +74,7 @@ function tavilyBellekYaz(anahtar, veri) {
     localStorage.setItem(TAVILY_CACHE_KEY, JSON.stringify(Object.fromEntries(taze)));
   } catch {}
 }
-// Yalnız görsel adresleri: [{ url, soz }]. Aynı sorgu 24 saat localStorage'da önbelleklenir.
+// Yalnız görsel adresleri: [{ url, soz }]. Aynı sorgu 1 saat localStorage'da önbelleklenir.
 export async function aramaGorsel(sorgu) {
   const q = String(sorgu).slice(0, 200), bk = `img|${q.toLocaleLowerCase("tr-TR")}`;
   const eski = tavilyBellekOku(bk);
@@ -86,7 +86,7 @@ export async function aramaGorsel(sorgu) {
   if (temiz.length) tavilyBellekYaz(bk, temiz);
   return temiz;
 }
-// Ham sonuçlar: [{ title, url, content }]. Aynı sorgu 24 saat localStorage'da önbelleklenir.
+// Ham sonuçlar: [{ title, url, content }]. Aynı sorgu 1 saat localStorage'da önbelleklenir.
 export async function aramaSonuc(sorgu, ek = {}) {
   const q = String(sorgu).slice(0, 300), ekKey = Object.keys(ek || {}).sort().map(x => `${x}=${JSON.stringify(ek[x])}`).join("&"), bk = `res|${q.toLocaleLowerCase("tr-TR")}|${ekKey}`;
   const eski = tavilyBellekOku(bk);
