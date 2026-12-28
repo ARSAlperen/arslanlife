@@ -22,11 +22,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # Son 25 dakikada başlayan bir tarama varsa zinciri o sürdürür. Bekleme süresi ayarlanmamışsa da burada durur, art arda tarama olmaz.
+          # Gece 00:00-06:59 TR (UTC 21:00-03:59) arası akıllı ev taraması çalışmaz; sabah 07:17 TR cron'u zinciri yeniden başlatır.
+          saat_tr=$(TZ="Europe/Istanbul" date +%H)
+          if [ "$((10#$saat_tr))" -lt 7 ]; then
+            echo "::notice::Gece sessiz saat ($saat_tr:xx TR), tarama sabah 07:17 TR'de devam edecek."
+            exit 0
+          fi
+          # Gün içi saatte bir tarama: son 55 dakikada başlayan bir tarama varsa bu halka durur.
           son=$(gh api "repos/$GH_REPO/actions/workflows/smarthome.yml/runs?branch=main&per_page=10" --jq '[.workflow_runs[] | select(.conclusion != "cancelled") | .created_at | fromdateiso8601] | max // 0')
           yas=$(( ($(date +%s) - son) / 60 ))
-          if [ "$yas" -lt 25 ]; then
-            echo "::notice::Son tarama $yas dakika önce başlamış, bu halka duruyor. Hep böyleyse ev-bekleme ortamında Wait timer 30 olmalı."
+          if [ "$yas" -lt 55 ]; then
+            echo "::notice::Son tarama $yas dakika önce başlamış, saatte bir kuralı gereği bu halka duruyor."
             exit 0
           fi
           gh api -X POST "repos/$GH_REPO/actions/workflows/smarthome.yml/dispatches" -f ref=main

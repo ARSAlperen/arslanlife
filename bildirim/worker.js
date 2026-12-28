@@ -7,7 +7,6 @@
 //   { is: "sil", l: [id] }                    sıradakini çıkarır
 //   { is: "durum" }                           kişi başına telefon sayısı
 //   { is: "gelen", kisi }                    o kişinin telefonuna son üç günde ulaşan bildirimler (js/gelen.js, uygulamanın tepesindeki zil)
-//   { is: "ucak", lat, lon }                  o bölgedeki uçaklar (js/ucak.js); açık uçuş ağlarından okunur, konum saklanmaz
 //   { is: "pencere-yaz", kisi, ad, govde }    ana ekran penceresinin verisi ya da resmi (js/ev-pencere.js)
 //   { is: "pencere-izin", kisi }              o kişinin penceresini okuyan anahtarı verir
 //   { is: "pencere", kisi, izin, ad }         pencereyi okur, "gelen" o kişinin son üç bildirimidir. "anahtar" istemez: Scriptable'a kopyalanan izin yalnız bunu açar
@@ -21,7 +20,7 @@ import { urunAra, urunOku } from "./urun.js";
 
 const UYGULAMA = "https://arsalperen.github.io/arslanlife/";
 const PUSH_YERI = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
-const BASLIK = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
+const BASLIK = { "Access-Control-Allow-Origin": "https://arsalperen.github.io", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
 const EN_COK_SIRA = 400, EN_COK_GOVDE = 420000, EN_UZAK = 8 * 86400, GELEN_GUN = 3, EN_COK_GELEN = 60;
 
 const yaz = new TextEncoder();
@@ -205,33 +204,6 @@ export class Kutu extends DurableObject {
 const PENCERE = ["veri", "not", "gunduz", "aksam", "gece"];
 const pencereIzni = async (env, kisi) => b64(await crypto.subtle.digest("SHA-256", yaz.encode(`${env.ANAHTAR}|pencere|${kisi}`)));
 
-// ---- evin üstünden geçen uçaklar ----
-// Sırayla denenir; ilk cevap veren yeter. Kaynak adı cevapta gider, uygulama gösterir. Konum 0,1 dereceye yuvarlanır (yaklaşık 10 km).
-const GOK = [
-  ["adsb.fi", (a, b) => `https://opendata.adsb.fi/api/v3/lat/${a}/lon/${b}/dist/25`],
-  ["adsb.lol", (a, b) => `https://api.adsb.lol/v2/point/${a}/${b}/25`]
-];
-const gokBellek = new Map();
-async function ucaklar(lat, lon) {
-  const yer = `${lat}|${lon}`, eski = gokBellek.get(yer);
-  if (eski && Date.now() - eski.ts < 30000) return eski.c;
-  for (const [kaynak, adres] of GOK) {
-    try {
-      const r = await fetch(adres(lat, lon), { headers: { Accept: "application/json", "User-Agent": "ev-gokyuzu/1.0" }, signal: AbortSignal.timeout(6000) });
-      if (!r.ok) continue;
-      const d = await r.json(), l = d.ac || d.aircraft;
-      if (!Array.isArray(l)) continue;
-      // Yerdekiler ve askerî kayıtlar (dbFlags 1) dışarıda kalır.
-      const c = { kaynak, l: l.filter(u => u && Number.isFinite(u.lat) && Number.isFinite(u.lon) && Number(u.alt_baro) > 0 && !(u.dbFlags & 1)).slice(0, 40)
-        .map(u => ({ id: kisalt(u.hex, 8), ucus: kisalt(u.flight, 10), tip: kisalt(u.t, 6), ad: kisalt(u.desc, 50), feet: Number(u.alt_baro), hiz: Number(u.gs) || 0, yon: Number(u.track ?? u.true_heading) || 0, lat: u.lat, lon: u.lon })) };
-      if (gokBellek.size > 20) gokBellek.clear();
-      gokBellek.set(yer, { ts: Date.now(), c });
-      return c;
-    } catch (e) { console.warn("gok", kaynak, e?.name); }
-  }
-  return null;
-}
-
 // Kestirme sözü düz yazı, form ya da JSON olarak yollayabilir; hepsinden yazı alınır.
 async function sozOku(istek) {
   if (Number(istek.headers.get("content-length")) > 200000) return "";
@@ -290,12 +262,6 @@ export default {
     if (g.is === "gelen") return kisiMi(g.kisi) ? cevap({ ok: true, l: await kutu.gelenOku(g.kisi) }) : cevap({ ok: false }, 400);
     if (g.is === "urun-ara") return cevap({ ok: true, ...await urunAra(g.q, g.site) });
     if (g.is === "urun-oku") return cevap({ ok: true, urun: await urunOku(g.url) });
-    if (g.is === "ucak") {
-      const lat = Math.round(Number(g.lat) * 10) / 10, lon = Math.round(Number(g.lon) * 10) / 10;
-      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return cevap({ ok: false, hata: "konum" }, 400);
-      const c = await ucaklar(lat, lon);
-      return cevap(c ? { ok: true, ...c } : { ok: false, hata: "kaynak" });
-    }
     if (/^(kapi|birak)-[a-z]+$/.test(g.is)) return kisiMi(g.kisi) ? cevap(await kutu.kapi(g)) : cevap({ ok: false }, 400);
     if (g.is === "pencere-izin") return kisiMi(g.kisi) ? cevap({ ok: true, izin: await pencereIzni(env, g.kisi) }) : cevap({ ok: false }, 400);
     if (g.is === "pencere-yaz") {

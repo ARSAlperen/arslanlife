@@ -1,9 +1,9 @@
 name: Gişe (beklenen sanatçı)
 
-# Saat başı, 08.25 ile 23.25 arası: beklenen bir ad yeni tarih açıkladı mı? Günlüğe ad yazılmaz.
+# Günde 4 kez (09:25, 13:25, 17:25, 21:25 TR): beklenen bir ad yeni tarih açıkladı mı? Günlüğe ad yazılmaz.
 on:
   schedule:
-    - cron: "25 5-20 * * *"
+    - cron: "25 6,10,14,18 * * *"
   workflow_dispatch:
 
 permissions:

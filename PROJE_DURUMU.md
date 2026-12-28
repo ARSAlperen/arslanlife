@@ -11,14 +11,33 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | (ekran adını yaz) | `css/gemini.css` | başlıyor |
-| Claude | Gemini güncellemesi tek `.py` | `tools/gemini_sablon.py` | PR açık |
+| Gemini | v9.48.2 Performans, pil, kota ve güvenlik paketi (Alperen onayıyla) | `js/app.js`, `js/ucak.js` (silindi), `js/hareket.js`, `js/koc.js`, `js/gelen.js`, `js/jarvis-kapi.js`, `js/internet.js`, `js/satin-ara.js`, `bildirim/worker.js`, `scripts/fetch_feed.py`, `.github/workflows/{smarthome,ev-zincir,gise-haber}.yml`, `PROJE_DURUMU.md` | yama teslim edildi |
+| Claude | Gemini tek `.py` (PR #208 birleşti) + Dalga 2 hazırlığı (`app.js` lazy-load, `spor.js` bölme/arşivleme) | `js/app.js`, `sw.js`, `js/spor.js` | sırada |
 
 ### Notlar (en yeni üstte)
 
+- 28 Aralık 2026, Gemini (v9.48.2): Alperen'in doğrudan onayıyla kapsamlı teknik denetim Dalga 1 yaması hazırlandı: `js/ucak.js` ve Worker `"ucak"` rotası tamamen kaldırıldı; `bildirim/worker.js` CORS başlığı `https://arsalperen.github.io` ile kilitlendi; `scripts/fetch_feed.py` kompakt JSON (`separators=(",", ":")`, ~246 KB tasarruf) yazacak şekilde güncellendi; `js/hareket.js`, `js/koc.js`, `js/gelen.js` ve `js/jarvis-kapi.js` kaçak/sık zamanlayıcıları düzeltildi; `smarthome.yml` + `ev-zincir.yml` gece kapalı / gün içi saatte bir (07:17-23:17 TR), `gise-haber.yml` günde 4 kez yapıldı; `js/internet.js` 24 saatlik Tavily `localStorage` önbelleği ve `js/satin-ara.js` ilk 3 aday sınırı eklendi; `js/app.js` çift `APP_VERSION` kaldırıldı. Alperen manuel güvenlik adımlarını (2. Gemini API anahtarı Actions'a, referrer kısıtı, eski PAT iptali, `YEDEK_SIFRE`) tamamladı. Claude'dan istek (Dalga 2): (1) `js/app.js` 122 statik import'un `showView` bazlı dinamik `import()`'a geçirilmesi + `sw.js` çekirdek-öncelikli önbellek, (2) `js/spor.js` (3.685 satır) bölünmesi ve yıllık `spor_arsiv_YYYY` Firestore arşivlemesi, (3) `feed.json` içindeki `en`+`deep` alanlarının async detay dosyasına ayrılması.
 - 28 Aralık 2026, Claude: Gemini artık güncellemeyi tek `.py` olarak verir (`tools/gemini_sablon.py`, AI_KURALLARI §2). Sürümü ve testleri betik yapar; Alperen yalnız çalıştırır.
 - 28 Aralık 2026, Claude: güncelleyici 2.2. `yama` tek komutu eklendi; kod değişen her gönderim önce `gemini/...` dalında test edilir, geçmezse canlıya gitmez. Yama biçimi aynı. Alperen, istediği değişikliklerde Gemini'nin Claude alanına da girmesine onay verdi (bu istek için).
 - 28 Aralık 2026, Claude: ortak çalışma düzeni kuruldu. Görünüş için `css/gemini.css` açıldı; güncelleyici 2.1 parça değiştirmeyi (`DEGISTIR`) biliyor ve eski koddan üretilmiş tam dosyayı reddediyor. Gemini'den istek: üzerinde çalıştığın ekranı yukarıdaki tabloya yaz.
+
+## Performans, pil, kota ve güvenlik paketi (v9.48.2 — 28 Ara 2026, Gemini)
+Alperen'in doğrudan onayıyla yapılan kapsamlı kod denetiminin 1. dalga uygulamasıdır. Tüm değişiklikler `tools/kalite_kontrol.py` (0 hata, 0 uyarı) ve birim testleriyle doğrulanmıştır:
+- **Uçak kontrolü tamamen kaldırıldı:** `js/ucak.js` silindi; `js/app.js`'ten `ucakKur`/`ucakSor` import, çağrı ve `window` export'u, `bildirim/worker.js`'ten `GOK`, `gokBellek`, `ucaklar()` ve `g.is === "ucak"` rotası temizlendi.
+- **Cloudflare Worker CORS kilidi (`bildirim/worker.js:24`):** `Access-Control-Allow-Origin: "*"` yerine yalnız `https://arsalperen.github.io` kabul edilecek şekilde sıkılaştırıldı.
+- **`feed.json` kompakt yazım (`scripts/fetch_feed.py:872`):** `indent=2` yerine `separators=(",", ":")` kullanılarak `data/feed.json` boyutundan ~246 KB (saf girinti boşluğu) düşüldü. (`en` ve `deep` alanları 9 `akis-*.js` modülü tarafından senkron okunduğu için bozulma olmaması adına Dalga 2'ye bırakıldı.)
+- **Kaçak ve sık `setInterval` düzeltmeleri (iPhone pil/CPU):**
+  - `js/hareket.js`: Sürekli 500 ms dönen `setInterval(tik, 500)` yerine yalnız aktif seans (`endAt > 0`) varken çalışan `saatKur()` / `saatDurdur()` eklendi.
+  - `js/koc.js`: Sürekli 1 sn dönen `setInterval(kocTick, 1000)` yerine yalnız aktif antrenman (`getSession()`) varken çalışan `kocTimer` / `kocTimerDurdur()` eklendi.
+  - `js/gelen.js`: `zilCiz` döngüsü 3 sn'den 15 sn'ye seyreltildi (görev rozeti hâlâ hızlı güncellenir, 5 kat az uyanma).
+  - `js/jarvis-kapi.js`: Arka plan Worker yoklaması 4 dk'dan 15 dk'ya çekildi (`visibilitychange` ve `focus` anında tazeleme korunur).
+- **Otomasyon cron seyreltmesi:**
+  - `.github/workflows/smarthome.yml`: `17,47 * * * *` (48/gün) → `17 4-20 * * *` (07:17–23:17 TR, gece kapalı, gün içi saatte bir = 17/gün).
+  - `.github/workflows/ev-zincir.yml`: Gece 00:00–06:59 TR arası yeni tarama başlatmama koruması eklendi ve minimum aralık 25 dk → 55 dk yapıldı.
+  - `.github/workflows/gise-haber.yml`: `25 5-20 * * *` (16/gün) → `25 6,10,14,18 * * *` (09:25, 13:25, 17:25, 21:25 TR = 4/gün).
+- **Tavily kota koruması (`js/internet.js`, `js/satin-ara.js`):** `aramaSonuc()` ve `aramaGorsel()` içine 24 saatlik `localStorage` önbelleği (`arslanlife_tavily_cache`, en çok 40 sorgu) eklendi; `zenginlestir()` içindeki otomatik `tamamla()` çağrısı 6 aday yerine ilk 3 adayla sınırlandı.
+- **Kod ve doküman hijyeni:** `js/app.js` içindeki çift `APP_VERSION` tanımı kaldırılıp `js/state.js`'ten import edildi; `PROJE_DURUMU.md` içindeki eski `Bilinen sorunlar` (çift `APP_VERSION`, `sw.js 8.1.0`) ve sürüm geçmişi güncellendi. `videoGunluk` Alperen'in kararıyla 15 olarak bırakıldı; ana ekrandaki 30 kart şimdilik korundu.
+- **Alperen'in tamamladığı manuel güvenlik ve kota adımları (28 Ara 2026):** GitHub Actions `GEMINI_API_KEY` ayrı ücretsiz Google Cloud projesinden 2. anahtara taşındı; telefondaki Gemini anahtarına `https://arsalperen.github.io/*` HTTP referrer kısıtı eklendi; eski GitHub PAT iptal edildi; Firebase Auth ve `YEDEK_SIFRE` gecelik yedek doğrulandı.
 
 ## Akışta haberin tarihi (v9.43.0)
 - Haber kartının üst satırında yazının zamanı ("bugün 04:15", "dün 22:10", "26 Aralık"). Asıl olay yazıdan en az 4 gün eskiyse ve metinde zamanı yazıyorsa küçük sarı "Olay eski: …" etiketi (`eskiOlay`; derleyicide `eski_olay`, telefondaki çeviride de). Daha önce işlenmiş kartlarda etiket yok, yalnız tarih.
@@ -278,16 +297,17 @@ Amaç: yeni özellik hızını artırmadan önce veriyi güvene almak ve iki AI'
 
 ## Bilinen sorunlar
 
-
-- `js/app.js` içinde ikinci, eski bir `APP_VERSION` (8.1.0) var; Ayarlar'daki rozet yanlış sürüm gösteriyor. `surum_ver.py` ikisini de günceller, kalıcı çözüm app.js'in state.js'ten import etmesi.
-- `sw.js` CACHE_NAME 8.1.0'da kalmış (PR #1 düzeltiyor).
-- Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar duruyor.
-- `spor.js` 3.700+ satır; bölünmesi bakım kolaylığı sağlar.
+- `js/app.js` şu an 122 statik import ile açılışta 222/236 modülü (4,28 MB) peşin indiriyor; Dalga 2'de `showView` dinamik `import()` ile çözülecek.
+- `js/spor.js` 3.685 satır tek dosya ve `spor` bölümü Firestore 1 MB sınırına en yakın alan (600 KB uyarı eşiği var, yıllık arşivleme Dalga 2'de yapılacak).
+- `data/price-watch.json` (0 KB) boş kalıntı dosya (`data/` kuralı gereği Actions/manuel temizlikte silinebilir).
+- Akıllı ev verisi v8.33.0'dan beri depoda değil Firestore'da; git geçmişindeki eski kopyalar ve eski `data/ps5-owned.json` geçmişi duruyor.
 
 ## Sürüm geçmişi (son)
 
 | Sürüm | Tarih | Kim | Özet |
 |---|---|---|---|
+| 9.48.2 | 28 Ara 2026 | Gemini | Performans, pil, kota ve güvenlik paketi (Dalga 1): `ucak.js` kaldırıldı, Worker CORS kilidi, `feed.json` kompakt JSON, 4 `setInterval` düzeltmesi, cron seyreltme, Tavily 24s önbellek + 3 aday sınırı, çift `APP_VERSION` ve `PROJE_DURUMU.md` temizliği |
+| 9.48.1 | 28 Ara 2026 | Claude | Kupa odası GTA VI etkileşimli haritası ve kapsam dökümü; PR #206 Gemini+Claude ortak çalışma düzeni |
 | 9.47.0 | 28 Ara 2026 | Claude | Satın alma: karttan mağazaya geçiş ve özellikler |
 | 9.46.0 | 28 Ara 2026 | Claude | Satılacaklar: topluca ekleme, ikinci el fiyatı, ilan, satış rehberi ve takip (`js/satis*.js`) |
 | 9.45.0 | 28 Ara 2026 | Claude | Satın alma: fiyat yarını beklemeden geliyor |

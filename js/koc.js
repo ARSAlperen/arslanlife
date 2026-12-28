@@ -1,16 +1,16 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.1";
-import { warmGemini } from "./gemini.js?v=9.48.1";
-import { huyOku } from "./jarvis-huy.js?v=9.48.1";
-import { gecHaberEkle } from "./notify.js?v=9.48.1";
-import { showToast } from "./ui.js?v=9.48.1";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.2";
+import { warmGemini } from "./gemini.js?v=9.48.2";
+import { huyOku } from "./jarvis-huy.js?v=9.48.2";
+import { gecHaberEkle } from "./notify.js?v=9.48.2";
+import { showToast } from "./ui.js?v=9.48.2";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.48.1";
+} from "./antrenor.js?v=9.48.2";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -324,7 +324,7 @@ export function kocTick() {
   document.body.classList.toggle("koc-kucuk", !!sess && kucuk);
   dock.classList.toggle("hidden", !sess);
   ekraniAcikTut(acikSeans());
-  if (!sess) { sonHtml = ""; tepki = null; return; }
+  if (!sess) { sonHtml = ""; tepki = null; kocTimerDurdur(); return; }
   if (document.hidden) return;
   const m = mesaj(sess);
   if (m.ses) soyle(m.ses);
@@ -345,8 +345,11 @@ export function kocTick() {
   if (html !== sonHtml) { dock.innerHTML = html; sonHtml = html; }
   const saat = document.getElementById("kocSaat");
   if (saat) { saat.textContent = saatText(); saat.classList.toggle("bitti", !kocZaman.endAt); }
+  if (!kocTimer) kocTimer = setInterval(kocTick, 1000);
 }
-setInterval(kocTick, 1000);
+let kocTimer = null;
+function kocTimerDurdur() { if (kocTimer) { clearInterval(kocTimer); kocTimer = null; } }
+if (getSession()) kocTimer = setInterval(kocTick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) kocTick(); });
 
 export function kocBasla() {

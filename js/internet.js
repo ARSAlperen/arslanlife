@@ -1,10 +1,10 @@
 // JARVIS'in internet araması. Maç fikstürden, geri kalan her soru önce Tavily'den; olmazsa Gemini'nin Google araması ve canlı modelin araması denenir.
 // İnternete yalnız soru gider: kişinin kayıtları, adı ve hafızası gönderilmez.
-import { state } from "./state.js?v=9.48.1";
-import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.48.1";
-import { kotaSay } from "./kota.js?v=9.48.1";
-import { konuMu } from "./suzgec.js?v=9.48.1";
-import { macCevabi } from "./mac.js?v=9.48.1";
+import { state } from "./state.js?v=9.48.2";
+import { callGemini, geminiAra, geminiSayfadanAra } from "./gemini.js?v=9.48.2";
+import { kotaSay } from "./kota.js?v=9.48.2";
+import { konuMu } from "./suzgec.js?v=9.48.2";
+import { macCevabi } from "./mac.js?v=9.48.2";
 
 export const CANLI_ADRES = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
 const simdi = () => `Bugün ${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}, Türkiye saati.`;
@@ -57,17 +57,44 @@ async function tavilyIste(govde, anahtar, hepsi = null) {
     return (j.results || []).filter(x => KAYNAK_URL.test(x?.url || "") && x.content);
   } catch (e) { throw e?.name === "AbortError" ? new Error("zaman aşımı") : e; } finally { clearTimeout(sure); }
 }
-// Yalnız görsel adresleri: [{ url, soz }]. Anahtarlı arama olmazsa anahtarsız kapı denenir.
+const TAVILY_CACHE_KEY = "arslanlife_tavily_cache", TAVILY_TTL_MS = 24 * 3600 * 1000, TAVILY_MAX = 40;
+function tavilyBellekOku(anahtar) {
+  try {
+    const o = JSON.parse(localStorage.getItem(TAVILY_CACHE_KEY) || "{}");
+    const v = o[anahtar];
+    if (v && Date.now() - v.t < TAVILY_TTL_MS && Array.isArray(v.d)) return v.d;
+  } catch {}
+  return null;
+}
+function tavilyBellekYaz(anahtar, veri) {
+  try {
+    const o = JSON.parse(localStorage.getItem(TAVILY_CACHE_KEY) || "{}"), simdi = Date.now();
+    const taze = Object.entries(o).filter(([, v]) => v && simdi - v.t < TAVILY_TTL_MS).sort((a, b) => b[1].t - a[1].t).slice(0, TAVILY_MAX - 1);
+    taze.unshift([anahtar, { t: simdi, d: veri }]);
+    localStorage.setItem(TAVILY_CACHE_KEY, JSON.stringify(Object.fromEntries(taze)));
+  } catch {}
+}
+// Yalnız görsel adresleri: [{ url, soz }]. Aynı sorgu 24 saat localStorage'da önbelleklenir.
 export async function aramaGorsel(sorgu) {
-  const k = (state.config.tavilyKey || "").trim(), g = { query: String(sorgu).slice(0, 200), max_results: 3, include_images: true, include_image_descriptions: true }, resimler = [];
+  const q = String(sorgu).slice(0, 200), bk = `img|${q.toLocaleLowerCase("tr-TR")}`;
+  const eski = tavilyBellekOku(bk);
+  if (eski) return eski;
+  const k = (state.config.tavilyKey || "").trim(), g = { query: q, max_results: 3, include_images: true, include_image_descriptions: true }, resimler = [];
   const al = (a) => tavilyIste(g, a, (j) => (j.images || []).forEach(x => resimler.push({ url: String(x?.url || x || ""), soz: String(x?.description || "").slice(0, 300) })));
   await (k ? al(k).catch(() => al("")) : al(""));
-  return resimler.filter(x => KAYNAK_URL.test(x.url) && !konuMu(x.soz));
+  const temiz = resimler.filter(x => KAYNAK_URL.test(x.url) && !konuMu(x.soz));
+  if (temiz.length) tavilyBellekYaz(bk, temiz);
+  return temiz;
 }
-// Ham sonuçlar: [{ title, url, content }]. Satın alma, adresi modele yazdırmadan kullanabilmek için kendisi okur.
+// Ham sonuçlar: [{ title, url, content }]. Aynı sorgu 24 saat localStorage'da önbelleklenir.
 export async function aramaSonuc(sorgu, ek = {}) {
-  const k = (state.config.tavilyKey || "").trim(), g = { query: String(sorgu).slice(0, 300), max_results: 8, ...ek };
-  return (await (k ? tavilyIste(g, k).catch(() => tavilyIste(g, "")) : tavilyIste(g, ""))).filter(x => !konuMu(`${x.title} ${x.content}`));
+  const q = String(sorgu).slice(0, 300), ekKey = Object.keys(ek || {}).sort().map(x => `${x}=${JSON.stringify(ek[x])}`).join("&"), bk = `res|${q.toLocaleLowerCase("tr-TR")}|${ekKey}`;
+  const eski = tavilyBellekOku(bk);
+  if (eski) return eski;
+  const k = (state.config.tavilyKey || "").trim(), g = { query: q, max_results: 8, ...ek };
+  const temiz = (await (k ? tavilyIste(g, k).catch(() => tavilyIste(g, "")) : tavilyIste(g, ""))).filter(x => !konuMu(`${x.title} ${x.content}`));
+  if (temiz.length) tavilyBellekYaz(bk, temiz);
+  return temiz;
 }
 export const aramaAnahtariDene = (anahtar) => tavilyIste({ query: "Türkiye saat kaç", max_results: 1 }, anahtar);
 

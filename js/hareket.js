@@ -1,8 +1,8 @@
 // ================= HAFİF HAREKET: GÜNE GÖRE KISA PROGRAM VE ADIM ADIM EKRAN =================
 // Sakin ve kısa hareketler: nefes tutma, karın sıkıştırma ve ağır kaldırma yok; ağrıda dur. Hedef ve seri baskısı yok.
-import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=9.48.1";
-import { ensureCoach } from "./antrenor.js?v=9.48.1";
-import { soyle } from "./koc.js?v=9.48.1";
+import { state, todayISO, getStartOfWeekISO, escapeHtml } from "./state.js?v=9.48.2";
+import { ensureCoach } from "./antrenor.js?v=9.48.2";
+import { soyle } from "./koc.js?v=9.48.2";
 
 const HAFTA_GUC = 2;
 const GECIS_SN = 8;              // iki hareket arası hazırlanma
@@ -162,7 +162,14 @@ export function hazirSeans(id) {
 }
 
 function kalanSn(s) { return s.endAt ? Math.max(0, Math.ceil((s.endAt - Date.now()) / 1000)) : s.kalan; }
-function kaydetCiz() { hooks.saveLocal(); hooks.render(); }
+let hareketSaat = null;
+function saatDurdur() { if (hareketSaat) { clearInterval(hareketSaat); hareketSaat = null; } }
+function saatKur() {
+  const s = getSeans();
+  if (s?.endAt && !hareketSaat) hareketSaat = setInterval(tik, 500);
+  else if (!s?.endAt) saatDurdur();
+}
+function kaydetCiz() { saatKur(); hooks.saveLocal(); hooks.render(); }
 
 export function hareketOynat() {
   const s = getSeans();
@@ -210,7 +217,8 @@ export function hareketGeri() {
 
 function tik() {
   const s = getSeans();
-  if (!s?.endAt || document.hidden) return;
+  if (!s?.endAt) { saatDurdur(); return; }
+  if (document.hidden) return;
   const st = s.steps[s.idx];
   const kalan = kalanSn(s);
   if (kalan > 0) {
@@ -236,7 +244,8 @@ function tik() {
   }
   kaydetCiz();
 }
-setInterval(tik, 500);
+saatKur();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { saatKur(); tik(); } });
 
 // Bitince geçmişe yazılacak kayıt; hiç hareket yapılmadıysa null.
 export function seansKaydi() {

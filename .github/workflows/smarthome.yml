@@ -2,8 +2,8 @@ name: Akıllı Ev Özeti Güncelle
 
 on:
   schedule:
-    # Asıl düzen ev-zincir.yml: her tarama yarım saat sonrakini hazırlar. GitHub bu zamanlamayı günde birkaç keze düşürüyor, zincir koparsa yeniden başlatmaya yarar.
-    - cron: "17,47 * * * *"
+    # Gece (00:00-06:59 TR) kapalı, gün içi (07:17-23:17 TR) saatte bir tarama (17/gün). Zincir koparsa yedek tetikleyicidir.
+    - cron: "17 4-20 * * *"
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.48.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.1";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.48.1";
-import { sunucu } from "./bildirim.js?v=9.48.1";
-import { fotografKucult } from "./tarayici.js?v=9.48.1";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.48.1";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.48.1";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.48.1";
+import { state, todayISO } from "./state.js?v=9.48.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.2";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.48.2";
+import { sunucu } from "./bildirim.js?v=9.48.2";
+import { fotografKucult } from "./tarayici.js?v=9.48.2";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.48.2";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.48.2";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.48.2";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -246,10 +246,10 @@ function kisaUyan(kisa, urun, l) {
   return sozler(kisa).some(s => baska.has(s) && !kendi.has(s)) ? "" : kes(kisa, 26);
 }
 const adayKaydi = (x) => ({ ad: kes(x.ad, 120), kisa: x.kisa || "", fiyat: x.fiyat, url: x.url, resim: adresMi(x.resim) ? x.resim : "", temsili: Boolean(x.temsili), ozellik: x.ozellik });
-// Resmi gelmeyen adayın kendi sayfası okunur.
+// Resmi gelmeyen adayın kendi sayfası okunur; otomatik özellik tamamlama Tavily kotasını korumak için ilk 3 adayla sınırlıdır.
 export async function zenginlestir(u) {
   const l = await resimle((u.adaylar || []).map(x => ({ ...x, ozellik: [...(x.ozellik || [])] })));
-  await tamamla(l, u.satirlar || []);
+  await tamamla(l.slice(0, 3), u.satirlar || []);
   // Bu arada aday eklenmiş ya da liste yenilenmiş olabilir: yalnız aynı adresli olanlar doldurulur.
   const g = urunBul(u.id);
   if (g?.adaylar?.length) yaz(g, { ozlOkundu: true, adaylar: g.adaylar.map(a => { const y = l.find(x => x.url === a.url); return y ? { ...a, resim: y.resim, temsili: Boolean(y.temsili), ozellik: y.ozellik } : a; }) });

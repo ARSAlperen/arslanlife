@@ -869,7 +869,7 @@ def main():
                 "kanalSayac": kanal_sayac,
             },
             ensure_ascii=False,
-            indent=2,
+            separators=(",", ":"),
         ),
         encoding="utf-8",
     )
