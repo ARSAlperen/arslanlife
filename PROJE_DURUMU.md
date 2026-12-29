@@ -13,7 +13,8 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 |---|---|---|---|
 | Gemini | hazır | — | — |
 | Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
-| Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
+| Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | hazır (PR #214 birleşti) |
+| Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
 

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.8";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.8";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.9";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.9";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.8 (29 Ara 13:45 — koç sesi ayarı, iptalde bildirim)";
+export const APP_VERSION = "9.49.9 (29 Ara 14:00 — Haritada rastgele olaylar Kupalık süzgecinden çıktı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,8 +1,8 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.8";
-import { kaydet } from "./ps-veri.js?v=9.49.8";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.9";
+import { kaydet } from "./ps-veri.js?v=9.49.9";
 
 export const PAKET = {
   gta6: {
@@ -88,7 +88,8 @@ export function kur(metin, paket) {
     const d = ilceOku(x), X = +x.x, Y = +x.y, hucre = izgara.g[Math.floor((paket.yari - Y) / HUCRE) * izgara.n + Math.floor((X + paket.yari) / HUCRE)];
     let t = turler.get(x.category);
     if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
-    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not: x.note || "", foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null });
+    const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note || "";
+    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null });
   }
   return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
 }

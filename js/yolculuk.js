@@ -1,14 +1,14 @@
 // Kişinin kendi yazdığı ruh halleri, bir ruh halinden diğerine geçiş ve durak durak keşif yolculuğu.
 // Şarkı havuzu ve açılış listesi dinle.js içindedir; buradaki tanımları ruhTanim() ile okur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.49.8";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.8";
-import { showToast } from "./ui.js?v=9.49.8";
-import { getProfileGoal } from "./beslenme.js?v=9.49.8";
-import { zevkIstemi } from "./dj.js?v=9.49.8";
-import { OZ_ISTEM, ozOku } from "./tanima.js?v=9.49.8";
-import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=9.49.8";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=9.49.8";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.49.9";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.9";
+import { showToast } from "./ui.js?v=9.49.9";
+import { getProfileGoal } from "./beslenme.js?v=9.49.9";
+import { zevkIstemi } from "./dj.js?v=9.49.9";
+import { OZ_ISTEM, ozOku } from "./tanima.js?v=9.49.9";
+import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=9.49.9";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=9.49.9";
 
 const kaydet = () => { saveLocal(); pushPersonalToCloud(); renderMuzik(); };
 const aralik = (v) => { const a = enerjiOku(v?.[0]), b = enerjiOku(v?.[1]); return [Math.min(a, b), Math.max(a, b)]; };

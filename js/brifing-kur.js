@@ -1,13 +1,13 @@
 // Sabah ve akşam brifingini telefondan bildirim sırasına önceden koyar; bildirim saatinde gelir,
 // uygulama kapalı olsa da. Telefon açılmazsa aynı işi scripts/jarvis_briefing.py yapar.
-import { kalanIs } from "./simge.js?v=9.49.8";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.8";
-import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.49.8";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.49.8";
-import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.49.8";
-import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.49.8";
-import { loadSmartHomeData } from "./ev.js?v=9.49.8";
-import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, saatliKayitlar, ilacKayitlari, bitenSaatliler } from "./brifing.js?v=9.49.8";
+import { kalanIs } from "./simge.js?v=9.49.9";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.9";
+import { getNtfyTopic, bildirimOlur, haberIster } from "./notify.js?v=9.49.9";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.49.9";
+import { getDayNutrition, gunHedefi, getProfileGoal } from "./beslenme.js?v=9.49.9";
+import { getForecastForDate, saatlikYagis, sabahBuz } from "./hava.js?v=9.49.9";
+import { loadSmartHomeData } from "./ev.js?v=9.49.9";
+import { BRIFING_SAAT, brifingMetni, brifingKimlik, siradakiler, sporSozu, gunEkle, saatGecerli, uyarilar, uyariSirasi, hatirlatmaSirasi, saatliKayitlar, ilacKayitlari, bitenSaatliler } from "./brifing.js?v=9.49.9";
 
 const KAYIT = "arslanlife_brifing";
 const ARALIK = 3 * 60000;
