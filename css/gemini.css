@@ -684,3 +684,131 @@ html[data-tema="kontrast"] body {
 .yn-liste li {
   margin-bottom: 4px;
 }
+
+/* Dalga 2 — Apple Watch & Spor Beyni */
+.sz-card {
+  margin-bottom: 10px;
+}
+.sz-oneri {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  margin-bottom: 8px;
+}
+.sz-uyari {
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  margin-bottom: 8px;
+}
+.sz-uyari-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 12px;
+}
+.sz-kas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sz-kas-item {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+}
+.sz-kas-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.sz-kota-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+  margin-bottom: 3px;
+}
+.sz-kota-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.sz-watch-det {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.sz-watch-det summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+.sz-zone-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sz-zone-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+.sz-step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sz-agri-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+.sz-isinma-canli {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 6px 0;
+  border-radius: 10px;
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  font-size: 12.5px;
+}
+.sz-isinma-canli small { display: block; color: var(--muted); }
+.sz-isinma-sag { display: flex; align-items: center; gap: 8px; }
+.sz-sn { font-size: 18px; font-weight: 700; color: #22d3ee; }
+.sz-partner-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(6, 182, 212, 0.18));
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  font-size: 12.5px;
+}

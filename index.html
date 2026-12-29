@@ -14,8 +14,8 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.51.1" />
-  <link rel="stylesheet" href="css/gemini.css?v=9.51.1" />
+  <link rel="stylesheet" href="css/style.css?v=9.52.0" />
+  <link rel="stylesheet" href="css/gemini.css?v=9.52.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -425,6 +425,7 @@
       </div>
       </div>
       <div data-kapi="baglanti" class="hidden">
+      <div id="iosKopruPanel"></div>
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:4px;">⚡ Siri &amp; iPhone Kestirmeler (Shortcuts)</div>
         <div class="muted" style="margin-bottom:8px;line-height:1.4;">Kopyaladığın linki iPhone <b>Kestirmeler → URL Aç</b> (Shortcuts → Open URLs) aksiyonuna yapıştır; Siri, Eylem Düğmesi veya Ana Ekran'dan 2 saniyede çalıştır.</div>
@@ -549,7 +550,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.51.1 (29 Ara 18:31)<12px temizliği)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.52.0 (29 Ara 22:02 — Dalga 2: Apple Watch/iOS Köprüsü, Akıllı Spor Beyni, Toparlanma, Dropset ve Tempo)<12px temizliği)</span>
     </div>
   </div>
 
@@ -990,7 +991,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.51.1" : "./js/app.js?v=9.51.1&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.52.0" : "./js/app.js?v=9.52.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1000,7 +1001,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.51.1", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.52.0", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

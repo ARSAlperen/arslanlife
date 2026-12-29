@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.51.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.51.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.52.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.52.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.51.1 (29 Ara 18:31)";
+export const APP_VERSION = "9.52.0 (29 Ara 22:02 — Dalga 2: Apple Watch/iOS Köprüsü, Akıllı Spor Beyni, Toparlanma, Dropset ve Tempo)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,44 +1,45 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.51.1";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.51.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.52.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.52.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.51.1";
-import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.51.1";
+} from "./hareket.js?v=9.52.0";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.52.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.51.1";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.51.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.51.1";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.51.1";
-import { logOlay } from "./olaylar.js?v=9.51.1";
+} from "./state.js?v=9.52.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.52.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.52.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.52.0";
+import { szUstSeritHtml, szAktifHareketEkHtml, szIlkSetTempoAnlat, szCanliEsGuncelle } from "./spor-zeka.js?v=9.52.0";
+import { logOlay } from "./olaylar.js?v=9.52.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.51.1";
+} from "./antrenor.js?v=9.52.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari, soyle, kocDinlenmeOnHazirla
-} from "./koc.js?v=9.51.1";
+} from "./koc.js?v=9.52.0";
 import {
   ogrenilenDinlenme, kocRaporHtml, sogumaKartHtml, kocSogumaDurdur, kocArkaPlanBaslat, kocArkaPlanDurdur, kocSesAyarHtml
-} from "./koc-2.js?v=9.51.1";
+} from "./koc-2.js?v=9.52.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.51.1";
+} from "./program.js?v=9.52.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.51.1";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.51.1";
-import { teraziHtml } from "./terazi.js?v=9.51.1";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.51.1";
-import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.51.1";
-import { vucutUstHtml } from "./vucut.js?v=9.51.1";
-import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.51.1";
-import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.51.1";
-import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.51.1";
-import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.51.1";
+} from "./beslenme.js?v=9.52.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.52.0";
+import { teraziHtml } from "./terazi.js?v=9.52.0";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.52.0";
+import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.52.0";
+import { vucutUstHtml } from "./vucut.js?v=9.52.0";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.52.0";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.52.0";
+import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.52.0";
+import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.52.0";
 export { askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage, sporArsivle, sporArsivAc };
 
 export { getDayNutrition, setNutritionDateToday };
@@ -2403,6 +2404,9 @@ export function toggleActiveSetDone(bIdx, iIdx, sIdx, restSec, btnEl) {
     if (shown > 0) setObj.kg = String(shown);
   }
   if (setObj.done) {
+    const _ex = sess.blocks[bIdx].items[iIdx];
+    szIlkSetTempoAnlat(_ex.name, sIdx);
+    szCanliEsGuncelle(_ex.name, sIdx + 1, (_ex.sets || []).length, false);
     kocArkaPlanBaslat();
     if (restSec) {
       const ogr = ogrenilenDinlenme(sess.blocks[bIdx], sess.blocks[bIdx].items[iIdx], restSec);
@@ -2984,6 +2988,7 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
         <button class="btn btn-xs btn-ghost" onclick="openAltModal(${bIdx},${iIdx})">🔄 Değiştir</button>
       </div>
       ${rows}
+      ${szAktifHareketEkHtml(ex, bIdx, iIdx)}
       <div style="display:flex;gap:6px;margin-top:8px;">
         <button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},${iIdx})">+ Set Ekle</button>
         ${ex.sets.length > 1 ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},${iIdx})">- Set Sil</button>` : ""}
@@ -3114,7 +3119,12 @@ export function renderSpor() {
   preserveInputsDuring(box, () => {
     renderSporInner(box);
     const sekme = currentSporTab === "ozet" || currentSporTab === "aktif";
-    if (sekme && !hafifDuzen()) box.insertAdjacentHTML?.("afterbegin", kocSesAyarHtml());
+    const aktifTab = currentSporTab === "ozet" && state.spor.activeSession ? "aktif" : currentSporTab;
+    if (sekme && !hafifDuzen()) {
+      const szHtml = szUstSeritHtml(aktifTab);
+      if (szHtml) box.insertAdjacentHTML?.("afterbegin", szHtml);
+      box.insertAdjacentHTML?.("afterbegin", kocSesAyarHtml());
+    }
   });
 }
 
