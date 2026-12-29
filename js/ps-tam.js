@@ -1,8 +1,8 @@
 // PlayStation bölümünün tam ekran sayfaları: film bölümünün kutusunu kullanır, geri dönülecek sayfaları sırada tutar.
-import { escapeHtml } from "./state.js?v=9.49.4";
-import { filmIs, tik, cagir } from "./film-veri.js?v=9.49.4";
-import { tamAc, tamCiz, tamKapat, tamSonra, tamAd } from "./film-tam.js?v=9.49.4";
-import { kapak, psCiz, paketli, indirimde, tl, kalanGun, gunSoz } from "./ps-veri.js?v=9.49.4";
+import { escapeHtml } from "./state.js?v=9.49.5";
+import { filmIs, tik, cagir } from "./film-veri.js?v=9.49.5";
+import { tamAc, tamCiz, tamKapat, tamSonra, tamAd } from "./film-tam.js?v=9.49.5";
+import { kapak, psCiz, paketli, indirimde, tl, kalanGun, gunSoz } from "./ps-veri.js?v=9.49.5";
 
 let yigin = []; // [{ ad, ciz, sonra }]
 const goster = () => { const s = yigin.at(-1); tamAc(`ps${s.ad}`, s.ciz, { sinif: "ps-tam", kapan: kapandi }); tamSonra(s.sonra || (() => {})); };
