@@ -41,13 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.48.4";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.48.5";
 import {
   state, DEFAULT_STATE, NAV_MODULES, KARTLAR, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeTrips, mergeButce, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.48.4";
-import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.48.4";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.48.4";
+} from "./state.js?v=9.48.5";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.48.5";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.48.5";
 
 let db = null;
 let authUid = "";
@@ -351,6 +351,7 @@ function mergeSharedPayload(cloudData) {
 // yalnız küçük alanlar (bildirim ayarları, Mi Scale kutusu, bolumlu işareti) yazılır. bolumlu: true taşıyan belgede okuma
 // her zaman bölümlerden yapılır; bölümü olmayan alan eski kopyadan gelir (geri dönüş).
 const bolumSon = {}; // bölüm kimliği -> buluttaki son değerin imzası (yazdığımız ya da dinleyiciden gelen)
+let sonBolumler = {};
 // Eski belge henüz bolumlu işaretini taşımıyorsa ilk yazımda bütün bölümler yeniden yazılır (geçiş anında hiçbir
 // bölüm eski belgeden geride kalmasın).
 const gecti = { oda: false, profil: false };
@@ -971,10 +972,11 @@ export async function initFirebase() {
 
     // Aşama 2: veri bölüm belgelerinden okunur; bölüm yoksa eski belge aynen kullanılır (geri dönüş).
     const bolumler = {};
+    sonBolumler = bolumler;
     const bolumVeri = (sahip) => {
       const veri = {}; let ts = 0; let var_ = false;
       for (const [id, b] of Object.entries(bolumler)) {
-        if (b.sahip !== sahip) continue;
+        if (b.sahip !== sahip || String(b.bolum || "").startsWith("spor_arsiv_")) continue;
         veri[b.bolum] = b.v; var_ = true; ts = Math.max(ts, b.updatedAt || 0);
       }
       return { veri, ts, var: var_ };
@@ -1130,4 +1132,63 @@ export function getScaleBackgroundRestUrl(alanlar = ["w", "f", "l"]) {
   const room = getRoomCode();
   const profile = state.config.profile || "alperen";
   return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/rooms/${encodeURIComponent(room)}/profiles/${encodeURIComponent(profile)}?${alanlar.map(a => `updateMask.fieldPaths=${a}`).join("&")}&key=${encodeURIComponent(cfg.apiKey)}`;
+}
+
+// ---- Yıllık spor arşivi (rooms/{oda}/bolumler/{sahip}__spor_arsiv_{YYYY}) ----
+const _sporArsivBellek = new Map();
+
+export function listSporArchiveYears() {
+  const sahip = state.config?.profile || "alperen";
+  const prefix = `${sahip}__spor_arsiv_`;
+  const yillar = new Set();
+  for (const id of Object.keys(sonBolumler || {})) {
+    if (id.startsWith(prefix)) {
+      const y = id.slice(prefix.length);
+      if (/^\d{4}$/.test(y)) yillar.add(y);
+    }
+  }
+  return [...yillar].sort((a, b) => Number(b) - Number(a));
+}
+
+export async function readSporArchiveYear(year) {
+  const y = String(year || "").trim();
+  if (!/^\d{4}$/.test(y)) return [];
+  const room = state.config?.roomId, sahip = state.config?.profile || "alperen";
+  if (!db || !fbSdk || !room) return _sporArsivBellek.get(`${sahip}_${y}`) || [];
+  const key = `${room}/${sahip}_${y}`;
+  if (_sporArsivBellek.has(key)) return _sporArsivBellek.get(key);
+  try {
+    const snap = await fbSdk.getDoc(bolumRef(room, sahip, `spor_arsiv_${y}`));
+    const arr = snap && snap.exists() && Array.isArray(snap.data()?.v) ? snap.data().v : [];
+    _sporArsivBellek.set(key, arr);
+    return arr;
+  } catch (e) {
+    console.warn("Spor arşivi okunamadı:", y, e);
+    return [];
+  }
+}
+
+export async function writeSporArchiveYear(year, items) {
+  const y = String(year || "").trim();
+  if (!/^\d{4}$/.test(y) || !Array.isArray(items)) return false;
+  const room = state.config?.roomId, sahip = state.config?.profile || "alperen";
+  if (!db || !fbSdk || !room) throw new Error("Bulut bağlantısı hazır değil");
+  const ref = bolumRef(room, sahip, `spor_arsiv_${y}`);
+  let mevcut = [];
+  try {
+    const snap = await fbSdk.getDoc(ref);
+    if (snap && snap.exists() && Array.isArray(snap.data()?.v)) mevcut = snap.data().v;
+  } catch {}
+  const harita = new Map();
+  for (const h of [...mevcut, ...items]) {
+    if (!h) continue;
+    const k = h.id != null ? String(h.id) : `${h.date || ""}|${h.title || ""}`;
+    harita.set(k, h);
+  }
+  const birlesik = [...harita.values()].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const payload = { v: kanonik(birlesik), sahip, bolum: `spor_arsiv_${y}`, updatedAt: Date.now() };
+  await fbSdk.setDoc(ref, payload);
+  _sporArsivBellek.set(`${room}/${sahip}_${y}`, birlesik);
+  sonBolumler[bolumId(sahip, `spor_arsiv_${y}`)] = payload;
+  return true;
 }

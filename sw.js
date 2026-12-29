@@ -1,7 +1,7 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.48.4";
+const CACHE_NAME = "arslanlife-netfirst-v9.48.5";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const HARITA = "arslanlife-harita"; // oyun haritasının karoları ve noktaları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
@@ -9,22 +9,28 @@ const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.48.4",
-  "./css/gemini.css?v=9.48.4"
+  "./css/style.css?v=9.48.5",
+  "./css/gemini.css?v=9.48.5"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.
 // Bağlantı koparsa kurulum başarısız sayılır, telefonda eski sürüm eksiksiz kalır.
 function dosyaAdlari(metin, tur) {
+  if (tur === "js") {
+    const statik = [...metin.matchAll(/(?:\bfrom\s*|\bnew URL\(\s*)["'](\.{1,2}\/[^"'$]+)["']/g)].map((m) => m[1]);
+    const dinamik = [...metin.matchAll(/\bimport\s*\(\s*["'](\.{1,2}\/[^"'$]+)["']/g)].map((m) => m[1]);
+    return { statik, dinamik };
+  }
   const kalip = tur === "html" ? /["']((?!\/)[\w./-]+\.(?:js|css|json|png)(?:\?v=[\w.]+)?)["']/g
-    : tur === "css" ? /url\(\s*["']?((?!https?:|data:|#)[^"')\s]+)/g
-    : /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*)["'](\.{1,2}\/[^"'$]+)["']/g;
-  return [...metin.matchAll(kalip)].map((m) => m[1]);
+    : /url\(\s*["']?((?!https?:|data:|#)[^"')\s]+)/g;
+  return { statik: [...metin.matchAll(kalip)].map((m) => m[1]), dinamik: [] };
 }
 
+// Aşama 1: çekirdek kabuk + statik import grafiği önce iner; Aşama 2: tembel (dinamik) modüller 6'lı paketlerle iner.
 async function uygulamayiIndir(cache) {
   const gorulen = new Set();
-  const indir = async (adres) => {
+  const ertelenen = [];
+  const indir = async (adres, ertele = true) => {
     if (gorulen.has(adres)) return;
     gorulen.add(adres);
     const res = await fetch(adres, { cache: "no-cache" });
@@ -32,9 +38,16 @@ async function uygulamayiIndir(cache) {
     const tur = (new URL(adres).pathname.match(/\.(html|css|js)$/) || [])[1];
     const metin = tur ? await res.clone().text() : "";
     await cache.put(adres, res);
-    if (tur) await Promise.all(dosyaAdlari(metin, tur).map((a) => indir(new URL(a, adres).href)));
+    if (!tur) return;
+    const { statik, dinamik } = dosyaAdlari(metin, tur);
+    if (ertele) dinamik.forEach((a) => ertelenen.push(new URL(a, adres).href));
+    else statik.push(...dinamik);
+    await Promise.all(statik.map((a) => indir(new URL(a, adres).href, ertele)));
   };
-  await Promise.all(SHELL_PRECACHE.concat("./manifest.json").map((u) => indir(new URL(u, self.location.href).href)));
+  await Promise.all(SHELL_PRECACHE.concat("./manifest.json").map((u) => indir(new URL(u, self.location.href).href, true)));
+  for (let i = 0; i < ertelenen.length; i += 6) {
+    await Promise.all(ertelenen.slice(i, i + 6).map((u) => indir(u, false)));
+  }
 }
 
 self.addEventListener("install", (event) => {

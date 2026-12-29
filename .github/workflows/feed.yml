@@ -60,7 +60,7 @@ jobs:
         run: |
           git config user.name "ArslanLife Bot"
           git config user.email "bot@arslanlife.local"
-          git add data/feed.json data/fikstur.json
+          git add data/feed.json data/feed-detay.json data/fikstur.json
           git diff --staged --quiet || (git commit -m "chore: update akis news feed" && git pull --rebase -q && git push)
 
       # Takip edilen olayda gelişme varsa telefona bildirim; hata olsa da derleme etkilenmez

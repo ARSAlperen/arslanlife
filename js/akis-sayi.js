@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=9.48.4";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.48.4";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.4";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.4";
+import { dil } from "./akis-dil.js?v=9.48.5";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.48.5";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.5";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -224,9 +224,9 @@ export function balon(aday = []) {
   if (a.balon?.hafta === h) return a.balon;
   const say = {};
   a.okunan.forEach(x => { say[x.k] = (say[x.k] || 0) + 1; });
-  const uygun = aday.filter(c => okunurMu(c) && !agirMi(c) && !(a.seenIds || []).includes(c.id) && String(c.deep || "").length > 200);
+  const uygun = aday.filter(c => okunurMu(c) && !agirMi(c) && !(a.seenIds || []).includes(c.id) && (c.deepLen || String(c.deep || "").length) > 200);
   const tur = [...new Set(uygun.map(c => c.category))].sort((x, y) => (say[x] || 0) - (say[y] || 0) || (a.weights?.[x] || 1) - (a.weights?.[y] || 1))[0];
-  const c = uygun.filter(x => x.category === tur).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || String(y.deep).length - String(x.deep).length)[0];
+  const c = uygun.filter(x => x.category === tur).sort((x, y) => (y.sourceCount || 1) - (x.sourceCount || 1) || (y.deepLen || String(y.deep || "").length) - (x.deepLen || String(x.deep || "").length))[0];
   if (!c || a.okunan.length < 5) return null;
   a.balon = { hafta: h, tur, n: say[tur] || 0, kart: c };
   saveLocal();

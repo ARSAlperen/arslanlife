@@ -40,6 +40,7 @@ from suzgec import kart_mi, konu_mu
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT / "data" / "feed.json"
+DETAY_FILE = ROOT / "data" / "feed-detay.json"
 
 RSS_SOURCES = [
     ("turkiye", "BBC Türkçe", "https://feeds.bbci.co.uk/turkce/rss.xml"),
@@ -749,6 +750,19 @@ def main():
     if OUT_FILE.exists():
         try:
             prev = json.loads(OUT_FILE.read_text(encoding="utf-8"))
+            prev_detay = {}
+            if DETAY_FILE.exists():
+                try:
+                    prev_detay = json.loads(DETAY_FILE.read_text(encoding="utf-8"))
+                except Exception:
+                    prev_detay = {}
+            for c in prev.get("cards", []):
+                d = prev_detay.get(c.get("id"))
+                if isinstance(d, dict):
+                    if d.get("deep") and not c.get("deep"):
+                        c["deep"] = d["deep"]
+                    if d.get("en") and not c.get("en"):
+                        c["en"] = d["en"]
             islenmis = {c["id"]: c for c in prev.get("cards", []) if c.get("ai")}
             existing_seeds = [c for c in prev.get("cards", []) if str(c.get("id", "")).startswith("seed-") and not kart_mi(c)]
         except Exception:
@@ -852,14 +866,26 @@ def main():
         return
     news = kanal_kartlari + news
     merged = news + existing_seeds
+    detay_map = {}
+    ozet_kartlar = []
+    for c in merged:
+        cid = c.get("id")
+        ek_d = {k: c[k] for k in ("en", "deep") if c.get(k)}
+        if cid and ek_d:
+            detay_map[cid] = ek_d
+        kopya = {k: v for k, v in c.items() if k not in ("en", "deep")}
+        if c.get("deep"):
+            kopya["deepLen"] = len(str(c["deep"]))
+        ozet_kartlar.append(kopya)
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DETAY_FILE.write_text(json.dumps(detay_map, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     OUT_FILE.write_text(
         json.dumps(
             {
                 "updatedAt": datetime.now(timezone.utc).isoformat(),
                 "newsCount": len(news),
-                "count": len(merged),
-                "cards": merged,
+                "count": len(ozet_kartlar),
+                "cards": ozet_kartlar,
                 "videolar": videolar,
                 "aciklayan": aciklayanlar,
                 "olaylar": olaylar,
