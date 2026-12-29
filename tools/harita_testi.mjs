@@ -78,6 +78,7 @@ const gorevler = sv.nokta.filter(p => p.t.id === "secret-missions");
 ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /^Gizli görev \d+$/.test(p.ad) && p.sakli), "gizli görevler eklenir, var olan nokta adı saklanarak göreve dönüşür");
 ok(sv.nokta.some(p => p.t.id === "side-missions" && /^Yan görev \d+ \(.+\)$/.test(p.ad)) && sv.nokta.some(p => p.t.id === "easter-eggs" && /^Sürpriz \d+$/.test(p.ad)), "yan görev ve sürprizler gelir, adları saklı");
 ok(!sv.nokta.some(p => /\b(3612|010317|085355|7304)\b|Code \d/.test(p.not)), "açıklamalarda kasa ve kapı kodu yok");
+ok(gorevler.some(p => p.k === "e-1" && /3612/.test(p.goz?.not)) && sv.nokta.filter(p => p.sakli && p.t.id !== "random-events").every(p => p.goz?.ad), "ayrıntı yalnız göz düğmesinin arkasında durur");
 ok(sv.nokta.filter(p => p.t.id === "missables").length === 3 && sv.nokta.filter(p => p.t.id === "missables").every(p => p.kacar), "kaçabilecek işler uyarısıyla gelir");
 ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
 // Kendi iğnelerin ve kaçırılabilirler

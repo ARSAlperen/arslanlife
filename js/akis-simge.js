@@ -1,5 +1,5 @@
 // Akış'ın üst çubuğu: ilk sekme ikinizin fotoğrafı (seçili uygulama simgesi), ötekiler renkli Fluent simgeleri (Microsoft, MIT lisansı).
-import { state, escapeHtml as e } from "./state.js?v=9.56.1";
+import { state, escapeHtml as e } from "./state.js?v=9.57.0";
 const RESIM = new Set(["haberler", "film", "oyun", "seyahat", "bilgi", "dergi"]); // icons/akis/<ad>.svg; seyahat sekmesi gelince simgesi hazır
 const foto = () => `<i class="ai-foto" style="background-image:url(${state.config.appIcon === "retro" ? "icon-retro.png" : "icon-japonya.png"})"></i>`;
 // Simgesi olmayan sekme (aranan konu, öteki türler) adıyla görünür.

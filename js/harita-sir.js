@@ -1,6 +1,8 @@
 // GTA VI haritasında gizli görevler, nadir araçlar ve sürprizler: kısa Türkçe açıklamalar.
 // Yerler nokta dosyasındaki adlı noktalardan alınır; açıklamalar kendi cümlelerimizdir.
 // Sürpriz bozulmaz: sürprizlerin ve görevlerin adı saklanır, açıklama yalnız oraya nasıl gidileceğini söyler. Kasa ve kapı kodu yazılmaz.
+import { GOZ } from "./harita-goz.js?v=9.57.0";
+
 const KUPA_YABANCI = " 🏆 Strangers & Freaks kupasına sayılır.";
 
 export const SIR = {
@@ -206,10 +208,19 @@ export function sirEkle(satirlar, id) {
     ...s.silah.map(([k, ad, x, y, not]) => satir(silahTuru, k, ad, x, y, not)),
     ...s.kiyafet.map(([k, ad, x, y, not]) => satir(kiyafetTuru, k, ad, x, y, not))
   ];
+  // 👁️ arkasında duracaklar: saklanan asıl ad ve fotoğraf, uzun açıklama, dosyadaki kasa kodu.
+  const goz = (ham, sakli) => {
+    const e = GOZ[id].find(([k]) => (k.startsWith("sir:") ? ham.key === k : ham.name.startsWith(k)));
+    const kod = ham.category === "safes" && /^Code\s+\S+/i.test(ham.note || "") ? `Kasa kodu: ${ham.note.replace(/^Code\s+/i, "")}` : "";
+    const g = { ad: e?.[1] || (sakli ? ham.name : ""), not: e?.[2] || kod, foto: sakli ? ham.photoUrl || "" : "" };
+    return g.ad || g.not || g.foto ? g : null;
+  };
   const say = {};
-  return satirlar.map(donustur).concat(ekler).map(x => {
+  return satirlar.map(ham => [ham, donustur(ham)]).concat(ekler.map(x => [x, x])).map(([ham, x]) => {
     const uyari = s.kacar.find(([bas]) => x.name.startsWith(bas) || x.key === bas)?.[1];
     const sakli = SAKLI[x.category];
+    const g = goz(ham, !!sakli);
+    if (g) x = { ...x, goz: g };
     if (sakli) {
       say[x.category] = (say[x.category] || 0) + 1;
       const ad = x.category === "random-events" ? sakli : `${sakli} ${say[x.category]}${x.kim ? ` (${x.kim})` : ""}`;
