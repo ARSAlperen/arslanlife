@@ -1,8 +1,8 @@
 // GTA VI %100 listesi ve kupa etiketleri. Ekran çizmez.
 // Sayılar: powerpyx.com/gta-6-100-completion-checklist-guide ve stealthygaming.com/gta-6-100-percent-checklist (29 Aralık 2026, ikisi aynı).
 // %100 tamamlamak ayrı bir kupadır (A Long Road), yani listedeki her satır platin için de gerekir.
-import { kk } from "./ps-kupa-veri.js?v=9.53.0";
-import { kaydet } from "./ps-veri.js?v=9.53.0";
+import { kk } from "./ps-kupa-veri.js?v=9.53.1";
+import { kaydet } from "./ps-veri.js?v=9.53.1";
 
 // hedef: gereken, toplam: oyunda olan (bilinmiyorsa yok), turler: haritada gösterilecek türler,
 // oto: haritadaki işaretler sayıya kendiliğinden girer (nokta ile iş bire bir olduğunda)
@@ -12,8 +12,8 @@ export const YUZ = {
     ["Hikâye ve işler", [
       s("hikaye", "Hikâyeyi bitir", 1),
       s("istege", "İsteğe bağlı görev", 100),
-      s("cete", "Çete operasyonu", 39, { toplam: 39, turler: ["illegal-operations"] }),
-      s("banka", "Banka işi", 22, { toplam: 22, turler: ["banks"] }),
+      s("cete", "Çete operasyonu", 39, { toplam: 39, turler: ["illegal-operations"], oto: true }),
+      s("banka", "Banka işi", 22, { toplam: 22, turler: ["banks"], oto: true }),
       s("payday", "Payday Loan işi", 7, { toplam: 7, turler: ["payday-loans"], oto: true }),
       s("smash", "Smash 'N' Grab", 34, { toplam: 35 }),
       s("stickup", "Stick Up (silahlı soygun)", 50, { toplam: 91 }),
