@@ -1,17 +1,17 @@
 // Dışarısı: bu akşam için tek etkinlik (yirmi dakikada karar), haftanın Ankara sırrı, özlenen şehrin Ankara'daki köşesi, kapalı zarf ve hediyesiz kutlama.
 // Ortak kayıtlar: shared.sehirSirri [{ id: pazartesi, ad, semt, sir, bak, kaynak, gittik }], shared.zarf [{ id, by, gun, saat, giy, not, ic, acildi }].
 // Zarfın içi (ic) düz yazı durmaz; aramada ya da JARVIS'in okuduğu kayıtlarda eşe görünmesin diye kodlanır ve yalnız vakti gelince gösterilir.
-import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.7";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.7";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.7";
-import { internetteAra } from "./internet.js?v=9.48.7";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.48.7";
-import { sadeYazi, showToast } from "./ui.js?v=9.48.7";
-import { ozelGunSirasi } from "./etkinlik.js?v=9.48.7";
-import { V, giseYukle, gunun, alinir, uyum, neden, ikiKisi, satici, tl, AJANDA_TUR } from "./gise-veri.js?v=9.48.7";
-import { eseBildir } from "./jarvis-beyin.js?v=9.48.7";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.48.7";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.48.7";
+import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.8";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.8";
+import { internetteAra } from "./internet.js?v=9.48.8";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.48.8";
+import { sadeYazi, showToast } from "./ui.js?v=9.48.8";
+import { ozelGunSirasi } from "./etkinlik.js?v=9.48.8";
+import { V, giseYukle, gunun, alinir, uyum, neden, ikiKisi, satici, tl, AJANDA_TUR } from "./gise-veri.js?v=9.48.8";
+import { eseBildir } from "./jarvis-beyin.js?v=9.48.8";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.48.8";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.48.8";
 
 const KARAR_DK = 20;
 const ben = () => profileDisplayName(), es = () => profileDisplayName(partnerProfileId());

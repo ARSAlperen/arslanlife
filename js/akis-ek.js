@@ -1,19 +1,19 @@
 // Dergi'nin ek bölümleri: evden haberler, muhabirlik, eşin seçtiği kapak, hangisi uydurma, zaman makinesi, haber küresi, yılın kitabı, haberi işe çevirme.
 // Ortak kayıtlar shared.akisOrtak içindedir (tur: muhabir | kapak | uydurma); fotoğraflar rooms/{oda}/radar/foto_* belgelerinde durur.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.48.7";
-import { radarOku, radarYaz } from "./firebase.js?v=9.48.7";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.7";
-import { showToast } from "./ui.js?v=9.48.7";
-import { olaylariGetir } from "./olaylar.js?v=9.48.7";
-import { resimAc, kucult } from "./ev-esya.js?v=9.48.7";
-import { fiyatIzle } from "./satin-veri.js?v=9.48.7";
-import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.48.7";
-import { HARITA } from "./dunya-harita.js?v=9.48.7";
-import { eskiOlaylar } from "./akis-bilgi.js?v=9.48.7";
-import { haberKonuMu } from "./suzgec.js?v=9.48.7";
-import { sevdikleri } from "./akis-ilgi.js?v=9.48.7";
-import { yarimSatir } from "./akis-yarim.js?v=9.48.7";
-import * as S from "./akis-sayi.js?v=9.48.7";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.48.8";
+import { radarOku, radarYaz } from "./firebase.js?v=9.48.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.8";
+import { showToast } from "./ui.js?v=9.48.8";
+import { olaylariGetir } from "./olaylar.js?v=9.48.8";
+import { resimAc, kucult } from "./ev-esya.js?v=9.48.8";
+import { fiyatIzle } from "./satin-veri.js?v=9.48.8";
+import { dunyaSayi, ulkeAdi, bayrak } from "./dunya.js?v=9.48.8";
+import { HARITA } from "./dunya-harita.js?v=9.48.8";
+import { eskiOlaylar } from "./akis-bilgi.js?v=9.48.8";
+import { haberKonuMu } from "./suzgec.js?v=9.48.8";
+import { sevdikleri } from "./akis-ilgi.js?v=9.48.8";
+import { yarimSatir } from "./akis-yarim.js?v=9.48.8";
+import * as S from "./akis-sayi.js?v=9.48.8";
 
 let api = {};
 export const ekHook = (o) => { api = o; };

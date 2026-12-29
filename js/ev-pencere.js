@@ -1,20 +1,20 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { kimin, kayitIkon } from "./tekrar.js?v=9.48.7";
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.7";
-import { konuMu } from "./suzgec.js?v=9.48.7";
-import { gunEkle } from "./brifing.js?v=9.48.7";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=9.48.7";
-import { gunesSaati } from "./hava.js?v=9.48.7";
-import { kalanlar } from "./simge.js?v=9.48.7";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.48.7";
-import { pencereKodu } from "./ev-pencere-kod.js?v=9.48.7";
-import { gorulenGelen } from "./gelen.js?v=9.48.7";
-import { biletler } from "./gise-veri.js?v=9.48.7";
-import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.48.7";
-import { panelEkle } from "./panel.js?v=9.48.7";
-import { showToast } from "./ui.js?v=9.48.7";
+import { kimin, kayitIkon } from "./tekrar.js?v=9.48.8";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.8";
+import { konuMu } from "./suzgec.js?v=9.48.8";
+import { gunEkle } from "./brifing.js?v=9.48.8";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=9.48.8";
+import { gunesSaati } from "./hava.js?v=9.48.8";
+import { kalanlar } from "./simge.js?v=9.48.8";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.48.8";
+import { pencereKodu } from "./ev-pencere-kod.js?v=9.48.8";
+import { gorulenGelen } from "./gelen.js?v=9.48.8";
+import { biletler } from "./gise-veri.js?v=9.48.8";
+import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.48.8";
+import { panelEkle } from "./panel.js?v=9.48.8";
+import { showToast } from "./ui.js?v=9.48.8";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };

@@ -53,7 +53,7 @@ export function cubukKur(kart) {
   v = { f, el, kart, sure: 0, an: 0, calar: true, tut: false, sardi: 0, selam: 0, bekle: 0, basladi: false, video: (f.src.match(/embed\/([\w-]{11})/) || [])[1] };
   const buna = v, selamla = () => { f.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); komut(f, "addEventListener", ["onError"]); komut(f, "addEventListener", ["onStateChange"]); };
   v.selam = setInterval(() => { if (buna.sure || !f.isConnected) clearInterval(buna.selam); else selamla(); }, 400);
-  v.bekle = setTimeout(() => { if (v === buna && !buna.basladi && f.isConnected) { komut(f, "playVideo"); kart.classList.add("elle-baslat"); } }, 2200);
+  v.bekle = setTimeout(() => { if (v === buna && !buna.basladi && f.isConnected) { komut(f, "playVideo"); kart.classList.add("elle-baslat"); calarYaz(false); } }, 1200);
   const ray = el.querySelector(".ai-ray"), yer = (o) => { const k = ray.getBoundingClientRect(); return Math.max(0, Math.min(1, (o.clientX - k.left) / k.width)) * v.sure; };
   let son = 0;
   ray.onpointerdown = (o) => { if (!v?.sure) return; o.preventDefault(); ray.setPointerCapture?.(o.pointerId); v.tut = true; el.classList.add("tut"); sar(yer(o), false); };
@@ -90,5 +90,6 @@ window.addEventListener("message", (o) => {
   const durum = m?.event === "onStateChange" ? Number(m.info) : b.playerState;
   if (durum === 1) { v.basladi = true; clearTimeout(v.bekle); v.kart?.classList.remove("elle-baslat"); calarYaz(true); }
   else if (durum === 2) calarYaz(false);
+  else if (!v.basladi && b.duration > 0 && (durum === -1 || durum === 5)) { v.kart?.classList.add("elle-baslat"); calarYaz(false); }
   if (!v.tut) ciz();
 });

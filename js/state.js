@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.7";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.7";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.8";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.8";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.7 (29 Ara 13:05 — Paket 1 (Madde 1-8): ana sayfa/menu, PS kutuphane esleme, dizi mevcut sezonlar izlendi, YouTube ekran ici, iOS alt cubuk, TMDB siralama, satin alma teshis, akis yapim/platform)";
+export const APP_VERSION = "9.48.8 (29 Ara 13:29 — Paket 2 (Spor Koc 2.0: hibrit erkek ses, kilit ekrani, dinlenme ogrenimi, hipertrofi raporu, akilli soguma) + Kesif YouTube ve dizi sezon duzeltmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

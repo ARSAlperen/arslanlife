@@ -1,0 +1,636 @@
+// ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.48.8";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.8";
+import { callGemini } from "./gemini.js?v=9.48.8";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.48.8";
+import { showToast } from "./ui.js?v=9.48.8";
+import {
+  PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
+  getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
+} from "./antrenor.js?v=9.48.8";
+import { getDayNutrition } from "./beslenme.js?v=9.48.8";
+
+const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi
+const TTS_KOTA_KEY = "koc-tts";
+const sesOnbellek = new Map(); // kısa kalıplar bellekten sıfır kotayla çalar
+let ttsAudio = null;
+let bgAudio = null;
+let bgUrl = "";
+let aktifSesId = 0;
+let sonKilitGuncelleme = 0;
+let sonKilitMetin = "";
+let sesModu = "gemini"; // "gemini" | "cihaz"
+let sonRaporSess = null;
+
+// ---- 1. PCM -> WAV ve Sessiz Arka Plan WAV Üretici ----
+function pcmToWavUrl(b64, sampleRate = 24000) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const buf = new ArrayBuffer(44 + len);
+  const v = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, "RIFF");
+  v.setUint32(4, 36 + len, true);
+  wr(8, "WAVE");
+  wr(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  wr(36, "data");
+  v.setUint32(40, len, true);
+  const out = new Uint8Array(buf, 44);
+  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+function sessizWavUrl() {
+  if (bgUrl) return bgUrl;
+  const sr = 8000, samples = sr * 2; // 2 saniyelik sessiz döngü
+  const buf = new ArrayBuffer(44 + samples * 2);
+  const v = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, "RIFF"); v.setUint32(4, 36 + samples * 2, true); wr(8, "WAVE");
+  wr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wr(36, "data"); v.setUint32(40, samples * 2, true);
+  bgUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  return bgUrl;
+}
+
+// ---- 2. Hibrit Erkek Koç Sesi (A: Gemini TTS Charon -> B: Cihaz Erkek Türkçe) ----
+const temizle = (t) => String(t || "").replace(/[^\p{L}\p{N}\s.,!?:'%–-]/gu, "").replace(/\s+/g, " ").trim();
+
+function erkekSesSec() {
+  const list = window.speechSynthesis?.getVoices?.() || [];
+  const tr = list.filter(v => /^tr\b/i.test(v.lang || ""));
+  if (!tr.length) return null;
+  const erkek = tr.find(v => /cem|emre|ahmet|mehmet|kerem|tolga|murat|male|erkek/i.test(v.name || ""));
+  if (erkek) return erkek;
+  const kadinDegil = tr.find(v => !/yelda|filiz|emel|seda|aylin|female|kadın/i.test(v.name || ""));
+  return kadinDegil || tr[0];
+}
+
+function cihazlaSoyle(metin) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(metin);
+    u.lang = "tr-TR";
+    const v = erkekSesSec();
+    if (v) u.voice = v;
+    u.rate = 0.98;
+    u.pitch = v && /cem|emre|ahmet|mehmet|male/i.test(v.name || "") ? 0.96 : 0.86;
+    window.speechSynthesis.speak(u);
+  } catch {}
+}
+
+export function kocSesModu() { return sesModu; }
+
+export function kocSesDur() {
+  aktifSesId++;
+  try { if (ttsAudio) { ttsAudio.pause(); ttsAudio.currentTime = 0; } } catch {}
+  try { window.speechSynthesis?.cancel(); } catch {}
+}
+
+async function geminiTtsUrl(metin) {
+  const key = (state.config?.geminiKey || "").trim();
+  if (!key || !navigator.onLine || kotaAz(TTS_KOTA_KEY)) return null;
+  const k = metin.toLowerCase();
+  if (sesOnbellek.has(k)) return sesOnbellek.get(k);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Doğal, samimi ve motive edici bir erkek spor antrenörü gibi Türkçe söyle: ${metin}` }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } }
+          }
+        })
+      }
+    );
+    clearTimeout(t);
+    if (!r.ok) {
+      let err = null;
+      try { err = await r.json(); } catch {}
+      if (r.status === 429 || r.status === 404 || r.status === 403) kotaDoldu(TTS_KOTA_KEY, err);
+      return null;
+    }
+    kotaSay(TTS_KOTA_KEY);
+    const data = await r.json();
+    const part = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+    if (!part?.inlineData?.data) return null;
+    const rateMatch = String(part.inlineData.mimeType || "").match(/rate=(\d+)/);
+    const url = pcmToWavUrl(part.inlineData.data, rateMatch ? Number(rateMatch[1]) : 24000);
+    if (sesOnbellek.size >= 40) {
+      const ilk = sesOnbellek.keys().next().value;
+      try { URL.revokeObjectURL(sesOnbellek.get(ilk)); } catch {}
+      sesOnbellek.delete(ilk);
+    }
+    sesOnbellek.set(k, url);
+    return url;
+  } catch {
+    clearTimeout(t);
+    return null;
+  }
+}
+
+export async function kocSesCal(text) {
+  const metin = temizle(text);
+  if (!metin) return;
+  const id = ++aktifSesId;
+  const key = (state.config?.geminiKey || "").trim();
+  if (key && navigator.onLine && !kotaAz(TTS_KOTA_KEY)) {
+    const url = await geminiTtsUrl(metin);
+    if (id !== aktifSesId) return;
+    if (url) {
+      sesModu = "gemini";
+      try {
+        if (!ttsAudio) {
+          ttsAudio = new Audio();
+          ttsAudio.playsInline = true;
+        }
+        ttsAudio.pause();
+        ttsAudio.src = url;
+        await ttsAudio.play();
+        return;
+      } catch {
+        // iOS kilit/otomatik oynatma engeli olursa cihaz sesine düş
+      }
+    }
+  }
+  if (id !== aktifSesId) return;
+  sesModu = "cihaz";
+  cihazlaSoyle(metin);
+}
+
+// ---- 3. Arka Plan Sürekliliği & Kilit Ekranı (MediaSession) ----
+export function kocArkaPlanBaslat() {
+  if (!state.spor?.coach?.ses) return;
+  try {
+    if (!bgAudio) {
+      bgAudio = new Audio(sessizWavUrl());
+      bgAudio.loop = true;
+      bgAudio.playsInline = true;
+      bgAudio.volume = 0.01;
+    }
+    if (bgAudio.paused) bgAudio.play().catch(() => {});
+  } catch {}
+}
+
+export function kocArkaPlanDurdur() {
+  try { if (bgAudio) { bgAudio.pause(); bgAudio.currentTime = 0; } } catch {}
+  try {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = "none";
+      navigator.mediaSession.metadata = null;
+    }
+  } catch {}
+  sonKilitMetin = "";
+}
+
+let mediaActionKuruldu = false;
+export function kocKilitEkraniGuncelle({ baslik, alt, album, kalanSn = 0, toplamSn = 0, onGec, onEkle, onSes }) {
+  if (!("mediaSession" in navigator)) return;
+  const now = Date.now();
+  const anahtar = `${baslik}|${alt}|${kalanSn}`;
+  if (anahtar === sonKilitMetin && now - sonKilitGuncelleme < 4000) return;
+  sonKilitMetin = anahtar;
+  sonKilitGuncelleme = now;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: baslik || "Antrenman sürüyor",
+      artist: alt || "Koç Jr • ArslanLife",
+      album: album || "ArslanLife Spor"
+    });
+    navigator.mediaSession.playbackState = "playing";
+    if (kalanSn > 0 && toplamSn >= kalanSn && typeof navigator.mediaSession.setPositionState === "function") {
+      navigator.mediaSession.setPositionState({
+        duration: Math.max(1, toplamSn),
+        playbackRate: 1,
+        position: Math.max(0, Math.min(toplamSn, toplamSn - kalanSn))
+      });
+    }
+    if (!mediaActionKuruldu) {
+      mediaActionKuruldu = true;
+      try { navigator.mediaSession.setActionHandler("nexttrack", () => onGec?.()); } catch {}
+      try { navigator.mediaSession.setActionHandler("seekforward", () => onEkle?.(30)); } catch {}
+      try { navigator.mediaSession.setActionHandler("play", () => { kocArkaPlanBaslat(); }); } catch {}
+      try { navigator.mediaSession.setActionHandler("pause", () => onSes?.()); } catch {}
+    }
+  } catch {}
+}
+
+// ---- 4. Profile Bağımsız Dinlenme Deseni Öğrenimi ----
+const ANA_RE = /bench|press|squat|deadlift|row|pulldown|pull-up|barfiks|hip thrust|leg press|dips|lunge|rdl|romanian/i;
+
+function dinlenmeTuru(block, ex) {
+  if (block?.type === "superset" || (block?.items?.length || 0) > 1) return "super";
+  return ANA_RE.test(String(ex?.name || "")) ? "ana" : "izole";
+}
+
+function medyan(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
+
+export function dinlenmeOgren(sess, block, ex, set) {
+  if (!sess || !set?.done) return;
+  const now = Date.now();
+  const oncekiTs = Number(sess._sonSetTs) || 0;
+  sess._sonSetTs = now;
+  if (!oncekiTs) return;
+  const araSn = (now - oncekiTs) / 1000;
+  const tekrar = parseFloat(set.reps) || 10;
+  const setSuresi = Math.min(75, Math.max(15, tekrar * 3.5));
+  const gercek = Math.round((araSn - setSuresi) / 5) * 5;
+  // Toplu işaretleme (<20sn) veya salonda uzun sohbet/ara (>300sn) öğrenmeye girmez.
+  if (araSn < 25 || gercek < 20 || gercek > 300) return;
+
+  if (!Array.isArray(sess.dinlenmeOlcum)) sess.dinlenmeOlcum = [];
+  const tur = dinlenmeTuru(block, ex);
+  sess.dinlenmeOlcum.push({ tur, sn: gercek });
+
+  const c = ensureCoach();
+  if (!c.restStats || typeof c.restStats !== "object") c.restStats = { ana: [], izole: [], super: [] };
+  if (!Array.isArray(c.restStats[tur])) c.restStats[tur] = [];
+  c.restStats[tur].push(gercek);
+  if (c.restStats[tur].length > 14) c.restStats[tur] = c.restStats[tur].slice(-14);
+}
+
+export function ogrenilenDinlenme(block, ex, varsayilan) {
+  const def = Math.max(30, Number(varsayilan) || 75);
+  const tur = dinlenmeTuru(block, ex);
+  const list = state.spor?.coach?.restStats?.[tur];
+  if (!Array.isArray(list) || list.length < 4) return { sec: def, ogrenildi: false, tur };
+  const med = medyan(list);
+  const minS = Math.max(40, def - 30);
+  const maxS = Math.min(210, def + 45);
+  const hedef = Math.round(Math.max(minS, Math.min(maxS, med)) / 5) * 5;
+  return { sec: hedef, ogrenildi: Math.abs(hedef - def) >= 5, tur, medyan: med };
+}
+
+export function dinlenmeOzet() {
+  const rs = state.spor?.coach?.restStats || {};
+  const parca = [];
+  if ((rs.ana || []).length >= 4) parca.push(`Ana hareket: ~${medyan(rs.ana)} sn`);
+  if ((rs.izole || []).length >= 4) parca.push(`İzole: ~${medyan(rs.izole)} sn`);
+  if ((rs.super || []).length >= 4) parca.push(`Süperset: ~${medyan(rs.super)} sn`);
+  return parca;
+}
+
+// ---- 5. Kapsamlı Antrenman Sonu Hipertrofi & Geçmiş Raporu ----
+function sessVol(blocks) {
+  return (blocks || []).reduce((t, b) => t + (b.items || []).reduce((a, it) => a + (it.sets || []).reduce((s, x) => {
+    const kg = parseFloat(x.kg) || 0, reps = parseFloat(x.reps) || 0;
+    return s + ((x.done || (kg && reps)) ? kg * reps : 0);
+  }, 0), 0), 0);
+}
+
+export function kocRaporHtml(sess, mins, volumeKg, prs, kocNotes = []) {
+  sonRaporSess = { sess, mins, volumeKg, prs };
+  const hist = (state.spor?.history || []).filter(h => h && h.id !== sess.id && isStrengthEntry(h));
+  const son4 = hist.slice(0, 4);
+  const ortHacim = son4.length ? Math.round(son4.reduce((a, h) => a + (Number(h.volumeKg) || sessVol(h.blocks)), 0) / son4.length) : 0;
+  const hacimFark = ortHacim > 0 ? Math.round(((volumeKg - ortHacim) / ortHacim) * 100) : null;
+
+  // Hareket bazlı geçmiş kıyaslama (en dikkat çeken 4 hareket)
+  const gelisim = [];
+  (sess.blocks || []).forEach(b => (b.items || []).forEach(it => {
+    const done = (it.sets || []).filter(s => s.done || (s.kg && s.reps));
+    if (!done.length || isAssisted(it.name)) return;
+    const bugun1RM = Math.max(0, ...done.map(s => calcEpley1RM(s.kg, s.reps)));
+    const logs = getExerciseLogs(it.name, 5).filter(l => l.id !== sess.id);
+    const onceki = logs[0];
+    if (!onceki || !bugun1RM) return;
+    const onceki1RM = Math.max(0, ...(onceki.sets || []).map(s => calcEpley1RM(s.kg, s.reps)));
+    if (!onceki1RM) return;
+    const fark = Math.round((bugun1RM - onceki1RM) * 10) / 10;
+    gelisim.push({ ad: it.name, bugun: Math.round(bugun1RM), fark });
+  }));
+  gelisim.sort((a, b) => Math.abs(b.fark) - Math.abs(a.fark));
+
+  // Bugün çalışılan kasların haftalık hipertrofi hacmi
+  const bugunKaslar = new Set((sess.blocks || []).flatMap(b => (b.items || []).filter(it => (it.sets || []).some(s => s.done || (s.kg && s.reps))).map(it => muscleOf(it))));
+  const kasHaritasi = getMuscleMap().filter(m => bugunKaslar.has(m.muscle));
+
+  // Zorluk (RIR) ve dinlenme analizi
+  const tumSetler = (sess.blocks || []).flatMap(b => (b.items || []).flatMap(it => (it.sets || []).filter(s => s.done || (s.kg && s.reps))));
+  const kolay = tumSetler.filter(s => s.his === "kolay").length;
+  const tam = tumSetler.filter(s => s.his === "tam").length;
+  const zor = tumSetler.filter(s => s.his === "zor").length;
+  const puanli = kolay + tam + zor;
+  const olcumler = sess.dinlenmeOlcum || [];
+  const ortDinlenme = olcumler.length ? Math.round(olcumler.reduce((a, x) => a + x.sn, 0) / olcumler.length) : 0;
+  const ogrenilen = dinlenmeOzet();
+
+  const phase = getPhase();
+  const proteinTarget = Number(state.spor?.nutrition?.targets?.protein) || 0;
+  const proteinLeft = Math.round(proteinTarget - getDayNutrition(todayISO()).totals.protein);
+
+  const trendBadge = hacimFark === null
+    ? ""
+    : `<span class="koc-pill ${hacimFark >= 0 ? "iyi" : "uyari"}">${hacimFark >= 0 ? "▲" : "▼"} Son 4 ortalamasına göre ${hacimFark >= 0 ? "+" : ""}%${hacimFark} hacim</span>`;
+
+  const kasBarHtml = kasHaritasi.length ? `
+    <div class="koc-rapor-blok">
+      <div class="koc-rapor-baslik">📈 Hipertrofi Haftalık Hacmi (Bugün Çalışılanlar)</div>
+      ${kasHaritasi.map(m => {
+        const yuzde = Math.min(100, Math.round((m.sets / Math.max(1, m.max)) * 100));
+        const durum = m.sets >= m.min && m.sets <= m.max ? "Optimal" : m.sets < m.min ? `${m.min - m.sets} set daha iyi olur` : "Tavan üstü";
+        const renk = m.sets >= m.min && m.sets <= m.max ? "#34d399" : m.sets < m.min ? "#fbbf24" : "#f87171";
+        return `<div class="koc-kas-satir">
+          <div class="koc-kas-ust"><b style="text-transform:capitalize;">${escapeHtml(m.muscle)}</b><span>${m.sets} / ${m.min}-${m.max} set • <em style="color:${renk};font-style:normal;">${durum}</em></span></div>
+          <div class="koc-kas-bar"><i style="width:${yuzde}%;background:${renk};"></i></div>
+        </div>`;
+      }).join("")}
+    </div>` : "";
+
+  const gelisimHtml = gelisim.length ? `
+    <div class="koc-rapor-blok">
+      <div class="koc-rapor-baslik">⚡ Geçmişe Göre Güç İlerlemesi (Tahmini 1RM)</div>
+      ${gelisim.slice(0, 4).map(g => `
+        <div class="koc-satir">
+          <span>${escapeHtml(g.ad)}</span>
+          <b style="color:${g.fark > 0 ? "#6ee7b7" : g.fark < 0 ? "#fca5a5" : "#cbd5e1"};">${g.bugun} kg (${g.fark > 0 ? `+${g.fark}` : g.fark === 0 ? "sabit" : g.fark} kg)</b>
+        </div>`).join("")}
+    </div>` : "";
+
+  const eforHtml = (puanli || ortDinlenme || ogrenilen.length) ? `
+    <div class="koc-rapor-blok">
+      <div class="koc-rapor-baslik">🧠 Zorlanma & Dinlenme Tempon (${escapeHtml(profileDisplayName())})</div>
+      ${puanli ? `<div class="al-fs-13" style="margin-bottom:4px;">Efor dağılımı: <b>${kolay}</b> kolay · <b>${tam}</b> tam · <b>${zor}</b> zor${zor / puanli >= 0.6 ? " — <span style='color:#fca5a5;'>yüksek merkezi yorgunluk, uyku ve proteine yüklen.</span>" : ""}</div>` : ""}
+      ${ortDinlenme ? `<div class="al-fs-13">Bugünkü ortalama dinlenmen: <b>${ortDinlenme} sn</b></div>` : ""}
+      ${ogrenilen.length ? `<div class="muted al-fs-12" style="margin-top:3px;">Öğrendiğim profil tempon: ${escapeHtml(ogrenilen.join(" · "))}</div>` : ""}
+    </div>` : "";
+
+  const notlar = [...kocNotes];
+  if (proteinTarget && proteinLeft >= 20 && !notlar.some(n => n.includes("protein"))) {
+    notlar.push(`Bugün ${proteinLeft} g protein açığın kaldı — toparlanma için sıradaki öğünde kapat.`);
+  }
+  if (phase && !notlar.some(n => n.includes("hafta"))) {
+    notlar.push(`${PHASES[phase.kind].label} (${phase.week}. hafta) • ${donemOlcu()}.`);
+  }
+
+  return `
+    <div class="koc-rapor-kart">
+      <div class="koc-rapor-ust">
+        <span>🏆 Koç Jr Detaylı Raporu</span>
+        ${trendBadge}
+      </div>
+      ${kasBarHtml}
+      ${gelisimHtml}
+      ${eforHtml}
+      ${notlar.length ? `<div class="koc-rapor-blok">
+        <div class="koc-rapor-baslik">🎯 Sıradaki Antrenman & Toparlanma</div>
+        ${notlar.map(n => `<div class="al-fs-13" style="margin-bottom:3px;">• ${escapeHtml(n)}</div>`).join("")}
+      </div>` : ""}
+      <div id="kocDerinYorumAlani" style="margin-top:8px;">
+        <button type="button" class="btn btn-xs btn-ghost" style="width:100%;border:1px solid rgba(129,140,248,0.35);" onclick="kocDerinYorum()">🤖 Koç'tan Geçmişe Dayalı Derin Yorum Al</button>
+      </div>
+    </div>`;
+}
+
+export async function kocDerinYorum() {
+  const alan = document.getElementById("kocDerinYorumAlani");
+  if (!alan || !sonRaporSess) return;
+  const { sess, mins, volumeKg, prs } = sonRaporSess;
+  alan.innerHTML = `<div class="muted al-fs-12" style="padding:6px 0;">⏳ Koç Jr geçmiş antrenmanlarınla bugünü kıyaslıyor...</div>`;
+  try {
+    const kaslar = getMuscleMap().map(m => `${m.muscle}: ${m.sets}/${m.min}-${m.max}`).join(", ");
+    const bugun = (sess.blocks || []).flatMap(b => b.items || []).map(it => {
+      const s = (it.sets || []).filter(x => x.done || (x.kg && x.reps)).map(x => `${x.kg || 0}×${x.reps || 0}${x.his ? `(${x.his})` : ""}`).join(",");
+      return s ? `${it.name}: ${s}` : "";
+    }).filter(Boolean).join(" | ");
+    const gecmis = (state.spor?.history || []).filter(h => h.id !== sess.id && isStrengthEntry(h)).slice(0, 5)
+      .map(h => `${h.date} ${h.title}: ${h.volumeKg || 0}kg, ${h.durationMin || 0}dk`).join("; ");
+    const istem = `Sen Koç Jr, samimi ve bilim tabanlı erkek hipertrofi antrenörüsün. ${profileDisplayName()} az önce antrenmanını bitirdi.
+BUGÜN: ${sess.title}, ${mins} dk, toplam hacim ${volumeKg} kg${prs.length ? `, PR: ${prs.join(", ")}` : ""}. Hareketler: ${bugun}
+SON 7 GÜN KAS HACMİ: ${kaslar}
+ÖNCEKİ ANTRENMANLAR: ${gecmis || "ilk kayıt"}
+3 kısa maddeyle (toplam en çok 75 kelime) doğrudan, insansı değerlendir: 1) Hipertrofi/ilerleme durumu, 2) Dikkat çeken tek nokta, 3) Bir sonraki seans için net hedef. Giriş cümlesi ve klişe övgü yok.`;
+    const cevap = await callGemini(istem, false, { preferLite: true, maxOutputTokens: 320, temperature: 0.5 });
+    alan.innerHTML = `<div class="koc-ai-yorum">${escapeHtml(cevap).replace(/\n/g, "<br>")}</div>`;
+  } catch {
+    alan.innerHTML = `<div class="muted al-fs-12">Derin yorum şu an alınamadı, yukarıdaki veri raporu güncel.</div>`;
+  }
+}
+
+// ---- 6. Akıllı Antrenman Sonu Soğuma & Mobilite Planı ----
+const MOBILITE_HAVUZU = {
+  nefes: { ad: "90/90 Diyafram Nefesi", sure: 45, talimat: "Sırt üstü uzan, bacakları sehpaya koy. 4 sn burundan al, 6 sn ağızdan yavaşça ver; nabzı düşür." },
+  "göğüs": [
+    { ad: "Kapı / Direk Göğüs Açma", sure: 45, talimat: "Ön kolunu direğe yasla, gövdeni ters yöne hafifçe çevir. Göğüs önü açılsın, omuz öne düşmesin." },
+    { ad: "Torasik Open Book (Sırt Açma)", sure: 45, talimat: "Yan yat, üst diz yerde sabit. Üst kolunu yay çizerek karşıya aç, nefes verirken göğsünü rahatlat." }
+  ],
+  "sırt": [
+    { ad: "Child's Pose Lat Esnetme", sure: 45, talimat: "Dizlerin üzerinde öne uzan, kollarını hafif sağa sonra sola yürüt; koltuk altından bele kadar kanatların uzasın." },
+    { ad: "Kedi-İnek Omurga Mobilitesi", sure: 40, talimat: "Dört ayak üstünde nefes alırken göğsü aç, verirken sırtı yuvarla. Yavaş ve akıcı 8-10 tekrar." }
+  ],
+  omuz: [
+    { ad: "Duvar Meleği (Omuz Mobilitesi)", sure: 45, talimat: "Sırt ve kolların arkası duvara değsin. Kollarını yavaşça yukarı kaydırıp indir, belini duvardan ayırma." },
+    { ad: "Çapraz Kol Arka Omuz Esnetme", sure: 40, talimat: "Bir kolunu göğsünün önünden geçir, diğer elinle dirsek üstünden hafifçe çek. Omuz aşağıda kalsın." }
+  ],
+  "arka omuz": [
+    { ad: "Thread the Needle (İğne İplik)", sure: 45, talimat: "Dört ayak pozisyonunda bir kolunu diğerinin altından uzatıp omzunu yere yaklaştır. Arka omuz ve kürek arası gevşesin." }
+  ],
+  biceps: [
+    { ad: "Duvar Biceps & Ön Kol Açma", sure: 40, talimat: "Avuç için geriye bakacak şekilde elini duvara koy, gövdeni hafifçe ters yöne çevir. Biceps ve ön kol açılsın." }
+  ],
+  triceps: [
+    { ad: "Baş Üstü Triceps Esnetme", sure: 40, talimat: "Bir elini sırtının ortasına koy, diğer elinle dirseğinden nazikçe aşağı it. Kaburgalar dışa taşmasın." }
+  ],
+  bacak: [
+    { ad: "90/90 Kalça & Quad Açma", sure: 50, talimat: "İki dizin de 90° açıda yerde otur. Gövde dik öne eğil, ardından iki yana kontrollü geç." },
+    { ad: "Ayakta / Yerde Hamstring Esnetme", sure: 45, talimat: "Topuğu öne uzat, sırtı düz tutarak kalçadan öne katlan. Diz arkasını zorlamadan gerilmeyi hisset." }
+  ],
+  "kalça": [
+    { ad: "Güvercin / Figure-4 Kalça Esnetme", sure: 50, talimat: "Sırt üstü bir bileğini diğer dizinin üstüne koy, alttaki bacağı göğsüne çek. Kalça derinlemesine açılsın." }
+  ],
+  genel: [
+    { ad: "Omuz Çevirme & Boyun Gevşetme", sure: 40, talimat: "Omuzları geriye doğru büyük dairelerle indir, başını sağa-sola nazikçe yatırıp nefes ver." }
+  ]
+};
+
+export function sogumaPlaniOlustur(sess) {
+  const skor = {};
+  const setSay = {};
+  let zorSay = 0, topSet = 0;
+  const agri = new Set(sess?.adapt?.pain || []);
+
+  (sess?.blocks || []).forEach(b => (b.items || []).forEach(it => {
+    const done = (it.sets || []).filter(s => s.done || (s.kg && s.reps));
+    if (!done.length) return;
+    const kas = muscleOf(it) || "genel";
+    let agirlik = 0;
+    done.forEach(s => {
+      topSet++;
+      const carp = s.his === "zor" ? 1.55 : s.his === "kolay" ? 0.8 : 1.1;
+      if (s.his === "zor") zorSay++;
+      agirlik += carp;
+    });
+    skor[kas] = (skor[kas] || 0) + agirlik;
+    setSay[kas] = (setSay[kas] || 0) + done.length;
+  }));
+
+  const sirali = Object.entries(skor).sort((a, b) => b[1] - a[1]);
+  const plan = [];
+  const yuksekZorluk = topSet >= 8 && (zorSay >= 3 || zorSay / Math.max(1, topSet) >= 0.35);
+
+  // 1) Nabız ve sinir sistemini indirmek için başlangıç nefesi
+  plan.push({
+    ...MOBILITE_HAVUZU.nefes,
+    sure: yuksekZorluk ? 60 : 45,
+    neden: yuksekZorluk ? `Bugün ${zorSay} zor set attın — sinir sistemini ve nabzı indirir.` : "Antrenmandan toparlanma moduna yumuşak geçiş."
+  });
+
+  // 2) En çok yük binen kas gruplarına göre akıllı seçim
+  for (const [kas, puan] of sirali) {
+    if (plan.length >= 5) break;
+    const havuz = MOBILITE_HAVUZU[kas] || MOBILITE_HAVUZU.genel;
+    const secilen = havuz[0];
+    if (!secilen || plan.some(p => p.ad === secilen.ad)) continue;
+    // Ağrı varsa süreyi nazik tut, yüksek zorlanmada süreyi uzat
+    const ek = puan >= 6 ? 15 : 0;
+    const sure = agri.size ? Math.min(40, secilen.sure) : secilen.sure + ek;
+    plan.push({
+      ...secilen,
+      sure,
+      neden: `${setSay[kas]} set ${kas} çalıştın${puan >= 6 ? " (yüksek yük)" : ""} — gerginliği alır.`
+    });
+    // En ağır çalışan ilk kasa 2. mobilite hareketi ekle
+    if (sirali[0]?.[0] === kas && havuz[1] && puan >= 5 && plan.length < 5) {
+      plan.push({
+        ...havuz[1],
+        sure: havuz[1].sure + (yuksekZorluk ? 10 : 0),
+        neden: `Günün ana bölgesi (${kas}) için ek eklem açıcı.`
+      });
+    }
+  }
+
+  if (plan.length < 4) {
+    plan.push({ ...MOBILITE_HAVUZU.genel[0], neden: "Üst gövdeyi rahatlatır ve kapanışı dengeler." });
+  }
+  const toplamDk = Math.max(3, Math.round(plan.reduce((a, x) => a + x.sure, 0) / 60));
+  return { adimlar: plan, toplamDk };
+}
+
+let sogumaDurum = null; // { adimlar, idx, kalan, timer }
+
+export function sogumaKartHtml(sess) {
+  const plan = sogumaPlaniOlustur(sess);
+  sogumaDurum = { adimlar: plan.adimlar, idx: -1, kalan: 0, timer: null };
+  return `
+    <div id="kocSogumaKart" class="koc-soguma-kart">
+      <div class="row" style="margin-bottom:6px;">
+        <div>
+          <div style="font-weight:800;font-size:14.5px;color:#6ee7b7;">🧘 Sana Özel Soğuma & Mobilite</div>
+          <div class="muted al-fs-12">Bugünkü hareket ve zorlanmana göre kurgulandı • ~${plan.toplamDk} dk (${plan.adimlar.length} hareket)</div>
+        </div>
+      </div>
+      <div id="kocSogumaGovde">
+        ${plan.adimlar.map((a, i) => `
+          <div class="koc-soguma-satir">
+            <span class="koc-soguma-no">${i + 1}</span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(a.ad)} <span class="muted">(${a.sure} sn)</span></div>
+              <div class="muted al-fs-12">${escapeHtml(a.neden)}</div>
+            </div>
+          </div>`).join("")}
+        <button type="button" class="btn btn-green" style="width:100%;margin-top:8px;" onclick="kocSogumaBaslat()">▶️ Koçla Soğumayı Başlat</button>
+      </div>
+    </div>`;
+}
+
+function sogumaCiz() {
+  const el = document.getElementById("kocSogumaGovde");
+  if (!el || !sogumaDurum) return;
+  const { adimlar, idx, kalan } = sogumaDurum;
+  if (idx >= adimlar.length) {
+    el.innerHTML = `<div style="text-align:center;padding:10px 4px;">
+      <div style="font-size:24px;margin-bottom:4px;">✅</div>
+      <div style="font-weight:700;color:#6ee7b7;">Soğuma tamamlandı! Eline sağlık.</div>
+      <div class="muted al-fs-12" style="margin-top:2px;">Kasların toparlanmaya hazır, bol su içmeyi unutma.</div>
+    </div>`;
+    return;
+  }
+  const a = adimlar[idx];
+  const pct = Math.max(0, Math.min(100, Math.round(((a.sure - kalan) / Math.max(1, a.sure)) * 100)));
+  el.innerHTML = `
+    <div class="koc-soguma-aktif">
+      <div class="row" style="margin-bottom:4px;">
+        <span class="muted al-fs-12">Hareket ${idx + 1}/${adimlar.length}</span>
+        <b style="font-size:20px;color:#6ee7b7;font-variant-numeric:tabular-nums;">${kalan} sn</b>
+      </div>
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${escapeHtml(a.ad)}</div>
+      <div class="al-fs-13" style="line-height:1.45;margin-bottom:6px;">${escapeHtml(a.talimat)}</div>
+      <div class="muted al-fs-12" style="margin-bottom:8px;">💡 ${escapeHtml(a.neden)}</div>
+      <div class="koc-kas-bar" style="margin-bottom:10px;"><i style="width:${pct}%;background:#34d399;"></i></div>
+      <div class="row" style="gap:6px;">
+        <button type="button" class="btn btn-xs btn-ghost" style="flex:1;" onclick="kocSogumaEkle(15)">+15 sn</button>
+        <button type="button" class="btn btn-xs btn-purple" style="flex:1;" onclick="kocSogumaAdim(${idx + 1})">${idx + 1 < adimlar.length ? "Sonraki ›" : "Bitir ✓"}</button>
+        <button type="button" class="btn btn-xs btn-ghost" onclick="kocSogumaDurdur()">Kapat</button>
+      </div>
+    </div>`;
+}
+
+export function kocSogumaBaslat() {
+  if (!sogumaDurum?.adimlar?.length) return;
+  kocArkaPlanBaslat();
+  kocSogumaAdim(0);
+}
+
+export function kocSogumaAdim(yeniIdx) {
+  if (!sogumaDurum) return;
+  clearInterval(sogumaDurum.timer);
+  sogumaDurum.idx = yeniIdx;
+  if (yeniIdx >= sogumaDurum.adimlar.length) {
+    sogumaDurum.timer = null;
+    sogumaCiz();
+    if (state.spor?.coach?.ses) kocSesCal("Soğuma bitti, harika iş çıkardın. Bol su iç ve güzel dinlen.");
+    kocArkaPlanDurdur();
+    return;
+  }
+  const a = sogumaDurum.adimlar[yeniIdx];
+  sogumaDurum.kalan = a.sure;
+  sogumaCiz();
+  if (state.spor?.coach?.ses) {
+    kocSesCal(`${yeniIdx === 0 ? "Soğumaya başlıyoruz. " : "Sıradaki hareket: "}${a.ad}. ${a.sure} saniye. ${a.talimat}`);
+  }
+  sogumaDurum.timer = setInterval(() => {
+    if (!sogumaDurum) return;
+    sogumaDurum.kalan--;
+    if (sogumaDurum.kalan <= 0) {
+      kocSogumaAdim(sogumaDurum.idx + 1);
+      return;
+    }
+    if (sogumaDurum.kalan === 5 && state.spor?.coach?.ses) kocSesCal("Son 5 saniye, derin bir nefes ver.");
+    sogumaCiz();
+  }, 1000);
+}
+
+export function kocSogumaEkle(sn = 15) {
+  if (!sogumaDurum || sogumaDurum.idx < 0) return;
+  sogumaDurum.kalan += sn;
+  sogumaCiz();
+}
+
+export function kocSogumaDurdur() {
+  if (sogumaDurum?.timer) clearInterval(sogumaDurum.timer);
+  sogumaDurum = null;
+  kocSesDur();
+  kocArkaPlanDurdur();
+}

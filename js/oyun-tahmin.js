@@ -1,9 +1,9 @@
 // Birinin kurduğu, ötekinin çözdüğü oyunlar: kasa hırsızı, yalancı pati, yasak kelime, burnunun dibinde, yarım resim.
-import { zar } from "./gizem-bulmaca.js?v=9.48.7";
-import { radarOku, radarYaz } from "./firebase.js?v=9.48.7";
-import { resimAc, kucult } from "./ev-esya.js?v=9.48.7";
-import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.48.7";
-import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.48.7";
+import { zar } from "./gizem-bulmaca.js?v=9.48.8";
+import { radarOku, radarYaz } from "./firebase.js?v=9.48.8";
+import { resimAc, kucult } from "./ev-esya.js?v=9.48.8";
+import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.48.8";
+import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.48.8";
 
 const el = (i) => document.getElementById(i);
 const giris = (id, ad, eylem, yer, yazi, uz = 40) => `<div class="kk-ekle"><input id="${id}" maxlength="${uz}" placeholder="${yer}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')oyunYap('${ad}','${eylem}')" /><button class="kk-d dolu" onclick="oyunYap('${ad}','${eylem}')">${yazi}</button></div>`;
