@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | Dalga 3: Beslenme, 100 Dışarı Öğünü, Oruç & Su Bildirimi (v9.53.0) | `js/disari-ogun.js`, `js/beslenme-zeka.js`, `js/beslenme.js`, `js/kilo.js`, `js/app.js`, `css/gemini.css` | hazır |
+| Gemini | Dalga 1+2+3 Sadeleştirme: Mevcut Ekranlara Gömülü UX (v9.54.0) | `js/beslenme-zeka.js`, `js/beslenme.js`, `js/spor-zeka.js`, `js/spor.js`, `js/veri-kasa.js`, `js/ayarlar.js`, `js/gezinme.js`, `js/app.js`, `index.html`, `css/gemini.css` | hazır |
 | Claude | Harita ↔ eksik listesi bağlantısı: kart, çete, banka (v9.53.1) | `js/harita-bag.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Claude | Bilet Avı: uçuşu seçili satın alma bağlantısı, izin yumuşatma (v9.51.1) | `scripts/ucak_avi.py`, `js/av.js` | PR açık |
 | Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
@@ -19,6 +19,8 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Gemini (v9.54.0 · Dalga 1+2+3 UX Sadeleştirme): Alperen'in geri bildirimiyle tüm ekstra kutular sökülüp mevcut akışa gömüldü: Beslenme'de sık öğünler mevcut input combobox'una, 100 dışarı öğünü arka planda "Dışarıda mı yiyorsun?" (Evet/Hayır) sorusuna, kafein normal öğünlerden otomatik okumaya, barkod kıyaslama mevcut Barkod ekranındaki "Karşılaştır" butonuna, dinamik su hedefi + akıllı bildirim mevcut su barına taşındı. Spor'da 8 kas tablosu kapalı tek satır özet + açılır oka döndü, 3 dk ısınma antrenman başlarken otomatik ilk blok olarak ekleniyor, eklem ağrısı ikamesi mevcut "Değiştir" penceresine, Koç ses testi/Tempo 3-1-1 Ayarlar > Bildirim'e, Watch nabız mevcut Vücut ekranına taşındı. Ayarlar'da Veri Kasası mevcut Yedek kutusuna birleşti, çakışma çözücü yalnızca çakışma varsa üstte 1 satır görünür, ekran kullanımı arka planda Hepsi menüsünü sıralar. Claude'un v9.53.1 Harita PR'ına dokunulmadı.
 
 - 29 Aralık 2026, Claude (v9.53.1): adı tutmayan rehber parçaları haritaya `js/harita-bag.js` tablosuyla bağlanır (parça kimliği = nokta anahtarı; harita görüntülerinden konum eşlemesiyle çıkarıldı). Kimlik tutmazsa parça yalnız listede kalır. Stunt, basket ve tarama noktaları bilerek bağlanmadı (Alperen istemedi).
 - 29 Aralık 2026, Gemini (v9.53.0 · Dalga 3 — Beslenme Zekâsı & 100 Dışarı Öğünü): `js/disari-ogun.js` (100 Türk & dünya dışarı öğünü + porsiyon çarpanı) ve `js/beslenme-zeka.js` ile aç/kapa aralıklı oruç (16:8), akıllı haftalık kalori bankası, kafein kesim uyarısı, sık öğün tek tık fişleri, OpenFoodFacts 2 barkod yan yana kıyaslama, sıcaklık/spor bazlı dinamik su hedefi + gün içi 'Hadi su iç' push bildirimi ve `js/kilo.js` içine 7 günlük hareketli ortalama kilo grafiği eklendi.

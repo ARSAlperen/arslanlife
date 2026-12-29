@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.53.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.53.1";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.53.1";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.53.1";
-import { logOlay } from "./olaylar.js?v=9.53.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.53.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.53.2";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.53.2";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.53.2";
+import { logOlay } from "./olaylar.js?v=9.53.2";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.53.1";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.53.1";
-import { isTum } from "./tum-vucut.js?v=9.53.1";
-import { tabakHtml } from "./tabak.js?v=9.53.1";
-import { mutfakHtml } from "./mutfak.js?v=9.53.1";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.53.1";
-import { bzPanelHtml, bzDisariListeCiz } from "./beslenme-zeka.js?v=9.53.1";
+} from "./mikro.js?v=9.53.2";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.53.2";
+import { isTum } from "./tum-vucut.js?v=9.53.2";
+import { tabakHtml } from "./tabak.js?v=9.53.2";
+import { mutfakHtml } from "./mutfak.js?v=9.53.2";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.53.2";
+import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.53.2";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -480,6 +480,7 @@ export function isBeslenmeAiBusy() {
 
 export function setMealDraftText(val) {
   mealDraftText = val || "";
+  bzOneriGuncelle(mealDraftText);
 }
 
 // Tabaktaki öneri yemek kutusuna yazılır; hesaplatmak yine kişinin elindedir.
@@ -527,6 +528,7 @@ export function ogunEkle(meal, iso = nutritionDate, { sessiz = false } = {}) {
   // Firestore "undefined" alanı reddeder ve bütün kaydı düşürür.
   Object.keys(kayit).forEach(k => { if (kayit[k] === undefined) delete kayit[k]; });
   day.meals.unshift(kayit);
+  bzOgunKafeinKontrol(kayit);
   saveLocal();
   pushPersonalToCloud();
   logOlay("beslenme", "ogun", kayit.name, `${kayit.kcal} kcal • ${kayit.protein} g protein`);
@@ -1109,10 +1111,7 @@ export function registerOgunPaneli(cb) { ogunPaneli = cb; }
 export function renderBeslenme() {
   if (ogunPaneli()) return;
   const box = document.getElementById("beslenme-content");
-  if (box) preserveInputsDuring(box, () => {
-    box.innerHTML = renderBeslenmeHtml() + bzPanelHtml();
-    bzDisariListeCiz();
-  });
+  if (box) preserveInputsDuring(box, () => { box.innerHTML = renderBeslenmeHtml(); });
 }
 
 function renderBeslenmeHtml() {
@@ -1179,21 +1178,26 @@ function renderBeslenmeHtml() {
         </div>
       </div>
 
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
-        <div class="al-mb-6 row">
-          <span class="al-semi-13">💧 Su: ${(totals.waterMl / 1000).toFixed(2)} L <span class="muted">/ ${(t.waterMl / 1000).toFixed(1)} L</span></span>
-          <div style="display:flex;gap:5px;">
-            <button class="btn btn-xs btn-ghost" onclick="addWater(-250)">-250</button>
-            <button class="btn btn-xs btn-cyan" onclick="addWater(250)">+250 ml</button>
-            <button class="btn btn-xs btn-cyan" onclick="addWater(500)">+500 ml</button>
+      ${(() => {
+        const suH = bzDinamikSuHedefi(t.waterMl);
+        const bildAcik = bzSuBildirimAcik();
+        return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div class="al-mb-6 row">
+            <span class="al-semi-13">💧 Su: ${(totals.waterMl / 1000).toFixed(2)} L <span class="muted">/ ${(suH.hedefMl / 1000).toFixed(1)} L${suH.bonus ? ` (+${suH.bonus} ml ${suH.sebep})` : ""}</span></span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-xs ${bildAcik ? "btn-cyan" : "btn-ghost"}" title="Akıllı su hatırlatma" onclick="bzSuBildirimToggle()">${bildAcik ? "🔔" : "🔕"}</button>
+              <button class="btn btn-xs btn-ghost" onclick="addWater(-250)">-250</button>
+              <button class="btn btn-xs btn-cyan" onclick="addWater(250)">+250 ml</button>
+              <button class="btn btn-xs btn-cyan" onclick="addWater(500)">+500 ml</button>
+            </div>
           </div>
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${pct(totals.waterMl, t.waterMl)}%;background:linear-gradient(90deg,#06b6d4,#3b82f6);"></div></div>
-      </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct(totals.waterMl, suH.hedefMl)}%;background:linear-gradient(90deg,#06b6d4,#3b82f6);"></div></div>
+        </div>`;
+      })()}
 
       ${(() => {
         const wk = getWeeklyAvgKcal();
-        return `<div class="muted" style="font-size:12px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${taban.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>`;
+        return `<div class="muted" style="font-size:12px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${taban.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>${bzOzetHapHtml()}`;
       })()}
     </div>
 
@@ -1261,6 +1265,7 @@ export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
         </div>
       </div>
       <textarea id="mealTextInput" rows="2" placeholder="Yemek adı yeter: karnıyarık, pilav, cacık. Fotoğraf da olur." oninput="setMealDraftText(this.value)">${escapeHtml(mealDraftText)}</textarea>
+      <div id="mealSmartSuggest"></div>
       <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span class="al-fs-12">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()" ${mealAiBusy ? "disabled" : ""}>📷 Barkod Tara</button>
@@ -1891,8 +1896,15 @@ function renderBarcodeProductCard() {
         <button class="al-flex-1 btn btn-sm btn-green" onclick="confirmBarcodeMeal(false)">✅ Öğüne Ekle</button>
         <button class="btn btn-sm btn-ghost" title="Öğüne ekle ve favoriye kaydet" onclick="confirmBarcodeMeal(true)">⭐ + Favori</button>
       </div>
-      <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:6px;" onclick="startBarcodeCamera()">📷 Başka Barkod Tara</button>
+      <div class="al-gap-6 row" style="margin-top:6px;">
+        <button class="al-flex-1 btn btn-xs btn-ghost" onclick="startBarcodeCamera()">📷 Başka Barkod Tara</button>
+        <button class="btn btn-xs btn-cyan" onclick="bzBarkodKiyasAktif()">⚖️ Karşılaştır</button>
+      </div>
     </div>`;
+  bzBarkodKiyasCiz(p);
+}
+export function bzBarkodKiyasAktif() {
+  if (currentBarcodeProduct) bzBarkodKiyasBaslat(currentBarcodeProduct);
 }
 
 export function setBarcodeGramsPreset(val) {

@@ -1,6 +1,7 @@
 // Gezinme: "Hepsi" sayfası, aynı grubun ekranları arasında şerit ve yana kaydırma.
-import { escapeHtml } from "./state.js?v=9.53.1";
-import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.53.1";
+import { escapeHtml } from "./state.js?v=9.53.2";
+import { ekranKullanimHaritasi } from "./veri-kasa.js?v=9.53.2";
+import { isPs5EnabledForProfile } from "./ps-veri.js?v=9.53.2";
 
 // [simge, ad, yer]. Yer aramadaki gibi: [ekran, sekme]. Yalnız ekranı yazılı olanlar şeritte de görünür.
 const GRUPLAR = [
@@ -17,7 +18,12 @@ export const kardesler = (ekran) => (GRUPLAR.map(([, l]) => l.filter(x => x[2].l
 
 export function renderHepsi() {
   const box = document.getElementById("hepsi-content");
-  if (box) box.innerHTML = `<h2 class="gz-bas">Hepsi</h2>${GRUPLAR.map(([ad, l], g) => `<div class="aj-gun">${ad}</div><div class="gz-izgara">${l.map((x, i) => (olur(x) ? `<button onclick="hepsiGit(${g},${i})"><span>${x[0]}</span>${escapeHtml(x[1])}</button>` : "")).join("")}</div>`).join("")}`;
+  if (!box) return;
+  const sayac = ekranKullanimHaritasi();
+  box.innerHTML = `<h2 class="gz-bas">Hepsi</h2>${GRUPLAR.map(([ad, l], g) => {
+    const sirali = l.map((x, i) => ({ x, i, skor: sayac[x[2]?.[0]] || 0 })).filter(o => olur(o.x)).sort((a, b) => b.skor - a.skor);
+    return `<div class="aj-gun">${ad}</div><div class="gz-izgara">${sirali.map(o => `<button onclick="hepsiGit(${g},${o.i})"><span>${o.x[0]}</span>${escapeHtml(o.x[1])}</button>`).join("")}</div>`;
+  }).join("")}`;
 }
 export function hepsiGit(g, i) { const x = GRUPLAR[g]?.[1][i]; if (x) kur.git(x[2]); }
 
