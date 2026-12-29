@@ -3,7 +3,8 @@
 
 Okur: bolumler/ortak__ucakAv (avlar ve izin takvimi), radar/ucak-av (önceki durum). Yazar: radar/ucak-av ve bildirim.
 Kaynaklar (anahtarı olmayan atlanır): SERPAPI_KEY (takvim, doğrulama, sürpriz, iki ülke), HASDATA_KEY (takvim,
-tek istekte bütün şehirler), TRAVELPAYOUTS_TOKEN (önbellek, aday bulur; SerpApi doğrulamadan haber verilmez).
+tek istekte bütün şehirler), FLIGHTPOWERS_KEY (RapidAPI anahtarı, takvim),
+APIFY_TOKEN (takvim), TRAVELPAYOUTS_TOKEN (önbellek, aday bulur). SerpApi doğrulamadan haber verilmez.
 Depo ve günlük herkese açık: ülke, tarih, fiyat yazdırılmaz; yalnız sayılar. --deneme sabit bir rotayla kaynakları sınar.
 """
 import calendar
@@ -22,8 +23,11 @@ import firestore_erisim as fe
 TR = timezone(timedelta(hours=3))
 KISI = 2
 # Ayda bedava hak; YEDEK elle tetiklenen ya da yinelenen çalıştırmalar için ayrılır.
-HAK = {"serp": 250, "has": 66}
-YEDEK = {"serp": 10, "has": 2}
+# Apify aramayla değil parayla sayar: 31 günlük bir takvim yaklaşık 0,13 dolar, ayda 5 dolar bedava.
+HAK = {"serp": 250, "has": 66, "fp": 50, "apify": 34}
+YEDEK = {"serp": 10, "has": 2, "fp": 4, "apify": 3}
+ANAHTAR = {"serp": "SERPAPI_KEY", "has": "HASDATA_KEY", "fp": "FLIGHTPOWERS_KEY", "apify": "APIFY_TOKEN"}
+FP_HOST = "google-flights-live-api.p.rapidapi.com"
 GUNDE_KOSU = 12
 EN_UZAK = 325
 KALKIS_AD = {"IST": "İstanbul", "ESB": "Ankara"}
@@ -120,13 +124,18 @@ def gorevler(kaynak, avlar, bugun, takvim):
     l = []
     for av in avlar:
         yakin = av.get("yakin", 1)
-        if kaynak == "serp":
+        if kaynak != "has":  # tek istek: bir kalkış, bir varış, bir gece sayısı, bir tarih penceresi
+            u = ULKE[av["ulke"]]
+            if kaynak == "serp":
+                varislar, boy = [u["takvim"]] if "takvim" in u else u["ana"], 62
+            else:  # FlightPowers şehir kodu alır ve en çok 61 gün bakar; Apify gün başına ücretli, 31 gün sorulur
+                varislar, boy = (u["tp"], 61) if kaynak == "fp" else (u["ana"], 31)
             for k in av["kalkis"]:
-                for v in [ULKE[av["ulke"]]["takvim"]] if "takvim" in ULKE[av["ulke"]] else ULKE[av["ulke"]]["ana"]:
+                for v in varislar:
                     for n in av["geceler"]:
-                        for a, b in pencereler(av["ulke"], bugun, 62):
-                            w = (3 if k == "IST" else 1) * yakin * (2 if tatilli(a, b, takvim) else 1) / (1 if "takvim" in ULKE[av["ulke"]] else len(ULKE[av["ulke"]]["ana"]))
-                            l.append((f"s|{av['id']}|{k}|{v}|{n}|{a[:7]}", w, av, {"kalkis": KALKIS_KOD[k][0], "varis": v, "sehirler": ",".join(ULKE[av["ulke"]]["hepsi"]), "gece": n, "a": a, "b": b}))
+                        for a, b in pencereler(av["ulke"], bugun, boy):
+                            w = (3 if k == "IST" else 1) * yakin * (2 if tatilli(a, b, takvim) else 1) / len(varislar)
+                            l.append((f"{kaynak[0]}|{av['id']}|{k}|{v}|{n}|{a[:7]}", w, av, {"kalkis": KALKIS_KOD[k][0], "varis": v, "sehirler": ",".join(u["hepsi"]), "gece": n, "a": a, "b": b}))
         else:  # HasData: bir istek en çok 200 tarih çifti; gece aralığı x gün sayısı
             g = av["geceler"]
             alt, ust = g[0], g[-1]
@@ -161,8 +170,9 @@ def harca(kaynak, kullanim, an):
     g[kaynak] = g.get(kaynak, 0) + 1
 
 
-def istek(url, basliklar=None):
-    req = urllib.request.Request(url, headers={"User-Agent": "ArslanLifeBot/1.0", **(basliklar or {})})
+def istek(url, basliklar=None, govde=None):
+    ek = {"Content-Type": "application/json"} if govde is not None else {}
+    req = urllib.request.Request(url, data=None if govde is None else json.dumps(govde).encode(), headers={"User-Agent": "ArslanLifeBot/1.0", **ek, **(basliklar or {})})
     with urllib.request.urlopen(req, timeout=90) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -173,6 +183,16 @@ def serp(**p):
 
 def has(**p):
     return istek("https://api.hasdata.com/scrape/google/flights-calendar?" + urllib.parse.urlencode({**p, "currency": "TRY", "gl": "tr"}), {"x-api-key": os.environ["HASDATA_KEY"]})
+
+
+def fp(**govde):
+    return istek(f"https://{FP_HOST}/api/google_flights/cheapest_dates/v1", {"x-rapidapi-key": os.environ["FLIGHTPOWERS_KEY"], "x-rapidapi-host": FP_HOST}, govde)
+
+
+def apify(**govde):
+    """Kayıtlar listesi döner. maxTotalChargeUsd bir çağrının harcayabileceği parayı sınırlar."""
+    return istek("https://api.apify.com/v2/acts/first-penguin~google-flights-scraper/run-sync-get-dataset-items?maxTotalChargeUsd=0.15&timeout=85",
+                 {"Authorization": f"Bearer {os.environ['APIFY_TOKEN']}"}, govde)
 
 
 def aday(gidis, donus, toplam, kalkis, varis, kaynak, **ek):
@@ -191,6 +211,21 @@ def has_takvim(p):
     j = has(departureId=p["kalkis"], arrivalId=p["varis"], outboundDate=f"{p['a']},{p['b']}", tripLength=p["gece"], adults=KISI)
     return [aday(x["outboundDate"], x["returnDate"], x["price"], p["kalkis"], p["varis"], "takvim")
             for x in j.get("calendar") or [] if x.get("price") and x.get("returnDate")]
+
+
+def fp_takvim(p):
+    j = fp(from_airport=p["kalkis"], to_airport=p["varis"], departure_date_from=p["a"], departure_date_to=p["b"], nights=p["gece"], adults=KISI, currency="TRY")
+    return [aday(x["departure_date"], x["return_date"], x["price"], p["kalkis"], p["varis"], "takvim")
+            for x in j.get("dates") or [] if x.get("price") and x.get("return_date")]
+
+
+def apify_takvim(p):
+    gun = (date.fromisoformat(p["b"]) - date.fromisoformat(p["a"])).days + 1
+    # Tek kişi sorulur: fiyatın kişi başı mı toplam mı olduğu böylece belli.
+    l = apify(mode="calendar", calendar={"origin": p["kalkis"], "destination": p["varis"], "dateFrom": p["a"], "days": gun, "stayNights": p["gece"]},
+              adults=1, currency="TRY")
+    return [aday(x["departureDate"], (date.fromisoformat(x["departureDate"]) + timedelta(days=p["gece"])).isoformat(), x["lowestPrice"] * KISI,
+                 p["kalkis"], p["varis"], "takvim") for x in l if x.get("type") == "calendar" and x.get("lowestPrice")]
 
 
 def tp_adaylar(av, bugun):
@@ -224,7 +259,8 @@ def bagaj_sozu(ucus):
 
 def dogrula(av, x):
     """Seçilen tarihin gerçek uçuşu: en çok 1 aktarma, tek yön en çok 24 saat. Yoksa None."""
-    varis = ",".join(ULKE[av["ulke"]]["hepsi"]) if "," in x["varis"] or x["kaynak"] == "önbellek" else x["varis"]
+    hepsi = ULKE[av["ulke"]]["hepsi"]
+    varis = x["varis"] if x["varis"] in hepsi else ",".join(hepsi)  # liste ve şehir kodu yerine bütün havalimanları
     kodlar = set(x["kalkis"].split(","))
     kalkis = ",".join(c for k in av["kalkis"] for c in KALKIS_KOD[k] if len(kodlar) > 1 or kodlar & set(KALKIS_KOD[k])) or x["kalkis"]
     j = serp(engine="google_flights", departure_id=kalkis, arrival_id=varis, outbound_date=x["gidis"], return_date=x["donus"],
@@ -338,7 +374,7 @@ def kos(kayitlar, durum, an):
     avlar, takvim = avlar_oku(kayitlar), takvim_oku(kayitlar)
     for k, v in (("kullanim", {}), ("son", {}), ("avlar", {}), ("bildirilen", {})):
         durum.setdefault(k, v)
-    pay = {k: hak_payi(k, durum["kullanim"], an) if os.environ.get({"serp": "SERPAPI_KEY", "has": "HASDATA_KEY"}[k]) else 0 for k in HAK}
+    pay = {k: hak_payi(k, durum["kullanim"], an) if os.environ.get(ANAHTAR[k]) else 0 for k in HAK}
     sayac = {"takvim": 0, "dogrulama": 0, "hata": 0}
     for av in avlar:
         t = (durum["avlar"].get(av["id"]) or {}).get("teklif") or []
@@ -358,7 +394,7 @@ def kos(kayitlar, durum, an):
             kod = getattr(e, "code", "")
             print("Arama olmadı:", kaynak, type(e).__name__, kod)
             # 400 o isteğe özgüdür: sıradaki aramalar denenir. Diğer hatalarda (anahtar, hak) bu kaynak bırakılır.
-            return [] if kod == 400 and etiket == "takvim" else None
+            return [] if kod in (400, 422) and etiket == "takvim" else None
 
     if pay["serp"] > 0 and durum.get("surprizGun") != an.strftime("%Y-%m-%d") and an.hour >= 9:
         dene("serp", lambda: surpriz(avlar, durum, an), "takvim")
@@ -375,7 +411,7 @@ def kos(kayitlar, durum, an):
             sayac["hata"] += 1
             print("İki ülke araması olmadı:", type(e).__name__)
     # Doğrulamaya en az bir hak ayrılır.
-    for kaynak, cek, ayir in (("has", has_takvim, 0), ("serp", serp_takvim, 1)):
+    for kaynak, cek, ayir in (("has", has_takvim, 0), ("fp", fp_takvim, 0), ("apify", apify_takvim, 0), ("serp", serp_takvim, 1)):
         for anahtar, _, av, p in sirala(gorevler(kaynak, avlar, bugun, takvim), durum["son"], simdi):
             if pay[kaynak] <= ayir:
                 break
@@ -430,7 +466,7 @@ def kos(kayitlar, durum, an):
     durum["son"] = {k: v for k, v in durum["son"].items() if simdi - v < 40 * 86400}
     durum["bildirilen"] = {k: v for k, v in durum["bildirilen"].items() if simdi - v["t"] < 30 * 86400}
     durum["kullanim"] = {k: v for k, v in durum["kullanim"].items() if k >= (bugun.replace(day=1) - timedelta(days=40)).strftime("%Y-%m")}
-    durum["kaynak"] = {"serp": bool(os.environ.get("SERPAPI_KEY")), "has": bool(os.environ.get("HASDATA_KEY")), "tp": bool(os.environ.get("TRAVELPAYOUTS_TOKEN"))}
+    durum["kaynak"] = {**{k: bool(os.environ.get(v)) for k, v in ANAHTAR.items()}, "tp": bool(os.environ.get("TRAVELPAYOUTS_TOKEN"))}
     return sayac
 
 
@@ -448,14 +484,22 @@ def deneme():
             isler.append(("SerpApi takvim, " + ad, lambda ek=ek: serp(**ort, **ek)))
     if os.environ.get("HASDATA_KEY"):
         isler.append(("HasData takvim", lambda: has(departureId="IST,SAW,ESB", arrivalId="NRT,HND,KIX", outboundDate=f"{a},{b}", tripLength="10,14", adults=2)))
+    if os.environ.get("FLIGHTPOWERS_KEY"):
+        isler.append(("FlightPowers, 2 kişi", lambda: fp(from_airport="IST", to_airport="TYO", departure_date_from=a, departure_date_to=b, nights=10, adults=2, currency="TRY")))
+    if os.environ.get("APIFY_TOKEN"):
+        isler.append(("Apify, 1 kişi, 3 gün", lambda: apify(mode="calendar", calendar={"origin": "IST", "destination": "NRT", "dateFrom": a, "days": 3, "stayNights": 10}, adults=1, currency="TRY")))
+    for k, v in (*ANAHTAR.items(), ("tp", "TRAVELPAYOUTS_TOKEN")):
+        if not os.environ.get(v):
+            print(f"{v} boş: bu kaynak denenmedi.")
     if os.environ.get("TRAVELPAYOUTS_TOKEN"):
         isler.append(("Travelpayouts", lambda: istek("https://api.travelpayouts.com/aviasales/v3/prices_for_dates?origin=IST&destination=TYO&one_way=false&currency=try&limit=5", {"X-Access-Token": os.environ["TRAVELPAYOUTS_TOKEN"]})))
     if not isler:
-        print("Hiç anahtar yok: GitHub Secrets'a SERPAPI_KEY, HASDATA_KEY ya da TRAVELPAYOUTS_TOKEN ekle.")
+        print("Hiç anahtar yok: GitHub Secrets'a SERPAPI_KEY, HASDATA_KEY, FLIGHTPOWERS_KEY, APIFY_TOKEN ya da TRAVELPAYOUTS_TOKEN ekle.")
     for ad, is_ in isler:
         try:
             j = is_()
-            l = j.get("prices") or j.get("calendar") or j.get("data") or []
+            l = j if isinstance(j, list) else j.get("prices") or j.get("calendar") or j.get("data") or j.get("dates") or []
+            j = {} if isinstance(j, list) else j
             print(f"{ad}: {len(l)} kayıt. Alanlar: {sorted(j)}. İlk: {json.dumps(l[:2])[:400]} {str(j.get('error', ''))[:200]}")
         except urllib.error.HTTPError as e:
             print(f"{ad}: HTTP {e.code} {e.read()[:300]!r}")
@@ -466,7 +510,7 @@ def deneme():
 def main():
     if "--deneme" in sys.argv:
         return deneme()
-    if not any(os.environ.get(k) for k in ("SERPAPI_KEY", "HASDATA_KEY", "TRAVELPAYOUTS_TOKEN")):
+    if not any(os.environ.get(k) for k in (*ANAHTAR.values(), "TRAVELPAYOUTS_TOKEN")):
         print("Arama anahtarı yok, tarama yapılmadı.")
         return
     oda = fe.oda_kodu()
