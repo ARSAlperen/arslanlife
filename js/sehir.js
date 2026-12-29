@@ -1,8 +1,8 @@
 // Arslan Şehri: ikinizin kayıtlarından kendiliğinden büyüyen ortak şehir. Hiçbir şey ayrıca girilmez.
 // Kişisel sayılar shared.sehir [{ id: profil, updatedAt, spor, sporSon, ogun, ogunSon, film, is }] içinde yalnız toplam olarak durur.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.8";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.8";
-import { panelEkle } from "./panel.js?v=9.48.8";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.9";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.9";
+import { panelEkle } from "./panel.js?v=9.48.9";
 
 const BAKIS = "arslanlife_sehir";
 const ben = () => state.config.profile || "alperen";

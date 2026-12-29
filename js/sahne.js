@@ -2,18 +2,18 @@
 // İki JARVIS pazarlığı: ikinizin asistanı hafta sonu için tartışır, sonunda ikinize uyan plan çıkar.
 // shared.sahne [{ id, updatedAt, ad, ikon, tarih, saat, renk, yemek, malzeme, film, muzik, isik, adimlar }]
 // shared.pazarlik [{ id: cumartesi, updatedAt, diyalog, plan }], shared.pazarlikIstek [{ id: "<cumartesi>-<profil>", metin }]
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.8";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.8";
-import { showToast } from "./ui.js?v=9.48.8";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.48.8";
-import { gunEkle } from "./brifing.js?v=9.48.8";
-import { getForecastForDate } from "./hava.js?v=9.48.8";
-import { alisveriseEkle } from "./liste.js?v=9.48.8";
-import { ruhKur } from "./yolculuk.js?v=9.48.8";
-import { kisiler } from "./jarvis-zihin.js?v=9.48.8";
-import { eseBildir } from "./jarvis-beyin.js?v=9.48.8";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.48.8";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.9";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.9";
+import { showToast } from "./ui.js?v=9.48.9";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.48.9";
+import { gunEkle } from "./brifing.js?v=9.48.9";
+import { getForecastForDate } from "./hava.js?v=9.48.9";
+import { alisveriseEkle } from "./liste.js?v=9.48.9";
+import { ruhKur } from "./yolculuk.js?v=9.48.9";
+import { kisiler } from "./jarvis-zihin.js?v=9.48.9";
+import { eseBildir } from "./jarvis-beyin.js?v=9.48.9";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.48.9";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());

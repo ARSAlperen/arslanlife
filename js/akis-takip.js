@@ -1,11 +1,11 @@
 // Akış'ın zamanla değişen tarafı: iddianın aşaması, "sonra ne oldu", "bana haber ver" istekleri ve eşin de okuduğu haberler. Yalnız veri; ekranı akis-ilk.js ve akis.js çizer.
-import { state, saveLocal, partnerProfileId, profileDisplayName, escapeHtml as e } from "./state.js?v=9.48.8";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.48.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.8";
-import { internetteAra } from "./internet.js?v=9.48.8";
-import { akisAlan, agirMi, haftaAdi, olayKimligi, ortakBul, ortakYaz, kokler, ayniOlay } from "./akis-sayi.js?v=9.48.8";
-import { arsivListesi } from "./akis-ilgi.js?v=9.48.8";
-import { konuMu } from "./suzgec.js?v=9.48.8";
+import { state, saveLocal, partnerProfileId, profileDisplayName, escapeHtml as e } from "./state.js?v=9.48.9";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.48.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.9";
+import { internetteAra } from "./internet.js?v=9.48.9";
+import { akisAlan, agirMi, haftaAdi, olayKimligi, ortakBul, ortakYaz, kokler, ayniOlay } from "./akis-sayi.js?v=9.48.9";
+import { arsivListesi } from "./akis-ilgi.js?v=9.48.9";
+import { konuMu } from "./suzgec.js?v=9.48.9";
 
 const GUN = 86400000;
 const kisa = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);

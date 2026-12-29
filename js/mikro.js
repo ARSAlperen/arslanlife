@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.8";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.8";
-import { showToast } from "./ui.js?v=9.48.8";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.9";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.9";
+import { showToast } from "./ui.js?v=9.48.9";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }

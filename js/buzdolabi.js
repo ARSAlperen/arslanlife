@@ -1,19 +1,19 @@
 // "Bugün" kartının buzdolabı görünümü: üst kapıda önümüzdeki yedi günün beyaz tahtası, alt kapıda bugünün yapışkan notları.
 // Not basılı tutulup tahtadaki güne bırakılınca iş o güne geçer. Ayarlar'dan düz listeye dönülür (js/anaekran.js > bugunHtml).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.8";
-import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit, gorevOku } from "./liste.js?v=9.48.8";
-import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=9.48.8";
-import { getSmartHomeAlerts } from "./ev.js?v=9.48.8";
-import { kedi } from "./ev-cizim.js?v=9.48.8";
-import { panelEkle } from "./panel.js?v=9.48.8";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.8";
-import { eseHaber } from "./notify.js?v=9.48.8";
-import { showToast } from "./ui.js?v=9.48.8";
-import { miknatisKapi } from "./miknatis.js?v=9.48.8";
-import { kapiResmi } from "./ev-nese.js?v=9.48.8";
-import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=9.48.8";
-import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=9.48.8";
-import { psGorevi } from "./ps-veri.js?v=9.48.8";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.9";
+import { getPendingTasks, goreviTasi, completeTaskFromHome, ucMu, ucIs, gorevYeniden, gorevGit, gorevOku } from "./liste.js?v=9.48.9";
+import { rutinGunuMu, gunEkle, faturaVadesi } from "./brifing.js?v=9.48.9";
+import { getSmartHomeAlerts } from "./ev.js?v=9.48.9";
+import { kedi } from "./ev-cizim.js?v=9.48.9";
+import { panelEkle } from "./panel.js?v=9.48.9";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.9";
+import { eseHaber } from "./notify.js?v=9.48.9";
+import { showToast } from "./ui.js?v=9.48.9";
+import { miknatisKapi } from "./miknatis.js?v=9.48.9";
+import { kapiResmi } from "./ev-nese.js?v=9.48.9";
+import { kapiTema, kapiUst, kapiMiknatis } from "./kapi-tema.js?v=9.48.9";
+import { benimMi, isSatiri, kimeAdi, kimeDegeri, kkCiz, kkPanel, kkPanelAcik, kkPanelKapat, uyariOku } from "./anaekran.js?v=9.48.9";
+import { psGorevi } from "./ps-veri.js?v=9.48.9";
 
 const SAKLA = "arslanlife_bugun_liste", GUN = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 export const duzListeMi = () => { try { return localStorage.getItem(SAKLA) === "1"; } catch { return false; } };

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.8";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.8";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.9";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.9";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.8 (29 Ara 13:29 — Paket 2 (Spor Koc 2.0: hibrit erkek ses, kilit ekrani, dinlenme ogrenimi, hipertrofi raporu, akilli soguma) + Kesif YouTube ve dizi sezon duzeltmesi)";
+export const APP_VERSION = "9.48.9 (29 Ara 13:50 — Kesif YouTube: Sesi ac dugmesi katman duzeltmesi ve elle baslatmada otomatik ses acma)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

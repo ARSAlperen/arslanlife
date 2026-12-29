@@ -11,10 +11,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | Paket 2 (Spor Koç 2.0) + Keşif YouTube katman kesin düzeltmesi + Dizi mevcut sezonlar izlendi sezon birleştirme | `js/koc-2.js`, `js/koc.js`, `js/spor.js`, `js/app.js`, `js/akis-cubuk.js`, `js/film.js`, `css/gemini.css`, `PROJE_DURUMU.md` | yama teslim edildi |
+| Gemini | Keşif YouTube ses açma katmanı (`.ai-ust` pointer-events / `.ai-mini-is` z-index:26) ve elle başlatmada otomatik ses açma | `css/gemini.css`, `js/akis.js`, `js/akis-cubuk.js`, `PROJE_DURUMU.md` | yama teslim edildi |
 | Claude | PR #209–#211 tamamlandı; sıradaki iş için hazır | — | hazır |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Gemini (Keşif YouTube ses açma düzeltmesi): `.ai-ust` 2. satırının `.ai-mini-is` (`Sesi aç` / `Kapat`) düğmelerini engellemesi `pointer-events: none` + `z-index: 26` ile çözüldü; `.elle-baslat` sonrası oynatma başlayınca `unMute` + `setVolume(100)` ve gerçek `muted` durumu düğme metniyle eşitlendi (`css/gemini.css`, `js/akis.js`, `js/akis-cubuk.js`).
 
 - 29 Aralık 2026, Gemini (Paket 2 — Spor Koç 2.0 + Keşif YouTube & Dizi düzeltmeleri): (1) Yeni `js/koc-2.js` modülü ile hibrit erkek koç sesi (kota oldukça Gemini TTS `Charon` 24kHz WAV + bellek önbelleği, kota düşünce/çevrimdışı iOS erkek Türkçe ses `Cem`), sessiz WAV arka plan döngüsü + `navigator.mediaSession` kilit ekranı kartı ve `kocTick` kilit ekranı sürekliliği, profile bağımsız dinlenme deseni öğrenimi (`state.spor.coach.restStats` ana/izole/süperset medyanı), antrenman sonu geçmiş/hipertrofi/efor raporu (+ isteğe bağlı AI derin yorum) ve antrenman içeriği/zorlanmasına göre otomatik kurgulanan rehberli soğuma & mobilite planı eklendi (`js/koc.js`, `js/spor.js`, `js/app.js`, `css/gemini.css`); (2) Keşif YouTube ekran içi oynatma: `.elle-baslat` durumunda `.ai-mini` `z-index:3` ve `.ai-yan`/`.ai-dokun` `pointer-events:none` yapılarak YouTube oynat düğmesinin doğrudan dokunulabilmesi sağlandı (`js/akis-cubuk.js`, `css/gemini.css`); (3) `js/film.js` `mevcutIzlendi` canlı TMDB/TVmaze sezon bilgisini `f.progress` ile birleştirip doğru sezon/bölüm sonunu işaretleyecek şekilde düzeltildi.
 
