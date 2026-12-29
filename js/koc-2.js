@@ -1,14 +1,14 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.4";
-import { callGemini } from "./gemini.js?v=9.49.4";
-import { kotaSay } from "./kota.js?v=9.49.4";
-import { showToast } from "./ui.js?v=9.49.4";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.5";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.5";
+import { callGemini } from "./gemini.js?v=9.49.5";
+import { kotaSay } from "./kota.js?v=9.49.5";
+import { showToast } from "./ui.js?v=9.49.5";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.4";
-import { getDayNutrition } from "./beslenme.js?v=9.49.4";
+} from "./antrenor.js?v=9.49.5";
+import { getDayNutrition } from "./beslenme.js?v=9.49.5";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -41,34 +41,73 @@ try {
   }
 } catch {}
 
-// ---- 1. Web Audio WAV/PCM Oynatıcı (Müzik Dostu: Apple Music durmaz, konuşurken transient kısma) ----
-function sesOturumAyarla(tip) {
+// ---- 1. Web Audio WAV/PCM Oynatıcı (Apple Music durmaz; koç müziğin üstünden konuşur) ----
+// Web uygulaması iPhone'da başka uygulamanın sesini kısamaz: WebKit "transient" ile "ambient"ı aynı
+// "Ambient" oturumuna çevirir. Ambient müzikle karışır ama telefon Sessiz moddayken duyulmaz.
+const GEC_SOZ_MS = 20000; // ses motoru kapalıyken gelen cümle, ilk dokunuşta bu süre içindeyse söylenir
+let bekleyenSes = null; // { kayit, ts }
+
+function sesOturumAyarla(tip = "ambient") {
   try {
     if (navigator.audioSession) navigator.audioSession.type = tip;
   } catch {}
 }
 
-export function kocSesHazirla(tip = "ambient") {
-  sesOturumAyarla(tip);
+export function kocSesHazirla() {
+  sesOturumAyarla();
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) {
-      if (ttsCtx && (ttsCtx.state === "closed" || ttsCtx.state === "interrupted")) {
-        try { ttsCtx.close(); } catch {}
-        ttsCtx = null;
-      }
-      if (!ttsCtx) ttsCtx = new AC();
-      if (ttsCtx.state !== "running") ttsCtx.resume().catch(() => {});
-    }
+    if (!AC) return;
+    // Dokunuş dışında açılan yeni bir ses motoru iOS'ta hiç çalışmaz; var olanı kapatma, uyandır.
+    if (!ttsCtx || ttsCtx.state === "closed") ttsCtx = new AC();
+    if (ttsCtx.state !== "running") ttsCtx.resume().catch(() => {});
   } catch {}
 }
 
+// iOS resume() izin yokken hiç sonuçlanmayabilir; beklemeyi sınırla.
+async function motorUyandi() {
+  if (!ttsCtx) return false;
+  if (ttsCtx.state !== "running") {
+    await Promise.race([ttsCtx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+  }
+  return ttsCtx?.state === "running";
+}
+
+// Antrenman sürerken her dokunuş ses motorunu uyandırır (ekran kilidi, arama ya da yeniden açılış sonrası).
+function dokunusUyandir() {
+  if (!state.spor?.coach?.ses || !state.spor?.activeSession) return;
+  kocSesHazirla();
+  const ctx = ttsCtx;
+  if (!ctx) return;
+  const soyleBekleyen = () => {
+    const b = bekleyenSes;
+    bekleyenSes = null;
+    if (b && Date.now() - b.ts < GEC_SOZ_MS) sesVerisiCal(b.kayit).catch(() => {});
+  };
+  if (ctx.state === "running") { if (bekleyenSes) soyleBekleyen(); return; }
+  ctx.resume().then(() => { if (bekleyenSes) soyleBekleyen(); }).catch(() => {});
+  // Dokunuşa rağmen uyanmayan (takılı kalmış) motor, yine dokunuş içinde yenilensin.
+  if (ctx.state === "interrupted") {
+    try { ctx.close().catch(() => {}); } catch {}
+    ttsCtx = null;
+    kocSesHazirla();
+  }
+}
+try {
+  ["touchend", "click"].forEach((t) => document.addEventListener(t, dokunusUyandir, { capture: true, passive: true }));
+} catch {}
+
 async function sesVerisiCal(kayit) {
-  kocSesHazirla("transient");
-  if (!ttsCtx || !kayit?.b64) { sesOturumAyarla("ambient"); return false; }
-  if (ttsCtx.state !== "running") await ttsCtx.resume().catch(() => {});
+  kocSesHazirla();
+  if (!ttsCtx || !kayit?.b64) return false;
+  if (!(await motorUyandi())) {
+    bekleyenSes = { kayit, ts: Date.now() };
+    showToast("🔊 Koçu duymak için ekrana bir kez dokun.", { duration: 5000 });
+    return true;
+  }
+  bekleyenSes = null;
   const bin = atob(kayit.b64);
-  if (bin.length < 4) { sesOturumAyarla("ambient"); return false; }
+  if (bin.length < 4) return false;
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const riffMi = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
@@ -78,36 +117,38 @@ async function sesVerisiCal(kayit) {
     buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
   } else {
     const n = Math.floor(bytes.length / 2);
-    if (!n) { sesOturumAyarla("ambient"); return false; }
+    if (!n) return false;
     const dv = new DataView(bytes.buffer);
     buf = ttsCtx.createBuffer(1, n, kayit.rate || 24000);
     const ch = buf.getChannelData(0);
     for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
   }
-  if (!buf) { sesOturumAyarla("ambient"); return false; }
+  if (!buf) return false;
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
   const src = ttsCtx.createBufferSource();
   const gain = ttsCtx.createGain();
-  gain.gain.value = 1.35;
+  // Müzik kısılamadığı için koç sesi yükseltilir; sıkıştırıcı patlamayı önler.
+  gain.gain.value = 2.4;
+  const sikistir = ttsCtx.createDynamicsCompressor();
+  sikistir.threshold.value = -10;
+  sikistir.knee.value = 6;
+  sikistir.ratio.value = 12;
+  sikistir.attack.value = 0.003;
+  sikistir.release.value = 0.2;
   src.buffer = buf;
   src.connect(gain);
-  gain.connect(ttsCtx.destination);
+  gain.connect(sikistir);
+  sikistir.connect(ttsCtx.destination);
   aktifKaynak = src;
-  src.onended = () => {
-    if (aktifKaynak === src) {
-      aktifKaynak = null;
-      sesOturumAyarla("ambient");
-    }
-  };
+  src.onended = () => { if (aktifKaynak === src) aktifKaynak = null; };
   src.start(0);
   return true;
 }
 
 function kisaZilCal() {
   try {
-    kocSesHazirla("transient");
-    if (!ttsCtx) { sesOturumAyarla("ambient"); return; }
-    if (ttsCtx.state === "suspended") ttsCtx.resume().catch(() => {});
+    kocSesHazirla();
+    if (!ttsCtx) return;
     const now = ttsCtx.currentTime;
     [523.25, 659.25].forEach((freq, idx) => {
       const osc = ttsCtx.createOscillator();
@@ -122,7 +163,6 @@ function kisaZilCal() {
       osc.start(now + idx * 0.14);
       osc.stop(now + idx * 0.14 + 0.14);
     });
-    setTimeout(() => { if (!aktifKaynak) sesOturumAyarla("ambient"); }, 360);
   } catch {}
 }
 
@@ -203,28 +243,24 @@ function cihazlaSoyle(metin) {
     showToast(`🔊 Koç sesi Cem yedeğinde (${sonTtsHata}).`, { duration: 4000 });
   }
   try {
-    sesOturumAyarla("transient");
+    sesOturumAyarla();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(metin);
     u.lang = "tr-TR";
     u.voice = v;
     u.rate = 0.98;
     u.pitch = 0.96;
-    u.onend = () => { if (!aktifKaynak) sesOturumAyarla("ambient"); };
-    u.onerror = () => { if (!aktifKaynak) sesOturumAyarla("ambient"); };
     window.speechSynthesis.speak(u);
-  } catch {
-    sesOturumAyarla("ambient");
-  }
+  } catch {}
 }
 
 export function kocSesModu() { return sesModu; }
 
 export function kocSesDur() {
   aktifSesId++;
+  bekleyenSes = null;
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); aktifKaynak = null; } } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
-  sesOturumAyarla("ambient");
 }
 
 async function geminiTtsAl(metin) {
@@ -322,7 +358,7 @@ export async function kocSesCal(text) {
   const metin = temizle(text);
   if (!metin) return;
   const id = ++aktifSesId;
-  kocSesHazirla("transient");
+  kocSesHazirla();
   const kayit = await geminiTtsAl(metin);
   if (id !== aktifSesId) return;
   if (kayit) {
@@ -340,11 +376,12 @@ export async function kocSesCal(text) {
 
 // ---- 3. Müzik Dostu Arka Plan (Apple Music'i durdurmaz; kilit ekranı gerçek Web Push ile gelir) ----
 export function kocArkaPlanBaslat() {
-  kocSesHazirla("ambient");
+  kocSesHazirla();
 }
 
 export function kocArkaPlanDurdur() {
-  sesOturumAyarla("ambient");
+  bekleyenSes = null;
+  sesOturumAyarla();
 }
 
 export function kocKilitEkraniGuncelle() {

@@ -1,12 +1,12 @@
 // Gişenin verisi: data/gise.json (herkese açık bilet kayıtları), Firestore radar/gise-takip ve radar/gise-gezi (kişiye ait), shared.gise (izlenenler, oylar, takip) ve shared.kocan.
 // shared.gise kayıtları tek listede durur, tip alanıyla ayrılır: izle { g, an? }, oy { g, kim, v, tarz }, takip { ad, kim, birak? }, ilk { k, gun }, gezi { trip, sehir, l }, gp { k }, uzak { kod, … }.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.49.4";
-import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.49.4";
-import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.49.4";
-import { zevkProfili } from "./dj.js?v=9.49.4";
-import { benimZevk, esZevk } from "./film-veri.js?v=9.49.4";
-import { biletliKayit } from "./tekrar.js?v=9.49.4";
-import { konuMu } from "./suzgec.js?v=9.49.4";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.49.5";
+import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.49.5";
+import { fetchWithTimeout, sadeYazi } from "./ui.js?v=9.49.5";
+import { zevkProfili } from "./dj.js?v=9.49.5";
+import { benimZevk, esZevk } from "./film-veri.js?v=9.49.5";
+import { biletliKayit } from "./tekrar.js?v=9.49.5";
+import { konuMu } from "./suzgec.js?v=9.49.5";
 
 export const ben = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
 export const es = () => partnerProfileId(ben());

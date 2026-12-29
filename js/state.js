@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.4";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.4";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.5";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.5";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.4 (29 Ara 15:20 — Akış sekme bazlı yer hafızası, oturum sıra kilidi ve gözlemci kayma düzeltmesi)";
+export const APP_VERSION = "9.49.5 (29 Ara 13:02 — koç sesi müziğin üstünden)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
