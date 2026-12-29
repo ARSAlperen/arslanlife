@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.10";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.10";
-import { warmGemini } from "./gemini.js?v=9.48.10";
-import { huyOku } from "./jarvis-huy.js?v=9.48.10";
-import { gecHaberEkle } from "./notify.js?v=9.48.10";
-import { showToast } from "./ui.js?v=9.48.10";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.0";
+import { warmGemini } from "./gemini.js?v=9.49.0";
+import { huyOku } from "./jarvis-huy.js?v=9.49.0";
+import { gecHaberEkle } from "./notify.js?v=9.49.0";
+import { showToast } from "./ui.js?v=9.49.0";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.48.10";
+} from "./antrenor.js?v=9.49.0";
 import {
   kocSesCal, kocSesDur, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.48.10";
+} from "./koc-2.js?v=9.49.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -632,11 +632,24 @@ export function canliOzet() {
     return `- ${it.name}${b.type === "superset" ? " [süperset]" : ""}: ${it.sets.length}×${it.repsTarget}, yapılan: ${done || "yok"}${last ? `, geçen sefer: ${last.sets.map(s => `${s.kg || "-"}×${s.reps || "-"}`).join(", ")}` : ""}`;
   }));
   const pain = (sess.adapt?.pain || []).map(x => PAIN_AREAS[x]);
+  const bugun = todayISO();
+  const dunD = new Date(`${bugun}T12:00:00`);
+  dunD.setDate(dunD.getDate() - 1);
+  const dun = `${dunD.getFullYear()}-${String(dunD.getMonth() + 1).padStart(2, "0")}-${String(dunD.getDate()).padStart(2, "0")}`;
+  const gecmis = (state.spor?.history || []).filter(x => x && !x.deleted).slice(0, 5).map(x => {
+    const gun = x.date === bugun ? "BUGÜN" : (x.date === dun ? "DÜN" : x.date);
+    const har = (x.blocks || []).flatMap(b => b.items || []).map(it => {
+      const s = (it.sets || []).filter(z => z.done || z.kg || z.reps).map(z => `${z.kg || 0}×${z.reps || 0}${z.his ? `(${z.his})` : ""}`).join(",");
+      return s ? `${it.name}(${s})` : "";
+    }).filter(Boolean).slice(0, 6).join(" | ");
+    return `- ${gun} (${x.date}) ${x.title || x.type || "Antrenman"}${x.durationMin ? ` ${x.durationMin}dk` : ""}${x.volumeKg ? ` ${x.volumeKg}kg` : ""}${har ? `: ${har}` : ""}`;
+  });
   return [
-    `ŞU AN SALONDA: ${sess.title}. ${elapsedMin(sess)} dk geçti, kalan iş ~${leftMin(sess)} dk, hedef ${limitMin(sess)} dk.`,
+    `ŞU AN SALONDA (${bugun}): ${sess.title}. ${elapsedMin(sess)} dk geçti, kalan iş ~${leftMin(sess)} dk, hedef ${limitMin(sess)} dk.`,
     h ? `SIRADAKİ: ${h.ex.name}, ${planText(sess, h)} (uygulamanın önerisi; değiştireceksen nedenini söyle).` : "Tüm setler bitti.",
     pain.length ? `AĞRI BİLDİRDİ: ${pain.join(", ")}.` : "",
-    `BUGÜNKÜ SETLER:\n${rows.join("\n")}`
+    `BUGÜNKÜ SETLER:\n${rows.join("\n")}`,
+    gecmis.length ? `SON ANTRENMAN GEÇMİŞİ (dün ve önceki günler):\n${gecmis.join("\n")}` : ""
   ].filter(Boolean).join("\n");
 }
 

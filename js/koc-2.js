@@ -1,20 +1,21 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.48.10";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.10";
-import { callGemini } from "./gemini.js?v=9.48.10";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.48.10";
-import { showToast } from "./ui.js?v=9.48.10";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.0";
+import { callGemini } from "./gemini.js?v=9.49.0";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.49.0";
+import { showToast } from "./ui.js?v=9.49.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.48.10";
-import { getDayNutrition } from "./beslenme.js?v=9.48.10";
+} from "./antrenor.js?v=9.49.0";
+import { getDayNutrition } from "./beslenme.js?v=9.49.0";
 
-const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const TTS_MODELLER = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
 const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi
 const TTS_KOTA_KEY = "koc-tts";
-const sesOnbellek = new Map(); // kısa kalıplar bellekten sıfır kotayla çalar
-let ttsAudio = null;
+const sesOnbellek = new Map(); // { b64, rate } — kısa kalıplar bellekten sıfır kotayla çalar
+let ttsCtx = null;
+let aktifKaynak = null;
 let bgAudio = null;
 let bgUrl = "";
 let aktifSesId = 0;
@@ -23,29 +24,38 @@ let sonKilitMetin = "";
 let sesModu = "gemini"; // "gemini" | "cihaz"
 let sonRaporSess = null;
 
-// ---- 1. PCM -> WAV ve Sessiz Arka Plan WAV Üretici ----
-function pcmToWavUrl(b64, sampleRate = 24000) {
+// ---- 1. Web Audio PCM Oynatıcı (iOS gesture kaybına bağışıklı) ve Sessiz Arka Plan WAV ----
+export function kocSesHazirla() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      if (!ttsCtx) ttsCtx = new AC();
+      if (ttsCtx.state === "suspended") ttsCtx.resume().catch(() => {});
+    }
+  } catch {}
+}
+
+async function pcmCal(b64, sampleRate = 24000) {
+  kocSesHazirla();
+  if (!ttsCtx) return false;
+  if (ttsCtx.state === "suspended") await ttsCtx.resume().catch(() => {});
   const bin = atob(b64);
-  const len = bin.length;
-  const buf = new ArrayBuffer(44 + len);
-  const v = new DataView(buf);
-  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  wr(0, "RIFF");
-  v.setUint32(4, 36 + len, true);
-  wr(8, "WAVE");
-  wr(12, "fmt ");
-  v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); // PCM
-  v.setUint16(22, 1, true); // mono
-  v.setUint32(24, sampleRate, true);
-  v.setUint32(28, sampleRate * 2, true);
-  v.setUint16(32, 2, true);
-  v.setUint16(34, 16, true);
-  wr(36, "data");
-  v.setUint32(40, len, true);
-  const out = new Uint8Array(buf, 44);
-  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
-  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  const n = Math.floor(bin.length / 2);
+  if (!n) return false;
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const dv = new DataView(bytes.buffer);
+  const buf = ttsCtx.createBuffer(1, n, sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
+  try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
+  const src = ttsCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ttsCtx.destination);
+  aktifKaynak = src;
+  src.onended = () => { if (aktifKaynak === src) aktifKaynak = null; };
+  src.start(0);
+  return true;
 }
 
 function sessizWavUrl() {
@@ -93,81 +103,71 @@ export function kocSesModu() { return sesModu; }
 
 export function kocSesDur() {
   aktifSesId++;
-  try { if (ttsAudio) { ttsAudio.pause(); ttsAudio.currentTime = 0; } } catch {}
+  try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); aktifKaynak = null; } } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
 }
 
-async function geminiTtsUrl(metin) {
+async function geminiTtsPcm(metin) {
   const key = (state.config?.geminiKey || "").trim();
   if (!key || !navigator.onLine || kotaAz(TTS_KOTA_KEY)) return null;
   const k = metin.toLowerCase();
   if (sesOnbellek.has(k)) return sesOnbellek.get(k);
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 7000);
-  try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `Doğal, samimi ve motive edici bir erkek spor antrenörü gibi Türkçe söyle: ${metin}` }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } }
-          }
-        })
+  for (const model of TTS_MODELLER) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Doğal, samimi ve motive edici bir erkek spor antrenörü gibi Türkçe söyle: ${metin}` }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } }
+            }
+          })
+        }
+      );
+      clearTimeout(t);
+      if (!r.ok) {
+        let err = null;
+        try { err = await r.json(); } catch {}
+        if (r.status === 429) { kotaDoldu(TTS_KOTA_KEY, err); return null; }
+        continue;
       }
-    );
-    clearTimeout(t);
-    if (!r.ok) {
-      let err = null;
-      try { err = await r.json(); } catch {}
-      if (r.status === 429 || r.status === 404 || r.status === 403) kotaDoldu(TTS_KOTA_KEY, err);
-      return null;
+      kotaSay(TTS_KOTA_KEY);
+      const data = await r.json();
+      const part = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+      if (!part?.inlineData?.data) continue;
+      const rateMatch = String(part.inlineData.mimeType || "").match(/rate=(\d+)/);
+      const kayit = { b64: part.inlineData.data, rate: rateMatch ? Number(rateMatch[1]) : 24000 };
+      if (sesOnbellek.size >= 40) sesOnbellek.delete(sesOnbellek.keys().next().value);
+      sesOnbellek.set(k, kayit);
+      return kayit;
+    } catch {
+      clearTimeout(t);
     }
-    kotaSay(TTS_KOTA_KEY);
-    const data = await r.json();
-    const part = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
-    if (!part?.inlineData?.data) return null;
-    const rateMatch = String(part.inlineData.mimeType || "").match(/rate=(\d+)/);
-    const url = pcmToWavUrl(part.inlineData.data, rateMatch ? Number(rateMatch[1]) : 24000);
-    if (sesOnbellek.size >= 40) {
-      const ilk = sesOnbellek.keys().next().value;
-      try { URL.revokeObjectURL(sesOnbellek.get(ilk)); } catch {}
-      sesOnbellek.delete(ilk);
-    }
-    sesOnbellek.set(k, url);
-    return url;
-  } catch {
-    clearTimeout(t);
-    return null;
   }
+  return null;
 }
 
 export async function kocSesCal(text) {
   const metin = temizle(text);
   if (!metin) return;
   const id = ++aktifSesId;
+  kocSesHazirla();
   const key = (state.config?.geminiKey || "").trim();
   if (key && navigator.onLine && !kotaAz(TTS_KOTA_KEY)) {
-    const url = await geminiTtsUrl(metin);
+    const kayit = await geminiTtsPcm(metin);
     if (id !== aktifSesId) return;
-    if (url) {
+    if (kayit) {
       sesModu = "gemini";
       try {
-        if (!ttsAudio) {
-          ttsAudio = new Audio();
-          ttsAudio.playsInline = true;
-        }
-        ttsAudio.pause();
-        ttsAudio.src = url;
-        await ttsAudio.play();
-        return;
-      } catch {
-        // iOS kilit/otomatik oynatma engeli olursa cihaz sesine düş
-      }
+        if (await pcmCal(kayit.b64, kayit.rate)) return;
+      } catch {}
     }
   }
   if (id !== aktifSesId) return;
@@ -177,6 +177,7 @@ export async function kocSesCal(text) {
 
 // ---- 3. Arka Plan Sürekliliği & Kilit Ekranı (MediaSession) ----
 export function kocArkaPlanBaslat() {
+  kocSesHazirla();
   if (!state.spor?.coach?.ses) return;
   try {
     if (!bgAudio) {
