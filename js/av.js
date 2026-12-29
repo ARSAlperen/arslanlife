@@ -1,8 +1,8 @@
 // Bilet Avı: takip edilen ülkeler, bulunan fiyatlar, izin takvimi ve ana ekran uyarısı. Taramayı scripts/ucak_avi.py yapar.
-import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.50.1";
-import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.50.1";
-import { showToast } from "./ui.js?v=9.50.1";
-import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.50.1";
+import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.50.2";
+import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.50.2";
+import { showToast } from "./ui.js?v=9.50.2";
+import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.50.2";
 
 // Ad, arama sözleri (e-posta için) ve varsayılanlar; eşikler scripts/ucak_avi.py ULKE ile aynıdır.
 const ULKE = {
@@ -96,7 +96,7 @@ export function avHtml() {
   const d = oku(), l = avlar(), takvim = kayitlar().find(x => x.tip === "takvim"), ay = d.kullanim?.[todayISO().slice(0, 7)] || {};
   const eksik = Object.keys(ULKE).filter(u => !l.some(a => a.ulke === u));
   const sure = d.t ? Math.max(0, Math.round((Date.now() - d.t) / 60000)) : null;
-  return `<div class="muted" style="font-size:12px;margin-bottom:8px;">${d.t ? `Son tarama ${sure < 90 ? `${sure} dakika` : `${Math.round(sure / 60)} saat`} önce · bu ay ${ay.serp || 0}/250 SerpApi, ${ay.has || 0}/66 HasData` : "Henüz tarama yapılmadı. Arama anahtarları eklenince iki saatte bir bakılır."}</div>
+  return `<div class="muted" style="font-size:12px;margin-bottom:8px;">${d.t ? `Son tarama ${sure < 90 ? `${sure} dakika` : `${Math.round(sure / 60)} saat`} önce · bu ay ${ay.serp || 0}/250 SerpApi, ${ay.has || 0}/66 HasData, ${ay.fp || 0}/50 FlightPowers, ${ay.apify || 0}/34 Apify` : "Henüz tarama yapılmadı. Arama anahtarları eklenince iki saatte bir bakılır."}</div>
     ${l.map(avKutusu).join("")}
     ${d.iki?.gidis > todayISO() ? `<div class="card"><b>🔁 İki ülke tek gezi</b><div style="margin-top:6px;">${e(d.iki.gidisUlke)} gidiş, ${e(d.iki.donusUlke)} dönüş</div><div style="font-size:20px;font-weight:700;">${tl(d.iki.fiyat)}</div><div class="muted" style="font-size:12px;">kişi başı · ${gun(d.iki.gidis)} - ${gun(d.iki.donus)} · aradaki uçuş ayrı</div>${dugme(d.iki, "Aç")}</div>` : ""}
     ${d.surpriz?.length ? `<div class="card"><b>🎁 Sürpriz fırsatlar</b>${d.surpriz.map(s => `<div class="row" style="margin-top:8px;"><div><b>${e(s.ad)}</b> <span class="muted">${e(s.ulke)}</span><div class="muted" style="font-size:12px;">${tl(s.fiyat)} kişi başı · %${s.indirim} ucuz</div></div>${guvenliAdres(s.url) ? `<a class="btn btn-xs btn-ghost" href="${guvenliAdres(s.url)}" target="_blank" rel="noopener">Aç</a>` : ""}</div>`).join("")}</div>` : ""}

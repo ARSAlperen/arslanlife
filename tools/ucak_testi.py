@@ -56,7 +56,13 @@ def sahte_serp(**p):
 
 u.serp = sahte_serp
 u.has = lambda **p: {"calendar": [{"outboundDate": "2027-05-14", "returnDate": "2027-05-24", "price": 54000}]}
-os.environ.update(SERPAPI_KEY="x", HASDATA_KEY="x")
+G = []
+u.fp = lambda **p: G.append(("fp", p)) or {"dates": [{"departure_date": "2027-03-20", "return_date": "2027-03-30", "price": 90000}, {"departure_date": "2027-03-21", "price": None}]}
+u.apify = lambda **p: G.append(("apify", p)) or [{"type": "summary"}, {"type": "calendar", "departureDate": "2027-03-22", "lowestPrice": 47000}]
+ok(u.fp_takvim({"kalkis": "IST", "varis": "TYO", "gece": 10, "a": "2027-03-01", "b": "2027-04-27"})[0]["fiyat"] == 45000, "FlightPowers fiyatı iki kişinin toplamı")
+x = u.apify_takvim({"kalkis": "IST", "varis": "NRT", "gece": 10, "a": "2027-03-01", "b": "2027-03-31"})
+ok(x == [{**x[0], "fiyat": 47000, "donus": "2027-04-01"}] and G[-1][1]["calendar"]["days"] == 31, "Apify tek kişi fiyatı ve dönüş günü")
+os.environ.update(SERPAPI_KEY="x", HASDATA_KEY="x", FLIGHTPOWERS_KEY="x", APIFY_TOKEN="x")
 os.environ.pop("TRAVELPAYOUTS_TOKEN", None)
 durum = {}
 u.kos([], durum, AN)
