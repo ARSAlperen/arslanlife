@@ -1,9 +1,9 @@
 // PlayStation bölümünün verisi: mağaza ve PS Plus dosyaları, hesap verisi, kendi kayıtlarımız, zevk hesabı. Ekran çizmez; çizenler psCiz() ile haberdar olur.
 // Kaynaklar: data/ps5-prices, ps-plus, ps-katalog, ps-cikis (scripts/ps_veri.py) ve Firestore radar/psn, ps-fiyat, ps-raf (scripts/ps_kisisel.py).
-import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.48.6";
-import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.48.6";
-import { fetchWithTimeout } from "./ui.js?v=9.48.6";
-import { haberKonuMu } from "./suzgec.js?v=9.48.6";
+import { state, saveLocal, escapeHtml, todayISO } from "./state.js?v=9.48.7";
+import { pushPersonalToCloud, radarBak } from "./firebase.js?v=9.48.7";
+import { fetchWithTimeout } from "./ui.js?v=9.48.7";
+import { haberKonuMu } from "./suzgec.js?v=9.48.7";
 
 export const V = { plus: {}, katalog: [], deals: [], cikis: [], psn: null, psnHata: "kapali", fiyat: null, raf: [], guncel: "", hazir: false };
 export const isPs5EnabledForProfile = () => (state.config.profile || "alperen") === "alperen";
@@ -115,7 +115,24 @@ export function oyunlar() {
   havuz.uyan = uyan;
   return h;
 }
-export const oyunBul = (ad) => { const h = oyunlar(), kod = oyunKod(ad); return h.get(kod) || h.get(h.uyan.get(kod)) || null; };
+export const oyunBul = (ad) => {
+  const h = oyunlar(), kod = oyunKod(ad);
+  if (!kod) return null;
+  const tam = h.get(kod) || h.get(h.uyan.get(kod));
+  if (tam) return tam;
+  if (kod.length < 4) return null;
+  const arananSayi = sayi(ad);
+  let enIyi = null, enFark = Infinity;
+  for (const [k, o] of h.entries()) {
+    const uyar = k.startsWith(`${kod} `) || (k.length >= 4 && kod.startsWith(`${k} `));
+    if (!uyar) continue;
+    const adaySayi = sayi(o.ad || k);
+    if (arananSayi && adaySayi && arananSayi !== adaySayi) continue;
+    const fark = Math.abs(k.length - kod.length);
+    if (fark < enFark) { enFark = fark; enIyi = o; }
+  }
+  return enIyi;
+};
 export const oyunAl = (kod) => oyunlar().get(kod) || null;
 // Listemizde olmayan bir ad için boş kayıt.
 export const oyunYa = (ad) => oyunBul(ad) || { kod: oyunKod(ad), ad: kisaAd(ad), tur: [], sahip: "", durum: "" };

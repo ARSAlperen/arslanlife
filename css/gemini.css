@@ -257,14 +257,27 @@ body.koc-kucuk .timer-bar {
 /* ==========================================================================
    6. Üst Çubuk (Topbar), Jarvis Kapı Kenar İzi & Ana Ekran Dikey Ritmi
    ========================================================================== */
+.topbar > div:last-child {
+  gap: 3px !important;
+}
+
 .topbar > div:last-child .icon-btn {
-  min-width: 40px;
+  min-width: 35px;
   min-height: 40px;
-  padding: 6px;
+  padding: 5px;
+}
+
+.topbar .weather-pill-btn {
+  min-height: 40px;
+  padding: 5px 7px;
+}
+
+#brandHeader .brand-title {
+  font-size: 18px;
 }
 
 #syncLabel {
-  max-width: 84px;
+  max-width: 78px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -292,16 +305,23 @@ body.koc-kucuk .timer-bar {
 }
 
 @media (max-width: 390px) {
+  .topbar {
+    gap: 6px;
+  }
   .topbar > div:last-child .icon-btn {
-    min-width: 38px;
+    min-width: 33px;
     min-height: 40px;
-    padding: 5px;
+    padding: 5px 4px;
   }
   .topbar .weather-pill-btn {
-    padding: 5px 7px;
+    min-height: 40px;
+    padding: 5px 6px;
+  }
+  #brandHeader .brand-title {
+    font-size: 16.5px;
   }
   #syncLabel {
-    max-width: 64px;
+    max-width: 58px;
   }
 }
 
@@ -348,3 +368,34 @@ body.koc-kucuk .timer-bar {
 .al-amber-txt { color: #fcd34d; }
 .al-rose-txt { color: #fda4af; }
 .al-hidden { display: none; }
+
+/* ==========================================================================
+   8. Paket 1 Düzeltmeleri: Oyun Kapak Kırımı, YouTube Elle Başlat, Satın Alma Detayı
+   ========================================================================== */
+.ai-yapim .pg-kapak b,
+.pg-kapak b {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+
+.ai-kart.izliyor.elle-baslat .ai-oynat iframe {
+  pointer-events: auto;
+}
+
+.ai-kart.izliyor.elle-baslat .ai-mini::after,
+.ai-kart.izliyor.elle-baslat .ai-yazi {
+  pointer-events: none;
+}
+
+.sa-detay {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.sa-detay li {
+  margin-bottom: 3px;
+}

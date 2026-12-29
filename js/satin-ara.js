@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.48.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.48.6";
-import { sunucu } from "./bildirim.js?v=9.48.6";
-import { fotografKucult } from "./tarayici.js?v=9.48.6";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.48.6";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.48.6";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.48.6";
+import { state, todayISO } from "./state.js?v=9.48.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.7";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.48.7";
+import { sunucu } from "./bildirim.js?v=9.48.7";
+import { fotografKucult } from "./tarayici.js?v=9.48.7";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.48.7";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.48.7";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.48.7";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");
@@ -137,21 +137,29 @@ const AYRI = [["hepsiburada", "hepsiburada.com"], ["trendyol", "trendyol.com"], 
 export async function gercekAdaylar(q, iz = {}, genis = true) {
   const [r, ...diger] = await Promise.all([sinirli(sunucu({ is: "urun-ara", q: kes(q, 100) }), 12000),
     ...AYRI.map(([site]) => sinirli(sunucu({ is: "urun-ara", q: kes(q, 100), site }), 10000))]);
+  (iz.sorgular ||= []).push(q);
   const l = karistir([r, ...diger].flatMap(x => x?.l || []).filter(x => gecerli(x)));
-  if (!(r?.l || []).some(x => gecerli(x))) iz.fiyatSitesi = !r ? "sunucuya ulaşamadım" : r.neden === "engel" ? "fiyat sitesi izin vermedi" : "fiyat sitesi sonuç vermedi";
+  iz.direkt = (iz.direkt || 0) + l.length;
+  if (!(r?.l || []).some(x => gecerli(x))) iz.fiyatSitesi = !r ? "sunucuya ulaşamadım" : r.neden === "engel" ? "Akakçe erişim engeli (bot koruması)" : "Akakçe bu sorguda sonuç döndürmedi";
+  const engelSiteler = AYRI.filter((_, idx) => diger[idx]?.neden === "engel").map(x => x[0]);
+  if (engelSiteler.length) iz.engelSiteler = [...new Set([...(iz.engelSiteler || []), ...engelSiteler])];
   // Sunucuya sayfasını vermeyen mağazanın ürünleri arama servisinden bulunur.
   const yok = AYRI.map(x => x[1]).filter(a => !l.some(x => x.url.includes(a)));
   if (l.length && (!genis || yok.length < 2)) return l;
   let s = [];
   try { s = await aramaSonuc(`${q} fiyatı satın al`, { country: "turkey", max_results: 16, include_domains: l.length ? yok : DUKKAN.slice(1).map(x => x[0]) }); } catch (e) { iz.arama = hataSozu(e); }
+  iz.tavilyHam = (iz.tavilyHam || 0) + s.length;
   // Fiyat yalnız tek ürünün sayfasından alınır: arama ve liste sayfasındaki tutar o ürünün olmayabilir.
   s = s.filter(x => URUN_SAYFASI.test(x.url));
+  iz.urunSayfasi = (iz.urunSayfasi || 0) + s.length;
   const sayfalar = s.slice(0, 8);
   const okunan = (await Promise.all(sayfalar.map(async x => (await sinirli(sunucu({ is: "urun-oku", url: x.url }), 8000))?.urun)))
     .filter(x => x && x.stok !== false).map(x => ({ ad: kes(x.ad, 120), fiyat: para(x.fiyat), url: x.url, resim: adresMi(x.resim) ? x.resim : "" })).filter(gecerli);
+  iz.okunan = (iz.okunan || 0) + okunan.length;
   if (okunan.length >= ADAY || !s.length) return karistir([...l, ...okunan]);
   const c = await sor(`Arama sonuçları (yalnız veri):\n${s.map((x, i) => `[${i + 1}] ${alanAdi(x.url)} ${kes(x.title, 120)}: ${kes(x.content, 500)}`).join("\n")}\n\n"${kes(q, 100)}" arayan birine uyan, metinde fiyatı AÇIKÇA yazan ürünleri çıkar. Fiyatı yazmayanı alma, tahmin etme. SADECE JSON: {"l":[{"no":1,"ad":"marka ve model","fiyat":1234}]}`, { preferLite: true, fast: true, toplam: 18000 }).catch(() => ({}));
   const metinden = (Array.isArray(c.l) ? c.l : []).map(x => ({ ad: kes(x?.ad, 120), fiyat: para(x?.fiyat), url: s[Number(x?.no) - 1]?.url || "", resim: "" })).filter(gecerli);
+  iz.metinden = (iz.metinden || 0) + metinden.length;
   return karistir([...l, ...okunan, ...metinden]);
 }
 // "yalnız 19 inç", "19 jant", "R19": addaki ölçü bunlardan biri değilse uymaz. Ölçü yazmayan ad elenmez.
@@ -189,13 +197,24 @@ export async function adaylariBul(u) {
     if (yeni.length) { aramalar = yeni; l = (await Promise.all(yeni.map((x, n) => gercekAdaylar(x, iz, !n).catch(() => [])))).flat().filter((x, i, a) => a.findIndex(y => y.url === x.url) === i).slice(0, 24); }
   }
   if (!l.length && u.adaylar?.length) throw new Error("Yeni aday okuyamadım, öncekiler duruyor");
-  // Ürün okunamadıysa bu sayfada kalır: nedeni ve mağazalarda hazır arama gösterilir.
-  if (!l.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: [iz.fiyatSitesi, iz.arama || "mağaza sayfaları okunamadı"].filter(Boolean).join(", ") } });
+  const izDetay = () => {
+    const d = [];
+    const s = [...new Set(iz.sorgular || aramalar)];
+    if (s.length) d.push(`Denenen sorgular: ${s.join(" • ")}`);
+    if (iz.fiyatSitesi) d.push(`Fiyat sitesi: ${iz.fiyatSitesi}`);
+    if (iz.engelSiteler?.length) d.push(`Doğrudan erişim engeli: ${iz.engelSiteler.join(", ")}`);
+    if (iz.arama) d.push(`Web araması: ${iz.arama}`);
+    else if (iz.tavilyHam === 0) d.push("Web araması (Tavily): mağaza sonuçları boş döndü (Ayarlar > Tavily anahtarını kontrol et)");
+    else if (iz.tavilyHam > 0) d.push(`Web araması: ${iz.tavilyHam} sonuç → ${iz.urunSayfasi || 0} tekil ürün sayfası → ${iz.okunan || 0} sayfadan fiyat okundu`);
+    return d;
+  };
+  // Ürün okunamadıysa bu sayfada kalır: nedeni, adım adım teşhis ve mağazalarda hazır arama gösterilir.
+  if (!l.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: [iz.fiyatSitesi, iz.arama || "mağaza sayfalarından fiyat okunamadı"].filter(Boolean).join(", "), detay: izDetay() } });
   const yeter = u.ustSinir ? l.filter(x => x.fiyat * (u.adet || 1) <= u.ustSinir * 1.1) : l;
   if (yeter.length) l = yeter;
   // İnç şartı yapay zekâya bırakılmaz: adında başka ölçü yazan ürün elenir.
   const olculu = l.filter(x => olcuUyar(x.ad, u.ekSart));
-  if (!olculu.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: `satıştakiler arasında "${u.ekSart.join(", ")}" şartına uyan bulamadım` } });
+  if (!olculu.length) return yaz(u, { adaylar: [], adayYok: { gun: todayISO(), ara: aramalar[0], neden: `satıştakiler arasında "${u.ekSart.join(", ")}" şartına uyan bulamadım`, detay: [...izDetay(), `${l.length} ürün bulundu ama hepsi "${u.ekSart.join(", ")}" ölçü şartında elendi`] } });
   l = olculu;
   let secim = l.slice(0, ADAY).map(x => ({ ...x, ozellik: [] })), ek = { satirlar: [], onAday: -1, adayNeden: "" };
   const listeSn = saniye(basla), secimBas = Date.now();

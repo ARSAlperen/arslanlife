@@ -1,18 +1,18 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.48.6";
-import { callGemini } from "./gemini.js?v=9.48.6";
-import { metinSuz } from "./suzgec.js?v=9.48.6";
-import { eseBildir } from "./jarvis-beyin.js?v=9.48.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { copeAt } from "./cop.js?v=9.48.7";
+import { callGemini } from "./gemini.js?v=9.48.7";
+import { metinSuz } from "./suzgec.js?v=9.48.7";
+import { eseBildir } from "./jarvis-beyin.js?v=9.48.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.7";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, ortakYaz, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur, seanslar
-} from "./film-veri.js?v=9.48.6";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.48.6";
-import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.48.6";
-import { fetchWithTimeout } from "./ui.js?v=9.48.6";
+} from "./film-veri.js?v=9.48.7";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.48.7";
+import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.48.7";
+import { fetchWithTimeout } from "./ui.js?v=9.48.7";
 
 export { getCoupleFilmMatches };
 
@@ -268,6 +268,7 @@ function sayfaHtml(f) {
     <div class="fp-durum">${durumSatiri(f, e, benim)}</div>
     ${buyuk}
     <div class="fv-uclu"><button ${tik("fragmanAc", k)}>▶ Fragman</button>${bekle && !izledim ? `<button ${tik("takvimAc", k)}>📅 Takvime</button>` : `<button ${tik(tv && b ? "bolumArti" : "izledik", k)}>${tv && b ? "✓ Bölüm bitti" : izledim ? "✓ Yine izledik" : "✓ İzledik"}</button>`}<button ${tik("sor", k)}>${escapeHtml(adi(es()))}’e sor</button></div>
+    ${tv && !izledim && !bekle ? `<button class="fv-genis" ${tik("mevcutIzlendi", k)}>✓ Mevcut sezonları izledim (puanla)</button>` : ""}
     ${izleSor ? `<div class="fp-menu fp-sor"><b>Ne zaman izlediniz?</b><button ${tik("izledikBugun", k)}>Bugün</button><button ${tik("gecmis", k)}>Günü seçeyim</button>${izledim ? "" : `<button ${tik("eskiden", k)}>Eskiden, günü bilmiyorum (yalnız puan)</button>`}</div>` : ""}
     ${izledim ? kart(`<b>Puanın</b>${yildizSec(Number(benim.myRate) || 0, n => cagir("puanla", k, n))}<small>${benim.myRate ? "Aynı yıldıza bir daha dokunursan yarım iner." : "Yıldıza dokun."}${izlemeler(benim).length > 1 ? ` ${izlemeler(benim).length} kez izledin.` : benim.izlendi ? ` ${gunYaz(benim.izlendi, { day: "numeric", month: "long", year: "numeric" })} günü izledin.` : ""}</small>${izlemeler(benim).length === 1 ? `<button class="fv-genis" ${tik("tarihSil", k)}>Bu tarih yanlış, eskiden izlemiştim</button>` : ""}`) : ""}
     ${neden ? kart(`<small>Neden size göre</small><p>${escapeHtml(neden)}</p>`) : ""}
@@ -453,6 +454,22 @@ filmIs({
   bolumSec: (k, s, b) => { const f = filmBul(filmAl(k)); bitince(bolumYaz(f, s, b, { kim: 1 }), f); kaydet(); renderFilm(); },
   bolumGeri: (k) => { const f = filmBul(filmAl(k)), p = f.progress; if (!p) return; if (p.episode > 0) p.episode--; else if (p.season > 1) { p.season--; p.episode = sezonBolum(p, p.season); } if (f.status === "izledim") f.status = "izleyecegim"; kaydet(); renderFilm(); },
   sezonBitti: (k) => { const f = filmBul(filmAl(k)), s = sonrakiBolum(f.progress)?.s || 1; bitince(bolumYaz(f, s, sezonBolum(f.progress, s), { kim: 1 }), f); kaydet(); renderFilm(); },
+  mevcutIzlendi: (k) => {
+    const f = filmListeyeAl(filmAl(k)), p = f.progress || { season: 1, episode: 0 };
+    const sonYayin = kodOku(p.sonYayin);
+    let hedefS = sonYayin?.season || p.totalSeasons || 1, hedefB = sonYayin?.episode || sezonBolum(p, hedefS);
+    if (!sonYayin && Array.isArray(p.seasons) && p.seasons.length) {
+      for (const sz of p.seasons) {
+        const cikan = cikanSay(p, sz.number);
+        if (cikan > 0) { hedefS = sz.number; hedefB = cikan; }
+      }
+    }
+    bolumYaz(f, hedefS, hedefB, { kim: 1 });
+    f.status = "izledim";
+    f.updatedAt = Date.now();
+    kaydet(); renderFilm();
+    showToast(`Mevcut sezonlar (${hedefS}. sezon ${hedefB}. bölüm) izlendi işaretlendi — yıldız verebilirsin.`, { type: "success" });
+  },
   notAc: (n) => { notAcik = notAcik === n ? "" : n; sayfaCiz(); document.getElementById("fpNot")?.focus(); },
   bolumNot: (k, n, v) => { const f = filmBul(filmAl(k)); if (!f) return; const t = v.trim().slice(0, 140), o = { ...(f.bolumNot || {}) }; if (t) o[n] = t; else delete o[n]; if (JSON.stringify(o) !== JSON.stringify(f.bolumNot || {})) { f.bolumNot = o; kaydet(); } notAcik = ""; setTimeout(sayfaCiz, 0); },
   ozet: (k) => ozetGetir(filmAl(k))
@@ -465,9 +482,11 @@ export async function filmAra(ad, yil = "") {
   return x ? (await tamamla([x]))[0] : null;
 }
 export function getUpcomingTvAlerts() {
-  return filmler().filter(f => filmTur(f) === "tv" && f.status !== "biraktim" && f.progress?.nextEpisodeDate).map(f => ({ f, gun: Math.round((new Date(`${f.progress.nextEpisodeDate}T00:00:00`) - new Date(`${todayISO()}T00:00:00`)) / 86400000) })).filter(x => x.gun >= 0 && x.gun <= 7).map(({ f, gun }) => {
-    const ne = gun === 0 ? "Bugün" : gun === 1 ? "Yarın" : `${gun} gün`, kod = kodOku(f.progress.nextEpisodeCode), ad = kod ? `${kod.season}. sezon ${kod.episode}. bölüm` : "yeni bölüm";
-    return { kind: "film", git: ["film", "listem", `film-${f.id}`], icon: "📺", title: `${f.title}, ${ad}`, badge: ne, date: f.progress.nextEpisodeDate, text: `${f.title}, ${ad}: ${ne}`, urgent: gun <= 2, mod: "film" };
+  return filmler().filter(f => filmTur(f) === "tv" && f.status !== "biraktim" && f.progress?.nextEpisodeDate).map(f => ({ f, gun: Math.round((new Date(`${f.progress.nextEpisodeDate}T00:00:00`) - new Date(`${todayISO()}T00:00:00`)) / 86400000) })).filter(x => x.gun >= 0 && x.gun <= 30).map(({ f, gun }) => {
+    const ne = gun === 0 ? "Bugün" : gun === 1 ? "Yarın" : `${gun} gün sonra`, kod = kodOku(f.progress.nextEpisodeCode), ad = kod ? `${kod.season}. sezon ${kod.episode}. bölüm` : "yeni bölüm";
+    const sevilen = Number(f.myRate) >= 4 || f.favorite;
+    const metin = sevilen ? `Sevdiğin ${f.title} yeni bölümü (${ad}) ${ne} geliyor` : `${f.title}, ${ad}: ${ne}`;
+    return { kind: "film", git: ["film", "listem", `film-${f.id}`], icon: "📺", title: `${f.title}, ${ad}`, badge: gun === 0 ? "Bugün" : gun === 1 ? "Yarın" : `${gun} gün`, date: f.progress.nextEpisodeDate, text: metin, urgent: gun <= 2, mod: "film" };
   });
 }
 // Kendi akşamına izleme yazan öteki modüller (sinema etkinliği) bunu kullanır.

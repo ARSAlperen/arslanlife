@@ -1,14 +1,14 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { escapeHtml as e } from "./state.js?v=9.48.6";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.48.6";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.48.6";
-import { filmListeyeAl } from "./film.js?v=9.48.6";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.48.6";
-import { fiyatSoz } from "./ps-tam.js?v=9.48.6";
-import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.48.6";
-import { yerVar } from "./akis-yer.js?v=9.48.6";
-import "./ps-oyun.js?v=9.48.6"; // psOyun işini kaydeder
+import { escapeHtml as e } from "./state.js?v=9.48.7";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.48.7";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.48.7";
+import { filmListeyeAl } from "./film.js?v=9.48.7";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.48.7";
+import { fiyatSoz } from "./ps-tam.js?v=9.48.7";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.48.7";
+import { yerVar } from "./akis-yer.js?v=9.48.7";
+import "./ps-oyun.js?v=9.48.7"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");
@@ -55,7 +55,7 @@ function filmSatiri(c, x, f, bekliyor) {
 export const anDugme = (c, x) => (c.kisaVideo?.uzun && Number.isFinite(x?.an) && !videoBozuk(c.kisaVideo.video) ? `<button class="ai-an" data-akis-no-dbl="1" onclick="event.stopPropagation();akisIzle('${c.id}',${Math.floor(x.an)})" aria-label="${e(x.ad)}: videoyu buradan izle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg>${sureYaz(x.an)}</button>` : "");
 function oyunSatiri(c, ad) {
   const o = oyunBul(ad), y = o || oyunYa(ad), s = satiri(c, ad), sira = c.sirali && s?.sira ? `${s.sira}. ` : "";
-  const alt = !o ? (V.hazir ? "PlayStation listesinde yok" : "Aranıyor") : [oynadiMi(o) ? "Oynadın" : "", paketli(o) ? "PS Plus paketinde" : ""].filter(Boolean).join(", ");
+  const alt = !o ? (V.hazir ? "Katalogda yok · aç ve bak" : "Aranıyor") : [oynadiMi(o) ? "Oynadın" : "", paketli(o) ? "PS Plus paketinde" : ""].filter(Boolean).join(", ");
   return cerceve(kapak(y, 120), `<b>${sira}${e(ad)}</b>${alt ? `<small>${alt}</small>` : ""}${o?.f && !paketli(o) ? `<small>${fiyatSoz(o)}</small>` : ""}${s?.not ? `<p>${e(s.not)}</p>` : ""}${anDugme(c, s)}`, "", tik("psOyun", y.kod, y.ad), ad);
 }
 export function yapimHtml(c) {
@@ -66,12 +66,15 @@ export function yapimHtml(c) {
 
 // Yanlış film göstermektense göstermemek. Haberdeki yıl çoğu kez yapay zekanın tahminidir: tutarsa güvenilir,
 // tutmazsa adı ve türü birebir aynı olan tek yapım ya da yeni çıkan/çıkacak olan alınır.
+const kalitePuan = (y) => (Number(y.oy) || 0) * 10 + (y.overview ? 50 : 0) + (y.poster ? 30 : 0) + (Number(y.vote) > 0 ? 20 : 0);
+const enIyisi = (arr) => [...arr].sort((a, b) => kalitePuan(b) - kalitePuan(a))[0] || null;
 export function yapimSec(l, x, buYil = new Date().getFullYear()) {
   const n = duz(x.ad), tur = x.tip === "dizi" ? "tv" : "movie", adlar = (y) => [y.title, y.originalTitle, y.trAd].filter(Boolean).map(duz);
   const yakin = (y) => Boolean(x.yil && y.year) && Math.abs(Number(y.year) - Number(x.yil)) <= 1, ayniTur = (y) => filmTur(y) === tur;
-  const ayni = l.filter(y => adlar(y).includes(n)), t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
-  return t.find(yakin) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && t[0]) || ayni.find(yakin)
-    || l.find(y => ayniTur(y) && (yakin(y) || (!x.yil && Number(y.year) >= buYil - 1)) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a)))) || null;
+  const ayni = [...l.filter(y => adlar(y).includes(n))].sort((a, b) => kalitePuan(b) - kalitePuan(a));
+  const t = ayni.filter(ayniTur), yeni = t.filter(y => !y.year || Number(y.year) >= buYil - 1);
+  return enIyisi(t.filter(yakin)) || (t.length === 1 && t[0]) || (yeni.length === 1 && yeni[0]) || (!x.yil && enIyisi(t)) || enIyisi(ayni.filter(yakin))
+    || enIyisi(l.filter(y => ayniTur(y) && (yakin(y) || (!x.yil && Number(y.year) >= buYil - 1)) && adlar(y).some(a => a.length > 3 && n.length > 3 && (a.includes(n) || n.includes(a))))) || null;
 }
 async function filmiBul(x) {
   const l = await tmdbAdaylar(x.ad, x.yil, x.tip === "dizi" ? "tv" : "movie");
@@ -87,7 +90,12 @@ async function filmiBul(x) {
   const kayitli = filmBul(f);
   if (kayitli) { if (!kayitli.puanT) await filmTazele(kayitli).catch(() => {}); return kayitli; }
   const d = await detayGetir(f);
-  return d ? detayIsle({ ...f, overview: d.overview || f.overview }, d) : f;
+  let ozet = d?.overview || f.overview || "";
+  if (!ozet && f.id) {
+    const enD = await tmdb(`${filmTur(f)}/${f.id}`, "&language=en-US", 5000).catch(() => null);
+    if (enD?.overview) ozet = enD.overview;
+  }
+  return d ? detayIsle({ ...f, overview: ozet }, d) : { ...f, overview: ozet };
 }
 let ciz = () => {};
 export const yapimHook = (f) => { ciz = f; };

@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=9.48.6";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.48.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { dil } from "./akis-dil.js?v=9.48.7";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.48.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.7";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.7";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -63,13 +63,22 @@ const yabanci = (c) => (c.dil === "en" || (!c.dil && c.source === "ScienceDaily"
 let ceviri = null;
 const ceviriler = () => (ceviri ||= oku(CEVIRI, {}));
 // Yapay zekâdan geçmemiş haberde "'Ad' filmi" ya da "'Ad' dizisi" diye anılan yapım da film sayfasına bağlanır.
-const ANILAN = /(?:^|[\s(])['‘"“]([\p{Lu}\p{N}][^'‘’"“”\n]{0,60}(?:['’]\p{Ll}[^'‘’"“”\n]{0,30})?)['’"”]\s+(?:adlı\s+|isimli\s+)?(film|dizi)/gu;
+const ANILAN = /(?:^|[\s(])['‘"“]([\p{Lu}\p{N}][^'‘’"“”\n]{0,60}(?:['’]\p{Ll}[^'‘’"“”\n]{0,30})?)['’"”]\s+(?:adlı\s+|isimli\s+)?(film|dizi)/giu;
+const BASLIK_YAPIM = /^([\p{Lu}\p{N}][\p{L}\p{N}:'&.\- ]{1,48}?)\s+(filmi|dizisi)\b/iu;
 export function metindenYapim(metin) {
-  const l = new Map();
-  for (const [, ad, tip] of String(metin || "").matchAll(ANILAN)) if (!l.has(ad.toLowerCase())) l.set(ad.toLowerCase(), { ad: ad.trim(), yil: "", tip });
+  const l = new Map(), str = String(metin || "");
+  for (const [, ad, tip] of str.matchAll(ANILAN)) {
+    const k = ad.trim().toLowerCase(), t = tip.toLowerCase().startsWith("dizi") ? "dizi" : "film";
+    if (k && !l.has(k)) l.set(k, { ad: ad.trim(), yil: "", tip: t });
+  }
+  const bm = str.match(BASLIK_YAPIM);
+  if (bm) {
+    const ad = bm[1].trim(), k = ad.toLowerCase(), t = bm[2].toLowerCase().startsWith("dizi") ? "dizi" : "film";
+    if (ad.length >= 2 && ad.split(/\s+/).length <= 6 && !l.has(k)) l.set(k, { ad, yil: "", tip: t });
+  }
   return [...l.values()].slice(0, 6);
 }
-const yapimEkle = (h, ham) => { if (ham.ai || !h.isNews || h.yapimlar?.length) return h; const y = metindenYapim(`${h.title}. ${h.summary}`); return y.length ? { ...h, yapimlar: y } : h; };
+const yapimEkle = (h) => { if (!h.isNews || h.yapimlar?.length) return h; const y = metindenYapim(`${h.title}. ${h.summary}`); return y.length ? { ...h, yapimlar: y } : h; };
 export function kartHazirla(c) { const t = ceviriler()[c.id], d = sayiOku()?.duzen?.[c.id]; return yapimEkle(t || d ? { ...c, ...(yabanci(c) ? { en: { title: c.title, summary: c.summary, deep: c.deep, highlights: c.highlights } } : {}), ...t, ...d, dil: "tr" } : c, c); }
 // Türkçesi hazır olmayan kart akışa girmez; çevrilince kendiliğinden gelir.
 // Türkçe diye gelen ama İngilizce kalmış metin (eski taramalar): sık İngilizce kelimelerin oranı.
