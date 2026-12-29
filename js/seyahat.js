@@ -1,16 +1,16 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.49.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.6";
-import { fileToBase64Resized } from "./ev.js?v=9.49.6";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.49.6";
-import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.49.6";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.49.6";
-import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.49.6";
-import { geziKutusu } from "./gise-uzak.js?v=9.49.6";
-import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.49.6";
+} from "./state.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.49.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
+import { fileToBase64Resized } from "./ev.js?v=9.49.7";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.49.7";
+import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.49.7";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.49.7";
+import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.49.7";
+import { geziKutusu } from "./gise-uzak.js?v=9.49.7";
+import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.49.7";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş

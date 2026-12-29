@@ -1,14 +1,15 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.6";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.6";
-import { callGemini } from "./gemini.js?v=9.49.6";
-import { kotaSay } from "./kota.js?v=9.49.6";
-import { showToast } from "./ui.js?v=9.49.6";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.7";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.7";
+import { callGemini } from "./gemini.js?v=9.49.7";
+import { kotaSay } from "./kota.js?v=9.49.7";
+import { showToast } from "./ui.js?v=9.49.7";
+import { hazirSesBul } from "./koc-ses.js?v=9.49.7";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.6";
-import { getDayNutrition } from "./beslenme.js?v=9.49.6";
+} from "./antrenor.js?v=9.49.7";
+import { getDayNutrition } from "./beslenme.js?v=9.49.7";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -20,6 +21,7 @@ const TTS_VARSAYILAN = [
 const TTS_MODEL_CACHE_KEY = "arslanlife_koc_tts_modeller";
 const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi
 const TTS_KOTA_KEY = "koc-tts";
+const CANLI_BEKLEME_MS = 2500; // yapay zekâ sesi bu sürede gelmezse telefonun sesi hemen söyler
 const sesOnbellek = new Map(); // { b64, mime, rate } — kısa kalıplar bellekten sıfır gecikmeyle çalar
 const bekleyenIstek = new Map(); // aynı cümle için eşzamanlı tek ağ isteği
 const modelBekleme = new Map(); // model -> bekleme bitiş ms (tek model 429 verince diğerleri kilitlenmez)
@@ -73,10 +75,23 @@ async function motorUyandi() {
   return ttsCtx?.state === "running";
 }
 
+// iOS telefon sesini de yalnız bir dokunuşta açılan ilk cümleden sonra konuşturur.
+let cihazSesiAcik = false;
+function cihazSesiniAc() {
+  if (cihazSesiAcik || !("speechSynthesis" in window) || window.speechSynthesis.speaking) return;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+    cihazSesiAcik = true;
+  } catch {}
+}
+
 // Antrenman sürerken her dokunuş ses motorunu uyandırır (ekran kilidi, arama ya da yeniden açılış sonrası).
 function dokunusUyandir() {
   if (!state.spor?.coach?.ses || !state.spor?.activeSession) return;
   kocSesHazirla();
+  cihazSesiniAc();
   const ctx = ttsCtx;
   if (!ctx) return;
   const soyleBekleyen = () => {
@@ -99,20 +114,24 @@ try {
 
 async function sesVerisiCal(kayit) {
   kocSesHazirla();
-  if (!ttsCtx || !kayit?.b64) return false;
+  if (!ttsCtx || !(kayit?.b64 || kayit?.parcalar)) return false;
   if (!(await motorUyandi())) {
     bekleyenSes = { kayit, ts: Date.now() };
     showToast("🔊 Koçu duymak için ekrana bir kez dokun.", { duration: 5000 });
     return true;
   }
   bekleyenSes = null;
+  let buf = null;
+  if (kayit.parcalar) {
+    buf = await parcalariBirlestir(kayit.parcalar);
+    return bufferCal(buf);
+  }
   const bin = atob(kayit.b64);
   if (bin.length < 4) return false;
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const riffMi = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
   const kodluMu = riffMi || /wav|mpeg|mp3|ogg|mp4|aac/i.test(kayit.mime || "");
-  let buf = null;
   if (kodluMu) {
     buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
   } else {
@@ -123,6 +142,22 @@ async function sesVerisiCal(kayit) {
     const ch = buf.getChannelData(0);
     for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
   }
+  return bufferCal(buf);
+}
+
+// Hazır kayıt parçaları kısa bir nefesle tek cümle gibi çalar.
+async function parcalariBirlestir(parcalar) {
+  const l = await Promise.all(parcalar.map((p) => ttsCtx.decodeAudioData(p.slice(0))));
+  if (l.length === 1) return l[0];
+  const hiz = l[0].sampleRate || ttsCtx.sampleRate, ara = Math.round(hiz * 0.08);
+  const buf = ttsCtx.createBuffer(1, l.reduce((t, b) => t + b.length + ara, 0), hiz);
+  const ch = buf.getChannelData(0);
+  let yer = 0;
+  l.forEach((b) => { ch.set(b.getChannelData(0), yer); yer += b.length + ara; });
+  return buf;
+}
+
+function bufferCal(buf) {
   if (!buf) return false;
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
   const src = ttsCtx.createBufferSource();
@@ -222,32 +257,25 @@ async function ttsModelleriAl(key) {
 function erkekSesSec() {
   const list = window.speechSynthesis?.getVoices?.() || [];
   const tr = list.filter(v => /^tr\b/i.test(v.lang || ""));
-  if (!tr.length) return null;
-  const erkekler = tr.filter(v => /cem|emre|ahmet|mehmet|kerem|tolga|murat|male|erkek/i.test(v.name || ""));
-  if (!erkekler.length) return null; // Kadın/robotik Yelda sesine asla düşme
-  return erkekler.find(v => /enhanced|premium|siri/i.test(v.name || "")) || erkekler[0];
+  const erkekler = tr.filter(v => /\b(cem|emre|ahmet|mehmet|kerem|tolga|murat|male|erkek)\b/i.test(v.name || ""));
+  // Erkek ses yüklü değilse susmak yerine telefondaki Türkçe sesle konuşulur.
+  const aday = erkekler.length ? erkekler : tr;
+  return aday.find(v => /enhanced|premium|siri|geliştirilmiş/i.test(v.name || "")) || aday[0] || null;
 }
 
 function cihazlaSoyle(metin) {
-  const v = erkekSesSec();
-  if (!v || !("speechSynthesis" in window)) {
-    kisaZilCal();
-    if (!yedekUyariGosterildi) {
-      yedekUyariGosterildi = true;
-      showToast(`🔊 Koç sesi yedekte (${sonTtsHata || "çevrimdışı"}). Erkek yedek ses için iPhone'da Cem sesini indir.`, { duration: 6000 });
-    }
-    return;
-  }
+  if (!("speechSynthesis" in window)) { kisaZilCal(); return; }
   if (sonTtsHata && !yedekUyariGosterildi) {
     yedekUyariGosterildi = true;
-    showToast(`🔊 Koç sesi Cem yedeğinde (${sonTtsHata}).`, { duration: 4000 });
+    showToast(`🔊 Koç telefonun sesiyle konuşuyor (${sonTtsHata}).`, { duration: 4000 });
   }
+  const v = erkekSesSec();
   try {
     sesOturumAyarla();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(metin);
     u.lang = "tr-TR";
-    u.voice = v;
+    if (v) u.voice = v;
     u.rate = 0.98;
     u.pitch = 0.96;
     window.speechSynthesis.speak(u);
@@ -359,8 +387,15 @@ export async function kocSesCal(text) {
   if (!metin) return;
   const id = ++aktifSesId;
   kocSesHazirla();
-  const kayit = await geminiTtsAl(metin);
+  let kayit = await hazirSesBul(metin);
   if (id !== aktifSesId) return;
+  if (!kayit) {
+    // Geç gelen yapay zekâ sesi belleğe yazılır, aynı cümle sonra onunla söylenir.
+    let sure = null;
+    kayit = await Promise.race([geminiTtsAl(metin), new Promise((r) => { sure = setTimeout(() => r(null), CANLI_BEKLEME_MS); })]);
+    clearTimeout(sure);
+    if (id !== aktifSesId) return;
+  }
   if (kayit) {
     sesModu = "gemini";
     try {

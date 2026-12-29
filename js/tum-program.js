@@ -1,14 +1,14 @@
 // Tüm vücut planının akışı: sıradaki gün, kurulum kartı, adım hedefi ve kazanımlar.
 // Günler takvime bağlı değildir: A, B, C sırayla gelir, kaçan gün silinmez ve eksik diye anılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.6";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.6";
-import { showToast } from "./ui.js?v=9.49.6";
-import { ustAcik, korunan, gunSablonu, GUN_SIRA, TUM_AGRI, riskNotu } from "./tum-vucut.js?v=9.49.6";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.7";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.7";
+import { showToast } from "./ui.js?v=9.49.7";
+import { ustAcik, korunan, gunSablonu, GUN_SIRA, TUM_AGRI, riskNotu } from "./tum-vucut.js?v=9.49.7";
 import {
   daysSinceISO, emptySets, ensureCoach, estimateMinutes, getPhase, getPlannedSets, getPreferredName, isStrengthEntry, repsForPhase, exerciseKey, agriAlanlari
-} from "./antrenor.js?v=9.49.6";
-import { getProfileGoal, getPlanWeightRecord, syncNutritionTargetsFromBodyIfAuto, sonrakiAdim } from "./beslenme.js?v=9.49.6";
-import { rekorlar } from "./gelisim.js?v=9.49.6";
+} from "./antrenor.js?v=9.49.7";
+import { getProfileGoal, getPlanWeightRecord, syncNutritionTargetsFromBodyIfAuto, sonrakiAdim } from "./beslenme.js?v=9.49.7";
+import { rekorlar } from "./gelisim.js?v=9.49.7";
 
 const num = (v) => parseFloat(String(v ?? "").replace(",", ".")) || 0;
 const tr = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 1 });

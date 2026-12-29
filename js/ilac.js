@@ -1,11 +1,11 @@
-import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.6";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.49.6";
-import { bildirimOlur } from "./notify.js?v=9.49.6";
-import { ilaclar as activeMeds, tarihiGecti, sikayetCoz, evdeBul, ayniEtken, antibiyotikMi, etiketler, siradakiGezi, seyahatKesesi } from "./ecza.js?v=9.49.6";
-import { alisveriseEkle } from "./liste.js?v=9.49.6";
-import { logOlay } from "./olaylar.js?v=9.49.6";
+import { state, todayISO, daysUntil, escapeHtml, profileDisplayName, uzunTarih } from "./state.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.49.7";
+import { bildirimOlur } from "./notify.js?v=9.49.7";
+import { ilaclar as activeMeds, tarihiGecti, sikayetCoz, evdeBul, ayniEtken, antibiyotikMi, etiketler, siradakiGezi, seyahatKesesi } from "./ecza.js?v=9.49.7";
+import { alisveriseEkle } from "./liste.js?v=9.49.7";
+import { logOlay } from "./olaylar.js?v=9.49.7";
 
 const SYMPTOM_CHIPS = [
   { id: "Tümü", label: "📦 Tümü" },

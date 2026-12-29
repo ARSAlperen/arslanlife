@@ -1,10 +1,10 @@
 // Seyahat kapağı: gökyüzü gidilen şehrin o anki saatine ve havasına göre çizilir, uçak yola kalan süreye göre ilerler.
 // Tadılacaklar ve günün cümlesi geziye bir kez yazılır (trip.tat, trip.soz); iki telefonda aynı görünür.
-import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=9.49.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.6";
-import { konuMu } from "./suzgec.js?v=9.49.6";
+import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { fetchWithTimeout, sadeYazi, showToast } from "./ui.js?v=9.49.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
+import { konuMu } from "./suzgec.js?v=9.49.7";
 
 const DEPO = "arslanlife_sehir";
 const benKim = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");

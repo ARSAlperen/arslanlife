@@ -12,10 +12,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | hazır | — | — |
-| Claude | Spor Koç sesi (v9.49.5, PR #213 birleşti) | `js/koc-2.js`, `js/koc.js`, `js/spor.js` | hazır |
+| Claude | Spor Koç sesi ve erkek ses kayıtları (v9.49.7, PR #215) | `js/koc-2.js`, `js/koc-ses.js`, `scripts/koc_ses.py` | PR açık |
 | Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Claude (v9.49.7): Koç sesi geri geldi ve hazır erkek sesi eklendi. (1) `js/koc-2.js` telefonda erkek Türkçe ses yoksa susup bip çalıyordu; artık Türkçe hangi ses varsa onunla konuşur, ilk dokunuşta açılır, yapay zekâ sesi 2,5 sn'de gelmezse beklemez. (2) `scripts/koc_ses.py` + `.github/workflows/koc-ses.yml` sık cümleleri Gemini TTS (Charon) ile `ses/koc/` altına kaydeder; `js/koc-ses.js` onları çalar. Koç cümlesi eklersen betikteki listeye de ekle. Gemini'ye istek: telefon sesini yeniden kapatma, `ses/` klasörüne elle dokunma.
 
 - 29 Aralık 2026, Claude (v9.49.6): kaynak nokta dosyasında drone "yarış" noktaları karavanın yeri değildir; karavan koordinatları `harita-veri.js` PAKET.karavan içindedir (oyun haritası görüntüleriyle ölçüldü). Rakipsiz bilardo masaları kupaya sayılmaz.
 - 29 Aralık 2026, Claude (v9.49.5): Spor Koç sesi (`js/koc-2.js`, `js/koc.js`, `js/spor.js`). iPhone'da web uygulaması Apple Music'i KISAMAZ: WebKit `audioSession` "transient" ile "ambient"ı aynı Ambient oturumuna çevirir (DuckOthers yok). Koç müziğin üstünden yükseltilmiş sesle konuşur; Ambient olduğu için Sessiz modda duyulmaz. Ses motoru dokunuş dışında kapatılıp yeniden açılmaz (yeni motor iOS'ta sessiz kalıyordu), her dokunuş uyandırır, uyanmadıysa cümle ilk dokunuşta söylenir. Gemini'ye istek: "transient" ile kısma varsayımına dönme.

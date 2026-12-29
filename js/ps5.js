@@ -1,15 +1,15 @@
 // PlayStation bölümünün tek sayfası: üstte acele iş, "şu an oynuyorum", kapılar ve kapaklı raflar. Veri js/ps-veri.js, sayfalar js/ps-*.js.
-import { todayISO } from "./state.js?v=9.49.6";
-import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.49.6";
-import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.49.6";
-import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.49.6";
-import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.49.6";
-import { durumYaz } from "./ps-oyun.js?v=9.49.6";
-import { ogrendim } from "./ps-deste.js?v=9.49.6";
-import { kupaYukle } from "./ps-kupa-veri.js?v=9.49.6";
-import { kupaKapiSoz } from "./ps-kupa.js?v=9.49.6";
-import { platinBak } from "./ps-platin.js?v=9.49.6";
-import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.49.6";
+import { todayISO } from "./state.js?v=9.49.7";
+import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.49.7";
+import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.49.7";
+import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.49.7";
+import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.49.7";
+import { durumYaz } from "./ps-oyun.js?v=9.49.7";
+import { ogrendim } from "./ps-deste.js?v=9.49.7";
+import { kupaYukle } from "./ps-kupa-veri.js?v=9.49.7";
+import { kupaKapiSoz } from "./ps-kupa.js?v=9.49.7";
+import { platinBak } from "./ps-platin.js?v=9.49.7";
+import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.49.7";
 
 let evCiz = () => {}, arama = "", dahaAcik = false;
 export const registerPs5Hook = (f) => { evCiz = f; };
