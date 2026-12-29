@@ -88,8 +88,22 @@ window.addEventListener("message", (o) => {
   // Sardıktan hemen sonra gelen eski konum çubuğu geri sıçratmasın
   if (Number.isFinite(b.currentTime) && !v.tut && Date.now() - v.sardi > 600) v.an = b.currentTime;
   const durum = m?.event === "onStateChange" ? Number(m.info) : b.playerState;
-  if (durum === 1) { v.basladi = true; clearTimeout(v.bekle); v.kart?.classList.remove("elle-baslat"); calarYaz(true); }
+  if (durum === 1) {
+    const elle = v.kart?.classList.contains("elle-baslat");
+    v.basladi = true; clearTimeout(v.bekle); v.kart?.classList.remove("elle-baslat"); calarYaz(true);
+    if (elle && v.kart?.classList.contains("izliyor")) {
+      komut(v.f, "unMute"); komut(v.f, "setVolume", [100]);
+      v.kart.classList.add("sesli");
+      const sb = v.kart.querySelector(".ai-mini-is button");
+      if (sb) sb.textContent = "Sesi kapat";
+    }
+  }
   else if (durum === 2) calarYaz(false);
   else if (!v.basladi && b.duration > 0 && (durum === -1 || durum === 5)) { v.kart?.classList.add("elle-baslat"); calarYaz(false); }
+  if (typeof b.muted === "boolean" && v.kart?.classList.contains("izliyor")) {
+    v.kart.classList.toggle("sesli", !b.muted);
+    const sb = v.kart.querySelector(".ai-mini-is button");
+    if (sb) sb.textContent = b.muted ? "Sesi aç" : "Sesi kapat";
+  }
   if (!v.tut) ciz();
 });

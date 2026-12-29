@@ -1,11 +1,11 @@
 // Son 30 günde silinenler. Ortak kayıtlar silinince işaretli durur (deleted, updatedAt), buradan yalnız işaret kalkar.
 // Kişisel kayıtlar dizilerden çıkar; onların kopyası jarvis.cop [{ id, ts, yol, kayit }] içinde, yalnız sahibinde saklanır.
-import { ozelKapali } from "./security.js?v=9.48.9";
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.9";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.48.9";
-import { showToast } from "./ui.js?v=9.48.9";
-import { konuMu, kartKonuMu } from "./suzgec.js?v=9.48.9";
-import { seriEsle } from "./tekrar.js?v=9.48.9";
+import { ozelKapali } from "./security.js?v=9.49.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.49.0";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.49.0";
+import { showToast } from "./ui.js?v=9.49.0";
+import { konuMu, kartKonuMu } from "./suzgec.js?v=9.49.0";
+import { seriEsle } from "./tekrar.js?v=9.49.0";
 
 const SURE = 30 * 86400000;
 const ORTAK = {

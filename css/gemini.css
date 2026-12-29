@@ -402,6 +402,21 @@ body.koc-kucuk .timer-bar {
   z-index: 4;
 }
 
+.ai-ust {
+  pointer-events: none;
+}
+
+.ai-ust > button,
+.ai-ust > nav,
+.ai-ust > .ai-dil,
+.ai-ust > .ai-ara {
+  pointer-events: auto;
+}
+
+.izliyor > .ai-mini-is {
+  z-index: 26;
+}
+
 /* ==========================================================================
    9. Spor Koç 2.0: Detaylı Rapor, Hipertrofi Barları & Rehberli Soğuma
    ========================================================================== */
