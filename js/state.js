@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.2 (29 Ara 14:43 — Spor Koç müzik dostu mod (Apple Music durmaz, transient kısma + kilit ekranı Push bildirimleri))";
+export const APP_VERSION = "9.49.3 (29 Ara 15:12 — Spor Koç TTS kota kilidi ve çevrimdışı hatası düzeltmesi + iOS AudioContext interrupted kurtarma)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

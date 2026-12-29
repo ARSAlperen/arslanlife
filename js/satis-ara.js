@@ -1,12 +1,12 @@
 // Satış araştırması: ikinci el ilanları ve sıfır fiyatı internetten, ilan yazısı modelden. Ekran çizmez.
 // Kural: fiyat ve adres yapay zekâdan alınmaz; model yalnız bulunan yazıları gösterir, tutar o yazıda yoksa sayılmaz.
-import { todayISO } from "./state.js?v=9.49.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.2";
-import { aramaSonuc } from "./internet.js?v=9.49.2";
-import { metinSuz } from "./suzgec.js?v=9.49.2";
-import { urunBul, yaz, kes, adresMi } from "./satin-veri.js?v=9.49.2";
-import { gercekAdaylar, anahtarVar } from "./satin-ara.js?v=9.49.2";
-import { fiyatHesapla, kategoriBul, KATEGORI, halAdi, tutarGeciyor } from "./satis-veri.js?v=9.49.2";
+import { todayISO } from "./state.js?v=9.49.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.3";
+import { aramaSonuc } from "./internet.js?v=9.49.3";
+import { metinSuz } from "./suzgec.js?v=9.49.3";
+import { urunBul, yaz, kes, adresMi } from "./satin-veri.js?v=9.49.3";
+import { gercekAdaylar, anahtarVar } from "./satin-ara.js?v=9.49.3";
+import { fiyatHesapla, kategoriBul, KATEGORI, halAdi, tutarGeciyor } from "./satis-veri.js?v=9.49.3";
 
 const SITE = ["sahibinden.com", "letgo.com", "dolap.com", "gardrops.com", "easycep.com", "getmobil.com"];
 export const satisAdi = (u) => { const ad = kes(u.name, 90), mm = [u.marka, u.model].filter(Boolean).join(" "); return mm && !ad.toLocaleLowerCase("tr-TR").includes(mm.toLocaleLowerCase("tr-TR")) ? kes(`${mm} ${ad}`, 100) : ad; };

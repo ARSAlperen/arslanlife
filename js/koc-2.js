@@ -1,14 +1,14 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.2";
-import { callGemini } from "./gemini.js?v=9.49.2";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.49.2";
-import { showToast } from "./ui.js?v=9.49.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.3";
+import { callGemini } from "./gemini.js?v=9.49.3";
+import { kotaSay } from "./kota.js?v=9.49.3";
+import { showToast } from "./ui.js?v=9.49.3";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.2";
-import { getDayNutrition } from "./beslenme.js?v=9.49.2";
+} from "./antrenor.js?v=9.49.3";
+import { getDayNutrition } from "./beslenme.js?v=9.49.3";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -22,6 +22,7 @@ const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi
 const TTS_KOTA_KEY = "koc-tts";
 const sesOnbellek = new Map(); // { b64, mime, rate } — kısa kalıplar bellekten sıfır gecikmeyle çalar
 const bekleyenIstek = new Map(); // aynı cümle için eşzamanlı tek ağ isteği
+const modelBekleme = new Map(); // model -> bekleme bitiş ms (tek model 429 verince diğerleri kilitlenmez)
 let ttsCtx = null;
 let aktifKaynak = null;
 let aktifSesId = 0;
@@ -52,8 +53,12 @@ export function kocSesHazirla(tip = "ambient") {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
+      if (ttsCtx && (ttsCtx.state === "closed" || ttsCtx.state === "interrupted")) {
+        try { ttsCtx.close(); } catch {}
+        ttsCtx = null;
+      }
       if (!ttsCtx) ttsCtx = new AC();
-      if (ttsCtx.state === "suspended") ttsCtx.resume().catch(() => {});
+      if (ttsCtx.state !== "running") ttsCtx.resume().catch(() => {});
     }
   } catch {}
 }
@@ -61,7 +66,7 @@ export function kocSesHazirla(tip = "ambient") {
 async function sesVerisiCal(kayit) {
   kocSesHazirla("transient");
   if (!ttsCtx || !kayit?.b64) { sesOturumAyarla("ambient"); return false; }
-  if (ttsCtx.state === "suspended") await ttsCtx.resume().catch(() => {});
+  if (ttsCtx.state !== "running") await ttsCtx.resume().catch(() => {});
   const bin = atob(kayit.b64);
   if (bin.length < 4) { sesOturumAyarla("ambient"); return false; }
   const bytes = new Uint8Array(bin.length);
@@ -82,8 +87,11 @@ async function sesVerisiCal(kayit) {
   if (!buf) { sesOturumAyarla("ambient"); return false; }
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
   const src = ttsCtx.createBufferSource();
+  const gain = ttsCtx.createGain();
+  gain.gain.value = 1.35;
   src.buffer = buf;
-  src.connect(ttsCtx.destination);
+  src.connect(gain);
+  gain.connect(ttsCtx.destination);
   aktifKaynak = src;
   src.onended = () => {
     if (aktifKaynak === src) {
@@ -221,19 +229,21 @@ export function kocSesDur() {
 
 async function geminiTtsAl(metin) {
   const key = (state.config?.geminiKey || "").trim();
-  if (!key) { sonTtsHata = "anahtar yok"; return null; }
-  if (!navigator.onLine) { sonTtsHata = "çevrimdışı"; return null; }
-  if (kotaAz(TTS_KOTA_KEY)) { sonTtsHata = "kota sınırı"; return null; }
+  if (!key) { sonTtsHata = "Gemini anahtarı yok"; return null; }
+  if (!navigator.onLine) { sonTtsHata = "internet yok"; return null; }
   const k = metin.toLowerCase();
   if (sesOnbellek.has(k)) return sesOnbellek.get(k);
   if (bekleyenIstek.has(k)) return await bekleyenIstek.get(k);
 
   const istek = (async () => {
     const modeller = await ttsModelleriAl(key);
+    const simdi = Date.now();
+    const hazir = modeller.filter(m => (modelBekleme.get(m) || 0) <= simdi);
+    const dene = hazir.length ? hazir : modeller;
     let sonKod = "";
-    for (const model of modeller) {
+    for (const model of dene) {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 6500);
+      const t = setTimeout(() => ctrl.abort(), 7500);
       try {
         const r = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
@@ -252,12 +262,16 @@ async function geminiTtsAl(metin) {
         );
         clearTimeout(t);
         if (!r.ok) {
-          let err = null;
-          try { err = await r.json(); } catch {}
+          let errMsg = "";
+          try { const err = await r.json(); errMsg = String(err?.error?.message || ""); } catch {}
           if (r.status === 429) {
-            kotaDoldu(TTS_KOTA_KEY, err);
-            sonTtsHata = "kota doldu";
-            return null;
+            const gunlukMu = /PerDay|limit:\s*0/i.test(errMsg);
+            modelBekleme.set(model, Date.now() + (gunlukMu ? 30 * 60000 : 65000));
+            sonKod = gunlukMu ? `${model}: limit` : "dakika sınırı (429)";
+            continue; // tek model 429 verirse diğer TTS modellerini hemen dene
+          }
+          if (r.status === 404 || r.status === 400) {
+            modelBekleme.set(model, Date.now() + 30 * 60000);
           }
           sonKod = `HTTP ${r.status}`;
           continue;
@@ -267,6 +281,7 @@ async function geminiTtsAl(metin) {
         const part = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
         if (!part?.inlineData?.data) { sonKod = "boş ses"; continue; }
         aktifTtsModel = model;
+        modelBekleme.delete(model);
         sonTtsHata = "";
         yedekUyariGosterildi = false;
         const mime = String(part.inlineData.mimeType || "");
@@ -280,7 +295,7 @@ async function geminiTtsAl(metin) {
         sonKod = e?.name === "AbortError" ? "zaman aşımı" : "bağlantı hatası";
       }
     }
-    if (sonKod) sonTtsHata = sonKod;
+    sonTtsHata = sonKod || "TTS yanıt vermedi";
     return null;
   })();
 
@@ -297,7 +312,7 @@ export function kocSesOnHazirla(text) {
   const metin = temizle(text);
   if (!metin) return;
   const key = (state.config?.geminiKey || "").trim();
-  if (!key || !navigator.onLine || kotaAz(TTS_KOTA_KEY)) return;
+  if (!key || !navigator.onLine) return;
   const k = metin.toLowerCase();
   if (sesOnbellek.has(k) || bekleyenIstek.has(k)) return;
   geminiTtsAl(metin).catch(() => {});
@@ -307,16 +322,15 @@ export async function kocSesCal(text) {
   const metin = temizle(text);
   if (!metin) return;
   const id = ++aktifSesId;
-  kocSesHazirla();
-  const key = (state.config?.geminiKey || "").trim();
-  if (key && navigator.onLine && !kotaAz(TTS_KOTA_KEY)) {
-    const kayit = await geminiTtsAl(metin);
-    if (id !== aktifSesId) return;
-    if (kayit) {
-      sesModu = "gemini";
-      try {
-        if (await sesVerisiCal(kayit)) return;
-      } catch {}
+  kocSesHazirla("transient");
+  const kayit = await geminiTtsAl(metin);
+  if (id !== aktifSesId) return;
+  if (kayit) {
+    sesModu = "gemini";
+    try {
+      if (await sesVerisiCal(kayit)) return;
+    } catch (e) {
+      sonTtsHata = "ses çözülemedi";
     }
   }
   if (id !== aktifSesId) return;

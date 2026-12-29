@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.2";
-import { warmGemini } from "./gemini.js?v=9.49.2";
-import { huyOku } from "./jarvis-huy.js?v=9.49.2";
-import { gecHaberEkle } from "./notify.js?v=9.49.2";
-import { showToast } from "./ui.js?v=9.49.2";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.3";
+import { warmGemini } from "./gemini.js?v=9.49.3";
+import { huyOku } from "./jarvis-huy.js?v=9.49.3";
+import { gecHaberEkle } from "./notify.js?v=9.49.3";
+import { showToast } from "./ui.js?v=9.49.3";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.49.2";
+} from "./antrenor.js?v=9.49.3";
 import {
   kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.49.2";
+} from "./koc-2.js?v=9.49.3";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -389,8 +389,8 @@ export function kocDinlenmeOnHazirla() {
   if (!h) return;
   const onSn = `Son 10 saniye, yerini al. ${sesPlani(sess, h)}`;
   const bitti = `Süre doldu, hadi bakalım. ${h.ex.name} seni bekliyor.`;
-  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(onSn), 1200));
-  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(bitti), 3800));
+  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(onSn), 5000));
+  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(bitti), 13000));
 }
 
 export function kocBasla() {
