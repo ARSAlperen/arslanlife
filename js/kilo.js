@@ -1,8 +1,8 @@
 // Kilo hızı: tek tartıma değil eğilime bakar; hedefe göre haftalık hız ve kalori düzeltmesi. Hafif düzende gösterilmez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.52.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.52.0";
-import { showToast } from "./ui.js?v=9.52.0";
-import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.52.0";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.53.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.53.0";
+import { showToast } from "./ui.js?v=9.53.0";
+import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.53.0";
 
 let yenile = () => {};
 export function registerKiloHook(cb) { yenile = cb; }
@@ -97,5 +97,29 @@ export function kiloHizHtml(logs) {
       <div class="muted" style="font-size:12px;margin-top:5px;">7 gün ort. ${tr(h.ort)} kg • Hedefin için uygun aralık ${isaretli(h.aralik[0], 2)} ile ${isaretli(h.aralik[1], 2)} kg/hafta • ${h.span} günde ${h.n} ölçüm</div>
       ${h.delta ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-top:8px;" onclick="kcalAyarUygula(${h.delta})">Günlük hedefi ${h.delta > 0 ? "+" : ""}${h.delta} kcal değiştir</button>` : ""}`
       : `<div class="muted" style="font-size:12px;">${escapeHtml(h.metin)}</div>`}
+    ${kiloHareketliOrtSvg(logs)}
+  </div>`;
+}
+// 35/#06 — 7 günlük hareketli ortalama kilo çizgisi (günlük su dalgalanmasını yumuşatır)
+function kiloHareketliOrtSvg(logs) {
+  const l = (logs || []).filter(x => x?.date && Number(x.effKg ?? x.kg) > 0).slice(-28);
+  if (l.length < 4) return "";
+  const vals = l.map(x => Number(x.effKg ?? x.kg));
+  const ma7 = vals.map((_, i) => {
+    const dilim = vals.slice(Math.max(0, i - 6), i + 1);
+    return dilim.reduce((a, b) => a + b, 0) / dilim.length;
+  });
+  const minV = Math.min(...vals, ...ma7) - 0.3, maxV = Math.max(...vals, ...ma7) + 0.3;
+  const W = 320, H = 92, P = 12;
+  const sx = (i) => P + (i / Math.max(1, vals.length - 1)) * (W - P * 2);
+  const sy = (v) => H - P - ((v - minV) / Math.max(0.1, maxV - minV)) * (H - P * 2);
+  const hamYol = vals.map((v, i) => `${i ? "L" : "M"}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
+  const maYol = ma7.map((v, i) => `${i ? "L" : "M"}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
+  return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--card-border);">
+    <div class="row" style="font-size:11.5px;margin-bottom:4px;"><span class="muted">7 Günlük Hareketli Ortalama (Son ${l.length} ölçüm)</span><span style="color:#22d3ee;font-weight:700;">— ${tr(ma7.at(-1))} kg</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible;">
+      <path d="${hamYol}" fill="none" stroke="rgba(148,163,184,0.38)" stroke-width="1.5" stroke-dasharray="3 3" />
+      <path d="${maYol}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" />
+    </svg>
   </div>`;
 }
