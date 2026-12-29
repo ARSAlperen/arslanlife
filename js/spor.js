@@ -3114,7 +3114,7 @@ export function renderSpor() {
   preserveInputsDuring(box, () => {
     renderSporInner(box);
     const sekme = currentSporTab === "ozet" || currentSporTab === "aktif";
-    if (sekme && !hafifDuzen()) box.insertAdjacentHTML("afterbegin", kocSesAyarHtml());
+    if (sekme && !hafifDuzen()) box.insertAdjacentHTML?.("afterbegin", kocSesAyarHtml());
   });
 }
 
