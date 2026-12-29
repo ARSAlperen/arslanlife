@@ -83,6 +83,14 @@ ok(sv.nokta.filter(p => p.t.id === "missables").length === 3 && sv.nokta.filter(
 const ol = m.kur([bas, "game:r-1,Couch Trap,random-events,Random events,Activities,0,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6").nokta.find(p => p.k === "r-1");
 ok(ol.ad === "Rastgele olay" && /Koltuk tuzağı/.test(ol.goz.ad) && ol.goz.not, "rastgele olayın açıklaması göz düğmesinin arkasında");
 ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
+// İkinci kaynak: yeni kayıtlar eklenir, aynı yerdekiler eklenmez
+const ek = { groups: [{ en: "Standout Vehicles", categories: [{ id: 1, en: "Retro" }] }, { en: "Missions & Secrets", categories: [{ id: 2, en: "Easter Eggs" }] }],
+  markers: [[10, 1, -100, 170, "Deneme Van", "", "**Location:** Somewhere\n**Access:** Locked\n**Security:** Alarmed\n**Tracker:** None"],
+    [11, 1, -138.6667, 166.375, "Ayni Arac", "", ""], [12, 2, -90, 150, "Gizli Sey", "", "Door keypad code: 7304."]] };
+const ev = m.kur([bas, "game:c-1,Deneme Araci,standout-vehicles,Standout,Cars and travel,100,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6", ek).nokta;
+const van = ev.find(p => p.k === "uh:10"), sir = ev.find(p => p.k === "uh:12");
+ok(van && /Kilitli\. Alarmlı\./.test(van.not) && !ev.some(p => p.k === "uh:11"), "ikinci kaynaktan araç gelir, aynı yerdeki tekrar gelmez");
+ok(sir && /^Sürpriz \d+$/.test(sir.ad) && sir.goz.ad === "Gizli Sey" && !/7304/.test(sir.goz.not), "ikinci kaynağın sürprizi adı saklı ve kodsuz gelir");
 // Kendi iğnelerin ve kaçırılabilirler
 ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");
 const once = sv.nokta.length, ig = m.igneEkle(sv, 10, 20);

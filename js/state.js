@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.57.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.57.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.57.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.57.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.57.0 (29 Ara 23:23 — Harita: göz düğmesiyle ayrıntı)";
+export const APP_VERSION = "9.57.1 (29 Ara 23:30 — ara)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

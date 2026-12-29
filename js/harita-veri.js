@@ -1,10 +1,11 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.57.0";
-import { BAG } from "./harita-bag.js?v=9.57.0";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.57.0";
-import { kaydet } from "./ps-veri.js?v=9.57.0";
+import { sirEkle } from "./harita-sir.js?v=9.57.1";
+import { EK, ekSatirlar } from "./harita-ek.js?v=9.57.1";
+import { BAG } from "./harita-bag.js?v=9.57.1";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.57.1";
+import { kaydet } from "./ps-veri.js?v=9.57.1";
 
 export const PAKET = {
   gta6: {
@@ -25,7 +26,7 @@ export const PAKET = {
       vicebeach: [1355, 2261], waningsands: [-300, 3652], ambrosia: [-2684, 3270], portgellhorn: [-5620, 5058], draperisland: [-7413, 5080], moreausawmill: [-3525, 7566], millport: [-735, 6174]
     },
     karavanKilit: { ambrosia: "Bu karavan hikâyede ilerleyince açılıyor." },
-    kaynak: "Harita: gtadb.org. Noktalar: GTA6Help ve GTAVIMap. İkisi de CC BY 4.0."
+    kaynak: "Harita: gtadb.org. Noktalar: GTA6Help ve GTAVIMap. İkisi de CC BY 4.0. Ek kayıtlar: LEONIDA // 616 (MIT)."
   }
 };
 export const paketOyun = (o) => Object.values(PAKET).find(p => p.oyun.test(`${o?.ad || ""} ${o?.en || ""}`)) || null;
@@ -79,8 +80,8 @@ function yay(satirlar, yari, ilceNo) {
   }
   return { n, g, h: HUCRE };
 }
-export function kur(metin, paket, sir) {
-  const hepsi = sirEkle(csv(metin), sir), ilceler = [], no = new Map();
+export function kur(metin, paket, sir, ek) {
+  const asil = sirEkle(csv(metin), sir), hepsi = ek ? asil.concat(ekSatirlar(ek, sir, asil)) : asil, ilceler = [], no = new Map();
   const tamam = bolgeBul(hepsi);
   const ilceNo = (d) => { const [ad, bolge] = tamam(d), a = `${ad}|${bolge}`; if (!no.has(a)) { no.set(a, ilceler.length); ilceler.push({ i: ilceler.length, ad, bolge }); } return no.get(a); };
   const izgara = yay(hepsi, paket.yari, ilceNo);
@@ -93,7 +94,7 @@ export function kur(metin, paket, sir) {
     const d = ilceOku(x), X = +x.x, Y = +x.y, hucre = izgara.g[Math.floor((paket.yari - Y) / HUCRE) * izgara.n + Math.floor((X + paket.yari) / HUCRE)];
     let t = turler.get(x.category);
     if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
-    const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note || "";
+    const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note === "Approximate position" ? "Konum yaklaşık." : x.note || "";
     nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "", sakli: !!x.sakli, goz: x.goz ? { ...x.goz, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.goz.foto) ? x.goz.foto : "" } : null });
   }
   return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
@@ -110,7 +111,15 @@ export async function haritaAl(id) {
     if (!r.ok) throw new Error(`nokta ${r.status}`);
     await kutu?.put(paket.nokta, r.clone()).catch(() => {});
   }
-  const v = kur(await r.text(), paket, id);
+  // İkinci kaynak okunamazsa harita onsuz açılır.
+  let ek = null;
+  try {
+    const adres = EK[id]?.adres;
+    let c = adres && await kutu?.match(adres);
+    if (adres && !c) { c = await fetch(adres); if (c.ok) await kutu?.put(adres, c.clone()).catch(() => {}); }
+    if (c?.ok) ek = await c.json();
+  } catch { ek = null; }
+  const v = kur(await r.text(), paket, id, ek);
   if (!v.nokta.length) throw new Error("nokta yok");
   hazir.set(id, v);
   return v;
