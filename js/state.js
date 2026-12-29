@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.10";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.10";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.0 (29 Ara 10:53 — Haritada kupa etiketi ve %100 listesi)";
+export const APP_VERSION = "9.48.10 (29 Ara 11:02 — x)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
