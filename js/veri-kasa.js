@@ -1,7 +1,7 @@
 // Veri Kasası & Güvenlik Ağı (Dalga 1): tarihli yerel anlık yedek, bekleyen bulut göstergesi,
 // onaylı önbellek denetçisi (sıfır otomatik silme), çakışma çözücü, CSV/MD ihracat ve ekran kullanım istatistiği.
-import { state, saveLocal, todayISO, escapeHtml, yedekHazirla, yedekYukle, NAV_MODULES } from "./state.js?v=9.51.0";
-import { showToast, haptic } from "./ui.js?v=9.51.0";
+import { state, saveLocal, todayISO, escapeHtml, yedekHazirla, yedekYukle, NAV_MODULES } from "./state.js?v=9.51.1";
+import { showToast, haptic } from "./ui.js?v=9.51.1";
 
 const SNAP_KEY = "arslanlife_snaps_v1";
 const CAKISMA_KEY = "arslanlife_cakisma_v1";

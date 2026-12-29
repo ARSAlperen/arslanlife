@@ -1,8 +1,8 @@
 // Bilet Avı: takip edilen ülkeler, bulunan fiyatlar, izin takvimi ve ana ekran uyarısı. Taramayı scripts/ucak_avi.py yapar.
-import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.51.0";
-import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.51.0";
-import { showToast } from "./ui.js?v=9.51.0";
-import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.51.0";
+import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.51.1";
+import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.51.1";
+import { showToast } from "./ui.js?v=9.51.1";
+import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.51.1";
 
 // Ad, arama sözleri (e-posta için) ve varsayılanlar; eşikler scripts/ucak_avi.py ULKE ile aynıdır.
 const ULKE = {
@@ -50,7 +50,7 @@ const gun = (g) => new Date(`${g}T12:00:00`).toLocaleDateString("tr-TR", { day: 
 const say = (n) => String(n).replace(".", ",");
 const izinSozu = (x) => (x.izin == null ? "" : `İzin ${say(x.izin)} gün${x.zorunlu ? ` (${say(x.zorunlu)} zaten zorunlu)` : ""}`);
 const guvenliAdres = (u) => (/^https:\/\//.test(u || "") ? e(u) : "");
-const dugme = (x, yazi = "Bileti aç") => (guvenliAdres(x.url) ? `<a class="btn btn-sm btn-green" style="display:block;text-align:center;margin-top:8px;text-decoration:none;" href="${guvenliAdres(x.url)}" target="_blank" rel="noopener">${yazi}</a>` : "");
+const dugme = (x, yazi = x.donusUcus?.length ? "Bu uçuşu satın al" : "Uçuşları gör") => (guvenliAdres(x.url) ? `<a class="btn btn-sm btn-green" style="display:block;text-align:center;margin-top:8px;text-decoration:none;" href="${guvenliAdres(x.url)}" target="_blank" rel="noopener">${yazi}</a>` : "");
 const bilgi = (x) => [x.sehir, `${gun(x.gidis)} - ${gun(x.donus)}`, x.kaynak === "doğrulandı" ? `${x.havayolu || ""} ${x.aktarma ? "1 aktarma" : "aktarmasız"}`.trim() : "henüz doğrulanmadı", x.bagaj, izinSozu(x)].filter(Boolean).map(e).join(" · ");
 
 function cizgi(seri, sinir) {
