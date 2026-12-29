@@ -28,9 +28,9 @@ GUNDE_KOSU = 12
 EN_UZAK = 325
 KALKIS_AD = {"IST": "İstanbul", "ESB": "Ankara"}
 KALKIS_KOD = {"IST": ["IST", "SAW"], "ESB": ["ESB"]}
-# ana: SerpApi takvimi tek havalimanı alır. hepsi: HasData ve doğrulama aynı istekte hepsine bakar.
+# ana: SerpApi takvimi tek havalimanı ya da ülke kimliği (takvim) alır, virgüllü liste almaz. hepsi: HasData ve doğrulama aynı istekte hepsine bakar.
 ULKE = {
-    "JP": {"ad": "Japonya", "ana": ["NRT", "HND", "KIX"], "hepsi": ["NRT", "HND", "KIX", "NGO", "FUK", "CTS"], "tp": ["TYO", "OSA"],
+    "JP": {"ad": "Japonya", "ana": ["NRT", "HND", "KIX"], "takvim": "/m/03_3d", "hepsi": ["NRT", "HND", "KIX", "NGO", "FUK", "CTS"], "tp": ["TYO", "OSA"],
            "mevsim": [("03-01", "04-27"), ("05-07", "05-31"), ("10-01", "11-30")], "geceler": [10, 12, 14], "iyi": 35000, "hemen": 28000},
     "KR": {"ad": "Güney Kore", "ana": ["ICN"], "hepsi": ["ICN", "PUS"], "tp": ["SEL"],
            "mevsim": [("03-15", "06-10"), ("09-01", "11-15")], "geceler": [10, 12, 14], "iyi": 28000, "hemen": 22000},
@@ -122,11 +122,11 @@ def gorevler(kaynak, avlar, bugun, takvim):
         yakin = av.get("yakin", 1)
         if kaynak == "serp":
             for k in av["kalkis"]:
-                for v in ULKE[av["ulke"]]["ana"]:
+                for v in [ULKE[av["ulke"]]["takvim"]] if "takvim" in ULKE[av["ulke"]] else ULKE[av["ulke"]]["ana"]:
                     for n in av["geceler"]:
                         for a, b in pencereler(av["ulke"], bugun, 62):
-                            w = (3 if k == "IST" else 1) * yakin * (2 if tatilli(a, b, takvim) else 1) / len(ULKE[av["ulke"]]["ana"])
-                            l.append((f"s|{av['id']}|{k}|{v}|{n}|{a[:7]}", w, av, {"kalkis": KALKIS_KOD[k][0], "varis": v, "gece": n, "a": a, "b": b}))
+                            w = (3 if k == "IST" else 1) * yakin * (2 if tatilli(a, b, takvim) else 1) / (1 if "takvim" in ULKE[av["ulke"]] else len(ULKE[av["ulke"]]["ana"]))
+                            l.append((f"s|{av['id']}|{k}|{v}|{n}|{a[:7]}", w, av, {"kalkis": KALKIS_KOD[k][0], "varis": v, "sehirler": ",".join(ULKE[av["ulke"]]["hepsi"]), "gece": n, "a": a, "b": b}))
         else:  # HasData: bir istek en çok 200 tarih çifti; gece aralığı x gün sayısı
             g = av["geceler"]
             alt, ust = g[0], g[-1]
@@ -144,15 +144,14 @@ def sirala(l, son, simdi):
 
 
 def hak_payi(kaynak, kullanim, an):
-    """Bu koşuda harcanabilecek arama sayısı: kalan aylık hak kalan güne, günlük pay güne yayılır."""
-    ay = an.strftime("%Y-%m")
-    k = kullanim.get(ay) or {}
-    kalan = HAK[kaynak] - YEDEK[kaynak] - k.get(kaynak, 0)
-    gun_kaldi = calendar.monthrange(an.year, an.month)[1] - an.day + 1
-    bugun = (k.get("gun") or {}).get(f"{an.day}", {}).get(kaynak, 0)
-    gunluk = (kalan + bugun) / gun_kaldi
-    olmasi = gunluk * min(1.0, (an.hour // 2 + 1) / GUNDE_KOSU)
-    return max(0, min(kalan, int(olmasi - bugun + 0.999))) if gunluk >= 1 else (1 if kalan > 0 and bugun == 0 else 0)
+    """Bu koşuda harcanabilecek arama sayısı. Sağlayıcının ayı üyelik gününden başladığı için takvim ayına değil
+    son 31 güne bakılır: o pencerede aylık hak aşılmaz, her güne eşit pay düşer."""
+    hak, gunler = HAK[kaynak] - YEDEK[kaynak], [an.date() - timedelta(days=i) for i in range(31)]
+    say = [((kullanim.get(g.strftime("%Y-%m")) or {}).get("gun") or {}).get(f"{g.day}", {}).get(kaynak, 0) for g in gunler]
+    sira, gunluk = an.date().toordinal(), hak / 31
+    bugunun = int(gunluk * (sira + 1)) - int(gunluk * sira)
+    olmasi = -(-bugunun * min(GUNDE_KOSU, an.hour // 2 + 1) // GUNDE_KOSU)
+    return max(0, min(hak - sum(say), olmasi - say[0]))
 
 
 def harca(kaynak, kullanim, an):
@@ -183,7 +182,8 @@ def aday(gidis, donus, toplam, kalkis, varis, kaynak, **ek):
 def serp_takvim(p):
     j = serp(engine="google_flights_calendar", departure_id=p["kalkis"], arrival_id=p["varis"], round_trip_days=p["gece"],
              date_range_start=p["a"], date_range_end=p["b"], adults=KISI, stops=2)
-    return [aday(x["outbound_date"], x["return_date"], x["price"], p["kalkis"], p["varis"], "takvim")
+    varis = p["sehirler"] if p["varis"].startswith("/") else p["varis"]  # ülke araması hangi şehir olduğunu söylemez
+    return [aday(x["outbound_date"], x["return_date"], x["price"], p["kalkis"], varis, "takvim")
             for x in j.get("prices") or [] if x.get("price") and x.get("return_date")]
 
 
@@ -355,8 +355,10 @@ def kos(kayitlar, durum, an):
             return r
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
             sayac["hata"] += 1
-            print("Arama olmadı:", kaynak, type(e).__name__, getattr(e, "code", ""))
-            return None
+            kod = getattr(e, "code", "")
+            print("Arama olmadı:", kaynak, type(e).__name__, kod)
+            # 400 o isteğe özgüdür: sıradaki aramalar denenir. Diğer hatalarda (anahtar, hak) bu kaynak bırakılır.
+            return [] if kod == 400 and etiket == "takvim" else None
 
     if pay["serp"] > 0 and durum.get("surprizGun") != an.strftime("%Y-%m-%d") and an.hour >= 9:
         dene("serp", lambda: surpriz(avlar, durum, an), "takvim")

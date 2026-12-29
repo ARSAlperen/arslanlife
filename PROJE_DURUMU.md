@@ -12,13 +12,14 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | hazır | — | — |
-| Claude | Bilet Avı: uçak fiyatı tarama ve uyarı (v9.50.0) | `js/av.js`, `js/seyahat.js`, `scripts/ucak_avi.py`, `bildirim/` | PR açık |
+| Claude | Bilet Avı: arama hakkı hızı ve Japonya ülke araması (v9.50.1) | `scripts/ucak_avi.py`, `tools/ucak_testi.py` | PR açık |
 | Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
 | Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | hazır (PR #214 birleşti) |
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Claude (v9.50.1): arama hakkı son 31 güne göre güne eşit bölünür (sağlayıcının ayı takvim ayı değil). SerpApi takvimi Japonya için ülke kimliği kullanır (virgüllü havalimanı kabul etmiyor, denemeyle görüldü).
 - 29 Aralık 2026, Claude (v9.50.0): Seyahat > Bilet Avı. `scripts/ucak_avi.py` + `ucak-avi.yml` (iki saatte bir) SerpApi, HasData ve Travelpayouts bedava haklarıyla tarar; `radar/ucak-av` yazar; avlar `shared.ucakAv`. Aylık hak sınırı kodda (`HAK`); sağlayıcı başına tek hesap. İşyeri izin günleri yalnız bulutta, depoya yazılmaz. E-posta uyarıları `/j/.../ucak`. Anahtar eklenince önce iş akışını "deneme" ile çalıştır: kaynak yanıtları henüz canlı görülmedi (kişi sayısına göre toplam fiyat, takvimde virgüllü havalimanı). Apify ve FlightPowers eklenmedi.
 
 - 29 Aralık 2026, Claude (v9.49.8): Spor ekranının üstüne "Koç sesi yüksekliği" ayarı (`coach.sesGucu`, %20-150, `js/koc-2.js`). Antrenman iptal edilince/bitince kilit ekranı için sıraya konmuş dinlenme bildirimleri kimlikleriyle silinir (`gecHaberSil`, `js/notify.js`); eskiden uygulama arada kapanıp açıldıysa sırada kalıyordu.

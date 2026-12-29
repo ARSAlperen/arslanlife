@@ -24,6 +24,12 @@ ok([a["ulke"] for a in u.avlar_oku([])] == ["JP", "KR"], "kayıt yoksa Japonya v
 ok(u.avlar_oku([{"tip": "av", "id": "a", "ulke": "JP", "deleted": True}]) == [], "silinen av geri gelmez")
 ok(all(u.mevsimde("JP", a) and u.mevsimde("JP", b) for a, b in u.pencereler("JP", AN.date(), 62)), "pencereler mevsim içinde")
 
+ok(u.hak_payi("serp", {}, datetime(2027, 1, 31, 23, tzinfo=u.TR)) <= 8, "ay sonunda kalan hak bir günde yakılmaz")
+cok = {"2026-12": {"gun": {"29": {"serp": 240}}}}
+ok(u.hak_payi("serp", cok, datetime(2027, 1, 5, 23, tzinfo=u.TR)) == 0, "yeni takvim ayı, 31 gün dolmadan harcanan hakkı sıfırlamaz")
+jp = u.gorevler("serp", u.avlar_oku([]), AN.date(), u.takvim_oku([]))
+ok({g[3]["varis"] for g in jp if g[2]["ulke"] == "JP"} == {"/m/03_3d"}, "Japonya takvimi ülke kimliğiyle aranır")
+
 # Bir ay boyunca iki saatte bir koşuda aylık hak aşılmaz ve büyük kısmı kullanılır.
 k = {}
 for gun in range(1, 32):
@@ -57,7 +63,7 @@ u.kos([], durum, AN)
 av = [a for a in GONDERILEN if a[0][1].startswith("🔥")]
 ok(av and av[0][1]["acil"] is True and "26.000 TL" in av[0][0][1], "hemen al bildirimi gece de gider, fiyat kişi başı")
 ok(any("Tiflis" in a[0][1] for a in GONDERILEN) and not any("Paris" in a[0][1] for a in GONDERILEN), "sürpriz yalnız vizesiz yer")
-ok(durum["avlar"]["av-JP"]["teklif"][0]["kaynak"] == "doğrulandı" and durum["avlar"]["av-JP"]["seri"], "teklif doğrulandı, grafik verisi yazıldı")
+ok(any(t["kaynak"] == "doğrulandı" for t in durum["avlar"]["av-JP"]["teklif"]) and durum["avlar"]["av-JP"]["seri"], "teklif doğrulandı, grafik verisi yazıldı")
 n = len(GONDERILEN)
 u.kos([], durum, AN.replace(hour=16))
 ok(len(GONDERILEN) == n, "aynı fiyat ikinci kez bildirilmez")
