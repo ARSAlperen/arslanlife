@@ -1,8 +1,8 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.5";
-import { kaydet } from "./ps-veri.js?v=9.49.5";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.6";
+import { kaydet } from "./ps-veri.js?v=9.49.6";
 
 export const PAKET = {
   gta6: {
@@ -137,6 +137,7 @@ function droneBirlestir(v, liste, bag) {
     if (yarislar.length < 2 || !yer || !van) continue;
     bunlar.forEach(p => { if (p !== van) p.gizli = true; });
     bag(van, q);
+    if (van.p) van.p.tr = ""; // rehber satırı yarış listesidir, aşağıdaki notla aynı
     [van.x, van.y] = yer;
     van.ad = q.ad;
     van.not = `Tek karavan, ${yarislar.length} yarış: ${yarislar.map(y => `${y.ad} (${y.sure})`).join(", ")}. Hepsini bitirince işaretle.`;
