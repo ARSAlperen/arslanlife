@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.56.1";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.57.1";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId, tirnakKod
-} from "./state.js?v=9.56.1";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.56.1";
-import { eseHaber, bildirimOlur } from "./notify.js?v=9.56.1";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.56.1";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=9.56.1";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.56.1";
-import { copeAt } from "./cop.js?v=9.56.1";
-import { showToast, yaziSor, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.56.1";
-import { logOlay } from "./olaylar.js?v=9.56.1";
-import { callGemini } from "./gemini.js?v=9.56.1";
+} from "./state.js?v=9.57.1";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.57.1";
+import { eseHaber, bildirimOlur } from "./notify.js?v=9.57.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.57.1";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=9.57.1";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.57.1";
+import { copeAt } from "./cop.js?v=9.57.1";
+import { showToast, yaziSor, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.57.1";
+import { logOlay } from "./olaylar.js?v=9.57.1";
+import { callGemini } from "./gemini.js?v=9.57.1";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -1565,3 +1565,6 @@ function renderSharedListInner(box) {
 // Ekran açıkken gün dönerse liste yeni güne geçer.
 let cizilenGun = todayISO();
 setInterval(() => { if (cizilenGun !== todayISO()) { cizilenGun = todayISO(); renderSharedList(); } }, 30000);
+
+// Uygulama yeniden açılınca aynı sekmeye dönmek için (js/son-yer.js).
+export const listeYeri = () => [["setTaskRangeMode", taskRangeMode], ["setKisiselSubTab", kisiselSubTab], ["setListMode", currentListMode]];
