@@ -11,11 +11,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | Spor Koç iOS AudioContext erkek TTS (`Charon`) + Canlı Koç geçmiş antrenman hafızası | `js/koc-2.js`, `js/koc.js`, `PROJE_DURUMU.md` | yama teslim edildi |
+| Gemini | Spor Koç sıfır gecikmeli erkek ses (Gemini 3.8 TTS + WAV/PCM + ön hazırlık + yalnız Cem yedek) | `js/koc-2.js`, `js/koc.js`, `js/spor.js`, `PROJE_DURUMU.md` | yama teslim edildi |
 | Claude | PR #209–#211 tamamlandı; sıradaki iş için hazır | — | hazır |
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Gemini (Spor Koç sıfır gecikmeli erkek TTS v3): `js/koc-2.js` içine `/v1beta/models` otomatik TTS model keşfi (`gemini-3.8-flash-lite-tts` > `gemini-3.8-flash-tts` > `3.1` > `2.5`, 24s `localStorage` önbellek), `audio/wav` (`decodeAudioData`) + ham PCM çift çözücü, `navigator.audioSession.type = "playback"`, temiz doğrudan Türkçe metin (sesli yönerge öneki kaldırıldı), eşzamanlı tek istek + arka plan ön hazırlık (`kocSesOnHazirla`) ve yalnız erkek Türkçe (`Cem`) / kısa zil Plan B koruması (kadın robotik `Yelda` engellendi) eklendi; `js/koc.js` + `js/spor.js` `startTimer()` anında `10 sn` ve `0 sn` koç cümlelerini önceden indirip 0 ms gecikmeyle çalar.
 - 29 Aralık 2026, Claude (v9.49.0): GTA VI haritasına kupa etiketi, "Kupalık" süzgeci, resim/video araması ve %100 sayfası (`js/harita*.js`, `css/style.css` sonu).
 - 29 Aralık 2026, Gemini (Spor Koç erkek TTS & geçmiş hafıza düzeltmesi): (1) `js/koc-2.js` Gemini TTS oynatması iOS gesture kilidine takılmayan `AudioContext` PCM oynatıcısına (`pcmCal` + `kocSesHazirla`) taşındı ve 2 model yedeği (`gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`) eklendi; (2) `js/koc.js` `canliOzet()` içine son 5 antrenman geçmişi (`DÜN` / `BUGÜN` etiketli) eklenerek canlı sesli Koç'un önceki günlerin sporunu görmesi sağlandı.
 

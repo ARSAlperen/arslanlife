@@ -1,6 +1,6 @@
 // Tüm vücut planı: A, B, C günleri, kas hedefleri ve ağrı kuralları. Yalnız veri ve küçük okuyucular; ekran ve kurulum tum-program.js içindedir.
 // Plan kişinin kaydında açılır (state.spor.coach.plan === "tum"); açılmadıysa hiçbir şey değişmez.
-import { state } from "./state.js?v=9.49.0";
+import { state } from "./state.js?v=9.49.1";
 
 export const isTum = () => state.spor?.coach?.plan === "tum" && state.spor?.profileGoal?.hafif === false;
 export const ustAcik = () => state.spor?.coach?.ustAcik === true;

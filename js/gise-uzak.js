@@ -1,14 +1,14 @@
 // Gişenin Ankara dışındaki ve alışılmadık yanı: peşinde olunan adlar, kayıtlı seyahatlerin şehirleri, tek gecelik kaçamak, Grand Prix dosyası, maç satış evreleri ve "İlk kez" listesi.
 // Kişiye ait tarihler radar/gise-takip ve radar/gise-gezi belgelerinden gelir (scripts/gise_kisisel.py).
-import { state, todayISO } from "./state.js?v=9.49.0";
-import { tik, filmIs } from "./film-veri.js?v=9.49.0";
-import { showToast } from "./ui.js?v=9.49.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.0";
-import { internetteAra } from "./internet.js?v=9.49.0";
-import { takimMaclari } from "./mac.js?v=9.49.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.49.0";
-import { sayfaAc, sayfaCiz, bas, afis, satir, ekle, nobetEkle, sezonEkle, takipte, giseBaglanti, e } from "./gise.js?v=9.49.0";
-import { V, giseYukle, etkinlik, giseYaz, giseCiz, kayitlar, zevkler, sevdikleri, ben, es, adi, canli, duz, kisaGun, gunYaz, saatYaz, kacGun, tl, goreceli, uyum, alinir, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.49.0";
+import { state, todayISO } from "./state.js?v=9.49.1";
+import { tik, filmIs } from "./film-veri.js?v=9.49.1";
+import { showToast } from "./ui.js?v=9.49.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.1";
+import { internetteAra } from "./internet.js?v=9.49.1";
+import { takimMaclari } from "./mac.js?v=9.49.1";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.49.1";
+import { sayfaAc, sayfaCiz, bas, afis, satir, ekle, nobetEkle, sezonEkle, takipte, giseBaglanti, e } from "./gise.js?v=9.49.1";
+import { V, giseYukle, etkinlik, giseYaz, giseCiz, kayitlar, zevkler, sevdikleri, ben, es, adi, canli, duz, kisaGun, gunYaz, saatYaz, kacGun, tl, goreceli, uyum, alinir, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.49.1";
 
 
 const kisa = (s, n) => metinSuz(String(s ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim()).slice(0, n);
@@ -70,7 +70,7 @@ SADECE JSON: {"bilet":{"az":0,"en":0,"not":"nereden bildiğin, en çok 12 kelime
 async function geziKur(kod) {
   const t = V.takip.find(x => x.kod === kod), h = hesap(kod);
   if (!t) return;
-  const g = t.an.slice(0, 10), m = await import("./seyahat.js?v=9.49.0");
+  const g = t.an.slice(0, 10), m = await import("./seyahat.js?v=9.49.1");
   window.flm("tamKapat"); window.openApp("seyahat");
   m.geziKur({ title: `${t.ad}, ${t.sehir}`.slice(0, 60), destination: t.sehir, startDate: t.tr ? g : gunEkle(g, -1), endDate: gunEkle(g, 1), currency: t.tr ? "TRY" : "EUR", kaynak: `gise-${kod}`, ...(h ? { budget: h.en } : {}) });
   showToast("✈️ Seyahat planı açıldı. O gecenin başka etkinlikleri de yarın hazır olur.", { type: "success", duration: 5000 });

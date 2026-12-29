@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.0";
-import { warmGemini } from "./gemini.js?v=9.49.0";
-import { huyOku } from "./jarvis-huy.js?v=9.49.0";
-import { gecHaberEkle } from "./notify.js?v=9.49.0";
-import { showToast } from "./ui.js?v=9.49.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.1";
+import { warmGemini } from "./gemini.js?v=9.49.1";
+import { huyOku } from "./jarvis-huy.js?v=9.49.1";
+import { gecHaberEkle } from "./notify.js?v=9.49.1";
+import { showToast } from "./ui.js?v=9.49.1";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.49.0";
+} from "./antrenor.js?v=9.49.1";
 import {
-  kocSesCal, kocSesDur, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.49.0";
+  kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
+} from "./koc-2.js?v=9.49.1";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -327,7 +327,7 @@ export function kocTick() {
   document.body.classList.toggle("koc-kucuk", !!sess && kucuk);
   dock.classList.toggle("hidden", !sess);
   ekraniAcikTut(acikSeans());
-  if (!sess) { sonHtml = ""; tepki = null; kocTimerDurdur(); kocArkaPlanDurdur(); return; }
+  if (!sess) { sonHtml = ""; tepki = null; kocTimerDurdur(); onHazirlaTemizle(); kocArkaPlanDurdur(); return; }
   const m = mesaj(sess);
   if (m.ses) soyle(m.ses);
   const kalanSn = kocZaman.endAt ? Math.max(0, Math.ceil((kocZaman.endAt - Date.now()) / 1000)) : 0;
@@ -367,13 +367,37 @@ function kocTimerDurdur() { if (kocTimer) { clearInterval(kocTimer); kocTimer = 
 if (getSession()) kocTimer = setInterval(kocTick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) kocTick(); });
 
+let onHazirlaTimerlar = [];
+function onHazirlaTemizle() {
+  onHazirlaTimerlar.forEach(clearTimeout);
+  onHazirlaTimerlar = [];
+}
+
+// Dinlenme sayacı başladığında 10 sn uyarısı ve bitiş cümlesini arka planda önceden indir (0 ms gecikme)
+export function kocDinlenmeOnHazirla() {
+  onHazirlaTemizle();
+  if (!state.spor?.coach?.ses) return;
+  const sess = getSession();
+  const h = sess && getHedef(sess);
+  if (!h) return;
+  const onSn = `Son 10 saniye, yerini al. ${sesPlani(sess, h)}`;
+  const bitti = `Süre doldu, hadi bakalım. ${h.ex.name} seni bekliyor.`;
+  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(onSn), 1200));
+  onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(bitti), 3800));
+}
+
 export function kocBasla() {
   tepki = null;
   kucuk = false;
   soylenen = "";
+  onHazirlaTemizle();
   const c = ensureCoach();
   if (c.ses === undefined && getSession()) { c.ses = true; saveLocal(); showToast("🔊 Koç sesli başladı. Alttaki 🔊 ile susturabilirsin.", { duration: 5000 }); }
-  if (getSession()) { kocArkaPlanBaslat(); soyle("Hadi bakalım, sağlam bir antrenman çıkaralım. Ben yanındayım."); }
+  if (getSession()) {
+    kocArkaPlanBaslat();
+    soyle("Hadi bakalım, sağlam bir antrenman çıkaralım. Ben yanındayım.");
+    onHazirlaTimerlar.push(setTimeout(() => kocSesOnHazirla(DURT[2][1][itmeGucu()]), 5000));
+  }
   warmGemini();
   kocTick();
 }
