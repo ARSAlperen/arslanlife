@@ -1,16 +1,16 @@
 // Ürün sayfası: tek kelimelik karar, fiyat çizgisi, ödenecek tutar, üç aday, yorumların özü, aldım, iade sayacı.
-import { todayISO } from "./state.js?v=9.53.2";
-import { showToast, tutarOku } from "./ui.js?v=9.53.2";
-import { eseBildir } from "./jarvis-beyin.js?v=9.53.2";
-import { kestirmeHarcama, activeExpenses } from "./ev.js?v=9.53.2";
-import { ben, es, adi } from "./film-veri.js?v=9.53.2";
-import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.53.2";
-import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.53.2";
-import { kare, cizgi } from "./satin-cizim.js?v=9.53.2";
-import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, sayfadanFiyat, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.53.2";
-import { alisveriseEkle } from "./liste.js?v=9.53.2";
-import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.53.2";
-import { esyaSayfa } from "./satin-ev.js?v=9.53.2";
+import { todayISO } from "./state.js?v=9.56.0";
+import { showToast, tutarOku } from "./ui.js?v=9.56.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.56.0";
+import { kestirmeHarcama, activeExpenses } from "./ev.js?v=9.56.0";
+import { ben, es, adi } from "./film-veri.js?v=9.56.0";
+import { urunBul, yaz, durak, karar, canliF, fiyati, gunluk, hedefOner, gercekUcuz, sahteIndirim, odenecek, benzerSozu, alindi, teslimAl, sonraDustu, gunFark, gunAd, kacGun, tl, sayiYaz, kes, adresMi, satinCiz, TUFE_ILK, IADE_GUN } from "./satin-veri.js?v=9.56.0";
+import { saAc, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.56.0";
+import { kare, cizgi } from "./satin-cizim.js?v=9.56.0";
+import { adaylariBul, yolGoster, danis, sartEkle, zenginlestir, sayfadanFiyat, arastir, magazaAdi, aramaLinkleri, elleEkle, hataSozu, anahtarVar } from "./satin-ara.js?v=9.56.0";
+import { alisveriseEkle } from "./liste.js?v=9.56.0";
+import { arDestek, odanaKoy, olcuOlur } from "./satin-ar.js?v=9.56.0";
+import { esyaSayfa } from "./satin-ev.js?v=9.56.0";
 
 const mesgul = new Map(); // `${id}-aday` → yazı
 const denendi = new Set();

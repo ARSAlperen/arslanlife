@@ -1034,8 +1034,8 @@ body[data-ekran="home"] #kkGok, body:not([data-ekran]) #kkGok { display: block; 
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: var(--r-pill); background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.53.2"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.53.2"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.56.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.56.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -4320,3 +4320,9 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .hr-yuz.al span { color: #86efac; }
 .hr-yuz .hr-cubuk { margin: 6px 0; }
 .hr-yuz input.hr-sayi { width: 86px; min-height: 40px; margin: 0; padding: 6px 8px; font-size: 16px; text-align: right; border: 1px solid #334155; border-radius: var(--r-md); background: #0b0f19; color: #fff; }
+
+/* Harita: kendi iğnelerin */
+.hr-yazi { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; border: 0; border-radius: var(--r-md); background: #1d2536; color: #fff; font-size: 16px; font-family: inherit; }
+.hr-simge { display: flex; gap: 8px; margin-top: 8px; }
+.hr-simge button { flex: 1; padding: 9px 0; border: 2px solid transparent; border-radius: var(--r-md); background: #1d2536; font-size: 18px; }
+.hr-simge button.sec { border-color: #fff; }

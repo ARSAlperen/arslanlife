@@ -138,7 +138,8 @@ export function motorKur(tuval, paket, { sahne, dokun, bitti }) {
         const s = tuval._sahne || {}, b = (s.balon || []).find(b => b.kutu && px >= b.kutu[0] && px <= b.kutu[0] + b.kutu[2] && py >= b.kutu[1] && py <= b.kutu[1] + b.kutu[3]);
         let en_ = null, m = 24;
         if (!b) for (const x of s.nokta || []) { const [x1, y1] = ekran(x.p.x, x.p.y), u = Math.hypot(x1 - px, y1 - py); if (u < m) { m = u; en_ = x.p; } }
-        dokun({ balon: b || null, nokta: en_ });
+        const [x, y] = dunya(px, py);
+        dokun({ balon: b || null, nokta: en_, x, y });
       }
     }
     basildi = null;

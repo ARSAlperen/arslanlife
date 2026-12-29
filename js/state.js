@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.53.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.53.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.56.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.56.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.53.2 (30 Ara 00:14 — Dalga 1+2+3 UX Sadeleştirme: Mevcut Ekranlara Gömülü Akıllı Özellikler)";
+export const APP_VERSION = "9.56.0 (29 Ara 22:08 — Harita: sürpriz bozmayan ipuçları, yan görevler, kaçabilecek işler)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -69,4 +69,23 @@ m.esle(t, "K3", tl); m.esle(t, "K3", tl);
 ok(t.nokta.filter(p => p.p).length === 1 && t.nokta[0].p.id === "t1", "tablodaki parça adı tutmasa da tek noktaya bağlanır");
 m.isaretle(t, [t.nokta[0]], true);
 ok(state.ps5.kupa.tik.K3?.includes("t1") && !state.ps5.kupa.harita.gta6.includes("b-9"), "tablodan bağlanan noktanın işareti listeye geçer");
+// Gizli görevler ve nadir araçlar
+const sv = m.kur([bas,
+  "game:e-1,Frampton Island Bunker,easter-eggs,Easter eggs,Activities,0,0,,Orta Mah,Approximate position,",
+  "game:c-1,Deneme Araci,standout-vehicles,Standout,Cars and travel,100,0,,Orta Mah,,",
+  "game:g-1,Benzinlik,gas-stations,Gas,Cars and travel,200,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6");
+const gorevler = sv.nokta.filter(p => p.t.id === "secret-missions");
+ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /^Gizli görev \d+$/.test(p.ad) && p.sakli), "gizli görevler eklenir, var olan nokta adı saklanarak göreve dönüşür");
+ok(sv.nokta.some(p => p.t.id === "side-missions" && /^Yan görev \d+ \(.+\)$/.test(p.ad)) && sv.nokta.some(p => p.t.id === "easter-eggs" && /^Sürpriz \d+$/.test(p.ad)), "yan görev ve sürprizler gelir, adları saklı");
+ok(!sv.nokta.some(p => /\b(3612|010317|085355|7304)\b|Code \d/.test(p.not)), "açıklamalarda kasa ve kapı kodu yok");
+ok(sv.nokta.filter(p => p.t.id === "missables").length === 3 && sv.nokta.filter(p => p.t.id === "missables").every(p => p.kacar), "kaçabilecek işler uyarısıyla gelir");
+ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
+// Kendi iğnelerin ve kaçırılabilirler
+ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");
+const once = sv.nokta.length, ig = m.igneEkle(sv, 10, 20);
+m.igneYaz(sv, ig.k, { ad: "Benim yerim", tur: 1 });
+ok(sv.nokta.length === once + 1 && ig.ad === "Benim yerim" && ig.t.id === "igne-1" && sv.turler.some(t => t.id === "igne-1"), "iğne eklenir, adı ve simgesi değişir");
+m.esle(sv, "K4", []); ok(sv.nokta.includes(ig) && ig.ad === "Benim yerim", "eşlemeden sonra iğne durur");
+m.isaretle(sv, [ig], true); m.igneSil(sv, ig.k);
+ok(sv.nokta.length === once && !sv.turler.some(t => t.sinif === "igne") && !state.ps5.kupa.harita.gta6.includes(ig.k) && !state.ps5.kupa.igne.gta6.length, "silinen iğne işaretiyle birlikte gider");
 process.exit(hata ? 1 : 0);
