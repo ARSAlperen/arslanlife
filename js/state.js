@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.10";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.10";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.10 (29 Ara 13:59 — Spor Koc iOS erkek TTS (AudioContext) + Canli Koc gecmis antrenman hafizasi)";
+export const APP_VERSION = "9.49.0 (29 Ara 11:02 — Haritada kupa etiketi ve %100 listesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

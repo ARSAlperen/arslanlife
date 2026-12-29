@@ -16,6 +16,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Claude (v9.49.0): GTA VI haritasına kupa etiketi, "Kupalık" süzgeci, resim/video araması ve %100 sayfası (`js/harita*.js`, `css/style.css` sonu).
 - 29 Aralık 2026, Gemini (Spor Koç erkek TTS & geçmiş hafıza düzeltmesi): (1) `js/koc-2.js` Gemini TTS oynatması iOS gesture kilidine takılmayan `AudioContext` PCM oynatıcısına (`pcmCal` + `kocSesHazirla`) taşındı ve 2 model yedeği (`gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`) eklendi; (2) `js/koc.js` `canliOzet()` içine son 5 antrenman geçmişi (`DÜN` / `BUGÜN` etiketli) eklenerek canlı sesli Koç'un önceki günlerin sporunu görmesi sağlandı.
 
 - 29 Aralık 2026, Gemini (Keşif YouTube ses açma düzeltmesi): `.ai-ust` 2. satırının `.ai-mini-is` (`Sesi aç` / `Kapat`) düğmelerini engellemesi `pointer-events: none` + `z-index: 26` ile çözüldü; `.elle-baslat` sonrası oynatma başlayınca `unMute` + `setVolume(100)` ve gerçek `muted` durumu düğme metniyle eşitlendi (`css/gemini.css`, `js/akis.js`, `js/akis-cubuk.js`).
@@ -230,6 +231,7 @@ Etkinlik bölümü baştan kuruldu. `view-etkinlik` artık Gişe'dir; ajanda ve 
 - İşaretler `state.ps5.kupa.harita[paket]`. Adı rehberdeki parçayla tek anlamlı eşleşen nokta eksik listesiyle ortak işaretlenir (ortak noktanın işareti yalnız `tik` içinde durur, sonradan eşleşen `tasi()` ile taşınır); eşleşmeyen listeler ayrı durur.
 - "Kapsam" paneli (`kapsam()`): rehber listeleri haritayla karşılaştırılır (ortak / ayrı / konamadı). Liste adı → harita türü eşlemesi `PAKET.gta6.listeler` içinde; yeni liste türü gelirse oraya ekle.
 - Rehber okuyucu en çok `SAYFA` (90) liste sayfası okur; 48 sınırı Ed Comics ve üç Liberty City setini düşürmüştü (v9.48.2). Sınıra takılınca günlüğe uyarı yazar.
+- v9.49.0: %100 listesi ve kupa etiketleri `js/harita-yuz.js` (`YUZ`, sayılar PowerPyx ve StealthyGaming). Elle yazılan sayılar `state.ps5.kupa.yuz[paket]`; `oto` satırlarda haritadaki işaretlerle büyüğü alınır. "🏆 Kupalık" düğmesi kupa için şart olmayan türleri gizler. Noktada hazır resim ve video araması var.
 - Test: `tools/harita_testi.mjs`. Gerçek iPhone'da denenmedi.
 
 ## Film bölümü (v9.0.0)

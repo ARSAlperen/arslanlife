@@ -1,12 +1,12 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.48.10";
-import { kaydet } from "./ps-veri.js?v=9.48.10";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.0";
+import { kaydet } from "./ps-veri.js?v=9.49.0";
 
 export const PAKET = {
   gta6: {
-    id: "gta6", ad: "GTA VI Haritası", oyun: /(grand theft auto|gta)\s*(vi|6)\b/i,
+    id: "gta6", ad: "GTA VI Haritası", ara: "GTA 6", oyun: /(grand theft auto|gta)\s*(vi|6)\b/i,
     nokta: "https://raw.githubusercontent.com/clientswebynite-blip/gta6-leonida-data/1b5ded10c916b838a4af801f31d084e0fe39de61/data/map/places.csv",
     karo: "https://raw.githubusercontent.com/rolux/gtadb.org/99d320ab94ebe1561e42f21d1544926443e19729/maps/tiles/6/day/",
     // Dünya metre cinsinden, ortası 0,0; z0'da bir karo pikseli 32 metre, karo 256 piksel.

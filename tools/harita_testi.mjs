@@ -35,4 +35,12 @@ ok(m.sirala([s2, a2, s1], 0, 0).map(p => p.k).join() === "a-2,s-1,s-2", "sıra h
 const k = m.kapsam(v, [liste[0], { ad: "All Safe Locations", l: [{ id: "g1", ad: "Kayıp" }], soyledi: 3 }, { ad: "All Bank Jobs", l: [{ id: "b1", ad: "Banka" }] }]);
 ok(k.toplam === 7 && k.ortak === 2 && k.ayri === 0 && k.yok === 5 && k.satirlar.find(s => s.ad === "All Safe Locations").okunmayan === 2 && k.listesiz.some(x => x.t.id === "safes" && x.n === 2), "kapsam: ortak, konamayan, okunmayan ve rehberi olmayan tür");
 ok(m.paketOyun({ ad: "Grand Theft Auto VI" })?.id === "gta6" && !m.paketOyun({ ad: "Grand Theft Auto V" }), "yalnız haritası olan oyun");
+const y = await import(KOK + "harita-yuz.js" + V);
+ok(y.satirlarHepsi("gta6").length === 35, "%100 listesi 35 satır");
+ok(y.kupaEtiketi("gta6", "safes").k === "yok" && y.kupaEtiketi("gta6", "meditations").k === "hepsi" && y.kupaEtiketi("gta6", "cocaine-flamingos").k === "sayi" && y.kupaEtiketi("gta6", "cards-ornek").k === "sayi" && !y.kupaEtiketi("gta6", "contacts").k, "kupa etiketleri");
+const satir = (id) => y.yuzDurum(v, m.yapilan(v)).flatMap(g => g.l).find(x => x.id === id);
+state.ps5.kupa.tik = {}; state.ps5.kupa.harita = { gta6: ["a-1", "a-2"] }; v.nokta.forEach(p => { p.p = null; });
+ok(satir("kart").deger === 1 && satir("waink").deger === 0, "biten kart seti haritadan sayılır");
+y.yuzYaz("gta6", "waink", 40); y.yuzYaz("gta6", "cete", 99); y.yuzYaz("gta6", "narko", "120000");
+ok(satir("waink").deger === 40 && satir("cete").deger === 39 && satir("narko").tamam, "elle yazılan sayı, üst sınır");
 process.exit(hata ? 1 : 0);

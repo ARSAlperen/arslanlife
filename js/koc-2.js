@@ -1,14 +1,14 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.48.10";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.10";
-import { callGemini } from "./gemini.js?v=9.48.10";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.48.10";
-import { showToast } from "./ui.js?v=9.48.10";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.0";
+import { callGemini } from "./gemini.js?v=9.49.0";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.49.0";
+import { showToast } from "./ui.js?v=9.49.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.48.10";
-import { getDayNutrition } from "./beslenme.js?v=9.48.10";
+} from "./antrenor.js?v=9.49.0";
+import { getDayNutrition } from "./beslenme.js?v=9.49.0";
 
 const TTS_MODELLER = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
 const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi

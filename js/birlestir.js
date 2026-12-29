@@ -1,19 +1,19 @@
 // Ana ekranda iki dokunuş: kutuyu sürükleyip başka kutunun ya da eşin üstüne bırakmak, ve eşin gününü onun gözünden görmek.
 // Bırakınca iş hemen yapılmaz; alttan seçenekler açılır, dokunulan yapılır.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.10";
-import { kimin } from "./tekrar.js?v=9.48.10";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.10";
-import { showToast } from "./ui.js?v=9.48.10";
-import { panelEkle } from "./panel.js?v=9.48.10";
-import { ruhKur } from "./yolculuk.js?v=9.48.10";
-import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=9.48.10";
-import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.48.10";
-import { getPendingTasks } from "./liste.js?v=9.48.10";
-import { getCoupleFilmMatches } from "./film.js?v=9.48.10";
-import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=9.48.10";
-import { gunEkle, faturaVadesi } from "./brifing.js?v=9.48.10";
-import { simdikiYer } from "./ev-hayat.js?v=9.48.10";
-import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.48.10";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.0";
+import { kimin } from "./tekrar.js?v=9.49.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.0";
+import { showToast } from "./ui.js?v=9.49.0";
+import { panelEkle } from "./panel.js?v=9.49.0";
+import { ruhKur } from "./yolculuk.js?v=9.49.0";
+import { kkPanel, kkPanelKapat, kkPanelAcik, kkCiz, kutuBilgi, kkSuruklemeAyar } from "./anaekran.js?v=9.49.0";
+import { getDayNutrition, gunHedefi } from "./beslenme.js?v=9.49.0";
+import { getPendingTasks } from "./liste.js?v=9.49.0";
+import { getCoupleFilmMatches } from "./film.js?v=9.49.0";
+import { getYemekPlani, planListeyeEkle } from "./mutfak.js?v=9.49.0";
+import { gunEkle, faturaVadesi } from "./brifing.js?v=9.49.0";
+import { simdikiYer } from "./ev-hayat.js?v=9.49.0";
+import { SURPRIZ_SOZ } from "./jarvis-huy.js?v=9.49.0";
 
 const ben = () => state.config.profile || "alperen";
 const es = () => profileDisplayName(partnerProfileId());
