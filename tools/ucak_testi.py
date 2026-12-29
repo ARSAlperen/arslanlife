@@ -51,7 +51,9 @@ def sahte_serp(**p):
     if p["engine"] == "google_flights_deals":
         return {"deals": [{"name": "Tiflis", "country": "Georgia", "price": 3000, "discount_percentage": 50, "stops": 0},
                           {"name": "Paris", "country": "France", "price": 2000, "discount_percentage": 70}]}
-    return {"best_flights": [{"price": 52000, "layovers": [{}], "total_duration": 900, "flights": [{"airline": "X", "departure_airport": {"id": "IST"}, "arrival_airport": {"id": "NRT"}}]}]}
+    if p.get("departure_token"):
+        return {"best_flights": [{"price": 53000, "layovers": [], "flights": [{"flight_number": "NH 2", "departure_airport": {"id": "NRT", "time": "2027-03-11 10:00"}, "arrival_airport": {"id": "IST"}}]}]}
+    return {"best_flights": [{"price": 52000, "layovers": [{}], "total_duration": 900, "departure_token": "j", "flights": [{"airline": "X", "flight_number": "NH 1", "departure_airport": {"id": "IST", "time": "2027-03-01 01:00"}, "arrival_airport": {"id": "NRT"}}]}]}
 
 
 u.serp = sahte_serp
@@ -67,9 +69,12 @@ os.environ.pop("TRAVELPAYOUTS_TOKEN", None)
 durum = {}
 u.kos([], durum, AN)
 av = [a for a in GONDERILEN if a[0][1].startswith("🔥")]
-ok(av and av[0][1]["acil"] is True and "26.000 TL" in av[0][0][1], "hemen al bildirimi gece de gider, fiyat kişi başı")
+ok(av and av[0][1]["acil"] is True and "26.500 TL" in av[0][0][1], "hemen al bildirimi gece de gider, fiyat kişi başı")
 ok(any("Tiflis" in a[0][1] for a in GONDERILEN) and not any("Paris" in a[0][1] for a in GONDERILEN), "sürpriz yalnız vizesiz yer")
 ok(any(t["kaynak"] == "doğrulandı" for t in durum["avlar"]["av-JP"]["teklif"]) and durum["avlar"]["av-JP"]["seri"], "teklif doğrulandı, grafik verisi yazıldı")
+t = next(t for t in durum["avlar"]["av-JP"]["teklif"] if t["kaynak"] == "doğrulandı")
+ok("/flights/booking?tfs=" in t["url"] and "jeton" not in t, "iki yön belliyse bağlantı satın alma sayfası")
+ok("/flights/search?tfs=" in u.baglanti({"gidis": "2027-03-01", "donus": "2027-03-11", "kalkis": "IST", "varis": "NRT,HND"}), "seferi belli olmayan teklif arama açar")
 n = len(GONDERILEN)
 u.kos([], durum, AN.replace(hour=16))
 ok(len(GONDERILEN) == n, "aynı fiyat ikinci kez bildirilmez")

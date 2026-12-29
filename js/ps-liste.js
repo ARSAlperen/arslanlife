@@ -1,10 +1,10 @@
 // PlayStation listeleri: indirimler, kitaplık, çıkışlar, bütçe ve indirim takvimi, ekran görüntüsünden ekleme, ayarlar.
-import { state, todayISO } from "./state.js?v=9.50.2";
-import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.50.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.50.2";
-import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.50.2";
-import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.50.2";
-import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.50.2";
+import { state, todayISO } from "./state.js?v=9.50.3";
+import { showToast, sadeYazi, fotoKucult, tutarOku } from "./ui.js?v=9.50.3";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.50.3";
+import { V, ps, kaydet, hepsi, oyunYa, oyunKod, seriKok, enUyan, oynadiMi, ilgisiz, uygun, paketli, indirimde, gercekDip, alinirMi, puanBenim, BUYUK_INDIRIM, sonrakiIndirim, sonGunu, tl, tarih, kalanGun, gunSoz, bildirAcik, psYukle, kayitYaz, kisaAd } from "./ps-veri.js?v=9.50.3";
+import { psAc, psTamCiz, psBas, satir, cip, fiyatSoz, karo, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.50.3";
+import { buAyOyun, izle, bekle } from "./ps-oyun.js?v=9.50.3";
 
 const bende = (o) => ["satin", "plus"].includes(o.sahip);
 const bos = (b, p = "") => `<div class="fv-kart orta"><b>${b}</b>${p ? `<p>${p}</p>` : ""}</div>`;

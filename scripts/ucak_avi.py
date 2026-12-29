@@ -7,6 +7,7 @@ tek istekte bütün şehirler), FLIGHTPOWERS_KEY (RapidAPI anahtarı, takvim),
 APIFY_TOKEN (takvim), TRAVELPAYOUTS_TOKEN (önbellek, aday bulur). SerpApi doğrulamadan haber verilmez.
 Depo ve günlük herkese açık: ülke, tarih, fiyat yazdırılmaz; yalnız sayılar. --deneme sabit bir rotayla kaynakları sınar.
 """
+import base64
 import calendar
 import json
 import os
@@ -134,14 +135,14 @@ def gorevler(kaynak, avlar, bugun, takvim):
                 for v in varislar:
                     for n in av["geceler"]:
                         for a, b in pencereler(av["ulke"], bugun, boy):
-                            w = (3 if k == "IST" else 1) * yakin * (2 if tatilli(a, b, takvim) else 1) / len(varislar)
+                            w = (3 if k == "IST" else 1) * yakin * (1.2 if tatilli(a, b, takvim) else 1) / len(varislar)
                             l.append((f"{kaynak[0]}|{av['id']}|{k}|{v}|{n}|{a[:7]}", w, av, {"kalkis": KALKIS_KOD[k][0], "varis": v, "sehirler": ",".join(u["hepsi"]), "gece": n, "a": a, "b": b}))
         else:  # HasData: bir istek en çok 200 tarih çifti; gece aralığı x gün sayısı
             g = av["geceler"]
             alt, ust = g[0], g[-1]
             boy = max(7, 200 // (ust - alt + 1))
             for a, b in pencereler(av["ulke"], bugun, boy):
-                w = yakin * (2 if tatilli(a, b, takvim) else 1)
+                w = yakin * (1.2 if tatilli(a, b, takvim) else 1)
                 l.append((f"h|{av['id']}|{a}", w, av, {"kalkis": ",".join(c for k in av["kalkis"] for c in KALKIS_KOD[k]),
                                                       "varis": ",".join(ULKE[av["ulke"]]["hepsi"]), "gece": f"{alt},{ust}" if alt != ust else str(alt), "a": a, "b": b}))
     return l
@@ -197,6 +198,49 @@ def apify(**govde):
 
 def aday(gidis, donus, toplam, kalkis, varis, kaynak, **ek):
     return {"gidis": gidis, "donus": donus, "fiyat": int(round(float(toplam) / KISI)), "kalkis": kalkis, "varis": varis, "kaynak": kaynak, **ek}
+
+
+def _sayi(n):
+    b = bytearray()
+    while n > 127:
+        b.append(n & 127 | 128)
+        n >>= 7
+    return bytes(b + bytes([n]))
+
+
+def _alan(no, v):
+    """protobuf alanı: sayı ya da uzunluklu veri (yazı, iç ileti)."""
+    if isinstance(v, int):
+        return _sayi(no << 3) + _sayi(v)
+    v = v.encode() if isinstance(v, str) else v
+    return _sayi(no << 3 | 2) + _sayi(len(v)) + v
+
+
+def tfs(yonler):
+    """Google Flights adresindeki tfs değeri (belgesiz biçim; açık kaynak istemcilerden). Gidiş dönüş, ekonomi, KISI yetişkin.
+    yonler: [(tarih, [kalkışlar], [varışlar], [(kalkış, tarih, varış, havayolu, sefer no)])]."""
+    b = b""
+    for tarih, nereden, nereye, ucuslar in yonler:
+        y = _alan(2, tarih)
+        for u in ucuslar:
+            y += _alan(4, _alan(1, u[0]) + _alan(2, u[1]) + _alan(3, u[2]) + _alan(5, u[3]) + _alan(6, u[4]))
+        y += b"".join(_alan(13, _alan(1, 1) + _alan(2, k)) for k in nereden)
+        y += b"".join(_alan(14, _alan(1, 1) + _alan(2, k)) for k in nereye)
+        b += _alan(3, y)
+    b += _alan(8, 1) * KISI + _alan(9, 1) + _alan(19, 1)
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def bacaklar(ucus):
+    """Bir yönün seferleri, tfs için. Bilgisi eksik sefer varsa boş (yanlış uçuş seçtirmektense arama açılır)."""
+    l = []
+    for f in ucus.get("flights") or []:
+        k, v = f.get("departure_airport") or {}, f.get("arrival_airport") or {}
+        no = str(f.get("flight_number") or "").split()
+        if len(no) != 2 or not (k.get("id") and v.get("id") and k.get("time")):
+            return []
+        l.append([k["id"], str(k["time"])[:10], v["id"], no[0], no[1]])
+    return l
 
 
 def serp_takvim(p):
@@ -271,14 +315,35 @@ def dogrula(av, x):
     u = min(l, key=lambda z: z["price"])
     ayak = u.get("flights") or [{}]
     ilk, son = ayak[0].get("departure_airport", {}).get("id", ""), ayak[-1].get("arrival_airport", {}).get("id", "")
-    return {**x, "fiyat": int(round(u["price"] / KISI)), "kalkis": ilk or x["kalkis"], "varis": son or x["varis"], "kaynak": "doğrulandı",
+    return {**x, "gidisUcus": bacaklar(u), "donusUcus": [], "jeton": u.get("departure_token", ""), "sorgu": [kalkis, varis],
+            "fiyat": int(round(u["price"] / KISI)), "kalkis": ilk or x["kalkis"], "varis": son or x["varis"], "kaynak": "doğrulandı",
             "havayolu": ayak[0].get("airline", ""), "aktarma": len(u.get("layovers") or []), "sure": u.get("total_duration", 0),
-            "bagaj": bagaj_sozu(u), "url": (j.get("search_metadata") or {}).get("google_flights_url", "")}
+            "bagaj": bagaj_sozu(u)}
+
+
+def donus_sec(x):
+    """Seçilen gidişin en ucuz uygun dönüşü. Bulunursa fiyat ve seferler kesinleşir, bağlantı satın alma ekranına gider."""
+    kalkis, varis = x["sorgu"]
+    j = serp(engine="google_flights", departure_id=kalkis, arrival_id=varis, outbound_date=x["gidis"], return_date=x["donus"],
+             type=1, adults=KISI, stops=2, max_duration=1440, departure_token=x["jeton"])
+    l = [u for u in (j.get("best_flights") or []) + (j.get("other_flights") or []) if u.get("price") and len(u.get("layovers") or []) <= 1 and bacaklar(u)]
+    if not l:
+        return {}
+    u = min(l, key=lambda z: z["price"])
+    return {"donusUcus": bacaklar(u), "fiyat": int(round(u["price"] / KISI))}
 
 
 def baglanti(x):
-    q = f"Flights from {x['kalkis']} to {x['varis']} on {x['gidis']} through {x['donus']} for {KISI} adults"
-    return x.get("url") or "https://www.google.com/travel/flights?" + urllib.parse.urlencode({"q": q, "curr": "TRY", "hl": "tr"})
+    """İki yönün seferleri belliyse o uçuşların seçili olduğu satın alma sayfası, değilse tarihleri dolu arama."""
+    g, d = x.get("gidisUcus") or [], x.get("donusUcus") or []
+    nereden = [c for k in x["kalkis"].split(",") for c in (KALKIS_KOD["IST"] if k in KALKIS_KOD["IST"] else [k])]
+    nereden, nereye = list(dict.fromkeys(nereden)), x["varis"].split(",")
+    sayfa = "booking" if g and d else "search"
+    if sayfa == "booking":
+        yonler = [(x["gidis"], [g[0][0]], [g[-1][2]], g), (x["donus"], [d[0][0]], [d[-1][2]], d)]
+    else:
+        yonler = [(x["gidis"], nereden, nereye, []), (x["donus"], nereye, nereden, [])]
+    return f"https://www.google.com/travel/flights/{sayfa}?" + urllib.parse.urlencode({"tfs": tfs(yonler), "curr": "TRY", "hl": "tr", "gl": "tr"})
 
 
 def yer(kod):
@@ -410,8 +475,8 @@ def kos(kayitlar, durum, an):
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
             sayac["hata"] += 1
             print("İki ülke araması olmadı:", type(e).__name__)
-    # Doğrulamaya en az bir hak ayrılır.
-    for kaynak, cek, ayir in (("has", has_takvim, 0), ("fp", fp_takvim, 0), ("apify", apify_takvim, 0), ("serp", serp_takvim, 1)):
+    # Doğrulamaya iki hak ayrılır (gidiş ve dönüş).
+    for kaynak, cek, ayir in (("has", has_takvim, 0), ("fp", fp_takvim, 0), ("apify", apify_takvim, 0), ("serp", serp_takvim, 2)):
         for anahtar, _, av, p in sirala(gorevler(kaynak, avlar, bugun, takvim), durum["son"], simdi):
             if pay[kaynak] <= ayir:
                 break
@@ -430,15 +495,17 @@ def kos(kayitlar, durum, an):
         d = durum["avlar"].setdefault(av["id"], {})
         yeni = [{**x, "t": int(simdi)} for x in bulunan[av["id"]]]
         d["teklif"] = birlestir_teklif(d.get("teklif"), yeni, bugun, simdi)
-        for x in d["teklif"]:
-            if x["fiyat"] > av["iyi"] or pay["serp"] <= 0:
+        for i, x in enumerate(d["teklif"]):
+            # Sınırın altındakiler; bir de günde bir kez en ucuz teklif (ekrandaki bağlantı doğrudan o uçuşa gitsin).
+            vitrin = i == 0 and simdi - durum["son"].get(f"v|{av['id']}", 0) > 20 * 3600
+            if not (x["fiyat"] <= av["iyi"] or vitrin) or pay["serp"] < 2:
                 break
             if x["kaynak"] == "doğrulandı" and simdi - x["t"] < 6 * 3600:
                 continue
             anahtar = f"d|{av['id']}|{x['gidis']}|{x['donus']}"
             if simdi - durum["son"].get(anahtar, 0) < 12 * 3600:
                 continue
-            durum["son"][anahtar] = int(simdi)
+            durum["son"][anahtar] = durum["son"][f"v|{av['id']}"] = int(simdi)
             y = dene("serp", lambda: dogrula(av, x) or {}, "dogrulama")
             if y is None:
                 break
@@ -446,6 +513,9 @@ def kos(kayitlar, durum, an):
                 d["teklif"] = [z for z in d["teklif"] if z is not x]
             else:
                 y["t"] = int(simdi)
+                if y["jeton"] and y["gidisUcus"]:
+                    y.update(dene("serp", lambda: donus_sec(y), "dogrulama") or {})
+                y.pop("jeton"), y.pop("sorgu")
                 y["url"] = baglanti(y)
                 d["teklif"] = sorted([y if z is x else z for z in d["teklif"]], key=lambda z: z["fiyat"])
                 haber(av, y, takvim, durum["bildirilen"], simdi)
