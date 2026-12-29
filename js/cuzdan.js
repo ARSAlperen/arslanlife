@@ -1,16 +1,16 @@
 // Harcama havası: ekstre yüklenir, JARVIS kişiyi harcamasından tanır, sorar, uygulamayı ona göre ayarlar, küçük hedef önerir.
 // Hesap telefonda yapılır. Kayıtlar shared.expenses içindedir; cevaplar ve hedef jarvis.cuzdan içinde kişiye özeldir.
-import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.49.8";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.49.8";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.8";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.49.8";
-import { showToast, sadeYazi } from "./ui.js?v=9.49.8";
-import { gunEkle } from "./brifing.js?v=9.49.8";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.49.8";
-import { logOlay } from "./olaylar.js?v=9.49.8";
-import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.49.8";
-import { ekstreOku } from "./ekstre-oku.js?v=9.49.8";
-import { konuMu } from "./suzgec.js?v=9.49.8";
+import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.49.9";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.49.9";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.9";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.49.9";
+import { showToast, sadeYazi } from "./ui.js?v=9.49.9";
+import { gunEkle } from "./brifing.js?v=9.49.9";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.49.9";
+import { logOlay } from "./olaylar.js?v=9.49.9";
+import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.49.9";
+import { ekstreOku } from "./ekstre-oku.js?v=9.49.9";
+import { konuMu } from "./suzgec.js?v=9.49.9";
 
 const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
 const yuvarla = (n) => { const b = n >= 5000 ? 500 : n >= 1000 ? 100 : 50; return Math.round(n / b) * b; };
