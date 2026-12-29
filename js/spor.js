@@ -1,41 +1,41 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.48.5";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.48.5";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.48.6";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.48.6";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.48.5";
-import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.48.5";
+} from "./hareket.js?v=9.48.6";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.48.6";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.48.5";
-import { logOlay } from "./olaylar.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.48.6";
+import { logOlay } from "./olaylar.js?v=9.48.6";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.48.5";
+} from "./antrenor.js?v=9.48.6";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari
-} from "./koc.js?v=9.48.5";
+} from "./koc.js?v=9.48.6";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.48.5";
+} from "./program.js?v=9.48.6";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.48.5";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.48.5";
-import { teraziHtml } from "./terazi.js?v=9.48.5";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.48.5";
-import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.48.5";
-import { vucutUstHtml } from "./vucut.js?v=9.48.5";
-import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.48.5";
-import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.48.5";
-import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.48.5";
-import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.48.5";
+} from "./beslenme.js?v=9.48.6";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.48.6";
+import { teraziHtml } from "./terazi.js?v=9.48.6";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.48.6";
+import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.48.6";
+import { vucutUstHtml } from "./vucut.js?v=9.48.6";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.48.6";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.48.6";
+import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.48.6";
+import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.48.6";
 export { askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage, sporArsivle, sporArsivAc };
 
 export { getDayNutrition, setNutritionDateToday };
@@ -368,7 +368,7 @@ const uykuKurulumHtml = () => `<details class="uy-kur"><summary>Apple Sağlık't
   <li>Aynı ikisini bir daha ekle; bu kez bitiş tarihine göre sırala, önce en yeni, sınır 1. Bitiş tarihini aynı biçimde yaz.</li>
   <li><b>Get Contents of URL</b> ekle: adres aşağıdaki, yöntem PATCH, gövde JSON. <code>fields</code> sözlük, içinde <code>batch</code> sözlük, içinde <code>stringValue</code> metin: <code>uyku|ilk tarih|ikinci tarih</code>.</li>
   <li><b>Automation</b> sekmesinde sabah için bir saat seç, bu kestirmeyi <b>Run Immediately</b> ile bağla. Telefon kilitliyken Sağlık okunmaz, uyandıktan sonraki bir saati seç.</li>
-  </ol><button class="btn btn-sm btn-cyan" style="width:100%;" onclick="uykuAdresKopyala()">Adresi kopyala</button></details>`;
+  </ol><button class="al-w-full btn btn-sm btn-cyan" onclick="uykuAdresKopyala()">Adresi kopyala</button></details>`;
 
 export function adjustSleepForDate(iso) {
   const sl = ensureSleepState();
@@ -472,7 +472,7 @@ export function onTargetProfileFormChange() {
   if (preview) {
     preview.innerHTML = `<b>Tahmini Plan (${plan.method}${plan.hasRealWeight ? ` • ${plan.kg} kg` : " • tahmini kilo"}):</b><br>`
       + `BMR ${plan.bmr} • TDEE ${plan.tdee} → <b>${plan.kcal} kcal</b> • ${plan.protein}g P • ${plan.carbs}g K • ${plan.fat}g Y • ${(plan.waterMl / 1000).toFixed(1)}L Su`
-      + (plan.etaText ? `<br><span style="color:#6ee7b7;">${plan.etaText}</span>` : "");
+      + (plan.etaText ? `<br><span class="al-green-txt">${plan.etaText}</span>` : "");
   }
 }
 
@@ -1633,7 +1633,7 @@ function renderBodyTrendSvg(logs, metricKey, color, unit, overlayKey = "none", s
       ${dotsSvg}
       ${xLabelsSvg}
     </svg>
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.12);flex-wrap:wrap;gap:6px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.12);flex-wrap:wrap;gap:6px;">
       <span class="muted">Min <b>${rawMin.toFixed(1)}</b> • Max <b>${rawMax.toFixed(1)}${unit}</b></span>
       ${showRolling && pts.length >= 3 ? `<span style="color:#38bdf8;">〰️ 7G Ort: <b>${lastRoll.toFixed(1)}${unit}</b></span>` : ""}
       ${hasOverlay ? `<span style="color:${ovColor};">● ${ovLabel}</span>` : ""}
@@ -1717,7 +1717,7 @@ function renderVucutHtml() {
   const tabs = `<div class="tabs">${tab("vucut", "⚖️ Vücut & Uyku")}${tab("tahlil", "🩸 Tahliller")}</div>`;
   if (vucutSubTab === "tahlil") {
     registerEnabizHooks({ onChange: renderVucut });
-    return (hafifDuzen() ? tabs : `<button class="btn btn-xs btn-ghost" style="margin-bottom:10px;" onclick="setVucutSubTab('vucut')">‹ Vücut</button>`) + (ozelKapali() ? ozelKilitHtml("Tahliller") : renderEnabizHtml());
+    return (hafifDuzen() ? tabs : `<button class="al-mb-10 btn btn-xs btn-ghost" onclick="setVucutSubTab('vucut')">‹ Vücut</button>`) + (ozelKapali() ? ozelKilitHtml("Tahliller") : renderEnabizHtml());
   }
   // Hafif düzenin ekranı bilerek eski hâlindedir.
   if (hafifDuzen()) return tabs + tartiUyariHtml() + renderSleepCardHtml() + renderBodyCompositionHtml();
@@ -1745,8 +1745,8 @@ function renderSleepCardHtml() {
     : "İlk gece bekleniyor";
   return `
     <details class="card" ${sleepCardOpen ? "open" : ""} ontoggle="setSleepCardOpen(this.open)" style="border-color:rgba(99,102,241,0.32);background:rgba(99,102,241,0.07);">
-      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">😴 Uyku • <span style="color:${debtColor};">${debtTxt}</span></summary>
-      <div class="muted" style="font-size:11px;margin-top:8px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
+      <summary class="al-pointer-bold-135">😴 Uyku • <span style="color:${debtColor};">${debtTxt}</span></summary>
+      <div class="muted" style="font-size:12px;margin-top:8px;">Gece son / sabah ilk açılıştan otomatik tahmin edilir (hedef ${sl.target} sa)</div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:56px;margin:8px 0 4px;">
         ${sl.days.map(d => {
           const h = d.entry?.hours || 0;
@@ -1754,13 +1754,13 @@ function renderSleepCardHtml() {
           const bg = !h ? "rgba(255,255,255,0.08)" : (h >= sl.target ? "#10b981" : (h >= 6 ? "#f59e0b" : "#f43f5e"));
           return `
             <div style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;" onclick="adjustSleepForDate('${d.iso}')" title="${d.iso}: ${h ? `${h} sa (${d.entry.bedTime || ""}→${d.entry.wakeTime || ""})` : "Veri yok"} — dokunarak düzeltebilirsin">
-              <div style="font-size:9.5px;color:var(--muted);">${h ? h : "-"}</div>
+              <div style="font-size:12px;color:var(--muted);">${h ? h : "-"}</div>
               <div style="width:100%;height:${Math.max(5, Math.round(pct * 0.34))}px;border-radius:4px;background:${bg};"></div>
-              <div style="font-size:10px;color:var(--muted);">${d.dayLbl}</div>
+              <div style="font-size:12px;color:var(--muted);">${d.dayLbl}</div>
             </div>`;
         }).join("")}
       </div>
-      ${sl.avgHours ? `<div class="muted" style="font-size:11px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
+      ${sl.avgHours ? `<div class="muted" style="font-size:12px;text-align:center;">7 gün ortalama: <b>${sl.avgHours} sa</b> • Herhangi bir güne dokunarak ince ayar yapabilirsin</div>` : ""}
       ${uykuKurulumHtml()}
     </details>`;
 }
@@ -1778,19 +1778,19 @@ function olcumHtml() {
       </div>
 
       ${bodyManualOpen ? `
-        <div class="section-box" style="margin-bottom:10px;">
+        <div class="al-mb-10 section-box">
           <div class="grid-2" style="gap:6px;margin-bottom:6px;">
-            <input id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" style="margin:0;" />
-            <input id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" style="margin:0;" />
-            <input id="bodyInLbm" type="number" step="0.1" placeholder="Yağsız kütle (kg)" style="margin:0;" />
-            <input id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" style="margin:0;" />
-            <input id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" style="margin:0;" />
-            <input id="bodyInVisc" type="number" step="1" placeholder="İç yağ (1-20)" style="margin:0;" />
-            <input id="bodyInWaist" type="number" step="0.5" placeholder="Bel Çevresi (cm)" style="margin:0;" />
-            <input id="bodyInTime" type="time" placeholder="Saat" style="margin:0;" />
+            <input class="al-m-0" id="bodyInKg" type="number" step="0.1" placeholder="Kilo (kg) *" />
+            <input class="al-m-0" id="bodyInFat" type="number" step="0.1" placeholder="Yağ Oranı (%)" />
+            <input class="al-m-0" id="bodyInLbm" type="number" step="0.1" placeholder="Yağsız kütle (kg)" />
+            <input class="al-m-0" id="bodyInMuscle" type="number" step="0.1" placeholder="Kas Kütlesi (kg)" />
+            <input class="al-m-0" id="bodyInWater" type="number" step="0.1" placeholder="Su Oranı (%)" />
+            <input class="al-m-0" id="bodyInVisc" type="number" step="1" placeholder="İç yağ (1-20)" />
+            <input class="al-m-0" id="bodyInWaist" type="number" step="0.5" placeholder="Bel Çevresi (cm)" />
+            <input class="al-m-0" id="bodyInTime" type="time" placeholder="Saat" />
           </div>
-          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">05:00–10:30 arası ölçümler otomatik <b>🌅 Sabah Aç</b> etiketlenir. Gerisi kendiliğinden hesaplanır.</div>
-          <button class="btn btn-sm btn-green" style="width:100%;" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
+          <div class="muted" style="font-size:12px;margin-bottom:6px;">05:00–10:30 arası ölçümler otomatik <b>🌅 Sabah Aç</b> etiketlenir. Gerisi kendiliğinden hesaplanır.</div>
+          <button class="al-w-full btn btn-sm btn-green" onclick="saveManualBodyLog()">💾 Ölçümü Kaydet</button>
         </div>` : ""}`;
 }
 
@@ -1848,10 +1848,10 @@ function renderBodyCompositionHtml() {
 
   return `
     <div class="card">
-      <div class="row" style="margin-bottom:8px;">
+      <div class="al-mb-8 row">
         <div>
           <div style="font-weight:700;font-size:14.5px;">⚖️ Vücut değerleri</div>
-          <div class="muted" style="font-size:11px;">${latest ? `Son: ${escapeHtml(latest.date)}${latest.time ? ` ${escapeHtml(latest.time)}` : ""}${latest.isMorning ? " 🌅 Sabah Aç" : ""} • ${escapeHtml(latest.source || "Zepp")}` : "Zepp Life arka plan senkronu veya ekran görüntüsüyle başla"}</div>
+          <div class="al-fs-12 muted">${latest ? `Son: ${escapeHtml(latest.date)}${latest.time ? ` ${escapeHtml(latest.time)}` : ""}${latest.isMorning ? " 🌅 Sabah Aç" : ""} • ${escapeHtml(latest.source || "Zepp")}` : "Zepp Life arka plan senkronu veya ekran görüntüsüyle başla"}</div>
         </div>
         ${ffmi ? `<span class="badge" style="background:rgba(167,139,250,0.16);color:${ffmi.color};border:1px solid rgba(167,139,250,0.35);">Kas endeksi ${ffmi.val}</span>` : ""}
       </div>
@@ -1859,7 +1859,7 @@ function renderBodyCompositionHtml() {
       ${hafifMi ? olcumHtml() : ""}
 
       ${latest ? `
-        <div class="corr-kpi-grid" style="margin-bottom:6px;">
+        <div class="al-mb-6 corr-kpi-grid">
           <div class="corr-kpi">
             <div class="corr-kpi-lbl">⚖️ Kilo</div>
             <div class="corr-kpi-val" style="color:#f59e0b;">${latest.effKg} kg</div>
@@ -1896,15 +1896,15 @@ function renderBodyCompositionHtml() {
           </div>
         </div>
 
-        ${hafifMi ? `<div class="muted" style="font-size:11px;">Yağ, kas ve FFMI değerleri yaklaşıktır.</div>` : ""}
+        ${hafifMi ? `<div class="al-fs-12 muted">Yağ, kas ve FFMI değerleri yaklaşıktır.</div>` : ""}
         ${waterAlert && hafifMi ? `
-          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:11.5px;line-height:1.45;">
+          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);font-size:12px;line-height:1.45;">
             <b style="color:#7dd3fc;">${waterAlert.title}</b><br>
             <span class="muted">${waterAlert.text}</span>
           </div>` : ""}
 
         ${retention ? `
-          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);font-size:11.5px;line-height:1.45;">
+          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.28);font-size:12px;line-height:1.45;">
             <div class="row" style="margin-bottom:2px;">
               <b style="color:${retention.color};">🧬 Kas korunuyor mu?</b>
               <span class="badge" style="background:rgba(15,23,42,0.5);color:${retention.color};">${retention.badge}</span>
@@ -1922,12 +1922,12 @@ function renderBodyCompositionHtml() {
     ${allLogs.length ? `
       <div class="card">
         <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-          <div style="font-weight:700;">📈 Vücut Trendi (${chartMeta.label})</div>
+          <div class="al-bold">📈 Vücut Trendi (${chartMeta.label})</div>
           <div class="row" style="gap:4px;">
-            ${[7, 30, 90, 0].map(d => `<button class="btn btn-xs ${bodyChartRangeDays === d ? "btn-cyan" : "btn-ghost"}" style="padding:3px 7px;font-size:10.5px;" onclick="setBodyChartRange(${d})">${d === 0 ? "Tümü" : `${d}G`}</button>`).join("")}
+            ${[7, 30, 90, 0].map(d => `<button class="btn btn-xs ${bodyChartRangeDays === d ? "btn-cyan" : "btn-ghost"}" style="padding:3px 7px;font-size:12px;" onclick="setBodyChartRange(${d})">${d === 0 ? "Tümü" : `${d}G`}</button>`).join("")}
           </div>
         </div>
-        <div class="chip-row" style="margin-bottom:6px;">
+        <div class="al-mb-6 chip-row">
           <div class="chip ${bodyChartMetric === "kg" ? "active-amber" : ""}" onclick="setBodyChartMetric('kg')">⚖️ Kilo</div>
           <div class="chip ${bodyChartMetric === "fatPct" ? "active-rose" : ""}" onclick="setBodyChartMetric('fatPct')">🔥 Yağ %</div>
           <div class="chip ${bodyChartMetric === "lbmKg" ? "active-green" : ""}" onclick="setBodyChartMetric('lbmKg')">🧬 Yağsız</div>
@@ -1935,14 +1935,14 @@ function renderBodyCompositionHtml() {
           <div class="chip ${bodyChartMetric === "waterPct" ? "active-cyan" : ""}" onclick="setBodyChartMetric('waterPct')">💧 Su %</div>
         </div>
         <div class="row" style="gap:5px;margin-bottom:8px;flex-wrap:wrap;">
-          <button class="btn btn-xs ${bodyShowRollingAvg ? "btn-cyan" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyRollingAvg()">〰️ 7G Ort.</button>
+          <button class="al-fs-12-pad btn btn-xs ${bodyShowRollingAvg ? "btn-cyan" : "btn-ghost"}" onclick="toggleBodyRollingAvg()">〰️ 7G Ort.</button>
           ${bodyChartMetric === "kg" ? `
-            <button class="btn btn-xs ${bodyChartOverlay === "fatPct" ? "btn-rose" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "fatPct" ? "none" : "fatPct"}')">+ Yağ %</button>
-            <button class="btn btn-xs ${bodyChartOverlay === "lbmKg" ? "btn-green" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyChartOverlay('${bodyChartOverlay === "lbmKg" ? "none" : "lbmKg"}')">+ Yağsız</button>
+            <button class="al-fs-12-pad btn btn-xs ${bodyChartOverlay === "fatPct" ? "btn-rose" : "btn-ghost"}" onclick="setBodyChartOverlay('${bodyChartOverlay === "fatPct" ? "none" : "fatPct"}')">+ Yağ %</button>
+            <button class="al-fs-12-pad btn btn-xs ${bodyChartOverlay === "lbmKg" ? "btn-green" : "btn-ghost"}" onclick="setBodyChartOverlay('${bodyChartOverlay === "lbmKg" ? "none" : "lbmKg"}')">+ Yağsız</button>
           ` : ""}
-          ${hasAnyMorning ? `<button class="btn btn-xs ${bodyMorningOnly ? "btn-amber" : "btn-ghost"}" style="font-size:10.5px;padding:3px 8px;" onclick="toggleBodyMorningOnly()">🌅 Sabah Aç</button>` : ""}
+          ${hasAnyMorning ? `<button class="al-fs-12-pad btn btn-xs ${bodyMorningOnly ? "btn-amber" : "btn-ghost"}" onclick="toggleBodyMorningOnly()">🌅 Sabah Aç</button>` : ""}
           ${hasMultiDayReadings ? `
-            <button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:3px 8px;" onclick="setBodyDayAggMode('${bodyDayAggMode === "first" ? "avg" : (bodyDayAggMode === "avg" ? "last" : "first")}')">
+            <button class="al-fs-12-pad btn btn-xs btn-ghost" onclick="setBodyDayAggMode('${bodyDayAggMode === "first" ? "avg" : (bodyDayAggMode === "avg" ? "last" : "first")}')">
               Gün içi: ${bodyDayAggMode === "first" ? "🌅 İlk" : (bodyDayAggMode === "avg" ? "⚖️ Ort." : "🕘 Son")}
             </button>` : ""}
         </div>
@@ -1950,14 +1950,14 @@ function renderBodyCompositionHtml() {
       </div>` : ""}
 
     <div class="card" style="border-color:rgba(167,139,250,0.35);">
-      <div class="row" style="margin-bottom:6px;">
-        <div style="font-weight:700;font-size:13.5px;">${hafifMi ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
+      <div class="al-mb-6 row">
+        <div class="al-bold-135">${hafifMi ? "🩺 Fzt. Dre • Haftalık Vücut Brifingi" : "🧠 Koç Jr • Haftalık Vücut Brifingi"}</div>
         <button class="btn btn-xs btn-purple" onclick="generateBodyCoachBriefing()" ${bodyBriefingBusy ? "disabled" : ""}>${bodyBriefingBusy ? "⏳ Analiz..." : "✨ Analiz Al"}</button>
       </div>
       ${bodyBriefingText ? `
         <div style="font-size:12px;line-height:1.55;white-space:pre-line;color:#e2e8f0;">${escapeHtml(bodyBriefingText)}</div>
       ` : `
-        <div class="muted" style="font-size:11.5px;line-height:1.45;">Son 14 günlük kilo, yağsız kütle, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
+        <div class="muted" style="font-size:12px;line-height:1.45;">Son 14 günlük kilo, yağsız kütle, uyku, beslenme ve antrenman verini tek pakette analiz edip 3 net aksiyon verir.</div>
       `}
     </div>
 
@@ -1965,58 +1965,58 @@ function renderBodyCompositionHtml() {
       <div class="card">
         <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🕘 Son Ölçümler (${allLogs.length})</div>
         ${allLogs.slice().reverse().slice(0, 8).map(x => `
-          <div class="list-item" style="font-size:12px;">
+          <div class="al-fs-12 list-item">
             <div>
-              <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="muted" style="font-size:10.5px;">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="muted" style="font-size:10px;">(${x.readings.length} ölçüm)</span>` : ""}
-              <div class="muted" style="font-size:11px;">${x.fatPct != null ? `Yağ %${x.fatPct}` : ""}${x.effLbm != null ? ` • Yağsız ${x.effLbm} kg` : ""}${x.visceral != null ? ` • İç yağ ${x.visceral}` : ""}${x.waistCm != null ? ` • Bel ${x.waistCm}cm` : ""}</div>
+              <b>${escapeHtml(x.date)}</b>${x.time ? ` <span class="al-fs-12 muted">${escapeHtml(x.time)}${x.isMorning ? " 🌅" : ""}</span>` : ""} • <b>${x.effKg} kg</b>${Array.isArray(x.readings) && x.readings.length > 1 ? ` <span class="al-fs-12 muted">(${x.readings.length} ölçüm)</span>` : ""}
+              <div class="al-fs-12 muted">${x.fatPct != null ? `Yağ %${x.fatPct}` : ""}${x.effLbm != null ? ` • Yağsız ${x.effLbm} kg` : ""}${x.visceral != null ? ` • İç yağ ${x.visceral}` : ""}${x.waistCm != null ? ` • Bel ${x.waistCm}cm` : ""}</div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deleteBodyLog('${escapeHtml(x.date)}')">✕</button>
           </div>`).join("")}
       </div>` : ""}
 
     <details ${detayAcik ? "open" : ""} ontoggle="setVucutDetay(this.open)">
-      <summary class="card" style="cursor:pointer;font-weight:700;font-size:13.5px;">🔬 Detaylı analiz <span class="muted" style="font-weight:500;font-size:11.5px;">hafta kıyası, makro hedefi, güç, uyku</span></summary>
+      <summary class="al-pointer-bold-135 card">🔬 Detaylı analiz <span class="muted" style="font-weight:500;font-size:12px;">hafta kıyası, makro hedefi, güç, uyku</span></summary>
     ${wow ? `
       <div class="card">
-        <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13px;">📊 ${wow.labelA} vs ${wow.labelB}</div>
-          <span class="muted" style="font-size:10.5px;">${wow.mode === "week" ? `${wow.nA} vs ${wow.nB} gün` : "Başlangıç kıyası"}</span>
+        <div class="al-mb-6 row">
+          <div class="al-bold-13">📊 ${wow.labelA} vs ${wow.labelB}</div>
+          <span class="al-fs-12 muted">${wow.mode === "week" ? `${wow.nA} vs ${wow.nB} gün` : "Başlangıç kıyası"}</span>
         </div>
         <div class="grid-3" style="gap:6px;text-align:center;">
           <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">Kilo</div>
+            <div class="al-fs-12 muted">Kilo</div>
             <div style="font-weight:700;font-size:13px;color:#f59e0b;">${wow.kgA ?? "—"} kg</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.kgA, wow.kgB, " kg", true) || "—"}</div>
+            <div class="al-fs-12">${fmtDelta(wow.kgA, wow.kgB, " kg", true) || "—"}</div>
           </div>
           <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">Yağ %</div>
+            <div class="al-fs-12 muted">Yağ %</div>
             <div style="font-weight:700;font-size:13px;color:#f43f5e;">${wow.fatA != null ? `%${wow.fatA}` : "—"}</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
+            <div class="al-fs-12">${fmtDelta(wow.fatA, wow.fatB, "%", true) || "—"}</div>
           </div>
           <div class="section-box" style="padding:7px 4px;">
-            <div class="muted" style="font-size:10px;">Yağsız kütle</div>
+            <div class="al-fs-12 muted">Yağsız kütle</div>
             <div style="font-weight:700;font-size:13px;color:#10b981;">${wow.lbmA != null ? `${wow.lbmA} kg` : "—"}</div>
-            <div style="font-size:10.5px;">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
+            <div class="al-fs-12">${fmtDelta(wow.lbmA, wow.lbmB, " kg", false) || "—"}</div>
           </div>
         </div>
       </div>` : ""}
 
     ${macroRec ? `
       <div class="card" style="border-color:rgba(16,185,129,0.35);">
-        <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13.5px;">${macroRec.hafif ? "🥗 Günlük beslenme" : "🥩 Günlük yakım ve makro hedefi"}</div>
+        <div class="al-mb-6 row">
+          <div class="al-bold-135">${macroRec.hafif ? "🥗 Günlük beslenme" : "🥩 Günlük yakım ve makro hedefi"}</div>
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal()">⚙️ Profil</button>
         </div>
         ${macroRec.hafif ? `
-          <div class="badge" style="margin-bottom:8px;">${macroRec.goalLabel}</div>
+          <div class="al-mb-8 badge">${macroRec.goalLabel}</div>
         ` : `
-          <div class="chip-row" style="margin-bottom:8px;">
-            <div class="chip ${bodyMacroGoal === "cut" ? "active-rose" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('cut')">🔥 Yağ Yakım</div>
-            <div class="chip ${bodyMacroGoal === "maintain" ? "active-cyan" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('maintain')">⚖️ Koru</div>
-            <div class="chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" style="flex:1;text-align:center;" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
+          <div class="al-mb-8 chip-row">
+            <div class="al-center-1 chip ${bodyMacroGoal === "cut" ? "active-rose" : ""}" onclick="setBodyMacroGoal('cut')">🔥 Yağ Yakım</div>
+            <div class="al-center-1 chip ${bodyMacroGoal === "maintain" ? "active-cyan" : ""}" onclick="setBodyMacroGoal('maintain')">⚖️ Koru</div>
+            <div class="al-center-1 chip ${bodyMacroGoal === "bulk" ? "active-green" : ""}" onclick="setBodyMacroGoal('bulk')">💪 Kas Kazan</div>
           </div>
         `}
-        <div class="section-box ${macroRec.hafif ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
+        <div class="section-box ${macroRec.hafif ? "hidden" : ""}" style="margin-bottom:8px;padding:8px 10px;font-size:12px;line-height:1.5;">
           ${adTdee.ready ? `
             🔥 <b>Gerçek yakım: ${adTdee.adaptive} kcal/gün</b>
             <span class="muted">(${adTdee.nutCount} günlük beslenme ort. ${adTdee.avgKcal} kcal • formülden ${adTdee.diffVsFormula >= 0 ? "+" : ""}${adTdee.diffVsFormula} kcal)</span>
@@ -2029,27 +2029,27 @@ function renderBodyCompositionHtml() {
           Bazal yakım (${macroRec.method}): <b>${macroRec.bmr}</b> • Günlük yakım: <b>${adTdee.ready && !macroRec.hafif ? adTdee.adaptive : macroRec.tdee} kcal</b><br>
           Hedef: <b>${macroRec.kcal} kcal</b> • <b>${macroRec.protein}g P</b> • <b>${macroRec.carbs}g K</b> • <b>${macroRec.fat}g Y</b> • <b>${(macroRec.waterMl / 1000).toFixed(1)}L Su</b>
         </div>
-        <button class="btn btn-sm btn-green" style="width:100%;" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
+        <button class="al-w-full btn btn-sm btn-green" onclick="applyBodyMacrosToNutrition()">🎯 Beslenme Hedeflerine Uygula</button>
       </div>` : ""}
 
     <div class="grid-2" style="gap:8px;margin-bottom:10px;">
-      <div class="card" style="margin-bottom:0;">
+      <div class="al-mb-0 card">
         <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">🏋️ Göreceli Güç (Güç / Kilo)</div>
         ${relStrength.length ? relStrength.map(r => `
-          <div class="row" style="font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.1);">
+          <div class="row" style="font-size:12px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.1);">
             <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">${escapeHtml(r.name)}</span>
             <b style="color:#34d399;">${r.ratio}× kilon</b>
           </div>`).join("") : `
-          <div class="muted" style="font-size:11px;line-height:1.45;">${hafifMi ? "Şu an hafif hareket düzeni açık." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (kaç katı) burada görünür."}</div>`}
+          <div class="muted" style="font-size:12px;line-height:1.45;">${hafifMi ? "Şu an hafif hareket düzeni açık." : "Ağırlık antrenmanı kaydettikçe her hareketin kilona oranı (kaç katı) burada görünür."}</div>`}
       </div>
-      <div class="card" style="margin-bottom:0;">
+      <div class="al-mb-0 card">
         <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">😴 Uyku × Tartı Etkisi</div>
         ${sleepCorr.ready ? `
-          <div style="font-size:11.5px;line-height:1.5;">
+          <div style="font-size:12px;line-height:1.5;">
             <div>&lt;6.5s uyku sonrası (${sleepCorr.shortN}g): <b style="color:${(sleepCorr.shortAvg ?? 0) > 0 ? "#fbbf24" : "#34d399"};">${sleepCorr.shortAvg != null ? `${sleepCorr.shortAvg > 0 ? "+" : ""}${sleepCorr.shortAvg} kg` : "—"}</b></div>
             <div>≥6.5s uyku sonrası (${sleepCorr.goodN}g): <b style="color:${(sleepCorr.goodAvg ?? 0) <= 0 ? "#34d399" : "#38bdf8"};">${sleepCorr.goodAvg != null ? `${sleepCorr.goodAvg > 0 ? "+" : ""}${sleepCorr.goodAvg} kg` : "—"}</b></div>
           </div>` : `
-          <div class="muted" style="font-size:11px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/8</b> gün).</div>`}
+          <div class="muted" style="font-size:12px;line-height:1.45;">Korelasyon için ardışık uyku + tartı eşleşmesi toplanıyor (<b>${sleepCorr.pairs}/8</b> gün).</div>`}
       </div>
     </div>
     </details>
@@ -2493,7 +2493,7 @@ function renderPhaseCard() {
   return `
       <div class="card" ${why ? `style="border-color:rgba(245,158,11,0.5);"` : ""}>
         <div class="row">
-          <div style="font-weight:700;">${meta.icon} ${meta.label} <span class="muted" style="font-weight:500;font-size:12px;">• ${sub}</span></div>
+          <div class="al-bold">${meta.icon} ${meta.label} <span class="muted" style="font-weight:500;font-size:12px;">• ${sub}</span></div>
           ${phase.kind === "hafif"
             ? `<button class="btn btn-xs btn-ghost" onclick="stopDeloadWeek()">İptal</button>`
             : `<button class="btn btn-xs btn-ghost" onclick="editReturnDate()">📅 Başlangıç</button>`}
@@ -2501,7 +2501,7 @@ function renderPhaseCard() {
         <div class="muted" style="font-size:12px;margin-top:4px;">${donemTip(phase.kind)}</div>
         ${why ? `
           <div style="font-size:12.5px;margin-top:8px;"><b>Hafif hafta zamanı:</b> ${escapeHtml(why)}.</div>
-          <div class="grid-2" style="gap:6px;margin-top:8px;">
+          <div class="al-gap-6-mt8 grid-2">
             <button class="btn btn-sm btn-amber" onclick="startDeloadWeek()">🌙 Başlat</button>
             <button class="btn btn-sm btn-ghost" onclick="snoozeDeloadWeek()">1 hafta sonra</button>
           </div>`
@@ -2531,10 +2531,10 @@ function renderHazirlikCard() {
       <div class="card">
         <div style="display:flex;gap:12px;align-items:center;">
           <div style="width:54px;height:54px;border-radius:50%;border:4px solid ${renk};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0;">${h.seviye === "eksik" ? "?" : h.puan}</div>
-          <div style="min-width:0;">
-            <div style="font-weight:700;">Hazırlık</div>
-            <div style="font-size:13px;">${yazi}</div>
-            ${h.seviye === "eksik" ? "" : `<div class="muted" style="font-size:11.5px;">${h.parca.map(x => `${x.ad}: ${escapeHtml(x.not)}`).join(" • ")}</div>`}
+          <div class="al-min-0">
+            <div class="al-bold">Hazırlık</div>
+            <div class="al-fs-13">${yazi}</div>
+            ${h.seviye === "eksik" ? "" : `<div class="al-fs-12 muted">${h.parca.map(x => `${x.ad}: ${escapeHtml(x.not)}`).join(" • ")}</div>`}
           </div>
         </div>
         <div class="row" style="gap:6px;margin-top:10px;">
@@ -2566,13 +2566,13 @@ function renderHedefCard() {
     return `
       <div class="card">
         <div class="row">
-          <div style="font-weight:700;">🎯 ${escapeHtml(d.ad)}</div>
+          <div class="al-bold">🎯 ${escapeHtml(d.ad)}</div>
           <button class="btn btn-xs btn-ghost" onclick="hedefSil()">${d.bitti || d.doldu ? "Yeni hedef" : "Kaldır"}</button>
         </div>
         <div style="font-size:13px;margin-top:2px;"><b>${d.kg} kg × ${d.reps}</b> <span class="muted">• ${d.hafta}/12. hafta • şu an ~${d.simdiKg} kg × ${d.reps}</span></div>
         <div class="progress-track" style="position:relative;overflow:visible;"><div class="progress-fill" style="width:${d.yuzde}%"></div><div title="Bugün olman gereken yer" style="position:absolute;top:-3px;bottom:-3px;left:${d.beklenenYuzde}%;width:2px;background:#fbbf24;"></div></div>
         <div style="font-size:12.5px;margin-top:6px;">${escapeHtml(hedefMesaji(d))}</div>
-        ${d.zorlu && !d.bitti ? `<div class="muted" style="font-size:11.5px;">12 haftaya göre iddialı bir hedef; tam tutmazsa moralini bozma.</div>` : ""}
+        ${d.zorlu && !d.bitti ? `<div class="al-fs-12 muted">12 haftaya göre iddialı bir hedef; tam tutmazsa moralini bozma.</div>` : ""}
       </div>`;
   }
   const adaylar = hedefAdaylari();
@@ -2585,8 +2585,8 @@ function renderHedefCard() {
         <div class="muted" style="font-size:12px;margin:6px 0 8px;">Gücüne göre bir hedef önerdim, istersen değiştir.</div>
         <select data-hedef="ad" onchange="hedefSec(this.value)">${adaylar.map(n => `<option value="${escapeHtml(n)}" ${n === ad ? "selected" : ""}>${escapeHtml(n)}</option>`).join("")}</select>
         <div class="row" style="gap:8px;">
-          <input data-hedef="kg" type="number" inputmode="decimal" step="any" value="${o.kg}" placeholder="kg" style="margin:0;" /><span class="muted">kg ×</span>
-          <input data-hedef="reps" type="number" inputmode="numeric" value="${o.reps}" placeholder="tekrar" style="margin:0;" />
+          <input class="al-m-0" data-hedef="kg" type="number" inputmode="decimal" step="any" value="${o.kg}" placeholder="kg" /><span class="muted">kg ×</span>
+          <input class="al-m-0" data-hedef="reps" type="number" inputmode="numeric" value="${o.reps}" placeholder="tekrar" />
           <button class="btn btn-sm btn-green" style="width:auto;" onclick="hedefKaydet()">Koy</button>
         </div>
       </details>`;
@@ -2595,12 +2595,12 @@ function renderHedefCard() {
 function renderHaftaRaporuCard(geri) {
   const r = getHaftaRaporu(geri);
   if (r.bos && geri) return "";
-  const kutu = (ad, deger, alt) => `<div class="macro-box"><div class="macro-lbl">${ad}</div><div class="macro-val">${deger}</div><div class="muted" style="font-size:10.5px;">${alt}</div></div>`;
+  const kutu = (ad, deger, alt) => `<div class="macro-box"><div class="macro-lbl">${ad}</div><div class="macro-val">${deger}</div><div class="al-fs-12 muted">${alt}</div></div>`;
   const bulgu = buildCorrelationData(30).insights[0];
   return `
       <div class="card" style="border-color:rgba(139,92,246,0.4);">
-        <div style="font-weight:700;">📊 ${geri ? "Geçen Haftanın" : "Bu Haftanın"} Raporu <span class="muted" style="font-weight:500;font-size:12px;">${formatShortDate(r.start)} - ${formatShortDate(r.end)}</span></div>
-        <div class="grid-4" style="gap:6px;margin-top:8px;">
+        <div class="al-bold">📊 ${geri ? "Geçen Haftanın" : "Bu Haftanın"} Raporu <span class="muted" style="font-weight:500;font-size:12px;">${formatShortDate(r.start)} - ${formatShortDate(r.end)}</span></div>
+        <div class="al-gap-6-mt8 grid-4">
           ${kutu("Salon", `${r.salon}/${r.salonHedef}`, isTum() ? "antrenman" : `${r.pilates} pilates`)}
           ${kutu("Hacim", r.hacim ? `${(r.hacim / 1000).toFixed(1)} t` : "-", r.hacimFark === null || (r.hacimFark < 0 && nazikMi()) ? "" : `${r.hacimFark > 0 ? "+" : ""}${r.hacimFark}%`)}
           ${kutu("Uyku", r.uyku === null ? "-" : `${r.uyku.toFixed(1)} sa`, `hedef ${r.uykuHedef}`)}
@@ -2620,12 +2620,12 @@ function renderAdaptCard(sess) {
   const summary = [minutes ? `${minutes} dk` : "", ...pain.map(x => PAIN_AREAS[x] + " ağrısı")].filter(Boolean).join(", ");
   return `
       <details class="card" ${adaptCardOpen ? "open" : ""} ontoggle="setAdaptCardOpen(this.open)">
-        <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">🎛️ Bugüne uyarla <span class="muted" style="font-weight:500;">${summary ? escapeHtml(summary) : `yaklaşık ${estimateMinutes(sess.blocks)} dk`}</span></summary>
+        <summary class="al-pointer-bold-135">🎛️ Bugüne uyarla <span class="muted" style="font-weight:500;">${summary ? escapeHtml(summary) : `yaklaşık ${estimateMinutes(sess.blocks)} dk`}</span></summary>
         <div class="muted" style="margin:8px 0 6px;">Ne kadar vaktin var?</div>
         <div class="chip-wrap">${[30, 40, 50, 0].map(m => chip(minutes === m, m ? m + " dk" : "Tamamı", `setSessionMinutes(${m})`)).join("")}</div>
         <div class="muted" style="margin:8px 0 6px;">Ağrıyan yer var mı?</div>
         <div class="chip-wrap">${Object.entries(agriAlanlari()).map(([k, l]) => chip(pain.includes(k), l, `toggleSessionPain('${k}')`)).join("")}</div>
-        <div class="muted" style="font-size:11px;">Başladığın hareketlere dokunulmaz.${pain.length ? " Keskin ağrı, uyuşma veya güç kaybı varsa antrenmanı bırak ve doktora görün." : ""}</div>
+        <div class="al-fs-12 muted">Başladığın hareketlere dokunulmaz.${pain.length ? " Keskin ağrı, uyuşma veya güç kaybı varsa antrenmanı bırak ve doktora görün." : ""}</div>
       </details>`;
 }
 
@@ -2636,13 +2636,13 @@ function renderMuscleMapCard() {
   const color = { az: isTum() ? "#38bdf8" : "#f59e0b", iyi: "#10b981", fazla: "#f43f5e" };
   return `
       <div class="card">
-        <div style="font-weight:700;">🗺️ Kas Haritası</div>
-        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Uzun süre çalışmayan bölge paslanır. Altta son 7 günün setleri ve önerilen aralık.</div>
+        <div class="al-bold">🗺️ Kas Haritası</div>
+        <div class="al-fs-12-mb8 muted">Uzun süre çalışmayan bölge paslanır. Altta son 7 günün setleri ve önerilen aralık.</div>
         ${pasHtml()}
         ${getMuscleMap().map(m => `
           <div style="display:grid;grid-template-columns:76px 1fr 88px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px;">
             <span style="text-transform:capitalize;">${m.muscle}</span>
-            <div class="progress-track" style="margin:0;"><div class="progress-fill" style="width:${Math.min(100, Math.round((m.sets / m.max) * 100))}%;background:${color[m.status]};"></div></div>
+            <div class="al-m-0 progress-track"><div class="progress-fill" style="width:${Math.min(100, Math.round((m.sets / m.max) * 100))}%;background:${color[m.status]};"></div></div>
             <span style="text-align:right;"><b>${m.sets}</b> <span class="muted">/ ${m.min}-${m.max}${isTum() && m.status === "az" ? "" : ` ${m.status}`}</span></span>
           </div>`).join("")}
       </div>`;
@@ -2792,16 +2792,16 @@ export function finishWorkoutSession(onaysiz = false) {
       ${teraziHtml(state.spor.history.find(h => h.id === sess.id))}
       <div class="grid-2" style="gap:8px;margin-bottom:12px;">
         <div class="macro-box"><div class="macro-lbl">Süre</div><div class="macro-val">${mins} dk</div></div>
-        <div class="macro-box"><div class="macro-lbl">Toplam Hacim</div><div class="macro-val" style="color:#6ee7b7;">${volumeKg.toLocaleString("tr-TR")} kg</div></div>
+        <div class="macro-box"><div class="macro-lbl">Toplam Hacim</div><div class="al-green-txt macro-val">${volumeKg.toLocaleString("tr-TR")} kg</div></div>
         <div class="macro-box"><div class="macro-lbl">Tamamlanan Set</div><div class="macro-val">${completedSets}</div></div>
-        <div class="macro-box"><div class="macro-lbl">Haftalık Kota</div><div class="macro-val" style="color:#fcd34d;">${wsAfter.doneTotal}/${wsAfter.goalTotal}</div></div>
+        <div class="macro-box"><div class="macro-lbl">Haftalık Kota</div><div class="al-amber-txt macro-val">${wsAfter.doneTotal}/${wsAfter.goalTotal}</div></div>
       </div>
       ${stAfter.streak > 0 ? `<div class="section-box" style="text-align:center;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.09);margin-bottom:10px;font-weight:700;color:#fcd34d;">🔥 ${stAfter.streak} Haftalık Seri Devam Ediyor!</div>` : ""}
       ${prs.length ? `<div class="section-box" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.1);margin-bottom:10px;">
         <div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">🏆 Yeni Rekorlar (PR):</div>
-        ${prs.map(p => `<div style="font-size:13px;">• ${escapeHtml(p)}</div>`).join("")}
+        ${prs.map(p => `<div class="al-fs-13">• ${escapeHtml(p)}</div>`).join("")}
       </div>` : ""}
-      ${kocNotes.length ? `<div class="section-box" style="margin-bottom:10px;">
+      ${kocNotes.length ? `<div class="al-mb-10 section-box">
         <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">🏆 Koç Jr'ın notu</div>
         ${kocNotes.map(n => `<div style="font-size:13px;margin-bottom:3px;">• ${escapeHtml(n)}</div>`).join("")}
       </div>` : ""}`;
@@ -2945,31 +2945,31 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
   const isPR = currentBest1RM > 0 && oldBest > 0 && currentBest1RM > oldBest;
 
   const rows = ex.sets.map((s, sIdx) => `
-    <div class="set-row">
+    <div class="set-row al-set-row">
       <span class="muted">Set ${sIdx + 1}</span>
       <input type="number" inputmode="decimal" step="0.5" placeholder="${kgHint(sIdx) ? escapeHtml(kgHint(sIdx)) + " kg" : (bodyweight ? "vücut" : "kg")}" value="${s.kg || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'kg',this.value)" />
       <input type="number" inputmode="numeric" placeholder="${escapeHtml(ex.repsTarget)}" value="${s.reps || ''}" oninput="updateActiveSet(${bIdx},${iIdx},${sIdx},'reps',this.value)" />
       <button type="button" class="check-btn ${s.done ? 'done' : ''}" onclick="toggleActiveSetDone(${bIdx},${iIdx},${sIdx},${restSec},this)">✓</button>
     </div>${sIdx === lastDone ? `
     <div style="display:flex;gap:5px;align-items:center;margin-top:6px;">
-      <span class="muted" style="width:36px;font-size:11px;">Nasıldı</span>
-      ${[["kolay", "😌 Kolay"], ["tam", "💪 Tam"], ["zor", "🥵 Zor"]].map(([k, l]) => `<button type="button" class="btn btn-xs ${s.his === k ? "btn-purple" : "btn-ghost"}" style="flex:1;" onclick="rateActiveSet(${bIdx},${iIdx},${sIdx},'${k}',${restSec})">${l}</button>`).join("")}
+      <span class="muted" style="width:36px;font-size:12px;">Nasıldı</span>
+      ${[["kolay", "😌 Kolay"], ["tam", "💪 Tam"], ["zor", "🥵 Zor"]].map(([k, l]) => `<button type="button" class="al-flex-1 btn btn-xs ${s.his === k ? "btn-purple" : "btn-ghost"}" onclick="rateActiveSet(${bIdx},${iIdx},${sIdx},'${k}',${restSec})">${l}</button>`).join("")}
     </div>
     ${live ? `<div style="font-size:12.5px;font-weight:600;color:#6ee7b7;margin-top:6px;">🎧 ${escapeHtml(live.text)}</div>` : ""}` : ""}`).join("");
 
   return `
     <div class="ex-block" id="ex-${bIdx}-${iIdx}">
       <div class="row" style="align-items:flex-start;">
-        <div style="flex:1;">
+        <div class="al-flex-1">
           <div style="font-weight:600;font-size:14px;">
             ${ex.code ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}
             ${isPR ? `<span class="pr-tag">🏆 YENİ PR!</span>` : ""}
           </div>
           <div style="margin-top:3px;font-size:12.5px;font-weight:600;">🎯 Bugün: ${escapeHtml(target)}</div>
-          ${ex.setsNote ? `<div class="muted" style="font-size:11px;">${escapeHtml(ex.setsNote)}</div>` : ""}
-          ${last ? `<div class="muted" style="margin-top:2px;font-size:11.5px;">Geçen (${formatShortDate(last.date)}): ${escapeHtml(lastText)}${oldBest ? ` • 1RM ${oldBest} kg` : ""}</div>` : ""}
+          ${ex.setsNote ? `<div class="al-fs-12 muted">${escapeHtml(ex.setsNote)}</div>` : ""}
+          ${last ? `<div class="muted" style="margin-top:2px;font-size:12px;">Geçen (${formatShortDate(last.date)}): ${escapeHtml(lastText)}${oldBest ? ` • 1RM ${oldBest} kg` : ""}</div>` : ""}
           ${overload ? `<button type="button" class="badge ${overload.inc > 0 ? "green" : "amber"}" style="margin-top:5px;cursor:pointer;" onclick="applyOverloadWeight(${bIdx},${iIdx},${overload.nextKg})">${overload.inc > 0 ? "⬆️ +" : "⬇️ "}${overload.inc} kg dene (${overload.nextKg} kg) • ${overload.why}</button>` : ""}
-          ${stuck ? `<div style="font-size:11.5px;margin-top:4px;">🔀 Platodaydı, bu dönem Değiştir ile başka bir varyasyon dene.</div>` : ""}
+          ${stuck ? `<div style="font-size:12px;margin-top:4px;">🔀 Platodaydı, bu dönem Değiştir ile başka bir varyasyon dene.</div>` : ""}
         </div>
         <button class="btn btn-xs btn-ghost" onclick="openAltModal(${bIdx},${iIdx})">🔄 Değiştir</button>
       </div>
@@ -3089,7 +3089,7 @@ function renderSvgLineChart(points, strokeColor = "#3b82f6", unit = "kg") {
       ${dotsHtml}
       ${xLabelsHtml}
     </svg>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.07);font-size:11px;flex-wrap:wrap;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.07);font-size:12px;flex-wrap:wrap;">
       <span class="muted">En Düşük: <b style="color:#e2e8f0;">${rawMin.toFixed(1)} ${unit}</b></span>
       <span class="muted">En Yüksek: <b style="color:#e2e8f0;">${rawMax.toFixed(1)} ${unit}</b></span>
       <span style="font-weight:700;color:${deltaColor};">Değişim: ${deltaSign}${delta.toFixed(1)} ${unit}</span>
@@ -3133,14 +3133,14 @@ function renderSporInner(box) {
         <div class="chip-wrap" style="margin-bottom:4px;">${[30, 45, 60, 75].map(m => `<div class="chip ${(state.spor.coach?.sure || 60) === m ? "active" : ""}" onclick="setProgramSure(${m})">${m} dk</div>`).join("")}</div>
         <details>
           <summary class="muted" style="cursor:pointer;font-size:12px;">${plan.blocks.reduce((t, b) => t + b.items.length, 0)} hareketi gör</summary>
-          ${plan.blocks.map(b => `<div class="list-item" style="font-size:13px;"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
+          ${plan.blocks.map(b => `<div class="al-fs-13 list-item"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
         </details>
         <button class="btn ${plan.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('G')">▶ ${plan.rest ? "Yine de başla" : "Antrenmana Başla"}</button>
         ${plan.blocks.length ? `<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="startWorkoutSession('G', true)">Bugün keyfim yok, 15 dakikalık üç hareket</button>` : ""}
         <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="antrenmanMuzigi()">🎵 Bu antrenmana liste kur</button>
-        <details style="margin-top:8px;">
+        <details class="al-mt-8">
           <summary class="muted" style="cursor:pointer;font-size:12px;">${tum ? "Başka gün seç veya serbest" : "Sabit program veya serbest"}</summary>
-          <div class="grid-2" style="gap:6px;margin-top:8px;">
+          <div class="al-gap-6-mt8 grid-2">
             ${tum ? GUN_SIRA.map(g => `<button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('G', false, '${g}')">Gün ${g}</button>`).join("") : `
             <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('A')">A • İtiş</button>
             <button class="btn btn-sm btn-ghost" onclick="startWorkoutSession('B')">B • Çekiş</button>
@@ -3184,13 +3184,13 @@ function renderSporInner(box) {
       if (block.type === "single") {
         return `
           <div class="card">
-            <span class="badge" style="margin-bottom:8px;">${escapeHtml(block.label || "Ana Hareket • 90-120 sn dinlenme")}</span>
+            <span class="al-mb-8 badge">${escapeHtml(block.label || "Ana Hareket • 90-120 sn dinlenme")}</span>
             ${renderActiveExercise(block.items[0], bIdx, 0, block.rest, prevRecords)}
           </div>`;
       }
       return `
         <div class="card">
-          <div class="badge superset" style="margin-bottom:10px;">⚡ ${escapeHtml(block.label)}</div>
+          <div class="al-mb-10 badge superset">⚡ ${escapeHtml(block.label)}</div>
           <div class="superset-box">
             ${block.items.map((it, iIdx) => renderActiveExercise(it, bIdx, iIdx, iIdx === block.items.length - 1 ? block.rest : 0, prevRecords)).join("")}
           </div>
@@ -3200,9 +3200,9 @@ function renderSporInner(box) {
     box.innerHTML = `
       <div class="card">
         <div class="row">
-          <div style="min-width:0;">
+          <div class="al-min-0">
             <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sess.title)}</div>
-            <div class="muted" style="font-size:11.5px;">${sess.hafif ? "🌙 Hafif hafta • " : ""}${doneSetCount}/${allSets.length} set${liveVol > 0 ? ` • ${liveVol.toLocaleString("tr-TR")} kg` : ""}</div>
+            <div class="al-fs-12 muted">${sess.hafif ? "🌙 Hafif hafta • " : ""}${doneSetCount}/${allSets.length} set${liveVol > 0 ? ` • ${liveVol.toLocaleString("tr-TR")} kg` : ""}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-xs btn-music" onclick="${(state.config.appleMusicGym || "").trim() ? "openAppleMusic('gym')" : "antrenmanMuzigi()"}" title="Müzik">🎵</button>
@@ -3214,18 +3214,18 @@ function renderSporInner(box) {
       ${blocksHtml}
       ${renderAdaptCard(sess)}
       <details class="card" ${sess.blocks.length ? "" : "open"}>
-        <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">➕ Ekstra hareket ekle</summary>
-        <div class="row" style="margin-top:8px;">
-          <input id="extraExName" placeholder="Örn: Hammer Curl, Barfiks..." style="margin:0;" onkeydown="if(event.key==='Enter')addExtraExercise()" />
+        <summary class="al-pointer-bold-135">➕ Ekstra hareket ekle</summary>
+        <div class="al-mt-8 row">
+          <input class="al-m-0" id="extraExName" placeholder="Örn: Hammer Curl, Barfiks..." onkeydown="if(event.key==='Enter')addExtraExercise()" />
           <button class="btn btn-sm" onclick="addExtraExercise()">Ekle</button>
         </div>
       </details>
       <button class="btn btn-green" style="padding:14px;font-size:15px;margin-bottom:16px;" onclick="finishWorkoutSession()">✅ Antrenmanı Bitir & Geçmişe Kaydet</button>`;
   } else if (tab === "analitik") {
     const subBar = `
-      <div class="chip-row" style="margin-bottom:10px;">
-        <div class="chip ${analitikSubTab === "spor" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('spor')">📈 Gidişat</div>
-        <div class="chip ${analitikSubTab === "gecmis" ? "active" : ""}" style="flex:1;text-align:center;" onclick="setAnalitikSubTab('gecmis')">📋 Geçmiş</div>
+      <div class="al-mb-10 chip-row">
+        <div class="al-center-1 chip ${analitikSubTab === "spor" ? "active" : ""}" onclick="setAnalitikSubTab('spor')">📈 Gidişat</div>
+        <div class="al-center-1 chip ${analitikSubTab === "gecmis" ? "active" : ""}" onclick="setAnalitikSubTab('gecmis')">📋 Geçmiş</div>
       </div>`;
     if (analitikSubTab === "gecmis") {
       box.innerHTML = subBar + renderHistoryHtml();
@@ -3239,11 +3239,11 @@ function renderSporInner(box) {
       box.innerHTML = subBar + `
         <div class="card">
           <div class="row">
-            <div style="font-weight:700;">🌸 12 Haftalık Hareket Isı Haritası</div>
+            <div class="al-bold">🌸 12 Haftalık Hareket Isı Haritası</div>
             <span class="badge green">${hm.activeDays} aktif gün</span>
           </div>
           ${hm.html}
-          <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+          <div class="row muted" style="margin-top:8px;font-size:12px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
             <span><b style="color:#3b82f6;">■</b> Yürüyüş</span>
             <span><b style="color:#8b5cf6;">■</b> Pilates / Yoga</span>
             <span><b style="color:#f59e0b;">■</b> Esneme / Nefes</span>
@@ -3252,8 +3252,8 @@ function renderSporInner(box) {
         </div>
 
         <div class="card">
-          <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">📊 Bu Hafta</div></div>
-          <div class="grid-4" style="gap:6px;">
+          <div class="al-mb-8 row"><div class="al-bold">📊 Bu Hafta</div></div>
+          <div class="al-gap-6 grid-4">
             <div class="macro-box"><div class="macro-lbl">Aktif Gün</div><div class="macro-val">${ws.activeDays || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Dakika</div><div class="macro-val" style="color:#f472b6;">${ws.totalMinutes || 0}</div></div>
             <div class="macro-box"><div class="macro-lbl">Yürüyüş</div><div class="macro-val" style="color:#38bdf8;">${ws.counts.Yuruyus || 0}</div></div>
@@ -3262,11 +3262,11 @@ function renderSporInner(box) {
         </div>
 
         <div class="card">
-          <div class="row" style="margin-bottom:8px;">
-            <div style="font-weight:700;">⚖️ Kilo Takibi</div>
+          <div class="al-mb-8 row">
+            <div class="al-bold">⚖️ Kilo Takibi</div>
             <button class="btn btn-xs btn-ghost" onclick="openApp('vucut')">Detay →</button>
           </div>
-          ${weightPts.length >= 2 ? renderSvgLineChart(weightPts, "#f472b6", "kg") : `<div class="muted" style="font-size:12px;">Kilo grafiği için en az 2 ölçüm kaydı gerekli.</div>`}
+          ${weightPts.length >= 2 ? renderSvgLineChart(weightPts, "#f472b6", "kg") : `<div class="al-fs-12 muted">Kilo grafiği için en az 2 ölçüm kaydı gerekli.</div>`}
         </div>`;
       return;
     }
@@ -3292,11 +3292,11 @@ function renderSporInner(box) {
     box.innerHTML = subBar + gelisimHtml(getWeeklyStats().goalTotal) + renderHedefCard() + renderHaftaRaporuCard(0) + renderMuscleMapCard() + `
       <div class="card">
         <div class="row">
-          <div style="font-weight:700;">🔥 12 Haftalık Aktivite Isı Haritası</div>
+          <div class="al-bold">🔥 12 Haftalık Aktivite Isı Haritası</div>
           <span class="badge green">${hm.activeDays} aktif gün</span>
         </div>
         ${hm.html}
-        <div class="row muted" style="margin-top:8px;font-size:11px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
+        <div class="row muted" style="margin-top:8px;font-size:12px;justify-content:flex-start;gap:10px;flex-wrap:wrap;">
           <span><b style="color:#3b82f6;">■</b> Ağırlık</span>
           <span><b style="color:#8b5cf6;">■</b> Pilates</span>
           ${state.spor.targets.Voleybol > 0 ? `<span><b style="color:#f59e0b;">■</b> Voleybol</span>` : ""}
@@ -3305,7 +3305,7 @@ function renderSporInner(box) {
       </div>
 
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">📈 Hareket Bazlı 1RM Gelişimi</div>
+        <div class="al-bold-mb8">📈 Hareket Bazlı 1RM Gelişimi</div>
         ${exNames.length ? `
           <select onchange="selectAnalyticsExercise(this.value)">
             ${exNames.map(n => `<option value="${escapeHtml(n)}" ${n === selectedAnalyticsEx ? 'selected' : ''}>${escapeHtml(n)} (PR: ${records[n].best1RM} kg)</option>`).join("")}
@@ -3316,7 +3316,7 @@ function renderSporInner(box) {
       </div>
 
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">🏋️‍♂️ Toplam Antrenman Hacmi (Tonaj)</div>
+        <div class="al-bold-mb8">🏋️‍♂️ Toplam Antrenman Hacmi (Tonaj)</div>
         ${renderSvgLineChart(volPoints, "#10b981", "kg")}
       </div>
 
@@ -3324,20 +3324,20 @@ function renderSporInner(box) {
       ${repRecords.length ? `
       <div class="card">
         <div style="font-weight:700;margin-bottom:6px;">🤸 Vücut Ağırlığı Rekorları</div>
-        ${repRecords.map(r => `<div class="list-item"><span style="font-size:13px;">${escapeHtml(r.name)}</span><span class="badge amber">🏆 ${r.reps} tekrar</span></div>`).join("")}
+        ${repRecords.map(r => `<div class="list-item"><span class="al-fs-13">${escapeHtml(r.name)}</span><span class="badge amber">🏆 ${r.reps} tekrar</span></div>`).join("")}
       </div>` : ""}
 
-      <div class="card" style="cursor:pointer;" onclick="openApp('vucut')">
+      <div class="al-pointer card" onclick="openApp('vucut')">
         <div class="row">
           <div>
-            <div style="font-weight:700;font-size:13.5px;">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>
-            <div class="muted" style="font-size:11.5px;">Tüm tartı ve Mi Scale 2 trendleri tek ekranda toplandı</div>
+            <div class="al-bold-135">⚖️ Kilo, Yağ % & Vücut Kompozisyonu</div>
+            <div class="al-fs-12 muted">Tüm tartı ve Mi Scale 2 trendleri tek ekranda toplandı</div>
           </div>
           <span class="badge amber">⚖️ Vücut →</span>
         </div>
       </div>
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">📏 Vücut Ölçüleri (cm)</div>
+        <div class="al-bold-mb8">📏 Vücut Ölçüleri (cm)</div>
         <div class="grid-4">
           <input id="measShoulder" type="number" step="0.5" placeholder="Omuz" />
           <input id="measChest" type="number" step="0.5" placeholder="Göğüs" />

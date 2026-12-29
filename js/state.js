@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.5";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.5";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.6";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.6";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.5 (29 Ara 11:10 — Dalga 2: app.js tembel yukleme, sw.js iki asamali onbellek, feed-detay ayrimi, spor bolunmesi ve yillik arsiv)";
+export const APP_VERSION = "9.48.6 (29 Ara 11:57 — Kozmetik ve UI/UX tasarım sistemi (Aşama 1+2+3): WCAG kontrast, iOS 16px/dvh, z-index ayrımı, 44px hedefler, token birliği ve <12px temizliği)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

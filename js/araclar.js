@@ -1,12 +1,12 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.48.5";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.48.6";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.48.5";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.48.5";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.48.5";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.48.6";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.48.6";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.48.6";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.48.6";
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"
@@ -294,7 +294,7 @@ function renderToolsModal() {
     const duz = cards.find(c => c.id === duzenlenenKart);
     const catIcon = (c) => c === "IBAN" ? "🏦" : c === "Adres" ? "🏠" : c === "Araç" ? "🚗" : c === "Sağlık" ? "🩺" : "⚡";
     box.innerHTML = tabsHtml + `
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">IBAN, kargo adresi, plaka, kan grubu gibi sık aranan bilgileri tek dokunuşla kopyala.</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px;">IBAN, kargo adresi, plaka, kan grubu gibi sık aranan bilgileri tek dokunuşla kopyala.</div>
       ${cards.map(c => `
         <div class="list-item" data-kayit="kart-${c.id}" style="align-items:center;">
           <div style="flex:1;min-width:0;">
@@ -347,7 +347,7 @@ function renderToolsModal() {
       <input id="parkNoteInput" placeholder="Kat / Sütun / Yakın yer (örn: -2. Kat, Mavi C4)" style="font-size:13px;margin-bottom:8px;" />
       <button class="btn btn-green" style="width:100%;" onclick="saveParkingPinGPS()">📍 Şu anki konumu kaydet</button>
       <label class="btn btn-ghost" style="width:100%;margin-top:8px;text-align:center;cursor:pointer;">📷 ${foto ? "Fotoğrafı değiştir" : "Sütunun fotoğrafını çek"}<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="parkFotoSec(this)" /></label>
-      <div class="muted" style="font-size:11.5px;margin-top:6px;">Konum ve not ikinizde de görünür. Fotoğraf yalnız bu telefonda kalır.</div>`;
+      <div class="muted" style="font-size:12px;margin-top:6px;">Konum ve not ikinizde de görünür. Fotoğraf yalnız bu telefonda kalır.</div>`;
   } else if (currentToolsTab === "tarayici") {
     box.innerHTML = tabsHtml + tarayiciHtml();
   } else {
@@ -358,7 +358,7 @@ function renderToolsModal() {
       const optA = bracketRound[bracketPairIdx * 2];
       const optB = bracketRound[bracketPairIdx * 2 + 1];
       box.innerHTML = subBar + `
-        <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Kararsız kaldığınızda 8 seçenekli hızlı eleme turnuvası! 60 saniyede kazananı seçin.</div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px;">Kararsız kaldığınızda 8 seçenekli hızlı eleme turnuvası! 60 saniyede kazananı seçin.</div>
         ${!bracketRound.length && !bracketWinner ? `
           <div class="grid-2" style="gap:8px;margin-bottom:10px;">
             <button class="btn btn-purple btn-sm" onclick="startCoupleBracket('film')">🎬 Film/Dizi Turnuvası</button>

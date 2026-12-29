@@ -1,8 +1,8 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { alisveriseEkle } from "./liste.js?v=9.48.5";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { alisveriseEkle } from "./liste.js?v=9.48.6";
 
 let bobBusy = false;
 let bobDraftText = "";
@@ -444,15 +444,15 @@ export function renderUstaBobPanelHtml() {
       : low.includes("dikkat")
         ? "background:rgba(245,158,11,0.18);color:#fcd34d;border:1px solid rgba(245,158,11,0.35);"
         : "background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);";
-    return `<span class="badge" style="font-size:10px;${style}">${escapeHtml(v)}</span>`;
+    return `<span class="badge" style="font-size:12px;${style}">${escapeHtml(v)}</span>`;
   };
 
   return `
     <div class="card" style="border-color:rgba(245,158,11,0.36);background:linear-gradient(135deg,rgba(245,158,11,0.09),rgba(15,23,42,0.75));">
       <div class="row" style="margin-bottom:8px;align-items:flex-start;">
         <div>
-          <div style="font-weight:800;font-size:15px;">🛠️ Usta Bob <span class="badge" style="font-size:10px;background:rgba(245,158,11,0.2);color:#fcd34d;">Marangoz • Tesisat • İnşaat</span></div>
-          <div class="muted" style="font-size:11.5px;margin-top:2px;">Fotoğraf at veya sesle anlat; hafızası hep korunur, nalbur listesini tek tıkla Liste'ye atar.</div>
+          <div style="font-weight:800;font-size:15px;">🛠️ Usta Bob <span class="badge" style="font-size:12px;background:rgba(245,158,11,0.2);color:#fcd34d;">Marangoz • Tesisat • İnşaat</span></div>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Fotoğraf at veya sesle anlat; hafızası hep korunur, nalbur listesini tek tıkla Liste'ye atar.</div>
         </div>
         <button class="btn btn-xs btn-ghost" onclick="toggleBobMemoryPanel()" title="Kalıcı hafızayı gör">🧠 Hafıza</button>
       </div>
@@ -461,7 +461,7 @@ export function renderUstaBobPanelHtml() {
       <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;">
         ${ub.projects.map(p => `
           <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
-            <button class="chip ${p.id === prj.id ? "active" : ""}" style="margin:0;font-size:11.5px;" onclick="selectBobProject('${p.id}')">
+            <button class="chip ${p.id === prj.id ? "active" : ""}" style="margin:0;font-size:12px;" onclick="selectBobProject('${p.id}')">
               🔧 ${escapeHtml(p.title)} (${(p.messages || []).length})
             </button>
             ${ub.projects.length > 1 && p.id === prj.id ? `<button class="btn btn-xs btn-ghost" style="padding:2px 6px;" title="Projeyi sil" onclick="deleteBobProject('${p.id}')">✕</button>` : ""}
@@ -471,7 +471,7 @@ export function renderUstaBobPanelHtml() {
       </div>
 
       ${bobShowMemory ? `
-        <div style="padding:9px 11px;border-radius:11px;background:rgba(15,23,42,0.7);border:1px solid rgba(245,158,11,0.28);margin-bottom:8px;font-size:11.5px;line-height:1.45;">
+        <div style="padding:9px 11px;border-radius:11px;background:rgba(15,23,42,0.7);border:1px solid rgba(245,158,11,0.28);margin-bottom:8px;font-size:12px;line-height:1.45;">
           <div style="font-weight:700;color:#fcd34d;margin-bottom:3px;">🧠 Usta Bob'un Bu İş İçin Hatırladıkları</div>
           <div style="color:#e2e8f0;">${prj.memory ? escapeHtml(prj.memory) : "Konuşmaya başladıkça ölçüler, duvar tipi ve alınan malzemeler burada kalıcı olarak birikir."}</div>
           <div class="bob-alet" style="margin-top:8px;"><small>🧰 Evdeki aletler, çıkarmak için dokun</small>${aletler().map(a => `<button type="button" class="var" onclick="bobAlet(${escapeHtml(JSON.stringify(a.ad))})">${escapeHtml(a.ad)}</button>`).join("")}<button type="button" onclick="bobAlet()">+ Ekle</button></div>
@@ -500,13 +500,13 @@ export function renderUstaBobPanelHtml() {
                 : "background:rgba(15,23,42,0.72);border:1px solid rgba(245,158,11,0.28);align-self:flex-start;max-width:96%;"
             }">
               <div class="row" style="margin-bottom:4px;gap:6px;">
-                <span style="font-size:11px;font-weight:700;color:${m.role === "user" ? "#ddd6fe" : "#fcd34d"};">
+                <span style="font-size:12px;font-weight:700;color:${m.role === "user" ? "#ddd6fe" : "#fcd34d"};">
                   ${m.role === "user" ? `👤 ${escapeHtml(m.by || "Sen")}${m.hasImage ? " • 📸 Fotoğraf" : ""}` : "🛠️ Usta Bob"}
                 </span>
                 ${m.role === "assistant" ? `
                   <div style="display:flex;align-items:center;gap:5px;">
                     ${m.karar ? "" : verdictBadge(m.diyVerdict)}
-                    <button class="btn btn-xs btn-ghost" style="padding:2px 6px;font-size:11px;" title="Sesli dinle" onclick="speakBobMessage(${idx})">🔊</button>
+                    <button class="btn btn-xs btn-ghost" style="padding:2px 6px;font-size:12px;" title="Sesli dinle" onclick="speakBobMessage(${idx})">🔊</button>
                   </div>
                 ` : ""}
               </div>
@@ -519,9 +519,9 @@ export function renderUstaBobPanelHtml() {
               ${m.aletler?.length ? `<div class="bob-alet"><small>🧰 Alet, evde olana dokun</small>${m.aletler.map(a => `<button type="button" class="${aletVar(a) ? "var" : ""}" onclick="bobAlet(${escapeHtml(JSON.stringify(a))})">${aletVar(a) ? "✓ " : ""}${escapeHtml(a)}</button>`).join("")}</div>` : ""}
               ${m.role === "assistant" && Array.isArray(m.materials) && m.materials.length ? `
                 <div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.08);">
-                  <div style="font-size:11px;font-weight:700;color:#6ee7b7;margin-bottom:4px;">🛒 Gerekli malzeme:</div>
+                  <div style="font-size:12px;font-weight:700;color:#6ee7b7;margin-bottom:4px;">🛒 Gerekli malzeme:</div>
                   <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
-                    ${m.materials.map(mat => `<span class="badge" style="font-size:10.5px;background:rgba(16,185,129,0.12);color:#a7f3d0;">${escapeHtml(mat)}</span>`).join("")}
+                    ${m.materials.map(mat => `<span class="badge" style="font-size:12px;background:rgba(16,185,129,0.12);color:#a7f3d0;">${escapeHtml(mat)}</span>`).join("")}
                   </div>
                   <button class="btn btn-xs btn-green" onclick="addBobMaterialsToShopping(${idx})">🛒 Malzemeleri Liste'ye Ekle</button>
                 </div>

@@ -1,18 +1,18 @@
 // Müzik ekranının kendiliğinden çalışan kısmı: açılıştaki hazır liste, favori grupları,
 // DJ ile konuşma, haftalık liste. Zevk hafızası dj.js, liste üretimi muzik.js içindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { getProfileGoal } from "./beslenme.js?v=9.48.5";
-import { addDaysISO } from "./antrenor.js?v=9.48.5";
-import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.48.5";
-import { unutulanHtml } from "./kayit.js?v=9.48.5";
-import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.48.5";
-import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.48.5";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { getProfileGoal } from "./beslenme.js?v=9.48.6";
+import { addDaysISO } from "./antrenor.js?v=9.48.6";
+import { zevk, zevkIstemi, engelliMi } from "./dj.js?v=9.48.6";
+import { unutulanHtml } from "./kayit.js?v=9.48.6";
+import { OZ_ISTEM, ozOku, tadimdanGelenler, tadimCalindi, surprizYonu } from "./tanima.js?v=9.48.6";
+import { ozelRuhlar, ozelRuh, ozelKullanildi, gecisTanim, gecisAyar, ruhCipler, yolHtml, yolOzet } from "./yolculuk.js?v=9.48.6";
 import {
   renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, kurulumNotu, listeAc, listeAktar, secMuzik, generateMusicRecommendations, antrenmanPlani, calmaDurumu
-} from "./muzik.js?v=9.48.5";
+} from "./muzik.js?v=9.48.6";
 
 export const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 export const satir = (t) => `${t.artist} - ${t.title}`;
@@ -416,14 +416,14 @@ export function hazirHtml() {
     ${l.length ? `<div style="display:flex;gap:12px;align-items:center;">
       ${kapak.length === 4 ? `<div style="width:54px;height:54px;border-radius:12px;overflow:hidden;flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;">${kapak.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")}</div>` : ""}
       <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:13px;">${yeni ? `${yeni} yeni` : ""}${yeni && l.length - yeni ? ", " : ""}${l.length - yeni ? `${l.length - yeni} bildik` : ""} şarkı${surpriz ? " • 🎲 1 sürpriz" : ""}</div>
-        <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml([...new Set(l.map(t => t.artist))].slice(0, 4).join(", "))}</div></div></div>` : ""}
+        <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml([...new Set(l.map(t => t.artist))].slice(0, 4).join(", "))}</div></div></div>` : ""}
     ${listeKuruluyor() ? `<button class="btn btn-music" style="margin-top:12px;" disabled>${escapeHtml(kurulumNotu())}</button>`
     : l.length ? `<button class="btn btn-music" style="margin-top:12px;font-size:16px;" onclick="hazirBaslat(true)">▶️ Başlat</button>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirBaslat(false)">📃 Listeyi gör</button>
         ${an.k === "spor" && ruh === "tempolu" ? `<button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirKur()">🏋️ Programa göre kur</button>`
           : `<button class="btn btn-sm btn-ghost" style="flex:1;" onclick="hazirDegistir()">🔄 Başka şarkılar</button>`}
-      </div>${doluyor ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">🧭 Arkadan yeni şarkılar ekleniyor...</div>` : ""}`
+      </div>${doluyor ? `<div class="muted" style="font-size:12px;margin-top:6px;">🧭 Arkadan yeni şarkılar ekleniyor...</div>` : ""}`
     : `<button class="btn btn-music" style="font-size:15px;" onclick="havuzDoldur('${ruh}')" ${dolan ? "disabled" : ""}>${doluyor ? "🧭 Sana yeni şarkılar arıyorum..." : dolan ? "⏳ Birazdan sıra bunda..." : "🧭 Yeni şarkılar bul"}</button>
       ${havuzHata && !dolan && hataRuh === ruh ? `<div style="font-size:12px;color:#fda4af;margin-top:6px;">⚠️ ${escapeHtml(havuzHata)}</div>` : ""}`}
     ${h ? `<div onclick="haftalikAc()" class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);cursor:pointer;">
@@ -431,8 +431,8 @@ export function hazirHtml() {
     ${unutulanHtml()}
   </div>
   <div class="grid-2" style="gap:8px;margin-bottom:12px;">
-    <button class="btn btn-ghost" style="padding:12px 8px;line-height:1.3;flex-direction:column;gap:2px;" onclick="tadimAc()">👆 Hızlı tadım<span class="muted" style="font-size:11px;font-weight:500;">10 şarkı, 2 dakika</span></button>
-    <button class="btn btn-ghost" style="padding:12px 8px;line-height:1.3;flex-direction:column;gap:2px;" onclick="yolAc()">🧭 Yolculuk<span class="muted" style="font-size:11px;font-weight:500;">${escapeHtml(yolOzet())}</span></button></div>
+    <button class="btn btn-ghost" style="padding:12px 8px;line-height:1.3;flex-direction:column;gap:2px;" onclick="tadimAc()">👆 Hızlı tadım<span class="muted" style="font-size:12px;font-weight:500;">10 şarkı, 2 dakika</span></button>
+    <button class="btn btn-ghost" style="padding:12px 8px;line-height:1.3;flex-direction:column;gap:2px;" onclick="yolAc()">🧭 Yolculuk<span class="muted" style="font-size:12px;font-weight:500;">${escapeHtml(yolOzet())}</span></button></div>
   ${yolHtml()}`;
 }
 

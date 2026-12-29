@@ -1,14 +1,14 @@
 // Kişinin kendi yazdığı ruh halleri, bir ruh halinden diğerine geçiş ve durak durak keşif yolculuğu.
 // Şarkı havuzu ve açılış listesi dinle.js içindedir; buradaki tanımları ruhTanim() ile okur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { getProfileGoal } from "./beslenme.js?v=9.48.5";
-import { zevkIstemi } from "./dj.js?v=9.48.5";
-import { OZ_ISTEM, ozOku } from "./tanima.js?v=9.48.5";
-import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=9.48.5";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=9.48.5";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { getProfileGoal } from "./beslenme.js?v=9.48.6";
+import { zevkIstemi } from "./dj.js?v=9.48.6";
+import { OZ_ISTEM, ozOku } from "./tanima.js?v=9.48.6";
+import { RUH, GRUPLAR, ruhlar, ruhTanim, ruhSec, ruhSimdi, ruhUnut, simdiNe, bilinenler, iz, calBaslat, adaylar, enerjiOku, metin, satir, bekle, hataSozu } from "./dinle.js?v=9.48.6";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeKuruluyor, listeAc } from "./muzik.js?v=9.48.6";
 
 const kaydet = () => { saveLocal(); pushPersonalToCloud(); renderMuzik(); };
 const aralik = (v) => { const a = enerjiOku(v?.[0]), b = enerjiOku(v?.[1]); return [Math.min(a, b), Math.max(a, b)]; };
@@ -172,7 +172,7 @@ function panelHtml(ruh) {
   if (panel === "yaz") {
     const t = yaz.taslak;
     return kutu(`${t ? `<div style="font-weight:700;font-size:14px;">${escapeHtml(t.ikon)} ${escapeHtml(t.ad)}</div>
-        <div style="font-size:12.5px;margin:4px 0 4px;">${escapeHtml(t.anladim)}</div><div class="muted" style="font-size:11.5px;margin-bottom:10px;">🎼 ${escapeHtml(t.tarif)}</div>
+        <div style="font-size:12.5px;margin:4px 0 4px;">${escapeHtml(t.anladim)}</div><div class="muted" style="font-size:12px;margin-bottom:10px;">🎼 ${escapeHtml(t.tarif)}</div>
         <button class="btn btn-sm btn-music" style="width:100%;margin-bottom:10px;" onclick="ruhOzelKaydet()" ${yaz.busy ? "disabled" : ""}>✅ Aynen öyle, ${ozelRuh(yaz.id) ? "güncelle" : "kaydet"}</button>` : `<div style="font-weight:700;font-size:13px;margin-bottom:8px;">Şu an nasılsın, müzik ne yapsın?</div>`}
       <div style="display:flex;gap:8px;"><input id="ruhSoz" maxlength="300" style="margin-bottom:0;flex:1;min-width:0;" placeholder="${t ? "Düzelt: daha sert olsun, vokal az" : "toplantı sonrası sinir atma"}" onkeydown="if(event.key==='Enter')ruhAnla()" ${yaz.busy ? "disabled" : ""} />
         <button class="btn btn-sm btn-purple" style="flex-shrink:0;width:auto;" onclick="ruhAnla()" ${yaz.busy ? "disabled" : ""}>${yaz.busy ? "⏳" : t ? "Düzelt" : "Anla"}</button></div>
@@ -182,7 +182,7 @@ function panelHtml(ruh) {
     const l = [...ozelRuhlar()].sort((a, b) => (b.son || 0) - (a.son || 0));
     const once = (ts) => { const g = Math.floor((Date.now() - (ts || 0)) / 864e5); return g < 1 ? "bugün" : g < 7 ? `${g} gün önce` : `${Math.floor(g / 7)} haftadır çalmadın`; };
     return kutu(l.map((x, i) => `<div class="row" style="gap:8px;padding:7px 0;${i ? "border-top:1px solid rgba(255,255,255,0.07);" : ""}">
-      <div style="flex:1;min-width:0;cursor:pointer;" onclick="ruhSec('${x.id}')"><div style="font-weight:600;font-size:13px;${x.id === ruh ? "color:#f9a8d4;" : ""}">${escapeHtml(x.ikon)} ${escapeHtml(x.ad)}</div><div class="muted" style="font-size:11px;">${once(x.son)}</div></div>
+      <div style="flex:1;min-width:0;cursor:pointer;" onclick="ruhSec('${x.id}')"><div style="font-weight:600;font-size:13px;${x.id === ruh ? "color:#f9a8d4;" : ""}">${escapeHtml(x.ikon)} ${escapeHtml(x.ad)}</div><div class="muted" style="font-size:12px;">${once(x.son)}</div></div>
       <button class="btn btn-xs btn-ghost" onclick="ruhOzelDuzelt('${x.id}')" title="Düzelt">✏️</button><button class="btn btn-xs btn-ghost" onclick="ruhOzelSil('${x.id}')" title="Sil">🗑️</button></div>`).join(""));
   }
   const akis = ruhTanim(ruh)?.akis, g = gecisAyar(), sec = "margin-bottom:0;flex:1;min-width:0;padding:8px;font-size:13px;";
@@ -336,7 +336,7 @@ export function yolHtml() {
   return `<div class="card" style="border-color:rgba(34,211,238,0.35);">
     <div class="row" style="margin-bottom:6px;"><div style="font-weight:800;font-size:15px;">🧭 ${escapeHtml(y ? y.ad : "Keşif yolculuğu")}</div><button class="btn btn-xs btn-ghost" onclick="yolAc()" title="Kapat">✕</button></div>
     ${y ? y.duraklar.map((x, i) => { const u = uzayan?.i === i ? uzayan : null; return `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.08);">
-      <div class="row" style="gap:8px;"><div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13.5px;">${escapeHtml(x.ikon)} ${escapeHtml(x.ad)}</div><div class="muted" style="font-size:11px;">${x.sarkilar.length} şarkı • ${escapeHtml([...new Set(x.sarkilar.map(t => t.artist))].slice(0, 3).join(", "))}</div></div>
+      <div class="row" style="gap:8px;"><div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13.5px;">${escapeHtml(x.ikon)} ${escapeHtml(x.ad)}</div><div class="muted" style="font-size:12px;">${x.sarkilar.length} şarkı • ${escapeHtml([...new Set(x.sarkilar.map(t => t.artist))].slice(0, 3).join(", "))}</div></div>
         <button class="btn btn-sm btn-music" style="width:auto;flex-shrink:0;" onclick="yolCal(${i})">▶️ Çal</button></div>
       <div style="font-size:12.5px;line-height:1.45;margin:6px 0 8px;">${escapeHtml(x.hikaye)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-xs btn-ghost" onclick="yolListe(${i})">📃 Aç</button>

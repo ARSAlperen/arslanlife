@@ -1,14 +1,14 @@
 // Tüm vücut planının akışı: sıradaki gün, kurulum kartı, adım hedefi ve kazanımlar.
 // Günler takvime bağlı değildir: A, B, C sırayla gelir, kaçan gün silinmez ve eksik diye anılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { ustAcik, korunan, gunSablonu, GUN_SIRA, TUM_AGRI, riskNotu } from "./tum-vucut.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { ustAcik, korunan, gunSablonu, GUN_SIRA, TUM_AGRI, riskNotu } from "./tum-vucut.js?v=9.48.6";
 import {
   daysSinceISO, emptySets, ensureCoach, estimateMinutes, getPhase, getPlannedSets, getPreferredName, isStrengthEntry, repsForPhase, exerciseKey, agriAlanlari
-} from "./antrenor.js?v=9.48.5";
-import { getProfileGoal, getPlanWeightRecord, syncNutritionTargetsFromBodyIfAuto, sonrakiAdim } from "./beslenme.js?v=9.48.5";
-import { rekorlar } from "./gelisim.js?v=9.48.5";
+} from "./antrenor.js?v=9.48.6";
+import { getProfileGoal, getPlanWeightRecord, syncNutritionTargetsFromBodyIfAuto, sonrakiAdim } from "./beslenme.js?v=9.48.6";
+import { rekorlar } from "./gelisim.js?v=9.48.6";
 
 const num = (v) => parseFloat(String(v ?? "").replace(",", ".")) || 0;
 const tr = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
@@ -195,6 +195,6 @@ export function kazanimlar() {
 }
 export function kazanimHtml() {
   const l = kazanimlar();
-  return l.length ? `<div class="card"><div style="font-weight:700;margin-bottom:8px;">Kazandıkların</div><div class="grid-2" style="gap:8px;">${l.map(([i, b, k]) => `<div class="macro-box"><div style="font-size:18px;">${i}</div><div class="macro-val">${b}</div><div class="muted" style="font-size:11px;">${k}</div></div>`).join("")}</div></div>` : "";
+  return l.length ? `<div class="card"><div style="font-weight:700;margin-bottom:8px;">Kazandıkların</div><div class="grid-2" style="gap:8px;">${l.map(([i, b, k]) => `<div class="macro-box"><div style="font-size:18px;">${i}</div><div class="macro-val">${b}</div><div class="muted" style="font-size:12px;">${k}</div></div>`).join("")}</div></div>` : "";
 }
 export const sonrakiGunSozu = () => `Kaldığın yerden devam: sırada Gün ${siradakiGun()} var. Kaçan gün diye bir şey yok.`;

@@ -1,29 +1,29 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.48.5";
-import { formDoldur } from "./etkinlik.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.48.5";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.48.5";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.48.5";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.48.5";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.48.5";
-import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.48.5";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.48.5";
-export { akisDurdur } from "./akis-cubuk.js?v=9.48.5";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.48.5";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.48.5";
-import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.48.5";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.48.5";
-import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.48.5";
-import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.48.5";
-import { sunucu } from "./bildirim.js?v=9.48.5";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.48.5";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.48.5";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.48.5";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.48.5";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.48.5";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.48.5";
-import { kartKonuMu } from "./suzgec.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.48.6";
+import { formDoldur } from "./etkinlik.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.48.6";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.48.6";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.48.6";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.48.6";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.48.6";
+import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.48.6";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.48.6";
+export { akisDurdur } from "./akis-cubuk.js?v=9.48.6";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.48.6";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.48.6";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.48.6";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.48.6";
+import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.48.6";
+import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.48.6";
+import { sunucu } from "./bildirim.js?v=9.48.6";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.48.6";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.48.6";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.48.6";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.48.6";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.48.6";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.48.6";
+import { kartKonuMu } from "./suzgec.js?v=9.48.6";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -456,8 +456,8 @@ export function renderAkisMuteListInSettings() {
   const host = document.getElementById("cfgAkisMuteChips");
   if (host) {
     host.innerHTML = (a.mutedWords || []).length
-      ? a.mutedWords.map(w => `<button type="button" class="btn btn-xs btn-ghost" style="border-radius:999px;font-size:11px;padding:3px 9px;" onclick="removeAkisMutedWord('${escapeHtml(w).replace(/'/g, "\\'")}')">🔇 ${escapeHtml(w)} ✕</button>`).join("")
-      : `<span class="muted" style="font-size:11px;">Henüz susturulmuş kelime yok.</span>`;
+      ? a.mutedWords.map(w => `<button type="button" class="btn btn-xs btn-ghost" style="border-radius:999px;font-size:12px;padding:3px 9px;" onclick="removeAkisMutedWord('${escapeHtml(w).replace(/'/g, "\\'")}')">🔇 ${escapeHtml(w)} ✕</button>`).join("")
+      : `<span class="al-fs-12 muted">Henüz susturulmuş kelime yok.</span>`;
   }
   const cb = document.getElementById("cfgAkisNightMode");
   if (cb) cb.checked = a.nightMode !== false;
@@ -1586,21 +1586,21 @@ function renderAkisTopicOverlay() {
             <input id="akisTopicInput" type="text" placeholder="Konu yaz (örn. Marvel, F1, Kahve...)" value="${escapeHtml(activeCustomTopic)}" style="margin:0;flex:1;font-size:13px;padding:9px 11px;" onkeydown="if(event.key==='Enter'){event.preventDefault();requestAkisTopic();}" />
             <button class="btn btn-sm btn-purple" style="white-space:nowrap;padding:9px 14px;font-weight:700;" onclick="requestAkisTopic()" ${aiGenBusy ? "disabled" : ""}>${aiGenBusy ? "⏳" : "⚡ Getir"}</button>
           </div>
-          <div class="muted" style="font-size:10.5px;margin-bottom:6px;">Konuya dokununca 5 kart gelir • 📌 ile üst filtre çubuğuna sabitleyebilirsin:</div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px;">Konuya dokununca 5 kart gelir • 📌 ile üst filtre çubuğuna sabitleyebilirsin:</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${chips.map(t => {
               const isPin = pinnedSet.has(t.toLowerCase());
               const safeJs = escapeHtml(t).replace(/'/g, "\\'");
               return `
                 <div style="display:inline-flex;align-items:center;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid ${isPin ? "rgba(251,191,36,0.55)" : "rgba(255,255,255,0.12)"};overflow:hidden;">
-                  <button class="btn btn-xs btn-ghost" style="font-size:11.5px;padding:4px 8px;border:none;background:transparent;" onclick="requestAkisTopic('${safeJs}')">🎯 ${escapeHtml(t)}</button>
-                  <button class="btn btn-xs btn-ghost" title="Üst filtreye sabitle" style="font-size:11px;padding:4px 7px;border:none;border-left:1px solid rgba(255,255,255,0.1);background:${isPin ? "rgba(245,158,11,0.22)" : "transparent"};" onclick="toggleAkisPinTopic('${safeJs}')">${isPin ? "📌" : "📍"}</button>
+                  <button class="btn btn-xs btn-ghost" style="font-size:12px;padding:4px 8px;border:none;background:transparent;" onclick="requestAkisTopic('${safeJs}')">🎯 ${escapeHtml(t)}</button>
+                  <button class="btn btn-xs btn-ghost" title="Üst filtreye sabitle" style="font-size:12px;padding:4px 7px;border:none;border-left:1px solid rgba(255,255,255,0.1);background:${isPin ? "rgba(245,158,11,0.22)" : "transparent"};" onclick="toggleAkisPinTopic('${safeJs}')">${isPin ? "📌" : "📍"}</button>
                 </div>
               `;
             }).join("")}
           </div>
         ` : `
-          <div class="muted" style="font-size:11.5px;margin-bottom:7px;">Uzun bir haber linki veya kopyaladığın metni yapıştır; Gemini 2–5 vurucu maddelik Akış kartına çevirip Cep Kütüphanesi'ne kaydetsin:</div>
+          <div class="muted" style="font-size:12px;margin-bottom:7px;">Uzun bir haber linki veya kopyaladığın metni yapıştır; Gemini 2–5 vurucu maddelik Akış kartına çevirip Cep Kütüphanesi'ne kaydetsin:</div>
           <textarea id="akisLinkInput" rows="3" placeholder="https://... veya özetlenecek uzun metni buraya yapıştır" style="width:100%;margin-bottom:8px;font-size:12.5px;padding:9px 10px;border-radius:12px;"></textarea>
           <button class="btn btn-sm btn-cyan" style="width:100%;font-weight:700;" onclick="convertLinkOrTextToAkisCard()" ${linkConvertBusy ? "disabled" : ""}>${linkConvertBusy ? "⏳ Karta Dönüştürülüyor..." : "✨ Akış Kartına Dönüştür"}</button>
         `}
@@ -1618,7 +1618,7 @@ function renderAkisAuxOverlays() {
     html += `
       <div onclick="closeAkisGlossary()" style="position:absolute;inset:0;z-index:55;background:rgba(2,6,23,0.48);display:flex;align-items:center;justify-content:center;padding:20px;">
         <div onclick="event.stopPropagation()" style="max-width:320px;width:100%;background:rgba(15,23,42,0.97);border:1px solid rgba(56,189,248,0.5);border-radius:18px;padding:14px 15px;box-shadow:0 14px 40px rgba(0,0,0,0.65);">
-          <div class="row" style="margin-bottom:6px;">
+          <div class="al-mb-6 row">
             <span style="font-size:13.5px;font-weight:800;color:#7dd3fc;">📖 ${escapeHtml(activeGlossaryPopup.term)}</span>
             <button class="btn btn-xs btn-ghost" onclick="closeAkisGlossary()">✕</button>
           </div>
@@ -1634,7 +1634,7 @@ function renderAkisAuxOverlays() {
       <div onclick="if(event.target===this)closeAkisShareSheet()" style="position:absolute;inset:0;z-index:50;background:rgba(2,6,23,0.68);backdrop-filter:blur(4px);display:flex;align-items:flex-end;">
         <div style="width:100%;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(244,114,182,0.45);border-radius:22px 22px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom, 0px));">
           <div style="width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);margin:0 auto 10px;"></div>
-          <div class="row" style="margin-bottom:10px;">
+          <div class="al-mb-10 row">
             <div style="font-weight:800;font-size:14px;">📤 Kartı Paylaş</div>
             <button class="btn btn-xs btn-ghost" onclick="closeAkisShareSheet()">Kapat</button>
           </div>
@@ -1653,15 +1653,15 @@ function renderAkisAuxOverlays() {
       <div onclick="if(event.target===this)closeAkisTransferSheet()" style="position:absolute;inset:0;z-index:52;background:rgba(2,6,23,0.68);backdrop-filter:blur(4px);display:flex;align-items:flex-end;">
         <div style="width:100%;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(56,189,248,0.45);border-radius:22px 22px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom, 0px));">
           <div style="width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);margin:0 auto 10px;"></div>
-          <div class="row" style="margin-bottom:10px;">
+          <div class="al-mb-10 row">
             <div style="font-weight:800;font-size:14px;">➕ Bu Kartı Nereye Aktaralım?</div>
             <button class="btn btn-xs btn-ghost" onclick="closeAkisTransferSheet()">Kapat</button>
           </div>
           ${isOneriCiz(openTransferCardId)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-purple" style="flex:1;" onclick="transferAkisCardTo('${openTransferCardId}','gorev')">✅ Görev</button>
-            <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="transferAkisCardTo('${openTransferCardId}','etkinlik')">📅 Etkinlik</button>
-            <button class="btn btn-sm btn-amber" style="flex:1;" onclick="transferAkisCardTo('${openTransferCardId}','alisveris')">🛒 Alışveriş</button>
+            <button class="al-flex-1 btn btn-sm btn-purple" onclick="transferAkisCardTo('${openTransferCardId}','gorev')">✅ Görev</button>
+            <button class="al-flex-1 btn btn-sm btn-cyan" onclick="transferAkisCardTo('${openTransferCardId}','etkinlik')">📅 Etkinlik</button>
+            <button class="al-flex-1 btn btn-sm btn-amber" onclick="transferAkisCardTo('${openTransferCardId}','alisveris')">🛒 Alışveriş</button>
           </div>
         </div>
       </div>
@@ -1691,7 +1691,7 @@ function renderAkisDetailOverlay() {
     <div onclick="if(event.target===this)closeAkisDetail()" style="position:absolute;inset:0;z-index:40;background:rgba(2,6,23,0.74);backdrop-filter:blur(5px);display:flex;align-items:flex-end;">
       <div id="akisDetayKutu" style="width:100%;max-height:86%;overflow-y:auto;background:linear-gradient(180deg,#161b33,#0e1224);border-top:1px solid rgba(167,139,250,0.38);border-radius:24px 24px 0 0;padding:15px 16px calc(22px + env(safe-area-inset-bottom, 0px));">
         <div style="width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,0.2);margin:0 auto 10px;"></div>
-        <div class="row" style="margin-bottom:8px;">
+        <div class="al-mb-8 row">
           <span class="badge" style="background:rgba(124,58,237,0.24);color:#ddd6fe;">${(CAT_META[detailCard.category] || CAT_META.ilginc).label} • ${escapeHtml(detailCard.source || "")}${(Number(detailCard.sourceCount) || 1) >= 2 ? ` • ✓ ${detailCard.sourceCount} kaynak` : ""}</span>
           <button class="btn btn-xs btn-ghost" onclick="closeAkisDetail()">Kapat</button>
         </div>
@@ -1728,7 +1728,7 @@ function renderAkisDetailOverlay() {
 
         ${detailCard.why ? `
           <div style="padding:9px 11px;border-radius:12px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.34);margin-bottom:11px;font-size:15px;color:#fef3c7;line-height:1.42;">
-            <b style="color:#fcd34d;">💡 Neden Önemli?</b> ${escapeHtml(detailCard.why)}
+            <b class="al-amber-txt">💡 Neden Önemli?</b> ${escapeHtml(detailCard.why)}
           </div>
         ` : ""}
 
@@ -1921,7 +1921,7 @@ function saklananHtml(a) {
           <div class="card" style="margin-bottom:10px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(56,189,248,0.08));border-color:rgba(52,211,153,0.34);padding:11px 12px;">
             <div class="row" style="margin-bottom:4px;">
               <span style="font-weight:800;font-size:13px;">📊 Haftalık Merak Karnesi</span>
-              <span class="badge" style="font-size:10px;">${ws.weekKey || ""}</span>
+              <span class="al-fs-12 badge">${ws.weekKey || ""}</span>
             </div>
             <div style="font-size:12.2px;color:#e2e8f0;line-height:1.45;">
               Bu hafta <b>${ws.readCount || 0}</b> kart okudun${wkTopCat ? ` • En çok: <b>${(CAT_META[wkTopCat[0]] || { label: wkTopCat[0] }).label}</b> (%${wkTopPct})` : " • Okumaya başladıkça dağılımın burada oluşacak."}
@@ -1931,13 +1931,13 @@ function saklananHtml(a) {
           <div class="card" style="margin-bottom:10px;background:rgba(56,189,248,0.08);border-color:rgba(56,189,248,0.28);padding:10px 12px;">
             <div class="row" style="margin-bottom:5px;">
               <span style="font-weight:700;font-size:12.5px;">Fotoğraf üstündeki yazının arkası</span>
-              <span id="akisInlineOpacityVal" class="badge" style="font-size:10.5px;">%${panelOp} • ${panelOp <= 5 ? "En açık" : (panelOp <= 32 ? "Hafif" : (panelOp <= 58 ? "Orta" : "Koyu"))}</span>
+              <span id="akisInlineOpacityVal" class="al-fs-12 badge">%${panelOp} • ${panelOp <= 5 ? "En açık" : (panelOp <= 32 ? "Hafif" : (panelOp <= 58 ? "Orta" : "Koyu"))}</span>
             </div>
             <input id="akisInlineOpacity" type="range" min="0" max="85" step="1" value="${panelOp}" style="width:100%;margin:2px 0 6px;accent-color:#38bdf8;" oninput="setAkisPanelOpacity(this.value)" />
             <div style="display:flex;gap:5px;">
-              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:10.5px;" onclick="setAkisPanelOpacity(0)">En açık</button>
-              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:10.5px;" onclick="setAkisPanelOpacity(25)">Hafif</button>
-              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:10.5px;" onclick="setAkisPanelOpacity(55)">Koyu</button>
+              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:12px;" onclick="setAkisPanelOpacity(0)">En açık</button>
+              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:12px;" onclick="setAkisPanelOpacity(25)">Hafif</button>
+              <button class="btn btn-xs btn-ghost" style="flex:1;font-size:12px;" onclick="setAkisPanelOpacity(55)">Koyu</button>
             </div>
           </div>
 
@@ -1949,13 +1949,13 @@ function saklananHtml(a) {
             return `
               <div class="card" style="padding:10px;display:flex;gap:10px;align-items:flex-start;">
                 ${c.image ? `<img src="${escapeHtml(c.image)}" alt="" referrerpolicy="no-referrer" style="width:58px;height:68px;border-radius:10px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none'" />` : ""}
-                <div style="flex:1;min-width:0;">
-                  <div style="font-size:10.5px;font-weight:700;color:#c4b5fd;">${meta.label}</div>
+                <div class="al-flex-1-min0">
+                  <div style="font-size:12px;font-weight:700;color:#c4b5fd;">${meta.label}</div>
                   <div style="font-weight:700;font-size:13px;margin:2px 0 4px;">${escapeHtml(c.title)}</div>
                   <div style="display:flex;gap:8px;">
                     <button class="btn btn-xs btn-ghost" onclick="openAkisDetail('${c.id}')">✨ Detay</button>
                     <button class="btn btn-xs btn-ghost" onclick="openAkisShareSheet('${c.id}')">📤 Paylaş</button>
-                    <button class="btn btn-xs btn-ghost" style="color:#fda4af;" onclick="toggleAkisSaveCard('${c.id}')">Kaldır</button>
+                    <button class="al-rose-txt btn btn-xs btn-ghost" onclick="toggleAkisSaveCard('${c.id}')">Kaldır</button>
                   </div>
                 </div>
               </div>

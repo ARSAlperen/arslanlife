@@ -1,13 +1,13 @@
 // DJ'in hafızası ve ortak oyun: zevk öğrenme, sanatçı engelleme, ekran görüntüsünden aktarma,
 // eşleşme oyunu, sevilen sanatçılardan yeni çıkanlar. Liste üretimi ve çalar muzik.js içindedir.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast, fotoKucult } from "./ui.js?v=9.48.5";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId, todayISO } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast, fotoKucult } from "./ui.js?v=9.48.6";
 import {
   renderMuzik, sarkiAnahtar, sanatciAnahtar, sarkiDogrula, sarkiBilgi, listeKuruluyor, itunesGetir, itunesBekliyor, ortakListe, ortagaEkle, calmaDurumu, stopPlaylistPreview
-} from "./muzik.js?v=9.48.5";
-import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=9.48.5";
+} from "./muzik.js?v=9.48.6";
+import { ozIstemi, ozellikHtml, tadimRed } from "./tanima.js?v=9.48.6";
 
 const ben = () => (state.config?.profile === "zeynep" ? "zeynep" : "alperen");
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -252,7 +252,7 @@ export function zevkHtml() {
   const cip = (l) => l.map(x => `<span class="chip" style="cursor:default;">${escapeHtml(x.ad)}</span>`).join("");
   return `<div class="card">
     <div style="font-weight:700;font-size:14px;margin-bottom:6px;">🧠 DJ seni böyle tanıyor</div>
-    ${z.sanatci.length ? `<div class="chip-wrap" style="margin-bottom:6px;">${cip(z.sanatci.slice(0, 8))}</div>${z.tur.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">Türler: ${escapeHtml(z.tur.map(x => x.ad).join(", "))}</div>` : ""}`
+    ${z.sanatci.length ? `<div class="chip-wrap" style="margin-bottom:6px;">${cip(z.sanatci.slice(0, 8))}</div>${z.tur.length ? `<div class="muted" style="font-size:12px;margin-bottom:8px;">Türler: ${escapeHtml(z.tur.map(x => x.ad).join(", "))}</div>` : ""}`
       : `<div class="muted" style="font-size:12px;margin-bottom:8px;">Henüz az şey biliyorum. Beğendiğin şarkılara ⭐ ver ya da müzik uygulamandaki listenin ekran görüntüsünü at.</div>`}
     ${z.engelli.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${z.engelli.map(e => `<span class="chip" onclick="sanatciAc(decodeURIComponent('${encodeURIComponent(e.k).replace(/'/g, "%27")}'))">🚫 ${escapeHtml(e.ad)} ✕</span>`).join("")}</div>` : ""}
     ${zevk().kurallar.length ? `<div class="chip-wrap" style="margin-bottom:8px;">${zevk().kurallar.map((x, i) => `<span class="chip" onclick="djKuralSil(${i})">📌 ${escapeHtml(x)} ✕</span>`).join("")}</div>` : ""}
@@ -350,10 +350,10 @@ export function eslesmeHtml() {
         <div onclick="playTrackPreview(${i},'oyun')" style="position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);">
           ${t.artwork ? `<img src="${escapeHtml(t.artwork)}" style="width:100%;height:100%;object-fit:cover;" />` : ""}
           <span style="position:absolute;inset:0;background:rgba(0,0,0,0.32);display:flex;align-items:center;justify-content:center;font-size:24px;">${c ? "⏸" : "▶"}</span></div>
-        <div style="flex:1;min-width:0;"><div class="muted" style="font-size:11px;">${i + 1} / ${o.sarkilar.length}</div>
+        <div style="flex:1;min-width:0;"><div class="muted" style="font-size:12px;">${i + 1} / ${o.sarkilar.length}</div>
           <div style="font-weight:700;font-size:14px;">${escapeHtml(t.title)}</div><div class="muted" style="font-size:12px;">${escapeHtml(t.artist)}</div></div></div>
       <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-ghost" style="flex:1;" onclick="eslesmeOy(false)">👋 Geç</button><button class="btn btn-music" style="flex:1;" onclick="eslesmeOy(true)">❤️ Sevdim</button></div>
-      <div class="muted" style="font-size:11px;margin-top:6px;">${bitti(o, es) ? `${profileDisplayName(es)} bitirdi, seni bekliyor.` : "Oylar ikiniz de bitirince açılır."}</div>`;
+      <div class="muted" style="font-size:12px;margin-top:6px;">${bitti(o, es) ? `${profileDisplayName(es)} bitirdi, seni bekliyor.` : "Oylar ikiniz de bitirince açılır."}</div>`;
   } else if (o && !bitti(o, es)) ic = `<div style="font-size:12.5px;">✅ Sen bitirdin. Sıra ${profileDisplayName(es)} tarafında, sonuç o bitirince açılır.</div>`;
   else {
     const ikisi = o ? o.sarkilar.filter((_, i) => o.oy.alperen[i] && o.oy.zeynep[i]) : [];
@@ -416,5 +416,5 @@ export function yeniCikanHtml() {
   return `<div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">🆕 Sevdiklerinden yeni çıkanlar</div>
     ${l.map(x => `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener" style="display:flex;gap:9px;align-items:center;padding:6px 0;text-decoration:none;color:inherit;">
       ${x.kapak ? `<img src="${escapeHtml(x.kapak)}" loading="lazy" style="width:40px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;" />` : ""}
-      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(x.ad)}</div><div class="muted" style="font-size:11px;">${escapeHtml(x.sanatci)} • ${tarih(x.tarih)}${x.n > 1 ? ` • ${x.n} şarkı` : ""}</div></div></a>`).join("")}</div>`;
+      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(x.ad)}</div><div class="muted" style="font-size:12px;">${escapeHtml(x.sanatci)} • ${tarih(x.tarih)}${x.n > 1 ? ` • ${x.n} şarkı` : ""}</div></div></a>`).join("")}</div>`;
 }

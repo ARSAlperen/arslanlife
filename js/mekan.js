@@ -1,9 +1,9 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.48.5";
-import { simdikiHava } from "./hava.js?v=9.48.5";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.48.6";
+import { simdikiHava } from "./hava.js?v=9.48.6";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -333,8 +333,8 @@ function mountLeafletMap(focusLat = null, focusLng = null) {
     marker.bindPopup(`
       <div style="color:#111;min-width:150px;">
         <b>${escapeHtml(p.name)}</b><br/>
-        <span style="font-size:11px;color:#555;">${p.status === "wishlist" ? "🧡 Gidilecek" : "✅ Gidildi"} • ${escapeHtml(p.cat)}</span>
-        ${p.note ? `<div style="font-size:11px;margin-top:4px;">${escapeHtml(p.note)}</div>` : ""}
+        <span style="font-size:12px;color:#555;">${p.status === "wishlist" ? "🧡 Gidilecek" : "✅ Gidildi"} • ${escapeHtml(p.cat)}</span>
+        ${p.note ? `<div style="font-size:12px;margin-top:4px;">${escapeHtml(p.note)}</div>` : ""}
         <div style="margin-top:6px;"><a href="${escapeHtml(p.map)}" target="_blank" style="color:#2563eb;font-weight:600;">Google Maps →</a></div>
       </div>`);
     bounds.push([p.lat, p.lng]);
@@ -347,8 +347,8 @@ function mountLeafletMap(focusLat = null, focusLng = null) {
     }).addTo(leafletMap).bindPopup(`
       <div style="color:#111;min-width:150px;">
         <b>✨ ${escapeHtml(r.name)}</b><br/>
-        <span style="font-size:11px;color:#555;">${escapeHtml(r.category || "")} ${r.distKm != null ? "• " + formatDistance(r.distKm) : ""}</span>
-        ${r.mustTry ? `<div style="font-size:11px;margin-top:4px;">${escapeHtml(r.mustTry)}</div>` : ""}
+        <span style="font-size:12px;color:#555;">${escapeHtml(r.category || "")} ${r.distKm != null ? "• " + formatDistance(r.distKm) : ""}</span>
+        ${r.mustTry ? `<div style="font-size:12px;margin-top:4px;">${escapeHtml(r.mustTry)}</div>` : ""}
       </div>`);
   });
 
@@ -725,30 +725,30 @@ export function renderPlaces() {
         <div class="row" style="margin-bottom:10px;">
           <div>
             <div style="font-weight:800;font-size:16px;">🗺️ Gezdiğimiz yerler</div>
-            <div class="muted" style="font-size:11.5px;">Gidilen mekanlar & seyahatlerden otomatik oluşur</div>
+            <div class="muted" style="font-size:12px;">Gidilen mekanlar & seyahatlerden otomatik oluşur</div>
           </div>
         </div>
         <div class="grid-3" style="gap:8px;text-align:center;">
           <div style="background:rgba(255,255,255,0.05);padding:10px 6px;border-radius:12px;">
             <div style="font-size:20px;font-weight:800;color:#6ee7b7;">${visited.length}</div>
-            <div class="muted" style="font-size:11px;">Gidilen Mekan</div>
+            <div class="muted" style="font-size:12px;">Gidilen Mekan</div>
           </div>
           <div style="background:rgba(255,255,255,0.05);padding:10px 6px;border-radius:12px;">
             <div style="font-size:20px;font-weight:800;color:#67e8f9;">${uniqueRegions.length}</div>
-            <div class="muted" style="font-size:11px;">Semt / Şehir</div>
+            <div class="muted" style="font-size:12px;">Semt / Şehir</div>
           </div>
           <div style="background:rgba(255,255,255,0.05);padding:10px 6px;border-radius:12px;">
             <div style="font-size:20px;font-weight:800;color:#c4b5fd;">${trips.length}</div>
-            <div class="muted" style="font-size:11px;">Seyahat</div>
+            <div class="muted" style="font-size:12px;">Seyahat</div>
           </div>
         </div>
-        ${wishlistCnt ? `<div class="muted" style="font-size:11px;margin-top:8px;text-align:center;">🧡 Keşfedilmeyi bekleyen <b>${wishlistCnt}</b> mekan daha listede!</div>` : ""}
+        ${wishlistCnt ? `<div class="muted" style="font-size:12px;margin-top:8px;text-align:center;">🧡 Keşfedilmeyi bekleyen <b>${wishlistCnt}</b> mekan daha listede!</div>` : ""}
       </div>
 
       <div class="card">
         <div style="font-weight:700;margin-bottom:8px;">📍 Semtler ve rotalar (${uniqueRegions.length})</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${uniqueRegions.map(r => `<span class="badge green" style="font-size:11px;">📍 ${escapeHtml(r)}${areaCounts[r] > 1 ? ` (${areaCounts[r]})` : ""}</span>`).join("") || `<div class="muted">Mekanlara semt/şehir ekledikçe veya seyahat oluşturdukça burada kazınan bölgeler açılır.</div>`}
+          ${uniqueRegions.map(r => `<span class="badge green" style="font-size:12px;">📍 ${escapeHtml(r)}${areaCounts[r] > 1 ? ` (${areaCounts[r]})` : ""}</span>`).join("") || `<div class="muted">Mekanlara semt/şehir ekledikçe veya seyahat oluşturdukça burada kazınan bölgeler açılır.</div>`}
         </div>
       </div>
 

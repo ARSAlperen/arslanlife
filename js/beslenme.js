@@ -1,16 +1,16 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.5";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.48.5";
-import { logOlay } from "./olaylar.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.6";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.48.6";
+import { logOlay } from "./olaylar.js?v=9.48.6";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.48.5";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.48.5";
-import { isTum } from "./tum-vucut.js?v=9.48.5";
-import { tabakHtml } from "./tabak.js?v=9.48.5";
-import { mutfakHtml } from "./mutfak.js?v=9.48.5";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.48.5";
+} from "./mikro.js?v=9.48.6";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.48.6";
+import { isTum } from "./tum-vucut.js?v=9.48.6";
+import { tabakHtml } from "./tabak.js?v=9.48.6";
+import { mutfakHtml } from "./mutfak.js?v=9.48.6";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.48.6";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -226,11 +226,11 @@ export function gunAyarAc(acik) {
 
 function gunHedefHtml(t, pg) {
   if (pg.hafif) return "";
-  if (!pg.gunAyar) return `<div class="muted" style="font-size:11px;margin-bottom:8px;cursor:pointer;" onclick="gunAyarAc(true)">🏋️ Hedefi antrenman gününe göre ayarla</div>`;
+  if (!pg.gunAyar) return `<div class="muted" style="font-size:12px;margin-bottom:8px;cursor:pointer;" onclick="gunAyarAc(true)">🏋️ Hedefi antrenman gününe göre ayarla</div>`;
   if (!t.fark) return "";
   const bugunMu = nutritionDate === todayISO();
   const spor = t.antrenman && t.kesin && (state.spor.history || []).some(h => h.date === nutritionDate && isStrengthEntry(h));
-  return `<div class="row" style="margin-bottom:8px;gap:6px;font-size:11.5px;">
+  return `<div class="row" style="margin-bottom:8px;gap:6px;font-size:12px;">
       <span>${t.antrenman ? "🏋️ Antrenman günü" : "🛌 Dinlenme günü"}${t.kesin ? "" : " (tahmin)"}: <b>${t.fark > 0 ? "+" : ""}${t.fark} kcal</b> karbonhidrat</span>
       ${bugunMu ? `<span style="display:flex;gap:5px;flex-shrink:0;white-space:nowrap;">${spor ? "" : `<button class="btn btn-xs btn-ghost" onclick="gunTurDegistir()">${t.antrenman ? "Dinleniyorum" : "Antrenman var"}</button>`}<button class="btn btn-xs btn-ghost" title="Bu ayarı kapat" onclick="gunAyarAc(false)">✕</button></span>` : ""}
     </div>`;
@@ -1130,13 +1130,13 @@ function renderBeslenmeHtml() {
     ? (adim ? `<span class="badge green">${adim.bitti ? "🎯 Hedef kilondasın" : `🌟 Sıradaki adım ${adim.kg} kg`}</span>` : `<span class="badge">💪 Güç ve denge</span>`)
     : (pg.targetWeightKg
         ? `<span class="badge" style="background:rgba(16,185,129,0.15);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">🎯 Hedef: ${pg.targetWeightKg} kg${latestW?.kg ? ` (Şu an ${latestW.kg})` : ""}</span>`
-        : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:11px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
+        : `<button class="btn btn-xs btn-ghost" style="padding:3px 8px;font-size:12px;" onclick="openTargetsModal()">🎯 Hedef Kilo & Kalori Ayarla</button>`);
 
   return `
     ${tabakHtml({ meals: day.meals || [], totals, hedef: t, iso: nutritionDate, bugun: nutritionDate === todayISO() })}
     <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">🥗 Günlük Özet</div>
+      <div class="al-mb-8 row">
+        <div class="al-bold">🥗 Günlük Özet</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="date" value="${nutritionDate}" style="width:auto;margin:0;padding:5px 8px;font-size:12px;" onchange="changeNutritionDate(this.value)" />
           <button class="btn btn-xs btn-ghost" onclick="openTargetsModal('body')">⚙️</button>
@@ -1144,40 +1144,40 @@ function renderBeslenmeHtml() {
       </div>
       <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
         ${goalBadge}
-        <span class="muted" style="font-size:11.5px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (pg.hafif || pg.nazik ? "" : `<span style="color:#fda4af;">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
+        <span class="muted" style="font-size:12px;margin-left:auto;">${remKcal >= 0 ? `Kalan: <b>${remKcal} kcal</b>` : (pg.hafif || pg.nazik ? "" : `<span class="al-rose-txt">+${Math.abs(remKcal)} kcal fazla</span>`)}</span>
       </div>
-      ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !pg.hafif ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
+      ${pg.autoUpdateOnWeight && latestW?.kg ? `<div class="al-fs-12-mb8 muted">⚖️ Hedefler son 7 günün ortalama kilosuna göre kendiliğinden ayarlanır (${getPlanWeightRecord().kg} kg)${pg.kcalAyar && !pg.hafif ? ` • kilo hızı ayarı ${pg.kcalAyar > 0 ? "+" : ""}${pg.kcalAyar} kcal` : ""}</div>` : ""}
       ${gunHedefHtml(t, pg)}
       <div class="grid-4">
         <div class="macro-box">
           <div class="macro-lbl">Kalori</div>
           <div class="macro-val">${totals.kcal}</div>
-          <div class="muted" style="font-size:10px;">/ ${t.kcal}</div>
+          <div class="al-fs-12 muted">/ ${t.kcal}</div>
           <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.kcal, t.kcal)}%;background:${pg.hafif || pg.nazik ? "#10b981" : (totals.kcal > t.kcal * 1.08 ? "#f43f5e" : "#3b82f6")};"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Protein</div>
-          <div class="macro-val" style="color:#6ee7b7;">${totals.protein}g</div>
-          <div class="muted" style="font-size:10px;">/ ${t.protein}g</div>
+          <div class="al-green-txt macro-val">${totals.protein}g</div>
+          <div class="al-fs-12 muted">/ ${t.protein}g</div>
           <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.protein, t.protein)}%;background:#10b981;"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Karb</div>
-          <div class="macro-val" style="color:#fcd34d;">${totals.carbs}g</div>
-          <div class="muted" style="font-size:10px;">/ ${t.carbs}g</div>
+          <div class="al-amber-txt macro-val">${totals.carbs}g</div>
+          <div class="al-fs-12 muted">/ ${t.carbs}g</div>
           <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.carbs, t.carbs)}%;background:#f59e0b;"></div></div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Yağ</div>
-          <div class="macro-val" style="color:#fda4af;">${totals.fat}g</div>
-          <div class="muted" style="font-size:10px;">/ ${t.fat}g</div>
+          <div class="al-rose-txt macro-val">${totals.fat}g</div>
+          <div class="al-fs-12 muted">/ ${t.fat}g</div>
           <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct(totals.fat, t.fat)}%;background:#f43f5e;"></div></div>
         </div>
       </div>
 
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
-        <div class="row" style="margin-bottom:6px;">
-          <span style="font-size:13px;font-weight:600;">💧 Su: ${(totals.waterMl / 1000).toFixed(2)} L <span class="muted">/ ${(t.waterMl / 1000).toFixed(1)} L</span></span>
+        <div class="al-mb-6 row">
+          <span class="al-semi-13">💧 Su: ${(totals.waterMl / 1000).toFixed(2)} L <span class="muted">/ ${(t.waterMl / 1000).toFixed(1)} L</span></span>
           <div style="display:flex;gap:5px;">
             <button class="btn btn-xs btn-ghost" onclick="addWater(-250)">-250</button>
             <button class="btn btn-xs btn-cyan" onclick="addWater(250)">+250 ml</button>
@@ -1189,7 +1189,7 @@ function renderBeslenmeHtml() {
 
       ${(() => {
         const wk = getWeeklyAvgKcal();
-        return `<div class="muted" style="font-size:11px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${taban.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>`;
+        return `<div class="muted" style="font-size:12px;margin-top:10px;">${wk ? `📊 Dünden geriye ${wk.days} günün ortalaması: <b>${wk.avg}</b> / ${taban.kcal} kcal` : "📊 Haftalık ortalama öğün girdikçe oluşur"}</div>`;
       })()}
     </div>
 
@@ -1212,12 +1212,12 @@ function miaHtml(hafif) {
         ${c.summary ? `<div>${escapeHtml(c.summary)}</div>` : ""}
         ${c.focus ? `<div style="color:#c4b5fd;">🎯 ${escapeHtml(c.focus)}</div>` : ""}
         ${c.nextMeal ? `<div style="margin-top:5px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.05);">🍽️ <b>Sıradaki:</b> ${escapeHtml(c.nextMeal)}</div>` : ""}
-      </div>` : `<div class="muted" style="font-size:12px;margin-bottom:8px;">⏳ Bugünkü öğünlerin değerlendiriliyor...</div>`);
+      </div>` : `<div class="al-fs-12-mb8 muted">⏳ Bugünkü öğünlerin değerlendiriliyor...</div>`);
   return `
     <div class="card" style="border-color:rgba(16,185,129,0.38);background:rgba(16,185,129,0.05);">
-      <div class="row" style="margin-bottom:6px;">
+      <div class="al-mb-6 row">
         <div>
-          <div style="font-weight:700;font-size:14px;">🥗 Dyt. Mia <span class="badge" style="font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;">${hafif ? "Diyetisyen" : "Spor Diyetisyeni"}</span></div>
+          <div class="al-bold-14">🥗 Dyt. Mia <span class="badge" style="font-size:12px;background:rgba(16,185,129,0.18);color:#6ee7b7;">${hafif ? "Diyetisyen" : "Spor Diyetisyeni"}</span></div>
         </div>
         <div style="display:flex;gap:5px;">${hasData ? `<button class="btn btn-xs btn-ghost" onclick="refreshNutritionCoach(true)" ${coachAiBusy ? "disabled" : ""} title="Yorumu yenile">${coachAiBusy ? "⏳" : "🔄"}</button>` : ""}
         ${ensureMiaChat().length ? `<button class="btn btn-xs btn-ghost" onclick="clearDytMiaChat()" title="Sohbeti temizle">🗑️</button>` : ""}</div>
@@ -1227,7 +1227,7 @@ function miaHtml(hafif) {
         ${(hafif
           ? ["🍽️ Ne yesem?", "🍫 Atıştırmalık", "⏱️ Hızlı yemek", "💧 Su ve düzen"]
           : ["🍽️ Ne yesem?", "🏋️ Antrenman Öğünü", "🍽️ Dışarıda Seçim", "💧 Su & Tuz"]
-        ).map((lbl, i) => `<button class="btn btn-xs btn-ghost" style="font-size:10.5px;padding:4px 8px;" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMiaQuick(${i})">${lbl}</button>`).join("")}
+        ).map((lbl, i) => `<button class="btn btn-xs btn-ghost" style="font-size:12px;padding:4px 8px;" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMiaQuick(${i})">${lbl}</button>`).join("")}
       </div>
       ${ensureMiaChat().length ? `
         <div style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;padding-right:2px;">
@@ -1235,11 +1235,11 @@ function miaHtml(hafif) {
             <div style="padding:7px 9px;border-radius:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;${m.role === "user"
               ? "background:rgba(59,130,246,0.16);border:1px solid rgba(59,130,246,0.3);align-self:flex-end;max-width:88%;"
               : "background:rgba(15,23,42,0.65);border:1px solid rgba(16,185,129,0.28);align-self:flex-start;max-width:96%;"}">
-              ${m.role === "assistant" ? `<b style="color:#6ee7b7;font-size:11px;">🥗 Dyt. Mia</b><br>` : ""}${escapeHtml(m.text)}
+              ${m.role === "assistant" ? `<b style="color:#6ee7b7;font-size:12px;">🥗 Dyt. Mia</b><br>` : ""}${escapeHtml(m.text)}
             </div>`).join("")}
-          ${dytMiaBusy ? `<div class="muted" style="font-size:11.5px;padding:4px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : ""}
-        </div>` : (dytMiaBusy ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : "")}
-      <div class="row" style="gap:6px;">
+          ${dytMiaBusy ? `<div class="muted" style="font-size:12px;padding:4px;">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : ""}
+        </div>` : (dytMiaBusy ? `<div class="al-fs-12-mb8 muted">⏳ Dyt. Mia verilerini inceleyip yazıyor...</div>` : "")}
+      <div class="al-gap-6 row">
         <input id="dytMiaInput" type="text" placeholder="${hafif ? "Dyt. Mia'ya sor (örn. akşam ne yiyeyim?)" : "Dyt. Mia'ya sor (örn. kalan proteini nasıl kapatayım?)"}" style="margin:0;flex:1;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();askDytMia();}" />
         <button class="btn btn-sm btn-green" ${dytMiaBusy ? "disabled" : ""} onclick="askDytMia()">${dytMiaBusy ? "..." : "Sor"}</button>
       </div>
@@ -1249,22 +1249,22 @@ function miaHtml(hafif) {
 export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
   return `${ogunZekaHtml()}
     <div class="card">
-      <div class="row" style="margin-bottom:8px;">
-        <div style="font-weight:700;">🍽️ Ne yedin?</div>
+      <div class="al-mb-8 row">
+        <div class="al-bold">🍽️ Ne yedin?</div>
         <div style="display:flex;gap:5px;">
           <button class="btn btn-xs btn-ghost" onclick="copyYesterdayMeals()">📋 Dünü kopyala</button>
           <button class="btn btn-xs btn-ghost" onclick="quickAddProteinShake()">+25g Shake</button>
         </div>
       </div>
       <textarea id="mealTextInput" rows="2" placeholder="Yemek adı yeter: karnıyarık, pilav, cacık. Fotoğraf da olur." oninput="setMealDraftText(this.value)">${escapeHtml(mealDraftText)}</textarea>
-      <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span style="font-size:12px;">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
+      <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span class="al-fs-12">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-cyan" onclick="openBarcodeScanner()" ${mealAiBusy ? "disabled" : ""}>📷 Barkod Tara</button>
-        <label class="btn btn-sm btn-ghost" style="cursor:pointer;" title="Kamerayla Çek">
+        <label class="al-pointer btn btn-sm btn-ghost" title="Kamerayla Çek">
           📸 Kamera
           <input id="mealPhotoCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
         </label>
-        <label class="btn btn-sm btn-ghost" style="cursor:pointer;" title="Galeriden Seç">
+        <label class="al-pointer btn btn-sm btn-ghost" title="Galeriden Seç">
           🖼️ Galeri
           <input id="mealPhotoInput" type="file" accept="image/*" style="display:none;" onchange="handleMealPhotoSelect(event)" ${mealAiBusy ? "disabled" : ""} />
         </label>
@@ -1284,12 +1284,12 @@ export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
           <input id="manMealCarb" inputmode="decimal" placeholder="K (g)" />
           <input id="manMealFat" inputmode="decimal" placeholder="Y (g)" />
         </div>
-        <button class="btn btn-sm btn-green" style="width:100%;" onclick="addManualMeal()">Manuel Kaydet</button>
+        <button class="al-w-full btn btn-sm btn-green" onclick="addManualMeal()">Manuel Kaydet</button>
       </div>
       ${favs.length ? `
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
-        <div class="muted" style="font-size:11.5px;margin-bottom:6px;">⭐ Favoriler, tek dokunuş</div>
-        <div class="chip-row" style="margin-bottom:0;">
+        <div class="muted" style="font-size:12px;margin-bottom:6px;">⭐ Favoriler, tek dokunuş</div>
+        <div class="al-mb-0 chip-row">
           ${favs.map(f => `
             <div class="chip" style="display:inline-flex;align-items:center;gap:6px;" onclick="addFavoriteMeal(${f.id})">
               <span>+ ${escapeHtml(f.name)} (${f.kcal} kcal)</span>
@@ -1301,14 +1301,14 @@ export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
 }
 
 function duzenHtml(m) {
-  const alan = (id, ad, v) => `<label class="muted" style="font-size:11px;">${ad}<input id="${id}" type="text" inputmode="decimal" value="${v}" style="margin:2px 0 0;padding:7px 8px;" /></label>`;
+  const alan = (id, ad, v) => `<label class="al-fs-12 muted">${ad}<input id="${id}" type="text" inputmode="decimal" value="${v}" style="margin:2px 0 0;padding:7px 8px;" /></label>`;
   return `<div class="section-box" style="margin:4px 0 8px;padding:10px;">
-    <input id="edAd" type="text" value="${escapeHtml(m.name)}" style="margin-bottom:6px;" />
+    <input class="al-mb-6" id="edAd" type="text" value="${escapeHtml(m.name)}" />
     <button class="btn btn-sm btn-purple" style="width:100%;margin-bottom:8px;" onclick="recalcMeal(${m.id})" ${duzenBusy ? "disabled" : ""}>${duzenBusy ? "⏳ Hesaplanıyor..." : "✨ Bu ada göre yeniden hesapla"}</button>
-    <div class="grid-4" style="gap:6px;">${alan("edKcal", "kcal", m.kcal)}${alan("edP", "Protein", m.protein)}${alan("edK", "Karb", m.carbs)}${alan("edY", "Yağ", m.fat)}</div>
-    <div class="row" style="gap:6px;margin-top:8px;">
-      <button class="btn btn-sm btn-ghost" style="flex:1;" onclick="editMeal(${m.id})">Vazgeç</button>
-      <button class="btn btn-sm btn-green" style="flex:1;" onclick="saveMealEdit(${m.id})">Kaydet</button>
+    <div class="al-gap-6 grid-4">${alan("edKcal", "kcal", m.kcal)}${alan("edP", "Protein", m.protein)}${alan("edK", "Karb", m.carbs)}${alan("edY", "Yağ", m.fat)}</div>
+    <div class="al-gap-6-mt8 row">
+      <button class="al-flex-1 btn btn-sm btn-ghost" onclick="editMeal(${m.id})">Vazgeç</button>
+      <button class="al-flex-1 btn btn-sm btn-green" onclick="saveMealEdit(${m.id})">Kaydet</button>
     </div>
   </div>`;
 }
@@ -1317,7 +1317,7 @@ function paylasHtml(m) {
   const es = profileDisplayName(partnerProfileId());
   return `<div class="section-box" style="margin:4px 0 8px;padding:9px 10px;">
     <div style="font-size:12px;margin-bottom:6px;">👫 ${es} ne kadar yedi?</div>
-    <div class="chip-row" style="margin:0;">${[[0.5, "Yarısı kadar"], [0.75, "Biraz az"], [1, "Aynısı"], [1.25, "Biraz fazla"], [1.5, "Bir buçuk katı"]].map(([o, ad]) => `<div class="chip" onclick="eseGonder(${m.id}, ${o})">${ad}</div>`).join("")}</div>
+    <div class="al-m-0 chip-row">${[[0.5, "Yarısı kadar"], [0.75, "Biraz az"], [1, "Aynısı"], [1.25, "Biraz fazla"], [1.5, "Bir buçuk katı"]].map(([o, ad]) => `<div class="chip" onclick="eseGonder(${m.id}, ${o})">${ad}</div>`).join("")}</div>
   </div>`;
 }
 
@@ -1337,7 +1337,7 @@ function ogunListeHtml(day) {
                 <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;" title="1 ${escapeHtml(portion.unit)} azalt" onclick="adjustMealQty(${m.id}, -1)" ${portion.qty - 1 <= 0 ? "disabled" : ""}>−</button>
                 <span style="font-size:12px;font-weight:700;padding:0 6px;color:#e9d5ff;white-space:nowrap;">${portion.qty.toLocaleString("tr-TR")} ${escapeHtml(portion.unit)}</span>
                 <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;color:#6ee7b7;" title="1 ${escapeHtml(portion.unit)} artır" onclick="adjustMealQty(${m.id}, 1)">+</button>
-              </div>` : `<span class="muted" style="font-size:11px;flex:1;min-width:0;">${escapeHtml(m.note || "")}</span>`}
+              </div>` : `<span class="muted" style="font-size:12px;flex:1;min-width:0;">${escapeHtml(m.note || "")}</span>`}
             <div style="display:flex;gap:5px;flex-shrink:0;margin-left:auto;">
               <button class="btn btn-xs ${paylasilan === m.id ? "btn-cyan" : "btn-ghost"}" title="İkimiz de yedik" onclick="togglePaylas(${m.id})">👫</button>
               <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editMeal(${m.id})">✏️</button>
@@ -1360,15 +1360,15 @@ function cesitHtml() {
   const scoreColor = div.score >= 70 ? "#6ee7b7" : (div.score >= 45 ? "#fcd34d" : "#fda4af");
   return `
     <details class="card" ${cesitAcik ? "open" : ""} ontoggle="setCesitAcik(this.open)">
-      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">🍲 14 günlük çeşitlilik • <span style="color:${scoreColor};">${div.score}/100</span></summary>
+      <summary class="al-pointer-bold-135">🍲 14 günlük çeşitlilik • <span style="color:${scoreColor};">${div.score}/100</span></summary>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 8px;">
         ${FOOD_GROUPS.map(g => {
           const cnt = div.groupCounts[g.id] || 0;
-          return `<span class="badge ${cnt > 0 ? "green" : ""}" style="font-size:10.5px;opacity:${cnt > 0 ? "1" : "0.48"};">${g.icon} ${g.label} • ${cnt}</span>`;
+          return `<span class="badge ${cnt > 0 ? "green" : ""}" style="font-size:12px;opacity:${cnt > 0 ? "1" : "0.48"};">${g.icon} ${g.label} • ${cnt}</span>`;
         }).join("")}
       </div>
       <div style="font-size:12px;color:${div.missing.length ? "#fde68a" : "#6ee7b7"};">${div.missing.length ? `Hiç yemediğin: <b>${div.missing.map(g => g.label).join(", ")}</b>` : "Bütün temel gruplardan yemişsin."}</div>
-      ${div.repeated.length ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">🔁 Sık tekrarlanan: ${div.repeated.slice(0, 2).map(([k, c]) => `${escapeHtml(k)} (${c} kez)`).join(", ")}</div>` : ""}
+      ${div.repeated.length ? `<div class="muted" style="font-size:12px;margin-top:4px;">🔁 Sık tekrarlanan: ${div.repeated.slice(0, 2).map(([k, c]) => `${escapeHtml(k)} (${c} kez)`).join(", ")}</div>` : ""}
     </details>`;
 }
 
@@ -1778,7 +1778,7 @@ export async function lookupBarcode(codeArg) {
               <input type="file" accept="image/*" style="display:none;" onchange="handleNutritionLabelPhoto(event)" />
             </label>
             ${foundName ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:6px;" data-ad="${escapeHtml(foundName)}" onclick="estimateBarcodeProductWithAI(this.dataset.ad)">✨ AI ile Bu Ürünü Tahmin Et</button>` : ""}
-            <button class="btn btn-xs btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
+            <button class="al-w-full btn btn-xs btn-ghost" onclick="startBarcodeCamera()">🔄 Tekrar Barkod Tara</button>
           </div>`;
       }
       return;
@@ -1802,7 +1802,7 @@ export async function lookupBarcode(codeArg) {
     renderBarcodeProductCard();
   } catch (e) {
     if (statusEl) statusEl.textContent = "Bağlantı hatası: " + (e.message || "kontrol edin");
-    if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+    if (resultEl) resultEl.innerHTML = `<button class="al-w-full btn btn-sm btn-ghost" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
   }
 }
 
@@ -1838,7 +1838,7 @@ SADECE şu JSON nesnesini döndür:
     renderBarcodeProductCard();
   } catch (err) {
     if (statusEl) statusEl.textContent = "❌ Tahmin başarısız: " + (err.message || "");
-    if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+    if (resultEl) resultEl.innerHTML = `<button class="al-w-full btn btn-sm btn-ghost" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
   }
 }
 
@@ -1862,29 +1862,29 @@ function renderBarcodeProductCard() {
     <div class="section-box" style="margin-top:8px;border-color:rgba(16,185,129,0.45);">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
         ${p.img ? `<img src="${escapeHtml(p.img)}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;background:#fff;" />` : `<div style="width:48px;height:48px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:22px;">📦</div>`}
-        <div style="flex:1;min-width:0;">
+        <div class="al-flex-1-min0">
           <input id="barcodeNameInput" type="text" value="${escapeHtml(p.name)}" oninput="updateBarcodeName(this.value)" style="margin:0 0 4px 0;padding:4px 8px;font-weight:700;font-size:13.5px;width:100%;" />
-          <div class="muted" style="font-size:11px;">100g: ${p.per100.kcal} kcal • P:${p.per100.protein}g • K:${p.per100.carbs}g • Y:${p.per100.fat}g${p.sourceLabel ? ` • ${escapeHtml(p.sourceLabel)}` : ""}</div>
+          <div class="al-fs-12 muted">100g: ${p.per100.kcal} kcal • P:${p.per100.protein}g • K:${p.per100.carbs}g • Y:${p.per100.fat}g${p.sourceLabel ? ` • ${escapeHtml(p.sourceLabel)}` : ""}</div>
         </div>
       </div>
 
-      <div class="row" style="margin-bottom:8px;">
+      <div class="al-mb-8 row">
         <span style="font-size:12px;font-weight:600;">Miktar (g / ml):</span>
         <input id="barcodeGramsInput" type="number" inputmode="decimal" value="${g}" style="width:96px;margin:0;text-align:center;font-weight:700;" oninput="updateBarcodeGrams(this.value)" />
       </div>
-      <div class="chip-row" style="margin-bottom:10px;">
+      <div class="al-mb-10 chip-row">
         ${[30, 50, 100, 150, 200].map(v => `<div class="chip ${g === v ? 'active' : ''}" onclick="setBarcodeGramsPreset(${v})">${v}g</div>`).join("")}
       </div>
 
-      <div id="barcodeLiveMacros" class="grid-4" style="margin-bottom:10px;">
+      <div id="barcodeLiveMacros" class="al-mb-10 grid-4">
         <div class="macro-box"><div class="macro-lbl">Kalori</div><div class="macro-val">${kcal}</div></div>
-        <div class="macro-box"><div class="macro-lbl">Protein</div><div class="macro-val" style="color:#6ee7b7;">${prot}g</div></div>
-        <div class="macro-box"><div class="macro-lbl">Karb</div><div class="macro-val" style="color:#fcd34d;">${carb}g</div></div>
-        <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="macro-val" style="color:#fda4af;">${fat}g</div></div>
+        <div class="macro-box"><div class="macro-lbl">Protein</div><div class="al-green-txt macro-val">${prot}g</div></div>
+        <div class="macro-box"><div class="macro-lbl">Karb</div><div class="al-amber-txt macro-val">${carb}g</div></div>
+        <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="al-rose-txt macro-val">${fat}g</div></div>
       </div>
 
-      <div class="row" style="gap:6px;">
-        <button class="btn btn-sm btn-green" style="flex:1;" onclick="confirmBarcodeMeal(false)">✅ Öğüne Ekle</button>
+      <div class="al-gap-6 row">
+        <button class="al-flex-1 btn btn-sm btn-green" onclick="confirmBarcodeMeal(false)">✅ Öğüne Ekle</button>
         <button class="btn btn-sm btn-ghost" title="Öğüne ekle ve favoriye kaydet" onclick="confirmBarcodeMeal(true)">⭐ + Favori</button>
       </div>
       <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:6px;" onclick="startBarcodeCamera()">📷 Başka Barkod Tara</button>
@@ -1907,9 +1907,9 @@ export function updateBarcodeGrams(val) {
   if (box) {
     box.innerHTML = `
       <div class="macro-box"><div class="macro-lbl">Kalori</div><div class="macro-val">${Math.round(p.kcal * mult)}</div></div>
-      <div class="macro-box"><div class="macro-lbl">Protein</div><div class="macro-val" style="color:#6ee7b7;">${Math.round(p.protein * mult * 10) / 10}g</div></div>
-      <div class="macro-box"><div class="macro-lbl">Karb</div><div class="macro-val" style="color:#fcd34d;">${Math.round(p.carbs * mult * 10) / 10}g</div></div>
-      <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="macro-val" style="color:#fda4af;">${Math.round(p.fat * mult * 10) / 10}g</div></div>`;
+      <div class="macro-box"><div class="macro-lbl">Protein</div><div class="al-green-txt macro-val">${Math.round(p.protein * mult * 10) / 10}g</div></div>
+      <div class="macro-box"><div class="macro-lbl">Karb</div><div class="al-amber-txt macro-val">${Math.round(p.carbs * mult * 10) / 10}g</div></div>
+      <div class="macro-box"><div class="macro-lbl">Yağ</div><div class="al-rose-txt macro-val">${Math.round(p.fat * mult * 10) / 10}g</div></div>`;
   }
 }
 
@@ -1989,7 +1989,7 @@ SADECE şu JSON nesnesini döndür, başka hiçbir metin ekleme:
         renderBarcodeProductCard();
       } catch (err) {
         if (statusEl) statusEl.textContent = "❌ Etiket okunamadı: " + (err.message || "Gemini API anahtarını kontrol et.");
-        if (resultEl) resultEl.innerHTML = `<button class="btn btn-sm btn-ghost" style="width:100%;" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
+        if (resultEl) resultEl.innerHTML = `<button class="al-w-full btn btn-sm btn-ghost" onclick="startBarcodeCamera()">🔄 Tekrar Dene</button>`;
       }
     };
     img.src = reader.result;

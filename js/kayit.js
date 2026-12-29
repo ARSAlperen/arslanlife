@@ -1,12 +1,12 @@
 // Müziğin telefonla bağı: Apple Music dinleme kaydı, unutulan sevilenler,
 // kendiliğinden başlayan listeler (Kestirmeler) ve Ankara konserleri.
-import { state, saveLocal, escapeHtml, tirnakKod } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { V, giseYukle, sevdikleri, kisaGun, tl } from "./gise-veri.js?v=9.48.5";
-import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.48.5";
-import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.48.5";
-import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.48.5";
+import { state, saveLocal, escapeHtml, tirnakKod } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, profilHazir, radarOku } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { V, giseYukle, sevdikleri, kisaGun, tl } from "./gise-veri.js?v=9.48.6";
+import { zevkIsaret, zevkProfili, engelliMi } from "./dj.js?v=9.48.6";
+import { RUH, ruhlar, ruhaUyar, havuzYeni, havuzDoldur, duyulduYaz } from "./dinle.js?v=9.48.6";
+import { renderMuzik, sarkiAnahtar, sarkiDogrula, listeAc, listeAktar } from "./muzik.js?v=9.48.6";
 
 const metin = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
 const GUN = 86400000;
@@ -136,18 +136,18 @@ export function telefonHtml() {
   return `<details class="card" ${ac ? "open" : ""} ontoggle="window.__muzikTelefon = this.open">
     <summary style="font-weight:700;font-size:14px;cursor:pointer;">📲 Apple Music bağlantısı</summary>
     <div style="font-weight:700;font-size:13px;margin-top:12px;">🎧 Gerçekten ne dinliyorum?</div>
-    <div class="muted" style="font-size:11.5px;margin:3px 0 8px;">${y ? `${y.l.length} şarkı • ${gun ? `${gun} gün önce` : "bugün"} alındı${gun > 14 ? ", tazelemek iyi olur" : ""}` : "Kestirmeyi çalıştır, bitince buraya dönüp yapıştır."}</div>
+    <div class="muted" style="font-size:12px;margin:3px 0 8px;">${y ? `${y.l.length} şarkı • ${gun ? `${gun} gün önce` : "bugün"} alındı${gun > 14 ? ", tazelemek iyi olur" : ""}` : "Kestirmeyi çalıştır, bitince buraya dönüp yapıştır."}</div>
     <div style="display:flex;gap:8px;">
       <button class="btn btn-sm btn-music" style="flex:1;" onclick="kayitIste()">1. ▶️ Çalıştır</button>
       <button class="btn btn-sm btn-purple" style="flex:1;" onclick="kayitYapistir()">2. 📋 Yapıştır</button>
     </div>
     <div style="font-weight:700;font-size:13px;margin-top:16px;">⏱️ Kendiliğinden başlasın</div>
-    <div class="muted" style="font-size:11.5px;margin:3px 0 4px;">Yeni şarkıları telefondaki listelere yolla. Arabaya binince iPhone ruh halini sorar, sporda doğrudan başlar.</div>
+    <div class="muted" style="font-size:12px;margin:3px 0 4px;">Yeni şarkıları telefondaki listelere yolla. Arabaya binince iPhone ruh halini sorar, sporda doğrudan başlar.</div>
     ${listeler.map(k => { const n = kanalYeni(k).length, g = kanalKayit(k).gitti.length; return `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">
-      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:12.5px;">${RUH[k].ikon} ${KANAL[k]}</div>${g ? `<div class="muted" style="font-size:11px;">${g} şarkı gitti</div>` : ""}</div>
+      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:12.5px;">${RUH[k].ikon} ${KANAL[k]}</div>${g ? `<div class="muted" style="font-size:12px;">${g} şarkı gitti</div>` : ""}</div>
       <button class="btn btn-xs ${n ? "btn-amber" : "btn-ghost"}" onclick="${n ? `kanalGonder('${k}')` : `havuzDoldur('${k}')`}">${n ? `${n} şarkı yolla` : "🧭 Şarkı bul"}</button></div>`; }).join("")}
     <details style="margin-top:12px;"><summary style="font-size:12.5px;cursor:pointer;">🛠️ İlk kurulum (bir kez)</summary>
-      <div class="muted" style="font-size:11.5px;margin-top:6px;">Adlar Shortcuts uygulamasındaki İngilizce adlardır.</div>
+      <div class="muted" style="font-size:12px;margin-top:6px;">Adlar Shortcuts uygulamasındaki İngilizce adlardır.</div>
       <div style="font-weight:700;font-size:12.5px;margin-top:10px;">A. "ArslanLife Dinleme" (gerçek dinleme kaydı)</div>
       ${adim(["Shortcuts'ta <b>+</b> de, adını <b>ArslanLife Dinleme</b> yap.",
         "<b>Find Music</b> ekle. Sort by: <b>Play Count</b>, Order: <b>Biggest First</b>, Limit açık: <b>300</b>.",
@@ -186,6 +186,6 @@ export async function konserTazele() {
 export function konserHtml() {
   const l = V.hazir ? sevdikleri().slice(0, 5) : [];
   return !l.length ? "" : `<div class="card"><div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">🎫 Sevdiklerin yakında</div>
-    ${l.map(x => { const ic = `<div style="font-weight:600;font-size:12.5px;">${escapeHtml(x.kim)}</div><div class="muted" style="font-size:11px;">${escapeHtml([kisaGun(x.an), x.sehir, x.mekan].filter(Boolean).join(", "))}${x.f ? `, ${tl(x.f)}’den` : ""}</div>`; return `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">${x.g ? `<div role="button" tabindex="0" style="flex:1;min-width:0;" onclick="flm('gsAc','${tirnakKod(x.g)}')">${ic}</div>` : `<a href="${escapeHtml(x.url || "")}" target="_blank" rel="noopener" style="flex:1;min-width:0;text-decoration:none;color:inherit;">${ic}</a>`}</div>`; }).join("")}
+    ${l.map(x => { const ic = `<div style="font-weight:600;font-size:12.5px;">${escapeHtml(x.kim)}</div><div class="muted" style="font-size:12px;">${escapeHtml([kisaGun(x.an), x.sehir, x.mekan].filter(Boolean).join(", "))}${x.f ? `, ${tl(x.f)}’den` : ""}</div>`; return `<div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">${x.g ? `<div role="button" tabindex="0" style="flex:1;min-width:0;" onclick="flm('gsAc','${tirnakKod(x.g)}')">${ic}</div>` : `<a href="${escapeHtml(x.url || "")}" target="_blank" rel="noopener" style="flex:1;min-width:0;text-decoration:none;color:inherit;">${ic}</a>`}</div>`; }).join("")}
     <button class="btn btn-xs btn-ghost" style="margin-top:6px;" onclick="flm('gsPesinde')">Bütün tarihler</button></div>`;
 }

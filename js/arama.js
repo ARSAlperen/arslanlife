@@ -1,10 +1,10 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { rehberOku } from "./gezi-rehber.js?v=9.48.5";
-import { ozelKapali } from "./security.js?v=9.48.5";
-import { tekil } from "./tekrar.js?v=9.48.5";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.48.5";
-import { sadeYazi } from "./ui.js?v=9.48.5";
-import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.48.5";
+import { rehberOku } from "./gezi-rehber.js?v=9.48.6";
+import { ozelKapali } from "./security.js?v=9.48.6";
+import { tekil } from "./tekrar.js?v=9.48.6";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.48.6";
+import { sadeYazi } from "./ui.js?v=9.48.6";
+import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.48.6";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }
@@ -100,7 +100,7 @@ const satir = (tik, ikon, baslik, alt) => `
   <div class="list-item" style="cursor:pointer;" role="button" onclick="${tik}">
     <div style="min-width:0;flex:1;">
       <div style="font-weight:600;font-size:14px;">${ikon} ${escapeHtml(baslik)}</div>
-      <div class="muted" style="font-size:11px;">${escapeHtml(alt)}</div>
+      <div class="muted" style="font-size:12px;">${escapeHtml(alt)}</div>
     </div>
     <span class="muted">→</span>
   </div>`;

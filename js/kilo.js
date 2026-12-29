@@ -1,8 +1,8 @@
 // Kilo hızı: tek tartıma değil eğilime bakar; hedefe göre haftalık hız ve kalori düzeltmesi. Hafif düzende gösterilmez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.48.5";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { getProfileGoal, syncNutritionTargetsFromBodyIfAuto } from "./beslenme.js?v=9.48.6";
 
 let yenile = () => {};
 export function registerKiloHook(cb) { yenile = cb; }
@@ -94,7 +94,7 @@ export function kiloHizHtml(logs) {
     <div class="row" style="margin-bottom:6px;"><div style="font-weight:700;">⏱️ Kilo hızın</div>
       ${h.hazir ? `<b style="color:${h.renk};">${isaretli(h.hafta, 2)} kg/hafta</b>` : ""}</div>
     ${h.hazir ? `<div style="font-size:12.5px;line-height:1.5;"><b style="color:${h.renk};">${h.baslik}.</b> ${h.metin}</div>
-      <div class="muted" style="font-size:11px;margin-top:5px;">7 gün ort. ${tr(h.ort)} kg • Hedefin için uygun aralık ${isaretli(h.aralik[0], 2)} ile ${isaretli(h.aralik[1], 2)} kg/hafta • ${h.span} günde ${h.n} ölçüm</div>
+      <div class="muted" style="font-size:12px;margin-top:5px;">7 gün ort. ${tr(h.ort)} kg • Hedefin için uygun aralık ${isaretli(h.aralik[0], 2)} ile ${isaretli(h.aralik[1], 2)} kg/hafta • ${h.span} günde ${h.n} ölçüm</div>
       ${h.delta ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-top:8px;" onclick="kcalAyarUygula(${h.delta})">Günlük hedefi ${h.delta > 0 ? "+" : ""}${h.delta} kcal değiştir</button>` : ""}`
       : `<div class="muted" style="font-size:12px;">${escapeHtml(h.metin)}</div>`}
   </div>`;

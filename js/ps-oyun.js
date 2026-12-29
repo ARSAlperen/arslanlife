@@ -1,13 +1,13 @@
 // Oyun sayfası: durum, puan, al ya da bekle, sürümler, hedef fiyat, çıkış günü, incelemeler ve oyunun dünyası (seri sırası, gerçek yerler, müzik, kitap ve film).
-import { state, todayISO } from "./state.js?v=9.48.5";
-import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { internetteAra } from "./internet.js?v=9.48.5";
-import { metinSuz } from "./suzgec.js?v=9.48.5";
-import { kestirmeHarcama } from "./ev.js?v=9.48.5";
-import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.48.5";
-import { kupaDugme } from "./ps-kupa.js?v=9.48.5";
-import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.48.5";
+import { state, todayISO } from "./state.js?v=9.48.6";
+import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { internetteAra } from "./internet.js?v=9.48.6";
+import { metinSuz } from "./suzgec.js?v=9.48.6";
+import { kestirmeHarcama } from "./ev.js?v=9.48.6";
+import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.48.6";
+import { kupaDugme } from "./ps-kupa.js?v=9.48.6";
+import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.48.6";
 
 // ---------- telefonda saklanan ek bilgi ----------
 const DEPO = "arslanlife_ps_bilgi";

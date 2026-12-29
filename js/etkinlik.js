@@ -1,18 +1,18 @@
-import { eseHaber } from "./notify.js?v=9.48.5";
+import { eseHaber } from "./notify.js?v=9.48.6";
 import {
-  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.48.5";
-import { getForecastForDate } from "./hava.js?v=9.48.5";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { fileToBase64Resized } from "./ev.js?v=9.48.5";
-import { ozelAc, ozelKapali } from "./security.js?v=9.48.5";
-import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.48.5";
-import { konuMu } from "./suzgec.js?v=9.48.5";
-import { showToast, odakKoruyarak, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=9.48.5";
-import { kunyeHtml } from "./jarvis-yol.js?v=9.48.5";
-import { filmIzlendi } from "./film.js?v=9.48.5";
-import { V, giseYukle, sizeGore, biletliMi, biletliKayit, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.48.5";
+  state, saveLocal, ASSIGNEES, todayISO, formatShortDate, daysUntil, escapeHtml, profileDisplayName, haftaAdi, tirnakKod } from "./state.js?v=9.48.6";
+import { getForecastForDate } from "./hava.js?v=9.48.6";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { kardesler, planSozu, PLAN_TUR, TEKRAR_SEC, kayitIkon, kimin, kuralKur, kuralSec, kuralSozu, ilkGun, seriBul, seriSozu, seriKaydi, seriEsle, tekil, haftaGunu } from "./tekrar.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { fileToBase64Resized } from "./ev.js?v=9.48.6";
+import { ozelAc, ozelKapali } from "./security.js?v=9.48.6";
+import { hediyeKisi, dogumGunuKarti, dogumGunuEksik } from "./hediye.js?v=9.48.6";
+import { konuMu } from "./suzgec.js?v=9.48.6";
+import { showToast, odakKoruyarak, shareViaWhatsApp, WA_ICON_SVG } from "./ui.js?v=9.48.6";
+import { kunyeHtml } from "./jarvis-yol.js?v=9.48.6";
+import { filmIzlendi } from "./film.js?v=9.48.6";
+import { V, giseYukle, sizeGore, biletliMi, biletliKayit, ilkSeans, TUR_IKON } from "./gise-veri.js?v=9.48.6";
 
 let currentEtkinlikTab = "ajanda"; // "ajanda" | "ozel"
 let eventFilter = "yaklasan"; // "yaklasan" | "gecmis"
@@ -541,16 +541,16 @@ function renderAjandaTab() {
     const isCinema = String(ev.cat || "").toLowerCase().includes("sinema");
     return `
       <div class="card" style="border-color:rgba(139,92,246,0.45);background:rgba(139,92,246,0.1);">
-        <div class="row" style="margin-bottom:6px;">
-          <div style="font-weight:700;font-size:13px;">${isCinema ? "🎬" : "🍽️"} Geçen etkinlik: ${escapeHtml(ev.title)}</div>
+        <div class="al-mb-6 row">
+          <div class="al-bold-13">${isCinema ? "🎬" : "🍽️"} Geçen etkinlik: ${escapeHtml(ev.title)}</div>
           <button class="btn btn-xs btn-ghost" onclick="dismissEventTransfer(${ev.id})">✕</button>
         </div>
         ${isCinema ? `
-          <div class="muted" style="margin-bottom:8px;">Nasıldı? Puanla, Film Listene otomatik 'İzlendi' işlensin:</div>
+          <div class="al-mb-8 muted">Nasıldı? Puanla, Film Listene otomatik 'İzlendi' işlensin:</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             ${[1, 2, 3, 4, 5].map(s => `<button class="btn btn-xs btn-purple" onclick="transferCinemaEventToFilm(${ev.id}, ${s})">${s} ⭐</button>`).join("")}
           </div>` : `
-          <div class="muted" style="margin-bottom:8px;">Mekan Rehberine 'Gidildi' olarak kaydetmek ister misin?</div>
+          <div class="al-mb-8 muted">Mekan Rehberine 'Gidildi' olarak kaydetmek ister misin?</div>
           <button class="btn btn-xs btn-green" onclick="transferRestaurantEventToPlace(${ev.id})">📍 Rehbere 'Gidildi' Kaydet</button>`}
       </div>`;
   }).join("") : "";
@@ -559,13 +559,13 @@ function renderAjandaTab() {
     <div class="mk-ust"><h2>Ajanda</h2><button class="aj-ay" onclick="ayAc()">Bütün ay</button><button class="mk-arti" onclick="etkinlikForm(${!form})" aria-label="${form ? "Formu kapat" : "Etkinlik ekle"}">${form ? "✕" : "+"}</button></div>
     ${transferHtml}
     ${form ? `<div class="card">
-      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${duzenlenenEtkinlik ? "Kaydı düzenle" : "Yeni kayıt"}</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
+      <div class="al-mb-8 row"><div class="al-bold">${duzenlenenEtkinlik ? "Kaydı düzenle" : "Yeni kayıt"}</div><label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;">${biletOkunuyor ? "⏳ Okunuyor..." : "📸 Biletten oku"}<input type="file" accept="image/*" class="hidden" onchange="handleEventPhoto(event)" /></label></div>
       <input id="evTitleInput" value="${escapeHtml(pf.title || "")}" placeholder="Adı (örn. Pilates, Teoman Konseri)" />
-      <div class="grid-2" style="gap:6px;">
+      <div class="al-gap-6 grid-2">
         <input id="evDateInput" type="date" value="${pf.date || todayISO()}" />
         <input id="evTimeInput" type="time" value="${pf.time || ""}" aria-label="Saat, bilinmiyorsa boş" />
       </div>
-      <div class="grid-2" style="gap:6px;">
+      <div class="al-gap-6 grid-2">
         <select id="evCatSelect" aria-label="Tür">
           ${Object.entries(PLAN_TUR).map(([k, i]) => `<option value="${k}" ${selCat === k ? "selected" : ""}>${i} ${k}</option>`).join("")}
           <option value="Sinema" ${selCat === "Sinema" ? "selected" : ""}>🎬 Sinema</option>
@@ -578,7 +578,7 @@ function renderAjandaTab() {
         </select>
         <select id="evTekrarSelect" aria-label="Tekrar" onchange="etkinlikTekrar(this.value)"><option value="">Tek sefer</option>${pfSeri ? `<option value="ayni" selected>🔁 ${escapeHtml(kuralSozu(pfSeri.kural))}</option>` : ""}${Object.entries(TEKRAR_SEC).filter(([k]) => !pfSeri || k !== kuralSec(pfSeri.kural) || pfSeri.kural.gunler?.length > 1 && k === "haftalik").map(([k, ad]) => `<option value="${k}">🔁 ${ad}</option>`).join("")}</select>
       </div>
-      <div class="grid-2" style="gap:6px;">
+      <div class="al-gap-6 grid-2">
         <input id="evSureInput" type="number" inputmode="numeric" min="0" max="720" step="5" value="${pf.sure || ""}" placeholder="Süre (dk)" aria-label="Süre, dakika" />
         ${pf.randevu ? `<div class="muted" style="align-self:center;">${escapeHtml(pf.randevu.kime || "")}</div>` : `<select id="evKimeSelect" aria-label="Kimin">${ASSIGNEES.map(x => `<option value="${x}" ${(pf.kime || "İkimiz") === x ? "selected" : ""}>${x}</option>`).join("")}</select>`}
       </div>
@@ -606,7 +606,7 @@ function etkinlikSatiri(ev, tarihli) {
   return `<div class="mk-satir" data-kayit="etkinlik-${ev.id}">
     <div class="mk-bas" onclick="etkinlikAc(${ev.id})"><span>${catIcon(ev.cat, ev)}</span><div><b>${escapeHtml([tarihli ? kisaGun(ev.date) : "", ev.time, ev.title].filter(Boolean).join(" "))}</b><small>${escapeHtml(alt)}</small></div></div>
     ${acikEtkinlik === ev.id ? `<div class="mk-detay"><p>${escapeHtml([ev.cat, `${kisaGun(ev.date)} ${ev.time || ""}`.trim(), ev.sure ? `${ev.sure} dakika` : "", ev.venue].filter(Boolean).join(", "))}</p>${tekrar ? `<p>🔁 ${escapeHtml(tekrar)}${ev.seriOzel ? ", bu günü ayrıca değiştirildi" : ""}${seriBul(ev)?.bitis ? `, son gün ${kisaGun(seriBul(ev).bitis)}` : ""}</p>` : ""}${kimin(ev) || ev.kisi ? `<p>👤 ${escapeHtml([kimin(ev), ev.kisi].filter(Boolean).join(", "))}</p>` : ""}${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ""}
-      ${kunyeHtml(ev)}<div class="mk-dugme">${biletDugmesi(ev)}${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="mk-dugme" style="margin-top:8px;"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">${kardesler(seriBul(ev)).length > 1 ? `Yalnız ${escapeHtml(tekrar)} olanlar` : "Bütün tekrarları sil"}</button>${kardesler(seriBul(ev)).length > 1 ? `<button onclick="deleteEvent(${ev.id},'plan')">Bütün ${escapeHtml(ev.title)} günleri</button>` : ""}</div>` : ""}</div>` : ""}
+      ${kunyeHtml(ev)}<div class="mk-dugme">${biletDugmesi(ev)}${ev.venue && !ev.kunye ? `<button onclick="etkinlikKunye(${ev.id})">Adres ve telefon bul</button>` : ""}${ev.venue ? `<a class="mk-yol" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}" target="_blank" rel="noopener">Yol</a>` : ""}<button onclick="exportEventToICS(${ev.id})">Takvime ekle</button><button aria-label="WhatsApp'ta paylaş" onclick="shareEventWhatsApp(${ev.id})">${WA_ICON_SVG}</button><button onclick="editEvent(${ev.id})">Düzenle</button><button onclick="deleteEvent(${ev.id})">Sil</button></div>${silSor === ev.id ? `<div class="al-mt-8 mk-dugme"><button onclick="deleteEvent(${ev.id},'tek')">Yalnız ${kisaGun(ev.date)}</button><button onclick="deleteEvent(${ev.id},'hepsi')">${kardesler(seriBul(ev)).length > 1 ? `Yalnız ${escapeHtml(tekrar)} olanlar` : "Bütün tekrarları sil"}</button>${kardesler(seriBul(ev)).length > 1 ? `<button onclick="deleteEvent(${ev.id},'plan')">Bütün ${escapeHtml(ev.title)} günleri</button>` : ""}</div>` : ""}</div>` : ""}
   </div>`;
 }
 // Etkinlik, özel gün ve seyahat tek sırada. Yakın iki hafta gün gün, sonrası ay ay başlık alır.
@@ -655,7 +655,7 @@ function renderOzelGunlerTab() {
 
   return `
     <div class="card" style="border-color:rgba(244,114,182,0.35);background:linear-gradient(135deg,rgba(244,114,182,0.10),rgba(139,92,246,0.08));">
-      <div class="row" style="margin-bottom:8px;"><div style="font-weight:700;">${duz ? `✏️ ${escapeHtml(duz.name)}` : "🎁 Yeni Özel Gün Ekle"}</div>${duz ? `<button class="btn btn-xs btn-ghost" onclick="editSpecialDay()">Vazgeç</button>` : ""}</div>
+      <div class="al-mb-8 row"><div class="al-bold">${duz ? `✏️ ${escapeHtml(duz.name)}` : "🎁 Yeni Özel Gün Ekle"}</div>${duz ? `<button class="btn btn-xs btn-ghost" onclick="editSpecialDay()">Vazgeç</button>` : ""}</div>
       <div class="grid-2" style="gap:8px;margin-bottom:8px;">
         <input id="spNameInput" placeholder="İsim / Başlık (örn: Annem, Evlilik)" value="${escapeHtml(duz?.name || "")}" style="margin:0;font-size:13px;" />
         <select id="spKindSelect" style="margin:0;font-size:13px;">
@@ -666,15 +666,15 @@ function renderOzelGunlerTab() {
         <input id="spDateInput" type="date" value="${duz?.monthDay ? `${duz.year || nowYear}-${duz.monthDay}` : ""}" style="margin:0;min-width:0;font-size:13px;" title="Doğum yılı girersen yaş otomatik hesaplanır" />
         <input id="spGiftInput" placeholder="Hediye fikri / not (yalnız sen görürsün)" value="${escapeHtml(duz && !ozelKapali() ? hediyeNotu(duz) : "")}" style="margin:0;font-size:13px;" />
       </div>
-      <button class="btn btn-purple" style="width:100%;" onclick="addSpecialDay()">${duz ? "Değişikliği Kaydet" : "+ Özel Gün Kaydet"}</button>
+      <button class="al-w-full btn btn-purple" onclick="addSpecialDay()">${duz ? "Değişikliği Kaydet" : "+ Özel Gün Kaydet"}</button>
     </div>
 
     ${duz ? "" : dogumGunuKarti()}
 
     <div class="card">
-      <div class="row" style="margin-bottom:10px;">
-        <div style="font-weight:700;">🎂 Yaklaşan Özel Günler (${list.length})</div>
-        <span class="muted" style="font-size:11px;">30, 14, 7 ve 1 gün kala haber gelir</span>
+      <div class="al-mb-10 row">
+        <div class="al-bold">🎂 Yaklaşan Özel Günler (${list.length})</div>
+        <span class="al-fs-12 muted">30, 14, 7 ve 1 gün kala haber gelir</span>
       </div>
       ${list.map(sp => {
         const icon = specialDayIcon(sp.kind);
@@ -691,9 +691,9 @@ function renderOzelGunlerTab() {
         const ageTxt = sp.year ? (sp.kind === "Doğum Günü" ? ` • ${nextYear - sp.year}. yaş` : ` • ${nextYear - sp.year}. yıl`) : "";
         return `
           <div class="list-item" data-kayit="ozel-${sp.id}" style="align-items:flex-start;">
-            <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;font-size:14px;">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:10px;vertical-align:middle;">${badgeTxt}</span></div>
-              <div class="muted" style="font-size:11px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
+            <div class="al-flex-1-min0">
+              <div class="al-bold-14">${icon} ${escapeHtml(sp.name)} <span class="badge ${badgeCls}" style="font-size:12px;vertical-align:middle;">${badgeTxt}</span></div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">${fmtMonthDay(sp.monthDay)}${ageTxt} • ${escapeHtml(sp.kind)}</div>
               <div style="font-size:12px;margin-top:5px;color:${hediyeNotu(sp) && !ozelKapali() ? "#fbcfe8" : "var(--muted)"};">
                 ${hediyeNotu(sp) && !ozelKapali() ? `🎁 ${escapeHtml(hediyeNotu(sp))}` : ""}
                 <button class="hd-link" onclick="hediyeDefteriAc(${escapeHtml(JSON.stringify(sp.name))})">📔 ${hediyeKisi(sp.name).length ? `Defterde ${hediyeKisi(sp.name).length} hediye` : "Hediye defteri"} ›</button>
@@ -878,11 +878,11 @@ function renderNabizPanel() {
 
   return `
     <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.14),rgba(139,92,246,0.10));border-color:rgba(236,72,153,0.38);">
-      <div class="row" style="margin-bottom:6px;">
+      <div class="al-mb-6 row">
         <div style="font-weight:800;font-size:14.5px;">💓 Haftalık nabız, ${haftaAdi(wk)}</div>
         <span class="badge ${bothDone ? "green" : "amber"}">${bothDone ? "🔓 Açık" : myEntry ? "🔒 Partner Bekleniyor" : "✍️ Sıra Sende"}</span>
       </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:10px;">İkiniz de cevaplayana kadar yanıtlar kilitli kalır; tamamlanınca birlikte açılır.</div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px;">İkiniz de cevaplayana kadar yanıtlar kilitli kalır; tamamlanınca birlikte açılır.</div>
       ${bothDone ? `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           ${["alperen", "zeynep"].map(who => {
@@ -890,8 +890,8 @@ function renderNabizPanel() {
             return `
               <div style="padding:9px;border-radius:12px;background:rgba(15,23,42,0.5);border:1px solid rgba(255,255,255,0.08);">
                 <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">${who === "alperen" ? "💙 Alperen" : "💜 Zeynep"} (${"⭐".repeat(e.score || 4)})</div>
-                <div style="font-size:11.5px;color:#e2e8f0;margin-bottom:4px;"><b>En güzel an:</b> ${escapeHtml(e.highlight || "-")}</div>
-                <div style="font-size:11.5px;color:#bae6fd;"><b>Gelecek hafta:</b> ${escapeHtml(e.nextWish || "-")}</div>
+                <div style="font-size:12px;color:#e2e8f0;margin-bottom:4px;"><b>En güzel an:</b> ${escapeHtml(e.highlight || "-")}</div>
+                <div style="font-size:12px;color:#bae6fd;"><b>Gelecek hafta:</b> ${escapeHtml(e.nextWish || "-")}</div>
               </div>`;
           }).join("")}
         </div>
@@ -902,11 +902,11 @@ function renderNabizPanel() {
       ` : `
         <div style="font-size:12px;margin-bottom:6px;">Bu hafta ortak enerjimiz / mutluluğumuz (1-5):</div>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
-          ${[1, 2, 3, 4, 5].map(n => `<button class="btn btn-xs ${pulseScoreDraft === n ? "btn-purple" : "btn-ghost"}" style="flex:1;" onclick="setPulseScoreDraft(${n})">${n} ${n === 5 ? "🔥" : n >= 4 ? "😊" : "🙂"}</button>`).join("")}
+          ${[1, 2, 3, 4, 5].map(n => `<button class="al-flex-1 btn btn-xs ${pulseScoreDraft === n ? "btn-purple" : "btn-ghost"}" onclick="setPulseScoreDraft(${n})">${n} ${n === 5 ? "🔥" : n >= 4 ? "😊" : "🙂"}</button>`).join("")}
         </div>
         <input id="pulseHighlightInput" placeholder="Bu hafta en çok neye güldük / mutlu olduk?" style="margin-bottom:6px;font-size:12.5px;" />
         <input id="pulseNextWishInput" placeholder="Önümüzdeki hafta birlikte ne yapalım?" style="margin-bottom:8px;font-size:12.5px;" />
-        <button class="btn btn-purple btn-sm" style="width:100%;" onclick="submitCouplePulse()">🔒 Cevabımı Kilitle</button>
+        <button class="al-w-full btn btn-purple btn-sm" onclick="submitCouplePulse()">🔒 Cevabımı Kilitle</button>
       `}
     </div>
     ${sparkHtml}
@@ -925,11 +925,11 @@ function renderHazinePanel() {
   const hunts = (state.shared.treasureHunts || []).filter(h => h && !h.deleted);
   return `
     <div class="card" style="background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(139,92,246,0.12));border-color:rgba(245,158,11,0.4);">
-      <div class="row" style="margin-bottom:6px;">
+      <div class="al-mb-6 row">
         <div style="font-weight:800;font-size:14.5px;">🗺️ Oyunsal Sürpriz Hazine Avı</div>
         <button class="btn btn-xs btn-amber" onclick="toggleHuntCreateForm()">${huntCreateOpen ? "✕ Kapat" : "+ Yeni Av Kur"}</button>
       </div>
-      <div class="muted" style="font-size:11.5px;">Partnerin için 3 aşamalı bilmece/şifre oyunu kur; aşamaları geçince büyük sürpriz kilidi açılsın!</div>
+      <div class="al-fs-12 muted">Partnerin için 3 aşamalı bilmece/şifre oyunu kur; aşamaları geçince büyük sürpriz kilidi açılsın!</div>
       ${huntCreateOpen ? `
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">
           <div class="grid-2" style="gap:6px;margin-bottom:6px;">
@@ -938,17 +938,17 @@ function renderHazinePanel() {
               ${(profileDisplayName() === "Zeynep" ? ["Alperen", "Zeynep"] : ["Zeynep", "Alperen"]).map(k => `<option value="${k}">${k === "Zeynep" ? "💜" : "💙"} ${k} için</option>`).join("")}
             </select>
           </div>
-          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">1. Aşama (Zorunlu)</div>
+          <div style="font-size:12px;color:#fcd34d;margin:4px 0;">1. Aşama (Zorunlu)</div>
           <input id="huntClue1" placeholder="1. İpucu / Bilmece (örn: İlk kahvemizi içtiğimiz semt?)" style="margin-bottom:4px;font-size:12px;" />
           <input id="huntAns1" placeholder="1. Şifre (örn: Tunalı)" style="margin-bottom:6px;font-size:12px;" />
-          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">2. Aşama (Opsiyonel)</div>
+          <div style="font-size:12px;color:#fcd34d;margin:4px 0;">2. Aşama (Opsiyonel)</div>
           <input id="huntClue2" placeholder="2. İpucu / Bilmece" style="margin-bottom:4px;font-size:12px;" />
           <input id="huntAns2" placeholder="2. Şifre" style="margin-bottom:6px;font-size:12px;" />
-          <div style="font-size:11px;color:#fcd34d;margin:4px 0;">3. Aşama (Opsiyonel)</div>
+          <div style="font-size:12px;color:#fcd34d;margin:4px 0;">3. Aşama (Opsiyonel)</div>
           <input id="huntClue3" placeholder="3. İpucu / Bilmece" style="margin-bottom:4px;font-size:12px;" />
           <input id="huntAns3" placeholder="3. Şifre" style="margin-bottom:6px;font-size:12px;" />
           <textarea id="huntRewardInput" rows="2" placeholder="🎁 Final Sürprizi / Ödül Mesajı (örn: Bu akşam 20:00'de X restoranda masamız hazır!)" style="width:100%;font-size:12.5px;margin-bottom:8px;"></textarea>
-          <button class="btn btn-amber btn-sm" style="width:100%;" onclick="createTreasureHunt()">🚀 Hazine Avını Başlat & Bildirim Gönder</button>
+          <button class="al-w-full btn btn-amber btn-sm" onclick="createTreasureHunt()">🚀 Hazine Avını Başlat & Bildirim Gönder</button>
         </div>` : ""}
     </div>
 
@@ -963,7 +963,7 @@ function renderHazinePanel() {
             <div style="font-weight:800;font-size:14px;">${h.completed ? "🏆" : "🗝️"} ${escapeHtml(h.title)}</div>
             <button class="btn btn-xs btn-ghost" style="color:#fca5a5;" onclick="deleteTreasureHunt(${h.id})">✕</button>
           </div>
-          <div class="muted" style="font-size:11px;margin-bottom:6px;">${escapeHtml(h.from)} → ${escapeHtml(h.to)} • Aşama ${Math.min(curIdx + 1, total)}/${total}</div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px;">${escapeHtml(h.from)} → ${escapeHtml(h.to)} • Aşama ${Math.min(curIdx + 1, total)}/${total}</div>
           <div class="progress-track" style="height:6px;margin-bottom:8px;"><div class="progress-fill" style="width:${pct}%;background:${h.completed ? "#10b981" : "#f59e0b"};"></div></div>
           ${h.completed ? `
             <div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);font-size:13px;line-height:1.5;">
@@ -972,10 +972,10 @@ function renderHazinePanel() {
             </div>
           ` : curStage ? `
             <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);margin-bottom:8px;font-size:13px;">
-              <div style="font-size:11px;color:#fcd34d;font-weight:700;margin-bottom:3px;">İPUCU #${curIdx + 1}:</div>
+              <div style="font-size:12px;color:#fcd34d;font-weight:700;margin-bottom:3px;">İPUCU #${curIdx + 1}:</div>
               ${escapeHtml(curStage.clue)}
             </div>
-            ${h.to !== profileDisplayName() ? `<div class="muted" style="font-size:12px;">⏳ Şifreyi ${escapeHtml(h.to)} çözecek. Bu ipucunun cevabı: <b>${escapeHtml(curStage.answer)}</b></div>` : `<div class="row" style="gap:6px;">
+            ${h.to !== profileDisplayName() ? `<div class="al-fs-12 muted">⏳ Şifreyi ${escapeHtml(h.to)} çözecek. Bu ipucunun cevabı: <b>${escapeHtml(curStage.answer)}</b></div>` : `<div class="al-gap-6 row">
               <input id="huntGuess_${h.id}" placeholder="Şifreyi yaz..." style="margin:0;flex:1;font-size:12.5px;" onkeydown="if(event.key==='Enter')submitHuntStageAnswer(${h.id})" />
               <button class="btn btn-sm btn-amber" onclick="submitHuntStageAnswer(${h.id})">🔓 Dene</button>
             </div>`}
@@ -988,7 +988,7 @@ const AY_ADI = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz"
 // İkimiz ekranının alt bölümü: haftalık nabız, hazine avı, zaman kapsülü.
 export function ikimizAltHtml() {
   const subBar = `
-    <div class="chip-row" style="margin-bottom:10px;">
+    <div class="al-mb-10 chip-row">
       <div class="chip ${ikimizSubTab === "nabiz" ? "active" : ""}" onclick="setIkimizSubTab('nabiz')">💓 Haftalık Nabız</div>
       <div class="chip ${ikimizSubTab === "hazine" ? "active" : ""}" onclick="setIkimizSubTab('hazine')">🗺️ Hazine Avı</div>
       <div class="chip ${ikimizSubTab === "kapsul" ? "active" : ""}" onclick="setIkimizSubTab('kapsul')">💌 Zaman Kapsülü</div>
@@ -1010,7 +1010,7 @@ export function ikimizAltHtml() {
   return subBar + `
     <div class="card" style="border-color:rgba(168,85,247,0.4);background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(236,72,153,0.08));">
       <div style="font-weight:700;margin-bottom:4px;">💌 Geleceğe Zaman Kapsülü Mühürle</div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Açılış tarihi gelene kadar mesaj kilitli kalır; günü gelince Ana Sayfa'da sürpriz olarak belirir.</div>
+      <div class="al-fs-12-mb8 muted">Açılış tarihi gelene kadar mesaj kilitli kalır; günü gelince Ana Sayfa'da sürpriz olarak belirir.</div>
       <div class="grid-2" style="gap:8px;margin-bottom:8px;">
         <input id="tcTitleInput" placeholder="Başlık (örn: 2027 Yıldönümü)" style="margin:0;font-size:13px;" />
         <select id="tcToSelect" style="margin:0;font-size:13px;">
@@ -1024,7 +1024,7 @@ export function ikimizAltHtml() {
         <input id="tcDateInput" type="date" value="${defaultDate}" style="margin:0;font-size:13px;flex:1;" />
       </div>
       <textarea id="tcMsgInput" rows="3" placeholder="Gelecekteki kendinize veya birbirinize not bırakın..." style="width:100%;font-size:13px;margin-bottom:8px;"></textarea>
-      <button class="btn btn-purple" style="width:100%;" onclick="addTimeCapsule()">🔒 Kapsülü Mühürle</button>
+      <button class="al-w-full btn btn-purple" onclick="addTimeCapsule()">🔒 Kapsülü Mühürle</button>
     </div>
 
     ${ready.length ? `
@@ -1032,23 +1032,23 @@ export function ikimizAltHtml() {
         <div style="font-weight:700;color:#6ee7b7;margin-bottom:8px;">🎉 Açılmaya Hazır Kapsüller (${ready.length})</div>
         ${ready.map(c => `
           <div class="list-item" data-kayit="kapsul-${c.id}">
-            <div style="flex:1;">
-              <div style="font-weight:700;font-size:14px;">💌 ${escapeHtml(c.title)}</div>
-              <div class="muted" style="font-size:11px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • ${formatShortDate(c.unlockDate)}</div>
+            <div class="al-flex-1">
+              <div class="al-bold-14">💌 ${escapeHtml(c.title)}</div>
+              <div class="al-fs-12 muted">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • ${formatShortDate(c.unlockDate)}</div>
             </div>
             <button class="btn btn-sm btn-green" onclick="openTimeCapsule(${c.id})">🔓 Aç</button>
           </div>`).join("")}
       </div>` : ""}
 
     <div class="card">
-      <div style="font-weight:700;margin-bottom:8px;">🔒 Kilitli Kapsüller (${locked.length})</div>
+      <div class="al-bold-mb8">🔒 Kilitli Kapsüller (${locked.length})</div>
       ${locked.map(c => {
         const d = daysUntil(c.unlockDate);
         return `
           <div class="list-item">
-            <div style="flex:1;">
-              <div style="font-weight:700;font-size:13.5px;">🔒 ${escapeHtml(c.title)} <span class="badge amber" style="font-size:10px;">${d} gün kaldı</span></div>
-              <div class="muted" style="font-size:11px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Açılış: ${formatShortDate(c.unlockDate)}</div>
+            <div class="al-flex-1">
+              <div class="al-bold-135">🔒 ${escapeHtml(c.title)} <span class="al-fs-12 badge amber">${d} gün kaldı</span></div>
+              <div class="al-fs-12 muted">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Açılış: ${formatShortDate(c.unlockDate)}</div>
             </div>
             <button class="btn btn-xs btn-danger" onclick="deleteTimeCapsule(${c.id})">✕</button>
           </div>`;
@@ -1057,12 +1057,12 @@ export function ikimizAltHtml() {
 
     ${opened.length ? `
       <div class="card">
-        <div style="font-weight:700;margin-bottom:8px;">📖 Açılmış Anılar (${opened.length})</div>
+        <div class="al-bold-mb8">📖 Açılmış Anılar (${opened.length})</div>
         ${opened.map(c => `
           <div class="list-item" style="align-items:flex-start;">
-            <div style="flex:1;">
-              <div style="font-weight:700;font-size:13.5px;">💌 ${escapeHtml(c.title)}</div>
-              <div class="muted" style="font-size:11px;margin-bottom:6px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Yazıldı: ${formatShortDate(c.createdDate || c.unlockDate)} • Açıldı: ${formatShortDate(c.unlockDate)}</div>
+            <div class="al-flex-1">
+              <div class="al-bold-135">💌 ${escapeHtml(c.title)}</div>
+              <div class="muted" style="font-size:12px;margin-bottom:6px;">${escapeHtml(c.from)} → ${escapeHtml(c.to)} • Yazıldı: ${formatShortDate(c.createdDate || c.unlockDate)} • Açıldı: ${formatShortDate(c.unlockDate)}</div>
               <div style="font-size:13px;line-height:1.5;white-space:pre-wrap;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;">${escapeHtml(c.message)}</div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deleteTimeCapsule(${c.id})">✕</button>

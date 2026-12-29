@@ -1,10 +1,10 @@
 // Kişiyi daha derinden tanıma: şarkıların özellikleri (vokal, çalgı, yapı, his, dil) ve kaydırmalı hızlı tadım.
 // Zevk puanları dj.js, şarkı havuzu dinle.js içindedir.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { zevk, zevkIsaret } from "./dj.js?v=9.48.5";
-import { havuzDoldur, havuzYeni, havuzDurumu, duyulduYaz, calBaslat, grupOku, GRUPLAR } from "./dinle.js?v=9.48.5";
-import { renderMuzik, sarkiAnahtar, playTrackPreview, stopPlaylistPreview, calmaDurumu } from "./muzik.js?v=9.48.5";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { zevk, zevkIsaret } from "./dj.js?v=9.48.6";
+import { havuzDoldur, havuzYeni, havuzDurumu, duyulduYaz, calBaslat, grupOku, GRUPLAR } from "./dinle.js?v=9.48.6";
+import { renderMuzik, sarkiAnahtar, playTrackPreview, stopPlaylistPreview, calmaDurumu } from "./muzik.js?v=9.48.6";
 
 // ================= ŞARKI ÖZELLİKLERİ =================
 // Etiketler sabit bir sözlükten gelir ki şarkılar birbiriyle karşılaştırılabilsin. Şarkıda t.oz dizisi olarak durur.
@@ -108,12 +108,12 @@ export function ozellikHtml() {
     <div class="row" style="margin-bottom:6px;"><div style="font-weight:700;font-size:13px;">🧬 Neyi neden seviyorsun</div>
       <button class="btn btn-xs btn-ghost" onclick="ozDuzeltAc()">${duzelt ? "Bitti" : "✏️ Düzelt"}</button></div>
     ${p.sev.length ? `<div class="chip-wrap" style="margin-bottom:6px;">${cip(p.sev, "rgba(74,222,128,0.5)")}</div>` : `<div class="muted" style="font-size:12px;margin-bottom:6px;">Şarkılarını tanıdıkça burası dolacak. Hızlı tadım en çabuk yoldur.</div>`}
-    ${p.gec.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:4px;">Geçtiklerin</div><div class="chip-wrap" style="margin-bottom:6px;">${cip(p.gec, "rgba(244,63,94,0.5)")}</div>` : ""}
+    ${p.gec.length ? `<div class="muted" style="font-size:12px;margin-bottom:4px;">Geçtiklerin</div><div class="chip-wrap" style="margin-bottom:6px;">${cip(p.gec, "rgba(244,63,94,0.5)")}</div>` : ""}
     ${p.turde.map(x => `<div style="font-size:12px;margin-bottom:3px;">${GRUPLAR[x.g]} ${escapeHtml(x.g)} deyince: ${escapeHtml(x.oz.join(", "))}</div>`).join("")}
-    ${p.tempo || p.donem.length ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">${[p.tempo ? `Tempon çoğunlukla ${p.tempo[0]}-${p.tempo[1]} BPM` : "", p.donem.length ? `en çok ${p.donem.join(" ve ")}` : ""].filter(Boolean).join(", ")}</div>` : ""}
-    ${p.n ? `<div class="muted" style="font-size:11px;margin-top:4px;">${p.n} sevdiğin${p.red ? ` ve ${p.red} geçtiğin` : ""} şarkıdan. Özellikler yapay zekânın tahminidir, yanlışsa düzelt.</div>` : ""}
-    ${duzelt ? `<div style="margin-top:8px;"><div class="muted" style="font-size:11.5px;margin-bottom:6px;">Dokundukça değişir: 💚 seviyorum, 🚫 sevmiyorum, ➖ fark etmez, işaretsiz = kendin öğren</div>
-      ${Object.entries(OZ).map(([g, l]) => `<div class="muted" style="font-size:11px;margin-bottom:3px;">${g}</div><div class="chip-wrap">${l.map(k => `<span class="chip ${el[k] === 1 ? "active-green" : el[k] === -1 ? "active-rose" : ""}" onclick="ozDuzelt('${k}')">${el[k] !== undefined ? `${isaret[el[k]]} ` : ""}${k}</span>`).join("")}</div>`).join("")}</div>` : ""}
+    ${p.tempo || p.donem.length ? `<div class="muted" style="font-size:12px;margin-top:4px;">${[p.tempo ? `Tempon çoğunlukla ${p.tempo[0]}-${p.tempo[1]} BPM` : "", p.donem.length ? `en çok ${p.donem.join(" ve ")}` : ""].filter(Boolean).join(", ")}</div>` : ""}
+    ${p.n ? `<div class="muted" style="font-size:12px;margin-top:4px;">${p.n} sevdiğin${p.red ? ` ve ${p.red} geçtiğin` : ""} şarkıdan. Özellikler yapay zekânın tahminidir, yanlışsa düzelt.</div>` : ""}
+    ${duzelt ? `<div style="margin-top:8px;"><div class="muted" style="font-size:12px;margin-bottom:6px;">Dokundukça değişir: 💚 seviyorum, 🚫 sevmiyorum, ➖ fark etmez, işaretsiz = kendin öğren</div>
+      ${Object.entries(OZ).map(([g, l]) => `<div class="muted" style="font-size:12px;margin-bottom:3px;">${g}</div><div class="chip-wrap">${l.map(k => `<span class="chip ${el[k] === 1 ? "active-green" : el[k] === -1 ? "active-rose" : ""}" onclick="ozDuzelt('${k}')">${el[k] !== undefined ? `${isaret[el[k]]} ` : ""}${k}</span>`).join("")}</div>`).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -262,13 +262,13 @@ function ciz() {
         </div>
         <div style="font-weight:800;font-size:20px;margin-top:14px;line-height:1.25;">${escapeHtml(t.title)}</div>
         <div class="muted" style="font-size:14px;margin-top:2px;">${escapeHtml(t.artist)}${t.genre ? ` • ${escapeHtml(t.genre)}` : ""}</div>
-        ${t.oz?.length ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">${escapeHtml(t.oz.slice(0, 5).join(" • "))}</div>` : ""}
+        ${t.oz?.length ? `<div class="muted" style="font-size:12px;margin-top:6px;">${escapeHtml(t.oz.slice(0, 5).join(" • "))}</div>` : ""}
       </div></div>
       <div style="display:flex;gap:12px;justify-content:center;flex-shrink:0;">
         <button class="btn btn-ghost" style="flex:1;font-size:16px;" onclick="tadimKarar(0)">👋 Geç</button>
         <button class="btn btn-ghost" style="flex:0 0 76px;font-size:16px;" onclick="tadimKarar(-1)" title="Kararsızım">🤷</button>
         <button class="btn btn-music" style="flex:1;font-size:16px;" onclick="tadimKarar(1)">❤️ Sevdim</button></div>
-      <div class="muted" style="text-align:center;font-size:11.5px;margin-top:10px;flex-shrink:0;">Sağa kaydır: sevdim. Sola: bir daha gelmesin.</div>`;
+      <div class="muted" style="text-align:center;font-size:12px;margin-top:10px;flex-shrink:0;">Sağa kaydır: sevdim. Sola: bir daha gelmesin.</div>`;
     surukle(el.querySelector("[data-kart]"));
     return;
   }

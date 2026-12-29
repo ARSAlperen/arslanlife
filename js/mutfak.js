@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { showToast, fotoKucult } from "./ui.js?v=9.48.5";
-import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.48.5";
-import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.48.5";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { showToast, fotoKucult } from "./ui.js?v=9.48.6";
+import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.48.6";
+import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.48.6";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.48.6";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -386,8 +386,8 @@ function yemekSatir(y, kaynak) {
   const acik = acikYemek === y.id;
   return `<div style="padding:8px 0;border-bottom:1px solid rgba(148,163,184,0.1);">
     <div onclick="mutfakYemekAc('${y.id}')" style="cursor:pointer;">
-      <div class="row" style="gap:8px;"><span style="font-weight:600;font-size:13.5px;">${y.yendi ? "✅ " : ""}${escapeHtml(y.ad)}</span><span class="muted" style="font-size:11px;white-space:nowrap;">${y.ogun ? `${y.ogun} • ` : ""}${y.dk ? `${y.dk} dk` : ""} ${acik ? "▴" : "▾"}</span></div>
-      ${y.neden ? `<div class="muted" style="font-size:11.5px;">${escapeHtml(y.neden)}</div>` : ""}
+      <div class="row" style="gap:8px;"><span style="font-weight:600;font-size:13.5px;">${y.yendi ? "✅ " : ""}${escapeHtml(y.ad)}</span><span class="muted" style="font-size:12px;white-space:nowrap;">${y.ogun ? `${y.ogun} • ` : ""}${y.dk ? `${y.dk} dk` : ""} ${acik ? "▴" : "▾"}</span></div>
+      ${y.neden ? `<div class="muted" style="font-size:12px;">${escapeHtml(y.neden)}</div>` : ""}
     </div>
     ${acik ? yemekDetay(y, kaynak) : ""}
   </div>`;
@@ -399,13 +399,13 @@ function planHtml() {
   const gunler = [...new Set(gelecek.map(o => o.iso))].sort();
   const malz = listeAcik ? planMalzemeleri(kalanOgunler()) : [];
   return `
-    ${gunler.map(iso => `<div style="margin-top:8px;"><div style="font-size:11.5px;font-weight:700;color:#93c5fd;">${gunAdi(iso)}</div>${gelecek.filter(o => o.iso === iso).map(o => yemekSatir(o, "plan")).join("")}</div>`).join("")}
+    ${gunler.map(iso => `<div style="margin-top:8px;"><div style="font-size:12px;font-weight:700;color:#93c5fd;">${gunAdi(iso)}</div>${gelecek.filter(o => o.iso === iso).map(o => yemekSatir(o, "plan")).join("")}</div>`).join("")}
     ${gelecek.length ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-top:10px;" onclick="mutfakListeAc()">${listeAcik ? "Malzemeleri kapat" : "🛒 Malzemeleri alışveriş listesine ekle"}</button>` : ""}
     ${listeAcik ? `<div class="section-box" style="margin-top:8px;padding:8px 10px;">
-      <div class="muted" style="font-size:11.5px;margin-bottom:6px;">Evde olanın işaretini kaldır, kalanı eklensin.</div>
+      <div class="muted" style="font-size:12px;margin-bottom:6px;">Evde olanın işaretini kaldır, kalanı eklensin.</div>
       ${malz.map(m => `<div onclick="mutfakMalzemeSec('${m.k}')" style="display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer;font-size:12.5px;">
         <span style="opacity:${alinacak(m) ? 1 : 0.45};">${alinacak(m) ? "☑️" : "⬜"} ${escapeHtml(m.ad)} <span class="muted">${escapeHtml(m.miktar)}</span></span>
-        ${m.durum ? `<span class="muted" style="font-size:10.5px;margin-left:auto;">${m.durum === "listede" ? "listede var" : "evde olabilir"}</span>` : ""}</div>`).join("")}
+        ${m.durum ? `<span class="muted" style="font-size:12px;margin-left:auto;">${m.durum === "listede" ? "listede var" : "evde olabilir"}</span>` : ""}</div>`).join("")}
       <button class="btn btn-sm btn-green" style="width:100%;margin-top:8px;" onclick="planListeyeEkle()">${malz.filter(alinacak).length} malzemeyi listeye ekle</button>
     </div>` : ""}
     <div class="section-box" style="margin-top:10px;padding:10px;">
@@ -420,7 +420,7 @@ function planHtml() {
 
 function dolapHtml() {
   return `
-    ${dolap ? `${dolap.gordum.length ? `<div class="muted" style="font-size:11.5px;margin-bottom:4px;">Gördüklerim: ${escapeHtml(dolap.gordum.join(", "))}</div>` : ""}
+    ${dolap ? `${dolap.gordum.length ? `<div class="muted" style="font-size:12px;margin-bottom:4px;">Gördüklerim: ${escapeHtml(dolap.gordum.join(", "))}</div>` : ""}
       ${dolap.yemekler.map(y => yemekSatir(y, "dolap")).join("")}
       <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="dolapTemizle()">Yeni fotoğrafla baştan</button>`
     : `<label class="btn btn-sm btn-cyan" style="width:100%;cursor:pointer;margin-bottom:8px;">📷 Dolabın fotoğrafını ekle (${dolapFoto.length}/3)
@@ -440,10 +440,10 @@ function menuHtml() {
       <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${profileDisplayName(p)}</div>
       ${menu[p].sec.map((x, i) => `<div style="padding:6px 0;font-size:12.5px;line-height:1.45;">
         <div class="row" style="gap:8px;"><b>${i === 0 ? "🥇" : "🥈"} ${escapeHtml(x.ad)}</b><button class="btn btn-xs ${x.yendi ? "btn-ghost" : "btn-green"}" onclick="menuYendi('${p}',${i})" ${x.yendi ? "disabled" : ""}>${x.yendi ? "Eklendi" : "Yedi"}</button></div>
-        <div class="muted" style="font-size:11.5px;">~${x.kcal} kcal, ${x.protein} g protein. ${escapeHtml(x.neden)}</div>
-        ${x.soyle ? `<div style="font-size:11.5px;color:#93c5fd;">🗣️ ${escapeHtml(x.soyle)}</div>` : ""}
+        <div class="muted" style="font-size:12px;">~${x.kcal} kcal, ${x.protein} g protein. ${escapeHtml(x.neden)}</div>
+        ${x.soyle ? `<div style="font-size:12px;color:#93c5fd;">🗣️ ${escapeHtml(x.soyle)}</div>` : ""}
         </div>`).join("")}
-      ${menu[p].kacin.length ? `<div style="font-size:11.5px;color:#fda4af;">Uzak dur: ${menu[p].kacin.map(x => `${escapeHtml(x.ad)}${x.neden ? ` (${escapeHtml(x.neden)})` : ""}`).join(", ")}</div>` : ""}
+      ${menu[p].kacin.length ? `<div style="font-size:12px;color:#fda4af;">Uzak dur: ${menu[p].kacin.map(x => `${escapeHtml(x.ad)}${x.neden ? ` (${escapeHtml(x.neden)})` : ""}`).join(", ")}</div>` : ""}
     </div>`).join("") : ""}`;
 }
 

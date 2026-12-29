@@ -2,10 +2,10 @@
 // Firestore: rooms/{oda}/olaylar/{olayId} = { ts, by, modul, tip, baslik, ayrinti }
 // Eklemeli ve güvenlidir: mevcut verilere dokunmaz. Bağlantı yoksa olaylar cihazda bekler,
 // bağlantı gelince gönderilir. Yazma hatası uygulamanın hiçbir işlevini engellemez.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.5";
-import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { eseBildir } from "./jarvis-beyin.js?v=9.48.5";
-import { konuMu } from "./suzgec.js?v=9.48.5";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.48.6";
+import { getCloudHandles, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { eseBildir } from "./jarvis-beyin.js?v=9.48.6";
+import { konuMu } from "./suzgec.js?v=9.48.6";
 
 const YEREL_SINIR = 300;
 const MODUL_SIMGE = {
@@ -169,11 +169,11 @@ function ciz() {
       <span style="font-size:17px;line-height:1.3;">${MODUL_SIMGE[o.modul] || MODUL_SIMGE.diger}</span>
       <div style="flex:1;min-width:0;" ${olayYeri(o) ? `role="button" onclick="olayaGit('${escapeHtml(o.id)}')"` : ""}>
         <div style="font-size:13px;font-weight:600;">${escapeHtml(o.baslik || "")}</div>
-        ${o.ayrinti ? `<div style="font-size:11.5px;color:var(--muted);margin-top:1px;">${escapeHtml(o.ayrinti)}</div>` : ""}
+        ${o.ayrinti ? `<div style="font-size:12px;color:var(--muted);margin-top:1px;">${escapeHtml(o.ayrinti)}</div>` : ""}
       </div>
       <div style="text-align:right;flex-shrink:0;">
-        <div style="font-size:11px;color:var(--muted);">${escapeHtml(saat)}</div>
-        <div style="font-size:10.5px;color:var(--muted);">${escapeHtml(kisiAdi(o.by))}</div>
+        <div style="font-size:12px;color:var(--muted);">${escapeHtml(saat)}</div>
+        <div style="font-size:12px;color:var(--muted);">${escapeHtml(kisiAdi(o.by))}</div>
       </div>
       <button type="button" class="olay-kalp" aria-label="Beğen" onclick="olayKalp('${escapeHtml(o.id)}')">${kalpVar(o.id, "alperen") && kalpVar(o.id, "zeynep") ? "💞" : kalpVar(o.id, profil()) ? "❤️" : kalpVar(o.id, "alperen") || kalpVar(o.id, "zeynep") ? "💗" : "🤍"}</button>
     </div>`;

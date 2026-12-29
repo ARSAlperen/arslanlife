@@ -1,16 +1,16 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { fileToBase64Resized } from "./ev.js?v=9.48.5";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.48.5";
-import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.48.5";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.48.5";
-import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.48.5";
-import { geziKutusu } from "./gise-uzak.js?v=9.48.5";
-import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { fileToBase64Resized } from "./ev.js?v=9.48.6";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.48.6";
+import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.48.6";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.48.6";
+import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.48.6";
+import { geziKutusu } from "./gise-uzak.js?v=9.48.6";
+import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.48.6";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
@@ -689,7 +689,7 @@ export function renderSeyahat() {
               <button class="btn btn-xs btn-ghost" onclick="clearSmartPackingSuggestions()">✕</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
-              ${smartPackPreview.items.map(it => `<span class="badge" style="font-size:10.5px;">${escapeHtml(it.text)}</span>`).join("")}
+              ${smartPackPreview.items.map(it => `<span class="badge" style="font-size:12px;">${escapeHtml(it.text)}</span>`).join("")}
             </div>
             <button class="btn btn-sm btn-green" style="width:100%;" onclick="applySmartPackingSuggestions()">+ Tümünü Valize Ekle (${smartPackPreview.items.length})</button>
           </div>` : ""}
@@ -719,7 +719,7 @@ export function renderSeyahat() {
               <button class="check-btn check-btn-sm ${p.done ? 'done' : ''}">✓</button>
               <div style="min-width:0;">
                 <div class="${p.done ? 'strike' : ''}" style="font-size:13px;">${escapeHtml(p.text)}</div>
-                <div class="muted" style="font-size:10px;">${escapeHtml(p.cat)} • ${escapeHtml(p.who)}</div>
+                <div class="muted" style="font-size:12px;">${escapeHtml(p.cat)} • ${escapeHtml(p.who)}</div>
               </div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="deletePackingItem(${p.id})">✕</button>

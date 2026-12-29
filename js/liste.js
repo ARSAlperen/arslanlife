@@ -1,16 +1,16 @@
-import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.48.5";
+import { rutinGunuMu, gunEkle } from "./brifing.js?v=9.48.6";
 import {
   state, ASSIGNEES, DEFAULT_FREQUENT_ITEMS, saveLocal, todayISO, profileDisplayName, formatShortDate, escapeHtml, partnerProfileId, tirnakKod
-} from "./state.js?v=9.48.5";
-import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.48.5";
-import { eseHaber, bildirimOlur } from "./notify.js?v=9.48.5";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.48.5";
-import { sesHtml, sesKutusu } from "./sesnot.js?v=9.48.5";
-import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.48.5";
-import { copeAt } from "./cop.js?v=9.48.5";
-import { showToast, yaziSor, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.48.5";
-import { logOlay } from "./olaylar.js?v=9.48.5";
-import { callGemini } from "./gemini.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { pushSharedToCloud, pushPersonalToCloud, ortakHazir } from "./firebase.js?v=9.48.6";
+import { eseHaber, bildirimOlur } from "./notify.js?v=9.48.6";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.48.6";
+import { sesHtml, sesKutusu } from "./sesnot.js?v=9.48.6";
+import { tombalaKarti, tombalaBak } from "./tombala.js?v=9.48.6";
+import { copeAt } from "./cop.js?v=9.48.6";
+import { showToast, yaziSor, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, preserveInputsDuring } from "./ui.js?v=9.48.6";
+import { logOlay } from "./olaylar.js?v=9.48.6";
+import { callGemini } from "./gemini.js?v=9.48.6";
 
 let currentListMode = "alisveris"; // "alisveris" | "gorev" | "backlog" | "kisisel"
 let smartHomeTasksProvider = () => [];
@@ -1061,7 +1061,7 @@ export function onRoutineFreqChange(val) {
 
 function renderAssigneePickerHtml() {
   return `
-    <div class="muted" style="margin-bottom:6px;">Kimin işi?</div>
+    <div class="al-mb-6 muted">Kimin işi?</div>
     <div class="assignee-picker">
       ${ASSIGNEES.map(a => {
         const activeCls = selectedTaskAssignee === a
@@ -1118,7 +1118,7 @@ function renderSharedListInner(box) {
 
     const urunSatiri = (it, a) => `
         <div class="list-item" data-kayit="liste-${it.id}" data-kaymaz data-kay="${date}|${it.id}">
-          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
+          <div class="al-row-10" onclick="toggleSharedItem(${it.id})">
             <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
             <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
           </div>
@@ -1157,7 +1157,7 @@ function renderSharedListInner(box) {
       });
       box.innerHTML = `
         <div class="card" style="border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.08);">
-          <div class="row" style="margin-bottom:8px;">
+          <div class="al-mb-8 row">
             <div>
               <div style="font-weight:800;font-size:16px;">🛒 Süpermarket Modu</div>
               <div class="muted">${doneCnt}/${arr.length} sepette • Ekran açık kalır</div>
@@ -1168,7 +1168,7 @@ function renderSharedListInner(box) {
         </div>
         <div class="card">
           ${AISLES.filter(a => openGroups[a].length > 0).map(a => `
-            <div class="aisle-header" style="font-size:13px;">
+            <div class="al-fs-13 aisle-header">
               <span>${AISLE_ICONS[a] || "📦"} ${a}</span>
               <span class="muted">${openGroups[a].length}</span>
             </div>
@@ -1183,13 +1183,13 @@ function renderSharedListInner(box) {
         </div>
         ${doneItems.length ? `
         <div class="card" style="opacity:0.7;">
-          <div class="row" style="margin-bottom:6px;">
+          <div class="al-mb-6 row">
             <span class="muted">Sepettekiler (${doneItems.length})</span>
             <button class="btn btn-xs btn-ghost" onclick="clearCompletedShopping()">🧹 Temizle</button>
           </div>
           ${doneItems.map(it => `
             <div class="list-item" style="padding:10px 4px;cursor:pointer;" onclick="toggleSharedItem(${it.id})">
-              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+              <div class="al-row-10">
                 <button class="check-btn done">✓</button>
                 <span class="strike">${escapeHtml(it.text)}</span>
               </div>
@@ -1201,7 +1201,7 @@ function renderSharedListInner(box) {
     box.innerHTML = `
       <div class="card">
         <div class="row" style="margin-bottom:10px;gap:6px;">
-          <div style="font-weight:700;">🛒 Alışveriş</div>
+          <div class="al-bold">🛒 Alışveriş</div>
           <div style="display:flex;gap:5px;align-items:center;">
             <button class="btn btn-xs btn-green" onclick="toggleSupermarketMode()">🛒 Market</button>
             <label class="btn btn-xs btn-purple" style="cursor:pointer;margin:0;" title="Fiş Tara (Harcama + Liste Temizle)">
@@ -1212,13 +1212,13 @@ function renderSharedListInner(box) {
           </div>
         </div>
         <div class="row">
-          <input id="sharedItemInput" placeholder="Süt, ekmek, 6 yumurta" style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <input class="al-m-0" id="sharedItemInput" placeholder="Süt, ekmek, 6 yumurta" onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
         ${biten.length ? `<div class="muted" style="margin:10px 0 6px;">⏳ Bitmek üzere olabilir</div>
-        <div class="chip-row" style="margin-bottom:0;">${biten.map(f => `<div class="chip" onclick="quickAddFrequentItem('${tirnakKod(f.text)}','${tirnakKod(f.aisle || "")}')">+ ${escapeHtml(f.text)} <span class="muted">${f.gecen} gün oldu</span></div>`).join("")}</div>` : ""}
+        <div class="al-mb-0 chip-row">${biten.map(f => `<div class="chip" onclick="quickAddFrequentItem('${tirnakKod(f.text)}','${tirnakKod(f.aisle || "")}')">+ ${escapeHtml(f.text)} <span class="muted">${f.gecen} gün oldu</span></div>`).join("")}</div>` : ""}
         <div class="muted" style="margin:10px 0 6px;">⚡ Sık Alınanlar (Tek Dokunuş)</div>
-        <div class="chip-row" style="margin-bottom:0;">
+        <div class="al-mb-0 chip-row">
           ${mergedFreq.slice(0, 12).map(f => `
             <div class="chip" onclick="quickAddFrequentItem('${tirnakKod(f.text)}','${tirnakKod(f.aisle || '')}')">+ ${escapeHtml(f.text)}</div>
           `).join("")}
@@ -1278,12 +1278,12 @@ function renderSharedListInner(box) {
       const toggleCall = `toggleTaskForDate('${dk}', ${idArg})`;
       return `
         <div class="list-item" data-kayit="liste-${it.id}" data-kaymaz data-kay="${dk}|${it.id}">
-          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+          <div class="al-row-10">
             <button type="button" class="check-btn ${it.done ? 'done' : ''}" onclick="${toggleCall}">✓</button>
-            <div style="min-width:0;">
+            <div class="al-min-0">
               <div class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${!it.isVirtualRoutine && !it.done && dk <= todayISO() ? `<button class="uc-yildiz ${ucMu(it) ? "sec" : ""}" aria-label="Günün üç işi" onclick="ucIs('${dk}', ${it.id})">${ucMu(it) ? "★" : "☆"}</button>` : ""}${it.saat ? `<b>⏰ ${escapeHtml(it.saat)}</b> ` : ""}${escapeHtml(it.text)}</div>
               ${sesHtml(it)}
-              ${it.routineId ? `<div class="muted" style="font-size:10px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
+              ${it.routineId ? `<div class="muted" style="font-size:12px;color:#c4b5fd;">🔁 Tekrarlayan Rutin</div>` : ""}
             </div>
           </div>
           ${!it.isVirtualRoutine && dk === date ? `<button class="assignee-badge ${assigneeClass(who)}" title="Değiştirmek için dokun" onclick="event.stopPropagation();cycleTaskAssignee(${it.id})">${assigneeIcon(who)} ${escapeHtml(who)}</button>` : `<span class="assignee-badge ${assigneeClass(who)}">${assigneeIcon(who)} ${escapeHtml(who)}</span>`}
@@ -1307,9 +1307,9 @@ function renderSharedListInner(box) {
           if (!nonEmpty.length) return `<div class="card muted">${escapeHtml(rangeTitle)} aralığında kayıtlı görev yok.</div>`;
           return nonEmpty.map(g => `
             <div class="card">
-              <div class="row" style="margin-bottom:6px;">
-                <div style="font-weight:700;font-size:13px;">📅 ${formatShortDate(g.dateKey)} ${g.dateKey === todayISO() ? '<span class="badge green" style="font-size:10px;">Bugün</span>' : ""}</div>
-                <span class="muted" style="font-size:11px;">${g.items.filter(x => x.done).length}/${g.items.length} ✓</span>
+              <div class="al-mb-6 row">
+                <div class="al-bold-13">📅 ${formatShortDate(g.dateKey)} ${g.dateKey === todayISO() ? '<span class="al-fs-12 badge green">Bugün</span>' : ""}</div>
+                <span class="al-fs-12 muted">${g.items.filter(x => x.done).length}/${g.items.length} ✓</span>
               </div>
               ${g.items.map(it => renderTaskRow(it, g.dateKey)).join("")}
             </div>`).join("");
@@ -1319,17 +1319,17 @@ function renderSharedListInner(box) {
     box.innerHTML = `
       ${smartHomeTasks.length ? `
       <div class="card" style="border-color:rgba(16,185,129,0.42);background:rgba(16,185,129,0.07);">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;font-size:13px;">🔌 Akıllı Ev Bakım Görevleri (${smartHomeTasks.length})</div>
+        <div class="al-mb-8 row">
+          <div class="al-bold-13">🔌 Akıllı Ev Bakım Görevleri (${smartHomeTasks.length})</div>
           <button class="btn btn-xs btn-ghost" onclick="openApp('akilliev')">Cihazlara Git →</button>
         </div>
         ${smartHomeTasks.map(a => `
           <div class="list-item" style="padding:8px 0;">
-            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+            <div class="al-row-10">
               <button type="button" class="check-btn" title="Tamamlandı işaretle" onclick="completeSmartHomeTask('${escapeHtml(a.actionTaskKey || "")}','${escapeHtml(a.deviceKey || "")}','${escapeHtml(a.title || "")}')">✓</button>
-              <div style="min-width:0;">
-                <div style="font-size:13px;font-weight:600;">${a.icon || "🔌"} ${escapeHtml(a.title || "")}</div>
-                <div class="muted" style="font-size:11px;color:${a.urgent ? "#fda4af" : "#fcd34d"};">Otomatik cihaz uyarısı • Tıklayınca loglanır</div>
+              <div class="al-min-0">
+                <div class="al-semi-13">${a.icon || "🔌"} ${escapeHtml(a.title || "")}</div>
+                <div class="muted" style="font-size:12px;color:${a.urgent ? "#fda4af" : "#fcd34d"};">Otomatik cihaz uyarısı • Tıklayınca loglanır</div>
               </div>
             </div>
             <span class="badge ${a.urgent ? "rose" : "amber"}">${escapeHtml(a.badge || "Bakım")}</span>
@@ -1339,7 +1339,7 @@ function renderSharedListInner(box) {
       <div class="card" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);">
         <div class="row">
           <div>
-            <div style="font-weight:700;font-size:13px;">⏰ ${overdueList.length} geciken tamamlanmamış görev</div>
+            <div class="al-bold-13">⏰ ${overdueList.length} geciken tamamlanmamış görev</div>
             <div class="muted">Önceki günlerden kalan görevleri tek dokunuşla bugüne al.</div>
           </div>
           <button class="btn btn-xs btn-amber" onclick="moveOverdueTasksToToday()">📅 Bugüne Taşı</button>
@@ -1347,22 +1347,22 @@ function renderSharedListInner(box) {
       </div>` : ""}
       <div class="card">
         <div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap;">
-          <div style="font-weight:700;">✅ Görevler ${allInRange.length ? `<span class="muted" style="font-weight:500;font-size:12px;">(${doneInRange}/${allInRange.length})</span>` : ""}</div>
+          <div class="al-bold">✅ Görevler ${allInRange.length ? `<span class="muted" style="font-weight:500;font-size:12px;">(${doneInRange}/${allInRange.length})</span>` : ""}</div>
           <div style="display:flex;align-items:center;gap:4px;">
             <button class="btn btn-xs btn-ghost" onclick="shiftTaskPeriod(-1)" title="Önceki">◀</button>
             <input type="date" value="${date}" style="width:auto;margin:0;padding:5px 7px;font-size:12px;" onchange="setListDate(this.value)" />
             <button class="btn btn-xs btn-ghost" onclick="shiftTaskPeriod(1)" title="Sonraki">▶</button>
           </div>
         </div>
-        <div class="chip-row" style="margin-bottom:8px;">
+        <div class="al-mb-8 chip-row">
           <div class="chip ${taskRangeMode === 'gun' ? 'active' : ''}" onclick="setTaskRangeMode('gun')">📅 Gün</div>
           <div class="chip ${taskRangeMode === 'hafta' ? 'active' : ''}" onclick="setTaskRangeMode('hafta')">📆 Hafta</div>
           <div class="chip ${taskRangeMode === 'ay' ? 'active' : ''}" onclick="setTaskRangeMode('ay')">🗓️ Ay</div>
-          ${taskRangeMode !== 'gun' ? `<span class="muted" style="font-size:11.5px;align-self:center;margin-left:auto;text-transform:capitalize;">${escapeHtml(rangeTitle)}</span>` : ""}
+          ${taskRangeMode !== 'gun' ? `<span class="muted" style="font-size:12px;align-self:center;margin-left:auto;text-transform:capitalize;">${escapeHtml(rangeTitle)}</span>` : ""}
         </div>
         ${renderAssigneePickerHtml()}
         <div class="row">
-          <input id="sharedItemInput" placeholder="Örn. yarın 18:30 kargoyu ver" style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <input class="al-m-0" id="sharedItemInput" placeholder="Örn. yarın 18:30 kargoyu ver" onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-ghost" aria-label="Sesli not ekle" onclick="sesBasla()">🎙️</button>
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
@@ -1383,11 +1383,11 @@ function renderSharedListInner(box) {
 
       <div class="card">
         <div class="row" style="margin-bottom:${showRoutineForm || activeRoutines.length ? '10px' : '0'};">
-          <div style="font-weight:700;font-size:14px;">🔁 Tekrarlayan Rutinler (${activeRoutines.length})</div>
+          <div class="al-bold-14">🔁 Tekrarlayan Rutinler (${activeRoutines.length})</div>
           <button class="btn btn-xs btn-purple" onclick="toggleRoutineForm()">${showRoutineForm ? "Kapat" : "+ Rutin Ekle"}</button>
         </div>
         ${showRoutineForm ? `
-          <div class="section-box" style="margin-bottom:10px;">
+          <div class="al-mb-10 section-box">
             <input id="routineTextInput" placeholder="Örn: Çiçekleri sula, Çöpü çıkar..." />
             <select id="routineFreqSelect" onchange="onRoutineFreqChange(this.value)">
               <option value="daily">Her Gün</option>
@@ -1402,15 +1402,15 @@ function renderSharedListInner(box) {
             <div id="routineMonthDayWrap" class="hidden">
               <input id="routineMonthDayInput" type="number" min="1" max="31" value="1" placeholder="Ayın kaçı? (1-31)" />
             </div>
-            <button class="btn btn-sm btn-green" style="width:100%;" onclick="addRoutineTask()">${duzenlenenRutin ? "Değişikliği Kaydet" : "Rutini Kaydet"} (${selectedTaskAssignee})</button>
+            <button class="al-w-full btn btn-sm btn-green" onclick="addRoutineTask()">${duzenlenenRutin ? "Değişikliği Kaydet" : "Rutini Kaydet"} (${selectedTaskAssignee})</button>
           </div>` : ""}
-        ${dunkuRutinler().map(r => `<div class="list-item"><div><div style="font-size:13px;font-weight:600;">${escapeHtml(r.text)}</div><div class="muted" style="color:#fcd34d;">Dün işaretlenmedi</div></div><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-green" onclick="dunkuRutin(${r.id}, true)">Yapıldı</button>${r.freq === "daily" ? "" : `<button class="btn btn-xs btn-amber" onclick="dunkuRutin(${r.id}, false)">Bugüne al</button>`}</div></div>`).join("")}
+        ${dunkuRutinler().map(r => `<div class="list-item"><div><div class="al-semi-13">${escapeHtml(r.text)}</div><div class="al-amber-txt muted">Dün işaretlenmedi</div></div><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-green" onclick="dunkuRutin(${r.id}, true)">Yapıldı</button>${r.freq === "daily" ? "" : `<button class="btn btn-xs btn-amber" onclick="dunkuRutin(${r.id}, false)">Bugüne al</button>`}</div></div>`).join("")}
         ${activeRoutines.map(r => {
           const freqTxt = r.freq === "daily" ? "Her gün" : r.freq === "weekly" ? `Her ${WEEKDAYS_TR[r.weekday ?? 1]}` : `Her ayın ${r.dayOfMonth ?? 1}. günü${(r.dayOfMonth ?? 1) > 28 ? " (kısa ayda son gün)" : ""}`;
           return `
             <div class="list-item">
               <div>
-                <div style="font-size:13px;font-weight:600;">${escapeHtml(r.text)}</div>
+                <div class="al-semi-13">${escapeHtml(r.text)}</div>
                 <div class="muted">${freqTxt} • ${assigneeIcon(r.assignee)} ${escapeHtml(r.assignee || "İkimiz")}</div>
               </div>
               <div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-ghost" title="Düzenle" aria-label="Rutini düzenle" onclick="rutinDuzenle(${r.id})">✏️</button><button class="btn btn-xs btn-ghost" title="Sil" aria-label="Rutini sil" onclick="deleteRoutineTask(${r.id})">✕</button></div>
@@ -1425,22 +1425,22 @@ function renderSharedListInner(box) {
     const openTasksCnt = tasks.filter(t => !t.done).length;
     const subTabsHtml = `
       <div class="card" style="padding:10px 12px;margin-bottom:10px;border-color:rgba(139,92,246,0.35);background:rgba(139,92,246,0.07);">
-        <div class="row" style="margin-bottom:8px;">
+        <div class="al-mb-8 row">
           <span style="font-size:12px;font-weight:700;color:#c4b5fd;">🔒 Sadece Bana Özel</span>
-          <span class="muted" style="font-size:11px;">Ortak listeye düşmez</span>
+          <span class="al-fs-12 muted">Ortak listeye düşmez</span>
         </div>
-        <div class="grid-2" style="gap:6px;margin-bottom:8px;">
+        <div class="al-gap-6-mb8 grid-2">
           <button class="btn btn-sm ${kisiselSubTab === "notlar" ? "btn-purple" : "btn-ghost"}" onclick="setKisiselSubTab('notlar')">🗒️ Notlar (${notes.length})</button>
           <button class="btn btn-sm ${kisiselSubTab === "gorevler" ? "btn-green" : "btn-ghost"}" onclick="setKisiselSubTab('gorevler')">✅ Görevler (${openTasksCnt})</button>
         </div>
         <div>
           <button class="btn btn-sm btn-purple" style="width:100%;margin-bottom:6px;" onclick="kkPanel('defter')">📓 Akıllı defterim: iş, ev, hayat ayrı sayfalarda</button>
-          <button class="btn btn-xs btn-cyan" style="width:100%;" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan()">✨ Günü Planla</button>
+          <button class="al-w-full btn btn-xs btn-cyan" ${kisiselAiBusy ? "disabled" : ""} onclick="generatePersonalAiPlan()">✨ Günü Planla</button>
         </div>
       </div>
       ${kisiselAiText ? `
         <div class="card" style="border-color:rgba(34,211,238,0.4);background:rgba(34,211,238,0.07);margin-bottom:10px;">
-          <div class="row" style="margin-bottom:6px;">
+          <div class="al-mb-6 row">
             <div style="font-weight:700;font-size:13px;color:#67e8f9;">${escapeHtml(kisiselAiTitle || "AI Asistan")}</div>
             <div style="display:flex;gap:4px;">
               <button class="btn btn-xs btn-cyan" onclick="copyPersonalAiBox()">📋 Kopyala</button>
@@ -1455,17 +1455,17 @@ function renderSharedListInner(box) {
       const filterChips = [{ id: "Tümü", icon: "📋", label: "Tümü" }, ...PERSONAL_NOTE_TAGS];
       box.innerHTML = subTabsHtml + `
         <div class="card">
-          <div class="row" style="margin-bottom:8px;">
-            <div style="font-weight:700;">🗒️ Hızlı Not & Fikir Ekle</div>
+          <div class="al-mb-8 row">
+            <div class="al-bold">🗒️ Hızlı Not & Fikir Ekle</div>
             <button class="btn btn-xs btn-cyan" onclick="copyPersonalNotes()">📋 Kopyala (${visibleNotes.length})</button>
           </div>
-          <div class="chip-row" style="margin-bottom:8px;">
+          <div class="al-mb-8 chip-row">
             ${PERSONAL_NOTE_TAGS.map(t => `
               <div class="chip ${kisiselSelectedNoteTag === t.id ? "active" : ""}" onclick="selectKisiselNoteTag('${t.id}')">${t.icon} ${t.label}</div>
             `).join("")}
           </div>
           <div class="row">
-            <input id="personalNoteInput" placeholder="İş notu, app fikri veya aklına gelen..." style="margin:0;" onkeydown="if(event.key==='Enter')addPersonalNote()" />
+            <input class="al-m-0" id="personalNoteInput" placeholder="İş notu, app fikri veya aklına gelen..." onkeydown="if(event.key==='Enter')addPersonalNote()" />
             <button class="btn btn-sm btn-purple" onclick="addPersonalNote()">Ekle</button>
           </div>
         </div>
@@ -1480,11 +1480,11 @@ function renderSharedListInner(box) {
         <div class="card">
           ${visibleNotes.length ? visibleNotes.map(n => `
             <div class="list-item" data-kayit="not-${n.id}">
-              <div style="flex:1;min-width:0;">
+              <div class="al-flex-1-min0">
                 <div style="font-size:14px;font-weight:500;word-break:break-word;">${escapeHtml(n.text)}</div>
                 <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
-                  <button class="badge" style="font-size:10px;padding:2px 7px;cursor:pointer;" title="Etiketi değiştir" onclick="cyclePersonalNoteTag(${n.id})">${noteTagIcon(n.tag)} ${escapeHtml(n.tag || "Kişisel")}</button>
-                  <span class="muted" style="font-size:11px;">${formatShortDate(n.date || todayISO())}</span>
+                  <button class="badge" style="font-size:12px;padding:2px 7px;cursor:pointer;" title="Etiketi değiştir" onclick="cyclePersonalNoteTag(${n.id})">${noteTagIcon(n.tag)} ${escapeHtml(n.tag || "Kişisel")}</button>
+                  <span class="al-fs-12 muted">${formatShortDate(n.date || todayISO())}</span>
                 </div>
               </div>
               <button class="btn btn-xs btn-ghost" title="Göreve çevir" onclick="noteToTask(${n.id})">✅</button>
@@ -1497,21 +1497,21 @@ function renderSharedListInner(box) {
       const ordered = [...tasks.filter(t => !t.done), ...tasks.filter(t => t.done)];
       box.innerHTML = subTabsHtml + `
         <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">✅ Kişisel Görev Ekle</div>
-          <div class="chip-row" style="margin-bottom:8px;">
+          <div class="al-bold-mb8">✅ Kişisel Görev Ekle</div>
+          <div class="al-mb-8 chip-row">
             ${PERSONAL_TASK_TAGS.map(t => `
               <div class="chip ${kisiselSelectedTaskTag === t.id ? "active" : ""}" onclick="selectKisiselTaskTag('${t.id}')">${t.icon} ${t.label}</div>
             `).join("")}
           </div>
           <div class="row">
-            <input id="personalTaskInput" placeholder="İş veya kişisel görev yaz..." style="margin:0;" onkeydown="if(event.key==='Enter')addPersonalTask()" />
+            <input class="al-m-0" id="personalTaskInput" placeholder="İş veya kişisel görev yaz..." onkeydown="if(event.key==='Enter')addPersonalTask()" />
             <button class="btn btn-sm btn-green" onclick="addPersonalTask()">Ekle</button>
           </div>
         </div>
 
         <div class="card">
           ${doneCnt ? `
-            <div class="row" style="margin-bottom:8px;">
+            <div class="al-mb-8 row">
               <span class="muted">${doneCnt}/${tasks.length} tamamlandı</span>
               <button class="btn btn-xs btn-ghost" onclick="clearCompletedPersonalTasks()">🧹 Tamamlananları Temizle</button>
             </div>` : ""}
@@ -1519,9 +1519,9 @@ function renderSharedListInner(box) {
             <div class="list-item" data-kayit="kgorev-${t.id}">
               <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;" onclick="togglePersonalTask(${t.id})">
                 <button class="check-btn ${t.done ? "done" : ""}">✓</button>
-                <div style="min-width:0;">
+                <div class="al-min-0">
                   <div class="${t.done ? "strike" : ""}" style="word-break:break-word;">${escapeHtml(t.text)}</div>
-                  <div class="muted" style="font-size:10px;">${t.tag === "İş" ? "💼 İş" : "🧠 Kişisel"} • ${formatShortDate(t.date || todayISO())}</div>
+                  <div class="al-fs-12 muted">${t.tag === "İş" ? "💼 İş" : "🧠 Kişisel"} • ${formatShortDate(t.date || todayISO())}</div>
                 </div>
               </div>
               <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editPersonalTask(${t.id})">✏️</button>
@@ -1535,10 +1535,10 @@ function renderSharedListInner(box) {
     box.innerHTML = `
       <div class="card">
         <div style="font-weight:700;margin-bottom:4px;">📌 Bir ara yapılacaklar</div>
-        <div class="muted" style="margin-bottom:10px;">Belirli bir günü olmayan fikirler, ev işleri veya yapılacaklar. İstediğin zaman "Bugüne Taşı" diyebilirsin.</div>
+        <div class="al-mb-10 muted">Belirli bir günü olmayan fikirler, ev işleri veya yapılacaklar. İstediğin zaman "Bugüne Taşı" diyebilirsin.</div>
         ${renderAssigneePickerHtml()}
         <div class="row">
-          <input id="sharedItemInput" placeholder="Bir ara yapılacak iş..." style="margin:0;" onkeydown="if(event.key==='Enter')addSharedItem()" />
+          <input class="al-m-0" id="sharedItemInput" placeholder="Bir ara yapılacak iş..." onkeydown="if(event.key==='Enter')addSharedItem()" />
           <button class="btn btn-sm btn-green" onclick="addSharedItem()">Ekle</button>
         </div>
       </div>
@@ -1548,7 +1548,7 @@ function renderSharedListInner(box) {
           const who = it.assignee || "İkimiz";
           return `
             <div class="list-item" data-kayit="liste-${it.id}">
-              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;" onclick="toggleSharedItem(${it.id})">
+              <div class="al-row-10" onclick="toggleSharedItem(${it.id})">
                 <button class="check-btn ${it.done ? 'done' : ''}">✓</button>
                 <span class="${it.done ? 'strike' : ''}" style="word-break:break-word;">${escapeHtml(it.text)}</span>
               </div>

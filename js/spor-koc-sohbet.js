@@ -1,15 +1,15 @@
 // Spor AI Koç (çok turlu canlı sohbet) — js/spor.js'ten ayrılmış modül.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini } from "./gemini.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { hareketBaglami } from "./hareket.js?v=9.48.5";
-import { isKocActive, canliOzet, kocCevapYaz } from "./koc.js?v=9.48.5";
-import { programOzeti } from "./program.js?v=9.48.5";
-import { getDayNutrition } from "./beslenme.js?v=9.48.5";
-import { PHASES, getPhase, getPlateau, getMuscleMap, donemTip } from "./antrenor.js?v=9.48.5";
-import { isTum, ustAcik, korumaSozu } from "./tum-vucut.js?v=9.48.5";
-import { adimDurumu } from "./tum-program.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini } from "./gemini.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { hareketBaglami } from "./hareket.js?v=9.48.6";
+import { isKocActive, canliOzet, kocCevapYaz } from "./koc.js?v=9.48.6";
+import { programOzeti } from "./program.js?v=9.48.6";
+import { getDayNutrition } from "./beslenme.js?v=9.48.6";
+import { PHASES, getPhase, getPlateau, getMuscleMap, donemTip } from "./antrenor.js?v=9.48.6";
+import { isTum, ustAcik, korumaSozu } from "./tum-vucut.js?v=9.48.6";
+import { adimDurumu } from "./tum-program.js?v=9.48.6";
 
 let _renderSpor = () => {};
 let _getWeeklyStats = () => ({ completed: 0, target: 4, totalVol: 0 });
@@ -143,9 +143,9 @@ export function renderSporCoachTabHtml(hafifMi) {
         <div style="max-width:88%;padding:10px 12px;border-radius:14px;${isUser
           ? "background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-bottom-right-radius:4px;"
           : "background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.2);color:#f1f5f9;border-bottom-left-radius:4px;"}">
-          ${!isUser ? `<div style="font-size:10.5px;font-weight:700;color:#fbbf24;margin-bottom:4px;">${hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç Jr • BB & Hipertrofi Hocası"}</div>` : ""}
+          ${!isUser ? `<div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">${hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç Jr • BB & Hipertrofi Hocası"}</div>` : ""}
           <div style="font-size:13px;line-height:1.5;">${formatCoachHtml(m.text)}</div>
-          ${timeStr ? `<div style="font-size:10px;opacity:0.6;text-align:right;margin-top:4px;">${timeStr}</div>` : ""}
+          ${timeStr ? `<div style="font-size:12px;opacity:0.6;text-align:right;margin-top:4px;">${timeStr}</div>` : ""}
         </div>
       </div>`;
   }).join("") : `
@@ -164,7 +164,7 @@ export function renderSporCoachTabHtml(hafifMi) {
       <div class="row">
         <div>
           <div class="badge amber">${hafifMi ? "🩺 Fzt. Dre" : "🏆 Koç Jr • Ödüllü BB Hocası"}</div>
-          <div class="muted" style="font-size:11.5px;margin-top:4px;">Antrenman, beslenme, uyku ve vücut verilerinle canlı konuşur</div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">Antrenman, beslenme, uyku ve vücut verilerinle canlı konuşur</div>
         </div>
         ${chat.length ? `<button class="btn btn-xs btn-ghost" onclick="clearSporCoachChat()">🗑️ Temizle</button>` : ""}
       </div>

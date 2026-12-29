@@ -1,9 +1,9 @@
-import { state, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { konuMu } from "./suzgec.js?v=9.48.5";
-import { randevular } from "./randevu.js?v=9.48.5";
-import { showToast, sadeYazi } from "./ui.js?v=9.48.5";
+import { state, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { konuMu } from "./suzgec.js?v=9.48.6";
+import { randevular } from "./randevu.js?v=9.48.6";
+import { showToast, sadeYazi } from "./ui.js?v=9.48.6";
 
 export const LAB_MARKERS = [
   { key: "b12", label: "B12 Vitamini", unit: "pg/mL", min: 200, max: 900 },
@@ -267,10 +267,10 @@ function taslakHtml() {
         <input id="labTaslakTarih" type="date" value="${escapeHtml(t.date)}" style="margin:0;min-width:0;font-size:12.5px;" />
         <input id="labTaslakAd" value="${escapeHtml(t.labName)}" placeholder="Hastane" style="margin:0;font-size:12.5px;" />
       </div>
-      ${t.date ? "" : `<div style="font-size:11.5px;color:#fcd34d;margin-bottom:6px;">Tarih okunamadı, sen seç.</div>`}
+      ${t.date ? "" : `<div style="font-size:12px;color:#fcd34d;margin-bottom:6px;">Tarih okunamadı, sen seç.</div>`}
       ${t.satirlar.map((x, i) => `
         <div class="row" style="gap:6px;padding:4px 0;border-top:1px solid rgba(255,255,255,0.06);">
-          <div style="flex:1;min-width:0;"><div style="font-size:12.5px;">${escapeHtml(x.ad)}</div><div class="muted" style="font-size:10.5px;">${escapeHtml(x.birim)}${x.alt !== null || x.ust !== null ? ` • kâğıttaki aralık ${aralikYaz({ min: x.alt ?? -Infinity, max: x.ust ?? Infinity })}` : ""}</div></div>
+          <div style="flex:1;min-width:0;"><div style="font-size:12.5px;">${escapeHtml(x.ad)}</div><div class="muted" style="font-size:12px;">${escapeHtml(x.birim)}${x.alt !== null || x.ust !== null ? ` • kâğıttaki aralık ${aralikYaz({ min: x.alt ?? -Infinity, max: x.ust ?? Infinity })}` : ""}</div></div>
           <input id="labTaslak_${i}" value="${escapeHtml(String(x.deger))}" style="margin:0;width:86px;padding:6px 8px;font-size:12.5px;" />
           <button class="btn btn-xs btn-ghost" onclick="dropLabRow(${i})">✕</button>
         </div>`).join("")}
@@ -494,7 +494,7 @@ export function renderEnabizHtml() {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:200px;overflow-y:auto;margin-bottom:8px;">
             ${LAB_MARKERS.map(m => `
               <div>
-                <div style="font-size:10.5px;color:var(--muted);">${m.label} (${m.unit})</div>
+                <div style="font-size:12px;color:var(--muted);">${m.label} (${m.unit})</div>
                 <input id="labVal_${m.key}" type="number" step="0.1" placeholder="${m.min}-${m.max}" style="margin:2px 0 0;font-size:12px;padding:6px 8px;" />
               </div>
             `).join("")}
@@ -509,7 +509,7 @@ export function renderEnabizHtml() {
           ${alerts.map(a => `
             <div style="font-size:12px;margin-bottom:3px;display:flex;justify-content:space-between;gap:8px;cursor:pointer;" onclick="selectLabMarker('${a.m.key}')">
               <span>• <strong>${escapeHtml(a.m.label)}</strong>: ${a.v} ${a.m.unit} <span style="color:#fca5a5;">(${a.status})</span></span>
-              <span style="color:var(--muted);font-size:11px;">${a.r.lab ? "Lab" : "Genel"}: ${aralikYaz(a.r)}${a.diff !== null ? ` (${a.diff > 0 ? "+" : ""}${a.diff})` : ""}</span>
+              <span style="color:var(--muted);font-size:12px;">${a.r.lab ? "Lab" : "Genel"}: ${aralikYaz(a.r)}${a.diff !== null ? ` (${a.diff > 0 ? "+" : ""}${a.diff})` : ""}</span>
             </div>
           `).join("")}
         </div>
@@ -528,7 +528,7 @@ export function renderEnabizHtml() {
       <div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong style="font-size:13px;">📈 ${escapeHtml(marker.label)}</strong>
-          <span style="font-size:11px;color:#6ee7b7;">${sonAralik.lab ? "Laboratuvar aralığı" : "Genel aralık"}: ${aralikYaz(sonAralik)} ${marker.unit}</span>
+          <span style="font-size:12px;color:#6ee7b7;">${sonAralik.lab ? "Laboratuvar aralığı" : "Genel aralık"}: ${aralikYaz(sonAralik)} ${marker.unit}</span>
         </div>
         <div class="muted" style="font-size:12px;margin-bottom:6px;">${NEDIR[marker.key] || ""}</div>
         ${renderMarkerTrendSvg(tests, marker)}
@@ -547,18 +547,18 @@ export function renderEnabizHtml() {
                 const md = LAB_MARKERS.find(x => x.key === k);
                 if (!md) return "";
                 const r = aralik(t, md), out = Number(v) < r.min || Number(v) > r.max;
-                return `<span onclick="selectLabMarker('${k}')" style="cursor:pointer;font-size:11px;padding:2px 7px;border-radius:99px;background:${out ? "rgba(239,68,68,0.18)" : "rgba(56,189,248,0.12)"};color:${out ? "#fca5a5" : "#bae6fd"};">${md.label.split(" ")[0]}: <strong>${v}</strong></span>`;
+                return `<span onclick="selectLabMarker('${k}')" style="cursor:pointer;font-size:12px;padding:2px 7px;border-radius:99px;background:${out ? "rgba(239,68,68,0.18)" : "rgba(56,189,248,0.12)"};color:${out ? "#fca5a5" : "#bae6fd"};">${md.label.split(" ")[0]}: <strong>${v}</strong></span>`;
               }).join("")}
               ${(t.diger || []).map(x => {
                 const n = typeof x.deger === "number", out = n && ((x.alt !== null && x.deger < x.alt) || (x.ust !== null && x.deger > x.ust));
-                return `<span style="font-size:11px;padding:2px 7px;border-radius:99px;background:${out ? "rgba(239,68,68,0.18)" : "rgba(148,163,184,0.12)"};color:${out ? "#fca5a5" : "#cbd5e1"};">${escapeHtml(x.ad)}: <strong>${escapeHtml(String(x.deger))}</strong> ${escapeHtml(x.birim || "")}</span>`;
+                return `<span style="font-size:12px;padding:2px 7px;border-radius:99px;background:${out ? "rgba(239,68,68,0.18)" : "rgba(148,163,184,0.12)"};color:${out ? "#fca5a5" : "#cbd5e1"};">${escapeHtml(x.ad)}: <strong>${escapeHtml(String(x.deger))}</strong> ${escapeHtml(x.birim || "")}</span>`;
               }).join("")}
             </div>
           </div>
         `).join("")}
       ` : ""}
 
-      <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.22);font-size:11px;color:var(--muted);line-height:1.45;">
+      <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.22);font-size:12px;color:var(--muted);line-height:1.45;">
         ℹ️ Kâğıtta aralık yazıyorsa o, yoksa genel aralık kullanılır. Aralık dışı olmak tek başına hastalık demek değildir, sonucu doktorunla değerlendir.
       </div>
     </div>

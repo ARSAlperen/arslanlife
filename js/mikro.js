@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -460,7 +460,7 @@ function detayHtml(b, g, gerek) {
     const satir = KELIMELER.find(x => x.k === k)?.b;
     return satir ? `${ad} <b>+${fmt(satir.mikro[b.k] * gr / 100)}</b>` : "";
   }).filter(Boolean) : [];
-  return `<div class="section-box" style="margin:2px 0 8px;padding:8px 10px;font-size:11.5px;line-height:1.5;">
+  return `<div class="section-box" style="margin:2px 0 8px;padding:8px 10px;font-size:12px;line-height:1.5;">
     ${src.length ? `<div><span class="muted">Nereden:</span> ${src.map(s => `${escapeHtml(s.ad)} (${fmt(s.v)})`).join(", ")}</div>` : ""}
     ${oneri.length ? `<div><span class="muted">Kalan ${fmt(eksik)} ${b.birim} için:</span> ${oneri.join(" • ")}</div>` : (eksik <= 0 ? `<div style="color:#6ee7b7;">Tamamlandı.</div>` : "")}
     ${NOT[b.k] ? `<div class="muted">${NOT[b.k]}</div>` : ""}
@@ -510,8 +510,8 @@ export function mikroKartHtml(iso, tur) {
   return `<div class="card">
     ${baslik}
     ${govde}
-    ${uyarilar.length ? `<div style="font-size:11.5px;line-height:1.55;margin-top:6px;display:flex;flex-direction:column;gap:3px;">${uyarilar.join("")}</div>` : ""}
+    ${uyarilar.length ? `<div style="font-size:12px;line-height:1.55;margin-top:6px;display:flex;flex-direction:column;gap:3px;">${uyarilar.join("")}</div>` : ""}
     <button class="btn btn-xs btn-ghost" style="width:100%;margin-top:8px;" onclick="toggleMikroHepsi()">${hepsi ? "Kısa liste" : `Hepsini göster (${BESINLER.length})`}</button>
-    <div class="muted" style="font-size:10.5px;margin-top:8px;line-height:1.4;">Miktarlar tahmindir; teşhis yerine geçmez.</div>
+    <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.4;">Miktarlar tahmindir; teşhis yerine geçmez.</div>
   </div>`;
 }

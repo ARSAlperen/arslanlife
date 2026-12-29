@@ -14,8 +14,8 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.48.5" />
-  <link rel="stylesheet" href="css/gemini.css?v=9.48.5" />
+  <link rel="stylesheet" href="css/style.css?v=9.48.6" />
+  <link rel="stylesheet" href="css/gemini.css?v=9.48.6" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -57,7 +57,7 @@
           <div class="brand-title">ArslanLife</div>
           <div class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;flex-wrap:nowrap;white-space:nowrap;" onclick="openSettings()">
             <span id="syncDot" class="status-dot"></span>
-            <span id="syncLabel" style="max-width:78px;overflow:hidden;text-overflow:ellipsis;">Bulut</span>
+            <span id="syncLabel">Bulut</span>
             <span style="opacity:0.35;">•</span>
             <span id="aiDot" class="status-dot idle"></span>
             <span id="aiLabel">AI</span>
@@ -299,12 +299,12 @@
         <div class="muted" style="margin-bottom:8px;">Ana sayfa, JARVIS ve Hepsi sabittir. Öbür iki yeri sen seç.</div>
         <div class="grid-2" style="gap:6px;">
           <div>
-            <div class="muted" style="font-size:11px;margin-bottom:3px;">Soldaki</div>
-            <select id="cfgBottomTab0" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
+            <div class="muted" style="font-size:12px;margin-bottom:3px;">Soldaki</div>
+            <select id="cfgBottomTab0" style="margin:0;padding:8px 6px;font-size:16px;" onchange="saveBottomTabsFromSettings()"></select>
           </div>
           <div>
-            <div class="muted" style="font-size:11px;margin-bottom:3px;">Sağdaki</div>
-            <select id="cfgBottomTab1" style="margin:0;padding:8px 6px;font-size:12px;" onchange="saveBottomTabsFromSettings()"></select>
+            <div class="muted" style="font-size:12px;margin-bottom:3px;">Sağdaki</div>
+            <select id="cfgBottomTab1" style="margin:0;padding:8px 6px;font-size:16px;" onchange="saveBottomTabsFromSettings()"></select>
           </div>
         </div>
       </div>
@@ -340,7 +340,7 @@
       <div class="section-box">
         <div class="row" style="margin-bottom:4px;">
           <div style="font-weight:700;font-size:13px;">⚡ Akış fotoğraflarında yazının arkası</div>
-          <span id="cfgAkisPanelOpacityVal" class="badge" style="font-size:10.5px;">%28 • Hafif</span>
+          <span id="cfgAkisPanelOpacityVal" class="badge" style="font-size:12px;">%28 • Hafif</span>
         </div>
         <div class="muted" style="margin-bottom:8px;">%0 yaparsan cam panel tamamen kaybolur ve fotoğraf tam net görünür (kişiye özel):</div>
         <input id="cfgAkisPanelOpacity" type="range" min="0" max="85" step="1" value="28" style="width:100%;margin:0 0 8px;accent-color:#38bdf8;" oninput="setAkisPanelOpacity(this.value)" />
@@ -352,15 +352,15 @@
         <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <div>
             <div style="font-weight:700;font-size:12.5px;">🌙 Gece Okuma Modu (20:00+)</div>
-            <div class="muted" style="font-size:11px;">Akşam 20:00'den sonra kartları sıcak ve göz yormayan tona alır</div>
+            <div class="muted" style="font-size:12px;">Akşam 20:00'den sonra kartları sıcak ve göz yormayan tona alır</div>
           </div>
           <input id="cfgAkisNightMode" type="checkbox" checked style="width:20px;height:20px;accent-color:#8b5cf6;cursor:pointer;" onchange="toggleAkisNightMode(this.checked)" />
         </div>
         <div style="margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">🔇 Susturulan Kelimeler (Mute Listesi)</div>
-          <div class="muted" style="font-size:11px;margin-bottom:6px;">Bu kelimeleri içeren haber/kartlar Akış'ta sessizce gizlenir:</div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px;">Bu kelimeleri içeren haber/kartlar Akış'ta sessizce gizlenir:</div>
           <div style="display:flex;gap:6px;margin-bottom:7px;">
-            <input id="cfgAkisMuteInput" type="text" placeholder="Örn. magazin, transfer, siyaset..." style="flex:1;margin:0;font-size:12px;padding:7px 9px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addAkisMutedWord();}" />
+            <input id="cfgAkisMuteInput" type="text" placeholder="Örn. magazin, transfer, siyaset..." style="flex:1;margin:0;font-size:16px;padding:7px 9px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addAkisMutedWord();}" />
             <button type="button" class="btn btn-xs btn-purple" style="white-space:nowrap;padding:0 12px;" onclick="addAkisMutedWord()">Ekle</button>
           </div>
           <div id="cfgAkisMuteChips" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
@@ -374,7 +374,7 @@
         <details class="ay-gelismis" style="margin-top:10px;"><summary>Yedek yol: ntfy</summary>
         <div class="row" style="margin-bottom:4px;"><span class="muted">ntfy kanalı</span><button class="btn btn-xs btn-cyan" type="button" onclick="testNtfyNotification()">Dene</button></div>
         <input id="cfgNtfyTopic" onchange="ayarKaydet(this)" placeholder="Örn: arslanlife-7392" />
-        <div class="muted" style="font-size:11px;">Kendi bildirimimiz bu telefona ulaşamazsa kullanılır. Kanal adını bilen herkes okuyabilir, sonuna dört rakam ekle.</div>
+        <div class="muted" style="font-size:12px;">Kendi bildirimimiz bu telefona ulaşamazsa kullanılır. Kanal adını bilen herkes okuyabilir, sonuna dört rakam ekle.</div>
         </details>
       </div>
       <div class="section-box" id="ayarBildirimTur"></div>
@@ -397,7 +397,7 @@
         <div id="secActiveBox" class="hidden">
           <div class="muted" style="margin-bottom:6px;">Ne kilitlensin?</div>
           <div id="secAlanBox" class="chip-row" style="margin-bottom:4px;"></div>
-          <div id="secAlanSoz" class="muted" style="font-size:11px;margin-bottom:10px;"></div>
+          <div id="secAlanSoz" class="muted" style="font-size:12px;margin-bottom:10px;"></div>
           <div class="muted" style="margin-bottom:6px;">Başka uygulamaya geçince ne zaman kilitlensin?</div>
           <div id="secDelayBox" class="chip-row" style="margin-bottom:8px;"></div>
           <div class="row">
@@ -448,7 +448,7 @@
 
         <details class="shortcut-guide">
           <summary>📖 3 Adımda Siri Kestirmesi Kurulumu</summary>
-          <div class="muted" style="font-size:11px;margin-top:6px;line-height:1.5;">
+          <div class="muted" style="font-size:12px;margin-top:6px;line-height:1.5;">
             <b>1. Tek tık kestirmeler (Su, Protein, Müzik):</b> Kestirmeler (Shortcuts) → <b>+</b> → <i>"URL Aç"</i> (Open URLs) ekle, kopyaladığın linki yapıştır, adını <i>"Su ekle"</i> yap.<br>
             <b>2. Sesli / Sayılı (Kilo, Öğün, Market):</b> <b>+</b> → <i>"Giriş İste"</i> (veya <i>"Metin Dikte Et"</i>) → <i>"URL'yi Kodla"</i> → <i>"URL Aç"</i> (kopyaladığın linkin sonuna kodlanan metni ekle).<br>
             <b>3. Uyku otomasyonu:</b> Otomasyon → <i>"Şarja Takıldığında / Çekildiğinde"</i> → Yatış / Uyanış linkini <i>"URL Aç"</i> ile çalıştır.
@@ -485,43 +485,43 @@
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">TMDB API Key (v3 auth)</span>
-          <span id="tmdbStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+          <span id="tmdbStatusBadge" class="badge" style="font-size:12px;">Girilmedi</span>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgTmdb" placeholder="TMDB API anahtarı" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">OMDb API Key (Ücretsiz — Canlı IMDb &amp; 🍅 RT)</span>
-          <a data-anahtar="omdbKey" href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="omdbKey" href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" class="badge amber" style="font-size:12.5px;line-height:1.35;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgOmdb" placeholder="Opsiyonel OMDb anahtarı (örn. 1a2b3c4d)" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">MDBList anahtarı (Letterboxd ve Rotten Tomatoes seyirci puanı)</span>
-          <a data-anahtar="mdblistKey" href="https://mdblist.com/preferences/" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="mdblistKey" href="https://mdblist.com/preferences/" target="_blank" rel="noopener" class="badge amber" style="font-size:12.5px;line-height:1.35;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgMdblist" placeholder="Opsiyonel MDBList anahtarı" autocomplete="off" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">PlatPrices anahtarı (PS oyunlarının en düşük fiyatı, süresi ve platin zorluğu)</span>
-          <a data-anahtar="platKey" href="https://platprices.com/developers.php" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="platKey" href="https://platprices.com/developers.php" target="_blank" rel="noopener" class="badge amber" style="font-size:12.5px;line-height:1.35;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgPlat" placeholder="Opsiyonel PlatPrices anahtarı" autocomplete="off" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Arama anahtarı (JARVIS'in internete bakması, Tavily)</span>
-          <a data-anahtar="tavilyKey" href="https://app.tavily.com/home" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
+          <a data-anahtar="tavilyKey" href="https://app.tavily.com/home" target="_blank" rel="noopener" class="badge amber" style="font-size:12.5px;line-height:1.35;white-space:nowrap;flex-shrink:0;text-decoration:none;">Ücretsiz Al →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgTavily" placeholder="tvly-..." autocomplete="off" autocapitalize="off" spellcheck="false" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Google Haritalar anahtarı (gezi rehberi, isteğe bağlı)</span>
-          <a data-anahtar="mapsKey" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener" class="badge amber" style="font-size:10px;white-space:nowrap;flex-shrink:0;text-decoration:none;">Google'da aç →</a>
+          <a data-anahtar="mapsKey" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener" class="badge amber" style="font-size:12.5px;line-height:1.35;white-space:nowrap;flex-shrink:0;text-decoration:none;">Google'da aç →</a>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgMaps" placeholder="AIza... (Gemini anahtarından ayrı)" autocomplete="off" autocapitalize="off" spellcheck="false" />
 
         <div class="row" style="margin-bottom:4px;">
           <span class="muted">Gemini API Key (AI Özellikler)</span>
-          <span id="geminiStatusBadge" class="badge" style="font-size:10px;">Girilmedi</span>
+          <span id="geminiStatusBadge" class="badge" style="font-size:12px;">Girilmedi</span>
         </div>
         <input onchange="ayarKaydet(this)" id="cfgGemini" placeholder="AIza..." />
 
@@ -538,13 +538,13 @@
         <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:space-between;display:flex;align-items:center;" onclick="openErrorLogModal()">
             <span>🩺 Uygulamayı tara, hız ve hatalar</span>
-            <span id="settingsErrCountBadge" class="badge green" style="font-size:10px;">Temiz</span>
+            <span id="settingsErrCountBadge" class="badge green" style="font-size:12px;">Temiz</span>
           </button>
         </div>
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.48.5 (29 Ara 11:10 — Dalga 2: app.js tembel yukleme, sw.js iki asamali onbellek, feed-detay ayrimi, spor bolunmesi ve yillik arsiv)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.48.6 (29 Ara 11:57 — Kozmetik ve UI/UX tasarım sistemi (Aşama 1+2+3): WCAG kontrast, iOS 16px/dvh, z-index ayrımı, 44px hedefler, token birliği ve <12px temizliği)</span>
     </div>
   </div>
 
@@ -583,11 +583,11 @@
 
   <!-- QUOTA / NUTRITION TARGETS MODAL -->
   <div id="targetsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeTargetsModal()">
-    <div class="modal" style="max-height:88vh;overflow-y:auto;">
+    <div class="modal" style="max-height:88dvh;overflow-y:auto;">
       <div class="row" style="margin-bottom:12px;">
         <div>
           <div style="font-size:17px;font-weight:700;">⚙️ Hedefleri Düzenle</div>
-          <div id="tProfileSubtitle" class="muted" style="font-size:11.5px;">Profil bazlı otomatik kalori & makro</div>
+          <div id="tProfileSubtitle" class="muted" style="font-size:12px;">Profil bazlı otomatik kalori & makro</div>
         </div>
         <button class="icon-btn" onclick="closeTargetsModal()">Kapat</button>
       </div>
@@ -636,10 +636,10 @@
 
         <label class="row" style="gap:8px;margin-bottom:8px;cursor:pointer;justify-content:flex-start;">
           <input id="tAutoWeight" type="checkbox" style="width:auto;margin:0;" />
-          <span class="muted" style="font-size:11.5px;">🔄 Yeni tartı / Mi Scale verisi gelince kalori hedefini otomatik güncelle</span>
+          <span class="muted" style="font-size:12px;">🔄 Yeni tartı / Mi Scale verisi gelince kalori hedefini otomatik güncelle</span>
         </label>
 
-        <div id="tAutoCalcPreview" class="muted" style="font-size:11.5px;line-height:1.45;margin-bottom:8px;"></div>
+        <div id="tAutoCalcPreview" class="muted" style="font-size:12px;line-height:1.45;margin-bottom:8px;"></div>
         <button type="button" class="btn btn-sm btn-cyan" style="width:100%;" onclick="autoCalcTargetsFromProfile()">⚡ Profilime Göre Kalori & Makro Hesapla</button>
       </div>
 
@@ -674,7 +674,7 @@
   <!-- BARCODE SCANNER MODAL -->
   <!-- HIZLI ARAÇLAR MODAL (BİLGİ KARTI / PARK PİNİ / 3'LÜ AI TARAYICI) -->
   <div id="toolsModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeToolsModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+    <div class="modal" style="max-height:86dvh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
         <div id="toolsModalTitle" style="font-size:16px;font-weight:700;">🧰 Hızlı Araçlar</div>
         <button class="icon-btn" onclick="closeToolsModal()">Kapat</button>
@@ -738,7 +738,7 @@
   <div id="filmTam" class="hidden"></div>
 
   <div id="bookDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBookDetail()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+    <div class="modal" style="max-height:86dvh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
         <div style="font-size:16px;font-weight:700;">📚 Kitap Detayı</div>
         <button class="icon-btn" onclick="closeBookDetail()">Kapat</button>
@@ -749,7 +749,7 @@
 
   <!-- ORTAK HATA GÜNLÜĞÜ MODAL (v4.8.2) -->
   <div id="errorLogModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeErrorLogModal()">
-    <div class="modal" style="max-height:86vh;overflow-y:auto;">
+    <div class="modal" style="max-height:86dvh;overflow-y:auto;">
       <div class="row" style="margin-bottom:10px;">
         <div style="font-size:16px;font-weight:700;">🩺 Uygulamanın sağlığı</div>
         <button class="icon-btn" onclick="closeErrorLogModal()">Kapat</button>
@@ -878,12 +878,12 @@
         var b = kur("button", "display:block;width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;font:700 16px system-ui,sans-serif;color:#fff;background:" + renk, yazi);
         b.type = "button"; b.addEventListener("click", is); return b;
       }
-      var arka = kur("div", "position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:16px;");
+      var arka = kur("div", "position:fixed;inset:0;z-index:100020;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:16px;");
       arka.id = "metinPaneli";
-      var kutu = kur("div", "width:100%;max-width:460px;max-height:90vh;overflow:auto;box-sizing:border-box;padding:18px;border-radius:20px;background:#0f172a;color:#f1f5f9;font:15px/1.45 system-ui,sans-serif;");
+      var kutu = kur("div", "width:100%;max-width:460px;max-height:90dvh;overflow:auto;box-sizing:border-box;padding:18px;border-radius:20px;background:#0f172a;color:#f1f5f9;font:15px/1.45 system-ui,sans-serif;");
       kutu.setAttribute("role", "dialog");
       kutu.setAttribute("aria-label", baslik);
-      var alan = kur("textarea", "display:block;width:100%;height:30vh;box-sizing:border-box;margin-top:12px;padding:10px;border:1px solid #475569;border-radius:12px;background:#020617;color:#cbd5e1;font:16px/1.4 system-ui,sans-serif;");
+      var alan = kur("textarea", "display:block;width:100%;height:30dvh;box-sizing:border-box;margin-top:12px;padding:10px;border:1px solid #475569;border-radius:12px;background:#020617;color:#cbd5e1;font:16px/1.4 system-ui,sans-serif;");
       alan.readOnly = true;
       alan.value = metin;
       var kopya = dugme("Tüm metni kopyala", "#047857", async function(){
@@ -985,7 +985,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.48.5" : "./js/app.js?v=9.48.5&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.48.6" : "./js/app.js?v=9.48.6&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -995,7 +995,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.48.5", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.48.6", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

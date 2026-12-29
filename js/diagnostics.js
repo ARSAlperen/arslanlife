@@ -1,9 +1,9 @@
 import {
   APP_VERSION, state, saveLocal, profileDisplayName, escapeHtml
-} from "./state.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { showToast } from "./ui.js?v=9.48.5";
-import { sendNtfy } from "./notify.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { showToast } from "./ui.js?v=9.48.6";
+import { sendNtfy } from "./notify.js?v=9.48.6";
 
 const LOCAL_ERR_KEY = "arslanlife_error_log";
 const MAX_SHARED_ERRORS = 40;
@@ -302,19 +302,19 @@ export function renderErrorLogModal() {
       return `
         <div style="padding:10px;border-radius:12px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.28);margin-bottom:8px;">
           <div class="row" style="gap:6px;margin-bottom:4px;flex-wrap:wrap;">
-            <span class="badge ${whoBadge}" style="font-size:10px;">${escapeHtml(e.profile || "?")}</span>
-            <span class="badge" style="font-size:10px;">${escapeHtml(e.device || "Cihaz")} • ${escapeHtml(e.source || "err")}</span>
-            <span class="muted" style="font-size:10.5px;margin-left:auto;">${escapeHtml(dt)}</span>
+            <span class="badge ${whoBadge}" style="font-size:12px;">${escapeHtml(e.profile || "?")}</span>
+            <span class="badge" style="font-size:12px;">${escapeHtml(e.device || "Cihaz")} • ${escapeHtml(e.source || "err")}</span>
+            <span class="muted" style="font-size:12px;margin-left:auto;">${escapeHtml(dt)}</span>
           </div>
           ${hataSozu(e) ? `<div style="font-size:13px;font-weight:700;line-height:1.35;margin-bottom:3px;">${escapeHtml(hataSozu(e))}</div>` : ""}
           <div style="font-size:12px;color:#fecdd3;word-break:break-word;line-height:1.35;">${escapeHtml(e.message)}</div>
-          ${e.adet > 1 ? `<div class="muted" style="font-size:11.5px;margin-top:3px;">${e.adet} kez oldu, ilki ${escapeHtml(new Date(e.ilk).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}</div>` : ""}
-          ${e.ekran && e.source !== "tarama" ? `<div class="muted" style="font-size:11px;margin-top:3px;word-break:break-word;">Ekran: ${escapeHtml(e.ekran)}${e.iz ? `, son dokunuşlar: ${escapeHtml(e.iz)}` : ""}${e.cevrimdisi ? ", internet yoktu" : ""}</div>` : ""}
-          ${e.location ? `<div class="muted" style="font-size:10.5px;margin-top:3px;word-break:break-all;">📍 ${escapeHtml(e.location)}</div>` : ""}
-          <div class="row" style="margin-top:4px;"><span class="muted" style="font-size:10.5px;">${escapeHtml(String(e.version || "").split(" ")[0])}${e.version && surumNo(e.version) !== surumNo(APP_VERSION) ? ", eski sürümde görüldü" : ""}</span><button class="btn btn-xs btn-ghost" onclick="hataSil(${Number(e.id)})">Kaldır</button></div>
-          ${e.stack ? `<details style="margin-top:5px;"><summary class="muted" style="font-size:11px;cursor:pointer;">Teknik detay (stack)</summary><pre style="font-size:10px;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,0.35);padding:6px;border-radius:8px;margin-top:4px;max-height:120px;overflow:auto;">${escapeHtml(e.stack)}</pre></details>` : ""}
+          ${e.adet > 1 ? `<div class="muted" style="font-size:12px;margin-top:3px;">${e.adet} kez oldu, ilki ${escapeHtml(new Date(e.ilk).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}</div>` : ""}
+          ${e.ekran && e.source !== "tarama" ? `<div class="muted" style="font-size:12px;margin-top:3px;word-break:break-word;">Ekran: ${escapeHtml(e.ekran)}${e.iz ? `, son dokunuşlar: ${escapeHtml(e.iz)}` : ""}${e.cevrimdisi ? ", internet yoktu" : ""}</div>` : ""}
+          ${e.location ? `<div class="muted" style="font-size:12px;margin-top:3px;word-break:break-all;">📍 ${escapeHtml(e.location)}</div>` : ""}
+          <div class="row" style="margin-top:4px;"><span class="muted" style="font-size:12px;">${escapeHtml(String(e.version || "").split(" ")[0])}${e.version && surumNo(e.version) !== surumNo(APP_VERSION) ? ", eski sürümde görüldü" : ""}</span><button class="btn btn-xs btn-ghost" onclick="hataSil(${Number(e.id)})">Kaldır</button></div>
+          ${e.stack ? `<details style="margin-top:5px;"><summary class="muted" style="font-size:12px;cursor:pointer;">Teknik detay (stack)</summary><pre style="font-size:12px;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,0.35);padding:6px;border-radius:8px;margin-top:4px;max-height:120px;overflow:auto;">${escapeHtml(e.stack)}</pre></details>` : ""}
         </div>`;
     }).join("") : `<div class="card" style="text-align:center;padding:18px;color:#6ee7b7;font-weight:600;">✅ Kayıtlı hata yok.</div>`}
-    ${kucukOku().length ? `<details style="margin-top:6px;"><summary class="muted" style="font-size:12px;cursor:pointer;">Bu telefondaki küçük aksamalar (${kucukOku().length})</summary>${kucukOku().map(x => `<div class="muted" style="font-size:11px;padding:5px 0;word-break:break-word;">${escapeHtml(new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}${x.n > 1 ? `, ${x.n} kez` : ""}: ${escapeHtml(x.m)}</div>`).join("")}</details>` : ""}
+    ${kucukOku().length ? `<details style="margin-top:6px;"><summary class="muted" style="font-size:12px;cursor:pointer;">Bu telefondaki küçük aksamalar (${kucukOku().length})</summary>${kucukOku().map(x => `<div class="muted" style="font-size:12px;padding:5px 0;word-break:break-word;">${escapeHtml(new Date(x.t).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}${x.n > 1 ? `, ${x.n} kez` : ""}: ${escapeHtml(x.m)}</div>`).join("")}</details>` : ""}
   `;
 }

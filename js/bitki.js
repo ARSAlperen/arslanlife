@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast, sadeYazi } from "./ui.js?v=9.48.5";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast, sadeYazi } from "./ui.js?v=9.48.6";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -347,7 +347,7 @@ export function renderBitkiPanelHtml() {
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
         <div>
           <div style="font-weight:800;font-size:15px;">🪴 Akıllı Bitki Doktoru</div>
-          <div style="font-size:11.5px;color:var(--muted);">${wf.note || "Sulama, toprak değişimi ve AI yaprak teşhisi"}</div>
+          <div style="font-size:12px;color:var(--muted);">${wf.note || "Sulama, toprak değişimi ve AI yaprak teşhisi"}</div>
         </div>
         <button class="btn btn-xs btn-ghost" onclick="togglePlantAddForm()">${plantAddOpen ? "✕" : "+ Elle"}</button>
       </div>
@@ -392,20 +392,20 @@ export function renderBitkiPanelHtml() {
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
                 <div style="font-weight:700;font-size:14px;">🌿 ${escapeHtml(p.name)}</div>
-                <div style="font-size:11.5px;color:var(--muted);">${p.species ? escapeHtml(p.species) + " • " : ""}${escapeHtml(p.location || "Salon")} • ☀️ ${escapeHtml(p.lightNeed || "Dolaylı ışık")}</div>
+                <div style="font-size:12px;color:var(--muted);">${p.species ? escapeHtml(p.species) + " • " : ""}${escapeHtml(p.location || "Salon")} • ☀️ ${escapeHtml(p.lightNeed || "Dolaylı ışık")}</div>
               </div>
               <button class="btn btn-xs btn-ghost" style="color:#fca5a5;" onclick="deletePlant(${p.id})">✕</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin:7px 0;">
               ${waterBadge}
-              <span class="pill" style="font-size:11px;">🪴 Toprak: ${repotRem <= 0 ? "Değişim zamanı!" : Math.ceil(repotRem / 30) + " ay"}</span>
-              <span class="pill" style="font-size:11px;">🧪 Gübre: ${fertRem <= 0 ? "Zamanı geldi" : fertRem + "g"}</span>
+              <span class="pill" style="font-size:12px;">🪴 Toprak: ${repotRem <= 0 ? "Değişim zamanı!" : Math.ceil(repotRem / 30) + " ay"}</span>
+              <span class="pill" style="font-size:12px;">🧪 Gübre: ${fertRem <= 0 ? "Zamanı geldi" : fertRem + "g"}</span>
             </div>
-            ${kedi === "zehirli" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:7px;">🐈 Kediler için zehirli. Luna ve Ra'nın yetişemeyeceği bir yerde dursun.</div>` : kedi === "guvenli" ? `<div style="font-size:11.5px;color:#6ee7b7;margin-bottom:7px;">🐈 Kediler için zararsız</div>` : ""}
+            ${kedi === "zehirli" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:7px;">🐈 Kediler için zehirli. Luna ve Ra'nın yetişemeyeceği bir yerde dursun.</div>` : kedi === "guvenli" ? `<div style="font-size:12px;color:#6ee7b7;margin-bottom:7px;">🐈 Kediler için zararsız</div>` : ""}
             ${p.sulamaSor ? `<div style="font-size:12px;margin-bottom:5px;">En son ne zaman suladın?</div>
             <div class="chip-row" style="margin-bottom:7px;flex-wrap:wrap;">${[["Bugün", 0], ["2-3 gün önce", 3], ["Bir hafta önce", 7], ["Bilmiyorum", null]].map(([ad, g]) => `<button class="chip" onclick="setPlantWatered(${p.id},${g})">${ad}</button>`).join("")}</div>` : ""}
             ${window.bitkiEk?.(p, waterRem, test) || ""}
-            ${p.careTip ? `<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:7px;">💡 ${escapeHtml(p.careTip)}</div>` : ""}
+            ${p.careTip ? `<div style="font-size:12px;color:#cbd5e1;margin-bottom:7px;">💡 ${escapeHtml(p.careTip)}</div>` : ""}
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-xs btn-cyan" onclick="logPlantAction(${p.id},'water')">💧 Suladım</button>
               <button class="btn btn-xs btn-ghost" onclick="logPlantAction(${p.id},'fert')">🧪 Gübre</button>

@@ -1,11 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.48.5";
-import { fiyatIzle, benzer } from "./satin-veri.js?v=9.48.5";
-import { pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.48.5";
-import { logOlay } from "./olaylar.js?v=9.48.5";
+} from "./state.js?v=9.48.6";
+import { fiyatIzle, benzer } from "./satin-veri.js?v=9.48.6";
+import { pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.48.6";
+import { logOlay } from "./olaylar.js?v=9.48.6";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -108,11 +108,11 @@ function normTitle(s) {
 function statusBadgeHtml(st, page, pages) {
   if (st === "reading") {
     const pct = pages > 0 && page > 0 ? Math.min(100, Math.round((page / pages) * 100)) : 0;
-    return `<span class="badge cyan" style="font-size:10px;">📖 ${pct > 0 ? `%${pct}` : "Okuyor"}</span>`;
+    return `<span class="al-fs-12 badge cyan">📖 ${pct > 0 ? `%${pct}` : "Okuyor"}</span>`;
   }
-  if (st === "read") return `<span class="badge green" style="font-size:10px;">✅ Okudu</span>`;
-  if (st === "left") return `<span class="badge" style="font-size:10px;">⏸️ Yarım kaldı</span>`;
-  if (st === "want") return `<span class="badge purple" style="font-size:10px;">🎯 İstek</span>`;
+  if (st === "read") return `<span class="al-fs-12 badge green">✅ Okudu</span>`;
+  if (st === "left") return `<span class="al-fs-12 badge">⏸️ Yarım kaldı</span>`;
+  if (st === "want") return `<span class="al-fs-12 badge purple">🎯 İstek</span>`;
   return "";
 }
 
@@ -910,7 +910,7 @@ function renderDailyQuoteCard(books) {
   const pick = pool[daySeed];
   return `
     <div class="card" style="background:linear-gradient(135deg,rgba(168,85,247,0.14),rgba(56,189,248,0.08));border-color:rgba(168,85,247,0.35);cursor:pointer;" onclick="openBookDetail(${pick.bookId})">
-      <div style="font-size:11px;font-weight:700;color:#c4b5fd;margin-bottom:4px;">💬 Günün Alıntısı • ${escapeHtml(pick.bookTitle)}${pick.page ? ` (s. ${escapeHtml(pick.page)})` : ""}</div>
+      <div style="font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:4px;">💬 Günün Alıntısı • ${escapeHtml(pick.bookTitle)}${pick.page ? ` (s. ${escapeHtml(pick.page)})` : ""}</div>
       <div style="font-size:13px;font-style:italic;line-height:1.5;color:#f1f5f9;">“${escapeHtml(pick.text)}”</div>
     </div>`;
 }
@@ -926,21 +926,21 @@ function renderBookDetailModal() {
 
   const coverHtml = b.cover
     ? `<img src="${escapeHtml(b.cover)}" alt="${escapeHtml(b.title)}" style="width:86px;height:128px;border-radius:10px;object-fit:cover;flex-shrink:0;box-shadow:0 8px 20px rgba(0,0,0,0.4);" />`
-    : `<div style="width:86px;height:128px;border-radius:10px;background:${spineColorFor(b.title)};display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-weight:800;font-size:11px;line-height:1.25;flex-shrink:0;">${escapeHtml(b.title)}</div>`;
+    : `<div style="width:86px;height:128px;border-radius:10px;background:${spineColorFor(b.title)};display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-weight:800;font-size:12px;line-height:1.25;flex-shrink:0;">${escapeHtml(b.title)}</div>`;
 
   body.innerHTML = `
     <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
       ${coverHtml}
-      <div style="flex:1;min-width:0;">
+      <div class="al-flex-1-min0">
         <div style="font-size:16px;font-weight:800;line-height:1.25;">${escapeHtml(b.title)}</div>
         ${b.author ? `<div class="muted" style="font-size:13px;margin-top:3px;">${escapeHtml(b.author)}</div>` : ""}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <span class="badge" style="font-size:10.5px;">${escapeHtml(b.genre || "Roman")}</span>
-          ${b.pages ? `<span class="badge" style="font-size:10.5px;">${b.pages} sayfa</span>` : ""}
-          ${b.owned ? `<span class="badge green" style="font-size:10.5px;">🏠 Evde Var</span>` : `<span class="badge" style="font-size:10.5px;">Evde Yok</span>`}
+          <span class="al-fs-12 badge">${escapeHtml(b.genre || "Roman")}</span>
+          ${b.pages ? `<span class="al-fs-12 badge">${b.pages} sayfa</span>` : ""}
+          ${b.owned ? `<span class="al-fs-12 badge green">🏠 Evde Var</span>` : `<span class="al-fs-12 badge">Evde Yok</span>`}
         </div>
         ${partner.status !== "none" || partner.rating ? `
-          <div class="muted" style="font-size:11.5px;margin-top:8px;">
+          <div class="muted" style="font-size:12px;margin-top:8px;">
             <b>${partnerName()}:</b> ${partner.status === "read" ? "✅ Okudu" : partner.status === "reading" ? "📖 Okuyor" : partner.status === "want" ? "🎯 İstiyor" : partner.status === "left" ? "⏸️ Yarım bıraktı" : "—"}
             ${partner.rating ? ` • ⭐ ${partner.rating}/10` : ""}
           </div>` : ""}
@@ -948,34 +948,34 @@ function renderBookDetailModal() {
     </div>
 
     <div style="margin-bottom:12px;">
-      <div class="muted" style="font-size:11.5px;margin-bottom:5px;">${myName()} Okuma Durumu</div>
-      <div class="grid-2" style="gap:6px;">
+      <div class="muted" style="font-size:12px;margin-bottom:5px;">${myName()} Okuma Durumu</div>
+      <div class="al-gap-6 grid-2">
         <button class="btn btn-xs ${me.status === "reading" ? "btn-cyan" : "btn-ghost"}" onclick="setBookStatus(${b.id},'reading')">📖 Okuyorum</button>
         <button class="btn btn-xs ${me.status === "read" ? "btn-green" : "btn-ghost"}" onclick="setBookStatus(${b.id},'read')">✅ Okudum</button>
         <button class="btn btn-xs ${me.status === "want" ? "btn-purple" : "btn-ghost"}" onclick="setBookStatus(${b.id},'want')">🎯 Okumak İstiyorum</button>
         <button class="btn btn-xs ${me.status === "none" ? "btn-amber" : "btn-ghost"}" onclick="setBookStatus(${b.id},'none')">— Listeden Çıkar</button>
         ${["reading", "left"].includes(me.status) ? `<button class="btn btn-xs ${me.status === "left" ? "btn-amber" : "btn-ghost"}" style="grid-column:1/-1;" onclick="setBookStatus(${b.id},'left')">⏸️ Yarım bıraktım</button>` : ""}
       </div>
-      ${me.basladi || me.bitti ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">${me.basladi ? `Başlangıç ${formatShortDate(me.basladi)}` : ""}${me.bitti ? ` • Bitiş ${formatShortDate(me.bitti)}` : ""}</div>` : ""}
-      ${me.status === "read" ? `<div class="row" style="gap:8px;margin-top:6px;justify-content:flex-start;"><span class="muted" style="font-size:11.5px;">Bitirdiğin yıl</span><input type="number" inputmode="numeric" min="1900" value="${me.finishedYear || ""}" placeholder="Bilinmiyor" style="margin:0;width:110px;padding:6px 8px;font-size:12.5px;" onchange="setBookYear(${b.id},this.value)" /></div>` : ""}
+      ${me.basladi || me.bitti ? `<div class="muted" style="font-size:12px;margin-top:6px;">${me.basladi ? `Başlangıç ${formatShortDate(me.basladi)}` : ""}${me.bitti ? ` • Bitiş ${formatShortDate(me.bitti)}` : ""}</div>` : ""}
+      ${me.status === "read" ? `<div class="row" style="gap:8px;margin-top:6px;justify-content:flex-start;"><span class="al-fs-12 muted">Bitirdiğin yıl</span><input type="number" inputmode="numeric" min="1900" value="${me.finishedYear || ""}" placeholder="Bilinmiyor" style="margin:0;width:110px;padding:6px 8px;font-size:12.5px;" onchange="setBookYear(${b.id},this.value)" /></div>` : ""}
     </div>
 
     ${(me.status === "reading" || b.pages > 0) ? `
       <div style="margin-bottom:12px;padding:10px;border-radius:12px;background:rgba(255,255,255,0.03);">
-        <div class="row" style="margin-bottom:6px;">
-          <span class="muted" style="font-size:11.5px;">Sayfa İlerlemesi ${pct > 0 ? `(%${pct})` : ""}</span>
-          ${b.pages ? `<span class="muted" style="font-size:11px;">/ ${b.pages} sf</span>` : ""}
+        <div class="al-mb-6 row">
+          <span class="al-fs-12 muted">Sayfa İlerlemesi ${pct > 0 ? `(%${pct})` : ""}</span>
+          ${b.pages ? `<span class="al-fs-12 muted">/ ${b.pages} sf</span>` : ""}
         </div>
         <div class="row" style="gap:8px;">
           <input id="bookDetailPageInput" type="number" min="0" value="${me.page || ""}" placeholder="Kaçıncı sayfadasın?" style="flex:1;margin:0;" />
           <button class="btn btn-xs btn-cyan" onclick="updateBookPage(${b.id})">Kaydet</button>
         </div>
-        ${pct > 0 ? `<div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
-        ${bitisTahmini(me, b.pages) ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">⏳ ${bitisTahmini(me, b.pages)}</div>` : ""}
+        ${pct > 0 ? `<div class="al-mt-8 progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+        ${bitisTahmini(me, b.pages) ? `<div class="muted" style="font-size:12px;margin-top:6px;">⏳ ${bitisTahmini(me, b.pages)}</div>` : ""}
       </div>` : ""}
 
     <div style="margin-bottom:12px;">
-      <div class="muted" style="font-size:11.5px;margin-bottom:5px;">${myName()} Puanı (${me.rating ? `${me.rating}/10` : "Puanlanmadı"})</div>
+      <div class="muted" style="font-size:12px;margin-bottom:5px;">${myName()} Puanı (${me.rating ? `${me.rating}/10` : "Puanlanmadı"})</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;">
         ${[1,2,3,4,5,6,7,8,9,10].map(n => `
           <button class="btn btn-xs ${me.rating === n ? "btn-amber" : "btn-ghost"}" style="min-width:28px;padding:4px 6px;" onclick="rateBook(${b.id},${n})">${n}</button>
@@ -984,9 +984,9 @@ function renderBookDetailModal() {
     </div>
 
     <div style="margin-bottom:12px;padding:10px;border-radius:12px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
-      <div class="row" style="margin-bottom:6px;">
+      <div class="al-mb-6 row">
         <div style="font-weight:700;font-size:12.5px;">💬 Kitap Alıntıları (${(b.quotes || []).length})</div>
-        <label class="btn btn-xs btn-purple" style="cursor:pointer;">
+        <label class="al-pointer btn btn-xs btn-purple">
           ${quoteScanBusy ? "⏳ Okunuyor..." : "📸 Sayfadan Yakala (AI)"}
           <input type="file" accept="image/*" capture="environment" style="display:none;" ${quoteScanBusy ? "disabled" : ""} onchange="handleBookQuotePhoto(${b.id}, event)" />
         </label>
@@ -1002,12 +1002,12 @@ function renderBookDetailModal() {
             <span style="font-style:italic;">“${escapeHtml(q.text)}”</span>
             <button class="btn btn-xs btn-ghost" style="color:#fca5a5;padding:1px 5px;" onclick="deleteBookQuote(${b.id},${q.id})">✕</button>
           </div>
-          <div class="muted" style="font-size:10px;margin-top:3px;">${escapeHtml(q.by || "")}${q.page ? ` • s. ${escapeHtml(q.page)}` : ""}</div>
+          <div class="muted" style="font-size:12px;margin-top:3px;">${escapeHtml(q.by || "")}${q.page ? ` • s. ${escapeHtml(q.page)}` : ""}</div>
         </div>
-      `).join("") : `<div class="muted" style="font-size:11px;">Beğendiğin cümlenin fotoğrafını çek, AI anında alıntı olarak kaydetsin.</div>`}
+      `).join("") : `<div class="al-fs-12 muted">Beğendiğin cümlenin fotoğrafını çek, AI anında alıntı olarak kaydetsin.</div>`}
     </div>
 
-        ${romanMi(b) && ["reading", "read", "left"].includes(me.status) ? `<button class="btn btn-ghost" style="width:100%;" onclick="agacAc(${b.id})">🌳 Karakter ağacı ve kahramanla konuşma</button>` : ""}
+        ${romanMi(b) && ["reading", "read", "left"].includes(me.status) ? `<button class="al-w-full btn btn-ghost" onclick="agacAc(${b.id})">🌳 Karakter ağacı ve kahramanla konuşma</button>` : ""}
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
       <button class="btn btn-xs ${b.owned ? "btn-green" : "btn-ghost"}" onclick="toggleBookOwned(${b.id})">${b.owned ? "🏠 Evde Var ✓" : "+ Evde Var İşaretle"}</button>
       <button class="btn btn-xs btn-ghost" onclick="editBookCoverUrl(${b.id})">🖼️ Kapak</button>
@@ -1192,11 +1192,11 @@ export function renderKitap() {
 
     const addPanelHtml = addPanelMode === "shelf"
       ? `<div class="card" style="border:1px solid rgba(168,85,247,0.4);">
-           <div class="row" style="margin-bottom:6px;">
-             <div style="font-weight:700;">📸 Kitaplık Rafı Toplu Tarama (AI)</div>
+           <div class="al-mb-6 row">
+             <div class="al-bold">📸 Kitaplık Rafı Toplu Tarama (AI)</div>
              <button class="btn btn-xs btn-ghost" onclick="toggleBookAddPanel('shelf')">✕</button>
            </div>
-           <div class="muted" style="font-size:12px;margin-bottom:8px;">Rafın fotoğrafını çek, Gemini sırt yazılarından tüm kitapları tek seferde tanıyıp Ev Kitaplığı'na eklesin.</div>
+           <div class="al-fs-12-mb8 muted">Rafın fotoğrafını çek, Gemini sırt yazılarından tüm kitapları tek seferde tanıyıp Ev Kitaplığı'na eklesin.</div>
            <label class="btn btn-purple" style="width:100%;text-align:center;cursor:pointer;display:block;">
              ${shelfScanBusy ? "⏳ Raf okunuyor..." : "📷 Raf Fotoğrafı Çek / Seç"}
              <input type="file" accept="image/*" style="display:none;" onchange="handleShelfPhotoSelect(event)" ${shelfScanBusy ? "disabled" : ""} />
@@ -1208,9 +1208,9 @@ export function renderKitap() {
                  ${shelfScanCandidates.map((c, i) => `
                    <div onclick="toggleShelfCandidate(${i})" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.04);cursor:pointer;">
                      <span style="font-size:16px;">${c.selected ? "☑️" : "⬜"}</span>
-                     <div style="flex:1;min-width:0;">
+                     <div class="al-flex-1-min0">
                        <div style="font-weight:600;font-size:13px;">${escapeHtml(c.title)}</div>
-                       <div class="muted" style="font-size:11px;">${escapeHtml(c.author || "Yazar belirtilmedi")} • ${escapeHtml(c.genre)}</div>
+                       <div class="al-fs-12 muted">${escapeHtml(c.author || "Yazar belirtilmedi")} • ${escapeHtml(c.genre)}</div>
                      </div>
                    </div>`).join("")}
                </div>
@@ -1219,27 +1219,27 @@ export function renderKitap() {
          </div>`
       : addPanelMode === "isbn"
         ? `<div class="card" style="border:1px solid rgba(6,182,212,0.4);">
-             <div class="row" style="margin-bottom:6px;">
-               <div style="font-weight:700;">📷 ISBN Barkod ile Ekle</div>
+             <div class="al-mb-6 row">
+               <div class="al-bold">📷 ISBN Barkod ile Ekle</div>
                <button class="btn btn-xs btn-ghost" onclick="toggleBookAddPanel('isbn')">✕</button>
              </div>
              <div id="bookIsbnReader" style="width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:40px;margin-bottom:8px;"></div>
-             <div id="bookIsbnStatus" class="muted" style="font-size:11.5px;margin-bottom:8px;">Kitabın arkasındaki 978... barkodunu kamerayla okut veya elle yaz.</div>
-             <div class="row" style="gap:6px;margin-bottom:8px;">
-               <button class="btn btn-sm btn-cyan" style="flex:1;" onclick="startBookIsbnCamera()">📷 Kamerayı Başlat</button>
+             <div id="bookIsbnStatus" class="al-fs-12-mb8 muted">Kitabın arkasındaki 978... barkodunu kamerayla okut veya elle yaz.</div>
+             <div class="al-gap-6-mb8 row">
+               <button class="al-flex-1 btn btn-sm btn-cyan" onclick="startBookIsbnCamera()">📷 Kamerayı Başlat</button>
              </div>
-             <div class="row" style="gap:6px;">
+             <div class="al-gap-6 row">
                <input id="bookIsbnInput" type="text" inputmode="numeric" placeholder="ISBN (örn: 9789750719387)" style="flex:1;margin:0;" />
                <button class="btn btn-sm btn-green" onclick="lookupBookIsbn()">Ekle</button>
              </div>
            </div>`
         : addPanelMode === "search"
           ? `<div class="card" style="border:1px solid rgba(59,130,246,0.4);">
-               <div class="row" style="margin-bottom:8px;">
-                 <div style="font-weight:700;">🔍 Kitap Ara veya Manuel Ekle</div>
+               <div class="al-mb-8 row">
+                 <div class="al-bold">🔍 Kitap Ara veya Manuel Ekle</div>
                  <button class="btn btn-xs btn-ghost" onclick="toggleBookAddPanel('search')">✕</button>
                </div>
-               <div class="row" style="gap:6px;margin-bottom:8px;">
+               <div class="al-gap-6-mb8 row">
                  <input id="bookSearchInput" placeholder="Kitap adı veya yazar (örn: Dune, Sabahattin Ali)" style="flex:1;margin:0;" onkeydown="if(event.key==='Enter')searchBooksOnline()" />
                  <button class="btn btn-sm btn-cyan" onclick="searchBooksOnline()">${bookSearchBusy ? "..." : "Ara"}</button>
                </div>
@@ -1249,9 +1249,9 @@ export function renderKitap() {
                      <div style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,0.04);">
                        ${r.cover ? `<img src="${escapeHtml(r.cover)}" loading="lazy" style="width:42px;height:62px;border-radius:6px;object-fit:cover;flex-shrink:0;" />`
                          : `<div style="width:42px;height:62px;border-radius:6px;background:${spineColorFor(r.title)};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">📖</div>`}
-                       <div style="flex:1;min-width:0;">
+                       <div class="al-flex-1-min0">
                          <div style="font-weight:700;font-size:13px;line-height:1.25;">${escapeHtml(r.title)}</div>
-                         <div class="muted" style="font-size:11px;">${escapeHtml(r.author || "—")}${r.pages ? ` • ${r.pages} sf` : ""}</div>
+                         <div class="al-fs-12 muted">${escapeHtml(r.author || "—")}${r.pages ? ` • ${r.pages} sf` : ""}</div>
                          <div class="row" style="gap:5px;margin-top:5px;">
                            <button class="btn btn-xs btn-green" onclick="addBookFromSearch(${idx},'owned')">🏠 Evde Var</button>
                            <button class="btn btn-xs btn-purple" onclick="addBookFromSearch(${idx},'want')">🎯 İstek</button>
@@ -1265,7 +1265,7 @@ export function renderKitap() {
                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
                    <input id="bookManualTitle" placeholder="Kitap adı" />
                    <input id="bookManualAuthor" placeholder="Yazar" />
-                   <div class="grid-2" style="gap:6px;">
+                   <div class="al-gap-6 grid-2">
                      <input id="bookManualPages" type="number" placeholder="Sayfa (opsiyonel)" />
                      <select id="bookManualGenre">${BOOK_GENRES.map(g => `<option value="${g}">${g}</option>`).join("")}</select>
                    </div>
@@ -1287,7 +1287,7 @@ export function renderKitap() {
     box.innerHTML = `
       <div class="fl-ust"><b>Kitap</b><button aria-label="Kitap ekle" onclick="kitapEkleAc()">${ekleAcik || addPanelMode ? "✕" : "+"}</button></div>
       ${ekleAcik || addPanelMode ? `<div class="card" style="padding:12px;">
-        <div class="grid-3" style="gap:6px;">
+        <div class="al-gap-6 grid-3">
           <button class="btn btn-xs ${addPanelMode === "shelf" ? "btn-purple" : "btn-ghost"}" onclick="toggleBookAddPanel('shelf')">📸 Raf Tara</button>
           <button class="btn btn-xs ${addPanelMode === "isbn" ? "btn-cyan" : "btn-ghost"}" onclick="toggleBookAddPanel('isbn')">📷 Barkod</button>
           <button class="btn btn-xs ${addPanelMode === "search" ? "btn-green" : "btn-ghost"}" onclick="toggleBookAddPanel('search')">🔍 Ara / Ekle</button>
@@ -1302,20 +1302,20 @@ export function renderKitap() {
       ${kapakAcik ? `
 
       <div class="card" style="padding:12px;">
-        <input placeholder="📚 Kitaplıkta ara (kitap, yazar, tür)..." value="${escapeHtml(currentKitapSearch)}" oninput="setKitapSearch(this.value)" style="margin-bottom:8px;" />
+        <input class="al-mb-8" placeholder="📚 Kitaplıkta ara (kitap, yazar, tür)..." value="${escapeHtml(currentKitapSearch)}" oninput="setKitapSearch(this.value)" />
         <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;">
-          <button class="btn btn-xs ${currentKitapFilter === "all" ? "btn-purple" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('all')">Tümü (${counts.all})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "owned" ? "btn-green" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('owned')">🏠 Evde (${counts.owned})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "reading" ? "btn-cyan" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('reading')">📖 Okuyorum (${counts.reading})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "read" ? "btn-green" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('read')">✅ Okudum (${counts.read})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "want" ? "btn-purple" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('want')">🎯 İstek (${counts.want})</button>
-          <button class="btn btn-xs ${currentKitapFilter === "gift" ? "btn-amber" : "btn-ghost"}" style="flex-shrink:0;white-space:nowrap;" onclick="setKitapFilter('gift')">🎁 ${partnerName()}'e Hediye (${counts.gift})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "all" ? "btn-purple" : "btn-ghost"}" onclick="setKitapFilter('all')">Tümü (${counts.all})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "owned" ? "btn-green" : "btn-ghost"}" onclick="setKitapFilter('owned')">🏠 Evde (${counts.owned})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "reading" ? "btn-cyan" : "btn-ghost"}" onclick="setKitapFilter('reading')">📖 Okuyorum (${counts.reading})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "read" ? "btn-green" : "btn-ghost"}" onclick="setKitapFilter('read')">✅ Okudum (${counts.read})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "want" ? "btn-purple" : "btn-ghost"}" onclick="setKitapFilter('want')">🎯 İstek (${counts.want})</button>
+          <button class="al-nowrap-shrink btn btn-xs ${currentKitapFilter === "gift" ? "btn-amber" : "btn-ghost"}" onclick="setKitapFilter('gift')">🎁 ${partnerName()}'e Hediye (${counts.gift})</button>
         </div>
       </div>
 
       ${all.some(b => !b.cover) ? `
         <div class="row" style="margin-bottom:8px;padding:8px 12px;border-radius:12px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);">
-          <span class="muted" style="font-size:12px;">🖼️ ${all.filter(b => !b.cover).length} kitabın kapağı eksik</span>
+          <span class="al-fs-12 muted">🖼️ ${all.filter(b => !b.cover).length} kitabın kapağı eksik</span>
           <button class="btn btn-xs btn-cyan" onclick="refreshMissingBookCovers(true)">Kapakları Getir</button>
         </div>` : ""}
 
@@ -1329,21 +1329,21 @@ export function renderKitap() {
               : `<div style="width:100%;height:175px;border-radius:10px;background:${spineColorFor(b.title)};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center;">
                    <div style="font-size:22px;margin-bottom:6px;">📖</div>
                    <div style="font-weight:800;font-size:13px;line-height:1.25;">${escapeHtml(b.title)}</div>
-                   ${b.author ? `<div style="font-size:11px;opacity:0.85;margin-top:4px;">${escapeHtml(b.author)}</div>` : ""}
+                   ${b.author ? `<div style="font-size:12px;opacity:0.85;margin-top:4px;">${escapeHtml(b.author)}</div>` : ""}
                  </div>`;
             return `
               <div class="card" style="padding:9px;margin:0;cursor:pointer;display:flex;flex-direction:column;gap:6px;" onclick="openBookDetail(${b.id})">
                 <div style="position:relative;">
                   ${coverBlock}
-                  ${b.owned ? `<span style="position:absolute;top:6px;left:6px;background:rgba(16,185,129,0.92);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;">🏠 Evde</span>` : ""}
-                  ${pMe.rating ? `<span style="position:absolute;top:6px;right:6px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;">⭐ ${pMe.rating}</span>` : ""}
+                  ${b.owned ? `<span style="position:absolute;top:6px;left:6px;background:rgba(16,185,129,0.92);color:#fff;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;">🏠 Evde</span>` : ""}
+                  ${pMe.rating ? `<span style="position:absolute;top:6px;right:6px;background:rgba(15,23,42,0.88);color:#fcd34d;font-size:12px;font-weight:800;padding:2px 6px;border-radius:6px;">⭐ ${pMe.rating}</span>` : ""}
                 </div>
                 <div style="font-weight:700;font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(b.title)}</div>
-                <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(b.author || b.genre || "—")}</div>
+                <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(b.author || b.genre || "—")}</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;">
                   ${statusBadgeHtml(pMe.status, pMe.page, b.pages)}
-                  ${pPart.status && pPart.status !== "none" ? `<span class="badge" style="font-size:9.5px;">${partnerName()[0]}: ${pPart.status === "read" ? "✅" : pPart.status === "reading" ? "📖" : "🎯"}${pPart.rating ? ` ${pPart.rating}` : ""}</span>` : ""}
-                  ${b.lentTo ? `<span class="badge amber" style="font-size:9.5px;">🤝 ${escapeHtml(b.lentTo)}</span>` : ""}
+                  ${pPart.status && pPart.status !== "none" ? `<span class="al-fs-12 badge">${partnerName()[0]}: ${pPart.status === "read" ? "✅" : pPart.status === "reading" ? "📖" : "🎯"}${pPart.rating ? ` ${pPart.rating}` : ""}</span>` : ""}
+                  ${b.lentTo ? `<span class="al-fs-12 badge amber">🤝 ${escapeHtml(b.lentTo)}</span>` : ""}
                 </div>
               </div>`;
           }).join("")}
@@ -1351,7 +1351,7 @@ export function renderKitap() {
       : `<div class="card" style="text-align:center;padding:24px;">
            <div style="font-size:32px;margin-bottom:6px;">📚</div>
            <div style="font-weight:700;margin-bottom:4px;">Bu filtrede henüz kitap yok</div>
-           <div class="muted" style="font-size:12px;">Sağ üstteki + ile, <b>📸 Raf Tara</b> ile evdeki rafın fotoğrafını çek veya <b>📷 Barkod</b> / <b>🔍 Ara</b> ile hemen başla!</div>
+           <div class="al-fs-12 muted">Sağ üstteki + ile, <b>📸 Raf Tara</b> ile evdeki rafın fotoğrafını çek veya <b>📷 Barkod</b> / <b>🔍 Ara</b> ile hemen başla!</div>
          </div>`}` : ""}`;
     sayacIsle();
   } else if (currentKitapTab === "ai") {
@@ -1361,17 +1361,17 @@ export function renderKitap() {
         <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.4;">
           Okuduğunuz ve puanladığınız kitaplara göre önerir; evde zaten olanları tekrar önermez (veya istersen sadece evdeki okunmamış raftan seçer).
         </div>
-        <div class="grid-3" style="gap:6px;margin-bottom:8px;">
+        <div class="al-gap-6-mb8 grid-3">
           <button class="btn btn-xs ${bookAiTarget === "zeynep" ? "btn-purple" : "btn-ghost"}" onclick="setBookAiTarget('zeynep')">👤 Zeynep</button>
           <button class="btn btn-xs ${bookAiTarget === "alperen" ? "btn-cyan" : "btn-ghost"}" onclick="setBookAiTarget('alperen')">👤 Alperen</button>
           <button class="btn btn-xs ${bookAiTarget === "ikimiz" ? "btn-green" : "btn-ghost"}" onclick="setBookAiTarget('ikimiz')">💑 İkimiz</button>
         </div>
-        <div class="grid-2" style="gap:6px;margin-bottom:8px;">
+        <div class="al-gap-6-mb8 grid-2">
           <button class="btn btn-xs ${bookAiMode === "new" ? "btn-amber" : "btn-ghost"}" onclick="setBookAiMode('new')">🆕 Yeni Kitap Öner</button>
           <button class="btn btn-xs ${bookAiMode === "shelf" ? "btn-amber" : "btn-ghost"}" onclick="setBookAiMode('shelf')">🏠 Evdeki Raftan Seç</button>
         </div>
         <input id="bookAiMoodInput" value="${escapeHtml(bookAiMood)}" placeholder="Ruh hali veya tür (örn: sürükleyici polisiye, kısa klasik, Japon edebiyatı...)" />
-        <button class="btn btn-purple" style="width:100%;" onclick="generateBookRecommendations()" ${bookAiBusy ? "disabled" : ""}>
+        <button class="al-w-full btn btn-purple" onclick="generateBookRecommendations()" ${bookAiBusy ? "disabled" : ""}>
           ${bookAiBusy ? "⏳ Zevkin analiz ediliyor..." : "✨ Kitap Önerisi Getir"}
         </button>
       </div>
@@ -1380,9 +1380,9 @@ export function renderKitap() {
         <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
           ${r.cover ? `<img src="${escapeHtml(r.cover)}" loading="lazy" style="width:68px;height:102px;border-radius:8px;object-fit:cover;flex-shrink:0;" />`
             : `<div style="width:68px;height:102px;border-radius:8px;background:${spineColorFor(r.title)};display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">📖</div>`}
-          <div style="flex:1;min-width:0;">
+          <div class="al-flex-1-min0">
             <div style="font-weight:800;font-size:14px;">${escapeHtml(r.title)}</div>
-            <div class="muted" style="font-size:12px;">${escapeHtml(r.author || "—")} • ${escapeHtml(r.genre)}</div>
+            <div class="al-fs-12 muted">${escapeHtml(r.author || "—")} • ${escapeHtml(r.genre)}</div>
             <div style="font-size:12.5px;margin-top:6px;line-height:1.4;">${escapeHtml(r.reason)}</div>
             <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;">
               ${r.fromShelf && r.localId
@@ -1411,11 +1411,11 @@ export function renderKitap() {
 
     box.innerHTML = `
       <div class="card">
-        <div class="row" style="margin-bottom:8px;">
+        <div class="al-mb-8 row">
           <div style="font-weight:800;">🎯 ${year} Okuma Hedefi</div>
           <button class="btn btn-xs btn-ghost" onclick="editBookGoal()">✏️ Hedefimi Düzenle</button>
         </div>
-        <div style="margin-bottom:10px;">
+        <div class="al-mb-10">
           <div class="row" style="font-size:13px;margin-bottom:4px;"><b>${myName()}</b><span>${myReadYear} / ${myGoal} kitap (%${myPct})</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${myPct}%"></div></div>
         </div>
@@ -1428,14 +1428,14 @@ export function renderKitap() {
       <div class="card">
         <div class="grid-3">
           <div class="macro-box"><div class="macro-lbl">🏠 Evde</div><div class="macro-val">${totalOwned}</div></div>
-          <div class="macro-box"><div class="macro-lbl">✅ Okuduğum</div><div class="macro-val" style="color:#6ee7b7;">${all.filter(b => b[me]?.status === "read").length}</div></div>
+          <div class="macro-box"><div class="macro-lbl">✅ Okuduğum</div><div class="al-green-txt macro-val">${all.filter(b => b[me]?.status === "read").length}</div></div>
           <div class="macro-box"><div class="macro-lbl">📄 Sayfa</div><div class="macro-val" style="color:#93c5fd;">${myPages.toLocaleString("tr-TR")}</div></div>
         </div>
       </div>
 
       ${topGenres.length ? `
         <div class="card">
-          <div style="font-weight:700;margin-bottom:8px;">📊 En Çok Bulunan Türler</div>
+          <div class="al-bold-mb8">📊 En Çok Bulunan Türler</div>
           ${topGenres.map(([g, c]) => `
             <div class="row" style="margin-bottom:6px;font-size:13px;">
               <span>${escapeHtml(g)}</span>
@@ -1445,10 +1445,10 @@ export function renderKitap() {
 
       ${lentList.length ? `
         <div class="card" style="border:1px solid rgba(245,158,11,0.35);">
-          <div style="font-weight:700;margin-bottom:8px;">🤝 Ödünç Verilen Kitaplar (${lentList.length})</div>
+          <div class="al-bold-mb8">🤝 Ödünç Verilen Kitaplar (${lentList.length})</div>
           ${lentList.map(b => `
             <div class="row" style="margin-bottom:6px;cursor:pointer;" onclick="openBookDetail(${b.id})">
-              <span style="font-size:13px;font-weight:600;">${escapeHtml(b.title)}</span>
+              <span class="al-semi-13">${escapeHtml(b.title)}</span>
               <span class="badge amber">${escapeHtml(b.lentTo)}</span>
             </div>`).join("")}
         </div>` : ""}`;

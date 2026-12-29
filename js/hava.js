@@ -1,7 +1,7 @@
-import { pencereHtml } from "./pencere.js?v=9.48.5";
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud } from "./firebase.js?v=9.48.5";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.48.5";
+import { pencereHtml } from "./pencere.js?v=9.48.6";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud } from "./firebase.js?v=9.48.6";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.48.6";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -619,11 +619,11 @@ export function renderHava() {
     const hWind = Math.round(hourly.wind_speed_10m?.[i] ?? 0);
     return `
       <div class="hour-pill">
-        <div class="muted" style="font-size:10px;">${offset === 0 ? "Şimdi" : t.slice(11, 16)}</div>
+        <div class="muted" style="font-size:12px;">${offset === 0 ? "Şimdi" : t.slice(11, 16)}</div>
         <div style="font-size:18px;margin:2px 0;">${hInfo.icon}</div>
         <div style="font-weight:700;font-size:13px;">${hTemp}°</div>
-        <div style="font-size:10px;color:#67e8f9;">💧%${hRain}</div>
-        <div class="muted" style="font-size:9px;">💨${hWind}</div>
+        <div style="font-size:12px;color:#67e8f9;">💧%${hRain}</div>
+        <div class="muted" style="font-size:12px;">💨${hWind}</div>
       </div>`;
   }).join("");
 
@@ -644,13 +644,13 @@ export function renderHava() {
       <div class="day-row">
         <div style="width:68px;font-size:12px;font-weight:600;">${formatDayNameTR(dt, i)}</div>
         <div style="width:26px;text-align:center;font-size:16px;">${dInfo.icon}</div>
-        <div style="width:42px;font-size:11px;color:#67e8f9;">💧%${rProb}</div>
+        <div style="width:42px;font-size:12px;color:#67e8f9;">💧%${rProb}</div>
         <div style="width:28px;text-align:right;font-size:12px;" class="muted">${mn}°</div>
         <div class="temp-bar-track">
           <div class="temp-bar-fill" style="left:${leftPct}%;width:${widthPct}%;"></div>
         </div>
         <div style="width:28px;font-size:12px;font-weight:700;">${mx}°</div>
-        <div style="width:40px;text-align:right;font-size:10px;" class="muted">💨${wMax}</div>
+        <div style="width:40px;text-align:right;font-size:12px;" class="muted">💨${wMax}</div>
       </div>`;
   }).join("");
 
@@ -684,23 +684,23 @@ export function renderHava() {
       <div class="grid-4">
         <div class="macro-box">
           <div class="macro-lbl">Rüzgar</div>
-          <div class="macro-val" style="font-size:14px;">${wind} <span style="font-size:10px;font-weight:500;">km/s</span></div>
-          <div class="muted" style="font-size:10px;">${windDir} • Hamle ${gust}</div>
+          <div class="macro-val" style="font-size:14px;">${wind} <span style="font-size:12px;font-weight:500;">km/s</span></div>
+          <div class="muted" style="font-size:12px;">${windDir} • Hamle ${gust}</div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Yağış</div>
           <div class="macro-val" style="font-size:14px;color:#67e8f9;">%${rainProb0}</div>
-          <div class="muted" style="font-size:10px;">${daily.precipitation_sum?.[0] ?? 0} mm</div>
+          <div class="muted" style="font-size:12px;">${daily.precipitation_sum?.[0] ?? 0} mm</div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Nem</div>
           <div class="macro-val" style="font-size:14px;">%${hum}</div>
-          <div class="muted" style="font-size:10px;">UV: ${uv}</div>
+          <div class="muted" style="font-size:12px;">UV: ${uv}</div>
         </div>
         <div class="macro-box">
           <div class="macro-lbl">Güneş</div>
           <div class="macro-val" style="font-size:12px;">🌅 ${sunrise || "-"}</div>
-          <div class="muted" style="font-size:10px;">🌇 ${sunset || "-"}</div>
+          <div class="muted" style="font-size:12px;">🌇 ${sunset || "-"}</div>
         </div>
       </div>
 

@@ -1,10 +1,10 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.48.5";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.48.5";
-import { kirmaNotu } from "./gelisim.js?v=9.48.5";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.48.5";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.48.6";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.48.6";
+import { kirmaNotu } from "./gelisim.js?v=9.48.6";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.48.6";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -125,7 +125,7 @@ function kapaliHtml(sess, b, bIdx) {
   return `
       <div class="card gun-satir ${bitti ? "bitti" : ""}" role="button" onclick="odakSec(${bIdx})">
         ${superset ? `<div class="gun-ust">⚡ Süperset${bitti ? " ✓" : ""}</div>` : ""}${!superset && bitti ? `<div class="gun-ust">✓ Bitti</div>` : ""}${satirlar}
-        ${acik ? `<div class="muted" style="font-size:11.5px;">Düzeltmek için sete dokun.</div>` : ""}
+        ${acik ? `<div class="muted" style="font-size:12px;">Düzeltmek için sete dokun.</div>` : ""}
       </div>`;
 }
 

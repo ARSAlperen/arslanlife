@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.48.5";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.5";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.5";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.48.5";
-import { eseHaber } from "./notify.js?v=9.48.5";
-import { getGunProgrami } from "./program.js?v=9.48.5";
-import { getHareketProgrami } from "./hareket.js?v=9.48.5";
-import { getProfileGoal } from "./beslenme.js?v=9.48.5";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.48.5";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.48.5";
-import { telefonHtml, konserHtml } from "./kayit.js?v=9.48.5";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.48.5";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.48.6";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.48.6";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.48.6";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.48.6";
+import { eseHaber } from "./notify.js?v=9.48.6";
+import { getGunProgrami } from "./program.js?v=9.48.6";
+import { getHareketProgrami } from "./hareket.js?v=9.48.6";
+import { getProfileGoal } from "./beslenme.js?v=9.48.6";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.48.6";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.48.6";
+import { telefonHtml, konserHtml } from "./kayit.js?v=9.48.6";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.48.6";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -1902,8 +1902,8 @@ function renderManualSearchCard(mode) {
       <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🔍 Şarkı Ara & Listeye Ekle</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <input id="manualSearchInput-${mode}" value="${escapeHtml(manualSearchQuery)}" placeholder="Şarkı veya sanatçı adı yaz..." style="margin-bottom:0;flex:1;" oninput="setManualSearchQuery(this.value)" onkeydown="if(event.key==='Enter')searchManualTrack('${mode}')" />
-        <button class="btn btn-sm btn-music" style="flex-shrink:0;" onclick="searchManualTrack('${mode}')" ${manualSearchLoading ? "disabled" : ""}>${manualSearchLoading ? "⏳" : "Ara"}</button>
-        ${manualSearchResults.length ? `<button class="btn btn-sm btn-ghost" style="flex-shrink:0;" onclick="clearManualSearch()">✕</button>` : ""}
+        <button class="al-shrink-0 btn btn-sm btn-music" onclick="searchManualTrack('${mode}')" ${manualSearchLoading ? "disabled" : ""}>${manualSearchLoading ? "⏳" : "Ara"}</button>
+        ${manualSearchResults.length ? `<button class="al-shrink-0 btn btn-sm btn-ghost" onclick="clearManualSearch()">✕</button>` : ""}
       </div>
       ${manualSearchResults.length ? `
         <div style="display:flex;flex-direction:column;margin-top:8px;">
@@ -1912,12 +1912,12 @@ function renderManualSearchCard(mode) {
             return `
               <div class="row" style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);gap:8px;">
                 <div onclick="playTrackPreview(${i},'search')" style="position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
-                  ${r.artwork ? `<img src="${escapeHtml(r.artwork)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />` : "🎵"}
-                  ${r.previewUrl ? `<span style="position:absolute;inset:0;background:rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;">${isNow && isPlayingAudio ? "⏸" : "▶"}</span>` : ""}
+                  ${r.artwork ? `<img class="al-cover" src="${escapeHtml(r.artwork)}" loading="lazy" />` : "🎵"}
+                  ${r.previewUrl ? `<span style="position:absolute;inset:0;background:rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;">${isNow && isPlayingAudio ? "⏸" : "▶"}</span>` : ""}
                 </div>
-                <div style="flex:1;min-width:0;">
+                <div class="al-flex-1-min0">
                   <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.title)}</div>
-                  <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.artist)}</div>
+                  <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.artist)}</div>
                 </div>
                 <button class="btn btn-xs btn-amber" style="padding:5px 9px;font-size:13px;" onclick="addManualSearchResult(${i},'favori')" title="Kayıtlılara ekle">⭐</button>
                 <button class="btn btn-xs btn-rose" style="padding:5px 9px;font-size:13px;" onclick="addManualSearchResult(${i},'ortak')" title="Ortak listeye ekle">💑</button>
@@ -1947,17 +1947,17 @@ function renderPlaylistView(tracks, mode = "kesfet") {
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;">
         <div style="width:68px;height:68px;border-radius:14px;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#ec4899,#8b5cf6);display:grid;${coverMosaic.length >= 4 ? "grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;" : "place-items:center;"}box-shadow:0 8px 20px rgba(236,72,153,0.28);">
           ${coverMosaic.length >= 4
-            ? coverMosaic.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")
+            ? coverMosaic.map(u => `<img class="al-cover" src="${escapeHtml(u)}" />`).join("")
             : coverMosaic[0]
-              ? `<img src="${escapeHtml(coverMosaic[0])}" style="width:100%;height:100%;object-fit:cover;" />`
+              ? `<img class="al-cover" src="${escapeHtml(coverMosaic[0])}" />`
               : `<span style="font-size:28px;">🎧</span>`}
         </div>
-        <div style="flex:1;min-width:0;">
+        <div class="al-flex-1-min0">
           <div style="display:flex;align-items:center;gap:6px;">
             <div style="font-weight:800;font-size:15px;line-height:1.25;flex:1;min-width:0;">${escapeHtml(title)}</div>
           </div>
-          <div class="muted" style="font-size:11.5px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk${tracks.length && tracks.every(t => t.verified) ? ' • <span style="color:#4ade80;font-weight:600;">✅ Apple Music TR</span>' : ""}</div>
-          ${m === "kesfet" && state.music.lastCuratorNote ? `<div style="font-size:11.5px;color:#c4b5fd;margin-top:4px;line-height:1.35;">🎛️ DJ YK: ${escapeHtml(state.music.lastCuratorNote)}</div>` : ""}
+          <div class="muted" style="font-size:12px;margin-top:3px;">${tracks.length} şarkı • ~${approxMin} dk${tracks.length && tracks.every(t => t.verified) ? ' • <span style="color:#4ade80;font-weight:600;">✅ Apple Music TR</span>' : ""}</div>
+          ${m === "kesfet" && state.music.lastCuratorNote ? `<div style="font-size:12px;color:#c4b5fd;margin-top:4px;line-height:1.35;">🎛️ DJ YK: ${escapeHtml(state.music.lastCuratorNote)}</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">
               ${isPlayingAudio && playingMode === m ? "⏸ Duraklat" : "▶️ Dinle"}
@@ -1976,9 +1976,9 @@ function renderPlaylistView(tracks, mode = "kesfet") {
       ${activeTrack ? `
         <div style="padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,rgba(236,72,153,0.18),rgba(139,92,246,0.16));border:1px solid rgba(236,72,153,0.35);margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <div style="flex:1;min-width:0;">
+            <div class="al-flex-1-min0">
               <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔊 ${playingIdx + 1}. ${(blindMode && m === "kesfet" && !blindRevealed.has(activeTrack.id)) ? "🙈 Gizli Şarkı (Kör Tadım)" : escapeHtml(activeTrack.title)}</div>
-              <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(blindMode && m === "kesfet" && !blindRevealed.has(activeTrack.id)) ? "Dinle & Karar Ver" : escapeHtml(activeTrack.artist)} • <span id="musicPreviewTime">0:00 / 0:30</span></div>
+              <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(blindMode && m === "kesfet" && !blindRevealed.has(activeTrack.id)) ? "Dinle & Karar Ver" : escapeHtml(activeTrack.artist)} • <span id="musicPreviewTime">0:00 / 0:30</span></div>
             </div>
             <button class="btn btn-xs btn-ghost" onclick="stepPlaylistPreview(-1)">⏮</button>
             <button class="btn btn-xs btn-music" onclick="togglePlaylistPreview('${m}')">${isPlayingAudio ? "⏸" : "▶️"}</button>
@@ -2001,24 +2001,24 @@ function renderPlaylistView(tracks, mode = "kesfet") {
           const anahtar = `${m}:${t.id}`, acik = acikSarki === anahtar;
           const bolumler = getProfileGoal().hafif ? HAREKET_BOLUM : BOLUM;
           const baslik = m === "kesfet" && t.bolum && t.bolum !== tracks[idx - 1]?.bolum ? bolumler[t.bolum]?.ad || "" : "";
-          return `${baslik ? `<div style="font-size:11.5px;font-weight:700;color:#93c5fd;padding:10px 4px 4px;">${baslik}</div>` : ""}
+          return `${baslik ? `<div style="font-size:12px;font-weight:700;color:#93c5fd;padding:10px 4px 4px;">${baslik}</div>` : ""}
             <div style="padding:9px 4px;border-top:1px solid rgba(255,255,255,0.06);${isNow ? "background:rgba(236,72,153,0.1);border-radius:10px;padding-left:6px;padding-right:6px;" : ""}">
               <div style="display:flex;align-items:center;gap:9px;">
-                <div style="width:18px;text-align:center;font-size:11.5px;font-weight:700;color:${isNow ? "#f472b6" : "#94a3b8"};flex-shrink:0;">
+                <div style="width:18px;text-align:center;font-size:12px;font-weight:700;color:${isNow ? "#f472b6" : "#94a3b8"};flex-shrink:0;">
                   ${isNow && isPlayingAudio ? "🔊" : idx + 1}
                 </div>
                 <div ${isHiddenBlind ? "" : `data-kapak="${escapeHtml(t.id)}"`} onclick="playTrackPreview(${idx},'${m}')" style="position:relative;width:42px;height:42px;border-radius:8px;overflow:hidden;flex-shrink:0;cursor:pointer;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
-                  ${isHiddenBlind ? `<span style="font-size:18px;">🙈</span>` : (t.artwork ? `<img src="${escapeHtml(t.artwork)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" />` : "🎵")}
+                  ${isHiddenBlind ? `<span style="font-size:18px;">🙈</span>` : (t.artwork ? `<img class="al-cover" src="${escapeHtml(t.artwork)}" loading="lazy" />` : "🎵")}
                   ${t.previewUrl ? `<span style="position:absolute;inset:0;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;">${isNow && isPlayingAudio ? "⏸" : "▶"}</span>` : ""}
                 </div>
                 <div style="flex:1;min-width:0;cursor:pointer;" onclick="playTrackPreview(${idx},'${m}')">
                   ${isHiddenBlind ? `
                     <div style="font-weight:700;font-size:13px;color:${isNow ? "#fbcfe8" : "#cbd5e1"};">Gizli Parça #${idx + 1}</div>
-                    <div class="muted" style="font-size:11px;">🎧 Dinle, beğenirsen ⭐ veya 👁️ ile aç</div>
+                    <div class="al-fs-12 muted">🎧 Dinle, beğenirsen ⭐ veya 👁️ ile aç</div>
                   ` : `
                     <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isNow ? "#fbcfe8" : "inherit"};">${escapeHtml(t.title)}</div>
-                    <div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.artist)}${t.genre ? ` • ${escapeHtml(t.genre)}` : ""}${t.addedBy ? ` • ${escapeHtml(t.addedBy)}` : ""}</div>
-                    ${t.reason ? `<div class="muted" style="font-size:10.5px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.reason)}</div>` : ""}
+                    <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.artist)}${t.genre ? ` • ${escapeHtml(t.genre)}` : ""}${t.addedBy ? ` • ${escapeHtml(t.addedBy)}` : ""}</div>
+                    ${t.reason ? `<div class="muted" style="font-size:12px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.reason)}</div>` : ""}
                   `}
                 </div>
                 ${isHiddenBlind
@@ -2035,7 +2035,7 @@ function renderPlaylistView(tracks, mode = "kesfet") {
                 ${m === "kesfet" ? `<button class="btn btn-xs btn-ghost" onclick="replaceMusicTrack(${idx})" ${isReplacing ? "disabled" : ""}>🔄 Değiştir</button>
                 <button class="btn btn-xs btn-ghost" onclick="dislikeMusicTrack(${idx})">👎 Önerme</button>` : ""}
                 <button class="btn btn-xs btn-ghost" onclick="sanatciOnerme(${idx},'${m}')">🚫 Sanatçıyı önerme</button>
-                ${ozSatir(t) ? `<div class="muted" style="width:100%;font-size:11.5px;">${escapeHtml(ozSatir(t))}</div>` : ""}
+                ${ozSatir(t) ? `<div class="muted" style="width:100%;font-size:12px;">${escapeHtml(ozSatir(t))}</div>` : ""}
               </div>` : ""}
             </div>`;
         }).join("")}
@@ -2093,18 +2093,18 @@ function muzikCiz(box) {
         <summary style="font-weight:700;font-size:14px;cursor:pointer;">🎧 Başka bir şey mi istersin?</summary>
         <div style="height:10px;"></div>
         <div class="chip-row">
-          ${SECENEKLER.map(x => `<div class="chip ${secenek === x.k ? "active-rose" : ""}" style="flex-shrink:0;" onclick="secMuzik('${x.k}')">${x.icon} ${x.k === "Antrenman" && getProfileGoal().hafif ? "Hareket" : x.label}</div>`).join("")}
+          ${SECENEKLER.map(x => `<div class="al-shrink-0 chip ${secenek === x.k ? "active-rose" : ""}" onclick="secMuzik('${x.k}')">${x.icon} ${x.k === "Antrenman" && getProfileGoal().hafif ? "Hareket" : x.label}</div>`).join("")}
         </div>
-        ${plan ? `<div style="font-size:12px;margin-bottom:8px;">${plan.hafif ? "🌸" : "🏋️"} <b>${escapeHtml(plan.ad)}</b> • ${plan.dk} dk • ısınmadan ${plan.hafif ? "gevşemeye" : "soğumaya"} ${plan.adet} şarkı</div>
-          ${plan.hafif ? "" : `<div class="chip-row">${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? "active-amber" : ""}" style="font-size:11.5px;flex-shrink:0;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}</div>`}` : ""}
+        ${plan ? `<div class="al-fs-12-mb8">${plan.hafif ? "🌸" : "🏋️"} <b>${escapeHtml(plan.ad)}</b> • ${plan.dk} dk • ısınmadan ${plan.hafif ? "gevşemeye" : "soğumaya"} ${plan.adet} şarkı</div>
+          ${plan.hafif ? "" : `<div class="chip-row">${GYM_SUBTYPES.map(g => `<div class="chip ${selectedGymSubtype === g.id ? "active-amber" : ""}" style="font-size:12px;flex-shrink:0;" onclick="setGymSubtype('${g.id}')">${g.icon} ${g.label}</div>`).join("")}</div>`}` : ""}
         <input id="musicExtraNote" value="${escapeHtml(musicNote)}" oninput="setMusicNote(this.value)" placeholder="İstersen yaz: rakı, tarantino, yağmurda sürüş" onkeydown="if(event.key==='Enter')generateMusicRecommendations()" />
         <button class="btn btn-music" onclick="generateMusicRecommendations()" ${musicLoading ? "disabled" : ""}>
           ${musicLoading ? escapeHtml(musicLoadingNote || "🎧 Liste kuruluyor...") : `🎧 Hazırla • ${uzunluk}`}
         </button>
-        <details style="margin-top:8px;" ${window.__musicAdvOpen ? "open" : ""} ontoggle="window.__musicAdvOpen = this.open">
+        <details class="al-mt-8" ${window.__musicAdvOpen ? "open" : ""} ontoggle="window.__musicAdvOpen = this.open">
           <summary class="muted" style="font-size:12px;cursor:pointer;">⚙️ ${escapeHtml(ayarlar)}</summary>
           <div style="height:8px;"></div>
-          <div class="muted" style="margin-bottom:6px;">Keşif Stili & Dönem / Tempo</div>
+          <div class="al-mb-6 muted">Keşif Stili & Dönem / Tempo</div>
           <div class="chip-wrap">
             ${STYLES.map(s => `<div class="chip ${selectedStyle === s ? 'active-purple' : ''}" onclick="setMusicStyle('${s}')">${s}</div>`).join("")}
           </div>
@@ -2112,19 +2112,19 @@ function muzikCiz(box) {
             ${ERAS.map(e => `<div class="chip ${selectedEra === e ? 'active-cyan' : ''}" onclick="setMusicEra(decodeURIComponent('${tirnakKod(e)}'))">${escapeHtml(e)}</div>`).join("")}
           </div>
 
-          <div class="muted" style="margin-bottom:6px;">Akış Eğrisi</div>
+          <div class="al-mb-6 muted">Akış Eğrisi</div>
           <div class="chip-wrap">
             ${ARCS.map(a => `<div class="chip ${selectedArc === a ? 'active-rose' : ''}" onclick="setMusicArc('${a}')">${a}</div>`).join("")}
           </div>
 
-          <div class="muted" style="margin-bottom:6px;">Dil & Uzunluk</div>
+          <div class="al-mb-6 muted">Dil & Uzunluk</div>
           <div class="chip-wrap">
             ${LANGS.map(l => `<div class="chip ${selectedLang === l ? 'active' : ''}" onclick="setMusicLang('${l}')">${l}</div>`).join("")}
             ${[8, 12, 15].map(c => `<div class="chip ${selectedHours === 0 && selectedCount === c ? 'active-purple' : ''}" onclick="setMusicCount(${c})">🎧 ${c}</div>`).join("")}
           </div>
-          <div class="muted" style="margin-bottom:6px;">Süre Bazlı Playlist (Saat)</div>
+          <div class="al-mb-6 muted">Süre Bazlı Playlist (Saat)</div>
           <div class="chip-wrap">
-            ${[1, 2, 4, 6].map(h => `<div class="chip ${selectedHours === h ? 'active-amber' : ''}" onclick="setMusicHours(${h})">⏱️ ${h} Saat <span style="opacity:0.75;font-size:10.5px;">(~${h * 17})</span></div>`).join("")}
+            ${[1, 2, 4, 6].map(h => `<div class="chip ${selectedHours === h ? 'active-amber' : ''}" onclick="setMusicHours(${h})">⏱️ ${h} Saat <span style="opacity:0.75;font-size:12px;">(~${h * 17})</span></div>`).join("")}
           </div>
           </details>
       </details>
@@ -2143,7 +2143,7 @@ function muzikCiz(box) {
                 <div class="row" style="padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.04);gap:8px;">
                   <div style="min-width:0;flex:1;">
                     <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(h.title)}</div>
-                    <div class="muted" style="font-size:11px;">${escapeHtml(h.mood)} • ${(h.tracks || []).length} şarkı</div>
+                    <div class="al-fs-12 muted">${escapeHtml(h.mood)} • ${(h.tracks || []).length} şarkı</div>
                   </div>
                   <button class="btn btn-xs btn-ghost" onclick="loadHistoryPlaylist('${escapeHtml(h.id)}')">Aç</button>
                   <button class="btn btn-xs btn-amber" onclick="saveHistoryPlaylist('${escapeHtml(h.id)}')" title="Kalıcı olarak kaydet">💾</button>
@@ -2162,7 +2162,7 @@ function muzikCiz(box) {
                 <div class="row" style="padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.04);gap:8px;">
                   <div style="min-width:0;flex:1;">
                     <div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.title)}</div>
-                    <div class="muted" style="font-size:11px;">${escapeHtml(d.artist)}</div>
+                    <div class="al-fs-12 muted">${escapeHtml(d.artist)}</div>
                   </div>
                   <button class="btn btn-xs btn-ghost" onclick="restoreDislikedTrack('${escapeHtml(d.id)}')">Geri Al</button>
                 </div>`).join("")}
@@ -2178,7 +2178,7 @@ function muzikCiz(box) {
           <button class="btn btn-sm btn-ghost" onclick="openAppleMusic('gym')">🏋️ Salon Listem</button>
           <button class="btn btn-sm btn-ghost" onclick="openAppleMusic('volley')">🏐 Voleybol Listem</button>
         </div>
-        <button class="btn btn-xs btn-ghost" style="margin-top:8px;" onclick="openSettings()">Link Ayarla</button>
+        <button class="al-mt-8 btn btn-xs btn-ghost" onclick="openSettings()">Link Ayarla</button>
       </details>`;
   } else if (currentMuzikTab === "favori") {
     const allFavs = state.music.favorites || [];
@@ -2187,15 +2187,15 @@ function muzikCiz(box) {
     const shownFavs = getTracksForMode("favori");
     const moodFilterHtml = suzgec.length ? `
       <div class="chip-row">
-        <div class="chip ${selectedFavMood === "Tümü" ? "active-rose" : ""}" style="flex-shrink:0;" onclick="setFavMoodFilter('Tümü')">Tümü (${allFavs.length})</div>
-        ${suzgec.map(x => `<div class="chip ${selectedFavMood === x.k ? "active-rose" : ""}" style="flex-shrink:0;" onclick="setFavMoodFilter('${x.k}')">${escapeHtml(x.ad)} (${x.n})</div>`).join("")}
+        <div class="al-shrink-0 chip ${selectedFavMood === "Tümü" ? "active-rose" : ""}" onclick="setFavMoodFilter('Tümü')">Tümü (${allFavs.length})</div>
+        ${suzgec.map(x => `<div class="al-shrink-0 chip ${selectedFavMood === x.k ? "active-rose" : ""}" onclick="setFavMoodFilter('${x.k}')">${escapeHtml(x.ad)} (${x.n})</div>`).join("")}
       </div>` : "";
     const savedPls = state.music.savedPlaylists || [];
     const savedPlaylistsHtml = savedPls.length ? `
       <div class="card" style="border-color:rgba(245,158,11,0.35);">
-        <div class="row" style="margin-bottom:8px;">
-          <div style="font-weight:700;font-size:14px;">📚 Kayıtlı Playlistlerim (${savedPls.length})</div>
-          <span class="badge amber" style="font-size:10px;">Kalıcı</span>
+        <div class="al-mb-8 row">
+          <div class="al-bold-14">📚 Kayıtlı Playlistlerim (${savedPls.length})</div>
+          <span class="al-fs-12 badge amber">Kalıcı</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${savedPls.map(sp => {
@@ -2204,14 +2204,14 @@ function muzikCiz(box) {
               <div class="row" style="padding:8px;border-radius:12px;background:rgba(255,255,255,0.04);gap:9px;align-items:center;">
                 <div onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" style="width:44px;height:44px;border-radius:10px;overflow:hidden;flex-shrink:0;cursor:pointer;background:linear-gradient(135deg,#ec4899,#8b5cf6);display:grid;${covers.length >= 4 ? "grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;" : "place-items:center;"}">
                   ${covers.length >= 4
-                    ? covers.map(u => `<img src="${escapeHtml(u)}" style="width:100%;height:100%;object-fit:cover;" />`).join("")
+                    ? covers.map(u => `<img class="al-cover" src="${escapeHtml(u)}" />`).join("")
                     : covers[0]
-                      ? `<img src="${escapeHtml(covers[0])}" style="width:100%;height:100%;object-fit:cover;" />`
+                      ? `<img class="al-cover" src="${escapeHtml(covers[0])}" />`
                       : `<span style="font-size:18px;">🎧</span>`}
                 </div>
                 <div onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" style="flex:1;min-width:0;cursor:pointer;">
                   <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sp.title)}</div>
-                  <div class="muted" style="font-size:11px;">${escapeHtml(sp.mood || "Playlist")} • ${(sp.tracks || []).length} şarkı</div>
+                  <div class="al-fs-12 muted">${escapeHtml(sp.mood || "Playlist")} • ${(sp.tracks || []).length} şarkı</div>
                 </div>
                 <div class="row" style="gap:4px;flex-shrink:0;">
                   <button class="btn btn-xs btn-music" onclick="loadSavedPlaylist('${escapeHtml(sp.id)}')" title="Listeyi Aç">▶</button>
@@ -2237,11 +2237,11 @@ function muzikCiz(box) {
     box.innerHTML = `
       <div class="card" style="background:linear-gradient(135deg,rgba(236,72,153,0.12),rgba(139,92,246,0.12));border-color:rgba(236,72,153,0.28);">
         <div class="row" style="gap:10px;">
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;font-size:14px;">💑 İkimizin Blend'i</div>
-            <div class="muted" style="font-size:11.5px;margin-top:2px;">Senin favorilerinle ${profileDisplayName(partnerProfileId())}'in favorilerini harmanlar</div>
+          <div class="al-flex-1-min0">
+            <div class="al-bold-14">💑 İkimizin Blend'i</div>
+            <div class="muted" style="font-size:12px;margin-top:2px;">Senin favorilerinle ${profileDisplayName(partnerProfileId())}'in favorilerini harmanlar</div>
           </div>
-          <button class="btn btn-sm btn-music" style="flex-shrink:0;" onclick="generateCoupleBlend()" ${musicLoading ? "disabled" : ""}>✨ Hazırla</button>
+          <button class="al-shrink-0 btn btn-sm btn-music" onclick="generateCoupleBlend()" ${musicLoading ? "disabled" : ""}>✨ Hazırla</button>
         </div>
       </div>
 
@@ -2255,7 +2255,7 @@ function muzikCiz(box) {
             <div class="row" style="padding:8px 0;border-top:1px solid rgba(255,255,255,0.07);gap:6px;">
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.track?.title || "")}</div>
-                <div class="muted" style="font-size:11.5px;">${escapeHtml(s.track?.artist || "")} • ${escapeHtml(s.from)} gönderdi</div>
+                <div class="al-fs-12 muted">${escapeHtml(s.track?.artist || "")} • ${escapeHtml(s.from)} gönderdi</div>
               </div>
               <button class="btn btn-xs btn-amber" style="padding:5px 9px;font-size:13px;" onclick="saveShareToFavorites('${escapeHtml(s.id)}')" title="Favorilere ekle">⭐</button>
               <button class="btn btn-xs btn-rose" style="padding:5px 9px;font-size:13px;" onclick="addShareToCouple('${escapeHtml(s.id)}')" title="Ortak listeye ekle">💑</button>
