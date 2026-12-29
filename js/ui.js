@@ -200,3 +200,23 @@ export function fotoKucult(file, enBuyuk = 1280) {
     img.src = url;
   });
 }
+
+// Merkezi dokunsal geri bildirim (Haptic — 100/#95)
+const HAPTIC_KEY = "arslanlife_haptic";
+export function hapticAcik() {
+  try { return localStorage.getItem(HAPTIC_KEY) !== "0"; } catch { return true; }
+}
+export function hapticAyarla(acik) {
+  try { localStorage.setItem(HAPTIC_KEY, acik ? "1" : "0"); } catch {}
+  if (acik) haptic("light");
+  showToast(acik ? "Dokunsal geri bildirim açıldı." : "Dokunsal geri bildirim kapatıldı.");
+}
+export function haptic(tur = "light") {
+  if (!hapticAcik()) return;
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      const desen = tur === "success" ? [14, 30, 20] : tur === "warn" ? [28, 36, 28] : 12;
+      navigator.vibrate(desen);
+    }
+  } catch {}
+}

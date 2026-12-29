@@ -41,13 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.50.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.51.0";
 import {
   state, DEFAULT_STATE, NAV_MODULES, KARTLAR, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeTrips, mergeButce, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.50.2";
-import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.50.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.50.2";
+} from "./state.js?v=9.51.0";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.51.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.51.0";
 
 let db = null;
 let authUid = "";
@@ -127,6 +127,7 @@ export function updateSyncBadge(status, text) {
   if (status === "online") dot.classList.add("online");
   else if (status === "error") dot.classList.add("error");
   label.textContent = text;
+  try { if (typeof document !== "undefined") document.dispatchEvent(new Event("arslan:bulut")); } catch {}
 }
 
 
@@ -387,7 +388,17 @@ function kisiselSec(bulut) {
     const ne = yedek ? "yerel" : kisiselKarar(state.meta.esit?.[k], c, degerOzeti(state[k]), bekleyen);
     if (ne === "yerel") { delete data[k]; continue; }
     bulutOz[k] = c;
-    if (ne === "birlestir") { data[k] = kisiselBirlestir(state[k], data[k]); birlesen.add(k); }
+    if (ne === "birlestir") {
+      if (bekleyen && typeof document !== "undefined") {
+        try {
+          document.dispatchEvent(new CustomEvent("arslan:cakisma", {
+            detail: { alan: k, yerel: JSON.parse(JSON.stringify(state[k])), bulut: JSON.parse(JSON.stringify(data[k])), zaman: Date.now() }
+          }));
+        } catch {}
+      }
+      data[k] = kisiselBirlestir(state[k], data[k]);
+      birlesen.add(k);
+    }
   }
   if (bekleyen) KISISEL_AYAR.forEach(k => { delete data[k]; });
   return { data, bulutOz, birlesen };

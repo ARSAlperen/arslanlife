@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.50.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.50.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.51.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.51.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.50.2 (29 Ara 17:17)";
+export const APP_VERSION = "9.51.0 (29 Ara 21:27 — Dalga 1: Güvenlik Ağı, Veri Kasası, OLED/Sepia Tema, CSV/MD İhracat ve Çakışma Çözücü)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -409,6 +409,7 @@ export function saveLocal() {
   const oldu = yaz("arslanlife_state", JSON.stringify(state));
   if (!oldu && !yerDolu) yerHaberi?.();
   yerDolu = !oldu;
+  try { if (typeof document !== "undefined") document.dispatchEvent(new Event("arslan:kayit")); } catch {}
   return oldu;
 }
 
