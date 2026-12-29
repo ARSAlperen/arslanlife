@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.50.3";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.50.3";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.51.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.51.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.50.3 (29 Ara 18:26)";
+export const APP_VERSION = "9.51.1 (29 Ara 18:31)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -409,6 +409,7 @@ export function saveLocal() {
   const oldu = yaz("arslanlife_state", JSON.stringify(state));
   if (!oldu && !yerDolu) yerHaberi?.();
   yerDolu = !oldu;
+  try { if (typeof document !== "undefined") document.dispatchEvent(new Event("arslan:kayit")); } catch {}
   return oldu;
 }
 

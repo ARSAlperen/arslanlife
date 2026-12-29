@@ -550,3 +550,137 @@ body.koc-kucuk .timer-bar {
 .sa-detay li {
   margin-bottom: 3px;
 }
+
+/* Dalga 1 — Tema Motoru (OLED / Gece Sepia / Yüksek Kontrast) */
+html[data-tema="oled"] {
+  --bg: #000000;
+  --surf-0: #000000;
+  --surf-1: #070709;
+  --surf-2: #0f1014;
+  --surf-3: #171920;
+  --card: rgba(255, 255, 255, 0.045);
+  --card-border: rgba(255, 255, 255, 0.11);
+}
+html[data-tema="oled"] body {
+  background: #000000 !important;
+}
+html[data-tema="sepia"] {
+  --bg: #18130e;
+  --surf-0: #18130e;
+  --surf-1: #221b14;
+  --surf-2: #2b2219;
+  --surf-3: #362a1e;
+  --text: #f6ead9;
+  --muted: #c2ae95;
+  --card: rgba(255, 234, 205, 0.06);
+  --card-border: rgba(255, 224, 182, 0.14);
+  --accent: #d97706;
+}
+html[data-tema="sepia"] body {
+  background: radial-gradient(circle at top right, #2e2012 0%, #18130e 58%, #14100b 100%) !important;
+}
+html[data-tema="kontrast"] {
+  --bg: #05070b;
+  --surf-0: #05070b;
+  --surf-1: #0c1018;
+  --surf-2: #141b28;
+  --text: #ffffff;
+  --muted: #d1d5db;
+  --card: rgba(255, 255, 255, 0.09);
+  --card-border: rgba(255, 255, 255, 0.32);
+  --accent: #60a5fa;
+}
+html[data-tema="kontrast"] body {
+  background: #05070b !important;
+}
+
+/* Dalga 1 — Veri Kasası, Bekleyen Bulut Çubuğu & Yenilik Penceresi */
+.vk-bulut-bar {
+  position: fixed;
+  top: calc(var(--safe-top, 12px) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 160;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(15, 23, 42, 0.94);
+  color: #fef3c7;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  cursor: pointer;
+  max-width: calc(100vw - 24px);
+}
+.vk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.vk-dot.wait { background: #fbbf24; }
+.vk-dot.off { background: #f43f5e; }
+.vk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--card-border);
+  font-size: 13px;
+}
+.vk-row small {
+  display: block;
+  font-size: 11.5px;
+}
+.vk-acts {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.vk-bar-row {
+  margin-bottom: 8px;
+}
+.vk-bar-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.vk-bar-bg {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+.vk-bar-bg i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #06b6d4, #3b82f6);
+}
+.yn-tema-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 9px 10px;
+  gap: 2px;
+}
+.yn-tema-btn small {
+  font-size: 11px;
+  opacity: 0.78;
+  font-weight: 400;
+}
+.yn-liste {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.yn-liste li {
+  margin-bottom: 4px;
+}

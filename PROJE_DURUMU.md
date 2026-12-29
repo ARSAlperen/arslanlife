@@ -11,15 +11,16 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | hazır | — | — |
-| Claude | Bilet Avı: uçuşu seçili satın alma bağlantısı, izin yumuşatma (v9.50.3) | `scripts/ucak_avi.py`, `js/av.js` | PR açık |
+| Gemini | Dalga 1: Güvenlik Ağı, Veri Kasası, Tema & Haptic | `js/veri-kasa.js`, `js/yenilik.js`, `js/ayarlar.js`, `js/ui.js`, `js/state.js`, `js/firebase.js`, `js/app.js`, `index.html`, `css/gemini.css` | hazır |
+| Claude | Bilet Avı: uçuşu seçili satın alma bağlantısı, izin yumuşatma (v9.51.1) | `scripts/ucak_avi.py`, `js/av.js` | PR açık |
 | Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
 | Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | hazır (PR #214 birleşti) |
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
 
-- 29 Aralık 2026, Claude (v9.50.3): Bilet bağlantısı Google Flights `tfs` adresiyle kurulur (iki yön belliyse satın alma sayfası, değilse tarihleri dolu arama). En ucuz teklif günde bir doğrulanır (2 SerpApi araması). İzin günü yalnız bilgi: süzmez, tarama önceliğine etkisi küçük (1,2). Telefonda bağlantı henüz denenmedi.
+- 29 Aralık 2026, Claude (v9.51.1): Bilet bağlantısı Google Flights `tfs` adresiyle kurulur (iki yön belliyse satın alma sayfası, değilse tarihleri dolu arama). En ucuz teklif günde bir doğrulanır (2 SerpApi araması). İzin günü yalnız bilgi: süzmez, tarama önceliğine etkisi küçük (1,2). Telefonda bağlantı henüz denenmedi.
+- 29 Aralık 2026, Gemini (v9.51.0 · Dalga 1 — Güvenlik Ağı & Veri Kasası): İki yeni izole modül (`js/veri-kasa.js`, `js/yenilik.js`) ve ince kancalarla (`js/ayarlar.js`, `js/ui.js`, `js/state.js`, `js/firebase.js`, `js/app.js`, `index.html`, `css/gemini.css`) tarihli yerel anlık yedekleme, çevrimdışı bekleyen kayıt çubuğu, onaylı localStorage önbellek denetçisi (otomatik silme yok), bulut çakışma çözücü, modül bazlı CSV/MD dışa aktarım, ekran kullanım istatistiği, OLED/Sepia/Yüksek Kontrast tema motoru, merkezi Haptic ayarı ve 'Neler Değişti?' sürüm günlüğü eklendi.
 - 29 Aralık 2026, Claude (v9.50.2): Bilet Avı'na FlightPowers (`FLIGHTPOWERS_KEY`, RapidAPI) ve Apify (`APIFY_TOKEN`, ücretli kredi, çağrı başına tavanlı) eklendi. Gerçek cevapları henüz görülmedi; `deneme` ile bakılacak.
 - 29 Aralık 2026, Claude (v9.50.1): arama hakkı son 31 güne göre güne eşit bölünür (sağlayıcının ayı takvim ayı değil). SerpApi takvimi Japonya için ülke kimliği kullanır (virgüllü havalimanı kabul etmiyor, denemeyle görüldü).
 - 29 Aralık 2026, Claude (v9.50.0): Seyahat > Bilet Avı. `scripts/ucak_avi.py` + `ucak-avi.yml` (iki saatte bir) SerpApi, HasData ve Travelpayouts bedava haklarıyla tarar; `radar/ucak-av` yazar; avlar `shared.ucakAv`. Aylık hak sınırı kodda (`HAK`); sağlayıcı başına tek hesap. İşyeri izin günleri yalnız bulutta, depoya yazılmaz. E-posta uyarıları `/j/.../ucak`. Anahtar eklenince önce iş akışını "deneme" ile çalıştır: kaynak yanıtları henüz canlı görülmedi (kişi sayısına göre toplam fiyat, takvimde virgüllü havalimanı). Apify ve FlightPowers eklenmedi.

@@ -1,15 +1,17 @@
 // Ayarlar: üstte sağlık durumu, altında beş kapı. Kapının içi index.html'de `data-kapi` bölümlerinde durur.
-import { state, saveLocal, escapeHtml } from "./state.js?v=9.50.3";
-import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.50.3";
-import { copCiz } from "./cop.js?v=9.50.3";
-import { showToast } from "./ui.js?v=9.50.3";
-import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.50.3";
-import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.50.3";
-import { smartHomeYasi } from "./akilliev.js?v=9.50.3";
-import { brifingSirala } from "./brifing-kur.js?v=9.50.3";
-import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.50.3";
-import { kapiAcik } from "./jarvis-kapi.js?v=9.50.3";
-import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.50.3";
+import { state, saveLocal, escapeHtml } from "./state.js?v=9.51.1";
+import { pushPersonalToCloud, radarOku } from "./firebase.js?v=9.51.1";
+import { copCiz } from "./cop.js?v=9.51.1";
+import { showToast } from "./ui.js?v=9.51.1";
+import { bildirimOlur, getNtfyTopic, sessizAyar } from "./notify.js?v=9.51.1";
+import { pushAc, pushAcik, pushKapat, sunucuVar } from "./bildirim.js?v=9.51.1";
+import { smartHomeYasi } from "./akilliev.js?v=9.51.1";
+import { brifingSirala } from "./brifing-kur.js?v=9.51.1";
+import { aiKotaHook, aiKotaHtml } from "./ai-kota.js?v=9.51.1";
+import { kapiAcik } from "./jarvis-kapi.js?v=9.51.1";
+import { bildirimAyarHtml } from "./jarvis-panel.js?v=9.51.1";
+import { veriKasaCiz, ekranKullanimCiz } from "./veri-kasa.js?v=9.51.1";
+import { temaPanelCiz, yenilikSatirHtml } from "./yenilik.js?v=9.51.1";
 
 const KAPI = { ben: ["👤", "Ben", "Profil, alt çubuk"], gorunum: ["🎨", "Görünüm", "Simge, ana ekran, Akış"], bildirim: ["🔔", "Bildirim", "Ne zaman, hangi konuda"], guvenlik: ["🔐", "Güvenlik", "Kilit, yedek, silinenler"], baglanti: ["🔗", "Bağlantılar", "Kestirmeler, müzik, eşleştirme, Gelişmiş"] };
 let kapi = "", saglikOku = () => ({});
@@ -60,10 +62,12 @@ export function ayarlarCiz() {
   document.querySelectorAll("#settingsModal [data-kapi]").forEach(e => e.classList.toggle("hidden", e.dataset.kapi !== kapi));
   document.getElementById("ayarBaslik").textContent = kapi ? KAPI[kapi][1] : "Ayarlar";
   document.getElementById("ayarGeri").classList.toggle("hidden", !kapi);
+  if (kapi === "ben") ekranKullanimCiz();
+  if (kapi === "gorunum") temaPanelCiz();
   if (kapi === "bildirim") bildirimCiz();
-  if (kapi === "guvenlik") copCiz();
+  if (kapi === "guvenlik") { copCiz(); veriKasaCiz(); }
   if (kapi) return;
-  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}${aiKotaHtml()}
+  box.innerHTML = `<div class="card mk-liste">${saglik().map(([ad, d, soz, f]) => `<div class="mk-satir ay-durum" onclick="${f}"><i class="${d > 0 ? "iyi" : d < 0 ? "kotu" : "orta"}"></i><b>${ad}</b><small>${escapeHtml(soz)}</small></div>`).join("")}</div>${doluHtml()}${aiKotaHtml()}${yenilikSatirHtml()}
     <div class="card mk-liste">${Object.entries(KAPI).map(([k, [i, ad, alt]]) => `<div class="mk-satir"><div class="mk-bas" onclick="ayarKapi('${k}')"><span>${i}</span><div><b>${ad}</b><small>${alt}</small></div><span class="muted">›</span></div></div>`).join("")}</div>
     <p class="muted" style="text-align:center;">Her değişiklik kendisi kaydolur</p>`;
 }
