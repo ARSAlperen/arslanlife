@@ -12,7 +12,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | hazır | — | — |
-| Claude | Spor Koç sesi (v9.49.5, PR #213 birleşti) | `js/koc-2.js`, `js/koc.js`, `js/spor.js` | hazır |
+| Claude | Spor Koç sesi ve erkek ses kayıtları (v9.49.7, PR #215) | `js/koc-2.js`, `js/koc-ses.js`, `scripts/koc_ses.py` | PR açık |
 | Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
 
 ### Notlar (en yeni üstte)
