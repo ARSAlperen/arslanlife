@@ -60,4 +60,13 @@ ok(dr.length === 1 && dr[0].ad === "Capri" && dr[0].x === -6477 && dr[0].p.id ==
 ok(bl.length === 3 && bl.filter(p => p.p).map(p => p.ad).join() === "Pool - Mavi Bar,Skeeter" && bl.filter(p => p.kupaDegil).length === 1, "bilardo: rakipli masalar bağlanır, rakipsiz olan kupaya sayılmaz");
 m.esle(d, "K2", []);
 ok(d.nokta.length === 7 && d.nokta.every(p => p.x === p.x0 && !p.kosul && !p.kupaDegil), "rehber yoksa noktalar kaynaktaki gibi kalır");
+// Hazır bağlantı tablosu (uydurma kimlik ve noktalar)
+const { BAG } = await import(KOK + "harita-bag.js" + V);
+BAG.gta6 += " t1=b-9 t2=yok-1";
+const t = m.kur([bas, "game:b-9,Kasa,banks,Banks,Crime,0,0,,Orta Mah,,", "game:b-8,Vezne,banks,Banks,Crime,500,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6);
+const tl = [{ ad: "All Bank Jobs Locations", l: [{ id: "t1", ad: "Bambaska Bir Ad" }, { id: "t2", ad: "Kayip" }] }];
+m.esle(t, "K3", tl); m.esle(t, "K3", tl);
+ok(t.nokta.filter(p => p.p).length === 1 && t.nokta[0].p.id === "t1", "tablodaki parça adı tutmasa da tek noktaya bağlanır");
+m.isaretle(t, [t.nokta[0]], true);
+ok(state.ps5.kupa.tik.K3?.includes("t1") && !state.ps5.kupa.harita.gta6.includes("b-9"), "tablodan bağlanan noktanın işareti listeye geçer");
 process.exit(hata ? 1 : 0);

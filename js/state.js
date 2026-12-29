@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.53.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.53.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.53.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.53.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.53.0 (29 Ara 22:54 — Dalga 3: 100 Dışarı Öğünü, Aralıklı Oruç, Haftalık Kalori Bankası, Su Bildirimi ve 7g Kilo Ortalaması)";
+export const APP_VERSION = "9.53.1 (29 Ara 20:23 — Harita: kupalık parçalar eksik listesine bağlandı (kart, çete, banka))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

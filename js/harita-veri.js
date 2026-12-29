@@ -1,8 +1,9 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.53.0";
-import { kaydet } from "./ps-veri.js?v=9.53.0";
+import { BAG } from "./harita-bag.js?v=9.53.1";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.53.1";
+import { kaydet } from "./ps-veri.js?v=9.53.1";
 
 export const PAKET = {
   gta6: {
@@ -189,7 +190,13 @@ export function esle(v, kid, listeler) {
       }
     }
   }
-  const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan, q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart), p => duz(p.ad));
+  // Haritada adı tutmayan parçalar hazır bağlantı tablosundan; bir parça tek noktaya bağlanır.
+  const bagli = () => new Set(v.tum.map(p => p.p?.id));
+  const tablo = new Map((BAG[v.paket.id] || "").trim().split(/\s+/).map(x => x.split("="))), noktaK = new Map(v.nokta.map(p => [p.k, p]));
+  const onceki = bagli();
+  for (const liste of listeler || []) for (const q of liste.l || []) if (!onceki.has(q.id)) bag(noktaK.get(tablo.get(q.id)), { ...q, url: liste.url });
+  const sonra = bagli();
+  const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan.filter(q => !sonra.has(q.id)), q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart), p => duz(p.ad));
   a.forEach((q, k) => q && bag(b.get(k), q));
   v.nokta = v.tum.filter(p => !p.gizli);
   return v.nokta.filter(p => p.p).length;
