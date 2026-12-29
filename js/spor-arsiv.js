@@ -1,9 +1,9 @@
 // Yıllık spor arşivi: önceki yıllara ait (ve 90 günden eski) antrenmanları
 // Firestore rooms/{oda}/bolumler/{sahip}__spor_arsiv_{YYYY} belgelerine güvenle taşır.
 // Önce arşive yaz, başarı doğrulanmadan aktif state.spor.history'den asla silme.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.48.9";
-import { pushPersonalToCloud, listSporArchiveYears, readSporArchiveYear, writeSporArchiveYear } from "./firebase.js?v=9.48.9";
-import { showToast } from "./ui.js?v=9.48.9";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate } from "./state.js?v=9.48.10";
+import { pushPersonalToCloud, listSporArchiveYears, readSporArchiveYear, writeSporArchiveYear } from "./firebase.js?v=9.48.10";
+import { showToast } from "./ui.js?v=9.48.10";
 
 let _renderSpor = () => {};
 let _calcVol = () => 0;

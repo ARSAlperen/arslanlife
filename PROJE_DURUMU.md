@@ -11,10 +11,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | Keşif YouTube ses açma katmanı (`.ai-ust` pointer-events / `.ai-mini-is` z-index:26) ve elle başlatmada otomatik ses açma | `css/gemini.css`, `js/akis.js`, `js/akis-cubuk.js`, `PROJE_DURUMU.md` | yama teslim edildi |
+| Gemini | Spor Koç iOS AudioContext erkek TTS (`Charon`) + Canlı Koç geçmiş antrenman hafızası | `js/koc-2.js`, `js/koc.js`, `PROJE_DURUMU.md` | yama teslim edildi |
 | Claude | PR #209–#211 tamamlandı; sıradaki iş için hazır | — | hazır |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Gemini (Spor Koç erkek TTS & geçmiş hafıza düzeltmesi): (1) `js/koc-2.js` Gemini TTS oynatması iOS gesture kilidine takılmayan `AudioContext` PCM oynatıcısına (`pcmCal` + `kocSesHazirla`) taşındı ve 2 model yedeği (`gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`) eklendi; (2) `js/koc.js` `canliOzet()` içine son 5 antrenman geçmişi (`DÜN` / `BUGÜN` etiketli) eklenerek canlı sesli Koç'un önceki günlerin sporunu görmesi sağlandı.
 
 - 29 Aralık 2026, Gemini (Keşif YouTube ses açma düzeltmesi): `.ai-ust` 2. satırının `.ai-mini-is` (`Sesi aç` / `Kapat`) düğmelerini engellemesi `pointer-events: none` + `z-index: 26` ile çözüldü; `.elle-baslat` sonrası oynatma başlayınca `unMute` + `setVolume(100)` ve gerçek `muted` durumu düğme metniyle eşitlendi (`css/gemini.css`, `js/akis.js`, `js/akis-cubuk.js`).
 

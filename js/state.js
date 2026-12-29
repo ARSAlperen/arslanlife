@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.9";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.9";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.10";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.10";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.9 (29 Ara 13:50 — Kesif YouTube: Sesi ac dugmesi katman duzeltmesi ve elle baslatmada otomatik ses acma)";
+export const APP_VERSION = "9.48.10 (29 Ara 13:59 — Spor Koc iOS erkek TTS (AudioContext) + Canli Koc gecmis antrenman hafizasi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
