@@ -1,9 +1,9 @@
 import {
-  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.57.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.57.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.57.1";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.57.1";
-import { simdikiHava } from "./hava.js?v=9.57.1";
+  state, saveLocal, escapeHtml, haversineKm, formatDistance, todayISO, tirnakKod } from "./state.js?v=9.58.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.58.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.58.0";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.58.0";
+import { simdikiHava } from "./hava.js?v=9.58.0";
 
 let currentMekanTab = "rehber"; // "rehber" | "harita" | "kesfet"
 let currentPlaceStatusFilter = "Tümü"; // "Tümü" | "visited" | "wishlist"
@@ -823,3 +823,6 @@ export function renderPlaces() {
         </div>`).join("")}`;
   }
 }
+
+// Uygulama yeniden açılınca aynı sekmeye dönmek için (js/son-yer.js).
+export const mekanYeri = () => [["setMekanTab", currentMekanTab]];

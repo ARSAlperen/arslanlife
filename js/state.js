@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.57.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.57.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.57.1 (29 Ara 23:30 — ara)";
+export const APP_VERSION = "9.58.0 (29 Ara 23:30 — Harita: nadir araçlar ve silahlar ikinci kaynaktan)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
