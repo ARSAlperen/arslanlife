@@ -1,14 +1,14 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { escapeHtml as e } from "./state.js?v=9.49.4";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.49.4";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.49.4";
-import { filmListeyeAl } from "./film.js?v=9.49.4";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.49.4";
-import { fiyatSoz } from "./ps-tam.js?v=9.49.4";
-import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.49.4";
-import { yerVar } from "./akis-yer.js?v=9.49.4";
-import "./ps-oyun.js?v=9.49.4"; // psOyun işini kaydeder
+import { escapeHtml as e } from "./state.js?v=9.49.5";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.49.5";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.49.5";
+import { filmListeyeAl } from "./film.js?v=9.49.5";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.49.5";
+import { fiyatSoz } from "./ps-tam.js?v=9.49.5";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.49.5";
+import { yerVar } from "./akis-yer.js?v=9.49.5";
+import "./ps-oyun.js?v=9.49.5"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");

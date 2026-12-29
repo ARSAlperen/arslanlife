@@ -1,8 +1,8 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.4";
-import { kaydet } from "./ps-veri.js?v=9.49.4";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.49.5";
+import { kaydet } from "./ps-veri.js?v=9.49.5";
 
 export const PAKET = {
   gta6: {
@@ -16,6 +16,13 @@ export const PAKET = {
       [/meditation/i, ["meditations"]], [/stunt jump/i, ["stunt-jumps"]], [/knife flight/i, ["knife-flights"]], [/base jump/i, ["base-jumps"]], [/golf course/i, ["golf", "mini-golf"]], [/pool/i, ["pool"]], [/basketball/i, ["basketball"]], [/video game|arcade/i, ["arcade"]], [/race challenge/i, ["race-challenges"]], [/drone race/i, ["drone-races"]], [/kenton/i, ["kenton-relics", "kenton-treasures"]], [/kitty litter/i, ["kitty-litter-labs"]], [/snapmatic animal/i, ["rare-animals"]], [/gang operation/i, ["illegal-operations"]], [/bank job/i, ["banks"]], [/payday/i, ["payday-loans"]],
       [/\bscan\b/i, ["waink-scans"], "Taramalar (simge yapı, ilginç şeyler, heykel)"]
     ],
+    // Drone karavanlarının yeri (rehberdeki mekân adına göre). Kaynak noktaları yarış adlarıdır, karavan orada durmaz;
+    // bu koordinatlar oyun içi harita görüntüleri karolarla üst üste oturtularak ölçüldü (14 / 14, 29 Aralık 2026).
+    karavan: {
+      hamlet: [-2239, -3315], watsonbay: [-4049, -2908], capri: [-6477, 502], buckskinswamp: [-4211, 941], balsero: [-2865, 792], downtown: [37, 149], daltonisland: [1766, -875],
+      vicebeach: [1355, 2261], waningsands: [-300, 3652], ambrosia: [-2684, 3270], portgellhorn: [-5620, 5058], draperisland: [-7413, 5080], moreausawmill: [-3525, 7566], millport: [-735, 6174]
+    },
+    karavanKilit: { ambrosia: "Bu karavan hikâyede ilerleyince açılıyor." },
     kaynak: "Harita: gtadb.org. Noktalar: GTA6Help ve GTAVIMap. İkisi de CC BY 4.0."
   }
 };
@@ -116,11 +123,56 @@ function yakin(a, b) {
 }
 const tekler = (l, anahtar) => { const m = new Map(); l.forEach(x => { const a = anahtar(x); if (a) m.set(a, m.has(a) ? null : x); }); return m; };
 // Rehberdeki parça ile haritadaki nokta ancak iki tarafta da tek olan adla bağlanır; emin olunamayan bağlanmaz.
+// Drone rehberi bir karavanın üç yarışını tek satırda verir; harita kaynağı ise her yarış adını ayrı nokta yapar.
+// Üçü tek noktaya indirilir ve karavanın durduğu yere taşınır.
+function droneBirlestir(v, liste, bag) {
+  const nk = v.nokta.filter(p => p.t.id === "drone-races");
+  for (const q of liste) {
+    const yarislar = [...String(q.en || "").matchAll(/\s*(.+?)\s*[–-]\s*Par Time:\s*([\d:]+)/g)].map(m => ({ ad: m[1], sure: m[2] }));
+    const yer = v.paket.karavan?.[duz(q.ad)];
+    const adlar = yarislar.map(y => duz(y.ad));
+    // "Top Fun Drones (Moreau)" gibi kayıtlar da aynı karavandır.
+    const bunlar = nk.filter(p => adlar.includes(duz(p.ad0)) || duz(q.ad).startsWith(duz(p.ad0.match(/^top fun drones \((.+)\)$/i)?.[1]) || "-"));
+    const van = bunlar.find(p => duz(p.ad0) === adlar[0]) || bunlar[0];
+    if (yarislar.length < 2 || !yer || !van) continue;
+    bunlar.forEach(p => { if (p !== van) p.gizli = true; });
+    bag(van, q);
+    [van.x, van.y] = yer;
+    van.ad = q.ad;
+    van.not = `Tek karavan, ${yarislar.length} yarış: ${yarislar.map(y => `${y.ad} (${y.sure})`).join(", ")}. Hepsini bitirince işaretle.`;
+    van.kosul = [v.paket.karavanKilit?.[duz(q.ad)], "Sıradaki yarış, öncekinin süresini geçince açılır."].filter(Boolean).join(" ");
+  }
+}
+// Rehber yazısında geçen ön koşullar. Yalnız açıkça yazanlar etiketlenir.
+const KOSUL = [
+  [/snap gun/i, "Snap Gun (maymuncuk) gerekiyor."],
+  [/need to break into/i, "Eve gizlice girmek gerekiyor."],
+  [/after completing the (first|second)/i, "Önceki Kenton setlerini bitirince açılıyor."]
+];
+// Kupaya yalnız rakibi olan masalar sayılır. Adı yazan nokta adından, adsız olan rehberdeki bölgede tek yer varsa oradan bağlanır.
+function bilardoBagla(v, liste, bag) {
+  const nk = v.nokta.filter(p => p.t.id === "pool"), kalan = [];
+  for (const q of liste) {
+    const e = nk.find(p => { const a = /^pool - /i.test(p.ad0) && duz(p.ad0.slice(7)); return a && duz(q.ad).includes(a); });
+    if (e) bag(e, q); else kalan.push(q);
+  }
+  for (const q of kalan) {
+    const bolge = duz((String(q.en || "").match(/>\s*([^,>]+),/)?.[1] || "").replace(/ swamp$/i, ""));
+    const a = nk.filter(p => !p.p && !/^pool - /i.test(p.ad0) && duz(v.ilceler[p.d].ad) === bolge);
+    if (a.length && a.every(p => Math.hypot(p.x - a[0].x, p.y - a[0].y) < 30)) { bag(a[0], q); a[0].ad = q.ad; a.slice(1).forEach(p => { p.gizli = true; }); }
+  }
+  const bagli = nk.filter(p => p.p).length;
+  nk.forEach(p => { if (bagli && !p.p) p.kupaDegil = "Rakipli masalardan değil: bilardo kupasına sayılmaz, oyunda simgesi olmayabilir."; });
+}
 export function esle(v, kid, listeler) {
-  v.nokta.forEach(p => { p.p = null; });
-  const bag = (p, q) => { if (p && q && !p.p) p.p = { kid, id: q.id, r: q.r || [], tr: q.tr || q.en || "", url: q.url || "" }; };
+  v.tum ||= v.nokta.map(p => Object.assign(p, { ad0: p.ad, not0: p.not, x0: p.x, y0: p.y }));
+  v.nokta = v.tum;
+  v.nokta.forEach(p => { p.p = null; p.gizli = false; p.kupaDegil = ""; p.kosul = ""; p.ad = p.ad0; p.not = p.not0; p.x = p.x0; p.y = p.y0; });
+  const bag = (p, q) => { if (p && q && !p.p) { p.p = { kid, id: q.id, r: q.r || [], tr: q.tr || q.en || "", url: q.url || "" }; p.kosul = KOSUL.find(([d]) => d.test(q.en || ""))?.[1] || ""; } };
   for (const liste of listeler || []) {
     const l = (liste.l || []).map(q => ({ ...q, url: liste.url })), ad = duz(liste.ad);
+    if (/dronerace/.test(ad)) droneBirlestir(v, l, bag);
+    if (/poolopponent/.test(ad)) bilardoBagla(v, l, bag);
     const tur = v.turler.find(t => t.kart && ad.includes(duz(t.en).replace(/dancers$/, "")));
     if (tur) {
       const nk = v.nokta.filter(p => p.t === tur);
@@ -137,6 +189,7 @@ export function esle(v, kid, listeler) {
   }
   const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan, q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart), p => duz(p.ad));
   a.forEach((q, k) => q && bag(b.get(k), q));
+  v.nokta = v.tum.filter(p => !p.gizli);
   return v.nokta.filter(p => p.p).length;
 }
 

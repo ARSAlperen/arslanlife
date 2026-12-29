@@ -1,10 +1,10 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.49.4";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.49.4";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.49.4";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala } from "./harita-veri.js?v=9.49.4";
-import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.49.4";
-import { motorKur } from "./harita-motor.js?v=9.49.4";
+import { showToast, sadeYazi } from "./ui.js?v=9.49.5";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.49.5";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.49.5";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala } from "./harita-veri.js?v=9.49.5";
+import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.49.5";
+import { motorKur } from "./harita-motor.js?v=9.49.5";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu
@@ -17,7 +17,7 @@ const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, 
 const veri = () => haritaHazir(h.id);
 const ilceAd = (d) => (d.ad === d.bolge ? d.ad : `${d.ad}, ${d.bolge}`);
 const secimde = (p) => !h.secili || h.secili.has(p.d);
-const turde = (p) => (!h.sinif || p.t.sinif === h.sinif) && !h.kapali.has(p.t.id) && !(h.kupalik && kupaEtiketi(h.id, p.t.id).k === "yok");
+const turde = (p) => (!h.sinif || p.t.sinif === h.sinif) && !h.kapali.has(p.t.id) && !(h.kupalik && (p.kupaDegil || kupaEtiketi(h.id, p.t.id).k === "yok"));
 // Süzgeçten geçen ve seçili ilçede olan noktalar.
 const suzulen = () => veri().nokta.filter(p => turde(p) && secimde(p));
 
@@ -35,7 +35,7 @@ function sahne(olcek) {
     for (const b of s) if (!balon.some(a => Math.abs(a.x - b.x) * olcek < 74 && Math.abs(a.y - b.y) * olcek < 36)) balon.push(b);
     return { ...temel, balon };
   }
-  return { ...temel, nokta: (h.gizle ? kalan : l).map(p => ({ p, renk: p.t.renk, im: p.t.im, bitti: y(p) })) };
+  return { ...temel, nokta: (h.gizle ? kalan : l).map(p => ({ p, renk: p.t.renk, im: p.t.im, bitti: y(p), kilit: Boolean(p.kosul) })) };
 }
 
 // ---------- alt panel ----------
@@ -55,7 +55,7 @@ function noktaKarti(p) {
   const v = veri(), b = yapilan(v)(p), d = v.ilceler[p.d], sirada = h.sira?.[0] === p;
   return `<div class="hr-bas"><div><b>${p.t.im} ${escapeHtml(p.t.ad)}</b><small>${escapeHtml([p.t.kart || p.ad !== p.t.en ? p.ad : "", ilceAd(d)].filter(Boolean).join(" · "))}</small></div><button aria-label="Kapat" ${tik(h.sira ? "hrSiraBitir" : "hrSec", "")}>✕</button></div>
     ${h.sira ? `<small class="hr-soluk">Sırada ${h.sira.length} nokta kaldı${h.sira[1] ? `, sonraki ${uzaklik(p, h.sira[1])} ötede` : ""}.</small>` : ""}
-    ${etiket(p.t.id)}${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
+    ${p.kupaDegil ? `<p class="hr-kupa yok">⚪ ${escapeHtml(p.kupaDegil)}</p>` : etiket(p.t.id)}${p.kosul ? `<p class="hr-kupa">🔒 ${escapeHtml(p.kosul)}</p>` : ""}${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
     <div class="fv-ikili"><a class="pg-dugme" href="${ara(p, "resim")}" target="_blank" rel="noopener">🔍 Resim ara</a><a class="pg-dugme" href="${ara(p, "video")}" target="_blank" rel="noopener">▶️ Video ara</a></div>
     <button class="hr-ana" ${tik("hrYap", p.k)}>${b ? "✓ Yapıldı, geri al" : sirada ? "✓ Yaptım, sıradaki" : "✓ Yaptım"}</button>
     <div class="fv-ikili">${sirada ? `<button ${tik("hrAtla")}>Atla ›</button><button ${tik("hrSiraBitir")}>Sıralamayı bitir</button>` : `<button ${tik("hrSira", p.k)}>Buradan sırayla</button>${/^https:\/\//.test(p.p?.url || "") ? `<a class="pg-dugme" href="${escapeHtml(p.p.url)}" target="_blank" rel="noopener">Rehberi aç</a>` : `<button ${tik("hrSec", "")}>Haritaya dön</button>`}`}</div>`;

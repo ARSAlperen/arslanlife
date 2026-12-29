@@ -12,10 +12,11 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | Spor Koç müzik dostu mod (Apple Music durmaz, transient kısma + kilit ekranı Push) | `js/koc-2.js`, `js/koc.js`, `PROJE_DURUMU.md` | yama teslim edildi |
-| Claude | PR #209–#211 tamamlandı; sıradaki iş için hazır | — | hazır |
+| Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.5) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Claude (v9.49.5): kaynak nokta dosyasında drone "yarış" noktaları karavanın yeri değildir; karavan koordinatları `harita-veri.js` PAKET.karavan içindedir (oyun haritası görüntüleriyle ölçüldü). Rakipsiz bilardo masaları kupaya sayılmaz.
 - 29 Aralık 2026, Gemini (Akış sekme yer hafızası & sıra kilidi): `js/akis.js` içine sekme bazlı konum hafızası (`sekmeYeri`), 45 dakikalık sekme oturum sıra kilidi (`sekmeSirasiKoru`), `ozelSira` geri dönüş koruması ve `renderAkis`/`akisAtla` sırasında 0. kartın konumu ezmesini önleyen `gozlemKilitTs` eklendi.
 
 - 29 Aralık 2026, Gemini (Spor Koç TTS kota kilidi & iOS ses kurtarma): `js/koc-2.js` içinde tek modelin 429 döndüğünde tüm günü kilitleyen `kotaDoldu/kotaAz("koc-tts")` engeli ve buna bağlı yanlış "çevrimdışı" uyarısı kaldırıldı; model bazlı kısa bekleme (`modelBekleme`) ile 429'da sıradaki TTS modeli anında denenir. iOS Safari'de Apple Music sırasında `AudioContext` `interrupted` durumuna düşerse otomatik yenilenir ve `GainNode` (1.35x) ile koç sesi kısık müziğin üstünde net duyulur; `js/koc.js` ön hazırlık aralıkları RPM patlamasını önleyecek şekilde 5s/13s'e yayıldı.
