@@ -1,12 +1,12 @@
 // Satış ekranı: satılacakları topluca ekle, fiyatlarını araştır, ilanı hazırla, satılana kadar izle.
-import { todayISO } from "./state.js?v=9.49.7";
-import { showToast, tutarOku } from "./ui.js?v=9.49.7";
-import { urunBul, yaz, ekle, hepsi, duraktakiler, odasi, adOlur, kes, tl, sayiYaz, gunAd, satinCiz } from "./satin-veri.js?v=9.49.7";
-import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.49.7";
-import { kare, simgeTahmin } from "./satin-cizim.js?v=9.49.7";
-import { fotoAnla, hataSozu } from "./satin-ara.js?v=9.49.7";
-import { satisArastir } from "./satis-ara.js?v=9.49.7";
-import { HAL, yerler, hazirlik, fotoListesi, mesajlar, GUVENLIK, ilanDurumu, teklifSozu, satisOzeti, dayanakSozu, KATEGORI } from "./satis-veri.js?v=9.49.7";
+import { todayISO } from "./state.js?v=9.49.8";
+import { showToast, tutarOku } from "./ui.js?v=9.49.8";
+import { urunBul, yaz, ekle, hepsi, duraktakiler, odasi, adOlur, kes, tl, sayiYaz, gunAd, satinCiz } from "./satin-veri.js?v=9.49.8";
+import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.49.8";
+import { kare, simgeTahmin } from "./satin-cizim.js?v=9.49.8";
+import { fotoAnla, hataSozu } from "./satin-ara.js?v=9.49.8";
+import { satisArastir } from "./satis-ara.js?v=9.49.8";
+import { HAL, yerler, hazirlik, fotoListesi, mesajlar, GUVENLIK, ilanDurumu, teklifSozu, satisOzeti, dayanakSozu, KATEGORI } from "./satis-veri.js?v=9.49.8";
 
 export const satislar = () => hepsi().filter(u => u.satis);
 const u_ = (id, f) => { const u = urunBul(id); return u ? f(u) : undefined; };

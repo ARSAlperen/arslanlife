@@ -12,10 +12,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | hazır | — | — |
-| Claude | Spor Koç sesi ve erkek ses kayıtları (v9.49.7, PR #215) | `js/koc-2.js`, `js/koc-ses.js`, `scripts/koc_ses.py` | PR açık |
+| Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
 | Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Claude (v9.49.8): Spor ekranının üstüne "Koç sesi yüksekliği" ayarı (`coach.sesGucu`, %20-150, `js/koc-2.js`). Antrenman iptal edilince/bitince kilit ekranı için sıraya konmuş dinlenme bildirimleri kimlikleriyle silinir (`gecHaberSil`, `js/notify.js`); eskiden uygulama arada kapanıp açıldıysa sırada kalıyordu.
 
 - 29 Aralık 2026, Claude (v9.49.7): Koç sesi geri geldi ve hazır erkek sesi eklendi. (1) `js/koc-2.js` telefonda erkek Türkçe ses yoksa susup bip çalıyordu; artık Türkçe hangi ses varsa onunla konuşur, ilk dokunuşta açılır, yapay zekâ sesi 2,5 sn'de gelmezse beklemez. (2) `scripts/koc_ses.py` + `.github/workflows/koc-ses.yml` sık cümleleri Gemini TTS (Charon) ile `ses/koc/` altına kaydeder; `js/koc-ses.js` onları çalar. Koç cümlesi eklersen betikteki listeye de ekle. Gemini'ye istek: telefon sesini yeniden kapatma, `ses/` klasörüne elle dokunma.
 

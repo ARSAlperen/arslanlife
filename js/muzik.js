@@ -1,15 +1,15 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.49.7";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.7";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.49.7";
-import { eseHaber } from "./notify.js?v=9.49.7";
-import { getGunProgrami } from "./program.js?v=9.49.7";
-import { getHareketProgrami } from "./hareket.js?v=9.49.7";
-import { getProfileGoal } from "./beslenme.js?v=9.49.7";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.49.7";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.49.7";
-import { telefonHtml, konserHtml } from "./kayit.js?v=9.49.7";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.49.7";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.49.8";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.8";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.49.8";
+import { eseHaber } from "./notify.js?v=9.49.8";
+import { getGunProgrami } from "./program.js?v=9.49.8";
+import { getHareketProgrami } from "./hareket.js?v=9.49.8";
+import { getProfileGoal } from "./beslenme.js?v=9.49.8";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.49.8";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.49.8";
+import { telefonHtml, konserHtml } from "./kayit.js?v=9.49.8";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.49.8";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";

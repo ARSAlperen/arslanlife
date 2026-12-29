@@ -1,6 +1,6 @@
-import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
-import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.49.7";
+import { state, saveLocal, todayISO, partnerProfileId } from "./state.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
+import { pushAcik, pushYolla, pushSil } from "./bildirim.js?v=9.49.8";
 
 export function getNtfyTopic() {
   return String(state.config?.ntfyTopic || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/^\/+/, "");
@@ -72,6 +72,16 @@ export async function sendNtfy({ title = "ArslanLife", message = "", priority = 
 const gecHaberler = {};
 let siradaki = [];
 export function gecHaberEkle(ad, oku) { gecHaberler[ad] = oku; }
+
+// Sıraya konmuş haberleri adıyla geri çeker. Uygulama arada kapanıp açıldıysa `siradaki` boştur,
+// bu yüzden kimlikler yeniden kurulur. Sunucuya ulaşılamazsa false döner, çağıran yine dener.
+export async function gecHaberSil(ad, kimlikler) {
+  const ids = kimlikler.map(k => `${ad}-${ben()}-${k}`), topic = getNtfyTopic();
+  siradaki = siradaki.filter(b => !ids.includes(b.id));
+  if (pushAcik()) return pushSil(ids, true);
+  if (topic) ids.forEach(id => fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/${encodeURIComponent(id)}/delete`).catch(() => {}));
+  return true;
+}
 document.addEventListener("visibilitychange", () => {
   const topic = getNtfyTopic(), simdi = Date.now();
   if (!document.hidden) {

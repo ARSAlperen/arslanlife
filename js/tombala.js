@@ -1,14 +1,14 @@
 // Haftanın tombalası: dokuz iş ortak karta dizilir, kim yaparsa kutu onun rengine döner. Sıra dolunca ödül açılır.
 // shared.tombala: "<hafta>" { isler: [9 ad] }, "<hafta>-<i>" { is, kim } elle işaret, "<hafta>-odul" { sira, kart, oneren, onay }.
-import { state, saveLocal, todayISO, getStartOfWeekISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.7";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
-import { gunEkle } from "./brifing.js?v=9.49.7";
-import { konuMu } from "./suzgec.js?v=9.49.7";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.49.7";
-import { showToast, sadeYazi } from "./ui.js?v=9.49.7";
-import { eseHaber } from "./notify.js?v=9.49.7";
-import { kedi } from "./ev-cizim.js?v=9.49.7";
-import { getPendingTasks, completeTaskFromHome, gorevYeniden, renderSharedList } from "./liste.js?v=9.49.7";
+import { state, saveLocal, todayISO, getStartOfWeekISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.8";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.8";
+import { gunEkle } from "./brifing.js?v=9.49.8";
+import { konuMu } from "./suzgec.js?v=9.49.8";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.49.8";
+import { showToast, sadeYazi } from "./ui.js?v=9.49.8";
+import { eseHaber } from "./notify.js?v=9.49.8";
+import { kedi } from "./ev-cizim.js?v=9.49.8";
+import { getPendingTasks, completeTaskFromHome, gorevYeniden, renderSharedList } from "./liste.js?v=9.49.8";
 
 const ben = () => (state.config.profile === "zeynep" ? "zeynep" : "alperen");
 const ad = (k) => (k === "zeynep" ? "Zeynep" : k === "alperen" ? "Alperen" : "İkiniz");

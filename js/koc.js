@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.7";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.7";
-import { warmGemini } from "./gemini.js?v=9.49.7";
-import { huyOku } from "./jarvis-huy.js?v=9.49.7";
-import { gecHaberEkle } from "./notify.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.8";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.8";
+import { warmGemini } from "./gemini.js?v=9.49.8";
+import { huyOku } from "./jarvis-huy.js?v=9.49.8";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.49.7";
+} from "./antrenor.js?v=9.49.8";
 import {
   kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.49.7";
+} from "./koc-2.js?v=9.49.8";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -326,6 +326,16 @@ gecHaberEkle("koc", () => {
   return l;
 });
 
+// Antrenman bitince ya da iptal edilince kilit ekranı için sıraya konmuş dinlenme haberleri silinir.
+let haberTemiz = false, haberDeneme = 0;
+function haberleriTemizle() {
+  if (haberTemiz || Date.now() - haberDeneme < 15000) return;
+  haberDeneme = Date.now();
+  haberTemiz = true;
+  gecHaberSil("koc", ["on", "bitti", "durt1", "hadi"]).then(ok => { haberTemiz = ok; }, () => { haberTemiz = false; });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !getSession()) haberleriTemizle(); });
+
 export function kocTick() {
   const dock = document.getElementById("kocDock");
   if (!dock) return;
@@ -334,6 +344,7 @@ export function kocTick() {
   document.body.classList.toggle("koc-kucuk", !!sess && kucuk);
   dock.classList.toggle("hidden", !sess);
   ekraniAcikTut(acikSeans());
+  if (sess) { haberTemiz = false; haberDeneme = 0; } else haberleriTemizle();
   if (!sess) { sonHtml = ""; tepki = null; kocTimerDurdur(); onHazirlaTemizle(); kocArkaPlanDurdur(); return; }
   const m = mesaj(sess);
   if (m.ses) soyle(m.ses);

@@ -1,12 +1,12 @@
 // Tarayıcı: fotoğraf(lar) ya da yazı verilir, ne olduğunu kendisi anlar. Üründe internetten güncel fiyat ve yoruma bakar.
 // Sonuçlar jarvis.tarama içinde (yalnız kişi); "Eşime gönder" denenler shared.tarama içinde durur. Fotoğraf saklanmaz.
-import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.7";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.7";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
-import { internetteAra } from "./internet.js?v=9.49.7";
-import { eseBildir } from "./jarvis-beyin.js?v=9.49.7";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
+import { state, saveLocal, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.8";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.8";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.8";
+import { internetteAra } from "./internet.js?v=9.49.8";
+import { eseBildir } from "./jarvis-beyin.js?v=9.49.8";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
 
 const EN_COK_SAYFA = 6;
 const IKON = { urun: "🛍️", belge: "📄", ilan: "🏷️", diger: "🔎" };
