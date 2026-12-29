@@ -1,10 +1,10 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.54.0";
-import { BAG } from "./harita-bag.js?v=9.54.0";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.54.0";
-import { kaydet } from "./ps-veri.js?v=9.54.0";
+import { sirEkle } from "./harita-sir.js?v=9.55.0";
+import { BAG } from "./harita-bag.js?v=9.55.0";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.55.0";
+import { kaydet } from "./ps-veri.js?v=9.55.0";
 
 export const PAKET = {
   gta6: {
@@ -30,15 +30,15 @@ export const PAKET = {
 };
 export const paketOyun = (o) => Object.values(PAKET).find(p => p.oyun.test(`${o?.ad || ""} ${o?.en || ""}`)) || null;
 
-export const SINIF = { topla: "Toplanacaklar", yap: "Yapılacaklar" };
+export const SINIF = { topla: "Toplanacaklar", yap: "Yapılacaklar", igne: "İğnelerim" };
 const GRUP = { "Collectibles": ["topla", "#ff3d9a"], "Collectible cards": ["topla", "#14b8a6"], "Stunts and races": ["yap", "#f59e0b"], "Activities": ["yap", "#8b5cf6"], "Crime": ["yap", "#ef4444"] };
 // "Cars and travel" grubundan yalnız araçlar alınır (benzinlik, durak gibi yerler değil).
 const ARAC = ["standout-vehicles", "contact-cars"];
 const TURAD = {
   "secret-missions": ["Gizli görevler", "🕵️"], "standout-vehicles": ["Nadir araçlar", "🏎️"], "contact-cars": ["Sipariş araçları", "🔑"],
-  "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Yerde duran kıyafetler", "👕"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
+  "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Özel kıyafet ve şapkalar", "🧢"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
   "under-the-bridge": ["Köprü altı uçuşu", "🌉"], "stunt-jumps": ["Atlayış rampaları", "🚗"], "drone-races": ["Drone yarışları", "🛸"], "knife-flights": ["Yan uçuşlar", "✈️"], races: ["Yarışlar", "🏁"], "base-jumps": ["BASE atlayışları", "🪂"], "race-challenges": ["Yarış meydan okumaları", "⏱️"],
-  "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Özel silahlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
+  "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Bedava silah ve araçlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
   safes: ["Kasalar", "🔐"], "towable-atms": ["Çekilebilen ATM'ler", "🏧"], "illegal-operations": ["Yasa dışı operasyonlar", "💣"], banks: ["Bankalar", "🏦"], "pawn-shops": ["Rehinciler", "💱"], "jewelry-stores": ["Kuyumcular", "💎"], "criminal-compounds": ["Suç yuvaları", "🏚️"], contacts: ["Bağlantılar", "📞"], "payday-loans": ["Tefeciler", "💵"]
 };
 
@@ -94,7 +94,7 @@ export function kur(metin, paket, sir) {
     let t = turler.get(x.category);
     if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
     const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note || "";
-    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null });
+    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "" });
   }
   return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
 }
@@ -114,6 +114,48 @@ export async function haritaAl(id) {
   if (!v.nokta.length) throw new Error("nokta yok");
   hazir.set(id, v);
   return v;
+}
+
+// ---------- kendi iğnelerin ----------
+export const IGNE = [["📌", "İğne: genel"], ["⭐", "İğne: favori"], ["⚠️", "İğne: dikkat"], ["💰", "İğne: para"]];
+const igneTurleri = IGNE.map(([im, ad], i) => ({ id: `igne-${i}`, ad, im, sinif: "igne", renk: "#e11d48", kart: false, en: "" }));
+function igneListe(id) {
+  const k = kk();
+  if (!k.igne || typeof k.igne !== "object" || Array.isArray(k.igne)) k.igne = {};
+  if (!Array.isArray(k.igne[id])) k.igne[id] = [];
+  return k.igne[id];
+}
+function ilceBul(v, x, y) {
+  const g = v.izgara, i = Math.floor((v.paket.yari - y) / g.h) * g.n + Math.floor((x + v.paket.yari) / g.h);
+  return g.g[i] >= 0 ? g.g[i] : 0;
+}
+// Kayıtlı iğneleri noktalara katar (başka telefonda eklenen ya da silinen de yansır).
+export function igneKur(v) {
+  const liste = igneListe(v.paket.id), iz = JSON.stringify(liste);
+  if (v.igneIz === iz) return;
+  v.igneIz = iz;
+  const eski = new Map((v.igneler || []).map(p => [p.k, p]));
+  v.igneler = liste.map(r => Object.assign(eski.get(r.k) || {}, { k: r.k, x: r.x, y: r.y, t: igneTurleri[r.tur] || igneTurleri[0], ad: r.ad || "İğne", not: r.not || "", foto: "", d: ilceBul(v, r.x, r.y), p: null, kacar: "" }));
+  const asil = (l) => l.filter(p => p.t.sinif !== "igne");
+  v.turler = [...v.turler.filter(t => t.sinif !== "igne"), ...igneTurleri.filter(t => v.igneler.some(p => p.t === t))];
+  v.nokta = [...asil(v.nokta), ...v.igneler];
+  if (v.tum) v.tum = [...asil(v.tum), ...v.igneler.map(p => Object.assign(p, { ad0: p.ad, not0: p.not, x0: p.x, y0: p.y }))];
+}
+export function igneEkle(v, x, y) {
+  const l = igneListe(v.paket.id), r = { k: `igne:${Date.now().toString(36)}${l.length}`, x: Math.round(x), y: Math.round(y), tur: 0, ad: "", not: "" };
+  l.push(r); kaydet(); igneKur(v);
+  return v.nokta.find(p => p.k === r.k);
+}
+export function igneYaz(v, k, alan) {
+  const r = igneListe(v.paket.id).find(a => a.k === k);
+  if (!r) return;
+  Object.assign(r, alan); kaydet(); igneKur(v);
+}
+export function igneSil(v, k) {
+  const l = igneListe(v.paket.id), i = l.findIndex(a => a.k === k);
+  if (i >= 0) l.splice(i, 1);
+  isaretle(v, v.nokta.filter(p => p.k === k), false);
+  igneKur(v);
 }
 
 // ---------- eksik listesiyle eşleme ----------
@@ -200,7 +242,7 @@ export function esle(v, kid, listeler) {
   const onceki = bagli();
   for (const liste of listeler || []) for (const q of liste.l || []) if (!onceki.has(q.id)) bag(noktaK.get(tablo.get(q.id)), { ...q, url: liste.url });
   const sonra = bagli();
-  const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan.filter(q => !sonra.has(q.id)), q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart), p => duz(p.ad));
+  const kalan = (listeler || []).flatMap(t => (t.l || []).map(q => ({ ...q, url: t.url }))), a = tekler(kalan.filter(q => !sonra.has(q.id)), q => duz(q.ad).length > 7 && duz(q.ad)), b = tekler(v.nokta.filter(p => !p.t.kart && p.t.sinif !== "igne"), p => duz(p.ad));
   a.forEach((q, k) => q && bag(b.get(k), q));
   v.nokta = v.tum.filter(p => !p.gizli);
   return v.nokta.filter(p => p.p).length;
@@ -274,6 +316,6 @@ export function kapsam(v, listeler) {
     return { ...s, harita: nokta.length, ortak, ayri, yok, okunmayan: s.soylenen - s.parca.length, adsiz: s.parca.filter(q => !bagli.has(q.id)) };
   }).sort((a, b) => b.yok - a.yok || b.ayri - a.ayri || a.ad.localeCompare(b.ad, "tr"));
   const topla = (k) => satirlar.reduce((n, s) => n + s[k], 0);
-  const listesiz = v.turler.filter(t => !kullanilan.has(t.id)).map(t => ({ t, n: v.nokta.filter(p => p.t === t).length })).sort((a, b) => b.n - a.n);
+  const listesiz = v.turler.filter(t => t.sinif !== "igne" && !kullanilan.has(t.id)).map(t => ({ t, n: v.nokta.filter(p => p.t === t).length })).sort((a, b) => b.n - a.n);
   return { satirlar, listesiz, toplam: topla("soylenen"), ortak: topla("ortak"), ayri: topla("ayri"), yok: topla("yok") };
 }

@@ -77,4 +77,12 @@ const sv = m.kur([bas,
 const gorevler = sv.nokta.filter(p => p.t.id === "secret-missions");
 ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /3612/.test(p.not)), "gizli görevler eklenir, var olan nokta göreve dönüşür");
 ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
+// Kendi iğnelerin ve kaçırılabilirler
+ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");
+const once = sv.nokta.length, ig = m.igneEkle(sv, 10, 20);
+m.igneYaz(sv, ig.k, { ad: "Benim yerim", tur: 1 });
+ok(sv.nokta.length === once + 1 && ig.ad === "Benim yerim" && ig.t.id === "igne-1" && sv.turler.some(t => t.id === "igne-1"), "iğne eklenir, adı ve simgesi değişir");
+m.esle(sv, "K4", []); ok(sv.nokta.includes(ig) && ig.ad === "Benim yerim", "eşlemeden sonra iğne durur");
+m.isaretle(sv, [ig], true); m.igneSil(sv, ig.k);
+ok(sv.nokta.length === once && !sv.turler.some(t => t.sinif === "igne") && !state.ps5.kupa.harita.gta6.includes(ig.k) && !state.ps5.kupa.igne.gta6.length, "silinen iğne işaretiyle birlikte gider");
 process.exit(hata ? 1 : 0);

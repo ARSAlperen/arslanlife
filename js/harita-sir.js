@@ -31,10 +31,48 @@ export const SIR = {
       ["pet-mezarlik", "Hayalet kedi ve hayvan mezarlığı", -5625, 6603, "Hayalet kediyi takip et; gizli hayvan mezarlığına götürür."],
       ["genclik", "Gençlik çeşmesi", -6821, -96, "Konum yaklaşık. Woodhatch silahçısının batısında, çardağın altında; can ve dayanıklılık doldurur."]
     ],
-    // Özel silah türüne eklenen araçlar
+    // "Bedava silah ve araçlar" türüne eklenenler
     silah: [
       ["tank", "Rhino tank", -6956, -6403, "Mile Zero Hava Üssü, güneydeki büyük hangarların yanı; kilitsiz, aranma seviyesi yüksek. 🏆 Tank kupası."],
-      ["jet", "Savaş uçağı", -6956, -6300, "Mile Zero Hava Üssü, kuzeydeki pist çevresi; kilitsiz, peşine jet takılır."]
+      ["jet", "Savaş uçağı", -6956, -6300, "Mile Zero Hava Üssü, kuzeydeki pist çevresi; kilitsiz, peşine jet takılır."],
+      ["helikopter", "Maverick helikopter ve deniz uçağı", -6251, -6620, "Konum yaklaşık. Southwind iskelesi ve yanındaki hangar; bekçisiz."],
+      ["roketatar", "Roketatar (H-AT) ve Type 9", -2500, 1100, "Konum yaklaşık. Griffin poligonunun güneybatısındaki çitli hurdalıkta, antenli karavanın altındaki sığınak. Ölünce roketatar gider."],
+      ["kingfisher-w22", "Kingfisher W-22 tüfeği (susturuculu)", -4505, -4410, "Wetman Bay'deki Kingfisher kulübelerini temizle; suya en yakın binadaki sandıkta."],
+      ["vfg1", "VF-G1 (La Polilla Negra)", -4576, -2955, "Watson Bay'deki çete evinin avlusunda."],
+      ["altin-kz", "Altın KZ-59", -5356, -3155, "Palmer balık deposunda."],
+      ["marabunta-kz", "Altın Marabunta KZ-59", -2482, -3385, "Nova Auto hurdalığının kuzeyindeki tezgâhta."],
+      ["gutterball", "Moreland 850 \"Gutterball\"", -6388, 3240, "Kingpin Bowling içindeki bilardo masasında."],
+      ["yengec-smg", "Crabshack VF5", -3974, -4120, "Yengeç araştırma istasyonu: şalteri aç, şifreyle kasayı ve yan binayı aç."],
+      ["black-eagle", "M306 keskin tüfek ve ağır tabanca", -2578, 1395, "Konum yaklaşık. Balsero'daki Black Eagle deposu."],
+      ["sm69-kule", "SM-69 keskin nişancı tüfeği", -2650, -6055, "Key Lento'daki Badger R&D kulesinin tepesi."],
+      ["kalaga-drx", "Patriarch DRX", -2902, 6721, "Konum yaklaşık. Kalaga baraj gölünde batık arabanın yanında; dal."],
+      ["tallaloko-bicak", "Tallaloko bıçağı", -1900, 7122, "Konum yaklaşık. Göl kıyısındaki Evergreen kulübesi, kapı kodu 7304."],
+      ["low-point", "Low Point Nipper .38 (yalnız Lucia)", -1297, 470, "Little Cuba'da Payday Loans'un üstündeki çatı havalandırmasında."],
+      ["kulube-silahlari", "Martha ve Lyle'ın silahları", -3574, 8128, "Outlaw's Cabin şöminesinde bir tabanca; diğeri Martha'nın arabasının bagajında."],
+      ["donnie-38", "Donnie'nin H&L .38'i", -2690, -6035, "Konum yaklaşık. Donnie'nin Dinka Blista'sının bagajında."],
+      ["monty-altin", "Monty'nin altın tabancası", 489, 1213, "Konum yaklaşık. Vespucci adasındaki havuz basamaklarında, başında timsah var."]
+    ],
+    // "Özel kıyafet ve şapkalar" türüne eklenenler
+    kiyafet: [
+      ["jl-sapka", "J ve L beyzbol şapkaları", -4078, 7394, "Yıkık kâğıt fabrikasında masadaki nargileyi kullan, sonra duvar üstündeki soluk bloğa vur ya da tırman."],
+      ["vercetti-gomlek", "Tommy Vercetti'nin gömleği", -2650, -6005, "Konum yaklaşık. Key Lento radyo kulesi, yalnız gece (19:00-06:00), birkaç adımlı bulmaca."],
+      ["cone-tisort", "Cone Castle tişörtü", -4113, -2450, "Cone Castle'ın yanındaki sarı kamyonun arkası."],
+      ["cherry-gomlek", "Cherry Popper dondurmacı gömleği", -4077, -2495, "Dükkânın önündeki minibüsün içi."],
+      ["kova-sapka", "Yılan derisi kova şapka", -4381, -4600, "Konum yaklaşık. Wetman Bay'in kuzeyindeki adada avcı kulübesinin kafesinde; tekne gerekir."],
+      ["motor-kaski", "Final Chapter motor kaskı", -2019, 3940, "Motorcu sığınağının arkasındaki tezgâhta."],
+      ["rusty-anchor", "Rusty Anchor tişörtü ve şapkası", -2246, -5250, "\"Ring the Bell!\" görevinden sonra barda bedava."],
+      ["donnie-gozluk", "Donnie'nin pilot gözlüğü", -2650, -6053, "Donnie'nin karavanında banyonun yanındaki rafta, \"Don Gone\" görevinde."],
+      ["lento-satis", "Key Lento bahçe satışı kıyafetleri", -2352, -5480, "Konum yaklaşık. Jason'ın evine yakın bahçe satışı: tişört, spor ayakkabı, yuvarlak gözlük."]
+    ],
+    // Kaçırılabilir olanlar: [nokta adının başı, uyarı]
+    kacar: [
+      ["Meditation (Jason's House)", "Yalnız Bölüm 1'de yapılır. Kupa için gerekmez."],
+      ["Capri polisi", "CPD Moreland 850'yi bölgeden ayrılmadan al."],
+      ["Donnie'nin H&L", "Arabayı yok etmeden önce al."],
+      ["Monty'nin altın", "Chapter 3'teki fırsatı ya da havuz başındakini almadan geçme."],
+      ["Rusty Anchor tişörtü", "Bölüm 1 görevine bağlı."],
+      ["Donnie'nin pilot", "Bölüm 1 görevi sırasında al."],
+      ["Key Lento bahçe", "Yalnız Bölüm 1'de açık."]
     ],
     // Kaynaktaki ada göre açıklama (baştan eşleşen ilk satır)
     aciklama: [
@@ -52,6 +90,12 @@ export const SIR = {
       ["Cursed Knife", "Little Hardin açığındaki batıkta lanetli bıçak (dalış gerekir)."],
       ["Smuggler Gorse 425", "Permit Keys'te özel silah."],
       ["Redneck W-22", "Moreau çevresinde özel silah."],
+      ["Half Respirator", "Capri'de renkli evin arkasındaki ahşap masada (Lucia)."],
+      ["Verdant Shades", "Kelly County'ye giden büyük köprüde kirişin üstünde (Jason)."],
+      ["US Flag Aviators", "Southwind'in doğusunda su oyunları alanındaki masada."],
+      ["Cone Castle Cap", "Cone Castle kafesinin dışındaki şemsiyede asılı."],
+      ["Luchador Mask", "Hamlet'teki arka bahçe güreşinde Gentrifier'ı yen, karavanından al."],
+      ["Hollow Earth Cap", "Hotel Sapphire'de kürenin yanında."],
       ["Ghost Ship", "Hayalet gemi hikâyesinin teknesi; dalış takımı burada."],
       ["Kraken", "Dev ahtapot iskeleti ve batık; dalıp tara."],
       ["Kenton’s freighter", "Kenton'un yük gemisi batığı."],
@@ -61,7 +105,7 @@ export const SIR = {
       ["Grayson Ghost Cat", "Hayalet kedinin göründüğü yerlerden biri."],
       ["Hidden Party Cave", "Gizli parti mağarası."],
       ["Wishing Well", "Dilek kuyusu."],
-      ["Presidential Bunkers: Sharktooth", "Başkanın sığınağı. Kapı kodu 010317."],
+      ["Presidential Bunkers: Sharktooth", "Başkanın sığınağı; içinde bedava tank. Kapı kodu 010317."],
       ["Presidential Bunkers: Big Pine", "Başkan sığınağı izinin Big Pine ayağı."],
       ["2. Circles of Hell", "Cehennem görevinin kamp alanı."],
       ["Fireworks Under", "Köprü altında havai fişek sürprizi."],
@@ -69,7 +113,7 @@ export const SIR = {
       ["Vercetti Gnome", "Vice City'nin Tommy Vercetti'sine gönderme yapan bahçe cücesi."],
       ["Vice City Portal", "2002 portalı bulmacasının trafo merkezlerinden biri."],
       ["Belville Mystery House", "\"Simülasyondayız\" panolu gizemli garaj evi."],
-      ["Arthur Morgan's Hat", "Bahçe satışında Arthur Morgan'ın şapkası; giyilebilir."],
+      ["Arthur Morgan's Hat", "Port Gellhorn güneyindeki bahçe satışında birkaç dolar; gündüz git."],
       ["Dexter", "Dexter dizisine gönderme."],
       ["Exploding Beached Whale", "Kıyıya vurmuş balinaya yaklaş; patlar."],
       ["GTA Themes", "Garajda eski GTA müzikleri."],
@@ -91,20 +135,27 @@ export const SIR = {
   }
 };
 
-// Nokta dosyasının satırlarına görevleri, araçları ve açıklamaları ekler.
+// Nokta dosyasının satırlarına görevleri, silahları, kıyafetleri, açıklamaları ve uyarıları ekler.
 export function sirEkle(satirlar, id) {
   const s = SIR[id];
   if (!s) return satirlar;
-  const tur = { group: "Activities" }, gorevTuru = { ...tur, category: "secret-missions", categoryName: "Secret missions" };
+  const tur = { group: "Activities" };
+  const gorevTuru = { ...tur, category: "secret-missions", categoryName: "Secret missions" };
+  const silahTuru = { ...tur, category: "unique-weapons", categoryName: "Unique weapons" };
+  const kiyafetTuru = { group: "Collectibles", category: "clothing-pickups", categoryName: "Clothing pickups" };
   const gorev = new Map(s.gorevNoktasi.map(([k, ad, not]) => [k, { name: ad, note: not }]));
-  const out = satirlar.map(x => {
+  const donustur = (x) => {
     const g = gorev.get(x.name);
     if (g) return { ...x, ...gorevTuru, ...g };
-    const a = ["easter-eggs", "unique-weapons", "standout-vehicles", "contact-cars"].includes(x.category) && s.aciklama.find(([bas]) => x.name.startsWith(bas));
+    if (x.name.startsWith("Arthur Morgan's Hat")) x = { ...x, ...kiyafetTuru };
+    const a = ["easter-eggs", "unique-weapons", "standout-vehicles", "contact-cars", "clothing-pickups"].includes(x.category) && s.aciklama.find(([bas]) => x.name.startsWith(bas));
     if (a) return { ...x, note: a[1] };
     if (x.category === "standout-vehicles") return { ...x, note: 'Nadir araç. Sahiplenmek için çalıp ruhsatlat; "Resim ara" ile bak.' };
     return x;
-  });
+  };
   const yeni = (l, t) => l.map(([k, ad, x, y, not]) => ({ ...t, key: `sir:${k}`, name: ad, x: String(x), y: String(y), note: not }));
-  return out.concat(yeni(s.gorev, gorevTuru), yeni(s.silah, { ...tur, category: "unique-weapons", categoryName: "Unique weapons" }));
+  return satirlar.map(donustur).concat(yeni(s.gorev, gorevTuru), yeni(s.silah, silahTuru), yeni(s.kiyafet, kiyafetTuru)).map(x => {
+    const k = s.kacar.find(([bas]) => x.name.startsWith(bas));
+    return k ? { ...x, kacar: k[1] } : x;
+  });
 }
