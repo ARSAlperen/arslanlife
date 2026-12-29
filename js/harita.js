@@ -1,10 +1,10 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.57.1";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.57.1";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.57.1";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.57.1";
-import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.57.1";
-import { motorKur } from "./harita-motor.js?v=9.57.1";
+import { showToast, sadeYazi } from "./ui.js?v=9.58.0";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.58.0";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.58.0";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.58.0";
+import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.58.0";
+import { motorKur } from "./harita-motor.js?v=9.58.0";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu
@@ -51,13 +51,20 @@ const ara = (p, ne) => {
   const q = encodeURIComponent([PAKET[h.id].ara, p.t.en, p.ad !== p.t.en ? p.ad : "", veri().ilceler[p.d].ad, "location"].filter(Boolean).join(" "));
   return ne === "video" ? `https://www.youtube.com/results?search_query=${q}` : `https://www.google.com/search?udm=2&amp;q=${q}`;
 };
+const aramalar = (p) => `<div class="fv-ikili"><a class="pg-dugme" href="${ara(p, "resim")}" target="_blank" rel="noopener">🔍 Resim ara</a><a class="pg-dugme" href="${ara(p, "video")}" target="_blank" rel="noopener">▶️ Video ara</a></div>`;
+// 👁️: dokunmadan ne olduğu yazmaz; açınca asıl ad, ayrıntı, fotoğraf ve hazır arama gelir.
+function gozBolumu(p) {
+  if (h.goz !== p.k) return `<button class="pg-dugme" aria-expanded="false" ${tik("hrGoz", p.k)}>👁️ Ne göreceğim?</button>`;
+  const g = p.goz;
+  return `<button class="pg-dugme" aria-expanded="true" ${tik("hrGoz", "")}>🙈 Gizle</button>${g.ad ? `<p><b>${escapeHtml(g.ad)}</b></p>` : ""}${g.foto ? resim({ foto: g.foto }) : ""}${g.not ? `<p>${escapeHtml(g.not)}</p>` : ""}${p.sakli ? aramalar({ ...p, ad: g.ara || g.ad || p.ad }) : ""}`;
+}
 function noktaKarti(p) {
   const v = veri(), b = yapilan(v)(p), d = v.ilceler[p.d], sirada = h.sira?.[0] === p;
   if (p.t.sinif === "igne") return igneKarti(p, b, d);
   return `<div class="hr-bas"><div><b>${p.t.im} ${escapeHtml(p.t.ad)}</b><small>${escapeHtml([p.t.kart || p.ad !== p.t.en ? p.ad : "", ilceAd(d)].filter(Boolean).join(" · "))}</small></div><button aria-label="Kapat" ${tik(h.sira ? "hrSiraBitir" : "hrSec", "")}>✕</button></div>
     ${h.sira ? `<small class="hr-soluk">Sırada ${h.sira.length} nokta kaldı${h.sira[1] ? `, sonraki ${uzaklik(p, h.sira[1])} ötede` : ""}.</small>` : ""}
     ${p.kupaDegil ? `<p class="hr-kupa yok">⚪ ${escapeHtml(p.kupaDegil)}</p>` : etiket(p.t.id)}${p.kosul ? `<p class="hr-kupa">🔒 ${escapeHtml(p.kosul)}</p>` : ""}${p.kacar ? `<p class="hr-kupa">⏳ Kaçırılabilir: ${escapeHtml(p.kacar)}</p>` : ""}${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
-    ${p.sakli ? "" : `<div class="fv-ikili"><a class="pg-dugme" href="${ara(p, "resim")}" target="_blank" rel="noopener">🔍 Resim ara</a><a class="pg-dugme" href="${ara(p, "video")}" target="_blank" rel="noopener">▶️ Video ara</a></div>`}
+    ${p.goz ? gozBolumu(p) : ""}${p.sakli ? "" : aramalar(p)}
     <button class="hr-ana" ${tik("hrYap", p.k)}>${b ? "✓ Yapıldı, geri al" : sirada ? "✓ Yaptım, sıradaki" : "✓ Yaptım"}</button>
     <div class="fv-ikili">${sirada ? `<button ${tik("hrAtla")}>Atla ›</button><button ${tik("hrSiraBitir")}>Sıralamayı bitir</button>` : `<button ${tik("hrSira", p.k)}>Buradan sırayla</button>${/^https:\/\//.test(p.p?.url || "") ? `<a class="pg-dugme" href="${escapeHtml(p.p.url)}" target="_blank" rel="noopener">Rehberi aç</a>` : `<button ${tik("hrSec", "")}>Haritaya dön</button>`}`}</div>`;
 }
@@ -206,7 +213,7 @@ function yukle() {
   haritaAl(h.id).then(() => { if (psTamAd() === "canli") kur(); }).catch(() => { h.hata = true; tazele(); });
 }
 const bul = (k) => veri().nokta.find(p => p.k === k);
-function sec(p, yakinlas = false) {
+function sec(p, yakinlas = false) { h.goz = "";
   h.sec = p; h.resim = 0; h.buyuk = false; h.panel = "";
   if (p && yakinlas) motor?.git(p.x, p.y - 60 / 0.45, Math.max(0.45, motor.gorunum().s));
 }
@@ -277,6 +284,7 @@ psIs({
   hrIlce: (ad, bolge) => secIlce(ad, bolge),
   hrSec: () => { sec(null); tazele(); },
   hrResim: (i) => { h.resim = Number(i); tazele(); },
+  hrGoz: (k) => { h.goz = k; tazele(); },
   hrBuyut: () => { h.buyuk = !h.buyuk; tazele(); },
   hrYap: (k) => {
     const p = bul(k), v = !yapilan(veri())(p), sirada = h.sira?.[0] === p;
