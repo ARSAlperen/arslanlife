@@ -16,7 +16,7 @@ import bildirim
 import firestore_erisim as fe
 import gemini_sor
 import hayal
-from fetch_feed import OUT_FILE, http_get, kok, oge_oku, parse_pubdate_ms, strip_html
+from fetch_feed import DETAY_FILE, OUT_FILE, http_get, kok, oge_oku, parse_pubdate_ms, strip_html
 from suzgec import kart_mi
 
 KISILER = ("alperen", "zeynep")
@@ -153,6 +153,15 @@ def main():
         return
     oda, anahtar = fe.oda_kodu(), os.environ.get("GEMINI_API_KEY", "").strip()
     kartlar = [c for c in json.loads(OUT_FILE.read_text(encoding="utf-8")).get("cards", []) if c.get("isNews") and not kart_mi(c)]
+    if DETAY_FILE.exists():
+        try:
+            _dm = json.loads(DETAY_FILE.read_text(encoding="utf-8"))
+            for _c in kartlar:
+                _d = _dm.get(_c.get("id"))
+                if isinstance(_d, dict) and _d.get("deep") and not _c.get("deep"):
+                    _c["deep"] = _d["deep"]
+        except Exception:
+            pass
     kayit = alanlar(fe.belge_oku(f"rooms/{oda}/radar/akis_bildirim"))
     telefon, istemez = bildirim.telefonlar(), bildirim.istemeyenler("eglence")
     simdi, n, bulunan, istek = int(time.time() * 1000), 0, 0, 0

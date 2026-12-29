@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.4";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.4";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.48.5";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.48.5";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.48.4 (29 Ara 00:26 — Aramalar 1 saatte tazelenir)";
+export const APP_VERSION = "9.48.5 (29 Ara 10:43 — Dalga 2: app.js tembel yukleme, sw.js iki asamali onbellek, feed-detay ayrimi, spor bolunmesi ve yillik arsiv)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
