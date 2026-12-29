@@ -1,10 +1,10 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.55.1";
-import { BAG } from "./harita-bag.js?v=9.55.1";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.55.1";
-import { kaydet } from "./ps-veri.js?v=9.55.1";
+import { sirEkle } from "./harita-sir.js?v=9.56.0";
+import { BAG } from "./harita-bag.js?v=9.56.0";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.56.0";
+import { kaydet } from "./ps-veri.js?v=9.56.0";
 
 export const PAKET = {
   gta6: {
@@ -35,7 +35,7 @@ const GRUP = { "Collectibles": ["topla", "#ff3d9a"], "Collectible cards": ["topl
 // "Cars and travel" grubundan yalnız araçlar alınır (benzinlik, durak gibi yerler değil).
 const ARAC = ["standout-vehicles", "contact-cars"];
 const TURAD = {
-  "secret-missions": ["Gizli görevler", "🕵️"], "standout-vehicles": ["Nadir araçlar", "🏎️"], "contact-cars": ["Sipariş araçları", "🔑"],
+  "secret-missions": ["Gizli görevler", "🕵️"], "side-missions": ["Yan görevler", "🎭"], missables: ["Kaçabilecek işler", "⏳"], "standout-vehicles": ["Nadir araçlar", "🏎️"], "contact-cars": ["Sipariş araçları", "🔑"],
   "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Özel kıyafet ve şapkalar", "🧢"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
   "under-the-bridge": ["Köprü altı uçuşu", "🌉"], "stunt-jumps": ["Atlayış rampaları", "🚗"], "drone-races": ["Drone yarışları", "🛸"], "knife-flights": ["Yan uçuşlar", "✈️"], races: ["Yarışlar", "🏁"], "base-jumps": ["BASE atlayışları", "🪂"], "race-challenges": ["Yarış meydan okumaları", "⏱️"],
   "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Bedava silah ve araçlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
@@ -94,7 +94,7 @@ export function kur(metin, paket, sir) {
     let t = turler.get(x.category);
     if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
     const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note || "";
-    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "" });
+    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "", sakli: !!x.sakli });
   }
   return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
 }

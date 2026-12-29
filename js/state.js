@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.55.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.55.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.56.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.56.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.55.1 (29 Ara 21:28 — Harita: sığınak tankının yeri düzeltildi)";
+export const APP_VERSION = "9.56.0 (29 Ara 22:08 — Harita: sürpriz bozmayan ipuçları, yan görevler, kaçabilecek işler)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

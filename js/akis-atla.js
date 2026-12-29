@@ -1,5 +1,5 @@
 // Akış'ta hızlı atlama: sayacı yana sürükleyince kartlar arasında gezilir, sayaca dokununca başlık listesi açılır.
-import { escapeHtml } from "./state.js?v=9.55.1";
+import { escapeHtml } from "./state.js?v=9.56.0";
 
 let acik = null; // açık olan liste ya da sürükleme çubuğu
 

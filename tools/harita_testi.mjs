@@ -75,7 +75,10 @@ const sv = m.kur([bas,
   "game:c-1,Deneme Araci,standout-vehicles,Standout,Cars and travel,100,0,,Orta Mah,,",
   "game:g-1,Benzinlik,gas-stations,Gas,Cars and travel,200,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6");
 const gorevler = sv.nokta.filter(p => p.t.id === "secret-missions");
-ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /3612/.test(p.not)), "gizli görevler eklenir, var olan nokta göreve dönüşür");
+ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /^Gizli görev \d+$/.test(p.ad) && p.sakli), "gizli görevler eklenir, var olan nokta adı saklanarak göreve dönüşür");
+ok(sv.nokta.some(p => p.t.id === "side-missions" && /^Yan görev \d+ \(.+\)$/.test(p.ad)) && sv.nokta.some(p => p.t.id === "easter-eggs" && /^Sürpriz \d+$/.test(p.ad)), "yan görev ve sürprizler gelir, adları saklı");
+ok(!sv.nokta.some(p => /\b(3612|010317|085355|7304)\b|Code \d/.test(p.not)), "açıklamalarda kasa ve kapı kodu yok");
+ok(sv.nokta.filter(p => p.t.id === "missables").length === 3 && sv.nokta.filter(p => p.t.id === "missables").every(p => p.kacar), "kaçabilecek işler uyarısıyla gelir");
 ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
 // Kendi iğnelerin ve kaçırılabilirler
 ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");

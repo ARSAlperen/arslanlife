@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Claude | Harita: kayıtlı filtre, iğneler, bedava silah/kıyafet, kaçırılabilir (v9.55.0, #223'ü de içerir) | `js/harita*.js`, `css/style.css` sonu, `tools/harita_testi.mjs` | PR açık |
+| Claude | Harita: kayıtlı filtre, iğneler, bedava silah/kıyafet, kaçırılabilir, yan görevler (v9.56.0, #223'ü de içerir) | `js/harita*.js`, `css/style.css` sonu, `tools/harita_testi.mjs` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Gemini | Dalga 1+2+3 Sadeleştirme: Mevcut Ekranlara Gömülü UX (v9.54.0) | `js/beslenme-zeka.js`, `js/beslenme.js`, `js/spor-zeka.js`, `js/spor.js`, `js/veri-kasa.js`, `js/ayarlar.js`, `js/gezinme.js`, `js/app.js`, `index.html`, `css/gemini.css` | hazır |
 | Claude | Harita ↔ eksik listesi bağlantısı: kart, çete, banka (v9.53.1) | `js/harita-bag.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
@@ -22,6 +22,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 30 Aralık 2026, Claude (v9.56.0): haritada sürpriz bozulmaz. Görev ve sürprizlerin adı saklanır (`sakli`), açıklama yalnız oraya nasıl gidileceğini söyler; kasa ve kapı kodu gösterilmez (kullanıcı kendisi bulacak). Yeni türler: Yan görevler, Kaçabilecek işler.
 - 30 Aralık 2026, Claude (v9.55.0): kendi iğneler `kupa.igne[paket]`, kayıtlı filtreler telefonda (`arslanlife-harita-ayar`). Kaçırılabilir uyarıları `js/harita-sir.js` içinde `kacar`.
 - 30 Aralık 2026, Claude (v9.54.0): nokta dosyasında olmayan gizli görevler ve açıklamalar `js/harita-sir.js` içinde; yerler adlı noktalardan alınır, bazıları "Konum yaklaşık". "Cars and travel" grubundan yalnız araçlar alınır. Claude (v9.53.1): adı tutmayan rehber parçaları `js/harita-bag.js` ile bağlanır.
 - 29 Aralık 2026, Gemini (v9.54.0 · Dalga 1+2+3 UX Sadeleştirme): Alperen'in geri bildirimiyle tüm ekstra kutular sökülüp mevcut akışa gömüldü: Beslenme'de sık öğünler mevcut input combobox'una, 100 dışarı öğünü arka planda "Dışarıda mı yiyorsun?" (Evet/Hayır) sorusuna, kafein normal öğünlerden otomatik okumaya, barkod kıyaslama mevcut Barkod ekranındaki "Karşılaştır" butonuna, dinamik su hedefi + akıllı bildirim mevcut su barına taşındı. Spor'da 8 kas tablosu kapalı tek satır özet + açılır oka döndü, 3 dk ısınma antrenman başlarken otomatik ilk blok olarak ekleniyor, eklem ağrısı ikamesi mevcut "Değiştir" penceresine, Koç ses testi/Tempo 3-1-1 Ayarlar > Bildirim'e, Watch nabız mevcut Vücut ekranına taşındı. Ayarlar'da Veri Kasası mevcut Yedek kutusuna birleşti, çakışma çözücü yalnızca çakışma varsa üstte 1 satır görünür, ekran kullanımı arka planda Hepsi menüsünü sıralar. Claude'un v9.53.1 Harita PR'ına dokunulmadı.

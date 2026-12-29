@@ -1,11 +1,11 @@
 // Satın alma bölümünün verisi: her ürün shared.priceWatch içinde tek kayıttır ve istekten eve kadar aynı kayıtta ilerler.
 // asama: istek (aday aranıyor), bekle (fiyat izleniyor), yolda, iade (14 gün), evde, verildi (iade edildi).
 // Fiyat sonuçları rooms/{oda}/radar/fiyat belgesindedir (scripts/fetch_price_watch.py yazar). Ekran çizmez.
-import { state, todayISO, tirnakKod } from "./state.js?v=9.55.1";
-import { radarOku, ortakHazir } from "./firebase.js?v=9.55.1";
-import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.55.1";
-import { gunEkle } from "./brifing.js?v=9.55.1";
-import { konuMu } from "./suzgec.js?v=9.55.1";
+import { state, todayISO, tirnakKod } from "./state.js?v=9.56.0";
+import { radarOku, ortakHazir } from "./firebase.js?v=9.56.0";
+import { canli, ortakKaydet, yeniId, adi } from "./film-veri.js?v=9.56.0";
+import { gunEkle } from "./brifing.js?v=9.56.0";
+import { konuMu } from "./suzgec.js?v=9.56.0";
 
 const DEPO = "arslanlife_fiyat_radar";
 export let F = { updatedAt: null, items: {}, tufe: {} };
