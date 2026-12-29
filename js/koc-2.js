@@ -1,14 +1,14 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.3";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.3";
-import { callGemini } from "./gemini.js?v=9.49.3";
-import { kotaSay } from "./kota.js?v=9.49.3";
-import { showToast } from "./ui.js?v=9.49.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.4";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.4";
+import { callGemini } from "./gemini.js?v=9.49.4";
+import { kotaSay } from "./kota.js?v=9.49.4";
+import { showToast } from "./ui.js?v=9.49.4";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.3";
-import { getDayNutrition } from "./beslenme.js?v=9.49.3";
+} from "./antrenor.js?v=9.49.4";
+import { getDayNutrition } from "./beslenme.js?v=9.49.4";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",

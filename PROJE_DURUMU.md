@@ -16,6 +16,8 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Gemini (Akış sekme yer hafızası & sıra kilidi): `js/akis.js` içine sekme bazlı konum hafızası (`sekmeYeri`), 45 dakikalık sekme oturum sıra kilidi (`sekmeSirasiKoru`), `ozelSira` geri dönüş koruması ve `renderAkis`/`akisAtla` sırasında 0. kartın konumu ezmesini önleyen `gozlemKilitTs` eklendi.
+
 - 29 Aralık 2026, Gemini (Spor Koç TTS kota kilidi & iOS ses kurtarma): `js/koc-2.js` içinde tek modelin 429 döndüğünde tüm günü kilitleyen `kotaDoldu/kotaAz("koc-tts")` engeli ve buna bağlı yanlış "çevrimdışı" uyarısı kaldırıldı; model bazlı kısa bekleme (`modelBekleme`) ile 429'da sıradaki TTS modeli anında denenir. iOS Safari'de Apple Music sırasında `AudioContext` `interrupted` durumuna düşerse otomatik yenilenir ve `GainNode` (1.35x) ile koç sesi kısık müziğin üstünde net duyulur; `js/koc.js` ön hazırlık aralıkları RPM patlamasını önleyecek şekilde 5s/13s'e yayıldı.
 
 - 29 Aralık 2026, Gemini (Spor Koç müzik dostu mod): Apple Music'i durduran sessiz `bgAudio` döngüsü ve `MediaSession` kilit ekranı devralması kaldırıldı (`js/koc-2.js`); Koç sesli anons yaparken `navigator.audioSession.type = "transient"` ile müziği kısa süreliğine kısıp üzerine konuşur ve bitince `"ambient"` durumuna döner. Ekran kilitliyken `js/koc.js` `gecHaberEkle("koc")` üzerinden `Son 10 sn`, `Dinlenme bitti` (`set/kg/hareket`), `+45 sn` ve `+120 sn` gerçek iOS Push bildirimleri zamanlanır (müzik durmadan kilit ekranına düşer).

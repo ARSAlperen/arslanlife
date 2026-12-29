@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.3";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.3";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.4";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.4";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.3 (29 Ara 15:12 — Spor Koç TTS kota kilidi ve çevrimdışı hatası düzeltmesi + iOS AudioContext interrupted kurtarma)";
+export const APP_VERSION = "9.49.4 (29 Ara 15:20 — Akış sekme bazlı yer hafızası, oturum sıra kilidi ve gözlemci kayma düzeltmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

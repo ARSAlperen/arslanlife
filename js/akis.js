@@ -1,29 +1,29 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.3";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.49.3";
-import { formDoldur } from "./etkinlik.js?v=9.49.3";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.3";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.49.3";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.49.3";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.49.3";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.49.3";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.49.3";
-import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.49.3";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.49.3";
-export { akisDurdur } from "./akis-cubuk.js?v=9.49.3";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.49.3";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.49.3";
-import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.49.3";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.49.3";
-import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.49.3";
-import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.49.3";
-import { sunucu } from "./bildirim.js?v=9.49.3";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.49.3";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.49.3";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.49.3";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.49.3";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.49.3";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.49.3";
-import { kartKonuMu } from "./suzgec.js?v=9.49.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.4";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.49.4";
+import { formDoldur } from "./etkinlik.js?v=9.49.4";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.49.4";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.49.4";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.49.4";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.49.4";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.49.4";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, YAN_IPUCU } from "./akis-ilk.js?v=9.49.4";
+import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.49.4";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.49.4";
+export { akisDurdur } from "./akis-cubuk.js?v=9.49.4";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.49.4";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.49.4";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.49.4";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.49.4";
+import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.49.4";
+import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.49.4";
+import { sunucu } from "./bildirim.js?v=9.49.4";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.49.4";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.49.4";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.49.4";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.49.4";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.49.4";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.49.4";
+import { kartKonuMu } from "./suzgec.js?v=9.49.4";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -468,6 +468,36 @@ function isNewsCard(c) {
   return Boolean(c.isNews || String(c.id || "").startsWith("news-") || c.timeLabel === "Güncel Haber" || c.url);
 }
 
+// Her sekmenin kaldığı kart ve oturum içi sırası ayrı tutulur: sekme değiştirip dönünce başa sarmaz, sıra karışmaz.
+const sekmeYeri = new Map();   // anahtar -> son görülen kart kimliği
+const sekmeSirasi = new Map(); // anahtar -> { ids, ts } (45 dk oturum kilidi)
+let gozlemKilitTs = 0;         // scrollTop otururken IntersectionObserver 0. kartı ezmesin
+function sekmeAnahtari(f = activeFilter, m = activeMode, t = activeCustomTopic, s6 = last6hOnly) {
+  if (t) return `konu:${String(t).toLowerCase()}`;
+  if (f === "ozel") return `ozel:${m || "ozel"}`;
+  if (f === "haberler") return `haberler:${s6 ? "6s" : "tum"}`;
+  return f || "ozel";
+}
+function sekmeYeriKaydet(cid) {
+  if (cid) sekmeYeri.set(sekmeAnahtari(), cid);
+}
+function sekmeSirasiKoru(rawCards) {
+  const k = sekmeAnahtari();
+  const harita = new Map(rawCards.map(c => [c.id, c]));
+  const kayit = sekmeSirasi.get(k);
+  if (kayit && Date.now() - kayit.ts <= 45 * 60000) {
+    const mevcut = kayit.ids.filter(id => harita.has(id));
+    const varSet = new Set(mevcut);
+    const yeni = rawCards.map(c => c.id).filter(id => !varSet.has(id));
+    const birlesik = [...mevcut, ...yeni];
+    kayit.ids = birlesik;
+    kayit.ts = Date.now();
+    return birlesik.map(id => harita.get(id)).filter(Boolean);
+  }
+  sekmeSirasi.set(k, { ids: rawCards.map(c => c.id), ts: Date.now() });
+  return rawCards;
+}
+
 // Sana özel sırası oturum boyunca sabit durur: geri kaydırınca okunan kart kaybolmaz. Yeni kart gelince yalnız ilerisi yeniden dizilir.
 let ozel = { ids: [], ts: 0, tazele: true }, sure = null, hatirlatma = null, onde = ""; // onde: bildirimden ya da listeden açılan video, sıranın başına geçer; sure: { dk, ids, bitti }
 function ozelSira(list, a) {
@@ -476,7 +506,8 @@ function ozelSira(list, a) {
   if (sure) return sure.ids.map(id => kart.get(id)).filter(Boolean);
   if (ozel.tazele || Date.now() - ozel.ts > 45 * 60000) {
     if (ozel.ts && Date.now() - ozel.ts > 45 * 60000) onde = "";
-    const i = Date.now() - ozel.ts > 45 * 60000 ? -1 : ozel.ids.indexOf(currentVisibleCardId || a.lastCardId), bas = i >= 0 ? ozel.ids.slice(0, i + 1).filter(id => kart.has(id)) : [], var1 = new Set(bas);
+    const ozelSon = sekmeYeri.get("ozel:ozel") || currentVisibleCardId || a.lastCardId;
+    const i = Date.now() - ozel.ts > 45 * 60000 ? -1 : ozel.ids.indexOf(ozelSon), bas = i >= 0 ? ozel.ids.slice(0, i + 1).filter(id => kart.has(id)) : [], var1 = new Set(bas);
     if (!hatirlatma || !var1.has(hatirlatma.id)) hatirlatma = siradakiHatirlatma();
     if (hatirlatma) kart.set(hatirlatma.id, hatirlatma);
     const gelir = (c) => c._sharedMeta || (c.paylas && !a.seenIds.includes(c.id)); // eşin gönderdiği ve kendi paylaştığın video beklemez
@@ -512,7 +543,7 @@ export function akisSure(dk) {
 // Film ve oyun sekmesi: görülen haber kendiliğinden geri gelmez, sondaki düğmeyle istenir.
 let konuEski = 0, konuEskiAcik = false;
 const eskiKart = (c, a) => a.seenIds.includes(c.id) && !oturumda.has(c.id);
-export function akisKonuEski() { currentVisibleCardId = null; ensureAkisState().lastCardId = ""; konuEskiAcik = true; renderAkis(); }
+export function akisKonuEski() { sekmeSirasi.delete(sekmeAnahtari()); sekmeYeri.delete(sekmeAnahtari()); currentVisibleCardId = null; ensureAkisState().lastCardId = ""; konuEskiAcik = true; renderAkis(); }
 // Bir haber bir kez: görülen olay geri gelmez, aynı olayı anlatan kartlardan biri kalır. Bu oturumda açılan kart geri kaydırınca durur.
 function birKez(list, a) {
   const gordu = new Set(a.seenIds), bak = list.filter(c => c.isNews && !c._sharedMeta && !c.video);
@@ -529,6 +560,13 @@ function birKez(list, a) {
 let geceAcik = 0, geceBekleyen = 0;
 export function akisGeceAc() { geceAcik = Date.now(); ozel.tazele = true; modeMenuOpen = false; renderAkis(); }
 function getDisplayCards() {
+  const list = _getDisplayCardsRaw();
+  if ((activeFilter === "ozel" && activeMode === "ozel" && !activeCustomTopic) || (activeFilter === "sayi" && !activeCustomTopic)) {
+    return list;
+  }
+  return sekmeSirasiKoru(list);
+}
+function _getDisplayCardsRaw() {
   if (geceAcik && Date.now() - geceAcik > 8 * 3600000) geceAcik = 0;
   const a = ensureAkisState();
   const muted = a.mutedWords || [];
@@ -1207,44 +1245,51 @@ export function akisSuz() { modeMenuOpen = !modeMenuOpen; renderAkisModeOverlay(
 export function setAkisFilter(catId) {
   flushDwellSignal();
   if (gorunum === "ilk" && catId === "ozel" && activeFilter === "ozel" && !activeCustomTopic) { akisSuz(); return; }
+  if (currentVisibleCardId) sekmeYeriKaydet(currentVisibleCardId);
   modeMenuOpen = false; sure = null;
   activeCustomTopic = "";
-  currentVisibleCardId = null;
-  ensureAkisState().lastCardId = "";
   activeFilter = catId || "ozel";
   if (activeFilter !== "haberler") last6hOnly = false;
   konuEskiAcik = false;
   inSavedView = false;
+  const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
+  currentVisibleCardId = hedefId || null;
+  ensureAkisState().lastCardId = hedefId;
   renderAkis();
 }
 
 export function setAkisMode(modeId) {
+  if (currentVisibleCardId) sekmeYeriKaydet(currentVisibleCardId);
   sure = null;
   activeMode = AKIS_MODES.some(m => m.id === modeId) ? modeId : "ozel";
   modeMenuOpen = false;
   activeFilter = "ozel";
   activeCustomTopic = "";
-  currentVisibleCardId = null;
-  ensureAkisState().lastCardId = "";
-  const mObj = AKIS_MODES.find(m => m.id === activeMode);
+  const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
+  currentVisibleCardId = hedefId || null;
+  ensureAkisState().lastCardId = hedefId;
   renderAkis();
 }
 
 export function toggleAkisLast6h() {
+  if (currentVisibleCardId) sekmeYeriKaydet(currentVisibleCardId);
   last6hOnly = !last6hOnly;
   modeMenuOpen = false;
-  currentVisibleCardId = null;
-  ensureAkisState().lastCardId = "";
+  const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
+  currentVisibleCardId = hedefId || null;
+  ensureAkisState().lastCardId = hedefId;
   renderAkis();
 }
 
 export function selectPinnedAkisTopic(topic) {
+  if (currentVisibleCardId) sekmeYeriKaydet(currentVisibleCardId);
   activeCustomTopic = topic;
   activeFilter = "ozel";
   modeMenuOpen = false;
   inSavedView = false;
-  currentVisibleCardId = null;
-  ensureAkisState().lastCardId = "";
+  const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
+  currentVisibleCardId = hedefId || null;
+  ensureAkisState().lastCardId = hedefId;
   renderAkis();
 }
 
@@ -1884,6 +1929,7 @@ function attachAkisObservers() {
 
   if ("IntersectionObserver" in window) {
     akisObserver = new IntersectionObserver((entries) => {
+      if (Date.now() < gozlemKilitTs) return;
       if (gorunum === "ilk") pencereCiz(Math.round(feed.scrollTop / (feed.clientHeight || 1)), ensureAkisState());
       for (const entry of entries) {
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
@@ -1892,6 +1938,7 @@ function attachAkisObservers() {
           if (cid && cid !== currentVisibleCardId) {
             flushDwellSignal();
             currentVisibleCardId = cid;
+            sekmeYeriKaydet(cid);
             const a = ensureAkisState();
             videoDur();
             if (gorunum === "ilk") { canliFoto(entry.target, findCardById(cid)); videoOynat(entry.target); ingilizceSiradaki(); }
@@ -2027,6 +2074,7 @@ export function renderAkis() {
     if (resumeId && feedEl) {
       const targetIdx = cards.findIndex(c => c.id === resumeId);
       if (targetIdx > 0) {
+        gozlemKilitTs = Date.now() + 350;
         const prevBehavior = feedEl.style.scrollBehavior;
         feedEl.style.scrollBehavior = "auto";
         feedEl.scrollTop = targetIdx * feedEl.clientHeight;
@@ -2050,6 +2098,7 @@ export function renderAkis() {
 
 // Aradaki kartlar çizilmeden doğrudan hedefe gidilir; "görüldü" yalnız varılan karta yazılır.
 function akisAtla(feed, i) {
+  gozlemKilitTs = Date.now() + 250;
   const onceki = feed.style.scrollBehavior;
   feed.style.scrollBehavior = "auto";
   pencereCiz(i, ensureAkisState());
