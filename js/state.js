@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.56.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.56.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.56.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.56.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.56.0 (29 Ara 22:08 — Harita: sürpriz bozmayan ipuçları, yan görevler, kaçabilecek işler)";
+export const APP_VERSION = "9.56.1 (30 Ara 01:26 — Dalga 4: Akış & Okuma (Uçuş Paketi, Vurucu Kartlar, SM-2 Kelime, Vurgu, 5dk Özet, Kitap-Film))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

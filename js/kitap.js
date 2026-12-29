@@ -1,11 +1,12 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.56.0";
-import { fiyatIzle, benzer } from "./satin-veri.js?v=9.56.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.56.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.56.0";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.56.0";
-import { logOlay } from "./olaylar.js?v=9.56.0";
+} from "./state.js?v=9.56.1";
+import { azKitapFilmBagHtml } from "./akis-zeka.js?v=9.56.1";
+import { fiyatIzle, benzer } from "./satin-veri.js?v=9.56.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.56.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.56.1";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.56.1";
+import { logOlay } from "./olaylar.js?v=9.56.1";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",
@@ -947,6 +948,7 @@ function renderBookDetailModal() {
       </div>
     </div>
 
+    ${azKitapFilmBagHtml(b)}
     <div style="margin-bottom:12px;">
       <div class="muted" style="font-size:12px;margin-bottom:5px;">${myName()} Okuma Durumu</div>
       <div class="al-gap-6 grid-2">
