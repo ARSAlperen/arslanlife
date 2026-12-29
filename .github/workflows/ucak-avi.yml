@@ -1,0 +1,47 @@
+name: Uçak bileti avı
+
+# İki saatte bir. Her koşu bedava arama haklarından yalnız payına düşeni harcar (scripts/ucak_avi.py).
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Deneme: kaynakları sabit bir rotayla sına, hiçbir yere yazma"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ucak-avi
+  cancel-in-progress: false
+
+jobs:
+  av:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Firestore servis hesabı kütüphanesini kur
+        run: pip install --quiet google-auth requests
+
+      - name: Tara ve haber ver
+        if: github.ref == 'refs/heads/main'
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          HASDATA_KEY: ${{ secrets.HASDATA_KEY }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ARSLANLIFE_ROOM: ${{ secrets.ARSLANLIFE_ROOM || secrets.ROOM_CODE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          DENEME: ${{ inputs.deneme }}
+        run: |
+          if [ "$DENEME" = "true" ]; then python3 scripts/ucak_avi.py --deneme; else python3 scripts/ucak_avi.py; fi

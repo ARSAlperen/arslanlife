@@ -1,22 +1,23 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.9";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.49.9";
-import { panelEkle } from "./panel.js?v=9.49.9";
-import { showToast } from "./ui.js?v=9.49.9";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.49.9";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.49.9";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.49.9";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.49.9";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.49.9";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.49.9";
-import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.49.9";
-import { videoKabul } from "./akis-video.js?v=9.49.9";
-import { sevdikleri } from "./akis-ilgi.js?v=9.49.9";
-import { satinCiz } from "./satin-veri.js?v=9.49.9";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.49.9";
-import { yolOzeti } from "./jarvis-yol.js?v=9.49.9";
+import { avIvedi } from "./av.js?v=9.50.0";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.50.0";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.50.0";
+import { panelEkle } from "./panel.js?v=9.50.0";
+import { showToast } from "./ui.js?v=9.50.0";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.50.0";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.50.0";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.50.0";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.50.0";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.50.0";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.50.0";
+import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.50.0";
+import { videoKabul } from "./akis-video.js?v=9.50.0";
+import { sevdikleri } from "./akis-ilgi.js?v=9.50.0";
+import { satinCiz } from "./satin-veri.js?v=9.50.0";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.50.0";
+import { yolOzeti } from "./jarvis-yol.js?v=9.50.0";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -95,7 +96,7 @@ export async function kapiAl() {
       kaydet();
       // Paylaşılan ürün ya da video ve sipariş e-postası konuşma değildir: sessizce yerine yazılır.
       if (["al", "posta"].includes(x.kip)) {
-        for (const i of x.isler || []) try { if (i.is === "siparis") siparisIsle(i); else if (i.is === "satinal_ekle") istekEkle(i); else if (i.is === "video_ozet") videoKabul(i.kart); } catch (e) { console.warn("Paylaş kapısı:", e?.message); }
+        for (const i of x.isler || []) try { if (i.is === "siparis") siparisIsle(i); else if (i.is === "satinal_ekle") istekEkle(i); else if (i.is === "video_ozet") videoKabul(i.kart); else if (i.is === "ucak_posta") avIvedi(i.sozler); } catch (e) { console.warn("Paylaş kapısı:", e?.message); }
         satinCiz();
         continue;
       }

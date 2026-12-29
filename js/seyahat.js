@@ -1,16 +1,17 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=9.49.9";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.9";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.49.9";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.9";
-import { fileToBase64Resized } from "./ev.js?v=9.49.9";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.49.9";
-import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.49.9";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.49.9";
-import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.49.9";
-import { geziKutusu } from "./gise-uzak.js?v=9.49.9";
-import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.49.9";
+} from "./state.js?v=9.50.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.50.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.50.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.50.0";
+import { fileToBase64Resized } from "./ev.js?v=9.50.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.50.0";
+import { avHtml, avKancasi } from "./av.js?v=9.50.0";
+import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.50.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.50.0";
+import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.50.0";
+import { geziKutusu } from "./gise-uzak.js?v=9.50.0";
+import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.50.0";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
@@ -58,7 +59,7 @@ function getSelectedTrip() {
 export function setSeyahatTab(tab) {
   currentSeyahatTab = tab;
   rezTaslak = null;
-  ["plan", "dunyam", "doviz"].forEach(t => document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === (["dunyam", "doviz"].includes(tab) ? tab : "plan")));
+  ["plan", "av", "dunyam", "doviz"].forEach(t => document.getElementById("seyahatTab-" + t)?.classList.toggle("active", t === (["av", "dunyam", "doviz"].includes(tab) ? tab : "plan")));
   renderSeyahat();
   if (tab === "doviz" && !fxRates) fetchLiveRates();
 }
@@ -553,6 +554,15 @@ export function renderSeyahat() {
     box.innerHTML = dunyamHtml();
     return;
   }
+  if (currentSeyahatTab === "av") {
+    // Sınır ya da gün yazılırken arkadan gelen yenileme alanı silmesin.
+    if (!(box.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) {
+      const acik = [...box.querySelectorAll("details")].map(d => d.open); // çizim açık bölümü kapatmasın
+      box.innerHTML = avHtml();
+      box.querySelectorAll("details").forEach((d, i) => { d.open = Boolean(acik[i]); });
+    }
+    return;
+  }
   const trips = activeTrips();
   const trip = getSelectedTrip();
 
@@ -730,10 +740,11 @@ export function renderSeyahat() {
   box.innerHTML = html + kapakAltHtml(trip);
 }
 
-gorKancasi(() => { if (document.body.dataset.ekran === "seyahat" && !["dunyam", "doviz"].includes(currentSeyahatTab) && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat(); });
+avKancasi(() => { if (currentSeyahatTab === "av" && document.body.dataset.ekran === "seyahat") renderSeyahat(); });
+gorKancasi(() => { if (document.body.dataset.ekran === "seyahat" && !["av", "dunyam", "doviz"].includes(currentSeyahatTab) && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat(); });
 // Şehir bilgisi geç gelir; yalnız ekran açıkken ve kişi bir şey yazmıyorken yeniden çizilir.
 kapakKancasi(() => {
   const g = document.getElementById("view-seyahat");
-  if (g && !g.classList.contains("hidden") && currentSeyahatTab !== "doviz" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat();
+  if (g && !g.classList.contains("hidden") && !["av", "doviz"].includes(currentSeyahatTab) && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat();
 });
 paraKancasi(() => { if (currentSeyahatTab === "doviz") renderSeyahat(); });

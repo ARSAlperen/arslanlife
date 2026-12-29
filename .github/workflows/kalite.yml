@@ -68,6 +68,9 @@ jobs:
           pip install --quiet requests google-auth
           python3 tools/gise_testi.py
 
+      - name: Uçak avı testi (izin günü, arama hakkı, bildirim)
+        run: python3 tools/ucak_testi.py
+
       - name: Güncelleyici yama koruması testi
         run: python3 tools/yama_testi.py
 

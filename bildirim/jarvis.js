@@ -279,10 +279,26 @@ async function postaAl(k, v, kisi, ham) {
   for (const i of isler.filter(i => i.tur === "dagitimda" && i.gun === gunu)) await k.bildir(kisi, "Paket bugün geliyor", `${i.urunler.map(u => u.ad).join(", ") || i.magaza || "Siparişin"}${i.saat ? `, ${i.saat} arası` : ""}`, { id: "satinal-paket", git: "satinalma" });
   return "tamam";
 }
+// Fiyat uyarısı ve kampanya e-postası: yapay zekâya gitmez, sözcükle bakılır. Google'ın takip e-postası her zaman haberdir.
+async function ucakPosta(k, kisi, ham) {
+  let g = null, soz = null;
+  try { g = JSON.parse(ham); soz = new RegExp(String(g.sozler).slice(0, 400) || "$^", "i"); } catch { return "bozuk"; }
+  const bulunan = [];
+  for (const m of (Array.isArray(g.l) ? g.l : []).slice(0, 10)) {
+    const konu = String(m?.konu || "").slice(0, 160), yazi = `${konu} ${String(m?.metin || "").slice(0, 3000)}`;
+    const google = /noreply-travel@google\.com/i.test(String(m?.kimden));
+    if (!google && !soz.test(yazi)) continue;
+    bulunan.push(yazi);
+    await k.bildir("herkes", "📬 Uçak fırsatı e-postası", konu, { id: `ucak-posta-${String(m?.id || konu).slice(0, 40)}`, git: "seyahat&tab=av" });
+  }
+  if (bulunan.length) isBirak(k, kisi, "posta", "", "", [{ is: "ucak_posta", sozler: bulunan.join(" ").slice(0, 2000) }]);
+  return "tamam";
+}
 export async function konus(k, kisi, izinli, kip, ham, onayli = false) {
   const v = satir(k, kisi);
   if (!v || !izinli(v.izin)) return "Bu adres artık geçmiyor. Uygulamadaki JARVIS ekranından yenisini kopyala.";
   if (kip === "al" || (kip === "bak" && videoKimligi(ham) && String(ham).length < 400)) return urunAl(k, kisi, ham);
+  if (kip === "ucak") return ucakPosta(k, kisi, ham);
   if (kip === "posta") return v.gemini ? postaAl(k, v, kisi, ham) : "sonra";
   if (!v.gemini) return "Gemini anahtarım yok. Uygulamada Ayarlar'a ekleyince konuşabilirim.";
   const soz = String(ham || "").replace(/[ \t]+/g, " ").trim().slice(0, kip === "bak" ? 6000 : 1500), bak = kip === "bak";

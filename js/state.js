@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.9";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.9";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.50.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.50.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.9 (29 Ara 14:00 — Haritada rastgele olaylar Kupalık süzgecinden çıktı)";
+export const APP_VERSION = "9.50.0 (29 Ara 16:38 — Bilet Avı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -134,6 +134,7 @@ export const DEFAULT_STATE = {
     routines: [],
     frequent: [],
     trips: [],
+    ucakAv: [],
     bills: [],
     expenses: [],
     budgets: {},
@@ -239,6 +240,7 @@ export function normalizeState(saved) {
       routines: Array.isArray(savedShared.routines) ? savedShared.routines : [],
       frequent: Array.isArray(savedShared.frequent) ? savedShared.frequent : [],
       trips: Array.isArray(savedShared.trips) ? savedShared.trips : [],
+      ucakAv: Array.isArray(savedShared.ucakAv) ? savedShared.ucakAv : [],
       bills: Array.isArray(savedShared.bills) ? savedShared.bills : [],
       expenses: Array.isArray(savedShared.expenses) ? savedShared.expenses : [],
       budgets: savedShared.budgets && typeof savedShared.budgets === "object" ? savedShared.budgets : {},
@@ -388,7 +390,7 @@ export function yedekYukle(y) {
 }
 
 // Silinince kendiliğinden yeniden inen kopyalar. Kayıt, ayar ve park fotoğrafı bu listeye girmez.
-const KOPYA = ["arslanlife_vizyon_tr_v2", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_gemini_modeller"];
+const KOPYA = ["arslanlife_vizyon_tr_v2", "arslanlife_ankara_events", "arslanlife_gise", "arslanlife_ucak", "arslanlife_gemini_modeller"];
 export const kopyaAnahtarlari = () => Object.keys(localStorage).filter(k => /^arslanlife_/.test(k) && (KOPYA.includes(k) || /_cache(_|$)/.test(k)));
 
 // Yer doluysa önce yeniden inebilen kopyalar silinir. Yine olmazsa false döner; çağıran buluta göndermeye devam eder.
