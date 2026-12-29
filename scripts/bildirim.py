@@ -47,10 +47,10 @@ def ntfy_kanal(ham):
     return str(ham or "").replace("https://ntfy.sh/", "").strip("/ ")
 
 
-def yolla(kime, baslik, metin, *, kanal="", an=0, kimlik="", adres="", oncelik=3, etiket=""):
+def yolla(kime, baslik, metin, *, kanal="", an=0, kimlik="", adres="", oncelik=3, etiket="", acil=False):
     """kime: 'alperen', 'zeynep' ya da 'herkes'. kanal: kendi bildirimi ulaşmazsa denenecek ntfy kanalı."""
     adres = urllib.parse.urljoin(UYGULAMA, adres)
-    b = {"kime": kime, "baslik": baslik[:120], "metin": metin[:900], "adres": adres, "sessiz": oncelik <= 2, **({"an": an} if an else {}), **({"id": kimlik} if kimlik else {})}
+    b = {"kime": kime, "baslik": baslik[:120], "metin": metin[:900], "adres": adres, "sessiz": oncelik <= 2, **({"an": an} if an else {}), **({"id": kimlik} if kimlik else {}), **({"acil": True} if acil else {})}
     if sum(_sunucu({"is": "yolla", "l": [b]}).get("alan") or []) > 0:
         return True
     kanal = ntfy_kanal(kanal)

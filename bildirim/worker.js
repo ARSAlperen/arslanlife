@@ -234,9 +234,9 @@ export default {
     const cevap = (o, status = 200) => Response.json(o, { status, headers: BASLIK });
     if (istek.method === "OPTIONS") return new Response(null, { headers: BASLIK });
     if (istek.method !== "POST") return cevap({ ok: false }, 405);
-    const j = new URL(istek.url).pathname.match(/^\/j\/([a-z]{2,20})\/([\w-]{16,40})(?:\/(bak|araba|ac|al|posta))?\/?$/);
+    const j = new URL(istek.url).pathname.match(/^\/j\/([a-z]{2,20})\/([\w-]{16,40})(?:\/(bak|araba|ac|al|posta|ucak))?\/?$/);
     if (j) {
-      const soz = j[3] === "posta" ? (await istek.text()).slice(0, 60000) : await sozOku(istek);
+      const soz = j[3] === "posta" || j[3] === "ucak" ? (await istek.text()).slice(0, 60000) : await sozOku(istek);
       return new Response(await env.KUTU.get(env.KUTU.idFromName("ev")).konus(j[1], j[2], j[3] || "soz", soz), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     }
     const ham = await istek.text();
