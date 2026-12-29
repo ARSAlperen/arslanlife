@@ -1,15 +1,15 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.7";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.7";
-import { callGemini } from "./gemini.js?v=9.49.7";
-import { kotaSay } from "./kota.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
-import { hazirSesBul } from "./koc-ses.js?v=9.49.7";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.8";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.8";
+import { callGemini } from "./gemini.js?v=9.49.8";
+import { kotaSay } from "./kota.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
+import { hazirSesBul } from "./koc-ses.js?v=9.49.8";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.7";
-import { getDayNutrition } from "./beslenme.js?v=9.49.7";
+} from "./antrenor.js?v=9.49.8";
+import { getDayNutrition } from "./beslenme.js?v=9.49.8";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -42,6 +42,35 @@ try {
     window.speechSynthesis.addEventListener?.("voiceschanged", () => { window.speechSynthesis.getVoices(); });
   }
 } catch {}
+
+// ---- 0. Ses yüksekliği (Spor ekranındaki ayar) ----
+const sesYuzde = () => Math.max(20, Math.min(150, Number(state.spor?.coach?.sesGucu) || 100));
+let sesAyarAcik = false;
+
+export function kocSesAyarHtml() {
+  const v = sesYuzde();
+  return `
+    <details class="card" ${sesAyarAcik ? "open" : ""} ontoggle="kocSesAyarAcKapa(this.open)">
+      <summary style="cursor:pointer;font-weight:700;font-size:14px;">🔊 Koç sesi yüksekliği: <span id="kocSesYuzde">%${v}</span></summary>
+      <input type="range" min="20" max="150" step="10" value="${v}" style="width:100%;margin:12px 0 8px;" aria-label="Koç sesi yüksekliği"
+        oninput="kocSesGucu(this.value)" onchange="kocSesGucu(this.value, true)" />
+      <button type="button" class="btn btn-sm btn-ghost" style="width:100%;" onclick="kocSesDene()">▶ Dene</button>
+    </details>`;
+}
+export function kocSesAyarAcKapa(acik) { sesAyarAcik = acik; }
+export function kocSesGucu(v, kaydet = false) {
+  const c = ensureCoach();
+  c.sesGucu = Number(v) || 100;
+  const yazi = document.getElementById("kocSesYuzde");
+  if (yazi) yazi.textContent = `%${sesYuzde()}`;
+  if (!kaydet) return;
+  saveLocal();
+  pushPersonalToCloud();
+}
+export function kocSesDene() {
+  cihazSesiniAc();
+  kocSesCal("Süre doldu, hadi bakalım.");
+}
 
 // ---- 1. Web Audio WAV/PCM Oynatıcı (Apple Music durmaz; koç müziğin üstünden konuşur) ----
 // Web uygulaması iPhone'da başka uygulamanın sesini kısamaz: WebKit "transient" ile "ambient"ı aynı
@@ -170,10 +199,13 @@ function bufferCal(buf) {
   sikistir.ratio.value = 12;
   sikistir.attack.value = 0.003;
   sikistir.release.value = 0.2;
+  const ayar = ttsCtx.createGain();
+  ayar.gain.value = sesYuzde() / 100;
   src.buffer = buf;
   src.connect(gain);
   gain.connect(sikistir);
-  sikistir.connect(ttsCtx.destination);
+  sikistir.connect(ayar);
+  ayar.connect(ttsCtx.destination);
   aktifKaynak = src;
   src.onended = () => { if (aktifKaynak === src) aktifKaynak = null; };
   src.start(0);
@@ -191,7 +223,7 @@ function kisaZilCal() {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, now + idx * 0.14);
       gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.18 * sesYuzde() / 100, now + idx * 0.14 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.13);
       osc.connect(gain);
       gain.connect(ttsCtx.destination);
@@ -278,6 +310,7 @@ function cihazlaSoyle(metin) {
     if (v) u.voice = v;
     u.rate = 0.98;
     u.pitch = 0.96;
+    u.volume = Math.min(1, sesYuzde() / 100);
     window.speechSynthesis.speak(u);
   } catch {}
 }

@@ -3,15 +3,15 @@
 //   sepet-<profil> { an, tur: "soz"|"sarki"|"foto", soz, sarki }, sepetAcik-<profil> { an }, duman { an, ad },
 //   gece-<profil> { gece }, kapiresim-<hafta % 8>-<profil> { hafta, v }; kedi oyunları js/kedi-oyun.js içindedir.
 // Sepetteki fotoğraf rooms/{oda}/radar/sepet_<profil> { v, an } belgesindedir.
-import { state, saveLocal, escapeHtml, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.7";
-import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
-import { panelEkle } from "./panel.js?v=9.49.7";
-import { konuMu } from "./suzgec.js?v=9.49.7";
-import { eseHaber } from "./notify.js?v=9.49.7";
-import { gunNo } from "./gizem-bulmaca.js?v=9.49.7";
-import { resimAc, kucult } from "./ev-esya.js?v=9.49.7";
-import { TUVAL, RENK, cizgiSvg, guvenliResim, tuval, kalemHtml } from "./oyunlar.js?v=9.49.7";
+import { state, saveLocal, escapeHtml, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.8";
+import { pushSharedToCloud, radarOku, radarYaz } from "./firebase.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
+import { panelEkle } from "./panel.js?v=9.49.8";
+import { konuMu } from "./suzgec.js?v=9.49.8";
+import { eseHaber } from "./notify.js?v=9.49.8";
+import { gunNo } from "./gizem-bulmaca.js?v=9.49.8";
+import { resimAc, kucult } from "./ev-esya.js?v=9.49.8";
+import { TUVAL, RENK, cizgiSvg, guvenliResim, tuval, kalemHtml } from "./oyunlar.js?v=9.49.8";
 
 export const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const liste = () => (Array.isArray(state.shared.evNese) ? state.shared.evNese : []);

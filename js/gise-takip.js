@@ -1,11 +1,11 @@
 // Sanatçı takibi: filmdeki gibi kişi seçilir. Arama (fotoğraflı), Takip ettiklerim ve kişinin sayfası.
 // Takip kaydı gise listesindedir; bildirimi scripts/gise_kisisel.py yalnız yeni açıklanan Ankara tarihi için yollar.
-import { state, todayISO } from "./state.js?v=9.49.7";
-import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.49.7";
-import { showToast } from "./ui.js?v=9.49.7";
-import { konuMu } from "./suzgec.js?v=9.49.7";
-import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.49.7";
-import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, canli, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.49.7";
+import { state, todayISO } from "./state.js?v=9.49.8";
+import { tik, filmIs, tmdb, tmdbAcik } from "./film-veri.js?v=9.49.8";
+import { showToast } from "./ui.js?v=9.49.8";
+import { konuMu } from "./suzgec.js?v=9.49.8";
+import { sayfaAc, sayfaCiz, bas, afis, satir, trSatir, e } from "./gise.js?v=9.49.8";
+import { V, TR, trYukle, trBul, giseYaz, giseCiz, kayitlar, canli, zevkler, ben, es, adi, duz, kisaGun, goreceli, ilkSeans, TUR_AD } from "./gise-veri.js?v=9.49.8";
 
 export const takiplerim = (kim = ben()) => kayitlar("takip").filter(t => t.kim === kim && !t.birak);
 const kaydim = (ad) => takiplerim().find(t => duz(t.ad) === duz(ad));

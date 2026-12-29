@@ -1,10 +1,10 @@
 // Film bölümünün verisi: TMDB ve OMDb, kendi listemiz, ortak seanslar, zevk hesabı. Ekran çizmez; çizenler filmCiz() ile haberdar olur.
-import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.49.7";
-import { haberKonuMu } from "./suzgec.js?v=9.49.7";
-import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.49.7";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.49.7";
-import { eseBildir } from "./jarvis-beyin.js?v=9.49.7";
-import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.49.7";
+import { state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, todayISO, tirnakKod } from "./state.js?v=9.49.8";
+import { haberKonuMu } from "./suzgec.js?v=9.49.8";
+import { pushPersonalToCloud, profilHazir, pushSharedToCloud } from "./firebase.js?v=9.49.8";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.49.8";
+import { eseBildir } from "./jarvis-beyin.js?v=9.49.8";
+import { ayniFilm, tmdbVar, filmTur, filmKod, izlemeler, platformAdi, normTitle, PLATFORMLAR, UCRETSIZ } from "./film-ortak.js?v=9.49.8";
 
 // ---------- düğmeler: ekrandaki her film düğmesi flm('ad', …) çağırır, işler buraya yazılır ----------
 export const IS = {};
