@@ -1,11 +1,11 @@
 // Platin anı: yeni platin görününce tam ekran kutlama, yuvarlak sayılarda altın sahne, paylaşılacak kart ve sıradaki av.
-import { showToast } from "./ui.js?v=9.49.5";
-import { dinle } from "./akis-dergi.js?v=9.49.5";
-import { V, kaydet, kapak, kalanGun, tarih } from "./ps-veri.js?v=9.49.5";
-import { psAc, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.49.5";
-import { tamAd } from "./film-tam.js?v=9.49.5";
-import { K, kk, kupaAl, kidOyun, platinler, platinli, gunSuresi, avlar } from "./ps-kupa-veri.js?v=9.49.5";
-import { kupaSim } from "./ps-kupa.js?v=9.49.5";
+import { showToast } from "./ui.js?v=9.49.6";
+import { dinle } from "./akis-dergi.js?v=9.49.6";
+import { V, kaydet, kapak, kalanGun, tarih } from "./ps-veri.js?v=9.49.6";
+import { psAc, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.49.6";
+import { tamAd } from "./film-tam.js?v=9.49.6";
+import { K, kk, kupaAl, kidOyun, platinler, platinli, gunSuresi, avlar } from "./ps-kupa-veri.js?v=9.49.6";
+import { kupaSim } from "./ps-kupa.js?v=9.49.6";
 
 const YUVARLAK = new Set([10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]);
 let kid = "", no = 0, yeni = false;

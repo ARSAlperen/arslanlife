@@ -43,4 +43,21 @@ state.ps5.kupa.tik = {}; state.ps5.kupa.harita = { gta6: ["a-1", "a-2"] }; v.nok
 ok(satir("kart").deger === 1 && satir("waink").deger === 0, "biten kart seti haritadan sayılır");
 y.yuzYaz("gta6", "waink", 40); y.yuzYaz("gta6", "cete", 99); y.yuzYaz("gta6", "narko", "120000");
 ok(satir("waink").deger === 40 && satir("cete").deger === 39 && satir("narko").tamam, "elle yazılan sayı, üst sınır");
+// Drone karavanı ve bilardo masaları (uydurma yarış adlarıyla)
+const d = m.kur([bas,
+  "game:d-1,Birinci,drone-races,Drone,Stunts and races,0,0,,Orta Mah,,",
+  "game:d-2,Ikinci,drone-races,Drone,Stunts and races,900,0,,Orta Mah,,",
+  "game:d-3,Ucuncu,drone-races,Drone,Stunts and races,0,900,,Orta Mah,,",
+  "game:p-1,Pool - Mavi Bar,pool,Pool,Activities,0,0,,Orta Mah,,",
+  "game:p-2,Pool tables,pool,Pool,Activities,3000,0,,Hamlet,,",
+  "game:p-3,Pool tables,pool,Pool,Activities,3006,0,,Hamlet,,",
+  "game:p-4,Pool tables,pool,Pool,Activities,-3000,0,,Capri,,"].join("\n"), m.PAKET.gta6);
+const rl = [{ ad: "All Drone Race Time Trial Locations", l: [{ id: "v1", ad: "Capri", en: "Birinci – Par Time: 1:00 Ikinci – Par Time: 1:10 Ucuncu – Par Time: 1:20" }] },
+  { ad: "All Pool Opponent Locations", l: [{ id: "o1", ad: "The Mavi Bar", en: "A > Orta Mah, at The Mavi Bar." }, { id: "o2", ad: "Skeeter", en: "B > Hamlet, at Skeeter bar." }] }];
+m.esle(d, "K2", rl); m.esle(d, "K2", rl);
+const dr = d.nokta.filter(p => p.t.id === "drone-races"), bl = d.nokta.filter(p => p.t.id === "pool");
+ok(dr.length === 1 && dr[0].ad === "Capri" && dr[0].x === -6477 && dr[0].p.id === "v1" && /süresini/.test(dr[0].kosul) && /Ikinci \(1:10\)/.test(dr[0].not), "drone: üç yarış tek karavan, yerinde ve ön koşullu");
+ok(bl.length === 3 && bl.filter(p => p.p).map(p => p.ad).join() === "Pool - Mavi Bar,Skeeter" && bl.filter(p => p.kupaDegil).length === 1, "bilardo: rakipli masalar bağlanır, rakipsiz olan kupaya sayılmaz");
+m.esle(d, "K2", []);
+ok(d.nokta.length === 7 && d.nokta.every(p => p.x === p.x0 && !p.kosul && !p.kupaDegil), "rehber yoksa noktalar kaynaktaki gibi kalır");
 process.exit(hata ? 1 : 0);

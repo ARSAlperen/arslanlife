@@ -12,10 +12,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | hazır | — | — |
-| Claude | Spor Koç sesi (v9.49.5) | `js/koc-2.js`, `js/koc.js`, `js/spor.js` | PR açık |
+| Claude | Spor Koç sesi (v9.49.5, PR #213 birleşti) | `js/koc-2.js`, `js/koc.js`, `js/spor.js` | hazır |
+| Claude | Harita: drone karavanları, rakipli bilardo masaları, ön koşul kilidi (v9.49.6) | `js/harita-veri.js`, `js/harita.js`, `js/harita-motor.js`, `tools/harita_testi.mjs` | PR açık |
 
 ### Notlar (en yeni üstte)
 
+- 29 Aralık 2026, Claude (v9.49.6): kaynak nokta dosyasında drone "yarış" noktaları karavanın yeri değildir; karavan koordinatları `harita-veri.js` PAKET.karavan içindedir (oyun haritası görüntüleriyle ölçüldü). Rakipsiz bilardo masaları kupaya sayılmaz.
 - 29 Aralık 2026, Claude (v9.49.5): Spor Koç sesi (`js/koc-2.js`, `js/koc.js`, `js/spor.js`). iPhone'da web uygulaması Apple Music'i KISAMAZ: WebKit `audioSession` "transient" ile "ambient"ı aynı Ambient oturumuna çevirir (DuckOthers yok). Koç müziğin üstünden yükseltilmiş sesle konuşur; Ambient olduğu için Sessiz modda duyulmaz. Ses motoru dokunuş dışında kapatılıp yeniden açılmaz (yeni motor iOS'ta sessiz kalıyordu), her dokunuş uyandırır, uyanmadıysa cümle ilk dokunuşta söylenir. Gemini'ye istek: "transient" ile kısma varsayımına dönme.
 
 - 29 Aralık 2026, Gemini (Akış sekme yer hafızası & sıra kilidi): `js/akis.js` içine sekme bazlı konum hafızası (`sekmeYeri`), 45 dakikalık sekme oturum sıra kilidi (`sekmeSirasiKoru`), `ozelSira` geri dönüş koruması ve `renderAkis`/`akisAtla` sırasında 0. kartın konumu ezmesini önleyen `gozlemKilitTs` eklendi.

@@ -67,12 +67,14 @@ export function motorKur(tuval, paket, { sahne, dokun, bitti }) {
       c.strokeStyle = "#fff"; c.lineWidth = 3; c.setLineDash([7, 6]); c.stroke(); c.setLineDash([]);
     }
     const r = g.s < 0.09 ? 5 : g.s < 0.2 ? 8 : 12;
-    for (const { p, renk, im, bitti: b } of s.nokta || []) {
+    for (const { p, renk, im, bitti: b, kilit } of s.nokta || []) {
       const [x, y] = ekran(p.x, p.y);
       if (x < -20 || y < -20 || x > en + 20 || y > boy + 20) continue;
       c.globalAlpha = b ? 0.6 : 1;
       daire(x, y, r, b ? "#6b7280" : renk);
       if (r > 7) { c.font = `${r + 1}px system-ui`; c.fillStyle = "#fff"; c.fillText(b ? "✓" : im, x, y + 1); }
+      // Ön koşulu olan noktanın köşesinde küçük kilit.
+      if (kilit && !b && r > 7) { c.font = `${r}px system-ui`; c.fillText("🔒", x + r * 0.8, y + r * 0.8); }
       c.globalAlpha = 1;
     }
     (s.sira || []).slice(0, 8).forEach((p, i) => { const [x, y] = ekran(p.x, p.y); daire(x + r, y - r, 8, "#fff", "#111", 1); c.fillStyle = "#111"; c.font = "bold 10px system-ui"; c.fillText(String(i + 1), x + r, y - r + 0.5); });

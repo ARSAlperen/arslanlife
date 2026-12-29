@@ -1,22 +1,22 @@
 // JARVIS kapısının telefondaki yarısı (sunucudaki yarısı bildirim/jarvis.js).
 // Uygulama açıkken kayıtların özetini ve yapılabilen işleri kapıya bırakır; açılınca kapıda biriken işleri asıl yetki kurallarıyla yapar.
 // Sen yokken çalışan işler de buradadır: araştırma (is_birak), "olunca haber ver" (haber_bekle), listeden iş kapma.
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.5";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.49.5";
-import { panelEkle } from "./panel.js?v=9.49.5";
-import { showToast } from "./ui.js?v=9.49.5";
-import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.49.5";
-import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.49.5";
-import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.49.5";
-import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.49.5";
-import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.49.5";
-import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.49.5";
-import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.49.5";
-import { videoKabul } from "./akis-video.js?v=9.49.5";
-import { sevdikleri } from "./akis-ilgi.js?v=9.49.5";
-import { satinCiz } from "./satin-veri.js?v=9.49.5";
-import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.49.5";
-import { yolOzeti } from "./jarvis-yol.js?v=9.49.5";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.6";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.49.6";
+import { panelEkle } from "./panel.js?v=9.49.6";
+import { showToast } from "./ui.js?v=9.49.6";
+import { KONU_KURALI, konuMu } from "./suzgec.js?v=9.49.6";
+import { callGemini, extractJsonObject, geminiModeller } from "./gemini.js?v=9.49.6";
+import { getPendingTasks, alisveriseEkle } from "./liste.js?v=9.49.6";
+import { jarvisBilgi } from "./jarvis-bilgi.js?v=9.49.6";
+import { ISLER, ALAN, yetkiOku, isTarifi } from "./jarvis-is.js?v=9.49.6";
+import { huyMetni, jarvisAd } from "./jarvis-huy.js?v=9.49.6";
+import { istekEkle, siparisIsle } from "./satin-ara.js?v=9.49.6";
+import { videoKabul } from "./akis-video.js?v=9.49.6";
+import { sevdikleri } from "./akis-ilgi.js?v=9.49.6";
+import { satinCiz } from "./satin-veri.js?v=9.49.6";
+import { ensureJarvisState, kaydet, jarvisKapidan, jarvisMesgul } from "./jarvis.js?v=9.49.6";
+import { yolOzeti } from "./jarvis-yol.js?v=9.49.6";
 
 const DEPO = "arslanlife_kapi";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
