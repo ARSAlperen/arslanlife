@@ -1,7 +1,7 @@
 // GTA VI haritasında gizli görevler, nadir araçlar ve sürprizler: kısa Türkçe açıklamalar.
 // Yerler nokta dosyasındaki adlı noktalardan alınır; açıklamalar kendi cümlelerimizdir.
 // Sürpriz bozulmaz: sürprizlerin ve görevlerin adı saklanır, açıklama yalnız oraya nasıl gidileceğini söyler. Kasa ve kapı kodu yazılmaz.
-import { GOZ } from "./harita-goz.js?v=9.57.0";
+import { GOZ, OLAY } from "./harita-goz.js?v=9.57.0";
 
 const KUPA_YABANCI = " 🏆 Strangers & Freaks kupasına sayılır.";
 
@@ -210,6 +210,8 @@ export function sirEkle(satirlar, id) {
   ];
   // 👁️ arkasında duracaklar: saklanan asıl ad ve fotoğraf, uzun açıklama, dosyadaki kasa kodu.
   const goz = (ham, sakli) => {
+    const olay = ham.category === "random-events" ? OLAY[id]?.[ham.name] : null;
+    if (olay) return { ad: `${olay[0]} (${ham.name})`, not: olay[1], ara: ham.name, foto: ham.photoUrl || "" };
     const e = GOZ[id].find(([k]) => (k.startsWith("sir:") ? ham.key === k : ham.name.startsWith(k)));
     const kod = ham.category === "safes" && /^Code\s+\S+/i.test(ham.note || "") ? `Kasa kodu: ${ham.note.replace(/^Code\s+/i, "")}` : "";
     const g = { ad: e?.[1] || (sakli ? ham.name : ""), not: e?.[2] || kod, foto: sakli ? ham.photoUrl || "" : "" };

@@ -80,6 +80,8 @@ ok(sv.nokta.some(p => p.t.id === "side-missions" && /^Yan görev \d+ \(.+\)$/.te
 ok(!sv.nokta.some(p => /\b(3612|010317|085355|7304)\b|Code \d/.test(p.not)), "açıklamalarda kasa ve kapı kodu yok");
 ok(gorevler.some(p => p.k === "e-1" && /3612/.test(p.goz?.not)) && sv.nokta.filter(p => p.sakli && p.t.id !== "random-events").every(p => p.goz?.ad), "ayrıntı yalnız göz düğmesinin arkasında durur");
 ok(sv.nokta.filter(p => p.t.id === "missables").length === 3 && sv.nokta.filter(p => p.t.id === "missables").every(p => p.kacar), "kaçabilecek işler uyarısıyla gelir");
+const ol = m.kur([bas, "game:r-1,Couch Trap,random-events,Random events,Activities,0,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6").nokta.find(p => p.k === "r-1");
+ok(ol.ad === "Rastgele olay" && /Koltuk tuzağı/.test(ol.goz.ad) && ol.goz.not, "rastgele olayın açıklaması göz düğmesinin arkasında");
 ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
 // Kendi iğnelerin ve kaçırılabilirler
 ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");

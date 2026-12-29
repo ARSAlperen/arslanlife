@@ -56,7 +56,7 @@ const aramalar = (p) => `<div class="fv-ikili"><a class="pg-dugme" href="${ara(p
 function gozBolumu(p) {
   if (h.goz !== p.k) return `<button class="pg-dugme" aria-expanded="false" ${tik("hrGoz", p.k)}>👁️ Ne göreceğim?</button>`;
   const g = p.goz;
-  return `<button class="pg-dugme" aria-expanded="true" ${tik("hrGoz", "")}>🙈 Gizle</button>${g.ad ? `<p><b>${escapeHtml(g.ad)}</b></p>` : ""}${g.foto ? resim({ foto: g.foto }) : ""}${g.not ? `<p>${escapeHtml(g.not)}</p>` : ""}${p.sakli ? aramalar({ ...p, ad: g.ad || p.ad }) : ""}`;
+  return `<button class="pg-dugme" aria-expanded="true" ${tik("hrGoz", "")}>🙈 Gizle</button>${g.ad ? `<p><b>${escapeHtml(g.ad)}</b></p>` : ""}${g.foto ? resim({ foto: g.foto }) : ""}${g.not ? `<p>${escapeHtml(g.not)}</p>` : ""}${p.sakli ? aramalar({ ...p, ad: g.ara || g.ad || p.ad }) : ""}`;
 }
 function noktaKarti(p) {
   const v = veri(), b = yapilan(v)(p), d = v.ilceler[p.d], sirada = h.sira?.[0] === p;
