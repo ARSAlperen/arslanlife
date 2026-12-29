@@ -1,9 +1,10 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { BAG } from "./harita-bag.js?v=9.53.1";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.53.1";
-import { kaydet } from "./ps-veri.js?v=9.53.1";
+import { sirEkle } from "./harita-sir.js?v=9.54.0";
+import { BAG } from "./harita-bag.js?v=9.54.0";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.54.0";
+import { kaydet } from "./ps-veri.js?v=9.54.0";
 
 export const PAKET = {
   gta6: {
@@ -31,7 +32,10 @@ export const paketOyun = (o) => Object.values(PAKET).find(p => p.oyun.test(`${o?
 
 export const SINIF = { topla: "Toplanacaklar", yap: "Yapılacaklar" };
 const GRUP = { "Collectibles": ["topla", "#ff3d9a"], "Collectible cards": ["topla", "#14b8a6"], "Stunts and races": ["yap", "#f59e0b"], "Activities": ["yap", "#8b5cf6"], "Crime": ["yap", "#ef4444"] };
+// "Cars and travel" grubundan yalnız araçlar alınır (benzinlik, durak gibi yerler değil).
+const ARAC = ["standout-vehicles", "contact-cars"];
 const TURAD = {
+  "secret-missions": ["Gizli görevler", "🕵️"], "standout-vehicles": ["Nadir araçlar", "🏎️"], "contact-cars": ["Sipariş araçları", "🔑"],
   "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Yerde duran kıyafetler", "👕"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
   "under-the-bridge": ["Köprü altı uçuşu", "🌉"], "stunt-jumps": ["Atlayış rampaları", "🚗"], "drone-races": ["Drone yarışları", "🛸"], "knife-flights": ["Yan uçuşlar", "✈️"], races: ["Yarışlar", "🏁"], "base-jumps": ["BASE atlayışları", "🪂"], "race-challenges": ["Yarış meydan okumaları", "⏱️"],
   "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Özel silahlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
@@ -75,8 +79,8 @@ function yay(satirlar, yari, ilceNo) {
   }
   return { n, g, h: HUCRE };
 }
-export function kur(metin, paket) {
-  const hepsi = csv(metin), ilceler = [], no = new Map();
+export function kur(metin, paket, sir) {
+  const hepsi = sirEkle(csv(metin), sir), ilceler = [], no = new Map();
   const tamam = bolgeBul(hepsi);
   const ilceNo = (d) => { const [ad, bolge] = tamam(d), a = `${ad}|${bolge}`; if (!no.has(a)) { no.set(a, ilceler.length); ilceler.push({ i: ilceler.length, ad, bolge }); } return no.get(a); };
   const izgara = yay(hepsi, paket.yari, ilceNo);
@@ -84,7 +88,7 @@ export function kur(metin, paket) {
   const enYakin = (x, y) => { let e = null, m = Infinity; for (const a of adli) { const u = (a.x - x) ** 2 + (a.y - y) ** 2; if (u < m) { m = u; e = a; } } return ilceNo(e?.d || ["Diğer", "Diğer"]); };
   const nokta = [], turler = new Map();
   for (const x of hepsi) {
-    const g = GRUP[x.group];
+    const g = GRUP[x.group] || ARAC.includes(x.category) && ["yap", "#3b82f6"];
     if (!g || !x.key) continue;
     const d = ilceOku(x), X = +x.x, Y = +x.y, hucre = izgara.g[Math.floor((paket.yari - Y) / HUCRE) * izgara.n + Math.floor((X + paket.yari) / HUCRE)];
     let t = turler.get(x.category);
@@ -106,7 +110,7 @@ export async function haritaAl(id) {
     if (!r.ok) throw new Error(`nokta ${r.status}`);
     await kutu?.put(paket.nokta, r.clone()).catch(() => {});
   }
-  const v = kur(await r.text(), paket);
+  const v = kur(await r.text(), paket, id);
   if (!v.nokta.length) throw new Error("nokta yok");
   hazir.set(id, v);
   return v;

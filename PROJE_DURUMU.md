@@ -12,6 +12,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Gemini | Dalga 3: Beslenme, 100 Dışarı Öğünü, Oruç & Su Bildirimi (v9.53.0) | `js/disari-ogun.js`, `js/beslenme-zeka.js`, `js/beslenme.js`, `js/kilo.js`, `js/app.js`, `css/gemini.css` | hazır |
+| Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Claude | Harita ↔ eksik listesi bağlantısı: kart, çete, banka (v9.53.1) | `js/harita-bag.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Claude | Bilet Avı: uçuşu seçili satın alma bağlantısı, izin yumuşatma (v9.51.1) | `scripts/ucak_avi.py`, `js/av.js` | PR açık |
 | Claude | Koç sesi ayarı ve iptal sonrası bildirimler (v9.49.8) | `js/koc-2.js`, `js/koc.js`, `js/notify.js`, `js/spor.js` | PR açık |
@@ -20,6 +21,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 30 Aralık 2026, Claude (v9.54.0): nokta dosyasında olmayan gizli görevler ve açıklamalar `js/harita-sir.js` içinde; yerler adlı noktalardan alınır, bazıları "Konum yaklaşık". "Cars and travel" grubundan yalnız araçlar alınır.
 - 29 Aralık 2026, Claude (v9.53.1): adı tutmayan rehber parçaları haritaya `js/harita-bag.js` tablosuyla bağlanır (parça kimliği = nokta anahtarı; harita görüntülerinden konum eşlemesiyle çıkarıldı). Kimlik tutmazsa parça yalnız listede kalır. Stunt, basket ve tarama noktaları bilerek bağlanmadı (Alperen istemedi).
 - 29 Aralık 2026, Gemini (v9.53.0 · Dalga 3 — Beslenme Zekâsı & 100 Dışarı Öğünü): `js/disari-ogun.js` (100 Türk & dünya dışarı öğünü + porsiyon çarpanı) ve `js/beslenme-zeka.js` ile aç/kapa aralıklı oruç (16:8), akıllı haftalık kalori bankası, kafein kesim uyarısı, sık öğün tek tık fişleri, OpenFoodFacts 2 barkod yan yana kıyaslama, sıcaklık/spor bazlı dinamik su hedefi + gün içi 'Hadi su iç' push bildirimi ve `js/kilo.js` içine 7 günlük hareketli ortalama kilo grafiği eklendi.
 - 29 Aralık 2026, Gemini (v9.52.0 · Dalga 2 — Apple Watch & Spor Beyni): `js/ios-kopru.js` ve `js/spor-zeka.js` ile Apple Watch/Sağlık Kestirme köprüsü (Alperen & Zeynep ayrı profil + Karvonen Zone 2-5), iPhone Paylaş (`?paylas=...`), tek elle ±2.5 kg/+1 tekrar şeridi, 3 dk dinamik ısınma, proaktif kas toparlanma uyarısı, 10–20 set kotası, itiş/çekiş simetrisi, eklem ağrısı güvenli ikame, dropset (−%25), yalnızca ilk sette 3-1-1 tempo, Koç ses teşhisi ve ikisi aynı anda salondayken canlı eş şeridi eklendi. Claude'un Bilet Avı (`js/av.js`) ve `koc-2.js` ses motoruna dokunulmadı.

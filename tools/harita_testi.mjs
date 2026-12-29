@@ -69,4 +69,12 @@ m.esle(t, "K3", tl); m.esle(t, "K3", tl);
 ok(t.nokta.filter(p => p.p).length === 1 && t.nokta[0].p.id === "t1", "tablodaki parça adı tutmasa da tek noktaya bağlanır");
 m.isaretle(t, [t.nokta[0]], true);
 ok(state.ps5.kupa.tik.K3?.includes("t1") && !state.ps5.kupa.harita.gta6.includes("b-9"), "tablodan bağlanan noktanın işareti listeye geçer");
+// Gizli görevler ve nadir araçlar
+const sv = m.kur([bas,
+  "game:e-1,Frampton Island Bunker,easter-eggs,Easter eggs,Activities,0,0,,Orta Mah,Approximate position,",
+  "game:c-1,Deneme Araci,standout-vehicles,Standout,Cars and travel,100,0,,Orta Mah,,",
+  "game:g-1,Benzinlik,gas-stations,Gas,Cars and travel,200,0,,Orta Mah,,"].join("\n"), m.PAKET.gta6, "gta6");
+const gorevler = sv.nokta.filter(p => p.t.id === "secret-missions");
+ok(gorevler.length > 10 && gorevler.some(p => p.k === "e-1" && /3612/.test(p.not)), "gizli görevler eklenir, var olan nokta göreve dönüşür");
+ok(sv.nokta.some(p => p.k === "c-1" && /Nadir araç/.test(p.not)) && !sv.nokta.some(p => p.k === "g-1"), "nadir araç açıklamalı gelir, benzinlik gelmez");
 process.exit(hata ? 1 : 0);

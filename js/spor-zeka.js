@@ -1,12 +1,12 @@
 // Spor Beyni (Dalga 2): tek elle ±2.5kg/+1 tekrar, 3 dk dinamik ısınma, proaktif kas yorgunluğu
 // yönlendirmesi, dropset mini-set, Koç ses teşhisi, itiş/çekiş simetrisi, 10-20 set kotası,
 // ağrı/ikame hareket haritası, yalnızca 1. sette TUT 3-1-1 tempo ve canlı çift salon eşlikçisi.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.53.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.53.1";
-import { muscleOf, isBodyweight } from "./antrenor.js?v=9.53.1";
-import { kocSesDene } from "./koc-2.js?v=9.53.1";
-import { showToast, haptic } from "./ui.js?v=9.53.1";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.53.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.54.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.54.0";
+import { muscleOf, isBodyweight } from "./antrenor.js?v=9.54.0";
+import { kocSesDene } from "./koc-2.js?v=9.54.0";
+import { showToast, haptic } from "./ui.js?v=9.54.0";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.54.0";
 
 const KAS_LISTE = ["Göğüs", "Sırt", "Omuz", "Bacak", "Kol", "Karın"];
 const PUSH_KAS = new Set(["Göğüs", "Omuz"]);

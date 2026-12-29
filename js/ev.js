@@ -1,14 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.53.1";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.53.1";
-import { evKancasi } from "./akilliev.js?v=9.53.1";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.54.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.54.0";
+import { evKancasi } from "./akilliev.js?v=9.54.0";
 import {
-  state, saveLocal, butceYaz, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.53.1";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.53.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.53.1";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.53.1";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.53.1";
-import { logOlay } from "./olaylar.js?v=9.53.1";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.53.1";
+  state, saveLocal, butceYaz, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.54.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.54.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.54.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.54.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.54.0";
+import { logOlay } from "./olaylar.js?v=9.54.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.54.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac"
 let selectedExpenseMonth = currentMonthKey();
@@ -889,4 +889,4 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=9.53.1";
+export * from "./akilliev.js?v=9.54.0";

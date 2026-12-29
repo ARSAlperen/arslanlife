@@ -1,8 +1,8 @@
 // GTA VI %100 listesi ve kupa etiketleri. Ekran çizmez.
 // Sayılar: powerpyx.com/gta-6-100-completion-checklist-guide ve stealthygaming.com/gta-6-100-percent-checklist (29 Aralık 2026, ikisi aynı).
 // %100 tamamlamak ayrı bir kupadır (A Long Road), yani listedeki her satır platin için de gerekir.
-import { kk } from "./ps-kupa-veri.js?v=9.53.1";
-import { kaydet } from "./ps-veri.js?v=9.53.1";
+import { kk } from "./ps-kupa-veri.js?v=9.54.0";
+import { kaydet } from "./ps-veri.js?v=9.54.0";
 
 // hedef: gereken, toplam: oyunda olan (bilinmiyorsa yok), turler: haritada gösterilecek türler,
 // oto: haritadaki işaretler sayıya kendiliğinden girer (nokta ile iş bire bir olduğunda)
@@ -53,7 +53,7 @@ export const YUZ = {
   ]
 };
 // %100 listesinde ve kupa adlarında geçmeyen türler
-const SARTDEGIL = new Set(["safes", "meteorites", "yellow-loot-boxes", "towable-atms", "doubloons", "hidden-packages", "luxury-watches", "scoop-containers", "ahol-street-art", "easter-eggs", "messages-in-bottles", "murals", "kirk-effigies", "kitty-litter-labs", "car-meets", "gyms", "random-events"]);
+const SARTDEGIL = new Set(["safes", "meteorites", "yellow-loot-boxes", "towable-atms", "doubloons", "hidden-packages", "luxury-watches", "scoop-containers", "ahol-street-art", "easter-eggs", "messages-in-bottles", "murals", "kirk-effigies", "kitty-litter-labs", "car-meets", "gyms", "random-events", "standout-vehicles", "contact-cars"]);
 const AYRI = { "jewelry-stores": "Sneakthief kupası için bir kuyumcuyu fark edilmeden soymak yeter.", fishing: "Balık kupası için Cal'i balıkta bir kez yenmen gerekiyor." };
 
 export const satirlarHepsi = (paket) => (YUZ[paket] || []).flatMap(([, l]) => l);
