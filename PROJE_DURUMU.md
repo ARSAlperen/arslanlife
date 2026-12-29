@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: kayıtlı filtre, iğneler, bedava silah/kıyafet, kaçırılabilir, yan görevler (v9.56.0, #223'ü de içerir) | `js/harita*.js`, `css/style.css` sonu, `tools/harita_testi.mjs` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Gemini | Dalga 4: Akış & Okuma (Uçuş Paketi, Vurucu Kartlar, SM-2 Kelime, Vurgu, 5dk Özet, Kitap↔Film) (v9.57.0) | `js/akis-zeka.js`, `js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css` | hazır |
@@ -22,6 +23,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 30 Aralık 2026, Claude (v9.57.1): iOS arkadaki uygulamayı kapatınca açılış ana sayfaya düşüyordu. `js/son-yer.js` arkaya geçerken ekran, sekme ve kaydırma yerini yazar, 12 saat içinde açılışta geri döner (kestirme/bildirim adresi öncelikli). Yeni sekmeli ekran eklersen modülüne `...Yeri()` ekleyip `sonYerKur` listesine yaz.
 - 30 Aralık 2026, Gemini (v9.57.0 · Dalga 4 — Akış & Okuma): Yeni izole `js/akis-zeka.js` ve ince gömülü kancalarla (`js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css`) kalıcı kart açmadan 8 özellik eklendi: uçuş öncesi kart sayısını soran çevrimdışı paket (`50/100/150/Özel` + MB), günlük/haftalık biriken ve 3 gün sonra eskiyenleri düşüren vurucu kartlar şeridi, EN kelime defteri + SM-2 aralıklı tekrar, kart içi satır vurgulama & kenar notu, kaynak çeşitliliği/yankı odası ipucu, 5 dk sesli özet ve Kitap ↔ Film uyarlama bağı. Claude'un v9.56.0 Harita PR #224'üne dokunulmadı.
 
 - 30 Aralık 2026, Claude (v9.56.0): haritada sürpriz bozulmaz. Görev ve sürprizlerin adı saklanır (`sakli`), açıklama yalnız oraya nasıl gidileceğini söyler; kasa ve kapı kodu gösterilmez (kullanıcı kendisi bulacak). Yeni türler: Yan görevler, Kaçabilecek işler.
