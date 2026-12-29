@@ -1,15 +1,15 @@
 // "Bu akşam ne yapalım?": beş öneri, iki telefonda kaydırmalı seçim, ikisinin de beğendiği akşamın planı olur.
 // shared.aksam [{ id, tarih, no, oneriler }], shared.aksamOy [{ id, set, kim, oneri, oy }]. Oylar ayrı kayıttır, telefonlar birbirini ezmez.
-import { giseYukle, gunun, alinir, simdi, uyum } from "./gise-veri.js?v=9.49.6";
-import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.6";
-import { showToast } from "./ui.js?v=9.49.6";
-import { getForecastForDate } from "./hava.js?v=9.49.6";
-import { getHazirlik } from "./program.js?v=9.49.6";
-import { eseBildir } from "./jarvis-beyin.js?v=9.49.6";
-import { gunDegisim } from "./gun-akisi.js?v=9.49.6";
-import { gunEkle } from "./brifing.js?v=9.49.6";
+import { giseYukle, gunun, alinir, simdi, uyum } from "./gise-veri.js?v=9.49.7";
+import { state, saveLocal, todayISO, profileDisplayName, partnerProfileId, escapeHtml } from "./state.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
+import { showToast } from "./ui.js?v=9.49.7";
+import { getForecastForDate } from "./hava.js?v=9.49.7";
+import { getHazirlik } from "./program.js?v=9.49.7";
+import { eseBildir } from "./jarvis-beyin.js?v=9.49.7";
+import { gunDegisim } from "./gun-akisi.js?v=9.49.7";
+import { gunEkle } from "./brifing.js?v=9.49.7";
 
 const ben = () => state.config.profile || "alperen";
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);

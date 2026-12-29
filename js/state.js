@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.6";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.6";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.7";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.7";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.6 (29 Ara 13:16 — Haritada drone karavanları gerçek yerinde, rakipsiz bilardo masaları kupalıktan çıktı, ön koşullu noktalarda kilit)";
+export const APP_VERSION = "9.49.7 (29 Ara 13:28 — koç sesi geri, erkek ses kayıtları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -1,11 +1,11 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.49.6";
-import { fiyatIzle, benzer } from "./satin-veri.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.6";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.49.6";
-import { logOlay } from "./olaylar.js?v=9.49.6";
+} from "./state.js?v=9.49.7";
+import { fiyatIzle, benzer } from "./satin-veri.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.7";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.49.7";
+import { logOlay } from "./olaylar.js?v=9.49.7";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",

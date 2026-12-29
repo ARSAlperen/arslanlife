@@ -3,20 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.6";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.6";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.49.6";
-import { gunEkle } from "./brifing.js?v=9.49.6";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.49.6";
-import { gizemDurumu } from "./gizem.js?v=9.49.6";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.49.6";
-import { YENI, D } from "./oyun-kap.js?v=9.49.6";
-import "./oyun-bomba.js?v=9.49.6";
-import { yarimKur } from "./oyun-tahmin.js?v=9.49.6";
-import "./oyun-yaris.js?v=9.49.6";
-import { mamaPuani } from "./oyun-hafta.js?v=9.49.6";
-import { konuMu } from "./suzgec.js?v=9.49.6";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.49.6";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.49.7";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.7";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.49.7";
+import { gunEkle } from "./brifing.js?v=9.49.7";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.49.7";
+import { gizemDurumu } from "./gizem.js?v=9.49.7";
+import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.49.7";
+import { YENI, D } from "./oyun-kap.js?v=9.49.7";
+import "./oyun-bomba.js?v=9.49.7";
+import { yarimKur } from "./oyun-tahmin.js?v=9.49.7";
+import "./oyun-yaris.js?v=9.49.7";
+import { mamaPuani } from "./oyun-hafta.js?v=9.49.7";
+import { konuMu } from "./suzgec.js?v=9.49.7";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.49.7";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
