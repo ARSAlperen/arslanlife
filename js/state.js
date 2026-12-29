@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.54.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.54.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.53.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.53.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.54.0 (29 Ara 21:14 — Harita: gizli görevler, nadir araçlar, sır açıklamaları)";
+export const APP_VERSION = "9.53.2 (29 Ara 21:17 — x)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

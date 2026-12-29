@@ -1,11 +1,11 @@
 // Beslenme Zekâsı (Dalga 3): 100 dışarı öğünü, aç/kapa aralıklı oruç (16:8), akıllı haftalık
 // kalori bankası, kafein kesim uyarısı, sık öğün tek tık fişleri, 2 barkod yan yana kıyaslama,
 // sıcaklık/spor bazlı dinamik su hedefi + gün içi "Hadi su iç" push bildirimi.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.54.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.54.0";
-import { showToast, haptic } from "./ui.js?v=9.54.0";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.54.0";
-import { DISARI_OGUNLER, DISARI_KATEGORILER } from "./disari-ogun.js?v=9.54.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.53.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.53.2";
+import { showToast, haptic } from "./ui.js?v=9.53.2";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.53.2";
+import { DISARI_OGUNLER, DISARI_KATEGORILER } from "./disari-ogun.js?v=9.53.2";
 
 let _kanca = { ogunEkle: () => {}, addWater: () => {}, render: () => {}, gunHedefi: () => ({ kcal: 2100 }) };
 let _disariAra = "", _disariKat = "Tümü", _disariCarpan = 1;
