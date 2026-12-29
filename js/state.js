@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.49.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.49.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.49.1 (29 Ara 14:34 — Spor Koç sıfır gecikmeli erkek ses (Gemini 3.8 TTS otomatik keşif + WAV/PCM + ön hazırlık + yalnız Cem yedek))";
+export const APP_VERSION = "9.49.2 (29 Ara 14:43 — Spor Koç müzik dostu mod (Apple Music durmaz, transient kısma + kilit ekranı Push bildirimleri))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

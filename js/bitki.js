@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=9.49.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.49.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.1";
-import { showToast, sadeYazi } from "./ui.js?v=9.49.1";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.49.2";
+import { pushSharedToCloud } from "./firebase.js?v=9.49.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.49.2";
+import { showToast, sadeYazi } from "./ui.js?v=9.49.2";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id

@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.1";
-import { warmGemini } from "./gemini.js?v=9.49.1";
-import { huyOku } from "./jarvis-huy.js?v=9.49.1";
-import { gecHaberEkle } from "./notify.js?v=9.49.1";
-import { showToast } from "./ui.js?v=9.49.1";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.49.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.2";
+import { warmGemini } from "./gemini.js?v=9.49.2";
+import { huyOku } from "./jarvis-huy.js?v=9.49.2";
+import { gecHaberEkle } from "./notify.js?v=9.49.2";
+import { showToast } from "./ui.js?v=9.49.2";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.49.1";
+} from "./antrenor.js?v=9.49.2";
 import {
   kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.49.1";
+} from "./koc-2.js?v=9.49.2";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -310,11 +310,18 @@ function saatText() {
 }
 
 export const kocDurum = () => { const m = mesaj(getSession()); return { baslik: m.baslik, text: m.text, saat: saatText() }; };
-// Telefon cepteyken dinlenme biterse bildirim gelir, oyalanırsa bir tane daha.
+// Telefon kilitliyken Apple Music'i durdurmadan gerçek iOS bildirimi olarak kilit ekranına düşer.
 gecHaberEkle("koc", () => {
   const sess = getSession(), h = sess && kocZaman.endAt ? getHedef(sess) : null;
   if (!h) return [];
-  const itme = itmeGucu(), l = [{ kimlik: "bitti", an: kocZaman.endAt, baslik: "🏋️ Dinlenmen bitti", metin: `${planText(sess, h)}, ${h.ex.name}` }];
+  const itme = itmeGucu();
+  const hedefSatir = `${planText(sess, h)} • ${h.ex.name}`;
+  const l = [];
+  if (kocZaman.endAt - Date.now() > 25000) {
+    l.push({ kimlik: "on", an: kocZaman.endAt - 10000, baslik: "⏱️ Son 10 sn • Hazırlan", metin: hedefSatir });
+  }
+  l.push({ kimlik: "bitti", an: kocZaman.endAt, baslik: "🏋️ Dinlenme bitti • Sıra sende", metin: hedefSatir });
+  l.push({ kimlik: "durt1", an: kocZaman.endAt + 45000, baslik: DURT[2][1][itme], metin: hedefSatir });
   if (itme) l.push({ kimlik: "hadi", an: kocZaman.endAt + 120000, baslik: DURT[0][1][itme], metin: `${h.ex.name} seni bekliyor` });
   return l;
 });

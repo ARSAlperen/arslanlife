@@ -1,14 +1,14 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.49.1";
-import { callGemini } from "./gemini.js?v=9.49.1";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.49.1";
-import { showToast } from "./ui.js?v=9.49.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.49.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.49.2";
+import { callGemini } from "./gemini.js?v=9.49.2";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.49.2";
+import { showToast } from "./ui.js?v=9.49.2";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.49.1";
-import { getDayNutrition } from "./beslenme.js?v=9.49.1";
+} from "./antrenor.js?v=9.49.2";
+import { getDayNutrition } from "./beslenme.js?v=9.49.2";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -24,15 +24,11 @@ const sesOnbellek = new Map(); // { b64, mime, rate } — kısa kalıplar bellek
 const bekleyenIstek = new Map(); // aynı cümle için eşzamanlı tek ağ isteği
 let ttsCtx = null;
 let aktifKaynak = null;
-let bgAudio = null;
-let bgUrl = "";
 let aktifSesId = 0;
 let aktifTtsModel = "";
 let ttsModelListesi = null;
 let sonTtsHata = "";
 let yedekUyariGosterildi = false;
-let sonKilitGuncelleme = 0;
-let sonKilitMetin = "";
 let sesModu = "gemini"; // "gemini" | "cihaz"
 let sonRaporSess = null;
 
@@ -44,11 +40,15 @@ try {
   }
 } catch {}
 
-// ---- 1. Web Audio WAV/PCM Oynatıcı (iOS gesture & playback uyumlu) ve Sessiz Arka Plan WAV ----
-export function kocSesHazirla() {
+// ---- 1. Web Audio WAV/PCM Oynatıcı (Müzik Dostu: Apple Music durmaz, konuşurken transient kısma) ----
+function sesOturumAyarla(tip) {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    if (navigator.audioSession) navigator.audioSession.type = tip;
   } catch {}
+}
+
+export function kocSesHazirla(tip = "ambient") {
+  sesOturumAyarla(tip);
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
@@ -59,11 +59,11 @@ export function kocSesHazirla() {
 }
 
 async function sesVerisiCal(kayit) {
-  kocSesHazirla();
-  if (!ttsCtx || !kayit?.b64) return false;
+  kocSesHazirla("transient");
+  if (!ttsCtx || !kayit?.b64) { sesOturumAyarla("ambient"); return false; }
   if (ttsCtx.state === "suspended") await ttsCtx.resume().catch(() => {});
   const bin = atob(kayit.b64);
-  if (bin.length < 4) return false;
+  if (bin.length < 4) { sesOturumAyarla("ambient"); return false; }
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const riffMi = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
@@ -73,27 +73,32 @@ async function sesVerisiCal(kayit) {
     buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
   } else {
     const n = Math.floor(bytes.length / 2);
-    if (!n) return false;
+    if (!n) { sesOturumAyarla("ambient"); return false; }
     const dv = new DataView(bytes.buffer);
     buf = ttsCtx.createBuffer(1, n, kayit.rate || 24000);
     const ch = buf.getChannelData(0);
     for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
   }
-  if (!buf) return false;
+  if (!buf) { sesOturumAyarla("ambient"); return false; }
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
   const src = ttsCtx.createBufferSource();
   src.buffer = buf;
   src.connect(ttsCtx.destination);
   aktifKaynak = src;
-  src.onended = () => { if (aktifKaynak === src) aktifKaynak = null; };
+  src.onended = () => {
+    if (aktifKaynak === src) {
+      aktifKaynak = null;
+      sesOturumAyarla("ambient");
+    }
+  };
   src.start(0);
   return true;
 }
 
 function kisaZilCal() {
   try {
-    kocSesHazirla();
-    if (!ttsCtx) return;
+    kocSesHazirla("transient");
+    if (!ttsCtx) { sesOturumAyarla("ambient"); return; }
     if (ttsCtx.state === "suspended") ttsCtx.resume().catch(() => {});
     const now = ttsCtx.currentTime;
     [523.25, 659.25].forEach((freq, idx) => {
@@ -109,21 +114,8 @@ function kisaZilCal() {
       osc.start(now + idx * 0.14);
       osc.stop(now + idx * 0.14 + 0.14);
     });
+    setTimeout(() => { if (!aktifKaynak) sesOturumAyarla("ambient"); }, 360);
   } catch {}
-}
-
-function sessizWavUrl() {
-  if (bgUrl) return bgUrl;
-  const sr = 8000, samples = sr * 2; // 2 saniyelik sessiz döngü
-  const buf = new ArrayBuffer(44 + samples * 2);
-  const v = new DataView(buf);
-  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  wr(0, "RIFF"); v.setUint32(4, 36 + samples * 2, true); wr(8, "WAVE");
-  wr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  wr(36, "data"); v.setUint32(40, samples * 2, true);
-  bgUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
-  return bgUrl;
 }
 
 // ---- 2. Hibrit Erkek Koç Sesi (A: Gemini 3.8 TTS Charon -> B: Yalnız Cihaz Erkek Türkçe Cem) ----
@@ -203,14 +195,19 @@ function cihazlaSoyle(metin) {
     showToast(`🔊 Koç sesi Cem yedeğinde (${sonTtsHata}).`, { duration: 4000 });
   }
   try {
+    sesOturumAyarla("transient");
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(metin);
     u.lang = "tr-TR";
     u.voice = v;
     u.rate = 0.98;
     u.pitch = 0.96;
+    u.onend = () => { if (!aktifKaynak) sesOturumAyarla("ambient"); };
+    u.onerror = () => { if (!aktifKaynak) sesOturumAyarla("ambient"); };
     window.speechSynthesis.speak(u);
-  } catch {}
+  } catch {
+    sesOturumAyarla("ambient");
+  }
 }
 
 export function kocSesModu() { return sesModu; }
@@ -219,6 +216,7 @@ export function kocSesDur() {
   aktifSesId++;
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); aktifKaynak = null; } } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
+  sesOturumAyarla("ambient");
 }
 
 async function geminiTtsAl(metin) {
@@ -326,62 +324,17 @@ export async function kocSesCal(text) {
   cihazlaSoyle(metin);
 }
 
-// ---- 3. Arka Plan Sürekliliği & Kilit Ekranı (MediaSession) ----
+// ---- 3. Müzik Dostu Arka Plan (Apple Music'i durdurmaz; kilit ekranı gerçek Web Push ile gelir) ----
 export function kocArkaPlanBaslat() {
-  kocSesHazirla();
-  if (!state.spor?.coach?.ses) return;
-  try {
-    if (!bgAudio) {
-      bgAudio = new Audio(sessizWavUrl());
-      bgAudio.loop = true;
-      bgAudio.playsInline = true;
-      bgAudio.volume = 0.01;
-    }
-    if (bgAudio.paused) bgAudio.play().catch(() => {});
-  } catch {}
+  kocSesHazirla("ambient");
 }
 
 export function kocArkaPlanDurdur() {
-  try { if (bgAudio) { bgAudio.pause(); bgAudio.currentTime = 0; } } catch {}
-  try {
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.playbackState = "none";
-      navigator.mediaSession.metadata = null;
-    }
-  } catch {}
-  sonKilitMetin = "";
+  sesOturumAyarla("ambient");
 }
 
-let mediaActionKuruldu = false;
-export function kocKilitEkraniGuncelle({ baslik, alt, album, kalanSn = 0, toplamSn = 0, onGec, onEkle, onSes }) {
-  if (!("mediaSession" in navigator)) return;
-  const now = Date.now();
-  const anahtar = `${baslik}|${alt}|${kalanSn}`;
-  if (anahtar === sonKilitMetin && now - sonKilitGuncelleme < 4000) return;
-  sonKilitMetin = anahtar;
-  sonKilitGuncelleme = now;
-  try {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: baslik || "Antrenman sürüyor",
-      artist: alt || "Koç Jr • ArslanLife",
-      album: album || "ArslanLife Spor"
-    });
-    navigator.mediaSession.playbackState = "playing";
-    if (kalanSn > 0 && toplamSn >= kalanSn && typeof navigator.mediaSession.setPositionState === "function") {
-      navigator.mediaSession.setPositionState({
-        duration: Math.max(1, toplamSn),
-        playbackRate: 1,
-        position: Math.max(0, Math.min(toplamSn, toplamSn - kalanSn))
-      });
-    }
-    if (!mediaActionKuruldu) {
-      mediaActionKuruldu = true;
-      try { navigator.mediaSession.setActionHandler("nexttrack", () => onGec?.()); } catch {}
-      try { navigator.mediaSession.setActionHandler("seekforward", () => onEkle?.(30)); } catch {}
-      try { navigator.mediaSession.setActionHandler("play", () => { kocArkaPlanBaslat(); }); } catch {}
-      try { navigator.mediaSession.setActionHandler("pause", () => onSes?.()); } catch {}
-    }
-  } catch {}
+export function kocKilitEkraniGuncelle() {
+  // Apple Music'in "Şimdi Çalınıyor" kilit ekranı kartını ezmemek için MediaSession devralınmaz.
 }
 
 // ---- 4. Profile Bağımsız Dinlenme Deseni Öğrenimi ----

@@ -11,10 +11,12 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Gemini | Spor Koç sıfır gecikmeli erkek ses (Gemini 3.8 TTS + WAV/PCM + ön hazırlık + yalnız Cem yedek) | `js/koc-2.js`, `js/koc.js`, `js/spor.js`, `PROJE_DURUMU.md` | yama teslim edildi |
+| Gemini | Spor Koç müzik dostu mod (Apple Music durmaz, transient kısma + kilit ekranı Push) | `js/koc-2.js`, `js/koc.js`, `PROJE_DURUMU.md` | yama teslim edildi |
 | Claude | PR #209–#211 tamamlandı; sıradaki iş için hazır | — | hazır |
 
 ### Notlar (en yeni üstte)
+
+- 29 Aralık 2026, Gemini (Spor Koç müzik dostu mod): Apple Music'i durduran sessiz `bgAudio` döngüsü ve `MediaSession` kilit ekranı devralması kaldırıldı (`js/koc-2.js`); Koç sesli anons yaparken `navigator.audioSession.type = "transient"` ile müziği kısa süreliğine kısıp üzerine konuşur ve bitince `"ambient"` durumuna döner. Ekran kilitliyken `js/koc.js` `gecHaberEkle("koc")` üzerinden `Son 10 sn`, `Dinlenme bitti` (`set/kg/hareket`), `+45 sn` ve `+120 sn` gerçek iOS Push bildirimleri zamanlanır (müzik durmadan kilit ekranına düşer).
 
 - 29 Aralık 2026, Gemini (Spor Koç sıfır gecikmeli erkek TTS v3): `js/koc-2.js` içine `/v1beta/models` otomatik TTS model keşfi (`gemini-3.8-flash-lite-tts` > `gemini-3.8-flash-tts` > `3.1` > `2.5`, 24s `localStorage` önbellek), `audio/wav` (`decodeAudioData`) + ham PCM çift çözücü, `navigator.audioSession.type = "playback"`, temiz doğrudan Türkçe metin (sesli yönerge öneki kaldırıldı), eşzamanlı tek istek + arka plan ön hazırlık (`kocSesOnHazirla`) ve yalnız erkek Türkçe (`Cem`) / kısa zil Plan B koruması (kadın robotik `Yelda` engellendi) eklendi; `js/koc.js` + `js/spor.js` `startTimer()` anında `10 sn` ve `0 sn` koç cümlelerini önceden indirip 0 ms gecikmeyle çalar.
 - 29 Aralık 2026, Claude (v9.49.0): GTA VI haritasına kupa etiketi, "Kupalık" süzgeci, resim/video araması ve %100 sayfası (`js/harita*.js`, `css/style.css` sonu).
