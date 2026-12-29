@@ -1,22 +1,23 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.48.8";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.48.8";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.48.8";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala } from "./harita-veri.js?v=9.48.8";
-import { motorKur } from "./harita-motor.js?v=9.48.8";
+import { showToast, sadeYazi } from "./ui.js?v=9.49.0";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.49.0";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.49.0";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala } from "./harita-veri.js?v=9.49.0";
+import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.49.0";
+import { motorKur } from "./harita-motor.js?v=9.49.0";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu
 const baslangic = () => {
   let a = {};
   try { a = JSON.parse(localStorage.getItem(AYAR) || "{}"); } catch {}
-  return { sinif: SINIF[a.sinif] ? a.sinif : "", kapali: new Set(a.kapali || []), gizle: a.gizle !== false };
+  return { sinif: SINIF[a.sinif] ? a.sinif : "", kapali: new Set(a.kapali || []), gizle: a.gizle !== false, kupalik: Boolean(a.kupalik) };
 };
-const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, kapali: [...h.kapali], gizle: h.gizle }));
+const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, kapali: [...h.kapali], gizle: h.gizle, kupalik: h.kupalik }));
 const veri = () => haritaHazir(h.id);
 const ilceAd = (d) => (d.ad === d.bolge ? d.ad : `${d.ad}, ${d.bolge}`);
 const secimde = (p) => !h.secili || h.secili.has(p.d);
-const turde = (p) => (!h.sinif || p.t.sinif === h.sinif) && !h.kapali.has(p.t.id);
+const turde = (p) => (!h.sinif || p.t.sinif === h.sinif) && !h.kapali.has(p.t.id) && !(h.kupalik && kupaEtiketi(h.id, p.t.id).k === "yok");
 // Süzgeçten geçen ve seçili ilçede olan noktalar.
 const suzulen = () => veri().nokta.filter(p => turde(p) && secimde(p));
 
@@ -44,11 +45,18 @@ const resim = (p) => {
   if (!/^https:\/\/(www\.powerpyx\.com\/wp-content\/uploads|gta6help\.com\/images)\/[\w./%-]+$/.test(u || "")) return "";
   return `<button class="hr-resim ${h.buyuk ? "buyuk" : ""}" aria-label="Büyüt" ${tik("hrBuyut")}><img src="${escapeHtml(u)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" /></button>${p.p?.r?.length > 1 ? `<div class="hr-serit">${p.p.r.map((_, i) => `<button class="${i === (h.resim || 0) ? "sec" : ""}" ${tik("hrResim", i)}>${i + 1}</button>`).join("")}</div>` : ""}`;
 };
+const etiket = (tur) => { const e = kupaEtiketi(h.id, tur); return e.k ? `<p class="hr-kupa ${e.k}">${e.k === "yok" ? "⚪" : "🏆"} ${escapeHtml(e.soz)}</p>` : ""; };
+// Fotoğrafı olmayan noktalar için hazır arama
+const ara = (p, ne) => {
+  const q = encodeURIComponent([PAKET[h.id].ara, p.t.en, p.ad !== p.t.en ? p.ad : "", veri().ilceler[p.d].ad, "location"].filter(Boolean).join(" "));
+  return ne === "video" ? `https://www.youtube.com/results?search_query=${q}` : `https://www.google.com/search?udm=2&amp;q=${q}`;
+};
 function noktaKarti(p) {
   const v = veri(), b = yapilan(v)(p), d = v.ilceler[p.d], sirada = h.sira?.[0] === p;
   return `<div class="hr-bas"><div><b>${p.t.im} ${escapeHtml(p.t.ad)}</b><small>${escapeHtml([p.t.kart || p.ad !== p.t.en ? p.ad : "", ilceAd(d)].filter(Boolean).join(" · "))}</small></div><button aria-label="Kapat" ${tik(h.sira ? "hrSiraBitir" : "hrSec", "")}>✕</button></div>
     ${h.sira ? `<small class="hr-soluk">Sırada ${h.sira.length} nokta kaldı${h.sira[1] ? `, sonraki ${uzaklik(p, h.sira[1])} ötede` : ""}.</small>` : ""}
-    ${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
+    ${etiket(p.t.id)}${resim(p)}${p.p?.tr ? `<p>${escapeHtml(p.p.tr)}</p>` : ""}${p.not ? `<p>Not: ${escapeHtml(p.not)}</p>` : ""}
+    <div class="fv-ikili"><a class="pg-dugme" href="${ara(p, "resim")}" target="_blank" rel="noopener">🔍 Resim ara</a><a class="pg-dugme" href="${ara(p, "video")}" target="_blank" rel="noopener">▶️ Video ara</a></div>
     <button class="hr-ana" ${tik("hrYap", p.k)}>${b ? "✓ Yapıldı, geri al" : sirada ? "✓ Yaptım, sıradaki" : "✓ Yaptım"}</button>
     <div class="fv-ikili">${sirada ? `<button ${tik("hrAtla")}>Atla ›</button><button ${tik("hrSiraBitir")}>Sıralamayı bitir</button>` : `<button ${tik("hrSira", p.k)}>Buradan sırayla</button>${/^https:\/\//.test(p.p?.url || "") ? `<a class="pg-dugme" href="${escapeHtml(p.p.url)}" target="_blank" rel="noopener">Rehberi aç</a>` : `<button ${tik("hrSec", "")}>Haritaya dön</button>`}`}</div>`;
 }
@@ -85,15 +93,26 @@ function ozet() {
   const v = veri(), y = yapilan(v), l = suzulen(), n = l.filter(y).length;
   const d = h.secili ? v.ilceler[[...h.secili][0]] : null;
   return `<div class="hr-say"><b>${d ? escapeHtml(h.secimAd) : "Bütün harita"}</b><span>${l.length - n} kaldı · ${n} yapıldı</span></div>${h.kapali.size ? `<button class="hr-ana ince" ${tik("hrTumTur")}>Bütün türleri göster</button>` : ""}<u class="hr-cubuk"><i style="width:${l.length ? Math.round(100 * n / l.length) : 0}%"></i></u>
-    <div class="hr-dugmeler"><button ${tik("hrPanel", "ilce")}>🏙️ İlçe seç</button><button ${tik("hrPanel", "tur")}>🎛️ Türler</button><button ${tik("hrPanel", "liste")}>☑️ Liste</button><button ${tik("hrSira", "")}>🧭 Sırayla</button><button class="genis" ${tik("hrPanel", "kapsam")}>${kapsamSoz()}</button></div><small class="hr-kaynak">${escapeHtml(PAKET[h.id].kaynak)}</small>`;
+    <div class="hr-dugmeler"><button ${tik("hrPanel", "ilce")}>🏙️ İlçe seç</button><button ${tik("hrPanel", "tur")}>🎛️ Türler</button><button ${tik("hrPanel", "liste")}>☑️ Liste</button><button ${tik("hrSira", "")}>🧭 Sırayla</button>${YUZ[h.id] ? `<button class="genis" ${tik("hrPanel", "yuz")}>${yuzSoz()}</button>` : ""}<button class="genis" ${tik("hrPanel", "kapsam")}>${kapsamSoz()}</button></div><small class="hr-kaynak">${escapeHtml(PAKET[h.id].kaynak)}</small>`;
 }
+const bicim = (n) => n.toLocaleString("tr-TR");
+const durum = () => yuzDurum(veri(), yapilan(veri()));
+function yuzSoz() { const l = durum().flatMap(g => g.l); return `🏆 %100: ${l.filter(x => x.tamam).length} / ${l.length} satır tamam`; }
+function yuzSatiri(x) {
+  const oran = Math.min(100, Math.round(100 * x.deger / x.hedef));
+  const soz = x.tamam ? "✓ tamam" : `${bicim(x.hedef - x.deger)} kaldı${x.toplam > x.hedef ? ` · oyunda ${bicim(x.toplam)}` : ""}${x.oto_ ? ` · haritadan ${x.oto_}` : ""}`;
+  const giris = x.hedef === 1 ? `<button class="yalniz" ${tik("hrYuzTik", x.id, x.deger ? 0 : 1)}>${x.deger ? "Geri al" : "Bitti"}</button>`
+    : `<input class="hr-sayi" type="number" inputmode="numeric" aria-label="${escapeHtml(x.ad)}: yaptığın" value="${x.deger}" onchange="${girdi("hrYuz", x.id)}" /><em>/ ${bicim(x.hedef)}</em>`;
+  return `<div class="hr-yuz ${x.tamam ? "al" : ""}"><div><span>${escapeHtml(x.ad)}<small>${escapeHtml(soz)}</small></span>${giris}</div>${x.not ? `<small>${escapeHtml(x.not)}</small>` : ""}<u class="hr-cubuk"><i style="width:${oran}%"></i></u>${x.turler || x.kart ? `<button class="yalniz" ${tik("hrYalnizlar", x.kart ? veri().turler.filter(t => t.kart).map(t => t.id).join() : x.turler.join())}>Haritada göster</button>` : ""}</div>`;
+}
+const yuzPaneli = () => `${panelBas("%100 listesi", "Sayıyı oyundaki Progress > Stats > 100% Completion ekranından yazabilirsin")}<div class="hr-kay">${durum().map(g => `<h4>${escapeHtml(g.ad)}</h4>${g.l.map(yuzSatiri).join("")}`).join("")}<p class="hr-soluk">"Şart değil" denen türler %100 listesinde ve kupa adlarında yok. 80 meydan okumanın içeriği ayrıca doğrulanmadı.</p></div>`;
 const panelBas = (ad, alt = "") => `<div class="hr-bas"><div><b>${escapeHtml(ad)}</b>${alt ? `<small>${escapeHtml(alt)}</small>` : ""}</div><button aria-label="Kapat" ${tik("hrPanel", "")}>✕</button></div>`;
 function turPaneli() {
   const v = veri(), y = yapilan(v), say = new Map();
   v.nokta.filter(secimde).forEach(p => { const s = say.get(p.t.id) || [0, 0]; s[1]++; if (!y(p)) s[0]++; say.set(p.t.id, s); });
   const bolum = (sinif) => {
     const l = v.turler.filter(t => t.sinif === sinif && say.has(t.id));
-    return `<h4>${SINIF[sinif]}<button ${tik("hrSinifAc", sinif)}>${l.every(t => h.kapali.has(t.id)) ? "Hepsini aç" : "Hepsini kapat"}</button></h4>${l.map(t => { const [kalan, tum] = say.get(t.id), acik = !h.kapali.has(t.id); return `<div class="hr-tur ${acik ? "" : "kapali"}"><button class="ac" aria-pressed="${acik}" ${tik("hrTur", t.id)}><i style="background:${t.renk}">${acik ? t.im : ""}</i><span>${escapeHtml(t.ad)}</span><em>${kalan} / ${tum}</em></button><button class="yalniz" ${tik("hrYalniz", t.id)}>Yalnız bu</button></div>`; }).join("")}`;
+    return `<h4>${SINIF[sinif]}<button ${tik("hrSinifAc", sinif)}>${l.every(t => h.kapali.has(t.id)) ? "Hepsini aç" : "Hepsini kapat"}</button></h4>${l.map(t => { const [kalan, tum] = say.get(t.id), acik = !h.kapali.has(t.id); return `<div class="hr-tur ${acik ? "" : "kapali"}"><button class="ac" aria-pressed="${acik}" ${tik("hrTur", t.id)}><i style="background:${t.renk}">${acik ? t.im : ""}</i><span>${escapeHtml(t.ad)}${kupaEtiketi(h.id, t.id).k ? `<small>${escapeHtml(kupaEtiketi(h.id, t.id).soz)}</small>` : ""}</span><em>${kalan} / ${tum}</em></button><button class="yalniz" ${tik("hrYalniz", t.id)}>Yalnız bu</button></div>`; }).join("")}`;
   };
   return `${panelBas("Türler", "Kalan / toplam")}<div class="hr-kay">${h.kapali.size ? `<button class="hr-ana ince" ${tik("hrTumTur")}>Bütün türleri göster</button>` : ""}${(h.sinif ? [h.sinif] : Object.keys(SINIF)).map(bolum).join("")}</div>`;
 }
@@ -122,10 +141,10 @@ function satirlar() {
 }
 const q_ = () => (h.q ? "Buna uyan nokta yok." : "✓ Burada seçtiğin türlerden kalan yok.");
 const listePaneli = () => { const l = listeSecimi(); return `${panelBas(h.secili ? h.secimAd : "Liste", `${l.length} nokta · yaptığını işaretle, düşsün`)}<div class="fv-ara"><input type="search" id="hrAra" value="${escapeHtml(h.q || "")}" placeholder="Tür, ad ya da ilçe ara" oninput="${girdi("hrQ")}" /></div><div class="hr-kay" id="hrSatirlar">${satirlar()}</div>`; };
-const panel = () => (h.panel === "tur" ? turPaneli() : h.panel === "ilce" ? ilcePaneli() : h.panel === "liste" ? listePaneli() : h.panel === "kapsam" ? kapsamPaneli() : h.sec ? noktaKarti(h.sec) : ozet());
+const panel = () => (h.panel === "tur" ? turPaneli() : h.panel === "ilce" ? ilcePaneli() : h.panel === "liste" ? listePaneli() : h.panel === "kapsam" ? kapsamPaneli() : h.panel === "yuz" ? yuzPaneli() : h.sec ? noktaKarti(h.sec) : ozet());
 
 // ---------- ekran ----------
-const ustCip = () => `${[["", "Hepsi"], ...Object.entries(SINIF)].map(([k, ad]) => `<button class="${h.sinif === k ? "sec" : ""}" aria-pressed="${h.sinif === k}" ${tik("hrSinif", k)}>${ad}</button>`).join("")}`;
+const ustCip = () => `${[["", "Hepsi"], ...Object.entries(SINIF)].map(([k, ad]) => `<button class="${h.sinif === k ? "sec" : ""}" aria-pressed="${h.sinif === k}" ${tik("hrSinif", k)}>${ad}</button>`).join("")}${YUZ[h.id] ? `<button class="${h.kupalik ? "sec" : ""}" aria-pressed="${h.kupalik}" ${tik("hrKupalik")}>🏆 Kupalık</button>` : ""}`;
 const altDugme = () => `<button class="${h.gizle ? "sec" : ""}" aria-pressed="${h.gizle}" ${tik("hrGizle")}>Yapılanları gizle</button><button class="${h.isaret ? "sec" : ""}" aria-pressed="${h.isaret}" ${tik("hrIsaret")}>✓ İşaretleme</button>`;
 // Kabuk sabit kalır (tuval yeniden kurulmasın); değişen yerler ayrı yazılır.
 const ekran = () => `${psBas(PAKET[h.id].ad)}<div class="hr"><div class="hr-cip" id="hrCip"></div><div class="hr-alan"><canvas id="hrTuval" aria-label="Harita"></canvas><div class="hr-yak"><button aria-label="Yakınlaştır" ${tik("hrYak", 2)}>+</button><button aria-label="Uzaklaştır" ${tik("hrYak", 0.5)}>−</button></div><div class="hr-mod" id="hrMod"></div><div class="hr-yok" id="hrYok"></div></div><div class="hr-alt" id="hrAlt"></div></div>`;
@@ -138,7 +157,7 @@ function tazele() {
   bagla();
   yaz("hrCip", ustCip());
   yaz("hrMod", altDugme());
-  const alt = document.getElementById("hrAlt"), kay = alt?.querySelector(".hr-kay")?.scrollTop || 0, ara = document.activeElement?.id === "hrAra";
+  const alt = document.getElementById("hrAlt"), kay = alt?.querySelector(".hr-kay")?.scrollTop || 0, ara = document.activeElement?.id === "hrAra" || document.activeElement?.classList.contains("hr-sayi");
   if (!ara) { yaz("hrAlt", panel()); const k = alt?.querySelector(".hr-kay"); if (k) k.scrollTop = kay; }
   if (alt) alt.className = `hr-alt ${h.panel ? "uzun" : ""}`;
   motor?.ciz();
@@ -216,6 +235,9 @@ psIs({
   hrYalniz: (id) => { h.kapali = new Set(veri().turler.filter(t => t.id !== id).map(t => t.id)); h.panel = ""; sakla(); sigdirSecim(); tazele(); },
   hrKapsamAc: (ad) => { h.acikKapsam = ad; tazele(); },
   hrYalnizlar: (idler) => { const s = new Set(String(idler).split(",")); h.kapali = new Set(veri().turler.filter(t => !s.has(t.id)).map(t => t.id)); h.sinif = ""; h.secili = null; h.panel = ""; sakla(); tazele(); requestAnimationFrame(() => requestAnimationFrame(sigdirSecim)); },
+  hrKupalik: () => { h.kupalik = !h.kupalik; h.sec = null; h.sira = null; sakla(); tazele(); },
+  hrYuz: (id, v) => { document.activeElement?.blur(); yuzYaz(h.id, id, decodeURIComponent(v)); const a = document.getElementById("hrAlt"); if (a) a._h = ""; tazele(); },
+  hrYuzTik: (id, v) => { yuzYaz(h.id, id, v); tazele(); },
   hrTumTur: () => { h.kapali = new Set(); sakla(); tazele(); },
   hrSinifAc: (s) => { const l = veri().turler.filter(t => t.sinif === s), ac = l.every(t => h.kapali.has(t.id)); l.forEach(t => (ac ? h.kapali.delete(t.id) : h.kapali.add(t.id))); sakla(); tazele(); },
   hrBolge: (ad) => secBolge(ad),
